@@ -1,11 +1,12 @@
 // The day of the fleet: start something now, leave a planned run out, move it, change a rule, pause everything.
-import type { Id, Moment, PlanStep, Recurrence, State } from '../model'
+import { weekdayOf, dayOf } from '../../../../../ui/dates'
+import type { Id, Moment, Recurrence, State } from '../model'
 import { delay } from '../play/advance'
-import { plan as cue } from '../play/cues'
-import { isWorking, nextStep, you } from '../rules/runs'
+import { plan as cue, scheduled } from '../play/cues'
+import { isWorking, you } from '../rules/runs'
 import { datesOf, overlapOf } from '../rules/schedule'
-import { add, get, nextId, set } from '../rules/tables'
-import { addDays, second } from '../rules/time'
+import { drop, get, set } from '../rules/tables'
+import { addDays, day } from '../rules/time'
 import { clock } from '../rules/words'
 import { done, log, refuse, type Command } from './command'
 
@@ -17,10 +18,7 @@ export const runNow: Command<{ schedule: Id }> = (state, { schedule: id }, at) =
   const agent = get(state, 'agents', schedule.agent)
   if (state.fleet[0]!.paused !== null) return refuse('fleetPaused')
   if (agent.paused !== null) return refuse('paused', { name: agent.name })
-  const run = nextId(state, 'runs', 'R-')
-  const plan = ['Read what there is', 'Work through it', 'Write down the result'].map((text, index): PlanStep => ({ id: `${run}/${index + 1}`, text, state: index === 0 ? 'doing' : 'open' }))
-  const added = add(state, 'runs', { id: run, agent: agent.id, version: agent.live, title: schedule.title, state: 'working', line: 'Reading what there is', progress: null, from: 'person', by: you(state), startedAt: at, since: at, before: [], cost: 0, results: 0, plan, files: [], told: null, continues: null })
-  const started = cue(nextStep(added, run, { at, seconds: null, cents: 1, doing: 'Reading what there is' }), at + 8 * second, 'work', run, { line: 'Done, started by hand' })
+  const { state: started, run } = scheduled(state, schedule, at, you(state))
   return done(log(started, at, `Started ${run} by hand`, { run, agent: agent.id }), 'started', { name: agent.name, run })
 }
 
@@ -38,14 +36,18 @@ export const moveRun: Command<{ schedule: Id; from: Moment; to: Moment; always?:
   const { name } = get(state, 'agents', schedule.agent)
   if (always && 'every' in schedule.rule) {
     const { rule } = schedule
-    const days = rule.every === 'week' ? rule.days.map((day) => (day === (new Date(from).getDay() || 7) ? new Date(to).getDay() || 7 : day)).sort() : rule.days
-    const times = rule.times.map((time) => (time === clock(from) ? clock(to) : time)).sort()
+    const [old, new_] = [from, to].map((moment) => weekdayOf(dayOf(new Date(moment)))) as [number, number]
+    const days = rule.every === 'week' ? [...new Set(rule.days.map((each) => (each === old ? new_ : each)))].sort() : rule.days
+    const times = [...new Set(rule.times.map((time) => (time === clock(from) ? clock(to) : time)))].sort()
     return done(log(set(state, 'schedules', id, { rule: { ...rule, days, times }, moved: schedule.moved.filter((each) => each.from !== from) }), at, `New rule for ${schedule.title}: ${clock(to)}`, { agent: schedule.agent }), 'ruleMoved', { name, time: clock(to) })
   }
   const moved = [...schedule.moved.filter((each) => each.from !== from), ...(to === from ? [] : [{ from, to }])]
-  const next = log(set(state, 'schedules', id, { moved }), at, `Moved ${schedule.title} from ${when(from)} to ${when(to)}`, { agent: schedule.agent })
+  // Whoever moves a run to in five minutes wants to see it begin.
+  const free = drop(state, 'cues', (each) => each.kind === 'scheduled' && each.given['schedule'] === id && each.given['from'] === from)
+  const waits = to - at < day ? cue(free, to, 'scheduled', null, { schedule: id, from }) : free
+  const next = log(set(waits, 'schedules', id, { moved }), at, `Moved ${schedule.title} from ${when(from)} to ${when(to)}`, { agent: schedule.agent })
   const other = overlapOf(state, schedule, to)
-  return other === undefined ? done(next, 'moved', { name, time: clock(to) }) : done(next, 'movedOverlap', { name, time: clock(to), other: get(state, 'agents', other.agent).name })
+  return other === undefined ? done(next, 'moved', { name, at: to }) : done(next, 'movedOverlap', { name, at: to, other: get(state, 'agents', other.agent).name })
 }
 
 export const updateSchedule: Command<{ schedule: Id; rule?: Recurrence; on?: boolean }> = (state, { schedule: id, rule, on }, at) => {

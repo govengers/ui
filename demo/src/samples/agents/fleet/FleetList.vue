@@ -1,0 +1,70 @@
+<script setup lang="ts">
+// The fleet on a phone: no lanes, one list by time. What waits for the reader on top, then what works, comes and is over.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import Button from '../../../../../ui/Button/Button.vue'
+import ItemList from '../../../../../ui/ItemList/ItemList.vue'
+import type { ItemGroup, ListItem } from '../../../../../ui/ItemList/items'
+import { formatDateTime } from '../../../../../ui/format'
+import AgentMark from '../parts/AgentMark.vue'
+import { useWords } from '../parts/words'
+import type { Agent, Moment, Run } from '../model'
+import { plannedId, type FleetLane } from '../rules/fleet'
+import { isOver, isYours } from '../rules/runs'
+import { overlapOf, type Planned } from '../rules/schedule'
+import { get } from '../rules/tables'
+import { startOfDay } from '../rules/time'
+import { useStore } from '../store'
+import type { Fleet } from './useFleet'
+
+const props = defineProps<{ lanes: readonly FleetLane[]; fleet: Fleet; loading: boolean; failed: boolean }>()
+const emit = defineEmits<{ retry: [] }>()
+const { t, locale } = useI18n()
+const { state } = useStore()
+const { time, when } = useWords()
+const { item, view, range, isNow } = props.fleet
+
+const agentOf = (id: string): Agent => get(state.value, 'agents', id.startsWith('S-') ? get(state.value, 'schedules', id.split('@')[0]!).agent : get(state.value, 'runs', id).agent)
+const runItem = (run: Run): ListItem => ({ id: run.id, title: agentOf(run.id).name, text: isOver(run) ? run.title : run.line, end: when(run.startedAt), ...(isOver(run) ? { unread: false } : {}) })
+function plannedItem(planned: Planned): ListItem {
+  const other = planned.skipped ? undefined : overlapOf(state.value, planned.schedule, planned.at)
+  return {
+    id: plannedId(planned), title: get(state.value, 'agents', planned.agent).name, text: planned.skipped ? t('agents.fleet.planned.skipped') : planned.schedule.title, end: time(planned.at),
+    ...(planned.skipped ? { unread: false } : {}), ...(other === undefined ? {} : { note: t('agents.fleet.planned.with', { other: get(state.value, 'agents', other.agent).name }), tone: 'warning' as const }),
+  }
+}
+const runs = computed(() => props.lanes.flatMap((lane) => lane.runs))
+const planned = computed(() => props.lanes.flatMap((lane) => lane.planned).sort((left, right) => left.at - right.at))
+const earlier = computed(() => runs.value.filter(isOver).sort((left, right) => right.startedAt - left.startedAt))
+const day = (at: Moment): string => formatDateTime(new Date(at), locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
+
+const groups = computed<ItemGroup[]>(() => {
+  const now = isNow.value ? [
+    { id: 'yours', label: t('agents.fleet.groups.yours'), items: runs.value.filter(isYours).map(runItem) },
+    { id: 'working', label: t('agents.fleet.groups.working'), items: runs.value.filter((run) => !isOver(run) && !isYours(run)).map(runItem) },
+  ] : []
+  if (view.value === 'week') {
+    // A list per day, today first; the days before it at the end, closed up in their own order.
+    const days = new Map<Moment, ListItem[]>()
+    for (const each of planned.value) days.set(startOfDay(each.at), [...(days.get(startOfDay(each.at)) ?? []), plannedItem(each)])
+    const past = new Map<Moment, ListItem[]>()
+    for (const run of earlier.value) past.set(startOfDay(run.startedAt), [...(past.get(startOfDay(run.startedAt)) ?? []), runItem(run)])
+    return [...now, ...[...days].map(([at, items]) => ({ id: `on-${at}`, label: day(at), items })), ...[...past].map(([at, items]) => ({ id: `ran-${at}`, label: t('agents.fleet.groups.ranOn', { day: day(at) }), items, folds: true }))]
+  }
+  return [...now, { id: 'later', label: t('agents.fleet.groups.later'), items: planned.value.map(plannedItem) }, { id: 'earlier', label: t(isNow.value ? 'agents.fleet.groups.earlier' : 'agents.fleet.groups.ran'), items: earlier.value.map(runItem), folds: true }]
+})
+const nothing = computed(() => !props.loading && groups.value.every((group) => group.items.length === 0))
+</script>
+
+<template>
+  <EmptyState v-if="failed" kind="failed" :title="t('agents.fleet.laneFailed')"><template #action><Button @click="emit('retry')">{{ t('agents.desk.failed.retry') }}</Button></template></EmptyState>
+  <EmptyState v-else-if="nothing" kind="all-clear" :title="t('agents.fleet.groups.none')" />
+  <ItemList v-else class="list" :label="t('agents.fleet.lanes')" :groups="groups" :of="`${view}-${range.from}`" :follow="false" :loading="loading" @open="(row: ListItem) => { item = row.id }">
+    <template #lead="{ item: row }"><AgentMark :agent="agentOf(row.id)" /></template>
+  </ItemList>
+</template>
+
+<style scoped>
+.list { margin-inline: calc(-1 * var(--ui-page-p, 0px)); }
+</style>

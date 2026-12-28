@@ -1,6 +1,7 @@
 // What Tillerway knows. Everything is a table of flat rows with an id (rules/tables.ts changes them and
 // takes changes back); what can be worked out from the rows is never a field here, it is a function in rules/.
 import type { IconName } from '../../../../ui/Icon/icons'
+import type { Recurrence as Rule } from '../../../../ui/blocks/RecurrenceField/recurrence'
 
 export type Id = string
 /** Milliseconds, as Date.now() answers them. */
@@ -185,10 +186,8 @@ export interface Request {
   reason: string | null
 }
 
-export type Recurrence =
-  /** `days`: 1 is Monday; for `month` the day of the month. */
-  | { every: 'day' | 'week' | 'month'; days: number[]; times: string[] }
-  | { event: string }
+/** By the clock, as RecurrenceField writes it, or when something happens. */
+export type Recurrence = Rule | { event: string }
 export interface Schedule {
   id: Id
   agent: Id

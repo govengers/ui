@@ -5,7 +5,7 @@ import { changedFiles } from '../data/today'
 import { paymentFiles } from '../data/files'
 import { paymentReview, restart } from '../data/requests'
 import { testTakes } from '../data/cases'
-import type { Cue, Moment, RefundLine, State } from '../model'
+import type { Cue, Id, Moment, PlanStep, RefundLine, Schedule, State } from '../model'
 import { kept, sumOf } from '../rules/fares'
 import { changeOf } from '../rules/lines'
 import { charge, endStep, finish, hear, lastStep, nextStep, planTo, turn } from '../rules/runs'
@@ -18,6 +18,16 @@ import { caseCount } from '../rules/tests'
 export function plan(state: State, at: Moment, kind: string, run: string | null = null, given: Cue['given'] = {}): State {
   // Ids of the clock and the kind: the same cue twice at one moment would be a mistake.
   return add(state, 'cues', { id: `${kind}:${run ?? ''}:${Object.values(given).join(':')}:${at}`, at, kind, run, given })
+}
+
+/** A run of a schedule begins: by the clock, or by hand when there is a `by`. */
+export function scheduled(state: State, { agent: id, title }: Schedule, at: Moment, by: Id | null): { state: State; run: Id } {
+  const agent = get(state, 'agents', id)
+  const run = nextId(state, 'runs', 'R-')
+  const steps = ['Read what there is', 'Work through it', 'Write down the result'].map((text, index): PlanStep => ({ id: `${run}/${index + 1}`, text, state: index === 0 ? 'doing' : 'open' }))
+  const added = add(state, 'runs', { id: run, agent: id, version: agent.live, title, state: 'working', line: 'Reading what there is', progress: null, from: by === null ? 'schedule' : 'person', by, startedAt: at, since: at, before: [], cost: 0, results: 0, plan: steps, files: [], told: null, continues: null })
+  const begun = nextStep(added, run, { at, seconds: null, cents: 1, doing: 'Reading what there is', done: 'Read what there is' })
+  return { state: plan(begun, at + 8 * second, 'work', run, { line: by === null ? 'Done' : 'Done, started by hand' }), run }
 }
 
 type Handler = (state: State, cue: Cue) => State
@@ -133,6 +143,14 @@ export const handlers: Record<string, Handler> = {
     if (next === undefined) return finish(state, run!, String(given['line']), at, 1)
     const working = nextStep(planTo(state, run!, next.text), run!, { at, seconds: null, cents: 6, doing: next.text })
     return plan(turn(working, run!, 'working', next.text, at), at + 12 * second, 'work', run, given)
+  },
+
+  /** A planned run that somebody moved to today begins, unless it was left out, turned off or paused since. */
+  scheduled(state, { at, given }) {
+    const schedule = get(state, 'schedules', String(given['schedule']))
+    const from = Number(given['from'])
+    const waits = schedule.on && !schedule.skipped.includes(from) && schedule.moved.some((each) => each.from === from && each.to === at)
+    return waits && state.fleet[0]!.paused === null && get(state, 'agents', schedule.agent).paused === null ? scheduled(state, schedule, at, null).state : state
   },
 
   /** An answer in the chat: it reads for a moment, then its words come in. */

@@ -1,25 +1,20 @@
 // When something runs next: the dates a rule gives, with single ones left out or moved.
+import { dayOf } from '../../../../../ui/dates'
+import { nextDates, type Occurrence } from '../../../../../ui/blocks/RecurrenceField/recurrence'
 import type { Id, Moment, Recurrence, Schedule, State } from '../model'
-import { addDays, startOfDay } from './time'
+import { clock } from './words'
 
-function onDay(rule: Exclude<Recurrence, { event: string }>, day: Moment): boolean {
-  const date = new Date(day)
-  if (rule.every === 'day') return true
-  return rule.days.includes(rule.every === 'week' ? date.getDay() || 7 : date.getDate())
-}
+const occurrence = (at: Moment): Required<Occurrence> => ({ day: dayOf(new Date(at)), time: clock(at) })
+const momentOf = ({ day, time = '00:00' }: Occurrence): Moment => new Date(`${day}T${time}`).getTime()
+
 /** Every moment the rule gives in [from, to), without what was changed by hand. */
 export function datesOf(rule: Recurrence, from: Moment, to: Moment): Moment[] {
   if ('event' in rule) return []
-  const dates: Moment[] = []
-  for (let day = startOfDay(from); day < to; day = addDays(day, 1)) {
-    if (!onDay(rule, day)) continue
-    for (const time of [...rule.times].sort()) {
-      const [hours = 0, minutes = 0] = time.split(':').map(Number)
-      const at = new Date(day).setHours(hours, minutes, 0, 0)
-      if (at >= from && at < to) dates.push(at)
-    }
+  // What is asked for by number is asked for again until it reaches the end.
+  for (let count = 16; ; count *= 4) {
+    const dates = nextDates(rule, occurrence(from - 1), count).map(momentOf)
+    if (dates.length < count || dates.at(-1)! >= to) return dates.filter((at) => at >= from && at < to)
   }
-  return dates
 }
 
 export interface Planned { schedule: Schedule; agent: Id; at: Moment; /** What the rule says, when somebody moved it. */ from: Moment; skipped: boolean }
@@ -32,8 +27,8 @@ export function plannedOf(state: State, from: Moment, to: Moment): Planned[] {
     return [...given].map((rule) => ({ schedule, agent: schedule.agent, at: moved.get(rule) ?? rule, from: rule, skipped: schedule.skipped.includes(rule) }))
   }).filter((each) => each.at >= from && each.at < to).sort((left, right) => left.at - right.at)
 }
-export function nextOf(schedule: Schedule, now: Moment, count = 3): Moment[] {
-  return datesOf(schedule.rule, now, addDays(now, 'every' in schedule.rule && schedule.rule.every === 'month' ? 31 * (count + 1) : 7 * (count + 1))).slice(0, count)
+export function nextOf({ rule }: Pick<Schedule, 'rule'>, now: Moment, count = 3): Moment[] {
+  return 'event' in rule ? [] : nextDates(rule, occurrence(now), count).map(momentOf)
 }
 /** Another planned run on the booking system at the same time; both would slow the counter down. */
 export function overlapOf(state: State, schedule: Schedule, at: Moment): Planned | undefined {

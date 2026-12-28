@@ -2,10 +2,11 @@
 // messages/, each with both languages side by side.
 import { answers } from './messages/answers'
 import { desk } from './messages/desk'
+import { fleet } from './messages/fleet'
 import { frame } from './messages/frame'
 import { run } from './messages/run'
 
 export const messages = {
-  en: { agents: { ...frame.en, ...answers.en, desk: desk.en, run: run.en } },
-  de: { agents: { ...frame.de, ...answers.de, desk: desk.de, run: run.de } },
+  en: { agents: { ...frame.en, ...answers.en, desk: desk.en, fleet: fleet.en, run: run.en } },
+  de: { agents: { ...frame.de, ...answers.de, desk: desk.de, fleet: fleet.de, run: run.de } },
 }

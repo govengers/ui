@@ -4,7 +4,7 @@ import type { Entry, Moment, State } from '../model'
 import { log as write, you } from '../rules/runs'
 import { wayBack, type WayBack } from '../rules/tables'
 
-/** A message of messages.ts below `agents.`, with what it names. */
+/** A message of messages.ts below `agents.`, with what it names; a moment is `at`, and act.ts writes it in the reader's language. */
 export interface Said { key: string; params?: Record<string, string | number> }
 export interface Refusal extends Said {
   /** The element that settles it, for the focus: an id or the `name` of a field. */

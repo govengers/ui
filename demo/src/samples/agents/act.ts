@@ -4,7 +4,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useUndo } from '../../../../ui/undo'
 import { useSample } from '../sample'
-import { commands, perform, type CommandName, type InputOf, type Refusal } from './commands'
+import { commands, perform, type CommandName, type InputOf, type Refusal, type Said } from './commands'
 import type { State } from './model'
 import { useStore } from './store'
 import { useWords } from './parts/words'
@@ -14,15 +14,22 @@ export interface Refused { text: string; at?: string | undefined }
 /** The shape errorText() of ui/submit.ts quotes: a server that has written the sentence itself. */
 const sentence = (message: string, status = 409): Error => Object.assign(new Error(message), { status })
 
+/** For a piece that waits for a promise and shows why it was refused: Lanes, Composer, Switch. */
+export async function accepted(call: Promise<Refused | null>): Promise<void> {
+  const refused = await call
+  if (refused !== null) throw sentence(refused.text)
+}
+
 export function useAct() {
   const { t } = useI18n()
   const { change } = useUndo()
   const { show } = useSample()
   const { state, commit, now, lostSince } = useStore()
-  const { time } = useWords()
+  const { time, when } = useWords()
   const busy = ref(false)
 
-  const say = ({ key, params, at }: Refusal): Refused => ({ text: t(key, params ?? {}), at })
+  const sentenceOf = ({ key, params = {} }: Said): string => t(key, typeof params['at'] === 'number' ? { ...params, at: when(params['at']) } : params, Number(params['n'] ?? 1))
+  const say = (refusal: Refusal): Refused => ({ text: sentenceOf(refusal), at: refusal.at })
   function goBack(way: (state: State) => State | undefined): void {
     const before = way(state.value)
     if (before === undefined) throw sentence(t('agents.refused.tooLate'))
@@ -51,7 +58,7 @@ export function useAct() {
     }
     // Runs again when it is done again: from the state as it is then.
     await change({
-      text: t(outcome.said.key, outcome.said.params ?? {}, Number(outcome.said.params?.['n'] ?? 1)),
+      text: sentenceOf(outcome.said),
       do() {
         const again = run()
         if ('refused' in again) throw sentence(say(again.refused).text)

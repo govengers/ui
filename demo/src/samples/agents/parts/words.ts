@@ -32,10 +32,11 @@ export function useWords() {
     const days = inDays(at)
     return days === 0 ? time(at) : days === 1 ? t('agents.time.tomorrow', { time: time(at) }) : date(at)
   }
-  /** "18 min", "3 h 05 min". */
+  /** "18 min", "3 h 05 min", "10 h". */
   function span(milliseconds: number): string {
     const minutes = Math.round(milliseconds / minute)
     if (minutes < 60) return t('agents.time.minutes', { n: minutes })
+    if (minutes < 24 * 60 && minutes % 60 === 0) return t('agents.time.fullHours', { h: minutes / 60 })
     if (minutes < 24 * 60) return t('agents.time.hours', { h: Math.floor(minutes / 60), m: String(minutes % 60).padStart(2, '0') })
     return t('agents.time.days', { n: Math.round(minutes / 60 / 24) }, Math.round(minutes / 60 / 24))
   }
@@ -45,6 +46,8 @@ export function useWords() {
     /** Less than an hour is left, or it is over. */
     isUrgent: (at: Moment): boolean => at - now.value.getTime() < hour,
     longDate: (at: Moment): string => formatDateTime(new Date(at), locale.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+    /** "16 – 22 November": both days are part of it. */
+    dates: (from: Moment, to: Moment): string => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'long' }).formatRange(from, to),
     tomorrow: () => addDays(startOfDay(now.value.getTime()), 1),
     euro: (cents: Cents): string => formatCurrency(cents / 100, locale.value, 'EUR'),
     /** A price with three decimals: €0.801 per litre. */

@@ -1,0 +1,61 @@
+// The Fleet: the day, the week and the rules by which the agents run.
+export const fleet = {
+  en: {
+    title: 'Fleet', lanes: 'Runs of all agents', agent: 'Agent',
+    view: { label: 'Show', day: 'Day', week: 'Week', rules: 'Rules' },
+    today: 'Today', previousDay: 'Day before', nextDay: 'Next day', previousWeek: 'Week before', nextWeek: 'Next week', nothingBefore: 'Single runs are kept from {date} on',
+    glance: {
+      yours: 'Needs you', yoursValue: '{n} decision | {n} decisions', yoursStuck: '{n} decision, {stuck} run stuck | {n} decisions, {stuck} run stuck', nobody: 'Nothing',
+      working: 'Working', workingValue: '{n} run | {n} runs', workingPaused: '{n} run, on hold | {n} runs, on hold', rests: 'Nothing, the fleet is paused', next: 'Next by itself', nextValue: '{time}, {agent}', none: 'Nothing planned',
+      tonight: 'Tonight', tonightValue: '{agent}, {from} to {to}', uncovered: 'Nobody watches',
+      clash: 'Same system at once', clashValue: '{time}, {agent} and {other}', clear: 'Not in the next 7 days',
+    },
+    columns: { runs: 'Runs' },
+    pausedBy: 'Paused by {name}, {date}', pausedAll: 'Paused since {time}',
+    groups: { yours: 'Needs you', working: 'Working now', later: 'Planned', earlier: 'Over', ran: 'Ran', none: 'Nothing ran, and nothing is planned', ranOn: '{day}, over' },
+    laneFailed: 'The runs could not be read.',
+    pause: 'Pause the fleet', pauseTitle: 'Pause the fleet?', runsStop: '{n} run stops after its present step. | {n} runs stop after their present step.', noneStops: 'No run is at work.', plannedOut: '{n} planned run until tomorrow, {time}, is left out. | {n} planned runs until tomorrow, {time}, are left out.', keepsYours: 'What waits for you stays on the Desk, and can be decided.',
+    run: { started: 'Started', cost: 'Cost', plan: 'Plan', result: 'Result', last: 'Last steps', open: 'Open the run', decide: 'Decide now', side: 'Run' },
+    planned: {
+      side: 'Planned run', when: 'When', takes: 'Takes about', rule: 'Rule', uses: 'Works on', bookings: 'Booking system', now: 'Run now', skip: 'Skip once', unskip: 'Run it after all', skipped: 'Left out by you',
+      moved: 'Moved once, from {time}.', always: 'From now on {rule}', back: 'Back to {time}', move: 'Move to', date: 'Day', time: 'Time', save: 'Move the run', chooseTime: 'Choose a day and a time.',
+      with: '{other} runs then, too', clash: '{other} runs then, too, until {until}. Both read the booking system, which slows the counter down.', free: 'Move to {time}', change: 'Change the rule', gone: 'This run is not planned any more', goneText: 'It was moved, has begun, or its rule was changed.',
+    },
+    rules: {
+      more: 'More for {agent}', unread: 'The rules could not be read.', title: 'What runs by itself', caption: 'Rules by which the agents run', task: 'Task', when: 'When', next: 'Next', last: 'Last runs', on: 'By itself', off: 'Off', paused: 'Agent paused', event: 'When it happens',
+      lastLabel: 'Last {n} runs of {agent}', none: 'None this month', states: { done: 'Done', yours: 'Waits for you', working: 'At work', stopped: 'Stopped', failed: 'Failed' },
+      byItself: 'Runs by itself', switch: '{agent}: {task}, by itself', change: 'Change when it runs', edit: 'When {agent} runs', byEvent: 'This task does not go by the clock. It begins by itself:', save: 'Save the rule', cancel: 'Cancel', effect: 'Dates you moved or left out by hand are planned as the rule says again.',
+    },
+    empty: { title: 'No agents yet', text: 'Each agent has a line here: what it did today, what it is doing now, and when it runs next by itself.' },
+    keys: { previous: 'Day or week before', next: 'Next day or week', today: 'Today', view: 'Day, week, rules' },
+  },
+  de: {
+    title: 'Flotte', lanes: 'Läufe aller Agenten', agent: 'Agent',
+    view: { label: 'Anzeigen', day: 'Tag', week: 'Woche', rules: 'Regeln' },
+    today: 'Heute', previousDay: 'Tag davor', nextDay: 'Nächster Tag', previousWeek: 'Woche davor', nextWeek: 'Nächste Woche', nothingBefore: 'Einzelne Läufe gibt es ab {date}',
+    glance: {
+      yours: 'Braucht dich', yoursValue: '{n} Entscheidung | {n} Entscheidungen', yoursStuck: '{n} Entscheidung, {stuck} Lauf steckt fest | {n} Entscheidungen, {stuck} Lauf steckt fest', nobody: 'Nichts',
+      working: 'In Arbeit', workingValue: '{n} Lauf | {n} Läufe', workingPaused: '{n} Lauf, hält an | {n} Läufe, halten an', rests: 'Nichts, die Flotte pausiert', next: 'Als Nächstes von selbst', nextValue: '{time}, {agent}', none: 'Nichts geplant',
+      tonight: 'Heute Nacht', tonightValue: '{agent}, {from} bis {to}', uncovered: 'Niemand wacht',
+      clash: 'Zugleich auf einem System', clashValue: '{time}, {agent} und {other}', clear: 'Nicht in den nächsten 7 Tagen',
+    },
+    columns: { runs: 'Läufe' },
+    pausedBy: 'Pausiert von {name}, {date}', pausedAll: 'Pausiert seit {time}',
+    groups: { yours: 'Braucht dich', working: 'In Arbeit', later: 'Geplant', earlier: 'Vorbei', ran: 'Gelaufen', none: 'Nichts gelaufen, nichts geplant', ranOn: '{day}, vorbei' },
+    laneFailed: 'Die Läufe ließen sich nicht laden.',
+    pause: 'Flotte pausieren', pauseTitle: 'Flotte pausieren?', runsStop: '{n} Lauf hält nach dem jetzigen Schritt an. | {n} Läufe halten nach ihrem jetzigen Schritt an.', noneStops: 'Kein Lauf ist in Arbeit.', plannedOut: '{n} geplanter Lauf bis morgen, {time}, fällt aus. | {n} geplante Läufe bis morgen, {time}, fallen aus.', keepsYours: 'Was auf dich wartet, bleibt auf dem Tisch und lässt sich entscheiden.',
+    run: { started: 'Begonnen', cost: 'Kosten', plan: 'Plan', result: 'Ergebnis', last: 'Letzte Schritte', open: 'Lauf öffnen', decide: 'Jetzt entscheiden', side: 'Lauf' },
+    planned: {
+      side: 'Geplanter Lauf', when: 'Wann', takes: 'Dauert etwa', rule: 'Regel', uses: 'Arbeitet mit', bookings: 'Buchungssystem', now: 'Jetzt starten', skip: 'Einmal auslassen', unskip: 'Doch laufen lassen', skipped: 'Von dir ausgelassen',
+      moved: 'Einmal verschoben, vorher {time}.', always: 'Ab jetzt {rule}', back: 'Zurück auf {time}', move: 'Verschieben auf', date: 'Tag', time: 'Uhrzeit', save: 'Lauf verschieben', chooseTime: 'Wähle einen Tag und eine Uhrzeit.',
+      with: 'Dann läuft auch {other}', clash: 'Bis {until} läuft auch {other}. Beide lesen das Buchungssystem, das bremst den Schalter.', free: 'Auf {time} verschieben', change: 'Regel ändern', gone: 'Dieser Lauf ist nicht mehr geplant', goneText: 'Er wurde verschoben, hat begonnen, oder die Regel wurde geändert.',
+    },
+    rules: {
+      more: 'Mehr zu {agent}', unread: 'Die Regeln ließen sich nicht laden.', title: 'Was von selbst läuft', caption: 'Regeln, nach denen die Agenten laufen', task: 'Aufgabe', when: 'Wann', next: 'Nächster', last: 'Letzte Läufe', on: 'Von selbst', off: 'Aus', paused: 'Agent pausiert', event: 'Wenn es eintritt',
+      lastLabel: 'Letzte {n} Läufe von {agent}', none: 'Keine in diesem Monat', states: { done: 'Fertig', yours: 'Wartet auf dich', working: 'In Arbeit', stopped: 'Angehalten', failed: 'Fehlgeschlagen' },
+      byItself: 'Läuft von selbst', switch: '{agent}: {task}, von selbst', change: 'Ändern, wann er läuft', edit: 'Wann {agent} läuft', byEvent: 'Diese Aufgabe geht nicht nach der Uhr. Sie beginnt von selbst:', save: 'Regel speichern', cancel: 'Abbrechen', effect: 'Termine, die du von Hand verschoben oder ausgelassen hast, gelten wieder nach der Regel.',
+    },
+    empty: { title: 'Noch keine Agenten', text: 'Jeder Agent hat hier eine Zeile: was er heute getan hat, was er gerade tut und wann er das nächste Mal von selbst läuft.' },
+    keys: { previous: 'Tag oder Woche davor', next: 'Nächster Tag oder nächste Woche', today: 'Heute', view: 'Tag, Woche, Regeln' },
+  },
+}

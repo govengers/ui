@@ -6,4 +6,6 @@ const money = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }
 export const euros = (cents: Cents): string => money.format(cents / 100)
 export const count = (n: number, [one, many]: readonly [string, string]): string => `${n} ${n === 1 ? one : many}`
 export const refunds = ['refund', 'refunds'] as const
+/** In the middle of a sentence: "Maren Toft approved 13 refunds". */
+export const goingOn = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1)
 export const clock = (at: number): string => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })

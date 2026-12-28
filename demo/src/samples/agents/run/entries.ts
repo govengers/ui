@@ -4,12 +4,11 @@ import { toldIt } from '../commands/run'
 import type { Run, State } from '../model'
 import { isWorking, nameOf } from '../rules/runs'
 import { stepsOf } from '../rules/trace'
+import { goingOn } from '../rules/words'
 
 /** An entry with what the tool was asked: the call itself, before what came back. */
 export interface RunEntry extends ActivityEntry { asked?: string }
 interface Texts { told: string; of(done: number, of: number): string }
-/** After a name the sentence goes on: "Maren Toft approved 13 refunds". */
-const goingOn = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1)
 
 export function entriesOf(state: State, run: Run, texts: Texts): RunEntry[] {
   const steps = stepsOf(state, run).map((step): RunEntry => {

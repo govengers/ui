@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The root of a sample's document: the view in its shell, and what an application has once: the
 // toasts, the history behind Undo, the list of the keys, the story.
-import { inject, nextTick, ref, type Component } from 'vue'
+import { computed, inject, nextTick, ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import ShortcutSheet from '../../../ui/ShortcutSheet/ShortcutSheet.vue'
@@ -20,6 +20,9 @@ const { shortcutsOpen } = useSample()
 provideUndo()
 const story = inject<StoryRun | undefined>('story', undefined)
 
+/** Another view is another element. Views that share a frame (`meta.frame`), two sides of one record, keep it. */
+const frame = computed(() => route.meta['frame'] ?? route.matched.at(-1)?.path)
+
 // Another view fades in; the first one stands at once. What was pressed is often gone with the old
 // view (a row, the way back): then the main part takes the focus, not the document.
 const moved = ref(false)
@@ -35,7 +38,7 @@ router.afterEach(async () => {
 <template>
   <RouterView v-if="route.meta['bare']" />
   <component :is="sample.shell ?? SampleShell" v-else :nav="sample.navigation(t)" :title="typeof sample.company === 'string' ? sample.company : sample.company()">
-    <RouterView v-slot="{ Component: View }"><component :is="View" :key="route.matched.at(-1)?.path" :class="{ arrives: moved }" /></RouterView>
+    <RouterView v-slot="{ Component: View }"><component :is="View" :key="frame" :class="{ arrives: moved }" /></RouterView>
   </component>
   <Toast />
   <ShortcutSheet v-model="shortcutsOpen" />
