@@ -121,9 +121,16 @@ function takeFocus(next: HTMLElement): void {
   next.addEventListener('blur', unset)
   next.focus()
 }
+/** A double click acts once: its second half is over the toast that slid or came into the place of the first. */
+let pressedAt = -Infinity
+function presses(event: MouseEvent): boolean {
+  const second = event.detail > 1 && event.timeStamp - pressedAt < 250
+  pressedAt = event.timeStamp
+  return !second
+}
 function run(item: ToastItem, event: MouseEvent): void {
-  // On its way out it can still be under the pointer: a second press must not do it again.
-  if (!props.preview && !toasts.includes(item)) return
+  // On its way out it can still be under the pointer.
+  if (!presses(event) || (!props.preview && !toasts.includes(item))) return
   close(item, event, true)
   item.action?.run()
 }
@@ -197,7 +204,7 @@ function pin(element: Element): void {
             </div>
             <Button v-if="item.action" size="sm" @click="run(item, $event)">{{ item.action.label }}</Button>
           </div>
-          <Button variant="ghost" size="sm" class="ui-toast__close" :label="t('ui.close')" @click="close(item, $event)">
+          <Button variant="ghost" size="sm" class="ui-toast__close" :label="t('ui.close')" @click="presses($event) && close(item, $event)">
             <template #icon><Icon name="x" /></template>
           </Button>
         </div>

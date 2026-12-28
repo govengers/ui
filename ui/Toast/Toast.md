@@ -94,7 +94,7 @@ edge that the panel leaves free.
 - Escape goes back and closes nothing, neither the toast nor the dialog around it.
 - Closed by keyboard, the next toast takes the focus as a whole, so a second Enter closes nothing; after the last one, and
   after an action, it returns to where it was.
-- A finger pushes a toast to either side.
+- A finger pushes a toast to either side. A double click is one press: it does not reach the toast that slides after.
 
 ## Slots
 

@@ -173,6 +173,20 @@ describe('its action', () => {
     await pass()
     expect(messages()).toEqual([])
   })
+  test('and the X take a double click as one press: Redo stands where Undo stood', async () => {
+    let redone = 0
+    const click = (target: Element, detail: number, at: number) => target.dispatchEvent(Object.defineProperty(new MouseEvent('click', { bubbles: true, detail }), 'timeStamp', { value: at }))
+    await said({ message: 'Archived', action: undo(() => void toast({ message: 'Undone', action: { label: 'Redo', run: () => { redone += 1 } } })) }, { message: 'Not sent', variant: 'danger' })
+    click(button('Undo'), 1, 1000)
+    await nextTick()
+    click(button('Redo'), 2, 1150)
+    click(closeOf('Not sent'), 3, 1300)
+    expect([redone, messages()]).toEqual([0, ['Archived', 'Not sent', 'Undone']])
+    // Quick, and meant.
+    click(closeOf('Not sent'), 4, 1600)
+    await pass()
+    expect(messages()).toEqual(['Undone'])
+  })
   test('gives the focus back to the page, not to the next toast', async () => {
     const control = onPage()
     await said({ message: 'Not sent', variant: 'danger' }, { message: 'Archived', action: undo() })
