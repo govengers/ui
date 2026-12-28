@@ -12,7 +12,7 @@ laws: [chunking, pareto-principle, selective-attention, doherty-threshold]
 
 # DetailPage
 
-One record (D33), written for a customer one is about to call: the name, the status when it is not as usual, what they owe and
+One record (D33), written for a customer one is about to call: the name, the status (a Badge when it is not as usual), what they owe and
 what they are worth, then their orders, who they are, and what colleagues wrote down. One Button goes on from here, by the
 status: "New order", "Take off hold", "Reactivate". What is rarer or cannot be taken back is in the menu.
 
