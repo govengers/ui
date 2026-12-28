@@ -2,9 +2,10 @@
 // order (01-I); leaving a refused field with another value clears its error (settle, D96), but
 // not while the press that took the focus away is still down. The bar says where the form stands,
 // takes a discard back, and leaving with unsaved edits asks in the page.
-import { afterEach, expect, test } from 'bun:test'
+import { afterEach, expect, spyOn, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import { useRouter, type Router } from 'vue-router'
+import { ApiError } from '../../../demo/src/api/runtime'
 import { calls, live, type Customer, type UpdateCustomer } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import Field from '../../Field/Field.vue'
@@ -209,6 +210,94 @@ test('another form in its place is the one that is saved, and the one that asks 
   button(root, 'Save')?.click()
   await settle()
   expect(engine.store.tables.customers.find(({ id }) => id === 'cus-002')?.name).toBe('Second')
+})
+
+/** One form over whichever record `id` names, with a Button to delete it. */
+function follow(id: { value: string }): { form: () => LiveFormState<Customer, UpdateCustomer>; saved: () => number } {
+  let state!: LiveFormState<Customer, UpdateCustomer>
+  let count = 0
+  view = mount(defineComponent({
+    setup() {
+      const form = state = useLiveForm({ target: live['customers.item'], params: () => ({ id: id.value }), call: calls.updateCustomer, pick: ({ name }: Customer): UpdateCustomer => ({ name }) })
+      const fields = form.fields as Fields
+      return () => h(DetailForm as Component, { form, action: 'updateCustomer', onSaved: () => (count += 1) }, {
+        default: () => h(Field, { label: 'Name' }, () => h(Input, { name: 'name', modelValue: fields['name'], 'onUpdate:modelValue': (value: string) => (fields['name'] = value) })),
+        danger: () => h('button', { type: 'button' }, 'Delete'),
+      })
+    },
+  }))
+  return { form: () => state, saved: () => count }
+}
+
+test('nothing said of one record stands under the next: no Undo, no "saved" of an answer that comes late', async () => {
+  const id = ref('cus-001')
+  const { saved } = follow(id)
+  // Nobody can delete what is not here yet.
+  expect(button(view!.root, 'Delete')).toBeUndefined()
+  await settle()
+  const { root } = view!
+  expect(button(root, 'Delete')).toBeDefined()
+  type(input(root, 'name'), 'First')
+  await settle(1)
+  await drawn()
+  button(root, 'Discard')?.click()
+  await settle()
+  expect(button(root, 'Undo')).toBeDefined()
+  id.value = 'cus-002'
+  await settle()
+  expect([button(root, 'Undo'), lead(root)]).toEqual([undefined, ''])
+  type(input(root, 'name'), 'Second')
+  await settle(1)
+  button(root, 'Save')?.click()
+  id.value = 'cus-003'
+  await settle()
+  expect([saved(), lead(root)]).toEqual([0, ''])
+})
+
+test('"Nothing has changed" goes with the first change', async () => {
+  const root = await open()
+  button(root, 'Save')?.click()
+  await settle()
+  type(input(root, 'name'), 'Something else')
+  await settle(1)
+  input(root, 'name').form!.requestSubmit()
+  await settle()
+  expect(lead(root)).toMatch(/^Saved at \d/)
+})
+
+test('a read that broke off is said in the bar, with the way to try it again; what was typed stays', async () => {
+  const { form } = follow(ref('cus-001'))
+  await settle()
+  const { root } = view!
+  type(input(root, 'name'), 'An hour of work')
+  const failing = form() as { error: { value: unknown }; retry: () => void }
+  const retry = spyOn(failing, 'retry')
+  ;(failing.error as { value: unknown }).value = new ApiError(500, { code: 'internal', message: 'x' })
+  await settle(1)
+  await drawn()
+  button(root, 'Retry')?.click()
+  expect([retry.mock.calls.length, input(root, 'name').value, document.activeElement]).toEqual([1, 'An hour of work', button(root, 'Save')!])
+})
+
+test('a changed field that is not on the page is a word in the bar, no way to it', async () => {
+  const shown = ref(true)
+  view = mount(defineComponent({
+    setup() {
+      const form = useLiveForm({ target: live['customers.item'], params: { id: 'cus-001' }, call: calls.updateCustomer, pick: ({ name, city }: Customer): UpdateCustomer => ({ name, city }) })
+      const fields = form.fields as Fields
+      return () => h(DetailForm as Component, { form, action: 'updateCustomer' }, { default: () => ['name', 'city'].filter((name) => name === 'name' || shown.value).map((name) => h(Field, { label: name, key: name }, () => h(Input, { name, modelValue: fields[name], 'onUpdate:modelValue': (value: string) => (fields[name] = value) }))) })
+    },
+  }))
+  await settle()
+  const { root } = view
+  type(input(root, 'city'), 'Utrecht')
+  await settle(1)
+  shown.value = false
+  await settle(1)
+  await drawn()
+  button(root, 'city')?.click()
+  await settle(1)
+  expect([lead(root), button(root, 'city')]).toEqual(['Changed: city', undefined])
 })
 
 test('Save over a conflict says what is to be decided first', async () => {

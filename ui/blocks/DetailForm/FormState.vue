@@ -7,8 +7,8 @@ import { useI18n } from 'vue-i18n'
 import Icon from '../../Icon/Icon.vue'
 import type { IconName } from '../../Icon/icons'
 import { formatTime } from '../../format'
-import { errorText } from '../../submit'
-import { goTo, labelOf } from '../LiveForm/controls'
+import { errorText, isTemporary } from '../../submit'
+import { controlOf, goTo, labelOf } from '../LiveForm/controls'
 import type { LiveFormState } from '../LiveForm/liveForm'
 
 const props = defineProps<{
@@ -34,14 +34,14 @@ const most = 3
 const all = ref(false)
 const root = useTemplateRef<HTMLElement>('root')
 const label = (name: string): string => (props.element ? labelOf(props.element, name) : name)
-interface Say { kind: string; text: string; sign?: IconName; names?: readonly string[] }
+interface Say { kind: string; text: string; sign?: IconName; names?: readonly string[]; retry?: boolean }
 const say = computed((): Say => {
   const { form, wrong, discarded, nothing, undecided } = props
   if (form.saving.value) return { kind: 'saving', text: t('ui.barSaving') }
   // First of all: what was discarded can only be brought back while this stands here, also of a record that is gone.
   if (discarded > 0) return { kind: 'discarded', text: [form.error.value && errorText(form.error.value, t), t('ui.formDiscarded', { n: discarded }, discarded)].filter(Boolean).join(' ') }
   // It was deleted, or is no longer ours to see, while somebody is still typing.
-  if (form.error.value) return { kind: 'error', sign: 'circle-exclamation-point', text: errorText(form.error.value, t) }
+  if (form.error.value) return { kind: 'error', sign: 'circle-exclamation-point', text: errorText(form.error.value, t), retry: isTemporary(form.error.value) }
   if (form.saveError.value) return { kind: 'error', sign: 'circle-exclamation-point', text: errorText(form.saveError.value, t) }
   if (wrong.length > 0) return { kind: 'error', sign: 'circle-exclamation-point', text: t('ui.formCheck'), names: wrong }
   if (form.conflicts.value.length > 0) return { kind: 'both', sign: 'users', text: t(undecided ? 'ui.formDecide' : 'ui.formBoth'), names: form.conflicts.value.map(({ name }) => name) }
@@ -52,15 +52,21 @@ const say = computed((): Say => {
 })
 
 watch(() => say.value.kind, () => (all.value = false))
+/** Presses on a name whose field has gone since it was drawn: it is drawn anew. */
+const missed = ref(0)
 /** "Name, Street and 2 more" in pieces: a name leads to its field, "2 more" to their names; what stands between them is said as the language does. */
 const list = computed(() => {
+  void missed.value
   const names = say.value.names ?? []
   const shown = all.value ? names : names.slice(0, most)
   const more = names.length - shown.length
   const words = [...shown.map(label), ...(more > 0 ? [t('ui.formMore', { n: more })] : [])]
   let at = 0
-  return new Intl.ListFormat(locale.value).formatToParts(words).map(({ type, value }) => ({ value, act: type === 'literal' ? undefined : at < shown.length ? go.bind(null, shown[at++]!) : showAll }))
+  return new Intl.ListFormat(locale.value).formatToParts(words).map(({ type, value }) => ({ value, act: type === 'literal' ? undefined : at < shown.length ? wayTo(shown[at++]!) : showAll }))
 })
+/** Its field, or the question about it; undefined while neither is on the page: then its name is only a word. */
+const wayTo = (name: string): (() => void) | undefined => (props.element && !controlOf(props.element, name) && !askedAbout(name) ? undefined : go.bind(null, name))
+const askedAbout = (name: string): HTMLElement | null | undefined => props.element?.querySelector<HTMLElement>(`[data-conflict="${CSS.escape(name)}"] button`)
 
 async function showAll(): Promise<void> {
   all.value = true
@@ -70,8 +76,14 @@ async function showAll(): Promise<void> {
 }
 function go(name: string): void {
   if (!props.element) return
+  if (!wayTo(name)) return void (missed.value += 1)
   goTo(props.element, name)
-  props.element.querySelector<HTMLElement>(`[data-conflict="${CSS.escape(name)}"] button`)?.focus({ preventScroll: true })
+  askedAbout(name)?.focus({ preventScroll: true })
+}
+function retry(): void {
+  props.form.retry()
+  // The Button goes with the failure.
+  props.element?.querySelector<HTMLElement>('[type="submit"]')?.focus({ preventScroll: true })
 }
 </script>
 
@@ -82,6 +94,7 @@ function go(name: string): void {
       {{ say.text }}
       <!-- What is only changed is on nobody's way to Save: the Tab key passes it, and stops there on the way back from the Buttons. -->
       <template v-for="({ value, act }, at) in list" :key="at"><button v-if="act" type="button" class="ui-form-state__go" :tabindex="say.kind === 'dirty' && !reached ? -1 : undefined" @click="act">{{ value }}</button><template v-else>{{ value }}</template></template>
+      <button v-if="say.retry" type="button" class="ui-form-state__go" @click="retry">{{ t('ui.retry') }}</button>
       <button v-if="say.kind === 'discarded'" type="button" class="ui-form-state__go" data-undo @click="emit('undo')">{{ t('ui.undo') }}</button>
     </span>
   </span>
@@ -98,10 +111,11 @@ function go(name: string): void {
 .ui-form-state[data-kind="saved"] > .ui-form-state__sign { color: var(--ui-success-ink); }
 .ui-form-state__go { padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: inherit; font-weight: var(--ui-weight-medium); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; text-align: start; }
 .ui-form-state[data-kind="discarded"] .ui-form-state__go { color: var(--ui-link); }
-/* A finger's height, more of it upwards: under the words stand the Buttons. */
+/* A finger's height, more of it upwards: under the words stand the Buttons. Behind all of the words: on two lines a press on a name means that one. */
 @media (pointer: coarse) {
+  .ui-form-state__words { isolation: isolate; }
   .ui-form-state__go { position: relative; }
-  .ui-form-state__go::after { content: ""; position: absolute; inset-block: calc(100% + var(--ui-space-1) - var(--ui-touch-min)) calc(-1 * var(--ui-space-1)); inset-inline: min(0px, (100% - var(--ui-touch-min)) / 2); }
+  .ui-form-state__go::after { content: ""; z-index: -1; position: absolute; inset-block: calc(100% + var(--ui-space-1) - var(--ui-touch-min)) calc(-1 * var(--ui-space-1)); inset-inline: min(0px, (100% - var(--ui-touch-min)) / 2); }
 }
 @keyframes ui-form-state-in { from { opacity: 0; translate: 0 var(--ui-travel-sm); } }
 </style>

@@ -82,13 +82,13 @@ columns (`7rem 1fr`); under 14rem of its own width one stands below the other.
 | Slot | Scope | Content |
 |------|-------|---------|
 | default | `{ fields, errors }` | one `Field` per field: `v-model="fields.name"`, `:error="errors['name']"`, `name="name"` |
-| `danger` | | in the bar, far from Save: delete |
+| `danger` | | in the bar, far from Save: delete. It comes with the record: nobody deletes what is not known yet |
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
-| `saved` | none | a save went through. The bar says so, a toast is not needed |
+| `saved` | none | a save went through, and its record still stands here. The bar says so, a toast is not needed |
 | `discarded` | none | Discard was pressed; its Undo stands in the bar for 8 seconds |
 
 ## What the bar says
@@ -100,6 +100,7 @@ columns (`7rem 1fr`); under 14rem of its own width one stands below the other.
 | refused | "Still to correct: Name and Email", also of one alone | Discard, Save |
 | a colleague changed the same field | "Also changed by somebody else: Country"; after a press on Save "Not saved. Choose first: Country" | Discard, Save |
 | deleted meanwhile | "This is no longer there." and what was typed stays on the page | Discard, Save |
+| the read broke off | why, with Retry; what was typed stays | Discard, Save |
 | not sent | why, in a sentence | Discard, Save |
 | saved | "Saved at 14:02", until the next change | Save, quiet |
 | discarded | "2 changes discarded" with Undo, also where the record is gone | Save, quiet |
@@ -130,12 +131,13 @@ there (D27). Discard has no `data-action`: it changes nothing on the server. The
 ## Gotchas
 
 - Do not disable the fields while it saves: they stay as they are, and what is typed meanwhile goes with the next save.
-- The names in the bar are the labels of the Fields. A field that is not on the page is named as in the patch.
+- The names in the bar are the labels of the Fields. A field that is not on the page is named as in the patch, and its
+  name is only a word: there is no way to it. One in a closed Disclosure opens it.
 - A refusal shows at the Field of the same `name`. One without a control on the page is said in the bar.
 - Leaving with unsaved edits asks in a dialog that names them, with "Save and leave". Nobody is asked with
   `leaveGuard: false`, for a change of the query, or after `form.reset()`.
 - The bar is the end of the card and brings its padding: over the fields it reaches from edge to edge. With a
   FormSection inside, the title stands above the parts, whatever the look does with card titles.
 - What is typed while "Save and leave" runs is not lost: the page stays until that is saved, too.
-- `form` may become another one while the form stands: nothing of the last one is kept, and the question before
+- `form` may become another one while the form stands, or the same one get another record: nothing of the last one is kept, no Undo either, and the question before
   leaving is about the one on the page.

@@ -92,9 +92,12 @@ async function submit(): Promise<boolean> {
   }
   forget()
   refused.value = false
+  const about = props.form
   const waits = stillWaiting()
-  const saved = await props.form.save(element.value)
+  const saved = await about.save(element.value)
   const waiting = waits()
+  // Another form stands here by now: nothing of this one is said about it.
+  if (about !== props.form) return false
   undecided.value = props.form.conflicts.value.length > 0
   if (saved) emit('saved')
   else if (Object.keys(props.form.errors).length > 0) refuse(waiting)
@@ -141,7 +144,17 @@ async function undo(): Promise<void> {
   await nextTick()
   element.value?.querySelector<HTMLElement>('[type="submit"]')?.focus({ preventScroll: true })
 }
-watch(() => props.form.dirty.value, (edited) => { if (edited) forget() })
+watch(() => props.form.dirty.value, (edited) => {
+  if (!edited) return
+  forget()
+  nothing.value = false
+})
+// Another record, in this form or with one of its own: what was said of the last one goes with it.
+watch([() => props.form, () => props.form.loading.value], ([now, loading], [before]) => {
+  if (now === before && !loading) return
+  forget()
+  refused.value = nothing.value = undecided.value = false
+}, { flush: 'sync' })
 
 onBeforeUnmount(() => {
   clearTimeout(pause)
@@ -175,7 +188,8 @@ const failure = computed(() => {
       <!-- Before the bar: a conflict of a field that has no place on the page stands here. -->
       <LiveChanges class="ui-detail-form__changes" :form="form" :show="show" />
       <ActionBar v-if="!form.error.value || form.item.value !== undefined" class="ui-detail-form__bar" :state="state" :sticky="sticky" @focusin="reached = true" @focusout="reached = false">
-        <template v-if="slots.danger" #danger><slot name="danger" /></template>
+        <!-- Not before it is known what would be deleted. -->
+        <template v-if="slots.danger && form.item.value !== undefined" #danger><slot name="danger" /></template>
         <template #lead><FormState :form="form" :element="element" :wrong="wrong" :discarded="discarded" :nothing="nothing" :undecided="undecided" :reached="reached" @undo="undo" /></template>
         <Button v-if="form.dirty.value" :disabled="form.saving.value" @click="discard">{{ t('ui.discard') }}</Button>
         <Button type="submit" :variant="form.dirty.value ? 'primary' : 'secondary'" :data-action="action" :disabled="form.loading.value" :loading="form.saving.value" :aria-keyshortcuts="ariaKeys('mod+s')">{{ saveLabel ?? t('ui.save') }}</Button>
