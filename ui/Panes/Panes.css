@@ -25,6 +25,8 @@
   --_pane-ground: var(--ui-surface);
   --_pane-p: var(--ui-page-p);
   --_pane-title: var(--ui-text-md);
+  /* A PageHeader that scrolls with the main pane on a phone stands on the pane's ground, not on the page's. */
+  --ui-header-ground: var(--_pane-ground);
   /* What sticks in it stops under its head. */
   --ui-sticky-top: 0px;
   --ui-sticky-bottom: 0px;

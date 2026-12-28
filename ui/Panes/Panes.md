@@ -155,6 +155,8 @@ Each pane is a region with its `label` and `data-pane`; those out of sight are `
   same address and is not a link.
 - The margin in a pane is that of the page, at most 24 px, and under a PageHeader exactly it. `--ui-page-p` on
   `.ui-pane` sets another one, for what stands in it, too.
+- On a phone a PageHeader above the panes takes its height from every one of them and stays. As the first thing in
+  `#main` it scrolls away with it, on the ground of the pane.
 - With text at twice its size on a phone the head and the foot go with the page, or they would fill the screen.
 - The panes that are out of sight stay as they are: their scroll, their fields. Do not load for them what only
   the open one needs: `room` says how many are there.

@@ -42,3 +42,8 @@ test('what sticks in a pane cannot rise over the pane that lies over it: every p
   const css = await Bun.file(new URL('Panes.css', import.meta.url)).text()
   expect(/\.ui-panes > :deep\(\.ui-pane\) \{([^}]*)\}/.exec(css)?.[1]).toContain('isolation: isolate;')
 })
+
+test('a PageHeader in a pane stands on the ground of the pane', async () => {
+  const css = await Bun.file(new URL('Panes.css', import.meta.url)).text()
+  expect(/\.ui-panes > :deep\(\.ui-pane\) \{([^}]*)\}/.exec(css)?.[1]).toContain('--ui-header-ground: var(--_pane-ground);')
+})
