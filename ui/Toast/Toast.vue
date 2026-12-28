@@ -180,7 +180,11 @@ function pin(element: Element): void {
 
 .ui-toast__list { position: relative; display: flex; flex-direction: column; gap: var(--ui-space-2); }
 .ui-toast__item, .ui-toast__more {
-  background: var(--ui-raised);
+  /* The board of a Banner in a look that has one, for it is the application that speaks here, too. */
+  color-scheme: var(--ui-banner-scheme);
+  --_board: color-mix(in srgb, var(--ui-banner-ground) calc(100% * var(--ui-banner-lit)), var(--ui-raised));
+  background: var(--_board);
+  color: var(--ui-ink);
   border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   box-shadow: var(--ui-shadow-md);

@@ -118,4 +118,5 @@ possible elsewhere, too.
 
 - `toast.ts` translates nothing: the message comes from the page's `messages.ts`.
 - Name the thing and the outcome, not "Done"; an error says what failed and what to do.
+- In a look whose Banner is a dark board (`--ui-banner-lit`, `signal`) a toast is one, too, by day as well.
 - A modal that does not open through [`useModal`](../modal.md) covers the toasts, and they cannot be pressed.

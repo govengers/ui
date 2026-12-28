@@ -56,7 +56,7 @@ const often = computed(() => props.item.times > 1 && (props.item.variant === 'da
 .ui-toast__item[data-variant="danger"] { --_tone: var(--ui-danger); }
 /* Mark, words and X stand on the first line, which is as high as a small Button. */
 .ui-toast__mark { height: var(--ui-control-h-sm); margin-inline: calc(-1 * var(--ui-space-1)) var(--ui-space-1); color: var(--ui-muted); }
-.ui-toast__sign { fill: var(--_tone); stroke: var(--ui-raised); }
+.ui-toast__sign { fill: var(--_tone); stroke: var(--_board); }
 /* The action stands under the words where one line does not hold both. */
 .ui-toast__body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-space-1) var(--ui-space-3); }
 .ui-toast__text { flex: 1 1 auto; max-width: 100%; min-width: 0; padding-block: calc((var(--ui-control-h-sm) - 1lh) / 2); text-wrap: pretty; }

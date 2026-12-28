@@ -101,8 +101,8 @@ export const pairs: Pair[] = [
   // A Banner writes in ink and lets the ground and the sign speak.
   ...text('--ui-ink', '--ui-danger-soft', '--ui-success-soft', '--ui-warning-soft', '--ui-info-soft'),
   ...text('--ui-ink-2', '--ui-danger-soft', '--ui-success-soft', '--ui-warning-soft', '--ui-info-soft'),
-  // Unless its ground is a board of its own: there the title may be lit in the colour of the state.
-  ...['--ui-ink', '--ui-ink-2', '--ui-danger', '--ui-success-ink', '--ui-warning-ink', '--ui-info-ink'].map((fg): Pair => ({ fg, bg: '--ui-banner-ground', min: 4.5, under: '--ui-surface', schemeOf: '--ui-banner-scheme' })),
+  // Unless its ground is a board of its own: there the title may be lit in the colour of the state. A Toast is one, too.
+  ...['--ui-ink', '--ui-ink-2', '--ui-muted', '--ui-danger', '--ui-success-ink', '--ui-warning-ink', '--ui-info-ink'].map((fg): Pair => ({ fg, bg: '--ui-banner-ground', min: 4.5, under: '--ui-surface', schemeOf: '--ui-banner-scheme' })),
 
   ...text('--ui-on-chrome', '--ui-chrome'),
   ...text('--ui-on-bare', '--ui-bare'),
