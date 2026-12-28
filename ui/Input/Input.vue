@@ -151,7 +151,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
 .ui-input[data-size="sm"] .ui-input__button { min-width: var(--ui-control-h-sm); }
 .ui-input__button:focus-visible { outline-offset: calc(-3 * var(--ui-border-width)); }
 .ui-input__button:active { color: var(--ui-ink); }
-.ui-input__button:disabled { cursor: not-allowed; }
+.ui-input__button:disabled { color: var(--ui-disabled-ink); cursor: not-allowed; }
 @media (hover: hover) {
   .ui-input__button:hover:not(:disabled) { color: var(--ui-ink); }
 }
