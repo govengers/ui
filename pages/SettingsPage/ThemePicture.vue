@@ -13,11 +13,13 @@ withDefaults(defineProps<{ theme: Theme; nav?: 'bar' | 'column' | undefined }>()
       <template v-if="nav === 'column'">
         <rect width="24" height="64" class="nav" />
         <rect x="4" y="16" width="16" height="7" rx="1.5" class="current" />
+        <path d="M6 19.5h10" class="here" />
         <path d="M6 9h10M6 29.5h11M6 38h9M6 46.5h11" class="muted" />
       </template>
       <template v-else>
         <rect width="96" height="13" class="nav" />
         <rect x="25" y="3" width="16" height="7" rx="1.5" class="current" />
+        <path d="M28 6.5h10" class="here" />
         <path d="M8 6.500h11M47 6.500h9M62 6.500h9" class="muted" />
       </template>
       <!-- The page: beside a column it begins at 24, under a bar at 0 and a little lower. -->
@@ -44,7 +46,8 @@ path { fill: none; stroke-width: 2.5; stroke-linecap: round; }
 .card { fill: var(--ui-card-ground); stroke: var(--ui-border); }
 .primary { fill: var(--ui-primary); }
 .ink { stroke: var(--ui-ink); }
+.here { stroke: var(--ui-on-nav-current); }
 .muted { stroke: var(--ui-nav-muted); }
 .words { stroke: var(--ui-muted); }
-.muted, .words, .thin { stroke-width: 1.5; }
+.here, .muted, .words, .thin { stroke-width: 1.5; }
 </style>

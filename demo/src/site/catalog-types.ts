@@ -24,4 +24,4 @@ export interface Elsewhere {
 }
 
 /** Values for CSS, each a `light-dark()` pair. */
-export interface LookColours { ground: string; surface: string; line: string; ink: string; muted: string; accent: string; nav: string; current: string; chrome: string }
+export interface LookColours { ground: string; surface: string; line: string; ink: string; muted: string; accent: string; nav: string; current: string; here: string; chrome: string }

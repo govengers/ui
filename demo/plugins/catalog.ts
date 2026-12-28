@@ -40,7 +40,7 @@ export function madeWith(root: string): Record<string, string[]> {
   }))
 }
 
-const parts = { ground: '--ui-bg', surface: '--ui-surface', line: '--ui-border', ink: '--ui-ink', muted: '--ui-muted', accent: '--ui-accent', nav: '--ui-nav', current: '--ui-nav-current', chrome: '--ui-chrome' } as const
+const parts = { ground: '--ui-bg', surface: '--ui-surface', line: '--ui-border', ink: '--ui-ink', muted: '--ui-muted', accent: '--ui-accent', nav: '--ui-nav', current: '--ui-nav-current', here: '--ui-on-nav-current', chrome: '--ui-chrome' } as const
 
 /** The colours of a look as `light-dark()` pairs, so a picture of it is right in both themes. */
 export function lookColours(root: string): Record<string, LookColours> {
@@ -49,7 +49,8 @@ export function lookColours(root: string): Record<string, LookColours> {
   const hex = (rgb: readonly number[]): string => `#${rgb.map(channel => Math.round(channel).toString(16).padStart(2, '0')).join('')}`
   return Object.fromEntries(readdirSync(directory).filter(file => file.endsWith('.css')).map(file => {
     const tokens = readTokens(`${base}\n${readFileSync(join(directory, file), 'utf8')}`)
-    const pair = (name: string): string => `light-dark(${(['light', 'dark'] as const).map(scheme => hex(resolve(tokens, name, scheme, resolve(tokens, '--ui-bg', scheme)))).join(', ')})`
+    // The plate of the current entry lies on the navigation; without one it has the colour of that.
+    const pair = (name: string): string => `light-dark(${(['light', 'dark'] as const).map(scheme => hex(resolve(tokens, name, scheme, resolve(tokens, name === parts.current ? '--ui-nav' : '--ui-bg', scheme)))).join(', ')})`
     return [file.replace('.css', ''), Object.fromEntries(Object.entries(parts).map(([part, name]) => [part, pair(name)])) as unknown as LookColours]
   }))
 }
