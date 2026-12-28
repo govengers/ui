@@ -85,9 +85,9 @@
 @keyframes ui-table-open { from { opacity: 0; } }
 
 /* ---- Groups: the head of one stays under the head of the table until the next one comes ---- */
-/* A stronger line ends the rows of the one before. */
-.ui-table__row:has(+ .ui-table__group), .ui-table__inside:has(+ .ui-table__group) { --_rule: var(--ui-border-strong); }
-.ui-table__row:has(+ .ui-table__group) > *, .ui-table__inside:has(+ .ui-table__group) > * { border-block-end-color: var(--ui-border-strong); }
+/* The line that rules off a sum ends the rows of the one before. */
+.ui-table__row:has(+ .ui-table__group), .ui-table__inside:has(+ .ui-table__group) { --_rule: var(--ui-table-total-ink); }
+.ui-table__row:has(+ .ui-table__group) > *, .ui-table__inside:has(+ .ui-table__group) > * { border-block-end-color: var(--ui-table-total-ink); }
 .ui-table__group { position: sticky; top: calc(var(--_top) + var(--_under) + var(--_head)); z-index: 2; background: var(--ui-table-group); }
 .ui-table__group > * { padding-block: 0; background: var(--ui-table-group); font-weight: var(--ui-weight-semibold); }
 .ui-table__group > .ui-table__name { padding-inline-start: 0; }
