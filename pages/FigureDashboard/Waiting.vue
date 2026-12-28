@@ -74,7 +74,7 @@ defineExpose({ stale: computed(() => orders.stale.value && !orders.loading.value
 <style scoped>
 /* One grid for all rows: amounts and dates stand under each other. */
 .entries { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; margin: 0; padding: 0; font-size: var(--ui-text-sm); list-style: none; }
-.entry { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: var(--ui-space-4); min-height: var(--ui-control-h); padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.entry { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-content: center; align-items: baseline; column-gap: var(--ui-space-4); min-height: var(--ui-control-h); padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .entry__name { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
 .entry__facts { grid-row: 2; display: flex; flex-wrap: wrap; column-gap: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .entry__facts [data-late] { color: var(--ui-danger); }
@@ -97,6 +97,8 @@ defineExpose({ stale: computed(() => orders.stale.value && !orders.loading.value
   .entry__amount::before { content: ""; display: block; position: absolute; inset-block: 0; margin-inline-start: calc(-1 * var(--ui-space-3)); border-inline-start: var(--ui-table-figure-rule); }
   .entry[data-rest] { min-height: var(--ui-control-h-sm); }
 }
+/* No sum alone on the next sheet. */
+@media print { .entry { break-inside: avoid; } .entry:is([data-rest], [data-all]) { break-before: avoid; } }
 @media (pointer: coarse) { .entry:not([data-rest]) { min-height: var(--ui-touch-min); } }
 
 /* The whole row is the link. */

@@ -83,7 +83,12 @@
 .ui-bar-list__failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); }
 .ui-bar-list__rows + .ui-bar-list__instead { margin-block-start: var(--ui-space-2); }
 
-@media print { .ui-bar-list__bar * { print-color-adjust: exact; } }
+@media print {
+  .ui-bar-list__bar * { print-color-adjust: exact; }
+  /* No sum alone on the next sheet. */
+  .ui-bar-list__row { break-inside: avoid; }
+  .ui-bar-list__row:last-child { break-before: avoid; }
+}
 @media (forced-colors: active) {
   .ui-bar-list__bar > span:not(.ui-skeleton) { forced-color-adjust: none; background: CanvasText; }
   .ui-bar-list__row[data-quiet] .ui-bar-list__bar > span { background: GrayText; }

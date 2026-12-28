@@ -119,5 +119,7 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
 /* Sections under a rule in every look, never boxes. They keep the distance they have from each other also from the chart. */
 .columns { margin-block-start: max(0px, calc(var(--ui-grid-gap) - var(--ui-page-p))); --ui-card-box: 0; --ui-card-shadow: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: var(--ui-space-8) var(--ui-space-12); container-type: normal; }
 .columns > * { container-type: inline-size; }
+/* A grid that goes on on the next sheet lays its columns over each other there. */
+@media print { .columns { display: block; } .columns > * { break-inside: avoid; } .columns > * + * { margin-block-start: var(--ui-space-8); } }
 @media (hover: hover) { .now__figure:hover, .paid:hover { text-decoration-color: currentColor; } }
 </style>
