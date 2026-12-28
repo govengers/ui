@@ -84,11 +84,15 @@ export function useShortcuts(group: MaybeRefOrGetter<string>, list: MaybeRefOrGe
   }
 }
 
+/** It stands in a dialog that is closed. The keys that open a dialog are the dialog's own. */
+const shut = (entry: Entry): boolean => entry.root()?.parentElement?.closest('dialog:not([open])') != null
+
 /** Everything that can be pressed on this page, in the order it was registered: the overview. */
 export const shortcuts: ComputedRef<readonly ShortcutGroup[]> = computed(() => {
+  void topModal.value // a dialog that opens or closes changes what can be pressed
   const groups = new Map<string, Shortcut[]>()
   for (const entry of entries) {
-    if (!entry.listed) continue
+    if (!entry.listed || shut(entry)) continue
     const name = toValue(entry.group)
     groups.set(name, [...(groups.get(name) ?? []), ...toValue(entry.list)])
   }

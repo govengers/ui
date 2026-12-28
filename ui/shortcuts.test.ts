@@ -297,6 +297,25 @@ test('the overview: groups in their order, one name one group, following what ch
   expect(seen.value).toEqual(['Liste: j x', 'List: k'])
 })
 
+test('the overview leaves out what stands in a closed dialog, and keeps the keys that open one', async () => {
+  const open = ref(false)
+  const List = defineComponent(() => { useShortcuts('Rows', does('j')); return () => h('ul') })
+  const Palette = defineComponent(() => {
+    useShortcuts('Palette', does('mod+k'))
+    return () => h(Dialog, { modelValue: open.value, title: 'Find' }, { default: () => h(List) })
+  })
+  page([], () => h(Palette))
+  await settle(2)
+  const seen = (): string[] => shortcuts.value.map(({ group }) => group)
+  expect(seen()).toEqual(['Palette'])
+  open.value = true
+  await settle(2)
+  expect(seen()).toEqual(['Palette', 'Rows'])
+  open.value = false
+  await settle(2)
+  expect(seen()).toEqual(['Palette'])
+})
+
 test('keys as a person and as a screen reader get them', () => {
   const t = (key: string): string => ({ 'ui.keyCtrl': 'Strg', 'ui.keyShift': 'Umschalt', 'ui.keyDelete': 'Entf' })[key] ?? key
   expect(['mod', 'ctrl', 'shift', 'alt', 'z', 'delete', '?', 'f2'].map((key) => keyName(key, t))).toEqual(['Strg', 'Strg', 'Umschalt', 'Alt', 'Z', 'Entf', '?', 'F2'])
