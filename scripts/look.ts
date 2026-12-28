@@ -162,7 +162,7 @@ const overlays = (page: Page): Promise<{ open: number; modal: boolean }> => page
   return { open: open.length, modal: open.some(element => element.matches('dialog:modal')) }
 })
 
-async function picture(page: Page, options: Options, path: string): Promise<string[]> {
+async function picture(page: Page, options: Options, path: string, piece: boolean): Promise<string[]> {
   const before = await overlays(page)
   const { width } = page.viewportSize()!
   const notes: string[] = []
@@ -176,9 +176,11 @@ async function picture(page: Page, options: Options, path: string): Promise<stri
     await page.screenshot({ path })
   } else if (only) {
     await only.screenshot({ path })
-  } else if (options.full && (before.open > 0 || width < 640)) {
+  } else if (options.full && (before.open > 0 || width < 640 || piece)) {
     // On a screen as high as the page every anchored panel lies beside its trigger. A phone has to stay
     // one: for a longer picture Chromium drops the touch screen, and the controls shrink to a mouse's size.
+    // A piece is measured again when Chromium makes the screen one pixel wide on its way to a longer picture:
+    // a row of tabs came out scrolled to its end. A page with a frame as high as the screen keeps its screen.
     await page.setViewportSize({ width, height: Math.min(12000, await page.evaluate(() => document.documentElement.scrollHeight)) })
     await page.waitForTimeout(300)
     await page.screenshot({ path })
@@ -227,7 +229,7 @@ async function take(browser: Browser, base: string, shot: Shot, options: Options
     }
     Object.assign(seen, await page.evaluate(inspect))
     Object.assign(seen, await faces(page))
-    seen.notes = await picture(page, options, file)
+    seen.notes = await picture(page, options, file, shot.path.replace(/^\//, '').startsWith('ui/'))
   } catch (error) {
     seen.failed = String(error).replace(/^Error: /, '').split('\n')[0]!.slice(0, 200)
   }
