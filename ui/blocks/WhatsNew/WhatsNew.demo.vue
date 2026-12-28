@@ -1,19 +1,26 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { releases as published } from '@/fake/changelog'
 import { engine } from '@/fake/live'
 import Button from '../../Button/Button.vue'
+import Field from '../../Field/Field.vue'
+import Icon from '../../Icon/Icon.vue'
+import Input from '../../Input/Input.vue'
+import Select from '../../Select/Select.vue'
 import Table, { type TableColumn } from '../../Table/Table.vue'
 import Tabs from '../../Tabs/Tabs.vue'
 import Toast from '../../Toast/Toast.vue'
 import { toast } from '../../Toast/toast'
 import WhatsNew from './WhatsNew.vue'
 
-// Here the way leads to a place on this page.
-const releases = published.map((line) => ({ ...line, releases: line.releases.map((release) => ({
-  ...release, groups: release.groups.map((list) => ({ ...list, ...(list.leads && { leads: Object.fromEntries(Object.entries(list.leads).map(([item, { label }]) => [item, { label, to: '#customers' }])) }) })),
+// Here the way of the newest leads to the thing itself, on this page; the others lead to pages that are not here.
+const releases = published.map((line, nth) => ({ ...line, releases: line.releases.map((release) => ({
+  ...release, groups: release.groups.map((list) => ({ ...list, leads: nth > 0 ? {} : Object.fromEntries(Object.keys(list.leads ?? {}).slice(0, 1).map((item) => [item, { label: 'Save a filter', to: '#save' }])) })),
 })) }))
 
+const { t } = useI18n()
 /** The line somebody saw last; undefined before anybody came back. */
 const away = ref<string>()
 const visit = ref(0)
@@ -35,11 +42,30 @@ const filter = ref('all')
 const found = computed(() => customers.filter(filters.value.find(({ value }) => value === filter.value)!.of))
 const tabs = computed(() => filters.value.map(({ value, label, of }) => ({ value, label, count: customers.filter(of).length })))
 const columns: TableColumn[] = [{ key: 'name', label: 'Customer' }, { key: 'contact', label: 'Contact', hideOnPhone: true }, { key: 'city', label: 'City' }]
+// One is saved here: the city, and the name it gets.
+const naming = ref(false)
+const place = ref('Wien')
+const name = ref('In Vienna')
+const places = [...new Set(customers.map(({ city }) => city))].sort().map((city) => ({ value: city, label: city }))
+const form = ref<HTMLFormElement | null>(null)
+async function begin(): Promise<void> {
+  naming.value = true
+  await nextTick()
+  form.value?.querySelector<HTMLElement>('input, button')?.focus()
+}
+const [route, router] = [useRoute(), useRouter()]
+watch(() => route.hash, (hash) => {
+  if (hash !== '#save') return
+  void begin()
+  void router.replace({ hash: '' })
+})
 function save(): void {
-  if (filters.value.some(({ value }) => value === 'vienna')) return void (filter.value = 'vienna')
-  filters.value.push({ value: 'vienna', label: 'In Vienna', of: ({ city }) => city === 'Wien' })
-  filter.value = 'vienna'
-  toast({ message: 'Filter saved as “In Vienna”', variant: 'success' })
+  const [value, city, label] = [`own-${filters.value.length}`, place.value, name.value.trim()]
+  if (label === '') return
+  filters.value.push({ value, label, of: (customer) => customer.city === city })
+  filter.value = value
+  naming.value = false
+  toast({ message: `Filter saved as “${label}”`, variant: 'success' })
 }
 </script>
 
@@ -47,7 +73,13 @@ function save(): void {
   <section>
     <h2>The first visit after an update</h2>
     <div id="customers" class="page">
-      <div class="head"><h3>Customers</h3><Button size="sm" @click="save">Save a filter</Button></div>
+      <div class="head"><h3>Customers</h3><Button v-if="!naming" size="sm" @click="begin">Save a filter</Button></div>
+      <form v-if="naming" ref="form" class="naming" @submit.prevent="save">
+        <Field label="Customers in"><Select v-model="place" :options="places" name="city" /></Field>
+        <Field label="Name"><Input v-model="name" name="name" /></Field>
+        <Button type="submit" variant="primary">Save</Button>
+        <Button variant="ghost" @click="naming = false">{{ t('ui.cancel') }}</Button>
+      </form>
       <Tabs v-model="filter" :items="tabs" label="Saved filters" />
       <Table :columns="columns" :rows="found.slice(0, 7)" row-key="id" caption="Customers" />
     </div>
@@ -59,7 +91,7 @@ function save(): void {
     <WhatsNew v-if="away === '2.3'" :key="visit" version="2.4.1" :releases="releases" :read-seen="() => away" :write-seen="() => undefined">
       <template #picture>
         <div class="picture" aria-hidden="true">
-          <span v-for="({ value, label, count }, nth) in tabs.slice(0, 3)" :key="value" :data-on="nth === 1 || undefined">{{ label }} <b>{{ count }}</b></span>
+          <i /><i /><span><Icon name="filter" size="sm" />In Vienna</span><i />
         </div>
       </template>
     </WhatsNew>
@@ -77,8 +109,11 @@ function save(): void {
 @media (min-width: 48rem) {
   .page { width: min(60rem, 90vw); min-height: 30rem; }
 }
-.picture { display: flex; justify-content: center; gap: var(--ui-space-2); padding: var(--ui-space-8) var(--ui-space-4); overflow: hidden; font-size: var(--ui-text-xs); white-space: nowrap; }
-.picture span { padding: var(--ui-space-1) var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-ink-2); }
-.picture span[data-on] { border-color: transparent; background: var(--ui-selected); color: var(--ui-on-selected); }
-.picture b { margin-inline-start: var(--ui-space-1); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.naming { display: flex; flex-wrap: wrap; align-items: end; gap: var(--ui-space-3); }
+.naming > :first-child, .naming > :nth-child(2) { flex: 1 1 10rem; max-width: 16rem; }
+/* The shape of it, no controls: one among others has a name. */
+.picture { display: flex; align-items: center; justify-content: center; gap: var(--ui-space-3); padding: var(--ui-space-8) var(--ui-space-4); overflow: hidden; }
+.picture i { width: 3rem; height: 0.5rem; border-radius: var(--ui-radius-pill); background: var(--ui-border-strong); opacity: 0.4; }
+@media (forced-colors: active) { .picture i { forced-color-adjust: none; background: CanvasText; } }
+.picture span { display: inline-flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-4); border-radius: var(--ui-radius-pill); background: var(--ui-ink); color: var(--ui-bg); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); white-space: nowrap; }
 </style>

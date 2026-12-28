@@ -2,7 +2,7 @@
 // A project that wants once per user passes readSeen and writeSeen backed by a user setting. A
 // storage that is missing or blocked reads as nothing stored: decideWhatsNew treats that as a
 // first visit, so the notes never open on every load.
-import { compareVersions, mergedGroups, type ReleaseLine } from '../../changelog'
+import { compareVersions, mergedGroups, plainVersion, type ReleaseLine } from '../../changelog'
 
 type Memory = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
@@ -42,10 +42,20 @@ export function resetWhatsNew(storageKey = defaultStorageKey, storage = local())
   }
 }
 
-/** What came since the last visit: the running line and every one with something new in between, newest first. */
-export function linesSince(lines: readonly ReleaseLine[], running: string, seen: string): ReleaseLine[] {
-  return lines.filter((line) => compareVersions(line.line, running) <= 0 && compareVersions(line.line, seen) > 0 && mergedGroups(line).some(({ group }) => group === 'Features'))
+/** What the running build has of the changelog: a file may know a patch that is not out yet, or was taken back. */
+export function linesOf(lines: readonly ReleaseLine[], running: string): ReleaseLine[] {
+  const build = plainVersion(running)
+  if (build === undefined) return [...lines]
+  return lines.map((line) => ({ ...line, releases: line.releases.filter(({ version }) => compareVersions(version, build) <= 0) })).filter(({ releases }) => releases.length > 0)
 }
+
+/** What came since the last visit: the running line and every one before it that says anything, newest first. */
+export function linesSince(lines: readonly ReleaseLine[], running: string, seen: string): ReleaseLine[] {
+  return lines.filter((line) => compareVersions(line.line, running) <= 0 && compareVersions(line.line, seen) > 0 && mergedGroups(line).length > 0)
+}
+
+/** It has something new in it, not only what was put right. */
+export const hasFeatures = (line: ReleaseLine): boolean => mergedGroups(line).some(({ group }) => group === 'Features')
 
 /** The day its `x.y.0` came, for `formatDate`: noon, or west of UTC it would be the day before. */
 export const dayOfLine = (line: ReleaseLine): string | undefined => {

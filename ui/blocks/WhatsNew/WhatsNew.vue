@@ -12,7 +12,7 @@ import { compareVersions, decideWhatsNew, mergedGroups, versionLine, type Change
 import { rememberFocus } from '../../focus'
 import { formatDate } from '../../format'
 import { topModal } from '../../modal'
-import { dayOfLine, defaultStorageKey, linesSince, readSeen as readLocal, writeSeen as writeLocal } from './whatsNew'
+import { dayOfLine, defaultStorageKey, hasFeatures, linesOf, linesSince, readSeen as readLocal, writeSeen as writeLocal } from './whatsNew'
 import WhatsNewItem from './WhatsNewItem.vue'
 
 type Maybe<T> = T | Promise<T>
@@ -63,6 +63,8 @@ const features = computed(() => (newest.value ? mergedGroups(newest.value).find(
 /** The name of the release stands for its first new thing. It is said once more, in the words of the release or in its own. */
 const first = computed(() => features.value?.items[0])
 const sentence = computed(() => newest.value?.intro || first.value)
+/** Whom it is for, when it is not for everybody: nobody is led to what is not there for them. */
+const whom = computed(() => (first.value === undefined ? undefined : features.value?.audiences?.[first.value]))
 const others = computed(() => features.value?.items.slice(1, 1 + most) ?? [])
 /** Where it can be tried: the first of them that leads somewhere. */
 const way = computed(() => {
@@ -72,12 +74,12 @@ const way = computed(() => {
 })
 const outside = (to: string): boolean => /^https?:/.test(to)
 const total = computed(() => news.value.flatMap(mergedGroups).reduce((sum, { items }) => sum + items.length, 0))
-const also = computed(() => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(news.value.slice(1).map(({ title }) => title)))
+const also = computed(() => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(news.value.slice(1).filter(hasFeatures).map(({ title }) => title)))
 /** From the menu: what came last, whether it was seen or not. */
 const lines = computed(() => {
   if (news.value.length > 0) return news.value
   const running = versionLine(props.version)
-  return props.releases.filter(({ line }) => running === undefined || compareVersions(line, running) <= 0).slice(0, 1)
+  return linesOf(props.releases, props.version).filter(({ line }) => running === undefined || compareVersions(line, running) <= 0).slice(0, 1)
 })
 const stamp = (line: ReleaseLine, words: 'ui.whatsNewIn' | 'ui.versionOf'): string => {
   const day = dayOfLine(line)
@@ -100,14 +102,17 @@ onMounted(async () => {
     return // unknown: stay silent rather than show the notes on every load
   }
   if (unmounted) return
-  const decision = decideWhatsNew(props.releases, props.version, seen)
+  const releases = linesOf(props.releases, props.version)
+  const decision = decideWhatsNew(releases, props.version, seen)
   remember = decision.remember
   if (decision.show === undefined) {
     if (remember !== undefined) void store(remember)
     return
   }
-  news.value = linesSince(props.releases, decision.show.line, versionLine(seen)!)
-  wait()
+  news.value = linesSince(releases, decision.show.line, versionLine(seen)!)
+  // Already read, from the menu.
+  if (open.value) readUp()
+  else wait()
 })
 onBeforeUnmount(() => {
   unmounted = true
@@ -122,6 +127,7 @@ function wait(): void {
 }
 
 const lift = '--ui-toast-lift'
+let sized: ResizeObserver | undefined
 let before = ''
 async function show(): Promise<void> {
   if (open.value) return
@@ -135,12 +141,17 @@ async function show(): Promise<void> {
   panel.value.style.setProperty('--_lift', under)
   panel.value.showPopover()
   before = root.style.getPropertyValue(lift)
-  root.style.setProperty(lift, `calc(${under} + ${panel.value.offsetHeight}px + var(--ui-space-3))`)
+  const raise = (): void => root.style.setProperty(lift, `calc(${under} + ${panel.value?.offsetHeight ?? 0}px + var(--ui-space-3))`)
+  raise()
+  // A phone that is turned, larger letters: it is as high as its words need then.
+  sized = new ResizeObserver(raise)
+  sized.observe(panel.value)
 }
 /** The corner belongs to the toasts again. */
 function settle(): void {
   if (!shown.value) return
   shown.value = false
+  sized?.disconnect()
   if (before) document.documentElement.style.setProperty(lift, before)
   else document.documentElement.style.removeProperty(lift)
 }
@@ -162,7 +173,13 @@ function follow(event: MouseEvent): void {
 function readAll(): void {
   open.value = true
 }
-watch(open, (is) => { if (is) void close() })
+/** Read before it could come into the corner: it comes no more. */
+function readUp(): void {
+  clearTimeout(timer)
+  if (shown.value) void close()
+  else if (news.value.length > 0 && remember !== undefined) void store(remember)
+}
+watch(open, (is) => { if (is) readUp() })
 watch(() => route?.path, () => { if (shown.value && performance.now() - since > seenAfter) void close() })
 </script>
 
@@ -177,7 +194,7 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
         </div>
         <Button variant="ghost" size="sm" :label="t('ui.close')" @click="close"><template #icon><Icon name="x" /></template></Button>
       </header>
-      <p v-if="sentence">{{ sentence }}</p>
+      <p v-if="sentence"><strong v-if="whom" class="ui-whats-new__whom">{{ whom }}: </strong>{{ sentence }}</p>
       <ul v-if="others.length > 0" class="ui-whats-new__features">
         <WhatsNewItem v-for="item in others" :key="item" :text="item" :audience="features?.audiences?.[item]" :lead="item === way?.from ? undefined : features?.leads?.[item]" @follow="close" />
       </ul>
@@ -190,6 +207,7 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
     <!-- The newest one is the title, the ones before it are its chapters. -->
     <Dialog v-model="open" :title="lines[0]?.title ?? t('ui.whatsNew')" :description="lines[0] && stamp(lines[0], 'ui.versionOf')">
       <div class="ui-whats-new__lines">
+        <p v-if="lines.length === 0">{{ t('ui.whatsNewNone', { version }) }}</p>
         <section v-for="(line, nth) in lines" :key="line.line">
           <template v-if="nth > 0">
             <h3 class="ui-whats-new__title">{{ line.title }}</h3>
@@ -226,6 +244,8 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
   margin: 0;
   padding: var(--ui-card-p);
   overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
   border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   background: var(--ui-raised);
@@ -241,10 +261,14 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
 .ui-whats-new__head { display: flex; align-items: start; justify-content: space-between; gap: var(--ui-space-3); }
 /* The cross stands on the line of the title, with its lines on the edge of the text. */
 .ui-whats-new__head > .ui-button { margin-block: calc((var(--ui-text-lg) * var(--ui-leading-tight) - var(--ui-control-h-sm)) / 2); margin-inline-end: calc((var(--ui-control-h-sm) - var(--ui-icon-sm)) / -2); }
+.ui-whats-new__head > div { min-width: 0; }
+.ui-whats-new__whom { font-weight: var(--ui-weight-semibold); }
 .ui-whats-new__title { font-size: var(--ui-text-lg); }
 .ui-whats-new__stamp { margin-block-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-whats-new__also { color: var(--ui-muted); }
 .ui-whats-new__ways { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
+/* The words of a way come from the changelog, in any length. */
+.ui-whats-new__ways > .ui-button { max-width: 100%; padding-block: var(--ui-space-1); white-space: normal; }
 /* A phone has no corner to spare: what it is about, the way there, and the way to all of it. */
 @media (max-width: 40rem) {
   .ui-whats-new { width: calc(100% - 2 * var(--_gap)); }
@@ -254,7 +278,7 @@ watch(() => route?.path, () => { if (shown.value && performance.now() - since > 
 .ui-whats-new__lines { display: flex; flex-direction: column; gap: var(--ui-space-8); }
 .ui-whats-new__lines section > :first-child { margin-block-start: 0; }
 .ui-whats-new__intro { margin-block-start: var(--ui-space-3); }
-.ui-whats-new__group { margin-block: var(--ui-space-4) var(--ui-space-1); font-family: inherit; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
+.ui-whats-new__group { margin-block: var(--ui-space-5) var(--ui-space-2); font-family: inherit; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
 :is(.ui-whats-new__features, .ui-whats-new__items) { display: flex; flex-direction: column; gap: var(--ui-space-2); margin: 0; padding-inline-start: var(--ui-space-5); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 :is(.ui-whats-new__features, .ui-whats-new__items) ::marker { color: var(--ui-muted); }
 </style>

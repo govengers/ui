@@ -96,6 +96,32 @@ describe('WhatsNew', () => {
     expect(view.stored).toEqual(['2.4'])
   })
 
+  test('read from the menu before it came, it does not come any more', async () => {
+    const view = visit('2.3')
+    await settle()
+    view.open.value = true
+    await wait(60)
+    await settle()
+    expect(isShown(panel(view)!)).toBe(false)
+    expect(view.stored).toEqual(['2.4'])
+    view.open.value = false
+    await wait(60)
+    expect(isShown(panel(view)!)).toBe(false)
+  })
+
+  test('a first thing that is not for everybody says for whom', async () => {
+    const { lines } = parseChangelogs({ '/changelog/2.4.md': '# 2.4 - Shared drafts\n\n## 2.4.0 - 2026-11-03\n\n### Features\n- **Administrators:** Drafts can be handed over. [Open the drafts](/drafts)\n' })
+    const view = await arrive('2.3', { releases: lines })
+    expect(panel(view)!.textContent).toContain('Administrators: Drafts can be handed over.')
+  })
+
+  test('a build without notes says so in the dialog', async () => {
+    const view = visit(undefined, { releases: [] })
+    view.open.value = true
+    await settle()
+    expect(view.root.querySelector('dialog')!.textContent).toContain('There are no notes about version 2.4.1.')
+  })
+
   test('a first visit is no news, and a menu brings it back', async () => {
     const view = visit(undefined)
     await wait(60)
