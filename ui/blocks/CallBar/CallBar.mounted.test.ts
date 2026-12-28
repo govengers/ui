@@ -49,5 +49,14 @@ test('no value for muted, no such button; with one it says what a press does', a
 test('nothing is said while it runs: the clock and who speaks change all the time', async () => {
   const { text, view } = await mountBar({ startedAt: ago(3), note: 'Leyla is speaking', speaking: true })
   expect(text('[role="status"]')).toBe('')
-  expect(view.root.querySelector('[role="timer"]')!.getAttribute('aria-label')).toBeTruthy()
+  const name = view.root.querySelector('.ui-call-bar__open')!
+  expect(name.getAttribute('aria-label')).toBe('Morning round') // the name of the Button stays
+  expect(view.root.querySelector(`#${CSS.escape(name.getAttribute('aria-describedby')!)}`)?.textContent).toContain('Leyla is speaking')
+})
+
+test('ended it has nothing left to press but its name, which takes the focus from the Button that ended it', async () => {
+  const { view, button, change } = await mountBar({ startedAt: ago(3), muted: false })
+  button('Leave')!.focus()
+  await change({ state: 'ended', until: new Date().toISOString() })
+  expect([...view.root.querySelectorAll('button')]).toEqual([document.activeElement as HTMLButtonElement])
 })

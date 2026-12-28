@@ -4,7 +4,7 @@ tier: block
 group: Conversation
 line: A call, a running time or an agent at work, in the frame while the view changes
 intent: [call bar, ongoing call, active call, voice call controls, mute, hang up, time tracking, running timer, stopwatch bar, now playing bar, agent at work, background task]
-uses: [Button, format, Icon, now]
+uses: [Button, focus, format, Icon, now]
 livewire: false
 status: ready
 laws: [zeigarnik-effect, fittss-law]
@@ -80,7 +80,7 @@ Do not load:
 
 ## Motion
 
-It rises from below when it starts. While somebody speaks three bars move; with reduced motion they stand at three heights.
+It rises from below when it starts, and goes without a movement: `ended` has told it before. While somebody speaks three bars move; with reduced motion they stand at three heights.
 
 ## Texts
 
@@ -88,11 +88,12 @@ It rises from below when it starts. While somebody speaks three bars move; with 
 
 ## Agent
 
-A region with its `label`, the clock a `timer` that is never read out by itself. A change of `state` is said once; the
-`note` is not, because who speaks changes all the time.
+A region with its `label`. The Button that leads back is named by the `title`; time and `note` are its description, read
+when one comes to it, because both change all the time. A change of `state` is said once. `ended` leaves nothing to press but the
+name, and the focus of the Button that ended it goes there.
 
 ## Gotchas
 
 - Put it into the frame of the application, outside the view that changes, or it starts anew with every page.
 - To pause and go on, move `startedAt` by the length of the pause; the bar counts from there.
-- Under 13rem the note and the icon go, so that the name keeps its room.
+- Under 13rem the note and the icon go, so that the name keeps its room. A long name takes a second line before it is cut.

@@ -2,11 +2,12 @@
 // CallBar: something that keeps running while the view changes: a talk, a time that is taken, an agent
 // at work. Who or what, how long, two or three controls, one way back to it and one way to end it. It
 // stands in the frame of the application, not in a page, and rises when it starts.
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import type { IconName } from '../../Icon/icons'
+import { rememberFocus } from '../../focus'
 import { formatSpan } from '../../format'
 import { useNow } from '../../now'
 
@@ -52,29 +53,42 @@ const clock = computed(() => {
   return [...(hours ? [String(hours), String(minutes).padStart(2, '0')] : [String(minutes)]), String(seconds).padStart(2, '0')].join(':')
 })
 const line = computed(() => ({ starting: t('ui.callStarting'), running: props.note ?? '', held: props.note ?? t('ui.callHeld'), lost: t('ui.callLost'), ended: t('ui.callEnded') })[props.state])
+
+// The Button that ended it goes, and a moment later the bar: the focus goes on to what is left.
+const id = useId()
+const controls = ref<HTMLElement | null>(null)
+const name = ref<HTMLElement | null>(null)
+const bar = ref<HTMLElement | null>(null)
+watch(() => props.state, (state) => {
+  if (state === 'ended' && controls.value?.contains(document.activeElement)) void nextTick(() => name.value?.focus())
+})
+onBeforeUnmount(() => {
+  if (bar.value?.contains(document.activeElement)) void nextTick(rememberFocus())
+})
 </script>
 
 <template>
   <Transition name="ui-call-bar" appear>
-    <section class="ui-call-bar" :aria-label="label" :data-state="state">
-      <button type="button" class="ui-call-bar__open" @click="emit('open')">
+    <section ref="bar" class="ui-call-bar" :aria-label="label" :data-state="state">
+      <!-- The second line is its description, read when one comes here: a name that changes every second is no name. -->
+      <button ref="name" type="button" class="ui-call-bar__open" :aria-label="title" :aria-describedby="line || clock ? id : undefined" @click="emit('open')">
         <span class="ui-call-bar__lead" :data-speaking="(speaking && runs) || undefined">
           <span v-if="speaking && runs" class="ui-call-bar__voice" aria-hidden="true"><span /><span /><span /></span>
           <slot v-else name="lead"><Icon :name="icon" /></slot>
         </span>
         <span class="ui-call-bar__text">
           <span class="ui-call-bar__title">{{ title }}</span>
-          <span v-if="line || clock" class="ui-call-bar__second">
-            <time v-if="clock" class="ui-call-bar__time" :datetime="`PT${span}S`" :aria-label="formatSpan(span!)" role="timer">{{ clock }}</time>
+          <span v-if="line || clock" :id="id" class="ui-call-bar__second">
+            <time v-if="clock" class="ui-call-bar__time" :datetime="`PT${span}S`" :aria-label="formatSpan(span!)">{{ clock }}</time>
             <span v-if="line" class="ui-call-bar__note">{{ line }}</span>
           </span>
         </span>
       </button>
-      <div class="ui-call-bar__controls">
+      <div v-if="state !== 'ended'" ref="controls" class="ui-call-bar__controls">
         <slot name="controls" />
         <Button v-if="muted !== undefined" size="sm" variant="ghost" class="ui-call-bar__mute" :label="muted ? t('ui.callUnmute') : t('ui.callMute')" :data-muted="muted || undefined" :data-action="actions?.mute" @click="muted = !muted"><template #icon><Icon :name="muted ? 'mic-off' : 'mic'" /></template></Button>
         <!-- Red is the sign for hanging up, everywhere; stopping a clock is nothing to warn of. -->
-        <Button v-if="state !== 'ended'" size="sm" :variant="endIcon === 'phone-off' ? 'danger' : 'secondary'" :label="endLabel ?? t('ui.callLeave')" :data-action="actions?.end" @click="emit('end')"><template #icon><Icon :name="endIcon" /></template></Button>
+        <Button size="sm" class="ui-call-bar__end" :variant="endIcon === 'phone-off' ? 'danger' : 'secondary'" :label="endLabel ?? t('ui.callLeave')" :data-action="actions?.end" @click="emit('end')"><template #icon><Icon :name="endIcon" /></template></Button>
       </div>
       <!-- What changes is said once; the time never is. -->
       <p class="ui-visually-hidden" role="status">{{ state === 'running' ? '' : line }}</p>
@@ -93,12 +107,15 @@ const line = computed(() => ({ starting: t('ui.callStarting'), running: props.no
 .ui-call-bar:is([data-state="starting"], [data-state="held"], [data-state="ended"]) .ui-call-bar__lead { color: var(--ui-muted); }
 .ui-call-bar[data-state="lost"] .ui-call-bar__lead { color: var(--ui-warning); }
 .ui-call-bar__text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: var(--ui-leading-tight); }
-.ui-call-bar__title, .ui-call-bar__note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-call-bar__title { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
+.ui-call-bar__note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A long name takes a second line before it is cut. */
+.ui-call-bar__title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
 .ui-call-bar__second { display: flex; gap: var(--ui-space-2); min-width: 0; font-size: var(--ui-text-xs); color: var(--ui-muted); }
 .ui-call-bar__time { flex: none; }
 .ui-call-bar[data-state="running"] .ui-call-bar__time { color: var(--ui-ink); }
 .ui-call-bar__controls { flex: none; display: flex; gap: var(--ui-space-1); }
+/* A full square: an empty one in a ring is a target at this size. */
+.ui-call-bar__end :deep(.ui-icon > rect) { fill: currentColor; }
 .ui-call-bar__mute[data-muted].ui-button { background: var(--ui-warning-soft); color: var(--ui-on-warning-soft); }
 
 .ui-call-bar__voice { display: inline-flex; align-items: center; gap: 2px; height: var(--ui-icon-sm); }
@@ -108,6 +125,9 @@ const line = computed(() => ({ starting: t('ui.callStarting'), running: props.no
   .ui-call-bar__voice > span { animation: ui-call-bar-voice 0.9s var(--ui-ease) infinite alternate; }
   .ui-call-bar__voice > span:nth-child(2) { animation-duration: 0.7s; }
   .ui-call-bar__voice > span:nth-child(3) { animation-duration: 1.1s; }
+}
+@media (forced-colors: active) {
+  .ui-call-bar__voice > span { background: CanvasText; }
 }
 @keyframes ui-call-bar-voice { from { scale: 1 0.25; } to { scale: 1 1; } }
 
