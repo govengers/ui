@@ -36,7 +36,7 @@ const groups = computed<ItemGroup<Job>[]>(() => (['stand', 'parts', 'ready'] as 
 const total = ({ work }: Job): number => work.reduce((sum, [, price]) => sum + price, 0)
 
 const desk = reactive<{ pane: PaneName; chosen: string }>({ pane: 'list', chosen: '2041' })
-const frames = reactive<{ width: string; pane: PaneName; chosen: string }[]>([{ width: '50rem', pane: 'main', chosen: '2036' }, { width: '24.375rem', pane: 'list', chosen: '2043' }])
+const frames = reactive<{ width: string; pane: PaneName; chosen: string }[]>([{ width: '50rem', pane: 'side', chosen: '2033' }, { width: '24.375rem', pane: 'list', chosen: '2043' }])
 const jobOf = (id: string): Job => jobs.value.find((job) => job.id === id)!
 const job = computed(() => jobOf(desk.chosen))
 const list = useTemplateRef<{ next: () => void }>('list')
@@ -67,7 +67,7 @@ const clauses = ref<{ id: string; text: string; notes: ListMessage[] }[]>([
   { id: 'p2', text: 'The rent is 1,480.00 EUR a month, due on the third working day. Heating and water are paid in advance with 210.00 EUR a month and settled once a year.', notes: [note('n1', 'amira', '2026-12-15T09:20', 'Is the advance enough? The last tenant paid 265.00 EUR.'), note('n2', 'joris', '2026-12-15T09:48', 'The landlord says the boiler was changed in May. I have asked for the bill of this year.')] },
   { id: 'p3', text: 'The tenant may change the shop front with the written consent of the landlord, who may refuse it only for a reason that weighs.', notes: [note('n3', 'joris', '2026-12-11T16:05', 'Good for us. Keep the last half of the sentence.')] },
 ])
-const clause = ref<string>()
+const clause = ref<string | undefined>('p2')
 const place = ref<PaneName>('main')
 const thread = computed(() => clauses.value.find(({ id }) => id === clause.value))
 function send({ text }: { text: string }): void {
@@ -103,7 +103,7 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
         </template>
         <template #side>
           <PaneHead :title="job.who" />
-          <DescriptionList stacked :columns="1" :items="[{ key: 'phone', label: 'Telephone', value: job.phone }, { key: 'frame', label: 'Frame number', value: job.frame }, { key: 'bought', label: 'Bought', value: job.bought }]" />
+          <DescriptionList class="facts" stacked :columns="1" :items="[{ key: 'phone', label: 'Telephone', value: job.phone }, { key: 'frame', label: 'Frame number', value: job.frame }, { key: 'bought', label: 'Bought', value: job.bought }]" />
           <template v-if="job.before.length > 0">
             <h3 class="earlier">Here before</h3>
             <ul class="visits"><li v-for="[when, what] in job.before" :key="when"><span>{{ what }}</span><time>{{ when }}</time></li></ul>
@@ -124,12 +124,18 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
           </template>
           <template #main>
             <PaneHead :title="jobOf(frame.chosen).bike" :subtitle="`Job ${frame.chosen}, since ${jobOf(frame.chosen).came}`" />
-            <p class="said">{{ jobOf(frame.chosen).said }}</p>
+            <div class="job">
+              <p class="said">{{ jobOf(frame.chosen).said }}</p>
+              <dl class="work">
+                <div v-for="[what, price] in jobOf(frame.chosen).work" :key="what"><dt>{{ what }}</dt><dd>{{ money(price) }}</dd></div>
+                <div class="total"><dt>Together</dt><dd>{{ money(total(jobOf(frame.chosen))) }}</dd></div>
+              </dl>
+            </div>
             <PaneFoot><Button><template #icon><Icon name="phone" /></template>Call {{ jobOf(frame.chosen).tell }}</Button></PaneFoot>
           </template>
           <template #side>
             <PaneHead :title="jobOf(frame.chosen).who" />
-            <DescriptionList stacked :columns="1" :items="[{ key: 'phone', label: 'Telephone', value: jobOf(frame.chosen).phone }, { key: 'frame', label: 'Frame number', value: jobOf(frame.chosen).frame }]" />
+            <DescriptionList class="facts" stacked :columns="1" :items="[{ key: 'phone', label: 'Telephone', value: jobOf(frame.chosen).phone }, { key: 'frame', label: 'Frame number', value: jobOf(frame.chosen).frame }]" />
           </template>
         </Panes>
       </div>
@@ -138,7 +144,7 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
 
   <section>
     <h2>A text that keeps the room: the chapters come over it</h2>
-    <div class="frame short" style="width: 40rem">
+    <div class="frame low">
       <Panes v-model="reading" over="list" :list="{ label: 'Chapters', size: 18 }" :main="{ label: 'Instructions', of: chapter }">
         <template #list>
           <PaneHead title="A cupboard with two doors" />
@@ -167,7 +173,7 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
         </template>
         <template v-if="thread" #side>
           <PaneHead title="Comments" :count="thread.notes.length" />
-          <MessageList :key="thread.id" :messages="thread.notes" :author-of="(from) => ({ name: people[from] ?? from })" me="me" label="Comments on the clause" />
+          <MessageList :key="thread.id" class="notes" :messages="thread.notes" :author-of="(from) => ({ name: people[from] ?? from })" me="me" label="Comments on the clause" />
           <PaneFoot><Composer class="answer" label="Your comment" :send="send" /></PaneFoot>
         </template>
       </Panes>
@@ -180,7 +186,7 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
       <AppShell title="Workshop" layout="sidebar" :nav="nav" :account="{ name: 'Ilka Brandt', detail: 'Workshop at the canal', menu: [{ label: 'Profile', icon: 'user' }, { label: 'Sign out', icon: 'log-out' }] }">
         <Page width="fill">
           <PageHeader title="Settings" />
-          <Panes v-model="pages" :list="{ label: 'Settings', size: 18 }" :main="{ label: 'Opening hours' }">
+          <Panes v-model="pages" covers="opened" :list="{ label: 'Settings', size: 18 }" :main="{ label: 'Opening hours' }">
             <template #list><ItemList v-model="area" label="Settings" :items="areas" @open="pages = 'main'" /></template>
             <template #main>
               <PaneHead :title="areas.find(({ id }) => id === area)!.title" />
@@ -198,13 +204,16 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
 .frames { display: flex; flex-wrap: wrap; gap: var(--ui-space-5); }
 .frame { width: 100%; max-width: 100%; height: 34rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
 .frame.short { height: 26rem; }
-.frame.page { --ui-shell-h: 34rem; contain: layout paint; background: var(--ui-bg); }
+.frame.low { width: 40rem; height: 17rem; }
+.frame.page { --ui-shell-h: 28rem; height: 28rem; contain: layout paint; background: var(--ui-bg); }
 .job { display: grid; gap: var(--ui-space-6); max-width: 44rem; padding-block-end: var(--ui-page-p); }
 .said { margin: 0; max-width: var(--ui-measure); }
 .work { margin: 0; display: grid; font-size: var(--ui-text-sm); }
 .work > div { display: flex; justify-content: space-between; gap: var(--ui-space-4); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .work > .total { border-block-start-color: var(--ui-border-strong); font-weight: var(--ui-weight-semibold); }
 .work dd { margin: 0; white-space: nowrap; }
+/* Its first line stands where a text would. */
+.facts { margin-block-start: calc(-1 * var(--ui-space-2)); }
 .earlier { margin: var(--ui-space-6) 0 var(--ui-space-2); font-size: var(--ui-text-sm); }
 .visits { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ui-space-2); font-size: var(--ui-text-sm); }
 .visits > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--ui-space-3); }
@@ -213,5 +222,7 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
 .lease { margin: 0; padding: 0; padding-inline-start: 1.2em; display: grid; gap: var(--ui-space-5); max-width: var(--ui-measure); }
 .lease p { margin: 0 0 var(--ui-space-1); }
 .lease .ui-button { margin-inline-start: calc(-1 * var(--ui-space-3)); }
+/* On one edge with the head and the field. */
+.frame .notes { --ui-messages-p: var(--ui-page-p); }
 .answer { flex: 1; min-width: 0; }
 </style>

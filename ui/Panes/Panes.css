@@ -36,8 +36,9 @@
   outline: none;
   scrollbar-width: thin;
   scrollbar-color: var(--ui-border-strong) transparent;
+  container: ui-pane / inline-size;
 }
-.ui-panes > :deep(.ui-pane:has(> .ui-pane__inner > .ui-pane-head)) { --ui-sticky-top: var(--ui-pane-head-h); }
+.ui-panes :deep(.ui-pane__inner:has(> .ui-pane-head)) { --ui-sticky-top: var(--ui-pane-head-h); }
 .ui-panes > :deep(.ui-pane:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .ui-panes :deep(.ui-pane__inner) { box-sizing: border-box; display: flex; flex-direction: column; min-height: 100%; padding: var(--_pane-p); }
 .ui-panes > :deep(:is(.ui-pane[data-pane="list"], .ui-pane[data-bare])) { --_pane-p: 0px; }
@@ -77,5 +78,15 @@
 :global(.ui-page[data-width="fill"] > .ui-panes) { width: auto; height: auto; margin-inline: calc(-1 * var(--ui-page-p)); margin-block-end: calc(-1 * var(--ui-page-p)); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 :global(.ui-page[data-width="fill"] > .ui-panes:first-child) { margin-block-start: calc(-1 * var(--ui-page-p)); border-block-start: 0; }
 :global(.ui-page[data-width="fill"] > .ui-page-header + .ui-panes) { margin-block-start: calc(-1 * var(--ui-header-lift)); }
+
+/* ---- on a phone: over the whole screen, wherever it stands; what it came from stays where it was ---- */
+:is(.ui-panes, #_)[data-covers] { position: fixed; inset: 0; z-index: calc(var(--ui-z-sticky) + 1); width: auto; height: auto; margin: 0; border: 0; background: none; }
+.ui-panes[data-covers] > :deep(.ui-pane) { border-block-start: env(safe-area-inset-top, 0px) solid var(--_pane-ground); }
+.ui-panes[data-covers~="opened"] > :deep(.ui-pane:first-child) { margin-block: var(--_top) var(--_bottom); border-block-start: var(--_line) solid var(--ui-divider); box-shadow: none; translate: none; }
+/* Once it has come in nobody gets to what is under it. */
+:global(.ui-app-shell:has(.ui-panes[data-covers~="in"]) :is(.ui-app-shell__top, .ui-app-shell__tabs)), :global(.ui-page:has(> .ui-panes[data-covers~="in"]) > :not(.ui-panes)) { visibility: hidden; transition: visibility 0s var(--ui-duration-slow); }
+
+/* Large text on a phone: its head goes with it. */
+@container ui-pane (width < 14rem) { .ui-panes :deep(.ui-pane__inner) { --ui-sticky-top: 0px; } }
 
 @media (forced-colors: active) { .ui-panes > :deep(.ui-pane[data-place="over"]) { outline: 2px solid CanvasText; } }

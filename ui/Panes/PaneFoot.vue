@@ -22,4 +22,6 @@
   border-block-start: var(--ui-border-width) solid var(--ui-divider);
   background: var(--_pane-ground);
 }
+/* Large text on a phone: it would lie over half of what it is about. */
+@container ui-pane (width < 14rem) { .ui-pane-foot { position: static; } }
 </style>

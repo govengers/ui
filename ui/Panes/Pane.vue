@@ -19,7 +19,13 @@ provide(paneKey, { name: props.name, head: () => { heads.value += 1; return () =
 const lent = ref(false)
 watch([heads, () => props.ways], () => { lent.value = heads.value - Number(lent.value) <= 0 && Object.values(props.ways).some(Boolean) }, { immediate: true, flush: 'post' })
 
-watch(() => props.pane.of, () => { if (root.value) root.value.scrollTop = 0 }, { flush: 'post' })
+// Another one stands in it: from its top, and whoever was at something that only the last one had is at its title.
+let had = false
+watch(() => props.pane.of, () => { had = root.value?.contains(document.activeElement) ?? false }, { flush: 'pre' })
+watch(() => props.pane.of, () => {
+  if (root.value) root.value.scrollTop = 0
+  if (had && document.activeElement === document.body) void focus()
+}, { flush: 'post' })
 
 let last: HTMLElement | undefined
 function visit(event: FocusEvent): void { last = event.target as HTMLElement }

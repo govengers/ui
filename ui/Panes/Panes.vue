@@ -11,6 +11,8 @@ import { useI18n } from 'vue-i18n'
 import { useShortcuts, type Shortcut } from '../shortcuts'
 import Pane, { type Place } from './Pane.vue'
 import PaneRule from './PaneRule.vue'
+import { useBack } from './back'
+import { useCover } from './cover'
 import { mainMin, measureOf, panesKey, roomOf, widthsOf, type MainPane, type PaneName, type Side, type SidePane, type SizedPane, type Ways } from './panes'
 
 const props = withDefaults(defineProps<{
@@ -21,6 +23,8 @@ const props = withDefaults(defineProps<{
   side?: SidePane | undefined
   /** Which one lies over the main one where not all fit. */
   over?: Side | undefined
+  /** On a phone. opened: what was opened lies over the whole screen, the bars of the application, too. always: so does the first one, on a page that was opened itself. */
+  covers?: 'opened' | 'always' | undefined
   /** The key in localStorage that keeps the widths and what was put away. */
   remember?: string | undefined
 }>(), { over: 'side' })
@@ -37,13 +41,19 @@ const root = useTemplateRef<HTMLElement>('root')
 
 // ---- How much room there is, in rem ----
 const width = ref(0)
+const screen = ref(0)
 const least = computed(() => props.main.min ?? mainMin)
 const measures = computed(() => ({ ...(props.list && { list: measureOf('list', props.list) }), ...(props.side && { side: measureOf('side', props.side) }) }))
 const room = computed(() => roomOf(width.value, least.value, measures.value, props.over))
+/** The screen itself has room for one alone, not only the place it stands in. */
+const phone = computed(() => room.value === 'narrow' && roomOf(screen.value, least.value, measures.value, props.over) === 'narrow')
 let observer: ResizeObserver | undefined
 function measure(): void {
   const box = root.value
-  if (box) width.value = box.clientWidth / (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
+  if (!box) return
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  screen.value = window.innerWidth / rem
+  width.value = box.clientWidth / rem
 }
 onMounted(() => {
   measure()
@@ -142,7 +152,6 @@ const moves = ref(false)
 let settles = 0
 let stayed: PaneName | undefined
 watch(room, (now) => {
-  moves.value = false
   const held = stayed = holder()
   if (now === 'medium') lies.value = held === props.over || (props.over === 'side' && at.value === 'side')
   if (now === 'narrow' && held && held !== here.value) at.value = held
@@ -152,7 +161,9 @@ watch(room, () => {
   // What it was on in the head is not needed at this width.
   if (stayed && document.activeElement === document.body) void parts.get(stayed)?.focus()
 }, { flush: 'post' })
+/** Whatever changes now stands at once. */
 function settle(): void {
+  moves.value = false
   cancelAnimationFrame(settles)
   settles = requestAnimationFrame(() => { settles = requestAnimationFrame(() => { moves.value = true }) })
 }
@@ -222,6 +233,18 @@ useShortcuts(() => t('ui.panes'), () => {
   ]
 }, { scope: root })
 
+// ---- On a phone: Back, and the whole screen ----
+const note = useBack({
+  id: uid, phone: () => phone.value, depth: () => there.value.indexOf(here.value),
+  go(depth, drawn) {
+    const to = there.value[depth]
+    if (drawn) settle()
+    if (to !== undefined && to === before(here.value)) close(here.value)
+    else if (to !== undefined) open(to)
+  },
+})
+const { state: covered, frame } = useCover(root, () => phone.value && (props.covers === 'always' || (props.covers === 'opened' && here.value !== there.value[0])))
+
 /** Its slot is gone: it goes out with the width it had, and nobody can press it on its way. */
 function leave(element: Element): void {
   (element as HTMLElement).style.width = `${(element as HTMLElement).offsetWidth}px`
@@ -233,12 +256,12 @@ function drop(name: Side, to: number | undefined): void {
   if (to === 0) putAway(name, true)
   else if (to !== undefined) keep({ [name]: Math.round(to * 100) / 100 })
 }
-defineExpose({ open, close })
+defineExpose({ open, close, room })
 </script>
 
 <template>
-  <div ref="root" class="ui-panes" :data-room="room" :data-moves="moves || undefined" :data-dragging="drag !== undefined || undefined"
-    :style="{ '--_list': `${widths.list}rem`, '--_side': `${widths.side}rem`, '--_own-list': ownWidth('list'), '--_own-side': ownWidth('side') }" @focusin="onFocusin" @focusout="inside = undefined">
+  <div ref="root" class="ui-panes" :data-room="room" :data-moves="moves || undefined" :data-dragging="drag !== undefined || undefined" :data-covers="covered && `${covers} ${covered}`"
+    :style="{ '--_top': `${frame.top}px`, '--_bottom': `${frame.bottom}px`, '--_line': `${frame.line}px`, '--_list': `${widths.list}rem`, '--_side': `${widths.side}rem`, '--_own-list': ownWidth('list'), '--_own-side': ownWidth('side') }" @focusin="onFocusin" @focusout="inside = undefined" @pointerdown.capture="note" @keydown.capture="note" @mousedown.self.prevent>
     <template v-if="list && $slots.list">
       <Pane :id="`${uid}-list`" :ref="part('list')" name="list" :pane="list" :place="places.list" :ways="waysOf('list')"><slot name="list" :room="room" /></Pane>
       <PaneRule v-if="places.list === 'beside'" side="list" :pane="list.label" :controls="`${uid}-list`" :value="widths.list" :min="measures.list!.min" :max="limit('list')" :folds="list.folds === true"

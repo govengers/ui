@@ -4,7 +4,7 @@ tier: layout
 group: Frame
 line: A list, what is open and its details side by side, one at a time on a phone
 intent: [split view, master detail, list and detail, three panes, resizable panels, splitter, side panel, inspector, thread, mail layout, two-pane layout]
-uses: [Button, Icon, focus, shortcuts]
+uses: [Button, Icon, Tooltip, fit, focus, shortcuts]
 livewire: false
 status: ready
 laws: [law-of-common-region, jakobs-law, fittss-law, law-of-proximity]
@@ -38,6 +38,7 @@ between them, and put a pane away that they do not need.
 | `PaneFoot.vue` | to use it: skim | the foot |
 | `panes.ts` | to change when what stands beside what | the sums |
 | `Pane.vue`, `PaneRule.vue`, `Panes.css` | to change them | one pane, the line that is dragged, places and motion |
+| `back.ts`, `cover.ts` | to change what a phone does | the step in the history, the whole screen |
 
 Do not load:
 
@@ -55,6 +56,7 @@ Do not load:
 | `side` | pane | none | what belongs to it. It is there while its slot is |
 | `v-model` | `list`, `main` or `side` | the first | where the person is: on a phone the one on the screen; `side` also where it lies over the main one. Set it to `main` when something is opened |
 | `over` | `side` or `list` | `side` | which one lies over the main one where not all fit |
+| `covers` | `opened` or `always` | none | on a phone: `opened`: what is opened slides over the whole screen, the bars of the [AppShell](../AppShell/AppShell.md), too, like a conversation in a chat. `always`: the first one does so as well, on a page that was opened itself |
 | `remember` | string | none | the key in localStorage that keeps the widths and what was put away |
 
 | Of a pane | Notes |
@@ -101,10 +103,10 @@ a pane back, the one that puts it away, the X. A pane without one gets one when 
 
 | Prop | Notes |
 |------|-------|
-| `title` | an h2. Two lines, or one with a `subtitle` |
+| `title` | an h2. Two lines, or one with a `subtitle`; cut, a Tooltip says the whole of it |
 | `subtitle` | one line |
 | `count` | behind the title |
-| `level` | 2 or 3, of the heading |
+| `level` | 1, 2 or 3, of the heading; 1 where the pane is what the page is about and no PageHeader stands above it |
 
 Slots: `title`, `subtitle`, `lead` for an Avatar before them, `actions` for Buttons, ghost, two at most.
 
@@ -114,12 +116,13 @@ Buttons or a field in the default slot; it stays at the bottom while the pane sc
 
 ## Functions
 
-`open(name)` and `close(name)` do what the buttons do.
+`open(name)` and `close(name)` do what the buttons do; `room` is the one of the slots, for a page that shows less beside them.
 
 ## Keys
 
 | Key | What |
 |-----|------|
+| J, K | with an [ItemList](../ItemList/ItemList.md) as the list: the next one, the one before it, also while one reads what is open |
 | Escape | closes what lies over the main one; else back to the list, to the row one was at |
 | Right, in the list | to what is open |
 | Left, Right on the line | a rem; four with Shift |
@@ -127,7 +130,11 @@ Buttons or a field in the default slot; it stays at the bottom while the pane sc
 | Enter on the line | puts the pane away, or back to its first width where it cannot be |
 | double press on the line | its first width |
 
-The focus goes along: to the title of what was opened, back to where the person was when it is closed.
+The focus goes along: to the title of what was opened, back to where the person was when it is closed. Where the one
+that is open changes and with it goes the button that was just pressed, it goes to the title of the next one.
+
+On a phone Back, or the swipe for it, closes what is open instead of leaving the page. A page whose address says what is
+open has its own steps, and Panes adds none.
 
 ## Motion
 
@@ -143,8 +150,9 @@ Each pane is a region with its `label` and `data-pane`; those out of sight are `
 
 - It fills the height its parent gives. In a page: [Page](../Page/Page.md) with `width="fill"`, where it goes
   from edge to edge under the PageHeader.
-- On a phone the browser's own Back leaves the page. Where people send links, let the route say what is open and
-  give the rows a `to`.
+- Where people send links, let the route say what is open and give the rows a `to`. The step for Back stands at the
+  same address and is not a link.
+- With text at twice its size on a phone the head and the foot go with the page, or they would fill the screen.
 - The panes that are out of sight stay as they are: their scroll, their fields. Do not load for them what only
   the open one needs: `room` says how many are there.
 - Set the model together with what opens a `side` that `closes`, or on a phone nothing is seen to happen, and

@@ -2,10 +2,12 @@
 // The head of a pane: what stands in it, how many, and its actions. It stays while the pane scrolls,
 // and it has by itself what the room asks for: the way back on a phone, the way to a pane that is not
 // on the screen, the X of one that lies over another.
-import { computed, inject, onBeforeUnmount } from 'vue'
+import { computed, inject, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
+import Tooltip from '../Tooltip/Tooltip.vue'
+import { useCut } from '../fit'
 import { paneKey, panesKey } from './panes'
 
 withDefaults(defineProps<{
@@ -14,7 +16,8 @@ withDefaults(defineProps<{
   subtitle?: string | undefined
   /** How many there are, behind the title. */
   count?: number | undefined
-  level?: 2 | 3 | undefined
+  /** 1 where the pane is what the page is about and nothing else heads it. */
+  level?: 1 | 2 | 3 | undefined
 }>(), { level: 2 })
 defineSlots<{ title?: () => unknown; lead?: () => unknown; subtitle?: () => unknown; actions?: () => unknown }>()
 const { t, locale } = useI18n()
@@ -24,25 +27,30 @@ const pane = inject(paneKey)
 if (!panes || !pane) throw new Error('PaneHead stands in a pane of Panes')
 onBeforeUnmount(pane.head())
 const ways = computed(() => panes.waysOf(pane.name))
+const heading = useTemplateRef<HTMLElement>('heading')
+const cut = useCut(heading, true)
+/** The other way comes up in the same place: the second half of a double click would take back the first. */
+const press = (event: MouseEvent, go: () => void): void => { if (event.detail < 2) go() }
 </script>
 
 <template>
   <header class="ui-pane-head">
-    <Button v-if="ways.back" variant="ghost" class="ui-pane-head__way" :label="t('ui.paneBack', { pane: panes.labelOf(ways.back) })" @click="panes.close(pane.name)"><template #icon><Icon name="arrow-left" /></template></Button>
-    <Button v-if="ways.list" variant="ghost" class="ui-pane-head__way" :label="t('ui.paneShow', { pane: panes.labelOf('list') })" data-opens="list" @click="panes.open('list')"><template #icon><Icon name="panel-left" /></template></Button>
+    <Button v-if="ways.back" variant="ghost" class="ui-pane-head__way" :label="t('ui.paneBack', { pane: panes.labelOf(ways.back) })" @click="press($event, () => panes!.close(pane!.name))"><template #icon><Icon name="arrow-left" /></template></Button>
+    <Button v-if="ways.list" variant="ghost" class="ui-pane-head__way" :label="t('ui.paneShow', { pane: panes.labelOf('list') })" data-opens="list" @click="press($event, () => panes!.open('list'))"><template #icon><Icon name="panel-left" /></template></Button>
     <span v-if="$slots.lead" class="ui-pane-head__lead"><slot name="lead" /></span>
     <div class="ui-pane-head__lines">
-      <component :is="`h${level}`" class="ui-pane-head__title" tabindex="-1" :data-alone="(!subtitle && !$slots.subtitle) || undefined">
+      <component :is="`h${level}`" ref="heading" class="ui-pane-head__title" tabindex="-1" :data-alone="(!subtitle && !$slots.subtitle) || undefined">
         <slot name="title">{{ title }}</slot>
         <span v-if="count !== undefined" class="ui-pane-head__count">{{ new Intl.NumberFormat(locale).format(count) }}</span>
+        <Tooltip v-if="cut" kind="label" :text="title" />
       </component>
       <p v-if="subtitle || $slots.subtitle" class="ui-pane-head__subtitle"><slot name="subtitle">{{ subtitle }}</slot></p>
     </div>
     <div v-if="$slots.actions || ways.side || ways.close || ways.fold" class="ui-pane-head__actions">
       <slot name="actions" />
-      <Button v-if="ways.side" variant="ghost" data-opens="side" data-pane-way @click="panes.open('side')"><template #icon><Icon name="panel-right" /></template>{{ panes.labelOf('side') }}</Button>
+      <Button v-if="ways.side" variant="ghost" data-opens="side" data-pane-way @click="press($event, () => panes!.open('side'))"><template #icon><Icon name="panel-right" /></template><span class="ui-pane-head__word">{{ panes.labelOf('side') }}</span></Button>
       <!-- One button for both, so that it keeps the focus when the room changes. -->
-      <Button v-if="ways.fold || ways.close" variant="ghost" data-pane-way :label="ways.close ? t('ui.close') : t('ui.paneHide', { pane: panes.labelOf(pane.name) })" @click="panes.close(pane.name)"><template #icon><Icon :name="ways.close ? 'x' : pane.name === 'list' ? 'panel-left' : 'panel-right'" /></template></Button>
+      <Button v-if="ways.fold || ways.close" variant="ghost" data-pane-way :label="ways.close ? t('ui.close') : t('ui.paneHide', { pane: panes.labelOf(pane.name) })" @click="press($event, () => panes!.close(pane!.name))"><template #icon><Icon :name="ways.close ? 'x' : pane.name === 'list' ? 'panel-left' : 'panel-right'" /></template></Button>
     </div>
   </header>
 </template>
@@ -74,9 +82,22 @@ const ways = computed(() => panes.waysOf(pane.name))
 .ui-pane-head__subtitle { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-text-sm); line-height: var(--ui-leading-tight); color: var(--ui-muted); }
 .ui-pane-head__lead { flex: none; display: flex; align-items: center; }
 .ui-pane-head__actions { flex: none; display: flex; align-items: center; gap: var(--ui-space-1); }
-/* The sign stands on the edge of the text, not the box around it. */
+/* The sign, or the last word, stands on the edge of the text, not the box around it. */
 .ui-pane-head__way { margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2); }
-.ui-pane-head__actions > .ui-button[data-variant="ghost"]:last-child { margin-inline-end: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2); }
+.ui-pane-head__actions > :deep(.ui-button[data-variant="ghost"]:last-child) { margin-inline-end: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2); }
+.ui-pane-head__actions > .ui-button:has(> .ui-pane-head__word):last-child { margin-inline-end: calc(-1 * var(--ui-space-3)); }
+
+/* A narrow pane leaves the title its room: the sign alone says where it goes. */
+@container ui-pane (width < 22rem) {
+  .ui-pane-head__actions > .ui-button:has(> .ui-pane-head__word) { width: var(--ui-control-h); padding-inline: 0; margin-inline-end: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2); }
+  .ui-pane-head__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* Large text on a phone: names are whole, and the head goes with the page, or nothing would be left of it. */
+@container ui-pane (width < 14rem) {
+  .ui-pane-head { position: static; height: auto; min-height: var(--ui-pane-head-h); flex-wrap: wrap; padding-block: var(--ui-space-2); }
+  .ui-pane-head__lines { flex-basis: 5rem; }
+  .ui-pane-head__title, .ui-pane-head__title[data-alone], .ui-pane-head__subtitle { display: block; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+}
 /* Drawn for left to right: the arrow back, and on which side the pane is. The rest reads the same both ways. */
 :global([dir="rtl"] .ui-pane-head > .ui-button), :global([dir="rtl"] .ui-pane-head__actions > .ui-button[data-pane-way]) { & > .ui-icon { scale: -1 1; } }
 </style>

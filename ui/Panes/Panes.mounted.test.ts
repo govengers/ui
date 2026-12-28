@@ -10,15 +10,18 @@ import Panes, { type PaneName } from './Panes.vue'
 
 const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
 let width = 1280
+/** The one that measures Panes; its heads have some of their own. */
+let measures: TestResizeObserver
 beforeEach(() => {
   localStorage.clear()
   width = 1280
   Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => width })
 })
-afterEach(() => { Object.defineProperty(Element.prototype, 'clientWidth', own) })
+const screen = window.innerWidth
+afterEach(() => { Object.defineProperty(Element.prototype, 'clientWidth', own); window.innerWidth = screen })
 async function resize(to: number): Promise<void> {
   width = to
-  TestResizeObserver.last!.report()
+  measures.report()
   await settle()
 }
 
@@ -32,9 +35,10 @@ async function panes(state: Partial<State> = {}) {
     'onClose': (name: string) => { now.closed.push(name); now.side = false },
   }, {
     list: () => [h(PaneHead, { title: 'Jobs', count: 1234 }), h('button', { 'id': 'row', 'aria-current': 'true', 'onClick': () => { now.at = 'main' } }, 'One')],
-    main: () => [h(PaneHead, { title: 'One' }), h('button', { id: 'act' }, 'Act')],
+    main: () => [h(PaneHead, { title: 'One' }), now.props['ready'] ? h('p', 'Done') : h('button', { id: 'act' }, 'Act')],
     ...(now.side && { side: () => h('p', 'Facts') }),
   })))
+  measures = TestResizeObserver.last!
   await settle()
   const pane = (name: PaneName) => root.querySelector<HTMLElement>(`[data-pane="${name}"]`)!
   // jsdom knows the attribute, not the property.
@@ -198,10 +202,83 @@ test('what was kept is there again, and what is not to be read is as if it were 
   expect((await panes({ props: { remember: 'work' } })).seen()).toEqual(['list', 'main', 'side'])
 })
 
-test('another record begins at its top', async () => {
-  const { now, pane } = await panes()
+test('another record begins at its top, and who was at something that only the last one had is at its title', async () => {
+  const { now, pane, at, root } = await panes()
   pane('main').scrollTop = 120
+  root.querySelector<HTMLElement>('#act')!.focus()
   now.of = 'b'
   await settle()
-  expect(pane('main').scrollTop).toBe(0)
+  expect([pane('main').scrollTop, at()]).toEqual([0, 'act'])
+  now.props = { ready: true }
+  now.of = 'c'
+  await settle()
+  expect(at()).toBe('One')
+})
+
+test('a double press puts a pane away once: its way back comes up in the same place', async () => {
+  const { button, away } = await panes()
+  const press = async (label: string, detail: number) => { button(label).dispatchEvent(new MouseEvent('click', { bubbles: true, detail })); await settle() }
+  await press('Hide Jobs', 1)
+  await press('Show Jobs', 2)
+  expect(away('list')).toBe(true)
+  await press('Show Jobs', 1)
+  expect(away('list')).toBe(false)
+})
+
+/** Longer than Panes waits for the router of a page. */
+const later = () => new Promise((resolve) => setTimeout(resolve, 160))
+async function onPhone(state: Partial<State> = {}) {
+  width = window.innerWidth = 390
+  history.replaceState(null, '', '/jobs')
+  const all = await panes(state)
+  const touch = async (element: HTMLElement) => { element.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })); await all.press(element) }
+  return { ...all, touch }
+}
+
+test('on a phone Back closes what is open instead of leaving the page, and the arrow leaves no step behind', async () => {
+  const { touch, root, seen, now, button } = await onPhone()
+  const length = history.length
+  await touch(root.querySelector<HTMLElement>('#row')!); await later()
+  await touch(button('Customer')); await later()
+  expect([seen(), location.pathname, history.length]).toEqual([['side'], '/jobs', length + 2])
+  history.back(); await later()
+  expect(seen()).toEqual(['main'])
+  history.back(); await later()
+  expect([seen(), now.at]).toEqual([['list'], 'list'])
+  history.forward(); await later()
+  expect(seen()).toEqual(['main'])
+  await touch(button('Back to Jobs')); await later()
+  expect([seen(), history.state]).toEqual([['list'], null])
+})
+
+test('a page that keeps what is open in its address, or a narrow place on a wide screen, gets no step from Panes', async () => {
+  const { touch, root, now } = await onPhone()
+  root.querySelector<HTMLElement>('#row')!.addEventListener('click', () => { history.pushState(null, '', '/jobs/1') })
+  await touch(root.querySelector<HTMLElement>('#row')!); await later()
+  expect([now.at, location.pathname, history.state]).toEqual(['main', '/jobs/1', null])
+  now.at = 'list'
+  window.innerWidth = 1280
+  measures.report(); await later()
+  await touch(root.querySelector<HTMLElement>('#act')!)
+  now.at = 'main'; await later()
+  expect(history.state).toBeNull()
+})
+
+test('what is opened covers the screen of a phone from the way in to the end of the way out', async () => {
+  const { root, now, touch, button } = await onPhone({ props: { covers: 'opened' } })
+  const covers = () => root.querySelector<HTMLElement>('.ui-panes')!.dataset['covers']
+  expect(covers()).toBeUndefined()
+  await touch(root.querySelector<HTMLElement>('#row')!)
+  expect(covers()).toBe('opened in')
+  let done = () => {}
+  const finished = new Promise<void>((resolve) => { done = resolve })
+  Object.assign(root.querySelector<HTMLElement>('[data-pane="main"]')!, { getAnimations: () => [{ finished }] })
+  await touch(button('Back to Jobs'))
+  expect(covers()).toBe('opened out')
+  done(); await settle()
+  expect(covers()).toBeUndefined()
+  now.props = { covers: 'always' }; await settle()
+  expect(covers()).toBe('always in')
+  await resize(1280)
+  expect(covers()).toBeUndefined()
 })
