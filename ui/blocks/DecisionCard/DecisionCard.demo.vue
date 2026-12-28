@@ -65,7 +65,7 @@ function answered({ approved }: Decision): Promise<void> {
         :values="battery"
         approve-label="Order for 1,840.00 EUR" decline-label="Not by express"
         if-approved="It leaves tonight and cannot be returned once it is charged."
-        if-declined="It comes on Monday for 1,690.00 EUR. Forklift 3 stands still until then."
+        if-declined="It comes on Monday for 1,690.00 EUR. Forklift 3 stands still until then."
         :reasons="wrongAsked" :decide="decide" action="decideRequest"
       >
         <template #extra><Button variant="ghost">Ask Tomasz</Button></template>
