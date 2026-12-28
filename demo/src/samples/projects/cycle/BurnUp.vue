@@ -61,7 +61,7 @@ const pick = (key: string): void => { day.value = key === day.value ? null : key
 </template>
 
 <style scoped>
-.burn-up { --course-h: clamp(12rem, 34dvh, 18rem); }
+.burn-up { --course-h: clamp(12rem, 32dvh, 24rem); }
 /* On a phone it leaves room for the question below it. */
 @media (max-width: 40rem) { .burn-up { --course-h: 12rem; } }
 </style>

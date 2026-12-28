@@ -86,7 +86,7 @@ const tabs = computed(() => (['all', ...teams] as const).map((value) => ({ value
           <div class="flow">
             <div class="figures" data-panes>
               <Card>
-                <Distribution v-model="chosen" :label="t('projects.flow.label')" :axis="t('projects.flow.axis')" :counted="t('projects.flow.counted')" :open-label="t('projects.flow.open')" :bins="bins" :marks="marks" :open="running" :note="note" height="clamp(8rem, 22dvh, 12rem)" :loading="loading" :error="error ? explain(error) : undefined" @retry="retry()" />
+                <Distribution v-model="chosen" :label="t('projects.flow.label')" :axis="t('projects.flow.axis')" :counted="t('projects.flow.counted')" :open-label="t('projects.flow.open')" :bins="bins" :marks="marks" :open="running" :note="note" height="clamp(8rem, 21dvh, 16rem)" :loading="loading" :error="error ? explain(error) : undefined" @retry="retry()" />
               </Card>
               <FlowIssues v-model:days="chosen" :flow="flow" :team="team" />
               <PerCycle class="cycles" :flow="all.data.value" />
@@ -109,7 +109,7 @@ const tabs = computed(() => (['all', ...teams] as const).map((value) => ({ value
   margin-inline: calc(-1 * var(--ui-list-out));
   padding-inline: var(--ui-list-out);
 }
-.figures { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--ui-grid-gap); max-width: 100rem; }
+.figures { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--ui-grid-gap); }
 /* As wide as an issue beside the list: when one opens it takes the place of the cycles, and the bars stay where they are. */
 @container flow (min-width: 56rem) {
   .figures { grid-template-columns: minmax(0, 1fr) calc(clamp(20rem, 34%, 26rem) + var(--ui-space-6) - var(--ui-grid-gap)); }

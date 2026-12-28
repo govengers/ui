@@ -63,6 +63,8 @@ const { submit, busy, error } = useSubmit(async () => {
 </template>
 
 <style scoped>
+/* The rows stand on the edge of the words above them, their ground a little past it. */
+.leftover { --ui-list-p: 0px; --ui-list-out: calc(var(--ui-item-inset) + var(--ui-space-2)); --ui-list-ground: var(--ui-raised); }
 .takes { flex: 1 0 100%; }
 /* There the last action stands on top, and the bar over both. */
 @media (max-width: 48rem) { .takes { order: 1; } }

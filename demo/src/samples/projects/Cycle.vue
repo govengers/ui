@@ -163,7 +163,7 @@ useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the ques
 /* Where a card is no box, the ground of a row reaches past its text, and what scrolls leaves room for that. */
 .course, .issues { --ui-list-out: calc(var(--ui-table-bleed) * (1 - var(--ui-card-box))); }
 /* Side by side the page stands: the list scrolls and the chart stays in sight. */
-.cycle[data-beside] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(23rem, 36%, 30rem); max-width: 100rem; /* Two columns leave no margin for titles. */ --ui-card-title: above; }
+.cycle[data-beside] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(23rem, 36%, 30rem); /* Two columns leave no margin for titles. */ --ui-card-title: above; }
 .cycle[data-beside] > .course, .cycle[data-beside] > .issues :deep(.ui-card__body) { overflow-y: auto; margin-inline: calc(-1 * var(--ui-list-out)); }
 .cycle[data-beside] > .course > *, .cycle[data-beside] > .issues :deep(.ui-card__body > *) { margin-inline: var(--ui-list-out); }
 /* Both begin under the line of the tabs, which is the rule of both. */

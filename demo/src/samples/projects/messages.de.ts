@@ -144,7 +144,7 @@ export const de: Same<typeof en> = {
     emptyText: 'Holen Sie Aufgaben aus dem Vorrat, oder schreiben Sie die erste auf.',
 
     chart: 'Arbeitstage in Zyklus {number}', by: 'Tag', when: 'Wann', done: 'Fertig', forecast: 'In diesem Tempo', planned: 'Geplant', then: 'Dann', today: 'Heute', stayOpen: '{days} bleiben\u00a0offen', movedOnGap: '{days} gingen weiter',
-    soFar: '{done} von {scope} fertig', pace: 'nach {gone} von {n} Arbeitstagen, bei gleichmäßigem Tempo wären es {even}', full: 'in {n} Arbeitstagen',
+    soFar: '{done} von {scope} fertig', pace: 'nach {gone} von {n} Arbeitstagen, gleichmäßig wären es\u00a0{even}', full: 'in {n} Arbeitstagen',
 
     more: '{days} mehr als am Anfang', less: '{days} weniger als am Anfang', same: 'So viel wie am Anfang', began: 'Er begann mit {days}.',
     doneOn: 'Fertig {when}', dueOn: 'Fällig {when}', nothingDone: 'Es wurde nichts fertig.', nothingDue: 'Es ist nichts fällig.', back: 'Was sich geändert hat',
