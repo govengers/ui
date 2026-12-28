@@ -59,14 +59,14 @@ function lineOf(agent: Id, results: number, by: string | null, minutes: number, 
 }
 function titleOf(agent: Id, { day, time, title }: Plan, results: number, turn: number): string {
   if (title !== undefined) return title
-  const date = (of: number): string => `${String(of).padStart(2, '0')}.11.`
+  const date = (of: number): string => `${of} Nov`
   if (agent === 'refunds') return `${cancelledBecause[turn % cancelledBecause.length]}: ${results} ${results === 1 ? 'booking' : 'bookings'}`
-  if (agent === 'invoices') return `Match ${results} supplier invoices of ${day === 2 ? '30.10.' : date(daysOff.has(day - 1) ? day - 3 : day - 1)}`
+  if (agent === 'invoices') return `Match ${results} supplier invoices of ${day === 2 ? '30 Oct' : date(daysOff.has(day - 1) ? day - 3 : day - 1)}`
   if (agent === 'timetable') return `Sailings at risk from ${date(day)} to ${date(day + 6)}`
   if (agent === 'night') return time === '20:00' ? `Night of ${date(day)}: ${results} alerts` : causes[turn % causes.length]!
   if (agent === 'freight') return `${{ '06:20': '07:05', '08:40': '13:20', '15:10': '17:40' }[time]} to Tarnholm: ${results} ${results === 1 ? 'declaration' : 'declarations'}`
   if (agent === 'handbook') return questions[turn % questions.length]!
-  return 'What guests wrote from 31.10. to 06.11.'
+  return 'What guests wrote from 31 Oct to 6 Nov'
 }
 
 const colleagues = ['oskar', 'hanne', 'jonas', 'priya', 'hanne', 'oskar', 'maren', 'oskar']

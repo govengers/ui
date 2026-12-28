@@ -1,4 +1,4 @@
-// The fifteen runs on screen at 09:42 on Thursday, 19.11.2026: five done, five working, five that wait for Maren.
+// The fifteen runs on screen at 09:42 on Thursday, 19 Nov 2026: five done, five working, five that wait for Maren.
 import type { FileChange, Id, PlanStep, Run, RunState } from '../model'
 import { changeOf } from '../rules/lines'
 import { nov } from '../rules/time'
@@ -32,19 +32,19 @@ export const changedFiles = (): FileChange[] => paymentFiles.map((file) => chang
 export const runsOnScreen: Run[] = [
   run({ id: 'R-2409', agent: 'handbook', title: 'Wheelchair ramp at Veddo', start: early('09:12'), since: early('09:12:18'), line: 'Answered Oskar Lind in 18 s', cost: 4, results: 1, from: 'person', by: 'oskar' }),
   run({
-    id: 'R-2410', agent: 'invoices', title: 'Match 27 supplier invoices of 17.11.', start: early('09:30'), state: 'yours', since: early('10:14'), line: '25 matched, 2 wait for you', cost: 318, results: 25,
+    id: 'R-2410', agent: 'invoices', title: 'Match 27 supplier invoices of 17 Nov', start: early('09:30'), state: 'yours', since: early('10:14'), line: '25 matched, 2 wait for you', cost: 318, results: 25,
     plan: ['Read 27 invoices', 'Compare them with orders and deliveries', 'Release what agrees', 'Settle the open ones'], at: 3,
   }),
   run({
-    id: 'R-2411', agent: 'timetable', title: 'Christmas timetable, 24.12. to 06.01.', start: early('11:00'), state: 'yours', since: early('11:52'), line: '41 of 42 sailings drafted, one question', cost: 126,
+    id: 'R-2411', agent: 'timetable', title: 'Christmas timetable, 24 Dec to 6 Jan', start: early('11:00'), state: 'yours', since: early('11:52'), line: '41 of 42 sailings drafted, one question', cost: 126,
     plan: ['Read the last three years', 'Draft 42 sailings', 'Settle the 22:40 on Christmas Eve', 'Hand the draft over for printing'], at: 2,
   }),
   run({ id: 'R-2412', agent: 'timetable', title: `Storm notice, ${cancelled.length} sailings cancelled`, start: early('14:38'), since: early('14:44'), line: `${cancelled.reduce((sum, { bookings }) => sum + bookings, 0)} bookings told by e-mail and text message`, cost: 61, results: 1, from: 'person', by: 'maren' }),
   run({
-    id: 'R-2413', agent: 'site', title: 'Calendar shows 31.10.2027 twice', start: early('16:20'), state: 'yours', since: early('17:31'), line: 'Fixed and tested, waits for a review', cost: 487, from: 'person', by: 'oskar',
+    id: 'R-2413', agent: 'site', title: 'Calendar shows 31 Oct 2027 twice', start: early('16:20'), state: 'yours', since: early('17:31'), line: 'Fixed and tested, waits for a review', cost: 487, from: 'person', by: 'oskar',
     plan: ['Read the report', 'Find the cause', 'Change the calendar', 'Run all tests', 'Ask for a review', 'Merge'], at: 5,
   }),
-  run({ id: 'R-2414', agent: 'night', title: 'Night of 18.11.: 23 alerts, 2 causes', start: early('20:00'), since: today('06:00'), line: 'Wind on the mast at Veddo and one long query', cost: 264, results: 23 }),
+  run({ id: 'R-2414', agent: 'night', title: 'Night of 18 Nov: 23 alerts, 2 causes', start: early('20:00'), since: today('06:00'), line: 'Wind on the mast at Veddo and one long query', cost: 264, results: 23 }),
   run({ id: 'R-2415', agent: 'site', title: 'Weekly updates, 6 packages', start: today('02:00'), since: today('02:47'), line: 'Merged, all tests passed', cost: 412, results: 1 }),
   run({ id: 'R-2416', agent: 'freight', title: '07:05 to Tarnholm: 9 declarations', start: today('06:20'), since: today('06:24'), line: 'All 9 complete', cost: 31, results: 9 }),
   run({
@@ -61,7 +61,7 @@ export const runsOnScreen: Run[] = [
     files: changedFiles(),
   }),
   run({
-    id: 'R-2420', agent: 'invoices', title: 'Match 31 supplier invoices of 18.11.', start: today('09:30'), state: 'working', since: today('09:30'), line: 'Comparing with orders', progress: { done: 22, of: 31 }, cost: 241, results: 22,
+    id: 'R-2420', agent: 'invoices', title: 'Match 31 supplier invoices of 18 Nov', start: today('09:30'), state: 'working', since: today('09:30'), line: 'Comparing with orders', progress: { done: 22, of: 31 }, cost: 241, results: 22,
     plan: ['Read 31 invoices', 'Compare them with orders and deliveries', 'Release what agrees'], at: 1,
   }),
   run({

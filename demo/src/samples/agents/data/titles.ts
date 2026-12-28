@@ -42,7 +42,7 @@ export const questions = [
   'Who calls the harbour master?', 'Guest asks for a paper timetable', 'Charging a wheelchair on board', 'Late guest, may we wait?', 'Fares for a car with a roof box', 'Ice on the gangway',
 ]
 
-/** What the storm of 18.11. cancelled, with the bookings of each sailing. */
+/** What the storm of 18 Nov cancelled, with the bookings of each sailing. */
 export const cancelled = [
   { sailing: '15:10 to Tarnholm', bookings: 14 }, { sailing: '16:20 from Skerrin', bookings: 12 }, { sailing: '17:40 from Skerrin', bookings: 19 },
   { sailing: '19:40 to Tarnholm', bookings: 17 }, { sailing: '20:40 from Tarnholm', bookings: 9 },

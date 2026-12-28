@@ -33,7 +33,7 @@ export const requests: Request[] = [
     short: 'Pay Nordkai Marine Fuel', title: 'Pay invoice 88417 of Nordkai Marine Fuel',
     lead: 'It is €483.00 over the order. Nordkai holds the price until tomorrow noon.',
     rule: 'It asks when an invoice is more than €5.00 off its order.',
-    did: 'Compared the invoice with order 3306 and the delivery note of 16.11. The litres agree, the price does not.',
+    did: 'Compared the invoice with order 3306 and the delivery note of 16 Nov. The litres agree, the price does not.',
     body: {
       kind: 'difference', supplier: 'Nordkai Marine Fuel', invoice: '88417', order: '3306',
       fields: [{ label: 'Marine diesel', ordered: 23000, invoiced: 23000, unit: 'litres' }, { label: 'Price per litre', ordered: 0.78, invoiced: 0.801, unit: 'perLitre' }],
@@ -47,15 +47,15 @@ export const requests: Request[] = [
     did: 'Compared the letter with 14 earlier ones: same paper, another signature. Nobody has called the supplier yet.',
     body: {
       kind: 'account', supplier: 'Brandt Lift Service', before: 'DK76 0040 0440 1144 17', after: 'DK93 7230 0008 2209 26', invoice: 128460,
-      letter: 'Dear customer, we have changed our bank. From 17.11.2026 please pay all invoices to our new account DK93 7230 0008 2209 26. Kind regards, J. Brandt',
+      letter: 'Dear customer, we have changed our bank. From 17 Nov 2026 please pay all invoices to our new account DK93 7230 0008 2209 26. Kind regards, J. Brandt',
     },
   }),
   request({
     id: 'A-319', run: 'R-2411', askedAt: nov(18, '11:52'), due: nov(23, '16:00'), tool: 'publish',
     short: 'Christmas Eve: run the 22:40?', title: 'Decide about the 22:40 from Skerrin on Christmas Eve',
-    lead: 'The Christmas timetable goes to the printer on Monday, 23.11.',
+    lead: 'The Christmas timetable goes to the printer on Monday, 23 Nov.',
     rule: 'It asks before a sailing of the year before is dropped or moved.',
-    did: 'Counted the last three years: 6, 14 and 9 passengers. Drafted the other 41 sailings from 24.12. to 06.01.',
+    did: 'Counted the last three years: 6, 14 and 9 passengers. Drafted the other 41 sailings from 24 Dec to 6 Jan.',
     body: {
       kind: 'question', note: 'The last bus from Tarnholm quay leaves at 23:35.',
       options: [
@@ -67,11 +67,11 @@ export const requests: Request[] = [
   }),
   request({
     id: 'A-320', run: 'R-2413', askedAt: nov(18, '17:31'), tool: 'merge',
-    short: 'Review: calendar shows a day twice', title: 'Review the fix for the calendar that shows 31.10.2027 twice',
+    short: 'Review: calendar shows a day twice', title: 'Review the fix for the calendar that shows 31 Oct 2027 twice',
     lead: 'Three files changed. Nothing is live before the next version, Tuesday 02:00.',
     rule: 'It never merges its own changes.',
     did: 'Found the cause, changed the calendar, added 6 tests for days with 23 and 25 hours.',
-    body: { kind: 'review', cause: 'The calendar added 24 hours. On 31.10.2027 the clocks go back and the day has 25.', checks: '224 of 224 tests passed', files: calendarFiles, comments: [] },
+    body: { kind: 'review', cause: 'The calendar added 24 hours. On 31 Oct 2027 the clocks go back and the day has 25.', checks: '224 of 224 tests passed', files: calendarFiles, comments: [] },
   }),
   request({
     id: 'A-321', run: 'R-2417', askedAt: nov(19, '08:46'), due: nov(19, '13:20'), tool: 'mail',
@@ -95,7 +95,7 @@ export const requests: Request[] = [
     did: 'Read 14 payments, looked for later bookings of all 14 guests and applied the terms, 7.3.',
     cites: [
       { n: 1, source: 'terms', quote: 'Guests who take a later sailing within 48 hours get back only a difference in fare.' },
-      { n: 2, source: 'bookings', quote: '58213, Erik Sand: moved to 19.11. 07:05 on 18.11. at 18:22. Checked in 06:51.' },
+      { n: 2, source: 'bookings', quote: '58213, Erik Sand: moved to 19 Nov 07:05 on 18 Nov at 18:22. Checked in 06:51.' },
     ],
     body: { kind: 'payments', sailing: '15:10 to Tarnholm', lines: refundLines, paid: 0 },
   }),

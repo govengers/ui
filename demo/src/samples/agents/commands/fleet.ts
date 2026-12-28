@@ -9,7 +9,7 @@ import { addDays, second } from '../rules/time'
 import { clock } from '../rules/words'
 import { done, log, refuse, type Command } from './command'
 
-const when = (at: Moment): string => `${new Date(at).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })} ${clock(at)}`
+const when = (at: Moment): string => `${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${clock(at)}`
 
 /** Starts what a schedule would do, at once. */
 export const runNow: Command<{ schedule: Id }> = (state, { schedule: id }, at) => {

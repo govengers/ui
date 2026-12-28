@@ -69,7 +69,7 @@ export const handlers: Record<string, Handler> = {
 
   /** The booking system answers again; Refund clerk reads the 19 bookings of the 17:40. */
   bookingSystem(state, { at }) {
-    const back = nextStep(state, 'R-2422', { at, seconds: null, cents: 4, doing: 'Looking for later bookings of 19 guests', done: 'Looked for later bookings of 19 guests', asked: 'bookings after 18.11. 17:40, same guest' }, { back: 'Back at 09:46, second try.' })
+    const back = nextStep(state, 'R-2422', { at, seconds: null, cents: 4, doing: 'Looking for later bookings of 19 guests', done: 'Looked for later bookings of 19 guests', asked: 'bookings after 18 Nov 17:40, same guest' }, { back: 'Back at 09:46, second try.' })
     return plan(turn(planTo(back, 'R-2422', 'Look for later bookings'), 'R-2422', 'working', 'Looking for later bookings', at, { progress: { done: 0, of: 19 } }), at + 8 * second, 'laterBookings', 'R-2422', { done: 1 })
   },
   laterBookings(state, { at, given }) {

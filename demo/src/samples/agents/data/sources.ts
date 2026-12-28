@@ -5,7 +5,7 @@ const text = (...paragraphs: string[]): string => paragraphs.join('\n\n')
 
 export const sources: Source[] = [
   {
-    id: 'manual', name: 'Operations manual', place: 'Chapters 4 and 7', valid: 'Valid since 01.10.2026',
+    id: 'manual', name: 'Operations manual', place: 'Chapters 4 and 7', valid: 'Valid since 1 Oct 2026',
     text: text(
       '## 4 Weather',
       '### 4.1 Who decides',
@@ -22,7 +22,7 @@ export const sources: Source[] = [
     ),
   },
   {
-    id: 'terms', name: 'Terms of carriage', place: 'Section 7', valid: 'Valid since 01.01.2026',
+    id: 'terms', name: 'Terms of carriage', place: 'Section 7', valid: 'Valid since 1 Jan 2026',
     text: text(
       '## 7 Cancelled and late sailings',
       '### 7.1 Notice',
@@ -37,29 +37,29 @@ export const sources: Source[] = [
     ),
   },
   {
-    id: 'forecast', name: 'Wind forecast', place: 'Ormsund strait, 19.11.2026, 06:00', valid: 'New one tomorrow, 06:00',
+    id: 'forecast', name: 'Wind forecast', place: 'Ormsund strait, 19 Nov 2026, 06:00', valid: 'New one tomorrow, 06:00',
     text: text(
-      '## Saturday, 21.11.2026',
+      '## Saturday, 21 Nov 2026',
       'A low moves east over the strait. Wind from the north-west, freshening from the morning on, strongest in the early afternoon.',
       '| Time | Mean wind | Gusts | From |\n|---|---:|---:|---|\n| 07:00 | 11 m/s | 15 m/s | WNW |\n| 10:00 | 17 m/s | 23 m/s | NW |\n| 13:00 | 19 m/s | 26 m/s | NW |\n| 16:00 | 18 m/s | 24 m/s | NW |\n| 19:00 | 14 m/s | 19 m/s | N |',
       'Confidence for the time after 12:00: 80 %.',
     ),
   },
   {
-    id: 'timetable', name: 'Winter timetable 2026/27', place: 'Ormsund to Tarnholm, Saturdays', valid: '01.11.2026 to 31.03.2027',
+    id: 'timetable', name: 'Winter timetable 2026/27', place: 'Ormsund to Tarnholm, Saturdays', valid: '1 Nov 2026 to 31 Mar 2027',
     text: text(
       '## Saturdays, Ormsund to Tarnholm',
       '| Departs | Arrives | Ship |\n|---|---|---|\n| 07:05 | 07:50 | Alma |\n| 10:10 | 10:55 | Alma |\n| 13:20 | 14:05 | Birka |\n| 16:30 | 17:15 | Alma |\n| 19:40 | 20:25 | Birka |',
-      'Between 24.12. and 06.01. the Christmas timetable applies. The 22:40 from Skerrin runs on Fridays and Saturdays.',
+      'Between 24 Dec and 6 Jan the Christmas timetable applies. The 22:40 from Skerrin runs on Fridays and Saturdays.',
     ),
   },
   {
-    id: 'bookings', name: 'Bookings', place: 'As of 19.11.2026, 09:40', valid: 'Read again before every answer',
+    id: 'bookings', name: 'Bookings', place: 'As of 19 Nov 2026, 09:40', valid: 'Read again before every answer',
     text: text(
-      '## Saturday, 21.11.2026, Ormsund to Tarnholm',
+      '## Saturday, 21 Nov 2026, Ormsund to Tarnholm',
       '| Sailing | Bookings | Guests | Cars |\n|---|---:|---:|---:|\n| 07:05 | 22 | 37 | 14 |\n| 10:10 | 41 | 96 | 29 |\n| 13:20 | 38 | 88 | 26 |\n| 16:30 | 47 | 117 | 33 |\n| 19:40 | 19 | 41 | 12 |',
       '## Yesterday\'s 15:10 to Tarnholm, moved bookings',
-      '58213, Erik Sand: moved to 19.11. 07:05 on 18.11. at 18:22. Checked in 06:51.',
+      '58213, Erik Sand: moved to 19 Nov 07:05 on 18 Nov at 18:22. Checked in 06:51.',
     ),
   },
 ]

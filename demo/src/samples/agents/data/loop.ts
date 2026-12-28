@@ -1,4 +1,4 @@
-// The steps of R-2334, 12.11., 11:08 to 14:52: the checkout tests ran 38 times, €0.72 each, until Jonas stopped it.
+// The steps of R-2334, 12 Nov, 11:08 to 14:52: the checkout tests ran 38 times, €0.72 each, until Jonas stopped it.
 import type { Step } from '../model'
 import { nov, second } from '../rules/time'
 import { stepsFor } from './steps'

@@ -54,7 +54,7 @@ export const messages: Message[] = [
     ],
   }),
   message({ id: 'M-6', thread: 'T-1', from: 'maren', at: nov(19, '09:12'), text: 'Add the cars, please.' }),
-  message({ id: 'M-7', thread: 'T-1', from: 'timetable', at: nov(19, '09:12:09'), opens: 'D-1', steps: ['Counted the cars'], text: `Done, ${riskSum('cars')} cars on the three sailings. It is version 2 of the table.`, next: ['Write to the guests', 'What did we do on 18.11.?'] }),
+  message({ id: 'M-7', thread: 'T-1', from: 'timetable', at: nov(19, '09:12:09'), opens: 'D-1', steps: ['Counted the cars'], text: `Done, ${riskSum('cars')} cars on the three sailings. It is version 2 of the table.`, next: ['Write to the guests', 'What did we do on 18 Nov?'] }),
   message({ id: 'M-8', thread: 'T-2', from: 'hanne', at: nov(19, '09:41'), text: 'How many lithium batteries may stand on the car deck?' }),
   message({ id: 'M-9', thread: 'T-2', from: 'handbook', at: nov(19, '09:41:06'), text: '', state: 'thinking', words: 0, steps: ['Reading chapter 7 of the operations manual'] }),
 ]
@@ -71,7 +71,7 @@ export const batteryAnswer: Pick<Message, 'text' | 'cites' | 'steps'> = {
 
 export const docs: Doc[] = [
   {
-    id: 'D-1', thread: 'T-1', title: 'Saturday, 21.11.: sailings at risk',
+    id: 'D-1', thread: 'T-1', title: 'Saturday, 21 Nov: sailings at risk',
     versions: [{ n: 1, at: nov(19, '09:10:20'), by: 'timetable', markdown: riskTable(false) }, { n: 2, at: nov(19, '09:12:09'), by: 'timetable', markdown: riskTable(true) }],
   },
   {

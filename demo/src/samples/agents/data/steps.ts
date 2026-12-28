@@ -31,20 +31,20 @@ const yesterday = (time: string): number => nov(18, time)
 
 export const steps: Step[] = [
   ...stepsFor('R-2410', 'Large', [
-    { at: yesterday('09:30'), seconds: 41, cents: 38, doing: 'Reading 27 invoices', done: 'Read 27 invoices', back: '27 invoices of 17.11., €61,208.35 in all.' },
-    { at: yesterday('09:31'), seconds: 1980, cents: 214, doing: 'Comparing them with orders and deliveries', done: 'Compared them with orders and deliveries', asked: 'orders 3288 to 3314, deliveries since 02.11.', back: '25 agree within €5.00. 88417 of Nordkai is €483.00 over its order. Brandt Lift Service names a new account.' },
-    { at: yesterday('10:04'), seconds: 24, doing: 'Releasing 25 invoices', done: 'Released 25 invoices', back: '25 released for the payments of 20.11., 15:00.' },
+    { at: yesterday('09:30'), seconds: 41, cents: 38, doing: 'Reading 27 invoices', done: 'Read 27 invoices', back: '27 invoices of 17 Nov, €61,208.35 in all.' },
+    { at: yesterday('09:31'), seconds: 1980, cents: 214, doing: 'Comparing them with orders and deliveries', done: 'Compared them with orders and deliveries', asked: 'orders 3288 to 3314, deliveries since 2 Nov', back: '25 agree within €5.00. 88417 of Nordkai is €483.00 over its order. Brandt Lift Service names a new account.' },
+    { at: yesterday('10:04'), seconds: 24, doing: 'Releasing 25 invoices', done: 'Released 25 invoices', back: '25 released for the payments of 20 Nov, 15:00.' },
     { at: yesterday('10:14'), seconds: 18, cents: 41, kind: 'question', doing: 'Asking about Nordkai', done: 'Asked about Nordkai, €483.00 over the order' },
     { at: yesterday('10:21'), seconds: 15, cents: 25, kind: 'question', doing: 'Asking about the new account', done: 'Asked about the new account of Brandt Lift Service' },
   ]),
   ...stepsFor('R-2411', 'Large', [
     { at: yesterday('11:00'), seconds: 130, cents: 28, doing: 'Reading the last three Christmas timetables', done: 'Read the last three Christmas timetables', back: '2023, 2024 and 2025, 126 sailings.' },
-    { at: yesterday('11:03'), seconds: 2760, cents: 81, doing: 'Drafting 42 sailings', done: 'Drafted 41 of 42 sailings', back: '24.12. to 06.01., four ships, crews checked against the rest times.' },
+    { at: yesterday('11:03'), seconds: 2760, cents: 81, doing: 'Drafting 42 sailings', done: 'Drafted 41 of 42 sailings', back: '24 Dec to 6 Jan, four ships, crews checked against the rest times.' },
     { at: yesterday('11:52'), seconds: 12, cents: 17, kind: 'question', doing: 'Asking about the 22:40', done: 'Asked whether the 22:40 from Skerrin runs on Christmas Eve' },
   ]),
   ...stepsFor('R-2413', 'Large', [
     { at: yesterday('16:20'), seconds: 96, cents: 61, doing: 'Reading the report', done: 'Read the report of Oskar Lind', back: '"In October 2027 the 31st is there twice, a guest booked the wrong day."' },
-    { at: yesterday('16:22'), seconds: 1040, cents: 198, doing: 'Looking for the cause', done: 'Found the cause in calendar.ts', back: 'The loop adds 24 hours. 31.10.2027 has 25.' },
+    { at: yesterday('16:22'), seconds: 1040, cents: 198, doing: 'Looking for the cause', done: 'Found the cause in calendar.ts', back: 'The loop adds 24 hours. 31 Oct 2027 has 25.' },
     { at: yesterday('16:40'), seconds: 1420, cents: 147, doing: 'Changing 3 files', done: 'Changed 3 files', back: 'calendar.ts, calendar.test.ts, DatePicker.vue' },
     { at: yesterday('17:04'), seconds: 1560, doing: 'Running all tests', done: 'Ran all tests', back: '224 of 224 passed.' },
     { at: yesterday('17:31'), seconds: 14, cents: 81, kind: 'question', doing: 'Asking for a review', done: 'Asked for a review' },
@@ -57,11 +57,11 @@ export const steps: Step[] = [
   ]),
   ...stepsFor('R-2418', 'Large', [
     { at: at('09:00:00'), seconds: 8.4, doing: 'Planning the work', done: 'Planned the work', tokens: { model: 'Large', read: 6240, cached: 0, written: 410 } },
-    { at: at('09:00:08'), seconds: 1.2, doing: 'Finding the cancelled sailing', done: 'Found the cancelled sailing', asked: 'sailings of 18.11., state cancelled', back: '15:10 Ormsund to Tarnholm, cancelled 14:38, wind 19 m/s.' },
+    { at: at('09:00:08'), seconds: 1.2, doing: 'Finding the cancelled sailing', done: 'Found the cancelled sailing', asked: 'sailings of 18 Nov, state cancelled', back: '15:10 Ormsund to Tarnholm, cancelled 14:38, wind 19 m/s.' },
     { at: at('09:00:09'), seconds: 2.5, doing: 'Listing its bookings', done: 'Listed its bookings', asked: 'bookings of the 15:10', back: '14 bookings, 41 guests, 5 cars, 1 van.' },
     { at: at('09:00:12'), seconds: 6.9, doing: 'Deciding what to read', done: 'Decided what to read', tokens: { model: 'Large', read: 3180, cached: 6200, written: 260 } },
     { at: at('09:00:19'), seconds: 42.5, doing: 'Reading 14 payments', done: 'Read 14 payments', asked: 'payments of 14 bookings', back: '14 payments, €763.90. 11 by card, 2 by transfer, 1 by invoice.' },
-    { at: at('09:00:19'), seconds: 99.2, doing: 'Looking for later bookings of 14 guests', done: 'Looked for later bookings of 14 guests', asked: 'bookings after 18.11. 15:10, same guest', back: '1 found: 58213, Erik Sand, 19.11. 07:05, checked in 06:51.' },
+    { at: at('09:00:19'), seconds: 99.2, doing: 'Looking for later bookings of 14 guests', done: 'Looked for later bookings of 14 guests', asked: 'bookings after 18 Nov 15:10, same guest', back: '1 found: 58213, Erik Sand, 19 Nov 07:05, checked in 06:51.' },
     { at: at('09:01:58'), seconds: 42.8, doing: 'Comparing payments with bookings', done: 'Compared payments with bookings', tokens: { model: 'Large', read: 11460, cached: 9400, written: 1980 } },
     { at: at('09:02:41'), seconds: 1.3, doing: 'Reading the terms, section 7.3', done: 'Read the terms, section 7.3', asked: 'terms of carriage, 7.3', back: '"Guests who take a later sailing within 48 hours get back only a difference in fare."' },
     { at: at('09:02:42'), seconds: 52.3, doing: 'Working out each amount', done: 'Worked out each amount', tokens: { model: 'Large', read: 4120, cached: 20800, written: 2640 } },
@@ -77,8 +77,8 @@ export const steps: Step[] = [
     { at: at('09:38'), seconds: null, cents: 33, doing: 'Running the checkout tests', done: 'Ran the checkout tests', asked: 'bun test checkout', back: 'pays with a voucher and a card: passed' },
   ]),
   ...stepsFor('R-2420', 'Large', [
-    { at: at('09:30'), seconds: 44, cents: 42, doing: 'Reading 31 invoices', done: 'Read 31 invoices', back: '31 invoices of 18.11., €38,417.92 in all.' },
-    { at: at('09:31'), seconds: null, cents: 199, doing: 'Comparing them with orders and deliveries', done: 'Compared them with orders and deliveries', asked: 'orders 3301 to 3322, deliveries since 09.11.' },
+    { at: at('09:30'), seconds: 44, cents: 42, doing: 'Reading 31 invoices', done: 'Read 31 invoices', back: '31 invoices of 18 Nov, €38,417.92 in all.' },
+    { at: at('09:31'), seconds: null, cents: 199, doing: 'Comparing them with orders and deliveries', done: 'Compared them with orders and deliveries', asked: 'orders 3301 to 3322, deliveries since 9 Nov' },
   ]),
   ...stepsFor('R-2421', 'Small', [
     { at: at('09:33'), seconds: 21, cents: 5, doing: 'Reading the alert', done: 'Read the alert', back: 'Answers take 2.9 s on average since 09:31, usual is 0.4 s.' },
