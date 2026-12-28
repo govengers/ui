@@ -2,6 +2,7 @@
 // How the month is going: the orders so far, and the twelve months before as a course.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+// In a project: import type { OrdersMonth } from '@/api/api'
 import type { OrdersMonth } from '@/fake/api'
 import Sparkline from '../../ui/Sparkline/Sparkline.vue'
 import { formatDateTime, formatNumber } from '../../ui/format'

@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LiveList } from '@/api/vue'
+// In a project: import type { Customer, CustomersListQuery } from '@/api/api'
 import type { Customer, CustomersListQuery } from '@/fake/api'
 import AvatarGroup from '../../ui/AvatarGroup/AvatarGroup.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
