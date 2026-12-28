@@ -59,9 +59,9 @@ export function moved(columns: readonly ColumnOption[], state: ColumnState, key:
   return { ...state, order: keys }
 }
 
-/** The columns for the Table. One a person asked for is there however narrow the table is. */
+/** The columns for the Table. One a person asked for is there however narrow the table is, and so is one that cannot be ticked away. */
 export function shownOf<Column extends ColumnOption>(columns: readonly Column[], state: ColumnState): Column[] {
-  return arranged(columns, state).filter((column) => isOn(column, state)).map((column) => (state.on.includes(column.key) ? { ...column, hideOnPhone: undefined, from: undefined } : column))
+  return arranged(columns, state).filter((column) => isOn(column, state)).map((column) => (column.required || state.on.includes(column.key) ? { ...column, hideOnPhone: undefined, from: undefined } : column))
 }
 
 /** What was kept; undefined for nothing, or nothing that can be read. */
@@ -83,8 +83,14 @@ export interface ColumnChoice<Column extends ColumnOption = ColumnOption> {
   isOn: (key: string) => boolean
   set: (key: string, on: boolean) => void
   move: (key: string, to: number) => void
-  /** As the page wants it; what it answers goes back to what was there before. */
-  reset: () => () => void
+  /** It was asked for by hand, against the page or a narrow table: that is over, and it is again what it was before. False when it was not. */
+  release: (key: string) => boolean
+  /** How many at the start keep their place, whatever stands behind them. */
+  pinned: ComputedRef<number>
+  /** As the page wants it. */
+  reset: () => void
+  /** Puts back what Reset threw away, until something else is changed. */
+  undo: ComputedRef<(() => void) | undefined>
   /** Something is not as the page wants it. */
   changed: ComputedRef<boolean>
 }
@@ -117,17 +123,35 @@ export function useColumns<Column extends ColumnOption>(columns: MaybeRefOrGette
       } catch { /* as above */ }
     })
   }
+  const before = shallowRef<ColumnState>()
+  /** Taken out by hand and asked for again since: on a phone only to have a look, the wide table shall not have it for that. */
+  const denied = new Set<string>()
+  function change(next: ColumnState): void {
+    before.value = undefined
+    state.value = next
+  }
   return {
     all: computed(() => arranged(given.value, state.value)),
     shown: computed(() => shownOf(given.value, state.value)),
     isOn: (key) => given.value.some((column) => column.key === key && isOn(column, state.value)),
-    set: (key, on) => { state.value = toggled(state.value, key, on) },
-    move: (key, to) => { state.value = moved(given.value, state.value, key, to) },
-    reset: () => {
-      const before = state.value
-      state.value = untouched
-      return () => { state.value = before }
+    set: (key, on) => {
+      if (on && state.value.off.includes(key)) denied.add(key)
+      change(toggled(state.value, key, on))
     },
+    move: (key, to) => change(moved(given.value, state.value, key, to)),
+    release: (key) => {
+      const asked = state.value.on.includes(key)
+      if (asked) change({ ...toggled(state.value, key, false), ...(!denied.delete(key) && { off: state.value.off }) })
+      return asked
+    },
+    pinned: computed(() => pinned(given.value)),
+    reset: () => {
+      const now = state.value
+      change(untouched)
+      denied.clear()
+      before.value = now
+    },
+    undo: computed(() => before.value && (() => change(before.value!))),
     changed,
   }
 }

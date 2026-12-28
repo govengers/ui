@@ -132,6 +132,27 @@ test('the boxes say what the table has room for, on a phone and beside a record,
   await settle()
   expect(choice.shown.value.find((column) => column.key === 'email')?.hideOnPhone).toBeUndefined()
   expect(box.checked).toBe(true)
+  // Tried out on the phone and put back: on a wide screen it is there as before.
+  box.click()
+  await settle()
+  expect([box.checked, choice.isOn('email'), choice.changed.value]).toEqual([false, true, false])
+})
+
+test('a required column that stands behind others is moved by its grip, which Tab finds without its box', async () => {
+  const choice = useColumns([{ key: 'name', label: 'Name', required: true }, { key: 'city', label: 'City' }, { key: 'account', label: 'Account', required: true }])
+  const view = mount(ColumnsPicker, () => ({ choice }))
+  await settle()
+  Bun.sleepSync(2)
+  view.root.querySelector<HTMLElement>('.ui-button')!.click()
+  await settle()
+  const grip = (): HTMLElement => row(view, 'account').querySelector('[data-drag-grip]')!
+  expect(grip().tabIndex).toBe(0)
+  grip().focus()
+  key(grip(), 'ArrowUp', { altKey: true })
+  await settle()
+  expect(choice.all.value.map((column) => column.key)).toEqual(['name', 'account', 'city'])
+  // The arrow with Alt is no arrow of the grip's menu, and in front of the others it can still be moved back.
+  expect([grip().getAttribute('aria-expanded'), row(view, 'account').querySelector('[data-drag-grip]') !== null]).toEqual(['false', true])
 })
 
 test('opened with a key the first box has the focus, and the column of the order says so, also while it is hidden', async () => {
@@ -142,6 +163,6 @@ test('opened with a key the first box has the focus, and the column of the order
   view.root.querySelector<HTMLElement>('.ui-button')!.click()
   await settle()
   expect(document.activeElement).toBe(row(view, 'status').querySelector('input'))
-  expect(view.root.querySelectorAll('.ui-columns-list__order')).toHaveLength(1)
-  expect(row(view, 'since').querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('The list is in this order: newest first')
+  expect(view.root.querySelectorAll('.ui-columns-list__note')).toHaveLength(1)
+  expect(row(view, 'since').querySelector('label')?.textContent?.replace(/\s+/g, ' ')).toContain('The list is in this order: newest first')
 })

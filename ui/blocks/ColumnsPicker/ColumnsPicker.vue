@@ -37,7 +37,7 @@ defineExpose({ open: () => (row.value ? row.value.open() : popover.value?.open()
 </script>
 
 <template>
-  <FilterRow v-if="bar?.narrow.value" ref="row" :name="t('ui.columns')" :value="count" :set="choice.changed.value"><ColumnsList :choice="choice" :order="ordered" :absent="away" class="ui-columns-picker__page" /></FilterRow>
+  <FilterRow v-if="bar?.narrow.value" ref="row" :name="t('ui.columns')" :value="count" :set="choice.changed.value" tool><ColumnsList :choice="choice" :order="ordered" :absent="away" class="ui-columns-picker__page" /></FilterRow>
   <Popover v-else ref="popover" v-model="opened" align="end" :label="t('ui.columns')">
     <template #trigger="{ toggle, expanded }">
       <Button v-bind="expanded" @click="toggle"><template #icon><Icon name="columns-2" /></template>{{ t('ui.columns') }}</Button>

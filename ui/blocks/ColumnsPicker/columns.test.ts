@@ -14,8 +14,10 @@ describe('which are shown', () => {
     const state = toggled(toggled(untouched, 'email', true), 'status', true)
     expect(shownOf(columns, state).map(({ hideOnPhone, from }) => [hideOnPhone, from])).toEqual([[undefined, undefined], [undefined, undefined], [undefined, undefined]])
   })
-  test('a required one cannot go', () => {
+  test('a required one cannot go, nor does the width take it', () => {
     expect(keys(shownOf(columns, toggled(untouched, 'name', false)))).toEqual(['name', 'email', 'status'])
+    const number: ColumnOption = { key: 'number', label: 'Number', required: true, from: 40, hideOnPhone: true }
+    expect(shownOf([number], untouched).map(({ hideOnPhone, from }) => [hideOnPhone, from])).toEqual([[undefined, undefined]])
   })
 })
 
@@ -58,14 +60,25 @@ describe('useColumns', () => {
     choice.set('email', true)
     expect(choice.changed.value).toBe(true)
   })
-  test('Reset answers the way back to what was put together', () => {
+  test('what was asked for by hand goes back to what it was before: out by hand, or as the page wants it', () => {
+    const choice = open()
+    choice.set('status', false)
+    choice.set('status', true)
+    expect([choice.release('status'), choice.isOn('status')]).toEqual([true, false])
+    choice.set('email', true)
+    expect([choice.release('email'), choice.isOn('email'), choice.release('email')]).toEqual([true, true, false])
+  })
+  test('Reset can be taken back until something else is changed', () => {
     const choice = open()
     choice.move('status', 1)
     choice.set('email', false)
-    const back = choice.reset()
+    choice.reset()
     expect(keys(choice.shown.value)).toEqual(['name', 'email', 'status'])
-    back()
-    expect(keys(choice.shown.value)).toEqual(['name', 'status'])
+    choice.undo.value!()
+    expect([keys(choice.shown.value), choice.undo.value]).toEqual([['name', 'status'], undefined])
+    choice.reset()
+    choice.set('owner', true)
+    expect(choice.undo.value).toBeUndefined()
   })
   test('what cannot be read is no choice', () => {
     for (const text of ['not json', '[1]', '"x"', 'null', undefined]) expect(parse(text)).toBeUndefined()

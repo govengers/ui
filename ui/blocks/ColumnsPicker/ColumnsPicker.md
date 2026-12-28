@@ -60,7 +60,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `choice` | `ColumnChoice` | required | what `useColumns(columns, { storageKey? })` answered |
-| `order` | `{ key, direction } \| null` | that of the FilterBar | `sort` of the Table: the column the rows are in the order of has the arrow here, too, also while it is hidden and no head can say so |
+| `order` | `{ key, direction } \| null` | that of the FilterBar | `sort` of the Table: the column the rows are in the order of says so here, "newest first", also while it is hidden and no head can |
 | `absent` | `string[]` | that of the Table around it | the columns a narrow table leaves out now. Needed only outside the `toolbar` of a Table: `@absent` of the Table answers them |
 
 `columns` is a list, a ref or a getter of [Table](../../Table/Table.md)'s columns, each with two more options: `required`
@@ -70,8 +70,10 @@ the choice in `localStorage`.
 | Of the choice | What |
 |---------------|------|
 | `shown` | the columns for the Table, in the person's order |
-| `all`, `isOn(key)`, `changed` | what the list draws |
-| `set(key, on)`, `move(key, to)`, `reset()` | the same by code. `reset()` answers a function that puts back what was there |
+| `all`, `isOn(key)`, `changed`, `pinned` | what the list draws; `all` is also what a SearchTable can be put in order by (`order-by`), or a phone has no name for the order of a hidden column |
+| `set(key, on)`, `move(key, to)`, `reset()` | the same by code |
+| `undo` | after `reset()`: puts back what was there, until something else is changed |
+| `release(key)` | a column that was asked for in a narrow table is again as the page wants it |
 
 ## Slots
 
@@ -114,7 +116,8 @@ The button is named "Columns"; every row carries `data-column="<key>"`, its box 
 - Kept is what a person decided, not the list: a column that comes later is there for everybody the way its page wants
   it, and one that is gone drops out.
 - A box says what stands in the table now. Where that is too narrow for a column (`from`, `hideOnPhone`) its box is empty and
-  "No room now" stands beside it; a tick brings it there all the same, because `shown` takes `from` and `hideOnPhone` off it.
-- Reset becomes Undo until something else is changed.
+  "No room now" stands beside it; a tick brings it there all the same, because `shown` takes `from` and `hideOnPhone` off it. Unticked, it is again as the page wants it: a try on
+  the phone hides nothing on the desk.
+- Reset becomes Undo until something else is changed, also when the list was closed in between.
 - The last column cannot be taken away. From 13 columns on they are found by typing; while a search is on none is moved.
 - A blocked or full `localStorage` keeps the choice until the page is left, silently.
