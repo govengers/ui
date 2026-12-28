@@ -52,7 +52,7 @@ Do not load:
 | `value` | `number \| null` | required | `null`: not known, which is said and never drawn as zero |
 | `limit` | `number \| null` | required | `null`: there is none; the value stands alone |
 | `format` | `(value: number) => string` | the number in the reader's locale | money, one decimal |
-| `unit` | `string` | none | written once behind the numbers, "2.8 of 4.8 h". Not with a `format` that has one, like money |
+| `unit` | `string \| (amount: number, of: boolean) => string` | none | written once behind the numbers, "2.8 of 4.8 h"; a function where the word follows its number, "1 day over"; `of` is true behind "of", where German says "8 Tagen". Not with a `format` that has one, like money |
 | `preview` | `number` | none | the value after what the person is about to do; more or less than now |
 | `mark` | `{ value: number; label: string }` | none | a value to compare with, a tick under the bar; the label says it in full: "Even pace today: 49" |
 | `warnAt` | `number` | none | from this share of the limit on (0 to 1) the bar takes the warning colour |

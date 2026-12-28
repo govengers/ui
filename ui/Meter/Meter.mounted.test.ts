@@ -16,6 +16,12 @@ test('the numbers are written and said, the unit once', () => {
   expect([meter(root)!.getAttribute('aria-label'), meter(root)!.getAttribute('aria-valuenow'), meter(root)!.getAttribute('aria-valuemax')]).toEqual(['Assembly', '2.8', '4.8'])
 })
 
+test('a unit may be a word that follows its number', () => {
+  const root = show({ value: 9, limit: 8, unit: (amount: number, of: boolean) => (amount === 1 ? 'Tag' : of ? 'Tagen' : 'Tage') })
+  expect(written(root)).toBe('1 Tag over9 of 8 Tagen')
+  expect(said(root)).toBe('9 of 8\u00a0Tagen, 1\u00a0Tag over')
+})
+
 test('too much is a word, and the largest value stays true', () => {
   const root = show({ value: 46.5, limit: 40, unit: 'GB' })
   expect(said(root)).toBe('46.5 of 40\u00a0GB, 6.5\u00a0GB over')

@@ -17,8 +17,8 @@ const props = withDefaults(defineProps<{
   /** null: there is none. */
   limit: number | null
   format?: ((value: number) => string) | undefined
-  /** Written once behind the numbers: "2.8 of 4.8 h". */
-  unit?: string | undefined
+  /** Written once behind the numbers: "2.8 of 4.8 h". A function where the word changes with its number: "1 day", "2 days"; `of` behind "of", where some languages have another case. */
+  unit?: string | ((amount: number, of: boolean) => string) | undefined
   /** The value after what the person is about to do. */
   preview?: number | undefined
   /** A value to compare with; its label says it in full, "Even pace today: 49". */
@@ -41,13 +41,16 @@ const props = withDefaults(defineProps<{
 
 const { t, locale } = useI18n()
 const say = (amount: number): string => (props.format ?? (value => formatNumber(value, locale.value)))(amount)
-const withUnit = (amount: string): string => (props.unit ? `${amount}\u00a0${props.unit}` : amount)
+const withUnit = (amount: number, of = false): string => {
+  const unit = typeof props.unit === 'function' ? props.unit(amount, of) : props.unit
+  return unit ? `${say(amount)}\u00a0${unit}` : say(amount)
+}
 
 const known = computed(() => (props.value === null || props.loading ? undefined : props.value))
 const changes = computed(() => (known.value !== undefined && props.preview !== undefined && props.preview !== known.value ? props.preview : undefined))
 const drawing = computed(() => (known.value === undefined || props.limit === null ? undefined : draw({ value: known.value, limit: props.limit, preview: changes.value, mark: props.mark?.value, reach: props.reach })))
 const beyond = computed(() => (props.limit === null || known.value === undefined ? 0 : Math.max(0, (changes.value ?? known.value) - props.limit)))
-const over = computed(() => (beyond.value > 0 ? t(props.target ? 'ui.amountMore' : 'ui.amountOver', { n: withUnit(say(beyond.value)) }) : undefined))
+const over = computed(() => (beyond.value > 0 ? t(props.target ? 'ui.amountMore' : 'ui.amountOver', { n: withUnit(beyond.value) }) : undefined))
 const tone = computed(() => {
   if (props.target || known.value === undefined || props.limit === null) return undefined
   if (known.value > props.limit) return 'danger'
@@ -56,17 +59,17 @@ const tone = computed(() => {
 
 /** The numbers as they are written, the first one apart: it leads. */
 const numbers = computed(() => {
-  const amount = say(changes.value ?? known.value ?? 0)
-  if (props.limit === null) return { lead: '', amount: withUnit(amount), rest: `, ${t('ui.noLimit')}` }
-  const [lead = '', rest = ''] = t('ui.amountOf', { value: '\n', limit: withUnit(say(props.limit)) }).split('\n')
-  return { lead, amount, rest }
+  const now = changes.value ?? known.value ?? 0
+  if (props.limit === null) return { lead: '', amount: withUnit(now), rest: `, ${t('ui.noLimit')}` }
+  const [lead = '', rest = ''] = t('ui.amountOf', { value: '\n', limit: withUnit(props.limit, true) }).split('\n')
+  return { lead, amount: say(now), rest }
 })
 const sentence = computed(() => {
   if (known.value === undefined) return props.loading ? t('ui.loading') : (props.missing ?? t('ui.notKnown'))
-  if (props.limit === null) return `${withUnit(say(known.value))}, ${t('ui.noLimit')}`
+  if (props.limit === null) return `${withUnit(known.value)}, ${t('ui.noLimit')}`
   return [
-    t('ui.amountOf', { value: say(known.value), limit: withUnit(say(props.limit)) }),
-    changes.value === undefined ? undefined : t('ui.amountWith', { value: withUnit(say(changes.value)) }),
+    t('ui.amountOf', { value: say(known.value), limit: withUnit(props.limit, true) }),
+    changes.value === undefined ? undefined : t('ui.amountWith', { value: withUnit(changes.value) }),
     over.value,
     props.mark?.label,
   ].filter(Boolean).join(', ')
