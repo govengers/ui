@@ -65,7 +65,7 @@ edges, and one line stands between two of them. The page does nothing for it.
 |------------------|---------|
 | `Card`, `DetailForm`, `Table`, `SearchTable` | one pane; the toolbar and the pages of a table stay on the edge of the text |
 | a box or a list with nothing in it but Cards, forms and `section`s | a row of panes in the columns that box has |
-| a box with `data-panes` | the same for a mixed row: what is no Card in it gets the padding of one, a box of Cards is a column |
+| a box with `data-panes` | the same for a mixed row: what is no Card in it gets the padding of one, a box of Cards is a column. May stand in another one |
 | everything else | stands in the margin, with the room of the page around it |
 
 ## Motion

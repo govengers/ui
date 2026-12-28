@@ -35,7 +35,7 @@ function follow(event: FocusEvent): void {
 </script>
 
 <template>
-  <div class="company"><div class="company__parts">
+  <div class="company"><div class="company__parts" data-panes>
     <DetailForm class="company__form" :form="form" :title="t('settings.company.title')" :description="t('settings.company.what')" action="updateSettings" @focusin="follow" @focusout="follow">
       <template #default="{ fields, errors }">
         <Field row :label="t('settings.company.companyName')" :hint="t('settings.company.companyNameHint')" :error="errors.companyName" required>
@@ -63,7 +63,7 @@ function follow(event: FocusEvent): void {
 /* What the form changes is seen beside it. */
 @container (min-width: 54rem) {
   .company__parts { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); column-gap: var(--ui-space-8); }
-  .company__mail { position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-page-p)); }
+  .company__mail { grid-row: 1 / span 2; grid-column: 2; position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-page-p)); }
   .company__delete { grid-column: 1; }
 }
 </style>

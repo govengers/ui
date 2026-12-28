@@ -19,20 +19,24 @@
     /* The line under the tabs is the upper one of the pane they belong to. */
     .ui-page-header:has(> .ui-page-header__tabs) + & { margin-block-start: calc(-1 * var(--ui-page-p)); box-shadow: var(--_line-below); }
 
-    &:not(.ui-card, .ui-detail-form) {
+    /* A row: one line between two of them. Another row may stand in it. */
+    &:not(.ui-card, .ui-detail-form), & [data-panes] {
       gap: var(--ui-border-width);
       align-items: stretch;
 
       & > *, & > :not(.ui-detail-form) > .ui-card { border-color: transparent; border-radius: 0; box-shadow: var(--_line); }
       /* A column of cards in it. */
-      & > :has(> .ui-card):not(li, .ui-detail-form) { display: grid; align-content: start; gap: var(--ui-border-width); }
+      & > :has(> .ui-card):not(li, .ui-detail-form, [data-panes]) { display: grid; align-content: start; gap: var(--ui-border-width); }
     }
     /* What is neither a card nor holds any has no room of its own. */
-    &[data-panes] > :not(.ui-card, .ui-detail-form, :has(> .ui-card)) { padding: var(--ui-card-p); }
+    &[data-panes] > *, & [data-panes] > * { &:not(.ui-card, .ui-detail-form, :has(> .ui-card, > [data-panes])) { padding: var(--ui-card-p); } }
+
+    /* A form that is a pane: its card and its bar are parts of it. */
+    &.ui-detail-form, &:not(.ui-card) > .ui-detail-form, & [data-panes] > .ui-detail-form {
+      & > .ui-card.ui-card { border-color: transparent; border-radius: 0; box-shadow: none; }
+      & > .ui-action-bar { margin-inline: 0; }
+    }
   }
-  /* The form is the pane, its card and its bar are parts of it. */
-  .ui-page .ui-detail-form > .ui-card.ui-card { border-color: transparent; border-radius: 0; box-shadow: none; }
-  .ui-page .ui-detail-form > .ui-action-bar { margin-inline: 0; }
 
   /* A table reaches the edges with its lines and grounds, its first and last text stand on the edge of the page's. */
   .ui-page > .ui-table, .ui-page > .ui-search-table > .ui-table {

@@ -85,7 +85,7 @@ useAgentAction(updateMe, (params) => connection.value.call(calls.updateMe, {}, p
     <PageHeader :title="t('settings.title')">
       <template #tabs><Tabs :items="tabs" :model-value="active" :label="t('settings.title')" /></template>
     </PageHeader>
-    <div class="settings-page__body">
+    <div class="settings-page__body" :data-panes="sections === 'tabs' ? '' : undefined">
       <div v-if="sections === 'list'" class="settings-page__list"><NavList :entries="entries" :current="entries.find(({ id }) => id === active) ?? null" :label="t('settings.title')" /></div>
       <CompanySettings v-if="active === 'company'" :form="company" @deleted="gone" />
       <ProfileSettings v-else-if="active === 'profile'" :form="profile" />
