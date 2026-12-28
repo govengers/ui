@@ -67,10 +67,10 @@ const judged = computed(() => (!props.better || !difference.value ? undefined : 
     <p class="ui-figure__label">{{ label }}</p>
     <Skeleton v-if="loading" class="ui-figure__waiting" />
     <p v-else-if="known === null" class="ui-figure__missing">{{ missing ?? t('ui.notKnown') }}</p>
-    <p v-else class="ui-figure__value ui-display" :style="{ '--chars': text.length + (unit?.length ?? 0) / 2 }">{{ text }}<span v-if="unit" class="ui-figure__unit">&nbsp;{{ unit }}</span></p>
+    <p v-else class="ui-figure__value ui-display" :style="{ '--chars': text.length + (unit?.length ?? 0) / 2 }"><bdi>{{ text }}</bdi><span v-if="unit" class="ui-figure__unit">&nbsp;{{ unit }}</span></p>
     <div v-if="!still || compared || note" class="ui-figure__foot">
       <Transition name="ui-swap">
-        <p v-if="changeText" key="change" class="ui-figure__change" aria-hidden="true">{{ changeText }}</p>
+        <p v-if="changeText" key="change" class="ui-figure__change" aria-hidden="true"><bdi>{{ changeText }}</bdi></p>
         <p v-else-if="compared" key="compared" class="ui-figure__compared" :data-judged="judged"><Icon v-if="difference" :name="difference > 0 ? 'arrow-up' : 'arrow-down'" size="sm" />{{ compared }}</p>
         <p v-else-if="note" key="note">{{ note }}</p>
       </Transition>

@@ -82,6 +82,8 @@ Text in reading order: name, number, comparison. After the person's own change a
 - The difference shows for calls in `useSubmit`, `useUndo` and `useDrag`; a handler that changes something itself
   wraps it in `own()`. If nothing shows, that is missing.
 - Reused for another record it takes the other number for a change: give it a `:key`.
+- A read that failed is not "Not known yet": say it with `missing="The balance could not be read."`. A tile with Retry and
+  the last known value is a [StatusTile](../StatusTile/StatusTile.md).
 - One `lg` per page. A long amount gets smaller, never broken or cut.
 - A figure without a comparison, a period or a note is a number nobody can judge.
 - Two or more that answer to one press are all said, one after the other: `still` on those that only follow.
