@@ -1,0 +1,61 @@
+.ui-meter { --_bar: var(--ui-space-2); --_fill: var(--ui-chart); --_beyond: var(--ui-danger); width: 100%; min-width: 0; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
+.ui-meter[data-size="sm"] { --_bar: var(--ui-space-1); font-size: var(--ui-text-xs); }
+.ui-meter[data-tone="warning"] { --_fill: var(--ui-warning); }
+.ui-meter[data-tone="danger"] { --_fill: var(--ui-danger); }
+.ui-meter[data-target] { --_beyond: var(--_fill); }
+
+.ui-meter__body { display: grid; gap: var(--ui-space-2); }
+.ui-meter[data-size="sm"] .ui-meter__body { gap: var(--ui-space-1); }
+/* In the middle of a table row, where text would stand. */
+.ui-meter[data-show="bar"] .ui-meter__body { align-content: center; min-height: 1lh; }
+/* Side by side while there is room for both; in a narrow cell the numbers stand over the bar. */
+.ui-meter[data-show="numbers"] .ui-meter__body { display: flex; flex-flow: row-reverse wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-1) var(--ui-space-3); }
+.ui-meter[data-show="numbers"] .ui-meter__bar { flex: 1 1 6rem; }
+
+.ui-meter__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-space-4); min-width: 0; }
+.ui-meter__label { color: var(--ui-ink); font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
+.ui-meter__numbers { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); color: var(--ui-muted); }
+.ui-meter[data-show="all"] .ui-meter__numbers { margin-inline-start: auto; justify-content: flex-end; }
+.ui-meter__amount { white-space: nowrap; }
+.ui-meter__amount strong { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+.ui-meter__over { color: var(--ui-danger); font-weight: var(--ui-weight-medium); white-space: nowrap; }
+.ui-meter[data-target] .ui-meter__over { color: var(--ui-ink); }
+.ui-meter__to { margin-inline: 0.3em; }
+[dir="rtl"] .ui-meter__to { scale: -1 1; }
+.ui-meter__numbers[data-waiting] { width: 8ch; border-radius: var(--ui-radius-sm); background: linear-gradient(var(--ui-skeleton), var(--ui-skeleton)) center / 100% 0.75em no-repeat; animation: ui-meter-wait 0s var(--ui-loading-delay) backwards; }
+@keyframes ui-meter-wait { from { visibility: hidden; } }
+.ui-meter__instead { color: var(--ui-muted); }
+
+.ui-meter__bar { position: relative; height: var(--_bar); }
+.ui-meter__track, .ui-meter__part { position: absolute; inset-block: 0; border-radius: min(var(--ui-radius-sm), var(--ui-space-1)); }
+.ui-meter__track { inset-inline-start: 0; inline-size: var(--long); background: var(--ui-track); }
+/* Not known: the place of the bar, and nothing in it that could be a zero. */
+.ui-meter__bar[data-empty] .ui-meter__track { background: none; border: 1px dashed var(--ui-border-strong); }
+.ui-meter[aria-busy] .ui-meter__track { border: 0; background: var(--ui-skeleton); }
+
+/* From the old value to the new one; a new meter stands there at once. */
+.ui-meter__part, .ui-meter__track, .ui-meter__limit, .ui-meter__mark { transition: inset-inline-start calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease), inline-size calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease); }
+.ui-meter__part { inset-inline-start: var(--from); inline-size: var(--long); background: var(--_fill); }
+.ui-meter__part[data-over] { --_fill: var(--_beyond); }
+.ui-meter__part[data-change] { background: repeating-linear-gradient(-45deg, var(--_fill) 0 2px, transparent 2px 0.3125rem); box-shadow: inset 0 0 0 1px var(--_fill); }
+/* Two parts that touch keep a gap of 2px, a line between them keeps one on both sides. */
+.ui-meter__part[data-change], .ui-meter__part[data-over] { inset-inline-start: calc(var(--from) + var(--_gap)); inline-size: max(0px, calc(var(--long) - var(--_gap))); }
+.ui-meter__part[data-change] { --_gap: 2px; }
+.ui-meter__part[data-over] { --_gap: 0.1875rem; }
+
+.ui-meter__limit { position: absolute; inset-block: -0.1875rem; inset-inline-start: var(--from); width: 2px; margin-inline-start: -1px; background: var(--ui-ink); }
+.ui-meter__mark { position: absolute; inset-block-start: calc(100% + 2px); inset-inline-start: var(--from); width: 2px; height: 0.375rem; margin-inline-start: -1px; background: var(--ui-ink); }
+
+/* The words of the tick hang at it by the same share of their own width, so they never leave the bar. */
+.ui-meter__foot { display: flex; font-size: var(--ui-text-xs); color: var(--ui-muted); }
+.ui-meter__foot span { position: relative; inset-inline-start: var(--from); transform: translateX(calc(-1 * var(--from))); max-width: 100%; }
+[dir="rtl"] .ui-meter__foot span { transform: translateX(var(--from)); }
+.ui-meter__note { margin-block-start: var(--ui-space-1); font-size: var(--ui-text-xs); color: var(--ui-muted); }
+
+@media print { .ui-meter__bar * { print-color-adjust: exact; } }
+@media (forced-colors: active) {
+  .ui-meter__bar { --_fill: CanvasText; --_beyond: CanvasText; }
+  .ui-meter__track, .ui-meter__part, .ui-meter__limit, .ui-meter__mark { forced-color-adjust: none; }
+  .ui-meter__bar:not([data-empty]) .ui-meter__track { background: none; box-shadow: inset 0 0 0 1px CanvasText; }
+  .ui-meter__limit, .ui-meter__mark { background: CanvasText; }
+}

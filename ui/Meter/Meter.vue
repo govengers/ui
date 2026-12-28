@@ -1,0 +1,111 @@
+<script setup lang="ts">
+// Meter: an amount against its limit as a bar, with the numbers as text. What goes beyond the limit
+// stands behind a line, what would change is hatched, and a tick under the bar marks a value to
+// compare with. A limit that is not set and a value that is not known are said, never drawn as zero.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Icon from '../Icon/Icon.vue'
+import Tooltip from '../Tooltip/Tooltip.vue'
+import { formatNumber } from '../format'
+import { draw, type Part } from './meter'
+
+const props = withDefaults(defineProps<{
+  /** What is measured, "Assembly, week 3". */
+  label: string
+  /** null: not known. */
+  value: number | null
+  /** null: there is none. */
+  limit: number | null
+  format?: ((value: number) => string) | undefined
+  /** Written once behind the numbers: "2.8 of 4.8 h". */
+  unit?: string | undefined
+  /** The value after what the person is about to do. */
+  preview?: number | undefined
+  /** A value to compare with; its label says it in full, "Even pace today: 49". */
+  mark?: { value: number; label: string } | undefined
+  /** From this share of the limit on, 0 to 1, the bar turns to the warning colour. */
+  warnAt?: number | undefined
+  /** The limit is something to reach: beyond it is fine. */
+  target?: boolean | undefined
+  /** How far the drawing goes, in limits. The same for all meters of a column, so that their limits stand under each other. */
+  reach?: number | undefined
+  /** `numbers`: beside the bar, without the label. `bar`: the bar alone. The label is read out in all three. */
+  show?: 'all' | 'numbers' | 'bar' | undefined
+  size?: 'sm' | 'md' | undefined
+  /** A sentence under the bar. */
+  note?: string | undefined
+  /** Why there is no value, in place of "not known yet". */
+  missing?: string | undefined
+  loading?: boolean | undefined
+}>(), { show: 'all', size: 'md' })
+
+const { t, locale } = useI18n()
+const say = (amount: number): string => (props.format ?? (value => formatNumber(value, locale.value)))(amount)
+const withUnit = (amount: string): string => (props.unit ? `${amount}\u00a0${props.unit}` : amount)
+
+const known = computed(() => (props.value === null || props.loading ? undefined : props.value))
+const changes = computed(() => (known.value !== undefined && props.preview !== undefined && props.preview !== known.value ? props.preview : undefined))
+const drawing = computed(() => (known.value === undefined || props.limit === null ? undefined : draw({ value: known.value, limit: props.limit, preview: changes.value, mark: props.mark?.value, reach: props.reach })))
+const beyond = computed(() => (props.limit === null || known.value === undefined ? 0 : Math.max(0, (changes.value ?? known.value) - props.limit)))
+const over = computed(() => (beyond.value > 0 ? t(props.target ? 'ui.amountMore' : 'ui.amountOver', { n: withUnit(say(beyond.value)) }) : undefined))
+const tone = computed(() => {
+  if (props.target || known.value === undefined || props.limit === null) return undefined
+  if (known.value > props.limit) return 'danger'
+  return props.warnAt !== undefined && known.value >= props.warnAt * props.limit ? 'warning' : undefined
+})
+
+/** The numbers as they are written, the first one apart: it leads. */
+const numbers = computed(() => {
+  const amount = say(changes.value ?? known.value ?? 0)
+  if (props.limit === null) return { lead: '', amount: withUnit(amount), rest: `, ${t('ui.noLimit')}` }
+  const [lead = '', rest = ''] = t('ui.amountOf', { value: '\n', limit: withUnit(say(props.limit)) }).split('\n')
+  return { lead, amount, rest }
+})
+const sentence = computed(() => {
+  if (known.value === undefined) return props.loading ? t('ui.loading') : (props.missing ?? t('ui.notKnown'))
+  if (props.limit === null) return `${withUnit(say(known.value))}, ${t('ui.noLimit')}`
+  return [
+    t('ui.amountOf', { value: say(known.value), limit: withUnit(say(props.limit)) }),
+    changes.value === undefined ? undefined : t('ui.amountWith', { value: withUnit(say(changes.value)) }),
+    over.value,
+    props.mark?.label,
+  ].filter(Boolean).join(', ')
+})
+/** Without both numbers it is no meter, and the text is read as text. */
+const role = computed(() => (drawing.value ? { role: 'meter', 'aria-label': props.label, 'aria-valuemin': 0, 'aria-valuemax': Math.max(props.limit!, known.value!), 'aria-valuenow': Math.max(0, known.value!), 'aria-valuetext': sentence.value } : {}))
+const place = ({ from, to }: Part) => ({ '--from': `${from}%`, '--long': `${to - from}%` })
+</script>
+
+<template>
+  <div class="ui-meter" :data-show="show" :data-size="size" :data-tone="tone" :data-target="target || undefined" :aria-busy="loading || undefined">
+    <div class="ui-meter__body" v-bind="role">
+      <div v-if="show !== 'bar'" class="ui-meter__head">
+        <span :class="show === 'all' ? 'ui-meter__label' : 'ui-visually-hidden'">{{ label }}</span>
+        <span v-if="known === undefined" class="ui-meter__numbers" :data-waiting="loading || undefined">{{ loading ? '\u00a0' : sentence }}</span>
+        <span v-else class="ui-meter__numbers">
+          <span v-if="over" class="ui-meter__over">{{ over }}</span>
+          <span class="ui-meter__amount"><template v-if="changes !== undefined">{{ say(known) }}<Icon name="arrow-right" size="sm" class="ui-meter__to" /></template>{{ numbers.lead }}<strong>{{ numbers.amount }}</strong>{{ numbers.rest }}</span>
+        </span>
+      </div>
+      <span v-else-if="!drawing" class="ui-meter__instead"><span class="ui-visually-hidden">{{ label }}: </span>{{ sentence }}</span>
+
+      <!-- Without a limit there is nothing to draw; without a value the place stays, and is no zero. -->
+      <div v-if="drawing || (show !== 'bar' && limit !== null)" class="ui-meter__bar" :data-empty="!drawing || undefined" aria-hidden="true">
+        <span class="ui-meter__track" :style="{ '--long': `${drawing?.limit ?? 100}%` }" />
+        <template v-if="drawing">
+          <span class="ui-meter__part" :style="place(drawing.is)" />
+          <span class="ui-meter__part" data-change :style="place(drawing.change)" />
+          <span class="ui-meter__part" data-over :style="place(drawing.over)" />
+          <span class="ui-meter__part" data-over data-change :style="place(drawing.changeOver)" />
+          <span v-if="drawing.limit < 100" class="ui-meter__limit" :style="{ '--from': `${drawing.limit}%` }" />
+          <span v-if="drawing.mark !== undefined" class="ui-meter__mark" :style="{ '--from': `${drawing.mark}%` }" />
+        </template>
+        <Tooltip v-if="show === 'bar'" :text="`${label}: ${sentence}`" kind="label" />
+      </div>
+      <div v-if="mark && drawing && show === 'all'" class="ui-meter__foot"><span :style="{ '--from': `${drawing.mark}%` }">{{ mark.label }}</span></div>
+    </div>
+    <p v-if="note" class="ui-meter__note">{{ note }}</p>
+  </div>
+</template>
+
+<style scoped src="./Meter.css"></style>

@@ -1,0 +1,87 @@
+---
+name: Meter
+tier: primitive
+group: Figures
+line: An amount against its limit as a bar, with what is too much and what a change would do
+intent: [meter, budget, quota, capacity, usage, storage used, limit, utilisation, burn, target, progress towards a goal]
+uses: [Icon, Tooltip, format]
+livewire: false
+status: ready
+laws: [goal-gradient-effect, von-restorff-effect]
+---
+
+# Meter
+
+How much of a limit is used: hours of a week, a budget, storage, tokens. The numbers are text and the bar
+repeats them. What goes beyond the limit stands behind a line, and what the person is about to change is
+hatched before it is done.
+
+## When to use it
+
+- One amount and its limit: "96 of 120 h". The limit may be passed, and then by how much is said.
+- While somebody chooses what to add or take away: `preview` shows where it leads.
+- One per row of a [Table](../Table/Table.md), with `show="bar"` and the numbers in columns of their own.
+
+## Use something else when
+
+- A share without a limit, beside other figures: [ProgressRing](../ProgressRing/ProgressRing.md).
+- A task that is running: [JobProgress](../blocks/JobProgress/JobProgress.md).
+- Which are the largest: [BarList](../BarList/BarList.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `Meter.vue`, `Meter.css`, `meter.ts` | to use it: skim; to change it: read | the behaviour |
+| `ui/tokens.css` | only when changing the look | the tokens it reads |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `Meter.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+| other pieces | one piece per need |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `label` | `string` | required | what is measured; shown with `show="all"`, always read out |
+| `value` | `number \| null` | required | `null`: not known, which is said and never drawn as zero |
+| `limit` | `number \| null` | required | `null`: there is none; the value stands alone |
+| `format` | `(value: number) => string` | the number in the reader's locale | money, one decimal |
+| `unit` | `string` | none | written once behind the numbers, "2.8 of 4.8 h". Not with a `format` that has one, like money |
+| `preview` | `number` | none | the value after what the person is about to do; more or less than now |
+| `mark` | `{ value: number; label: string }` | none | a value to compare with, a tick under the bar; the label says it in full: "Even pace today: 49" |
+| `warnAt` | `number` | none | from this share of the limit on (0 to 1) the bar takes the warning colour |
+| `target` | `boolean` | `false` | the limit is something to reach: passing it is "32 more" and no fault |
+| `reach` | `number` | `1` | how far the drawing goes, in limits. The same for all meters of a column (1.1 to 1.25), so that their limits stand under each other |
+| `show` | `all \| numbers \| bar` | `all` | label and numbers over the bar; the numbers beside it, over it where it is narrow; the bar alone |
+| `size` | `sm \| md` | `md` | a bar of 4 or 8 px |
+| `note` | `string` | none | a sentence under the bar: what follows from it |
+| `missing` | `string` | "not known yet" | why there is no value: "only the owner sees this" |
+| `loading` | `boolean` | `false` | keeps the place |
+
+```vue
+<Meter label="Assembly, week 3" :value="96" :limit="120" :preview="96 + chosen" unit="h" />
+```
+
+## Motion
+
+A new value goes from the old one to the new one in `--ui-duration-slow`; the numbers change at once. Nothing
+moves when it comes to the page, and nothing travels under reduced motion.
+
+## Agent
+
+One `role="meter"` with the label as its name and everything in its `aria-valuetext`: "96 of 120 h, 122.9 h with
+this change, 2.9 h over". Without a value or a limit it is plain text.
+
+## Gotchas
+
+- Over the limit the whole bar is longer, not cut: the line inside it is the limit. In a column give all the
+  same `reach`, or each limit stands somewhere else.
+- With `show="bar"` a mouse shows the numbers in a tooltip, a finger does not: write them beside it.
+- `warnAt` is a colour alone. What it means belongs into `note`: "Full in about five weeks."
+- The server says when a budget will be used up; do not work it out from two values in the page.
+- A value below zero is written as it is and draws an empty bar.

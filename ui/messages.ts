@@ -356,6 +356,13 @@ export const messages = {
       connectionTry: 'Try now',
       connectionTryFailed: 'That did not work yet.',
       connectionBack: 'Connected again',
+      // Meter, ShareBar, Figure, Distribution, CellGrid
+      notKnown: 'not known yet',
+      amountOf: '{value} of {limit}',
+      amountOver: '{n} over',
+      amountMore: '{n} more',
+      amountWith: '{value} with this change',
+      noLimit: 'no limit set',
     },
   },
   de: {
@@ -712,6 +719,13 @@ export const messages = {
       connectionTry: 'Jetzt versuchen',
       connectionTryFailed: 'Das ging noch nicht.',
       connectionBack: 'Wieder verbunden',
+      // Meter, ShareBar, Figure, Distribution, CellGrid
+      notKnown: 'noch nicht bekannt',
+      amountOf: '{value} von {limit}',
+      amountOver: '{n} zu viel',
+      amountMore: '{n} mehr',
+      amountWith: '{value} mit dieser Änderung',
+      noLimit: 'ohne Grenze',
     },
   },
 } as const

@@ -1,0 +1,113 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../Button/Button.vue'
+import Checkbox from '../Checkbox/Checkbox.vue'
+import Table, { type TableColumn } from '../Table/Table.vue'
+import { formatCurrency, formatNumber } from '../format'
+import Meter from './Meter.vue'
+
+const { locale } = useI18n()
+const hours = (value: number) => formatNumber(value, locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const euro = (value: number) => formatCurrency(value, locale.value, 'EUR')
+
+const planned = ref(96)
+const waiting = ref([
+  { id: 'MO-2216', what: '6 lift benches 1500 x 750', hours: 14.4 },
+  { id: 'MO-2219', what: '4 packing tables 1800 x 800', hours: 9.6 },
+  { id: 'MO-2221', what: '10 tool trolleys, three drawers', hours: 12.5 },
+])
+const ticked = ref(['MO-2216', 'MO-2221'])
+const chosen = computed(() => waiting.value.filter(({ id }) => ticked.value.includes(id)))
+const after = computed(() => planned.value + chosen.value.reduce((sum, order) => sum + order.hours, 0))
+const tick = (id: string, on: boolean) => { ticked.value = on ? [...ticked.value, id] : ticked.value.filter(other => other !== id) }
+function plan() {
+  planned.value = after.value
+  waiting.value = waiting.value.filter(({ id }) => !ticked.value.includes(id))
+  ticked.value = []
+}
+
+/** Day 19 of 30: an even pace has used 19 thirtieths of the budget. */
+const pace = 19 / 30
+const centres = [
+  { name: 'Travel', spent: 8412.75, budget: 8000 },
+  { name: 'Software', spent: 6904.1, budget: 7500 },
+  { name: 'Training', spent: 3180.4, budget: 5000 },
+  { name: 'Repairs', spent: 0, budget: 2400 },
+  { name: 'Company party', spent: 1260, budget: null },
+]
+const columns: TableColumn[] = [
+  { key: 'name', label: 'Cost centre' },
+  { key: 'spent', label: 'Spent', align: 'end' },
+  { key: 'used', label: 'Even pace is the tick', width: '40%' },
+  { key: 'budget', label: 'Budget', align: 'end' },
+]
+
+const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4], ['Mon 18', 0], ['Tue 19', 26.8]] as const
+</script>
+
+<template>
+  <section>
+    <h2>Planning a week</h2>
+    <div class="plan">
+      <Meter label="Assembly, 18 to 22 January" :value="planned" :limit="120" :preview="after" unit="h" :format="hours" />
+      <ul v-if="waiting.length > 0">
+        <li v-for="order in waiting" :key="order.id">
+          <Checkbox :model-value="ticked.includes(order.id)" :label="`${order.id}, ${order.what}`" @update:model-value="tick(order.id, $event === true)" />
+          <span>{{ hours(order.hours) }} h</span>
+        </li>
+      </ul>
+      <p v-else>Every order has its week.</p>
+      <div><Button variant="primary" :disabled="chosen.length === 0" data-action="planOrders" @click="plan">Plan {{ chosen.length === 1 ? '1 order' : `${chosen.length} orders` }}</Button></div>
+    </div>
+  </section>
+  <section>
+    <h2>One per row, all limits under each other</h2>
+    <Table :columns="columns" :rows="centres" row-key="name" caption="Cost centres, 19 November">
+      <template #cell-spent="{ row }">{{ euro(row.spent) }}</template>
+      <template #cell-used="{ row }"><Meter show="bar" :label="row.name" :value="row.spent" :limit="row.budget" :format="euro" :reach="1.1" :warn-at="0.9" :mark="row.budget ? { value: row.budget * pace, label: `even pace: ${euro(row.budget * pace)}` } : undefined" /></template>
+      <template #cell-budget="{ row }">{{ row.budget === null ? 'None set' : euro(row.budget) }}</template>
+    </Table>
+  </section>
+  <section>
+    <h2>Compared with an even pace</h2>
+    <div class="grid">
+      <Meter label="Cycle 29, day 7 of 10" :value="38" :limit="70" unit="days" :mark="{ value: 49, label: 'Even pace today: 49' }" note="At this pace 54 of 70 days are done on Friday." />
+      <Meter label="Drawings and scans" :value="231" :limit="250" unit="GB" :warn-at="0.9" note="Full in about five weeks." />
+    </div>
+  </section>
+  <section>
+    <h2>Numbers beside the bar, or over it in a narrow cell</h2>
+    <div class="grid">
+      <Meter show="numbers" label="Saw and laser" :value="2.8" :limit="4.8" unit="h" :format="hours" />
+      <Meter show="numbers" label="Welding" :value="0" :limit="8.8" unit="h" :format="hours" />
+    </div>
+    <div class="days">
+      <div v-for="[day, value] in days" :key="day"><strong>{{ day }}</strong><Meter show="numbers" size="sm" :label="`Assembly, ${day}`" :value="value" :limit="24" unit="h" :format="hours" /></div>
+    </div>
+  </section>
+  <section>
+    <h2>Every state</h2>
+    <div class="grid">
+      <Meter label="Nothing used yet" :value="0" :limit="40" unit="GB" />
+      <Meter label="Exactly full" :value="40" :limit="40" unit="GB" />
+      <Meter label="Over the limit" :value="46.5" :limit="40" unit="GB" />
+      <Meter label="Less than before" :value="31" :limit="40" :preview="12" unit="GB" />
+      <Meter label="A target that was passed" :value="312" :limit="280" target unit="meals" />
+      <Meter label="No limit" :value="1.93" :limit="null" :format="euro" />
+      <Meter label="Not known" :value="null" :limit="40" />
+      <Meter label="Refused" :value="null" :limit="40" missing="only the owner sees this" />
+      <Meter label="Loading" :value="null" :limit="40" loading />
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.plan { display: grid; gap: var(--ui-space-4); max-width: 34rem; }
+.plan ul { display: grid; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: none; }
+.plan li { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-4); }
+.plan li span { font-size: var(--ui-text-sm); color: var(--ui-muted); white-space: nowrap; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--ui-space-6) var(--ui-space-8); }
+.days { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--ui-space-4); margin-block-start: var(--ui-space-6); }
+.days strong { font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); color: var(--ui-ink); }
+</style>

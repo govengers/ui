@@ -1,0 +1,53 @@
+// Meter mounted: one meter with everything in its text; without a value or a limit it is text alone.
+import { expect, test } from 'bun:test'
+import type { Component } from 'vue'
+import { mount } from '../../scripts/test/mount'
+import Meter from './Meter.vue'
+
+const show = (props: Record<string, unknown>): HTMLElement => mount(Meter as Component, () => ({ label: 'Assembly', ...props })).root
+const meter = (root: HTMLElement) => root.querySelector('[role="meter"]')
+const said = (root: HTMLElement) => meter(root)?.getAttribute('aria-valuetext')
+const written = (root: HTMLElement) => root.querySelector('.ui-meter__numbers')?.textContent?.replace(/\s+/g, ' ').trim()
+
+test('the numbers are written and said, the unit once', () => {
+  const root = show({ value: 2.8, limit: 4.8, unit: 'h' })
+  expect(written(root)).toBe('2.8 of 4.8 h')
+  expect(said(root)).toBe('2.8 of 4.8\u00a0h')
+  expect([meter(root)!.getAttribute('aria-label'), meter(root)!.getAttribute('aria-valuenow'), meter(root)!.getAttribute('aria-valuemax')]).toEqual(['Assembly', '2.8', '4.8'])
+})
+
+test('too much is a word, and the largest value stays true', () => {
+  const root = show({ value: 46.5, limit: 40, unit: 'GB' })
+  expect(said(root)).toBe('46.5 of 40\u00a0GB, 6.5\u00a0GB over')
+  expect(meter(root)!.getAttribute('aria-valuemax')).toBe('46.5')
+  expect(root.querySelector<HTMLElement>('.ui-meter')!.dataset['tone']).toBe('danger')
+})
+
+test('a target that was passed is no fault', () => {
+  const root = show({ value: 312, limit: 280, target: true })
+  expect(said(root)).toBe('312 of 280, 32 more')
+  expect(root.querySelector<HTMLElement>('.ui-meter')!.dataset['tone']).toBeUndefined()
+})
+
+test('a change is said with what it leads to; the same value is no change', () => {
+  expect(said(show({ value: 96, limit: 120, preview: 122.9 }))).toBe('96 of 120, 122.9 with this change, 2.9 over')
+  expect(said(show({ value: 96, limit: 120, preview: 96 }))).toBe('96 of 120')
+})
+
+test('the mark is said, also when only the bar is shown', () => {
+  const root = show({ value: 38, limit: 70, mark: { value: 49, label: 'Even pace today: 49' }, show: 'bar' })
+  expect(said(root)).toBe('38 of 70, Even pace today: 49')
+  expect(written(root)).toBeUndefined()
+})
+
+test('no limit and no value are text, never a bar at zero', () => {
+  for (const [props, text] of [[{ value: 1.93, limit: null }, '1.93, no limit set'], [{ value: null, limit: 40 }, 'not known yet'], [{ value: null, limit: 40, missing: 'only the owner sees this' }, 'only the owner sees this']] as const) {
+    for (const how of ['all', 'bar']) {
+      const root = show({ ...props, show: how })
+      expect(meter(root)).toBeNull()
+      expect(root.querySelector('.ui-meter__part')).toBeNull()
+      expect(root.textContent!.replace(/\s+/g, ' ')).toContain(text)
+      expect(root.textContent).toContain('Assembly')
+    }
+  }
+})
