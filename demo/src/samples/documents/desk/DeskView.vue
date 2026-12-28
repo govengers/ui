@@ -25,7 +25,7 @@ import { marksOf } from '../parts/found'
 import { useRoom } from '../parts/panes'
 import { providePlace } from '../parts/place'
 import UploadRows from '../parts/UploadRows.vue'
-import { addressOf, halves } from './address'
+import { addressOf, docOf, halves } from './address'
 import DecisionPane from './DecisionPane.vue'
 import DeskList from './DeskList.vue'
 import { room as beside, size } from './panes'
@@ -56,8 +56,8 @@ async function arrive(): Promise<void> {
 const { read, folders, all, half, items, current, row, position, gone, open, close, step, decided, undone } = useDesk(() => narrow.value, () => void arrive())
 const decisions = useDecisions({ decided, undone })
 const left = computed(() => t('documents.desk.left', { n: all.value.length }, all.value.length))
-/** On a phone the pile, or what is open from it. */
-const pane = computed<PaneName>({ get: () => (current.value === undefined ? 'list' : 'main'), set: (to) => { if (narrow.value && to === 'list') close() } })
+/** On a phone the pile, or what is open from it: the address knows before the rows are here. */
+const pane = computed<PaneName>({ get: () => (current.value === undefined && docOf(route) === undefined ? 'list' : 'main'), set: (to) => { if (narrow.value && to === 'list') close() } })
 /** Back in the pile one stands at the document one comes from. */
 const list = useTemplateRef<{ focus(id: string): void }>('list')
 watch(current, async (now, was) => {
