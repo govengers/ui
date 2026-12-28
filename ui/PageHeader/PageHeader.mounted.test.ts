@@ -161,6 +161,16 @@ test('they come back beside the title when there is room again', async () => {
   expect(await turn(150)).toBe(true)
 })
 
+test('a fraction of a pixel too wide is below, because the row wraps there: the Button takes the whole row', async () => {
+  const root = await wide(200, { actions: actions.slice(0, 1) })
+  const below = () => root.querySelector('.ui-page-header__actions')!.hasAttribute('data-below')
+  expect(below()).toBe(false)
+  Element.prototype.getBoundingClientRect = function () { return { width: this.matches('[data-fit="primary"]') ? 100.3 : 100, height: 40 } as DOMRect }
+  TestResizeObserver.last!.report()
+  await settle()
+  expect(below()).toBe(true)
+})
+
 test('an action runs from its Button and from the menu, and its name is in the page once', async () => {
   pressed.length = 0
   const root = await wide(330)

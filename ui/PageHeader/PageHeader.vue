@@ -76,7 +76,8 @@ const fits = useFit(row, box => {
   const primary = hasPrimary.value ? [Math.min(natural, box.clientWidth)] : []
   const all = { widths: [...primary, ...[...box.querySelectorAll('[data-fit="action"]')].map(widthOf)], gap, more: always.value ? 0 : more }
   const row = box.clientWidth - own - (always.value ? more + gap : 0)
-  const beside = row - kept.value - (parseFloat(getComputedStyle(box).columnGap) || 0)
+  // The half pixel that howManyFit forgives is one too much for a row that wraps.
+  const beside = row - kept.value - (parseFloat(getComputedStyle(box).columnGap) || 0) - 0.5
   below.value = hasPrimary.value && howManyFit({ ...all, room: beside }) === 0
   return { ...all, room: below.value ? row : beside }
 })
