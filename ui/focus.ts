@@ -140,12 +140,13 @@ export function handFocusOn(part: Element | null | undefined): (() => void) | un
   }
 }
 
-/** Moves on when `element` leaves while it still holds the focus. Ends with the next focus elsewhere. */
+/** Moves on when `element` leaves while it still holds the focus. Ends with the next focus elsewhere, and where the whole page has gone: the next one says itself where one begins. */
 function follow(element: HTMLElement, move: () => void): void {
+  const { pathname } = location
   const watcher = new MutationObserver(() => {
     if (usable(element)) return
     end()
-    move()
+    if (location.pathname === pathname) move()
   })
   const leave = (event: Event): void => {
     if (event.target !== element) end()

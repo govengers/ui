@@ -126,6 +126,16 @@ describe('an element that goes a moment after it got the focus back (the push of
     await seen()
     expect(active()).toBe('BODY')
   })
+  test('hands on nothing to another page, which says itself where one begins', async () => {
+    const before = location.pathname
+    at('#delete2').focus()
+    rememberFocus()()
+    history.replaceState(null, '', '/elsewhere')
+    at('#row2').remove()
+    await seen()
+    expect(active()).toBe('BODY')
+    history.replaceState(null, '', before)
+  })
 })
 
 describe('a piece that takes its own control away', () => {
