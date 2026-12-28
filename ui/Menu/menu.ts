@@ -56,7 +56,8 @@ export function sectionsOf(entries: readonly MenuEntry[]): MenuSection[] {
   }
   for (const entry of entries) {
     if ('label' in entry) {
-      if (entry.label === '-') current = undefined
+      // A folder may be called so: what leads somewhere or does something is no line.
+      if (entry.label === '-' && !entry.to && !entry.run && !entry.action && !entry.items) current = undefined
       else add(entry)
       continue
     }
