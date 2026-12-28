@@ -19,8 +19,8 @@ export interface RadioOption {
 const props = withDefaults(defineProps<{
   modelValue?: string | number | null | undefined
   options: readonly RadioOption[]
-  /** cards: framed and side by side where all of them have room, else one under the other. */
-  layout?: 'list' | 'cards' | undefined
+  /** cards: framed and side by side where all of them have room, else one under the other. pictures: the `extra` slot is a picture of the choice, up to four in a row. */
+  layout?: 'list' | 'cards' | 'pictures' | undefined
   /** Shared by every radio; a generated id when not set. */
   name?: string | undefined
   disabled?: boolean | undefined
@@ -190,11 +190,27 @@ async function choose(value: string | number): Promise<void> {
 .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .ui-radio-group[data-layout="cards"] .ui-radio-group__control:focus-visible { outline: 0; }
 
+/* Pictures: what is chosen between can be seen. The picture has the frame, its name stands under it with the circle; no
+   card around both, so that they may stand in one. Three beside each other on a phone, four at most. */
+.ui-radio-group[data-layout="pictures"] { --_gap: var(--ui-space-3); display: grid; grid-template-columns: repeat(auto-fill, minmax(max(5.25rem, calc((100% - 3 * var(--_gap)) / 4)), 1fr)); gap: var(--ui-space-4) var(--_gap); }
+.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option { width: auto; min-height: 0; padding: 0; column-gap: var(--ui-space-2); }
+.ui-radio-group[data-layout="pictures"] .ui-radio-group__control { --_box: 1rem; }
+.ui-radio-group[data-layout="pictures"] .ui-radio-group__extra { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--ui-space-2); overflow: hidden; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); }
+.ui-radio-group[data-moves][data-layout="pictures"] .ui-radio-group__extra { transition: border-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) > .ui-radio-group__extra { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) .ui-radio-group__label { font-weight: var(--ui-weight-medium); }
+@media (hover: hover) {
+  .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:not(:has(:checked), [data-disabled]):hover > .ui-radio-group__extra { border-color: var(--ui-border-strong); }
+}
+.ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: var(--ui-space-1); border-radius: var(--ui-radius-sm); }
+.ui-radio-group[data-layout="pictures"] .ui-radio-group__control:focus-visible { outline: 0; }
+@media (pointer: coarse) { .ui-radio-group[data-layout="pictures"] .ui-radio-group__head { min-height: var(--ui-space-6); } }
+
 /* Windows contrast themes replace every ground: the state is drawn in the system's own colours. */
 @media (forced-colors: active) {
   .ui-radio-group .ui-radio-group__control:checked { --_ground: Highlight; --_line: Highlight; --_dot: HighlightText; --_ground-over: Highlight; --_line-over: Highlight; --_ground-down: Highlight; forced-color-adjust: none; }
   .ui-radio-group__control:not(:checked)::before { visibility: hidden; }
-  .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:checked) { border-color: Highlight; }
+  .ui-radio-group[data-layout="cards"] > .ui-radio-group__option:has(:checked), .ui-radio-group[data-layout="pictures"] > .ui-radio-group__option:has(:checked) > .ui-radio-group__extra { border-color: Highlight; }
   .ui-radio-group__option[data-disabled] { color: GrayText; }
 }
 </style>

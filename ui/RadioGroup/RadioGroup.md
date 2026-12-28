@@ -2,7 +2,7 @@
 name: RadioGroup
 tier: primitive
 group: Input
-line: One choice out of up to about five, all in view, as a list or as cards with a price or a picture
+line: One choice out of a few, all in view: a list, cards with a price, or pictures
 intent: [radio buttons, single choice, radio group, choose one, option list, theme choice, choice cards, radio cards, plan picker, pricing options]
 uses: [Field]
 livewire: false
@@ -22,6 +22,7 @@ choice people compare. Emits the chosen option's own value, a number stays a num
 - Up to about five short options where seeing them all helps: a theme, terms of payment, a reason.
 - As cards when the choice has weight and is compared: a delivery with its price, a plan, a layout with
   its picture. Two to four of them.
+- As pictures when the choice is how something looks: a theme, a layout, a cover. Up to about eight.
 - In a `Field` with `group`, and with a default already chosen.
 
 ```vue
@@ -66,7 +67,7 @@ Do not load:
 |------|------|---------|-------|
 | `modelValue` | `string \| number \| null` | `null` | the checked option's `value`; give it a default, never leave it `null` |
 | `options` | `{ value: string \| number; label: string; description?: string; detail?: string; disabled?: boolean }[]` | required | texts are already translated; `description` is a second, muted line, also the reason why it cannot be chosen; `detail` is a price, a date or a number at the far end, under the label where both have no room |
-| `layout` | `list \| cards` | `list` | `cards`: side by side when each gets 12rem (9rem when it holds a picture and its name alone), else all of them one under the other, never two and one left over |
+| `layout` | `list \| cards \| pictures` | `list` | `pictures`: the `extra` slot is a picture with a frame, its name under it, three beside each other on a phone and four at most. `cards`: side by side when each gets 12rem (9rem when it holds a picture and its name alone), else all of them one under the other, never two and one left over |
 | `name` | `string` | a generated id | shared by every radio; the agent's handle (D23), always set it in forms |
 | `disabled` | `boolean` | `false` | disables every option |
 

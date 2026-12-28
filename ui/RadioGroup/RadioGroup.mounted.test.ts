@@ -125,3 +125,17 @@ test('the dot moves for a choice, not for a push', async () => {
   await nextTick()
   expect(moves()).toBe(false)
 })
+
+test('as pictures, each option holds its picture and its name, and the picture is pressed with it', async () => {
+  const emitted: unknown[] = []
+  view = mount(RadioGroup as Component, () => ({ modelValue: 1, options, layout: 'pictures', 'onUpdate:modelValue': (value: unknown) => emitted.push(value) }), {
+    extra: ({ option, checked }: { option: { value: number }; checked: boolean }) => h('i', { 'data-picture': option.value, 'data-checked': checked }),
+  })
+  await nextTick()
+  const second = view.root.querySelector<HTMLElement>('[data-picture="2"]')!
+  expect(view.root.querySelector<HTMLElement>('[data-picture="1"]')!.dataset['checked']).toBe('true')
+  expect(second.closest('label')?.textContent).toContain('Two')
+  second.click()
+  await nextTick()
+  expect(emitted).toEqual([2])
+})

@@ -28,6 +28,9 @@ const terms: RadioOption[] = [
 const sheet = ref<string | number | null>('left')
 const sheets: RadioOption[] = [{ value: 'left', label: 'Logo on the left' }, { value: 'right', label: 'Logo on the right' }]
 
+const cover = ref<string | number | null>('band')
+const covers: RadioOption[] = [{ value: 'plain', label: 'Plain' }, { value: 'middle', label: 'Centred' }, { value: 'band', label: 'Band' }, { value: 'dark', label: 'Dark' }]
+
 const plan = ref<string | number | null>('team')
 const reason = ref<string | number | null>(null)
 </script>
@@ -63,6 +66,14 @@ const reason = ref<string | number | null>(null)
     </Field>
   </section>
   <section>
+    <h2>How something looks, by its picture alone</h2>
+    <Field label="Cover of the report" group class="covers">
+      <RadioGroup v-model="cover" name="cover" layout="pictures" :options="covers">
+        <template #extra="{ option }"><span class="cover" :data-cover="option.value"><i /><i /></span></template>
+      </RadioGroup>
+    </Field>
+  </section>
+  <section>
     <h2>Wrong, missing and locked</h2>
     <div class="row">
       <Field label="Plan" group error="Team needs a billing address first.">
@@ -86,6 +97,15 @@ const reason = ref<string | number | null>(null)
 .sum .total { margin-top: var(--ui-space-1); padding-top: var(--ui-space-2); border-top: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); font-size: var(--ui-text-md); }
 .facts { max-width: 20rem; }
 .pictures { max-width: 30rem; }
+.covers { max-width: 34rem; }
+.cover { display: grid; align-content: end; gap: var(--ui-space-2); aspect-ratio: 4 / 3; padding: var(--ui-space-3); background: var(--ui-surface-2); }
+.cover i { height: var(--ui-space-1); background: var(--ui-ink-2); }
+.cover i:first-child { width: 60%; height: var(--ui-space-3); background: var(--ui-ink); }
+.cover[data-cover="middle"] { align-content: center; justify-items: center; }
+.cover[data-cover="middle"] i { width: 40%; }
+.cover[data-cover="dark"] { align-content: start; background: var(--ui-chrome); }
+.cover[data-cover="dark"] i { background: var(--ui-on-chrome); }
+.cover[data-cover="band"] { border-block-start: var(--ui-space-8) solid var(--ui-accent); }
 .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-6) var(--ui-space-10); align-items: flex-start; }
 .sheet { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ui-space-1); width: 5rem; padding: var(--ui-space-2); background: var(--ui-paper); border: 1px solid var(--ui-paper-line); forced-color-adjust: none; }
 .sheet i { grid-column: 1 / -1; height: var(--ui-space-1); background: var(--ui-paper-line); }
