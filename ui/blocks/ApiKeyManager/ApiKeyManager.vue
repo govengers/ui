@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // ApiKeyManager: the user's API keys over livewire (D60). A list and not a table, the same on a phone:
 // what the key is called and how it starts, what it may do, when it was used and until when it works.
-// "New API key" (ApiKeyCreate: the secret shown once) and revoke behind a question that names the key
+// "New API key" (ApiKeyCreate: the secret shown once), Replace on a key that ends, and revoke behind a question that names the key
 // and says when it was used last. The block holds no rows of its own: pushes re-render it.
 import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -43,6 +43,12 @@ const labelsOf = (key: ApiKeyRow): string => key.scopes.map((scope) => props.sco
 const usedText = (key: ApiKeyRow): string => (key.lastUsedAt ? t('ui.lastUsedAge', { age: formatAge(key.lastUsedAt, locale.value, now.value) }) : t('ui.neverUsed'))
 
 const creating = ref(false)
+/** The key that ends and gets a new one like it. */
+const replacing = shallowRef<ApiKeyRow>()
+function make(like?: ApiKeyRow): void {
+  replacing.value = like
+  creating.value = true
+}
 /** The key that was just made: its row is tinted once the dialog is gone. */
 const made = ref<string>()
 const fresh = ref<string>()
@@ -72,7 +78,7 @@ forgetWhenGone(connection, () => {
     <header class="ui-api-key-manager__head" :data-bare="none || undefined">
       <!-- Without a key the empty state is the heading people see. -->
       <h2 class="ui-api-key-manager__title" :class="{ 'ui-visually-hidden': none }">{{ t('ui.apiKeys') }}</h2>
-      <Button v-if="rows.length > 0" @click="creating = true">
+      <Button v-if="rows.length > 0" @click="make()">
         <template #icon><Icon name="plus" /></template>{{ t('ui.newApiKey') }}
       </Button>
     </header>
@@ -84,9 +90,17 @@ forgetWhenGone(connection, () => {
       <template #action><Button @click="list.retry()">{{ t('ui.retry') }}</Button></template>
     </EmptyState>
     <Skeleton v-if="!list.error.value || rows.length > 0" :loading="list.loading.value && rows.length === 0">
-      <template #shape><div class="ui-api-key-manager__box ui-api-key-manager__shape"><Skeleton shape="row" lead="none" :count="3" /></div></template>
+      <template #shape>
+        <div class="ui-api-key-manager__box">
+          <div v-for="row in 3" :key="row" class="ui-api-key-manager__key">
+            <div class="ui-api-key-manager__who"><Skeleton class="ui-api-key-manager__name" :width="`${6 + 2 * row}rem`" /><Skeleton width="7rem" /></div>
+            <Skeleton class="ui-api-key-manager__may" :width="`${13 - 2 * row}rem`" />
+            <div class="ui-api-key-manager__when"><Skeleton width="9rem" /><Skeleton width="8rem" /></div>
+          </div>
+        </div>
+      </template>
       <EmptyState v-if="none" kind="first-use" :title="t('ui.noApiKeys')" :description="t('ui.noApiKeysHint')">
-        <template #action><Button variant="primary" @click="creating = true">{{ t('ui.newApiKey') }}</Button></template>
+        <template #action><Button variant="primary" @click="make()">{{ t('ui.newApiKey') }}</Button></template>
       </EmptyState>
       <TransitionGroup v-else tag="ul" name="ui-list" :css="isOwn()" class="ui-api-key-manager__box ui-api-key-manager__list" @before-leave="(row) => row.setAttribute('inert', '')">
         <li v-for="key in rows" :key="key.id" class="ui-api-key-manager__key" :class="{ 'ui-api-key-manager__key--fresh': key.id === fresh }">
@@ -97,16 +111,18 @@ forgetWhenGone(connection, () => {
           <p class="ui-api-key-manager__may">{{ labelsOf(key) || t('ui.keyMayNothing') }}</p>
           <p class="ui-api-key-manager__when">
             <span :title="key.lastUsedAt ? formatDateTime(key.lastUsedAt, locale) : undefined">{{ usedText(key) }}</span>
-            <Badge v-if="key.state === 'expired'" variant="danger" size="sm" :plain="false">{{ t('ui.expiredOn', { date: formatDate(key.expiresAt!, locale) }) }}</Badge>
-            <Badge v-else-if="key.state === 'expiring'" variant="warning" size="sm" :plain="false" :title="formatDateTime(key.expiresAt!, locale)">{{ t('ui.expiresAge', { age: formatAge(key.expiresAt!, locale, now) }) }}</Badge>
-            <span v-else>{{ key.expiresAt ? t('ui.expiresOn', { date: formatDate(key.expiresAt, locale) }) : t('ui.expiresNever') }}</span>
+            <span v-if="key.state === 'active'">{{ key.expiresAt ? t('ui.expiresOn', { date: formatDate(key.expiresAt, locale) }) : t('ui.expiresNever') }}</span>
+            <span v-else class="ui-api-key-manager__ends">
+              <Badge :variant="key.state === 'expired' ? 'danger' : 'warning'" size="sm" :plain="false" :title="formatDateTime(key.expiresAt!, locale)">{{ key.state === 'expired' ? t('ui.expiredOn', { date: formatDate(key.expiresAt!, locale) }) : t('ui.expiresAge', { age: formatAge(key.expiresAt!, locale, now) }) }}</Badge>
+              <button type="button" class="ui-api-key-manager__replace" :aria-label="t('ui.replaceKey', { name: key.name })" @click="make(key)">{{ t('ui.replace') }}</button>
+            </span>
           </p>
           <Button class="ui-api-key-manager__act" variant="ghost" size="sm" :data-action="revoke.name" :data-key="key.id" :label="t(key.state === 'expired' ? 'ui.removeFile' : 'ui.revokeNamed', { name: key.name })" @click="ask(key)">{{ t(key.state === 'expired' ? 'ui.remove' : 'ui.revoke') }}</Button>
         </li>
       </TransitionGroup>
     </Skeleton>
 
-    <ApiKeyCreate v-model="creating" :create="create" :scopes="scopes" :expiry-days="expiryDays" @created="made = $event" @close="fresh = made" />
+    <ApiKeyCreate v-model="creating" :create="create" :scopes="scopes" :expiry-days="expiryDays" :like="replacing" @created="made = $event" @close="fresh = made" />
 
     <Dialog v-model="revokeOpen" variant="danger" size="sm" :title="t(expired ? 'ui.removeKey' : 'ui.revokeKey', { name: revoking?.name ?? '' })" :busy="busy" :error="error">
       <p v-if="revoking && expired">{{ t('ui.removeKeyHint', { date: formatDate(revoking.expiresAt!, locale) }) }}</p>
@@ -124,21 +140,30 @@ forgetWhenGone(connection, () => {
 .ui-api-key-manager__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-3); min-height: var(--ui-control-h); }
 .ui-api-key-manager__head[data-bare] { min-height: 0; margin-block-end: calc(-1 * var(--ui-space-4)); }
 .ui-api-key-manager__title { font-size: var(--ui-text-lg); }
-.ui-api-key-manager__box { margin: 0; padding: 0; background: var(--ui-surface); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); list-style: none; overflow: clip; }
-.ui-api-key-manager__shape { padding: var(--ui-space-1) var(--ui-card-p); }
+.ui-api-key-manager__box { margin: 0; padding: 0; background: var(--ui-card-ground); border: var(--ui-border-width) solid var(--ui-card-line); border-radius: var(--ui-radius-card); box-shadow: var(--ui-card-shadow); list-style: none; overflow: clip; }
 .ui-api-key-manager__list { position: relative; }
 .ui-api-key-manager__key { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-1) var(--ui-space-4); width: 100%; padding: var(--ui-space-3) var(--ui-card-p); font-size: var(--ui-text-sm); }
 .ui-api-key-manager__key + .ui-api-key-manager__key { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-.ui-api-key-manager__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); min-width: 0; }
+.ui-api-key-manager__who { display: flex; flex-flow: column; align-items: flex-start; gap: calc(var(--ui-space-1) / 2); min-width: 0; }
 .ui-api-key-manager__name { min-width: 0; font-family: inherit; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
 .ui-api-key-manager__prefix { color: var(--ui-muted); white-space: nowrap; }
 .ui-api-key-manager__may, .ui-api-key-manager__when { grid-column: 1 / -1; color: var(--ui-ink-2); overflow-wrap: anywhere; }
 .ui-api-key-manager__when { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-4); }
+.ui-api-key-manager__ends { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-2); }
+.ui-api-key-manager__replace { padding: 0; background: none; border: 0; border-radius: var(--ui-radius-sm); color: var(--ui-accent); font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+@media (pointer: coarse) {
+  .ui-api-key-manager__replace { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
+}
 .ui-api-key-manager__act { grid-column: 2; grid-row: 1; margin-inline-end: calc(-1 * var(--ui-space-3)); }
+/* Large type on a small screen: the Button goes under the words, which need the whole width. */
+@container (max-width: 17rem) {
+  .ui-api-key-manager__key { grid-template-columns: minmax(0, 1fr); }
+  .ui-api-key-manager__act { grid-area: auto; justify-self: start; margin-inline: calc(-1 * var(--ui-space-3)) 0; }
+}
 /* Room for columns: what the keys may do and when they were used stand under each other. */
 @container (min-width: 44rem) {
   .ui-api-key-manager__key { grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 2.5fr) auto; }
-  .ui-api-key-manager__who, .ui-api-key-manager__when { flex-flow: column; align-items: flex-start; gap: calc(var(--ui-space-1) / 2); }
+  .ui-api-key-manager__when { flex-flow: column; align-items: flex-start; gap: calc(var(--ui-space-1) / 2); }
   .ui-api-key-manager__may, .ui-api-key-manager__when { grid-column: auto; }
   .ui-api-key-manager__act { grid-column: 4; min-width: 5.5rem; }
 }

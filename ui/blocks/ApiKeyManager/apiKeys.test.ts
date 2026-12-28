@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { computed, effectScope, nextTick, shallowRef } from 'vue'
 import type { LiveConnection, LiveStatus } from '@/api/runtime'
-import { attempts, expiresAtFor, forgetWhenGone, inOrder, keyState } from './apiKeys'
+import { attempts, daysLike, expiresAtFor, forgetWhenGone, inOrder, keyState } from './apiKeys'
 
 /** The status half of a LiveConnection: `onStatus` calls with the status now and on every change. */
 function fakeConnection(): { connection: LiveConnection; end(): void } {
@@ -32,6 +32,15 @@ describe('apiKeys', () => {
   test('expiresAtFor', () => {
     expect(expiresAtFor(0, now)).toBeNull()
     expect(expiresAtFor(30, now)).toBe('2026-12-16T12:00:00.000Z')
+  })
+
+  test.each([
+    [30, 30],
+    [87, 90],
+    [400, 365],
+    [null, 0],
+  ])('daysLike: a life of %p days gets the choice %p', (span, choice) => {
+    expect(daysLike({ createdAt: inDays(0), expiresAt: span === null ? null : inDays(span) }, [90, 30, 365, 0])).toBe(choice)
   })
 
   test('inOrder: expiring first, the next to end on top; the living newest first; the expired last; the input stays', () => {

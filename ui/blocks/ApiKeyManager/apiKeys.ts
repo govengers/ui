@@ -47,6 +47,13 @@ export function expiresAtFor(days: number, now: number): string | null {
   return days === 0 ? null : new Date(now + days * day).toISOString()
 }
 
+/** The choice nearest to the life the old key had, to make another like it; never only for one that never ended. */
+export function daysLike(key: Pick<ApiKeyRow, 'createdAt' | 'expiresAt'>, choices: readonly number[]): number | undefined {
+  if (key.expiresAt === null) return choices.find((days) => days === 0)
+  const span = (Date.parse(key.expiresAt) - Date.parse(key.createdAt)) / day
+  return choices.filter((days) => days > 0).sort((one, other) => Math.abs(one - span) - Math.abs(other - span))[0]
+}
+
 /** What needs somebody first: expiring keys, the next to end on top; then the living, newest first; then the expired. */
 export function inOrder<Key extends Pick<ApiKeyRow, 'createdAt' | 'expiresAt'>>(keys: readonly Key[], now: number): Key[] {
   const rank = { expiring: 0, active: 1, expired: 2 }

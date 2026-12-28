@@ -18,7 +18,7 @@ async function show(prepare: (view: Mounted) => void = () => undefined): Promise
   await new Promise((resolve) => setTimeout(resolve, 2))
 }
 const names = (): (string | null)[] => [...view!.root.querySelectorAll('li h3')].map((name) => name.textContent)
-const acts = (): HTMLButtonElement[] => [...view!.root.querySelectorAll<HTMLButtonElement>('li button')]
+const acts = (): HTMLButtonElement[] => [...view!.root.querySelectorAll<HTMLButtonElement>('li [data-action="revokeApiKey"]')]
 const dialog = (): HTMLElement => view!.root.querySelector<HTMLElement>('dialog[open]')!
 
 test('what ends soon stands first, what ended last, and every button names its key', async () => {
@@ -41,7 +41,25 @@ test('revoke: the question names the key and its last use; afterwards the next k
   await settle(10)
   await new Promise((resolve) => setTimeout(resolve, 400))
   expect(names()).toEqual(['Label printer', 'Monthly report', 'Address import from the old system'])
-  expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove Address import from the old system')
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Replace Address import from the old system')
+})
+
+test('a key that ends or has ended offers one like it; New API key after that starts empty', async () => {
+  await show()
+  const press = async (button: HTMLElement | undefined): Promise<void> => {
+    button!.click()
+    await settle(2)
+    await new Promise((resolve) => setTimeout(resolve, 2))
+  }
+  const ways = [...view!.root.querySelectorAll<HTMLButtonElement>('.ui-api-key-manager__replace')]
+  expect(ways.map((way) => way.getAttribute('aria-label'))).toEqual(['Replace Label printer', 'Replace Address import from the old system'])
+  const name = (): string => dialog().querySelector<HTMLInputElement>('input[name="name"]')!.value
+  await press(ways[1])
+  expect([dialog().querySelector('.ui-dialog__title')?.textContent, name()]).toEqual(['Replace Address import from the old system', 'Address import from the old system'])
+  expect(dialog().textContent).toContain('The old one has stopped working.')
+  await press([...dialog().querySelectorAll('button')].find((each) => each.textContent?.includes('Cancel')))
+  await press([...view!.root.querySelectorAll('button')].find((each) => each.textContent?.includes('New API key')))
+  expect([dialog().querySelector('.ui-dialog__title')?.textContent, name()]).toEqual(['New API key', ''])
 })
 
 test('an expired key is removed, not revoked', async () => {

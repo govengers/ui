@@ -5,6 +5,7 @@ import { nextTick, ref, type Component } from 'vue'
 import { calls } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import ApiKeyCreate from './ApiKeyCreate.vue'
+import type { ApiKeyRow } from './apiKeys'
 
 // jsdom has no clipboard. Shimmed for this file only, so no other test file sees it (the harness
 // provides the modal dialog).
@@ -23,11 +24,14 @@ afterAll(() => {
 let view: Mounted | undefined
 const open = ref(true)
 const made: unknown[] = []
+/** The key that is replaced, where the dialog opens for one. */
+let like: ApiKeyRow | undefined
 afterEach(() => {
   view?.unmount()
   view = undefined
   writes.length = 0
   made.length = 0
+  like = undefined
   open.value = true
 })
 
@@ -45,7 +49,8 @@ async function show(): Promise<void> {
     onCreated: (id: unknown) => made.push(id),
     create: calls.createApiKey,
     scopes: [{ value: 'customers:read', label: 'Read customers' }, { value: 'orders:read', label: 'Read orders' }],
-    expiryDays: [90, 0],
+    expiryDays: [90, 30, 0],
+    like,
   }))
   await settle()
 }
@@ -82,12 +87,43 @@ test('the focus is on Copy, and the way out says that nothing was copied until s
   expect(document.activeElement).toBe(button('Copy key')!)
   expect(root().querySelector('.ui-dialog__close')).toBeNull()
   expect(button('Close without copying')).toBeDefined()
+  expect(button('Copy key')?.dataset['variant']).toBe('primary')
   button('Copy key')!.click()
   expect(writes.map((write) => write.text)).toEqual([secret()!])
   writes[0]!.resolve()
   await flush()
   expect(button('Close without copying')).toBeUndefined()
-  expect(button('Done')?.dataset['variant']).toBe('primary')
+  expect([button('Done')?.dataset['variant'], button('Copy key')?.dataset['variant']]).toEqual(['primary', 'secondary'])
+})
+
+test('Escape goes only once the key was copied', async () => {
+  const escape = async (): Promise<void> => {
+    root().querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }))
+    await flush()
+  }
+  await show()
+  await createKey()
+  await escape()
+  expect(open.value).toBe(true)
+  root().querySelector('output')!.dispatchEvent(new Event('copy', { bubbles: true }))
+  await flush()
+  await escape()
+  expect(open.value).toBe(false)
+})
+
+test('in place of another key: its name, its rights and its span are there, and what is not offered any more is said', async () => {
+  const day = 86_400_000
+  const at = (days: number): string => new Date(Date.now() + days * day).toISOString()
+  like = { id: 'k1', name: 'Label printer', prefix: 'demo_1', scopes: ['orders:read', 'stock:read'], createdAt: at(-28), expiresAt: at(3), lastUsedAt: null }
+  await show()
+  expect(root().querySelector('.ui-dialog__title')?.textContent).toBe('Replace Label printer')
+  expect(root().textContent).toContain('The old one works until')
+  expect(root().textContent).toContain('Not offered here any more: stock:read')
+  expect([input('input[name="name"]').value, input('input[value="orders:read"]').checked, input('input[value="customers:read"]').checked]).toEqual(['Label printer', true, false])
+  await send()
+  const key = view!.engine.store.tables.apiKeys.find((each) => each.name === 'Label printer' && each.id === made[0])!
+  expect(key.scopes).toEqual(['orders:read'])
+  expect(Math.round((Date.parse(key.expiresAt!) - Date.now()) / day)).toBe(30)
 })
 
 test('copied by hand counts too', async () => {
@@ -104,7 +140,7 @@ test('a clipboard that refuses: said under the key, which is selected; the next 
   button('Copy key')!.click()
   writes[0]!.reject(new DOMException('denied', 'NotAllowedError'))
   await flush()
-  expect(alerts()).toEqual(['Copy failed. Select the key and copy it by hand.'])
+  expect(alerts()[0]).toStartWith('The key is selected. Copy it with')
   expect(document.getSelection()?.toString()).toBe(secret()!)
   expect(button('Close without copying')).toBeDefined()
   root().querySelector<HTMLButtonElement>('.ui-copy-button button')!.click()
