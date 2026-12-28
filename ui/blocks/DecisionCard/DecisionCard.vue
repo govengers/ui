@@ -267,9 +267,9 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
         <p v-if="error || back.error.value" class="ui-decision-card__error" :role="back.error.value ? 'alert' : undefined"><Icon name="circle-exclamation-point" size="sm" />{{ back.error.value || error }}</p>
       </div>
       <form v-else-if="refusing && decide" key="reason" class="ui-decision-card__reason" v-bind="form" @submit.stop>
-        <Field :label="reasonLabel ?? t('ui.whyNot')" :required="reason === 'required'" :error="errors['reason']"><Textarea v-model="why" name="reason" :rows="2" :disabled="busy" /></Field>
-        <div v-if="reasons?.length" class="ui-decision-card__often" role="group" :aria-label="reasonLabel ?? t('ui.whyNot')">
-          <Button v-for="each in reasons" :key="each" size="sm" :aria-pressed="why === each" :disabled="busy" @click="why = why === each ? '' : each">{{ each }}</Button>
+        <Field :inert="busy || undefined" :label="reasonLabel ?? t('ui.whyNot')" :required="reason === 'required'" :error="errors['reason']"><Textarea v-model="why" name="reason" :rows="2" /></Field>
+        <div v-if="reasons?.length" class="ui-decision-card__often" :inert="busy || undefined" role="group" :aria-label="reasonLabel ?? t('ui.whyNot')">
+          <Button v-for="each in reasons" :key="each" size="sm" :aria-pressed="why === each" @click="why = why === each ? '' : each">{{ each }}</Button>
         </div>
         <p v-if="failure" class="ui-decision-card__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ failure }}</p>
         <p v-if="ifDeclined" class="ui-decision-card__then">{{ ifDeclined }}</p>
@@ -288,7 +288,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
         </div>
       </div>
       <div v-else-if="decide" key="answers" class="ui-decision-card__open">
-        <Field v-if="choices" group hide-label :label="title" :error="unchosen && t(unchosen)"><RadioGroup v-model="chosen" :options="options" :name="`${id}-choice`" :disabled="busy" @update:model-value="unchosen = undefined" /></Field>
+        <Field v-if="choices" :inert="busy || undefined" group hide-label :label="title" :error="unchosen && t(unchosen)"><RadioGroup v-model="chosen" :options="options" :name="`${id}-choice`" @update:model-value="unchosen = undefined" /></Field>
         <p v-if="failure" class="ui-decision-card__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ failure }}</p>
         <div class="ui-decision-card__answers">
           <div class="ui-decision-card__answer">

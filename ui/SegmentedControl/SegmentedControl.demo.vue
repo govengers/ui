@@ -99,7 +99,7 @@ const some = ref<Period>('week')
     <p v-if="reported" role="status">{{ reported }}</p>
     <form v-else v-bind="form" class="form">
       <Field label="When does the gate have to work again?" group required :error="errors['urgency']">
-        <SegmentedControl v-model="urgency" name="urgency" block :disabled="busy" :options="[{ value: 'low', label: 'Can wait' }, { value: 'normal', label: 'This week' }, { value: 'high', label: 'Today' }]" />
+        <SegmentedControl v-model="urgency" name="urgency" block :options="[{ value: 'low', label: 'Can wait' }, { value: 'normal', label: 'This week' }, { value: 'high', label: 'Today' }]" />
       </Field>
       <Button type="submit" variant="primary" data-action="reportFault" :loading="busy">Report the fault</Button>
     </form>

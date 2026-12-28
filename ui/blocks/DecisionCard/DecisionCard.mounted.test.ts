@@ -116,6 +116,23 @@ test('a reason that has to be given is asked for at its field; a refusal of the 
   expect(text(root.querySelector('.ui-decision-card__result'))).toStartWith('Declined, ')
 })
 
+test('while an answer is on its way its reason stands there as written, out of reach, and after a refusal it can be changed', async () => {
+  let answer!: (error: Error) => void
+  const { root } = await setup({ reason: 'required', reasons: ['Too expensive'], decide: () => new Promise<void>((_, reject) => { answer = reject }) })
+  button(root, 'Decline').click()
+  await read()
+  button(root, 'Too expensive').click()
+  await nextTick()
+  const field = root.querySelector('textarea')!
+  field.focus()
+  button(root, 'Decline').click()
+  await settle()
+  expect([field.disabled, field.closest('[inert]') !== null, button(root, 'Too expensive').closest('[inert]') !== null, button(root, 'Decline').closest('[inert]')]).toEqual([false, true, true, null])
+  answer(Object.assign(new Error('Why does it have to wait?'), { status: 422, fields: { reason: 'Say until when.' } }))
+  await settle()
+  expect([field.closest('[inert]'), document.activeElement === field, text(root.querySelector('.ui-field__error')), root.querySelector('.ui-decision-card__error')]).toEqual([null, true, 'Say until when.', null])
+})
+
 test('several answers: nothing is sent before one is chosen', async () => {
   const { root, sent } = await setup({ choices: [{ key: 'noon', label: 'Close at 12:00' }, { key: 'closed', label: 'Stay closed' }] })
   button(root, 'Send answer').click()

@@ -115,7 +115,8 @@ The driver checks it by that name. `data-action` lands on the row's `<label>`.
 - The box follows `modelValue`, not the click: a parent that does not take the value gets the old
   state back, tick or dash, after its turn. Say why in `error`.
 - A click on a mixed box asks for "on", also when the model below it is already `true`; the caller sets `indeterminate` from the model, as `CheckboxGroup` does.
-- While the form is sent the boxes are `disabled`, or somebody changes what is on its way.
+- Not `disabled` while the form is sent, like every field ([building a form](../../patterns/building-a-form.md)): `send` takes what is
+  ticked before its first `await`, and a tick that comes later counts for the next time.
 - No cards: several framed boxes that may all be on are a wall of colour. A choice of one that is compared is a
   [RadioGroup](../RadioGroup/RadioGroup.md) in cards.
 - Without `label` or slot there is no accessible name.

@@ -95,13 +95,13 @@ async function put(to: LoadPlace | null): Promise<void> {
   <Dialog :model-value="item !== undefined" size="sm" :busy="busy" :error="failed" :title="item ? t('ui.loadPlanOf', { name: item.label }) : ''" @update:model-value="$emit('close')">
     <form v-if="item" id="ui-load-plan" ref="form" class="ui-load-plan" novalidate @submit.prevent="spot && put(spot)">
       <p class="ui-load-plan__takes">{{ t('ui.loadTakes', { n: say(item.amount, true) }) }}</p>
-      <Field :label="heading"><Select name="row" :disabled="busy" :model-value="row" :options="rowOptions" @update:model-value="row = String($event ?? '')" /></Field>
-      <Field :label="t('ui.loadWhen')"><Select name="period" :disabled="busy" :model-value="period" :options="periodOptions" @update:model-value="period = String($event ?? '')" /></Field>
+      <Field :label="heading"><Select name="row" :model-value="row" :options="rowOptions" @update:model-value="row = String($event ?? '')" /></Field>
+      <Field :label="t('ui.loadWhen')"><Select name="period" :model-value="period" :options="periodOptions" @update:model-value="period = String($event ?? '')" /></Field>
       <div class="ui-load-plan__then" role="status">
         <p v-if="refused !== undefined" data-problem><Icon name="ban" size="sm" />{{ refused }}</p>
         <template v-else><p v-for="each in then" :key="each.text" :data-problem="each.over || undefined"><Icon v-if="each.over" name="triangle-exclamation-point" size="sm" />{{ each.text }}</p></template>
       </div>
-      <Button v-if="tray && from" class="ui-load-plan__out" size="sm" variant="ghost" :disabled="busy" @click="put(null)">{{ t('ui.loadTakeOut') }}</Button>
+      <Button v-if="tray && from" class="ui-load-plan__out" size="sm" variant="ghost" @click="put(null)">{{ t('ui.loadTakeOut') }}</Button>
     </form>
     <template #actions>
       <!-- What is on its way is not cancelled by closing this. -->

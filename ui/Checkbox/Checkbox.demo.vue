@@ -25,8 +25,9 @@ const both = new Intl.ListFormat('en')
 const { form: print, errors: missing, busy: printing, done } = useSubmit(async () => {
   printed.value = ''
   if (printable.value.length === 0) throw { fields: { papers: 'The driver needs at least one paper.' } }
+  const sent = printable.value.map(({ label }) => label)
   await answer()
-  printed.value = `Printed at dock 4: ${both.format(printable.value.map(({ label }) => label))}.`
+  printed.value = `Printed at dock 4: ${both.format(sent)}.`
 })
 
 const terms = ref(false)
@@ -64,7 +65,7 @@ const cold = ref(false)
     <form v-bind="print">
       <Card title="Shipment 7731 to Harwich" class="card">
         <Field label="Papers for the driver" group :error="missing['papers']">
-          <CheckboxGroup v-model="chosen" name="papers" all="All printable papers" :options="papers" :disabled="printing" @update:model-value="printed = ''" />
+          <CheckboxGroup v-model="chosen" name="papers" all="All printable papers" :options="papers" @update:model-value="printed = ''" />
         </Field>
         <template #footer>
           <p class="printed" role="status">{{ printed }}</p>
@@ -77,7 +78,7 @@ const cold = ref(false)
     <h2>Accepting the terms</h2>
     <p v-if="placed" role="status">Order 2217 is placed. It leaves the port on 7 January.</p>
     <form v-else v-bind="form" class="form">
-      <Checkbox v-model="terms" name="terms" required :disabled="busy" :error="errors['terms']">I accept the <a href="#terms" @click.prevent="reading = true">delivery terms</a> of the port</Checkbox>
+      <Checkbox v-model="terms" name="terms" required :error="errors['terms']">I accept the <a href="#terms" @click.prevent="reading = true">delivery terms</a> of the port</Checkbox>
       <Button type="submit" variant="primary" data-action="placeOrder" :loading="busy">Place order</Button>
     </form>
     <Dialog v-model="reading" title="Delivery terms of the port" size="sm">
