@@ -28,7 +28,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Input: One-line field for text, email, password, number, date, time or search (text field, search box, date input)
 - ui/RadioGroup: One choice out of up to about five, with all options in view (radio buttons, single choice)
 - ui/Select: Native dropdown for one value out of a short list (picker, enum field, choose one)
-- ui/Switch: On and off for a setting that applies at once (toggle, feature flag, on off)
+- ui/Switch: On and off for a setting that applies at once, with the wait and the refusal of the server (toggle, feature flag, on off)
 - ui/Textarea: Multi-line text field that grows with its content (comment box, notes)
 - ui/blocks/DetailForm: Edit form of one record as a card, with loading, errors, Cancel and Save (edit record, unsaved changes)
 - ui/blocks/LiveForm*: State of an edit form over a live record that saves only touched fields (useLiveForm, dirty form, leave guard)

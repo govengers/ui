@@ -2,23 +2,35 @@
 name: Switch
 tier: primitive
 group: Input
-line: On and off for a setting that applies at once
-intent: [toggle, feature flag, switch, on off, enable setting, feature flag toggle]
-uses: []
+line: On and off for a setting that applies at once, with the wait and the refusal of the server
+intent: [toggle, feature flag, switch, on off, enable setting, feature flag toggle, settings row, optimistic toggle]
+uses: [Icon, Field, submit]
 livewire: false
 status: ready
-laws: [mental-model]
+laws: [mental-model, doherty-threshold]
 ---
 
 # Switch
 
 An on/off setting that applies at once: a `<button role="switch">` with a track, a thumb and a
-label next to it. Space and Enter toggle natively. For a choice that is saved with a form later,
-use a `Checkbox`.
+label. Give it `save` and it does the waiting: the thumb moves at the press, a ring turns in it while the
+server takes its time, and when the server refuses it goes back and says why. Off is an empty outline and on a
+filled shape, so the two are told apart without the colour.
 
 ## When to use it
 
 - The press itself is the save: a notification on or off, a feature for the workspace.
+- Several of them as rows of settings: `label-side="start"`, one under the other in a `Card`.
+
+```vue
+<Card title="Notifications">
+  <Switch
+    v-for="setting in settings" :key="setting.key" :model-value="stored[setting.key]" :name="setting.key" label-side="start"
+    :label="setting.label" :description="setting.what" data-action="updateSettings"
+    :save="value => connection.call(calls.updateSettings, {}, { [setting.key]: value })"
+  />
+</Card>
+```
 
 ## Use something else when
 
@@ -32,6 +44,7 @@ use a `Checkbox`.
 |------|------|-----|
 | this card | always | the contract |
 | `Switch.vue` | to use it: skim; to change it: read | the behaviour |
+| the card of `submit` | when the sentence of a refusal matters | how a failure becomes words |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -41,15 +54,17 @@ Do not load:
 | `Switch.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `modelValue` | `boolean` | `false` | `aria-checked` |
+| `modelValue` | `boolean` | `false` | the stored state |
 | `label` | `string` | none | the default slot overrides it |
-| `disabled` | `boolean` | `false` | |
+| `description` | `string` | none | a second, muted line: what it does, or why it cannot be changed (`aria-describedby`) |
+| `save` | `(value: boolean) => Promise<unknown>` | none | stores the new state and rejects when it could not; `update:modelValue` comes after the yes |
+| `labelSide` | `start \| end` | `end` | `start`: a row of settings as wide as its box, words first, the switch at the far end, a line between two rows |
 | `size` | `sm \| md` | `md` | the track only; the target is a control's height, 44 px on coarse pointers |
+| `disabled` | `boolean` | `false` | the switch fades, the words stay readable |
 | `name` | `string` | none | renders a hidden input posting `true` or `false` |
 
 ## Slots
@@ -62,16 +77,27 @@ Do not load:
 
 | Event | Payload |
 |-------|---------|
-| `update:modelValue` | `boolean`, the new state |
+| `update:modelValue` | `boolean`: without `save` at the press, with it once the server said yes |
+
+## Motion
+
+The thumb travels with `--ui-ease-spring` and gives a little under the press; a refusal takes the same way back. What
+somebody else changes stands there at once, so a page of settings never twitches. The ring in the thumb
+comes after `--ui-loading-delay`. Under reduced motion only the colours fade.
 
 ## Agent
 
-The root is the button: `data-action` and `aria-label` land on it. A switch that saves at once
-carries `data-action="<livewire call name>"` (D23). The driver clicks it by its name.
+The button is the target: `data-action`, `aria-label` and every other attribute land on it, `class` and
+`style` on the row. A switch that saves at once carries `data-action="<livewire call name>"` (D23). While it
+saves it has `aria-busy="true"` and takes no press; a refusal is a `role="alert"` under it.
 
 ## Gotchas
 
-- Without `label`, slot or `aria-label` the switch has no accessible name.
+- With `save` do not also save in `@update:model-value`: it has been stored by then.
+- Bound to live data, `modelValue` follows the push. The Switch keeps showing what was asked for until then,
+  3 s at most; after that it shows the model again.
+- The sentence of a refusal comes from `errorText` of `submit`: the server's own when it wrote one for people.
+- Rows in one column need no gap: each brings its height, and the line stands between two that touch.
+- Without `label`, slot, `aria-label` or a `Field` around it the switch has no accessible name.
 - The hidden input posts `false` too, unlike a checkbox, which posts nothing when off. A disabled
   switch posts nothing.
-- The thumb moves with `translateX`; in a right-to-left layout it moves the wrong way.

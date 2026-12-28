@@ -1,0 +1,105 @@
+// Switch mounted (D69): the plain press, and with `save` the whole way of a call: moved at once, busy,
+// stored or taken back with its reason; what a push may move and what it may not.
+import { expect, test } from 'bun:test'
+import { h, nextTick, ref, type Component } from 'vue'
+import { mount } from '../../scripts/test/mount'
+import Field from '../Field/Field.vue'
+import Switch from './Switch.vue'
+
+const button = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('[role="switch"]')!
+const state = (root: HTMLElement) => button(root).getAttribute('aria-checked')
+const settle = () => new Promise(done => setTimeout(done, 5))
+/** A call that is answered by hand. */
+function call() {
+  const asked: boolean[] = []
+  let yes = () => {}
+  let no: (reason: unknown) => void = () => {}
+  const save = (value: boolean) => { asked.push(value); return new Promise<void>((resolve, reject) => { yes = resolve; no = reject }) }
+  return { asked, save, yes: async () => { yes(); await settle() }, no: async (reason: unknown) => { no(reason); await settle() } }
+}
+
+test('a press asks for the other state and shows what the model says', async () => {
+  const on = ref(false)
+  const asked: boolean[] = []
+  const view = mount(Switch as Component, () => ({ modelValue: on.value, label: 'Take orders', name: 'online', 'onUpdate:modelValue': (value: boolean) => asked.push(value) }))
+  await settle()
+  button(view.root).click()
+  await nextTick()
+  expect(asked).toEqual([true])
+  expect(state(view.root)).toBe('false')
+  on.value = true
+  await nextTick()
+  expect(state(view.root)).toBe('true')
+  expect(view.root.querySelector<HTMLInputElement>('input[name="online"]')!.value).toBe('true')
+})
+
+test('save: it moves at once, is busy, takes no second press, and the model follows the yes', async () => {
+  const on = ref(false)
+  const server = call()
+  const view = mount(Switch as Component, () => ({ modelValue: on.value, label: 'Take orders', save: server.save, 'onUpdate:modelValue': (value: boolean) => { on.value = value } }))
+  await settle()
+  button(view.root).click()
+  await nextTick()
+  expect([state(view.root), button(view.root).getAttribute('aria-busy'), on.value]).toEqual(['true', 'true', false])
+  button(view.root).click()
+  expect(server.asked).toEqual([true])
+  await server.yes()
+  expect([state(view.root), button(view.root).getAttribute('aria-busy'), on.value]).toEqual(['true', null, true])
+})
+
+test('save refused: it goes back and says why, until the next press', async () => {
+  const on = ref(true)
+  const server = call()
+  const view = mount(Switch as Component, () => ({ modelValue: on.value, label: 'Take orders', save: server.save, 'onUpdate:modelValue': (value: boolean) => { on.value = value } }))
+  await settle()
+  button(view.root).click()
+  await server.no(Object.assign(new Error('Saturday has 4 deliveries. Move them first.'), { status: 409 }))
+  const alert = view.root.querySelector('[role="alert"]')!
+  expect([state(view.root), on.value, alert.textContent]).toEqual(['true', true, 'Saturday has 4 deliveries. Move them first.'])
+  expect(button(view.root).getAttribute('aria-describedby')).toBe(alert.id)
+  expect(button(view.root).contains(alert)).toBe(false)
+  button(view.root).click()
+  await nextTick()
+  expect(view.root.querySelector('[role="alert"]')).toBeNull()
+  await server.yes()
+  expect(on.value).toBe(false)
+})
+
+test('live data: after the yes it stays where it was put until the push has come', async () => {
+  const stored = ref(false)
+  const server = call()
+  const view = mount(Switch as Component, () => ({ modelValue: stored.value, label: 'Take orders', save: server.save }))
+  await settle()
+  button(view.root).click()
+  await server.yes()
+  expect(state(view.root)).toBe('true')
+  stored.value = true
+  await nextTick()
+  // From here on it is the model alone again: somebody else turns it off.
+  stored.value = false
+  await nextTick()
+  expect(state(view.root)).toBe('false')
+})
+
+test('the thumb travels for a press, not for a push', async () => {
+  const on = ref(false)
+  const view = mount(Switch as Component, () => ({ modelValue: on.value, label: 'Take orders', 'onUpdate:modelValue': (value: boolean) => { on.value = value } }))
+  const travels = () => view.root.querySelector('.ui-switch')!.hasAttribute('data-travels')
+  await settle()
+  expect(travels()).toBe(false)
+  button(view.root).click()
+  await nextTick()
+  expect(travels()).toBe(true)
+  on.value = false
+  await nextTick()
+  expect(travels()).toBe(false)
+})
+
+test('the label alone is the name; without one the label of the Field is', async () => {
+  const own = mount(Switch as Component, () => ({ label: 'Take orders', description: 'Also at night', class: 'row', 'data-action': 'updateSettings' }))
+  expect(own.root.querySelector(`#${button(own.root).getAttribute('aria-labelledby')}`)!.textContent).toBe('Take orders')
+  expect(own.root.querySelector(`#${button(own.root).getAttribute('aria-describedby')}`)!.textContent).toBe('Also at night')
+  expect([button(own.root).dataset['action'], own.root.firstElementChild!.className]).toEqual(['updateSettings', 'ui-switch row'])
+  const inField = mount(Field as Component, () => ({ label: 'Night mode' }), { default: () => h(Switch as Component) })
+  expect(inField.root.querySelector('label')!.htmlFor).toBe(button(inField.root).id)
+})
