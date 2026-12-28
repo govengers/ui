@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { axisOf } from './axis'
-import { comesAfter, conflictsIn, endedAt, follow, limitsOf, loadsIn, movedTo, roomUntil, snapped, stacked, type Placed } from './rules'
+import { comesAfter, conflictsIn, endedAt, follow, limitsOf, loadsIn, movedTo, roomUntil, snapped, stacked, type Placed, startingAt } from './rules'
 import { calendarOf, dayText, hour, momentOf } from './time'
 
 const calendar = calendarOf({ days: [1, 2, 3, 4, 5] })
@@ -64,6 +64,14 @@ describe('what follows from a move', () => {
     const items = plan(at('cut', nine, 2), at('weld', nine + 2.5 * hour, 1.25, ['cut']))
     const [pushed] = follow(items, { ...items.get('cut')!, end: nine + 3 * hour }, calendar).pushed
     expect([pushed!.start - nine, pushed!.end - pushed!.start]).toEqual([3 * hour, 1.25 * hour])
+  })
+  test('a delivery is there when its day begins: what uses it can begin that day, and it moves by whole days', () => {
+    const morning = momentOf('2027-02-12')
+    const delivery: Placed = { ...phase('truck', '2027-02-12', '2027-02-12'), start: morning, end: morning, mark: true, early: true }
+    const items = plan(delivery, phase('assembly', '2027-02-12', '2027-02-12', ['truck']))
+    expect(conflictsIn(items, calendar)).toEqual([])
+    const { pushed } = follow(items, { ...delivery, ...startingAt(delivery, momentOf('2027-02-13'), calendar) }, calendar)
+    expect(pushed.map(({ id, start }) => `${id} ${dayText(start)}`)).toEqual(['assembly 2027-02-15'])
   })
   test('a gate closes with its day: what ends that day is before it, what comes after begins the next', () => {
     const gate: Placed = { ...phase('gate', '2027-02-12', '2027-02-12', ['radio']), start: momentOf('2027-02-12', true), mark: true }

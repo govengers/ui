@@ -89,7 +89,8 @@ Do not load:
 | `v-model:folded` | `string[]` | none folded | the ids of the closed rows |
 | `v-model:view` | `'lanes' \| 'table'` | by the room | under 40 rem a table, until somebody asks for the lanes |
 
-A bar is `{ id, label, start, end? }`, a diamond `{ id, label, at }`. Both take `state` (`planned`, `running`,
+A bar is `{ id, label, start, end? }`, a diamond `{ id, label, at, early? }`: on a whole day it stands for its end, with
+`early` for its beginning, like a delivery whose parts are used the same day. Both take `state` (`planned`, `running`,
 `waiting`, `done`, `failed`, `skipped`), `after` (the ids of what has to end first), `fixed` (true, or why:
 "Booked with the lab"), `problem` ("Waits for castors"), `load`, `series`, `note`, `text` and `icon`; a bar also
 `progress` from 0 to 1. Without an `end` it runs up to now.

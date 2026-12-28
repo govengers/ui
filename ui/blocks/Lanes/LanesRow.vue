@@ -55,7 +55,7 @@ function extraOf(shown: Shown): string {
   const conflict = conflictOf(shown.id)
   if (conflict) return t('ui.lanesTooEarly', { by: conflict.days === undefined ? words.span(conflict.by) : words.dayCount(conflict.days) })
   const was = pushed.value.has(shown.id) ? lanes.itemOf(shown.id) : undefined
-  return was ? t('ui.lanesWas', { date: words.short(was.start, was.days, was.mark) }) : ''
+  return was ? t('ui.lanesWas', { date: words.short(was.start, was.days, was.mark && !was.early) }) : ''
 }
 const aways = computed(() => (props.line.row.away ?? []).map((away) => {
   const at = axis.value.at(momentOf(away.start))

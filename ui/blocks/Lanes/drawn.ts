@@ -52,14 +52,14 @@ export interface DrawOptions {
 }
 
 /** The place of something on the axis. A mark for a day stands in the middle of it. */
-export function stand(item: Pick<Shown, 'start' | 'end' | 'mark' | 'days'>, axis: Axis): { at: number; size: number } {
-  if (item.mark) return { at: item.days ? axis.at(item.end - 1) - 0.5 : axis.at(item.start), size: 0 }
+export function stand(item: Pick<Shown, 'start' | 'end' | 'mark' | 'days' | 'early'>, axis: Axis): { at: number; size: number } {
+  if (item.mark) return { at: item.early ? axis.at(item.start) + 0.5 : item.days ? axis.at(item.end - 1) - 0.5 : axis.at(item.start), size: 0 }
   const at = axis.at(item.start)
   return { at, size: axis.at(item.end) - at }
 }
 
 export function drawnOf({ items, trackOf, axis, px, rowLabel, away = [], textWidth, extraOf }: DrawOptions): Drawn[] {
-  const places = items.filter((shown) => shown.end > axis.from && shown.start < axis.to).map((shown) => ({ shown, ...stand(shown, axis), track: trackOf.get(shown.id) ?? 0 }))
+  const places = items.filter((shown) => (shown.end > axis.from || (shown.early && shown.end === axis.from)) && shown.start < axis.to).map((shown) => ({ shown, ...stand(shown, axis), track: trackOf.get(shown.id) ?? 0 }))
   return places.map(({ shown, at, size, track }) => {
     const { item } = shown
     const name = item.text ?? (item.label === rowLabel ? '' : item.label)

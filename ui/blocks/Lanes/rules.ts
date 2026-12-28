@@ -14,6 +14,8 @@ export interface Placed {
   mark: boolean
   /** Given in whole days: it begins and ends with a day, and its length is counted in worked days. */
   days: boolean
+  /** A mark for a day that stands at its beginning. */
+  early?: boolean | undefined
   /** Fixed, or over: it never gives way. */
   held: boolean
   after: readonly string[]
@@ -27,7 +29,7 @@ export interface Consequence { /** What gives way, in the order of the chain. */
 export function startingAt(item: Placed, start: number, calendar: Calendar): Pick<Shift, 'start' | 'end'> {
   if (item.mark) {
     // A gate on a day stands at the end of it.
-    const moment = item.days ? addDays(calendar.worked(dayStart(start - 1)), 1) : start
+    const moment = item.early ? calendar.worked(start) : item.days ? addDays(calendar.worked(dayStart(start - 1)), 1) : start
     return { start: moment, end: moment }
   }
   if (!item.days) return { start, end: start + item.end - item.start }

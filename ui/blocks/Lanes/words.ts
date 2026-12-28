@@ -9,7 +9,7 @@ import type { IconName } from '../../Icon/icons'
 
 export const stateIcon: Record<string, IconName | undefined> = { waiting: 'hand', failed: 'circle-exclamation-point', skipped: 'ban' }
 
-type Dated = Pick<Placed, 'start' | 'end' | 'mark' | 'days'>
+type Dated = Pick<Placed, 'start' | 'end' | 'mark' | 'days' | 'early'>
 
 export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked: () => boolean) {
   const { t, locale } = useI18n()
@@ -29,11 +29,11 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
     return scale === 'hours' && dayStart(from) === dayStart(to - 1) ? dayStart(from) : undefined
   }
   /** "Mon 22 Feb to Fri 19 Mar", "Thu 19 Nov, 09:30 to 10:04", in the plan of that day "09:30 to 10:04", "1m 12s to 5m 24s". `whole`: with the day in any case. */
-  function dates({ start, end, mark, days }: Dated, whole = false): string {
+  function dates({ start, end, mark, days, early }: Dated, whole = false): string {
     const { scale, from } = axis()
     if (scale === 'elapsed') return mark ? elapsedText(start - from, locale.value) : t('ui.lanesFromTo', { from: elapsedText(start - from, locale.value), to: elapsedText(end - from, locale.value) })
     // The last day that belongs to it, not the midnight after it.
-    const last = days ? end - 1 : end
+    const last = days && !early ? end - 1 : end
     if (days) return dayStart(start) === dayStart(last) || mark ? format(day).format(last) : t('ui.lanesFromTo', { from: format(day).format(start), to: format(day).format(last) })
     const known = whole ? undefined : oneDay()
     const said = (moment: number, before?: number): string => format([known, before].includes(dayStart(moment)) ? time : { ...day, ...time }).format(moment)

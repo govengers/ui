@@ -37,7 +37,7 @@ function notes(shown: Shown): string {
 }
 /** Where in the whole time it lies, as a share of it; undefined outside of it. */
 function share(shown: Shown): { '--from': string; '--long': string } | undefined {
-  if (shown.end <= axis.value.from || shown.start >= axis.value.to) return undefined
+  if (shown.end < axis.value.from || (shown.end === axis.value.from && !shown.early) || shown.start >= axis.value.to) return undefined
   const { at, size } = stand(shown, axis.value)
   return { '--from': `${(at / axis.value.units) * 100}%`, '--long': `${(size / axis.value.units) * 100}%` }
 }

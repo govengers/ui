@@ -37,7 +37,11 @@ export interface LaneBar extends LaneThing {
   progress?: number | undefined
 }
 /** One moment: a gate, a delivery. Drawn as a diamond. */
-export interface LaneMark extends LaneThing { at: LaneTime }
+export interface LaneMark extends LaneThing {
+  at: LaneTime
+  /** On a whole day: it is there when the day begins and not when it ends. A delivery, whose parts are used the same day. */
+  early?: boolean | undefined
+}
 export type LaneItem = LaneBar | LaneMark
 
 export interface LaneRow {
@@ -87,15 +91,16 @@ export function placed(item: LaneItem, row: string, now: number): Shown {
   const rest = { id: item.id, row, item, held: !!item.fixed || item.state === 'done' || item.state === 'failed' || item.state === 'skipped', after: item.after ?? [] }
   if (isMark(item)) {
     // A gate on a day closes with it: what ends that day is before it, what comes after begins the next.
-    const moment = momentOf(item.at, true)
-    return { ...rest, start: moment, end: moment, mark: true, days: isDay(item.at), open: false }
+    const early = item.early === true && isDay(item.at)
+    const moment = momentOf(item.at, !early)
+    return { ...rest, start: moment, end: moment, mark: true, days: isDay(item.at), open: false, ...(early ? { early } : {}) }
   }
   const start = momentOf(item.start)
   const open = item.end === undefined
   return { ...rest, start, end: open ? Math.max(start, now) : momentOf(item.end!, true), mark: false, days: isDay(item.start) && !open, open }
 }
 export function givenBack({ item }: Pick<Shown, 'item'>, { id, row, start, end }: Shift): LaneShift {
-  if (isMark(item)) return { id, row, start: asGiven(item.at, end, true), end: asGiven(item.at, end, true) }
+  if (isMark(item)) return { id, row, start: asGiven(item.at, end, item.early !== true), end: asGiven(item.at, end, item.early !== true) }
   return { id, row, start: asGiven(item.start, start), end: asGiven(item.end ?? item.start, end, true) }
 }
 
