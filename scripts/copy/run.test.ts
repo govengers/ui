@@ -71,7 +71,7 @@ describe('copy', () => {
     writeFileSync(join(root, old), 'old')
     record[old] = new Bun.CryptoHasher('sha256').update('old').digest('hex').slice(0, 16)
     writeFileSync(join(root, 'src/ui/copied.json'), JSON.stringify(record))
-    expect((await copy('Badge', 'Icon')).said).toContain(`kept      ${mine}, ${old}`)
+    expect((await copy('Badge', 'Icon')).said).toContain(`kept      ${old}, ${mine}`)
     const { said } = await copy('Badge', 'Icon', '--update')
     expect(said).toContain('updated   Icon')
     expect(read(old)).toContain('<template>')

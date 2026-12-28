@@ -2,9 +2,9 @@
 name: Badge
 tier: primitive
 group: Surfaces
-line: Small label for a status, a count or a tag
-intent: [chip, pill, status dot, badge, status label, count, tag]
-uses: []
+line: A word or a number someone has to notice: a state, a count, a tag that can be taken away
+intent: [chip, pill, status dot, badge, status label, count, tag, removable tag, unread count]
+uses: [focus, Icon]
 livewire: false
 status: ready
 laws: [aesthetic-usability-effect, law-of-pragnanz, law-of-similarity, von-restorff-effect]
@@ -12,20 +12,22 @@ laws: [aesthetic-usability-effect, law-of-pragnanz, law-of-similarity, von-resto
 
 # Badge
 
-An inline label for a status, a count or a tag. Five soft variants, two sizes, an optional
-leading dot in the variant's strong colour, square or pill corners.
+A word or a number on a tinted ground: "12 days late", "3", "Frame contract". It is for the case someone
+has to see. The normal case beside it is `plain`: the same words without a ground, so that in a column of
+invoices only the late one stands out.
 
 ## When to use it
 
-- A state someone has to notice in a list or beside a title: "Overdue", "On hold".
-- The normal case is plain text; a badge on every row says nothing.
+- A state that asks for something, in a list or beside a title: "Overdue", "On hold".
+- A count on a tab, a button or a heading: `count`.
+- A tag or a chosen filter, also one that can be taken away: `removable`.
 
 ## Use something else when
 
-- Something to press or to remove: [Button](../Button/Button.md), or the chips of
-  [FacetFilter](../blocks/FacetFilter/FacetFilter.md).
+- Something to press: [Button](../Button/Button.md), with `aria-pressed` when it is on or off.
 - A state with its next steps: [WorkflowStatus](../blocks/WorkflowStatus/WorkflowStatus.md).
 - A number that matters on its own: [StatusTile](../blocks/StatusTile/StatusTile.md).
+- Whether a person is there: the `status` of [Avatar](../Avatar/Avatar.md).
 
 ## Load
 
@@ -33,6 +35,7 @@ leading dot in the variant's strong colour, square or pill corners.
 |------|------|-----|
 | this card | always | the contract |
 | `Badge.vue` | to use it: skim; to change it: read | the behaviour |
+| [`focus`](../focus.md) | when changing how one is taken away | where the focus goes |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -47,26 +50,64 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `variant` | `neutral \| accent \| success \| warning \| danger` | `neutral` | the soft token pair of the state; `accent` marks the selected or active thing |
-| `size` | `sm \| md` | `md` | `sm` for counts inside a tab, a button or a table cell |
-| `dot` | `boolean` | `false` | a leading dot in the strong state colour; decorative |
-| `pill` | `boolean` | `false` | `--ui-radius-pill` instead of `--ui-radius-sm` |
+| `variant` | `neutral \| accent \| info \| success \| warning \| danger` | `neutral` | `info`: in work. `success`: good and worth knowing. `warning`: waits for someone. `danger`: late, failed, refused. `accent`: chosen, new |
+| `size` | `sm \| md` | `md` | 24 and 20px high; `sm` inside a control or a dense row |
+| `plain` | `boolean` | `false` | no ground, the size and ink of the text around it: the normal case |
+| `dot` | `boolean` | `false` | a dot in the colour of the variant; with `plain`, where every row has a state |
+| `count` | `number` | none | a number instead of the slot, round, written in the reader's language |
+| `max` | `number` | none | the highest number written out: 99 shows 120 as "99+" |
+| `label` | `string` | none | what a screen reader says instead of the bare number: "3 cards" |
+| `removable` | `boolean` | `false` | a cross at its end; on touch screens the whole is 44px high |
+
+```vue
+<Badge :variant="late ? 'danger' : 'neutral'" :plain="!late">{{ late ? `${days} days late` : 'Paid' }}</Badge>
+<Badge v-for="tag in tags" :key="tag.id" removable @remove="untag(tag)">{{ tag.name }}</Badge>
+```
 
 ## Slots
 
 | Slot | Content |
 |------|---------|
-| default | the text or the number |
+| default | the text; it stays on one line and ends in dots where there is no room, the pointer shows the rest |
+| `icon` | an `Icon` before it, where it says more than the colour |
+
+## Events
+
+| Event | Payload | When |
+|-------|---------|------|
+| `remove` | none | the cross was pressed, or Delete or Backspace on it. The page takes it away, the focus goes to the cross of the next one, else to the one before |
+
+## Custom properties
+
+| Property | Default | Notes |
+|----------|---------|-------|
+| `--ui-badge-hang` | `0px` | how far the ground hangs out to the left. A column of text sets it to `var(--ui-space-2)`, so that "Paid" and "12 days late" begin at the same place |
+
+## Keys
+
+| Keys | What |
+|------|------|
+| `Enter`, `Space`, `Delete`, `Backspace` | on the cross: takes it away |
+
+## Motion
+
+Another `variant` fades over in `--ui-duration`. A number that changes is there at once. Around tags that come and go
+the page puts `<TransitionGroup name="ui-list">` (`ui/motion.css`).
+
+## Texts
+
+`ui.remove`.
 
 ## Agent
 
-A badge is text, not a control: the accessibility tree reads its words. A status badge says the
-status in words ("Overdue"), so the agent and a screen reader get it without the colour.
+A badge is text, not a control: the accessibility tree reads its words, or the `label` of a number. A status badge says
+the status in words ("Overdue"), so the agent and a screen reader get it without the colour. The cross is a button
+named "Remove <text>".
 
 ## Gotchas
 
-- Colour alone never carries the meaning: the dot and the variant repeat what the text says.
-- `min-width` equals the height, so a one-digit count in a `pill` badge is a circle.
-- Not clickable. A removable filter chip is a `Button` or the chip of `FacetFilter`, not a Badge
-  with a click handler.
-- `accent` reads `--ui-info*`, work in progress: a preset may give it a colour that is not the accent (D128).
+- The same badge on almost every row says nothing: make the normal one `plain`.
+- One sign is enough: a tinted ground or a dot, not both. Colour alone never carries the meaning, the word does.
+- The corners belong to the look (`--ui-radius-badge`), so there is no round variant for words.
+- `count` shows 0 as well: leave the Badge out where nothing waits.
+- `accent` is the colour of the look, which may be yellow or green: never use it for a state of work, that is `info`.
