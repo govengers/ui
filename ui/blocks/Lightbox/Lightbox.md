@@ -82,14 +82,14 @@ there. `width` and `height` at 100%, where the server knows them, say its size b
 
 | Key | What |
 |-----|------|
-| Left, Right | the one before, the next one. While the picture, or the page of a document that has the focus, is larger than its place they move it |
+| Left, Right | the one before, the next one; the other way round where one reads from right to left. While the picture, or the page of a document that has the focus, is larger than its place they move it |
 | `+` `-` `0` | larger, smaller, the whole picture |
 | Escape | closes; the focus goes to the tile of the one that was shown last |
 
 A press on the dark ground beside the picture closes; at the sides the whole height is the step to the one before and
 after. A double click or two taps go to 100% where one pointed, and back. Ctrl or Cmd with the wheel and a pinch zoom, a
 mouse pulls. On a phone a swipe to the side goes on, one down closes, a second finger makes it a pinch; the strip
-below and the two Buttons on the picture do the same with taps.
+below and the two Buttons on the picture do the same with taps. On a phone on its side the steps stand beside the picture and the strip goes.
 
 ## Motion
 
@@ -99,7 +99,7 @@ It grows out of the tile in `--ui-duration`, with the part the tile cuts off com
 ## Agent
 
 A modal dialog with `label` as its name. The strip is a list of Buttons with the names of the files, the shown one has
-`aria-current`; name and position are said aloud when they change.
+`aria-current`; name and position are said aloud when they change, and that a picture did not load.
 
 ## Gotchas
 
@@ -107,6 +107,6 @@ A modal dialog with `label` as its name. The strip is a list of Buttons with the
 - Its slots are on the page only while it is open: a document in it starts at its first page each time.
 - HEIC and TIFF are drawn by hardly any browser: give the JPEG the server made of one as `src`, the original as `href`. Without `src`
   the name and Download stand there; when it does not load, Retry, too, unless `src` is the original itself.
-- An `id` that is not in `items` opens nothing. When its file comes later, of a link while the list loads, it opens then.
+- An `id` that is not in `items` opens nothing, and closes what is open: nobody saves the file before by mistake. When its file comes later, of a link while the list loads, it opens then.
 - Two lists on one page may have the same file: the picture flies back, and the focus goes, into the list it was opened from.
 - Keys of a piece in the slot work, too: a PageViewer with `main` turns its pages with `[` and `]`.

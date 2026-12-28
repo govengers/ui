@@ -53,7 +53,7 @@ const alone = ref<string>()
           <div class="facts">
             <p>{{ facts[item.id]!.note }}</p>
             <p class="quiet">{{ facts[item.id]!.by }}<br>{{ facts[item.id]!.when }}</p>
-            <Button v-if="item.src" size="sm" @click="use(item.id)"><template v-if="used.includes(item.id)" #icon><Icon name="check" /></template>{{ used.includes(item.id) ? 'Added to the offer' : 'Add to the offer' }}</Button>
+            <Button v-if="item.src" size="sm" :aria-pressed="used.includes(item.id)" @click="use(item.id)"><template v-if="used.includes(item.id)" #icon><Icon name="check" /></template>Include in the offer</Button>
           </div>
         </template>
       </Lightbox>

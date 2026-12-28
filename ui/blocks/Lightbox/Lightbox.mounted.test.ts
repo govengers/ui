@@ -84,16 +84,18 @@ test('a press beside the picture closes, one on it or the end of a pull does not
   mountPage()
   shown.value = 'a'
   await settle()
-  const stage = dialog().querySelector<HTMLElement>('.ui-lightbox__stage')!
+  const ground = dialog().querySelector<HTMLElement>('.ui-lightbox__ground')!
+  // With keys and by ear there is Close.
+  expect([ground.tagName, ground.tabIndex, ground.getAttribute('aria-hidden')]).toEqual(['BUTTON', -1, 'true'])
   const press = async (target: Element, to = 0): Promise<void> => {
     target.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 }))
     target.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 5 + to, clientY: 5 }))
     await settle()
   }
-  await press(stage.querySelector('.ui-lightbox__picture')!)
-  await press(stage, 40)
+  await press(dialog().querySelector('.ui-lightbox__picture')!)
+  await press(ground, 40)
   expect(shown.value).toBe('a')
-  await press(stage)
+  await press(ground)
   expect(shown.value).toBeUndefined()
 })
 
@@ -132,6 +134,87 @@ test('closed, nothing of it stays: what was in the slot is gone, and the same pi
   await settle()
   // Another element: the old one had said long ago that it is there, and would not say it again.
   expect(image()).not.toBe(first)
+})
+
+test('asked for a file that is not there yet it closes, and shows that one when it comes', async () => {
+  mountPage()
+  items.value = files.slice(0, 2)
+  shown.value = 'a'
+  await settle()
+  shown.value = 'c'
+  await settle()
+  expect([dialog().open, shown.value]).toEqual([false, 'c'])
+  items.value = files
+  await settle()
+  expect([dialog().open, title()]).toEqual([true, 'after.jpg3 of 3'])
+})
+
+test('opened again while it still leaves, the picture that is there does not wait for itself', async () => {
+  mountPage()
+  let left!: () => void
+  const leaving = new Promise<void>((resolve) => { left = resolve })
+  shown.value = 'c'
+  await settle()
+  const image = dialog().querySelector<HTMLImageElement>('.ui-lightbox__picture > img:last-of-type')!
+  image.dispatchEvent(new Event('load'))
+  await settle()
+  expect(dialog().querySelector('.ui-lightbox__wait')).toBeNull()
+  Object.assign(dialog(), { getAnimations: (of?: { subtree: boolean }) => (of?.subtree ? [] : [{ finished: leaving }]) })
+  shown.value = undefined
+  await settle()
+  shown.value = 'c'
+  await settle()
+  expect(dialog().querySelector('.ui-lightbox__picture > img:last-of-type')).toBe(image)
+  expect(dialog().querySelector('.ui-lightbox__wait')).toBeNull()
+  left()
+  await settle()
+})
+
+test('a swipe that began on one that has gone since pushes nothing on', async () => {
+  mountPage()
+  shown.value = 'a'
+  await settle()
+  const send = (type: string, clientX: number, target: EventTarget = window): void => {
+    target.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX, clientY: 5 }), { pointerId: 1, isPrimary: true, pointerType: 'touch' }))
+  }
+  send('pointerdown', 300, dialog().querySelector('.ui-lightbox__picture')!)
+  send('pointermove', 200)
+  items.value = files.slice(1)
+  await settle()
+  expect(shown.value).toBe('b')
+  send('pointermove', 20)
+  send('pointerup', 20)
+  await settle()
+  expect(shown.value).toBe('b')
+})
+
+test('a picture that does not load is said, and Retry keeps the focus', async () => {
+  mountPage()
+  shown.value = 'a'
+  await settle()
+  dialog().querySelector('.ui-lightbox__picture > img:last-of-type')!.dispatchEvent(new Event('error'))
+  await settle()
+  expect(dialog().querySelector('[role=status]')?.textContent).toBe('before.jpg, The picture did not load.')
+  ;[...dialog().querySelectorAll('button')].find((one) => one.textContent?.trim() === 'Retry')!.click()
+  await settle()
+  expect(dialog().querySelector('[role=status]')?.textContent).toBe('before.jpg, 1 of 3')
+  expect(document.activeElement).toBe(dialog().querySelector('.ui-lightbox__stage'))
+})
+
+test('read from right to left the next one is on the left, for the arrows too', async () => {
+  mountPage()
+  document.documentElement.dir = 'rtl'
+  dialog().style.direction = 'rtl'
+  try {
+    shown.value = 'a'
+    await settle()
+    dialog().querySelector<HTMLElement>('.ui-lightbox__stage')!.focus()
+    key(document.activeElement!, 'ArrowLeft')
+    await settle()
+    expect(shown.value).toBe('b')
+  } finally {
+    document.documentElement.removeAttribute('dir')
+  }
 })
 
 test('one that is taken out of the same list goes, too', async () => {

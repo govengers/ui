@@ -2,7 +2,7 @@
 // Lightbox: a picture, a page or a file large, over the page it stands on, and the way to the next one.
 // It is dark in every theme, so that only the picture has a colour. It grows out of its tile and goes
 // back into it. What is not a picture comes from the slot, or says what it is and offers itself to save.
-import { Comment, computed, Fragment, nextTick, ref, useSlots, watch, type VNode } from 'vue'
+import { Comment, computed, Fragment, nextTick, onBeforeUnmount, ref, useSlots, watch, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import FileFace from '../../FileTile/FileFace.vue'
@@ -72,8 +72,8 @@ watch(() => props.items.map(({ id }) => id), (now, before) => {
   const was = shown.value === undefined ? -1 : before.indexOf(shown.value)
   if (was >= 0 && at.value < 0) shown.value = now[Math.min(was, now.length - 1)]
 })
-/** Never without something to show: an `id` that is not in the list yet, of a link, opens when its file is there. */
-const open = computed({ get: () => shown.value !== undefined && item.value !== undefined, set: (on) => { if (!on) shown.value = undefined } })
+/** Never without something to show, nor with another file than the one that was asked for: an `id` that is not in the list yet, of a link, opens when its file is there. */
+const open = computed({ get: () => at.value >= 0, set: (on) => { if (!on && at.value >= 0) shown.value = undefined } })
 /** What had the focus when it opened: its list is the one to come from and to go back to. */
 let opener: Element | null = null
 /** Back to the tile of the one that was shown last, not to the one it was opened with: there it went. */
@@ -101,6 +101,8 @@ const drawn = (nodes: unknown): boolean => Array.isArray(nodes) && (nodes as VNo
 const shows = (): 'picture' | 'own' | 'face' => (isPicture.value ? (state.value === 'failed' ? 'face' : 'picture') : drawn(slots.item?.({ item: item.value! })) ? 'own' : 'face')
 const placeholder = computed(() => item.value && (item.value.thumb ?? guesses.value[item.value.id]?.src))
 const state = ref<'loading' | 'there' | 'failed'>('loading')
+/** Whose state it is. Opened again while it still leaves, its picture is there, and says so no second time. */
+let about: string | undefined
 const tries = ref(0)
 function loaded(event: Event): void {
   const { naturalWidth, naturalHeight } = event.target as HTMLImageElement
@@ -136,7 +138,8 @@ function go(way: 1 | -1): void {
 watch([shown, open], ([now, on], [before, was]) => {
   if (!on || now === undefined) return
   chosen.value = 'auto'
-  state.value = 'loading'
+  if (about !== now) state.value = 'loading'
+  about = now
   const from = was ? props.items.findIndex(({ id }) => id === before) : -1
   turn.value = from < 0 ? undefined : at.value > from ? 'on' : 'back'
   if (!was) {
@@ -182,25 +185,32 @@ watch(open, async (on) => {
   if (on) return
   // Gone from the screen: nothing of it stays, or a document in it would still answer to Find and Print.
   await ended(dialog.value)
-  if (!open.value) last.value = undefined
+  if (!open.value) last.value = about = undefined
 }, { flush: 'post' })
 const ended = (element: HTMLElement | null): Promise<unknown> => Promise.allSettled((element?.getAnimations?.() ?? []).map((motion) => motion.finished))
 /** Closed for good: the last flight is taken off, or the picture would stay small. */
 watch(open, (on) => { if (on) { for (const motion of picture()?.getAnimations?.() ?? []) motion.cancel(); pulled = undefined } }, { flush: 'post' })
 
 /** Where a press on the dark ground began. */
-let ground: PointerEvent | undefined
+const ground = ref<HTMLElement | null>(null)
+let began: PointerEvent | undefined
 /** A press beside the picture closes: it is what everybody tries first. Not the end of a pull, and not while something larger than the screen is moved about. */
 function beside(event: MouseEvent): void {
-  if (event.target === stage.value && ground && Math.hypot(event.clientX - ground.clientX, event.clientY - ground.clientY) < 8 && !(isPicture.value && zoom.beyond.value)) modal.close()
+  if (began && Math.hypot(event.clientX - began.clientX, event.clientY - began.clientY) < 8 && !(isPicture.value && zoom.beyond.value)) modal.close()
 }
+/** Ends a swipe wherever the finger is: what it pushed is not there any more, and the next one is not meant. */
+let stop = (): void => undefined
+watch([() => item.value?.id, open], () => stop(), { flush: 'sync' })
+onBeforeUnmount(() => stop())
 function press(event: PointerEvent): void {
-  ground = event.target === stage.value ? event : undefined
+  began = event.target === ground.value ? event : undefined
   const element = picture() ?? stage.value?.querySelector<HTMLElement>('.ui-lightbox__face')
   if (event.pointerType === 'mouse' || !element || zoom.beyond.value) return
   const rtl = getComputedStyle(element).direction === 'rtl'
   const [on, back] = rtl ? (['right', 'left'] as const) : (['left', 'right'] as const)
-  swipe(event, element, [...(props.items[at.value + 1] ? [on] : []), ...(props.items[at.value - 1] ? [back] : []), 'down'], (way) => {
+  // What is higher than its place scrolls up and down.
+  const scrolls = stage.value!.scrollHeight > stage.value!.clientHeight + 1
+  stop = swipe(event, element, [...(props.items[at.value + 1] ? [on] : []), ...(props.items[at.value - 1] ? [back] : []), ...(scrolls ? [] : ['down' as const])], (way) => {
     if (way === 'down') modal.close()
     else go(way === on ? 1 : -1)
   })
@@ -212,6 +222,13 @@ function release(): void {
 }
 function twice(event: MouseEvent): void {
   if (isPicture.value && (event.target as Element).closest('.ui-lightbox__picture')) zoom.closer({ x: event.clientX, y: event.clientY })
+}
+
+/** Its Button goes with the press: the focus stays with the picture. */
+function again(): void {
+  tries.value += 1
+  state.value = 'loading'
+  stage.value?.focus()
 }
 
 const facts = ref(typeof matchMedia !== 'undefined' && matchMedia('(min-width: 64rem)').matches)
@@ -227,10 +244,11 @@ function sideways(): boolean {
 // Asked anew with every key: where the focus is, no computed knows.
 useShortcuts(() => props.label, (): Shortcut[] => {
   const free = open.value && !(isPicture.value && zoom.beyond.value) && !sideways()
+  const rtl = dialog.value !== null && getComputedStyle(dialog.value).direction === 'rtl'
   return !open.value ? [] : [
     // With something larger than the screen the arrows move it, as they move everything that scrolls.
-    { keys: 'arrowright', label: t('ui.next'), when: free && at.value < props.items.length - 1, repeat: true, run: () => go(1) },
-    { keys: 'arrowleft', label: t('ui.previous'), when: free && at.value > 0, repeat: true, run: () => go(-1) },
+    { keys: rtl ? 'arrowleft' : 'arrowright', label: t('ui.next'), when: free && at.value < props.items.length - 1, repeat: true, run: () => go(1) },
+    { keys: rtl ? 'arrowright' : 'arrowleft', label: t('ui.previous'), when: free && at.value > 0, repeat: true, run: () => go(-1) },
     ...(isPicture.value ? [
       { keys: '+', label: t('ui.zoomIn'), when: zoom.larger.value !== undefined, repeat: true, run: () => void zoom.to(zoom.larger.value!) },
       { keys: '-', label: t('ui.zoomOut'), when: canSmaller.value, repeat: true, run: () => void smaller() },
@@ -262,10 +280,12 @@ useShortcuts(() => props.label, (): Shortcut[] => {
         <div class="ui-lightbox__view">
           <div
             ref="stage" class="ui-lightbox__stage" :data-beyond="(isPicture && zoom.beyond.value) || undefined" :data-turn="flying ? undefined : turn" :data-ring="byKey || undefined" :tabindex="isPicture ? 0 : -1" autofocus role="region" :aria-label="item.name"
-            v-on="isPicture ? zoom.on : {}" @pointerdown="press" @pointerup.capture="release" @click="beside" @dblclick="twice"
+            v-on="isPicture ? zoom.on : {}" @pointerdown="press" @pointerup.capture="release" @dblclick="twice"
           >
+            <!-- For the mouse and the finger only: with keys and by ear it is Close and Escape. -->
+            <button ref="ground" type="button" class="ui-lightbox__ground" tabindex="-1" aria-hidden="true" @mousedown.prevent @click="beside" />
             <div v-if="shows() === 'face'" :key="`face:${item.id}`" class="ui-lightbox__face">
-              <FileFace v-bind="face" :why="isPicture && !undrawable ? t('ui.pictureNotLoaded') : undefined"><Button v-if="isPicture && !undrawable" @click="tries++; state = 'loading'">{{ t('ui.retry') }}</Button></FileFace>
+              <FileFace v-bind="face" :why="isPicture && !undrawable ? t('ui.pictureNotLoaded') : undefined"><Button v-if="isPicture && !undrawable" @click="again">{{ t('ui.retry') }}</Button></FileFace>
             </div>
             <div v-else-if="isPicture" :key="item.id" class="ui-lightbox__picture" data-zoomed :style="size ? { inlineSize: `${zoom.width.value}px`, blockSize: `${zoom.height.value}px` } : undefined">
               <img v-if="placeholder && state !== 'there'" :src="placeholder" alt="" class="ui-lightbox__placeholder">
@@ -297,7 +317,7 @@ useShortcuts(() => props.label, (): Shortcut[] => {
           </button>
         </li>
       </ol>
-      <p class="ui-visually-hidden" role="status">{{ open ? `${item.name}, ${position}` : '' }}</p>
+      <p class="ui-visually-hidden" role="status">{{ open ? `${item.name}, ${isPicture && state === 'failed' ? t(undrawable ? 'ui.noPreview' : 'ui.pictureNotLoaded') : position}` : '' }}</p>
     </template>
   </dialog>
 </template>
@@ -325,6 +345,9 @@ useShortcuts(() => props.label, (): Shortcut[] => {
 .ui-lightbox__stage[data-flying] { overflow: visible; }
 .ui-lightbox__stage:focus-visible { outline: none; }
 .ui-lightbox__stage[data-ring]:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+/* Behind everything: a press on it closes. */
+.ui-lightbox__ground { appearance: none; position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: inherit; }
+.ui-lightbox__face, .ui-lightbox__own { position: relative; }
 .ui-lightbox__picture { position: relative; display: block; flex: none; }
 .ui-lightbox__picture:not([data-swiping]) { transition: translate var(--ui-duration-move) var(--ui-ease-out); }
 .ui-lightbox__picture > img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
@@ -333,14 +356,14 @@ useShortcuts(() => props.label, (): Shortcut[] => {
 .ui-lightbox__own { inline-size: 100%; block-size: 100%; }
 .ui-lightbox__stage:has(> .ui-lightbox__own) { grid-template-rows: minmax(0, 1fr); padding-inline: var(--ui-space-16); touch-action: auto; }
 /* The next one comes from its side; the first one out of its tile. */
-.ui-lightbox__stage[data-turn] > * { animation: ui-lightbox-turn var(--ui-duration) var(--ui-ease-out); }
+.ui-lightbox__stage[data-turn] > :not(.ui-lightbox__ground) { animation: ui-lightbox-turn var(--ui-duration) var(--ui-ease-out); }
 .ui-lightbox__stage[data-turn="back"] { --_side: -1; }
 [dir="rtl"] .ui-lightbox__stage { --_side: -1; }
 [dir="rtl"] .ui-lightbox__stage[data-turn="back"] { --_side: 1; }
 @keyframes ui-lightbox-turn { from { opacity: 0; translate: calc(var(--_side, 1) * var(--ui-travel-lg)) 0; } }
 @keyframes ui-lightbox-in { from { opacity: 0; } }
 
-.ui-lightbox__near { display: none; position: absolute; inset-block-end: var(--ui-space-3); inset-inline-end: var(--ui-space-3); gap: var(--ui-space-2); }
+.ui-lightbox__near { display: none; position: absolute; z-index: 1; inset-block-end: var(--ui-space-3); inset-inline-end: var(--ui-space-3); gap: var(--ui-space-2); }
 
 .ui-lightbox__step { position: absolute; inset-block-start: 50%; translate: 0 -50%; }
 /* Beside a fitted picture the whole height at its side is the step: who just misses the button does not close everything. */
@@ -361,12 +384,18 @@ useShortcuts(() => props.label, (): Shortcut[] => {
 /* A phone: a swipe and the strip do what the steps do, the two sizes lie on the picture, and what is known about it stands below. */
 @container (max-width: 48rem) {
   .ui-lightbox__bar { grid-template-columns: minmax(0, 1fr) auto; }
-  .ui-lightbox__zoom, .ui-lightbox__step { display: none; }
+  .ui-lightbox__zoom { display: none; }
+  @media (min-height: 30.01rem) { .ui-lightbox__step { display: none; } }
   .ui-lightbox__near { display: flex; }
   .ui-lightbox__tools { grid-column: 2; }
   .ui-lightbox__title { flex-direction: column; gap: 0; }
   .ui-lightbox__middle { flex-direction: column; }
   .ui-lightbox__stage, .ui-lightbox__stage:has(> .ui-lightbox__own) { padding: 0; scroll-padding: 0; }
   .ui-lightbox__aside { inline-size: auto; max-block-size: 45%; border-inline-start: 0; border-block-start: 1px solid var(--ui-border); }
+}
+/* A phone on its side: the height is for the file, and the steps stand beside it in place of the strip. What still does not fit is scrolled. */
+@media (max-height: 30rem) {
+  .ui-lightbox__strip, .ui-lightbox__face :deep(.ui-file-face__sheet) { display: none; }
+  .ui-lightbox__stage:has(> .ui-lightbox__face) { touch-action: pan-y; }
 }
 </style>
