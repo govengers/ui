@@ -36,6 +36,13 @@ describe('before it goes out', () => {
     expect(document.querySelector('dialog[open]')).toBeNull()
   })
 
+  test('while the books load it says nothing of them yet, and holds the place of the day it is due', async () => {
+    const { root } = await open('/vat', { show: 'loading' })
+    expect(words(panel(root))).toContain('Still checking')
+    expect(words(panel(root))).not.toContain('bank lines')
+    expect(root.querySelector('.ui-page-header__subtitle .ui-skeleton')).toBeTruthy()
+  })
+
   test('a line opens to its entries, and their sum is the line but for the cents of whole euros', async () => {
     const { root, router } = await open('/vat')
     await press(line(root, 'Sales at 19 %'))

@@ -8,6 +8,7 @@ import type { Account } from '../../../../ui/AppShell/AppShell.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
+import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import NotificationInbox from '../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
 import { ariaKeys, useShortcuts, type Keys } from '../../../../ui/shortcuts'
 import { useAgentAction } from '../../../../ui/agent/registry'
@@ -71,6 +72,7 @@ const account = computed<Account>(() => ({ name: words.person('nele'), detail: t
 
 <template>
   <SampleShell :title="title" :nav="nav" :counts="counts" :account="account">
+    <template #banners><ConnectionBanner /></template>
     <template #actions>
       <Button variant="ghost" :label="t('accounting.search.open')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
       <NotificationInbox :target="live.notices" :count="live.noticeCount" :needs-you="({ waits }) => waits" :signs="signsOf" :mark-read="calls.markNoticeRead" :mark-unread="calls.markNoticeUnread" :mark-all-read="calls.markAllNoticesRead" />

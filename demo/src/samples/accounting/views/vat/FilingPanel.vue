@@ -116,7 +116,7 @@ defineExpose({ send, /** The words of the one button, while there is something t
       </div>
 
       <div v-if="asks || loading" class="block">
-        <Checklist ref="list" :title="t(changed ? 'accounting.vat.check.gone' : 'accounting.vat.check.title')" :checks="all" :loading="loading" @tick="(_, done) => { sure = done }" @settle="emit('entry', $event.replace('question:', ''))" />
+        <Checklist ref="list" :title="t(changed ? 'accounting.vat.check.gone' : 'accounting.vat.check.title')" :checks="loading ? [] : all" :loading="loading" @tick="(_, done) => { sure = done }" @settle="emit('entry', $event.replace('question:', ''))" />
         <div v-if="!loading" class="send">
           <Button v-if="!bare" variant="primary" :data-opens="changed ? 'correctReturn' : 'fileReturn'" @click="send()">{{ t(changed ? 'accounting.vat.correct' : 'accounting.vat.file') }}</Button>
           <p class="quiet">{{ t('accounting.vat.demo') }}</p>
