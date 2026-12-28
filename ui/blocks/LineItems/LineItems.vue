@@ -120,9 +120,18 @@ function onFocusin(event: FocusEvent): void {
     begun.value = !line || isBlank(line) ? id : undefined
   }
   keys.onFocusin()
+  // The change of the room that waited for the field before this one.
+  const place = keys.placeOf(event.target)
+  if (place && turnsAt(root.value!.clientWidth)) {
+    narrow.value = !narrow.value
+    goTo(place.id, place.field)
+  }
 }
 function onFocusout(event: FocusEvent): void {
-  if (!root.value?.contains(event.relatedTarget as Node | null)) begun.value = undefined
+  if (!root.value?.contains(event.relatedTarget as Node | null)) {
+    begun.value = undefined
+    void nextTick(measure)
+  }
   keys.onFocusout(event)
 }
 /** What the total does not hold, but for the line that is being written. */
@@ -264,9 +273,10 @@ const columns = computed(() => ({
   ...(props.units && !narrow.value && { '--_totals': `calc(${fields.value.slice(fields.value.indexOf('unit')).map((field) => `var(--_${field}) + var(--_gap)`).join(' + ')} + var(--_amount))` }),
   '--_columns': ['var(--_side)', ...fields.value.map((field) => (field === 'text' ? 'minmax(0, 1fr)' : `var(--_${field})`)), 'var(--_amount)', 'var(--_side)'].join(' '),
 }))
+const turnsAt = (width: number): boolean => width > 0 && tooNarrow(width) !== narrow.value
+/** A field in a card is another one than in a column, and "1.2*" would go with it: somebody who is in one leaves it first. */
 function measure(): void {
-  const width = root.value?.clientWidth ?? 0
-  if (width > 0) narrow.value = tooNarrow(width)
+  if (root.value && turnsAt(root.value.clientWidth) && !(root.value.contains(document.activeElement) && keys.placeOf(document.activeElement))) narrow.value = !narrow.value
 }
 watch(root, (element, _, clean) => {
   if (!element) return

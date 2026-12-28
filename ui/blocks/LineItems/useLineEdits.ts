@@ -4,7 +4,7 @@ import { nextTick, reactive, ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LineSettings } from './context'
 import { isBlank, lineId, type Line, type LineErrors, type LineField, type LineOption } from './lines'
-import { brought, layOver, readLines } from './pasteLines'
+import { brought, layOver, liftOff, readLines } from './pasteLines'
 import type { Step } from './trail'
 import { useLineSteps } from './useLineSteps'
 
@@ -50,6 +50,8 @@ export interface EditSource {
   emit: (lines: Line[]) => void
 }
 
+const short = (text: string): string => (text.length > 48 ? `${text.slice(0, 47).trimEnd()}…` : text)
+
 export function useLineEdits(source: EditSource): LineEdits {
   const { t, locale } = useI18n()
   const { settings } = source
@@ -78,7 +80,7 @@ export function useLineEdits(source: EditSource): LineEdits {
   const nameOf = (line: Line): string => {
     const words = line.text.trim().split('\n')[0]!
     const number = now.filter((each) => !each.kind).indexOf(line) + 1
-    return words === '' ? (line.kind === 'discount' ? t('ui.lineDiscount') : number > 0 ? t('ui.line', { n: number }) : t('ui.lineText')) : words.length > 48 ? `${words.slice(0, 47).trimEnd()}…` : words
+    return words === '' ? (line.kind === 'discount' ? t('ui.lineDiscount') : number > 0 ? t('ui.line', { n: number }) : t('ui.lineText')) : short(words)
   }
 
   /** What a new line starts with: unit and tax go on from the line before it. */
@@ -156,10 +158,13 @@ export function useLineEdits(source: EditSource): LineEdits {
   }
 
   // ---- Whole lines ----
+  /** What a line that was put in had by itself: with another quantity in it somebody has begun to write it. */
+  const started = new Map<string, Line>()
   function add(line: Partial<Line> = {}, after?: string): string {
     const index = after === undefined ? now.length : at(after) + 1
     const made: Line = { ...(line.kind ? { text: '' } : fresh(index)), ...line, id: lineId() }
     const before = now[index - 1]?.id
+    started.set(made.id, made)
     steps.quiet(() => place(made, index), () => {
       if (!drop(made.id)) return false
       if (before !== undefined) source.show(before)
@@ -203,7 +208,8 @@ export function useLineEdits(source: EditSource): LineEdits {
   }
   function leave(id: string): void {
     const line = now[at(id)]
-    if (!line || !isBlank(line) || Object.keys(marks[id] ?? {}).length > 0) return
+    const from = started.get(id)
+    if (!line || !isBlank(line) || Object.keys(marks[id] ?? {}).length > 0 || (from && (['quantity', 'unit', 'tax'] as const).some((key) => line[key] !== from[key]))) return
     source.slide()
     left.add(id)
     drop(id)
@@ -225,18 +231,26 @@ export function useLineEdits(source: EditSource): LineEdits {
     const ids = table.map((_, index) => (index === 0 && !onto ? next.value : lineId()))
     if (!onto) next.value = lineId()
     const doubts = table.reduce((sum, { wrong }) => sum + Object.keys(wrong).length, 0)
-    const said = t('ui.linesPasted', { n: count }, count) + (doubts > 0 ? `, ${t('ui.linesCheck', { n: doubts }, doubts)}` : '')
+    const { head, left } = table.find((row) => row.head ?? row.left) ?? {}
+    const said = [t('ui.linesPasted', { n: count }, count), doubts > 0 && t('ui.linesCheck', { n: doubts }, doubts), head && t('ui.linesHead', { text: short(head) }), left && t('ui.linesLeftOut', { text: short(left) })].filter(Boolean).join(', ')
     let first: { id: string; field: LineField } | undefined
     steps.loud(said, () => {
-      const { lines, before, added, wrong } = layOver(now, at(id) >= 0 ? at(id) : now.length, table, ids, fresh, seen)
+      const laid = layOver(now, at(id) >= 0 ? at(id) : now.length, table, ids, fresh, seen)
+      const marked = Object.keys(laid.wrong).map((of) => [of, marks[of]] as const)
       first = undefined
-      for (const [of, cells] of Object.entries(wrong)) {
+      for (const [of, cells] of Object.entries(laid.wrong)) {
         const texts = Object.entries(cells) as [LineField, string][]
         marks[of] = Object.fromEntries(texts.map(([cell, text]) => [cell, t(cell === 'text' ? 'ui.lineNotListed' : 'ui.lineUnread', { text })]))
         if (texts[0]) first ??= { id: of, field: texts[0][0] }
       }
-      set(lines)
-      return () => set(now.filter((line) => !added.includes(line.id)).map((line) => before.find((was) => was.id === line.id) ?? line))
+      set(laid.lines)
+      return () => {
+        for (const [of, cells] of marked) {
+          if (cells) marks[of] = cells
+          else delete marks[of]
+        }
+        set(liftOff(now, laid))
+      }
     })
     return first
   }

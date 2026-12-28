@@ -62,7 +62,8 @@ const draft = ref<Line[]>([
 const issued = ref(false)
 const { form, busy, errors } = useSubmit(async () => {
   await new Promise((resolve) => setTimeout(resolve, 400))
-  if (draft.value.some((line) => (line.quantity ?? 0) > 500)) throw { status: 422, fields: { 'draft.0.quantity': 'at most 500 on this paper' } }
+  const fields = Object.fromEntries(draft.value.flatMap((line, index) => ((line.quantity ?? 0) > 500 ? [[`draft.${index}.quantity`, 'at most 500 on this paper']] : [])))
+  if (Object.keys(fields).length > 0) throw { status: 422, fields }
   issued.value = true
 })
 

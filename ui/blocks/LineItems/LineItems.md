@@ -100,7 +100,7 @@ Do not load:
 | `quantity` | up to three decimals; below zero what is given back |
 | `unit`, `tax` | the `value` of one of `units`, `taxes` |
 | `price` | in cents for one; of a discount the fixed amount it takes off |
-| `discount` | in percent, 0 to 100 |
+| `discount` | in percent, 0 to 100, up to three decimals |
 
 ### How it is worked out
 
@@ -149,13 +149,15 @@ None: what else belongs to the paper stands around it.
 
 Cells copied in a spreadsheet go in from the field that has the focus, to the right and down, over lines that
 are there and on into new ones. A head that names the columns decides what is what; without one a column
-goes to the next field that can read it. Position numbers, a head and worked out amounts stay out. Bare numbers are a
+goes to the next field that can read it. Position numbers, a head and worked out amounts stay out; a first row that was
+taken for a head without being one of these names, and a column nothing here can read, are named in the toast. Words over one
+column of prices are no head but a price that is still to come: the row stays, or the next price would stand at the wrong article. Bare numbers are a
 discount only under a head that says so, with a % or pasted into that field: anywhere else they are marked. A line
 that was changed while `search` took its time is not gone over: the rows go in before it. An empty row
 passes over the line in its place, an empty cell leaves what stands there. With
 `items` or `search` a text that is an article becomes it. A cell that cannot be read, a price in another
 currency too, stays empty, is marked with what stood there, and the first of them has the focus. All of it is one
-step to undo.
+step to undo, and what was put right by hand since stays.
 
 ## Motion
 
@@ -181,5 +183,7 @@ place of a line in the array is the number in the name, words and discounts coun
   Pass the `errors` of `useSubmit` or `useLiveForm` as they are; your own as a new object for each answer.
 - What it shows is not proof: a server works the lines out again, with `lines.ts` or by the same rules.
 - It takes about 24 ms per key with 200 lines. For thousands, send a file.
+- Another width while somebody is in a field changes to cards, or back, once that field is left: what is typed there is not lost.
+- A line whose rate is none of `taxes`, and a fixed discount with nothing above it, do not pass the form.
 - Cards or columns is a question of its own width, not of the screen's. A column is as wide as its longest unit or
   rate, up to eleven letters.

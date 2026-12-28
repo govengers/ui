@@ -37,11 +37,16 @@ const near = ref(false)
 const entries = computed(() => (near.value ? menuOf(props.line.id) : []))
 
 const called = computed(() => nameOf(props.line))
+function toField(event: MouseEvent): void {
+  event.preventDefault()
+  ;(event.currentTarget as Element).parentElement!.querySelector<HTMLElement>('[data-cell] :is(textarea, input)')?.focus()
+}
 </script>
 
 <template>
   <div class="ui-line-row" role="row" v-bind="blank ? {} : itemOf(line.id)" :data-line="line.id" :data-kind="line.kind" :data-blank="blank || undefined" @pointerenter="near = true" @focusin="near = true">
-    <div class="ui-line-row__start" role="cell">
+    <!-- The plus is no button of its own: the field beside it is where one writes, and a press on the sign goes there. -->
+    <div class="ui-line-row__start" role="cell" @mousedown="blank && toField($event)">
       <Icon v-if="blank" name="plus" size="sm" class="ui-line-row__plus" />
       <Menu v-else :items="entries" align="start" :label="t('ui.lineMore', { line: called })">
         <template #trigger="{ toggle, expanded }">
@@ -69,8 +74,9 @@ const called = computed(() => nameOf(props.line))
 
 <style scoped>
 .ui-line-row {
-  /* The fields are as high as a small control; what the look wants more stands above and below them. */
-  --_air: max(var(--ui-border-width), calc((var(--ui-table-row-min) - var(--ui-control-h-sm) - var(--ui-border-width)) / 2));
+  /* The fields are as high as a small control; what the look wants more stands above and below them. In whole pixels, or the
+     browser rounds the words of a field and the amount beside it to different ones. */
+  --_air: max(var(--ui-border-width), round(down, (var(--ui-table-row-min) - var(--ui-control-h-sm) - var(--ui-border-width)) / 2, 1px));
   --ui-control-px: var(--ui-space-2);
   position: relative;
   display: grid;
@@ -109,8 +115,8 @@ const called = computed(() => nameOf(props.line))
 .ui-line-row:not(:focus-within) :deep(.ui-control:not([data-invalid], [aria-invalid="true"])) { background-color: transparent; --_line: transparent; }
 .ui-line-row:not(:focus-within) :deep(:is(.ui-select__chevron, .ui-combobox__chevron, input:placeholder-shown + .ui-number__unit)) { opacity: 0; }
 .ui-line-row:focus-within :deep(.ui-control:not([data-invalid], [aria-invalid="true"], :focus-visible, :has(> .ui-control__native:focus-visible))) { --_line: var(--ui-border); }
-/* A sum has its result behind it and needs more than the column: it goes over the field before it, as on a sheet. */
-.ui-line-row__cell[data-cell="price"] :deep(.ui-control:has(.ui-money-input__result)) { --_over: calc(var(--_quantity) + var(--_gap)); position: relative; z-index: 1; width: calc(100% + var(--_over)); margin-inline-start: calc(-1 * var(--_over)); }
+/* What a sum comes to hangs under its field: beside it there is no room, and the unit it is for has to be read. */
+.ui-line-row__cell[data-cell="price"] :deep(.ui-money-input__result) { position: absolute; z-index: 1; inset-block-start: calc(100% + var(--ui-space-1)); inset-inline-end: calc(-1 * var(--ui-border-width)); padding: 0 var(--ui-space-2); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-sm); box-shadow: var(--ui-shadow-md); font-family: var(--ui-font-figures); white-space: nowrap; }
 @media (hover: hover) {
   /* Only a pointer that moves: one that rests while somebody types lights up nothing. */
   [data-pointing] .ui-line-row :deep(.ui-control:not([data-invalid], [aria-invalid="true"], :focus-visible, :has(> .ui-control__native:focus-visible)):hover) { --_line: var(--ui-field-line-hover); }

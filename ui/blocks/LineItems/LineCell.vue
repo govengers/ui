@@ -47,7 +47,9 @@ const wrong = computed(() => {
 /** A discount may come without words, a line without a discount; unit and rate are chosen already, or missing. */
 const required = computed(() => {
   if (props.blank || props.field === 'discount') return false
-  if (props.field === 'unit' || props.field === 'tax') return props.line[props.field] === undefined
+  if (props.field === 'unit') return props.line.unit === undefined
+  // One that is not in the list is no rate: the form is not sent with a line that bears no tax.
+  if (props.field === 'tax') return !(settings.taxes ?? []).some(({ value }) => value === props.line.tax)
   return !(props.line.kind === 'discount' && props.field === 'text')
 })
 </script>
@@ -58,7 +60,7 @@ const required = computed(() => {
     <NumberField v-else-if="field === 'quantity'" size="sm" :buttons="labelled" :block="labelled" :max-digits="3" :name="name" :model-value="line.quantity" @update:model-value="(quantity) => put(line.id, { quantity })" />
     <Select v-else-if="field === 'unit'" size="sm" :name="name" :options="settings.units ?? []" :model-value="line.unit" @update:model-value="(unit) => put(line.id, { unit })" />
     <MoneyInput v-else-if="field === 'price'" size="sm" hide-currency :align="align" :currency="settings.currency" :digits="settings.digits" :name="name" :model-value="line.price" @update:model-value="(price) => put(line.id, { price })" />
-    <NumberField v-else-if="field === 'discount'" size="sm" :buttons="false" :align="align" :step="0.01" :min="0" :max="100" unit="%" placeholder=" " :name="name" :model-value="line.discount" @update:model-value="(discount) => put(line.id, { discount })" />
+    <NumberField v-else-if="field === 'discount'" size="sm" :buttons="false" :align="align" :max-digits="3" :min="0" :max="100" unit="%" placeholder=" " :name="name" :model-value="line.discount" @update:model-value="(discount) => put(line.id, { discount })" />
     <Select v-else size="sm" :name="name" :options="settings.taxes ?? []" :model-value="line.tax" @update:model-value="(tax) => put(line.id, { tax })" />
   </Field>
 </template>

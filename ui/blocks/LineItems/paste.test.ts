@@ -34,7 +34,7 @@ describe('which cell goes where', () => {
   })
   test('a row with nothing in it keeps its place, but not after the last one or under the head', () => {
     expect(pasted('10.00\n\n30.00\n\n', 'price')).toEqual([{ patch: { price: 1000 }, wrong: {} }, { patch: {}, wrong: {}, blank: true }, { patch: { price: 3000 }, wrong: {} }])
-    expect(pasted('Item\tQuantity\tPrice\n\t\t\nPosters\t800\t1.70')).toEqual([{ patch: { text: 'Posters', quantity: 800, price: 170 }, wrong: {} }])
+    expect(pasted('Item\tQuantity\tPrice\n\t\t\nPosters\t800\t1.70')).toEqual([{ patch: { text: 'Posters', quantity: 800, price: 170 }, wrong: {}, head: 'Item, Quantity, Price' }])
   })
   test('all columns in their order', () => {
     expect(pasted('Programme\t1,500\tpcs\t1.84\t\t7 %')).toEqual([{ patch: { text: 'Programme', quantity: 1500, unit: 'pcs', price: 184, tax: 'reduced' }, wrong: {} }])
@@ -73,6 +73,12 @@ describe('which cell goes where', () => {
     expect(pasted('Labour\t2\t10\t15')).toEqual([{ patch: { text: 'Labour', quantity: 2, price: 1000 }, wrong: { discount: '15' } }])
     expect(pasted('Labour\t2\t10\t15 %')).toEqual([{ patch: { text: 'Labour', quantity: 2, price: 1000, discount: 15 }, wrong: {} }])
     expect(pasted('15\n5', 'discount').map(({ patch }) => patch)).toEqual([{ discount: 15 }, { discount: 5 }])
+  })
+  test('a word over one column of prices is a price that is still to come, and the next one stays at its article', () => {
+    const titled = readersOf({ fields: ['price', 'discount', 'tax'], locale: 'en', currency: 'EUR', digits: 2, units, taxes, title: (field) => field })
+    expect(fitTable(readTable('pending\n2.00'), titled)).toEqual([{ patch: {}, wrong: { price: 'pending' } }, { patch: { price: 200 }, wrong: {} }])
+    expect(fitTable(readTable('Price\n2.00'), titled).map(({ patch }) => patch)).toEqual([{ price: 200 }])
+    expect(pasted('Proof\tpending\nPosters\t800')).toEqual([{ patch: { text: 'Proof' }, wrong: { quantity: 'pending' } }, { patch: { text: 'Posters', quantity: 800 }, wrong: {} }])
   })
   test('a first row with a number that cannot be taken is no head', () => {
     expect(pasted('USD 12\n15.00', 'price')).toEqual([{ patch: {}, wrong: { price: 'USD 12' } }, { patch: { price: 1500 }, wrong: {} }])

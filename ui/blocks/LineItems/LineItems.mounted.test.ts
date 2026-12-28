@@ -4,6 +4,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, reactive, ref, type Component } from 'vue'
 import { key, mount, settle } from '../../../scripts/test/mount'
 import { usePopovers } from '../../../scripts/test/popover'
+import { TestResizeObserver } from '../../../scripts/test/resize'
 import { toasts } from '../../Toast/toast'
 import { provideUndo } from '../../undo'
 import LineItems, { type Line, type LineOption, type Tax } from './LineItems.vue'
@@ -280,6 +281,74 @@ test('a table is pasted into the empty row; what cannot be read is empty, marked
   expect(lines.value).toEqual(two())
 })
 
+test('a paste is taken back without what was put right since, and with the marks it brought', async () => {
+  const { field, paste, type, lines, root } = show()
+  field('0.text').focus()
+  await paste('Posters A1\t900\t12 USD')
+  expect(toasts.at(-1)!.message).toBe('1 line pasted, 1 cell to check')
+  expect(root.textContent).toContain('“12 USD” cannot be read here.')
+  await type(field('0.quantity'), '950')
+  toasts.at(-1)!.action!.run()
+  await settle()
+  expect(lines.value[0]).toMatchObject({ text: 'Posters', quantity: 950, price: 170 })
+  expect(root.textContent).not.toContain('cannot be read here')
+})
+
+test('a column that nothing here can read is named in the toast, unless it is what the row comes to', async () => {
+  const { blank, paste, lines } = show()
+  blank().focus()
+  await paste('Flyers\t250\tsoon')
+  expect([lines.value.at(-1)!.price, toasts.at(-1)!.message]).toEqual([null, '1 line pasted, left out: soon'])
+  blank().focus()
+  await paste('Cards\t10\t2.00\t19 %\t20.00')
+  expect(toasts.at(-1)!.message).toBe('1 line pasted')
+})
+
+test('a row that is taken for the heads is named in the toast', async () => {
+  const { blank, paste, texts } = show()
+  blank().focus()
+  await paste('What\tHow many\tEach\nFlyers\t250\t0.22')
+  expect(texts()).toEqual(['Posters', 'Books', 'Flyers'])
+  expect(toasts.at(-1)!.message).toBe('1 line pasted, first row read as the heads: What, How many, Each')
+})
+
+test('a discount shows every decimal it is worked out with', async () => {
+  const { blank, paste, field, amounts, lines } = show({ modelValue: [], discounts: true })
+  blank().focus()
+  await paste('Text\tQuantity\tPrice\tDiscount\nSigns\t1\t10000\t1.234%')
+  expect(lines.value[0]!.discount).toBe(1.234)
+  expect([field('0.discount').value, amounts()[0]]).toEqual(['1.234', '9,876.60'])
+})
+
+test('a line that was put in stays with its quantity, though nothing else is written yet', async () => {
+  const { field, press, at, type, lines } = show()
+  field('0.text').focus()
+  await press('Enter', { altKey: true })
+  expect(at()).toBe('lines.1.text')
+  await type(field('1.quantity'), '250')
+  field('2.price').focus()
+  await settle(2)
+  expect(lines.value.map(({ quantity }) => quantity)).toEqual([800, 250, 3])
+})
+
+test('another width waits until the field is left: nothing typed there is lost, and the focus goes along', async () => {
+  const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+  try {
+    const { root, field, type, at } = show()
+    await type(field('0.price'), '1.2*')
+    const was = field('0.price')
+    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 358 })
+    TestResizeObserver.reportAll()
+    await settle()
+    expect([field('0.price') === was, was.value]).toEqual([true, '1.2*'])
+    field('0.quantity').focus()
+    await settle(2)
+    expect([root.querySelectorAll('.ui-line-row').length, root.querySelector<HTMLElement>('.ui-line-card')!.dataset['open'], at()]).toEqual([0, 'true', 'lines.0.quantity'])
+  } finally {
+    Object.defineProperty(Element.prototype, 'clientWidth', own)
+  }
+})
+
 test('a gap in a column of prices passes over a line: nothing moves up to the wrong one', async () => {
   const { field, paste, lines } = show({ modelValue: [...two(), { id: 'cards', text: 'Cards', quantity: 1, unit: 'pcs', price: 500, tax: 'full' }] })
   field('0.price').focus()
@@ -378,6 +447,7 @@ test('what the total does not hold is said under it and in the line, also to who
   await settle(1)
   expect(missing()).toEqual(['No VAT added for 1 line: its rate is missing'])
   expect(root.textContent).toContain('“gone” is not in the list.')
+  expect(field('0.tax').required).toBe(true)
 })
 
 test('articles that could not be read are said, and the words are written all the same', async () => {
@@ -474,6 +544,7 @@ test('a discount says what it is taken off, and starts at its value', async () =
   await settle(1)
   expect(root.querySelector('[data-kind="discount"]')!.textContent).toContain('Nothing above it to take this off.')
   expect(root.textContent).toContain('Not in the total: 1 line without an amount')
+  expect(root.querySelector('form')!.checkValidity()).toBe(false)
 })
 
 test('to read it is a table without a field', () => {

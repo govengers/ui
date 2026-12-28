@@ -13,6 +13,10 @@ export interface PastedLine {
   wrong: LineErrors
   /** A row with nothing in it: the line in its place stays as it is. */
   blank?: true | undefined
+  /** Of the first one: the row above it, which was taken for the heads of the columns and is no line. */
+  head?: string | undefined
+  /** Of the first one: columns that nothing here can read, each by the first of its cells. */
+  left?: string | undefined
 }
 
 const isEmpty = (row: readonly string[]): boolean => row.every((cell) => cell === '')
@@ -147,29 +151,39 @@ export function fitTable(table: readonly string[][], readers: readonly CellReade
   const names = rows.length > 1 ? named(rows[0]!, readers) : new Map<number, CellReader>()
   const taken = [...names.values()]
   let next = 0
+  const left: string[] = []
   for (let at = from; at < width; at++) {
     if (cellsAt(at).length === 0 || (names.size > 0 && worked !== undefined && plain(rows[0]![at] ?? '') === plain(worked))) continue
     let reader = names.get(at) ?? readers.slice(next).find((each) => !taken.includes(each) && reads(each, at))
-    if (!reader) continue
+    const bare = !names.has(at) && !cellsAt(at).some((cell) => cell.includes('%'))
+    const comes = bare && isAmounts(rows, at, plan, readers.find(({ field }) => field === 'price'))
+    if (!reader) {
+      if (!comes) left.push(cellsAt(at)[0]!)
+      continue
+    }
     // One column of percentages that are all rates of a tax is the tax and no discount.
     if (reader.field === 'discount' && !names.has(at) && tax && !taken.includes(tax) && reads(tax, at) && !range(at + 1, width).some((later) => cellsAt(later).length > 0 && reads(tax, later))) reader = tax
     // Bare numbers after the price are mostly what the row comes to. Read as a discount or a rate they would change
     // every amount, and nobody would see why: only a head, a % or the cell they are pasted into says that they are one.
-    if ((reader.field === 'discount' || reader.field === 'tax') && !names.has(at) && at !== from && !cellsAt(at).some((cell) => cell.includes('%'))) {
-      if (isAmounts(rows, at, plan, readers.find(({ field }) => field === 'price'))) continue
+    if ((reader.field === 'discount' || reader.field === 'tax') && bare && at !== from) {
+      if (comes) continue
       if (reader.field === 'discount') reader = { ...reader, read: () => undefined }
     }
     plan.push({ at, reader })
     next = Math.max(next, readers.findIndex(({ field }) => field === reader.field) + 1)
   }
-  // One row with names over columns of numbers: the head of the table came along. "USD 12" and "ca. 3" are no names.
-  const numbers = plan.filter(({ reader }) => reader.field !== 'text' && reader.field !== 'unit')
-  const headed = names.size > 0 || (rows.length > 1 && numbers.length > 0 && numbers.every(({ at, reader }) => !/\d/.test(rows[0]![at] ?? '') && reader.read(rows[0]![at] ?? '') === undefined) && numbers.some(({ at }) => rows[0]![at]))
+  // Words over columns of numbers: the head of the table came along. Over one column alone they may be a price that is still to come, and
+  // without that row the next price would stand at the wrong article: there it takes the very name of the column. "USD 12" and "ca. 3" are no names.
+  const over = plan.filter(({ at, reader }) => reader.field !== 'text' && reader.field !== 'unit' && rows[0]![at])
+  const called = ({ at, reader }: (typeof plan)[number]): boolean => reader.title !== undefined && plain(rows[0]![at]!) === plain(reader.title)
+  const guessed = names.size === 0 && rows.length > 1 && over.length > 0 && over.every(({ at, reader }) => !/\d/.test(rows[0]![at]!) && reader.read(rows[0]![at]!) === undefined)
+    && (over.every(called) || (over.length > 1 && plan[0]!.reader.field === 'text' && Boolean(rows[0]![plan[0]!.at])))
+  const headed = names.size > 0 || guessed
   // A gap between the head and what stands under it is no line.
   const body = headed ? table.slice(table.indexOf(rows[1]!)) : table
-  return body.map((row) => {
+  return body.map((row, index) => {
     if (isEmpty(row)) return { patch: {}, wrong: {}, blank: true }
-    const line: PastedLine = { patch: {}, wrong: {} }
+    const line: PastedLine = { patch: {}, wrong: {}, ...(guessed && index === 0 && { head: rows[0]!.filter(Boolean).join(', ') }), ...(left.length > 0 && index === 0 && { left: left.join(', ') }) }
     for (const { at, reader } of plan) {
       const cell = row[at] ?? ''
       if (cell === '') continue

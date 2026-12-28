@@ -209,5 +209,5 @@ export function useLineKeys(root: Ref<HTMLElement | null>, edits: LineEdits, pag
     })
   }
 
-  return { goTo, show, stepAside, onFocusin: notice, onFocusout, onPaste, onKeydown, onKeydownFirst }
+  return { placeOf, goTo, show, stepAside, onFocusin: notice, onFocusout, onPaste, onKeydown, onKeydownFirst }
 }

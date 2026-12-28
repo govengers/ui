@@ -28,9 +28,9 @@ export async function readLines(rows: readonly string[][], settings: LineSetting
     const { patch, wrong } = row
     const option = found[index]
     // What the table says about price and unit counts more than what the list says.
-    if (option) return { patch: { ...brought(option), ...patch, text: option.text ?? option.label }, wrong }
+    if (option) return { ...row, patch: { ...brought(option), ...patch, text: option.text ?? option.label } }
     if (patch.text === undefined) return row
-    return { patch: { ...patch, item: null }, wrong: settings.itemsOnly ? { ...wrong, text: patch.text } : wrong }
+    return { ...row, patch: { ...patch, item: null }, wrong: settings.itemsOnly ? { ...wrong, text: patch.text } : wrong }
   })
 }
 
@@ -60,4 +60,14 @@ export function layOver(all: readonly Line[], start: number, table: readonly Pas
     laid.wrong[line.id] = wrong
   })
   return laid
+}
+
+/** The paste taken back: what still stands there as it was pasted. What was put right by hand since stays. */
+export function liftOff(all: readonly Line[], { lines, before, added }: LaidOver): Line[] {
+  return all.filter(({ id }) => !added.includes(id)).map((line) => {
+    const [was, laid] = [before, lines].map((list) => list.find(({ id }) => id === line.id))
+    if (!was || !laid) return line
+    const keys = (Object.keys({ ...was, ...laid }) as (keyof Line)[]).filter((key) => line[key] === laid[key])
+    return { ...line, ...Object.fromEntries(keys.map((key) => [key, was[key]])) }
+  })
 }
