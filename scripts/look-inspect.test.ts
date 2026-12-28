@@ -81,5 +81,6 @@ test('an empty page and one that says "not found" are not the page that was aske
   expect(look('<nav>Button Card</nav><main></main>').missing).toBe('nothing to see in main')
   expect(look('<main><article class="demo"><header><h1>Chart</h1></header></article></main>').missing).toBe('nothing to see in main')
   expect(look('<main><p>No demo named Buton in ui.</p></main>').missing).toBe('the page says "No demo named Buton in ui."')
+  expect(look(`<main><h1>There is no page at this address</h1><p>Did you mean one of these?</p>${'<p>SearchTable, a live list with search</p>'.repeat(8)}</main>`).missing).toStartWith('the page says "There is no page')
   expect(look(`<main><h1>Empty states</h1><p>${'The list says why it is empty and what to do next. '.repeat(6)}</p><p>Customer not found</p></main>`).missing).toBeUndefined()
 })

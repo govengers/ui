@@ -155,6 +155,7 @@ export function inspect(): Inspection {
   const said = inside.filter(({ text }) => text).map(({ element }) => element.textContent!.trim()).join(' ').replace(/\s+/g, ' ')
   const missing = inside.length === 0
     ? `nothing to see in ${describe(main)}`
-    : said.length < 240 && /\bnot found\b|\bno demo named\b|\bdoes not exist\b|\b404\b|\bnicht gefunden\b|\bgibt es nicht\b/i.test(said) ? `the page says "${short(said)}"` : undefined
+    // The 404 pages of the site and of the samples go on with what may have been meant.
+    : /^(there is no page at this address|unter dieser adresse gibt es keine seite)/i.test(said) || said.length < 240 && /\bnot found\b|\bno demo named\b|\bdoes not exist\b|\b404\b|\bnicht gefunden\b|\bgibt es nicht\b/i.test(said) ? `the page says "${short(said)}"` : undefined
   return { ...(missing ? { missing } : {}), overflow, wide, cut: [...cuts.values()].sort((a, b) => b.px - a.px), ellipsis, small, frames: document.querySelectorAll('iframe').length }
 }
