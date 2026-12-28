@@ -52,6 +52,20 @@ describe('the search', () => {
     expect(root.querySelectorAll('[role=tab]')).toHaveLength(2)
   })
 
+  test('with filters keeps the row one was at, for the way back', async () => {
+    const { root, router } = await open('?q=glass&from=petra')
+    await answer()
+    rows(root)[1]!.querySelector<HTMLElement>('.ui-item__press')!.click()
+    await settle(12)
+    const { fullPath, query } = router.currentRoute.value
+    expect(query).toMatchObject({ from: 'petra', row: rows(root)[1]!.dataset['row']! })
+    await router.push('/files')
+    await router.push(fullPath)
+    await answer()
+    expect(router.currentRoute.value.fullPath).toBe(fullPath)
+    expect(rows(root)[1]!.contains(document.activeElement)).toBe(true)
+  })
+
   test('with nothing left it names the filter without which the most would be there', async () => {
     const { root } = await open('?q=ramp&from=petra&in=deliveries')
     const without = [...root.querySelectorAll('main button')].find((each) => said(each).startsWith('Show 3'))!

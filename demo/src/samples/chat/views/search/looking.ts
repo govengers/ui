@@ -42,7 +42,7 @@ export function useLooking() {
     set(now) {
       const lifted = lift(now, clauses.value, facets.value)
       if (lifted.text !== now) clauses.value = lifted.clauses
-      write({ q: lifted.text || undefined, at: undefined })
+      write({ q: lifted.text || undefined, row: undefined })
     },
   })
   const best = computed({ get: () => query.value['sort'] === 'best', set: (now) => write({ sort: now ? 'best' : undefined }) })
@@ -99,13 +99,14 @@ export function useLooking() {
   /** What the address says, else the first that has something. */
   const kind = computed<Kind>({
     get: () => offered.value.find((each) => each === query.value['kind']) ?? offered.value.find((each) => found.value[each].length > 0) ?? 'messages',
-    set: (now) => write({ kind: now, at: undefined }),
+    set: (now) => write({ kind: now, row: undefined }),
   })
-  const current = computed({ get: () => textIn(query.value, 'at'), set: (id: string | undefined) => write({ at: id }) })
+  /** Not `at`: that is the key of the time among the filters. */
+  const current = computed({ get: () => textIn(query.value, 'row'), set: (id: string | undefined) => write({ row: id }) })
 
   function clear(): void {
     clauses.value = []
-    write({ q: undefined, kind: undefined, at: undefined })
+    write({ q: undefined, kind: undefined, row: undefined })
   }
   return {
     text, best, clauses, facets, answer, looks, found, offered, kind, current, clear,
