@@ -29,7 +29,7 @@ test('what ends soon stands first, what ended last, and every button names its k
   expect(view!.root.querySelectorAll('li')[2]!.textContent).toContain('Read customers, Read orders, orders:write')
 })
 
-test('revoke: the question names the key and its last use; afterwards the next key has the focus', async () => {
+test('revoke: the question names the key and its last use; afterwards the same Button of the next key has the focus', async () => {
   await show()
   acts()[2]!.focus()
   acts()[2]!.click()
@@ -41,7 +41,7 @@ test('revoke: the question names the key and its last use; afterwards the next k
   await settle(10)
   await new Promise((resolve) => setTimeout(resolve, 400))
   expect(names()).toEqual(['Label printer', 'Monthly report', 'Address import from the old system'])
-  expect(document.activeElement?.getAttribute('aria-label')).toBe('Replace Address import from the old system')
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove Address import from the old system')
 })
 
 test('a key that ends or has ended offers one like it; New API key after that starts empty', async () => {

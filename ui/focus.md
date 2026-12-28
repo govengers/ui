@@ -50,7 +50,7 @@ Do not load:
 | `handFocusOn(part)` | for a part that takes itself off the page: a banner, an empty list. Call it before it goes; when the focus was in it you get a function to call once it is gone, else undefined. What stands in its place or follows it takes the focus: its first control, or itself where it has none. On a touch screen it passes over text fields, so that no keyboard opens |
 | `hold(element, still?)` | the focus on this very element, a heading or a box, which takes it only while it holds it: where somebody was led by an address or a list of contents. `still`: the page does not scroll to it |
 | `goOnAt(element)` | where a person goes on: the first control in it, else the element itself while it holds the focus. Not a text field on a touch screen. True when the focus is there now, false when it stayed where it was |
-| `controlsIn(element)` | the controls inside an element that a person can reach, in the order of the page, also those the Tab key leaves out (`tabIndex` -1) |
+| `controlsIn(element)` | the controls inside an element that a person can reach, in the order of the page: also a button, link or field the Tab key leaves out (`tabIndex` -1), but not a plain element with `tabindex="-1"` |
 | `firstStop(box)` | where the focus belongs in something that opens: its first control that is not the X. Undefined where the box itself should take it: that control is out of sight, or a text field on a touch screen |
 
 ```ts

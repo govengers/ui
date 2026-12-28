@@ -84,6 +84,14 @@ describe('the element that held the focus', () => {
     back()
     expect(active()).toBe('learn')
   })
+  test('also while the list still stands there on its way out', () => {
+    at('#delete2').focus()
+    const back = rememberFocus()
+    at('#list').setAttribute('inert', '')
+    at('#list').insertAdjacentHTML('afterend', '<div><button id="first">Write the first invoice</button></div><button id="more">More</button>')
+    back()
+    expect(active()).toBe('first')
+  })
   test('the next row has other controls: the one that does the same', () => {
     at('#row1').innerHTML = '<button id="gone" data-action="removeFile">Remove</button>'
     at('#row2').innerHTML = '<button id="retry" data-action="uploadFile">Try again</button><button id="same" data-action="removeFile">Remove</button>'
@@ -117,6 +125,14 @@ describe('the element that held the focus', () => {
     document.body.innerHTML = '<a href="#next">Skip to content</a><main id="next"><button id="other">Print</button></main>'
     back()
     expect(active()).toBe('next')
+  })
+  test('nor on a heading that nobody sees, which stands before the main part', () => {
+    document.body.insertAdjacentHTML('afterbegin', '<h1 id="hidden" inert>Invoices</h1>')
+    at('#delete2').focus()
+    const back = rememberFocus()
+    at('#main').innerHTML = '<p>Nothing here</p>'
+    back()
+    expect([active(), at('#hidden').hasAttribute('tabindex')]).toEqual(['main', false])
   })
   test('is disabled now, or in a part on its way out: it counts as gone', () => {
     at('#delete2').focus()
@@ -170,6 +186,15 @@ describe('an element that goes a moment after it got the focus back (the push of
     rememberFocus()()
     for (const one of ['#open1', '#delete1']) at(one).checkVisibility = () => at('#row1').style.display !== 'none'
     at('#row1').style.display = 'none'
+    await seen()
+    expect(active()).toBe('delete2')
+  })
+  test('also when it is kept from a screen reader, and after a press on the icon in it', async () => {
+    at('#delete1').innerHTML = '<svg><path id="path"></path></svg>'
+    at('#delete1').focus()
+    rememberFocus()()
+    document.querySelector('#path')!.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    at('#row1').setAttribute('aria-hidden', 'true')
     await seen()
     expect(active()).toBe('delete2')
   })
@@ -237,6 +262,23 @@ describe('a piece that takes its own control away', () => {
     app.mount(at('#main'))
     at('#retry').focus()
     off.value = true
+    await nextTick()
+    await nextTick()
+    expect(active()).toBe('piece')
+    app.unmount()
+  })
+  test('also when it stays and is no link any more', async () => {
+    const to = ref<string | undefined>('#again')
+    const app = createApp({
+      setup() {
+        const box = ref<HTMLElement | null>(null)
+        useKeptFocus(box)
+        return () => h('section', { ref: box, id: 'piece' }, h('a', { id: 'retry', href: to.value }, 'Retry'))
+      },
+    })
+    app.mount(at('#main'))
+    at('#retry').focus()
+    to.value = undefined
     await nextTick()
     await nextTick()
     expect(active()).toBe('piece')

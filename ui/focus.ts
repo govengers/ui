@@ -14,10 +14,10 @@ const said = '[role="status"], [role="alert"], [aria-live]'
 /** Takes the focus: a control, or something that was given a tabindex. A link that lost its address does not. */
 const takesFocus = (element: Element): boolean => element.matches(`${controls}, [tabindex]`)
 
-/** On the page, drawn, and not in a part that is inert or on its way out. */
+/** On the page, drawn, and not in a part that is inert, kept from a screen reader or on its way out. */
 function usable(element: Element): element is HTMLElement {
   if (!(element instanceof HTMLElement) || !element.isConnected || element.matches(':disabled')) return false
-  if (element.closest('[inert], dialog:not([open]), dialog[data-closing]')) return false
+  if (element.closest('[inert], [aria-hidden="true"], dialog:not([open]), dialog[data-closing]')) return false
   return element.checkVisibility?.({ visibilityProperty: true }) ?? true
 }
 
@@ -57,9 +57,14 @@ export function hold(target: HTMLElement, still = false): void {
   if (!target.matches(controls) && !target.hasAttribute('tabindex')) {
     target.tabIndex = -1
     // Unless it has become a stop of its own meanwhile.
-    target.addEventListener('blur', () => { if (target.tabIndex < 0) target.removeAttribute('tabindex') }, { once: true })
-  }
-  target.focus({ preventScroll: still })
+    const loose = (): void => { if (target.tabIndex < 0) target.removeAttribute('tabindex') }
+    target.addEventListener('blur', loose, { once: true })
+    target.focus({ preventScroll: still })
+    if (document.activeElement === target) return
+    // Hidden or inert: it never had it.
+    target.removeEventListener('blur', loose)
+    loose()
+  } else target.focus({ preventScroll: still })
 }
 
 /**
@@ -104,7 +109,8 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
       const still = (sibling: Element): boolean => sibling.parentElement === parent
       const [after, before] = [siblings.slice(at + 1).filter(still), siblings.slice(0, at).reverse().filter(still)]
       const instead: Element[] = []
-      for (let there = before[0] ? before[0].nextElementSibling : parent.firstElementChild; there && !siblings.includes(there); there = there.nextElementSibling) instead.push(there)
+      // The old one can still stand there, hidden or on its way out.
+      for (let there = before[0] ? before[0].nextElementSibling : parent.firstElementChild; there && !after.includes(there); there = there.nextElementSibling) if (!siblings.includes(there)) instead.push(there)
       for (const near of [...instead, ...after, ...before, parent]) {
         const found = stops(near, touch)
         if (found.length === 0) continue
@@ -113,7 +119,7 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
         return (alike && ((action !== undefined && found.find((control) => control.dataset['action'] === action)) || found[Math.min(nth, found.length - 1)])) || found[0]!
       }
     }
-    return document.querySelector<HTMLElement>('main, [role="main"], h1')
+    return ['main, [role="main"]', 'h1'].flatMap((where) => [...document.querySelectorAll(where)]).find(usable) ?? null
   }
 
   /** It stands somewhere sensible already: the person moved on, or a second modal closed in the same moment. */
@@ -151,7 +157,7 @@ export function useKeptFocus(piece: Readonly<Ref<HTMLElement | null>>, to?: () =
     if (!held || held === piece.value || !piece.value?.contains(held)) return
     void nextTick(() => {
       // Also hidden or turned off: some browsers leave the focus on it, where no key does anything.
-      if (usable(held) || !piece.value || ![held, document.body].includes(document.activeElement as HTMLElement)) return
+      if ((usable(held) && takesFocus(held)) || !piece.value || ![held, document.body].includes(document.activeElement as HTMLElement)) return
       const next = to?.()
       hold(next && usable(next) ? next : piece.value)
     })
@@ -195,7 +201,8 @@ function follow(element: HTMLElement, move: () => void): void {
     if (location.pathname === pathname) move()
   })
   const leave = (event: Event): void => {
-    if (event.target !== element) end()
+    // The icon in it is still the same button.
+    if (!element.contains(event.target as Node)) end()
   }
   const timer = setTimeout(end, follows)
   function end(): void {
@@ -206,7 +213,7 @@ function follow(element: HTMLElement, move: () => void): void {
   }
   watcher.observe(document.body, { childList: true, subtree: true })
   // Hidden or turned off, itself or what it stands in.
-  for (let at: Element | null = element; at && at !== document.body; at = at.parentElement) watcher.observe(at, { attributeFilter: ['disabled', 'hidden', 'inert', 'open', 'style', 'class', 'href', 'tabindex'] })
+  for (let at: Element | null = element; at && at !== document.body; at = at.parentElement) watcher.observe(at, { attributeFilter: ['disabled', 'hidden', 'inert', 'aria-hidden', 'open', 'data-closing', 'style', 'class', 'href', 'tabindex'] })
   document.addEventListener('focusin', leave)
   document.addEventListener('pointerdown', leave)
 }
