@@ -27,7 +27,7 @@ const props = defineProps<{ planned: Planned; fleet: Fleet }>()
 const { t } = useI18n()
 const { state } = useStore()
 const { act, busy } = useAct()
-const { when, span, time: clockTime } = useWords()
+const { when, lasted, time: clockTime } = useWords()
 
 /** Said where the press was: under the first buttons, or in the form. */
 const refused = ref<(Refused & { in: 'acts' | 'move' }) | null>(null)
@@ -44,7 +44,7 @@ const clash = computed(() => {
 const facts = computed(() => [
   { key: 'agent', label: t('agents.fleet.agent'), value: agent.value.name },
   { key: 'when', label: t('agents.fleet.planned.when'), value: when(props.planned.at) },
-  { key: 'takes', label: t('agents.fleet.planned.takes'), value: span(props.planned.schedule.minutes * minute) },
+  { key: 'takes', label: t('agents.fleet.planned.takes'), value: lasted(props.planned.schedule.minutes * minute) },
   { key: 'rule', label: t('agents.fleet.planned.rule'), value: ruleText(props.planned.schedule.rule) },
   ...(props.planned.schedule.bookings ? [{ key: 'uses', label: t('agents.fleet.planned.uses'), value: t('agents.fleet.planned.bookings') }] : []),
 ])

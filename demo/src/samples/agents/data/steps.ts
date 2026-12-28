@@ -120,7 +120,7 @@ export const steps: Step[] = [
     { at: at('09:36:17'), seconds: null, cents: 19, doing: 'Comparing the three servers', done: 'Compared the three servers' },
   ]),
   ...stepsFor('R-2422', 'Large', [
-    { at: at('09:38'), seconds: 12, cents: 6, doing: 'Planning the work', done: 'Planned the work', back: '17:40 from Skerrin, cancelled 14:38, 19 bookings.' },
+    { at: at('09:38'), seconds: 12, cents: 6, doing: 'Planning the work', done: 'Planned the work', back: '17:40 from Skerrin on 18 Nov, cancelled at 14:38 that day. 19 bookings.' },
     { at: at('09:38:12'), seconds: null, cents: 3, state: 'running', doing: 'Waiting for the booking system', done: 'Waited for the booking system', asked: 'bookings of the 17:40', back: 'Busy, 503. Next try at 09:46.' },
   ]),
   ...stepsFor('R-2423', 'Small', [

@@ -95,7 +95,7 @@ describe('a run', () => {
 
   test('one that waits for a person leads to the decision', async () => {
     const { root, router } = await openSample('agents', '/runs/R-2418')
-    expect(head(root)).toContain('Worked for4mWaits for you38 min, due 10:00')
+    expect(head(root)).toContain('Worked for4mWaits for you38m, due 10:00')
     await press(all(root, '.ui-page-header a').find((link) => text(link) === 'Decide now'))
     expect(router.currentRoute.value.fullPath).toBe('/?item=A-322')
   })
