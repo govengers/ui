@@ -96,7 +96,7 @@ Models: `v-model:selected` (row keys, optional: unbound it is internal) and `v-m
 |------|-------|---------|
 | `toolbar` | | what narrows the list, beside the search: `FacetFilter`, whose chips follow its button. On a phone its facets are rows of the sheet |
 | `tools` | | the tools of the view, at the end of the row: `ColumnsPicker`, list or board. On a phone rows of the sheet, too |
-| `cell-<key>`, `total-<key>`, `detail`, `group`, `group-actions`, `selection` | as on `Table` | passed through |
+| `cell-<key>`, `total-<key>`, `tile`, `detail`, `group`, `group-actions`, `selection` | as on `Table` | passed through |
 | `bulk` | `{ selected, allMatching, filter }` | what can be done with the ticked rows, in the bar that takes the place of the toolbar. With `allMatching` send `filter`, not the keys |
 | `empty` | `{ search, filters, clear, stale }` | replaces the empty state, which names the search and the filters and takes them away. `search` and `filters` (one sentence each) are those of the last query that was answered, so a first run is `!search && filters.length === 0`; `clear()` is `clearFilters()`. `stale` is true while the rows and total on screen are not known to be the current query's (a changed filter, search, sort or page whose first page has not arrived, or a socket that is not open; livewire D76), so an empty state that tells cases apart by the current query (a first run against a filtered list) keeps what it showed until `stale` is false |
 

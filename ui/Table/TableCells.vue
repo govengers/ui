@@ -26,6 +26,8 @@ const props = defineProps<{
   selectable: boolean
   opener: boolean
   acts: boolean
+  /** What the `tile` slot draws stands on top. */
+  tiles: boolean
   /** The button that opens it is what of it takes the focus. */
   stops: boolean
   to: RouteLocationRaw | undefined
@@ -36,6 +38,7 @@ const emit = defineEmits<{ tick: [range: boolean]; unfold: []; drawn: [] }>()
 const slots = defineSlots<{
   [cell: `cell-${string}`]: (props: { row: Row; value: unknown }) => unknown
   actions?: (props: { row: Row }) => unknown
+  tile?: (props: { row: Row }) => unknown
 }>()
 const { t } = useI18n()
 onUpdated(() => emit('drawn'))
@@ -58,6 +61,7 @@ const tick = (): void => { if (box.value) emit('tick', shift) }
   <td v-if="opener" class="ui-table__opener" role="cell">
     <button v-if="opens" type="button" class="ui-table__open" :data-stop="stops ? '' : undefined" :aria-expanded="open" :aria-label="t('ui.tableDetailsOf', { row: name })" @click="emit('unfold')"><Icon name="chevron-right" size="sm" class="ui-table__chevron" /></button>
   </td>
+  <td v-if="tiles" class="ui-table__tile" role="cell"><slot name="tile" :row="row" /></td>
   <component :is="column.key === title ? 'th' : 'td'" v-for="(column, index) in columns" :key="column.key" class="ui-table__cell" :role="column.key === title ? 'rowheader' : 'cell'" :scope="column.key === title ? 'row' : undefined"
     :data-first="index === 0 || undefined" :data-label="column.label" :data-unit="column.unit" :data-align="column.align" :data-figures="column.figures || undefined" :data-phone="roles[column.key]" :data-edit="column.edit || undefined" :data-wrap="column.wrap || undefined">
     <RouterLink v-if="column.key === title && to" :to="to" class="ui-table__link" data-stop>
@@ -74,3 +78,4 @@ const tick = (): void => { if (box.value) emit('tick', shift) }
 <!-- The same two as TableRows: heads of groups and sums are made of the same cells. -->
 <style scoped src="./rows.css"></style>
 <style scoped src="./rows.phone.css"></style>
+<style scoped src="./tiles.css"></style>

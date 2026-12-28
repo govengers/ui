@@ -3,7 +3,7 @@ name: Table
 tier: primitive
 group: Lists
 line: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone
-intent: [data grid, sortable columns, bulk actions, sticky header, table, data table, list, row selection, row actions, responsive table, two line rows on phone, loading rows, empty state, grouped rows, subtotals, totals row, expandable rows, tree table, master detail list, frozen column, resizable columns, shift select, inline editing, statement, ledger]
+intent: [data grid, thumbnail grid, gallery view, tiles, sortable columns, bulk actions, sticky header, table, data table, list, row selection, row actions, responsive table, two line rows on phone, loading rows, empty state, grouped rows, subtotals, totals row, expandable rows, tree table, master detail list, frozen column, resizable columns, shift select, inline editing, statement, ledger]
 uses: [Button, Checkbox, Icon, Menu, Skeleton, Tooltip, changed, focus, format, selection]
 livewire: false
 status: ready
@@ -48,7 +48,7 @@ two lines: name left, figure right, the rest muted under them.
 | `table.ts` | to describe columns and groups | the types |
 | `Table.vue`, `TableHead.vue`, `TableRows.vue`, `TableCells.vue`, `SelectionBar.vue`, `TablePhoneBar.vue`, `TableTip.vue` | to change what is drawn | the frame, the head, the rows, the cells of one row, the bars, the tooltip |
 | `lines.ts`, `useRowActs.ts`, `useRowFocus.ts`, `useRoom.ts`, `useWidths.ts`, `moves.ts` | to change what it does | one job each |
-| `Table.css`, `rows.css`, `rows.phone.css` | to change the layout | frame, rows, rows in two lines |
+| `Table.css`, `rows.css`, `rows.phone.css`, `tiles.css` | to change the layout | frame, rows, rows in two lines, rows as tiles |
 | the cards of `Checkbox`, `Menu`, `Tooltip`, `focus`, `selection` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -124,6 +124,7 @@ A model works unbound too: the table then keeps it.
 | `toolbar` | | search, filters, buttons over the table; the selection bar takes its place |
 | `bulk` | `{ selected, allMatching }` | what can be done with the ticked rows |
 | `selection` | `{ selected, rows, words }` | other words than "3 selected": `{{ words }}, EUR {{ sumOf(selected) }}`. Count and add up by `selected`: `rows` are only the ticked ones that are here, and what is done takes all of them |
+| `tile` | `{ row }` | makes tiles of the rows, for things known by their looks: this on top, under it the name and what a phone shows. Ticks, order, `current` and `rowAttrs` stay |
 | `actions` | `{ row }` | the last column: one Button or [Menu](../Menu/Menu.md) |
 | `detail` | `{ row }` | what a row shows when it is open |
 | `group` | `{ group, rows }` | the name of a group, when text is not enough |
@@ -149,6 +150,7 @@ A press on a control in the row, or one that marks text, is not one on the row.
 |-----|--------------|
 | ArrowUp, ArrowDown, PageUp, PageDown, Home, End | from row to row, also from box to box |
 | ArrowRight, ArrowLeft | opens a row or group, then goes in; closes it, or goes out to the row or the group that holds this one |
+| the arrows among tiles | where they point |
 | Enter | `row-click`, or the link; without either it opens and closes the row |
 | Enter, Shift with Enter in a field of an `edit` column | the same field of the next row, of the one before |
 | Space | ticks the row |
@@ -213,6 +215,7 @@ head with `resizable` is a separator with the width as its value. A `role="statu
 - Rows inside a row have no box and no key ticks them: they go with the row that holds them.
 - Columns stand elsewhere under placeholders than under the first rows, unless they have a `width`.
 - Under groups the names of the rows step back to normal weight, so the name of the group leads.
+- Tiles have no sums and no heads: the order stands over them. With `v-if` on `tile` a Button goes there and back.
 - `loading` goes with `!error` from a livewire read, else a refused read stays busy.
 - `actions` holds one Button or Menu. On a phone every row keeps the room that the widest one needs.
 - Ticks outlive a filter and a page, because people collect across them. The bar says so ("3 selected, 2

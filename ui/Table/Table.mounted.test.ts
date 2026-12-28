@@ -128,6 +128,20 @@ test('with a current row a press and the arrows only move it, Enter and a double
   expect([opened, state['current']]).toEqual([['b', 'd'], 'd'])
 })
 
+test('as tiles the rows stand beside each other: an arrow goes where it points, and the order stands over them', async () => {
+  const { state, all, view } = show({ current: 'a', selectable: true }, { tile: (({ row }: { row: Customer }) => `Logo of ${row.name}`) as never })
+  expect(all('.ui-table__tile').map((tile) => tile.textContent)).toEqual(customers.map(({ name }) => `Logo of ${name}`))
+  expect(view.root.querySelector('.ui-table-phone-bar')!.getAttribute('data-when')).toBe('always')
+  // Two beside each other, as a browser would lay them out.
+  all('.ui-table__row').forEach((tile, index) => {
+    Object.defineProperty(tile, 'offsetTop', { value: Math.floor(index / 2) * 200 })
+    Object.defineProperty(tile, 'offsetLeft', { value: (index % 2) * 150 })
+  })
+  const press = async (name: string): Promise<unknown> => { key(document.activeElement!, name); await settle(); return state['current'] }
+  all('.ui-table__row')[0]!.focus()
+  expect([await press('ArrowDown'), await press('ArrowRight'), await press('ArrowUp'), await press('ArrowUp'), await press('ArrowLeft')]).toEqual(['c', 'd', 'b', 'b', 'a'])
+})
+
 test('Shift ticks a range with the pointer and with the keys; Space ticks; the letter A with Ctrl ticks all', async () => {
   const { state, row, box } = show({ selectable: true, onRowClick: () => undefined })
   box('Alder Media').click()

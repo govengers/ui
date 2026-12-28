@@ -86,6 +86,8 @@ const slots = defineSlots<{
   bulk?: (props: { selected: TableKey[]; allMatching: boolean; filter: Query['filter'] | undefined }) => unknown
   selection?: (props: { selected: TableKey[]; rows: Item[]; words: string }) => unknown
   detail?: (props: { row: Item }) => unknown
+  /** The rows are tiles with this on top. */
+  tile?: (props: { row: Item }) => unknown
   group?: (props: { group: TableGroup; rows: Item[] }) => unknown
   'group-actions'?: (props: { group: TableGroup; rows: Item[] }) => unknown
   /**
@@ -291,6 +293,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
         </FilterBar>
       </template>
       <template v-for="name in cellSlots()" :key="name" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
+      <template v-if="$slots.tile" #tile="scope"><slot name="tile" v-bind="scope" /></template>
       <template v-if="rowActions" #actions="{ row }"><Menu :items="rowActions(row)" :label="t('ui.actionsFor', { row: nameOf(row) })" /></template>
       <template v-if="$slots.bulk" #bulk="scope"><slot name="bulk" v-bind="scope" :filter="list.filter.value" /></template>
       <template v-if="$slots.selection" #selection="scope"><slot name="selection" v-bind="scope" /></template>

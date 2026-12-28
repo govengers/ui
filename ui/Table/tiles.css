@@ -1,0 +1,36 @@
+/* Rows as tiles: what the `tile` slot draws, and under it the name and the details of a narrow row. The same rows, so
+   they are ticked, opened, moved and gone through as before. Scoped to TableRows.vue. */
+[data-tiles] tbody { --ui-table-ground: transparent; --ui-table-stripe: transparent; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); gap: var(--ui-space-3); padding: var(--ui-space-1) calc(var(--ui-table-inset) - var(--ui-space-2)) var(--ui-space-4); }
+[data-tiles] tr { display: block; }
+[data-tiles] tr:is(.ui-table__group, .ui-table__inside, .ui-table__none) { grid-column: 1 / -1; }
+[data-tiles] .ui-table__group { display: flex; }
+/* Three times the class: the room that a row of two lines keeps free for its menu is not needed under a picture. */
+[data-tiles] tr:is(.ui-table__row.ui-table__row.ui-table__row, .ui-table__waiting.ui-table__waiting.ui-table__waiting) { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: baseline; gap: 0 var(--ui-space-2); min-width: 0; min-height: 0; padding: var(--ui-space-2); border: 0; border-radius: var(--ui-radius-control); }
+[data-tiles] .ui-table__row::after { display: none; }
+[data-tiles] .ui-table__tile { flex: 0 0 100%; min-width: 0; margin-block-end: var(--ui-space-2); padding: 0; }
+[data-tiles] .ui-table__waiting > .ui-table__tile { aspect-ratio: 3 / 4; }
+
+[data-tiles] tr > .ui-table__cell.ui-table__cell.ui-table__cell { order: 2; flex: 0 1 auto; min-width: 0; max-width: 100%; height: auto; margin: 0; padding: 0; border: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-align: start; white-space: normal; }
+[data-tiles] tr > .ui-table__cell.ui-table__cell.ui-table__cell[data-phone="title"] { order: 1; flex: 1 0 100%; color: inherit; font-weight: var(--ui-weight-medium); }
+[data-tiles] .ui-table__row:is([data-state="selected"], [aria-current]) > .ui-table__cell { color: inherit; }
+[data-tiles] tr > .ui-table__cell:is([data-phone="none"], [data-phone="detail"]:empty) { display: none; }
+[data-tiles] .ui-table__cell[data-phone="title"] .ui-table__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-width: 0; white-space: normal; word-break: normal; overflow-wrap: anywhere; }
+[data-tiles] .ui-table__cell:not([data-phone="title"])::before { content: attr(data-label) " "; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* The box and the menu lie on the corners of the picture and come with the pointer. */
+[data-tiles] .ui-table__row > td:is(.ui-table__select, .ui-table__actions) { position: absolute; inset-block: var(--ui-space-3) auto; z-index: 1; display: flex; width: auto; min-width: 0; height: auto; padding: 0; border: 0; border-radius: var(--ui-radius-control); background: var(--ui-raised); box-shadow: 0 0 0 var(--ui-border-width) var(--ui-raised-line); }
+[data-tiles] .ui-table__row > .ui-table__select { inset-inline: var(--ui-space-3) auto; }
+[data-tiles] .ui-table__row > .ui-table__actions { inset-inline: auto var(--ui-space-3); }
+[data-tiles] .ui-table__select .ui-table__check { width: var(--_low, var(--ui-control-h-sm)); min-height: var(--ui-control-h-sm); margin: 0; }
+[data-tiles] .ui-table__row > .ui-table__actions { --_low: var(--ui-control-h-sm); }
+@media (hover: hover) and (pointer: fine) {
+  [data-tiles]:not([data-selecting]) .ui-table__row:not(:hover, :focus-within) > .ui-table__select, [data-tiles] .ui-table__row:not(:hover, :focus-within, :has(> .ui-table__actions [aria-expanded="true"])) > .ui-table__actions { opacity: 0; }
+}
+/* A finger has them always: then they leave the picture free, the box in its corner and the menu beside the name. */
+@media not ((hover: hover) and (pointer: fine)) {
+  [data-tiles] .ui-table__row > td:is(.ui-table__select, .ui-table__actions) { background: none; box-shadow: none; }
+  [data-tiles] .ui-table__select .ui-table__check { width: var(--ui-touch-min); min-height: var(--ui-touch-min); }
+  [data-tiles] .ui-table__row > td.ui-table__select { inset: 0 auto auto 0; }
+  [data-tiles] .ui-table__row > td.ui-table__actions { --_low: var(--ui-touch-min); position: static; order: 1; align-self: flex-start; margin-block: calc((1lh - var(--ui-touch-min)) / 2); margin-inline-end: calc(-1 * var(--ui-space-2)); }
+  [data-tiles] tr:has(> .ui-table__actions) > .ui-table__cell.ui-table__cell.ui-table__cell[data-phone="title"] { flex: 1 1 calc(100% - var(--ui-touch-min) - var(--ui-space-4)); }
+}

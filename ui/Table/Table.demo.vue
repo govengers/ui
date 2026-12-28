@@ -140,6 +140,24 @@ function count(line: Line, quantity: number | null): void {
 const costOf = (line: Line): number => line.quantity * line.price
 const suppliers = ['Chemie Brandt', 'Nordwash Supply', 'Textil Moreno'].map((name) => ({ value: name, label: name }))
 
+// Drawings of a metal workshop, known by their outline sooner than by their number.
+interface Drawing { id: string; name: string; changed: string; outline: string }
+const drawings: Drawing[] = [
+  { id: 'Z-104', name: 'Angle bracket', changed: '2027-01-12', outline: 'M20 20h18v62h62v18H20zM29 32v1M29 60v1M56 91h1M86 91h1' },
+  { id: 'Z-098', name: 'Base plate', changed: '2027-01-08', outline: 'M18 26h84v68H18zM32 40h1M88 40h1M32 80h1M88 80h1M60 46a14 14 0 1 0 .1 0' },
+  { id: 'Z-091', name: 'Hook for the rail', changed: '2026-12-17', outline: 'M34 18h18v44a10 10 0 0 0 20 0V50h18v14a28 28 0 0 1-56 0z' },
+  { id: 'Z-087', name: 'Hinge, left', changed: '2026-12-02', outline: 'M16 24h38v72H16zM66 24h38v72H66zM54 24h12v18H54zM54 78h12v18H54zM30 40h1M30 80h1M90 40h1M90 80h1' },
+  { id: 'Z-080', name: 'Spacer ring', changed: '2026-11-19', outline: 'M60 20a40 40 0 1 0 .1 0M60 42a18 18 0 1 0 .1 0' },
+]
+const drawingColumns: TableColumn[] = [{ key: 'name', label: 'Drawing', sortable: true }, { key: 'id', label: 'Number' }, { key: 'changed', label: 'Changed', sortable: 'desc' }]
+const drawingSort = ref<TableSort | null>({ key: 'changed', direction: 'desc' })
+const sortedDrawings = computed(() => {
+  const { key, direction } = drawingSort.value ?? { key: 'changed', direction: 'desc' }
+  return [...drawings].sort((a, b) => (direction === 'asc' ? 1 : -1) * (key === 'name' ? a.name.localeCompare(b.name) : a.changed.localeCompare(b.changed)))
+})
+const drawing = ref<TableKey | null>('Z-104')
+const tickedDrawings = ref<TableKey[]>([])
+
 // Turnover of eight branches in 2026, in thousands of euros.
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 interface Branch { name: string; months: (number | null)[] }
@@ -317,6 +335,14 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
+    <h2>The rows as tiles, for what is known by its looks</h2>
+    <Table v-model:sort="drawingSort" v-model:selected="tickedDrawings" v-model:current="drawing" :columns="drawingColumns" :rows="sortedDrawings" row-key="id" selectable caption="Drawings">
+      <template #tile="{ row }"><svg class="drawing" viewBox="0 0 120 120" aria-hidden="true"><path :d="row.outline" /></svg></template>
+      <template #cell-changed="{ row }">{{ day(row.changed) }}</template>
+    </Table>
+  </section>
+
+  <section>
     <h2>Orders in euros on a phone or in a drawer</h2>
     <div class="phone">
       <Table v-model:sort="orderSort" v-model:selected="tickedOrders" :columns="orderListColumns" :rows="sortedOrders" row-key="id" :row-name="(row) => `${row.customer}, ${row.id}`" selectable caption="Sales orders">
@@ -365,6 +391,8 @@ const olderRead = useRead(() => { older.value = undefined })
 .half { max-width: 52rem; --tall: 15rem; }
 @media (max-width: 40rem) { .half { --tall: none; } .frame { height: 24rem; } }
 .phone { max-width: 24rem; }
+.drawing { display: block; width: 100%; border: var(--ui-border-width) solid var(--ui-divider); border-radius: var(--ui-radius-sm); background: var(--ui-surface); color: var(--ui-ink-2); }
+.drawing path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .stack { display: grid; gap: var(--ui-space-6); }
 /* The parts stand in the columns of the text and of the amount; a word that a narrow row needs in place of the name of its column. */
 @container (min-width: 34.01rem) { .parts { margin-inline: calc(8rem + var(--ui-space-2)) 9rem; } .narrow { display: none; } }

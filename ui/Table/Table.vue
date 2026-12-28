@@ -89,6 +89,8 @@ const slots = defineSlots<{
   detail?: (props: { row: Row }) => unknown
   group?: (props: { group: TableGroup; rows: Row[] }) => unknown
   'group-actions'?: (props: { group: TableGroup; rows: Row[] }) => unknown
+  /** With it the rows are tiles: this on top, the name and the details under it. */
+  tile?: (props: { row: Row }) => unknown
   empty?: () => unknown
 }>()
 const { t, locale } = useI18n()
@@ -171,6 +173,12 @@ const widthOf = (column: TableColumn, index: number): string | undefined => {
   if (!px) return column.width
   return index < shown.value.length - 1 ? `${px}px` : undefined
 }
+/** Asked in the template, too: a page that changes from rows to tiles changes the slot alone. */
+const tiles = (): boolean => slots.tile !== undefined
+/** Tiles have no head for the order; narrow, a bar of the page offers it. */
+const bar = (): false | 'narrow' | 'always' | 'wide' => (!tiles() ? props.phoneBar && 'narrow' : props.phoneBar ? 'always' : 'wide')
+/** Where the bar of the ticked rows lies: on the toolbar, over tiles on their order, or at the lower edge. */
+const place = (): 'top' | 'order' | 'foot' => (!slots.toolbar ? 'foot' : tiles() && width.value > 34 ? 'order' : 'top')
 // Retry goes when the read goes on; the focus stays with the table, also where nothing in it can be pressed.
 watch(() => props.error, (now) => {
   if (!now && root.value?.querySelector('.ui-table__failed, .ui-table__stale')?.contains(document.activeElement)) void nextTick(() => goOnAt(box.value))
@@ -179,10 +187,10 @@ watch(() => props.error, (now) => {
 
 <template>
   <div ref="root" class="ui-table" :data-density="density" :data-frameless="frameless || undefined" :data-selectable="selectable || undefined" :data-opens="opens || undefined" :data-acts="$slots.actions ? '' : undefined" :data-grouped="groupBy !== undefined || undefined"
-    :data-own-box="height !== undefined || undefined" :data-selecting="selecting ? ($slots.toolbar ? 'top' : 'foot') : undefined" :style="{ '--_height': height, '--_acts': room, '--_beside': beside }" @keydown.esc="onEscape">
+    :data-tiles="tiles() || undefined" :data-own-box="height !== undefined || undefined" :data-selecting="selecting ? place() : undefined" :style="{ '--_height': height, '--_acts': room, '--_beside': beside }" @keydown.esc="onEscape">
     <div v-if="$slots.toolbar" class="ui-table__toolbar"><div class="ui-table__tools"><slot name="toolbar" /></div></div>
     <div ref="top" class="ui-table__top">
-      <TablePhoneBar v-if="phoneBar && (rows.length > 0 || loading || selecting) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="selecting || undefined" @sort="sort = $event" @all="toggleAll" />
+      <TablePhoneBar v-if="bar() && (rows.length > 0 || loading || selecting) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :when="bar() || 'narrow'" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="(selecting && (place() !== 'foot' || width <= 34)) || undefined" @sort="sort = $event" @all="toggleAll" />
       <Transition name="ui-table-bar">
         <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="rows.length" :matching="allMatching ? undefined : matchingToo" :alone="!phoneBar" @all="toggleAll" @matching="allMatching = true" @clear="clear">
           <template v-if="$slots.selection" #words><slot name="selection" :selected="selected" :rows="tickedRows" :words /></template>
@@ -206,9 +214,10 @@ watch(() => props.error, (now) => {
         </colgroup>
         <TableHead :columns="shown" :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :opens :actions="acts()" :resizable="!!resizable" :now
           @sort="sort = $event" @all="toggleAll" @drag="drag" @press="press" @reset="reset" @hold="look" />
-        <TableRows ref="body" v-model:folded="folded" v-model:opened="opened" v-model:current="current" :columns="shown" :sorted-by="sort?.key" :rows :lines :key-of="keyOf" :selection :selectable="!!selectable" :opens :acts="acts()" :one-stop="!!oneStop"
+        <TableRows ref="body" v-model:folded="folded" v-model:opened="opened" v-model:current="current" :columns="shown" :sorted-by="sort?.key" :rows :lines :key-of="keyOf" :selection :selectable="!!selectable" :opens :acts="acts()" :tiles="tiles()" :one-stop="!!oneStop"
           :no-total="!!groupTotalsOnly" :loading="!!loading" :loading-rows="loadingRows" :error :on-retry="onRetry" :on-row-click="onRowClick" :row-to="rowTo" :row-attrs="rowAttrs" :row-name="rowName" :drawing="drawn()">
           <template v-for="name in cells()" :key="name" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
+          <template v-if="$slots.tile" #tile="scope"><slot name="tile" v-bind="scope" /></template>
           <template v-if="$slots.actions" #actions="scope"><slot name="actions" v-bind="scope" /></template>
           <template v-if="$slots.detail" #detail="scope"><slot name="detail" v-bind="scope" /></template>
           <template v-if="$slots.group" #group="scope"><slot name="group" v-bind="scope" /></template>

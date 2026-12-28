@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// What the head of a Table does, where there is no head: over the two-line rows of a narrow table stand
-// the box that ticks all and the order with its columns to choose from.
+// What the head of a Table does, where there is no head: over the two-line rows of a narrow table and over
+// tiles stand the box that ticks all and the order with its columns to choose from.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
@@ -12,7 +12,7 @@ import Menu from '../Menu/Menu.vue'
 import { nextSort, orderWords, type TableColumn, type TableSort } from './table'
 import type { Ticked } from '../selection'
 
-const props = defineProps<{ columns: readonly TableColumn[]; sort: TableSort | null; selectable: boolean; ticked: Ticked; disabled: boolean }>()
+const props = defineProps<{ columns: readonly TableColumn[]; sort: TableSort | null; selectable: boolean; ticked: Ticked; disabled: boolean; /** How wide the table is where it stands there. */ when: 'narrow' | 'wide' | 'always' }>()
 const emit = defineEmits<{ sort: [sort: TableSort]; all: [] }>()
 const { t, locale } = useI18n()
 
@@ -39,7 +39,7 @@ const name = computed(() => (sorted.value ? `${t('ui.sortBy')}: ${sorted.value.l
 </script>
 
 <template>
-  <div class="ui-table-phone-bar">
+  <div class="ui-table-phone-bar" :data-when="when">
     <Checkbox v-if="selectable" class="ui-table-phone-bar__all" :model-value="ticked === 'all'" :indeterminate="ticked === 'some'" :disabled="disabled" :label="t('ui.selectAll')" @update:model-value="emit('all')" />
     <div v-if="sortable.length > 0" class="ui-table-phone-bar__sort"><Menu :items="choices" :label="t('ui.sortBy')">
       <template #trigger="{ toggle, expanded }">
@@ -56,8 +56,9 @@ const name = computed(() => (sorted.value ? `${t('ui.sortBy')}: ${sorted.value.l
    where their figures do. */
 .ui-table-phone-bar { display: none; align-items: center; min-height: var(--ui-touch-min); padding-inline: calc(var(--ui-table-inset) + var(--ui-table-frame) - var(--_bleed)); font-size: var(--ui-text-sm); }
 /* Where rows have a menu, their figures end before it. */
-.ui-table[data-acts] .ui-table-phone-bar { padding-inline-end: calc(var(--_acts, calc(var(--ui-touch-min) + var(--ui-space-2))) + var(--ui-table-frame) - var(--_bleed)); }
+.ui-table[data-acts]:not([data-tiles]) .ui-table-phone-bar { padding-inline-end: calc(var(--_acts, calc(var(--ui-touch-min) + var(--ui-space-2))) + var(--ui-table-frame) - var(--_bleed)); }
 .ui-table-phone-bar > .ui-table-phone-bar__all { gap: var(--ui-space-6); }
 .ui-table-phone-bar__sort { margin-inline: auto calc(var(--ui-control-h) * -0.4); }
-@container (max-width: 34rem) { .ui-table-phone-bar { display: flex; } }
+@container (max-width: 34rem) { .ui-table-phone-bar:not([data-when="wide"]) { display: flex; } }
+@container (min-width: 34.01rem) { .ui-table-phone-bar:not([data-when="narrow"]) { display: flex; } }
 </style>

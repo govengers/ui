@@ -29,6 +29,8 @@ const props = defineProps<{
   opens: boolean
   /** A last column for the menu of a row. */
   acts: boolean
+  /** The rows are tiles beside each other. */
+  tiles: boolean
   oneStop: boolean
   noTotal: boolean
   loading: boolean
@@ -52,6 +54,7 @@ const slots = defineSlots<{
   detail?: (props: { row: Row }) => unknown
   group?: (props: { group: TableGroup; rows: Row[] }) => unknown
   'group-actions'?: (props: { group: TableGroup; rows: Row[] }) => unknown
+  tile?: (props: { row: Row }) => unknown
   empty?: () => unknown
 }>()
 const { t, locale } = useI18n()
@@ -85,6 +88,7 @@ const focus = useRowFocus(body, {
   lines: () => props.lines.map((line) => line.id),
   // Rows without a stop of their own, only with fields in them, keep the order of Tab.
   oneStop: () => current.value !== undefined || (props.oneStop && (pressable.value || props.selectable || props.opens)),
+  tiles: () => props.tiles,
   home: () => (current.value == null ? undefined : idOf('row', current.value)),
 })
 const { hold, press, onKey, unfold } = useRowActs<Row>({
@@ -97,13 +101,13 @@ const { hold, press, onKey, unfold } = useRowActs<Row>({
 // ---- What stands in a row: TableCells, with one object of slots for all of them, so only what is its own draws it again ----
 const handed = computed(() => {
   void props.drawing
-  const names = Object.keys(slots).filter((name) => name === 'actions' || name.startsWith('cell-')) as ('actions' | `cell-${string}`)[]
+  const names = Object.keys(slots).filter((name) => name === 'actions' || name === 'tile' || name.startsWith('cell-')) as ('actions' | 'tile' | `cell-${string}`)[]
   return { ...Object.fromEntries(names.map((name) => [name, (scope: { row: Row; value: unknown }) => slots[name]?.(scope)])), $stable: true }
 })
 const cellsOf = (line: RowLine<Row>): VNode => h(TableCells as Component, {
   row: line.row, name: nameOf(line.row), within: line.within && nameOf(line.within), columns: props.columns, roles: roles.value, title: title.value,
   opens: line.opens, open: line.open, ticked: props.selection.chosen.value.has(line.key), to: linkOf(line.row), stops: !pressable.value,
-  selectable: props.selectable, opener: props.opens, acts: props.acts, drawing: props.drawing,
+  selectable: props.selectable, opener: props.opens, acts: props.acts, tiles: props.tiles, drawing: props.drawing,
   onTick: (range: boolean) => props.selection[range ? 'extend' : 'toggle'](line.key), onUnfold: () => unfold(line), onDrawn: () => focus.drawnAgain(line.id),
 }, handed.value)
 /** A row without a link is a stop itself when a press does something. Beside rows that open, the arrow keys go to the others, too. */
@@ -178,6 +182,7 @@ onScopeDispose(() => clearTimeout(timer))
       <tr v-for="line in loadingRows" :key="line" class="ui-table__waiting" role="row">
         <td v-if="selectable" class="ui-table__select" role="cell" />
         <td v-if="opens" class="ui-table__opener" role="cell" />
+        <td v-if="tiles" class="ui-table__tile" role="cell"><Skeleton shape="rect" height="100%" /></td>
         <td v-for="(column, index) in columns" :key="column.key" class="ui-table__cell" role="cell" :data-first="index === 0 || undefined" :data-phone="roles[column.key]" :data-align="column.align"><Skeleton class="ui-table__bone" /></td>
         <td v-if="acts" class="ui-table__actions" role="cell" />
       </tr>
@@ -222,7 +227,7 @@ onScopeDispose(() => clearTimeout(timer))
     </template>
   </component>
 
-  <tfoot v-if="rows.length > 0 && !noTotal && columns.some(hasSum)" class="ui-table__foot" role="rowgroup">
+  <tfoot v-if="rows.length > 0 && !noTotal && !tiles && columns.some(hasSum)" class="ui-table__foot" role="rowgroup">
     <tr role="row">
       <td v-if="selectable" class="ui-table__select" role="cell" />
       <td v-if="opens" class="ui-table__opener" role="cell" />
@@ -237,3 +242,4 @@ onScopeDispose(() => clearTimeout(timer))
 
 <style scoped src="./rows.css"></style>
 <style scoped src="./rows.phone.css"></style>
+<style scoped src="./tiles.css"></style>

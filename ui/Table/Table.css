@@ -51,12 +51,15 @@
   .ui-table[data-selecting="top"] > .ui-table__top { --_lift: calc(var(--ui-space-3) - (var(--_head) - var(--ui-control-h)) / 2); position: sticky; top: calc(var(--_top) + var(--_head) + var(--_lift)); }
   .ui-table[data-selecting="top"] > .ui-table__box { --_under: var(--_head); }
   .ui-table__toolbar + .ui-table__top > .ui-table__bar { position: absolute; inset-block-end: var(--_lift, 0px); inset-inline: calc(-1 * var(--_bleed)); }
+  /* Over tiles it lies on the order, and nothing else is there to stick under it. */
+  .ui-table[data-selecting="order"] > .ui-table__top { position: sticky; top: var(--_top); }
+  .ui-table[data-tiles] > .ui-table__toolbar + .ui-table__top > .ui-table__bar { min-height: 100%; }
   /* Without a toolbar at the lower edge of the screen, or under the table where that ends before it. */
   .ui-table > .ui-table__top:first-child { display: contents; }
   .ui-table__top:first-child > .ui-table__bar { position: sticky; bottom: calc(var(--_bottom) + var(--ui-space-2)); z-index: calc(var(--ui-z-sticky) + 1); order: 1; margin-block-start: var(--ui-space-2); margin-inline: calc(-1 * var(--_bleed)); padding-block: var(--ui-space-1); background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); box-shadow: var(--ui-shadow-md); color: var(--ui-ink); }
   /* One of several lines is covered whole: its ground goes on over the others. */
-  .ui-table[data-selecting] > .ui-table__toolbar { background: var(--ui-selected); }
-  .ui-table[data-selecting] > .ui-table__toolbar > .ui-table__tools { visibility: hidden; opacity: 0; transition-delay: 0s, var(--ui-duration-fast); }
+  .ui-table[data-selecting="top"] > .ui-table__toolbar { background: var(--ui-selected); }
+  .ui-table[data-selecting="top"] > .ui-table__toolbar > .ui-table__tools { visibility: hidden; opacity: 0; transition-delay: 0s, var(--ui-duration-fast); }
 }
 .ui-table-bar-enter-active, .ui-table-bar-leave-active, :is(.ui-table-bar-enter-active, .ui-table-bar-leave-active) > :deep(*) { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-table-bar-enter-from, .ui-table-bar-leave-to, :is(.ui-table-bar-enter-from, .ui-table-bar-leave-to) > :deep(*) { opacity: 0; }
@@ -79,6 +82,10 @@
 .ui-table__table { width: 100%; border-collapse: separate; border-spacing: 0; border-block-end: var(--ui-table-edge) solid var(--ui-ink); font-size: var(--ui-table-text); }
 /* Between a phone's two lines and a wide table larger letters may push the last figure out of it. */
 @container (max-width: 52rem) { .ui-table__table { font-size: var(--ui-table-text-narrow); } }
+/* Tiles stand on the ground of the page or the pane. */
+.ui-table[data-tiles] .ui-table__box { background: none; border-color: transparent; }
+.ui-table[data-tiles] .ui-table__table { display: block; border: 0; }
+.ui-table[data-tiles] :deep(thead), .ui-table[data-tiles] colgroup { display: none; }
 /* The sums have a last line of their own. */
 .ui-table__table:has(> tfoot) { border-block-end: 0; }
 .ui-table__table[data-held] { table-layout: fixed; }

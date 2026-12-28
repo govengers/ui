@@ -9,6 +9,8 @@ export interface RowFocusOptions {
   lines: () => readonly string[]
   /** One tab stop for all rows. */
   oneStop: () => boolean
+  /** The rows are tiles: some stand beside each other. */
+  tiles: () => boolean
   /** The line that Tab goes to first. */
   home: () => string | undefined
 }
@@ -24,7 +26,7 @@ function pageOf(line: HTMLElement): number {
   return line.offsetHeight === 0 ? 10 : Math.max(1, Math.floor(high / line.offsetHeight) - 4)
 }
 
-export function useRowFocus(body: Readonly<Ref<HTMLElement | null>>, { lines, oneStop, home }: RowFocusOptions) {
+export function useRowFocus(body: Readonly<Ref<HTMLElement | null>>, { lines, oneStop, tiles, home }: RowFocusOptions) {
   const active = ref<string>()
   const rows = (): HTMLElement[] => [...(body.value?.querySelectorAll<HTMLElement>(':scope > [data-line]') ?? [])]
   const lineAt = (target: EventTarget | null): HTMLElement | null => {
@@ -87,11 +89,22 @@ export function useRowFocus(body: Readonly<Ref<HTMLElement | null>>, { lines, on
   })
   watch(active, park, { flush: 'post' })
 
+  /** Among tiles an arrow goes where it points: to the next one, or to the nearest in the line above or below. */
+  function beside(all: HTMLElement[], from: HTMLElement, key: string): HTMLElement | undefined {
+    if (key === 'ArrowLeft' || key === 'ArrowRight') return all[all.indexOf(from) + ((key === 'ArrowRight') === (getComputedStyle(from).direction !== 'rtl') ? 1 : -1)]
+    const tops = [...new Set(all.map((line) => line.offsetTop))].sort((one, other) => one - other)
+    const top = tops[tops.indexOf(from.offsetTop) + (key === 'ArrowDown' ? 1 : -1)]
+    const away = (line: HTMLElement): number => Math.abs(line.offsetLeft - from.offsetLeft)
+    return all.filter((line) => line.offsetTop === top).sort((one, other) => away(one) - away(other))[0]
+  }
+
   /** The line that a key leads to; undefined: the key is not for rows. */
   function goal(key: string, from: HTMLElement): HTMLElement | undefined {
     const all = rows().filter((line) => stopOf(line))
     const at = all.indexOf(from)
-    const to = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + pageOf(from), PageUp: at - pageOf(from), Home: 0, End: all.length - 1 }[key]
+    if (tiles() && key.startsWith('Arrow')) return beside(all, from, key) ?? from
+    const page = tiles() ? 10 : pageOf(from)
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, PageDown: at + page, PageUp: at - page, Home: 0, End: all.length - 1 }[key]
     return to === undefined ? undefined : all[Math.max(0, Math.min(to, all.length - 1))]
   }
 
