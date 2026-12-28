@@ -85,7 +85,7 @@ const paletteKey = computed(() => (apple ? '⌘ K' : `${t('ui.keyCtrl')} K`))
   <AppShell v-else title="%NAME%" layout="%LAYOUT%" :nav="nav" :account="account">
     <template #banners>
       <ConnectionBanner />
-      <ImpersonationBanner :identity="session.identity.value" :stop="session.stopImpersonating" @expired="session.resume()" />
+      <ImpersonationBanner :identity="session.identity.value" :stop="session.stopImpersonating" :sign-out="() => logout(t)" @expired="session.resume()" />
       <UpdateHint :version="version" :check="checkVersion" />
     </template>
     <template #actions>

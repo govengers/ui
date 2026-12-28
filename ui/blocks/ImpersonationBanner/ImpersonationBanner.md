@@ -2,9 +2,9 @@
 name: ImpersonationBanner
 tier: block
 group: Accounts
-line: Notice while an administrator acts as another user, with Stop
+line: The mode an administrator is in while acting as another user: who, how long, and the way out
 intent: [impersonate, view as, support mode, impersonation, act as user, login as user, admin acting as, stop impersonating]
-uses: [Badge, Banner, Button, format, session]
+uses: [Avatar, Button, Icon, now, session]
 livewire: false
 status: ready
 laws: [von-restorff-effect, selective-attention]
@@ -12,10 +12,11 @@ laws: [von-restorff-effect, selective-attention]
 
 # ImpersonationBanner
 
-The shell's notice while an admin acts as another user through govengers/auth's impersonation
-(D59): "You are acting as Bob on behalf of Ada", the time left when the end is known, a Read-only
-badge when the app forbids writes, and "Stop acting as Bob". Renders nothing while the identity
-has no impersonator. Put it into `AppShell`'s `banners` slot next to `ConnectionBanner`.
+The bar over every page while an admin acts as another user through govengers/auth's impersonation (D59):
+"Acting as Marlene Okafor", how long still, that nothing can be written when the app says so, and Stop. It
+is a mode and no warning, so it has the primary colour as its ground, and it stays on the screen while the
+page scrolls. It renders nothing while the identity has no impersonator. Put it into `AppShell`'s `banners`
+slot.
 
 ## When to use it
 
@@ -32,7 +33,6 @@ has no impersonator. Put it into `AppShell`'s `banners` slot next to `Connection
 |------|------|-----|
 | this card | always | the contract |
 | `ImpersonationBanner.vue` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Badge`, `Banner`, `Button`, `format` | when their props show up here | what the composed pieces do |
 | `ui/session.md` | wiring `identity`, `stop`, starting one | where they come from |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -48,9 +48,10 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `identity` | `SessionIdentity \| null` | required | `session.identity.value`; `impersonator` set means impersonating |
-| `stop` | `() => Promise<void>` | required | `session.stopImpersonating`; its error's message shows in the banner |
+| `stop` | `() => Promise<void>` | required | `session.stopImpersonating`. When it fails the bar says that one is still the other person |
 | `endsAt` | `string \| Date \| undefined` | `identity.impersonationEndsAt` | overrides `/auth/me`'s end; no countdown when neither is known |
 | `readOnly` | `boolean` | `false` | the app's own rule (e.g. `authorization.Real(...)` refusing writes) |
+| `signOut` | `() => unknown` | none | a second way out, offered when `stop` failed: `() => logout(t)` |
 
 ## Events
 
@@ -66,6 +67,17 @@ Do not load:
 admins only); govengers/auth refuses admins as targets, self, nested impersonation and inactive
 users with closed codes (`already_impersonating`, `self_impersonation`, ...).
 
+## Motion
+
+The bar pushes the page down when the mode begins and lets it go when it ends, in `--ui-duration-move`. On a
+page that opens in the mode it is there from the start.
+
+## Texts
+
+`ui.impersonating`, `ui.impersonatingActor`, `ui.timeLeft`, `ui.readOnly`, `ui.stopImpersonating`,
+`ui.stopImpersonatingLabel`, `ui.impersonationEnded`, `ui.impersonationBack`, `ui.impersonationStopFailed`,
+`ui.signOut`. The time is written by `Intl` in the current language.
+
 ## Agent
 
 Stop is `data-action="stopImpersonation"`. Never bound: drive mode pauses on it (D52).
@@ -79,6 +91,9 @@ Stop is `data-action="stopImpersonation"`. Never bound: drive mode pauses on it 
 - The countdown runs on the browser's clock. A clock ahead of the server's emits `expired` early:
   `session.resume()` then still reads the impersonation and the banner says it ended until the
   server ends it (the session's minute poll, or the next request).
-- The countdown ticks every second inside an `aria-live="off"` span; the end is announced once.
-- Warning, not danger: acting as someone is deliberate, not a failure (the pattern's earlier
-  "danger" is replaced, D59).
+- The time counts in minutes and in the last two in seconds. It is not announced while it counts; the end is.
+- Once the end has passed the sentence says so and the Button leads back; the `expired` handler usually
+  replaces the identity a moment later, and the bar goes.
+- After Stop the focus is on the page's main part. A toast "Back as Jonas Reiter" is the app's.
+- `data-stays` on its root is what AppShell looks for; its height goes into `--ui-sticky-top`, so a sticky
+  table head stops under it.

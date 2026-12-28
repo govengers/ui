@@ -1,7 +1,9 @@
-// ImpersonationBanner mounted (D69): the countdown runs from /auth/me's impersonationEndsAt.
+// ImpersonationBanner mounted (D69): the time runs from /auth/me's impersonationEndsAt, in minutes and
+// at last in seconds; the end replaces the sentence; Stop hands the keyboard to the page.
 import { afterEach, expect, test } from 'bun:test'
-import type { Component } from 'vue'
+import { h, ref, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { setClock } from '../../now'
 import type { SessionIdentity } from '../../session'
 import ImpersonationBanner from './ImpersonationBanner.vue'
 
@@ -9,30 +11,81 @@ let view: Mounted | undefined
 afterEach(() => {
   view?.unmount()
   view = undefined
+  setClock()
 })
 
 const ada: SessionIdentity = { provider: 'password', subject: 'ada', name: 'Ada', active: true, roles: ['admin'] }
 const bob = (impersonationEndsAt?: string): SessionIdentity => ({ provider: 'password', subject: 'bob', name: 'Bob', active: true, roles: [], impersonator: ada, ...(impersonationEndsAt === undefined ? {} : { impersonationEndsAt }) })
 const stop = async () => undefined
-const left = () => view?.root.querySelector('.ui-impersonation-banner__left')?.textContent?.trim()
+const text = (part: string) => view?.root.querySelector(`.ui-impersonation-banner__${part}`)?.textContent?.trim()
+const button = () => view!.root.querySelector<HTMLButtonElement>('[data-action="stopImpersonation"]')!
 
-test('an end in the future counts down', async () => {
-  view = mount(ImpersonationBanner as Component, () => ({ identity: bob(new Date(Date.now() + 30 * 60_000).toISOString()), stop }))
+test('who, whose session it is, how long, and that it stays on the screen', async () => {
+  let time = Date.parse('2026-12-28T10:00:00Z')
+  setClock(() => time)
+  view = mount(ImpersonationBanner as Component, () => ({ identity: bob('2026-12-28T11:30:00Z'), stop, readOnly: true }))
   await settle(1)
-  expect(left()).toEndWith('left')
+  expect([text('who'), text('left'), text('actor')]).toEqual(['Acting as Bob', '1 hr 30 min left', 'You are Ada'])
+  expect(view.root.textContent).toContain('Read-only')
+  expect(view.root.querySelector('.ui-impersonation-banner')!.hasAttribute('data-stays')).toBe(true)
+  for (const [at, says] of [['2026-12-28T10:47:30Z', '43 min left'], ['2026-12-28T11:27:30Z', '3 min left'], ['2026-12-28T11:28:15Z', '105 sec left']] as const) {
+    time = Date.parse(at)
+    setClock(() => time)
+    await settle(1)
+    expect(text('left'), at).toBe(says)
+  }
 })
 
-test('an end that passed says so and emits expired once', async () => {
+test('the end takes the place of the sentence, offers the way back and is told once', async () => {
+  let expired = 0
+  let time = Date.parse('2026-12-28T10:00:00Z')
+  setClock(() => time)
+  view = mount(ImpersonationBanner as Component, () => ({ identity: bob('2026-12-28T10:01:00Z'), stop, onExpired: () => expired++ }))
+  await settle(1)
+  expect(expired).toBe(0)
+  time += 61_000
+  setClock(() => time)
+  await settle(1)
+  expect([text('who'), text('left'), button().textContent?.trim(), expired]).toEqual(['Your time as Bob is over.', undefined, 'Back to Ada', 1])
+})
+
+test('an end that has passed already is told as well', async () => {
   let expired = 0
   view = mount(ImpersonationBanner as Component, () => ({ identity: bob(new Date(Date.now() - 1000).toISOString()), stop, onExpired: () => expired++ }))
   await settle(1)
-  expect(left()).toBe('The impersonation has ended.')
   expect(expired).toBe(1)
 })
 
-test('no end, or an unreadable one, shows no countdown', async () => {
+test('no end, or an unreadable one, shows no time', async () => {
   view = mount(ImpersonationBanner as Component, () => ({ identity: bob('not a time'), stop }))
   await settle(1)
-  expect(left()).toBeUndefined()
-  expect(view.root.textContent).toContain('Ada')
+  expect([text('left'), text('actor')]).toEqual([undefined, 'You are Ada'])
+})
+
+test('nothing without an impersonator', async () => {
+  view = mount(ImpersonationBanner as Component, () => ({ identity: ada, stop }))
+  await settle(1)
+  expect(view.root.querySelector('.ui-impersonation-banner')).toBeNull()
+})
+
+test('Stop names whom it stops for assistive technology and hands the keyboard to the page', async () => {
+  const identity = ref<SessionIdentity>(bob())
+  view = mount(() => h('div', { class: 'ui-app-shell' }, [h(ImpersonationBanner as Component, { identity: identity.value, stop: async () => { identity.value = ada } }), h('main', { tabindex: -1 }, 'Orders')]))
+  await settle(1)
+  expect([button().textContent?.trim(), button().getAttribute('aria-label')]).toEqual(['Stop', 'Stop acting as Bob'])
+  button().focus()
+  button().click()
+  await settle()
+  expect(document.activeElement?.tagName).toBe('MAIN')
+})
+
+test('a Stop that fails says that one is still the other, and offers to sign out', async () => {
+  let out = 0
+  view = mount(ImpersonationBanner as Component, () => ({ identity: bob(), stop: async () => { throw new Error('no answer') }, signOut: () => out++ }))
+  await settle(1)
+  button().click()
+  await settle()
+  expect(view.root.querySelector('[role="alert"]')?.textContent).toBe('You are still Bob. Try again, or sign out.')
+  view.root.querySelector<HTMLButtonElement>('[data-action="logout"]')!.click()
+  expect(out).toBe(1)
 })
