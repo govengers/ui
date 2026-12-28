@@ -15,7 +15,7 @@ import ImpersonationBanner from './ImpersonationBanner.vue'
 const { locale } = useI18n()
 // Jonas helps Marlene with her orders and sees what she sees.
 const jonas: SessionIdentity = { provider: 'password', subject: 'u-1', name: 'Jonas Reiter', active: true, roles: ['admin'] }
-const marlene: SessionIdentity = { provider: 'password', subject: 'u-2', name: 'Marlene Okafor', active: true, roles: [], impersonator: jonas }
+const marlene: SessionIdentity = { provider: 'password', subject: 'u-2', name: 'Marlene Okafor', email: 'marlene@harlow.example', active: true, roles: [], impersonator: jonas }
 const inMinutes = (minutes: number): string => new Date(Date.now() + minutes * 60_000).toISOString()
 const wait = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms))
 

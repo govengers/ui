@@ -52,6 +52,10 @@ const time = computed(() => {
   const minutes = Math.ceil(seconds / 60)
   return minutes < 60 ? unit(minutes, 'minute') : [unit(Math.floor(minutes / 60), 'hour'), ...(minutes % 60 > 0 ? [unit(minutes % 60, 'minute')] : [])].join(' ')
 })
+/** The last two minutes stand out, and are said once: a time that counts is not announced. */
+const last = computed(() => left.value !== undefined && left.value <= 120 && !over.value)
+const warning = ref('')
+watch(last, (now) => { warning.value = now ? t('ui.timeLeft', { time: time.value }) : '' }, { immediate: true })
 watch(left, (seconds, before) => {
   if (seconds === 0 && before !== 0 && actor.value !== undefined) emit('expired')
 }, { immediate: true })
@@ -60,23 +64,24 @@ watch(left, (seconds, before) => {
 const patience = 10_000
 const stopping = ref(false)
 const leaving = ref(false)
-const failed = ref(false)
+/** Which way out did not work. */
+const failed = ref<'stop' | 'out'>()
 /** Every failure is said, also the second one that says the same. */
 const failures = ref(0)
 /** Whose account it is: what went wrong with one says nothing about the next. */
 const whose = computed(() => props.identity && actor.value && `${props.identity.subject} ${actor.value.subject}`)
-watch(whose, () => { stopping.value = leaving.value = failed.value = false })
+watch(whose, () => { stopping.value = leaving.value = false; failed.value = undefined })
 async function run(): Promise<void> {
   const before = whose.value
   stopping.value = true
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
     await Promise.race([props.stop(), new Promise((_, reject) => { timer = setTimeout(reject, patience) })])
-    if (whose.value === before) failed.value = false
+    if (whose.value === before) failed.value = undefined
   } catch {
     // Whether the server did it before the answer was lost is not known here.
     if (whose.value === before) {
-      failed.value = true
+      failed.value = 'stop'
       failures.value++
     }
   } finally {
@@ -89,6 +94,7 @@ async function leave(): Promise<void> {
   try {
     await props.signOut?.()
   } catch {
+    failed.value = 'out'
     failures.value++
   } finally {
     leaving.value = false
@@ -103,23 +109,22 @@ function onLeave(banner: Element): void {
 
 <template>
   <Transition name="ui-impersonation-banner" @before-leave="onLeave">
-    <div v-if="identity && actor" class="ui-impersonation-banner" :data-alone="failed || undefined" data-stays>
+    <div v-if="identity && actor" class="ui-impersonation-banner" :data-alone="!!failed || over || undefined" data-stays>
       <div class="ui-impersonation-banner__clip">
         <div class="ui-impersonation-banner__line">
           <Avatar :name="nameOf(identity)" :src="identity.picture" size="sm" aria-hidden="true" />
           <p class="ui-impersonation-banner__text">
             <!-- What went wrong names the person, too: one sentence, not two that say the same. -->
-            <strong v-if="failed" :key="`failed ${failures}`" class="ui-impersonation-banner__failed" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ t(signOut ? 'ui.impersonationStopFailedOut' : 'ui.impersonationStopFailed', { target: nameOf(identity) }) }}</strong>
-            <strong v-else class="ui-impersonation-banner__who" role="status">{{ t('ui.impersonating', { target: nameOf(identity) }) }}</strong>
-            <span class="ui-impersonation-banner__more">
-              <span v-if="account" class="ui-impersonation-banner__account">{{ account }}</span>
-              <!-- A time that counts down is not announced; its end is. Whether the server has ended it too is for the app to ask. -->
-              <span v-if="left !== undefined" class="ui-impersonation-banner__left" :data-over="over || undefined">{{ over ? t('ui.impersonationEnded') : t('ui.timeLeft', { time }) }}</span>
+            <strong v-if="failed" :key="`failed ${failures}`" class="ui-impersonation-banner__failed" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ t(failed === 'out' ? 'ui.impersonationOutFailed' : 'ui.impersonationStopFailed', { target: nameOf(identity) }) }}</strong>
+            <!-- Whether the server has ended it too is for the app to ask. -->
+            <strong v-else class="ui-impersonation-banner__who" role="status">{{ t(over ? 'ui.impersonationEnded' : 'ui.impersonating', { target: nameOf(identity) }) }} <span v-if="account" class="ui-impersonation-banner__account">{{ account }}</span></strong>
+            <span v-if="!failed" class="ui-impersonation-banner__more">
+              <span v-if="left !== undefined && !over" class="ui-impersonation-banner__left" :data-last="last || undefined">{{ t('ui.timeLeft', { time }) }}</span>
               <span v-if="readOnly">{{ t('ui.readOnly') }}</span>
               <span class="ui-impersonation-banner__actor">{{ t('ui.impersonatingActor', { actor: nameOf(actor) }) }}</span>
             </span>
           </p>
-          <span class="ui-visually-hidden" role="status">{{ over ? t('ui.impersonationEnded') : '' }}</span>
+          <span class="ui-visually-hidden" role="status">{{ warning }}</span>
           <Button v-if="failed && signOut" size="sm" class="ui-impersonation-banner__out" data-action="logout" :loading="leaving" @click="leave">{{ t('ui.signOut') }}</Button>
           <!-- One Button in both states: somebody may stand on it when the time ends. -->
           <Button size="sm" data-action="stopImpersonation" :loading="stopping" :aria-label="over || failed ? undefined : t('ui.stopImpersonatingLabel', { target: nameOf(identity) })" @click="run">{{ over ? t('ui.impersonationBack', { actor: nameOf(actor) }) : failed ? t('ui.retry') : t('ui.stopImpersonating') }}</Button>
@@ -135,12 +140,14 @@ function onLeave(banner: Element): void {
 .ui-impersonation-banner__line { display: flex; align-items: center; gap: var(--ui-space-3); padding: var(--ui-space-2) var(--ui-page-p); }
 .ui-impersonation-banner__text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-4); margin: 0; line-height: var(--ui-leading-tight); }
 .ui-impersonation-banner__failed > .ui-icon { align-self: center; }
-.ui-impersonation-banner__who { font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
+/* The account goes under the name as a whole, on the same edge. */
+.ui-impersonation-banner__who { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-2); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
 .ui-impersonation-banner__more { min-width: 0; display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); }
 .ui-impersonation-banner__more > * { min-width: 0; overflow-wrap: anywhere; }
 .ui-impersonation-banner__left { font-variant-numeric: tabular-nums lining-nums; }
-.ui-impersonation-banner__left[data-over] { font-weight: var(--ui-weight-semibold); }
-.ui-impersonation-banner__failed { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; text-wrap: balance; }
+.ui-impersonation-banner__account { min-width: 0; font-weight: var(--ui-weight-normal); }
+.ui-impersonation-banner__left[data-last] { font-weight: var(--ui-weight-semibold); }
+.ui-impersonation-banner__failed { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading); overflow-wrap: anywhere; text-wrap: balance; }
 /* The banner the other way round: a look's own Button may be a shade of the page and would not be seen here.
    A name longer than the place goes on in the next line, on the Button too. */
 .ui-impersonation-banner :deep(.ui-button) {
@@ -172,10 +179,9 @@ function onLeave(banner: Element): void {
   /* A long word on the Button goes under the sentence before it presses it into a column. */
   .ui-impersonation-banner__line { flex-wrap: wrap; justify-content: flex-end; }
   .ui-impersonation-banner__text { flex-basis: min(8rem, 100%); }
-  /* That it went wrong is a whole sentence: it needs the room, and the ways out stand under it. */
+  /* That it went wrong, or is over, is a whole sentence: it needs the room, and the ways out stand under it. */
   [data-alone] > * > * > .ui-impersonation-banner__text { flex-basis: 70%; }
 }
-@container (max-width: 30rem) { .ui-impersonation-banner__account { display: none; } }
 @container (max-width: 30rem) { [data-alone] > * > * > .ui-impersonation-banner__text { flex-basis: 100%; } }
 
 /* It pushes the page down when the mode begins and lets it go when it ends; on a page that opens in the

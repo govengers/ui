@@ -37,7 +37,7 @@ test('who, whose session it is, how long, and that it stays on the screen', asyn
   }
 })
 
-test('the end takes the place of the time and does not claim that the mode is over: it offers the way back and is told once', async () => {
+test('the end leads and does not claim that the mode is over: it offers the way back and is told once', async () => {
   let expired = 0
   let time = Date.parse('2026-12-28T10:00:00Z')
   setClock(() => time)
@@ -47,8 +47,7 @@ test('the end takes the place of the time and does not claim that the mode is ov
   time += 61_000
   setClock(() => time)
   await settle(1)
-  expect([text('who'), text('left'), button().textContent?.trim(), expired]).toEqual(['Acting as Bob', 'Time is up', 'Back to Ada', 1])
-  expect([...view.root.querySelectorAll('[role="status"]')].at(-1)?.textContent).toBe('Time is up')
+  expect([text('who'), text('left'), button().textContent?.trim(), expired]).toEqual(['Time is up. You may still be Bob.', undefined, 'Back to Ada', 1])
 })
 
 test('an end that has passed already is told as well', async () => {
@@ -77,7 +76,33 @@ test('a Stop that never answers counts as failed after ten seconds, so there is 
 test('two of the same name are told apart by their address, and an empty name is none', async () => {
   view = mount(ImpersonationBanner as Component, () => ({ identity: { ...bob(), name: ' ', username: 'bob.li', email: 'bob@harlow.example' }, stop }))
   await settle(1)
-  expect([text('who'), text('account')]).toEqual(['Acting as bob.li', 'bob@harlow.example'])
+  expect([text('who'), text('account')]).toEqual(['Acting as bob.li bob@harlow.example', 'bob@harlow.example'])
+})
+
+test('a Sign out that fails says so, and is no Stop that failed', async () => {
+  view = mount(ImpersonationBanner as Component, () => ({ identity: bob(), stop: async () => { throw new Error('no answer') }, signOut: async () => { throw new Error('no answer') } }))
+  await settle(1)
+  button().click()
+  await settle()
+  view.root.querySelector<HTMLButtonElement>('[data-action="logout"]')!.click()
+  await settle()
+  expect(view.root.querySelector('[role="alert"]')?.textContent).toBe('Signing out did not work. You may still be Bob.')
+})
+
+test('the last two minutes are said once, not as they count', async () => {
+  let time = Date.parse('2026-12-28T10:00:00Z')
+  setClock(() => time)
+  view = mount(ImpersonationBanner as Component, () => ({ identity: bob('2026-12-28T10:05:00Z'), stop }))
+  await settle(1)
+  const said = () => [...view!.root.querySelectorAll('[role="status"]')].at(-1)?.textContent
+  expect(said()).toBe('')
+  for (const seconds of [185, 40]) {
+    time += seconds * 1000
+    setClock(() => time)
+    await settle(1)
+    expect(said()).toBe('115 sec left')
+  }
+  expect(text('left')).toBe('75 sec left')
 })
 
 test('no end, or an unreadable one, shows no time', async () => {
@@ -125,9 +150,9 @@ test('what went wrong with one account says nothing about the next', async () =>
   await settle(1)
   button().click()
   await settle()
-  expect(view.root.querySelector('[role="alert"]')?.textContent).toBe('You may still be Bob. Try again.')
-  // How long, and who one is, holds all the same.
-  expect(text('actor')).toBe('You are Ada')
+  expect(view.root.querySelector('[role="alert"]')?.textContent).toBe('Stop did not work. You may still be Bob.')
+  // How long, and who one is, says nothing about it.
+  expect(text('actor')).toBeUndefined()
   identity.value = { ...bob(), subject: 'cem', name: 'Cem' }
   await settle()
   expect([text('who'), view.root.querySelector('[role="alert"]')]).toEqual(['Acting as Cem', null])
@@ -139,7 +164,7 @@ test('a Stop that fails says that one may still be the other, and offers to sign
   await settle(1)
   button().click()
   await settle()
-  expect(view.root.querySelector('[role="alert"]')?.textContent).toBe('You may still be Bob. Try again, or sign out.')
+  expect(view.root.querySelector('[role="alert"]')?.textContent).toBe('Stop did not work. You may still be Bob.')
   // In place of "Acting as Bob", not beside it.
   expect(text('who')).toBeUndefined()
   view.root.querySelector<HTMLButtonElement>('[data-action="logout"]')!.click()
