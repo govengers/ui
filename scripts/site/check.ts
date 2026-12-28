@@ -23,8 +23,8 @@ const budgets: [RegExp, number][] = [
   [/\.md$/, pageBudget],
 ]
 
-/** Every file with something wrong, as `address: what`. */
-export function problems(files: Files, url = home): string[] {
+/** Every file with something wrong, as `address: what`. `base` is where the pages think the site begins. */
+export function problems(files: Files, url = home, base = '/'): string[] {
   const texts = [...files].filter((entry): entry is [string, string] => typeof entry[1] === 'string')
   /** An address that is served: the file itself, or its page. Assets and frames of the site are Vite's. */
   const served = (address: string): boolean => address === '' || files.has(address) || files.has(`${address}.html`) || files.has(`${address.replace(/\/?$/, '/')}index.html`) || address.startsWith('assets/')
@@ -34,7 +34,7 @@ export function problems(files: Files, url = home): string[] {
     ...(address.endsWith('.md') ? namesIn(text).filter(name => !tokens.has(name)).map(name => `${address}: names ${name}, which no file declares or reads`) : []),
     // The mock server's messages and the pieces' own texts may hold one; the prose of the site may not.
     ...(/\.(md|txt|html)$/.test(address) && text.includes('\u2014') ? [`${address}: holds a long dash (U+2014)`] : []),
-    ...linksOf(address, text, url).filter(link => !served(link)).map(link => `${address}: leads to ${link || '/'}, where nothing is`),
+    ...linksOf(address, text, url, base).filter(link => !served(link)).map(link => `${address}: leads to ${link || '/'}, where nothing is`),
     ...(/%[A-Z]{2,}%/.test(text) && /\.(md|txt|html)$/.test(address) ? [`${address}: holds a placeholder`] : []),
   ]).concat(twice([...files.keys()]), orderProblems(files))
 }
@@ -63,13 +63,14 @@ function tokensOf(files: Files): Set<string> {
   return new Set(names.flatMap(name => name.split('-').map((_, index, parts) => parts.slice(0, index + 1).join('-'))))
 }
 
-/** Every address of the site a file names: absolute ones anywhere, relative ones in Markdown links that are no code. */
-function linksOf(address: string, text: string, url: string): string[] {
+/** Every address of the site a file names: absolute ones anywhere, relative ones in Markdown links that are no code, those from the root in a page. */
+function linksOf(address: string, text: string, url: string, base: string): string[] {
   const code = address.endsWith('.json') && address !== 'r/registry.json'
   const all = code ? [] : [...text.matchAll(new RegExp(`${url.replace(/[.?/]/g, '\\$&')}([\\w./-]*)`, 'g'))].map(([, path]) => path!.replace(/\.$/, ''))
   const relative = /\.(md|txt)$/.test(address) ? [...text.replace(/```[\s\S]*?```|`[^`\n]+`/g, '').matchAll(/\]\(([^)\s]+)\)/g)].map(([, to]) => to!).filter(to => !/^([a-z]+:|#)/.test(to)).map(to => posix.normalize(posix.join(posix.dirname(address), to.split('#')[0]!))) : []
+  const led = address.endsWith('.html') ? [...text.matchAll(/href="(\/[^"#?]*)/g)].map(([, to]) => to!).filter(to => to.startsWith(base)).map(to => decodeURI(to.slice(base.length))) : []
   // `<Name>` stands for any piece.
-  return [...new Set([...all, ...relative])].filter(link => !/[<>]/.test(link) && !/(^|\/)(r|ui|blocks|pages|patterns|looks|apps)\/$/.test(link))
+  return [...new Set([...all, ...relative, ...led])].filter(link => !/[<>]/.test(link) && !/(^|\/)(r|ui|blocks|pages|patterns|looks|apps)\/$/.test(link))
 }
 
 /** Each item's order holds what it depends on, before itself, and every name in it is an item. */

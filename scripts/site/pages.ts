@@ -68,10 +68,10 @@ function text(page: Page, base: string): string {
     })
 }
 
-/** The page of a Markdown file; files that have none (the skill, llms.txt) are linked themselves. */
+/** The page of a Markdown file; files that have none (the skill, the checklist, llms.txt) are linked themselves. */
 export function pageOf(address: string): string {
   const [file = '', hash] = address.split('#')
-  if (!file.endsWith('.md') || file.startsWith('.well-known/') || file === 'not-here.md') return address
+  if (!file.endsWith('.md') || file.startsWith('.well-known/') || file === 'not-here.md' || file === 'checklist.md') return address
   return `${file.slice(0, -'.md'.length).replace(/^apps\/(.+)$/, 'app/$1/')}${hash === undefined ? '' : `#${hash}`}`
 }
 

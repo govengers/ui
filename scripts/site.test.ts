@@ -20,7 +20,7 @@ const text = (address: string): string => files.get(address) as string
 
 describe('the published files', () => {
   test('every address leads somewhere, every file is one read, every order is closed', () => {
-    expect(problems(files)).toEqual([])
+    expect(problems(files, home, '/ui/')).toEqual([])
   })
 
   test('every piece has a page, its Markdown and its files; patterns, looks and applications have both pages', () => {
@@ -129,15 +129,16 @@ describe('the published files', () => {
   test('another address: nothing points to the public one', async () => {
     const url = 'http://127.0.0.1:4173/ui/'
     const local = await siteFiles(collection, { shell, base: '/ui/', url })
-    expect(problems(local, url)).toEqual([])
+    expect(problems(local, url, '/ui/')).toEqual([])
     expect([...local].filter(([address, content]) => typeof content === 'string' && !address.endsWith('.html') && content.includes(home)).map(([address]) => address)).toEqual([])
   })
 })
 
 describe('the check', () => {
-  const broken = (change: (files: Files) => void): string[] => { const copy: Files = new Map(files); change(copy); return problems(copy) }
+  const broken = (change: (files: Files) => void): string[] => { const copy: Files = new Map(files); change(copy); return problems(copy, home, '/ui/') }
   test('finds a link to nothing, a long dash, a file too long, an open order', () => {
     expect(broken(all => all.set('ui/Button.md', 'See [Old](Old.md).'))).toEqual(['ui/Button.md: leads to ui/Old.md, where nothing is'])
+    expect(broken(all => all.set('agents.html', '<a href="/ui/checklist">the list</a>'))).toEqual(['agents.html: leads to checklist, where nothing is'])
     expect(broken(all => all.set('looks.md', '`--ui-accent-ink`'))).toEqual(['looks.md: names --ui-accent-ink, which no file declares or reads'])
     expect(broken(all => all.set('looks.md', 'one \u2014 two'))).toEqual(['looks.md: holds a long dash (U+2014)'])
     expect(broken(all => all.set('llms.txt', 'x'.repeat(19_000)))[0]).toContain('llms.txt: 19000 bytes, at most 18432')

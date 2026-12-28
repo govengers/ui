@@ -94,8 +94,9 @@ if (import.meta.main) {
   stubComponents()
   const collection = readCollection(root)
   const url = process.env['SITE_URL']
-  const files = await siteFiles(collection, { shell: readFileSync(kept, 'utf8'), base: process.env['DEMO_BASE'] ?? '/', url })
-  const wrong = problems(files, url)
+  const base = process.env['DEMO_BASE'] ?? '/'
+  const files = await siteFiles(collection, { shell: readFileSync(kept, 'utf8'), base, url })
+  const wrong = problems(files, url, base)
   if (wrong.length > 0) { console.error(`site: ${wrong.length} problems\n${wrong.join('\n')}`); process.exit(1) }
   for (const [address, content] of files) {
     mkdirSync(dirname(join(dist, address)), { recursive: true })
