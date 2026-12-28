@@ -10,6 +10,7 @@ import { live } from '@/fake/api'
 import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Card from '../../../../ui/Card/Card.vue'
+import DescriptionList from '../../../../ui/DescriptionList/DescriptionList.vue'
 import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Page from '../../../../ui/Page/Page.vue'
 import PageHeader, { type PageAction } from '../../../../ui/PageHeader/PageHeader.vue'
@@ -27,7 +28,7 @@ import { useOrderActions } from './orders'
 const props = defineProps<{ id: string }>()
 const { t } = useI18n()
 const router = useRouter()
-const { next, cancel } = useOrderActions('throw')
+const { next, remind, cancel } = useOrderActions('throw')
 
 // On the way to the next order the one before stays until the other is there: nothing flashes.
 const { data: order, error, retry } = useLive(live['orders.item'], () => ({ id: props.id }))
@@ -39,6 +40,7 @@ const { submit: goOn, busy, error: refusal, clear } = useSubmit(() => step.value
 const cancelling = ref(false)
 const actions = computed((): PageAction[] => (step.value === undefined ? [] : [
   { label: step.value.label, icon: step.value.icon, action: step.value.action, primary: true, loading: busy.value, run: () => void goOn() },
+  ...(order.value?.late ? [{ label: t('starter.orders.remind'), icon: 'mail' as const, run: () => void remind(order.value!) }] : []),
   { label: t('starter.order.cancel'), icon: 'x', danger: true, action: 'cancelOrder', run: () => { clear(); cancelling.value = true } },
 ]))
 // "Mark as shipped" stands where "Mark as paid" stood: a second press is not meant for it.
@@ -68,7 +70,7 @@ const steady = useSteady(() => step.value?.label)
         </Card>
         <Card :title="t('starter.order.customer')" as="section">
           <OrderCustomer v-if="order" :id="order.customerId" />
-          <Skeleton v-else :lines="6" />
+          <DescriptionList v-else :items="['contact', 'phone', 'email', 'address'].map(key => ({ key, label: t(`starter.order.${key}`) }))" :columns="1" loading />
         </Card>
       </div>
     </template>

@@ -4,8 +4,11 @@ import { computed, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { differenceInCalendarDays } from 'date-fns'
 import { useLiveConnection } from '@/api/vue'
-import { calls, type Order, type OrderLine, type OrderStatus, type Undo } from '@/fake/api'
+import { calls, live, type Order, type OrderLine, type OrderStatus, type Undo } from '@/fake/api'
 import type { IconName } from '../../../../ui/Icon/icons'
+import { toast } from '../../../../ui/Toast/toast'
+import { formatCurrency, formatDate } from '../../../../ui/format'
+import { errorText } from '../../../../ui/submit'
 import { useUndo } from '../../../../ui/undo'
 
 export const statuses = ['draft', 'open', 'paid', 'shipped', 'cancelled'] as const satisfies readonly OrderStatus[]
@@ -38,6 +41,8 @@ export interface OrderActions {
   pay(ids: readonly string[]): Promise<boolean>
   ship(ids: readonly string[]): Promise<boolean>
   cancel(order: Pick<Order, 'id' | 'number'>, reason: string): Promise<boolean>
+  /** Opens a mail to the customer of a late order in the person's own mail program, with the words in it: they read it, change it and send it. */
+  remind(order: Order): Promise<void>
   /** The one step that comes next; none once it is shipped or cancelled. */
   next(order: Pick<Order, 'id' | 'number' | 'status'>): NextStep | undefined
   statusName: ComputedRef<(status: OrderStatus) => string>
@@ -45,7 +50,7 @@ export interface OrderActions {
 
 /** `onFailure`: a list says it in a toast; a record throws it on, to stand beside its button. */
 export function useOrderActions(onFailure: 'toast' | 'throw' = 'toast'): OrderActions {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const connection = useLiveConnection()
   const { change } = useUndo()
 
@@ -56,6 +61,16 @@ export function useOrderActions(onFailure: 'toast' | 'throw' = 'toast'): OrderAc
   const confirm: OrderActions['confirm'] = ({ id, number }) => step(t('starter.order.confirmed', { number }), () => connection.value.call(calls.confirmOrder, { id }, undefined))
   const pay: OrderActions['pay'] = (ids) => step(t('starter.orders.paid', { n: ids.length }, ids.length), () => connection.value.call(calls.payOrders, {}, { ids: [...ids] }))
   const ship: OrderActions['ship'] = (ids) => step(t('starter.orders.shipped', { n: ids.length }, ids.length), () => connection.value.call(calls.shipOrders, {}, { ids: [...ids] }))
+  async function remind({ customerId, number, createdAt, dueAt, total, vat, currency }: Order): Promise<void> {
+    try {
+      const { contact, email } = await connection.value.query(live['customers.item'], { id: customerId })
+      const day = (at: string | null) => (at === null ? '' : formatDate(at, locale.value))
+      const [subject, body] = [t('starter.orders.reminder.subject', { number }), t('starter.orders.reminder.body', { contact, number, placed: day(createdAt), due: day(dueAt), amount: formatCurrency(total + vat, locale.value, currency) })]
+      Object.assign(document.createElement('a'), { href: `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` }).click()
+    } catch (failure) {
+      toast({ message: errorText(failure, t), variant: 'danger' })
+    }
+  }
   function next(order: Pick<Order, 'id' | 'number' | 'status'>): NextStep | undefined {
     if (order.status === 'draft') return { label: t('starter.order.confirm'), icon: 'check', action: 'confirmOrder', run: () => confirm(order) }
     if (order.status === 'open') return { label: t('starter.orders.pay'), icon: 'check', action: 'payOrders', run: () => pay([order.id]) }
@@ -64,7 +79,7 @@ export function useOrderActions(onFailure: 'toast' | 'throw' = 'toast'): OrderAc
   }
 
   return {
-    confirm, pay, ship, next,
+    confirm, pay, ship, remind, next,
     cancel: ({ id, number }, reason) => step(t('starter.order.cancelled', { number }), () => connection.value.call(calls.cancelOrder, { id }, { reason })),
     statusName: computed(() => (status: OrderStatus) => t(`starter.status.${status}`)),
   }

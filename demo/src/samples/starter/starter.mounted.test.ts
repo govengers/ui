@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { Order, Shown, Tables } from '../../fake/data'
 import { settle } from '../../../../scripts/test/mount'
-import { formatCurrency } from '../../../../ui/format'
+import { formatCurrency, formatDate } from '../../../../ui/format'
 import { openSample, type OpenSample } from '../testing'
 import { amounts } from './orders'
 
@@ -42,6 +42,39 @@ describe('the orders list', () => {
     expect(head()).toBe(`${late.length} of them are late.`)
     expect(text(root, 'tfoot')).toContain(`${euro(sum(late))} of it late`)
     expect(text(root, 'tfoot')).toEndWith(euro(sum(waiting)))
+  })
+
+  test('has no sum under all of them, for drafts, what was cancelled and what was paid come to nothing together; the sentence leads to those that wait', async () => {
+    const { root } = await open('/orders')
+    expect([text(root, 'tfoot').includes('€'), root.querySelector('.ui-page-header__subtitle a')!.getAttribute('href')]).toEqual([false, '/orders?tab=open'])
+  })
+
+  test('takes a new order: whose it is, what they had last time first and filled in, and on at its own page, where it is confirmed', async () => {
+    const { root, engine, router } = await open('/orders?tab=paid')
+    const { orders, customers } = engine.store.tables
+    const count = orders.length
+    const customer = customers.find((each) => each.name === 'Boulangerie Mirabelle')!
+    const last = orders.filter((order) => order.customerId === customer.id).sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1))[0]!
+    await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="createOrder"]'))
+    const sheet = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1)!
+    const field = sheet.querySelector<HTMLInputElement>('[name="customerId"]')!
+    field.focus()
+    field.value = 'mirab'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await settle(8)
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await settle(12)
+    expect(field.value).toBe(customer.name)
+    const amounts = [...sheet.querySelectorAll<HTMLInputElement>('li input')].slice(0, last.lines.length + 1).map((input) => [input.name, input.value])
+    expect(new Map(amounts.slice(0, -1) as [string, string][])).toEqual(new Map(last.lines.map(({ article, quantity }) => [article, String(quantity)])))
+    expect(amounts.at(-1)![1]).toBe('')
+    sheet.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    for (let rounds = 0; rounds < 40 && router.currentRoute.value.name !== 'orders.detail'; rounds++) await settle(4)
+    await settle(8)
+    expect(orders).toHaveLength(count + 1)
+    expect(router.currentRoute.value.fullPath).toBe(`/orders/${orders.find((order) => order.customerId === customer.id && order.status === 'draft')!.id}`)
+    expect(text(root, '.ui-page-header [data-variant="primary"]')).toBe('Confirm order')
   })
 
   test('a link from a customer shows that customer\'s orders, and they add up to the revenue on the customer\'s record', async () => {
@@ -186,6 +219,34 @@ describe('the order record', () => {
     expect(root.querySelector('.ui-page-header [data-action]')).toBeNull()
   })
 
+  test('says the day of every step it has taken', async () => {
+    const { root, engine, go } = await open('/')
+    const order = engine.context.rows('orders').find((each) => each.status === 'shipped')! as Order
+    await go(`/orders/${order.id}`)
+    const day = (at: string | null) => formatDate(at!, 'en')
+    expect(texts(root, '.ui-steps li').map((step) => step.replace(/ ?\(.*\)$/, ''))).toEqual([order.createdAt, order.confirmedAt, order.paidAt, order.shippedAt].map((at, step) => expect.stringMatching(new RegExp(`^${['Placed', 'Confirmed', 'Paid', 'Shipped'][step]!}.*${day(at)}`))))
+  })
+
+  test('a late one has a reminder: a mail to the customer with what is to be paid, and only as long as it is late', async () => {
+    const { root, engine, go } = await open('/')
+    const order = engine.context.rows('orders').find((each) => each.late && each.vat > 0)! as Order
+    await go(`/orders/${order.id}`)
+    const opened: string[] = []
+    const click = HTMLAnchorElement.prototype.click
+    HTMLAnchorElement.prototype.click = function () { opened.push(this.href) }
+    try {
+      await press(button(root, 'Write a reminder'))
+    } finally {
+      HTMLAnchorElement.prototype.click = click
+    }
+    const mail = new URL(opened[0]!)
+    const { email, contact } = engine.context.get('customers', order.customerId)
+    expect([mail.protocol, mail.pathname, mail.searchParams.get('subject')]).toEqual(['mailto:', email, `Payment for order ${order.number}`])
+    for (const part of [contact, euro(Math.round((order.total + order.vat) * 100) / 100), formatDate(order.dueAt!, 'en')]) expect(mail.searchParams.get('body')).toContain(part)
+    await press(root.querySelector<HTMLButtonElement>('[data-action="payOrders"]'))
+    expect(button(root, 'Write a reminder')).toBeUndefined()
+  })
+
   test('is not cancelled without a reason', async () => {
     const { root, engine, go } = await open('/')
     const order = engine.context.rows('orders').find((each) => each.status === 'open')!
@@ -309,7 +370,7 @@ test('the settings change the application they stand in, and deleting the worksp
 test('nothing in the workspace reads as nothing, not as an error', async () => {
   const { root, go } = await open('/orders', { show: 'empty' })
   expect(text(root, 'main')).toContain('No orders yet')
-  expect(root.querySelector('main input, main .ui-tabs')).toBeNull()
+  expect([...root.querySelectorAll('main input, main .ui-tabs')].filter((each) => !each.closest('dialog'))).toEqual([])
   await go('/orders/ord-0001')
   expect(text(root, 'main')).toContain('There is no order at this address')
 })

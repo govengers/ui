@@ -10,6 +10,8 @@ import { amounts } from './orders'
 const props = defineProps<{ order: Order }>()
 const { t, locale } = useI18n()
 const money = (value: number): string => formatCurrency(value, locale.value, props.order.currency)
+/** "1 kg" stays on one line. */
+const whole = (name: string): string => name.replace(/(\d) (?=\p{L}+$)/u, '$1\u00a0')
 const sums = computed(() => amounts(props.order.lines ?? []))
 </script>
 
@@ -22,7 +24,7 @@ const sums = computed(() => amounts(props.order.lines ?? []))
       </thead>
       <tbody>
         <tr v-for="line in order.lines" :key="line.article">
-          <th scope="row">{{ line.name }}<span class="detail">{{ line.article }}<span class="each">{{ t('starter.order.each', { price: money(line.price) }) }}</span></span></th>
+          <th scope="row">{{ whole(line.name) }}<span class="detail">{{ line.article }}<span class="each">{{ t('starter.order.each', { price: money(line.price) }) }}</span></span></th>
           <td class="end">{{ formatNumber(line.quantity, locale) }}</td>
           <td class="end price">{{ money(line.price) }}</td>
           <td class="end">{{ money(line.quantity * line.price) }}</td>

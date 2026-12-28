@@ -4,7 +4,7 @@ import type { Order, OrderStatus } from '@/fake/api'
 import type { FacetDefinition } from '../../../../ui/blocks/FacetFilter/facets'
 import type { MenuItem } from '../../../../ui/Menu/Menu.vue'
 import type { TableColumn, TableSort } from '../../../../ui/Table/Table.vue'
-import { statuses, type NextStep } from './orders'
+import { statuses, type OrderActions } from './orders'
 
 export type Translate = (key: string) => string
 
@@ -56,13 +56,14 @@ export function facets(t: Translate, names: Names, step: OrderStatus | undefined
 }
 
 /** The menu of a row: where it leads, and what comes next for this order. */
-export function rowActions(t: Translate, next: (order: Order) => NextStep | undefined): (order: Order) => MenuItem[] {
+export function rowActions(t: Translate, { next, remind }: Pick<OrderActions, 'next' | 'remind'>): (order: Order) => MenuItem[] {
   return (order) => {
     const step = next(order)
     return [
       { label: t('starter.orders.open'), icon: 'arrow-right', to: { name: 'orders.detail', params: { id: order.id } } },
       { label: t('starter.orders.openCustomer'), icon: 'user', to: { name: 'customers.detail', params: { id: order.customerId } } },
       ...(step ? [{ label: '-' }, { label: step.label, icon: step.icon, action: step.action, run: () => void step.run() }] : []),
+      ...(order.late ? [{ label: t('starter.orders.remind'), icon: 'mail' as const, run: () => void remind(order) }] : []),
     ]
   }
 }

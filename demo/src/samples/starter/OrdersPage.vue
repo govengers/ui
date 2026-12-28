@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Every order, one tab per step, built like the ListPage recipe: a preview beside the list, the filters, the
 // order and the page in the address, so a link from a customer (?customerId=) or from a colleague opens the
-// same rows. What an order is made of lives in orders.list.ts; an order itself begins at its customer.
+// same rows. What an order is made of lives in orders.list.ts; a new one goes on at its own page.
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useLive, useLiveList } from '@/api/vue'
 import { live, type Order, type OrdersFilter, type OrderStatus } from '@/fake/api'
 import Badge from '../../../../ui/Badge/Badge.vue'
@@ -12,10 +12,11 @@ import Button from '../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Page from '../../../../ui/Page/Page.vue'
-import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
+import PageHeader, { type PageAction } from '../../../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
 import type { TableKey } from '../../../../ui/Table/Table.vue'
 import Tabs from '../../../../ui/Tabs/Tabs.vue'
+import { toast } from '../../../../ui/Toast/toast'
 import DetailDrawer from '../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
 import FacetFilter from '../../../../ui/blocks/FacetFilter/FacetFilter.vue'
 import { toFilterDocument, type FacetClause, type FilterDocument } from '../../../../ui/blocks/FacetFilter/facets'
@@ -23,15 +24,19 @@ import SearchTable from '../../../../ui/blocks/SearchTable/SearchTable.vue'
 import type { Walk } from '../../../../ui/blocks/SearchTable/useWalk'
 import { formatCountry, formatCurrency } from '../../../../ui/format'
 import { useShortcuts } from '../../../../ui/shortcuts'
+import { messages } from '../../../../pages/DetailPage/messages'
+import NewOrder from '../../../../pages/DetailPage/NewOrder.vue'
 import OrderDay from './OrderDay.vue'
 import OrderNext from './OrderNext.vue'
 import OrderPreview from './OrderPreview.vue'
 import { daysLate, statuses, useOrderActions } from './orders'
 import { columns, defaultSort, facets, rowActions, type Names } from './orders.list'
 
-const { t, locale } = useI18n()
+// The new order is that of the customer's page, and so are its words.
+const { t, locale } = useI18n({ useScope: 'global', messages })
 const route = useRoute()
-const { pay, ship, next, statusName } = useOrderActions()
+const router = useRouter()
+const { pay, ship, next, remind, statusName } = useOrderActions()
 
 const tab = computed(() => statuses.find((status) => status === route.query['tab']))
 const search = ref('')
@@ -67,6 +72,8 @@ watch([counts.data, counts.stale], () => {
   if (!counts.stale.value) firstUse.value = counts.data.value?.length === 0 && clauses.value.length === 0 && search.value === ''
 }, { flush: 'post' })
 
+/** The sum of a step or of what somebody filtered. Drafts, what was cancelled and what was paid long ago come to nothing together. */
+const summed = computed(() => tab.value !== undefined || clauses.value.length > 0)
 // The server adds up what is in the list, on its later pages too: the figure of a start page is found again here.
 const sum = useLive(live.ordersSum, () => ({ filter: searched(only(tab.value)) }))
 const late = useLive(live.ordersSum, () => ({ filter: searched({ where: { and: [{ field: 'late', op: 'eq', value: true }] } }) }))
@@ -111,20 +118,32 @@ async function runBulk(): Promise<void> {
   if (!document.activeElement?.closest('[data-key]')) stops[Math.min(at, stops.length - 1)]?.focus()
 }
 
+// A new one is a draft. What it needs next is on its own page, and Back leads to this list as it was.
+const ordering = ref(false)
+async function ordered({ id, number }: Order): Promise<void> {
+  await router.push(detail(id))
+  toast({ message: t('customers.detail.order.created', { number }), variant: 'success' })
+}
+const headerActions = computed((): PageAction[] => [{ label: t('customers.detail.order.new'), icon: 'plus', primary: true, action: 'createOrder', run: () => { ordering.value = true } }])
+
 const detail = (id: string) => ({ name: 'orders.detail', params: { id } })
-const rowMenu = rowActions(t, next)
-useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('starter.orders.search'), run: () => listElement()?.querySelector<HTMLElement>('input[type="search"]')?.focus() }])
+const rowMenu = rowActions(t, { next, remind })
+useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('starter.orders.search'), run: () => listElement()?.querySelector<HTMLElement>('input[type="search"]')?.focus() }, { keys: 'c', label: t('customers.detail.order.new'), run: () => { ordering.value = true } }])
 </script>
 
 <template>
   <Page data-page="orders.list">
-    <PageHeader :title="t('starter.orders.title')" :subtitle="firstUse ? undefined : sentence">
+    <PageHeader :title="t('starter.orders.title')" :subtitle="firstUse ? undefined : sentence" :actions="firstUse ? [] : headerActions">
       <template v-if="waiting.loading.value" #subtitle><Skeleton width="min(26rem, 100%)" /></template>
+      <template v-else-if="tab !== 'open' && waiting.data.value?.orders" #subtitle><RouterLink :to="{ query: { tab: 'open' } }">{{ sentence }}</RouterLink></template>
       <template v-if="!firstUse" #tabs><Tabs :items="tabs" :model-value="tab ?? 'all'" :label="t('starter.orders.title')" /></template>
     </PageHeader>
 
     <EmptyState v-if="firstUse" kind="first-use" :title="t('starter.orders.noneYet')" :description="t('starter.orders.noneYetHint')">
-      <template #action><Button :to="{ name: 'customers.list' }">{{ t('starter.orders.toCustomers') }}</Button></template>
+      <template #action>
+        <Button v-if="customers.items.value.length > 0" variant="primary" data-action="createOrder" @click="ordering = true"><template #icon><Icon name="plus" /></template>{{ t('customers.detail.order.new') }}</Button>
+        <Button v-else :to="{ name: 'customers.list' }">{{ t('starter.orders.toCustomers') }}</Button>
+      </template>
     </EmptyState>
     <DetailDrawer v-else v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['orders.item']" :title="order => t('starter.order.title', { number: order.number })" :to="id => detail(String(id))" sync-query>
       <template #list="{ beside }">
@@ -144,14 +163,16 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
           <template #cell-shippedAt="{ row }"><span class="narrow">{{ t('starter.orders.shippedAt') }}&nbsp;</span><OrderDay :at="row.shippedAt" /></template>
           <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
           <template v-if="tab === 'open' && late.data.value?.orders" #total-dueAt><span class="overdue">{{ t('starter.orders.ofItLate', { total: money(late.data.value.total) }) }}</span></template>
-          <template #total-total>{{ sum.data.value && money(sum.data.value.total) }}</template>
+          <template v-if="summed" #total-total>{{ sum.data.value && money(sum.data.value.total) }}</template>
           <template #bulk><Button v-if="bulk" size="sm" variant="primary" :data-action="bulk.action" :loading="running" @click="runBulk"><template #icon><Icon :name="bulk.icon" /></template>{{ bulk.label }}</Button></template>
         </SearchTable>
       </template>
       <template #status="{ item }"><Badge v-if="item.late" variant="danger">{{ lateText(item) }}</Badge><Badge v-else-if="item.status === 'draft' || item.status === 'cancelled'">{{ statusName(item.status) }}</Badge></template>
       <template #default="{ item }"><OrderPreview :order="item" /></template>
-      <template #actions="{ item }"><OrderNext v-if="next(item)" :order="item" :next="next" /></template>
+      <template #actions="{ item }"><Button v-if="item.late" :label="t('starter.orders.remind')" @click="remind(item)"><template #icon><Icon name="mail" /></template></Button><OrderNext v-if="next(item)" :order="item" :next="next" /></template>
     </DetailDrawer>
+
+    <NewOrder v-model="ordering" @created="ordered" />
   </Page>
 </template>
 

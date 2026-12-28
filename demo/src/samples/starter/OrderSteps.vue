@@ -12,14 +12,14 @@ const props = defineProps<{ order: Order }>()
 const { t, locale } = useI18n()
 
 const steps = computed<Step[]>(() => {
-  const { status, createdAt, dueAt, paidAt, shippedAt, cancelledAt, reason } = props.order
+  const { status, createdAt, confirmedAt, dueAt, paidAt, shippedAt, cancelledAt, reason } = props.order
   const day = (at: string | null): string | undefined => (at === null ? undefined : formatDate(at, locale.value))
   const late = daysLate(props.order)
   const all: Step[] = [
     { key: 'placed', label: t('starter.order.steps.placed'), state: 'done', text: day(createdAt) },
-    dueAt === null
+    confirmedAt === null
       ? { key: 'confirmed', label: t('starter.order.steps.toConfirm'), state: 'current' }
-      : { key: 'confirmed', label: t('starter.order.steps.confirmed'), state: 'done' },
+      : { key: 'confirmed', label: t('starter.order.steps.confirmed'), state: 'done', text: day(confirmedAt) },
     paidAt === null
       ? { key: 'paid', label: t('starter.order.steps.due'), state: status === 'open' ? 'current' : 'upcoming', text: late > 0 ? `${day(dueAt)}, ${t('starter.orders.daysLate', { n: late }, late)}` : day(dueAt), tone: late > 0 ? 'danger' : undefined }
       : { key: 'paid', label: t('starter.order.steps.paid'), state: 'done', text: day(paidAt) },
