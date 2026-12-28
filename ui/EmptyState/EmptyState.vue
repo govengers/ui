@@ -101,7 +101,7 @@ onBeforeUnmount(() => {
 .ui-empty-state[data-kind="first-use"] .ui-empty-state__words { gap: var(--ui-space-2) var(--ui-space-3); }
 /* An example that goes on below: only its last row ends in nothing, those before are there to be read. Nothing
    in it takes a press. */
-.ui-empty-state__preview { flex: 1 1 18rem; min-width: 0; mask-image: linear-gradient(black 65%, transparent); user-select: none; }
+.ui-empty-state__preview { flex: 1 1 18rem; min-width: 0; mask-image: linear-gradient(black calc(100% - 3rem), transparent); user-select: none; }
 
 .ui-empty-state[data-page] { padding-block: var(--ui-space-8); }
 .ui-empty-state[data-page] .ui-empty-state__title { font-family: var(--ui-font-display); font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); }

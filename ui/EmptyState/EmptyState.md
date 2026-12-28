@@ -49,15 +49,17 @@ Do not load:
   <EmptyState v-if="orders.error.value && !rows.length" kind="failed" title="The orders did not load" :description="errorText(orders.error.value, t)">
     <template #action><Button @click="orders.retry()">Try again</Button></template>
   </EmptyState>
-  <EmptyState v-else-if="!rows.length && narrowed" :query="search" :filters="['Overdue', 'Denmark']">
-    <template #action><Button @click="clear">Clear filters</Button></template>
+  <!-- `filters`: the words of those that are set now, an empty list when none is. -->
+  <EmptyState v-else-if="!rows.length && narrowed" :query="search" :filters="filters.map((filter) => filter.label)">
+    <template #action><Button @click="clear">Show all orders</Button></template>
   </EmptyState>
   <EmptyState v-else-if="!rows.length" kind="first-use" title="No orders yet" description="An order appears here as soon as a customer places one.">
     <template #action><Button variant="primary" data-action="createOrder" @click="creating = true">New order</Button></template>
   </EmptyState>
   <OrderList v-else :orders="rows" />
 </Skeleton>
-<p class="ui-visually-hidden" role="status">{{ narrowed ? `${rows.length} orders match` : '' }}</p>
+<!-- Empty until the answer to this search is there: "0 orders" would be said too early. -->
+<p class="ui-visually-hidden" role="status">{{ narrowed && !orders.stale.value && !orders.error.value ? `${rows.length} orders match` : '' }}</p>
 ```
 
 ## Props
@@ -106,7 +108,8 @@ Title and description are plain text. The Button carries `data-action` when it c
 
 ## Keys
 
-When its Button took it away ("Clear search", "Try again"), the first control of what stands there now has the focus.
+When its Button took it away ("Clear search", "Try again"), the first control of what stands there now has the focus, or
+the rows themselves where they have none. So the first control must not be one that deletes: a second Enter is quick.
 When another Button took its place ("Clear filters" after "Clear search"), that one has it.
 
 ## Gotchas
