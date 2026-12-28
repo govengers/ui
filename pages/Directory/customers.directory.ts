@@ -19,6 +19,7 @@ function sign(customer: Customer, t: Translate, view?: string): Entry['sign'] {
 export const customers = directoryOf({
   page: 'customers.directory',
   list: live.customers,
+  way: 'customers',
   sort: ['name'],
   groupOf: (customer: Customer) => letterOf(customer.name),
   views: { field: 'status', values: statuses, label: (value, t) => t(`customers.directory.status.${value}`), counts: live['customers.distinct'] },

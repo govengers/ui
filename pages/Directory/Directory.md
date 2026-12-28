@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: People and places by face, picture and letter, with a search and tabs
 intent: [card grid, gallery, people list, contact cards, directory, address book, phone book, customers as cards, member list, team page, staff list, alphabetical list]
-uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Kbd, Pagination, Select, Skeleton, Tabs, address, agent, format, submit]
+uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Kbd, Pagination, Select, Skeleton, Tabs, address, agent, format, submit, way]
 livewire: true
 status: ready
 laws: [law-of-similarity, law-of-common-region, chunking, fittss-law]
@@ -35,7 +35,7 @@ the letter cut into its corner. The search and the way to every letter stay in r
 | `customers.directory.ts`, `directory.ts`, `messages.ts` | always | the one file per entity, its types, the words |
 | `Directory.vue`, `NewCustomer.vue`, `actions.ts` | to use it: skim; to change it: read | search, tabs, pages, the dialog |
 | `DirectoryEntry.vue`, `DirectoryLetters.vue` | to change the card or the way to the letters | one record; the marked letter |
-| the cards of `PageHeader`, `Tabs`, `EmptyState`, `address` | when their props show up here | what the composed pieces do |
+| the cards of `PageHeader`, `Tabs`, `EmptyState`, `address`, `way` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -59,6 +59,7 @@ Do not load:
 |-----|------|
 | `page` | `data-page`, and the place of the texts in `messages.ts` |
 | `list`, `sort` | the live list, and its order, which is the order of the groups |
+| `way` | the name the list goes by, `customers`: the page of a record leads back to the tab and the search one came from, and on to the next one ([way](../../ui/way.md)) |
 | `groupOf` | the head a record stands under: `letterOf(name)`, or a word like its department |
 | `views` | the tabs: `{ field, values, label, counts }`, `counts` being the list's `distinct` read; without it there are none |
 | `shape` | `place`: wide pictures. `face`: square ones, more in a row |

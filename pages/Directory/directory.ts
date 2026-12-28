@@ -26,6 +26,8 @@ export interface Definition<Item extends { id: string }, Query extends ListQuery
   /** `data-page` of the page, and where its texts are in the messages: `customers.directory`. */
   page: string
   list: LiveTarget<Query, ListResponse<Item>>
+  /** The name the list goes by for the page of a record, which leads back to it as it was left and on to the next one (`ui/way.ts`). */
+  way?: string | undefined
   /** In the order of the groups. */
   sort: NonNullable<Query['sort']>
   /** The head a record stands under: `letterOf` its name, or a word (its team). */

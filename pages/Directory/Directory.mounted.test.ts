@@ -7,6 +7,7 @@ import { useRouter, type Router } from 'vue-router'
 import { createFakeEngine } from '../../demo/src/fake/engine'
 import { theatre, type TheatrePerson } from '../../demo/src/fake/theatre'
 import { key, mount, settle, type StarterEngine } from '../../scripts/test/mount'
+import { backTo, forgetWays, wayOf } from '../../ui/way'
 import Directory from './Directory.vue'
 import { directoryOf, grouped, letterOf, type DirectoryOf } from './directory'
 
@@ -69,6 +70,16 @@ test('a tab shows as many as it counts, stands in the address, and Back undoes i
   await router.push('/customers')
   await settle(8)
   expect(names()).toHaveLength(everybody)
+})
+
+test('whoever opens a customer finds the way back to the tab and the search they came from, and the next one of these', async () => {
+  forgetWays()
+  const { names, router } = await open('/customers?tab=onHold')
+  const way = wayOf('customers')!
+  expect([way.ids.length, way.before, way.total]).toEqual([names().length, 0, names().length])
+  await router.push({ name: 'customers.detail', params: { id: way.ids[1]! } })
+  await settle(8)
+  expect(backTo('customers', '/customers', way.ids[1])).toBe('/customers?tab=onHold')
 })
 
 test('a late payment is a word and leads to the open orders of that customer: not all of them need be late', async () => {

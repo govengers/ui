@@ -4,7 +4,7 @@
 // compared by columns is a ListPage. What it lists stands in customers.directory.ts.
 import { computed, nextTick, onScopeDispose, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useLive, useLiveList } from '@/api/vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
@@ -20,6 +20,7 @@ import Tabs from '../../ui/Tabs/Tabs.vue'
 import { useTab } from '../../ui/Tabs/tabs'
 import { textIn, useAddress } from '../../ui/address'
 import { errorText } from '../../ui/submit'
+import { keepWay } from '../../ui/way'
 import DirectoryEntry from './DirectoryEntry.vue'
 import DirectoryLetters from './DirectoryLetters.vue'
 import { customers } from './customers.directory'
@@ -65,6 +66,17 @@ list.page.value = pageAsked.value
 watch(filter, value => (list.filter.value = value))
 watch(pageAsked, value => (list.page.value = value))
 const turn = (page: number): void => { write({ page: page === 1 ? undefined : String(page) }); scrollTo({ top: 0, behavior: 'instant' }) }
+
+if (of.way !== undefined) {
+  const { way } = of
+  const route = useRoute()
+  const { path } = route
+  watch([items, list.total, stale, () => route.fullPath], () => {
+    // On the way out the address is that of the next page already.
+    if (stale.value || error.value || route.path !== path) return
+    keepWay(way, { address: route.fullPath, ids: items.value.map(({ id }) => id), before: (list.page.value - 1) * size, total: list.total.value ?? null, size, query: { filter: filter.value, sort: of.sort } })
+  }, { flush: 'post', immediate: true })
+}
 
 const counts = of.views && useLive(of.views.counts, () => ({ field: of.views!.field, ...(search.value === '' ? {} : { filter: searched.value }) }))
 const countOf = (value?: string): number | undefined => counts?.data.value?.filter(entry => value === undefined || entry.value === value).reduce((sum, { count }) => sum + count, 0)
