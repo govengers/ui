@@ -18,11 +18,13 @@
 }
 .ui-item::before { content: ""; position: absolute; inset: 0 0 auto; border-block-start: var(--ui-item-rule) solid var(--ui-table-rule); pointer-events: none; }
 .ui-item:first-child::before { border-block-start-width: var(--_first, var(--ui-item-rule)); }
-:global([data-acts] .ui-item) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+:global([data-acts] .ui-item) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 0; }
 :global([data-acts] .ui-item > *) { grid-row: 1; }
 :global([data-acts][data-selectable] .ui-item > .ui-item__press) { grid-column: 2; }
-:global([data-acts][data-selectable] .ui-item > .ui-item__check) { grid-column: 1; }
+:global([data-acts][data-selectable] .ui-item > .ui-item__check) { grid-column: 1; margin-inline-end: var(--ui-space-3); }
+/* The gap is the action's own: a group in which nothing can be done ends on the edge like any other. */
 :global([data-acts] .ui-item > .ui-item__action) { grid-column: -2; }
+:global([data-acts] .ui-item > .ui-item__action:where(:not(:empty))) { margin-inline-start: var(--ui-space-3); }
 /* On its way to another group it covers the rows it passes. */
 .ui-item[data-travels] { z-index: 1; background: var(--_ground); }
 /* While one is pulled aside a sign lies under the rows, and nothing of it is seen through them. */
@@ -101,7 +103,7 @@
   .ui-item__title { -webkit-line-clamp: none; }
   .ui-item__text { flex-basis: 100%; white-space: normal; }
   .ui-item__end, .ui-item__note { margin-inline-start: 0; }
-  :global([data-acts] .ui-item > .ui-item__action) { grid-row: 2; grid-column: 1 / -1; justify-content: flex-start; margin-block-start: calc(-1 * var(--ui-row-py)); }
+  :global([data-acts] .ui-item > .ui-item__action) { grid-row: 2; grid-column: 1 / -1; justify-content: flex-start; margin-inline-start: 0; margin-block-start: calc(-1 * var(--ui-row-py)); }
   .ui-item__action > :deep(.ui-button[data-variant="ghost"]:first-child) { margin-inline-start: var(--_edge); }
   :global([data-selectable] .ui-item > .ui-item__press > .ui-item__lead) { display: none; }
 }
