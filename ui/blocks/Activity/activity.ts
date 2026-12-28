@@ -76,7 +76,7 @@ export function dayOf(at: string | Date): string {
 
 /** How many are newer than the last visit; none without one. */
 export function newSince(sorted: readonly ActivityEntry[], seen: string | undefined): number {
-  const since = seen === undefined ? NaN : Date.parse(seen)
+  const since = seen === undefined ? NaN : momentOf(seen).getTime()
   return sorted.filter(({ at }) => momentOf(at).getTime() > since).length
 }
 
@@ -112,9 +112,9 @@ export function around(what: string): [before: string, after: string] {
 }
 
 /** The entry as one line of plain text, with what it is now and what came of it, for a screen reader that hears it arrive. */
-export function sentence(entry: ActivityEntry): string {
+export function sentence(entry: ActivityEntry, t: (key: string) => string): string {
   const [before, after] = around(entry.what ?? '')
   const said = entry.what === undefined ? '' : entry.object ? `${before}${entry.object.label}${after}` : entry.what
-  const facts = [...(entry.changes ?? []).map(({ field, to }) => [field, to].filter(Boolean).join(' ')), entry.result].filter(Boolean)
+  const facts = [...(entry.changes ?? []).map(({ field, from, to }) => [field, ...(to === undefined && from !== undefined ? [t('ui.changeGone'), from] : [to])].filter(Boolean).join(' ')), entry.result].filter(Boolean)
   return [[[personOf(entry.by)?.name, said].filter(Boolean).join(' ').trim(), ...facts].filter(Boolean).join(', '), entry.text].filter(Boolean).join(': ')
 }

@@ -1,7 +1,7 @@
 // Activity mounted: the older ones behind one press, a new one that never moves a reader, the
 // person's own at once, and a focus that goes on when its Button is gone.
 import { beforeEach, expect, test } from 'bun:test'
-import { ref, type Component } from 'vue'
+import { reactive, ref, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { isOwn, own } from '../../changed'
 import Activity from './Activity.vue'
@@ -67,10 +67,98 @@ test('newest first: somebody else is let in at once while nobody reads, else on 
   entries.value = [...entries.value, entry(7)]
   await settle()
   expect(ids(view)[0]).toBe('e4')
-  button(view, '3 new entries')!.click()
+  button(view, '3 new')!.click()
   await settle()
   expect(ids(view).slice(0, 4)).toEqual(['e7', 'e6', 'e5', 'e4'])
   expect((document.activeElement as HTMLElement).dataset['entry']).toBe('e7')
+})
+
+test('what waits is not seen yet, and nothing waits once the oldest stand first', async () => {
+  const [seen, order] = [ref<string>(), ref('newest')]
+  const entries = ref(many(3))
+  const view = mount(Activity as Component, () => ({ entries: entries.value, order: order.value, 'onUpdate:seen': (at: string) => { seen.value = at } }))
+  await settle()
+  expect(seen.value).toBe(entry(3).at)
+  hover(view, 'pointerenter')
+  entries.value = [...entries.value, entry(4), entry(5)]
+  await settle()
+  expect([seen.value, ids(view)[0]]).toEqual([entry(3).at, 'e3'])
+  order.value = 'oldest'
+  await settle()
+  expect([seen.value, ids(view)]).toEqual([entry(5).at, ['e1', 'e2', 'e3', 'e4', 'e5']])
+})
+
+test('a page may write into its entries: what is done is said, older ones that came end the wait', async () => {
+  const entries = reactive([entry(3, { running: true, what: 'Running the tests', by: undefined }), entry(4)])
+  const view = mount(Activity as Component, () => ({ entries, older: 5 }))
+  await settle()
+  const show = button(view, 'Show 5 earlier entries')!
+  show.click()
+  await settle()
+  expect(show.getAttribute('aria-disabled')).toBe('true')
+  entries.unshift(entry(1), entry(2))
+  await settle()
+  expect(show.getAttribute('aria-disabled')).toBeNull()
+  Object.assign(entries[2]!, { running: false, what: 'Ran the tests', result: '218 passed' })
+  await settle()
+  expect(view.root.querySelector('[role="status"]')?.textContent).toBe('Ran the tests, 218 passed')
+})
+
+test('what lies below the screen, or in a tab nobody looks at, was not seen', async () => {
+  const seen = ref<string>()
+  const observers = new Map<Element, (entries: { isIntersecting: boolean }[]) => void>()
+  const scope = globalThis as Record<string, unknown>
+  scope['IntersectionObserver'] = class {
+    constructor(private readonly tell: (entries: { isIntersecting: boolean }[]) => void) {}
+    observe(element: Element) { observers.set(element, this.tell) }
+    disconnect() {}
+  }
+  try {
+    const entries = ref(many(20))
+    const view = mount(Activity as Component, () => ({ entries: entries.value, 'onUpdate:seen': (at: string) => { seen.value = at } }))
+    await settle()
+    expect(seen.value).toBeUndefined()
+    const foot = [...view.root.querySelectorAll('.ui-activity__edge')].at(-1)!
+    const look = (isIntersecting: boolean) => observers.get(foot)!([{ isIntersecting }])
+    look(true)
+    await settle()
+    expect(seen.value).toBe(entry(20).at)
+    let state = 'hidden'
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+    document.dispatchEvent(new Event('visibilitychange'))
+    entries.value = [...entries.value, entry(21)]
+    await settle()
+    expect(seen.value).toBe(entry(20).at)
+    state = 'visible'
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    expect(seen.value).toBe(entry(21).at)
+    view.unmount()
+  } finally {
+    delete scope['IntersectionObserver']
+    delete (document as unknown as Record<string, unknown>)['visibilityState']
+  }
+})
+
+test('one that comes late for a time that is folded away is there when it is let in', async () => {
+  const { view, entries } = show(many(10), { limit: 4, order: 'newest' })
+  await settle()
+  hover(view, 'pointerenter')
+  entries.value = [...entries.value, { ...entry(6), id: 'late', at: new Date(Date.parse(entry(6).at) + 30_000).toISOString() }]
+  await settle()
+  expect(ids(view)).toEqual(['e10', 'e9', 'e8', 'e7'])
+  button(view, '1 new')!.click()
+  await settle()
+  expect(ids(view)).toEqual(['e10', 'e9', 'e8', 'e7', 'late'])
+  expect((document.activeElement as HTMLElement).dataset['entry']).toBe('late')
+})
+
+test("a colleague's entry that comes together with the reader's own is said", async () => {
+  const { view, entries } = show(many(3), { order: 'newest', me: 'Ruth Zellmer' })
+  await settle()
+  own(() => { entries.value = [...entries.value, entry(4), entry(5, { by: 'Ruth Zellmer' })] })
+  await settle()
+  expect(view.root.querySelector('[role="status"]')?.textContent).toBe('Bo Li did 4')
 })
 
 test("the person's own word is never kept back, and what waited comes with it", async () => {
@@ -91,7 +179,7 @@ test("with the reader's name, a colleague's entry waits also while a call of one
   own(() => { entries.value = [...entries.value, entry(4)] })
   await settle()
   expect(ids(view)[0]).toBe('e3')
-  expect(button(view, '1 new entry')).toBeDefined()
+  expect(button(view, '1 new')?.getAttribute('aria-label')).toBe('1 new entry')
   own(() => { entries.value = [...entries.value, entry(5, { by: 'Ruth Zellmer' })] })
   await settle()
   expect(ids(view).slice(0, 2)).toEqual(['e5', 'e4'])
@@ -170,7 +258,7 @@ test('older ones that did not come: the Button can be pressed again', async () =
   expect(button(view, 'earlier')!.getAttribute('aria-disabled')).toBeNull()
 })
 
-const lines = (view: Mounted) => [...view.root.querySelectorAll<HTMLElement>('ol > li')].map((row) => row.dataset['entry'] ?? 'visit')
+const lines = (view: Mounted) => [...view.root.querySelectorAll<HTMLElement>('ol > li:not([inert])')].map((row) => row.dataset['entry'] ?? 'visit')
 
 test('a line shows where one was last here, and all that is newer stands open; what comes now does not move it', async () => {
   const { view, entries } = show(many(12), { limit: 4, seen: entry(6).at })
@@ -183,6 +271,11 @@ test('a line shows where one was last here, and all that is newer stands open; w
   entries.value = [...entries.value, entry(13)]
   await settle()
   expect(lines(view).filter((line) => line === 'visit')).toHaveLength(1)
+  // Said before the first of the new ones, and only here now: it is new, too.
+  entries.value = [...entries.value, { ...entry(6), id: 'late', at: new Date(Date.parse(entry(6).at) + 30_000).toISOString() }]
+  await settle()
+  expect(lines(view).slice(5, 9)).toEqual(['e6', 'visit', 'late', 'e7'])
+  expect(view.root.querySelector('[role="status"]')?.textContent).toBe('Bo Li did 6')
 })
 
 test('newest first the line stands under what is new; without anything new, or on the first visit, there is none', async () => {

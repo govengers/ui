@@ -2,13 +2,13 @@
 // Activity: who did what when on a record, by day, with what people said about it in between. The
 // older ones wait behind a Button; what somebody else adds never moves the row one is reading: above
 // a reader it waits, below one it says so. A line shows where one was last here.
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
-import { useBeyond } from '../../beyond'
+import { useBeyond, useSight } from '../../beyond'
 import { dueIn } from '../../due'
 import { useNow } from '../../now'
 import { againOf, dayName, daysOf, inOrder, sentence, type ActivityEntry, type ActivityOrder } from './activity'
@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<{
   limit?: number | undefined
   /** How many still older ones the server has: they are asked for with `older`. */
   older?: number | undefined
-  /** ISO time of the reader's last visit, from before this one: what is newer stands open, after a line that says so. */
+  /** ISO time of the reader's last visit: what is newer stands open, after a line that says so. Read once, when the record is opened. */
   seen?: string | undefined
   /** The reader's own name, as it stands in `by`: only their own entry comes in over what they are reading. */
   me?: string | undefined
@@ -33,7 +33,12 @@ const props = withDefaults(defineProps<{
   /** Why it could not be read, as a sentence. */
   error?: string | undefined
 }>(), { order: 'oldest', limit: 10, older: 0 })
-const emit = defineEmits<{ older: []; retry: [] }>()
+const emit = defineEmits<{
+  older: []
+  retry: []
+  /** The time of the newest one the reader has had before them: the next `seen`. What still waits is not among them. */
+  'update:seen': [at: string]
+}>()
 defineSlots<{
   /** In place of the face or the sign. */
   mark?: (scope: { entry: ActivityEntry }) => unknown
@@ -59,17 +64,25 @@ const edge = (side: 'top' | 'bottom') => (): number => Math.max(0, parseFloat(ge
 const above = useBeyond(head, 'top', edge('top'))
 const below = useBeyond(foot, 'bottom', edge('bottom'))
 const reading = (): boolean => hovered.value || above.value || (root.value?.contains(document.activeElement) ?? false)
-const { shown, visit, folded, waiting, arrived, told, unfold, letIn } = useArrivals(() => props.entries, () => props.order, () => props.limit, () => props.seen, () => props.me, reading)
+const { shown, since, visit, folded, waiting, arrived, told, unfold, letIn } = useArrivals(() => props.entries, () => props.order, () => props.limit, () => props.seen, () => props.me, reading)
 const days = computed(() => daysOf(shown.value, visit.value).map((day) => ({ ...day, again: againOf(day) })))
 const more = computed(() => folded.value + props.older)
-const visited = computed(() => (props.seen ? t('ui.activitySeen', { when: dueIn(props.seen, locale.value, now.value).text }) : ''))
+const visited = computed(() => (since.value ? t('ui.activitySeen', { when: dueIn(since.value, locale.value, now.value).text }) : ''))
 
 /** New ones at the end, under the edge of the screen, until they are seen. */
 const unseen = ref(0)
 watch(arrived, (entries) => { if (props.order === 'oldest' && below.value) unseen.value += entries.length })
 watch(below, (hidden) => { if (!hidden) unseen.value = 0 })
 const news = computed(() => (props.order === 'newest' ? waiting.value : unseen.value))
-const heard = computed(() => told.value.map(sentence).join('. '))
+/** The newest one that stands there, once its end of the list was on the screen: what lies below it, or in a tab nobody looks at, was not seen. */
+const inSight = useSight(computed(() => (props.order === 'newest' ? head.value : foot.value)))
+const looking = ref(document.visibilityState !== 'hidden')
+const look = (): void => { looking.value = document.visibilityState !== 'hidden' }
+onMounted(() => document.addEventListener('visibilitychange', look))
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', look))
+const reached = computed(() => (inSight.value && looking.value ? shown.value.at(props.order === 'newest' ? 0 : -1)?.at : undefined))
+watch(reached, (at) => { if (at !== undefined) emit('update:seen', at) }, { immediate: true })
+const heard = computed(() => told.value.map((entry) => sentence(entry, t)).join('. '))
 
 const rowOf = (entry: string | undefined): HTMLElement | undefined => [...root.value?.querySelectorAll<HTMLElement>('[data-entry]:not([inert])') ?? []].find((row) => row.dataset['entry'] === entry)
 /** To the row, for the eye and for the keys; the Button that led there may be gone. */
@@ -90,9 +103,8 @@ function showOlder(): void {
   asked.value = inOrder(props.entries)[0]?.id
   emit('older')
 }
-watch(() => props.entries, (entries) => {
+watch(() => inOrder(props.entries), (sorted) => {
   if (asked.value === undefined) return
-  const sorted = inOrder(entries)
   const at = sorted.findIndex(({ id }) => id === asked.value)
   if (at === 0) return
   asked.value = undefined
@@ -131,7 +143,7 @@ function showNew(): void {
       <div v-else-if="!error" class="ui-activity__empty"><slot name="empty">{{ t('ui.activityEmpty') }}</slot></div>
     </template>
     <template v-else>
-      <div v-if="news > 0 && order === 'newest'" class="ui-activity__news"><Button size="sm" @click="showNew"><template #icon><Icon name="arrow-up" /></template>{{ t('ui.activityNew', { n: news }, news) }}</Button></div>
+      <div v-if="news > 0 && order === 'newest'" class="ui-activity__news"><Button size="sm" :label="t('ui.activityNew', { n: news }, news)" @click="showNew"><template #icon><Icon name="arrow-up" /></template>{{ t('ui.activityNewShort', { n: news }) }}</Button></div>
       <div v-if="more > 0 && order === 'oldest'" class="ui-activity__more"><Button size="sm" variant="ghost" :loading="asked !== undefined" @click="showOlder">{{ t('ui.activityOlder', { n: more }, more) }}</Button></div>
       <div v-for="day in days" :key="day.key" class="ui-activity__day">
         <p :id="`${id}-${day.key}`" class="ui-activity__date"><time :datetime="day.key">{{ dayName(day.at, now, locale, t) }}</time></p>
@@ -151,7 +163,7 @@ function showNew(): void {
         </TransitionGroup>
       </div>
       <div v-if="more > 0 && order === 'newest'" class="ui-activity__more"><Button size="sm" variant="ghost" :loading="asked !== undefined" @click="showOlder">{{ t('ui.activityOlder', { n: more }, more) }}</Button></div>
-      <div v-if="news > 0 && order === 'oldest'" class="ui-activity__news" data-end><Button size="sm" @click="showNew"><template #icon><Icon name="arrow-down" /></template>{{ t('ui.activityNew', { n: news }, news) }}</Button></div>
+      <div v-if="news > 0 && order === 'oldest'" class="ui-activity__news" data-end><Button size="sm" :label="t('ui.activityNew', { n: news }, news)" @click="showNew"><template #icon><Icon name="arrow-down" /></template>{{ t('ui.activityNewShort', { n: news }) }}</Button></div>
     </template>
     <span ref="foot" class="ui-activity__edge" />
     <p class="ui-visually-hidden" role="status">{{ heard }}</p>
@@ -159,7 +171,7 @@ function showNew(): void {
 </template>
 
 <style scoped>
-.ui-activity { --ui-activity-gutter: 1.75rem; container-type: inline-size; display: flex; flex-direction: column; min-width: 0; max-width: var(--ui-content-max); }
+.ui-activity { --ui-activity-gutter: 1.75rem; container-type: inline-size; display: flex; flex-direction: column; min-width: 0; max-width: 40rem; }
 .ui-activity__edge { height: 0; }
 .ui-activity__day + .ui-activity__day { margin-block-start: var(--ui-space-6); }
 .ui-activity__date { margin-block-end: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
@@ -190,10 +202,11 @@ function showNew(): void {
 @media (forced-colors: none) { .ui-activity__more > .ui-button { margin-inline-start: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); } }
 
 /* It stands over the list, on the line of the day: nothing moves when it comes. In the middle of the list it lies at the end of a
-   row, where the time is, and never over who did what. */
+   row, no wider than the time there, and never over who did what. */
 .ui-activity__news { position: sticky; inset-block-start: calc(max(0px, var(--ui-sticky-top)) + var(--ui-space-2)); z-index: var(--ui-z-sticky); display: grid; justify-items: end; height: 0; }
 .ui-activity__news[data-end] { inset-block: auto calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-control-h-sm) + var(--ui-space-3)); }
 .ui-activity__news > .ui-button { margin-block-start: -0.375rem; border-radius: var(--ui-radius-pill); padding-inline: var(--ui-space-3); background: var(--ui-raised); box-shadow: var(--ui-shadow-md); animation: ui-activity-news var(--ui-duration) var(--ui-ease-out) backwards; }
+@container (max-width: 26rem) { .ui-activity__news > .ui-button > :deep(.ui-icon) { display: none; } }
 @keyframes ui-activity-news { from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel)); } }
 
 .ui-activity__error { margin-block-end: var(--ui-space-4); border-radius: var(--ui-radius-control); }

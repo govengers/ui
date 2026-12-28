@@ -361,9 +361,11 @@ export const messages = {
       activityEmpty: 'Changes and comments will appear here.',
       activityOlder: 'Show 1 earlier entry | Show {n} earlier entries',
       activityNew: '1 new entry | {n} new entries',
+      activityNewShort: '{n} new',
       activitySeen: 'You were last here {when}',
       changeFrom: 'from',
       changeTo: 'to',
+      changeGone: 'removed:',
       // DescriptionList
       noValue: 'Not set',
       copyNamed: 'Copy {name}',
@@ -1516,9 +1518,11 @@ export const messages = {
       activityEmpty: 'Hier erscheinen Änderungen und Kommentare.',
       activityOlder: '1 früheren Eintrag zeigen | {n} frühere Einträge zeigen',
       activityNew: '1 neuer Eintrag | {n} neue Einträge',
+      activityNewShort: '{n} neu',
       activitySeen: 'Zuletzt hier: {when}',
       changeFrom: 'von',
       changeTo: 'auf',
+      changeGone: 'entfernt:',
       // DescriptionList
       noValue: 'Nicht angegeben',
       copyNamed: '{name} kopieren',

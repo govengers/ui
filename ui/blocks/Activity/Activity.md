@@ -52,7 +52,7 @@ Do not load:
 | `order` | `'oldest' \| 'newest'` | `'oldest'` | `oldest` reads as a story and ends where the next word is written; `newest` answers "what happened last", for a side column |
 | `limit` | `number` | `10` | how many stand open at first, always the newest; one or two more are shown, too |
 | `older` | `number` | `0` | how many still older ones the server has; the Button counts them, asks with `older` and turns until they are in `entries` |
-| `seen` | `string` | - | ISO time of the reader's last visit, from before this one: a line "You were last here yesterday, 17:40" stands at its place, and all that is newer is open, also beyond `limit`. When all of them are newer there is no line, and all are open |
+| `seen` | `string` | - | ISO time of the reader's last visit, `v-model:seen`: a line "You were last here yesterday, 17:40" stands at its place, and all that is newer is open, also beyond `limit`. When all of them are newer there is no line, and all are open. Read once, when the record is opened |
 | `me` | `string` | - | the reader's own name, as it stands in `by`: with it a colleague's entry waits also while a call of the reader's is on its way |
 | `label` | `string` | `ui.activity` | its name for assistive technology |
 | `loading` | `boolean` | `false` | placeholders while there are no entries; entries that are there stay |
@@ -85,6 +85,7 @@ Do not load:
 |-------|---------|------|
 | `older` | none | the Button was pressed and `older` is above 0: put the older ones into `entries` |
 | `retry` | none | the Button beside the `error` was pressed |
+| `update:seen` | `at` | the time of the newest entry the reader has had before them: keep it as the next `seen`. It comes once the newest end of the list has been on the screen, in a tab that is looked at: who leaves a long history half read finds the rest marked as new again. What waits behind "2 new" is not among them either |
 
 ## Slots
 
@@ -104,7 +105,7 @@ done, its words and its mark change in place. Nothing moves on the first paint.
 New ones and a reader:
 
 - `newest`: while the pointer or the focus is in the list, or its start has scrolled away, they wait behind
-  "2 new entries" at the top. Otherwise they come in.
+  "2 new" at the top. Otherwise they come in.
 - `oldest`: they come in at the end, below what is read. Is the end under the edge of the screen, the
   Button at the bottom says so and leads there.
 - What the person did in this page (`useSubmit`, `useUndo`, or `own()` of [changed](../../changed.md))
@@ -112,8 +113,8 @@ New ones and a reader:
 
 ## Texts
 
-`ui.activity`, `ui.activityEmpty`, `ui.activityOlder`, `ui.activityNew`, `ui.activitySeen`, `ui.changeFrom`, `ui.changeTo`,
-`ui.today`, `ui.yesterday`, `ui.running`, `ui.retry`.
+`ui.activity`, `ui.activityEmpty`, `ui.activityOlder`, `ui.activityNew`, `ui.activityNewShort`, `ui.activitySeen`, `ui.changeFrom`, `ui.changeTo`,
+`ui.changeGone`, `ui.today`, `ui.yesterday`, `ui.running`, `ui.retry`.
 
 ## Agent
 
@@ -128,8 +129,10 @@ what was running and is done, is said once through a polite status.
 - The field for the next comment is the page's and stands after the list, with `order="oldest"`.
 - Say what happened, not what was called: "moved the delivery", not "updated deliveryDate". Changes of
   several fields in one save are one entry with several `changes`.
-- Read `seen` once, when the record is opened, and write the new time when it is left: a time that follows the reader
-  shows nothing. What is said while one is here never moves the line.
+- Keep `seen` for each person and record, on the server or in the browser, and bind it with `v-model:seen`. Do not write the time
+  at which somebody leaves: what came last and was never looked at would count as seen. The line stays where it was while one is here.
+- A day alone cannot tell a second entry of that day from one that was there: hand the time at which it was entered where it has to
+  count as new.
 - A name is semibold where somebody else goes on; while the same person does, it is quiet.
-- It is at most `--ui-content-max` wide, or the times stand too far from their sentences.
+- It is at most 40rem wide, or the times stand too far from their sentences.
 - Its list is not a log that follows its end. For a conversation in a box of its own take MessageList.

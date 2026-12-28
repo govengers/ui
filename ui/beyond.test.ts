@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { defineComponent, h, ref, type Ref } from 'vue'
 import { mount, settle, type Mounted } from '../scripts/test/mount'
 import { TestResizeObserver } from '../scripts/test/resize'
-import { useBeyond } from './beyond'
+import { useBeyond, useSight } from './beyond'
 
 type Entry = Pick<IntersectionObserverEntry, 'isIntersecting' | 'intersectionRatio' | 'boundingClientRect' | 'rootBounds'>
 let see: (entries: Entry[]) => void
@@ -83,4 +83,15 @@ test('a box that was not drawn (a closed dialog) is asked again when it opens', 
   } finally {
     delete box.checkVisibility
   }
+})
+
+test('in sight only once it was on the screen', async () => {
+  let inSight!: Ref<boolean>
+  view = mount(defineComponent({ setup() { const element = ref<HTMLElement | null>(null); inSight = useSight(element); return () => h('p', { ref: element }) } }))
+  await settle(1)
+  expect(inSight.value).toBe(false)
+  see([entry(true, 40)])
+  expect(inSight.value).toBe(true)
+  see([entry(true, 40), entry(false, 900)])
+  expect(inSight.value).toBe(false)
 })

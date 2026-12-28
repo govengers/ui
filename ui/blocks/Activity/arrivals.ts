@@ -8,8 +8,10 @@ import { inOrder, newSince, personOf, type ActivityEntry, type ActivityOrder } f
 const few = 2
 
 export interface Arrivals {
-  /** The first one, in the order of the page, on the other side of the reader's last visit. */
-  visit: Readonly<Ref<string | undefined>>
+  /** When the reader was last here, as it was when the record was opened. */
+  since: Readonly<Ref<string | undefined>>
+  /** The first one, in the order of the page, on the other side of that visit. */
+  visit: ComputedRef<string | undefined>
   /** In the order they stand on the page. */
   shown: ComputedRef<ActivityEntry[]>
   /** How many older ones are folded away. */
@@ -34,7 +36,15 @@ export function useArrivals(entries: () => readonly ActivityEntry[], order: () =
   const told = shallowRef<readonly ActivityEntry[]>([])
   /** The oldest one that stands on the page; from there on the list only grows. */
   const first = ref<string>()
-  const visit = ref<string>()
+  const since = ref<string>()
+  /** Whether there is something on both sides of the last visit. */
+  const parted = ref(false)
+  // By the time: what comes, or is said, while one is here moves no mark, and what arrives late stands on its side of it.
+  const visit = computed(() => {
+    const all = sorted.value.length
+    const news = newSince(sorted.value, since.value)
+    return parted.value && news > 0 ? sorted.value[order() === 'newest' ? all - news - 1 : all - news]?.id : undefined
+  })
   let known = new Set<string>()
   let going = new Set<string>()
   const running = (): Set<string> => new Set(sorted.value.filter((entry) => entry.running).map(({ id }) => id))
@@ -45,24 +55,27 @@ export function useArrivals(entries: () => readonly ActivityEntry[], order: () =
     arrived.value = told.value = []
     going = running()
     const all = sorted.value.length
-    // What is new since the last visit stands open, however much it is. Found once: what comes, or is
-    // said, while one is here moves no mark.
-    const news = newSince(sorted.value, seen())
+    // What is new since the last visit stands open, however much it is.
+    since.value = seen()
+    const news = newSince(sorted.value, since.value)
     // Where all of it is new there is nothing to part it from.
-    const parted = news > 0 && news < all
-    visit.value = parted ? sorted.value[order() === 'newest' ? all - news - 1 : all - news]?.id : undefined
+    parted.value = news > 0 && news < all
     const least = limit()
     // Newest first the line hangs on the entry under it, so that one stands open, too.
-    const most = least === undefined ? undefined : Math.max(least, news + (parted && order() === 'newest' ? 1 : 0))
+    const most = least === undefined ? undefined : Math.max(least, news + (parted.value && order() === 'newest' ? 1 : 0))
     first.value = most !== undefined && all > most + few ? sorted.value[all - most]?.id : undefined
   }
   start()
 
-  watch(sorted, (now, was) => {
-    const last = now.reduce((found, { id }, index) => (known.has(id) ? index : found), -1)
+  // The other way round nothing comes in over the reader any more.
+  watch(order, () => { held.value = new Set() })
+  // What runs is asked for by itself: a page may write into its entries instead of handing over new ones.
+  watch([sorted, () => [...running()].join()] as const, ([now], [was]) => {
+    const oldest = now.findIndex(({ id }) => known.has(id))
     // Not one of them is left: another record.
-    if (last < 0) return start()
-    const fresh = now.slice(last + 1)
+    if (oldest < 0) return start()
+    // What stands before all that was known are older ones that were asked for; anything else is new here, also when it comes late.
+    const fresh = now.filter(({ id }, index) => index > oldest && !known.has(id))
     const ended = now.filter((entry) => going.has(entry.id) && !entry.running)
     going = running()
     for (const { id } of now) known.add(id)
@@ -77,11 +90,15 @@ export function useArrivals(entries: () => readonly ActivityEntry[], order: () =
     }
     // The person's own word is never kept from them, and with it comes what waited.
     // A colleague's that comes while a call of one's own is on its way is still the colleague's.
-    const own = before.value !== undefined && (me() === undefined || fresh.some(({ by }) => personOf(by)?.name === me()))
+    const isMine = ({ by }: ActivityEntry): boolean => me() === undefined || personOf(by)?.name === me()
+    const own = before.value !== undefined && fresh.some(isMine)
     held.value = own || (order() === 'oldest') || (still.length === 0 && !reading()) ? new Set() : new Set([...still, ...fresh.map(({ id }) => id)])
-    if (own) return
-    arrived.value = fresh
-    told.value = [...ended, ...fresh]
+    // One that comes late for a time that is folded away opens the fold down to it: nobody would find it there.
+    if (first.value !== undefined && now.indexOf(fresh[0]!) < now.findIndex(({ id }) => id === first.value)) first.value = fresh[0]!.id
+    const others = own ? fresh.filter((entry) => !isMine(entry)) : fresh
+    if (others.length === 0) return
+    arrived.value = others
+    told.value = [...ended, ...others]
   })
 
   const from = computed(() => Math.max(0, sorted.value.findIndex(({ id }) => id === first.value)))
@@ -91,6 +108,7 @@ export function useArrivals(entries: () => readonly ActivityEntry[], order: () =
   })
   return {
     shown,
+    since,
     visit,
     arrived,
     told,
@@ -102,8 +120,9 @@ export function useArrivals(entries: () => readonly ActivityEntry[], order: () =
       return id
     },
     letIn: () => {
+      const newest = sorted.value.filter(({ id }) => held.value.has(id)).at(-1)?.id
       held.value = new Set()
-      return sorted.value.at(-1)?.id
+      return newest
     },
   }
 }

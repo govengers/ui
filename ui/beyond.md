@@ -44,6 +44,7 @@ Do not load:
 | Function | What |
 |----------|------|
 | `useBeyond(element, side, edge, part?)` | a ref: true while the element is past the `'top'` or the `'bottom'`; `edge()` answers where that edge lies, in pixels and as the `top` or `bottom` of something sticky says it; with `part` already when a part of it is |
+| `useSight(element)` | a ref: true while the element stands on the screen; for "has it been seen", where neither side is an edge |
 | `scroller(element)` | the box it scrolls in, null for the page |
 
 ```vue

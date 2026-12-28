@@ -1,5 +1,5 @@
 // beyond: whether an element lies past an edge of the screen it scrolls in. The title of a page that
-// has gone under the top bar, the end of a form that is still below.
+// has gone under the top bar, the end of a form that is still below. And whether it is in sight at all.
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 
 /**
@@ -56,6 +56,20 @@ export function useBeyond(element: Readonly<Ref<HTMLElement | null>>, side: 'top
   watch([element, edge], start, { flush: 'post', immediate: true })
   onBeforeUnmount(stop)
   return beyond
+}
+
+/** True while the element stands on the screen, also when it was never scrolled to. Where nothing observes, it does. */
+export function useSight(element: Readonly<Ref<HTMLElement | null>>): Ref<boolean> {
+  const inSight = ref(typeof IntersectionObserver === 'undefined')
+  let sight: IntersectionObserver | undefined
+  watch(element, (now) => {
+    sight?.disconnect()
+    if (!now || typeof IntersectionObserver === 'undefined') return
+    sight = new IntersectionObserver((entries) => { inSight.value = entries.at(-1)?.isIntersecting ?? false })
+    sight.observe(now)
+  }, { flush: 'post', immediate: true })
+  onBeforeUnmount(() => sight?.disconnect())
+  return inSight
 }
 
 /** The box an element scrolls in; null for the page. */

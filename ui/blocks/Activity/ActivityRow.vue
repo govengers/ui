@@ -62,7 +62,7 @@ const exact = computed(() => (isDay(props.entry.at) ? formatDate(`${props.entry.
       <ul v-if="changes.length > 0" class="ui-activity-row__changes">
         <li v-for="(change, index) in changes" :key="index">
           <span v-if="change.field" class="ui-activity-row__field">{{ change.field }}</span>
-          <del v-if="change.from !== undefined"><span class="ui-visually-hidden">{{ t('ui.changeFrom') + ' ' }}</span>{{ change.from }}</del>
+          <del v-if="change.from !== undefined"><span class="ui-visually-hidden">{{ t(change.to === undefined ? 'ui.changeGone' : 'ui.changeFrom') + ' ' }}</span>{{ change.from }}</del>
           <ins v-if="change.to !== undefined"><span class="ui-visually-hidden">{{ t('ui.changeTo') + ' ' }}</span>{{ change.to }}</ins>
         </li>
       </ul>
@@ -109,7 +109,7 @@ a.ui-activity-row__object { text-decoration-color: var(--ui-border-strong); }
 .ui-activity-row__changes del { color: var(--ui-muted); text-decoration-color: var(--ui-border-strong); }
 .ui-activity-row__changes ins { color: var(--ui-ink); font-weight: var(--ui-weight-medium); text-decoration: none; }
 
-.ui-activity-row__text { max-width: var(--ui-measure); color: var(--ui-ink); }
+.ui-activity-row__text { max-width: var(--ui-measure); color: var(--ui-ink); text-wrap: pretty; }
 /* The line breaks of what was typed; Markdown has its own. */
 .ui-activity-row__text[data-plain] { white-space: pre-line; }
 

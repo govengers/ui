@@ -16,7 +16,7 @@ const day = (back: number, clock: string): string => {
   return date.toISOString()
 }
 const ago = (minutes: number): string => new Date(Date.now() - minutes * 60_000).toISOString()
-const order = { label: 'SO-20418', to: '/orders' }
+const order = { label: 'SO-20418' }
 
 // An order for twelve deck hatches, from the first draft to the day before it leaves.
 const order20418 = ref<ActivityEntry[]>([
@@ -24,9 +24,9 @@ const order20418 = ref<ActivityEntry[]>([
   { id: 'a02', at: day(9, '10:22'), by: 'Aylin Demir', what: 'added 12 deck hatches, 600 x 450' },
   { id: 'a03', at: day(9, '10:31'), by: 'Aylin Demir', what: 'gave a 4% discount' },
   { id: 'a04', at: day(8, '08:15'), by: 'Ruth Zellmer', what: 'approved the discount', icon: 'check', tone: 'success' },
-  { id: 'a05', at: day(8, '08:47'), what: 'Confirmation sent to bo@lindqvist.example', icon: 'mail' },
+  { id: 'a05', at: day(8, '08:47'), what: 'Confirmation sent to {object}', object: { label: 'bo@lindqvist.example', href: 'mailto:bo@lindqvist.example' }, icon: 'mail' },
   { id: 'a06', at: day(8, '11:02'), by: 'Tomasz Wrona', what: 'reserved 9 hatches in hall 2' },
-  { id: 'a07', at: day(7, '14:36'), by: 'Tomasz Wrona', what: 'ordered the missing 3 on {object}', object: { label: 'PO-7731', to: '/orders' }, icon: 'shopping-cart' },
+  { id: 'a07', at: day(7, '14:36'), by: 'Tomasz Wrona', what: 'ordered the missing 3 on {object}', object: { label: 'PO-7731' }, icon: 'shopping-cart' },
   { id: 'a08', at: day(6, '09:10'), by: 'Aylin Demir', what: 'changed the address', changes: [{ field: 'Street', from: 'Quay 4', to: 'Quay 4, gate B' }, { field: 'Contact', from: 'Bo Lindqvist', to: 'Mette Lindqvist' }] },
   { id: 'a09', at: day(1, '11:20'), by: 'Tomasz Wrona', what: 'moved the delivery', icon: 'calendar', changes: [{ from: 'Thursday', to: 'Friday' }] },
   { id: 'a10', at: day(1, '11:48'), by: 'Tomasz Wrona', text: 'Two of the three new hatches arrived with scratched frames. I\'ll return them and take two from the Harbek stock, they don\'t need theirs until next month.' },
@@ -46,7 +46,7 @@ function say(): void {
 // The same order beside a form: the newest first, and a colleague who goes on working.
 const coming: Omit<ActivityEntry, 'id' | 'at'>[] = [
   { by: 'Tomasz Wrona', what: 'packed 12 hatches on 2 pallets', icon: 'package' },
-  { by: 'Tomasz Wrona', what: 'booked the truck', icon: 'truck', changes: [{ to: 'Friday, 13:15' }] },
+  { by: 'Tomasz Wrona', what: 'booked the truck', icon: 'truck', changes: [{ to: 'Friday, 1:15 PM' }] },
   { by: 'Ruth Zellmer', text: 'The crane papers are in the folder.' },
 ]
 const beside = ref<ActivityEntry[]>(order20418.value.slice(-10))
@@ -63,7 +63,7 @@ const passed = ref(131)
 const running = ref(true)
 const paying = ref<string>()
 const run = computed<ActivityEntry[]>(() => [
-  { id: 'r1', at: began[0]!, what: 'Read what changed between 7.9 and 8.3 of the payment library', icon: 'book', result: '3 renamed' },
+  { id: 'r1', at: began[0]!, what: 'Read what changed between 7.9 and 8.3 of the payment library', icon: 'book', result: '3 calls renamed' },
   { id: 'r2', at: began[1]!, what: 'Found the files that use it', icon: 'search', result: '11 files', detail: { label: 'Show the files', text: 'checkout/pay.ts\ncheckout/refund.ts\ncheckout/receipt.ts\norders/deposit.ts\norders/cancel.ts\nadmin/payouts.ts\nadmin/search.ts\njobs/retry-failed.ts\njobs/daily-report.ts\ntests/pay.test.ts\ntests/refund.test.ts' } },
   { id: 'r3', at: began[2]!, what: 'Updated the renamed calls', icon: 'pencil', result: '+38 -29' },
   { id: 'r4', at: began[3]!, by: 'Jonas Eide', text: 'Leave admin/search.ts alone, Mira is working on it.' },
@@ -121,7 +121,7 @@ function again(): void {
 </template>
 
 <style scoped>
-.say { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; max-width: var(--ui-content-max); margin-block-start: var(--ui-space-5); }
+.say { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; max-width: 40rem; margin-block-start: var(--ui-space-5); }
 .say > :nth-child(2) { flex: 1 1 7rem; min-width: 0; }
 .beside { width: min(100%, 22rem); display: grid; gap: var(--ui-space-5); justify-items: start; }
 .beside > :first-child { width: 100%; }

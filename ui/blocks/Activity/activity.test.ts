@@ -31,11 +31,13 @@ describe('activity', () => {
   })
 
   test('an entry as one line', () => {
-    expect(sentence({ id: 'a', at: '', by: { name: 'Bo Li' }, what: 'moved {object} to Friday', object: { label: 'PO-7' } })).toBe('Bo Li moved PO-7 to Friday')
-    expect(sentence({ id: 'a', at: '', by: 'Bo Li', text: 'It fits.' })).toBe('Bo Li: It fits.')
-    expect(sentence({ id: 'a', at: '', what: 'Confirmation sent' })).toBe('Confirmation sent')
-    expect(sentence({ id: 'a', at: '', by: 'Bo Li', what: 'moved the delivery', changes: [{ from: 'Thursday', to: 'Friday' }] })).toBe('Bo Li moved the delivery, Friday')
-    expect(sentence({ id: 'a', at: '', what: 'Ran the checkout tests', result: '218 passed' })).toBe('Ran the checkout tests, 218 passed')
+    const t = (key: string): string => key.replace('ui.changeGone', 'removed:')
+    expect(sentence({ id: 'a', at: '', by: { name: 'Bo Li' }, what: 'moved {object} to Friday', object: { label: 'PO-7' } }, t)).toBe('Bo Li moved PO-7 to Friday')
+    expect(sentence({ id: 'a', at: '', by: 'Bo Li', text: 'It fits.' }, t)).toBe('Bo Li: It fits.')
+    expect(sentence({ id: 'a', at: '', what: 'Confirmation sent' }, t)).toBe('Confirmation sent')
+    expect(sentence({ id: 'a', at: '', by: 'Bo Li', what: 'moved the delivery', changes: [{ from: 'Thursday', to: 'Friday' }] }, t)).toBe('Bo Li moved the delivery, Friday')
+    expect(sentence({ id: 'a', at: '', by: 'Bo Li', what: 'changed the address', changes: [{ field: 'Contact', from: 'Mette' }] }, t)).toBe('Bo Li changed the address, Contact removed: Mette')
+    expect(sentence({ id: 'a', at: '', what: 'Ran the checkout tests', result: '218 passed' }, t)).toBe('Ran the checkout tests, 218 passed')
   })
 
   test('a day without a time is that day everywhere, before what has a time', () => {
