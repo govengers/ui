@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // The frame of Tillerway: what waits as a count, a new task, the search, live updates, whoever sits here,
 // and the notices that hold on every view.
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import type { Account } from '../../../../ui/AppShell/AppShell.vue'
 import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
+import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
 import { ariaKeys, useShortcuts, type Keys } from '../../../../ui/shortcuts'
 import { useSample, type SampleNavItem } from '../sample'
@@ -23,7 +24,10 @@ import { resultLink, searchGroups } from './search'
 import { useStore } from './store'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
-const { t } = useI18n()
+const { t, locale, getLocaleMessage, setLocaleMessage } = useI18n({ useScope: 'global' })
+// A European company writes 14:30 and starts the week on Monday; every piece reads that from the locale.
+setLocaleMessage('en-GB', getLocaleMessage('en'))
+if (locale.value === 'en') locale.value = 'en-GB'
 const router = useRouter()
 const sample = useSample()
 const { state, held, hold, lostSince } = useStore()
@@ -32,6 +36,11 @@ const { time, when, name } = useWords()
 
 const counts = computed(() => (sample.show.value === 'loading' || sample.show.value === 'error' ? {} : { desk: yourTurn(state.value) }))
 const paused = computed(() => state.value.fleet[0]!.paused)
+
+// The state here is the application's own, so the shell tells the banner what a live connection would.
+function tell(): void { window.dispatchEvent(new Event(lostSince.value === null ? 'online' : 'offline')) }
+watch(lostSince, tell)
+onMounted(() => { if (lostSince.value !== null) tell() })
 
 const searching = ref(false)
 const asking = ref(false)
@@ -50,7 +59,7 @@ watch(() => state.value.requests.filter(isPending), (now, before) => {
 
 const letters: Record<string, Keys> = { desk: 'g d', fleet: 'g f', chat: 'g c', agents: 'g a', tests: 'g t', costs: 'g m' }
 useShortcuts(() => t('agents.keys.go'), () => props.nav.map(({ name: area, label }) => ({ keys: letters[area]!, label: t('agents.keys.goTo', { area: label }), run: () => void router.push({ name: area }) })))
-useShortcuts(() => t('agents.keys.everywhere'), () => [{ keys: 'c', label: t('agents.task.new'), run: () => { asking.value = true } }])
+useShortcuts(() => t('agents.keys.everywhere'), () => (state.value.agents.length > 0 ? [{ keys: 'c', label: t('agents.task.new'), run: () => { asking.value = true } }] : []))
 
 const { theme, density, shortcutsOpen } = sample
 const system = matchMedia('(prefers-color-scheme: dark)')
@@ -59,6 +68,7 @@ const account = computed<Account>(() => ({ name: name(you(state.value)), detail:
   { label: t(dark.value ? 'agents.account.light' : 'agents.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
   { label: t(density.value === 'compact' ? 'agents.account.comfortable' : 'agents.account.compact'), icon: 'sliders-horizontal', run: () => { density.value = density.value === 'compact' ? 'comfortable' : 'compact' } },
   { label: t(held.value ? 'agents.live.go' : 'agents.live.hold'), icon: held.value ? 'play' : 'pause', run: () => hold(!held.value) },
+  { label: locale.value === 'de' ? 'English' : 'Deutsch', icon: 'globe', run: () => { locale.value = locale.value === 'de' ? 'en-GB' : 'de' } },
   { label: t('agents.account.shortcuts'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
   { label: '-' },
   { label: t('agents.account.startOver'), icon: 'undo-2', run: () => sample.startOver() },
@@ -70,12 +80,12 @@ const desk = linkTo('desk')!
   <SampleShell :title="title" :nav="nav" :counts="counts" :account="account">
     <template #actions>
       <Button v-if="held" variant="ghost" :label="t('agents.live.go')" @click="hold(false)"><template #icon><Icon name="play" /></template></Button>
-      <Button variant="ghost" :label="t('agents.task.new')" :aria-keyshortcuts="ariaKeys('c')" @click="asking = true"><template #icon><Icon name="plus" /></template></Button>
+      <Button v-if="state.agents.length > 0" variant="ghost" :label="t('agents.task.new')" :aria-keyshortcuts="ariaKeys('c')" @click="asking = true"><template #icon><Icon name="plus" /></template></Button>
       <Button variant="ghost" :label="t('agents.search.open')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
     </template>
     <template #banners>
-      <Banner v-if="lostSince !== null" variant="warning">{{ t('agents.offline', { time: time(lostSince) }) }}</Banner>
-      <Banner v-else-if="paused" variant="warning">{{ t('agents.desk.empty.paused', { time: time(paused.at) }) }}<template #action><Button size="sm" data-action="resumeFleet" @click="act('resumeFleet', {})">{{ t('agents.desk.empty.resume') }}</Button></template></Banner>
+      <ConnectionBanner :still="lostSince === null ? undefined : t('agents.offline', { time: time(lostSince) })" />
+      <Banner v-if="paused" variant="warning">{{ t('agents.desk.empty.paused', { time: time(paused.at) }) }}<template #action><Button size="sm" data-action="resumeFleet" @click="act('resumeFleet', {})">{{ t('agents.desk.empty.resume') }}</Button></template></Banner>
     </template>
     <slot />
   </SampleShell>
@@ -86,4 +96,10 @@ const desk = linkTo('desk')!
 
 <style scoped>
 .news { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A toast stands above the bar a view ends in, not on its buttons. ui/Toast has no token for it yet. */
+:global(:root:has(article > footer) .ui-toast:not([data-preview])) { inset-block-end: calc(var(--ui-control-h) + var(--ui-space-3) * 2 + var(--ui-space-4)); }
+@media (max-width: 48rem) {
+  :global(:root .ui-toast:not([data-preview])) { inset-block-end: calc(var(--ui-control-h) + var(--ui-space-8)); }
+  :global(:root:has(article > footer) .ui-toast:not([data-preview])) { inset-block-end: calc(var(--ui-control-h) * 2 + var(--ui-space-16)); }
+}
 </style>

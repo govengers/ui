@@ -53,4 +53,6 @@ const mark = computed(() => (['stuck', 'waiting', 'failed', 'stopped', 'declined
 .first .state { margin-inline-start: auto; }
 .amount { font-family: var(--ui-font-figures); color: var(--ui-ink); }
 .urgent { color: var(--ui-warning-ink); font-weight: var(--ui-weight-semibold); }
+/* A narrow list beside the request: a title takes a second line rather than losing its end. */
+@media (min-width: 48rem) and (max-width: 64rem) { .title { white-space: normal; text-wrap: pretty; } .first { align-items: baseline; } }
 </style>

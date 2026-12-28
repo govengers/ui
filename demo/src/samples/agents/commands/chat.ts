@@ -7,20 +7,20 @@ import { plan as cue } from '../play/cues'
 import { nextStep, turn, you } from '../rules/runs'
 import { add, drop, find, get, nextId, set } from '../rules/tables'
 import { second } from '../rules/time'
-import { done, log, refuse, type Command } from './command'
+import { done, log, refuse, type Command, type Outcome } from './command'
 
 /** The answer whose words all occur in the question; `a|b` is either. */
-export function answerFor(question: string): Answer {
+export function answerFor(question: string, or: Answer = otherwise): Answer {
   const text = question.toLowerCase()
-  return answers.find(({ words }) => words.every((each) => each.split('|').some((word) => text.includes(word)))) ?? otherwise
+  return answers.find(({ words }) => words.every((each) => each.split('|').some((word) => text.includes(word)))) ?? or
 }
 
 export const threadOf = (state: State, id: Id): { thread: Thread; messages: Message[] } => ({ thread: get(state, 'threads', id), messages: state.messages.filter((each) => each.thread === id) })
 export const isAnswering = (state: State, thread: Id): boolean => state.messages.some((each) => each.thread === thread && (each.state === 'thinking' || each.state === 'writing'))
 
-function answer(state: State, thread: Id, question: string, at: Moment): State {
+function answer(state: State, thread: Id, question: string, at: Moment, or?: Answer): State {
   const { agent } = get(state, 'threads', thread)
-  const { text, steps, cites = [], opens, next = [] } = answerFor(question)
+  const { text, steps, cites = [], opens, next = [] } = answerFor(question, or)
   const id = nextId(state, 'messages', 'M-')
   const document = opens === 'notice' ? writeNotice(state, thread, agent, at) : { state, id: opens ?? null }
   const thinking = add(document.state, 'messages', message({ id, thread, from: agent, at, text, steps, cites, next, opens: document.id, state: 'thinking', words: 0 }))
@@ -34,11 +34,12 @@ function writeNotice(state: State, thread: Id, by: Id, at: Moment): { state: Sta
   return { state: add(state, 'docs', { id, thread, title: notice.title, versions: [{ n: 1, at, by, markdown: notice.markdown }] }), id }
 }
 
-export const sendMessage: Command<{ thread: Id; text: string }> = (state, { thread, text }, at) => {
+export const sendMessage: Command<{ thread: Id; text: string }> = (state, { thread, text }, at) => send(state, thread, text, at)
+function send(state: State, thread: Id, text: string, at: Moment, or?: Answer): Outcome {
   if (text.trim() === '') return refuse('empty', undefined, 'message')
   if (isAnswering(state, thread)) return refuse('answering')
   const asked = add(state, 'messages', message({ id: nextId(state, 'messages', 'M-'), thread, from: you(state), at, text: text.trim() }))
-  return done(answer(set(asked, 'threads', thread, { at }), thread, text, at))
+  return done(answer(set(asked, 'threads', thread, { at }), thread, text, at, or))
 }
 export const startThread: Command<{ agent: Id; text: string }> = (state, { agent, text }, at) => {
   if (text.trim() === '') return refuse('empty', undefined, 'message')
@@ -50,10 +51,12 @@ export const startThread: Command<{ agent: Id; text: string }> = (state, { agent
 export const askRun: Command<{ run: Id; text: string }> = (state, { run: id, text }, at) => {
   const run = get(state, 'runs', id)
   const title = `About ${run.title}`
+  const did = state.requests.filter((request) => request.run === id).at(-1)?.did ?? run.line
+  const or: Answer = { words: [], steps: ['Looked through what it read for this run'], text: `Nothing I read for this says so. What I did: ${did}` }
   const there = state.threads.find((thread) => thread.title === title)
-  if (there !== undefined) return sendMessage(state, { thread: there.id, text }, at)
+  if (there !== undefined) return send(state, there.id, text, at, or)
   const thread = nextId(state, 'threads', 'T-')
-  return sendMessage(add(state, 'threads', { id: thread, title, agent: run.agent, people: [you(state)], at }), { thread, text }, at)
+  return send(add(state, 'threads', { id: thread, title, agent: run.agent, people: [you(state)], at }), thread, text, at, or)
 }
 export const cancelAnswer: Command<{ thread: Id }> = (state, { thread }) => {
   const running = state.messages.find((each) => each.thread === thread && (each.state === 'thinking' || each.state === 'writing'))

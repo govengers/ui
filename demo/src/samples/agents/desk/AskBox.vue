@@ -48,7 +48,7 @@ watch(() => messages.value.length, toEnd)
       </div>
     </div>
     <form novalidate @submit.prevent="ask">
-      <Field :label="t('agents.desk.ask.title', { agent: agent.name })" hide-label :error="error?.text"><Input v-model="text" name="message" :placeholder="t('agents.desk.ask.placeholder')" autocomplete="off" /></Field>
+      <Field :label="t('agents.desk.ask.title', { agent: agent.name })" hide-label :error="error?.text"><Input v-model="text" name="message" :placeholder="t(run.agent === 'refunds' ? 'agents.desk.ask.refund' : 'agents.desk.ask.any')" autocomplete="off" /></Field>
       <Button type="submit" data-action="askRun" :loading="answering">{{ t('agents.desk.ask.send') }}</Button>
     </form>
   </section>

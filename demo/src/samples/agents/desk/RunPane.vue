@@ -4,6 +4,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
+import Activity from '../../../../../ui/blocks/Activity/Activity.vue'
+import type { ActivityEntry } from '../../../../../ui/blocks/Activity/activity'
 import { useAct, type Refused } from '../act'
 import AgentMark from '../parts/AgentMark.vue'
 import StateMark from '../parts/StateMark.vue'
@@ -25,7 +27,10 @@ const { euro, span, time, when, now, name, number } = useWords()
 const run = computed(() => props.row.run)
 const works = computed(() => isWorking(run.value))
 /** The newest on top: what happens now is what somebody looks for. */
-const steps = computed(() => stepsOf(state.value, run.value).slice(-7).reverse())
+const steps = computed<ActivityEntry[]>(() => stepsOf(state.value, run.value).map((step) => ({
+  id: step.id, at: new Date(step.at).toISOString(), what: step.state === 'running' ? step.doing : step.done, running: step.state === 'running' && works.value,
+  ...(step.back ? { text: step.back } : {}), ...(step.state === 'failed' ? { tone: 'danger' as const, icon: 'circle-exclamation-point' as const } : {}),
+})))
 const openRun = computed(() => linkTo('runs.detail', { id: run.value.id }))
 const error = ref<Refused | null>(null)
 const asking = ref(false)
@@ -53,12 +58,7 @@ const facts = computed(() => [
       <div class="body">
         <section>
           <h3>{{ t('agents.desk.run.so') }}</h3>
-          <ol class="steps">
-            <li v-for="step in steps" :key="step.id" :data-state="step.state">
-              <time>{{ time(step.at) }}</time>
-              <div>{{ step.state === 'running' ? step.doing : step.done }}<p v-if="step.back">{{ step.back }}</p></div>
-            </li>
-          </ol>
+          <Activity :entries="steps" order="newest" :limit="7" :label="t('agents.desk.run.so')"><template #text="{ entry }"><span class="back">{{ entry.text }}</span></template></Activity>
         </section>
         <section v-if="run.plan.length > 0">
           <h3>{{ t('agents.desk.run.plan') }}</h3>
@@ -93,10 +93,7 @@ dd { margin: 0; }
 .body { margin-block-start: var(--ui-space-8); display: grid; gap: var(--ui-space-8); }
 h3 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 ol { margin: 0; padding: 0; list-style: none; }
-.steps li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-.steps time { color: var(--ui-muted); font-family: var(--ui-font-figures); font-size: var(--ui-text-sm); line-height: var(--ui-leading); }
-.steps p { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); max-inline-size: var(--ui-measure); overflow-wrap: anywhere; }
-.steps [data-state="failed"] > div { color: var(--ui-danger); }
+.back { color: var(--ui-muted); overflow-wrap: anywhere; }
 .plan { display: grid; gap: var(--ui-space-2); font-size: var(--ui-text-sm); }
 .plan li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-2); align-items: start; }
 .plan .ui-icon { margin-block-start: 0.15em; }

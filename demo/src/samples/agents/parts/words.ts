@@ -1,5 +1,4 @@
 // Amounts, times and people in the visitor's language. One place, so that a time looks the same everywhere.
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency, formatDateTime, formatNumber, formatPercent } from '../../../../../ui/format'
 import { useNow } from '../../../../../ui/now'
@@ -13,11 +12,9 @@ export function useWords() {
   const { state } = useStore()
   /** Changes with every full minute: whatever says "in 18 min" reads it. */
   const now = useNow()
-  // A European company: 24 hours, and the day before the month.
-  const tag = computed(() => (locale.value === 'en' ? 'en-GB' : locale.value))
 
-  const time = (at: Moment): string => formatDateTime(new Date(at), tag.value, { hour: '2-digit', minute: '2-digit' })
-  const date = (at: Moment): string => formatDateTime(new Date(at), tag.value, { day: 'numeric', month: 'short' })
+  const time = (at: Moment): string => formatDateTime(new Date(at), locale.value, { hour: '2-digit', minute: '2-digit' })
+  const date = (at: Moment): string => formatDateTime(new Date(at), locale.value, { day: 'numeric', month: 'short' })
   const inDays = (at: Moment): number => Math.round((startOfDay(at) - startOfDay(now.value.getTime())) / day)
   /** "09:04", "yesterday, 17:31", "12 Nov, 11:08". */
   function when(at: Moment): string {
@@ -44,16 +41,16 @@ export function useWords() {
   }
 
   return {
-    tag, now, time, date, when, due, span,
+    now, time, date, when, due, span,
     /** Less than an hour is left, or it is over. */
     isUrgent: (at: Moment): boolean => at - now.value.getTime() < hour,
-    longDate: (at: Moment): string => formatDateTime(new Date(at), tag.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+    longDate: (at: Moment): string => formatDateTime(new Date(at), locale.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
     tomorrow: () => addDays(startOfDay(now.value.getTime()), 1),
-    euro: (cents: Cents): string => formatCurrency(cents / 100, tag.value, 'EUR'),
+    euro: (cents: Cents): string => formatCurrency(cents / 100, locale.value, 'EUR'),
     /** A price with three decimals: €0.801 per litre. */
-    price: (euros: number): string => formatCurrency(euros, tag.value, 'EUR', { minimumFractionDigits: 3 }),
-    number: (value: number): string => formatNumber(value, tag.value),
-    percent: (share: number, digits = 1): string => formatPercent(share, tag.value, digits),
+    price: (euros: number): string => formatCurrency(euros, locale.value, 'EUR', { minimumFractionDigits: 3 }),
+    number: (value: number): string => formatNumber(value, locale.value),
+    percent: (share: number, digits = 1): string => formatPercent(share, locale.value, digits),
     name: (id: Id | null): string => nameOf(state.value, id),
   }
 }
