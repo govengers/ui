@@ -69,7 +69,9 @@ function inWords(line: Line): string {
 
 <style scoped>
 .ui-lines-read { --_frame: var(--ui-table-frame); --_pad: var(--ui-space-3); container-type: inline-size; display: flex; flex-direction: column; color: var(--ui-ink); }
-.ui-lines-read__table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--ui-table-ground); border: var(--_frame) solid var(--ui-border); border-radius: var(--ui-table-radius); font-size: var(--ui-table-text); }
+.ui-lines-read__table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--ui-table-ground); border: var(--_frame) solid var(--ui-border); border-radius: var(--ui-table-radius); font-size: var(--ui-table-text);
+  /* Where the look gives a table neither frame nor edge: the last line ends here, what follows are the sums. */
+  border-block-end-width: max(var(--_frame), var(--ui-border-width) - var(--ui-table-edge)); }
 .ui-lines-read[data-frameless] { --_frame: 0px; }
 .ui-lines-read[data-frameless] > .ui-lines-read__table { border-radius: 0; background: none; }
 th, td { padding: calc((var(--ui-table-row-min) - 1lh - var(--ui-border-width)) / 2) var(--_pad); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
