@@ -135,16 +135,17 @@ test('a page whose rows all left steps back to the last page instead of standing
   const { customers } = table.engine.store.tables
   for (const customer of customers.slice(7)) table.engine.store.remove('customers', customer.id)
   await settle()
-  const pageText = () => table!.root.querySelector('.ui-pagination__page')?.textContent
-  expect(pageText()).toBe('Page 1 of 3')
+  /** The pages, the current one in brackets. */
+  const pageText = () => [...table!.root.querySelectorAll('.ui-pagination__page')].map(page => (page.hasAttribute('aria-current') ? `[${page.textContent}]` : page.textContent)).join(' ')
+  expect(pageText()).toBe('[1] 2 3')
   // Vue drops a click stamped in the millisecond its button's listener was attached: let the clock move.
   await new Promise((resolve) => setTimeout(resolve, 2))
-  table.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Last"]')!.click()
+  table.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Page 3"]')!.click()
   await settle()
-  expect([pageText(), table.root.querySelectorAll('.ui-table__row').length]).toEqual(['Page 3 of 3', 1])
+  expect([pageText(), table.root.querySelectorAll('.ui-table__row').length]).toEqual(['1 2 [3]', 1])
   table.engine.store.remove('customers', customers.at(-1)!.id)
   await settle()
-  expect([pageText(), table.root.querySelectorAll('.ui-table__row').length]).toEqual(['Page 2 of 2', 3])
+  expect([pageText(), table.root.querySelectorAll('.ui-table__row').length]).toEqual(['1 [2]', 3])
 })
 
 test('the emptied last page shows placeholders, never the empty slot, until it stepped back', async () => {
@@ -156,12 +157,12 @@ test('the emptied last page shows placeholders, never the empty slot, until it s
   for (const customer of customers.slice(7)) table.engine.store.remove('customers', customer.id)
   await settle()
   await new Promise((resolve) => setTimeout(resolve, 2))
-  table.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Last"]')!.click()
+  table.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Page 3"]')!.click()
   await settle()
   expect(table.root.querySelectorAll('.ui-table__row').length).toBe(1)
   table.engine.store.remove('customers', customers.at(-1)!.id)
   await settle()
-  expect([table.root.querySelector('.ui-pagination__page')?.textContent, table.root.querySelectorAll('.ui-table__row').length, emptied]).toEqual(['Page 2 of 2', 3, []])
+  expect([table.root.querySelector('.ui-pagination [aria-current]')?.textContent, table.root.querySelectorAll('.ui-table__row').length, emptied]).toEqual(['2', 3, []])
 })
 
 /** A pair whose list totals are capped at 11, as a server's count cap answers (livewire D14: at most CountCap + 1). */
@@ -214,7 +215,7 @@ test('a list whose connection ended keeps its page', async () => {
   await router().push('/?page=3')
   show()
   await settle(8)
-  expect(view.root.querySelector('.ui-pagination__page')?.textContent).toMatch(/^Page 3 of /)
+  expect(view.root.querySelector('.ui-pagination [aria-current]')?.textContent).toBe('3')
   view.pair.value.end()
   await settle()
   expect([router().currentRoute.value.query['page'], view.root.querySelectorAll('.ui-table__row').length]).toEqual(['3', 0])

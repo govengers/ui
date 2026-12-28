@@ -1,37 +1,62 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import Table, { type TableColumn } from '../Table/Table.vue'
 import Pagination from './Pagination.vue'
 
-const page = ref(2)
-const pageSize = ref(25)
-const cursor = ref(0)
+const total = 1284
+const page = ref(4)
+const pageSize = ref(5)
+const names = ['Harbour Books', 'Tidewater Tools', 'Café Lindgrün', 'The Quarterdeck', 'Kletterhalle Überhang', 'Studio Marlow', 'Osteria Quattro Mani']
+const columns: TableColumn[] = [{ key: 'number', label: 'Invoice' }, { key: 'customer', label: 'Customer' }]
+const read = (): { number: string; customer: string }[] => Array.from({ length: Math.min(pageSize.value, total - (page.value - 1) * pageSize.value) }, (_, index) => {
+  const nth = total - (page.value - 1) * pageSize.value - index
+  return { number: `2026-${String(nth).padStart(4, '0')}`, customer: names[nth % names.length]! }
+})
+// A server that takes a moment, now and then a long one.
+const rows = ref(read())
+const loading = ref(false)
+watch([page, pageSize], (_, __, onCleanup) => {
+  loading.value = true
+  const timer = setTimeout(() => { rows.value = read(); loading.value = false }, page.value % 3 === 0 ? 1200 : 150)
+  onCleanup(() => clearTimeout(timer))
+})
+
+const batch = ref(0)
+const small = ref(1)
+const smallSize = ref(50)
+
+const route = useRoute()
+const linked = computed(() => Number(route.query.page ?? 1))
+const at = (to: number) => ({ query: { ...route.query, page: to === 1 ? undefined : to } })
 </script>
 
 <template>
-  <section>
-    <h2>Offset</h2>
-    <Pagination v-model:page="page" v-model:page-size="pageSize" :total="132" />
-    <p class="muted">page: {{ page }} · page size: {{ pageSize }}</p>
+  <section class="first">
+    <h2>Invoices of 2026</h2>
+    <Table :columns="columns" :rows="rows" row-key="number" class="list" />
+    <Pagination v-model:page="page" v-model:page-size="pageSize" :total="total" :page-sizes="[5, 10, 25]" noun="invoices" :loading="loading" />
   </section>
   <section>
-    <h2>Offset, first page and empty list</h2>
-    <div class="stack">
-      <Pagination :page="1" :page-size="50" :total="40" />
-      <Pagination :page="1" :page-size="25" :total="0" />
-    </div>
+    <h2>Pages as links</h2>
+    <Pagination :page="linked" :total="132" :page-sizes="[25]" :to="at" />
   </section>
   <section>
-    <h2>Cursor</h2>
-    <Pagination mode="cursor" :has-previous="cursor > 0" :has-next="cursor < 3" :label="`Batch ${cursor + 1}, 25 of many`" @previous="cursor -= 1" @next="cursor += 1" />
+    <h2>One page</h2>
+    <Pagination v-model:page="small" v-model:page-size="smallSize" :total="40" noun="customers" />
   </section>
   <section>
-    <h2>Narrow box: wraps</h2>
-    <div class="narrow"><Pagination v-model:page="page" v-model:page-size="pageSize" :total="132" /></div>
+    <h2>A list that nobody counted</h2>
+    <Pagination mode="cursor" :has-previous="batch > 0" :has-next="batch < 3" :label="`Messages ${batch * 25 + 1} to ${batch * 25 + 25}`" @previous="batch -= 1" @next="batch += 1" />
+  </section>
+  <section>
+    <h2>In a narrow panel</h2>
+    <div class="narrow"><Pagination v-model:page="page" v-model:page-size="pageSize" :total="total" noun="invoices" :loading="loading" /></div>
   </section>
 </template>
 
 <style scoped>
-.muted { margin-top: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.stack { display: flex; flex-direction: column; gap: var(--ui-space-4); }
+.first { min-height: 22rem; }
+.list { margin-block-end: var(--ui-space-3); }
 .narrow { max-width: 22rem; }
 </style>

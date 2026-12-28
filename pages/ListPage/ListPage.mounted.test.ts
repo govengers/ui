@@ -320,7 +320,7 @@ test('the delete confirm names the count, keeps it while it leaves, a second pre
   remove.click()
   await settle()
   const list = root.querySelector('.ui-search-table')!
-  expect([deletes, rows().length, root.querySelector('.ui-pagination__page')?.textContent, emptyState(root) === null]).toEqual([6, 25, 'Page 1 of 1', true])
+  expect([deletes, rows().length, root.querySelector('.ui-pagination')?.textContent?.includes('25 in all'), emptyState(root) === null]).toEqual([6, 25, true, true])
   expect(document.activeElement).toBe(list)
   expect([list.getAttribute('role'), list.getAttribute('aria-label')]).toEqual(['group', 'Customers'])
 })

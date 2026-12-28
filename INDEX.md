@@ -48,7 +48,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/Stepper: Form in several steps with a step list, Back, Continue and Finish (wizard)
 
 ## Lists
-- ui/Pagination: Pager with range and page size, or previous and next without a total (rows per page)
+- ui/Pagination: What a list shows of how many, and the pages of it by number, or previous and next without a total (rows per page, pager)
 - ui/Table: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone (data grid, list)
 - ui/blocks/Board*: Kanban board whose cards move by mouse, finger, keys or menu (trello board)
 - ui/blocks/ColumnsPicker: Choice of the visible table columns, remembered in the browser (column chooser)

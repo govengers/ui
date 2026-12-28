@@ -1,0 +1,29 @@
+import { expect, test } from 'bun:test'
+import { placesOf } from './pages'
+
+test('up to seven pages all stand there', () => {
+  expect(placesOf(1, 1)).toEqual([1])
+  expect(placesOf(3, 7)).toEqual([1, 2, 3, 4, 5, 6, 7])
+})
+
+test('from eight on there are seven places on every page, with the first, the last, and the current one with its neighbours', () => {
+  expect([placesOf(1, 52), placesOf(4, 52), placesOf(5, 52), placesOf(48, 52), placesOf(49, 52), placesOf(52, 52)]).toEqual([
+    [1, 2, 3, 4, 5, 'after', 52],
+    [1, 2, 3, 4, 5, 'after', 52],
+    [1, 'before', 4, 5, 6, 'after', 52],
+    [1, 'before', 47, 48, 49, 'after', 52],
+    [1, 'before', 48, 49, 50, 51, 52],
+    [1, 'before', 48, 49, 50, 51, 52],
+  ])
+  for (let pages = 8; pages < 40; pages++) {
+    for (let page = 1; page <= pages; page++) {
+      const places = placesOf(page, pages)
+      expect(places).toHaveLength(7)
+      expect(places).toContain(page)
+      // A gap never stands for one page alone.
+      const numbers = places.map((place, at) => (typeof place === 'number' ? place : ((places[at - 1] as number) + (places[at + 1] as number)) / 2))
+      places.forEach((place, at) => { if (typeof place !== 'number') expect((places[at + 1] as number) - (places[at - 1] as number)).toBeGreaterThan(2) })
+      expect(numbers).toEqual([...numbers].sort((a, b) => a - b))
+    }
+  }
+})
