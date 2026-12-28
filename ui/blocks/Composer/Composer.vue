@@ -68,7 +68,7 @@ const emit = defineEmits<{
   /** Arrow up in the empty field: change the last message. */
   last: []
 }>()
-defineSlots<{ tools?: () => unknown; above?: () => unknown; below?: () => unknown }>()
+defineSlots<{ tools?: () => unknown; above?: () => unknown; below?: () => unknown; /** Beside the reason in `closed`. */ closed?: () => unknown }>()
 
 const { t, locale } = useI18n()
 const id = useId()
@@ -185,7 +185,7 @@ defineExpose({ focus, insert, submit: () => submit(), pick: () => picker.value?.
 <template>
   <div class="ui-composer">
     <slot name="above" />
-    <p v-if="closed" class="ui-composer__closed">{{ closed }}</p>
+    <div v-if="closed" class="ui-composer__closed"><p>{{ closed }}</p><slot name="closed" /></div>
     <form
       v-else ref="form" class="ui-composer__box" :data-state="dropping ? 'over' : failure || over > 0 ? 'failed' : undefined" :data-resting="(resting && blank) || undefined" :data-tools="tools.length > 0 || $slots.tools !== undefined || editing || undefined" novalidate
       @submit.prevent="submit()" @focusin="onFocus" @focusout="onFocus" @dragenter="drops.dragenter" @dragover="drops.dragover" @dragleave="drops.dragleave" @drop="drops.drop"

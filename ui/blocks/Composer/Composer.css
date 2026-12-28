@@ -1,5 +1,5 @@
 .ui-composer { display: flex; flex-direction: column; gap: var(--ui-space-1); min-width: 0; container: ui-composer / inline-size; }
-.ui-composer__closed { padding: var(--ui-space-3) var(--ui-space-4); border-radius: var(--ui-radius-control); background: var(--ui-surface-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+.ui-composer__closed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2) var(--ui-space-4); padding: var(--ui-space-3) var(--ui-space-4); border-radius: var(--ui-radius-control); background: var(--ui-surface-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 
 .ui-composer__box {
   position: relative;

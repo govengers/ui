@@ -1,6 +1,6 @@
 // Composer mounted (D69): what leaves it, when, and what stays in it when something goes wrong.
 import { afterEach, expect, spyOn, test } from 'bun:test'
-import { ref, shallowRef, type Component } from 'vue'
+import { h, ref, shallowRef, type Component } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { usePopovers } from '../../../scripts/test/popover'
 import Composer from './Composer.vue'
@@ -342,4 +342,10 @@ test('a list that is still looked for when the message goes out does not open ov
   found([{ value: 'vans', label: 'vans' }])
   await settle()
   expect(view.root.querySelector('[role="listbox"]')).toBeNull()
+})
+
+test('where nobody can write it says why, with the way in beside it', () => {
+  const view = mount(Composer as Component, () => ({ label: 'Message', send: () => undefined, closed: 'Join this channel to write in it.' }), { closed: () => h('button', { type: 'button' }, 'Join') })
+  expect(view.root.querySelector('textarea')).toBeNull()
+  expect(view.root.querySelector('.ui-composer__closed')?.textContent).toBe('Join this channel to write in it.Join')
 })

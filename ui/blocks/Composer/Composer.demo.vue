@@ -128,6 +128,7 @@ const modeItems = computed(() => [
     <div class="place">
       <Composer v-model="edited" label="Change the message" name="change" editing :send="() => undefined" @cancel="edited = 'The invoice for the hospital goes out today, 1,284.60 EUR.'" />
       <Composer label="Message Announcements" :send="send" closed="Leyla Sandkamp posts here. You can react and reply." />
+      <Composer label="Message Night shift" :send="send" closed="Join this channel to write in it."><template #closed><Button size="sm" variant="primary">Join</Button></template></Composer>
     </div>
   </section>
 </template>

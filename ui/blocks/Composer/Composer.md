@@ -102,6 +102,7 @@ its sign and label, or `insert`, or does something with `run`. `first`: only at 
 | `tools` | none | after the tools in the box: a Menu that says how the agent works |
 | `above` | none | over the box: what is answered |
 | `below` | none | under it: "Show it in Drivers, too" |
+| `closed` | none | beside the reason in `closed`: the one Button that changes it, Join or Ask for access |
 
 ## Keys
 
