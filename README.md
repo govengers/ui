@@ -8,7 +8,7 @@ in one product and a loud workshop screen in the next.
 
 ## Use it
 
-You need [Bun](https://bun.sh) or Node, and nothing else. In an empty folder, or in a Vite project:
+You need [Bun](https://bun.sh); the copy command itself runs on Node as well. In an empty folder, or in a Vite project:
 
 ```sh
 curl -fsSO https://govengers.github.io/ui/copy.mjs
@@ -48,9 +48,9 @@ More, and the skill to install: [for agents](https://govengers.github.io/ui/agen
 | [CLAUDE.md](CLAUDE.md) | the rules for working on it |
 
 ```sh
-bun install     # Bun 1.4.4 or later
+bun install     # Bun 1.4.4, as in the pipeline: 1.5.0 fails some tests
 just demo       # the site while you work, http://localhost:5173
-just test       # a few seconds
+just test       # about half a minute; bun test ui/Table while you work
 just site       # as it is published, with the files for agents, http://127.0.0.1:4173/ui/
 just ci         # everything the pipeline runs
 ```
