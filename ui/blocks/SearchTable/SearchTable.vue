@@ -5,7 +5,7 @@
 // The state logic is in searchTable.ts, the address in useListAddress.ts; this file wires them to useLiveList.
 import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { RouteLocationRaw } from 'vue-router'
+import { useRoute, type RouteLocationRaw } from 'vue-router'
 import type { ListQuery, ListResponse, LiveTarget } from '@/api/runtime'
 import { useLiveList, useLiveStatus } from '@/api/vue'
 import Button from '../../Button/Button.vue'
@@ -14,6 +14,7 @@ import FilterBar from '../../FilterBar/FilterBar.vue'
 import Menu, { type MenuItem } from '../../Menu/Menu.vue'
 import Pagination from '../../Pagination/Pagination.vue'
 import Table, { type TableColumn, type TableGroup, type TableKey, type TableSort } from '../../Table/Table.vue'
+import { keepWay } from '../../way'
 import { composeFilter, cursorWindow, errorKey, needsMore, sortTerms } from './searchTable'
 import { useListAddress } from './useListAddress'
 
@@ -37,6 +38,8 @@ const props = withDefaults(defineProps<{
   searchLabel?: string | undefined
   /** Order, page, its size and the search stand in the address: a link, Back and the menu change the list. */
   syncQuery?: boolean | undefined
+  /** The name the list goes by, `customers`: how it was left is kept for the page of a record, whose RecordNav goes through it. */
+  way?: string | undefined
   /** What is listed, for a number: `n => t('customers.noun', n)`, "customers". */
   noun?: ((n: number) => string) | undefined
   /** While nothing narrows the list and it has no rows. */
@@ -207,6 +210,20 @@ const found = computed(() => {
 })
 
 address?.keep({ sort, search, page: cursor ? undefined : page, size: computed({ get: () => size.value, set: (value) => (limit.value = value) }) })
+
+// How the list stands, for the page of a record.
+if (props.way) {
+  const route = useRoute()
+  const { path } = route
+  watch([rows, shownTotal, () => list.stale.value, () => route.fullPath], () => {
+    // On the way out the address is that of the next page already.
+    if (list.stale.value || error.value || route.path !== path) return
+    keepWay(props.way!, {
+      address: route.fullPath, ids: rows.value.map((row) => String(keyOf(row))), before: cursor ? index.value * size.value : (page.value - 1) * size.value, total: shownTotal.value, size: size.value,
+      query: { ...(list.filter.value !== undefined && { filter: list.filter.value }), ...(list.sort.value?.length && { sort: list.sort.value }) },
+    })
+  }, { flush: 'post', immediate: true })
+}
 
 /** What the rows on screen, or their absence, belong to: while another query loads the words of the empty list stay those of the last one. */
 const asked = shallowRef<{ search: string; filters: readonly string[] }>({ search: search.value.trim(), filters: [] })

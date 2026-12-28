@@ -1106,6 +1106,9 @@ export const messages = {
       noteCaution: 'Caution',
       openPicture: 'Open the picture',
       openPictureOf: 'Open the picture: {name}',
+      // RecordNav
+      recordNav: 'Records of the list',
+      shortcutsRecord: 'On a record',
     },
   },
   de: {
@@ -2212,6 +2215,9 @@ export const messages = {
       noteCaution: 'Vorsicht',
       openPicture: 'Bild groß zeigen',
       openPictureOf: 'Bild groß zeigen: {name}',
+      // RecordNav
+      recordNav: 'Einträge der Liste',
+      shortcutsRecord: 'In einem Eintrag',
     },
   },
 } as const

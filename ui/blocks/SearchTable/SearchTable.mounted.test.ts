@@ -9,6 +9,7 @@ import { live } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import FacetFilter from '../FacetFilter/FacetFilter.vue'
 import { toFilterDocument, type FacetClause } from '../FacetFilter/facets'
+import { forgetWays, wayOf } from '../../way'
 import SearchTable from './SearchTable.vue'
 
 let table: Mounted | undefined
@@ -350,6 +351,20 @@ test('a link with a filter, a page and its size opens there, and the way back fi
   clauses.value = [{ key: 'status', values: ['active', 'onHold'] }]
   await settle(8)
   expect([at(), router.currentRoute.value.query]).toEqual(['1', { status: 'active,onHold', size: '10' }])
+})
+
+test('with a way the page of a record knows the list as it was left', async () => {
+  const { router } = await openWith('/customers?status=onHold&size=10', { way: 'customers' })
+  expect(wayOf('customers')).toMatchObject({ address: '/customers?status=onHold&size=10', before: 0, total: 6, size: 10 })
+  expect(wayOf('customers')!.ids).toHaveLength(6)
+  await router.push('/customers?size=10&page=2')
+  await settle(8)
+  expect(wayOf('customers')).toMatchObject({ address: '/customers?size=10&page=2', before: 10, total: 90 })
+  // On the way to the record the address is another one; the list stays as it was.
+  await router.push('/customers/cus-001')
+  await settle(8)
+  expect(wayOf('customers')!.address).toBe('/customers?size=10&page=2')
+  forgetWays()
 })
 
 test('an empty list names what was searched for and which filters are set, and one press takes both away', async () => {

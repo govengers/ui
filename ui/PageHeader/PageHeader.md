@@ -69,6 +69,7 @@ When not even the primary one has room beside the title, the actions take a row 
 | Slot | Content |
 |------|---------|
 | `title`, `subtitle` | rich versions of the props |
+| `nav` | at the end of the line with the way up: [RecordNav](../blocks/RecordNav/RecordNav.md), to the next record |
 | `status` | a `Badge` beside the title |
 | `actions` | controls that are no actions: a period, a switch of views. They wrap and do not fold |
 | `tabs` | a `Tabs` for the counted views of a list page (D32) |

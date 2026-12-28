@@ -45,7 +45,7 @@ const props = withDefaults(defineProps<{
   /** The record behind the title is on its way: bars instead of the title and of what is not known. */
   loading?: boolean | undefined
 }>(), { actions: () => [], facts: () => [], sticky: undefined, loading: false })
-const slots = defineSlots<{ title?: () => unknown; subtitle?: () => unknown; status?: () => unknown; actions?: () => unknown; tabs?: () => unknown }>()
+const slots = defineSlots<{ /** Beside the way up: RecordNav. */ nav?: () => unknown; title?: () => unknown; subtitle?: () => unknown; status?: () => unknown; actions?: () => unknown; tabs?: () => unknown }>()
 const { t } = useI18n()
 
 const levels = computed<readonly Crumb[]>(() => props.trail ?? (props.back ? [{ label: props.backLabel ?? t('ui.back'), to: props.back }] : []))
@@ -101,7 +101,10 @@ watch(past, (gone) => {
     </div>
   </div>
   <header ref="head" class="ui-page-header" :aria-busy="loading || undefined" v-bind="$attrs">
-    <Breadcrumb v-if="levels.length > 0" :items="levels" class="ui-page-header__up" />
+    <div v-if="levels.length > 0 || $slots.nav" class="ui-page-header__up">
+      <Breadcrumb v-if="levels.length > 0" :items="levels" class="ui-page-header__levels" />
+      <div v-if="$slots.nav" class="ui-page-header__nav"><slot name="nav" /></div>
+    </div>
     <div ref="row" class="ui-page-header__row">
       <div class="ui-page-header__lead" :style="{ flexBasis: kept === undefined ? undefined : `${kept}px` }">
         <div class="ui-page-header__line">
@@ -158,7 +161,11 @@ watch(past, (gone) => {
 .ui-page-header:has(> .ui-page-header__tabs) { padding-bottom: 0; }
 .ui-page-header:has(> .ui-page-header__tabs)::before { border-bottom: 0; }
 
-.ui-page-header__up { margin-block-end: var(--ui-space-1); }
+.ui-page-header__up { display: flex; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); margin-block-end: var(--ui-space-1); }
+.ui-page-header__levels { flex: 1 1 auto; min-width: 0; }
+/* It takes no height of its own: with it and without it the title stands in the same place. */
+.ui-page-header__nav { flex: none; margin-block: calc(-1 * var(--ui-space-2)); margin-inline-start: auto; margin-inline-end: calc((var(--ui-icon-md) - var(--ui-control-h-sm)) / 2); }
+.ui-page-header__nav:empty { display: none; }
 /* A finger's height, without pushing the title down by it. */
 @media (pointer: coarse) { .ui-page-header__up { margin-block: calc(-1 * var(--ui-space-2)) calc(-1 * var(--ui-space-1)); } }
 

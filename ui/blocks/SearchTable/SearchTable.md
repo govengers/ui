@@ -4,7 +4,7 @@ tier: block
 group: Lists
 line: Live list with search, order, ticked rows and pages
 intent: [data table, live table, list toolbar, search table, live list, list page, searchable list, filtered list, paginated list, cursor pagination list, list with bulk actions, list with row menu]
-uses: [address, Button, EmptyState, FilterBar, Menu, Pagination, Table]
+uses: [address, Button, EmptyState, FilterBar, Menu, Pagination, Table, way]
 livewire: true
 status: ready
 laws: [cognitive-load, doherty-threshold, flow, parkinsons-law, postels-law, selective-attention]
@@ -76,6 +76,7 @@ Do not load:
 | `searchable` | `boolean` | `false` | the search box; its text goes into the filter document's `search` 200 ms after the last key |
 | `searchLabel` | `string \| undefined` | `ui.search` | name and placeholder of the search box; name the noun ("Search customers") |
 | `syncQuery` | `boolean` | `false` | `sort`, `page`, `search` and `size` stand in the address, what is as the list begins stays out; a link, Back and the menu change the list, and a link with a filter opens on its page. The prop is read once |
+| `way` | `string` | none | the name the list goes by, `customers`: how it was left is kept for the page of a record, where [RecordNav](../RecordNav/RecordNav.md) goes through it and [way](../../way.md) leads back. The prop is read once |
 | `noun` | `(n: number) => string` | none | what is listed, in the form that fits: "1–25 of 312 customers", "Show 38 customers" |
 | `current` | `string \| number \| null` | none | model: the row in a pane beside the list, `null` for none yet; as on `Table` |
 | `allMatching` | `boolean` | `false` | model: all that match were chosen. Another filter or search ends it |
