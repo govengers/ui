@@ -60,32 +60,57 @@ Do not load:
 
 | Function | Answer |
 |----------|--------|
-| `moveActive(active, count, key, enabled?, page?)` | the active index after a key: arrows wrap, Home and End jump, an index `enabled` refuses is skipped; with `page`, Page up and Page down go on by so many rows and stop at the ends; `-1` when an arrow finds none; `undefined` for a key that is not the list's |
-| `fold(text)` | the text as it is compared: lower case, no accents (Latin, Greek, Cyrillic), `ß` as `ss`, one sigma |
+| `moveActive(active, count, key, enabled?, page?)` | the active index after a key: arrows wrap, Home and End jump, an index `enabled` refuses is skipped; with `page`, Page up and Page down go on by so many rows and stop at the ends, from the last row when the list has become shorter; `-1` when an arrow finds none; `undefined` for a key that is not the list's |
+| `fold(text)` | the text as it is compared: lower case, no accents (Latin, Greek, Cyrillic), `ß` as `ss`, `ı ł ø đ æ œ` as somebody types them without them, one sigma. A search on the server compares the same way, or "aydin" finds Aydın in one list and not in the other |
+| `foldName(text)` | a whole name as it is compared with another one: folded, one space between its words |
 | `matchOptions(options, text)` | the options (`{ label, hint? }`) whose label and hint hold every typed word, in any order; the label that is the text first, then those that start with it, else in the given order; no fuzzy match |
 | `highlight(label, query)` | the label as `{ text, match }` runs, `match` on every occurrence of each typed word, compared as `matchOptions` compares: "muller" marks "Müller" |
 | `typeAhead(labels, typed, active, enabled?)` | for a list without a text field: the next option whose label starts with the letters, around the end; the same letter again goes on to the next one; `-1` when none does |
 | `grouped(options)` | `{ name, rows: { option, index }[] }[]`: options without a group first, then the groups in the order they first appear; `index` counts through all of them |
 
 A search field over a list, whole: the rows in the order they are drawn, the active one by its value so
-that it stays when others arrive above it, and the keys that are not the list's left alone.
+that it stays when others arrive above it, a whole name before the first row, the keys that are not the
+list's left alone, and what a screen reader needs to follow. `take(option)` is yours.
 
-```ts
+```vue
+<script setup lang="ts">
+const id = useId()
+const text = ref('')
 const sections = computed(() => grouped(matchOptions(options, text.value)))
 const rows = computed(() => sections.value.flatMap((section) => section.rows.map(({ option }) => option)))
+const enabled = (index: number) => !rows.value[index]!.disabled
 const activeValue = ref<string | number | null>(null)
 const active = computed(() => rows.value.findIndex(({ value }) => value === activeValue.value))
-const enabled = (index: number) => !rows.value[index]!.disabled
+const activate = (index: number | undefined) => (activeValue.value = rows.value[index ?? -1]?.value ?? null)
+
+// Who types a whole name means it, wherever its group stands, and nobody else when it cannot be taken.
+watch(text, () => {
+  const named = rows.value.findIndex(({ label }) => foldName(label) === foldName(text.value))
+  activate(named < 0 ? moveActive(-1, rows.value.length, 'ArrowDown', enabled) : enabled(named) ? named : -1)
+}, { immediate: true })
 
 function onKeydown(event: KeyboardEvent) {
   // An input method uses the arrows and Enter itself; with Shift, Ctrl or Cmd they are the text's.
   if (event.isComposing || event.keyCode === 229 || event.shiftKey || event.ctrlKey || event.metaKey) return
   // Asked again: it may have become unavailable since the arrow went there.
   if (event.key === 'Enter' && active.value >= 0 && enabled(active.value)) take(rows.value[active.value]!)
-  else if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)) activeValue.value = rows.value[moveActive(active.value, rows.value.length, event.key, enabled, 6) ?? -1]?.value ?? null
+  else if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)) activate(moveActive(active.value, rows.value.length, event.key, enabled, 6) ?? active.value)
   else return // Home and End move the caret.
   event.preventDefault()
 }
+</script>
+
+<template>
+  <input v-model="text" role="combobox" aria-label="Search customers" autocomplete="off" aria-autocomplete="list" :aria-expanded="rows.length > 0" :aria-controls="rows.length > 0 ? `${id}-list` : undefined" :aria-activedescendant="active < 0 ? undefined : `${id}-${activeValue}`" @keydown="onKeydown">
+  <div v-if="rows.length > 0" :id="`${id}-list`" role="listbox" aria-label="Customers">
+    <div v-for="section in sections" :key="section.name ?? ''" :role="section.name ? 'group' : 'none'" :aria-label="section.name">
+      <div v-for="{ option, index } in section.rows" :id="`${id}-${option.value}`" :key="option.value" role="option" :aria-selected="index === active" :aria-disabled="option.disabled || undefined" @mousedown.prevent @click="enabled(index) && take(option)">
+        <template v-for="(run, nth) in highlight(option.label, text)" :key="nth"><mark v-if="run.match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template>
+      </div>
+    </div>
+  </div>
+  <p role="status">{{ t('ui.resultCount', { n: rows.length }, rows.length) }}</p>
+</template>
 ```
 
 A list without a text field gives every key to `moveActive`, Home and End too, and the letters to `typeAhead`.

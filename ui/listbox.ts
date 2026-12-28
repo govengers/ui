@@ -11,7 +11,7 @@ import type { IconName } from './Icon/icons'
 export function moveActive(active: number, count: number, key: string, enabled: (index: number) => boolean = () => true, page = 0): number | undefined {
   let start: number
   let step = 1
-  if (page > 0 && (key === 'PageDown' || key === 'PageUp')) return nextPage(active, count, key === 'PageDown' ? page : -page, enabled)
+  if (page > 0 && (key === 'PageDown' || key === 'PageUp')) return nextPage(active, count, Math.ceil(page) * (key === 'PageDown' ? 1 : -1), enabled)
   switch (key) {
     case 'ArrowDown': start = active < 0 ? 0 : active + 1; break
     case 'ArrowUp': start = active < 0 ? count - 1 : active - 1; step = -1; break
@@ -30,18 +30,26 @@ export function moveActive(active: number, count: number, key: string, enabled: 
 function nextPage(active: number, count: number, by: number, enabled: (index: number) => boolean): number | undefined {
   if (count === 0) return undefined
   const step = Math.sign(by)
-  const from = Math.max(0, active)
+  // The list may have become shorter than the place it was left at.
+  const from = Math.min(count - 1, Math.max(0, active))
   const end = Math.min(count - 1, Math.max(0, from + by))
   for (let index = end; index !== from; index -= step) if (enabled(index)) return index
   for (let index = end + step; index >= 0 && index < count; index += step) if (enabled(index)) return index
   return enabled(from) ? from : undefined
 }
 
-/** Text as it is compared: lower case, no accents (Latin, Greek, Cyrillic), ß as ss, one sigma. For matching, never for display. */
+/** Letters of names that are no letter with a mark, as somebody types them whose keyboard has none of them. */
+const typedAs: Record<string, string> = { ß: 'ss', ı: 'i', ł: 'l', ø: 'o', đ: 'd', æ: 'ae', œ: 'oe', ς: 'σ' }
+/**
+ * Text as it is compared: lower case, no accents (Latin, Greek, Cyrillic), ß as ss, ı ł ø đ æ œ as they are typed
+ * without them, one sigma. For matching, never for display.
+ */
 export function fold(text: string): string {
   // Only the combining marks of those scripts: in others a mark tells one word from another.
-  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/ς/g, 'σ')
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ßıłøđæœς]/g, (letter) => typedAs[letter]!)
 }
+/** A whole name as it is compared with another one: folded, with one space between its words. */
+export const foldName = (text: string): string => fold(text).trim().replace(/\s+/g, ' ')
 
 /** The options whose label and hint hold every typed word, folded; the label that is the text comes first, then those that start with it, else the order stays. */
 export function matchOptions<Option extends { label: string; hint?: string | undefined }>(options: readonly Option[], text: string): Option[] {
@@ -51,10 +59,10 @@ export function matchOptions<Option extends { label: string; hint?: string | und
   const first: Option[] = []
   const rest: Option[] = []
   for (const option of options) {
-    const label = fold(option.label)
+    const label = foldName(option.label)
     const haystack = `${label} ${fold(option.hint ?? '')}`
     if (!words.every((word) => haystack.includes(word))) continue
-    if (typed !== '' && label.trim() === typed) named.push(option)
+    if (typed !== '' && label === typed) named.push(option)
     else if (label.startsWith(typed)) first.push(option)
     else rest.push(option)
   }

@@ -43,6 +43,15 @@ test('moveActive goes on by a page where one is asked for, stops at the ends and
   expect(moveActive(7, 8, 'PageUp', ends, 6)).toBe(0)
   expect(moveActive(7, 8, 'PageDown', ends, 6)).toBe(7)
   expect(moveActive(0, 0, 'PageDown', all, 6)).toBeUndefined()
+  // The list has become shorter than the place it was left at.
+  expect(moveActive(5, 3, 'PageDown', all, 6)).toBe(2)
+  expect(moveActive(9, 3, 'PageUp', all, 1)).toBe(1)
+  const nobody = (): boolean => false
+  expect(moveActive(5, 3, 'PageDown', nobody, 6)).toBeUndefined()
+  expect(moveActive(5, 3, 'PageUp', nobody, 6)).toBeUndefined()
+  // A height that was measured is no whole number of rows.
+  expect(moveActive(0, 9, 'PageDown', nobody, 2.5)).toBeUndefined()
+  expect(moveActive(0, 9, 'PageDown', all, 0.4)).toBe(1)
 })
 
 test.each([
@@ -50,7 +59,11 @@ test.each([
   ['STRASSE', 'strasse'],
   ['Straße', 'strasse'],
   ['Éléonore', 'eleonore'],
-  ['Łódź', 'łodz'],
+  // Letters without a mark to take away, as somebody types them who has none of them.
+  ['Łódź', 'lodz'],
+  ['Aydın', 'aydin'],
+  ['Søren Đỗ', 'soren do'],
+  ['Æsir, Œuvre', 'aesir, oeuvre'],
   // A sigma at the end of a word is written in another way.
   ['ΙΩΑΝΝΗΣ', 'ιωαννησ'],
   ['Ιωάννης', 'ιωαννησ'],
@@ -75,6 +88,9 @@ describe('matchOptions', () => {
   })
   test('the label that is the text comes before those that go on', () => {
     expect(matchOptions([{ label: 'Bo Li Consulting' }, { label: 'Haus Bo Li' }, { label: 'Bo Li' }], 'bo li').map((option) => option.label)).toEqual(['Bo Li', 'Bo Li Consulting', 'Haus Bo Li'])
+  })
+  test('spaces more or less make no other name', () => {
+    expect(matchOptions([{ label: 'Bo Li Consulting' }, { label: 'Bo  Li' }], ' bo   li').map((option) => option.label)).toEqual(['Bo  Li', 'Bo Li Consulting'])
   })
   test('every word occurs in the label or the hint, in any order, accents and case aside', () => {
     expect(found('koln anna')).toEqual(['Anna Mustermann'])
@@ -102,6 +118,8 @@ describe('highlight', () => {
     ['accents and case aside, as it was matched', 'Müller, Köln', 'muller koln', '[Müller], [Köln]'],
     ['a letter that is two when compared', 'Weißbach', 'eiss', 'W[eiß]bach'],
     ['half of such a letter marks all of it', 'Weiß', 'eis', 'W[eiß]'],
+    ['a letter without its bar or dot', 'Łódź, Aydın', 'lodz aydin', '[Łódź], [Aydın]'],
+    ['half of a double letter marks all of it', 'Œuvre', 'e', '[Œ]uvr[e]'],
     ['astral characters, overlapping hits', '😀😀 a', '😀', '[😀😀] a'],
     ['an accent that stands as a letter of its own stays with its letter', 'Cafe\u0301 Rot', 'cafe', '[Cafe\u0301] Rot'],
     ['a mark that is compared stays with its letter, too', '\u0626', '\u064A', '[\u0626]'],
