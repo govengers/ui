@@ -53,8 +53,8 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
     <Badge v-else-if="stale" variant="warning" dot>{{ t('ui.stale') }}</Badge>
 
     <!-- No PageHeader: the sentence of the large tile is the h1. -->
-    <div class="mosaic">
-      <div class="mosaic__grid">
+    <div class="mosaic" data-panes>
+      <div class="mosaic__grid" data-panes>
         <ToShip class="mosaic__lead" :orders="paid" :blank="blank" />
         <MonthSoFar :months="months.data.value" :loading="months.loading.value" :failed="months.error.value !== undefined" />
         <Arrivals :customers="arrivals" />
