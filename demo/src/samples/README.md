@@ -24,6 +24,8 @@ phone and tablet layouts answer to the width chosen in the bar. `starter/` is th
 3. `bun test demo/src/samples` checks every entry of the list: routes, titles, both languages, every
    area opens, the story finds its targets. Add the sums of your own numbers beside it
    (`starter/starter.mounted.test.ts`); `testing.ts` opens a sample in a test.
+4. `<id>.md` beside the folder, under 6 KB, for an agent that builds something like it: which view shows which
+   pattern, with which pieces, in which file. `chat.md` is one; `chat/guide.test.ts` holds that what it names is there.
 
 ## What is running: `useSample()`
 
