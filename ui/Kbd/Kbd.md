@@ -1,0 +1,62 @@
+---
+name: Kbd
+tier: primitive
+group: Actions
+line: The keys of a shortcut as caps, with the words of this computer's keyboard
+intent: [keyboard key, shortcut hint, key cap, ctrl, cmd, hotkey label, kbd]
+uses: [Icon, shortcuts]
+livewire: false
+status: ready
+laws: [jakobs-law, paradox-of-the-active-user]
+---
+
+# Kbd
+
+Draws the keys of a shortcut: "Ctrl Enter" here, "Cmd Enter" on a Mac, "Strg Enter" in German. It takes the
+notation of [shortcuts](../shortcuts.md), so that a hint and its key cannot differ. The caps have the colour of
+the text around them and hold on every ground.
+
+## When to use it
+
+- After the label of a button or a menu entry that a key does as well, with `hint`.
+- In a sentence that explains a key.
+
+## Use something else when
+
+- The list of all keys: [ShortcutSheet](../ShortcutSheet/ShortcutSheet.md).
+- Code, a number, a name to copy: [CopyButton](../CopyButton/CopyButton.md), or `<code>`.
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `Kbd.vue` | to use it: skim; to change it: read | the look |
+| [`shortcuts`](../shortcuts.md), the notation | to write `keys` | |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `Kbd.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `keys` | `Keys` | required | `'mod+enter'`, `'?'`, `'g i'` |
+| `hint` | `boolean` | `false` | beside a control that does the same: not read out, not shown on touch screens, gone while the person has turned such keys off |
+
+```vue
+<Button variant="primary" :aria-keyshortcuts="ariaKeys('mod+enter')" @click="send">
+  Send <Kbd keys="mod+enter" hint />
+</Button>
+```
+
+## Gotchas
+
+- With `hint` the control needs `aria-keyshortcuts` (`ariaKeys(keys)`): the caps are silent there, or they
+  would become part of its name.
+- One hint per view on the action that is meant, not on every button.
+- Words, not signs: the signs for Cmd, Option and Shift are known to few people on Windows and not to all on a
+  Mac. Only the arrows are drawn, and named for a screen reader.

@@ -1,0 +1,321 @@
+// shortcuts: what a key press means, on other keyboards, in fields, under a dialog.
+import { afterEach, describe, expect, jest, test } from 'bun:test'
+import { computed, defineComponent, h, KeepAlive, nextTick, ref, shallowRef, type VNodeChild } from 'vue'
+import { mount, settle, type Mounted } from '../scripts/test/mount'
+import Dialog from './Dialog/Dialog.vue'
+import { ariaKeys, keyName, shortcuts, singleKeys, useShortcuts, worksNow, type Keys, type Shortcut } from './shortcuts'
+
+let view: Mounted | undefined
+const platform = navigator.platform
+afterEach(() => {
+  view?.unmount()
+  view = undefined
+  singleKeys.value = true
+  jest.useRealTimers()
+  on(platform)
+})
+function on(value: string): void {
+  Object.defineProperty(navigator, 'platform', { value, configurable: true })
+}
+
+let ran: string[] = []
+/** Shortcuts that write down that they ran. */
+const does = (...keys: (Keys | { keys: Keys; when?: boolean; repeat?: boolean; inFields?: boolean })[]): Shortcut[] =>
+  keys.map((each) => {
+    const one = typeof each === 'string' ? { keys: each } : each
+    return { label: String(one.keys), run: () => void ran.push(String(one.keys)), ...one } as Shortcut
+  })
+function page(list: Shortcut[] | (() => Shortcut[]), inner: () => VNodeChild = () => [h('input'), h('button', 'Save')]): HTMLElement {
+  ran = []
+  view = mount(defineComponent(() => {
+    useShortcuts('Page', list)
+    return () => h('main', inner() as VNodeChild[])
+  }))
+  return view.root
+}
+/** One key, as a browser reports it. The answer tells whether the browser was kept from its own meaning. */
+function press(key: string, init: KeyboardEventInit & { altGraph?: boolean; keyCode?: number } = {}, target: Element = document.body): boolean {
+  const { altGraph, ...rest } = init
+  const event = new KeyboardEvent('keydown', { key, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : '', bubbles: true, cancelable: true, ...rest })
+  if (altGraph) event.getModifierState = (name) => name === 'AltGraph'
+  target.dispatchEvent(event)
+  return event.defaultPrevented
+}
+
+describe('a key', () => {
+  test('runs what it stands for and keeps the browser out of it; any other key is the browser\'s', () => {
+    page(does('j', 'arrowdown', 'mod+s', 'shift+j', 'space'))
+    expect([press('j'), press('ArrowDown'), press('s', { ctrlKey: true }), press('J', { shiftKey: true }), press(' ')]).toEqual([true, true, true, true, true])
+    expect(ran).toEqual(['j', 'arrowdown', 'mod+s', 'shift+j', 'space'])
+    expect([press('k'), press('s'), press('j', { ctrlKey: true }), press('j', { altKey: true }), press('ArrowDown', { shiftKey: true })]).toEqual([false, false, false, false, false])
+    expect(ran.length).toBe(5)
+  })
+  test('counts with Caps Lock on', () => {
+    page(does('j'))
+    press('J')
+    expect(ran).toEqual(['j'])
+  })
+  test('held runs once, and the browser still does not save the page; a list goes on', () => {
+    page(does('mod+s', { keys: 'j', repeat: true }))
+    press('s', { ctrlKey: true })
+    expect(press('s', { ctrlKey: true, repeat: true })).toBe(true)
+    press('j')
+    press('j', { repeat: true })
+    expect(ran).toEqual(['mod+s', 'j', 'j'])
+  })
+  test('does nothing while `when` is false, and leaves the key alone', () => {
+    const waits = ref(false)
+    page(() => does({ keys: 'a', when: waits.value }))
+    expect(press('a')).toBe(false)
+    waits.value = true
+    expect(press('a')).toBe(true)
+  })
+  test('that a piece on the page used already is not used twice', () => {
+    const root = page(does('arrowdown'))
+    root.querySelector('button')!.addEventListener('keydown', (event) => event.preventDefault())
+    press('ArrowDown', {}, root.querySelector('button')!)
+    expect(ran).toEqual([])
+  })
+  test('is gone with its component, also while that is kept alive out of sight', async () => {
+    const shown = ref(true)
+    const Inbox = defineComponent(() => { useShortcuts('Inbox', does('e')); return () => h('p') })
+    ran = []
+    view = mount(defineComponent(() => () => h(KeepAlive, null, { default: () => (shown.value ? h(Inbox) : undefined) })))
+    press('e')
+    shown.value = false
+    await nextTick()
+    press('e')
+    expect([ran, shortcuts.value]).toEqual([['e'], []])
+    shown.value = true
+    await nextTick()
+    press('e')
+    expect(ran).toEqual(['e', 'e'])
+    view.unmount()
+    view = undefined
+    expect(press('e')).toBe(false)
+  })
+})
+
+describe('while somebody writes', () => {
+  test('nothing runs in a field, except what asked for it', () => {
+    const root = page([...does('j', 'mod+z', '/'), ...does({ keys: 'mod+enter', inFields: true })])
+    const field = root.querySelector('input')!
+    expect([press('j', {}, field), press('z', { ctrlKey: true }, field), press('/', {}, field), press('Enter', { ctrlKey: true }, field)]).toEqual([false, false, false, true])
+    expect(ran).toEqual(['mod+enter'])
+  })
+  test('that is any place for text, and not a tick box', () => {
+    const root = page(does('j'), () => [h('textarea'), h('select'), h('p', { contenteditable: 'true' }, h('b')), h('input', { type: 'search' }), h('input', { type: 'checkbox' })])
+    for (const field of root.querySelectorAll('textarea, select, b, input[type="search"]')) press('j', {}, field)
+    expect(ran).toEqual([])
+    press('j', {}, root.querySelector('[type="checkbox"]')!)
+    expect(ran).toEqual(['j'])
+  })
+  test('nothing runs while an input method composes, also for the key that ends it', () => {
+    page(does('j', { keys: 'mod+enter', inFields: true }, 'enter'))
+    press('j', { isComposing: true })
+    press('Enter', { ctrlKey: true, isComposing: true })
+    press('Enter', { keyCode: 229 })
+    expect(ran).toEqual([])
+  })
+})
+
+describe('what the focused element does itself', () => {
+  test('Enter and Space press a button, letters look for an entry in a menu', () => {
+    const root = page(does('enter', 'space', 'j'), () => [h('button', 'Save'), h('div', { role: 'menu' }, h('div', { role: 'menuitem', tabindex: -1 }))])
+    press('Enter', {}, root.querySelector('button')!)
+    press(' ', {}, root.querySelector('button')!)
+    press('j', {}, root.querySelector('[role="menuitem"]')!)
+    expect(ran).toEqual([])
+    press('j', {}, root.querySelector('button')!)
+    expect(ran).toEqual(['j'])
+  })
+  test('unless the list asks for the letter itself', () => {
+    ran = []
+    view = mount(defineComponent(() => {
+      const list = ref<HTMLElement | null>(null)
+      useShortcuts('List', does('j'), { scope: list })
+      return () => h('ul', { ref: list, role: 'listbox', tabindex: 0 })
+    }))
+    press('j', {}, view.root.querySelector('ul')!)
+    expect(ran).toEqual(['j'])
+  })
+  test('Escape closes an open panel first', () => {
+    const root = page(does('escape'), () => h('div', { popover: 'auto' }))
+    const panel = root.querySelector('div')!
+    let open = true
+    panel.matches = (selector) => selector === ':popover-open' && open
+    press('Escape')
+    expect(ran).toEqual([])
+    open = false
+    press('Escape')
+    expect(ran).toEqual(['escape'])
+  })
+})
+
+describe('two keys after each other', () => {
+  test('run together, within a second; the first alone does nothing', () => {
+    jest.useFakeTimers()
+    page(does('g i', 'g t', 'i'))
+    expect(press('g')).toBe(true)
+    expect(ran).toEqual([])
+    press('t')
+    expect(ran).toEqual(['g t'])
+    press('g')
+    press('i')
+    press('g')
+    jest.advanceTimersByTime(1001)
+    press('i')
+    expect(ran).toEqual(['g t', 'g i', 'i'])
+  })
+  test('a second key that belongs to nothing means what it means alone', () => {
+    page(does('g i', 'j'))
+    press('g')
+    press('Shift', { shiftKey: true })
+    press('j')
+    press('i')
+    expect(ran).toEqual(['j'])
+  })
+})
+
+describe('where two answer to the same key', () => {
+  test('the part of the page that holds the focus does, then the later one', () => {
+    ran = []
+    const log = (name: string): Shortcut[] => [{ keys: 'e', label: name, run: () => void ran.push(name) }]
+    const Part = defineComponent((props: { name: string }, { slots }) => {
+      const root = ref<HTMLElement | null>(null)
+      useShortcuts(props.name, log(props.name), { scope: root })
+      return () => h('div', { ref: root, id: props.name, tabindex: -1 }, slots['default']?.())
+    }, { props: ['name'] })
+    view = mount(defineComponent(() => {
+      useShortcuts('page', log('page'))
+      return () => h('main', [h(Part, { name: 'outer' }, { default: () => h(Part, { name: 'inner' }) }), h(defineComponent(() => { useShortcuts('later', log('later')); return () => h('p') }))])
+    }))
+    press('e', {}, document.getElementById('inner')!)
+    press('e', {}, document.getElementById('outer')!)
+    press('e')
+    expect(ran).toEqual(['inner', 'outer', 'later'])
+  })
+})
+
+test('under an open dialog the page is silent; what stands in the dialog is not', async () => {
+  const open = ref(false)
+  const Form = defineComponent(() => { useShortcuts('Form', does({ keys: 'mod+enter', inFields: true })); return () => h('input') })
+  page(does('j', 'mod+enter'), () => h(Dialog, { modelValue: open.value, title: 'New supplier', 'onUpdate:modelValue': (to: boolean | undefined) => (open.value = to ?? false) }, { default: () => h(Form) }))
+  press('j')
+  open.value = true
+  await settle(2)
+  const field = view!.root.querySelector('dialog input')!
+  press('j', {}, view!.root.querySelector('dialog')!)
+  press('Enter', { ctrlKey: true }, field)
+  expect(ran).toEqual(['j', 'mod+enter'])
+  open.value = false
+  await settle(2)
+  press('j')
+  expect(ran.length).toBe(3)
+})
+
+describe('other keyboards', () => {
+  test('a letter is where the keyboard has it: Z on a German one', () => {
+    page(does('mod+z', 'mod+y'))
+    press('z', { ctrlKey: true, code: 'KeyY' })
+    expect(ran).toEqual(['mod+z'])
+  })
+  test('where no such letter exists, the place of the key decides', () => {
+    page(does('j', 'mod+z', 'g i'))
+    press('ο', { code: 'KeyJ' })
+    press('я', { ctrlKey: true, code: 'KeyZ' })
+    press('п', { code: 'KeyG' })
+    press('ш', { code: 'KeyI' })
+    expect(ran).toEqual(['j', 'mod+z', 'g i'])
+  })
+  test('a sign counts by what comes out, whichever keys make it', () => {
+    page(does('/', '?', '[', 'mod+/'))
+    press('/', { shiftKey: true, code: 'Digit7' })
+    press('?', { shiftKey: true, code: 'Minus' })
+    press('[', { ctrlKey: true, altKey: true, altGraph: true, code: 'Digit8' })
+    press('/', { ctrlKey: true, shiftKey: true, code: 'Digit7' })
+    expect(ran).toEqual(['/', '?', '[', 'mod+/'])
+  })
+  test('a sign we do not know is not taken for the letter of another layout', () => {
+    page(does('w', '7'))
+    press(',', { code: 'KeyW' })
+    press('/', { shiftKey: true, code: 'Digit7' })
+    expect(ran).toEqual([])
+  })
+  test('the digits of a French one, with and without Shift', () => {
+    page(does('1'))
+    press('&', { code: 'Digit1' })
+    press('1', { shiftKey: true, code: 'Digit1' })
+    expect(ran).toEqual(['1', '1'])
+  })
+  test('on a Mac: Cmd is the main one, Ctrl is itself, and Alt writes signs of its own', () => {
+    on('MacIntel')
+    page(does('mod+k', 'ctrl+y', 'alt+j', 'alt+n'))
+    press('k', { ctrlKey: true })
+    expect(ran).toEqual([])
+    press('k', { metaKey: true })
+    press('y', { ctrlKey: true })
+    press('∆', { altKey: true, code: 'KeyJ' })
+    press('Dead', { altKey: true, code: 'KeyN' })
+    expect(ran).toEqual(['mod+k', 'ctrl+y', 'alt+j', 'alt+n'])
+  })
+})
+
+describe('letters and signs on their own', () => {
+  test('can be turned off; the rest keeps working, and it is remembered', () => {
+    page(does('j', '?', '7', 'shift+j', 'g i', 'mod+k', 'arrowdown', 'f2'))
+    singleKeys.value = false
+    expect(localStorage.getItem('ui.single-keys')).toBe('off')
+    press('j'); press('?'); press('7'); press('J', { shiftKey: true }); press('g'); press('i')
+    expect(ran).toEqual([])
+    press('k', { ctrlKey: true }); press('ArrowDown'); press('F2')
+    expect(ran).toEqual(['mod+k', 'arrowdown', 'f2'])
+    expect([worksNow('g i'), worksNow('mod+k')]).toEqual([false, true])
+    singleKeys.value = true
+    expect(localStorage.getItem('ui.single-keys')).toBeNull()
+    press('j')
+    expect(ran.at(-1)).toBe('j')
+  })
+})
+
+test('the overview: groups in their order, one name one group, following what changes', async () => {
+  const many = ref(false)
+  const german = shallowRef(false)
+  page([])
+  view!.unmount()
+  view = mount(defineComponent(() => {
+    useShortcuts(() => (german.value ? 'Liste' : 'List'), () => does('j', ...(many.value ? ['x' as const] : [])))
+    useShortcuts('Nothing', [])
+    return () => h(defineComponent(() => { useShortcuts('List', does('k')); return () => h('p') }))
+  }))
+  const seen = computed(() => shortcuts.value.map(({ group, shortcuts: list }) => `${group}: ${list.map(({ label }) => label).join(' ')}`))
+  expect(seen.value).toEqual(['List: j k'])
+  many.value = true
+  expect(seen.value).toEqual(['List: j x k'])
+  german.value = true
+  expect(seen.value).toEqual(['Liste: j x', 'List: k'])
+})
+
+test('keys as a person and as a screen reader get them', () => {
+  const t = (key: string): string => ({ 'ui.keyCtrl': 'Strg', 'ui.keyShift': 'Umschalt', 'ui.keyDelete': 'Entf' })[key] ?? key
+  expect(['mod', 'ctrl', 'shift', 'alt', 'z', 'delete', '?', 'f2'].map((key) => keyName(key, t))).toEqual(['Strg', 'Strg', 'Umschalt', 'Alt', 'Z', 'Entf', '?', 'F2'])
+  expect([ariaKeys('mod+shift+z'), ariaKeys('arrowup'), ariaKeys('?'), ariaKeys('g i'), ariaKeys('mod++')]).toEqual(['Control+Shift+Z', 'ArrowUp', '?', undefined, 'Control+Plus'])
+  on('MacIntel')
+  expect(['mod', 'ctrl', 'alt'].map((key) => keyName(key, t))).toEqual(['Cmd', 'Ctrl', 'Option'])
+  expect(ariaKeys('mod+k')).toBe('Meta+K')
+})
+
+test('what cannot work does not compile', () => {
+  const run = (): void => undefined
+  const wrong: Shortcut[] = [
+    // @ts-expect-error a letter in a field is a letter
+    { keys: 'j', label: 'Next', run, inFields: true },
+    // @ts-expect-error the browser closes the tab
+    { keys: 'mod+w', label: 'Close', run },
+    // @ts-expect-error the notation is one: small letters, plus signs
+    { keys: 'Ctrl-K', label: 'Search', run },
+    // @ts-expect-error a sign is named by what comes out, not by how it is made
+    { keys: 'shift+/', label: 'Keys', run },
+  ]
+  expect(wrong.length).toBe(4)
+})
