@@ -52,8 +52,8 @@ watch(() => props.customer?.id, (_, before) => { if (before !== undefined) editi
     <CustomerForm v-if="customer && editing" :id="customer.id" :users="users" @done="done" />
     <DescriptionList v-else :items="facts" :columns="1" :loading="!customer">
       <template #value-contact><span class="contact"><Avatar :name="customer!.contact" :src="customer!.contactPicture ?? undefined" size="sm" aria-hidden="true" />{{ customer!.contact }}</span></template>
-      <!-- Too long for its line, an address breaks before the @. -->
-      <template #value-email><a :href="`mailto:${customer!.email}`">{{ customer!.email.split('@')[0] }}<wbr>@{{ customer!.email.split('@')[1] }}</a></template>
+      <!-- Too long for its line, an address breaks before the @ or a dot. -->
+      <template #value-email><a :href="`mailto:${customer!.email}`"><template v-for="(part, index) in customer!.email.split(/(?=[@.])/)" :key="index"><wbr>{{ part }}</template></a></template>
       <template #value-tags><span class="tags"><RouterLink v-for="tag in customer!.tags" :key="tag" :to="{ name: 'customers.list', query: { tags: tag } }">{{ tag }}</RouterLink></span></template>
     </DescriptionList>
   </Card>
