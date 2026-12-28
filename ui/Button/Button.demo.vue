@@ -100,6 +100,15 @@ const delivery = ref('')
 
 <template>
   <section>
+    <h2>One main action, the others quieter</h2>
+    <div class="row">
+      <Button variant="primary" data-action="sendInvoice" @click="invoice = 'Invoice 2026-0199 has gone out to Bo Li Keramik.'"><template #icon><Icon name="send" /></template>Send invoice</Button>
+      <Button data-action="saveDraft" @click="invoice = 'Invoice 2026-0199 is kept as a draft.'">Save draft</Button>
+      <Button variant="ghost" @click="invoice = 'Invoice 2026-0199 stays as it was.'">Cancel</Button>
+    </div>
+    <p class="muted under" role="status">{{ invoice }}</p>
+  </section>
+  <section>
     <h2>A bill to approve</h2>
     <Card class="bill">
       <template #header><h3>Bill 88214, Weserpapier GmbH</h3></template>
@@ -118,15 +127,6 @@ const delivery = ref('')
         <div v-else class="foot"><Button data-action="reopenBill" @click="settle(false, open)"><template #icon><Icon name="undo-2" /></template>Take it back</Button></div>
       </template>
     </Card>
-  </section>
-  <section>
-    <h2>One main action, the others quieter</h2>
-    <div class="row">
-      <Button variant="primary" data-action="sendInvoice" @click="invoice = 'Invoice 2026-0199 has gone out to Bo Li Keramik.'"><template #icon><Icon name="send" /></template>Send invoice</Button>
-      <Button data-action="saveDraft" @click="invoice = 'Invoice 2026-0199 is kept as a draft.'">Save draft</Button>
-      <Button variant="ghost" @click="invoice = 'Invoice 2026-0199 stays as it was.'">Cancel</Button>
-    </div>
-    <p class="muted under" role="status">{{ invoice }}</p>
   </section>
   <section>
     <h2>Deleting: quiet on the page, loud where it is confirmed</h2>
