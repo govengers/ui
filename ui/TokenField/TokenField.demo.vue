@@ -38,7 +38,7 @@ const auditors = ref(['hen'])
 const known = members.filter(({ value }) => value === 'hen')
 
 const onAll = ref(['minutes'])
-const onSome = ref(['budget', 'heating'])
+const onSome = ref(['budget', 'roof'])
 const nobody = ref<string[]>([])
 const long = ref(['minutes', 'yard', 'Notice of the annual general meeting on 14 March'])
 

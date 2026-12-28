@@ -2,7 +2,7 @@
 // Combobox: one value out of many, found by typing, from a given list or the page's search (D114).
 // The APG combobox with a list popup: the focus stays in the field, which points at the active row.
 // What happens in the list is OptionList's options.ts; this file is the field and what leaving it means.
-import { computed, ref, useAttrs, watch } from 'vue'
+import { computed, ref, useAttrs, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useControl } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
@@ -37,7 +37,8 @@ defineSlots<{ option?: (scope: { option: ListOption; active: boolean; chosen: bo
 
 const { t } = useI18n()
 const attrs = useAttrs()
-const { native, box, name: called } = useControl()
+const id = useId()
+const { native, box, name: called } = useControl(() => [hint.value ? `${id}-hint` : undefined])
 /** The sheet of a phone takes the focus and gives it back: for the page the field was not left. */
 const passed = computed(() => {
   const own = { ...native.value }
@@ -64,7 +65,7 @@ const { open, text, left, activeId } = list
 const sheet = useSheet(open, () => props.search !== undefined || (props.options?.length ?? 0) > fewOptions)
 const { onItsWay, hush } = useLeftText(input, list, () => shown.value)
 // What was typed for the old value is gone, also when its answer is still on its way.
-const { mine } = useOtherValue(() => (value.value === null ? [] : [value.value]), () => (left.value || list.waiting.value) && list.close())
+const { mine } = useOtherValue(() => (value.value === null ? [] : [value.value]), () => (left.value || list.waiting.value ? list.close() : list.hold()))
 function set(option: ListOption | null): void {
   mine(option ? [option.value] : [])
   emit('update:modelValue', (option?.value ?? null) as Value | null)
@@ -78,6 +79,8 @@ const clears = computed(() => (left.value !== null || (value.value !== null && !
 const listed = computed(() => open.value && !sheet.value && (list.rows.value.length > 0 || list.offered.value !== null))
 /** What stands in the field: what is being typed, what was typed and left, or the label of the value. */
 const shown = computed(() => (sheet.value ? null : text.value) ?? left.value?.text ?? chosen.value?.label ?? '')
+/** What tells two of one name apart, or what it costs, is still there once it is chosen. */
+const hint = computed(() => (chosen.value && shown.value === chosen.value.label ? chosen.value.hint : undefined))
 
 /** This press brings the focus. */
 let coming = false
@@ -168,6 +171,7 @@ defineExpose({ focus: () => input.value?.focus() })
       @keydown="onKeydown"
       @blur="onBlur"
     >
+    <span v-if="hint" :id="`${id}-hint`" class="ui-combobox__hint" @mousedown.prevent @click="show">{{ hint }}</span>
     <Transition name="ui-combobox-part">
       <button v-if="clears" type="button" class="ui-combobox__button" tabindex="-1" :aria-label="called ? t('ui.clearOf', { field: called }) : t('ui.clear')" @mousedown.prevent @click="clear">
         <Icon name="x" size="sm" />
@@ -191,9 +195,16 @@ defineExpose({ focus: () => input.value?.focus() })
 <style scoped>
 .ui-combobox { display: flex; align-items: center; }
 .ui-combobox[data-size="sm"] { --ui-icon-md: var(--ui-icon-sm); }
-/* On its way is not wrong. */
-.ui-combobox[data-waiting]:not([data-invalid]):has(> :user-invalid) { --_line: var(--ui-border-strong); }
+/* On its way is not wrong, nor is half a word. */
+.ui-combobox:is([data-waiting], [data-open]):not([data-invalid]):has(> :user-invalid) { --_line: var(--ui-border-strong); }
 .ui-combobox__face { margin-inline: var(--ui-control-px) calc(-1 * var(--ui-space-1)); cursor: text; }
+/* The name has the room first. The hint stands in what is left, whole or not at all: where it does not fit it
+   wraps onto a second line, and the box is one line high. */
+.ui-control__native:has(~ .ui-combobox__hint) { flex: 0 1 60%; }
+@supports (field-sizing: content) { .ui-control__native:has(~ .ui-combobox__hint) { flex-basis: auto; width: auto; field-sizing: content; } }
+.ui-combobox__hint { display: flex; flex: 1 1 0; flex-wrap: wrap; justify-content: flex-end; min-width: 0; height: 1lh; margin-inline-end: var(--ui-control-px); overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); white-space: nowrap; cursor: text; }
+.ui-combobox__hint::before { content: "\200b"; width: 1px; }
+.ui-combobox__hint:has(~ .ui-combobox__button) { margin-inline-end: var(--ui-space-1); }
 .ui-control__native:has(~ .ui-combobox__button) { padding-inline-end: var(--ui-space-1); }
 
 /* As high as the box with its border, and at least as wide: a full target on touch screens. */

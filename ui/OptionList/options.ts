@@ -1,7 +1,7 @@
 // What Combobox, TokenField and ValuePicker share behind their open list: the rows of a given list or
 // of a search on the server (search.ts), the active row, taking one, making one that is not there yet,
 // and what becomes of a text somebody typed and left. OptionList.vue draws it, OptionPanel.vue opens it.
-import { computed, nextTick, ref, shallowReactive, shallowRef, useId, type ComputedRef, type Ref } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, shallowReactive, shallowRef, useId, type ComputedRef, type Ref } from 'vue'
 import { fold, grouped, matchOptions, moveActive, type ListOption } from '../listbox'
 import { useSearch } from './search'
 
@@ -41,6 +41,8 @@ export interface OptionHooks {
   chosenFirst?: (() => boolean) | undefined
   /** New ones that are still being made, for a list that covers the field: they turn below the chosen ones. */
   coming?: (() => readonly string[]) | undefined
+  /** For several: a key took what is typed before the answer was there. The word is yours, and the text free for the next one. */
+  ahead?: ((word: string) => void) | undefined
   /** It stands open in a menu or on a page and is no panel of its own: Escape empties its search, and without one it is for what is around it. */
   standing?: boolean | undefined
 }
@@ -66,6 +68,8 @@ export interface OptionListState {
   text: Ref<string | null>
   /** The field was left, and what was typed waits for the server. */
   waiting: ComputedRef<boolean>
+  /** What is being typed and names nothing that is chosen: whoever sent it now would send the old value. */
+  typed: ComputedRef<string | undefined>
   /** What was typed and left, and names nothing: it stays in the field, which says that it is not its value. */
   left: Ref<LeftText | null>
   /** The text the rows belong to. */
@@ -104,6 +108,8 @@ export interface OptionListState {
    * when it comes: what a key does must not depend on how fast the server is. Else the text is `left`.
    */
   leave: (how?: Wanted) => void
+  /** Another record stands here now: what a key or a creation has begun is not for that one. What is typed stays. */
+  hold: () => void
   /** The panel is off the screen: what it showed may go. */
   gone: () => void
   type: (text: string) => void
@@ -140,6 +146,10 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
   const activeKey = ref<OptionValue | symbol | null>(null)
   const left = shallowRef<LeftText | null>(null)
   const waiting = computed(() => !open.value && text.value !== null)
+  const typed = computed(() => {
+    const word = open.value && !hooks.standing ? text.value?.trim() : undefined
+    return word && !hooks.values().some((value) => fold(find(value).label) === fold(word)) ? word : undefined
+  })
   /** A key was faster than the server: what it asked for. */
   let wanted: Wanted | undefined
   /** Counts up when somebody gives up on what is being made. */
@@ -150,12 +160,13 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
   const remember = (option: ListOption): void => void seen.set(option.value, option)
   function arrived(options: readonly ListOption[]): void {
     options.forEach(remember)
-    if (open.value && hooks.chosenFirst?.()) top.value = [...new Set([...top.value, ...options.map(({ value }) => value)])]
+    if (open.value && (hooks.chosenFirst?.() ?? true)) top.value = [...new Set([...top.value, ...options.map(({ value }) => value)])]
   }
   function find(value: OptionValue): ListOption {
     const known = (option: ListOption): boolean => option.value === value
+    const offered = source.options?.find(known)
     // The answer of the server before what the page knew earlier: somebody may have become unavailable.
-    return none.value.find(known) ?? source.options?.find(known) ?? answer.value.options.find(known) ?? given.value.find(known) ?? seen.get(value) ?? { value, label: String(value) }
+    return none.value.find(known) ?? (source.search ? answer.value.options.find(known) ?? offered : offered) ?? given.value.find(known) ?? seen.get(value) ?? { value, label: String(value) }
   }
 
   const matched = computed<OptionResult>(() => (source.search ? answer.value : { options: matchOptions(source.options ?? [], asked.value) }))
@@ -183,7 +194,11 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
 
   const active = computed(() => (activeKey.value === create ? (offered.value === null ? -1 : rows.value.length) : rows.value.findIndex((option) => option.value === activeKey.value)))
   /** By value, not by place: `aria-activedescendant` must change when another option becomes the first one. */
-  const optionId = (index: number): string => (index >= rows.value.length ? `${id}-create` : `${id}-option-${encodeURIComponent(rows.value[index]!.value)}`)
+  const optionId = (index: number): string => {
+    const value = rows.value[index]?.value
+    // 1 and "1" are two values.
+    return value === undefined ? `${id}-create` : `${id}-${typeof value === 'number' ? 'n' : 's'}-${encodeURIComponent(value)}`
+  }
   const activeId = computed(() => (active.value < 0 ? undefined : optionId(active.value)))
   const isEnabled = (index: number): boolean => rows.value[index]?.disabled !== true
   const count = (): number => rows.value.length + (offered.value === null ? 0 : 1)
@@ -229,9 +244,9 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
       const added = edge && hooks.several ? moveActive(-1, rows.value.length, edge, (index) => isEnabled(index) && !isChosen(rows.value[index]!.value)) ?? -1 : -1
       if (added >= 0) return activate(added)
     } else {
-      // Whoever typed a whole name means it, wherever the server put it.
-      const named = rows.value.findIndex((option) => !option.disabled && isNamed(option))
-      if (named >= 0) return activate(named)
+      // Whoever typed a whole name means it, wherever the server put it. Two of that name: the person says which, now or when it comes.
+      const named = rows.value.filter((option) => !option.disabled && isNamed(option))
+      if (named.length > 0) return activate(named.length === 1 ? rows.value.indexOf(named[0]!) : -1)
       edge = 'ArrowDown'
     }
     if (edge) activate(moveActive(-1, count(), edge, isEnabled) ?? -1)
@@ -285,14 +300,25 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     open.value = false
     if (creating.value) return
     if (state.value === 'loading') {
+      if (how === 'first' && hooks.ahead) return early()
       wanted = how
       hurry()
     } else finish(how)
   }
+  /** A key was faster than the server. */
+  function early(): void {
+    if (!hooks.ahead) {
+      wanted = 'first'
+      return hurry()
+    }
+    const word = text.value!.trim()
+    if (open.value) type('')
+    else close()
+    hooks.ahead(word)
+  }
   /** The rows for what was typed are there, or will not come. */
   function finish(how: Wanted): void {
-    // Two of the same name, and nobody has seen them yet: that is for the person to say.
-    if (how === 'first' && active.value >= 0 && rows.value.filter(isNamed).length < 2) return take(active.value)
+    if (how === 'first' && active.value >= 0 && isEnabled(active.value)) return take(active.value)
     if (open.value) return
     const typed = fold(text.value!.trim())
     const same = ({ label }: ListOption): boolean => fold(label) === typed
@@ -334,6 +360,8 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     hooks.take(option, pressed)
   }
 
+  onScopeDispose(giveUp)
+
   const shut = hooks.close ?? close
   function keydown(event: KeyboardEvent): boolean {
     // 229: Safari ends a composition before it sends the Enter that confirmed it.
@@ -370,20 +398,18 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
       event.preventDefault()
       if (state.value === 'failed') look(false)
       else if (state.value === 'loading') {
-        if (!text.value?.trim()) return true
-        wanted = 'first'
-        hurry()
+        if (text.value?.trim()) early()
       } else if (state.value === 'ready' && active.value >= 0) take(active.value)
       // Nothing more to take: the next Enter is the form's. A text that finds nothing stays: it is not chosen, and it must not look so.
-      else if (state.value === 'ready' && hooks.several && !text.value?.trim()) shut()
+      else if (state.value === 'ready' && hooks.several && !hooks.standing && !text.value?.trim()) shut()
       return true
     }
     return false
   }
 
   return {
-    id, open, standing: hooks.standing === true, text, waiting, left, asked, rows, sections, total, state, failure, offered, offers, creating, refused, active, activeId, complete,
-    isChosen, isEnabled, optionId, find, arrived, activate, show, close, leave, type, take, keydown,
+    id, open, standing: hooks.standing === true, text, waiting, typed, left, asked, rows, sections, total, state, failure, offered, offers, creating, refused, active, activeId, complete,
+    isChosen, isEnabled, optionId, find, arrived, activate, show, close, leave, hold: giveUp, type, take, keydown,
     gone: () => { if (!open.value && !waiting.value) reset() },
     retry: () => look(false),
   }

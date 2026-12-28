@@ -9,6 +9,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Kbd from '../Kbd/Kbd.vue'
+import { useKeptFocus } from '../focus'
 import { highlight, moveActive, typeAhead, type ListOption } from '../listbox'
 import type { Keys } from '../shortcuts'
 import Skeleton from '../Skeleton/Skeleton.vue'
@@ -60,13 +61,17 @@ defineExpose({ status, focus, select })
 
 const tick = (option: ListOption): 'chosen' | 'partly' | undefined => (list.isChosen(option.value) ? 'chosen' : props.partly?.includes(option.value) ? 'partly' : undefined)
 
-/** On a touch screen the list, not the field: its keyboard would cover what just opened. */
+/** Who has the keys. On a touch screen the list, not the field: its keyboard would cover what just opened. */
+const holder = (): HTMLElement | null => (field.value && !matchMedia('(pointer: coarse)').matches ? field.value : box.value ?? root.value)
 function focus(): void {
-  const target = field.value && !matchMedia('(pointer: coarse)').matches ? field.value : box.value ?? root.value
-  target?.focus({ preventScroll: true })
+  holder()?.focus({ preventScroll: true })
   // A sheet had no height before.
   reveal()
 }
+
+// Retry goes with what failed, and the rows come later than that.
+useKeptFocus(root, holder)
+watch(box, (now) => { if (now && props.keys !== 'outside' && document.activeElement === root.value) now.focus({ preventScroll: true }) })
 
 /** After one was taken: the next letter starts anew, the arrows go on from here. */
 function select(): void {
@@ -137,7 +142,7 @@ function onKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div ref="root" class="ui-option-list" :data-several="several || undefined" :data-standing="list.standing || undefined" tabindex="-1" @mousedown="keepFocus" @keydown="onKeydown">
+  <div ref="root" class="ui-option-list" :data-several="several || undefined" :data-standing="list.standing || undefined" :data-asked="list.asked.value !== '' || undefined" tabindex="-1" @mousedown="keepFocus" @keydown="onKeydown">
     <div v-if="keys === 'search'" class="ui-option-list__search">
       <Icon name="search" class="ui-option-list__glass" />
       <input
@@ -149,7 +154,7 @@ function onKeydown(event: KeyboardEvent): void {
         spellcheck="false"
         enterkeyhint="done"
         aria-autocomplete="list"
-        aria-expanded="true"
+        :aria-expanded="listed"
         :aria-label="t('ui.searchIn', { name: label })"
         :aria-controls="listed ? `${list.id}-list` : undefined"
         :aria-activedescendant="list.activeId.value"
@@ -185,8 +190,8 @@ function onKeydown(event: KeyboardEvent): void {
           :data-value="option.value"
           :data-active="index === list.active.value || undefined"
           :data-chosen="tick(option)"
-          :aria-selected="tick(option) === 'chosen'"
-          :aria-checked="tick(option) === 'partly' ? 'mixed' : undefined"
+          :aria-selected="several ? undefined : tick(option) === 'chosen'"
+          :aria-checked="several ? (tick(option) === 'partly' ? 'mixed' : tick(option) === 'chosen') : undefined"
           :aria-disabled="option.disabled || undefined"
           @pointermove="hover(index)"
           @click="list.take(index, true)"
@@ -266,10 +271,11 @@ function onKeydown(event: KeyboardEvent): void {
 }
 .ui-option-list__waiting > .ui-option-list__row { cursor: default; }
 .ui-option-list__waiting :deep(.ui-skeleton) { flex: none; }
-.ui-option-list:not([data-several]) .ui-option-list__row[data-chosen="chosen"] { background: var(--ui-selected); color: var(--ui-on-selected); }
+/* While somebody types, the one ground is that of the row that Enter takes; the check still says what is chosen. */
+.ui-option-list:not([data-several], [data-asked]) .ui-option-list__row[data-chosen="chosen"] { background: var(--ui-selected); color: var(--ui-on-selected); }
 /* The outline shows in forced colours only, which drop the ground. */
 .ui-option-list__row[data-active] { background: var(--ui-surface-2); outline: 2px solid transparent; outline-offset: -2px; }
-.ui-option-list:not([data-several]) .ui-option-list__row[data-active][data-chosen="chosen"] { background: color-mix(in srgb, var(--ui-selected) 96%, var(--ui-ink)); }
+.ui-option-list:not([data-several], [data-asked]) .ui-option-list__row[data-active][data-chosen="chosen"] { background: color-mix(in srgb, var(--ui-selected) 96%, var(--ui-ink)); }
 .ui-option-list__row[aria-disabled] { color: var(--ui-muted); cursor: not-allowed; }
 .ui-option-list__row[data-coming] { cursor: progress; }
 /* Old rows step back when the new ones take long; they stay readable and can still be taken. */

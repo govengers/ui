@@ -219,6 +219,37 @@ describe('faster than the server', () => {
     expect([emitted.at(-1), input.value, input.validity.valid]).toEqual([['gre', 'bo'], '', true])
   })
 
+  test('the next word does not wait for the answer to the one before', async () => {
+    const { asked, search } = server()
+    const { type, press, emitted, input, coming } = setup({ options: undefined, search })
+    await type('gre')
+    await press('Enter')
+    expect([input.value, coming()]).toEqual(['', ['gre']])
+    await type('bo')
+    await press('Enter')
+    const answer = (text: string, option: ListOption) => asked.filter((each) => each.text === text).forEach((each) => each.answer(option))
+    // The second one is faster: they stand in the order they were typed.
+    answer('bo', people[1]!)
+    await flush()
+    expect(emitted).toEqual([])
+    answer('gre', people[3]!)
+    await flush()
+    expect([emitted.at(-1), coming()]).toEqual([['gre', 'bo'], []])
+  })
+
+  test('two that are there in the same moment are both there', async () => {
+    const { asked, create } = server()
+    const { type, press, emitted } = setup({ options: undefined, create })
+    for (const word of ['Stool', 'Lamp']) {
+      await type(word)
+      await press('Enter')
+    }
+    asked[1]!.answer({ value: 2, label: 'Lamp' })
+    asked[0]!.answer({ value: 1, label: 'Stool' })
+    await flush()
+    expect(emitted.at(-1)).toEqual([1, 2])
+  })
+
   test('a pasted list stands there while it is looked up', async () => {
     const { asked, search } = server()
     const { paste, tokens, coming, input } = setup({ options: undefined, search })
@@ -237,7 +268,7 @@ describe('faster than the server', () => {
       const { asked, create } = server()
       const tags = ['Budget', 'Contract', 'Heating', 'House rules', 'Minutes', 'Offer', 'Roof', 'Yard'].map((label) => ({ value: label, label }))
       const { root, input, press, emitted } = setup({ options: tags, modelValue: ['Roof'], create })
-      const first = () => [...root.querySelectorAll('[role="option"]')].slice(0, 3).map((row) => `${row.textContent?.trim()} ${row.getAttribute('aria-busy') ?? row.getAttribute('aria-selected')}`)
+      const first = () => [...root.querySelectorAll('[role="option"]')].slice(0, 3).map((row) => `${row.textContent?.trim()} ${row.getAttribute('aria-busy') ?? row.getAttribute('aria-checked')}`)
       input.click()
       await flush()
       const field = root.querySelector<HTMLInputElement>('.ui-option-list__field')!
@@ -293,6 +324,17 @@ describe('taking away', () => {
     await press('ArrowRight')
     await press('ArrowRight')
     expect(document.activeElement === input).toBe(true)
+  })
+
+  test('on a token no row is meant any more, and Escape closes the list and goes back into the text', async () => {
+    const { input, press, marked } = setup({ modelValue: ['ada', 'bo'] })
+    input.focus()
+    await press('ArrowDown')
+    expect(input.getAttribute('aria-activedescendant')).not.toBeNull()
+    await press('Backspace')
+    expect([marked(), input.getAttribute('aria-activedescendant')]).toEqual(['Remove Bo Li', null])
+    expect((await press('Escape')).defaultPrevented).toBe(true)
+    expect([document.activeElement === input, input.getAttribute('aria-expanded')]).toEqual([true, 'false'])
   })
 
   test('in a text Backspace is the text\'s', async () => {
@@ -376,6 +418,17 @@ describe('several records at once', () => {
     expect(partly.at(-1)).toEqual([])
     expect(emitted).toHaveLength(1)
   })
+
+  test('without a mouse: the arrows stop at its words, Enter gives it to all, and the focus stays with it', async () => {
+    const { input, press, marked, emitted } = setup({ modelValue: ['ada'], partly: ['bo'] })
+    input.focus()
+    await press('ArrowLeft')
+    await press('ArrowLeft')
+    expect(marked()).toContain('Bo Li, ')
+    ;(document.activeElement as HTMLElement).click()
+    await flush()
+    expect([emitted, marked()]).toEqual([[['ada', 'bo']], 'Remove Bo Li'])
+  })
 })
 
 describe('two of the same name', () => {
@@ -385,6 +438,13 @@ describe('two of the same name', () => {
     const { paste, input, emitted } = setup({ options: twins, create: (text: string) => { made.push(text); return { value: text, label: text } } })
     await paste('Bo Li, Greta Ruiz-Ortega')
     expect([emitted, input.value, made]).toEqual([[['gre']], 'Bo Li', []])
+  })
+
+  test('one that cannot be chosen is not made a second time', async () => {
+    const made: string[] = []
+    const { paste, input, emitted } = setup({ create: (text: string) => { made.push(text); return { value: text, label: text } } })
+    await paste('Olaf Berg, Bo Li')
+    expect([emitted, input.value, made]).toEqual([[['bo']], 'Olaf Berg', []])
   })
 
   test('nor is one an answer of the server names that is not whole', async () => {

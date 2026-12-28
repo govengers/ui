@@ -38,6 +38,7 @@ draws it, `OptionPanel` opens it beside a field or, on a phone, as a sheet from 
 | this card | always | the contract |
 | `options.ts` | to use it: its types; to change it: read | the rows, the keys, what becomes of a text that is left |
 | `search.ts`, `left.ts`, `phone.ts` | to use them: skim | asking the server; what a field says about a text it was left with; when a list is a sheet |
+| `coming.ts` | for several with `create` or `search`: skim | words that are shown at once and become values when the server has answered |
 | `OptionList.vue`, `OptionPanel.vue` | to use them: skim; to change them: read | what is drawn and where |
 | the card of `listbox` | always | `ListOption`, what a row can hold |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
@@ -57,7 +58,7 @@ Do not load:
 | Source | What |
 |--------|------|
 | `options` | the whole list; filtered here |
-| `search` | `(text, signal) => Promise<{ options, total? }>`: asks the server; wins over `options`. Only the newest answer counts |
+| `search` | `(text, signal) => Promise<{ options, total? }>`: asks the server; wins over `options`. Only the newest answer counts. Put options that have exactly this name first: beyond the answer nobody can tell that there are two |
 | `create` | `(text) => ListOption`, or a promise of it: a last row offers what was typed and is not there. What it throws is said under the row |
 | `none` | a first row that takes the value away; its option has the value `''` |
 | `selected` | the options of chosen values that `options` does not hold. What is chosen and not among the first 50 rows stands on top |
@@ -69,6 +70,7 @@ Do not load:
 | `close()` | how your piece closes when that is more than the list being gone: the focus goes back, an event is sent. Call `list.close()` in it |
 | `several` | the chosen ones of a long list stand on top when it opens |
 | `chosenFirst()` | with `several`: `false` keeps them in their place, for a field that shows them itself |
+| `ahead(word)` | with `several`: Enter or Tab before the answer hands you the word, and the text is free for the next one. Without it the list waits and takes the first row |
 | `standing` | it stands open in a menu or on a page (you call `show()` once): Escape empties its search, else it is left to what is around it |
 | `coming()` | words that are still being made or looked up, for a list that covers its field: they turn below the chosen ones, and `arrived(options)` leaves them there |
 
@@ -83,7 +85,8 @@ For a list that hangs on a text field: call `list.leave()` when the field is lef
 option takes it, `leave('first')` the first one it finds, now or when the server has answered (`waiting`).
 Any other text is `left`, and `useLeftText(input, list, shown)` makes the field say so; `shown` answers what
 the field shows, for a form that is reset. `useOtherValue(values, other)` tells a value the page set from
-one the field sent: what is still waited for belongs to the old one.
+one the field sent: what is still waited for belongs to the old one, so call `list.hold()`, or `list.close()`
+where the text belongs to it, too. Its `latest()` holds what the field has just sent, for two answers at once.
 
 ## OptionList
 
@@ -140,7 +143,7 @@ Of `OptionList`; `OptionPanel` takes the list itself.
 |-----|------|
 | up, down | move, around the ends, past disabled rows |
 | Page up, Page down | go on by six rows, and stop at the ends |
-| Enter | takes the active row; before the answer, the first one when it is there; asks again after a failure |
+| Enter | takes the active row; before the answer, the first one when it is there; asks again after a failure. Of two with exactly the typed name neither is active: the arrow says which |
 | Space, Home, End, letters | only with `keys="list"`: take, go to an end, jump |
 | Escape | closes the list and nothing around it; one that is `standing` empties its search and leaves the next Escape to what is around it |
 
@@ -151,7 +154,8 @@ typing. Old rows step back when an answer takes longer than `--ui-loading-delay`
 
 ## Agent
 
-Rows are `[role=option][data-value="..."]`, the row that makes a new one `[data-create]`.
+Rows are `[role=option][data-value="..."]`, the row that makes a new one `[data-create]`. What is chosen says
+`aria-selected`; with `several` it is `aria-checked`: `true`, `false`, or `mixed` for `partly`.
 
 ## Gotchas
 
@@ -163,6 +167,7 @@ Rows are `[role=option][data-value="..."]`, the row that makes a new one `[data-
 - Rows are ordered when the list opens and stay there while it is open, also those just ticked.
 - The open flag is the list's own, `list.open`: a second one beside it stays open after Escape.
 - It opens where the chosen row stands, in the middle of the box.
+- While something is typed only the active row has a ground; the chosen one keeps its check.
 - One that is `standing` shows a focus ring; in a panel that has just opened the caret or the active row says
   where the keys go.
 - Take the row by its index with `take()`, never by calling your own handler: it knows disabled rows,

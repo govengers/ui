@@ -47,9 +47,8 @@ once, turns until the answer is there, and the text is free for the next one.
 |------|------|-----|
 | this card | always | the contract |
 | `TokenField.vue`, `FieldToken.vue` | to use it: skim; to change it: read | the text, the keys, pasting; one token |
-| `coming.ts` | only to change it | the tokens that are on their way |
 | the card of `listbox` | always | `ListOption`, what a row and a token can hold |
-| the card of `OptionList` | to change the open list | the rows, the search and the panel |
+| the card of `OptionList` | to change the open list | the rows, the search, the panel, and what is on its way (`coming.ts`) |
 | the card of `Field` | when its props show up here | label, hint and error |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
@@ -100,7 +99,7 @@ on the box.
 
 | Key | In the text | On a token |
 |-----|-------------|------------|
-| Enter | takes the active row, or the first one when the answer is there; a text that finds nothing stays. With no text it closes the list, and then sends the form | takes the token away |
+| Enter | takes the active row. Before the answer the word is a token at once and becomes the first option found; a text that finds nothing stays. With no text it closes the list, and then sends the form | takes the token away; on the words of a dashed one: gives it to all |
 | comma, semicolon | take the active row | |
 | Tab | after typing takes what Enter would take, and moves on | moves on |
 | Backspace | in an empty text it marks the last token | takes the token away and marks the one before |
@@ -109,7 +108,7 @@ on the box.
 | right, End | the text's | the next one, then the text |
 | up, down | open the list, move in it | |
 | Page up, Page down | go on by six rows in the open list | |
-| Escape | closes the list and drops what was typed | not handled |
+| Escape | closes the list and drops what was typed | closes an open list and goes back into the text; else not handled |
 | a letter | | goes on in the text |
 
 ## Leaving
@@ -140,6 +139,7 @@ Fill the field `name` and press Enter, or click `[role=option][data-value="ada"]
   of a phone, which covers them, they come first, and a new one turns below them until it is there.
 - The new option must be found later: add it to `options`, or pass it in `selected`. Until the page is
   loaded again the field remembers its label by itself.
+- With `readonly` or `disabled` the tokens are plain words with commas, and wrap: there is nothing to do with one.
 - `required` is met by one token, not by typed text.
 - The `<input>` holds only what is being typed: a native form post does not send the values, read `v-model`.
 - Pasted text is split at commas, semicolons, tabs and line ends. With `search` each word is looked up by

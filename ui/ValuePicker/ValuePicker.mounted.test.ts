@@ -198,6 +198,27 @@ describe('its key', () => {
     await read.press('s', document.body)
     expect(read.root.querySelector('[role="listbox"]')).toBeNull()
     expect(read.root.querySelector('button.ui-value-picker__value')).toBeNull()
+    // Nor does an arrow on something in its slot, or a page that calls open().
+    await read.press('ArrowDown', read.root.querySelector('.ui-value-picker__value')!)
+    expect(read.root.querySelector('[role="listbox"]')).toBeNull()
+  })
+})
+
+describe('its name', () => {
+  test('is what it is and what is chosen; what a slot shows instead is in it, and a page can say more', () => {
+    const plain = setup({ modelValue: 'running' })
+    expect(plain.button().getAttribute('aria-label')).toBe('Status: In progress')
+    unmountAll()
+    const own = setup({ modelValue: 'running' }, { value: () => '2 of 3 done' })
+    expect([own.button().getAttribute('aria-label'), own.button().textContent?.trim()]).toEqual([null, 'Status: 2 of 3 done'])
+    unmountAll()
+    const said = setup({ 'modelValue': ['Drive'], 'options': labels, 'aria-label': 'Labels of 3 orders' }, { value: () => 'Labels' })
+    expect([said.button().getAttribute('aria-label'), said.button().textContent?.trim()]).toEqual(['Labels of 3 orders', 'Labels'])
+  })
+
+  test('to read only, people are more than their pictures', () => {
+    const { root } = setup({ modelValue: ['ada', 'bo'], readonly: true, options: [{ value: 'ada', label: 'Adaeze Obi', avatar: true }, { value: 'bo', label: 'Bo Li', avatar: true }] })
+    expect(root.querySelector('.ui-value-picker__value .ui-visually-hidden')?.textContent).toBe('Adaeze Obi, Bo Li')
   })
 })
 
@@ -248,6 +269,38 @@ describe('nothing is lost on the way out', () => {
     await press('Enter')
     await press('Escape')
     expect([isOpen(), emitted]).toEqual([false, []])
+  })
+
+  test('of several the next word can be typed while the one before is made, and it closes when both are there', async () => {
+    const asked: ((option: ListOption) => void)[] = []
+    const { root, open, press, isOpen, emitted } = setup({ modelValue: ['Drive'], label: 'Labels', options: labels, create: () => new Promise<ListOption>((resolve) => asked.push(resolve)) })
+    await open()
+    for (const word of ['Lift 3', 'Lift 4']) {
+      await type(root, word)
+      await press('Enter')
+    }
+    expect([...root.querySelectorAll('[role="option"][aria-busy]')].map((row) => row.textContent?.trim())).toEqual(['Lift 3', 'Lift 4'])
+    expect((await press('Tab')).defaultPrevented).toBe(true)
+    asked[1]!({ value: 'lift4', label: 'Lift 4' })
+    asked[0]!({ value: 'lift3', label: 'Lift 3' })
+    await flush()
+    expect([isOpen(), emitted.at(-1)]).toEqual([false, ['Drive', 'lift3', 'lift4']])
+  })
+
+  test('another record is shown while a new one is made: that one does not get it', async () => {
+    const { create, answer } = maker()
+    for (const [first, other] of [[['Drive'], ['Warranty']], ['Drive', 'Warranty']]) {
+      const { root, props, open, press, emitted } = setup({ modelValue: first, label: 'Labels', options: labels, create })
+      await open()
+      await type(root, 'Lift 3')
+      await press('Enter')
+      props['modelValue'] = other
+      await flush()
+      answer({ value: 'lift3', label: 'Lift 3' })
+      await flush()
+      expect(emitted).toEqual([])
+      unmountAll()
+    }
   })
 
   test('locked by somebody else while it is open, it closes', async () => {

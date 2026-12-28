@@ -80,7 +80,7 @@ Do not load:
 
 | Slot | Content |
 |------|---------|
-| `value` | instead of the closed value; scope `options`, the chosen ones |
+| `value` | instead of the closed value; scope `options`, the chosen ones. The button is then named by the `label` and what the slot shows; an `aria-label` replaces both |
 | `option` | instead of the words of a row; scope `option`, `active`, `chosen` |
 | `footer` | under the rows, what is no row: a date field for any other day |
 
@@ -126,7 +126,11 @@ The button is named "Status: In progress". Attributes such as `data-action` land
   that is cut, or else its key stand in a tooltip.
 - A list of several stays open. Send the values on `close`, or each one as it comes.
 - A new one that is still being made holds the list open: it is in the value before `close`, and what the
-  server refuses is said in the list. Escape waits for nothing.
+  server refuses is said in the list. Escape waits for nothing. Of several it turns among the chosen ones, and
+  the next word can be typed.
+- One that stays on the page while the record changes gets `:key="record.id"`: another value from the page
+  calls off what is being made, but two records can have the same one.
+- With a `shortcut` say which record it changes: the page shows one, or follows the row that has the focus.
 - `disabled` and `readonly` close a list that is open.
 - At rest its text stands on the edge of the text around it, and its ground reaches 8 px past it. A parent
   that cuts what hangs over cuts the ground, too: give it that much padding.

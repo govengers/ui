@@ -7,7 +7,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, ref, shallowRef, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
-import { fieldId, fieldKey, type Room } from './field'
+import { fieldId, fieldKey, saidLater, type Room } from './field'
 import { afterPress, fieldText, isControl, isDue, validityText, type Control } from './validity'
 
 const props = defineProps<{
@@ -78,10 +78,10 @@ function say(control: Control): void {
   wrong.value = control
   found.value = validityText(control, t)
 }
-/** Once something was said it keeps up: it goes as soon as the value is right, "12 characters too many" becomes 2. */
+/** Once something was said it keeps up: it goes as soon as the value is right, "12 characters too many" becomes 2. What is only said to who leaves or sends goes, too. */
 function recheck(): void {
   const control = wrong.value
-  if (found.value) found.value = control?.isConnected && control.willValidate && !control.validity.valid ? validityText(control, t) : ''
+  if (found.value) found.value = control?.isConnected && control.willValidate && !control.validity.valid && !saidLater(control) ? validityText(control, t) : ''
 }
 
 watch(message, (now, before) => {

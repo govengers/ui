@@ -8,11 +8,13 @@ import { useCut } from '../fit'
 import { rememberFocus } from '../focus'
 import Icon from '../Icon/Icon.vue'
 import type { ListOption } from '../listbox'
-import { fewOptions, useOptions, type OptionCreate, type OptionSearch, type OptionValue } from '../OptionList/options'
+import { unmade, useComing } from '../OptionList/coming'
+import { useOtherValue } from '../OptionList/left'
+import { fewOptions, useOptions, type OptionCreate, type OptionSearch, type OptionSource, type OptionValue } from '../OptionList/options'
 import OptionFace from '../OptionList/OptionFace.vue'
 import OptionList from '../OptionList/OptionList.vue'
 import OptionPanel from '../OptionList/OptionPanel.vue'
-import { useSheet } from '../OptionList/phone'
+import { useSheet, whileClosed } from '../OptionList/phone'
 import { ariaKeys, useShortcuts, type Keys } from '../shortcuts'
 import Tooltip from '../Tooltip/Tooltip.vue'
 
@@ -69,24 +71,51 @@ const values = computed<OptionValue[]>(() => {
   if (Array.isArray(value)) return [...value]
   return value === null || value === undefined || value === '' ? [] : [value as OptionValue]
 })
-const list = useOptions(props, {
+// Of several a new one turns among the chosen ones while it is made, and the next word can be typed.
+const source: OptionSource = {
+  get options() { return props.options },
+  get search() { return props.search },
+  get selected() { return props.selected },
+  get none() { return props.none },
+  get create() { return several.value && props.create ? (word: string) => make(word, props.create!) : props.create },
+}
+const list = useOptions(source, {
   get several() { return several.value },
   // Nothing chosen is the row `none`.
   values: () => (values.value.length === 0 && props.none !== undefined ? [''] : values.value),
   close: () => close(),
+  coming: () => coming.value.map(({ label }) => label),
   take: ({ value }) => {
     if (!several.value) {
       close()
-      if (value !== (values.value[0] ?? '')) emit('update:modelValue', (value === '' ? null : value) as Value)
+      if (value !== (values.value[0] ?? '')) change(value === '' ? [] : [value])
       return
     }
-    const has = values.value.includes(value)
-    if (props.partly?.includes(value)) emit('update:partly', props.partly.filter((other) => other !== value))
-    emit('update:modelValue', (has ? values.value.filter((other) => other !== value) : [...values.value, value]) as unknown as Value)
-    void nextTick(() => view.value?.select())
+    if (value !== unmade) {
+      if (props.partly?.includes(value)) emit('update:partly', props.partly.filter((other) => other !== value))
+      change(latest().includes(value) ? latest().filter((other) => other !== value) : [...latest(), value])
+    }
+    // With the next render, so that what was taken is known.
+    void nextTick(() => (value === unmade && open.value ? list.type('') : view.value?.select()))
   },
 })
 const { open } = list
+const { coming, make, forget } = useComing((made) => {
+  list.arrived(made)
+  change([...new Set([...latest(), ...made.map(({ value }) => value)])])
+}, (words, why) => {
+  list.type(words.join(', '))
+  list.refused.value = why
+})
+// Another record: what is still being made was meant for the one before.
+const { mine, latest } = useOtherValue(() => values.value, () => {
+  forget()
+  list.hold()
+})
+function change(now: readonly OptionValue[]): void {
+  mine(now)
+  emit('update:modelValue', (several.value ? now : now[0] ?? null) as Value)
+}
 
 const chosen = computed(() => values.value.map(list.find))
 const people = computed(() => chosen.value.length > 1 && chosen.value.every(({ avatar }) => avatar))
@@ -96,20 +125,22 @@ const words = computed(() => chosen.value.map(({ label }) => label).join(', ') |
 const cut = useCut(text)
 /** What the closed value does not show: all of it, or the key that opens it. */
 const tip = computed(() => (cut.value || chosen.value.length > shown.value.length ? words.value : props.shortcut && !props.readonly ? props.label : ''))
-const long = computed(() => props.search !== undefined || props.create !== undefined || (props.options?.length ?? 0) > fewOptions)
+/** A list that grows while it is open keeps the keys where they are. */
+const long = whileClosed(open, () => props.search !== undefined || props.create !== undefined || (props.options?.length ?? 0) > fewOptions)
 const sheet = useSheet(open, () => long.value)
 /** Nothing in it but the rows; else it is a panel with a field in it. */
 const bare = computed(() => !long.value && !slots['footer'])
 
 let giveBack = (): void => undefined
 function show(): void {
-  if (open.value || !trigger.value || trigger.value.matches(':disabled')) return
+  if (open.value || props.readonly || !trigger.value || trigger.value.matches(':disabled')) return
   giveBack = rememberFocus(trigger.value)
   list.show()
 }
 /** What it waits for before it closes: the new one that is being made belongs to this value, and one that is refused is said in the list. */
 let after: { keep: boolean } | undefined
-watch(list.creating, (now) => {
+const making = computed(() => list.creating.value || coming.value.length > 0)
+watch(making, (now) => {
   if (now || !after) return
   const { keep } = after
   after = undefined
@@ -118,11 +149,12 @@ watch(list.creating, (now) => {
 /** `keep`: the focus went somewhere else by itself. `cancel`: nothing is waited for. */
 function close(keep = false, cancel = false): void {
   if (!open.value) return
-  if (list.creating.value && !cancel) {
+  if (making.value && !cancel) {
     after = { keep }
     return
   }
   after = undefined
+  forget()
   const inside = root.value?.contains(document.activeElement) || document.activeElement === document.body
   list.close()
   if (!keep && inside) {
@@ -185,13 +217,16 @@ defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.foc
       :data-align="align === 'end' || undefined"
       :data-empty="chosen.length === 0 || undefined"
       :data-open="open || undefined"
-      :aria-label="readonly ? undefined : `${label}: ${words}`"
+      :aria-label="(attrs['aria-label'] as string | undefined) ?? (readonly || $slots.value ? undefined : `${label}: ${words}`)"
       :aria-haspopup="readonly ? undefined : bare ? 'listbox' : 'dialog'"
       :aria-expanded="readonly ? undefined : open"
       :aria-keyshortcuts="shortcut && !readonly ? ariaKeys(shortcut) : undefined"
       @click="open ? close() : readonly || show()"
     >
+      <!-- What a slot shows is in the name, or who says what they see is not understood. -->
+      <span v-if="$slots.value && !readonly && !attrs['aria-label']" class="ui-visually-hidden">{{ label }}: </span>
       <slot name="value" :options="chosen">
+        <span v-if="people && readonly" class="ui-visually-hidden">{{ words }}</span>
         <span v-if="people" class="ui-value-picker__people"><OptionFace v-for="option in shown" :key="option.value" :option="option" /></span>
         <OptionFace v-else-if="chosen.length === 1" :option="chosen[0]!" />
         <span v-show="!people" ref="text" class="ui-value-picker__words">{{ shown.map((option) => option.label).join(', ') || empty }}</span>

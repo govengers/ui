@@ -180,7 +180,7 @@ async function choose(listbox: () => Element | null | undefined, value: string, 
     const meant = exact ?? (near.length === 1 && options.length === 1 ? near[0] : undefined)
     if (meant) {
       // Where several can be chosen a second press would take it away again.
-      if (meant.getAttribute('aria-selected') !== 'true') meant.click()
+      if (meant.getAttribute('aria-selected') !== 'true' && !ticked(meant)) meant.click()
       return meant
     }
     if (near.length > 1) return undefined

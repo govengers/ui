@@ -117,11 +117,13 @@ and does not add to it; the next click sets the caret.
 
 What a key does never depends on how fast the server is. Enter and Tab before the answer hold for the
 answer: the text stays, the chevron turns, the value comes with it. Another letter or Escape calls it off, and so does another value from the page.
-Two options of that same name are not chosen between: the text stays, and the field says so.
+Two options of that same name are never chosen between: no row is active, the arrow says which one is meant,
+and a text that is left stays, and the field says so.
 
 Leaving the field (a click elsewhere, Tab) closes the list: an emptied field emits `null`, a text that
 equals exactly one label chooses it. Any other text stays, and the field says that nothing is chosen for
-it, or why the server did not answer: a form with it is not sent, and the value is what it was. Escape, discarding the form or
+it, or why the server did not answer. A form with it is not sent, nor is one that a key sends in the middle of
+a word, and the value is what it was. Escape, discarding the form or
 the X takes the text back.
 
 On a phone, where a list of more than 7 options or a search is a sheet, the focus is in the sheet: the
@@ -148,7 +150,10 @@ for a target, so an answer from the server may take that long:
   it is `useTemplateRef<{ focus: () => void }>('field')`, not `InstanceType<typeof Combobox>`.
 - A field that stays on the page while the record changes: give it `:key="record.id"`. A new value calls off
   what the field still waits for, but two records can have the same one.
-- Give options of the same name a `hint` that tells them apart, a town or a number.
+- Give options of the same name a `hint` that tells them apart, a town or a number. The hint of the chosen one
+  stands muted at the end of the closed field where the name leaves room for all of it, and is read with the field.
+- A search answers the options with exactly the typed name first: that a second one lies beyond the answer
+  only its `total` can say.
 - With `search`, always pass `selected`, and update it with the value: the piece knows the label
   of what was chosen in it, not of a value that came from a record or a push.
 - The input holds the label, so a native form post would send the label under `name`; read

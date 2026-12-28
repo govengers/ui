@@ -436,6 +436,14 @@ describe('Combobox: what a value and an option can be', () => {
     expect([input.value, emitted]).toEqual(['99', []])
   })
 
+  test('the hint of the chosen one is still there: read, and gone while something is typed', async () => {
+    const { root, input, type } = setup({ modelValue: 2 })
+    const hint = () => root.querySelector('.ui-combobox__hint')
+    expect([hint()?.textContent, input.getAttribute('aria-describedby')?.split(' ').includes(hint()!.id)]).toEqual(['North', true])
+    await type('Ber')
+    expect([hint(), input.getAttribute('aria-describedby')]).toEqual([null, null])
+  })
+
   test('an empty text is no value', () => {
     const { input, root } = setup({ modelValue: '', placeholder: 'Choose a city' })
     expect([input.value, root.querySelector('button[aria-label="Clear"]') === null]).toEqual(['', true])
@@ -510,6 +518,49 @@ describe('Combobox: who types fast', () => {
     root.querySelector('form')!.reset()
     await new Promise((resolve) => setTimeout(resolve, 5))
     expect(input.value).toBe('Köln')
+  })
+
+  test('two of the same name, and the rows are there: the key takes neither, the arrow does', async () => {
+    const { input, type, press, emitted, active, expanded } = setup({ options: twins })
+    await type('bo li')
+    expect(active()).toBeNull()
+    await press('Enter')
+    expect([emitted, expanded(), input.value]).toEqual([[], true, 'bo li'])
+    await press('ArrowDown')
+    await press('Enter')
+    expect(emitted).toEqual([2])
+  })
+
+  test('another record is opened while the list still waits for the answer: the Enter was not for it, the text stays', async () => {
+    const { asked, search } = server()
+    const { input, props, type, press, emitted, expanded } = setup({ search, modelValue: null })
+    await type('Bo Li C')
+    await press('Enter')
+    props['modelValue'] = 99
+    await flush()
+    asked.at(-1)!.answer({ options: twins.slice(0, 1), total: 1 })
+    await flush()
+    expect([emitted, expanded(), input.value]).toEqual([[], true, 'Bo Li C'])
+  })
+
+  test('the changes of the form are discarded while the list is open: it closes, and nothing typed is left', async () => {
+    const { root, input, type, leave, emitted, expanded } = setup({ modelValue: 3 }, (field) => h('form', [field]))
+    await type('Köln')
+    root.querySelector('form')!.reset()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect([expanded(), input.value]).toEqual([false, 'Berlin'])
+    await leave()
+    expect(emitted).toEqual([])
+  })
+
+  test('sent with a key while something is typed: the form does not go with the old value', async () => {
+    const { input, type, press, emitted } = setup({ modelValue: 3 })
+    await type('Köl')
+    expect(input.validity.customError).toBe(true)
+    await press('Enter')
+    expect([emitted, input.validity.valid]).toEqual([[2], true])
+    await type('köln')
+    expect(input.validity.valid).toBe(true)
   })
 
   test('page up and page down go on by a page', async () => {

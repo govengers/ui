@@ -98,14 +98,25 @@ function refuse(control: TextControl | null | undefined, who: symbol, reason: st
   control.setCustomValidity(all.values().next().value ?? '')
 }
 
-/** Keeps the browser's own check up to date with a rule only the control or its page knows: the Field says `reason` like any other. */
-export function useRefusal(element: () => TextControl | null | undefined, reason: () => string | undefined): void {
+/** Controls whose reason is about a text that is still being typed. */
+const unsaid = new WeakSet<Element>()
+export const saidLater = (control: Element): boolean => unsaid.has(control)
+
+/**
+ * Keeps the browser's own check up to date with a rule only the control or its page knows: the Field says `reason` like any other.
+ * While `later` holds, it does so only to who leaves the control or sends the form, and not with every letter.
+ */
+export function useRefusal(element: () => TextControl | null | undefined, reason: () => string | undefined, later?: () => boolean): void {
   const who = Symbol('rule')
-  const tell = (): void => refuse(element(), who, reason())
+  const tell = (): void => {
+    const control = element()
+    if (control && later) unsaid[later() ? 'add' : 'delete'](control)
+    refuse(control, who, reason())
+  }
   onMounted(tell)
   // At once, not with the next drawing: whoever hears of the keystroke asks the control right away. And for a
   // control that comes later, in a form that opens.
-  watch([element, reason], tell, { flush: 'sync' })
+  watch([element, reason, () => later?.()], tell, { flush: 'sync' })
 }
 
 /**

@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Card from '../Card/Card.vue'
 import DateField from '../DateField/DateField.vue'
-import { formatDate, formatDateTime } from '../format'
+import { formatDay, plus, startOf, today, type Day } from '../dates'
 import type { ListOption } from '../listbox'
 import Meter from '../Meter/Meter.vue'
 import Table, { type TableColumn } from '../Table/Table.vue'
@@ -33,14 +33,18 @@ const addLabel = (text: string): ListOption => {
   return made
 }
 
-// One collection: the order in the card is the first row of the table.
+// One collection: the card shows the order that was used last in the table, and its keys change that one.
 const orders = ref<Order[]>([
   { id: 'WO-2318', title: 'Car door of lift 3 closes in two goes', status: 'running', person: 'cem', priority: 'high', labels: ['Car door', 'Warranty'] },
   { id: 'WO-2321', title: 'Yearly inspection, Kornmarkt 8', status: 'check', person: 'eli', priority: 'low', labels: ['Inspection', 'Contract'] },
   { id: 'WO-2324', title: 'Light in the shaft flickers above the fourth floor', status: 'open', person: null, priority: 'normal', labels: ['Inspection'] },
   { id: 'WO-2309', title: 'Oil at the cylinder, Hafenstraße 41', status: 'parts', person: 'fio', priority: 'high', labels: ['Inspection', 'Hydraulics', 'Drive'] },
 ])
-const order = computed(() => orders.value[0]!)
+const current = ref('WO-2318')
+const order = computed(() => orders.value.find(({ id }) => id === current.value)!)
+function follow(event: FocusEvent) {
+  current.value = (event.target as Element).closest<HTMLElement>('[data-key]')?.dataset['key'] ?? current.value
+}
 const columns: TableColumn[] = [{ key: 'id', label: 'Order' }, { key: 'title', label: 'What', phone: 'title' }, { key: 'status', label: 'Status' }, { key: 'person', label: 'Person' }, { key: 'labels', label: 'Labels' }]
 
 // The other three at once: what all of them have, what some have, and a change goes to each.
@@ -61,10 +65,14 @@ const own = 5
 const room = 67
 const hoursOf = (value: string | number) => weeks.find((each) => each.value === value)!.hours
 
-const due = ref<string | null>('2027-01-08')
 const { locale } = useI18n()
-const days = computed<ListOption[]>(() => [['2027-01-05', 'Tomorrow'], ['2027-01-08', 'Friday'], ['2027-01-15', 'End of next week']].map(([value, label]) => ({ value: value!, label: label!, hint: formatDateTime(value!, locale.value, { weekday: 'short', day: 'numeric', month: 'short' }) })))
-const dueText = computed(() => due.value && formatDate(due.value, locale.value))
+const tomorrow = plus(today(), { days: 1 })
+const [friday, nextFriday] = [4, 11].map((days) => plus(startOf(today(), 'week'), { days })) as [Day, Day]
+const days = computed<ListOption[]>(() => ([[tomorrow, 'Tomorrow'], [friday, 'Friday'], [nextFriday, 'End of next week']] as const)
+  .filter(([day], at) => at !== 1 || day > tomorrow)
+  .map(([value, label]) => ({ value, label, hint: formatDay(value, locale.value, { weekday: 'short', day: 'numeric', month: 'short' }) })))
+const due = ref<Day | null>(nextFriday)
+const dueText = computed(() => due.value && formatDay(due.value, locale.value))
 
 const held = ref('on-hold')
 const narrow = ref('dor')
@@ -77,8 +85,8 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
 <template>
   <section class="first">
     <h2>A work order, changed where it stands</h2>
-    <Card title="Car door of lift 3 closes in two goes">
-      <dl class="facts">
+    <Card :title="order.title">
+      <dl :key="order.id" class="facts">
         <div><dt>Status</dt><dd><ValuePicker ref="picker" v-model="order.status" label="Status" :options="statuses" shortcut="s" data-action="setStatus" /></dd></div>
         <div><dt>Person</dt><dd><ValuePicker v-model="order.person" label="Person" :options="people" none="Nobody yet" shortcut="a" data-action="assign" /></dd></div>
         <div><dt>Priority</dt><dd><ValuePicker v-model="order.priority" label="Priority" :options="priorities" shortcut="p" data-action="setPriority" /></dd></div>
@@ -86,7 +94,7 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
       </dl>
     </Card>
   </section>
-  <section>
+  <section @focusin="follow">
     <h2>The orders of the day</h2>
     <Table :columns="columns" :rows="orders" row-key="id" caption="Work orders">
       <template #cell-status="{ row }"><ValuePicker v-model="row.status" :label="`Status of ${row.id}`" :options="statuses" /></template>
@@ -98,7 +106,7 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
     <h2>The labels of the last three at once</h2>
     <div class="bar">
       <span>3 orders</span>
-      <ValuePicker v-model="common" :partly="some" label="Labels" :options="labels" placeholder="Labels" outline>
+      <ValuePicker v-model="common" :partly="some" label="Labels" aria-label="Labels of 3 orders" :options="labels" outline>
         <template #value>Labels</template>
       </ValuePicker>
     </div>
@@ -116,7 +124,7 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
     </div>
   </section>
   <section>
-    <h2>Due tomorrow, on Friday, or any other day</h2>
+    <h2>Due on a day that is near, or any other</h2>
     <div class="line">
       <span>Due</span>
       <ValuePicker v-model="due" label="Due" :options="days" :selected="due ? { value: due, label: dueText! } : null" none="No date" outline>

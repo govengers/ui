@@ -41,7 +41,8 @@ const failing = useOptions({ search: async () => {
   if (tries++ === 0) throw new TypeError('Failed to fetch')
   return { options: [{ value: 'h-01', label: 'Hazer, on loan', hint: 'from 9 January' }, { value: 'h-02', label: 'Mirror ball, 50 cm', hint: 'from 14 January' }] }
 } }, { values: () => lent.value, standing: true, take: ({ value }) => (lent.value = [value]) })
-const empty = useOptions({ options: store }, quiet)
+const found = ref<OptionValue[]>([])
+const empty = useOptions({ options: store }, { values: () => found.value, standing: true, take: ({ value }) => (found.value = [value]) })
 const own = ref<ListOption[]>([])
 const added = ref<OptionValue[]>([])
 const making = useOptions({

@@ -219,6 +219,22 @@ describe('a search', () => {
     expect(labels()).toEqual(['Microphone'])
   })
 
+  test('that fails and is asked again with the keyboard leaves the focus in the list', async () => {
+    const { asked, search } = server()
+    const { list, root, box } = setup({ search }, { keys: 'list' })
+    list.show()
+    asked[0]!.fail()
+    await flush()
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    const retry = root.querySelector<HTMLButtonElement>('.ui-option-list__failed button')!
+    retry.focus()
+    retry.click()
+    await flush()
+    asked[1]!.answer({ options: store })
+    await flush()
+    expect(document.activeElement === box()).toBe(true)
+  })
+
   test('has a place for its rows until they come, and none is offered to be made before', async () => {
     const { asked, search } = server()
     const { list, root } = setup({ search, create: (text) => ({ value: text, label: text }) })
@@ -266,6 +282,14 @@ describe('one that stands open in something else', () => {
     key(field, 'Enter')
     expect(taken).toHaveLength(1)
   })
+
+  test('Enter where there is nothing to take leaves it open', async () => {
+    const { list, root } = setup({ options: [] }, { keys: 'search', standing: true, several: true })
+    list.show()
+    await flush()
+    key(root.querySelector('input')!, 'Enter')
+    expect(list.open.value).toBe(true)
+  })
 })
 
 describe('said aloud', () => {
@@ -275,9 +299,16 @@ describe('said aloud', () => {
     await flush()
     const state = Object.fromEntries(rows().map((row) => [row.dataset['value'], [row.getAttribute('aria-selected'), row.getAttribute('aria-checked')]]))
     expect(box().getAttribute('aria-multiselectable')).toBe('true')
-    expect(state['mic']).toEqual(['true', null])
-    expect(state['spot']).toEqual(['false', 'mixed'])
-    expect(state['desk']).toEqual(['false', null])
+    expect(state['mic']).toEqual([null, 'true'])
+    expect(state['spot']).toEqual([null, 'mixed'])
+    expect(state['desk']).toEqual([null, 'false'])
+  })
+
+  test('a number and the same digits as a text are two rows', async () => {
+    const { list, rows } = setup({ options: [{ value: 1, label: 'Lift 1' }, { value: '1', label: 'Hall 1' }] })
+    list.show()
+    await flush()
+    expect(new Set(rows().map(({ id }) => id)).size).toBe(2)
   })
 
   test('nothing found stands outside the listbox', async () => {
@@ -297,6 +328,13 @@ describe('what is current', () => {
     expect(rows()[0]!.getAttribute('aria-disabled')).toBe('true')
     rows()[0]!.click()
     expect(values.value).toEqual(['gone'])
+  })
+
+  test('nor what the page holds beside the search', async () => {
+    const { list, flush } = setup({ options: [{ value: 'mic', label: 'Microphone' }], search: async () => ({ options: [{ value: 'mic', label: 'Microphone', hint: '0 of 8', disabled: true }] }) })
+    list.show()
+    await flush()
+    expect(list.find('mic').disabled).toBe(true)
   })
 
   test('a place that is no row takes nothing and makes nothing', async () => {

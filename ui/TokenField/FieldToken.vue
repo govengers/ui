@@ -26,9 +26,9 @@ const cut = useCut(words)
 </script>
 
 <template>
-  <li class="ui-field-token" :class="{ 'ui-changed': again }" :data-partly="partly || undefined" :data-coming="coming || undefined" :data-value="coming ? undefined : option.value">
+  <li class="ui-field-token" :class="{ 'ui-changed': again }" :data-partly="partly || undefined" :data-locked="locked || undefined" :data-coming="coming || undefined" :data-value="coming ? undefined : option.value">
     <OptionFace :option="option" small />
-    <button v-if="partly && !locked" type="button" class="ui-field-token__all" tabindex="-1" :title="t('ui.tokenAll')" :aria-label="`${option.label}, ${t('ui.tokenAll')}`" @mousedown.prevent @click="emit('all')">{{ option.label }}</button>
+    <button v-if="partly && !locked" type="button" class="ui-field-token__all" tabindex="-1" :title="t('ui.tokenAll')" :aria-label="`${option.label}, ${t('ui.tokenAll')}`" @mousedown.prevent @click="emit('all')" @keydown="emit('move', $event)">{{ option.label }}</button>
     <span v-else ref="words" class="ui-field-token__words" :title="cut ? option.label : undefined">{{ option.label }}</span>
     <span v-if="coming" class="ui-field-token__wait"><Icon name="loader-circle" size="sm" busy /></span>
     <button v-else-if="!locked" type="button" class="ui-field-token__remove" tabindex="-1" :aria-label="t('ui.removeFile', { name: option.label })" @mousedown.prevent @click="emit('remove')" @keydown="emit('move', $event)">
@@ -62,8 +62,11 @@ const cut = useCut(words)
 .ui-field-token[data-coming] { color: var(--ui-muted); }
 .ui-field-token__words, .ui-field-token__all { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-field-token__all { padding: 0; background: none; border: 0; color: inherit; font: inherit; }
-/* Without its X the words end as they begin. */
-.ui-field-token > .ui-field-token__words:last-child { padding-inline-end: var(--ui-space-2); }
+/* To read: words with commas, as in any other field that is locked. Nothing can be done with one alone, and nothing is cut. */
+.ui-field-token[data-locked] { max-width: 100%; height: auto; min-height: var(--_token); padding: 0; background: none; border-width: 0; font-size: inherit; }
+.ui-field-token[data-locked]:not([data-partly]) { color: inherit; }
+.ui-field-token[data-locked] > .ui-field-token__words { overflow: visible; overflow-wrap: anywhere; white-space: normal; }
+.ui-field-token[data-locked]:not(:last-child) > .ui-field-token__words::after { content: ","; }
 
 .ui-field-token__remove, .ui-field-token__wait {
   display: inline-flex;
@@ -92,6 +95,7 @@ const cut = useCut(words)
   .ui-field-token__remove:hover, .ui-field-token__all:hover { color: var(--ui-ink); }
 }
 /* The ring is the token's: it is what Backspace takes away. */
+.ui-field-token__all:focus-visible { outline-offset: 1px; border-radius: var(--ui-radius-sm); overflow: visible; }
 .ui-field-token__remove:focus-visible { outline: 0; }
 .ui-field-token:has(> .ui-field-token__remove:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 0; }
 </style>

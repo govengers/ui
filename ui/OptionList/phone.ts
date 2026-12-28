@@ -15,10 +15,15 @@ export function usePhone(): Readonly<Ref<boolean>> {
   return phone
 }
 
-/** Decided while the list is closed: a phone that is turned keeps the sheet it has, and its search field. */
+/** Decided while the list is closed: what is open does not turn into something else under somebody's hands. */
+export function whileClosed(open: Readonly<Ref<boolean>>, now: () => boolean): Readonly<Ref<boolean>> {
+  const decided = ref(false)
+  watch(() => (open.value ? decided.value : now()), (value) => (decided.value = value), { immediate: true, flush: 'sync' })
+  return decided
+}
+
+/** A phone that is turned keeps the sheet it has, and its search field. */
 export function useSheet(open: Readonly<Ref<boolean>>, long: () => boolean): Readonly<Ref<boolean>> {
   const phone = usePhone()
-  const sheet = ref(false)
-  watch(() => (open.value ? sheet.value : phone.value && long()), (now) => (sheet.value = now), { immediate: true, flush: 'sync' })
-  return sheet
+  return whileClosed(open, () => phone.value && long())
 }
