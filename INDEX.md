@@ -58,7 +58,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Distribution: How long things took, one bar per length, with the lines most stay under and what is still open (histogram, median)
 - ui/Figure: One number with its name and comparison, which says by how much your own action changed it (key figure, kpi)
 - ui/Meter: An amount against its limit as a bar, with what is too much and what a change would do (budget, quota, usage)
-- ui/ProgressRing: One share of a whole as a ring with its percentage (donut, gauge, quota)
+- ui/ProgressRing: One share of a whole as a ring, with its percentage and the amounts behind it (donut, gauge, quota)
 - ui/ShareBar: One whole divided into its parts to scale, every amount as text, each part a filter if you like (breakdown, pie chart)
 - ui/Sparkline: The course of one number as a small line or bars without axes, to stand beside it (mini chart)
 - ui/blocks/StatusTile: One key figure with its unit, change against a period, and state (kpi, stat card, lamp)

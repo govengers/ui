@@ -38,7 +38,7 @@ const months = computed(() => (orders.data.value ?? []).slice(-7, -1))
 const nameOf = (month: string, style: 'short' | 'long'): string => formatDateTime(`${month}-01T00:00`, locale.value, { month: style })
 const categories = computed(() => months.value.map(({ month }) => ({ key: month, label: nameOf(month, 'long'), short: nameOf(month, 'short') })))
 const lastMonth = computed(() => months.value.at(-1))
-const share = computed(() => (all.total.value ? (active.total.value ?? 0) / all.total.value : 0))
+const share = computed(() => (all.total.value ? (active.total.value ?? 0) / all.total.value : null))
 const count = (value: number): string => formatNumber(value, locale.value)
 const money = (value: number): string => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
 
@@ -76,11 +76,10 @@ function retry(): void {
       </section>
 
       <Card :title="t('home.mosaic.activeShare')" as="section">
-        <Skeleton v-if="all.loading.value || active.loading.value" shape="circle" width="8rem" />
-        <div v-else class="mosaic__ring">
-          <ProgressRing :value="share" :label="t('home.mosaic.activeShare')" />
-          <p>{{ t('home.mosaic.activeOf', { active: count(active.total.value ?? 0), all: count(all.total.value ?? 0) }) }}</p>
-        </div>
+        <ProgressRing
+          size="lg" :label="t('home.mosaic.activeNote')" :value="share" :loading="all.loading.value || active.loading.value"
+          :missing="all.error.value || active.error.value ? t('ui.emptyFailed') : undefined" :detail="t('home.mosaic.activeOf', { active: count(active.total.value ?? 0), all: count(all.total.value ?? 0) })"
+        />
       </Card>
       <StatusTile :label="t('home.mosaic.open')" :value="open.total.value ?? '-'" :loading="open.loading.value" to="/orders">{{ t('home.mosaic.openNote') }}</StatusTile>
 
@@ -105,7 +104,6 @@ function retry(): void {
 .mosaic__wide { grid-column: span 2; }
 .mosaic__sentence { max-width: 20ch; font-size: var(--ui-text-2xl); }
 .mosaic__chart { margin-top: auto; }
-.mosaic__ring { display: grid; justify-items: center; gap: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .mosaic__stack { display: grid; gap: var(--ui-space-3); }
 @media (max-width: 64rem) {
   .mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }

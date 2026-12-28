@@ -2,9 +2,9 @@
 name: ProgressRing
 tier: primitive
 group: Figures
-line: One share of a whole as a ring with its percentage
-intent: [donut, gauge, quota, completion rate, progress ring, percentage, share]
-uses: [format]
+line: One share of a whole as a ring, with its percentage and the amounts behind it
+intent: [donut, gauge, quota, completion rate, progress ring, percentage, share, tasks done, checklist progress, circular progress]
+uses: [ShareBar, Skeleton, format]
 livewire: false
 status: ready
 laws: [goal-gradient-effect]
@@ -12,17 +12,21 @@ laws: [goal-gradient-effect]
 
 # ProgressRing
 
-A share of a whole as a ring with the percentage in it, for one share beside other figures.
+A share as a ring that fills clockwise, the percentage in it and the amounts beside it. In its small size it is as
+high as a line of text.
 
 ## When to use it
 
-- One share beside other figures, with the absolute numbers next to it.
+- How much of something is done or true, where the whole is everything there is: 73 of 90 people, 7 of 12 tasks.
+- One leading share on a dashboard (`lg`), a handful side by side (`md`), one per row of a table (`sm`).
 
 ## Use something else when
 
+- The whole is a limit that can be passed, or the exact amount matters: [Meter](../Meter/Meter.md). A bar is read
+  more exactly than a ring, and several of them compare.
 - A task that is running: [JobProgress](../blocks/JobProgress/JobProgress.md).
-- Several shares of one whole: [BarList](../BarList/BarList.md).
-- A number that is no share: [StatusTile](../blocks/StatusTile/StatusTile.md).
+- What a whole is made of: [ShareBar](../ShareBar/ShareBar.md).
+- A percentage that is no part of anything, like growth: [Figure](../Figure/Figure.md).
 
 ## Load
 
@@ -30,8 +34,8 @@ A share of a whole as a ring with the percentage in it, for one share beside oth
 |------|------|-----|
 | this card | always | the contract |
 | `ProgressRing.vue` | to use it: skim; to change it: read | the behaviour |
-| the cards of `format` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/ShareBar/shares.ts` | when changing it | how a percentage is written near 0 and 100 |
+| `ui/tokens.css` | only when changing the look | `--ui-chart`, `--ui-track` |
 
 Do not load:
 
@@ -40,20 +44,36 @@ Do not load:
 | `ProgressRing.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+```vue
+<ProgressRing size="lg" :label="t('training.done')" :value="done / people" :detail="t('ui.amountOf', { value: done, limit: people })" />
+```
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `value` | `number` | required | 0 to 1; anything outside is drawn as the nearest end |
-| `label` | `string` | required | what the share is of; read as "Active customers: 72%" |
+| `label` | `string` | required | what the share is of; shown beside the ring, read out only with `size="sm"` or `show="ring"` |
+| `value` | `number \| null` | required | a fraction: 0.72 is 72%. Above 1 the number says it and the ring is full. `null`, or 0 / 0: not known, which is said |
+| `detail` | `string` | none | the amounts: "73 of 90 people". A percentage alone hides how many |
+| `size` | `sm \| md \| lg` | `md` | 1rem beside a line of text, which is `detail` or else the percentage; 3rem; 7rem |
+| `show` | `all \| ring` | `all` | `ring`: without its words, where the heading beside it already says them |
+| `missing` | `string` | "Not known yet" | why there is no value: "Only the management sees this" |
+| `loading` | `boolean` | `false` | keeps the place |
+
+## Motion
+
+A new value is reached from the old one in `--ui-duration-slow`; the number changes at once. Nothing moves when it
+comes to the page, and nothing travels under reduced motion.
 
 ## Agent
 
-One image named by `label` and the percentage.
+Text in reading order: percentage, name, amounts. With `sm` or `show="ring"` one `role="img"` that says all three:
+"Tasks done: 58%, 7 of 12".
 
 ## Gotchas
 
-- `value` is a fraction, not percent, unlike `StatusTile`'s `delta`.
-- Say the absolute numbers next to it: a ring alone hides how many.
-- A task that runs is a `JobProgress`; several shares of one whole are a `BarList`.
+- `value` is a fraction, never 72.
+- It rounds away from a lie: 4 of 1,000 is "<1%", 996 of 1,000 is ">99%". 100% is everything.
+- It has no warning colour. Where a share can be too high or too low, there is a limit: Meter.
+- Its words wrap under the ring where there is no room beside it.
+- Copying it copies `ui/ShareBar/shares.ts` too.

@@ -1,14 +1,91 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
+import Card from '../Card/Card.vue'
+import Checkbox from '../Checkbox/Checkbox.vue'
+import Table, { type TableColumn } from '../Table/Table.vue'
 import ProgressRing from './ProgressRing.vue'
+
+// Who has done the fire safety training of this year: 73 of 90 people.
+const teams = [
+  { team: 'Assembly', done: 31, people: 34 },
+  { team: 'Warehouse', done: 19, people: 26 },
+  { team: 'Workshop', done: 14, people: 14 },
+  { team: 'Office', done: 9, people: 16 },
+]
+
+const columns: TableColumn[] = [{ key: 'project', label: 'Project' }, { key: 'done', label: 'Tasks done', width: '10rem' }, { key: 'due', label: 'Due', align: 'end' }]
+const projects = [
+  { project: 'Move to the new hall', done: 7, tasks: 12, due: '30.01.2027' },
+  { project: 'Price list for spring', done: 18, tasks: 19, due: '15.01.2027' },
+  { project: 'Second loading ramp', done: 0, tasks: 23, due: '28.05.2027' },
+  { project: 'Stocktaking', done: 31, tasks: 31, due: '31.12.2026' },
+]
+
+const steps = ['Keys handed out', 'Till connected', 'Opening hours at the door', 'Insurance informed', 'Fire extinguishers checked']
+const ticked = ref<(string | number)[]>(['Keys handed out', 'Till connected'])
+const share = computed(() => ticked.value.length / steps.length)
 </script>
 
 <template>
   <section>
-    <h2>0, 7, 72 and 100 %</h2>
-    <div class="row"><ProgressRing v-for="value in [0, 0.07, 0.72, 1]" :key="value" :value="value" label="Active customers" /></div>
+    <h2>One share, and who it is made of</h2>
+    <Card title="Fire safety training 2026">
+      <div class="training">
+        <ProgressRing size="lg" label="Have done it" :value="73 / 90" detail="73 of 90 people" />
+        <div class="teams"><ProgressRing v-for="team in teams" :key="team.team" :label="team.team" :value="team.done / team.people" :detail="`${team.done} of ${team.people}`" /></div>
+      </div>
+    </Card>
+  </section>
+  <section>
+    <h2>In a table</h2>
+    <Table :columns="columns" :rows="projects" row-key="project" caption="Projects and how far they are">
+      <template #cell-done="{ row }"><ProgressRing size="sm" label="Tasks done" :value="row.done / row.tasks" :detail="`${row.done} of ${row.tasks}`" /></template>
+    </Table>
+  </section>
+  <section>
+    <h2>It follows what is ticked</h2>
+    <Card title="Before the shop opens">
+      <div class="opening">
+        <ProgressRing label="Done" :value="share" :detail="`${ticked.length} of ${steps.length}`" />
+        <div class="steps"><Checkbox v-for="step in steps" :key="step" v-model="ticked" :value="step" :label="step" /></div>
+      </div>
+    </Card>
+  </section>
+  <section>
+    <h2>Nothing, almost nothing, almost all, all, more than planned</h2>
+    <Card>
+      <div class="teams">
+        <ProgressRing label="Pallets loaded" :value="0" detail="0 of 1,000" />
+        <ProgressRing label="Pallets loaded" :value="4 / 1000" detail="4 of 1,000" />
+        <ProgressRing label="Pallets loaded" :value="996 / 1000" detail="996 of 1,000" />
+        <ProgressRing label="Pallets loaded" :value="1" detail="1,000 of 1,000" />
+        <ProgressRing label="Pallets loaded" :value="1.24" detail="1,240 of 1,000" />
+      </div>
+    </Card>
+  </section>
+  <section>
+    <h2>Without a value, loading, the ring alone</h2>
+    <Card>
+      <div class="row">
+        <ProgressRing size="lg" label="Answered within an hour" :value="null" missing="No messages in December yet" />
+        <ProgressRing size="lg" label="Answered within an hour" :value="null" loading />
+        <ProgressRing size="lg" show="ring" label="Answered within an hour" :value="0.84" />
+      </div>
+      <div class="teams">
+        <ProgressRing label="Assembly" :value="null" />
+        <ProgressRing label="Assembly" :value="null" loading />
+        <ProgressRing show="ring" label="Assembly" :value="0.42" />
+        <p><ProgressRing size="sm" label="Tasks done" :value="null" /></p>
+        <p><ProgressRing size="sm" label="Tasks done" :value="null" loading /></p>
+      </div>
+    </Card>
   </section>
 </template>
 
 <style scoped>
-.row { display: grid; grid-template-columns: repeat(auto-fill, 9rem); gap: var(--ui-space-5); }
+.training { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); align-items: center; gap: var(--ui-space-6) var(--ui-space-8); }
+.teams { font-size: var(--ui-text-sm); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: var(--ui-space-5); }
+.opening { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-5) var(--ui-space-12); }
+.steps { display: grid; gap: var(--ui-space-2); }
+.row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: var(--ui-space-5); margin-bottom: var(--ui-space-6); }
 </style>

@@ -1,37 +1,110 @@
 <script setup lang="ts">
-// ProgressRing: a share of a whole as a ring with the percentage in it. For one share beside other
-// figures; a task that runs is a JobProgress.
+// ProgressRing: one share of a whole as a ring, with its percentage and the amounts behind it. It
+// never says 0% for something or 100% for not quite everything, and an unknown share is said.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Skeleton from '../Skeleton/Skeleton.vue'
+import { percentText } from '../ShareBar/shares'
 import { formatPercent } from '../format'
 
-const props = defineProps<{
-  /** 0 to 1; anything outside is drawn as the nearest end. */
-  value: number
+const props = withDefaults(defineProps<{
   /** What the share is of, "Active customers". */
   label: string
-}>()
+  /** 0 to 1, more where more than everything is possible; null: not known. */
+  value: number | null
+  /** The amounts behind it, "73 of 90". */
+  detail?: string | undefined
+  /** `sm`: as high as a line of text, for a table cell; the label is then only read out. */
+  size?: 'sm' | 'md' | 'lg' | undefined
+  /** `ring`: without its words, where a heading beside it says them. They are read out. */
+  show?: 'all' | 'ring' | undefined
+  /** Why there is no value, in place of "Not known yet". */
+  missing?: string | undefined
+  loading?: boolean | undefined
+}>(), { size: 'md', show: 'all' })
 
-const { locale } = useI18n()
-const share = computed(() => (Number.isFinite(props.value) ? Math.min(Math.max(props.value, 0), 1) : 0))
-const text = computed(() => formatPercent(share.value, locale.value))
+const { t, locale } = useI18n()
+
+/** In hundredths of the ring's width: a line of 3, 5 and 9 px, a thin one of 1 px, and its dashes. */
+const sizes = { sm: { stroke: 18, thin: 6.25, dashes: '9 7.667' }, md: { stroke: 10.5, thin: 2.1, dashes: '4 3.143' }, lg: { stroke: 8, thin: 0.9, dashes: '2 1.571' } }
+const drawn = computed(() => sizes[props.size])
+const stroke = computed(() => drawn.value.stroke)
+const radius = computed(() => 50 - stroke.value / 2)
+
+/** Nothing of nothing is no share: 0 / 0. */
+const share = computed(() => (props.loading || props.value === null || !Number.isFinite(props.value) ? undefined : props.value))
+/** Of a hundred. What is there is seen, and what is missing is seen too. */
+const long = computed(() => {
+  const all = Math.min(Math.max(share.value ?? 0, 0), 1) * 100
+  return all > 0 && all < 100 ? Math.min(Math.max(all, 2), 97) : all
+})
+/** Room at both ends of the arc, so that it ends where it ends also without its colour. */
+const gap = computed(() => (long.value > 0 && long.value < 100 ? Math.min(stroke.value * 0.18, (100 - long.value) / 2) : 0))
+const percent = computed(() => (share.value === undefined ? undefined : percentText({ width: share.value * 100, percent: Math.round(share.value * 100) }, fraction => formatPercent(fraction, locale.value))))
+const absent = computed(() => props.missing ?? t('ui.notKnown'))
+const words = computed(() => (share.value === undefined ? absent.value : props.detail))
+const sentence = computed(() => `${props.label}: ${props.loading ? t('ui.loading') : [percent.value, words.value].filter(Boolean).join(', ')}`)
+/** Without its words on the page it is one image that says them. */
+const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { role: 'img', 'aria-label': sentence.value } : {}))
 </script>
 
 <template>
-  <div class="ui-ring" role="img" :aria-label="`${label}: ${text}`">
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r="43" class="ui-ring__track" />
-      <circle v-if="share > 0" cx="50" cy="50" r="43" pathLength="100" class="ui-ring__bar" :stroke-dasharray="`${share * 100} 100`" transform="rotate(-90 50 50)" />
-    </svg>
-    <span class="ui-ring__text ui-display" aria-hidden="true">{{ text }}</span>
+  <div class="ui-ring" :data-size="size" :style="{ '--thin': drawn.thin }" :aria-busy="loading || undefined" v-bind="image">
+    <Skeleton v-if="loading" class="ui-ring__drawing" shape="circle" :style="{ '--stroke': stroke }" />
+    <div v-else class="ui-ring__drawing">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle v-if="share === undefined" cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__unknown" :style="{ strokeDasharray: drawn.dashes }" />
+        <template v-else>
+          <!-- Both are there from the first paint on, so that each new value is reached from the old one. -->
+          <circle cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__rest" :stroke-width="stroke" :style="{ strokeDasharray: `0 ${long + gap} ${Math.max(0, 100 - long - 2 * gap)} 200` }" />
+          <circle cx="50" cy="50" :r="radius" pathLength="100" class="ui-ring__arc" :stroke-width="stroke" :data-none="long === 0 || undefined" :style="{ strokeDasharray: `${long} 200` }" />
+        </template>
+      </svg>
+      <span v-if="size !== 'sm' && percent" class="ui-ring__percent ui-display">{{ percent }}</span>
+    </div>
+    <span v-if="size === 'sm' && show === 'all'" class="ui-ring__line"><Skeleton v-if="loading" width="4rem" /><template v-else>{{ words ?? percent }}</template></span>
+    <div v-else-if="show === 'all'" class="ui-ring__words">
+      <p class="ui-ring__label">{{ label }}</p>
+      <Skeleton v-if="loading" width="6rem" />
+      <p v-else-if="words" class="ui-ring__detail">{{ words }}</p>
+    </div>
+    <p v-else-if="share === undefined && !loading" class="ui-ring__detail">{{ absent }}</p>
   </div>
 </template>
 
 <style scoped>
-.ui-ring { position: relative; display: grid; place-items: center; width: 100%; max-width: 10rem; aspect-ratio: 1; }
-.ui-ring svg { width: 100%; height: 100%; }
-.ui-ring__track, .ui-ring__bar { fill: none; stroke-width: 11; }
-.ui-ring__track { stroke: var(--ui-track); }
-.ui-ring__bar { stroke: var(--ui-chart); }
-.ui-ring__text { position: absolute; font-size: var(--ui-text-2xl); color: var(--ui-ink); }
+.ui-ring { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); min-width: 0; font-size: var(--ui-text-sm); line-height: var(--ui-leading); color: var(--ui-ink); }
+.ui-ring[data-size="sm"] { display: inline-flex; flex-wrap: nowrap; gap: var(--ui-space-2); font-size: inherit; line-height: inherit; vertical-align: bottom; }
+.ui-ring[data-size="lg"] { column-gap: var(--ui-space-5); }
+
+.ui-ring__drawing { position: relative; display: grid; flex: none; place-items: center; width: 3rem; aspect-ratio: 1; }
+.ui-ring[data-size="sm"] .ui-ring__drawing { width: 1rem; }
+.ui-ring[data-size="lg"] .ui-ring__drawing { width: 7rem; }
+.ui-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; transform: rotate(-90deg); }
+/* Clockwise from the top; from right to left the other way round. */
+[dir="rtl"] .ui-ring svg { transform: rotate(-90deg) scaleY(-1); }
+
+.ui-ring circle { fill: none; }
+.ui-ring__rest { stroke: var(--ui-track); }
+.ui-ring__arc { stroke: var(--ui-chart); }
+.ui-ring__arc[data-none] { visibility: hidden; }
+.ui-ring__rest, .ui-ring__arc { transition: stroke-dasharray calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease), visibility 0s; }
+/* Not known: the place of the ring, and nothing in it that could be a zero. */
+.ui-ring__unknown { stroke: var(--ui-border-strong); stroke-width: var(--thin); }
+
+.ui-ring__percent { font-size: var(--ui-text-xs); white-space: nowrap; }
+.ui-ring[data-size="lg"] .ui-ring__percent { font-size: var(--ui-text-2xl); line-height: 1; }
+.ui-ring__words { flex: 1 1 0; min-width: 6rem; overflow-wrap: anywhere; }
+.ui-ring__label { font-weight: var(--ui-weight-medium); }
+.ui-ring__detail { color: var(--ui-muted); }
+
+/* A ring that waits, not a coin. */
+.ui-ring__drawing.ui-skeleton { place-items: stretch; mask: radial-gradient(closest-side, transparent calc(100% - var(--stroke) * 2%), black calc(100% - var(--stroke) * 2% + 1px)); }
+
+@media print { .ui-ring circle { print-color-adjust: exact; } }
+/* Few colours: the rest is a thin line and what is there a thick one. */
+@media (forced-colors: active) {
+  .ui-ring circle { forced-color-adjust: none; stroke: CanvasText; }
+  .ui-ring__rest { stroke-width: var(--thin); }
+}
 </style>
