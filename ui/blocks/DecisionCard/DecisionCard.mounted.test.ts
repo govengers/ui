@@ -1,6 +1,6 @@
 // DecisionCard mounted: what goes out with an answer, what stays when it is refused, and where the focus goes.
 import { expect, test } from 'bun:test'
-import { nextTick, ref, type Component } from 'vue'
+import { nextTick, reactive, ref, type Component } from 'vue'
 import { mount, settle } from '../../../scripts/test/mount'
 import { unread } from '../../steady'
 import DecisionCard from './DecisionCard.vue'
@@ -122,6 +122,65 @@ test('an answer that is no longer offered is not sent', async () => {
   await settle()
   expect(sent).toEqual([])
   expect(text(root)).toContain('Choose one of these.')
+})
+
+test('an answer that was taken out of the same list is not sent either', async () => {
+  const choices = reactive([{ key: 'noon', label: 'At noon' }, { key: 'closed', label: 'All day' }])
+  const sent: Decision[] = []
+  const { root } = mount(DecisionCard as Component, () => ({ title: 'When do we close?', choices, decide: async (decision: Decision) => { sent.push(decision) } }))
+  await settle()
+  root.querySelector<HTMLInputElement>('input[value="noon"]')!.click()
+  await nextTick()
+  choices.splice(0, 1)
+  await read()
+  button(root, 'Send answer').click()
+  await settle()
+  expect(sent).toEqual([])
+  expect(text(root)).toContain('Choose one of these.')
+})
+
+test('what cannot be undone asks once more, at another place; with a way back one press is enough', async () => {
+  const { root, sent } = await setup({ danger: true, approveLabel: 'Delete 214 customers', declineLabel: 'Keep customers', reason: 'none', ifApproved: 'They are deleted at once.' })
+  expect(button(root, 'Delete 214 customers').dataset['action']).toBeUndefined()
+  expect(button(root, 'Keep customers').dataset['action']).toBe('decideRequest')
+  button(root, 'Delete 214 customers').click()
+  await settle()
+  expect(text(document.activeElement)).toBe('Back')
+  expect([...root.querySelectorAll('button')].map(text)).toEqual(['Back', 'Delete 214 customers'])
+  button(root, 'Delete 214 customers').click() // pressed twice
+  await settle()
+  expect(sent).toEqual([])
+  await read()
+  button(root, 'Back').click()
+  await settle()
+  expect(text(document.activeElement)).toBe('Delete 214 customers')
+  await read()
+  button(root, 'Delete 214 customers').click()
+  await read()
+  expect(button(root, 'Delete 214 customers').dataset['action']).toBe('decideRequest')
+  button(root, 'Delete 214 customers').click()
+  await settle()
+  expect(sent).toEqual([{ approved: true }])
+
+  const undoable = await setup({ danger: true, takeBack: async () => undefined })
+  button(undoable.root, 'Approve').click()
+  await settle()
+  expect(undoable.sent).toEqual([{ approved: true }])
+})
+
+test('an answer that arrives when another question stands there does not mark that one', async () => {
+  const title = ref('Order the battery?')
+  let arrive!: () => void
+  const { root } = mount(DecisionCard as Component, () => ({ title: title.value, decide: () => new Promise<void>((resolve) => { arrive = resolve }) }))
+  await settle()
+  button(root, 'Approve').click()
+  await settle()
+  title.value = 'Hire the crane?'
+  await settle()
+  arrive()
+  await settle()
+  expect(root.querySelector<HTMLElement>('.ui-decision-card')!.dataset['state']).toBe('open')
+  expect(button(root, 'Approve').disabled).toBe(false)
 })
 
 test('a few spaces are no reason', async () => {

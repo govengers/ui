@@ -38,7 +38,7 @@ const props = withDefaults(defineProps<{
   ifDeclined?: string | undefined
   /** Several answers instead of yes: one is chosen, then sent. */
   choices?: readonly DecisionChoice[] | undefined
-  /** It cannot be undone. */
+  /** It cannot be undone: the Button is red, and asks once more unless there is a `takeBack`. */
   danger?: boolean | undefined
   /** Whether Decline asks why. */
   reason?: 'none' | 'optional' | 'required' | undefined
@@ -88,10 +88,14 @@ const about = computed(() => props.text !== undefined || (props.values?.length ?
 
 // ---- answering ----
 const refusing = ref(false)
+/** What cannot be undone was pressed once: the second press, at another place, does it. */
+const sure = ref(false)
 const why = ref('')
 const chosen = ref<string | null>(null)
 /** Which answer was pressed. */
 const sends = ref<'approve' | 'decline'>()
+/** Counts the questions that stood here: an answer that arrives late belongs to its own. */
+let question = 0
 const { form, submit, busy, error: failure, errors, clear } = useSubmit(async () => {
   if (refusing.value) sends.value = 'decline'
   const reason = why.value.trim()
@@ -100,27 +104,33 @@ const { form, submit, busy, error: failure, errors, clear } = useSubmit(async ()
   const decision: Decision = sends.value === 'decline'
     ? { approved: false, ...(reason ? { reason } : {}) }
     : { approved: true, ...(chosen.value === null ? {} : { choice: chosen.value }) }
-  await props.decide?.(decision)
+  const asked = question
+  try { await props.decide?.(decision) } catch (failure) {
+    if (asked === question) throw failure
+  }
+  if (asked !== question) return
   taken.value = { ...decision, at: new Date().toISOString() }
-  refusing.value = false
+  refusing.value = sure.value = false
 })
 const unchosen = ref(false)
 watch([() => props.title, () => props.status], ([title, status], [before, was]) => {
   taken.value = undefined
   if (title === before) return
+  question += 1
   // Another decision in the same place: nothing that was written for the last one goes out with this one.
   if (status === was) early.value = status !== 'open'
-  refusing.value = unchosen.value = false
+  refusing.value = sure.value = unchosen.value = false
   why.value = ''
   chosen.value = null
   clear()
 })
 // What can no longer be chosen is not chosen either.
-watch(() => props.choices, (choices) => { if (!choices?.some(({ key }) => key === chosen.value)) chosen.value = null })
+const offered = computed(() => props.choices?.some(({ key }) => key === chosen.value) ?? false)
+watch(offered, (now) => { if (!now) chosen.value = null })
 /** As high as it was while it waited: the answer moves nothing that stands under the card. Who scrolls on moves everything anyway. */
 const height = ref<number>()
 function keepHeight(): void {
-  if (!refusing.value) height.value = root.value?.offsetHeight
+  if (!refusing.value && !sure.value) height.value = root.value?.offsetHeight
 }
 function letGo(): void {
   window.removeEventListener('scroll', letGo, true)
@@ -133,10 +143,15 @@ function send(answer: 'approve' | 'decline'): void {
   sends.value = answer
   void submit()
 }
-function approve(): void {
-  unchosen.value = props.choices !== undefined && chosen.value === null
-  if (unchosen.value) root.value?.querySelector<HTMLElement>('input[type="radio"]')?.focus()
-  else send('approve')
+async function approve(): Promise<void> {
+  unchosen.value = props.choices !== undefined && !offered.value
+  if (unchosen.value) return root.value?.querySelector<HTMLElement>('input[type="radio"]')?.focus()
+  if (!props.danger || props.takeBack || sure.value) return send('approve')
+  clear()
+  keepHeight()
+  sure.value = true
+  await nextTick()
+  root.value?.querySelector<HTMLElement>('[data-answer="back"]')?.focus()
 }
 async function decline(): Promise<void> {
   clear()
@@ -146,11 +161,11 @@ async function decline(): Promise<void> {
   await nextTick()
   root.value?.querySelector('textarea')?.focus()
 }
-async function goBack(): Promise<void> {
-  refusing.value = false
+async function goBack(to: 'approve' | 'decline'): Promise<void> {
+  refusing.value = sure.value = false
   clear()
   await nextTick()
-  root.value?.querySelector<HTMLElement>('[data-answer="decline"]')?.focus()
+  root.value?.querySelector<HTMLElement>(`[data-answer="${to}"]`)?.focus()
 }
 const back = useSubmit(async () => {
   await props.takeBack?.()
@@ -169,7 +184,7 @@ watch(state, async (after, before) => {
   else outcome.value?.focus({ preventScroll: true })
 })
 /** A press is meant for the amount that was read: one that has just changed counts as something new. */
-const steady = useSteady(() => JSON.stringify([state.value, refusing.value, props.values, props.approveLabel]))
+const steady = useSteady(() => JSON.stringify([state.value, refusing.value, sure.value, props.values, props.approveLabel]))
 
 /** Which of several answers it was. */
 const picked = computed(() => (state.value === 'approved' ? props.choices?.find(({ key }) => key === given.value.choice) : undefined))
@@ -221,21 +236,31 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
           <Button v-for="each in reasons" :key="each" size="sm" :aria-pressed="why === each" :disabled="busy" @click="why = why === each ? '' : each">{{ each }}</Button>
         </div>
         <p v-if="failure" class="ui-decision-card__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ failure }}</p>
+        <p v-if="ifDeclined" class="ui-decision-card__then">{{ ifDeclined }}</p>
         <div class="ui-decision-card__actions">
           <Button type="submit" variant="primary" :data-action="action" :loading="busy">{{ declineLabel ?? t('ui.decline') }}</Button>
-          <Button variant="ghost" :disabled="busy" @click="goBack">{{ t('ui.back') }}</Button>
+          <Button variant="ghost" :disabled="busy" @click="goBack('decline')">{{ t('ui.back') }}</Button>
         </div>
       </form>
+      <!-- Back is where the red Button was: two quick presses change nothing. -->
+      <div v-else-if="sure && decide" key="sure" class="ui-decision-card__reason">
+        <p :id="`${id}-sure`" class="ui-decision-card__then" data-danger>{{ ifApproved ?? t('ui.cannotUndo') }}</p>
+        <p v-if="failure" class="ui-decision-card__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ failure }}</p>
+        <div class="ui-decision-card__actions">
+          <Button data-answer="back" :disabled="busy" :aria-describedby="`${id}-sure`" @click="goBack('approve')">{{ t('ui.back') }}</Button>
+          <Button data-answer="approve" variant="danger" :data-action="action" :loading="busy" :aria-describedby="`${id}-sure`" @click="approve">{{ approveLabel ?? t('ui.approve') }}</Button>
+        </div>
+      </div>
       <div v-else-if="decide" key="answers" class="ui-decision-card__open">
         <Field v-if="choices" group hide-label :label="title" :error="unchosen ? t('ui.fieldChoose') : undefined"><RadioGroup v-model="chosen" :options="options" :name="`${id}-choice`" :disabled="busy" @update:model-value="unchosen = false" /></Field>
         <p v-if="failure" class="ui-decision-card__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ failure }}</p>
         <div class="ui-decision-card__answers">
           <div class="ui-decision-card__answer">
-            <Button data-answer="approve" :variant="danger ? 'danger' : 'primary'" :data-action="action" :loading="busy && sends === 'approve'" :disabled="busy && sends === 'decline'" :aria-describedby="ifApproved ? `${id}-yes` : undefined" @click="approve">{{ approveLabel ?? t(choices ? 'ui.sendAnswer' : 'ui.approve') }}</Button>
+            <Button data-answer="approve" :variant="danger ? 'danger' : 'primary'" :data-action="danger && !takeBack ? undefined : action" :loading="busy && sends === 'approve'" :disabled="busy && sends === 'decline'" :aria-describedby="ifApproved ? `${id}-yes` : undefined" @click="approve">{{ approveLabel ?? t(choices ? 'ui.sendAnswer' : 'ui.approve') }}</Button>
             <p v-if="ifApproved" :id="`${id}-yes`" class="ui-decision-card__then" :data-danger="danger || undefined">{{ ifApproved }}</p>
           </div>
           <div v-if="!choices || declineLabel" class="ui-decision-card__answer">
-            <Button data-answer="decline" :loading="busy && sends === 'decline'" :disabled="busy && sends === 'approve'" :aria-describedby="ifDeclined ? `${id}-no` : undefined" @click="decline">{{ declineLabel ?? t('ui.decline') }}</Button>
+            <Button data-answer="decline" :data-action="reason === 'none' ? action : undefined" :loading="busy && sends === 'decline'" :disabled="busy && sends === 'approve'" :aria-describedby="ifDeclined ? `${id}-no` : undefined" @click="decline">{{ declineLabel ?? t('ui.decline') }}</Button>
             <p v-if="ifDeclined" :id="`${id}-no`" class="ui-decision-card__then">{{ ifDeclined }}</p>
           </div>
           <div v-if="$slots.extra" class="ui-decision-card__extra"><slot name="extra" /></div>

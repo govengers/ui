@@ -6,6 +6,7 @@ import { ApiError, type LiveConnection } from '../../../demo/src/api/runtime'
 import { startFakeAgent } from '../../../demo/src/fake/agent'
 import { calls, live, type Message } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { unread } from '../../steady'
 import AgentApproval from './AgentApproval.vue'
 import AgentDock from './AgentDock.vue'
 import type { AgentApproval as Approval } from './approval'
@@ -18,8 +19,14 @@ const pending: Approval = {
   ],
 }
 
-const buttons = (view: Mounted) => [...view.root.querySelectorAll<HTMLButtonElement>('.ui-decision-card__answers button')]
+const buttons = (view: Mounted) => [...view.root.querySelectorAll<HTMLButtonElement>('.ui-decision-card__foot button')]
 const button = (view: Mounted, label: string) => buttons(view).find(candidate => candidate.textContent?.trim() === label) as HTMLButtonElement
+/** One of the writes cannot be undone: it asks once more. */
+async function pressTwice(view: Mounted, label: string): Promise<void> {
+  button(view, label).click()
+  await new Promise((resolve) => setTimeout(resolve, unread + 100))
+  button(view, label).click()
+}
 const decided = (view: Mounted) => view.root.querySelector<HTMLElement>('.ui-decision-card__result')
 
 /** The card alone; the call waits for `answer`, and `sent` keeps what was called. */
@@ -44,8 +51,8 @@ test('a pending approval shows every write with its exact values and takes no fo
   expect(view.root.querySelector('dd')?.textContent).toBe('Line one\n  line two')
   expect(view.root.querySelector('details')).toBeNull() // nothing to approve is folded away
   expect(document.activeElement).toBe(document.body)
-  expect(button(view, 'Decline').dataset['action']).toBeUndefined()
-  expect(button(view, 'Apply 2 changes').dataset['action']).toBe('decideWrites')
+  expect(button(view, 'Decline').dataset['action']).toBe('decideWrites')
+  expect(button(view, 'Apply 2 changes').dataset['action']).toBeUndefined()
   expect(button(view, 'Apply 2 changes').dataset['variant']).toBe('danger')
 })
 
@@ -55,12 +62,11 @@ test('without a call there is nothing to press', async () => {
 
 test('an answer goes out once and waits for the push, which moves the focus to the decision', async () => {
   const { view, approval, sent, accept } = await mountCard()
-  button(view, 'Apply 2 changes').focus()
-  button(view, 'Apply 2 changes').click()
+  await pressTwice(view, 'Apply 2 changes')
   await settle()
   expect(sent).toEqual([['decideWrites', { id: 'msg-9' }, { confirm: true }]])
   expect(button(view, 'Apply 2 changes').getAttribute('aria-busy')).toBe('true')
-  expect(button(view, 'Decline').disabled).toBe(true)
+  expect(button(view, 'Back').getAttribute('aria-disabled')).toBe('true') // it keeps the focus it has
   accept()
   await settle()
   button(view, 'Apply 2 changes').click() // accepted, not decided yet: still busy
@@ -100,7 +106,7 @@ test('a decision made elsewhere shows and moves no focus', async () => {
 
 test('a refused call says why and leaves the approval pending', async () => {
   const { view, sent, refuse } = await mountCard()
-  button(view, 'Apply 2 changes').click()
+  await pressTwice(view, 'Apply 2 changes')
   refuse(new ApiError(403, { code: 'forbidden', message: 'You may not delete orders.' }))
   await settle()
   expect(view.root.querySelector('[role="alert"]')?.textContent).toContain('You may not delete orders.')
@@ -113,7 +119,7 @@ test('a refused call says why and leaves the approval pending', async () => {
 
 test('a refusal that comes after the decision says nothing', async () => {
   const { view, approval, refuse } = await mountCard()
-  button(view, 'Apply 2 changes').click()
+  await pressTwice(view, 'Apply 2 changes')
   approval.value = { ...pending, status: 'approved' }
   await settle()
   refuse(new Error('No answer from the server.'))
@@ -140,7 +146,7 @@ test('in the dock: the request is said once, the stored write runs on approval a
   await settle()
   expect(answers?.textContent).toBe('I wait.')
   expect(status?.textContent).toBe(`Needs your approval: Delete customer ${customer.name}`) // still pending: the same words, not said again
-  button(view, `Delete customer ${customer.name}`).click()
+  await pressTwice(view, `Delete customer ${customer.name}`)
   await settle()
   expect(store.tables.customers.some(row => row.id === customer.id)).toBe(false)
   expect(decided(view)?.textContent).toContain(`Approved by ${store.tables.users[0]!.name}`)

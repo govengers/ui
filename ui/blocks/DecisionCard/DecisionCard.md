@@ -57,7 +57,7 @@ Do not load:
 | `approveLabel`, `declineLabel` | `string` | "Approve", "Decline" | name the act and its object: "Approve 1,842.60 EUR". An amount in it comes from the same field as the one in `values` |
 | `ifApproved`, `ifDeclined` | `string` | - | what follows from each answer, in a sentence: under its Button, and under the answer once it was given |
 | `choices` | `readonly DecisionChoice[]` | - | `{ key, label, description? }`: several answers instead of a yes; Decline stands beside Send only with a `declineLabel` |
-| `danger` | `boolean` | `false` | it cannot be undone: the Button is red |
+| `danger` | `boolean` | `false` | it cannot be undone: the Button is red, and unless there is a `takeBack` it asks once more, with Back where the red Button was |
 | `reason` | `'none' \| 'optional' \| 'required'` | `'optional'` | whether Decline asks why |
 | `reasonLabel` | `string` | "Why not?" | the question it asks then |
 | `reasons` | `readonly string[]` | - | answers to it that are often given; a press writes one into the field |
@@ -72,7 +72,7 @@ Do not load:
 
 ```vue
 <DecisionCard
-  title="Order the battery for forklift 3 by express?"
+  :key="order.id" title="Order the battery for forklift 3 by express?"
   :by="{ name: order.askedBy.name }" :asked-at="order.askedAt" :due="order.due"
   :values="[{ label: 'Amount', value: money(order.total), lead: true }, { label: 'Supplier', value: order.supplier }]"
   :approve-label="`Order for ${money(order.total)}`" if-approved="It leaves tonight and cannot be returned."
@@ -105,8 +105,8 @@ up its ground. It keeps its height, so nothing under it moves, until the person 
 
 ## Agent
 
-A `group` with the question as its name. `action` stands on the Button that approves and on the one that
-sends a refusal, never on the Decline that only opens the field.
+A `group` with the question as its name. `action` stands on the Button that sends: Approve, or with `danger` the second one, and the one that sends a refusal, which is
+Decline itself with `reason="none"`. A Button that only opens the next step has none.
 
 ## Accessibility
 
@@ -119,12 +119,13 @@ answer. The card takes no focus when it appears.
 - `decide` shows its answer as soon as it resolves. Where a push decides, let it resolve with the push (AgentApproval does).
 - Refused by the server (`throw`), the reason stays in the field and the sentence stands over the Buttons. Errors by
   field: the reason is the field `reason`.
-- No key approves, nothing counts down, and nothing is approved from now on: each decision is one press.
+- No key approves, nothing counts down, and nothing is approved from now on: each decision is one press, two for what cannot be undone.
 - For half a second after Decline opened its field, or after one of the `values` changed, no press counts ([steady](../../steady.md)).
 - An amount can change while somebody reads it. Send the version of the record along and let the server refuse an old one: the
   sentence stands over the Buttons, the push brings the new `values`.
 - A card that was answered before it was shown folds its values away; one answered while it is on the screen
-  keeps them, its height and who asked, and says what follows from the answer.
+  keeps them, its height and who asked, and says what follows from the answer. Where a refusal is another act ("Standard delivery"),
+  hand over its `values` once it was given, or the card goes on showing what was not ordered.
 - In a pane where one decision takes the place of another, give it `:key="decision.id"`. Without it another `title` empties the
-  field for the reason and the choice, so that nothing written for one is sent with the next.
+  field for the reason and the choice, and an answer still on its way does not mark the next one.
 - Expired or withdrawn: say it with `status`, never by taking the card away under the reader.
