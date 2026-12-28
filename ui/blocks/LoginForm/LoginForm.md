@@ -58,6 +58,7 @@ Do not load:
 | `providers` | `LoginProvider[]` | `[]` | `{ name, label, href, icon? }`; `href` from `session.loginHref(provider, redirect)` |
 | `layout` | `password \| sso` | `password` | `sso`: the first provider is the primary button, "Sign in with a password" reveals the form |
 | `forgot` | `RouteLocationRaw \| undefined` | none | where "Forgot password?" beside the password leads: an address as a string, a route as an object. Without it there is no link |
+| `initial` | `{ identifier?: string; password?: string }` | none | stands in the fields already: the name of the last visit, the account of a sample. Read once |
 | `autofocus` | `boolean` | `false` | the first empty field gets the focus: for a page that is only this form. Never on a touch screen, never when something else has the focus |
 
 `LoginCredentials` (exported): `{ identifier, password, code?, backupCode? }`; `code` and

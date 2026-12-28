@@ -30,6 +30,8 @@ const props = withDefaults(defineProps<{
   layout?: 'password' | 'sso' | undefined
   /** Where "Forgot password?" leads: an address, or a route as an object. Without it there is no such link. */
   forgot?: RouteLocationRaw | undefined
+  /** Stands in the fields already: the name of the last visit, the account of a sample. */
+  initial?: Partial<Pick<LoginCredentials, 'identifier' | 'password'>> | undefined
   /** The focus goes to the first empty field: for a page that is only this form. Not on a touch screen. */
   autofocus?: boolean | undefined
 }>(), { providers: () => [], layout: 'password' })
@@ -45,8 +47,8 @@ const slots = defineSlots<{
 
 const { t } = useI18n()
 const id = useId()
-const identifier = ref('')
-const password = ref('')
+const identifier = ref(props.initial?.identifier ?? '')
+const password = ref(props.initial?.password ?? '')
 const code = ref('')
 const backup = ref(false)
 const step = ref<'credentials' | 'code'>('credentials')
