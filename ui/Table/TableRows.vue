@@ -226,7 +226,7 @@ onScopeDispose(() => clearTimeout(timer))
       </tr>
 
       <tr v-else class="ui-table__inside" role="row">
-        <td :colspan="span" role="cell"><slot v-if="line.kind === 'detail'" name="detail" :row="line.row" /><template v-else><span class="ui-visually-hidden">{{ t('ui.loading') }}</span><Skeleton width="12rem" /></template></td>
+        <td :colspan="span" role="cell"><div v-if="line.kind === 'detail'" class="ui-table__within"><slot name="detail" :row="line.row" /></div><template v-else><span class="ui-visually-hidden">{{ t('ui.loading') }}</span><Skeleton width="12rem" /></template></td>
       </tr>
     </template>
   </component>

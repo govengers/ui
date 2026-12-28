@@ -90,6 +90,8 @@
 [data-open] > * > * > .ui-table__chevron { rotate: 90deg; }
 @media (hover: hover) { .ui-table__open:hover { background: var(--ui-surface-3); } }
 .ui-table__inside > td { padding-block: var(--ui-space-2) var(--ui-space-5); padding-inline: calc(var(--_select) + var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-5)) var(--ui-table-inset); background: var(--ui-table-ground); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
+/* It stays in sight while the columns pass by over it. */
+[data-wide] .ui-table__within { --_in: calc(var(--_select) + var(--_open) + var(--_name)); position: sticky; inset-inline-start: var(--_in); width: calc(var(--_room) - var(--_in) - var(--ui-table-inset)); }
 .ui-table__row[data-open]:has(+ .ui-table__inside) > * { border-block-end-color: transparent; border-image: none; }
 .ui-table__inside > td { animation: ui-table-open var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-table-open { from { opacity: 0; } }

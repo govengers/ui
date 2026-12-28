@@ -229,7 +229,7 @@ watch([() => props.error, () => lines.value.length > 0], () => {
 
 <template>
   <div ref="root" class="ui-table" :data-density="density" :data-frameless="frameless || undefined" :data-selectable="selectable || undefined" :data-opens="opens || undefined" :data-acts="$slots.actions ? '' : undefined" :data-grouped="groupBy !== undefined || undefined"
-    :data-tiles="tiles() || undefined" :data-own-box="height !== undefined || undefined" :data-columns="narrow !== 'columns' ? undefined : width > phoneWidth ? 'wide' : 'narrow'" :data-selecting="selecting ? place() : undefined" :style="{ '--_height': height, '--_acts': room, '--_beside': beside }" @keydown.esc="onEscape">
+    :data-tiles="tiles() || undefined" :data-own-box="height !== undefined || undefined" :data-columns="narrow !== 'columns' ? undefined : width > phoneWidth ? 'wide' : 'narrow'" :data-selecting="selecting ? place() : undefined" :style="{ '--_height': height, '--_acts': room, '--_beside': beside, '--_room': px < Infinity ? `${px}px` : undefined }" @keydown.esc="onEscape">
     <div v-if="$slots.toolbar" ref="toolbar" class="ui-table__toolbar" @focusin="looking = selecting"><div class="ui-table__tools"><slot name="toolbar" /></div></div>
     <div ref="top" class="ui-table__top" :data-place="place()">
       <TablePhoneBar v-if="bar() && (rows.length > 0 || loading || (selecting && tiles())) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :when="bar() || 'narrow'" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="(selecting && place() === 'order') || undefined" @sort="sort = $event" @all="toggleAll" />

@@ -169,6 +169,6 @@ th:not([aria-sort]) > .ui-table-head__sort:focus-visible > .ui-table-head__arrow
   .ui-table-head__sort > .ui-table-head__name { display: inline; }
   th > .ui-table-head__sort > .ui-table-head__arrow { display: none; }
   [aria-sort] > .ui-table-head__sort > .ui-table-head__arrow { display: inline-block; margin-inline: var(--ui-space-1); vertical-align: -0.2em; }
-  .ui-table-head th:is(.ui-table-head__select, .ui-table-head__opener, .ui-table-head__actions) { display: none; }
+  .ui-table-head th:is(.ui-table-head__select, .ui-table-head__opener, .ui-table-head__actions), .ui-table-head__edge { display: none; }
 }
 </style>
