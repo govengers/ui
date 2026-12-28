@@ -1,6 +1,6 @@
 // How much room there is. Panes decides for itself what stands beside what; this file tells the rest of the
 // application: where the list of conversations stands, and when a row can be pulled aside.
-import { onBeforeUnmount, onMounted, readonly, ref, watch, type Ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, readonly, ref, watch, type Ref } from 'vue'
 
 /** A list and a conversation beside it, in rem: the sizes that CatchUp.vue gives to Panes. */
 export const sizes = { list: 22, talk: 26 } as const
@@ -46,4 +46,11 @@ export function useAlone(view: () => Element | null | undefined): Ref<boolean> {
   const width = useWidth(view)
   watch(width, (rem) => { if (rem > 0) alone.value = rem < sizes.list + sizes.talk })
   return alone
+}
+
+/** Whether an element is as wide as the screen of a phone: an open conversation covers the frame there, with all that stands in it. */
+export function useCovers(element: () => Element | null | undefined): Readonly<Ref<boolean>> {
+  const phone = usePhone()
+  const width = useWidth(element)
+  return computed(() => phone.value && width.value > 0 && width.value * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) >= document.documentElement.clientWidth - 1)
 }

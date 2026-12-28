@@ -15,7 +15,7 @@ import { deliver, editMessage, deleteMessage } from '../commands/write'
 import { personOf } from '../derive/places'
 import type { Loading } from '../server'
 import { addressOf } from '../places'
-import { usePhone } from '../room'
+import { useCovers } from '../room'
 import { state } from '../state'
 import { useTalk } from '../talk'
 import { useTalking } from '../talking'
@@ -68,9 +68,9 @@ const authorOf = (from: Id): { name: string } => ({ name: personOf(state, from).
 const channel = computed(() => { const at = talk.conversation.value; return at?.kind === 'channel' && props.place.thread === undefined ? at : undefined })
 /** The one other person of a direct conversation. */
 const person = computed(() => { const at = talk.conversation.value; return at?.kind === 'direct' && at.people.length === 1 && props.place.thread === undefined ? state.people[at.people[0]!] : undefined })
-const phone = usePhone()
 const { opened: talks } = useTalking()
 const page = useTemplateRef<HTMLElement>('page')
+const covers = useCovers(() => page.value)
 const { news, passed } = useNews({ talk, page, loading: () => props.loading.state.value, newFrom: () => props.newFrom })
 const older = computed(() => (talk.fetching.value ? 'loading' : talk.hidden.value > 0 ? 'more' : undefined))
 
@@ -162,8 +162,8 @@ defineExpose({
       <template #empty><Beginning v-if="channel" :channel="channel" :closed="talk.closed.value !== undefined" @attach="field?.attach()" @write="field?.focus()" /><FirstWords v-else-if="person" :person="person" /><EmptyState v-else icon="message-square" :title="t('chat.talk.empty')" /></template>
     </MessageList>
     <div ref="foot" class="write">
-      <!-- On a phone the conversation covers the frame, and the talk that runs stands over the field; opened, it has the bar at its own foot. -->
-      <HuddleBar v-if="phone && !talks" class="talking" />
+      <!-- Where the conversation covers the frame, the talk that runs stands over the field; opened, it has the bar at its own foot. -->
+      <HuddleBar v-if="covers && !talks" class="talking" />
       <Write ref="field" :talk="talk" :place="place" :signs="signs" :send-options="sendOptions" @last="editLast" />
     </div>
     <FilesLarge v-model="large" :files="talk.messages.value.flatMap(({ files }) => files ?? [])" :label="t('chat.file.all', { name: words.titleOf(place) })" />
