@@ -84,6 +84,7 @@
   --ui-success: light-dark(#0f8f4a, #6fd89d);
   --ui-warning: light-dark(#b96f00, #f0b232);
   --ui-info: light-dark(#1e6af1, #82adfd);
+  --ui-banner-ground: var(--ui-surface);
 
   /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
   --ui-chart: light-dark(#17171a, #f3f3f5);
@@ -98,7 +99,7 @@
   --ui-text-xl: 1.5rem;
   --ui-text-2xl: 2.25rem;
   --ui-text-3xl: 3.25rem;
-  --ui-tracking-display: -0.015em;
+  --ui-tracking-display: -0.01em;
 
   /* The title and the line under it are one sentence, the second half in grey. */
   --ui-subtitle-text: var(--ui-text-2xl);
