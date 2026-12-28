@@ -123,6 +123,12 @@ export function orderOf(card: Card, cards: readonly Card[], seen: string[] = [])
   return open
 }
 
+/** The pieces that code beside a piece imports, an example for one, and that a copy of the piece does not bring. */
+export function besides({ order }: Contract, code: string, contracts: readonly Contract[]): string[] {
+  const paths = new Set(importsOf(code).filter(from => /^@\/(ui|pages)\//.test(from)).map(from => (/\.\w+$/.test(from) ? from.slice(2) : `${from.slice(2)}.ts`)))
+  return contracts.filter(({ name, files }) => !order.includes(name) && files.some(file => paths.has(file))).map(({ name }) => name).sort()
+}
+
 /** What a file imports, statically or on demand, styles included. A field called "from" in a template is no import. */
 export function importsOf(code: string): string[] {
   // A space or a bracket stands before the name: `['import', 'report']` and `v-if="from" class="..."` import nothing.

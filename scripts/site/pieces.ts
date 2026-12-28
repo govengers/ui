@@ -4,7 +4,9 @@
 
 import { addressOf, home } from '../../demo/src/site/files/prompts'
 import { forProject, source, type Contract, type Example } from '../cards'
+import { besides, importsOf } from '../contract'
 import { isPiece, published, read, type Collection } from './collection'
+import { foundationName } from './registry'
 
 /** What one read of an agent may cost. */
 export const pageBudget = 16 * 1024
@@ -27,9 +29,9 @@ export function pieceMarkdown(collection: Collection, card: Contract): string {
     ...first.flatMap(section),
     // Without a call in it, what stands there is about copying.
     ...(isPiece(card) ? [copy(collection, card) + (card.usual && !card.usual.includes('```') ? `\n\n${card.usual}` : '')] : []),
-    ...(card.usual.includes('```') ? [`## The usual call\n\n${card.usual}`] : []),
+    ...(card.usual.includes('```') ? [`## The usual call\n\n${alsoFor(collection, card, card.usual)}${card.usual}`] : []),
   ]
-  const example = isPiece(card) ? exampleOf(card) : []
+  const example = isPiece(card) ? exampleOf(card).map((part, index) => (index === 1 ? alsoFor(collection, card, part) + part : part)) : []
   const page = (parts: readonly string[]): string => `${published(collection, [...body, ...parts, ...rest.flatMap(section)].filter(Boolean).join('\n\n'), card.path, address)}\n`
   const whole = page(example)
   return Buffer.byteLength(whole) <= pageBudget ? whole : page([])
@@ -38,20 +40,39 @@ export function pieceMarkdown(collection: Collection, card: Contract): string {
 /** `## Copy`: the command, and what somebody without it does. */
 function copy(collection: Collection, card: Contract): string {
   if (card.files.length === 0) return `## Copy\n\nNothing to do: every project has it from its start, as part of [foundation.json](${home}r/foundation.json).`
-  const before = card.order.filter(name => name !== card.name)
+  const before = [foundationName, ...card.order.filter(name => name !== card.name)]
   // Those of what it needs, too: by hand nobody else says them.
-  const packages = [...new Set([card, ...collection.cards.filter(({ name }) => before.includes(name))].flatMap(each => each.packages))].filter(name => name !== 'vue').sort()
+  const packages = [...new Set(['vue-i18n', ...[card, ...collection.cards.filter(({ name }) => before.includes(name))].flatMap(each => each.packages)])].filter(name => name !== 'vue').sort()
   return [
     '## Copy',
     `\`node copy.mjs ${card.name}\` ([copy.mjs](${home}copy.mjs)) in the folder with \`package.json\` writes the files, adds missing tokens and texts, and prints what is left to do.`,
     [
       `- Files: ${card.files.map(file => `\`src/${file}\``).join(', ')}. By hand: [${card.name}.json](${home}r/${card.name}.json).`,
-      `- Copied first, in this order: ${before.length === 0 ? 'nothing' : before.join(', ')}.`,
-      `- npm: ${packages.length === 0 ? 'nothing but `vue`' : packages.map(name => `\`${collection.versions.get(name) ?? name}\``).join(', ')}.`,
-      `- Data: ${card.livewire ? `live, through descriptors from \`@/api/api\`. Without a server: [Working without a backend](${home}patterns/working-without-a-backend.md).` : 'plain props.'}`,
+      `- Copied first, in this order: ${before.join(', ')}.`,
+      `- npm: ${packages.map(name => `\`${collection.versions.get(name) ?? name}\``).join(', ')}.`,
+      ...dataOf(collection, card),
       ...(card.tier === 'page' && card.laws.length > 0 ? [`- Review with: the questions of ${card.laws.map(law => `\`${law}\``).join(', ')} in \`docs/ui/knowledge/laws-of-ux/\`, which a project made with \`start\` has.`] : []),
     ].join('\n'),
   ].join('\n\n')
+}
+
+/** Where the data comes from, and that the live client has to be there, also for a piece that takes only its types. */
+function dataOf(collection: Collection, card: Contract): string[] {
+  // Signing in is what the server in the browser cannot do.
+  const without = card.order.includes('session') ? 'It needs a server with govengers/auth' : `Without a server: [Working without a backend](${home}patterns/working-without-a-backend.md)`
+  if (card.livewire) return [`- Data: live, over the client in \`src/api/\`. ${card.sections['With livewire'] ? '"With livewire" below says what to hand over' : card.tier === 'page' ? 'The command names the reads and calls it makes' : 'What to hand over stands with its props'}. ${without}.`]
+  if (needsClient(collection, card)) return [`- Data: its own props, but its code imports from \`src/api/\`, which has to be there: from the generator of govengers/livewire${card.order.includes('session') ? '' : ', or \`node copy.mjs mock-server\`'}. ${without}.`]
+  return card.props.length > 0 ? ['- Data: plain props.'] : []
+}
+
+/** Something that is copied with a piece imports the live client, if only for a type. */
+export const needsClient = (collection: Collection, card: Contract): boolean =>
+  collection.cards.filter(({ name }) => card.order.includes(name)).some(({ files }) => files.some(file => importsOf(read(collection, file)).some(from => from.startsWith('@/api/'))))
+
+/** The command for code that is made with more pieces than the copy brings; one that a card names itself is not said twice. */
+function alsoFor(collection: Collection, card: Contract, code: string): string {
+  const also = besides(card, code, collection.cards)
+  return also.length === 0 ? '' : `It takes more pieces: \`node copy.mjs ${[card.name, ...also].join(' ')}\`.\n\n`
 }
 
 /**

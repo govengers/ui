@@ -5,6 +5,7 @@ import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'vue/compiler-sfc'
 import { forProject, readCards, readContract, source, type Card, type Contract, type Example, type Group } from '../cards'
+import { besides } from '../contract'
 import { around, table } from '../markdown'
 import { highlight } from './highlight'
 import { addressOf, prose, withoutDecisions } from './prose'
@@ -186,8 +187,6 @@ function page(root: string, base: string, contract: Contract, contracts: readonl
     const { before, after } = around(rows.length > 0 && title ? contract.sections[title] : '')
     return before || after ? { before: block(before), after: block(after) } : undefined
   }
-  const owner = new Map(contracts.flatMap(each => each.files.map(file => [file, each.name] as const)))
-  const along = new Set(contract.order)
   return {
     card: contract.path,
     about: block(contract.about),
@@ -207,7 +206,7 @@ function page(root: string, base: string, contract: Contract, contracts: readonl
       .filter(([, text]) => text !== '')
       .map(([title, text]) => ({ title: withoutDecisions(title), html: block(text) })),
     ...(contract.events.length === 0 && says(contract.sections['Events']) ? { noEvents: block(contract.sections['Events']!) } : {}),
-    examples: contract.examples.map(example => ({ ...shownExample(example), alone: alone(root, contract, example), also: imported(example).map(path => owner.get(path)).filter((name, index, names): name is string => name !== undefined && !along.has(name) && names.indexOf(name) === index).sort() })),
+    examples: contract.examples.map(example => ({ ...shownExample(example), alone: alone(root, contract, example), also: besides(contract, example.script, contracts) })),
     ...(target ? { target } : {}),
     copy: contract.order.map(name => byName.get(name)!).map(({ name, path, files }) => ({ name, path: addressOf(path), files: files.map(file => ({ path: file, bytes: statSync(join(root, file)).size })) })),
     packages: [...new Set(contract.order.flatMap(name => byName.get(name)!.packages))].sort(),
@@ -245,9 +244,6 @@ function reasonOf(text: string): string {
   const cut = /^([^[]*?):\s*(?:the\s+)?\[/.exec(text)
   return cut ? cut[1]! : text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\.$/, '')
 }
-
-/** The files of the collection an example imports, from the repository root: `ui/Card/Card.vue`. */
-const imported = ({ script }: Example): string[] => [...script.matchAll(/from\s+['"]@\/((?:ui|pages)\/[^'"]+)['"]/g)].map(([, path]) => (/\.\w+$/.test(path!) ? path! : `${path!}.ts`))
 
 function shownExample(example: Example): Omit<PageExample, 'alone' | 'also'> {
   const whole = source(forProject(example))
