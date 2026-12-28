@@ -69,6 +69,8 @@ const statusOf = (status: OrderStatus) => t(`customers.detail.orders.status.${st
 /* What nearly every row says steps back, so that the others are seen. */
 .usual, .orders :deep(.before > *) { color: var(--ui-muted); }
 .orders :deep(.before > *) { font-weight: var(--ui-weight-normal); }
+/* Seven lines at the most: the sum ends them, and does not lie over them at the foot of the screen. */
+.orders :deep(.ui-table__foot) { position: static; }
 .all { color: inherit; text-decoration-color: var(--ui-border-strong); }
 @media (hover: hover) { .all:hover { text-decoration-color: currentColor; } }
 </style>
