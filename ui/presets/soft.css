@@ -13,16 +13,19 @@
   --ui-font-mono: "Red Hat Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
   /* In the dark the block of ink is the lightest thing on the page, not a hole in it. */
-  --ui-bg: light-dark(#e9e9eb, #121214);
-  --ui-surface: light-dark(#ffffff, #202023);
-  --ui-surface-2: light-dark(#f3f3f4, #2b2b2f);
+  --ui-bg: light-dark(#e9e9eb, #111113);
+  --ui-surface: light-dark(#ffffff, #242427);
+  --ui-surface-2: light-dark(#f3f3f4, #2f2f33);
   --ui-sunk: light-dark(#dfdfe2, #0e0e10);
-  --ui-chrome: light-dark(#17171a, #3b3b41);
+  --ui-chrome: light-dark(#17171a, #404047);
   --ui-on-chrome: light-dark(#ffffff, #f6f6f7);
   --ui-bare: var(--ui-bg);
   --ui-on-bare: var(--ui-ink);
   /* The start page from far away: big and small tiles, close together, one of them lit. */
-  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480'><g opacity='.16'><rect x='6' y='6' width='148' height='148' rx='22'/><rect x='326' y='86' width='148' height='148' rx='22'/><rect x='246' y='246' width='148' height='68' rx='22'/><rect x='6' y='406' width='148' height='68' rx='22'/><rect x='406' y='406' width='68' height='68' rx='34'/></g><g opacity='.1'><rect x='166' y='6' width='68' height='68' rx='22'/><rect x='406' y='6' width='68' height='68' rx='34'/><rect x='246' y='86' width='68' height='148' rx='22'/><rect x='86' y='166' width='148' height='68' rx='22'/><rect x='6' y='246' width='68' height='148' rx='22'/><rect x='406' y='246' width='68' height='68' rx='22'/><rect x='246' y='326' width='68' height='68' rx='34'/><rect x='246' y='406' width='148' height='68' rx='22'/></g><g opacity='.22'><rect x='246' y='6' width='148' height='68' rx='22'/><rect x='6' y='166' width='68' height='68' rx='22'/><rect x='166' y='406' width='68' height='68' rx='22'/></g><g opacity='.95'><rect x='166' y='86' width='68' height='68' rx='34'/></g><g opacity='.26'><rect x='86' y='246' width='148' height='148' rx='22'/></g><g opacity='.24'><rect x='326' y='326' width='148' height='68' rx='22'/></g></svg>") -34px 100%;
+  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480'><g opacity='.16'><rect x='6' y='6' width='148' height='148' rx='22'/><rect x='326' y='86' width='148' height='148' rx='22'/><rect x='246' y='246' width='148' height='68' rx='22'/><rect x='6' y='406' width='148' height='68' rx='22'/><rect x='406' y='406' width='68' height='68' rx='34'/></g><g opacity='.1'><rect x='166' y='6' width='68' height='68' rx='22'/><rect x='406' y='6' width='68' height='68' rx='34'/><rect x='246' y='86' width='68' height='148' rx='22'/><rect x='86' y='166' width='148' height='68' rx='22'/><rect x='6' y='246' width='68' height='148' rx='22'/><rect x='406' y='246' width='68' height='68' rx='22'/><rect x='246' y='326' width='68' height='68' rx='34'/><rect x='246' y='406' width='148' height='68' rx='22'/></g><g opacity='.22'><rect x='246' y='6' width='148' height='68' rx='22'/><rect x='6' y='166' width='68' height='68' rx='22'/><rect x='166' y='406' width='68' height='68' rx='22'/></g><g opacity='.95'><rect x='166' y='86' width='68' height='68' rx='34'/></g><g opacity='.26'><rect x='86' y='246' width='148' height='148' rx='22'/></g><g opacity='.24'><rect x='326' y='326' width='148' height='68' rx='22'/></g></svg>") 0 100%;
+  /* Beside words it begins with whole tiles, not out of a mist. */
+  --ui-brand-edge: 0px;
+  --ui-brand-parts: apart;
 
   --ui-ink: light-dark(#17171a, #f3f3f5);
   --ui-ink-2: light-dark(#3a3a40, #d4d4d9);
@@ -42,7 +45,7 @@
   --ui-on-accent-soft: light-dark(#17171a, #f3f3f5);
   --ui-focus: light-dark(#17171a, #f3f3f5);
   /* On a white card and on the grey page. */
-  --ui-selected: light-dark(#dedee3, #35353a);
+  --ui-selected: light-dark(#dedee3, #39393f);
 
   --ui-primary: light-dark(#17171a, #f3f3f5);
   --ui-primary-hover: light-dark(#3a3a40, #ffffff);
@@ -57,16 +60,16 @@
 
   --ui-text-selection: color-mix(in srgb, var(--ui-ink) 20%, transparent);
 
-  --ui-raised: light-dark(#ffffff, #26262a);
-  --ui-raised-line: light-dark(#dcdce0, #47474d);
+  --ui-raised: light-dark(#ffffff, #2a2a2e);
+  --ui-raised-line: light-dark(#dcdce0, #4d4d54);
 
-  /* The navigation lies on the page itself; the page one is on is a white pill. */
+  /* The navigation lies on the page itself; the page one is on is a white pill, by night as by day. */
   --ui-nav: var(--ui-bg);
   --ui-on-nav: var(--ui-ink-2);
   --ui-nav-muted: var(--ui-muted);
   --ui-nav-hover: light-dark(#dededf, #232327);
-  --ui-nav-current: light-dark(#ffffff, #303034);
-  --ui-on-nav-current: var(--ui-ink);
+  --ui-nav-current: light-dark(#ffffff, #f3f3f5);
+  --ui-on-nav-current: light-dark(#17171a, #141416);
   --ui-nav-line: transparent;
   --ui-nav-radius: var(--ui-radius-pill);
   --ui-nav-shadow: var(--ui-shadow-sm);
@@ -76,7 +79,8 @@
 
   --ui-tab-line: 0px;
   --ui-tab-rule: 0px;
-  --ui-tab-ground: light-dark(#ffffff, #3b3b41);
+  /* By night a step darker than that pill: white is the primary Button there, too, and stands beside them. */
+  --ui-tab-ground: light-dark(#ffffff, #404047);
   --ui-tab-radius: var(--ui-radius-pill);
   --ui-tab-shadow: var(--ui-shadow-sm);
   --ui-tab-inset: var(--ui-space-1);
@@ -132,6 +136,7 @@
   --ui-table-rule: transparent;
 
   --ui-sheet-inset: var(--ui-space-3);
+  --ui-sign-in-columns: minmax(0, 5fr) minmax(0, 4fr);
   --ui-item-inset: var(--ui-space-2);
   --ui-item-radius: var(--ui-radius-control);
   --ui-item-rule: 0px;
