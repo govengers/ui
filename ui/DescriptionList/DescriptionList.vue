@@ -47,6 +47,8 @@ const props = withDefaults(defineProps<{
   columns?: 1 | 2 | 3 | undefined
   /** The name above its value, also where there is room: a few key facts side by side. */
   stacked?: boolean | undefined
+  /** For a side pane: short names that stay beside their values down to 17rem. */
+  beside?: boolean | undefined
   /** Values that are still undefined are on their way. */
   loading?: boolean | undefined
   /** Saves what was changed. A rejection is said at the field. */
@@ -73,7 +75,7 @@ watch(() => props.loading, (loading) => {
 </script>
 
 <template>
-  <dl ref="list" class="ui-description-list" :data-stacked="stacked || undefined" :data-actions="items.some((item) => item.copy || (item.edit && save)) || undefined" :data-seen="seen || undefined" :aria-busy="loading || undefined" :style="{ '--_most': columns }">
+  <dl ref="list" class="ui-description-list" :data-stacked="stacked || undefined" :data-beside="beside || undefined" :data-actions="items.some((item) => item.copy || (item.edit && save)) || undefined" :data-seen="seen || undefined" :aria-busy="loading || undefined" :style="{ '--_most': columns }">
     <div v-for="(item, index) in items" :key="item.key" class="ui-description-list__row" :data-wide="item.wide || undefined">
       <dt>{{ item.label }}</dt>
       <dd v-if="loading && item.value === undefined"><Skeleton :width="widths[index % widths.length]" /></dd>
@@ -104,6 +106,8 @@ watch(() => props.loading, (loading) => {
 /* Copy and change keep their room beside the value, which has to have some left. */
 .ui-description-list[data-actions] { --_least: 27rem; --_beside: 25rem; }
 .ui-description-list[data-stacked] { --_least: 10rem; --_gap: var(--ui-space-6); }
+.ui-description-list[data-beside] { --_label: 6rem; --_least: 17rem; --_beside: 17rem; }
+.ui-description-list[data-beside] .ui-description-list__row { column-gap: var(--ui-space-3); }
 
 /* Under --_beside of width --_narrow is huge, else nothing: then the name takes the line and its value the
    next. A container query would let the list collapse in a box that is as wide as its content. */

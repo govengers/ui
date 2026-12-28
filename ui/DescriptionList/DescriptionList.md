@@ -52,6 +52,7 @@ Do not load:
 | `items` | `Description[]` | required | in the order they are read: along the row, then down |
 | `columns` | `1 \| 2 \| 3` | `2` | at most. A column is at least 23rem wide, 27rem with something to copy or change, 10rem when `stacked` |
 | `stacked` | `boolean` | `false` | the name above its value, also where there is room |
+| `beside` | `boolean` | `false` | for a side pane: names 6rem wide that stay beside their values down to a width of 17rem, where they would stand above them otherwise |
 | `loading` | `boolean` | `false` | values that are `undefined` are bars; what is known stays |
 | `save` | `(key: string, value: string) => Promise<unknown>` | none | saves one value; without it nothing can be changed |
 
