@@ -176,6 +176,16 @@ test('a list that becomes shorter leaves the reader at its end, though the brows
   expect(jump(view)).toBeNull()
 })
 
+test('a list that is shorter for a moment, before the room below is made again, moves nobody', async () => {
+  const { view } = await mountList(many(1, 20))
+  const screen = layout(view)
+  screen.report()
+  screen.scroll(1600)
+  box(view).scrollTop = 1571 // the browser, while it laid the list out; its event comes with the next frame
+  screen.report()
+  expect(screen.top).toBe(1600)
+})
+
 test('one stop of the Tab key: the arrows walk, Tab goes through one message and on past the list', async () => {
   const slots = { extras: () => [button('Answer')], actions: () => [button('Later')] }
   const { view, heard } = await mountList(many(1, 3), { newFrom: 'm3' }, slots as never)

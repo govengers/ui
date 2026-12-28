@@ -49,6 +49,21 @@
 .ui-messages[data-variant="turns"] .ui-message { grid-template-columns: minmax(0, 1fr); }
 .ui-messages[data-variant="turns"] .ui-message[data-first] { margin-block-start: var(--ui-space-3); }
 .ui-messages[data-variant="turns"] .ui-message:not([aria-current]) { background: none; }
-.ui-messages[data-variant="turns"] .ui-message[data-own] > .ui-message__body { display: flex; flex-direction: column; align-items: flex-end; }
-.ui-messages[data-variant="turns"] .ui-message[data-own] .ui-message__text { max-width: min(85%, var(--ui-measure)); padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-card); background: var(--ui-surface-2); }
+.ui-messages[data-variant="turns"] .ui-message[data-own] { display: flex; justify-content: flex-end; }
+.ui-messages[data-variant="turns"] .ui-message[data-own] > .ui-message__body { display: flex; flex-direction: column; align-items: flex-end; max-width: min(85%, var(--ui-measure)); }
+.ui-messages[data-variant="turns"] .ui-message[data-own] .ui-message__text { max-width: 100%; padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-card); background: var(--ui-surface-2); }
 .ui-messages[data-variant="turns"] .ui-message:not([data-own]) .ui-message__text { max-width: none; }
+/* The box is as wide as its words: the actions stand beside it, level with its first line, and take no room. */
+.ui-messages[data-variant="turns"] .ui-message[data-own] > .ui-message__actions {
+  position: static;
+  order: -1;
+  justify-content: flex-end;
+  align-items: center;
+  width: 0;
+  height: 0;
+  margin-block-start: calc(var(--ui-space-2) + var(--ui-messages-text) * var(--ui-leading) / 2);
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}

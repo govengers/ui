@@ -107,21 +107,37 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     lastHeight = element.scrollHeight
   }
 
+  /**
+   * The list became shorter than the reader's place, and the browser moved them up to its end. Often it is only for
+   * a moment, between a line that went and the text that comes for it: once there is room again they are back.
+   */
+  function stay(element: HTMLElement): void {
+    element.scrollTop = lastTop
+    lastTop = element.scrollTop
+    measure(element)
+  }
+
   function onScroll(): void {
     const element = box.value
     if (!element) return
     const by = element.scrollTop - lastTop
     // Our own step, or one that is known already: the reader did nothing.
     if (by === 0) return measure(element)
-    // Something at the end got shorter (a question gave way to its answer) and the browser moved the place up with it.
-    if (atEnd.value && by < 0 && element.scrollHeight < lastHeight) {
-      lastTop = element.scrollTop
-      return measure(element)
+    if (atEnd.value && by < 0) {
+      if (nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 0.5)) {
+        makeRoom()
+        return stay(element)
+      }
+      // Something at the end got shorter (a question gave way to its answer) and the browser moved the place up with it.
+      if (element.scrollHeight < lastHeight) {
+        lastTop = element.scrollTop
+        return measure(element)
+      }
     }
     atEnd.value = following(lastTop, element.scrollTop, element.scrollHeight, element.clientHeight, lineHeight(element))
       // Still on the way down to the end.
       || (frame !== 0 && by > 0)
-      // The list became shorter or its box higher, and the browser moved the reader back to where it ends now.
+      // The list became shorter or its box higher: what is left ends where the reader is.
       || nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 0.5)
     lastTop = element.scrollTop
     measure(element)
@@ -201,6 +217,7 @@ export function useReading({ box, content, rows, room, settled }: ReadingOptions
     const element = box.value
     if (!element) return
     makeRoom()
+    if (atEnd.value && element.scrollTop < lastTop) stay(element)
     if (!atEnd.value) {
       hold()
       remember()
