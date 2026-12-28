@@ -365,6 +365,18 @@ describe('many at once', () => {
     await settle(3)
     expect(offer().map(([message]) => message)).toEqual(['Only 2 of 3 undone: “3 receipts archived” R-1 is booked.'])
   })
+  test('of which only a part stood: the way back counts those, not what never happened', async () => {
+    const { history, archive, restore, offer } = app()
+    const act = (id: string) => (id === 'R-1' ? Promise.reject(refusal('R-1 is locked.')) : archive(id))
+    let first = true
+    // First nothing goes back, then one of the two.
+    const takeBack = (id: string) => (first || id === 'R-2' ? Promise.reject(refusal(`${id} is booked.`)) : restore(id))
+    await history.change({ text: '3 receipts archived', ...together(['R-1', 'R-2', 'R-3'], act, takeBack) })
+    expect(offer()[0]![0]).toStartWith('Only 2 of 3 done')
+    first = false
+    await history.undo()
+    expect(offer()[0]![0]).toStartWith('Only 1 of 2 undone')
+  })
   test('go on where the way back stopped', async () => {
     const { history, archive, restore, archived } = app()
     let fail = true
@@ -440,6 +452,17 @@ describe('when it fails', () => {
     toasts[0]!.action!.run()
     await settle(2)
     expect([history.undoable.value, history.redoable.value]).toEqual(['R-1 archived', 'R-2 archived'])
+  })
+  test('doing it again without an answer offers another try, until something new makes it a past that never was', async () => {
+    const { history, put, restore, offer } = app()
+    let fail = false
+    await history.change({ text: 'R-2 archived', do: () => { if (fail) throw new NetworkError('gone'); return 'R-2' }, undo: restore })
+    await history.undo()
+    fail = true
+    await history.redo()
+    expect(offer().map(([message, action]) => [message!.slice(0, 13), action])).toEqual([['Not done agai', 'Retry']])
+    await put('R-1')
+    expect(offer().map(([message, action]) => [message, action])).toEqual([['R-1 archived', 'Undo']])
   })
   test('a way back that was refused is gone, and the step before it is the next', async () => {
     const { history, put, offer } = app()
