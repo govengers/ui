@@ -55,6 +55,12 @@ const current = computed(() => flat.value.findIndex((row) => row.value === value
 const chosen = computed(() => flat.value[current.value])
 /** Without a value one more option stands in front of the rows, with the words of the closed field. */
 const lead = computed(() => (chosen.value ? 0 : 1))
+/** Only what is cut needs saying again. Where the system draws the field nobody can ask, so it is said. */
+const cut = ref(false)
+function measure(): void {
+  const text = select.value?.querySelector<HTMLElement>('.ui-select__words')
+  cut.value = !text?.clientWidth || text.scrollWidth > text.clientWidth
+}
 const words = computed(() => (props.failed ? t('ui.listFailed') : props.loading ? t('ui.loading') : props.placeholder ?? t('ui.notSet')))
 
 /** The browser chooses an option by itself, the first one or the one just pressed. The model says which it is. */
@@ -83,7 +89,7 @@ defineExpose({ focus: () => select.value?.focus() })
 </script>
 
 <template>
-  <div class="ui-select" v-bind="box" :data-size="size" :title="chosen?.label">
+  <div class="ui-select" v-bind="box" :data-size="size" :title="cut ? chosen?.label : undefined" @pointerenter="measure">
     <Icon v-if="chosen?.icon" :name="chosen.icon" class="ui-select__icon" :data-tone="chosen.tone" />
     <select
       ref="select"
