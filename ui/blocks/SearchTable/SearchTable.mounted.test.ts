@@ -197,11 +197,11 @@ test('the emptied last page shows placeholders, never the empty slot, until it s
 })
 
 /** A pair whose list totals are capped at 11, as a server's count cap answers (livewire D14: at most CountCap + 1). */
-function cappedPair(view: Mounted): LivePair {
+function cappedPair(view: Mounted, most = 11): LivePair {
   const cap = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(cap)
     if (value === null || typeof value !== 'object') return value
-    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, key === 'total' && typeof inner === 'number' ? Math.min(inner, 11) : cap(inner)]))
+    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, key === 'total' && typeof inner === 'number' ? Math.min(inner, most) : cap(inner)]))
   }
   const Server = view.engine.WebSocket as unknown as new (url: string) => { emit(frame: unknown): void }
   class Capped extends Server {
@@ -503,4 +503,69 @@ test('a list behind the cap whose last page is full: the empty one after it show
   button('Previous').click()
   await settle(8)
   expect([range(), button('Next').disabled]).toEqual(['10–12 of 15', false])
+})
+
+const orders = { target: live.orders, columns: [{ key: 'number', label: 'Order' }], rowKey: 'id' }
+const range = () => table!.root.querySelector('.ui-pagination__range')?.textContent
+const next = () => (table!.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Next"]') ?? table!.root.querySelectorAll<HTMLButtonElement>('.ui-pagination button')[1])!
+const pressable = () => new Promise((resolve) => setTimeout(resolve, 2))
+
+test('a server that stops counting and gives fewer rows to a page than were asked for: no end is made up', async () => {
+  const view = table = mount(SearchTable as Component, () => ({ ...orders, pageSize: 400, countCap: 150 }))
+  expect(view.engine.store.tables.orders.length).toBeGreaterThan(200)
+  view.pair.value = cappedPair(view, 151)
+  await settle(12)
+  await pressable()
+  next().click()
+  await settle(12)
+  expect([view.root.querySelectorAll('.ui-table__row').length, range(), next().disabled]).toEqual([100, '101–200', false])
+})
+
+test('an address with a larger page than the server gives: the rows are those the pager names, and the address says the size there is', async () => {
+  let router: Router | undefined
+  const ready = ref(false)
+  const view = table = mount(defineComponent({ setup() {
+    router = useRouter()
+    return () => (ready.value ? h(SearchTable as Component, { ...orders, pageSize: 25, syncQuery: true }) : null)
+  } }))
+  await router!.push('/?page=2&size=150')
+  ready.value = true
+  await settle(16)
+  const all = view.engine.store.tables.orders.length
+  const { page, size } = router!.currentRoute.value.query
+  expect([range(), page, size]).toEqual([`101–200 of ${all.toLocaleString('en')}`, '2', '100'])
+  const shown = names(view.root)
+  view.root.querySelector<HTMLButtonElement>('.ui-pagination button[aria-label="Previous"]')!.click()
+  await settle(12)
+  expect(range()).toStartWith('1–100 of')
+  expect(names(view.root).filter((name) => shown.includes(name))).toEqual([])
+})
+
+test('while the connection is away the range stays that of the rows still there', async () => {
+  const view = table = mount(SearchTable as Component, () => ({ ...orders, pageSize: 5 }))
+  await settle()
+  await pressable()
+  const [before, first] = [range(), names(view.root)]
+  view.engine.show('offline')
+  await settle()
+  next().click()
+  await settle()
+  expect([range(), names(view.root)]).toEqual([before, first])
+  view.engine.show('normal')
+  await settle(20)
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  await settle(20)
+  expect(range()).toStartWith('6–10 of')
+  expect(names(view.root)).not.toEqual(first)
+})
+
+test('by cursor one press leads one page on, also where the server gives fewer rows than were asked for', async () => {
+  table = mount(SearchTable as Component, () => ({ ...orders, pageSize: 150, mode: 'cursor' }))
+  await settle()
+  await pressable()
+  const first = names(table.root)
+  expect([first.length, range()?.startsWith('1–100')]).toEqual([100, true])
+  next().click()
+  await settle(12)
+  expect([names(table.root).filter((name) => first.includes(name)), range()?.startsWith('101–200')]).toEqual([[], true])
 })

@@ -61,7 +61,7 @@ const at = (to: number) => ({ query: { ...route.query, page: to === 1 ? undefine
   <section>
     <h2>Messages, two at a time</h2>
     <p v-for="message in messages.slice(batch * 2, batch * 2 + 2)" :key="message" class="row">{{ message }}</p>
-    <Pagination mode="cursor" :label="`Messages ${batch * 2 + 1}–${batch * 2 + 2}`" :has-previous="batch > 0" :has-next="batch < 3" @previous="batch -= 1" @next="batch += 1" />
+    <Pagination mode="cursor" aria-label="Pages of messages" :label="`Messages ${batch * 2 + 1}–${batch * 2 + 2}`" :has-previous="batch > 0" :has-next="batch < 3" @previous="batch -= 1" @next="batch += 1" />
   </section>
   <section>
     <h2>Customers, all on one page</h2>

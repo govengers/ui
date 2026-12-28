@@ -109,7 +109,7 @@ function go(page: number): void {
 </script>
 
 <template>
-  <nav v-if="mode === 'cursor' || total > 0" class="ui-pagination" :aria-label="t('ui.pagination')" :aria-busy="loading || undefined">
+  <nav v-if="mode === 'cursor' || total > 0" class="ui-pagination" :aria-label="noun ? `${t('ui.pagination')}, ${noun}` : t('ui.pagination')" :aria-busy="loading || undefined">
     <div class="ui-pagination__row" :data-single="pages === 1 || undefined">
       <p v-if="mode === 'offset' || label" class="ui-pagination__range" aria-live="polite">{{ mode === 'offset' ? range : label }}</p>
       <PageSize v-if="mode === 'offset' && sizable" class="ui-pagination__size" :model-value="at.size" :sizes="sizes" @update:model-value="resize" />
@@ -182,7 +182,7 @@ function go(page: number): void {
   .ui-pagination__pages, .ui-pagination__row:not([data-single]) > .ui-pagination__size { display: none; }
   .ui-pagination__here { display: block; }
   /* With large text the count takes a line of its own, before it is a column of single words. */
-  .ui-pagination__row { flex-wrap: wrap; }
+  .ui-pagination__row { flex-wrap: wrap; column-gap: var(--ui-space-3); }
   .ui-pagination__range { flex-basis: 5.5rem; }
 }
 @media print { .ui-pagination__row > :not(.ui-pagination__range) { display: none; } }

@@ -157,19 +157,24 @@ const status = useLiveStatus()
 // tiles and load the next one when stepping past them. ponytail: every visited page stays
 // subscribed; drop tiles behind the window if long sessions on huge lists matter.
 const size = computed(() => limit.value ?? props.pageSize)
+/**
+ * How many rows a page has as the server gives them: fewer than were asked for where its `MaximumLimit` is lower. Pages,
+ * ranges and the end are counted in it. It is read off the first answer to a size, and then it holds.
+ */
+const perPage = ref(size.value)
 const index = ref(0)
 /** The window on the rows of the query before, as long as those are shown. */
 const kept = shallowRef<{ at: number; size: number }>()
-watch([() => JSON.stringify([list.filter.value, list.sort.value]), size], (_, [, before]) => {
-  kept.value ??= { at: here.value, size: before }
+watch([() => JSON.stringify([list.filter.value, list.sort.value]), size], () => {
+  kept.value ??= { at: here.value, size: perPage.value }
   index.value = 0
 })
 watch(items, () => (kept.value = undefined))
 // Until the tile that was asked for has come the window stays on the one before, also when it never comes.
-const here = computed(() => kept.value?.at ?? Math.min(index.value, Math.max(0, Math.ceil(items.value.length / size.value) - 1)))
-const window = computed(() => cursorWindow(items.value, here.value, kept.value?.size ?? size.value, hasMore.value))
+const here = computed(() => kept.value?.at ?? Math.min(index.value, Math.max(0, Math.ceil(items.value.length / perPage.value) - 1)))
+const window = computed(() => cursorWindow(items.value, here.value, kept.value?.size ?? perPage.value, hasMore.value))
 function next() {
-  if (needsMore(items.value.length, here.value, size.value) && hasMore.value) list.loadMore()
+  if (needsMore(items.value.length, here.value, perPage.value) && hasMore.value) list.loadMore()
   index.value = here.value + 1
 }
 
@@ -180,23 +185,36 @@ watch(rows, (value) => emit('rows', value), { immediate: true })
 
 // A ticked row that somebody deleted is no longer ticked: the bar would count it, and what is done with the ticked
 // ones would fail for it. Rows that only went to another page or out of the filter stay ticked.
-let known: { query: string; keys: TableKey[]; count: number } | undefined
+let listed: { query: string; keys: TableKey[]; count: number } | undefined
 watch([rows, shownTotal, () => list.stale.value], () => {
   if (list.stale.value || shownTotal.value === null) return
   const now = { query: JSON.stringify([list.filter.value, list.sort.value, limit.value, page.value]), keys: rows.value.map(keyOf), count: shownTotal.value }
-  const gone = known?.query === now.query ? new Set(known.keys.filter((key) => !now.keys.includes(key))) : new Set<TableKey>()
-  if (gone.size > 0 && known!.count - now.count >= gone.size && selected.value.some((key) => gone.has(key))) selected.value = selected.value.filter((key) => !gone.has(key))
-  known = now
+  const gone = listed?.query === now.query ? new Set(listed.keys.filter((key) => !now.keys.includes(key))) : new Set<TableKey>()
+  if (gone.size > 0 && listed!.count - now.count >= gone.size && selected.value.some((key) => gone.has(key))) selected.value = selected.value.filter((key) => !gone.has(key))
+  listed = now
 })
 
-// The server may give fewer rows to a page than were asked for: pages, ranges and the end are counted in what it gives.
-// While another page is on its way the last answer counts.
-const given = ref(size.value)
+let known = false
+/** The page whose rows are shown. */
+const answered = ref(page.value)
 watch([items, total, page, size, () => list.stale.value], ([shown, sum, at, wanted, waits], [, , , before]) => {
-  if (wanted !== before) given.value = wanted
-  if (!waits && sum !== undefined) given.value = givenSize({ size: wanted, total: sum, pages: list.pages.value ?? 1, page: at, shown: shown.length })
+  if (before !== undefined && wanted !== before) {
+    perPage.value = wanted
+    known = false
+  }
+  if (waits) return
+  answered.value = at
+  if (known || (cursor ? shown.length === 0 : sum === undefined)) return
+  // By cursor the first answer is one page, and it is full where there is more.
+  const found = cursor ? (hasMore.value ? Math.min(shown.length, wanted) : undefined) : givenSize({ size: wanted, total: sum!, pages: list.pages.value ?? 1, page: at, shown: shown.length })
+  if (found === undefined) return
+  known = true
+  if (found === wanted) return
+  perPage.value = found
+  // An address led to a later page, and its rows were asked for from where larger pages would have begun: they are read
+  // again as pages of this size.
+  if (!cursor && at > 1) limit.value = found
 }, { immediate: true })
-const perPage = computed(() => (cursor ? size.value : given.value))
 /** How many rows of the list stand before the first one shown. */
 const start = computed(() => (cursor ? here.value : page.value - 1) * perPage.value)
 
@@ -240,6 +258,8 @@ const pastEnd = computed(() => !cursor && rows.value.length === 0 && (total.valu
 const loading = computed(() => !error.value && (list.loading.value || pastEnd.value || (cursor && rows.value.length === 0 && list.stale.value)))
 /** Rows of the query before stand there while the new ones are on their way. */
 const reading = computed(() => loading.value || (rows.value.length > 0 && !error.value && status.value === 'open' && list.stale.value))
+/** The pager stands on another page than the rows, also while the connection is away and nothing can be read. */
+const turning = computed(() => reading.value || (!cursor && !error.value && rows.value.length > 0 && list.stale.value && answered.value !== page.value))
 const stale = computed(() => !props.hideStale && status.value !== 'open' && items.value.length > 0)
 /** Not there, or not for this person: asking again changes nothing. */
 const refused = computed(() => (error.value ? errorKey(error.value) : undefined))
@@ -259,9 +279,9 @@ if (!cursor) {
     }
     if (count === null || shown > 0 || waits) return
     // Past a cap the last page that is known is the one before, where somebody came from.
-    const known = counted.value.capped && full === at - 1
-    if (known) end.value = full * size
-    const last = known ? full : Math.max(1, Math.ceil(count / size))
+    const cut = counted.value.capped && full === at - 1
+    if (cut) end.value = full * size
+    const last = cut ? full : Math.max(1, Math.ceil(count / size))
     if (at > last) page.value = last
   })
 }
@@ -282,7 +302,7 @@ const label = computed(() => {
   return [span, props.noun?.(sum || rows.value.length)].filter(Boolean).join(' ')
 })
 
-address?.keep({ sort, search, page: cursor ? undefined : page, size: computed({ get: () => size.value, set: (value) => (limit.value = value) }) })
+address?.keep({ sort, search, page: cursor ? undefined : page, size: computed({ get: () => perPage.value, set: (value) => (limit.value = value) }) })
 
 // How the list stands, for the page of a record.
 if (props.way) {
@@ -373,7 +393,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
       </template>
     </Table>
     <Pagination v-if="cursor && !(error && rows.length === 0)" mode="cursor" :label="label" :has-previous="window.hasPrevious" :has-next="window.hasNext && !error" :loading="reading" @previous="turn('previous')" @next="turn('next')" />
-    <Pagination v-else-if="!cursor && (shownTotal ?? 0) > 0 && !(error && rows.length === 0)" :page="page" :page-size="perPage" :total="counted.sum" :capped="counted.capped" :noun="noun?.(counted.sum)" :loading="reading" :error="error !== undefined" @update:page="turnTo" @update:page-size="(value) => (limit = value)" />
+    <Pagination v-else-if="!cursor && (shownTotal ?? 0) > 0 && !(error && rows.length === 0)" :page="page" :page-size="perPage" :total="counted.sum" :capped="counted.capped" :noun="noun?.(counted.sum)" :loading="turning" :error="error !== undefined" @update:page="turnTo" @update:page-size="(value) => (limit = value)" />
   </div>
 </template>
 

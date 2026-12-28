@@ -44,7 +44,8 @@ function fresh(): void {
   <Popover align="center" :label="t('ui.goToPage')" @open="fresh">
     <template #trigger="scope"><slot name="trigger" v-bind="scope" /></template>
     <template #default="{ close }">
-      <form class="ui-page-jump" novalidate @submit.prevent="jump(close)">
+      <!-- Not for a form of the page around the list. -->
+      <form class="ui-page-jump" novalidate @submit.prevent.stop="jump(close)">
         <Field :label="t('ui.goToPage')" :error="refused || undefined">
           <div class="ui-page-jump__wanted">
             <Input v-model="wanted" name="page" size="sm" inputmode="numeric" autocomplete="off" :placeholder="pages === Infinity ? undefined : `1–${formatNumber(pages, locale)}`" @update:model-value="refused = ''" />

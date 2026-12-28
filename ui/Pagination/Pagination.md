@@ -79,7 +79,7 @@ None.
 | `previous`, `next` | none | cursor: the arrows |
 
 A page size change emits `update:pageSize` and then `update:page` with the page that still shows
-the first row that was visible, so the list never lands past its end.
+the first row of the page that was asked for last, so the list never lands past its end.
 
 ## What has room
 
@@ -89,7 +89,8 @@ and the rows per page. One page is only the count, "40 customers", with the rows
 
 ## Agent
 
-The root is `<nav aria-label="Pagination">`, `aria-busy` while `loading`. The buttons are named Previous, Next,
+The root is `<nav>` named "Pagination", with a `noun` "Pagination, invoices", or as the `aria-label` you give it (by
+cursor, where a page has several lists); `aria-busy` while `loading`. The buttons are named Previous, Next,
 "Page 12" and "Go to page" (on a phone "Page 12 of 52, Go to page"), the current page has `aria-current="page"`, the choice
 is "Rows per page". The range is a
 live region. Paging is navigation, not a mutation: no `data-action`.

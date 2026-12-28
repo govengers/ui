@@ -68,8 +68,11 @@ describe('rows to a page as the server gives them', () => {
   test('what was asked for: a full page, a short last one, a list that has nothing, one that lost a row a moment ago', () => {
     expect([given(25, 132, 6, 1, 25), given(25, 132, 6, 6, 7), given(25, 0, 1, 1, 0), given(25, 12, 1, 1, 12), given(25, 100, 4, 2, 24)]).toEqual([25, 25, 25, 25, 25])
   })
-  test('past the end that a capped total gives nothing is read off', () => {
-    expect([given(25, 1001, 41, 41, 25), given(25, 1001, 41, 43, 9)]).toEqual([25, 25])
+  test('where the server stops counting the total is no sum of pages: the number of pages still says it', () => {
+    expect([given(25, 1001, 41, 41, 25), given(25, 1001, 41, 43, 9), given(100, 1001, 41, 41, 25), given(100, 1001, 41, 41, 10), given(500, 1001, 4, 4, 300)]).toEqual([25, 25, 25, 25, 300])
+  })
+  test('nothing to read it off', () => {
+    expect(given(100, 60, 3, 4, 0)).toBeUndefined()
   })
 })
 

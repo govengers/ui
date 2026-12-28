@@ -236,3 +236,17 @@ test('an arrow that leads by an address keeps the focus on the last page', async
   await nextTick()
   expect([named('Next') === next, document.activeElement === next, next.getAttribute('aria-disabled')]).toEqual([true, true, 'true'])
 })
+
+test('Go to page in a form of the page around the list sends nothing but the page', async () => {
+  const sent: string[] = []
+  view = mount(defineComponent({ render: () => h('form', { onSubmit: () => void sent.push('the form of the page') }, h(Pagination, { 'page': 4, 'total': 5000, 'noun': 'invoices', 'onUpdate:page': (page: number) => void sent.push(`page ${page}`) })) }))
+  named('Go to page')!.click()
+  await nextTick()
+  const form = view.root.querySelector<HTMLFormElement>('form form')!
+  const field = form.querySelector('input')!
+  field.value = '12'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  await nextTick()
+  expect([sent, view.root.querySelector('nav')!.getAttribute('aria-label')]).toEqual([['page 12'], 'Pagination, invoices'])
+})
