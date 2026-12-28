@@ -152,7 +152,8 @@ const hidden = computed(() => (props.compact && props.steps.length > room ? Math
 .ui-approval-route__actions { display: flex; gap: var(--ui-space-2); }
 
 /* ---- one row of faces ---- */
-.ui-approval-route[data-compact] { container-type: normal; display: inline-flex; align-items: center; padding-inline: 0.1875rem 0.25rem; vertical-align: middle; }
+/* Ring and sign stand over the faces; the room for them is its own, for a cell may cut what sticks out. */
+.ui-approval-route[data-compact] { container-type: normal; display: inline-flex; align-items: center; padding: 0.1875rem 0.25rem 0.25rem 0.1875rem; vertical-align: middle; }
 .ui-approval-route__faces { display: inline-flex; align-items: center; }
 .ui-approval-route__faces > * + * { margin-inline-start: 0.375rem; }
 .ui-approval-route__faces + .ui-approval-route__faces::before { content: ""; width: var(--ui-space-3); height: 2px; margin-inline: 0.375rem 0.3125rem; background: linear-gradient(var(--ui-ink-2), var(--ui-ink-2)) no-repeat var(--ui-track); background-size: 0 100%; transition: background-size var(--ui-duration-slow) var(--ui-ease); }
