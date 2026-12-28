@@ -220,6 +220,10 @@ describe('the focus ring of a look', () => {
     }
     expect(same).toEqual([])
   })
+
+  test('on the plate of the current tab it is drawn in the ink of the plate, which may have the colour of the ring', async () => {
+    expect(await Bun.file(`${import.meta.dir}/../ui/Tabs/Tabs.vue`).text()).toContain('[aria-current="page"]):focus-visible { outline-color: var(--ui-on-tab); }')
+  })
 })
 
 describe('the drawing of a look', () => {

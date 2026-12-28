@@ -264,6 +264,9 @@ function onKeydown(event: KeyboardEvent) {
 .ui-tabs__tab:active:not(:disabled, [aria-disabled]) > * { translate: 0 calc(var(--ui-moves) * 1px); }
 .ui-tabs__tab[aria-selected="true"],
 .ui-tabs__tab[aria-current="page"] { color: var(--ui-on-tab); }
+/* The ring lies on its plate, which may have the colour of the ring: there it is drawn in the ink of the plate, as in
+   the navigation. */
+.ui-tabs__tab:is([aria-selected="true"], [aria-current="page"]):focus-visible { outline-color: var(--ui-on-tab); }
 :is(.ui-tabs__tab[aria-selected="true"], .ui-tabs__tab[aria-current="page"]) .ui-tabs__count { color: var(--ui-on-tab-count); }
 .ui-tabs__tab:disabled,
 .ui-tabs__tab[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
