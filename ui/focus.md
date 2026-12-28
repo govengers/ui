@@ -12,7 +12,7 @@ laws: [flow]
 
 # focus
 
-Focus never falls to the page. `rememberFocus()` is called before something goes away; its answer puts
+The focus does not fall to the page when what held it goes. `rememberFocus()` is called before something goes away; its answer puts
 the focus back, or on the next sensible element: the same control of the next row, the row before, what
 stands in the list's place, the page's main part. A single file, `ui/focus.ts`; `modal`, `Popover` and `submit`
 use it.
@@ -46,12 +46,10 @@ Do not load:
 | Function | What |
 |----------|------|
 | `rememberFocus(from?)` | call it before the change; `from` is the element that holds the focus unless you name another. The answer is a function: call it after the change was rendered. On a touch screen it passes over text fields |
-| `useKeptFocus(piece, to?)` | in the `setup` of a piece that takes its own control away or shuts it, like Retry once the numbers have come: the focus goes to what `to` answers, else to the piece itself, and Tab goes on from there. It waits as long as the read takes |
-| `useFocusHandedOn(piece, back)` | in the `setup` of a piece with a panel: when a live update takes the row it stands in while the focus is in the panel, `back`, an answer of `rememberFocus`, is called |
-| `endRepeats()` | call it when a press opens or closes something and the focus moves with it: a key that is still held presses nothing where the focus is now |
+| `useKeptFocus(piece, to?)` | in the `setup` of a piece that takes its own control away, like Retry once the numbers have come: the focus goes to what `to` answers, else to the piece itself, and Tab goes on from there. A control that is only turned off or hidden counts as gone, and so does what `to` answers. It waits as long as the read takes |
 | `handFocusOn(part)` | for a part that takes itself off the page: a banner, an empty list. Call it before it goes; when the focus was in it you get a function to call once it is gone, else undefined. What stands in its place or follows it takes the focus: its first control, or itself where it has none. On a touch screen it passes over text fields, so that no keyboard opens |
 | `hold(element, still?)` | the focus on this very element, a heading or a box, which takes it only while it holds it: where somebody was led by an address or a list of contents. `still`: the page does not scroll to it |
-| `goOnAt(element)` | where a person goes on: the first control in it, else the element itself while it holds the focus. Not a text field on a touch screen; false then |
+| `goOnAt(element)` | where a person goes on: the first control in it, else the element itself while it holds the focus. Not a text field on a touch screen. True when the focus is there now, false when it stayed where it was |
 | `controlsIn(element)` | the controls inside an element that a person can reach, in their order |
 | `firstStop(box)` | where the focus belongs in something that opens: its first control that is not the X. Undefined where the box itself should take it: that control is out of sight, or a text field on a touch screen |
 
@@ -68,7 +66,7 @@ async function remove(file: File) {
 
 - An element counts as gone when it is off the page, hidden, disabled, `inert`, or in a dialog that closes.
 - An element that is still there gets the focus, and is watched for 5 s: a deleted row often leaves only
-  with the server's push, and the focus moves on then. A press or a focus elsewhere ends that.
+  with the server's push, and the focus moves on then, also when it is turned off, hidden or inert. After the 5 s nobody watches. A press or a focus elsewhere ends that.
 - Focus that already stands somewhere sensible is left there.
 - It chooses by place, not by meaning. Where something else is meant (the field for the next entry),
   focus that instead.

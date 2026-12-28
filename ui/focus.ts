@@ -1,7 +1,7 @@
 // focus: where the keyboard goes when the element that had it is gone. A deleted row, a removed
 // chip, a closed dialog whose opener vanished: without this the focus falls to the page and a
 // person with a keyboard starts again at the top.
-import { nextTick, onBeforeUnmount, onBeforeUpdate, type Ref } from 'vue'
+import { nextTick, onBeforeUpdate, type Ref } from 'vue'
 
 const controls = 'a[href], button:not(:disabled), input:not(:disabled, [type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])'
 
@@ -38,15 +38,23 @@ export function firstStop(box: HTMLElement): HTMLElement | undefined {
   const text = first.matches(texts)
   if (text && matchMedia('(pointer: coarse)').matches) return undefined
   const { top, bottom } = first.getBoundingClientRect()
-  const panel = box.getBoundingClientRect()
-  return top >= panel.top && bottom <= panel.bottom ? first : undefined
+  // Also out of the sight of a box inside it that scrolls, or it would lie behind the foot of the panel.
+  for (let at = first.parentElement; at; at = at.parentElement) {
+    const { overflowY } = getComputedStyle(at)
+    if (at !== box && (overflowY === 'visible' || overflowY === '')) continue
+    const seen = at.getBoundingClientRect()
+    if (top < seen.top || bottom > seen.bottom) return undefined
+    if (at === box) break
+  }
+  return first
 }
 
 /** Focuses it; a heading, a box or the main part takes the focus only while it holds it. `still`: the page does not scroll to it. */
 export function hold(target: HTMLElement, still = false): void {
   if (!target.matches(controls) && !target.hasAttribute('tabindex')) {
     target.tabIndex = -1
-    target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
+    // Unless it has become a stop of its own meanwhile.
+    target.addEventListener('blur', () => { if (target.tabIndex < 0) target.removeAttribute('tabindex') }, { once: true })
   }
   target.focus({ preventScroll: still })
 }
@@ -56,34 +64,13 @@ export function hold(target: HTMLElement, still = false): void {
  * a touch screen, whose keyboard nobody asked for. False when the focus stayed where it was.
  */
 export function goOnAt(element: Element | null | undefined): boolean {
-  if (!(element instanceof HTMLElement) || !element.isConnected) return false
-  const control = controlsIn(element)[0]
+  if (!(element instanceof HTMLElement) || !usable(element)) return false
+  // Not one that the Tab key leaves out, like the minus of a NumberField, unless there is no other.
+  const inside = controlsIn(element)
+  const control = inside.find((one) => one.tabIndex >= 0) ?? inside[0]
   if (control?.matches(texts) && matchMedia('(pointer: coarse)').matches) return false
   hold(control ?? element, true)
-  return true
-}
-
-let ended = (): void => undefined
-/**
- * Call it when a press opens or closes something and the focus moves with it. A key that is still held
- * would press what has the focus now, again and again: its repeats end here, until it comes up or another
- * key goes down.
- */
-export function endRepeats(): void {
-  ended()
-  const guard = (event: KeyboardEvent): void => {
-    if (event.type === 'keyup' || !event.repeat) return ended()
-    if (event.key !== 'Enter' && event.key !== ' ') return
-    event.preventDefault()
-    event.stopImmediatePropagation()
-  }
-  window.addEventListener('keydown', guard, true)
-  window.addEventListener('keyup', guard, true)
-  ended = () => {
-    window.removeEventListener('keydown', guard, true)
-    window.removeEventListener('keyup', guard, true)
-    ended = () => undefined
-  }
+  return document.activeElement === (control ?? element)
 }
 
 /** After the focus went back: how long it still follows an element that goes away, in ms. A deleted row often leaves with the push. */
@@ -142,7 +129,7 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
 }
 
 /**
- * For a piece that takes one of its own controls away or shuts it, like Retry when the numbers have come: while the
+ * For a piece that takes one of its own controls away, like Retry when the numbers have come: while the
  * piece stands, the focus stays in it. `to` is what takes it, and without an answer the piece itself,
  * from where Tab goes on with what is in it. Call it in `setup`.
  */
@@ -151,21 +138,11 @@ export function useKeptFocus(piece: Readonly<Ref<HTMLElement | null>>, to?: () =
     const held = document.activeElement
     if (!held || held === piece.value || !piece.value?.contains(held)) return
     void nextTick(() => {
-      const lost = !held.isConnected || held.matches(':disabled, a:not([href], [tabindex])')
-      if (lost && [held, document.body].includes(document.activeElement as HTMLElement) && piece.value) hold(to?.() ?? piece.value)
+      // Also hidden or turned off: some browsers leave the focus on it, where no key does anything.
+      if (usable(held) || !piece.value || ![held, document.body].includes(document.activeElement as HTMLElement)) return
+      const next = to?.()
+      hold(next && usable(next) ? next : piece.value)
     })
-  })
-}
-
-/**
- * For a piece whose panel can hold the focus: when a live update takes the row it stands in, `back`, the answer of
- * `rememberFocus`, says where it goes on. Not when the whole page goes: the next one says itself where one begins.
- * Call it in `setup`.
- */
-export function useFocusHandedOn(piece: Readonly<Ref<HTMLElement | null>>, back: () => void): void {
-  const { pathname } = location
-  onBeforeUnmount(() => {
-    if (piece.value?.contains(document.activeElement) && location.pathname === pathname) void nextTick(back)
   })
 }
 
@@ -215,7 +192,7 @@ function follow(element: HTMLElement, move: () => void): void {
     document.removeEventListener('focusin', leave)
     document.removeEventListener('pointerdown', leave)
   }
-  watcher.observe(document.body, { childList: true, subtree: true })
+  watcher.observe(document.body, { childList: true, subtree: true, attributeFilter: ['disabled', 'hidden', 'inert'] })
   document.addEventListener('focusin', leave)
   document.addEventListener('pointerdown', leave)
 }

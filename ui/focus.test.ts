@@ -130,6 +130,17 @@ describe('an element that goes a moment after it got the focus back (the push of
     await seen()
     expect(active()).toBe('delete3')
   })
+  test('also when it is only turned off or hidden then', async () => {
+    for (const change of [(button: HTMLElement) => (button as HTMLButtonElement).disabled = true, (button: HTMLElement) => button.parentElement!.setAttribute('inert', '')]) {
+      at('#delete1').focus()
+      const back = rememberFocus()
+      back()
+      change(at('#delete1'))
+      await seen()
+      expect(active()).toBe(at('#row1').hasAttribute('inert') ? 'delete2' : 'open1')
+      ;(at('#delete1') as HTMLButtonElement).disabled = false
+    }
+  })
   test('hands on nothing once the person is elsewhere', async () => {
     at('#delete2').focus()
     rememberFocus()()
@@ -180,6 +191,23 @@ describe('a piece that takes its own control away', () => {
     expect(active()).toBe('piece')
     at('#all').focus()
     expect(at('#piece').hasAttribute('tabindex')).toBe(false)
+    app.unmount()
+  })
+  test('also when its control stays there and is only turned off, and what it names cannot be reached', async () => {
+    const off = ref(false)
+    const app = createApp({
+      setup() {
+        const box = ref<HTMLElement | null>(null)
+        useKeptFocus(box, () => at('#gone'))
+        return () => h('section', { ref: box, id: 'piece' }, [h('button', { id: 'retry', disabled: off.value }, 'Retry'), h('a', { id: 'gone', href: '#', inert: true }, 'All')])
+      },
+    })
+    app.mount(at('#main'))
+    at('#retry').focus()
+    off.value = true
+    await nextTick()
+    await nextTick()
+    expect(active()).toBe('piece')
     app.unmount()
   })
   test('or gives it to what it names', async () => {
@@ -258,6 +286,25 @@ describe('goOnAt', () => {
     expect(at('#row3').hasAttribute('tabindex')).toBe(false)
     expect(goOnAt(null)).toBe(false)
   })
+  test('says that nothing moved when the place cannot be reached, and leaves out what the Tab key does', () => {
+    at('#new').focus()
+    at('#row2').setAttribute('inert', '')
+    expect([goOnAt(at('#row2')), active(), at('#row2').hasAttribute('tabindex')]).toEqual([false, 'new', false])
+    at('#row3').innerHTML = '<button id="less" tabindex="-1">Less</button><input id="number">'
+    expect([goOnAt(at('#row3')), active()]).toEqual([true, 'number'])
+  })
+})
+
+test('what lies out of sight in a part that scrolls does not get the first focus', () => {
+  at('#main').innerHTML = '<div id="body" style="overflow: auto"><input id="far"></div><button id="save">Save</button>'
+  const place = (selector: string, top: number, bottom: number): void => void (at(selector).getBoundingClientRect = () => ({ top, bottom }) as DOMRect)
+  place('#main', 0, 600)
+  place('#body', 60, 500)
+  // Behind the foot: inside the panel, outside the part that scrolls.
+  place('#far', 520, 560)
+  expect(firstStop(at('#main'))).toBeUndefined()
+  place('#far', 100, 140)
+  expect(firstStop(at('#main'))?.id).toBe('far')
 })
 
 test('what opens begins at a field, not at a button that the Tab key leaves out', () => {
