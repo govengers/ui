@@ -60,6 +60,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-raised`, `--ui-raised-line` | what floats over the page (Popover, Menu, Dialog, Sheet, Toast) and its line. Lighter than the surface in dark themes, where no shadow shows |
 | `--ui-selected`, `--ui-on-selected` | a chosen row, option or item. Never the hover ground |
 | `--ui-chrome`, `--ui-on-chrome` | the dark parts of the shell: top bar, brand panel, tooltip |
+| `--ui-brand-pattern`, `--ui-brand-mark` | the drawing of the look on a `BrandPanel` and its colour, 3:1 on the chrome. The first is a value for `mask`: an SVG tile as a data URI, black where it is painted, with its place and its repeat |
 | `--ui-scrim` | over the page, behind a Dialog or Sheet |
 | `--ui-track` | the empty part of a bar, a ring, a meter, a slider |
 | `--ui-skeleton` | a placeholder; mixed from `currentColor`, so it shows on every ground that has an ink of its own |

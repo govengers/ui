@@ -16,6 +16,8 @@
   --ui-sunk: light-dark(#e6e8ef, #070910);
   --ui-chrome: light-dark(#0b0d12, #0b0d12);
   --ui-on-chrome: light-dark(#eef0f6, #eef0f6);
+  /* BrandPanel: Four signals over time, as an analyser shows them. */
+  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='224' fill='none' stroke='black'><path stroke-opacity='.6' d='M0 40.5H20V20.5H40V40.5H60V20.5H80V40.5H100V20.5H120V40.5H140V20.5H160V40.5H180V20.5H200V40.5H220V20.5H240V40.5H260V20.5H280V40.5H300V20.5H320V40.5H340V20.5H360V40.5H380V20.5H400V40.5H420V20.5H440V40.5H460V20.5H480V40.5H480M0 152.5H40V132.5H60V152.5H140V132.5H200V152.5H300V132.5H320V152.5H400V132.5H460V152.5H480M0 208.5H100V188.5H220V208.5H340V188.5H380V208.5H480'/><path stroke-width='1.5' d='M0 96H60V76H180V96H260V76H280V96H360V76H440V96H480'/></svg>") 0 100%;
 
   --ui-ink: light-dark(#14161c, #eef0f6);
   --ui-ink-2: light-dark(#363b48, #c4c9d6);

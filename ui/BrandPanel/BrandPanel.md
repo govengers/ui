@@ -2,8 +2,8 @@
 name: BrandPanel
 tier: primitive
 group: Surfaces
-line: Ground in the brand's colours with a drawn pattern
-intent: [hero panel, sign-in artwork, background pattern, brand panel, login side panel, pattern background, decoration]
+line: The brand's ground beside a sign-in: the drawing of the look, a name, one sentence
+intent: [hero panel, sign-in artwork, background pattern, brand panel, login side panel, pattern background, decoration, illustration, product picture]
 uses: []
 livewire: false
 status: ready
@@ -12,17 +12,20 @@ laws: [aesthetic-usability-effect]
 
 # BrandPanel
 
-A ground in the chrome colours with a drawn pattern, for the free half of a sign-in screen or the
-lead tile of a dashboard. The pattern comes from tokens: it follows preset and theme without an image.
+A ground in the brand's colour with the drawing of the look above, and a name and one sentence below it. The words
+have ground of their own, so no line runs through them, and the drawing is a tile: sharp, and never stretched,
+in a strip of 5rem as in half a screen.
 
 ## When to use it
 
-- The free half of a sign-in screen, or the one leading tile of a dashboard.
+- The half beside a sign-in on a wide screen, and as `shape="band"` a strip over the form on a phone.
+- `plain`: the ground of the one figure that leads a dashboard.
 
 ## Use something else when
 
 - Ordinary content: [Card](../Card/Card.md).
 - Navigation in the brand's colours: [AppShell](../AppShell/AppShell.md).
+- Nothing is there yet: [EmptyState](../EmptyState/EmptyState.md).
 
 ## Load
 
@@ -30,7 +33,8 @@ lead tile of a dashboard. The pattern comes from tokens: it follows preset and t
 |------|------|-----|
 | this card | always | the contract |
 | `BrandPanel.vue` | to use it: skim; to change it: read | the behaviour |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/presets/<preset>.css`, `--ui-brand-pattern` | for a drawing of your own | what the drawing is |
+| `ui/tokens.css` | only when changing the look | `--ui-chrome`, `--ui-on-chrome`, `--ui-brand-mark` |
 
 Do not load:
 
@@ -39,25 +43,57 @@ Do not load:
 | `BrandPanel.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+```vue
+<LoginPage v-bind="page">
+  <template #aside><BrandPanel :name="t('auth.app')" :line="t('auth.line')" :note="t('auth.help')" /></template>
+</LoginPage>
+```
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `pattern` | `ruled \| stripes \| contours \| seeds \| none` | `none` | which one suits a preset: `patterns/choosing-a-look.md` |
+| `name` | `string` | none | the product or the company, where there is no logo |
+| `line` | `string` | none | one sentence, large. It grows and shrinks with the panel's width |
+| `note` | `string` | none | small, under it: who helps, where you are, a version |
+| `image` | `string` | none | the address of a picture in place of the drawing; it fills the room above the words and is not read out |
+| `shape` | `panel \| band` | `panel` | `band`: a strip, the words at the start and the drawing beside them |
+| `plain` | `boolean` | `false` | no drawing: a ground for what stands in the slot |
 
 ## Slots
 
-| Slot | Content |
-|------|---------|
-| default | a column from the top; `margin-top: auto` on a child sends it and what follows to the bottom |
+| Slot | Props | Purpose |
+|------|-------|---------|
+| `logo` | none | in place of `name`: the variant made for a dark ground |
+| `default` | none | between the sentence and the note: a `Figure`, a `Chart` with `ground="chrome"` |
+
+## The drawing
+
+Each preset brings its own in `--ui-brand-pattern`, a value for `mask`: an SVG tile as a data URI with its place and
+its repeat. Black is painted in `--ui-brand-mark`, and its opacity is how strong. `paper` has a herringbone, `slate`
+four signals over time, `ledger` a page of an account book, `signal` the marking of a hall floor, `harbour` the depth
+lines of a sea chart, `orchard` a planting plan. `neutral` and `soft` have none: the ground alone.
+
+For a brand of your own: one tile, seamless, lines of 1px, drawn from the bottom up (`0 100%`), for a thing the
+product is about.
+
+```css
+--ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='black'><path d='M0 47.5H48M23.5 0V48'/></svg>") 0 100%;
+```
+
+## Motion
+
+None. Beside a form a drawing that moves takes the eye from the field.
 
 ## Agent
 
-The pattern is hidden from assistive technology; the slot's content is read as usual.
+Text in reading order: name, sentence, slot, note. The drawing is hidden and a picture has an empty `alt`.
 
 ## Gotchas
 
-- Text on it is `--ui-on-chrome`. Pieces that paint `--ui-ink` or `--ui-muted` themselves do not belong on it; `Chart` has `ground="chrome"` for it.
-- It fills its parent's height: give the parent one.
-- `stripes` is a band of its own under the content, so the marking never runs behind text.
+- It fills its parent: give the parent a height, or there is no room for the drawing. What does not fit, the drawing
+  gives up first, then the panel grows.
+- Inside it `--ui-ink`, `--ui-muted` and `--ui-focus` are those of its ground, so a Figure reads well. What brings a
+  ground of its own (a Card, a secondary Button) does not belong on it.
+- One sentence. Three selling points and a quotation are a home page.
+- No `#` in the tile: it ends the address. Colours are not needed, it is a mask.

@@ -72,6 +72,10 @@
   --ui-text-selection: color-mix(in srgb, var(--ui-accent) 26%, transparent);
   --ui-chrome: light-dark(var(--ui-gray-900), var(--ui-gray-900));
   --ui-on-chrome: light-dark(var(--ui-gray-50), var(--ui-gray-50));
+  /* The drawing on a BrandPanel: a tile as the layers of `mask` (image, position / size, repeat), and
+     what it is painted with. This one draws nothing. */
+  --ui-brand-pattern: linear-gradient(transparent, transparent);
+  --ui-brand-mark: color-mix(in srgb, var(--ui-on-chrome) 50%, var(--ui-chrome));
   /* The sidebar and the phone bar: the surface, unless a preset gives them a ground of their own (D125). */
   --ui-nav: var(--ui-surface);
   --ui-on-nav: var(--ui-ink-2);

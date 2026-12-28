@@ -43,12 +43,11 @@ function take(): void {
       </section>
     </template>
     <template v-if="look.pattern !== 'none'" #aside>
-      <BrandPanel :pattern="look.pattern"><strong class="ui-display">{{ companyName }}</strong><p class="line ui-display">{{ t('starter.signIn.line') }}</p></BrandPanel>
+      <BrandPanel :name="companyName" :line="t('starter.signIn.line')" />
     </template>
   </LoginPage>
 </template>
 
 <style scoped>
 .how { display: grid; gap: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.line { max-width: 14ch; margin-top: auto; font-size: var(--ui-text-3xl); line-height: 1.05; }
 </style>

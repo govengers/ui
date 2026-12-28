@@ -81,6 +81,7 @@ export const pairs: Pair[] = [
   ...text('--ui-ink-2', '--ui-danger-soft', '--ui-success-soft', '--ui-warning-soft', '--ui-info-soft'),
 
   ...text('--ui-on-chrome', '--ui-chrome'),
+  ...mark('--ui-brand-mark', '--ui-chrome'),
   ...text('--ui-on-nav', '--ui-nav'),
   ...text('--ui-nav-muted', '--ui-nav'),
   ...text('--ui-on-nav-hover', '--ui-nav-hover'),

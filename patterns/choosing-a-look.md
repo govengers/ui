@@ -17,16 +17,16 @@ measures it, and copies the instruction for a coding agent.
 
 ## The looks
 
-| Preset | Suits | AppShell `layout` | BrandPanel pattern | Start page | Main list |
+| Preset | Suits | AppShell `layout` | BrandPanel shows | Start page | Main list |
 |--------|-------|-------------------|--------------------|------------|-----------|
 | `neutral` | Internal tools where nothing should draw attention to itself. | bar | none | Dashboard | ListPage |
 | `soft` | Modern products with a black-and-white base and little colour. | sidebar | none | MosaicDashboard | ListPage |
-| `paper` | Hospitality and services that want warmth without playfulness. | bar | ruled | Dashboard | ListPage |
-| `slate` | Technical products used mostly in dark mode. | bar | contours | Dashboard | ListPage |
-| `ledger` | Finance, law and administration: figures first, everything ruled. | top | ruled | FigureDashboard | ListPage |
-| `signal` | Workshops, logistics and events, read at arm's length. | tiles | stripes | MosaicDashboard | ListPage |
-| `harbour` | Operations and monitoring, open all day. | sidebar | contours | FigureDashboard | ListPage |
-| `orchard` | Clubs, communities and consumer products used now and then. | top | seeds | MosaicDashboard | Directory |
+| `paper` | Hospitality and services that want warmth without playfulness. | bar | herringbone | Dashboard | ListPage |
+| `slate` | Technical products used mostly in dark mode. | bar | signals | Dashboard | ListPage |
+| `ledger` | Finance, law and administration: figures first, everything ruled. | top | account book | FigureDashboard | ListPage |
+| `signal` | Workshops, logistics and events, read at arm's length. | tiles | floor marking | MosaicDashboard | ListPage |
+| `harbour` | Operations and monitoring, open all day. | sidebar | depth lines | FigureDashboard | ListPage |
+| `orchard` | Clubs, communities and consumer products used now and then. | top | planting plan | MosaicDashboard | Directory |
 
 ## Choose
 
@@ -37,7 +37,7 @@ measures it, and copies the instruction for a coding agent.
    name a `Directory`, records compared a `ListPage`.
 4. Make it the project's own: the brand's colour into `--ui-accent` (and `--ui-primary`,
    `--ui-nav-current`, `--ui-chrome` where the preset sets them), then `scripts/contrast.ts`.
-5. Write preset, pattern, recipes and overrides into `DESIGN.md`. From then on nothing changes per page.
+5. Write preset, recipes and overrides into `DESIGN.md`. From then on nothing changes per page.
 
 The project has a website or a CI document: `workbooks/derive-brand/` (skill `ui-brand`) does steps 2
 to 5 from it, blends the brand with the closest look and writes the `DESIGN.md`.
@@ -76,6 +76,6 @@ A brand's own face replaces the name in the token and gets a file like these; th
 
 ```vue
 <LoginPage v-bind="page">
-  <template #aside><BrandPanel pattern="ruled"><p class="ui-display">One sentence about the product.</p></BrandPanel></template>
+  <template #aside><BrandPanel :name="t('auth.app')" :line="t('auth.line')" /></template>
 </LoginPage>
 ```

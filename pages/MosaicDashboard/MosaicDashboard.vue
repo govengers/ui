@@ -65,7 +65,7 @@ function retry(): void {
 
     <div class="mosaic">
       <section class="mosaic__lead" :aria-label="t('home.mosaic.perMonth')">
-        <BrandPanel>
+        <BrandPanel plain>
           <Skeleton v-if="orders.loading.value" shape="rect" height="14rem" width="100%" />
           <template v-else-if="lastMonth && months.some(month => month.orders > 0)">
             <h2 class="mosaic__sentence">{{ t('home.mosaic.lead', { count: count(lastMonth.orders), month: nameOf(lastMonth.month, 'long') }) }}</h2>

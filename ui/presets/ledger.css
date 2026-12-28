@@ -17,6 +17,8 @@
   --ui-sunk: light-dark(#dce5d8, #0b130e);
   --ui-chrome: light-dark(#17402b, #0b130e);
   --ui-on-chrome: light-dark(#f2f7ef, #e6eee4);
+  /* BrandPanel: A page of an account book. */
+  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='224' fill='none' stroke='black'><path stroke-opacity='.45' d='M0 27.5H360M0 55.5H360M0 83.5H360M0 111.5H360M0 139.5H360M0 167.5H360M0 195.5H360M0 223.5H360'/><path d='M200.5 0V224M204.5 0V224M300.5 0V224'/><path stroke-width='1.5' d='M204 167H300M204 171H300'/></svg>") 0 100%;
   --ui-nav: light-dark(#edf2ea, #101a14);
   --ui-on-nav: light-dark(#2f4437, #c3d1c5);
   --ui-nav-muted: light-dark(#4d6054, #9db0a1);

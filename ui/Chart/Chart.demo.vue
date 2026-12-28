@@ -154,7 +154,7 @@ const failed = ref(true)
   <section>
     <h2>Each bar with its value, on the brand's ground</h2>
     <div class="grid">
-      <div class="lead"><BrandPanel><p class="sentence ui-display">Most bikes left the workshop in May.</p><Chart ground="chrome" values label="Bikes finished per month" type="bar" whole by="Month" highlight="2026-5" :categories="year.slice(0, 6)" :series="[{ key: 'bikes', label: 'Bikes', values: [18, 21, 29, 34, 41, 37] }]" :format="count" /></BrandPanel></div>
+      <div class="lead"><BrandPanel plain><p class="sentence ui-display">Most bikes left the workshop in May.</p><Chart ground="chrome" values label="Bikes finished per month" type="bar" whole by="Month" highlight="2026-5" :categories="year.slice(0, 6)" :series="[{ key: 'bikes', label: 'Bikes', values: [18, 21, 29, 34, 41, 37] }]" :format="count" /></BrandPanel></div>
       <Card title="Price of steel tube, per metre"><Chart label="Price of steel tube per metre, July to November 2026" type="line" fit by="Month" :categories="fuel" :series="price" :format="perLitre" /></Card>
     </div>
   </section>
