@@ -60,7 +60,7 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
     </PageHeader>
     <EmptyState v-if="gone" kind="not-found" :title="t('projects.issue.gone', { id })" :description="t('projects.issue.goneText')"><template #action><Button :to="up">{{ t('projects.nav.issues') }}</Button></template></EmptyState>
     <EmptyState v-else-if="error && !issue" kind="failed" :description="explain(error)"><template #action><Button @click="retry()">{{ t('ui.retry') }}</Button></template></EmptyState>
-    <div v-else ref="page" class="issue" :data-wide="wide || undefined">
+    <div v-else ref="page" class="issue" :data-panes="wide || undefined">
       <Card class="body">
         <template v-if="record && issue">
           <template v-if="wide">
@@ -72,13 +72,15 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
         </template>
         <Skeleton v-else :lines="8" aria-busy="true" />
       </Card>
-      <aside v-if="wide" class="side" :aria-label="t('projects.issue.plan')">
-        <template v-if="record && issue">
-          <IssuePlan :issue="issue" />
-          <IssueAge :issue="issue" />
-          <IssueLinks :record="record" />
-        </template>
-        <Skeleton v-else :lines="7" aria-busy="true" />
+      <aside v-if="wide" :aria-label="t('projects.issue.plan')">
+        <div class="side">
+          <template v-if="record && issue">
+            <IssuePlan :issue="issue" />
+            <IssueAge :issue="issue" />
+            <IssueLinks :record="record" />
+          </template>
+          <Skeleton v-else :lines="7" aria-busy="true" />
+        </div>
       </aside>
     </div>
   </Page>
@@ -86,10 +88,12 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
 
 <style scoped>
 .issue { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--ui-page-p); }
-.issue[data-wide] { grid-template-columns: minmax(0, 1fr) 20rem; }
+.issue[data-panes] { grid-template-columns: minmax(0, 1fr) 20rem; align-items: stretch; }
+/* A short text has a low card; where the blocks touch it goes down to the end of the row. */
+@container not style(--ui-page-blocks: touch) { .issue[data-panes] > .body { align-self: start; } }
 .body :deep(.ui-card__body) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); }
 /* What takes the focus is not left under the field that stays. */
-.issue:not([data-wide]) :deep(:is(a, button, input)) { scroll-margin-block-end: 5rem; }
+.issue:not([data-panes]) :deep(:is(a, button, input)) { scroll-margin-block-end: 5rem; }
 .side { position: sticky; inset-block-start: calc(var(--ui-sticky-top) + var(--ui-page-p)); display: grid; align-content: start; gap: var(--ui-space-5); }
 /* The title is the way to change it: it looks like one until somebody comes near. */
 .title { margin: 0; padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; text-wrap: balance; cursor: text; }
