@@ -21,6 +21,11 @@ export const messages = {
         sent: 'If {email} is the address of a colleague, the link is on its way. This sample sends no mail: the password is "secret".',
         back: 'Back to sign-in',
       },
+      deleted: {
+        title: '{name} is gone',
+        text: 'The workspace, its customers and its orders are deleted. In this sample they are only gone until you start over.',
+        again: 'Start over',
+      },
       imprint: {
         title: 'Imprint',
         text: 'This roastery, its people and its customers are invented. The application shows what the components and page recipes of this collection look like when they work together.',
@@ -110,6 +115,11 @@ export const messages = {
         send: 'Link schicken',
         sent: 'Wenn {email} zu einem Kollegen gehört, ist der Link unterwegs. Dieses Beispiel verschickt keine Post: Das Passwort ist "secret".',
         back: 'Zurück zur Anmeldung',
+      },
+      deleted: {
+        title: '{name} gibt es nicht mehr',
+        text: 'Der Arbeitsbereich, seine Kunden und seine Bestellungen sind gelöscht. In diesem Beispiel nur, bis du von vorn beginnst.',
+        again: 'Von vorn beginnen',
       },
       imprint: {
         title: 'Impressum',

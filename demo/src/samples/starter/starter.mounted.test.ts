@@ -154,6 +154,37 @@ describe('the start pages', () => {
   })
 })
 
+test('the settings change the application they stand in, and deleting the workspace leads out of it', async () => {
+  const { root, engine, router, go } = await open('/settings', { look: 'ledger' })
+  const write = async (scope: ParentNode, selector: string, value: string): Promise<void> => {
+    const input = scope.querySelector<HTMLInputElement>(selector)!
+    input.value = value
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(2)
+  }
+  await write(root, 'input[name="companyName"]', 'Northwind Beans')
+  expect(text(root, '.ui-app-shell__brand')).toContain('Ostermoor Coffee')
+  root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  await settle(8)
+  expect(text(root, '.ui-app-shell__brand')).toContain('Northwind Beans')
+
+  // Another look, another shell: the parts of the settings go from the column into tabs.
+  expect(root.querySelector('.settings-page')?.getAttribute('data-sections')).toBe('list')
+  await go('/settings?tab=appearance')
+  await press(root.querySelector<HTMLElement>('[name="look"][value="harbour"]'))
+  expect(root.querySelector('.ui-app-shell')?.getAttribute('data-layout')).toBe('sidebar')
+  expect(root.querySelector('.settings-page')?.getAttribute('data-sections')).toBe('tabs')
+  await go('/settings')
+
+  await press(root.querySelector<HTMLElement>('[data-action="deleteWorkspace"]'))
+  const dialog = document.querySelector('dialog[open]')!
+  await write(dialog, 'input', 'Northwind Beans')
+  await press(dialog.querySelector<HTMLElement>('[data-action="deleteWorkspace"]'))
+  expect(router.currentRoute.value.path).toBe('/deleted')
+  expect(engine.store.tables.customers).toHaveLength(0)
+  expect(text(root, 'h1')).toBe('Northwind Beans is gone')
+})
+
 test('nothing in the workspace reads as nothing, not as an error', async () => {
   const { root, go } = await open('/orders', { show: 'empty' })
   expect(text(root, 'main')).toContain('No orders here')

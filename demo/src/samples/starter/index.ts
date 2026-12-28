@@ -26,7 +26,7 @@ const views: RouteRecordRaw[] = [
       { path: ':id', name: 'orders.detail', component: () => import('./OrderPage.vue'), props: true },
     ],
   },
-  { path: '/settings', name: 'settings', component: () => import('../../../../pages/SettingsPage/SettingsPage.vue'), meta: { title: 'starter.nav.settings' } },
+  { path: '/settings', name: 'settings', component: () => import('./SettingsView.vue'), meta: { title: 'starter.nav.settings' } },
 ]
 
 const sample: Sample = {
@@ -41,6 +41,7 @@ const sample: Sample = {
     ...views.map((view) => ({ ...view, beforeEnter: signedInOnly }) as RouteRecordRaw),
     { path: '/login', name: 'auth.login', component: () => import('./SignIn.vue'), meta: { bare: true, title: 'starter.signIn.title' } },
     { path: '/auth/forgot', name: 'auth.forgot', component: () => import('./ForgotPassword.vue'), meta: { bare: true } },
+    { path: '/deleted', name: 'deleted', component: () => import('./DeletedView.vue'), meta: { bare: true } },
     { path: '/imprint', name: 'imprint', component: () => import('./Imprint.vue'), meta: { bare: true } },
   ],
   messages,
