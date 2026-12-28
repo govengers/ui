@@ -115,15 +115,17 @@ function put(change: Partial<typeof form.value>, done = false): void {
   if ((props.required && isAnyTime(range)) || sameRange(range, props.modelValue)) return
   emit('choose', range, done)
 }
-/** Enter in a field has taken what stands there: the range is done, or its last day is typed next. */
+/** Enter in a field has taken what stands there: it goes to the next one, and after the last one the range is done. */
 async function finish(event: KeyboardEvent): Promise<void> {
   // The button gets the focus back while the key is still down: it would press it.
   event.preventDefault()
   const field = event.target as HTMLInputElement
-  const last = (event.currentTarget as HTMLElement).querySelector<HTMLInputElement>('[name="to"]')
+  const box = event.currentTarget as HTMLElement
   await nextTick()
-  if (!field.validity.valid || isAnyTime(props.modelValue)) return
-  if (field.name === 'from' && form.value.to === null) last?.focus()
+  if (!field.validity.valid) return
+  const fields = [...box.querySelectorAll<HTMLInputElement>('input:enabled')]
+  const next = fields[fields.indexOf(field) + 1]
+  if (next) next.focus()
   else emit('choose', props.modelValue, true)
 }
 function press(range: Days): void {
