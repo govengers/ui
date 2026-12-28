@@ -27,7 +27,7 @@ const quietly = ref(false)
 const set = computed(() => [reference.value, partly.value && 'in parts', quietly.value && 'no mail'].filter(Boolean).join(', ') || 'nothing set')
 const created = ref('')
 // A server in the page: it knows the reference already, and says so at the field.
-const { form, busy, done, errors } = useSubmit(async () => {
+const { form, busy, done, error, errors } = useSubmit(async () => {
   const sent = { to: to.value, reference: reference.value }
   created.value = ''
   await new Promise(resolve => setTimeout(resolve, 600))
@@ -68,18 +68,20 @@ onBeforeUnmount(() => clearTimeout(timer))
     </Card>
   </section>
   <section>
-    <h2>What a shipment needs less often</h2>
+    <h2>The options of a shipment, out of the way</h2>
     <form class="narrow form" v-bind="form">
       <Field label="Ship to"><Input v-model="to" name="ship-to" required /></Field>
       <Disclosure quiet label="More about the shipment" :hint="set">
         <div class="form">
           <Field label="Their reference" :error="errors['reference']"><Input v-model="reference" name="reference" /></Field>
-          <Checkbox v-model="partly" label="Send in parts" />
-          <Checkbox v-model="quietly" label="No mail to the customer" />
+          <div>
+            <Checkbox v-model="partly" label="Send in parts" />
+            <Checkbox v-model="quietly" label="No mail to the customer" />
+          </div>
         </div>
       </Disclosure>
       <div><Button type="submit" variant="primary" :loading="busy" :done="done" data-action="createShipment">Create shipment</Button></div>
-      <p class="text" role="status">{{ created }}</p>
+      <p class="text" role="status">{{ error || created }}</p>
     </form>
   </section>
   <section>
@@ -96,12 +98,13 @@ onBeforeUnmount(() => clearTimeout(timer))
     </div>
   </section>
   <section>
-    <h2>A long label, a state, and one that is fetched when it opens</h2>
+    <h2>Agreements, the older ones read when somebody opens them</h2>
     <div class="narrow">
       <Disclosure label="Agreements about noise, night work and the crane way between hall 3 and hall 4" hint="Signed on Dec 2, ends with the year"><p class="text">Between 22:00 and 6:00 only the small crane.</p></Disclosure>
       <Disclosure label="Insurance"><template #hint><Badge variant="warning">Ends on Jan 4</Badge></template><p class="text">Transport up to €250,000. The new certificate was asked for on Dec 14.</p></Disclosure>
       <Disclosure label="Older agreements" hint="12" @update:open="load">
         <Skeleton :loading="waiting" :lines="3"><p v-if="loaded" class="text">Frame contract 2023, frame contract 2021, and 10 annexes. All of them have ended.</p></Skeleton>
+        <span class="ui-visually-hidden" role="status">{{ loaded ? '12 older agreements' : '' }}</span>
       </Disclosure>
     </div>
   </section>

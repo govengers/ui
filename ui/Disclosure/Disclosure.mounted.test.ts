@@ -125,6 +125,41 @@ test('the same refusal a second time opens it again and has the focus', async ()
   }
 })
 
+test('sent again while it closes, with the same field still wrong: it turns round and the field has the focus', async () => {
+  const { root } = mount({ setup() {
+    const { form, errors } = useSubmit(async () => undefined)
+    return () => h('form', form, [h(Disclosure, { label: 'More' }, { default: () => h(Field, { label: 'Reference', error: errors['reference'] }, () => h(Input, { name: 'reference', required: true })) })])
+  } })
+  const send = async () => { root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); await settle() }
+  await send()
+  const end = slow(root)
+  await press(root.querySelector('summary')!)
+  await send()
+  end(); await settle()
+  expect([root.querySelector('details')!.open, root.querySelector('.ui-disclosure__fold')!.hasAttribute('inert')]).toEqual([true, false])
+  expect(document.activeElement).toBe(root.querySelector('input'))
+})
+
+test('checked by the browser, the first wrong field of a group is shown, also when a later part is open', async () => {
+  const { root } = mount(() => h('form', ['delivery', 'payment'].map((name) => h(Disclosure, { key: name, label: name, group: 'checked' }, { default: () => h(Field, { label: name }, () => h(Input, { name, required: true })) }))))
+  await settle()
+  const boxes = [...root.querySelectorAll('details')]
+  await press(boxes[1]!.querySelector('summary')!)
+  expect(root.querySelector('form')!.checkValidity()).toBe(false)
+  await settle()
+  expect(boxes.map((box) => box.open)).toEqual([true, false])
+  expect((document.activeElement as HTMLInputElement).name).toBe('delivery')
+})
+
+test('one that stands in another one of its group leaves that open', async () => {
+  const { root } = mount(() => h(Disclosure, { label: 'Outer', group: 'nested' }, { default: () => h(Disclosure, { label: 'Inner', group: 'nested' }, { default: () => 'text' }) }))
+  await settle()
+  const [outer, inner] = [...root.querySelectorAll('details')]
+  await press(outer!.querySelector('summary')!)
+  await press(inner!.querySelector('summary')!)
+  expect([outer!.open, inner!.open]).toEqual([true, true])
+})
+
 test('two of a group that start open: the first one stays', async () => {
   const { root } = mount(() => [1, 2].map((key) => h(Disclosure, { key, group: 'start', open: true, label: `Question ${key}` })))
   await settle()

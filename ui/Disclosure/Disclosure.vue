@@ -4,6 +4,8 @@ interface Member {
   shut: () => void
   /** Whether something in it matches this. */
   holds: (selector: string) => boolean
+  /** Where it stands to another one: the answer of `compareDocumentPosition`. */
+  to: (box: HTMLElement) => number
 }
 /** The open ones of a group are asked to close when another opens. */
 const groups = new Map<string, Set<Member>>()
@@ -54,7 +56,8 @@ const refused = ref(false)
 let turns = 0
 
 watch(open, async (now) => {
-  if (now) for (const other of groups.get(props.group ?? '') ?? []) if (other !== self) other.shut()
+  // Not the one it stands in: that would take it away with it.
+  if (now) for (const other of groups.get(props.group ?? '') ?? []) if (other !== self && !(other.to(box.value!) & Node.DOCUMENT_POSITION_CONTAINED_BY)) other.shut()
   if (now === (shown.value && !folded.value)) return
   const mine = ++turns
   if (now && !moving.value) {
@@ -112,9 +115,9 @@ function reveal(): void {
   box.value!.open = shown.value = open.value = true
 }
 
-/** A field in it was refused, by a check or by the server: what is wrong has to be seen. Of a group the first one is; the others wait, with the sign in their row. */
+/** A field in it was refused, by a check or by the server: what is wrong has to be seen. Of a group the first one on the page is; the others wait, with the sign in their row. */
 function refuse(by: string): void {
-  if (!open.value && ![...groups.get(props.group ?? '') ?? []].some((other) => other !== self && other.open && other.holds(by))) reveal()
+  if (!open.value && ![...groups.get(props.group ?? '') ?? []].some((other) => other !== self && other.open && other.holds(by) && other.to(box.value!) & Node.DOCUMENT_POSITION_FOLLOWING)) reveal()
 }
 let watcher: MutationObserver | undefined
 onMounted(() => {
@@ -135,7 +138,7 @@ function follow(event: Event): void {
   shown.value = open.value = native
 }
 
-const self: Member = { get open() { return open.value }, shut() { open.value = false }, holds: (selector) => fold.value?.querySelector(selector) != null }
+const self: Member = { get open() { return open.value }, shut() { open.value = false }, holds: (selector) => fold.value?.querySelector(selector) != null, to: (other) => box.value?.compareDocumentPosition(other) ?? 0 }
 watch(() => props.group, (name, _, leave) => {
   if (!name) return
   const group = groups.get(name) ?? new Set()
@@ -155,7 +158,7 @@ watch(() => props.group, (name, _, leave) => {
       <span v-if="hint || slots.hint" class="ui-disclosure__hint"><slot name="hint">{{ hint }}</slot></span>
     </summary>
     <!-- On its way out nothing in it can be reached any more. At rest it is not inert: a search in the page finds it. -->
-    <div ref="fold" class="ui-disclosure__fold" :data-folded="folded || undefined" :data-moving="moving || undefined" :inert="(moving && !open) || undefined" @invalid.capture="refuse(':invalid')">
+    <div ref="fold" class="ui-disclosure__fold" :data-folded="folded || undefined" :data-moving="moving || undefined" :inert="(moving && !open) || undefined" @invalid.capture="refuse(':invalid')" @beforematch="open || reveal()">
       <div class="ui-disclosure__clip"><div class="ui-disclosure__content"><slot :shown="shown" /></div></div>
     </div>
   </details>
