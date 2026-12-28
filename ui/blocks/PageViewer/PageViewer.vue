@@ -365,7 +365,7 @@ defineExpose({ go, zoomTo: zoom.to, print })
         <template v-if="state === 'pages'">
           <PageSheet
             v-for="(info, index) in list" :key="index" ref="sheets" data-zoomed role="group" :aria-label="info.label ?? t('ui.pageOf', { page: index + 1, total: list.length })"
-            class="ui-pages__sheet" :style="{ inlineSize: `${sizeOf(info).width * zoom.scale.value}px` }" :number="index + 1" :marks="marks ?? []" :hits="hitsOn(index + 1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved"
+            class="ui-pages__sheet" :style="{ inlineSize: `${sizeOf(info).width * zoom.scale.value}px`, '--_scale': Math.min(1, zoom.scale.value) }" :number="index + 1" :marks="marks ?? []" :hits="hitsOn(index + 1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved"
             :placing="placing" :aim="aim?.page === index + 1 ? aim : undefined"
             @light="link.point" @press="press" @aim="(where, byKey) => aimBy({ page: index + 1, ...where }, byKey)" @put="(where) => put(index + 1, where)" @cancel="placing = false"
           >
