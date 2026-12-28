@@ -15,8 +15,15 @@ type Hide = (now?: boolean) => void
 export function oneAtATime() {
   let hideShown: Hide | undefined
   let hiddenAt = -Infinity
+  const waiting = new Set<() => void>()
   return {
+    /** It will show after a while, unless another one does before: a timer must not take the place of what somebody has just asked for by key. */
+    waits(cancel: () => void): void {
+      waiting.add(cancel)
+    },
     claim(hide: Hide): void {
+      for (const cancel of waiting) cancel()
+      waiting.clear()
       if (hideShown !== hide) hideShown?.(true)
       hideShown = hide
     },
@@ -35,7 +42,7 @@ export function oneAtATime() {
   }
 }
 
-export const { claim, release, isWarm, forget } = oneAtATime()
+export const { waits, claim, release, isWarm, forget } = oneAtATime()
 
 /** Hides a panel; the answer comes when it has faded, and the element can go. */
 export async function away(panel: HTMLElement | null, now: boolean): Promise<void> {

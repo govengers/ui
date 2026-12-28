@@ -7,7 +7,7 @@ import { nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useId, useSlots }
 import Kbd from '../Kbd/Kbd.vue'
 import { boxed, follow } from '../place'
 import type { Keys } from '../shortcuts'
-import { away, claim, focusVisible, givenBack, isWarm, modalOpening, release, tooltipDelay, tooltipGrace } from './tooltip'
+import { away, claim, focusVisible, givenBack, isWarm, modalOpening, release, tooltipDelay, tooltipGrace, waits } from './tooltip'
 
 const props = withDefaults(defineProps<{
   text: string
@@ -42,7 +42,17 @@ let pressed = false
 function onOver(event: PointerEvent) {
   if (event.pointerType === 'touch' || pressed) return
   clearTimeout(grace)
-  if (!shown.value && delay === undefined) delay = setTimeout(show, isWarm() ? 0 : tooltipDelay)
+  if (shown.value || delay !== undefined) return
+  delay = setTimeout(show, isWarm() ? 0 : tooltipDelay)
+  waits(calm)
+  document.addEventListener('keydown', onKey, true)
+}
+
+/** It does not wait any longer. */
+function calm() {
+  clearTimeout(delay)
+  delay = undefined
+  if (!shown.value) document.removeEventListener('keydown', onKey, true)
 }
 
 // pointerout bubbles: a move between children of the trigger or onto the panel is no leave.
@@ -50,8 +60,7 @@ function onOut(event: PointerEvent) {
   const next = event.relatedTarget as Node | null
   if (next && (trigger?.contains(next) || panel.value?.contains(next))) return
   pressed = false
-  clearTimeout(delay)
-  delay = undefined
+  calm()
   if (shown.value && !focused) {
     clearTimeout(grace)
     grace = setTimeout(hide, tooltipGrace)
@@ -85,6 +94,13 @@ function onClick({ target }: Event) {
   if (props.press === 'hide' && !passing) hide()
 }
 
+/** Asked for again after Escape: a disabled button takes the key, but gives no click. */
+function onAsk(event: KeyboardEvent) {
+  if (props.press !== 'show' || event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return
+  focused = true
+  void show()
+}
+
 /** A finger leaves no focus on a button in Safari, so no blur would end it. */
 function onElsewhere(event: Event) {
   if (!trigger?.contains(event.target as Node)) hide()
@@ -108,8 +124,8 @@ function onFocusOut(event: FocusEvent) {
 
 function onKey(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
-  // Cancelled, so a modal dialog or a popover under the tooltip stays for the next Escape.
-  event.preventDefault()
+  // Cancelled, so a modal dialog or a popover under the tooltip stays for the next Escape. One that only waits takes nothing.
+  if (shown.value) event.preventDefault()
   // Sent away: the pointer that still rests there does not bring it back.
   pressed = trigger?.matches(':hover') ?? false
   hide()
@@ -125,8 +141,7 @@ function describe(on: boolean) {
 }
 
 async function show() {
-  clearTimeout(delay)
-  delay = undefined
+  calm()
   clearTimeout(grace)
   if (shown.value || popupOpen()) return
   still.value = focused || isWarm()
@@ -141,12 +156,11 @@ async function show() {
   if (props.kind === 'description') describe(true)
   // A show, hide and show in one task reaches this line twice: one loop only.
   leave()
-  leave = follow(() => trigger, panel.value, () => ({ placement: props.placement, align: 'center', gap }), hide)
+  leave = follow(() => trigger, panel.value, () => ({ placement: props.placement, align: 'center', gap, whole: true }), hide)
 }
 
 function hide(now: unknown = false) {
-  clearTimeout(delay)
-  delay = undefined
+  calm()
   clearTimeout(grace)
   focused = false
   if (!shown.value) return
@@ -169,7 +183,7 @@ async function goOut(now: boolean): Promise<void> {
 // click is a press by any means: Enter and Space hide it too. pointermove, not pointerover: a button
 // that scrolls or comes to light under a pointer at rest asks for nothing.
 function listen(element: Element, add: boolean) {
-  for (const [type, listener] of [['pointermove', onOver], ['pointerout', onOut], ['focusin', onFocusIn], ['focusout', onFocusOut], ['pointerdown', onPress], ['pointerup', onLift], ['click', onClick]] as const) {
+  for (const [type, listener] of [['pointermove', onOver], ['pointerout', onOut], ['focusin', onFocusIn], ['focusout', onFocusOut], ['pointerdown', onPress], ['pointerup', onLift], ['click', onClick], ['keydown', onAsk]] as const) {
     if (add) element.addEventListener(type, listener as EventListener)
     else element.removeEventListener(type, listener as EventListener)
   }
@@ -181,7 +195,8 @@ function bind() {
   const first = root.value?.firstElementChild
   const found = (slots.default ? first && boxed(first) : root.value?.parentElement) ?? null
   const next = found === panel.value ? null : found
-  if (next === trigger) return
+  // The page may have set another description on it meanwhile.
+  if (next === trigger) return shown.value && props.kind === 'description' ? describe(true) : undefined
   hide()
   if (trigger) listen(trigger, false)
   trigger = next

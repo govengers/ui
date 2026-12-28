@@ -58,7 +58,7 @@ onMounted(() => [...(invoice.value?.querySelectorAll('button') ?? [])].at(-1)?.f
       </dl>
       <div ref="invoice" class="row acts">
         <Tooltip text="A copy with a new number. This invoice stays as it is." keys="d"><Button :aria-keyshortcuts="ariaKeys('d')" @click="duplicate">Duplicate</Button></Tooltip>
-        <Tooltip text="Goes to Harbour Books by email once more. The due date stays as it is." keys="r"><Button variant="primary" :aria-keyshortcuts="ariaKeys('r')" @click="again">Send again</Button></Tooltip>
+        <Tooltip text="Emails Harbour Books again. The due date stays as it is." keys="r"><Button variant="primary" :aria-keyshortcuts="ariaKeys('r')" @click="again">Send again</Button></Tooltip>
       </div>
       <p class="said" role="status">{{ said }}</p>
     </div>
@@ -66,7 +66,7 @@ onMounted(() => [...(invoice.value?.querySelectorAll('button') ?? [])].at(-1)?.f
   <section>
     <h2>A note, with the names and keys of its tools</h2>
     <div ref="editor" class="editor">
-      <div class="row toolbar" role="toolbar" aria-label="Formatting">
+      <div class="row toolbar" role="group" aria-label="Formatting">
         <button v-for="tool in tools" :key="tool.icon" type="button" class="tool" :aria-label="tool.label" :aria-pressed="style[tool.name]" :aria-keyshortcuts="ariaKeys(tool.keys)" @click="turn(tool.name)">
           <Icon :name="tool.icon" />
           <Tooltip :text="tool.label" :keys="tool.keys" kind="label" />
@@ -86,8 +86,8 @@ onMounted(() => [...(invoice.value?.querySelectorAll('button') ?? [])].at(-1)?.f
   </section>
   <section>
     <h2>The whole name of a file</h2>
-    <button type="button" class="file" @click="open = !open"><Icon name="file-text" /><span ref="file" class="name">Delivery note 2026-1187, Harbour Books, second part.pdf</span><Tooltip v-if="cut" text="Delivery note 2026-1187, Harbour Books, second part.pdf" kind="label" /></button>
-    <p v-if="open" class="said">Signed by Ines Duarte on {{ formatDate('2026-12-18', locale) }}, 14 boxes</p>
+    <button type="button" class="file" :aria-expanded="open" aria-controls="signed" @click="open = !open"><Icon name="file-text" /><span ref="file" class="name">Delivery note 2026-1187, Harbour Books, second part.pdf</span><Tooltip v-if="cut" text="Delivery note 2026-1187, Harbour Books, second part.pdf" kind="label" /></button>
+    <p v-show="open" id="signed" class="said">Signed by Ines Duarte on {{ formatDate('2026-12-18', locale) }}, 14 boxes</p>
   </section>
   <section>
     <h2>Sharing a list</h2>
@@ -124,8 +124,9 @@ onMounted(() => [...(invoice.value?.querySelectorAll('button') ?? [])].at(-1)?.f
 .file { display: flex; align-items: center; gap: var(--ui-space-2); width: 16rem; max-width: 100%; min-height: var(--ui-control-h); padding: 0 var(--ui-space-2); background: none; border: 0; border-radius: var(--ui-radius-control); color: var(--ui-ink); font: inherit; text-align: start; }
 .name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* No tooltip under a finger: there the whole name stands. */
-@media (pointer: coarse) { .name { white-space: normal; } }
+@media (pointer: coarse) { .name { white-space: normal; overflow-wrap: anywhere; } }
 .tool:is([aria-pressed="true"], [aria-current]) { background: var(--ui-current); color: var(--ui-on-current); }
+@media (forced-colors: active) { .tool:is([aria-pressed="true"], [aria-current]) { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
 @media (hover: hover) {
   .tool:not([aria-pressed="true"], [aria-current]):hover, .file:hover { background: var(--ui-surface-2); color: var(--ui-ink); }
 }

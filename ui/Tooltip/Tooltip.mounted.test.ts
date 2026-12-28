@@ -642,3 +642,54 @@ test('it is in the page until it has left, and one that comes back meanwhile sta
     else delete (HTMLElement.prototype as unknown as Record<string, unknown>)['getAnimations']
   }
 })
+
+test('what is asked for by key is not taken away by a pointer that still waits elsewhere', async () => {
+  jest.useFakeTimers()
+  view = mount(defineComponent({ render: () => ['Bold', 'Italic'].map((name) => h(Tooltip, { text: `Sets it ${name.toLowerCase()}` }, { default: () => h('button', { type: 'button' }, name) })) }))
+  pointer(button('Bold'), 'pointermove')
+  jest.advanceTimersByTime(tooltipDelay / 2)
+  button('Italic').focus()
+  await flush()
+  jest.advanceTimersByTime(tooltipDelay)
+  await flush()
+  expect(panels().map(({ textContent }) => textContent)).toEqual(['Sets it italic'])
+})
+
+test('Escape while it waits sends it away, and leaves the key to what lies under it', async () => {
+  jest.useFakeTimers()
+  view = wrapped()
+  button('Export').matches = ((selector: string) => selector === ':hover' || Element.prototype.matches.call(button('Export'), selector)) as Element['matches']
+  pointer(button('Export'), 'pointermove')
+  jest.advanceTimersByTime(tooltipDelay / 2)
+  const escape = key(document.body, 'Escape')
+  pointer(button('Export'), 'pointermove')
+  jest.advanceTimersByTime(tooltipDelay)
+  await flush()
+  expect([panels().length, escape.defaultPrevented]).toEqual([0, false])
+})
+
+test('press="show" by key: sent away with Escape, asked for again with Enter', async () => {
+  view = wrapped({ press: 'show' }, { 'aria-disabled': 'true' })
+  button('Export').focus()
+  await flush()
+  key(button('Export'), 'Escape')
+  await flush()
+  expect(panels()).toHaveLength(0)
+  key(button('Export'), 'Enter')
+  await flush()
+  expect(panels()).toHaveLength(1)
+})
+
+test('a description that comes from the page while it is shown does not take its own away', async () => {
+  const error = ref<string>()
+  view = mount(defineComponent({ render: () => h(Tooltip, { text: 'Exports the rows.' }, { default: () => h('button', { 'type': 'button', 'aria-describedby': error.value }, 'Export') }) }))
+  button('Export').focus()
+  await flush()
+  const own = panels()[0]!.id
+  error.value = 'why'
+  await flush()
+  expect(button('Export').getAttribute('aria-describedby')).toBe(`why ${own}`)
+  button('Export').blur()
+  await flush()
+  expect(button('Export').getAttribute('aria-describedby')).toBe('why')
+})
