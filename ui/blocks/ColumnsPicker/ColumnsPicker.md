@@ -4,7 +4,7 @@ tier: block
 group: Lists
 line: Which columns of a table are shown, and their order
 intent: [column chooser, show columns, hide columns, column visibility, column order, reorder columns, table settings, table columns, useColumns]
-uses: [Button, Checkbox, drag, FilterBar, Icon, Input, listbox, Menu, Popover]
+uses: [Button, Checkbox, drag, FilterBar, format, Icon, Input, listbox, Menu, Popover, Table]
 livewire: false
 status: ready
 laws: [choice-overload, millers-law, cognitive-bias]
@@ -61,6 +61,7 @@ Do not load:
 |------|------|---------|-------|
 | `choice` | `ColumnChoice` | required | what `useColumns(columns, { storageKey? })` answered |
 | `order` | `{ key, direction } \| null` | that of the FilterBar | `sort` of the Table: the column the rows are in the order of has the arrow here, too, also while it is hidden and no head can say so |
+| `absent` | `string[]` | that of the Table around it | the columns a narrow table leaves out now. Needed only outside the `toolbar` of a Table: `@absent` of the Table answers them |
 
 `columns` is a list, a ref or a getter of [Table](../../Table/Table.md)'s columns, each with two more options: `required`
 (always shown; at the start it keeps its place, too) and `optional` (off until somebody wants it). `storageKey` keeps
@@ -69,8 +70,8 @@ the choice in `localStorage`.
 | Of the choice | What |
 |---------------|------|
 | `shown` | the columns for the Table, in the person's order |
-| `all`, `isOn(key, narrow?)`, `changed` | what the list draws |
-| `set(key, on)`, `move(key, to)`, `reset()` | the same by code |
+| `all`, `isOn(key)`, `changed` | what the list draws |
+| `set(key, on)`, `move(key, to)`, `reset()` | the same by code. `reset()` answers a function that puts back what was there |
 
 ## Slots
 
@@ -84,12 +85,14 @@ None.
 
 | Keys | What |
 |------|------|
-| `Up`, `Down`, `Home`, `End` | from box to box |
+| `Up`, `Down`, `Home`, `End` | from box to box, past those that cannot be ticked |
+| `Tab` | from a box to the grip of its row; `Enter` there opens the ways to move it |
 | `Space` | ticks |
 | `Alt+Up`, `Alt+Down` | moves the column |
 | `Escape` | closes |
 
-By mouse a row is dragged anywhere, by finger on its grip or after a moment of resting. A press on the grip opens
+A row is dragged by its grip, with the mouse or a finger; its words tick the box. The gap shows where it lands, also while the
+pointer is beside the list, and `Escape` puts it back. A press on the grip opens
 "Move up", "Move down", "To the start" and "To the end" (WCAG 2.5.7).
 
 ## Motion
@@ -98,7 +101,7 @@ A lifted row leaves a gap, the others make room (`ui-list`). The columns of the 
 
 ## Texts
 
-`ui.columns`, `ui.reset`, `ui.countOf`, `ui.moveUp`, `ui.moveDown`, `ui.moveFirst`, `ui.moveLast`, `ui.moveCard`,
+`ui.columns`, `ui.reset`, `ui.undo`, `ui.columnsShown`, `ui.columnNoRoom`, `ui.columnsKeys`, `ui.moveUp`, `ui.moveDown`, `ui.moveFirst`, `ui.moveLast`, `ui.moveCard`,
 `ui.dragPosition`, `ui.orderedByThis`, `ui.search`, `ui.searchIn`, `ui.noMatches`.
 
 ## Agent
@@ -110,7 +113,8 @@ The button is named "Columns"; every row carries `data-column="<key>"`, its box 
 
 - Kept is what a person decided, not the list: a column that comes later is there for everybody the way its page wants
   it, and one that is gone drops out.
-- A column somebody asked for is there on a phone, too: `shown` takes `hideOnPhone` and `from` off it. On a phone the
-  boxes say what a phone shows.
+- A box says what stands in the table now. Where that is too narrow for a column (`from`, `hideOnPhone`) its box is empty and
+  "No room now" stands beside it; a tick brings it there all the same, because `shown` takes `from` and `hideOnPhone` off it.
+- Reset becomes Undo until something else is changed.
 - The last column cannot be taken away. From 13 columns on they are found by typing; while a search is on none is moved.
 - A blocked or full `localStorage` keeps the choice until the page is left, silently.

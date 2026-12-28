@@ -1,4 +1,5 @@
 // The words a Table is described with, and what follows from its columns alone.
+import type { InjectionKey, Ref } from 'vue'
 
 export type TableKey = string | number
 
@@ -35,6 +36,20 @@ export interface TableSort { key: string; direction: 'asc' | 'desc' }
 
 /** A group of rows as the page or the server names it; `count` when it holds more rows than are here. */
 export interface TableGroup { key: TableKey; label: string; count?: number | undefined }
+
+/** The columns a Table does not draw because it is too narrow for them now, for what stands in its toolbar: ColumnsPicker. */
+export const absentColumns: InjectionKey<Readonly<Ref<readonly string[]>>> = Symbol('absentColumns')
+
+/** Up to so many rem a row takes two lines; the container queries of the styles say the same. */
+export const phoneWidth = 34
+
+/** By `from`. The two lines of a phone give a column its own place, however wide it wants the table to be. */
+export const hasRoom = ({ from, phone }: TableColumn, width: number): boolean => from === undefined || width >= from || (width <= phoneWidth && phone !== undefined)
+
+/** What of `columns` has no room in a table so many rem wide. What the rows are in the order of always has. */
+export function absentIn(columns: readonly TableColumn[], width: number, sortedBy?: string): string[] {
+  return columns.filter((column) => column.key !== sortedBy && (!hasRoom(column, width) || (column.hideOnPhone && width <= phoneWidth))).map(({ key }) => key)
+}
 
 export type PhoneRole = 'title' | 'figure' | 'detail' | 'none'
 

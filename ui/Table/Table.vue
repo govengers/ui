@@ -7,7 +7,7 @@ export type { TableColumn, TableGroup, TableKey, TableSort } from './table'
 // narrower than 34rem. It draws what it is given: the page owns the data, the order and the sums. This
 // file is the frame: toolbar or selection bar, the box that scrolls, the head. The rows are TableRows.
 // The roles are explicit, because display: flex on the parts of a table drops them in Safari.
-import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, provide, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import Button from '../Button/Button.vue'
@@ -15,7 +15,7 @@ import { goOnAt } from '../focus'
 import Icon from '../Icon/Icon.vue'
 import { linesOf } from './lines'
 import SelectionBar from './SelectionBar.vue'
-import type { TableColumn, TableGroup, TableKey, TableSort } from './table'
+import { absentColumns, absentIn, hasRoom, type TableColumn, type TableGroup, type TableKey, type TableSort } from './table'
 import TableHead from './TableHead.vue'
 import TablePhoneBar from './TablePhoneBar.vue'
 import TableRows from './TableRows.vue'
@@ -79,6 +79,8 @@ const opened = defineModel<TableKey[]>('opened', { default: () => [] })
 const current = defineModel<TableKey | null | undefined>('current')
 const widths = defineModel<Widths>('widths', { default: () => ({}) })
 
+/** The columns that are not drawn, because the table is too narrow for them: `from`, `hideOnPhone`. At mount, too. */
+const emit = defineEmits<{ absent: [keys: string[]] }>()
 const slots = defineSlots<{
   [cell: `cell-${string}`]: (props: { row: Row; value: unknown }) => unknown
   [total: `total-${string}`]: (props: { rows: Row[]; group: TableGroup | undefined }) => unknown
@@ -163,7 +165,10 @@ const root = useTemplateRef<HTMLElement>('root')
 const box = useTemplateRef<HTMLElement>('box')
 const { width, wide, acts: room, beside, scrolled, more, look: atSides } = useRoom(root, box)
 /** What the rows are in the order of stays, however narrow it is: an order by something that cannot be seen looks like none. */
-const shown = computed(() => props.columns.filter((column) => column.from === undefined || width.value >= column.from || (width.value <= 34 && column.phone) || column.key === sort.value?.key))
+const shown = computed(() => props.columns.filter((column) => column.key === sort.value?.key || hasRoom(column, width.value)))
+const absent = computed(() => absentIn(props.columns, width.value, sort.value?.key))
+provide(absentColumns, absent)
+watch(() => absent.value.join('\n'), () => emit('absent', absent.value), { immediate: true })
 const { held, total, now, measured, look, drag, press, reset } = useWidths(root, widths, () => shown.value.map((column) => column.key))
 /** Where the columns stood when the last row went: they stay there until new ones come. */
 const kept = shallowRef<Widths>()

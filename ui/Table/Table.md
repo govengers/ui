@@ -139,6 +139,7 @@ A model works unbound too: the table then keeps it.
 | `retry` | | Retry beside the error |
 | `update:sort` | `TableSort` | a head is pressed: its first direction, then the other one |
 | `update:selected` | `(string \| number)[]` | a box, a range, all, Clear |
+| `absent` | `string[]` | the columns it is too narrow for now, by `from` and `hideOnPhone`; at mount, too. A ColumnsPicker in the `toolbar` knows them without it |
 
 Bind `@row-click` and rows look and act pressable; without it, `rowTo` or `current` they are plain, except that
 a press on one with something inside opens and closes it.

@@ -26,8 +26,20 @@ const order = ref<TableSort | null>({ key: 'revenue', direction: 'desc' })
 const customers = useLiveList(live.customers, { limit: 7, sort: ['-revenue'] })
 watch(order, (sort) => { customers.sort.value = sort ? [sort.direction === 'desc' ? `-${sort.key}` : sort.key] as never : undefined })
 
-const fields = ['Street', 'Postal code', 'City', 'Country', 'Phone', 'Payment terms', 'Price list', 'Route', 'Delivery day', 'Contact', 'E-mail', 'Tax number', 'Language', 'Notes']
-const many = useColumns([{ key: 'customer', label: 'Customer', required: true }, ...fields.map((label, index) => ({ key: label, label, optional: index > 4 }))])
+/** Everything the records have, for whoever writes the delivery notes. */
+const all = useColumns<TableColumn & ColumnOption>([
+  { key: 'name', label: 'Customer', required: true },
+  { key: 'contact', label: 'Contact' },
+  { key: 'street', label: 'Street' },
+  { key: 'postalCode', label: 'Postal code', figures: true },
+  { key: 'city', label: 'City' },
+  ...Object.entries({ country: 'Country', email: 'E-mail', status: 'Status', note: 'Note', changedBy: 'Changed by' }).map(([key, label]) => ({ key, label, optional: true })),
+  { key: 'createdAt', label: 'Customer since', optional: true },
+  { key: 'lastOrderAt', label: 'Last order', optional: true },
+  { key: 'waiting', label: 'Still to pay', align: 'end', optional: true },
+  { key: 'revenue', label: 'Revenue', align: 'end', optional: true },
+])
+const absent = ref<string[]>([])
 
 // Opened on load, so that a picture shows what is in it.
 const preview = ref<InstanceType<typeof ColumnsPicker> | null>(null)
@@ -54,8 +66,16 @@ onMounted(() => setTimeout(() => {
     </div>
   </section>
   <section>
-    <h2>Fifteen columns: found by typing</h2>
-    <ColumnsPicker :choice="many" />
+    <h2>Fourteen columns: found by typing</h2>
+    <div class="list">
+      <div class="bar"><ColumnsPicker :choice="all" :absent="absent" /></div>
+      <Table :columns="all.shown.value" :rows="customers.items.value.slice(0, 4)" row-key="id" density="compact" caption="Addresses" @absent="absent = $event">
+        <template v-for="day in ['createdAt', 'lastOrderAt'] as const" :key="day" #[`cell-${day}`]="{ row }">{{ row[day] ? formatDate(row[day], locale) : '' }}</template>
+        <template v-for="sum in ['waiting', 'revenue'] as const" :key="sum" #[`cell-${sum}`]="{ row }">{{ formatCurrency(row[sum], locale, 'EUR') }}</template>
+        <template #cell-country="{ row }">{{ formatCountry(row.country, locale) }}</template>
+        <template #cell-status="{ row }">{{ names[row.status] }}</template>
+      </Table>
+    </div>
   </section>
 </template>
 

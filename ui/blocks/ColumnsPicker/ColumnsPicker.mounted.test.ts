@@ -1,11 +1,12 @@
 // ColumnsPicker mounted: the words tick, a column moves by key and by menu and the focus goes along, Reset
-// leaves the list open, a narrow bar shows what a phone shows.
+// can be taken back, and the boxes say what stands in the table.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, type Component } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { usePopovers } from '../../../scripts/test/popover'
 import FilterBar from '../../FilterBar/FilterBar.vue'
-import { useColumns, type ColumnChoice } from './columns'
+import Table, { type TableColumn } from '../../Table/Table.vue'
+import { useColumns, type ColumnChoice, type ColumnOption } from './columns'
 import ColumnsPicker from './ColumnsPicker.vue'
 
 usePopovers()
@@ -71,25 +72,70 @@ test('without a drag a press on the grip offers the ways, and Reset leaves the l
   await settle()
   expect(shown(view)).toBe('name email status')
   expect(row(view, 'status')).not.toBeNull()
+  const foot = view.root.querySelector<HTMLElement>('.ui-columns-list__foot button')!
+  expect(foot.textContent).toContain('Undo')
+  foot.click()
+  await settle()
+  expect(view.choice.all.value.map((column) => column.key)).toEqual(['name', 'status', 'owner', 'email'])
+  expect(foot.textContent).toContain('Reset')
 })
 
-test('in a narrow bar the boxes say what a phone shows, and a tick brings the column there', async () => {
-  width = 358
+test('while something is searched for no key moves a column; the arrows pass a box that cannot be ticked', async () => {
+  const names = Array.from({ length: 13 }, (_, index) => `c${index}`)
+  const choice = useColumns(names.map((name, index) => ({ key: name, label: `Column ${index}`, required: index === 0 })))
+  const view = mount(ColumnsPicker, () => ({ choice }))
+  await settle()
+  Bun.sleepSync(2)
+  view.root.querySelector<HTMLElement>('.ui-button')!.click()
+  await settle()
+  const box = (name: string): HTMLInputElement => row(view, name).querySelector('input')!
+  box('c5').focus()
+  key(box('c5'), 'Home')
+  expect(document.activeElement).toBe(box('c1'))
+  const search = view.root.querySelector<HTMLInputElement>('input[type="search"]')!
+  search.value = 'Column 5'
+  search.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle()
+  box('c5').focus()
+  key(box('c5'), 'ArrowDown', { altKey: true })
+  await settle()
+  expect(choice.all.value.map((column) => column.key)).toEqual(names)
+})
+
+test('Tab leads from a box to the grip of its own row only', async () => {
   const view = await open()
-  expect(view.root.querySelector('.ui-filter-row')?.textContent).toBe('Columns2 of 4')
+  const grips = (): number[] => [...view.root.querySelectorAll<HTMLElement>('[data-drag-grip]')].map((grip) => grip.tabIndex)
+  row(view, 'status').querySelector('input')!.focus()
+  await settle(1)
+  expect(grips()).toEqual([-1, 0, -1])
+})
+
+test('the boxes say what the table has room for, on a phone and beside a record, and a tick brings the column there', async () => {
+  width = 358
+  let choice!: ColumnChoice
+  const view = mount(defineComponent({
+    setup() {
+      choice = useColumns([{ key: 'name', label: 'Name', required: true }, { key: 'email', label: 'Email', hideOnPhone: true }, { key: 'status', label: 'Status', from: 40 }, { key: 'owner', label: 'Owner', optional: true }])
+      return () => h(Table as Component, { columns: choice.shown.value, rows: [{ name: 'Bo Li' }], rowKey: 'name', phoneBar: false }, { toolbar: () => h(FilterBar, null, { end: () => h(ColumnsPicker, { choice }) }) })
+    },
+  }))
+  await settle()
+  expect(view.root.querySelector('.ui-filter-row')?.textContent).toBe('Columns1 of 4 shown')
   view.root.querySelector<HTMLElement>('.ui-filter-row')!.click()
   await settle()
   Bun.sleepSync(2)
+  expect(row(view, 'email').textContent).toContain('No room now')
+  expect(row(view, 'owner').textContent).not.toContain('No room now')
   const box = row(view, 'email').querySelector('input')!
   expect(box.checked).toBe(false)
   box.click()
   await settle()
-  expect(view.choice.shown.value.find((column) => column.key === 'email')?.hideOnPhone).toBeUndefined()
+  expect(choice.shown.value.find((column) => column.key === 'email')?.hideOnPhone).toBeUndefined()
   expect(box.checked).toBe(true)
 })
 
 test('opened with a key the first box has the focus, and the column of the order says so, also while it is hidden', async () => {
-  const choice = useColumns([{ key: 'name', label: 'Name', required: true }, { key: 'status', label: 'Status' }, { key: 'since', label: 'Since', optional: true }])
+  const choice = useColumns([{ key: 'name', label: 'Name', required: true }, { key: 'status', label: 'Status' }, { key: 'since', label: 'Since', optional: true, kind: 'date' } as TableColumn & ColumnOption])
   const view = mount(ColumnsPicker, () => ({ choice, order: { key: 'since', direction: 'desc' } }))
   await settle()
   Bun.sleepSync(2)
@@ -97,5 +143,5 @@ test('opened with a key the first box has the focus, and the column of the order
   await settle()
   expect(document.activeElement).toBe(row(view, 'status').querySelector('input'))
   expect(view.root.querySelectorAll('.ui-columns-list__order')).toHaveLength(1)
-  expect(row(view, 'since').querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('The list is in this order')
+  expect(row(view, 'since').querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('The list is in this order: newest first')
 })

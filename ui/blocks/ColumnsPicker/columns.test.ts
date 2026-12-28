@@ -6,13 +6,12 @@ const columns: ColumnOption[] = [{ key: 'name', label: 'Name', required: true },
 const keys = (all: readonly ColumnOption[]): string[] => all.map(({ key }) => key)
 
 describe('which are shown', () => {
-  test('as the page wants it: not the optional ones, and fewer in a narrow table', () => {
+  test('as the page wants it: not the optional ones', () => {
     expect(keys(shownOf(columns, untouched))).toEqual(['name', 'email', 'status'])
-    expect(columns.map((column) => isOn(column, untouched, true))).toEqual([true, false, false, false])
+    expect(columns.map((column) => isOn(column, untouched))).toEqual([true, true, true, false])
   })
   test('what a person asks for is there on a phone, too, and however narrow the table is', () => {
     const state = toggled(toggled(untouched, 'email', true), 'status', true)
-    expect(isOn(columns[1]!, state, true)).toBe(true)
     expect(shownOf(columns, state).map(({ hideOnPhone, from }) => [hideOnPhone, from])).toEqual([[undefined, undefined], [undefined, undefined], [undefined, undefined]])
   })
   test('a required one cannot go', () => {
@@ -58,6 +57,15 @@ describe('useColumns', () => {
     choice.set('email', false)
     choice.set('email', true)
     expect(choice.changed.value).toBe(true)
+  })
+  test('Reset answers the way back to what was put together', () => {
+    const choice = open()
+    choice.move('status', 1)
+    choice.set('email', false)
+    const back = choice.reset()
+    expect(keys(choice.shown.value)).toEqual(['name', 'email', 'status'])
+    back()
+    expect(keys(choice.shown.value)).toEqual(['name', 'status'])
   })
   test('what cannot be read is no choice', () => {
     for (const text of ['not json', '[1]', '"x"', 'null', undefined]) expect(parse(text)).toBeUndefined()

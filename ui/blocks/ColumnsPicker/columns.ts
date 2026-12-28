@@ -23,13 +23,10 @@ export interface ColumnState {
 }
 export const untouched: ColumnState = { on: [], off: [], order: [] }
 
-/** In rem: a table on a phone is hardly wider. */
-const phone = 22
-
-/** Whether a column is shown; `narrow`: in a table whose rows take two lines. */
-export function isOn(column: ColumnOption, state: ColumnState, narrow = false): boolean {
+/** Whether a column is wanted. Whether the table has room for it is the Table's to say. */
+export function isOn(column: ColumnOption, state: ColumnState): boolean {
   if (column.required || state.on.includes(column.key)) return true
-  return !state.off.includes(column.key) && !column.optional && !(narrow && (column.hideOnPhone || (column.from ?? 0) > phone))
+  return !state.off.includes(column.key) && !column.optional
 }
 
 /** All columns in the person's order. One that was not there when it was made stands behind the one it follows on the page. */
@@ -83,10 +80,11 @@ export interface ColumnChoice<Column extends ColumnOption = ColumnOption> {
   all: ComputedRef<Column[]>
   /** For the Table. */
   shown: ComputedRef<Column[]>
-  isOn: (key: string, narrow?: boolean) => boolean
+  isOn: (key: string) => boolean
   set: (key: string, on: boolean) => void
   move: (key: string, to: number) => void
-  reset: () => void
+  /** As the page wants it; what it answers goes back to what was there before. */
+  reset: () => () => void
   /** Something is not as the page wants it. */
   changed: ComputedRef<boolean>
 }
@@ -105,8 +103,10 @@ export function useColumns<Column extends ColumnOption>(columns: MaybeRefOrGette
   const given = computed(() => toValue(columns))
   const state = shallowRef<ColumnState>(untouched)
   const keysOf = (all: readonly ColumnOption[]): string => JSON.stringify(all.map(({ key }) => key))
-  /** Back where it began by hand is as good as Reset, on a wide table and on a narrow one. */
-  const changed = computed(() => keysOf(arranged(given.value, state.value)) !== keysOf(arranged(given.value, untouched)) || given.value.some((column) => [false, true].some((narrow) => isOn(column, state.value, narrow) !== isOn(column, untouched, narrow))))
+  /** Asked for it stands there also where the table is too narrow for it. */
+  const steps = ({ hideOnPhone, from }: ColumnOption): boolean => Boolean(hideOnPhone) || from !== undefined
+  /** Back where it began by hand is as good as Reset. */
+  const changed = computed(() => keysOf(arranged(given.value, state.value)) !== keysOf(arranged(given.value, untouched)) || given.value.some((column) => isOn(column, state.value) !== isOn(column, untouched) || (steps(column) && state.value.on.includes(column.key))))
   if (storageKey !== undefined) {
     // A storage that is blocked or full keeps the choice until the page is left.
     try { state.value = parse(storage()?.getItem(storageKey)) ?? untouched } catch { /* as above */ }
@@ -120,10 +120,14 @@ export function useColumns<Column extends ColumnOption>(columns: MaybeRefOrGette
   return {
     all: computed(() => arranged(given.value, state.value)),
     shown: computed(() => shownOf(given.value, state.value)),
-    isOn: (key, narrow) => given.value.some((column) => column.key === key && isOn(column, state.value, narrow)),
+    isOn: (key) => given.value.some((column) => column.key === key && isOn(column, state.value)),
     set: (key, on) => { state.value = toggled(state.value, key, on) },
     move: (key, to) => { state.value = moved(given.value, state.value, key, to) },
-    reset: () => { state.value = untouched },
+    reset: () => {
+      const before = state.value
+      state.value = untouched
+      return () => { state.value = before }
+    },
     changed,
   }
 }
