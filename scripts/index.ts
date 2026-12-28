@@ -3,7 +3,7 @@
 // people say for it. The size is a promise (16 KB): the words give way first, and when the lines
 // alone do not fit, `just index` fails. `--check` fails when the file is not what the cards say.
 
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { crossProblems, groups, readCards, type Card } from './cards'
 import { notHere, stillMissing, type Missing } from './not-here'
@@ -16,11 +16,13 @@ export const indexBudget = 16 * 1024
 /** Room for the search words of one piece, in characters: the widest that keeps the page in its budget. */
 const rooms = [72, 60, 48, 36, 28, 20, 12, 0]
 
-/** Where the piece is: its folder, a single file for a module or a pattern. */
+/** Where the piece is: its folder, a single file for a module (a script, or a stylesheet) or a pattern. */
 export function place(card: Card): string {
   const folder = card.path.replace(/\/[^/]+$/, '')
   if (folder.endsWith(`/${card.name}`)) return folder
-  return card.tier === 'pattern' ? card.path : card.path.replace(/\.md$/, '.ts')
+  if (card.tier === 'pattern') return card.path
+  const module = card.path.replace(/\.md$/, '')
+  return existsSync(join(root, `${module}.css`)) ? `${module}.css` : `${module}.ts`
 }
 
 /** The card's first intents that its folder and line do not already say, as many as fit. */

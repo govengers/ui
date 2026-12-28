@@ -13,7 +13,8 @@ table (ICM, `workbooks/README.md`); procedure lives in the workbooks, facts in t
 | `ui/<Name>/` | primitives and layout pieces: `<Name>.vue`, `<Name>.md` (the card), `<Name>.demo.vue` |
 | `ui/blocks/<Name>/` | livewire-wired blocks, same three files |
 | `pages/<Name>/` | page recipes with `actions.ts`, `messages.ts` and the entity config |
-| `ui/tokens.css`, `ui/base.css`, `ui/presets/` | the only tokens; presets change tokens only |
+| `ui/tokens.css`, `ui/presets/` | the only tokens; presets change tokens only; `ui/tokens.md` says what each is for, read it instead of the CSS |
+| `ui/base.css`, `ui/motion.css`, `ui/fonts/<look>.css` | what holds for every element; the shared movements; the faces of one look with their files. Import order: tokens, base, motion, fonts, preset |
 | `ui/messages.ts`, `ui/Icon/icons.ts` | the only `ui.*` keys and icon names |
 | `patterns/` | intent guides; `knowledge/laws-of-ux/` the design knowledge base |
 | `workbooks/<task>/` | ICM workbooks: staged instructions (routing below) |

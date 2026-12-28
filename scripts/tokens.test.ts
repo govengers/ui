@@ -163,3 +163,22 @@ test('the three stylesheets are imported in their order, everywhere', () => {
     expect(places, file).toEqual([...places].sort((a, b) => a - b))
   }
 })
+
+describe('the card ui/tokens.md', () => {
+  const card = readFileSync(join(root, 'ui', 'tokens.md'), 'utf8')
+  const scale = /^--ui-(gray|blue|red|green|amber)-\d/
+
+  test('says what every token is for, and names none that is not there', () => {
+    const declared = new Set(rules(css).flatMap(rule => rule.declarations.map(([name]) => name)))
+    const named = new Set([...card.matchAll(/(--ui-[\w-]*\w)(?![\w*<-])/g)].map(match => match[1]!))
+    expect([...declared].filter(name => !scale.test(name) && !named.has(name))).toEqual([])
+    expect([...named].filter(name => !declared.has(name))).toEqual([])
+  })
+
+  test('names every shared movement', () => {
+    const motion = readFileSync(join(root, 'ui', 'motion.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const classes = new Set([...motion.matchAll(/\.(ui-[a-z]+)/g)].map(match => match[1]!))
+    expect(classes.size).toBeGreaterThan(5)
+    for (const name of classes) expect(card, name).toContain(name)
+  })
+})
