@@ -94,7 +94,7 @@ A model works unbound too: the table then keeps it.
 | `density` | `compact \| comfortable` | the look's | on touch a row keeps 44 px |
 | `frameless` | `boolean` | `false` | no box of its own: in `<Card flush>`, in a pane |
 | `height` | `string` | none | scrolls in itself and is at most this high; `100%` for a pane |
-| `phoneBar` | `boolean` | `true` | `false`: narrow rows have no line for "Select all" and the order over them, because a [FilterBar](../FilterBar/FilterBar.md) offers the order; the bar of the ticked rows then stands as a whole at the lower edge of the screen |
+| `phoneBar` | `boolean` | `true` | `false`: narrow rows have no line for "Select all" and the order, because a [FilterBar](../FilterBar/FilterBar.md) offers it; the bar of the ticked rows stands at the lower edge of the screen then |
 | `resizable` | `boolean` | `false` | the edges of the head can be dragged; the first change holds every column at the width it has |
 
 `TableColumn`: `key`, `label`, and
@@ -121,9 +121,9 @@ A model works unbound too: the table then keeps it.
 |------|-------|---------|
 | `cell-<key>` | `{ row, value }` | a cell; without it the value as text |
 | `total-<key>` | `{ rows, group }` | the sum of a column: in the foot for all rows (`group` undefined), in the head of each group for its own. For the first column it is what the foot says in place of "Total": "Result", "To pay" |
-| `toolbar` | | search, filters, buttons over the table; the selection bar takes its place, until somebody goes back into it (`/`, `Shift+Tab`, the magnifier in the bar): then the bar stands at the foot |
+| `toolbar` | | search, filters, buttons over the table; the selection bar takes its place, until somebody goes back into it (`/`, `Shift+Tab`, its magnifier): then the bar stands at the foot |
 | `bulk` | `{ selected, allMatching }` | what can be done with the ticked rows |
-| `selection` | `{ selected, rows, words }` | other words than "3 selected": `{{ words }}, EUR {{ sumOf(selected) }}`. Count and add up by `selected`: `rows` are only the ticked ones that are here, and what is done takes all of them |
+| `selection` | `{ selected, rows, words }` | other words than "3 selected": `{{ words }}, EUR {{ sumOf(selected) }}`. Count by `selected`: `rows` are only those of them that are here |
 | `tile` | `{ row }` | makes tiles of the rows, for things known by their looks: this on top, under it the name and what a phone shows. Ticks, order, `current` and `rowAttrs` stay |
 | `actions` | `{ row }` | the last column: one Button or [Menu](../Menu/Menu.md) |
 | `detail` | `{ row }` | what a row shows when it is open |
@@ -139,7 +139,7 @@ A model works unbound too: the table then keeps it.
 | `retry` | | Retry beside the error |
 | `update:sort` | `TableSort` | a head is pressed: its first direction, then the other one |
 | `update:selected` | `(string \| number)[]` | a box, a range, all, Clear |
-| `absent` | `string[]` | the columns it is too narrow for now, by `from` and `hideOnPhone`; at mount, too. A ColumnsPicker in the `toolbar` knows them without it |
+| `absent` | `string[]` | the columns it has no room for now (`from`, `hideOnPhone`); at mount, too. A ColumnsPicker in the `toolbar` knows them anyway |
 
 Bind `@row-click` and rows look and act pressable; without it, `rowTo` or `current` they are plain, except that
 a press on one with something inside opens and closes it.
@@ -169,10 +169,9 @@ With `oneStop` Tab goes to the row it left, through that row's controls and out 
 - A row the person's own act brought, created or put back by an undo, is tinted for a moment
   ([changed](../changed.md)); one that somebody else added only fades in.
 - A change that starts above the screen swaps at once, so the row being read stays under the eye.
-- The selection bar fades in over the toolbar, and where that has scrolled away it stays above the head, whose
-  column names one still needs. Without a toolbar it stands at the lower edge of the screen, or under the table
-  where that ends before it. No row moves. On a phone it stands where Select all and the order stood, and its
-  actions at the lower edge of the screen; with `phoneBar` off all of it there.
+- The selection bar fades in over the toolbar, and stays above the head where that has scrolled away. Without a toolbar it
+  stands at the lower edge of the screen, or under the table where that ends before it. On a phone it stands where Select
+  all and the order stood and its actions at the lower edge, with `phoneBar` off all of it there. No row moves.
 - Scrolled sideways the columns come to rest where one begins, and fade beside the held names and at the edge
   behind which more of them follow.
 - When the last row goes, the columns stay where they stood until new rows come.
@@ -213,7 +212,6 @@ head with `resizable` is a separator with the width as its value. A `role="statu
   and are `sortable`: the order menu brings the one that is asked for into the second line.
 - Rows inside a row have no box and no key ticks them: they go with the row that holds them.
 - Columns stand elsewhere under placeholders than under the first rows, unless they have a `width`.
-- Under groups the names of the rows step back to normal weight, so the name of the group leads.
 - Tiles have no sums and no heads: the order stands over them. With `v-if` on `tile` a Button goes there and back.
 - `loading` goes with `!error` from a livewire read, else a refused read stays busy.
 - `actions` holds one Button or Menu, on the edge of the figures. On a phone all rows keep the widest one's room.
