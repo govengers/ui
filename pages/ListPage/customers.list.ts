@@ -1,4 +1,4 @@
-// The per-entity part of the customers list (D32): columns, facets, tabs, row and bulk actions.
+// The per-entity part of the customers list (D32): columns, filters, views and the menu of a row.
 // The ONE file a project edits per entity; ListPage.vue composes the blocks around it. Labels are
 // keys of this folder's messages.ts, translated through the `t` the page hands in.
 import type { RouteLocationRaw } from 'vue-router'
@@ -7,13 +7,13 @@ import type { Customer, CustomerStatus } from '@/fake/api'
 import type { ColumnOption } from '../../ui/blocks/ColumnsPicker/columns'
 import type { FacetDefinition } from '../../ui/blocks/FacetFilter/facets'
 import type { Description } from '../../ui/DescriptionList/DescriptionList.vue'
-import type { IconName } from '../../ui/Icon/icons'
+import type Figure from '../../ui/Figure/Figure.vue'
 import type { MenuItem } from '../../ui/Menu/Menu.vue'
-import type { TableColumn, TableKey, TableSort } from '../../ui/Table/Table.vue'
+import type { TableColumn, TableSort } from '../../ui/Table/Table.vue'
 
-export type Translate = (key: string) => string
+export type Translate = (key: string, named?: Record<string, unknown>) => string
 
-/** The detail route of one row: the router names routes like their page (`customers.detail`). */
+/** The page of one row: the router names routes like their page (`customers.detail`). */
 export const detailRoute = (id: string): RouteLocationRaw => ({ name: 'customers.detail', params: { id } })
 
 export const statuses: readonly CustomerStatus[] = ['active', 'onHold', 'churned']
@@ -34,54 +34,67 @@ export type CustomerColumn = TableColumn & ColumnOption
 export function columns(t: Translate): CustomerColumn[] {
   return [
     { key: 'name', label: t('customers.list.fields.name'), sortable: true, required: true },
+    { key: 'city', label: t('customers.list.fields.city'), sortable: true, from: 52 },
+    { key: 'contact', label: t('customers.list.fields.contact'), sortable: true, optional: true },
     { key: 'email', label: t('customers.list.fields.email'), sortable: true, optional: true },
-    { key: 'status', label: t('customers.list.fields.status'), sortable: true, width: '7rem' },
-    { key: 'country', label: t('customers.list.fields.country'), sortable: true, from: 48 },
+    { key: 'country', label: t('customers.list.fields.country'), sortable: true, optional: true },
     { key: 'owner', label: t('customers.list.fields.owner'), sortable: true, optional: true },
-    { key: 'revenue', label: t('customers.list.fields.revenue'), sortable: true, align: 'end' },
-    { key: 'createdAt', label: t('customers.list.fields.createdAt'), figures: true, sortable: true, from: 40 },
+    { key: 'activeAt', label: t('customers.list.fields.activeAt'), figures: true, sortable: 'desc', phone: 'detail' },
+    { key: 'status', label: t('customers.list.fields.status'), sortable: true, phone: 'detail' },
+    { key: 'waiting', label: t('customers.list.fields.waiting'), sortable: 'desc', align: 'end', phone: 'figure' },
+    { key: 'revenue', label: t('customers.list.fields.revenue'), sortable: 'desc', align: 'end', from: 42 },
+    { key: 'createdAt', label: t('customers.list.fields.createdAt'), figures: true, sortable: 'desc', optional: true },
   ]
 }
 
-export const defaultSort: TableSort = { key: 'createdAt', direction: 'desc' }
+/** Whom one had to do with last comes first. */
+export const defaultSort: TableSort = { key: 'activeAt', direction: 'desc' }
 
-/** Names for ids and codes: the page builds them from its reads and the locale. */
+/** Names for ids and codes, amounts and times as people read them: the page builds them from its reads and the locale. */
 export interface Names {
   owner: (id: string) => string
   country: (code: string) => string
+  /** Whole euros. */
+  money: (value: number) => string
+  /** "3 days ago", from a week on the date. */
+  age: (at: string) => string
+  day: (at: string) => string
 }
 
-/** The facets (D31). No facet may be keyed search, sort, page, item, t or tab: those URL keys are taken. */
+/** The filters (D31). None may be keyed search, sort, page, size, item or tab: those keys of the address are taken. */
 export function facets(t: Translate, names: Names): FacetDefinition[] {
   return [
-    { key: 'status', label: t('customers.list.fields.status'), short: true, values: statuses.map(value => ({ value, label: t(statusKeys[value]) })) },
+    { key: 'waiting', label: t('customers.list.fields.waiting'), type: 'number', format: names.money, unit: '€', ranges: [{ from: 1 }, { from: 500 }, { from: 1000 }] },
+    { key: 'activeAt', label: t('customers.list.fields.activeAt'), type: 'date' },
     { key: 'country', label: t('customers.list.fields.country'), labelOf: names.country },
     { key: 'owner', label: t('customers.list.fields.owner'), labelOf: names.owner },
     { key: 'tags', label: t('customers.list.fields.tags'), array: true, values: tags.map(tag => ({ value: tag, label: tag })) },
+    { key: 'revenue', label: t('customers.list.fields.revenue'), type: 'number', format: names.money, unit: '€', ranges: [{ to: 1000 }, { from: 1000, to: 5000 }, { from: 5000 }] },
+    { key: 'createdAt', label: t('customers.list.fields.createdAt'), type: 'date' },
   ]
 }
 
-/** How a value is written, in the reader's language. */
-export interface Written {
-  money: (amount: number) => string
-  day: (date: string) => string
+/** What the preview leads with: do they owe something, and what are they worth. At most two. */
+export const figures = (t: Translate, names: Names) => (row: Customer): InstanceType<typeof Figure>['$props'][] => [
+  { label: t('customers.list.fields.waiting'), value: row.waiting, format: names.money, note: row.late ? t('customers.list.lateNote') : undefined },
+  { label: t('customers.list.fields.revenue'), value: row.revenue, format: names.money, note: row.lastOrderAt ? t('customers.list.lastOrderNote', { when: names.age(row.lastOrderAt) }) : t('customers.list.noOrder') },
+]
+
+/** What the preview says about one, and what of it can be changed there. A note goes first: for one on hold it is the reason. */
+export function facts(t: Translate, names: Names): (row: Customer) => Description[] {
+  return row => {
+    const note: Description = { key: 'note', label: t('customers.list.fields.note'), value: row.note, edit: { multiline: true } }
+    return [
+      ...(row.note ? [note] : []),
+      { key: 'contact', label: t('customers.list.fields.contact'), value: row.contact, edit: true },
+      { key: 'email', label: t('customers.list.fields.email'), value: row.email, href: `mailto:${row.email}`, copy: true, edit: { type: 'email', required: true } },
+      { key: 'city', label: t('customers.list.fields.city'), value: [row.city, names.country(row.country)].filter(Boolean).join(', ') },
+      { key: 'owner', label: t('customers.list.fields.owner'), value: names.owner(row.owner) },
+      { key: 'createdAt', label: t('customers.list.fields.createdAt'), value: names.day(row.createdAt) },
+      ...(row.note ? [] : [note]),
+    ]
+  }
 }
-
-/** What the drawer leads with: at most two numbers. */
-export const figures = (t: Translate, { money }: Written) => (row: Customer) => [
-  { label: t('customers.list.fields.revenue'), value: row.revenue, format: money },
-  { label: t('customers.list.fields.waiting'), value: row.waiting, format: money, note: row.late ? t('customers.list.late') : undefined },
-]
-
-/** What the drawer says about one, and what of it can be changed there. */
-export const facts = (t: Translate, names: Names, { day }: Written) => (row: Customer): Description[] => [
-  { key: 'contact', label: t('customers.list.fields.contact'), value: row.contact, edit: true },
-  { key: 'email', label: t('customers.list.fields.email'), value: row.email, href: `mailto:${row.email}`, copy: true, edit: { type: 'email', required: true } },
-  { key: 'address', label: t('customers.list.fields.address'), value: `${row.street}, ${row.postalCode} ${row.city}, ${names.country(row.country)}` },
-  { key: 'owner', label: t('customers.list.fields.owner'), value: names.owner(row.owner) },
-  { key: 'createdAt', label: t('customers.list.fields.createdAt'), value: day(row.createdAt) },
-  { key: 'note', label: t('customers.list.fields.note'), value: row.note, edit: { multiline: true } },
-]
 
 export interface ListTab {
   value: string
@@ -90,38 +103,17 @@ export interface ListTab {
   status?: CustomerStatus | undefined
 }
 
-/** The counted views (D32): each a fixed clause, never a chip; `?tab=<value>` in the URL. */
+/** The counted views (D32): each a fixed clause, never a chip; `?tab=<value>` in the address. */
 export function tabs(t: Translate): ListTab[] {
   return [{ value: 'all', label: t('customers.list.tabs.all') }, ...statuses.map(status => ({ value: status, label: t(statusKeys[status]), status }))]
 }
 
-export interface RowHandlers {
-  open: (row: Customer) => void
-  remove: (row: Customer) => void
-}
-
-/** The row menu: items carry the livewire call name as `action` (D23). */
-export function rowActions(t: Translate, on: RowHandlers): (row: Customer) => MenuItem[] {
+/** The menu of a row: items carry the livewire call name as `action` (D23). */
+export function rowActions(t: Translate, on: { remove: (row: Customer) => void }): (row: Customer) => MenuItem[] {
   return row => [
-    { label: t('customers.list.actions.open'), icon: 'eye', run: () => on.open(row) },
-    { label: t('customers.list.actions.edit'), icon: 'pencil', to: detailRoute(row.id) },
+    { label: t('customers.list.actions.open'), icon: 'arrow-right', to: detailRoute(row.id) },
+    { label: t('customers.list.actions.edit'), icon: 'pencil', to: { name: 'customers.detail', params: { id: row.id }, query: { edit: '1' } } },
     { label: '-' },
-    { label: t('customers.list.actions.delete'), icon: 'trash', danger: true, action: 'deleteCustomer', run: () => on.remove(row) },
-  ]
-}
-
-export interface BulkAction {
-  label: string
-  icon: IconName
-  /** The livewire call name of a mutating action (D23). */
-  action?: string | undefined
-  danger?: boolean | undefined
-  run: (keys: TableKey[]) => void
-}
-
-export function bulkActions(t: Translate, on: { export: (keys: TableKey[]) => void; remove: (keys: TableKey[]) => void }): BulkAction[] {
-  return [
-    { label: t('customers.list.actions.exportSelected'), icon: 'download', run: on.export },
-    { label: t('customers.list.actions.deleteSelected'), icon: 'trash', action: 'deleteCustomer', danger: true, run: on.remove },
+    { label: t('customers.list.actions.delete'), icon: 'trash-2', danger: true, action: 'deleteCustomer', run: () => on.remove(row) },
   ]
 }

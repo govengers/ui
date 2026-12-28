@@ -72,7 +72,7 @@ const current = defineModel<TableKey | null | undefined>('current')
  * The record that is open over the list or beside it, null for none: a press on a row or Enter opens one, and while one is
  * open the arrow keys and a press go to another.
  */
-const open = defineModel<TableKey | null>('open')
+const open = defineModel<TableKey | null | undefined>('open')
 
 const slots = defineSlots<{
   [cell: `cell-${string}`]: (props: { row: Item; value: unknown }) => unknown

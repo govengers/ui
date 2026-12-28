@@ -32,7 +32,7 @@ Four places in `data.ts`. With this in it, `node copy.mjs ListPage --as client,c
 for other records, the fields change here and in the copied page:
 
 ```ts
-import { email, nonEmpty, oneOf, optional, stringList, type Body } from './rules'
+import { email, nonEmpty, oneOf, optional, partial, stringList, text, type Body } from './rules'
 import { worldOf, type Filter } from './world'
 
 export interface User { id: string; name: string; email: string }
@@ -40,13 +40,14 @@ export interface User { id: string; name: string; email: string }
 // 1. The record as it is stored, and as the pages see it: with what other rows say about it.
 const clientStates = ['active', 'onHold', 'churned'] as const
 export type ClientStatus = (typeof clientStates)[number]
-interface StoredClient { id: string; name: string; email: string; country: string; status: ClientStatus; tags: string[]; owner: string; createdAt: string }
-export interface Client extends StoredClient { revenue: number }
+interface StoredClient { id: string; name: string; contact: string; email: string; city: string; country: string; status: ClientStatus; tags: string[]; note: string; owner: string; createdAt: string }
+export interface Client extends StoredClient { revenue: number; waiting: number; late: boolean; lastOrderAt: string | null; activeAt: string }
 export type ClientsFilter = Filter<Client>
-const newClient = { name: nonEmpty, email, country: nonEmpty, status: oneOf(clientStates), tags: optional(stringList) }
+const newClient = { name: nonEmpty, email, country: nonEmpty, status: oneOf(clientStates), contact: optional(text), city: optional(text), tags: optional(stringList), note: optional(text), owner: optional(nonEmpty) }
 export type CreateClient = Body<typeof newClient>
 
-interface Tables { users: User[]; clients: StoredClient[]; invoices: { id: string; clientId: string; net: number }[] }
+interface Tables { users: User[]; clients: StoredClient[]; invoices: { id: string; clientId: string; net: number; at: string; due: string; paid: boolean }[] }
+const ago = (now: number, days: number): string => new Date(now - days * 86_400_000).toISOString()
 // The second type names the tables that show more than they store.
 const { call, read, define } = worldOf<Tables, { clients: Client }>()
 
@@ -58,17 +59,28 @@ export const world = define({
   seed: ({ now }) => ({
     users: [{ id: 'user-1', name: 'Mirela Vuković', email: 'mirela@example.com' }],
     clients: [
-      { id: 'client-1', name: 'Papierhandel Söllner', email: 'post@soellner.example', country: 'DE', status: 'active', tags: ['partner'], owner: 'user-1', createdAt: new Date(now - 90 * 86_400_000).toISOString() },
+      { id: 'client-1', name: 'Papierhandel Söllner', contact: 'Jette Söllner', email: 'post@soellner.example', city: 'Kassel', country: 'DE', status: 'active', tags: ['partner'], note: '', owner: 'user-1', createdAt: ago(now, 90) },
     ],
-    invoices: [{ id: 'invoice-1', clientId: 'client-1', net: 18_240.55 }, { id: 'invoice-2', clientId: 'client-1', net: 960 }],
+    invoices: [
+      { id: 'invoice-1', clientId: 'client-1', net: 18_240.55, at: ago(now, 40), due: ago(now, 26), paid: true },
+      { id: 'invoice-2', clientId: 'client-1', net: 960, at: ago(now, 4), due: ago(now, -10), paid: false },
+    ],
   }),
   tables: {
     users: { fields: { name: { type: 'string', search: true }, email: 'string' }, sort: ['name'] },
     // 3. What a list may filter, sort and search by, and how a row gets what it does not store.
     clients: {
-      fields: { name: { type: 'string', search: true }, email: { type: 'string', search: true }, country: 'string', status: { type: 'enum', enum: clientStates }, tags: 'stringArray', owner: 'string', revenue: 'float', createdAt: 'time' },
-      sort: ['-createdAt'],
-      show: ({ tables }) => client => ({ ...client, revenue: tables.invoices.reduce((sum, { clientId, net }) => (clientId === client.id ? sum + net : sum), 0) }),
+      fields: {
+        name: { type: 'string', search: true }, contact: { type: 'string', search: true }, email: { type: 'string', search: true }, city: { type: 'string', search: true }, country: 'string', status: { type: 'enum', enum: clientStates },
+        tags: 'stringArray', owner: 'string', revenue: 'float', waiting: 'float', late: 'bool', lastOrderAt: 'time', activeAt: 'time', createdAt: 'time',
+      },
+      sort: ['-activeAt'],
+      show: ({ tables, now }) => client => {
+        const own = tables.invoices.filter(({ clientId }) => clientId === client.id)
+        const sum = (paid: boolean) => own.reduce((total, invoice) => (invoice.paid === paid ? total + invoice.net : total), 0)
+        const lastOrderAt = own.map(({ at }) => at).sort().at(-1) ?? null
+        return { ...client, revenue: sum(true), waiting: sum(false), late: own.some(({ paid, due }) => !paid && due < now()), lastOrderAt, activeAt: lastOrderAt ?? client.createdAt }
+      },
     },
   },
   reads: {
@@ -80,7 +92,15 @@ export const world = define({
   calls: {
     createClient: call({
       upserts: 'clients', body: newClient,
-      run: (context, _: object, body) => context.shown('clients', context.insert('clients', { id: context.id(), tags: [], ...body, owner: context.user, createdAt: context.now() }).id),
+      run: (context, _: object, body) => context.shown('clients', context.insert('clients', { id: context.id(), contact: '', city: '', tags: [], note: '', owner: context.user, ...body, createdAt: context.now() }).id),
+    }),
+    updateClient: call({
+      upserts: 'clients', body: partial(newClient),
+      run: (context, { id }: { id: string }, body) => {
+        context.get('clients', id) // refuses when it is gone
+        context.update('clients', id, body)
+        return context.shown('clients', id)
+      },
     }),
     deleteClient: call({ removes: 'clients', run: (context, { id }: { id: string }) => void context.remove('clients', id) }),
   },
