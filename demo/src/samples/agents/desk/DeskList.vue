@@ -75,7 +75,7 @@ h2 .ui-button { margin-inline-start: auto; }
 /* A ground of its own: a row on its way to another group covers the ones it passes. */
 .row { background: var(--ui-bg); display: block; inline-size: 100%; padding: var(--ui-space-2) var(--ui-space-4); color: inherit; text-decoration: none; }
 @media (hover: hover) { .row:hover { background: var(--ui-surface-2); } }
-.row[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
+.row[aria-current] { background: var(--ui-selected-page); color: var(--ui-on-selected); }
 .row:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 @media (pointer: coarse) { .row { padding-block: var(--ui-space-3); } }
 </style>

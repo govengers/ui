@@ -56,12 +56,12 @@ const says = computed(() => {
 .open { all: unset; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--ui-weight-medium); color: var(--ui-ink); cursor: pointer; }
 /* The whole row opens the line; the button at its end stays its own. */
 .open::after { content: ''; position: absolute; inset: 0; }
-.open:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.open:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; border-radius: var(--ui-item-radius); }
 .says { overflow-wrap: anywhere; text-wrap: pretty; font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
 .says[data-unknown] { color: var(--ui-warning-ink); }
 .amount { text-align: end; white-space: nowrap; font-family: var(--ui-font-figures); }
 .act { --ui-button-ghost-ink: var(--ui-accent); position: relative; z-index: 1; display: flex; justify-content: flex-end; }
-.line[data-marked] { background: var(--ui-selected); color: var(--ui-on-selected); }
+.line[data-marked] { border-radius: var(--ui-item-radius); background: var(--ui-selected-page); color: var(--ui-on-selected); }
 @media (hover: hover) { .line:not([data-marked]):hover { background: var(--ui-surface-2); } }
 @container lines (max-width: 30rem) {
   .line, .line[data-plain] { grid-template: 'who amount' auto 'says act' auto / minmax(0, 1fr) auto; row-gap: var(--ui-space-1); padding-inline: 0; }
