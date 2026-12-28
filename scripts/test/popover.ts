@@ -1,7 +1,7 @@
 // The popover attribute for tests: jsdom does not know it. `usePopovers()` in a test file gives its
 // tests what the browser does with it: open and closed, one automatic popover at a time unless one
 // stands in the other, the focus given back, and the toggle event a moment later.
-import { afterAll, beforeAll } from 'bun:test'
+import { afterAll, afterEach, beforeAll } from 'bun:test'
 
 const state = new WeakMap<Element, { from: Element | null }>()
 const opened = new Set<HTMLElement>()
@@ -23,6 +23,8 @@ function tell(element: HTMLElement, newState: 'open' | 'closed'): void {
 
 function show(this: HTMLElement): void {
   if (state.has(this)) return
+  // One that was taken off the page is closed without a word.
+  for (const gone of opened) if (!gone.isConnected) opened.delete(gone)
   if (this.getAttribute('popover') !== 'manual') for (const other of [...opened]) if (other.getAttribute('popover') !== 'manual' && !other.contains(this)) other.hidePopover()
   state.set(this, { from: document.activeElement })
   opened.add(this)
@@ -53,6 +55,7 @@ export function usePopovers(): void {
       return selector === ':popover-open' ? state.has(this) : own.matches.call(this, selector)
     }
   })
+  afterEach(() => opened.clear())
   afterAll(() => {
     proto.showPopover = own.show
     proto.hidePopover = own.hide

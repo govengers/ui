@@ -27,9 +27,11 @@ export interface Mounted {
 /** The unmount of every view still mounted; setup.ts unmounts what a test left after it. */
 const live = new Set<() => void>()
 
-/** The last one first: each puts back the Date (a sample's clock) that it found, not the one before it. */
-export function unmountAll(): void {
-  for (const unmount of [...live].reverse()) unmount()
+/** The last one first: each puts back the Date (a sample's clock) that it found, not the one before it. One that fails stops none of the others; what it threw is given back. */
+export function unmountAll(): unknown[] {
+  return [...live].reverse().flatMap((unmount) => {
+    try { unmount(); return [] } catch (failure) { return [failure] }
+  })
 }
 
 /** For a view mounted another way (demo/src/samples/testing.ts): it ends after the test like the others. */
@@ -53,15 +55,18 @@ export function mount(component: Component, props: () => Record<string, unknown>
   document.body.append(root)
   const app = createApp({ render: () => h(component, props(), slots) })
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] })
-  app.use(createI18n({ legacy: false, locale: 'en', fallbackLocale: 'en', messages })).use(router).use(livePlugin(pair)).mount(root)
-  // Once only: the test, its file's afterEach and the harness may each ask.
+  let mounted = false
+  // Once only: the test, its file's afterEach and the harness may each ask. Known before the piece is drawn: one that throws on its way leaves nothing behind either.
   const unmount = (): void => {
     if (!live.delete(unmount)) return
-    app.unmount()
-    pair.value.end()
-    root.remove()
+    try { if (mounted) app.unmount() } finally {
+      pair.value.end()
+      root.remove()
+    }
   }
   live.add(unmount)
+  app.use(createI18n({ legacy: false, locale: 'en', fallbackLocale: 'en', messages })).use(router).use(livePlugin(pair)).mount(root)
+  mounted = true
   // Vue drops an event of the millisecond in which its listener came, meant for one that is on its way
   // through the page: a test that presses right after mounting would press nothing, now and then.
   Bun.sleepSync(1)

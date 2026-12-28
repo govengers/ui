@@ -84,7 +84,7 @@ afterEach(async () => {
   const active = dom.window.document.activeElement
   if (active instanceof dom.window.HTMLElement && active !== dom.window.document.body) active.blur()
   const [{ unmountAll }, { toasts }, { disown }, { forget }] = await Promise.all([import('./mount'), import('../../ui/Toast/toast'), import('../../ui/changed'), import('../../ui/Tooltip/tooltip')])
-  unmountAll()
+  const failed = unmountAll()
   dom.window.document.body.replaceChildren()
   // A press the test never let go of: ui/Field/validity.ts waits for its end, and is one for the whole run.
   dom.window.dispatchEvent(new dom.window.Event('blur'))
@@ -95,6 +95,9 @@ afterEach(async () => {
   forget()
   dom.window.localStorage.clear()
   dom.window.sessionStorage.clear()
+  TestResizeObserver.forget()
+  // Last: the test whose view failed on its way out fails, the next one starts clean all the same.
+  if (failed.length > 0) throw failed[0]
 })
 
 // The site's list of pieces, which Vite makes from the cards (demo/plugins/catalog.ts).
@@ -112,7 +115,9 @@ let next = 0
 plugin({
   name: 'vue-sfc',
   setup(build) {
-    build.onLoad({ filter: /\.vue$/ }, async ({ path }) => {
+    // `import('./Page.vue?fresh')` is a copy of its own, for a piece that keeps something for the whole document.
+    build.onLoad({ filter: /\.vue(\?\w+)?$/ }, async ({ path: asked }) => {
+      const path = asked.replace(/\?\w+$/, '')
       const { descriptor, errors } = parse(await Bun.file(path).text(), { filename: path })
       if (errors.length > 0) throw errors[0]
       const script = compileScript(descriptor, { id: `t${next++}`, inlineTemplate: true })

@@ -4,7 +4,8 @@ import { expect, jest, test } from 'bun:test'
 import { defineComponent, h, onBeforeUnmount } from 'vue'
 import { toast, toasts } from '../../ui/Toast/toast'
 import { isOwn, own } from '../../ui/changed'
-import { mount, onUnmountAll } from './mount'
+import { mount, onUnmountAll, unmountAll } from './mount'
+import { pristine } from './pristine'
 
 let leaked = false
 let unmounted = false
@@ -74,6 +75,27 @@ test('a press right after the render reaches every listener on its way, also in 
   Date.now = () => 1_800_000_000_000
   try { mount(Pressed).root.querySelector('button')!.click() } finally { Date.now = now }
   expect(heard).toBe(2)
+})
+
+test('a document is put back as it was: its classes, its head, its language, its address', () => {
+  const putBack = pristine(window as Window & typeof globalThis)
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 777 })
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false })
+  document.head.append(document.createElement('style'))
+  document.documentElement.dataset['theme'] = 'dark'
+  history.replaceState(null, '', '/apps?item=3')
+  putBack()
+  expect([document.body.clientWidth, navigator.onLine, document.head.childElementCount, document.documentElement.outerHTML.slice(0, 6), location.href]).toEqual([0, true, 0, '<html>', 'https://app.example/'])
+})
+
+test('a view that fails on its way out stops none of the others, and one that never came leaves nothing', () => {
+  let ended = 0
+  onUnmountAll(() => { ended += 1 })
+  onUnmountAll(() => { throw new Error('gone') })
+  onUnmountAll(() => { ended += 1 })
+  expect(() => mount(() => { throw new Error('never drawn') })).toThrow('never drawn')
+  expect(unmountAll().map((failure) => (failure as Error).message)).toEqual(['gone'])
+  expect([ended, document.body.childElementCount]).toEqual([2, 0])
 })
 
 test('a test ends while a call of the person is still under way', () => {

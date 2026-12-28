@@ -10,16 +10,17 @@ import Page from './Page.vue'
 const wait = () => new Promise(resolve => setTimeout(resolve, 5))
 
 test('the first pages of a document stand, the next one arrives', async () => {
-  const first = mount(() => [h(Page as Component), h(Page as Component)])
+  // A copy of its own: another test of this process may have shown a page before.
+  const { default: Fresh } = await import('./Page.vue?fresh' as string) as { default: Component }
+  const first = mount(() => [h(Fresh), h(Fresh)])
   await settle()
   const before = [...first.root.querySelectorAll('.ui-page')].map(page => page.hasAttribute('data-arrives'))
   await wait()
   first.unmount()
-  const next = mount(Page as Component, () => ({ 'data-page': 'orders.detail', width: 'fill' }))
+  const next = mount(Fresh, () => ({ 'data-page': 'orders.detail', width: 'fill' }))
   await settle()
   const page = next.root.querySelector<HTMLElement>('.ui-page')!
-  // Another test of this process may have shown a page before.
-  expect(new Set(before).size).toBe(1)
+  expect(before).toEqual([false, false])
   expect([page.dataset['page'], page.dataset['width'], page.hasAttribute('data-arrives')]).toEqual(['orders.detail', 'fill', true])
   next.unmount()
 })
