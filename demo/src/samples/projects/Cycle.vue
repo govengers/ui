@@ -26,6 +26,8 @@ import CycleDay from './cycle/CycleDay.vue'
 import OpenIssues from './cycle/OpenIssues.vue'
 import Outcome from './cycle/Outcome.vue'
 import Room from './cycle/Room.vue'
+import IssuePane from './issue/IssuePane.vue'
+import { provideOpening } from './issue/opening'
 import { teams } from './model'
 import { useNewIssue } from './newIssue'
 import { useRoom } from './room'
@@ -63,6 +65,7 @@ const after = computed(() => report.value && without(report.value, daysOf(ticked
 const body = useTemplateRef<HTMLElement>('body')
 /** Course and list side by side: then the page stands, and the list scrolls beside the chart it changes. */
 const wide = useRoom(body, 54)
+provideOpening(() => !wide.value)
 
 const title = computed(() => {
   if (report.value === undefined || head.value === undefined) return t('projects.cycle.other', { number: shown.value })
@@ -122,6 +125,7 @@ useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the ques
 
     <!-- Before the rest: what stands last on this page takes the height that is left. -->
     <CloseCycle v-if="whole.data.value && whole.data.value.report.state === 'current'" v-model="closing" :page="whole.data.value" @closed="go" />
+    <IssuePane />
 
     <EmptyState v-if="head === 'empty'" kind="first-use" :title="t('projects.cycle.title.empty', { number: shown })" :description="t('projects.cycle.emptyText')">
       <template #action><Button variant="primary" data-action="createIssue" @click="create({ cycle: shown })"><template #icon><Icon name="plus" /></template>{{ t('projects.frame.newIssue') }}</Button></template>

@@ -7,9 +7,9 @@ import Button from '../../../../../ui/Button/Button.vue'
 import Card from '../../../../../ui/Card/Card.vue'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
 import { formatNumber } from '../../../../../ui/format'
-import { to } from '../areas'
 import type { Day } from '../days'
 import { useDirectory } from '../directory'
+import { useOpening } from '../issue/opening'
 import type { Issue } from '../model'
 import { daysOf } from '../rules/issues'
 import type { CyclePage } from '../server/reads'
@@ -20,6 +20,7 @@ const day = defineModel<Day | null>('day', { required: true })
 const { t, locale } = useI18n()
 const words = useWords()
 const { firstNameOf } = useDirectory()
+const { to, shows } = useOpening()
 
 interface Row { id: string; title: string; person: string; at: string; days: string }
 const signed = (days: number): string => new Intl.NumberFormat(locale.value, { signDisplay: 'exceptZero' }).format(days)
@@ -43,6 +44,7 @@ const view = computed((): { title: string; text?: string | undefined; rows: Row[
     rows: report.changes.map(({ issue, title, at, days }) => ({ id: issue, title: `${issue} ${title}`, person: '', at: words.day(at), days: signed(days) })),
   }
 })
+shows({ ids: () => view.value.rows.map(({ id }) => id), beside: true })
 const columns = computed((): TableColumn[] => [
   { key: 'title', label: t('projects.fields.title'), wrap: true },
   ...(day.value === null ? [{ key: 'at', label: t('projects.cycle.when'), width: '7rem' }] : [{ key: 'person', label: t('projects.fields.person'), width: '7rem' }]),
@@ -53,7 +55,7 @@ const columns = computed((): TableColumn[] => [
 <template>
   <Card class="day" flush :title="view.title" :description="view.text">
     <template v-if="day !== null" #actions><Button size="sm" variant="ghost" @click="day = null">{{ t('projects.cycle.back') }}</Button></template>
-    <Table v-if="view.rows.length > 0" :columns="columns" :rows="view.rows" row-key="id" :caption="view.title" :row-to="({ id }) => to('issue', { params: { id } })" />
+    <Table v-if="view.rows.length > 0" :columns="columns" :rows="view.rows" row-key="id" :caption="view.title" :row-to="({ id }) => to(id)" />
     <p v-else-if="view.none" class="none">{{ view.none }}</p>
   </Card>
 </template>

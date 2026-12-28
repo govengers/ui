@@ -3,7 +3,7 @@
 // report that shows how long they take, once there is one.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useLive } from '@/api/vue'
 import { to } from '../areas'
 import type { Issue } from '../model'
@@ -12,6 +12,7 @@ import { live } from '../world'
 
 const props = defineProps<{ issue: Issue }>()
 const { t } = useI18n()
+const route = useRoute()
 const words = useWords()
 const flow = useLive(live.flow, () => ({}))
 const says = computed(() => {
@@ -21,7 +22,7 @@ const says = computed(() => {
 </script>
 
 <template>
-  <p v-if="says" class="late">{{ t('projects.issue.age', says) }} <RouterLink v-if="to('flow')" :to="to('flow')!">{{ t('projects.nav.flow') }}</RouterLink></p>
+  <p v-if="says" class="late">{{ t('projects.issue.age', says) }} <RouterLink v-if="to('flow') && route.name !== 'flow'" :to="to('flow')!">{{ t('projects.nav.flow') }}</RouterLink></p>
 </template>
 
 <style scoped>

@@ -15,6 +15,7 @@ import { useCommands, type IssuePatch } from '../commands'
 import { useDirectory } from '../directory'
 import Mark from '../Mark.vue'
 import { marks } from '../marks'
+import { useOpening } from '../issue/opening'
 import type { Issue } from '../model'
 import { useLift } from '../parts/lift'
 import { weeksOf, type CycleReport } from '../rules/cycle'
@@ -33,6 +34,7 @@ const { firstNameOf } = useDirectory()
 const { bulkUpdateIssues } = useCommands()
 const itemOf = useIssueItems()
 const load = useLive(live.workload)
+const { open, shows } = useOpening()
 
 const report = computed(() => props.page?.report)
 const next = computed(() => props.page?.next ?? undefined)
@@ -83,6 +85,7 @@ const own = computed({
   set: (ids: string[]) => { const here = new Set(props.page?.open.map(({ id }) => id)); selected.value = [...selected.value.filter((id) => !here.has(id)), ...ids] },
 })
 const list = useTemplateRef<{ focus: (id?: string) => void }>('list')
+shows({ ids: () => groups.value.flatMap(({ items }) => items.map(({ id }) => id)), focus: (id) => list.value?.focus(id) })
 const moving = ref(false)
 async function move(patch: IssuePatch): Promise<void> {
   if (props.ticked.length === 0 || moving.value) return
@@ -112,7 +115,7 @@ useLift(computed(() => outcome.value?.parentElement))
   <Card class="open" flush :title="title">
     <p class="wish"><template v-if="wish">{{ wish }}</template><Skeleton v-else :lines="2" /></p>
     <div class="rows">
-      <ItemList ref="list" v-model:selected="own" :label="title" :groups="groups" :of="of" selectable :follow="false" :loading="page === undefined" :loading-rows="8">
+      <ItemList ref="list" v-model:selected="own" :model-value="open" :label="title" :groups="groups" :of="of" selectable :follow="false" :loading="page === undefined" :loading-rows="8">
         <template #groupEnd="{ group }"><span class="sum">{{ daysIn(group.id) }}</span></template>
         <template #text="{ item }"><Mark kind="priority" :value="item.priority" bare /> {{ item.text }}</template>
         <template #empty>{{ t('projects.cycle.nothingOpen') }}</template>

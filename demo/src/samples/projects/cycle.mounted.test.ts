@@ -61,6 +61,17 @@ describe('the running cycle', () => {
     expect([stored(app, 'FW-219').cycle, stored(app, 'APP-138').cycle, app.router.currentRoute.value.query['out']]).toEqual([30, 29, 'APP-138'])
   })
 
+  test('an issue opens over the page, J goes on through the list, and the focus is on its row afterwards', async () => {
+    const app = await open('/cycles/29')
+    await press(row(app, 'FW-219').querySelector<HTMLElement>('.ui-item__press'))
+    expect([app.router.currentRoute.value.path, app.router.currentRoute.value.query['item'], said(document.querySelector('dialog[open] h2'))]).toEqual(['/cycles/29', 'FW-219', 'Keep the last 20 faults across a reset'])
+    key(document.activeElement!, 'j')
+    await settle(10)
+    expect(app.router.currentRoute.value.query['item']).toBe('APP-138')
+    await press(document.querySelector<HTMLElement>('dialog[open] button[aria-label="Close"]'))
+    expect([app.router.currentRoute.value.query['item'], document.activeElement?.closest('[data-row]')?.getAttribute('data-row')]).toEqual([undefined, 'APP-138'])
+  })
+
   test('a day of the chart shows what was finished on it', async () => {
     const app = await open('/cycles/29?day=2027-02-09')
     const { engine } = app

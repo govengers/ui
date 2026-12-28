@@ -2,8 +2,8 @@
 // speaks for or against leaving it: what it waits for, or until when it is due.
 import { useI18n } from 'vue-i18n'
 import type { ListItem } from '../../../../../ui/ItemList/ItemList.vue'
-import { to } from '../areas'
 import { useDirectory } from '../directory'
+import { useOpening } from '../issue/opening'
 import type { Issue, Priority } from '../model'
 import { useWords } from '../words'
 
@@ -13,12 +13,13 @@ export function useIssueItems(): (issue: Issue, note?: string) => IssueItem {
   const { t } = useI18n()
   const { firstNameOf } = useDirectory()
   const words = useWords()
+  const { to } = useOpening()
   return (issue, note) => {
     const { id, title, estimate, assignee, waitsFor, due, finished, priority } = issue
     const isDue = due !== null && finished === null
     return {
       id, title, priority,
-      to: to('issue', { params: { id } }),
+      to: to(id),
       end: estimate === null ? undefined : words.days(estimate),
       text: [id, firstNameOf(assignee)].filter(Boolean).join(', '),
       note: note ?? (waitsFor.length > 0 ? t('projects.cycle.waits', { others: waitsFor.join(', ') }) : isDue ? t('projects.today.due', { day: words.day(due) }) : undefined),

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // What became of the issues of a closed cycle: those that moved on, with where they are now, and
 // those that were done in it.
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Card from '../../../../../ui/Card/Card.vue'
 import ItemList, { type ItemGroup } from '../../../../../ui/ItemList/ItemList.vue'
 import { marks } from '../marks'
+import { useOpening } from '../issue/opening'
 import type { Issue } from '../model'
 import { daysOf, isOpen } from '../rules/issues'
 import type { CyclePage } from '../server/reads'
@@ -16,19 +17,22 @@ const props = defineProps<{ page: CyclePage; of: string; /** What was done stays
 const { t } = useI18n()
 const words = useWords()
 const itemOf = useIssueItems()
+const { open, shows } = useOpening()
 
 const now = (issue: Issue): string => (!isOpen(issue) ? t(marks.status[issue.status].word) : issue.cycle === null ? t('projects.cycle.nowBacklog') : t('projects.cycle.nowIn', { number: issue.cycle }))
 const groups = computed((): ItemGroup<IssueItem>[] => [
   { id: 'moved', label: t('projects.cycle.moved'), items: props.page.rolled.map((issue) => itemOf(issue, now(issue))) },
   { id: 'done', label: t('projects.marks.done'), folds: true, items: props.page.finished.map((issue) => itemOf(issue, words.day(issue.finished!))) },
 ])
+const list = useTemplateRef<{ focus: (id: string) => void }>('list')
+shows({ ids: () => groups.value.flatMap(({ items }) => items.map(({ id }) => id)), focus: (id) => list.value?.focus(id) })
 const folded = ref<string[]>(props.brief ? ['done'] : [])
 const daysIn = (group: string): string => words.days(daysOf(group === 'moved' ? props.page.rolled : props.page.finished))
 </script>
 
 <template>
   <Card class="outcome" flush :title="t('projects.cycle.outcome')">
-    <ItemList v-model:folded="folded" :label="t('projects.cycle.outcome')" :groups="groups" :of="of" :follow="false">
+    <ItemList ref="list" v-model:folded="folded" :model-value="open" :label="t('projects.cycle.outcome')" :groups="groups" :of="of" :follow="false">
       <template #groupEnd="{ group }"><span class="sum">{{ daysIn(group.id) }}</span></template>
     </ItemList>
   </Card>
