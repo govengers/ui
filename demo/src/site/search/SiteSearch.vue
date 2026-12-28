@@ -30,7 +30,7 @@ function few(among: readonly Piece[], text: string, limit: number): PaletteAnswe
 const groups: PaletteGroup[] = [
   group('pieces', 'Pieces', (text) => few(parts, text, 7), (text) => ({ path: '/components', query: { find: text } })),
   group('guides', 'Guides', (text) => few(guides, text, 3)),
-  group('elsewhere', 'Not in the collection', (text) => insteadOf(elsewhere, there, text)),
+  group('elsewhere', 'Not here, take instead', (text) => insteadOf(elsewhere, there, text)),
   group('looks', 'Looks', (text) => find(looks, (look) => ({ name: look.preset, words: [], line: look.suits }), text, 3).map(({ thing }) => ({ id: reach(`/looks/${thing.preset}`) ? `/looks/${thing.preset}` : '/looks', label: titleOf(thing.preset), hint: thing.suits }))),
 ]
 
