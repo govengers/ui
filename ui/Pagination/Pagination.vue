@@ -165,5 +165,8 @@ function go(page: number): void {
 @container (max-width: 45.99rem) {
   .ui-pagination__pages, .ui-pagination__row:not([data-single]) > .ui-pagination__size { display: none; }
   .ui-pagination__here { display: block; }
+  /* With large text the count takes a line of its own, before it is a column of single words. */
+  .ui-pagination__row { flex-wrap: wrap; }
+  .ui-pagination__range { flex-basis: 5.5rem; }
 }
 </style>
