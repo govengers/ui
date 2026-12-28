@@ -38,8 +38,8 @@ defineSlots<{
 const { t, locale } = useI18n()
 /** A pasted page of text is no name for what was searched. */
 const searched = computed(() => {
-  const words = props.query?.trim() ?? ''
-  return words.length > 60 ? `${words.slice(0, 58).replace(/\s+\S{0,20}$/, '')}…` : words
+  const words = [...props.query?.trim() ?? '']
+  return words.length > 60 ? `${words.slice(0, 58).join('').replace(/\s+\S{0,20}$/, '')}…` : words.join('')
 })
 const set = computed(() => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(props.filters ?? []))
 
@@ -92,15 +92,16 @@ onBeforeUnmount(() => {
 /* On the middle of the title's first line. */
 .ui-empty-state__icon { margin-block-start: calc((1em * var(--ui-leading-tight) - var(--ui-icon-md)) / 2); color: var(--ui-muted); }
 .ui-empty-state[data-kind="failed"] .ui-empty-state__icon { color: var(--ui-danger); }
-.ui-empty-state__description { color: var(--ui-muted); font-size: var(--ui-text-sm); text-wrap: pretty; }
+.ui-empty-state__description { color: var(--ui-muted); font-size: var(--ui-text-sm); overflow-wrap: anywhere; text-wrap: pretty; }
 .ui-empty-state__action { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block-start: var(--ui-space-3); }
 
 /* The first time somebody comes here this is the content, not a message about it. */
 .ui-empty-state[data-kind="first-use"] .ui-empty-state__title { font-family: var(--ui-font-display); font-size: var(--ui-text-xl); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); }
 .ui-empty-state[data-kind="first-use"] .ui-empty-state__description { color: var(--ui-ink-2); font-size: var(--ui-text-md); }
 .ui-empty-state[data-kind="first-use"] .ui-empty-state__words { gap: var(--ui-space-2) var(--ui-space-3); }
-/* An example that goes on below: it ends in nothing and nothing in it takes a press. */
-.ui-empty-state__preview { flex: 1 1 18rem; min-width: 0; mask-image: linear-gradient(black 30%, transparent); user-select: none; }
+/* An example that goes on below: only its last row ends in nothing, those before are there to be read. Nothing
+   in it takes a press. */
+.ui-empty-state__preview { flex: 1 1 18rem; min-width: 0; mask-image: linear-gradient(black 65%, transparent); user-select: none; }
 
 .ui-empty-state[data-page] { padding-block: var(--ui-space-8); }
 .ui-empty-state[data-page] .ui-empty-state__title { font-family: var(--ui-font-display); font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); }

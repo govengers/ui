@@ -44,15 +44,20 @@ Do not load:
 | other pieces | one piece per need |
 
 ```vue
-<EmptyState v-if="list.error.value" kind="failed" title="The orders did not load" :description="errorText(list.error.value, t)">
-  <template #action><Button @click="list.retry()">Try again</Button></template>
-</EmptyState>
-<EmptyState v-else-if="narrowed" :query="search" :filters="['Overdue', 'Denmark']">
-  <template #action><Button @click="clear">Clear filters</Button></template>
-</EmptyState>
-<EmptyState v-else kind="first-use" title="No orders yet" description="An order appears here as soon as a customer places one.">
-  <template #action><Button variant="primary" data-action="createOrder">New order</Button></template>
-</EmptyState>
+<!-- "None yet" may only be said once the answer is there: until then the Skeleton stands in its place. -->
+<Skeleton :loading="orders.loading.value && !rows.length" shape="row" :count="6">
+  <EmptyState v-if="orders.error.value && !rows.length" kind="failed" title="The orders did not load" :description="errorText(orders.error.value, t)">
+    <template #action><Button @click="orders.retry()">Try again</Button></template>
+  </EmptyState>
+  <EmptyState v-else-if="!rows.length && narrowed" :query="search" :filters="['Overdue', 'Denmark']">
+    <template #action><Button @click="clear">Clear filters</Button></template>
+  </EmptyState>
+  <EmptyState v-else-if="!rows.length" kind="first-use" title="No orders yet" description="An order appears here as soon as a customer places one.">
+    <template #action><Button variant="primary" data-action="createOrder" @click="creating = true">New order</Button></template>
+  </EmptyState>
+  <OrderList v-else :orders="rows" />
+</Skeleton>
+<p class="ui-visually-hidden" role="status">{{ narrowed ? `${rows.length} orders match` : '' }}</p>
 ```
 
 ## Props
@@ -82,7 +87,7 @@ Do not load:
 |------|---------|
 | default | in place of `description`, for a sentence with a link |
 | `action` | the one Button |
-| `preview` | `first-use`: an example of what will stand here, two to four rows. It fades out below, is hidden from assistive technology and cannot be pressed. Say "An example" in it |
+| `preview` | `first-use`: an example of what will stand here, three or four rows. The last one fades out, it is hidden from assistive technology and cannot be pressed. Say "An example" in it |
 
 ## Motion
 
@@ -108,7 +113,8 @@ When another Button took its place ("Clear filters" after "Clear search"), that 
 
 - It has no padding: a card, a table cell or the page around it gives the room. In a place without any, wrap it.
 - Only `failed` is an alert. A list that got empty by a search has to say so itself, in a `role="status"` that was there
-  before: a region that appears together with its text is often not read.
+  before, as in the example: a region that appears together with its text is often not read.
+- After "Try again" say something new when it failed again ("Still no answer at 18:12"), or the press looks lost.
 - Decide between `first-use` and `filtered` only when the answer belongs to the current query, or a "create the first one"
   flashes up while records exist (the `stale` of [SearchTable](../blocks/SearchTable/SearchTable.md)).
 - The title is a `p`, because it stands in a region that has its heading; with `page` it is the heading.
