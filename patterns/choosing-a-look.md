@@ -40,7 +40,9 @@ A white pill means "you are here" and nothing else.
 
 `harbour` keeps orange for one message, somebody is needed: the number at an area, a Badge of the tone `warning`.
 Give it to no chart, no Button and no decoration; a brand that is orange itself takes another look. Start with the
-`WatchDashboard` and with clock times, not with a figure.
+`WatchDashboard` and with clock times, not with a figure. Its navy holds what one glances at, the areas at the side and
+the strip of the last hours along the foot; work never stands on it. In a list only the rows are plates: the names of
+columns and groups lie on the page, so put no box around a table.
 
 `orchard` gives each of its two colours one meaning: plum is what one presses, leaf green what one has chosen, an area, a
 tab, a row, a tick. A page never uses the green for "good"; that is the pine of `success`. The look lives from
