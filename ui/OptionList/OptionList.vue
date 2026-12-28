@@ -3,7 +3,7 @@
 // person's typed words marked, and what stands there instead of rows: a placeholder while they load,
 // why they did not come, nothing found, and the row that makes a new one. What happens in it is in
 // options.ts; where it opens is OptionPanel.vue.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
@@ -12,7 +12,7 @@ import { highlight, moveActive, typeAhead, type ListOption } from '../listbox'
 import type { Keys } from '../shortcuts'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import { errorText } from '../submit'
-import type { OptionListState, OptionValue } from './options'
+import { rowLimit, type OptionListState, type OptionValue } from './options'
 import OptionFace from './OptionFace.vue'
 
 const props = withDefaults(defineProps<{
@@ -46,10 +46,10 @@ const root = ref<HTMLElement | null>(null)
 const list = props.list
 const loading = computed(() => list.state.value === 'loading')
 const place = computed(() => (list.rows.value.some((row) => row.avatar) ? 'person' : list.rows.value.some((row) => row.icon) ? 'icon' : undefined))
-const listed = computed(() => list.rows.value.length > 0 || list.offered.value !== null)
-const more = computed(() => (list.state.value !== 'failed' && list.total.value > list.rows.value.length && list.rows.value.length > 0 ? t('ui.moreResults', { n: list.rows.value.length, total: list.total.value }) : ''))
+const listed = computed(() => list.sections.value.length > 0 || list.offered.value !== null)
+const more = computed(() => (list.state.value !== 'failed' && list.total.value > list.rows.value.length && list.rows.value.length > 0 ? t('ui.moreResults', { n: Math.min(list.rows.value.length, rowLimit), total: list.total.value }) : ''))
 const nothing = computed(() => {
-  if (list.state.value !== 'ready' || list.rows.value.length > 0) return ''
+  if (list.state.value !== 'ready' || list.sections.value.length > 0) return ''
   return list.asked.value ? t('ui.noOptionFor', { text: list.asked.value }) : t(list.offers.value ? 'ui.noOptionYet' : 'ui.noOptions')
 })
 const why = computed(() => (list.state.value === 'failed' ? errorText(list.failure.value, t) : list.refused.value === undefined ? '' : errorText(list.refused.value, t)))
@@ -71,7 +71,7 @@ function select(): void {
 }
 
 /**
- * A list that goes on ends inside a row, also where headings and rows of two lines stand
+ * A list that goes on ends inside the words of a row, also where headings and rows of two lines stand
  * above it: a whole row at the edge looks like the last one, and fading like one that cannot be taken.
  */
 function cut(): void {
@@ -80,18 +80,12 @@ function cut(): void {
   element.style.maxHeight = ''
   const { clientHeight, scrollHeight, offsetTop } = element
   if (scrollHeight <= clientHeight || getComputedStyle(element).maxHeight === 'none') return
-  const ends = [...element.querySelectorAll<HTMLElement>('[role="option"]')].map((row) => row.offsetTop - offsetTop + 0.7 * row.offsetHeight)
+  const ends = [...element.querySelectorAll<HTMLElement>('[role="option"]')].map((row) => row.offsetTop - offsetTop + 0.55 * row.offsetHeight)
   element.style.maxHeight = `${ends.filter((end) => end <= clientHeight).at(-1)}px`
 }
 watch(list.sections, cut, { flush: 'post' })
-/** It is drawn before its panel is shown, and has no height until then. */
-const shown = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
-  if (!box.value?.clientHeight) return
-  shown!.disconnect()
-  cut()
-})
-onMounted(() => shown?.observe(root.value!))
-onBeforeUnmount(() => shown?.disconnect())
+/** Its panel is shown right after it is drawn, and it has no height until then. */
+onMounted(() => void nextTick(cut))
 
 function hover(index: number): void {
   if (list.state.value === 'ready' && list.isEnabled(index) && list.active.value !== index) list.activate(index, false)
@@ -194,6 +188,10 @@ function onKeydown(event: KeyboardEvent): void {
           </slot></span>
           <span v-if="!several" class="ui-option-list__check"><Icon v-if="tick(option)" name="check" size="sm" /></span>
         </div>
+        <div v-for="word in section.coming" :key="`coming ${word}`" class="ui-option-list__row" role="option" data-coming aria-selected="false" aria-disabled="true" aria-busy="true">
+          <Icon name="loader-circle" busy class="ui-option-list__icon" />
+          <span class="ui-option-list__words">{{ word }}</span>
+        </div>
       </div>
       <div v-if="list.offered.value !== null" class="ui-option-list__section" role="none">
         <div
@@ -235,7 +233,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 .ui-option-list__rows, .ui-option-list__waiting { flex: 0 1 auto; min-height: 0; padding: var(--ui-space-1); }
 /* The last row is cut and fades: the list goes on, also where scrollbars hide. */
-.ui-option-list__rows { max-height: calc(var(--ui-option-h, var(--ui-control-h)) * 7.8 + var(--ui-space-1)); overflow-y: auto; overscroll-behavior: contain; outline: 0; }
+.ui-option-list__rows { max-height: calc(var(--ui-option-h, var(--ui-control-h)) * 7.55 + var(--ui-space-1)); overflow-y: auto; overscroll-behavior: contain; outline: 0; }
 .ui-option-list__section + .ui-option-list__section { margin-block-start: var(--ui-space-1); }
 .ui-option-list__section + .ui-option-list__section:not([role="group"]) { padding-block-start: var(--ui-space-1); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .ui-option-list__heading { position: sticky; inset-block-start: calc(-1 * var(--ui-space-1)); z-index: 1; padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-1); background: var(--ui-raised); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: var(--ui-leading-tight); }
@@ -259,6 +257,7 @@ function onKeydown(event: KeyboardEvent): void {
 .ui-option-list__row[data-active] { background: var(--ui-surface-2); outline: 2px solid transparent; outline-offset: -2px; }
 .ui-option-list:not([data-several]) .ui-option-list__row[data-active][data-chosen="chosen"] { background: color-mix(in srgb, var(--ui-selected) 96%, var(--ui-ink)); }
 .ui-option-list__row[aria-disabled] { color: var(--ui-muted); cursor: not-allowed; }
+.ui-option-list__row[data-coming] { cursor: progress; }
 /* Old rows step back when the new ones take long; they stay readable and can still be taken. */
 .ui-option-list__section { transition: opacity var(--ui-duration-fast) var(--ui-ease); }
 .ui-option-list__rows[aria-busy] .ui-option-list__section { opacity: 0.6; transition-delay: var(--ui-loading-delay); }

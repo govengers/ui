@@ -182,6 +182,33 @@ describe('faster than the server', () => {
     await flush()
     expect([tokens(), input.value]).toEqual([['Bo Li'], 'Nobody'])
   })
+
+  test('on a phone the sheet covers the tokens: it turns below the chosen ones, and stays there', async () => {
+    const before = globalThis.matchMedia
+    globalThis.matchMedia = (() => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined })) as never
+    try {
+      const { asked, create } = server()
+      const tags = ['Budget', 'Contract', 'Heating', 'House rules', 'Minutes', 'Offer', 'Roof', 'Yard'].map((label) => ({ value: label, label }))
+      const { root, input, press, emitted } = setup({ options: tags, modelValue: ['Roof'], create })
+      const first = () => [...root.querySelectorAll('[role="option"]')].slice(0, 3).map((row) => `${row.textContent?.trim()} ${row.getAttribute('aria-busy') ?? row.getAttribute('aria-selected')}`)
+      input.click()
+      await flush()
+      const field = root.querySelector<HTMLInputElement>('.ui-option-list__field')!
+      field.value = 'Stairs'
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      await flush()
+      await press('Enter', field)
+      expect([field.value, first()]).toEqual(['', ['Roof true', 'Stairs true', 'Budget false']])
+      expect(root.querySelectorAll('[role="option"][aria-busy]')).toHaveLength(1)
+      asked[0]!.answer({ value: 'Stairs', label: 'Stairs' })
+      await flush()
+      expect(emitted).toEqual([['Roof', 'Stairs']])
+      expect(first()).toEqual(['Roof true', 'Stairs true', 'Budget false'])
+      expect(root.querySelectorAll('[role="option"][aria-busy]')).toHaveLength(0)
+    } finally {
+      globalThis.matchMedia = before
+    }
+  })
 })
 
 describe('the list', () => {

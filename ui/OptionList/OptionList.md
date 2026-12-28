@@ -60,7 +60,7 @@ Do not load:
 | `search` | `(text, signal) => Promise<{ options, total? }>`: asks the server; wins over `options`. Only the newest answer counts |
 | `create` | `(text) => ListOption`, or a promise of it: a last row offers what was typed and is not there. What it throws is said under the row |
 | `none` | a first row that takes the value away; its option has the value `''` |
-| `selected` | the options of chosen values that `options` does not hold |
+| `selected` | the options of chosen values that `options` does not hold. What is chosen and not among the first 50 rows stands on top |
 
 | Hook | What |
 |------|------|
@@ -68,6 +68,7 @@ Do not load:
 | `take(option)` | a row was taken: change the value, close or stay open |
 | `several` | the chosen ones of a long list stand on top when it opens |
 | `chosenFirst()` | with `several`: `false` keeps them in their place, for a field that shows them itself |
+| `coming()` | words that are still being made or looked up, for a list that covers its field: they turn below the chosen ones, and `arrived(options)` leaves them there |
 
 ```ts
 const list = useOptions(props, {

@@ -132,7 +132,7 @@ Fill the field `name` and press Enter, or click `[role=option][data-value="ada"]
   token has no X. What it refuses goes back into the text, before what is typed there, and the list or the
   field says why.
 - The chosen ones keep their place in the list, ticked: they stand as tokens right above it. In the sheet
-  of a phone, which covers them, they come first.
+  of a phone, which covers them, they come first, and a new one turns below them until it is there.
 - The new option must be found later: add it to `options`, or pass it in `selected`. Until the page is
   loaded again the field remembers its label by itself.
 - `required` is met by one token, not by typed text.

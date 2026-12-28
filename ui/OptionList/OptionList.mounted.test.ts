@@ -99,6 +99,16 @@ describe('the rows', () => {
     expect(unknown.labels()[0]).toBe('organ')
   })
 
+  test('one that is chosen far down a long list stands on top, else nothing would say which it is', () => {
+    const zones = Array.from({ length: rowLimit + 20 }, (_, nth) => ({ value: nth, label: `Zone ${nth}` }))
+    const far = setup({ options: zones }, { chosen: [rowLimit + 7] })
+    far.list.show()
+    expect([far.labels()[0], far.labels()[1], far.active()]).toEqual([`Zone ${rowLimit + 7}`, 'Zone 0', rowLimit + 7])
+    const near = setup({ options: zones }, { chosen: [3] })
+    near.list.show()
+    expect([near.labels()[0], near.active()]).toEqual(['Zone 0', 3])
+  })
+
   test('of a long list the chosen ones come first when it opens, and none jumps while it is open', () => {
     const many = Array.from({ length: fewOptions + 3 }, (_, nth) => ({ value: nth, label: `Lamp ${nth}` }))
     const { list, labels, values } = setup({ options: many }, { chosen: [6], several: true })

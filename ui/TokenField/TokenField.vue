@@ -58,11 +58,11 @@ const source: OptionSource = {
   get selected() { return props.selected },
   get create() { return props.create && make },
 }
-const list = useOptions(source, { several: true, chosenFirst: () => sheet.value, values: () => props.modelValue, take })
+const list = useOptions(source, { several: true, chosenFirst: () => sheet.value, coming: () => (sheet.value ? coming.value.map(({ label }) => label) : []), values: () => props.modelValue, take })
 const { open, text, left, waiting } = list
 const sheet = useSheet(open, () => props.search !== undefined || (props.options?.length ?? 0) > fewOptions)
 const { coming, bring } = useComing((found) => {
-  found.forEach(list.remember)
+  list.arrived(found)
   add(found)
 }, back)
 const { onItsWay, hush } = useLeftText(input, list, () => coming.value[0]?.label)

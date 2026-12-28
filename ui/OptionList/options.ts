@@ -37,6 +37,8 @@ export interface OptionHooks {
   several?: boolean | undefined
   /** Of several: whether they do. Not where they stand right above the list, as tokens. */
   chosenFirst?: (() => boolean) | undefined
+  /** New ones that are still being made, for a list that covers the field: they turn below the chosen ones. */
+  coming?: (() => readonly string[]) | undefined
 }
 
 /** What was typed and left without a choice; `why` is what kept the server from finding or making it. */
@@ -47,6 +49,8 @@ export interface OptionSection {
   kind: 'chosen' | 'rest'
   name: string | undefined
   rows: { option: ListOption; index: number }[]
+  /** Words that are no option yet. */
+  coming?: readonly string[] | undefined
 }
 
 export interface OptionListState {
@@ -81,7 +85,8 @@ export interface OptionListState {
   optionId: (index: number) => string
   /** The option behind a value, wherever it was seen; a value nobody knows is shown as itself. */
   find: (value: OptionValue) => ListOption
-  remember: (option: ListOption) => void
+  /** What was `coming` is there: it stays where it turned. */
+  arrived: (options: readonly ListOption[]) => void
   /** Whole and settled: then a text that names one option can be told unique. */
   complete: ComputedRef<readonly ListOption[]>
   activate: (index: number, scroll?: boolean) => void
@@ -136,6 +141,10 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
   const given = computed<readonly ListOption[]>(() => (source.selected ? [source.selected].flat() as ListOption[] : []))
   const isChosen = (value: OptionValue): boolean => hooks.values().includes(value)
   const remember = (option: ListOption): void => void seen.set(option.value, option)
+  function arrived(options: readonly ListOption[]): void {
+    options.forEach(remember)
+    if (open.value && hooks.chosenFirst?.()) top.value = [...new Set([...top.value, ...options.map(({ value }) => value)])]
+  }
   function find(value: OptionValue): ListOption {
     const known = (option: ListOption): boolean => option.value === value
     return none.value.find(known) ?? source.options?.find(known) ?? given.value.find(known) ?? answer.value.options.find(known) ?? seen.get(value) ?? { value, label: String(value) }
@@ -147,9 +156,10 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
   const onTop = computed(() => [...matchOptions(none.value, asked.value), ...(asked.value === '' && state.value === 'ready' ? top.value.map(find) : [])])
   const sections = computed<OptionSection[]>(() => {
     const above = onTop.value
+    const coming = asked.value === '' ? hooks.coming?.() ?? [] : []
     const rest = matched.value.options.slice(0, rowLimit).filter((option) => !above.some(({ value }) => value === option.value))
     return [
-      ...(above.length > 0 ? [{ kind: 'chosen' as const, name: undefined, rows: above.map((option, index) => ({ option, index })) }] : []),
+      ...(above.length + coming.length > 0 ? [{ kind: 'chosen' as const, name: undefined, rows: above.map((option, index) => ({ option, index })), coming }] : []),
       ...grouped(rest).map(({ name, rows: own }) => ({ kind: 'rest' as const, name, rows: own.map(({ option, index }) => ({ option, index: index + above.length })) })),
     ]
   })
@@ -198,11 +208,11 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
   /** The rows are there: which one is active? `edge`: the arrow that opened the list, which starts at that end. */
   function settle(edge?: string): void {
     if (asked.value === '') {
-      const known = new Set(['', ...(source.search ? answer.value.options : source.options ?? []).map(({ value }) => value)])
+      const drawn = new Set(['', ...matched.value.options.slice(0, rowLimit).map(({ value }) => value)])
       const long = source.search !== undefined || (source.options?.length ?? 0) > fewOptions
       if (!hooks.several) {
-        if (text.value === null) top.value = hooks.values().filter((value) => !known.has(value))
-      } else if (hooks.chosenFirst?.() ?? true) top.value = hooks.values().filter((value) => long || !known.has(value)).slice(0, rowLimit)
+        if (text.value === null) top.value = hooks.values().filter((value) => !drawn.has(value))
+      } else if (hooks.chosenFirst?.() ?? true) top.value = hooks.values().filter((value) => long || !drawn.has(value)).slice(0, rowLimit)
       const current = hooks.several ? -1 : rows.value.findIndex(({ value }) => isChosen(value))
       if (text.value === null && current >= 0 && isEnabled(current)) return activate(current)
       // Of several, one that can still be added: Enter on a chosen one would take it away.
@@ -343,7 +353,7 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
 
   return {
     id, open, text, waiting, left, asked, rows, sections, total, state, failure, offered, offers, creating, refused, active, activeId, complete,
-    isChosen, isEnabled, optionId, find, remember, activate, show, close, leave, type, take, keydown,
+    isChosen, isEnabled, optionId, find, arrived, activate, show, close, leave, type, take, keydown,
     gone: () => { if (!open.value && !waiting.value) reset() },
     retry: () => look(false),
   }
