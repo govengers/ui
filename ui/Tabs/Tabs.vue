@@ -74,8 +74,12 @@ function reveal(smooth: boolean): void {
 
 // Measured against the whole row, so that the menu, which takes some of it, does not decide about itself.
 const overflows = ref(false)
+/** Under each other instead of side by side (`--ui-tabs-flow`): then nothing scrolls, and the keys go up and down. */
+const column = ref(false)
+const isColumn = (element: HTMLElement): boolean => getComputedStyle(element).flexDirection === 'column'
 function measure(): void {
-  if (!strip.value || !row.value) return void (overflows.value = false)
+  column.value = !!strip.value && isColumn(strip.value)
+  if (!strip.value || !row.value || column.value) return void (overflows.value = false)
   // The strip hangs out of the row at its start.
   const out = -parseFloat(getComputedStyle(strip.value).marginInlineStart) || 0
   overflows.value = strip.value.scrollWidth > row.value.clientWidth + out + 1
@@ -125,7 +129,8 @@ function onKeydown(event: KeyboardEvent) {
   const tabs = [...(event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)')]
   const index = tabs.indexOf(event.target as HTMLButtonElement)
   const right = getComputedStyle(event.currentTarget as HTMLElement).direction === 'rtl' ? -1 : 1
-  const moves: Record<string, number> = { ArrowLeft: index - right, ArrowRight: index + right, Home: 0, End: tabs.length - 1 }
+  const steps = isColumn(event.currentTarget as HTMLElement) ? { ArrowUp: index - 1, ArrowDown: index + 1 } : { ArrowLeft: index - right, ArrowRight: index + right }
+  const moves: Record<string, number> = { ...steps, Home: 0, End: tabs.length - 1 }
   const next = moves[event.key]
   if (index < 0 || next === undefined) return
   event.preventDefault()
@@ -153,7 +158,7 @@ function onKeydown(event: KeyboardEvent) {
         </a>
       </RouterLink>
     </nav>
-    <div v-else :id="id" ref="strip" class="ui-tabs ui-fade-x" :data-slide="mark?.slide || undefined" :style="markStyle" role="tablist" :aria-label="label" @wheel.passive="touched" @touchmove.passive="touched"
+    <div v-else :id="id" ref="strip" class="ui-tabs ui-fade-x" :data-slide="mark?.slide || undefined" :style="markStyle" role="tablist" :aria-orientation="column ? 'vertical' : undefined" :aria-label="label" @wheel.passive="touched" @touchmove.passive="touched"
       @pointerdown.self="touched" @keydown="onKeydown">
       <button
         v-for="item in items"
@@ -265,6 +270,23 @@ function onKeydown(event: KeyboardEvent) {
   pointer-events: none;
 }
 .ui-tabs[data-slide]::after { transition: translate var(--ui-duration-move) var(--ui-ease), width var(--ui-duration-move) var(--ui-ease); }
+
+/* ---- under each other (--ui-tabs-flow: column), as PageHeader sets the views of a page in its margin: each
+   figure at the end of its line, with a leader of dots to it as in a table of contents ---- */
+@container style(--ui-tabs-flow: column) {
+  .ui-tabs-row { box-shadow: none; }
+  .ui-tabs { flex-direction: column; gap: 0; margin-inline-end: calc(-1 * var(--_around)); overflow: visible; animation: none; mask: none; }
+  .ui-tabs::after { display: none; }
+  .ui-tabs-row .ui-tabs__tab { justify-content: start; min-height: max(var(--ui-control-h-sm), 2.125rem); padding-block: 0; white-space: normal; }
+  .ui-tabs__tab::before { inset-block: 0; border-radius: var(--ui-radius-control); }
+  .ui-tabs__tab:is([aria-selected="true"], [aria-current="page"]) { color: var(--ui-accent); }
+  /* Its own line: a heavier word moves nobody. */
+  .ui-tabs__tab:is([aria-selected="true"], [aria-current="page"]) > .ui-tabs__words { font-weight: 700; }
+  .ui-tabs__words, .ui-tabs__count { flex: 1; }
+  .ui-tabs__count { display: flex; align-items: baseline; gap: inherit; font-size: inherit; }
+  .ui-tabs__count::before { content: ""; flex: 1; border-block-end: 1px dotted color-mix(in srgb, currentColor 55%, transparent); }
+  .ui-tabs__all { display: none; }
+}
 
 /* A finger pushes the strip; a mouse has no way along it but this. */
 .ui-tabs__all { flex: none; display: flex; }

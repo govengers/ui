@@ -95,6 +95,7 @@ be a getter.
 |-----|------|
 | Tab | to the active tab, and on into the panel. In a nav of links every link is a stop |
 | ArrowLeft, ArrowRight | the tab on that side, selected at once, round at the ends, over disabled ones |
+| ArrowUp, ArrowDown | the same where the tabs stand under each other |
 | Home, End | the first, the last |
 
 ## Motion
@@ -111,6 +112,8 @@ sight; the menu of all tabs is a second way for a mouse.
 
 ## Gotchas
 
+- In a look with the head of the page in its margin (`paper`, `--ui-header-place`) the views stand under each other,
+  their counts at the end of the line. `PageHeader` sets `--ui-tabs-flow: column` around them; nothing is to do.
 - The words start on the edge of the box, in one line with the heading above and the content below, and the ground
   that shows under the pointer hangs out by 12 px (`sm` 8). In a box whose edge is its border, give the row that
   much `padding-inline-start`, as `MarkdownEditor` does.

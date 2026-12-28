@@ -67,6 +67,9 @@ lists (D24).
 
 ## Gotchas
 
+- In a look with `--ui-header-place: beside` (`paper`) a `page` and a `content` page keep a margin of `--ui-header-w` free from
+  72rem on, and `PageHeader` stands in it. It has to be a direct child of the `Page`. Beside a dock or a column
+  of the shell, and on narrow screens, the header stands above as in every look.
 - `Page` is not the shell. The `AppShell` renders navigation and banners; `Page` sits in its
   main slot (or under the router view).
 - `fill` needs the height of its parent: in `AppShell` it has it. A pane inside scrolls with

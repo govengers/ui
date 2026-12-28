@@ -212,6 +212,10 @@
   --ui-header-lift: 0px;
   --ui-header-bleed: 0px;
   --ui-header-rule: 0px;
+  /* Where it stands: `above` what is on the page, or `beside` it in a margin this wide, where it stays while the
+     page scrolls. Without the room for that (Page.vue) it stands above again. */
+  --ui-header-place: above;
+  --ui-header-w: 17rem;
 
   /* ---- semantic: chart marks (one series; the 3:1 of non-text on surface and bg) ---- */
   --ui-chart: light-dark(var(--ui-blue-500), #4f8ff7);

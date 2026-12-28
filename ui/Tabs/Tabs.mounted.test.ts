@@ -212,6 +212,26 @@ test('a strip in a panel that is not shown has no mark until its size is reporte
 
 const letters = ['a', 'b', 'c', 'd'].map(value => ({ value, label: value }))
 
+test('under each other the arrows go up and down, and the list says so', async () => {
+  const state = reactive({ value: 'a' })
+  const view = mount(Tabs as Component, () => ({ items: letters, modelValue: state.value, label: 'Views', 'onUpdate:modelValue': (value: string) => { state.value = value } }))
+  const strip = view.root.querySelector<HTMLElement>('.ui-tabs')!
+  expect(strip.getAttribute('aria-orientation')).toBeNull()
+  strip.style.flexDirection = 'column'
+  TestResizeObserver.last!.report()
+  await nextTick()
+  expect(strip.getAttribute('aria-orientation')).toBe('vertical')
+  const press = async (name: string) => {
+    key(strip.querySelector('[aria-selected="true"]')!, name)
+    await nextTick()
+    return state.value
+  }
+  expect(await press('ArrowDown')).toBe('b')
+  expect(await press('ArrowRight')).toBe('b')
+  expect(await press('ArrowUp')).toBe('a')
+  expect(await press('ArrowUp')).toBe('d')
+  view.unmount()
+})
 test('the arrows go the way the words go, over what is disabled and round at the ends', async () => {
   const state = reactive({ value: 'a' })
   const items = letters.map(item => ({ ...item, disabled: item.value === 'b' }))

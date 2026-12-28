@@ -39,8 +39,10 @@ onMounted(() => setTimeout(() => { seen = true }))
   gap: var(--ui-page-p);
 }
 .ui-page:is([data-width="page"], [data-width="content"]) { max-width: calc(var(--ui-page-max) + 2 * var(--ui-page-p)); }
-/* Narrower at its end alone, so a form begins where the list before it began. */
-.ui-page[data-width="content"] { padding-inline-end: max(var(--ui-page-p), calc(100% - var(--ui-content-max) - var(--ui-page-p))); }
+/* Narrower at its end alone, so a form begins where the list before it began. 100% is what stands around the
+   page: on a wide screen that is more than the page. */
+.ui-page { --_whole: min(100%, var(--ui-page-max) + 2 * var(--ui-page-p)); }
+.ui-page[data-width="content"] { padding-inline-end: max(var(--ui-page-p), calc(var(--_whole) - var(--ui-content-max) - var(--ui-page-p))); }
 
 /* The page itself does not scroll: what stands last takes the height that is left, and what sticks
    inside a pane sticks to the pane. */
@@ -50,6 +52,20 @@ onMounted(() => setTimeout(() => { seen = true }))
 /* What sticks in the page stops under PageHeader's bar. */
 .ui-page > * { --ui-sticky-top: var(--_page-top); }
 .ui-page:has(> .ui-page-bar) > * { --ui-sticky-top: max(var(--_page-top), calc(var(--ui-pagebar-top, var(--_page-top)) + var(--ui-pagebar-h))); }
+
+/* A look may set the head of a page in its margin (--ui-header-place: beside), which the page keeps free for it.
+   Not under 72rem, where it would take what a table needs. PageHeader.vue has the other half of this. */
+@container style(--ui-header-place: beside) {
+  @media (min-width: 72rem) {
+    .ui-page:is([data-width="page"], [data-width="content"]):has(> .ui-page-header) {
+      --_margin: calc(var(--ui-header-w) + var(--ui-space-10));
+      /* The title never scrolls away, so there is no bar for it. */
+      --ui-pagebar-h: 0px;
+      padding-inline-start: calc(var(--ui-page-p) + var(--_margin));
+    }
+    .ui-page[data-width="content"]:has(> .ui-page-header) { padding-inline-end: max(var(--ui-page-p), calc(var(--_whole) - var(--ui-page-p) - var(--_margin) - var(--ui-content-max))); }
+  }
+}
 
 /* It is there and can be pressed from the first moment, only its paint comes in. */
 .ui-page[data-arrives] { animation: ui-page-arrive var(--ui-duration-fast) var(--ui-ease-out) backwards; }

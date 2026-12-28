@@ -202,6 +202,34 @@ watch(past, (gone) => {
   .ui-page-header__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: var(--ui-space-3) var(--ui-space-4); }
 }
 
+/* ---- in the margin (--ui-header-place: beside), which Page.vue keeps free: title, actions, facts and views
+   under each other, there while the page scrolls. It has no height of its own, so that the page begins
+   on the line of the title ---- */
+@container style(--ui-header-place: beside) {
+  @media (min-width: 72rem) {
+    .ui-page:is([data-width="page"], [data-width="content"]) > .ui-page-header {
+      flex: none;
+      width: var(--ui-header-w);
+      height: 0;
+      margin-block: 0 calc(-1 * var(--ui-page-p));
+      margin-inline-start: calc(-1 * (var(--ui-header-w) + var(--ui-space-10)));
+      padding: 0;
+      &::before { display: none; }
+      .ui-page-header__title { font-size: var(--ui-text-2xl); hyphens: auto; }
+      /* The title takes what they leave. In a row of their own they begin where it begins. */
+      .ui-page-header__actions { margin-inline-start: 0; }
+      .ui-page-header__own > :deep(.ui-button[data-variant="ghost"]:first-child) { margin-inline-start: calc(-0.4 * var(--ui-control-h) - var(--ui-border-width)); }
+      .ui-page-header__facts, .ui-page-header__tabs { margin-block-start: var(--ui-space-6); }
+      .ui-page-header__tabs { --ui-tabs-flow: column; }
+    }
+    .ui-page:is([data-width="page"], [data-width="content"]) > .ui-page-bar { display: none; }
+  }
+  /* On a low screen its end would never come into sight. */
+  @media (min-width: 72rem) and (min-height: 40rem) {
+    .ui-page:is([data-width="page"], [data-width="content"]) > .ui-page-header { position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-page-p)); }
+  }
+}
+
 /* A field that gets the focus stops under it too (base.css). */
 :global(:root:has(.ui-page-bar)) { --ui-pagebar: var(--ui-pagebar-h); }
 

@@ -103,6 +103,9 @@ finds a page's main action by `[data-page] .ui-page-header [data-action]`.
 
 ## Gotchas
 
+- In a look with `--ui-header-place: beside` (`paper`) it stands in the margin of the `Page`, from 72rem on and only as its direct
+  child: title, actions, facts and tabs under each other, there while the page scrolls, without the bar.
+  Try the longest name of a record there; the margin is `--ui-header-w` wide.
 - A preset may make it a band from edge to edge, or rule it off (`--ui-header-*`, D128). It must then
   be the first thing in a `Page`: the band goes up to the page's top edge.
 - On phones the bar lies over the shell's top bar instead of taking more of the screen. A sticky table
