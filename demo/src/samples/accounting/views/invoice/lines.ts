@@ -19,7 +19,8 @@ export function useLineChoices(invoice: () => Pick<Invoice, 'customer' | 'lines'
   const { unit, quantity, date } = useWords()
   const abroad = computed(() => customerOf(invoice().customer)?.vatId !== undefined)
   return {
-    units: computed(() => [...new Set([...usual, ...invoice().lines.map((line) => line.unit), ...sold.value.map(({ line }) => line.unit)])].map((value) => ({ value, label: unit(value) }))),
+    /** A pack says so: 4 with "500 pcs" beside it would be read as 4,500. */
+    units: computed(() => [...new Set([...usual, ...invoice().lines.map((line) => line.unit), ...sold.value.map(({ line }) => line.unit)])].map((value) => ({ value, label: /^\d/.test(value) ? `\u00D7 ${unit(value)}` : unit(value) }))),
     taxes: computed((): Tax[] => (abroad.value ? (['IGL'] as const) : (['U7', 'U19'] as const)).map((value) => ({ value, label: `${rateOf(value)} %`, rate: rateOf(value) }))),
     /** This customer's things first: they are asked for again. */
     items: computed((): LineOption[] => {
