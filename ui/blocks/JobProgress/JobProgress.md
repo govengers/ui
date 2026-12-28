@@ -63,14 +63,14 @@ Do not load:
 | `resultRoute` | `(result, job) => RouteLocationRaw \| undefined` | none | where its result is shown; `undefined` (or no result) hides the Button |
 | `resultLabel` | `string` | "Open result" | in place of it: "Download", "To the customers" |
 | `outcome` | `(result, job) => string \| { text, warning: true }` | none | what came out, in place of "Done in 40s": "471 of 476 rows, 5 skipped" with a warning sign |
-| `cancel` | `MutationTarget<{ id }, undefined, JobLike>` | none | `calls.cancelJob`; shows Cancel while queued or running |
-| `retry` | `MutationTarget<{ id }, undefined, JobLike>` | none | `calls.retryJob`; shows "Run again" for a failed (dead) job, quietly where that will not help |
+| `cancel` | `MutationTarget<{ id }, undefined, JobLike> \| (job) => Promise` | none | `calls.cancelJob`, or a function of the page; shows Cancel while queued or running |
+| `retry` | `MutationTarget<{ id }, undefined, JobLike> \| (job) => Promise` | none | `calls.retryJob`, or a function; shows "Run again" for a failed (dead) job, quietly where that will not help |
 | `variant` | `default \| inline` | `default` | `default` a panel for the one somebody waits for, `inline` a row |
 
 `JobLike` (`job.ts`) is the part of govengers/jobs' view it reads: `{ id, kind, status, progress (percent or null),
 progressMessage?, result?, error?, errorClass?, cancelRequested?, createdAt?, finishedAt?, attempt?, maximumAttempts? }`.
 Three more say more where the application adds them: `startedAt` (the time left counts from there and not from the first
-look), `heartbeatAt` (after 30 s without a word of its worker it says so) and `ahead` ("Waiting, 2 ahead of it").
+look), `heartbeatAt` (after 30 s without a word of its worker it says so) and `ahead` ("Waiting, 2 ahead").
 `status` and `errorClass` are typed `string`: livewire's generator writes a named Go string type as `string` unless the
 application lists it in `generate.Options.Enums`. A status it does not know shows as it is, in a neutral badge.
 
@@ -82,7 +82,8 @@ application lists it in `generate.Options.Enums`. A status it does not know show
 | `title` | `(job) => string` | required | |
 | `target`, `cancel`, `retry`, `resultRoute`, `resultLabel`, `outcome` | as above | none | handed to its rows; the Toast leads to the result, too |
 
-It is there only while something runs or ended since one last looked, in its list or on a page that shows the job.
+It is there only while something runs or ended since one last looked, in its list or on a page where the job is on the
+screen: of one far down in a list, out of sight, the Toast tells all the same.
 
 ## What it says
 
@@ -91,7 +92,7 @@ It is there only while something runs or ended since one last looked, in its lis
 | queued | "Waiting to start", the bar empty and still |
 | running, nothing reported | "Running", a part of the bar travels, the time so far, "12s so far" |
 | running | "Row 214 of 476" and "45%, about 2 min left". The time left only from a tenth and ten seconds on; it is reckoned at each report and never grows in between; when that runs out the time so far stands there and says so |
-| running, its worker silent | a warning sign, "No sign of life for 1m 15s" |
+| running, its worker silent | a warning sign, "No update for 1m 15s" |
 | running, a cancel asked for | "Stopping at the next step" |
 | succeeded | "Done in 3m 40s" or the `outcome`, and when; the bar runs to its end |
 | failed | the sign of a failure where the tick of a success stands, the `error` as dark as the name, then what its class means |
@@ -129,13 +130,14 @@ the list instead of one per row. The list leaves the result out (`null` in its i
 Cancel and Retry run over the socket; the answer upserts the job into every live read of `jobs`. A running job's cancel is
 a request (`cancelRequested`) that its worker honours at the next heartbeat. A refusal shows under the job: 409 (it finished
 or was retried meanwhile) as "The job changed meanwhile", anything else through `errorText`; it belongs to that job and
-connection, so another `id` or a new pair shows none.
+connection, so another `id` or a new pair shows none. With another `id` nothing of the job before
+is shown or can be cancelled until the new one is there.
 
 ## Agent
 
 "Open result" is a link with `data-action="openResult"`; Cancel and "Run again" carry `data-action` = the mutation's name;
 their names have the title in them, "Cancel: Price list". A lost result read offers Retry as `data-action="retryResult"`. The
-bar is a native `<progress>` named by the title. The panel says aloud when it starts, ends or fails, not each percent; rows say nothing.
+bar is a native `<progress>` named by the title. The panel says aloud when it starts, ends or fails, not each percent; rows say nothing. A worker that went quiet is said once.
 
 ## Gotchas
 
@@ -143,7 +145,8 @@ bar is a native `<progress>` named by the title. The panel says aloud when it st
   resubscribes by itself.
 - `done` fires for finished rows of a list too: look at `live`, or listen on the one you started.
 - The result is the handler's JSON (`jobs.SetResult`, at most 64 KiB): a reference and a summary, never shown raw. The
-  retention deletes finished jobs (7 days by default), and with them the result: a refused item read shows none.
+  retention deletes finished jobs (7 days by default), and with them the result: a refused item read shows none, a server
+  that was busy or broken is asked again by Retry.
 - `progress` is `null` until the attempt's first report and again after a claim. A failed job keeps the progress of its last attempt.
 - For half a second after a Button took the place of another a press does nothing: it was meant for the one before
   ([steady](../../steady.md)).

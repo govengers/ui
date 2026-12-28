@@ -3,7 +3,7 @@
 // has come and how long still, why it failed, and the way to its result. A panel for the one somebody
 // waits for, a row in a list of them (`inline`). It says nothing it was not told: no share without a
 // report, no rest of time before there is something to reckon with. How it is read: useJob.ts.
-import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import Badge from '../../Badge/Badge.vue'
@@ -31,9 +31,9 @@ const props = withDefaults(defineProps<{
   resultLabel?: string | undefined
   /** What came out, in a few words: "471 of 476 rows, 5 skipped". With `warning` it is not all as it should be. */
   outcome?: ((result: unknown, job: JobLike) => string | { text: string; warning: true } | undefined) | undefined
-  /** The cancel mutation, e.g. calls.cancelJob; none hides Cancel. */
+  /** The cancel mutation, e.g. calls.cancelJob, or a function; none hides Cancel. */
   cancel?: JobCall | undefined
-  /** The retry mutation, e.g. calls.retryJob; none hides Run again. */
+  /** The retry mutation, e.g. calls.retryJob, or a function; none hides Run again. */
   retry?: JobCall | undefined
   /** `inline`: a row, for a list. */
   variant?: 'default' | 'inline'
@@ -131,8 +131,12 @@ const figures = computed(() => {
   return [cameOut.value && lasted.value, (today ? formatTime : formatDateTime)(job.finishedAt, locale.value)].filter(Boolean).join(', ')
 })
 const advice = computed(() => (current.value?.error && errorClassKey(current.value) ? t(errorClassKey(current.value)!) : undefined))
-/** Said aloud: what changes for the person, not each percent. Rows of a list say nothing, or twenty of them would talk without end. */
-const news = computed(() => (inline.value || !current.value ? '' : state.value === 'failed' ? `${name.value}. ${t('ui.failed')}: ${now.value}` : state.value === 'running' ? `${name.value}. ${t('ui.running')}` : `${name.value}. ${now.value}`))
+/** Said aloud: what changes for the person, not each percent or second. Rows of a list say nothing, or twenty of them would talk without end. */
+const news = computed(() => {
+  if (inline.value || !current.value) return ''
+  const said = state.value === 'queued' ? t('ui.jobWaiting') : state.value === 'running' ? t('ui.running') : state.value === 'silent' ? t('ui.jobSilentNews') : state.value === 'failed' ? `${t('ui.failed')}: ${now.value}` : now.value
+  return `${name.value}. ${said}`
+})
 
 // ---- What can be done ----
 const route = computed(() => (result.value === undefined || current.value === undefined ? undefined : props.resultRoute?.(result.value, current.value)))
@@ -149,11 +153,19 @@ const measure = (): void => { if (reason.value && !more.value) cut.value = reaso
 const sized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
 watch(reason, (now, before) => { if (before) sized?.unobserve(before); if (now) sized?.observe(now) }, { flush: 'post' })
 onBeforeUnmount(() => sized?.disconnect())
-watch(() => current.value?.id, (id, _, cleanup) => { more.value = false; if (id !== undefined) cleanup(show(id)) }, { immediate: true })
+watch(() => current.value?.id, () => { more.value = false })
+/** It is on the screen, not only on the page: of one far down in a list the tray has to tell. */
+const root = ref<HTMLElement | null>(null)
+const inSight = ref(typeof IntersectionObserver === 'undefined')
+const sight = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver((entries) => { inSight.value = entries.at(-1)!.isIntersecting })
+onMounted(() => sight?.observe(root.value!))
+onBeforeUnmount(() => sight?.disconnect())
+watch(() => (inSight.value ? current.value?.id : undefined), (id, _, cleanup) => { if (id !== undefined) cleanup(show(id)) }, { immediate: true })
+const calls = computed(() => ({ cancel: typeof props.cancel === 'function' ? undefined : props.cancel?.name, retry: typeof props.retry === 'function' ? undefined : props.retry?.name }))
 </script>
 
 <template>
-  <div class="ui-job" :data-variant="variant" :data-state="unread ? 'unread' : state" :aria-busy="loading || undefined">
+  <div ref="root" class="ui-job" :data-variant="variant" :data-state="unread ? 'unread' : state" :aria-busy="loading || undefined">
     <Banner v-if="unread" variant="danger">
       {{ unread }}
       <template #action><Button size="sm" @click="readAgain()">{{ t('ui.retry') }}</Button></template>
@@ -184,8 +196,8 @@ watch(() => current.value?.id, (id, _, cleanup) => { more.value = false; if (id 
         </div>
         <div class="ui-job__action" v-bind="steady">
           <Button v-if="offered === 'read'" variant="ghost" size="sm" data-action="retryResult" @click="readResult()">{{ t('ui.retry') }}</Button>
-          <Button v-else-if="offered === 'cancel'" variant="ghost" size="sm" :data-action="cancel!.name" :loading="acting === 'cancel'" :aria-label="`${t('ui.cancel')}: ${name}`" @click="act('cancel')">{{ t('ui.cancel') }}</Button>
-          <Button v-else-if="offered === 'retry'" :variant="inline || current.errorClass === 'permanent' ? 'ghost' : 'secondary'" size="sm" :data-action="retry!.name" :loading="acting === 'retry'" :aria-label="`${t('ui.retryJob')}: ${name}`" @click="act('retry')">{{ t('ui.retryJob') }}</Button>
+          <Button v-else-if="offered === 'cancel'" variant="ghost" size="sm" :data-action="calls.cancel" :loading="acting === 'cancel'" :aria-label="`${t('ui.cancel')}: ${name}`" @click="act('cancel')">{{ t('ui.cancel') }}</Button>
+          <Button v-else-if="offered === 'retry'" :variant="inline || current.errorClass === 'permanent' ? 'ghost' : 'secondary'" size="sm" :data-action="calls.retry" :loading="acting === 'retry'" :aria-label="`${t('ui.retryJob')}: ${name}`" @click="act('retry')">{{ t('ui.retryJob') }}</Button>
           <Button v-else-if="offered === 'open'" :variant="inline ? 'ghost' : 'primary'" size="sm" :to="route!" data-action="openResult" :aria-label="`${resultLabel ?? t('ui.openResult')}: ${name}`">{{ resultLabel ?? t('ui.openResult') }}</Button>
         </div>
       </template>

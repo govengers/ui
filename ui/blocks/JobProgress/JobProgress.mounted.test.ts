@@ -1,13 +1,14 @@
 // JobProgress mounted (D69): Cancel and Retry call the jobs mutations; a list row's result comes
 // from the item read.
 import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, ref, type Component } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref, type Component } from 'vue'
+import { ApiError } from '../../../demo/src/api/runtime'
 import { useLive } from '../../../demo/src/api/vue'
 import { calls, live, type Job } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { unread } from '../../steady'
 import { toasts } from '../../Toast/toast'
-import type { JobLike } from './job'
+import { onScreen, type JobLike } from './job'
 import JobProgress from './JobProgress.vue'
 import JobTray from './JobTray.vue'
 
@@ -139,6 +140,75 @@ test('a status named like an Object member shows as it is', async () => {
 
 const row = (patch: Partial<JobLike>): JobLike => ({ id: 'a', kind: 'monthlyReport', status: 'running', progress: null, ...patch })
 const ago = (seconds: number): string => new Date(Date.now() - seconds * 1000).toISOString()
+
+test('another id: until its job is there nothing of the one before can be seen or stopped', async () => {
+  const id = ref('job-3')
+  view = mount(JobProgress as Component, () => ({ target: live['jobs.item'], id: id.value, title: 'Stock', cancel: calls.cancelJob }))
+  await settle()
+  expect(button('cancelJob')).not.toBeNull()
+  id.value = 'job-2'
+  await nextTick()
+  expect([button('cancelJob'), view.root.querySelector('.ui-job__wait') !== null]).toEqual([null, true])
+  await settle()
+  expect(view.root.textContent).toContain('cus-981')
+})
+
+test('a job that the page changes in place ends all the same, and functions of the page stop and repeat it', async () => {
+  const done: string[] = []
+  const asked: string[] = []
+  const job = reactive(row({}))
+  view = mount(JobProgress as Component, () => ({ job, cancel: async ({ id }: JobLike) => asked.push(`cancel ${id}`), retry: async ({ id }: JobLike) => asked.push(`retry ${id}`), onDone: ({ status }: JobLike) => done.push(status) }))
+  await settle()
+  const press = (): void => view!.root.querySelector<HTMLElement>('.ui-job__action button')!.click()
+  press()
+  await settle()
+  job.status = 'failed'
+  await reading()
+  press()
+  await settle()
+  job.status = 'running'
+  await settle()
+  job.status = 'succeeded'
+  await settle()
+  expect([done, asked]).toEqual([['failed', 'succeeded'], ['cancel a', 'retry a']])
+})
+
+test('a result that a broken server does not give is asked for again, one that is gone is not', async () => {
+  for (const [status, retries] of [[500, true], [429, true], [404, false]] as const) {
+    const job = ref(row({ id: 'job-1' }))
+    view = mount(JobProgress as Component, () => ({ job: job.value, target: live['jobs.item'], resultRoute }))
+    const { connection } = view.pair.value
+    connection.query = (async () => { throw new ApiError(status, null) }) as typeof connection.query
+    job.value = row({ id: 'job-1', status: 'succeeded', result: null })
+    await settle()
+    expect(button('retryResult') !== null).toBe(retries)
+    view.unmount()
+  }
+  view = undefined
+})
+
+test('only what is on the screen counts as seen, not what is far down on the page', async () => {
+  const globals = globalThis as Record<string, unknown>
+  const { IntersectionObserver } = globals
+  let tell!: (inside: boolean) => void
+  globals['IntersectionObserver'] = class { constructor(run: (entries: { isIntersecting: boolean }[]) => void) { tell = (isIntersecting) => run([{ isIntersecting }]) } observe(): void { tell(false) } disconnect(): void {} }
+  try {
+    view = mount(JobProgress as Component, () => ({ job: row({ id: 'far' }) }))
+    await settle()
+    expect(onScreen.has('far')).toBe(false)
+    tell(true)
+    await settle()
+    expect(onScreen.has('far')).toBe(true)
+  } finally {
+    globals['IntersectionObserver'] = IntersectionObserver
+  }
+})
+
+test('a worker that went quiet is said once aloud, not with every second', async () => {
+  view = mount(JobProgress as Component, () => ({ title: 'Price list', job: row({ startedAt: ago(120), heartbeatAt: ago(60), progress: 51 }) }))
+  await settle()
+  expect(view.root.querySelector('[role=status]')!.textContent).toBe('Price list. No update for a while')
+})
 
 test('it says what it was told and no more: waiting, running, how long still, who went quiet', async () => {
   const job = ref(row({ status: 'queued', ahead: 2 }))

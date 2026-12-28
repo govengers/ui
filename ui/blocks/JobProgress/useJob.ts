@@ -5,11 +5,12 @@ import { useI18n } from 'vue-i18n'
 import { ApiError, type LiveTarget, type MutationTarget } from '@/api/runtime'
 import { useLive, useLiveConnection, useLiveStatus } from '@/api/vue'
 import { rememberFocus } from '../../focus'
-import { errorText } from '../../submit'
+import { errorText, isTemporary } from '../../submit'
 import { finished, finishedNow, type JobLike } from './job'
 
 export type JobRead = LiveTarget<{ id: string }, JobLike>
-export type JobCall = MutationTarget<{ id: string }, undefined, JobLike>
+/** The mutation, or a function of the page that does it. */
+export type JobCall = MutationTarget<{ id: string }, undefined, JobLike> | ((job: JobLike) => Promise<unknown>)
 
 export interface JobSource {
   target?: JobRead | undefined
@@ -42,7 +43,8 @@ export function useJob(source: JobSource, wantsResult: boolean, ended: (job: Job
 
   // ponytail: the source is fixed at mount; a page that switches between `job` and `target` keys the block.
   const live = source.job === undefined && source.target !== undefined ? useLive(source.target, () => ({ id: source.id ?? '' })) : undefined
-  const current = computed(() => source.job ?? live?.data.value)
+  /** What the read holds is of the job before until the first answer for another id: that one is not shown, and above all not cancelled. */
+  const current = computed(() => source.job ?? (live?.data.value?.id === source.id ? live?.data.value : undefined))
   const say = (error: unknown): string => (error instanceof ApiError && error.code === 'not_found' ? t('ui.jobGone') : errorText(error, t))
 
   // A list row carries no result (govengers/jobs leaves it out of the list): a succeeded row
@@ -67,8 +69,8 @@ export function useJob(source: JobSource, wantsResult: boolean, ended: (job: Job
     try {
       keep((await socket.query(source.target, { id })).result)
     } catch (error) {
-      // shortcut: a refusal (a job past its retention) is final and shows no result; a refusal message may be wanted later.
-      if (error instanceof ApiError) keep(undefined)
+      // A refusal (a job past its retention) is final and shows no result; a server that is busy or broken is asked again.
+      if (!isTemporary(error)) keep(undefined)
       else if (source.job?.id === id && connection.value === socket) lost.value = { id, connection: socket, message: errorText(error, t) }
     } finally {
       if (reading?.id === id && reading.connection === socket) reading = undefined
@@ -96,7 +98,7 @@ export function useJob(source: JobSource, wantsResult: boolean, ended: (job: Job
     running.value = action
     failure.value = undefined
     try {
-      await socket.call(mutation, { id: job.id }, undefined)
+      await (typeof mutation === 'function' ? mutation(job) : socket.call(mutation, { id: job.id }, undefined))
     } catch (error) {
       failure.value = { connection: socket, id: job.id, message: error instanceof ApiError && error.code === 'conflict' ? t('ui.jobChanged') : say(error) }
     } finally {
@@ -107,7 +109,9 @@ export function useJob(source: JobSource, wantsResult: boolean, ended: (job: Job
 
   let reported: string | undefined
   let seen: string | undefined
-  watch(current, (job) => {
+  // By what counts and not by the object: a page may change the job it holds in place.
+  watch([() => current.value?.id, () => current.value?.status], () => {
+    const job = current.value
     if (job !== undefined && !finished(job)) {
       seen = job.id
       reported = undefined // a retry runs the id again: its end is reported too
@@ -119,7 +123,7 @@ export function useJob(source: JobSource, wantsResult: boolean, ended: (job: Job
 
   return {
     current,
-    loading: computed(() => live?.loading.value === true),
+    loading: computed(() => live !== undefined && current.value === undefined && !live.error.value),
     unread: computed(() => (live?.error.value ? say(live.error.value) : undefined)),
     readAgain: () => live?.retry(),
     result,
