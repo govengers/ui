@@ -29,8 +29,11 @@ const { state } = useStore()
 const { act, busy } = useAct()
 const { when, span, time: clockTime } = useWords()
 
-const refused = ref<Refused | null>(null)
-const { ruleText, start, skip, always, goBack } = usePlanned((answer) => { refused.value = answer })
+/** Said where the press was: under the first buttons, or in the form. */
+const refused = ref<(Refused & { in: 'acts' | 'move' }) | null>(null)
+const say = (where: 'acts' | 'move') => (answer: Refused | null): void => { refused.value = answer && { ...answer, in: where } }
+const { ruleText, start, skip } = usePlanned(say('acts'))
+const { always, goBack } = usePlanned(say('move'))
 const agent = computed(() => get(state.value, 'agents', props.planned.agent))
 const moved = computed(() => props.planned.at !== props.planned.from)
 const every = computed(() => ruleAfter(props.planned))
@@ -51,7 +54,7 @@ const time = ref<string | null>(null)
 watch(() => props.planned.at, (at) => { date.value = dayOf(new Date(at)); time.value = clock(at) }, { immediate: true })
 const target = computed(() => new Date(`${date.value}T${time.value}`).getTime())
 async function moveTo(to: number): Promise<void> {
-  refused.value = Number.isNaN(to) ? { text: t('agents.fleet.planned.chooseTime') } : await act('moveRun', { schedule: props.planned.schedule.id, from: props.planned.from, to })
+  say('move')(Number.isNaN(to) ? { text: t('agents.fleet.planned.chooseTime') } : await act('moveRun', { schedule: props.planned.schedule.id, from: props.planned.from, to }))
 }
 </script>
 
@@ -67,6 +70,7 @@ async function moveTo(to: number): Promise<void> {
     <div class="acts">
       <Button data-action="runNow" :loading="busy" @click="start(planned)"><template #icon><Icon name="play" /></template>{{ t('agents.fleet.planned.now') }}</Button>
       <Button data-action="skipOnce" @click="skip(planned)">{{ t(planned.skipped ? 'agents.fleet.planned.unskip' : 'agents.fleet.planned.skip') }}</Button>
+      <p v-if="refused?.in === 'acts'" class="refused" role="alert">{{ refused.text }}</p>
     </div>
     <form v-if="!planned.skipped" class="move" @submit.prevent="moveTo(target)">
       <h3>{{ t('agents.fleet.planned.move') }}</h3>
@@ -74,7 +78,7 @@ async function moveTo(to: number): Promise<void> {
         <Field :label="t('agents.fleet.planned.date')"><DateField v-model="date" name="date" :min="fleet.today.value" /></Field>
         <Field :label="t('agents.fleet.planned.time')"><TimeField v-model="time" name="time" /></Field>
       </div>
-      <p v-if="refused" class="refused" role="alert">{{ refused.text }}</p>
+      <p v-if="refused?.in === 'move'" class="refused" role="alert">{{ refused.text }}</p>
       <Button type="submit" data-action="moveRun" :disabled="target === planned.at">{{ t('agents.fleet.planned.save') }}</Button>
       <template v-if="moved">
         <p class="so">{{ t('agents.fleet.planned.moved', { time: when(planned.from) }) }}</p>
@@ -84,7 +88,6 @@ async function moveTo(to: number): Promise<void> {
         </div>
       </template>
     </form>
-    <p v-else-if="refused" class="refused" role="alert">{{ refused.text }}</p>
     <Button variant="ghost" size="sm" class="rule" @click="fleet.view.value = 'rules'">{{ t('agents.fleet.planned.change') }}</Button>
   </div>
 </template>
@@ -98,5 +101,5 @@ async function moveTo(to: number): Promise<void> {
 .fields { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--ui-space-3); justify-self: stretch; }
 h3 { margin: 0; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .so { margin: 0; color: var(--ui-ink-2); }
-.refused { margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
+.refused { flex-basis: 100%; margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 </style>
