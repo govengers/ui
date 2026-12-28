@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Activity: who did what when on a record, by day, with what people said about it in between. The
 // older ones wait behind a Button; what somebody else adds never moves the row one is reading: above
-// a reader it waits, below one it says so.
+// a reader it waits, below one it says so. A line shows where one was last here.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Banner from '../../Banner/Banner.vue'
@@ -9,8 +9,9 @@ import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import { useBeyond } from '../../beyond'
+import { dueIn } from '../../due'
 import { useNow } from '../../now'
-import { dayName, daysOf, sentence, type ActivityEntry, type ActivityOrder } from './activity'
+import { againOf, dayName, daysOf, inOrder, sentence, type ActivityEntry, type ActivityOrder } from './activity'
 import ActivityRow from './ActivityRow.vue'
 import { useArrivals } from './arrivals'
 
@@ -22,6 +23,8 @@ const props = withDefaults(defineProps<{
   limit?: number | undefined
   /** How many still older ones the server has: they are asked for with `older`. */
   older?: number | undefined
+  /** ISO time of the reader's last visit, from before this one: what is newer stands open, after a line that says so. */
+  seen?: string | undefined
   /** Its name for assistive technology. */
   label?: string | undefined
   loading?: boolean | undefined
@@ -54,9 +57,10 @@ const edge = (side: 'top' | 'bottom') => (): number => Math.max(0, parseFloat(ge
 const above = useBeyond(head, 'top', edge('top'))
 const below = useBeyond(foot, 'bottom', edge('bottom'))
 const reading = (): boolean => hovered.value || above.value || (root.value?.contains(document.activeElement) ?? false)
-const { shown, folded, waiting, arrived, unfold, letIn } = useArrivals(() => props.entries, () => props.order, () => props.limit, reading)
-const days = computed(() => daysOf(shown.value))
+const { shown, visit, folded, waiting, arrived, unfold, letIn } = useArrivals(() => props.entries, () => props.order, () => props.limit, () => props.seen, reading)
+const days = computed(() => daysOf(shown.value, visit.value).map((day) => ({ ...day, again: againOf(day) })))
 const more = computed(() => folded.value + props.older)
+const visited = computed(() => (props.seen ? t('ui.activitySeen', { when: dueIn(props.seen, locale.value, now.value).text }) : ''))
 
 /** New ones at the end, under the edge of the screen, until they are seen. */
 const unseen = ref(0)
@@ -74,12 +78,27 @@ async function goTo(entry: string | undefined): Promise<void> {
   row.focus({ preventScroll: true })
   row.scrollIntoView({ block: 'nearest', behavior: getComputedStyle(row).getPropertyValue('--ui-motion').trim() === '0' ? 'auto' : 'smooth' })
 }
+/** The oldest one that stood there when still older ones were asked for; the Button turns until they are here. */
+const asked = ref<string>()
 function showOlder(): void {
   const [local, remote] = [folded.value, props.older]
   const next = unfold()
   if (local > 0) void goTo(next)
-  if (remote > 0) emit('older')
+  if (remote === 0) return
+  asked.value = inOrder(props.entries)[0]?.id
+  emit('older')
 }
+watch(() => props.entries, (entries) => {
+  if (asked.value === undefined) return
+  const sorted = inOrder(entries)
+  const at = sorted.findIndex(({ id }) => id === asked.value)
+  if (at === 0) return
+  asked.value = undefined
+  // From the Button, which may be gone, to the first of them; who went on reading elsewhere stays there.
+  const active = document.activeElement
+  if (active === document.body || active?.closest('.ui-activity__more')) void goTo(sorted[props.order === 'newest' ? at - 1 : 0]?.id)
+})
+watch(() => [props.loading, props.error], () => { if (!props.loading || props.error) asked.value = undefined }, { flush: 'post' })
 /** The Button goes with the error: the focus goes on to what it brought. */
 let retried = false
 function retry(): void {
@@ -111,21 +130,25 @@ function showNew(): void {
     </template>
     <template v-else>
       <div v-if="news > 0 && order === 'newest'" class="ui-activity__news"><Button size="sm" @click="showNew"><template #icon><Icon name="arrow-up" /></template>{{ t('ui.activityNew', { n: news }, news) }}</Button></div>
-      <div v-if="more > 0 && order === 'oldest'" class="ui-activity__more"><Button size="sm" variant="ghost" @click="showOlder">{{ t('ui.activityOlder', { n: more }, more) }}</Button></div>
-      <div v-for="(day, index) in days" :key="day.key" class="ui-activity__day">
+      <div v-if="more > 0 && order === 'oldest'" class="ui-activity__more"><Button size="sm" variant="ghost" :loading="asked !== undefined" @click="showOlder">{{ t('ui.activityOlder', { n: more }, more) }}</Button></div>
+      <div v-for="day in days" :key="day.key" class="ui-activity__day">
         <p :id="`${id}-${day.key}`" class="ui-activity__date"><time :datetime="day.key">{{ dayName(day.at, now, locale, t) }}</time></p>
         <TransitionGroup tag="ol" name="ui-list" class="ui-activity__entries" :aria-labelledby="`${id}-${day.key}`" @before-leave="(row) => row.setAttribute('inert', '')">
-          <li v-for="entry in day.entries" :key="entry.id" class="ui-activity__entry" :data-entry="entry.id" :data-last="(index === days.length - 1 && entry === day.entries.at(-1)) || undefined" tabindex="-1">
-            <ActivityRow :entry="entry">
-              <template v-if="$slots.mark" #mark><slot name="mark" :entry="entry" /></template>
-              <template v-if="$slots.text" #text><slot name="text" :entry="entry" /></template>
-              <template v-if="$slots.detail" #detail><slot name="detail" :entry="entry" /></template>
-              <template v-if="$slots.end" #end><slot name="end" :entry="entry" /></template>
-            </ActivityRow>
-          </li>
+          <template v-for="(entry, n) in day.entries" :key="entry.id">
+            <li v-if="day.visit === n" class="ui-activity__visit">{{ visited }}</li>
+            <li class="ui-activity__entry" :data-entry="entry.id" tabindex="-1">
+              <ActivityRow :entry="entry" :again="day.again.has(entry.id)">
+                <template v-if="$slots.mark" #mark><slot name="mark" :entry="entry" /></template>
+                <template v-if="$slots.text" #text><slot name="text" :entry="entry" /></template>
+                <template v-if="$slots.detail" #detail><slot name="detail" :entry="entry" /></template>
+                <template v-if="$slots.end" #end><slot name="end" :entry="entry" /></template>
+              </ActivityRow>
+            </li>
+          </template>
+          <li v-if="day.visit === day.entries.length" key="visit" class="ui-activity__visit">{{ visited }}</li>
         </TransitionGroup>
       </div>
-      <div v-if="more > 0 && order === 'newest'" class="ui-activity__more"><Button size="sm" variant="ghost" @click="showOlder">{{ t('ui.activityOlder', { n: more }, more) }}</Button></div>
+      <div v-if="more > 0 && order === 'newest'" class="ui-activity__more"><Button size="sm" variant="ghost" :loading="asked !== undefined" @click="showOlder">{{ t('ui.activityOlder', { n: more }, more) }}</Button></div>
       <div v-if="news > 0 && order === 'oldest'" class="ui-activity__news" data-end><Button size="sm" @click="showNew"><template #icon><Icon name="arrow-down" /></template>{{ t('ui.activityNew', { n: news }, news) }}</Button></div>
     </template>
     <span ref="foot" class="ui-activity__edge" />
@@ -152,9 +175,17 @@ function showNew(): void {
   background: var(--ui-track);
 }
 .ui-activity__entry:has(> [data-said])::before { inset-block-start: calc(1.75rem + var(--ui-space-1)); }
+/* Where one was last here: a rule through the days, with its words where the sentences stand. */
+.ui-activity__visit { display: flex; align-items: center; gap: var(--ui-space-3); padding-block: var(--ui-space-1) var(--ui-space-5); color: var(--ui-ink); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+.ui-activity__visit::before, .ui-activity__visit::after { content: ""; height: 0; border-block-start: var(--ui-border-width) solid var(--ui-border-strong); }
+.ui-activity__visit::before { flex: none; width: var(--ui-activity-gutter); }
+.ui-activity__visit::after { flex: 1; }
+.ui-activity__visit:last-child { padding-block: 0; }
+
 .ui-activity__more { margin-block: 0 var(--ui-space-4); }
 .ui-activity[data-order="newest"] .ui-activity__more { margin-block: var(--ui-space-4) 0; }
-.ui-activity__more > .ui-button { margin-inline-start: calc(-1 * var(--ui-space-2)); }
+/* Its words on the edge of the days. */
+.ui-activity__more > .ui-button { margin-inline-start: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); }
 
 /* It stands over the list, on the line of the day: nothing moves when it comes, and it covers no row. */
 .ui-activity__news { position: sticky; inset-block-start: calc(max(0px, var(--ui-sticky-top)) + var(--ui-space-2)); z-index: var(--ui-z-sticky); display: grid; justify-items: center; height: 0; }

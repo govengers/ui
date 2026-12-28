@@ -358,6 +358,7 @@ export const messages = {
       activityEmpty: 'Nothing has happened here yet.',
       activityOlder: 'Show 1 earlier entry | Show {n} earlier entries',
       activityNew: '1 new entry | {n} new entries',
+      activitySeen: 'You were last here {when}',
       changeFrom: 'from',
       changeTo: 'to',
       // DescriptionList
@@ -1404,6 +1405,7 @@ export const messages = {
       activityEmpty: 'Hier ist noch nichts passiert.',
       activityOlder: '1 früheren Eintrag zeigen | {n} frühere Einträge zeigen',
       activityNew: '1 neuer Eintrag | {n} neue Einträge',
+      activitySeen: 'Zuletzt hier: {when}',
       changeFrom: 'von',
       changeTo: 'auf',
       // DescriptionList

@@ -44,8 +44,9 @@ test('older ones of the server are counted and asked for', async () => {
   button(view, 'Show 35 earlier entries')!.click()
   await settle()
   expect([ids(view).length, asked]).toEqual([9, 1])
+  // Asked once: until they are here, the Button takes no second press.
   button(view, 'Show 30 earlier entries')!.click()
-  expect(asked).toBe(2)
+  expect(asked).toBe(1)
 })
 
 test('newest first: somebody else is let in at once while nobody reads, else on demand', async () => {
@@ -115,4 +116,57 @@ test('a failed read says so and is not drawn as empty; after Retry the focus is 
   button(view, 'Retry')!.click()
   await settle()
   expect((document.activeElement as HTMLElement).dataset['entry']).toBe('e1')
+})
+
+test('older ones of the server: the Button turns until they are here, then the focus goes to the first of them', async () => {
+  const [older, entries] = [ref(2), ref([entry(3), entry(4)])]
+  const view = mount(Activity as Component, () => ({ entries: entries.value, older: older.value }))
+  await settle()
+  const show = button(view, 'Show 2 earlier entries')!
+  show.focus()
+  show.click()
+  await settle()
+  expect(show.getAttribute('aria-disabled')).toBe('true')
+  entries.value = [entry(1), entry(2), ...entries.value]
+  older.value = 0
+  await settle()
+  expect(button(view, 'earlier')).toBeUndefined()
+  expect((document.activeElement as HTMLElement).dataset['entry']).toBe('e1')
+})
+
+test('older ones that did not come: the Button can be pressed again', async () => {
+  const error = ref<string>()
+  const view = mount(Activity as Component, () => ({ entries: many(2), older: 5, error: error.value }))
+  await settle()
+  button(view, 'earlier')!.click()
+  await settle()
+  error.value = 'The older entries could not be read.'
+  await settle()
+  expect(button(view, 'earlier')!.getAttribute('aria-disabled')).toBeNull()
+})
+
+const lines = (view: Mounted) => [...view.root.querySelectorAll<HTMLElement>('ol > li')].map((row) => row.dataset['entry'] ?? 'visit')
+
+test('a line shows where one was last here, and all that is newer stands open; what comes now does not move it', async () => {
+  const { view, entries } = show(many(12), { limit: 4, seen: entry(6).at })
+  await settle()
+  expect(lines(view)).toEqual(['visit', 'e7', 'e8', 'e9', 'e10', 'e11', 'e12'])
+  expect(view.root.querySelector('.ui-activity__visit')?.textContent).toStartWith('You were last here ')
+  button(view, 'Show 6 earlier entries')!.click()
+  await settle()
+  expect(lines(view).slice(4, 8)).toEqual(['e5', 'e6', 'visit', 'e7'])
+  entries.value = [...entries.value, entry(13)]
+  await settle()
+  expect(lines(view).filter((line) => line === 'visit')).toHaveLength(1)
+})
+
+test('newest first the line stands under what is new; without anything new, or on the first visit, there is none', async () => {
+  const { view } = show(many(4), { order: 'newest', seen: entry(2).at })
+  await settle()
+  expect(lines(view)).toEqual(['e4', 'e3', 'visit', 'e2', 'e1'])
+  for (const seen of [entry(4).at, entry(0).at, undefined]) {
+    const other = show(many(4), { seen })
+    await settle()
+    expect(lines(other.view)).not.toContain('visit')
+  }
 })

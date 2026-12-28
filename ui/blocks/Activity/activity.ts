@@ -44,9 +44,19 @@ export interface ActivityDay {
   key: string
   at: string
   entries: ActivityEntry[]
+  /** Before which of them the line of the last visit stands; their number, when it stands after the last. */
+  visit?: number | undefined
 }
 
 export const personOf = (by: ActivityEntry['by']): ActivityPerson | undefined => (typeof by === 'string' ? { name: by } : by)
+
+/** Those that go on what the same person did just before them, on the same day: their name is no news. */
+export function againOf(day: ActivityDay): ReadonlySet<string> {
+  return new Set(day.entries.filter((entry, index) => {
+    const [name, before] = [entry, day.entries[index - 1]].map((each) => personOf(each?.by)?.name)
+    return entry.text === undefined && name !== undefined && name === before
+  }).map(({ id }) => id))
+}
 
 /** By time, the oldest first; what has the same time keeps the order it came in. */
 export function inOrder(entries: readonly ActivityEntry[]): ActivityEntry[] {
@@ -59,14 +69,25 @@ export function dayOf(at: string | Date): string {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
 }
 
-/** Entries in the order they stand on the page, parted where the day changes. */
-export function daysOf(entries: readonly ActivityEntry[]): ActivityDay[] {
+/** How many are newer than the last visit; none when all of them are, for then there was no visit to speak of. */
+export function newSince(sorted: readonly ActivityEntry[], seen: string | undefined): number {
+  const since = seen === undefined ? NaN : Date.parse(seen)
+  const news = sorted.filter(({ at }) => Date.parse(at) > since).length
+  return news < sorted.length ? news : 0
+}
+
+/**
+ * Entries in the order they stand on the page, parted where the day changes. `visit` is the entry before
+ * which the line of the last visit stands; where a day begins with it, the line ends the day before.
+ */
+export function daysOf(entries: readonly ActivityEntry[], visit?: string): ActivityDay[] {
   const days: ActivityDay[] = []
   for (const entry of entries) {
     const key = dayOf(entry.at)
     const last = days.at(-1)
+    if (entry.id === visit && last) last.visit = last.entries.length
     if (last?.key === key) last.entries.push(entry)
-    else days.push({ key, at: entry.at, entries: [entry] })
+    else days.push({ key, at: entry.at, entries: [entry], visit: entry.id === visit && !last ? 0 : undefined })
   }
   return days
 }

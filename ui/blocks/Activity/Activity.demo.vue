@@ -90,7 +90,7 @@ function again(): void {
 <template>
   <section>
     <h2>The history of an order, with what was said about it</h2>
-    <Activity :entries="order20418" :limit="5" label="History of SO-20418" />
+    <Activity :entries="order20418" :limit="5" :seen="day(1, '11:35')" label="History of SO-20418" />
     <form class="say" @submit.prevent="say">
       <Avatar name="Aylin Demir" size="sm" aria-hidden="true" />
       <Input v-model="comment" name="comment" placeholder="Write a comment" aria-label="Comment" autocomplete="off" />
@@ -125,5 +125,5 @@ function again(): void {
 .beside { width: min(100%, 22rem); display: grid; gap: var(--ui-space-5); justify-items: start; }
 .beside > :first-child { width: 100%; }
 .step { margin-block-start: var(--ui-space-4); }
-.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--ui-space-8); }
+.states { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--ui-space-8); }
 </style>

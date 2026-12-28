@@ -3,8 +3,8 @@ name: Activity
 tier: block
 group: Records
 line: Who did what when on a record, by day, with old and new values and comments
-intent: [activity feed, history, timeline, audit trail, audit log, change log of a record, comments, who changed this, agent run log, events]
-uses: [Avatar, Banner, beyond, Button, changed, format, Icon, now, Skeleton]
+intent: [new since last visit, activity feed, history, timeline, audit trail, audit log, change log of a record, comments, who changed this, agent run log, events]
+uses: [Avatar, Banner, beyond, Button, changed, due, format, Icon, now, Skeleton]
 livewire: false
 status: ready
 laws: [serial-position-effect, law-of-similarity]
@@ -13,8 +13,8 @@ laws: [serial-position-effect, law-of-similarity]
 # Activity
 
 What has happened to a record, by day: person, verb, object, the old value struck out before the new
-one. What somebody said has their face and stands in full; a change is one quiet line. The older entries
-wait behind one press, and what a colleague adds never moves the row somebody is reading.
+one. What somebody said has their face and stands in full; a change is one quiet line. A line shows where one
+was last here. The older entries wait behind one press, and what a colleague adds never moves the row somebody is reading.
 
 ## When to use it
 
@@ -51,7 +51,8 @@ Do not load:
 | `entries` | `readonly ActivityEntry[]` | required | in any order; it sorts them by `at` |
 | `order` | `'oldest' \| 'newest'` | `'oldest'` | `oldest` reads as a story and ends where the next word is written; `newest` answers "what happened last", for a side column |
 | `limit` | `number` | `10` | how many stand open at first, always the newest; one or two more are shown, too |
-| `older` | `number` | `0` | how many still older ones the server has; the Button counts them and asks with `older` |
+| `older` | `number` | `0` | how many still older ones the server has; the Button counts them, asks with `older` and turns until they are in `entries` |
+| `seen` | `string` | - | ISO time of the reader's last visit, from before this one: a line "You were last here yesterday, 17:40" stands at its place, and all that is newer is open, also beyond `limit` |
 | `label` | `string` | `ui.activity` | its name for assistive technology |
 | `loading` | `boolean` | `false` | placeholders while there are no entries; entries that are there stay |
 | `error` | `string` | - | why it could not be read; the entries that are there stay under it |
@@ -110,7 +111,7 @@ New ones and a reader:
 
 ## Texts
 
-`ui.activity`, `ui.activityEmpty`, `ui.activityOlder`, `ui.activityNew`, `ui.changeFrom`, `ui.changeTo`,
+`ui.activity`, `ui.activityEmpty`, `ui.activityOlder`, `ui.activityNew`, `ui.activitySeen`, `ui.changeFrom`, `ui.changeTo`,
 `ui.today`, `ui.yesterday`, `ui.running`, `ui.retry`.
 
 ## Agent
@@ -126,5 +127,8 @@ said once through a polite status.
 - The field for the next comment is the page's and stands after the list, with `order="oldest"`.
 - Say what happened, not what was called: "moved the delivery", not "updated deliveryDate". Changes of
   several fields in one save are one entry with several `changes`.
+- Read `seen` once, when the record is opened, and write the new time when it is left: a time that follows the reader
+  shows nothing. What is said while one is here never moves the line.
+- A name is semibold where somebody else goes on; while the same person does, it is quiet.
 - It is at most `--ui-content-max` wide, or the times stand too far from their sentences.
 - Its list is not a log that follows its end. For a conversation in a box of its own take MessageList.

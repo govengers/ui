@@ -185,7 +185,7 @@ describe('the own work', () => {
     expect(said(pane(root).querySelector('.count'))).toBe('2 of 4 done')
     await press(pane(root).querySelectorAll<HTMLElement>('input[type="checkbox"]')[2])
     expect(said(pane(root).querySelector('.count'))).toBe('3 of 4 done')
-    expect(said(pane(root).querySelector('.history [data-last]'))).toContain('Ines Kallweit ticked "100 dips on three boards without a loss"')
+    expect(said([...pane(root).querySelectorAll('.history [data-entry]')].at(-1))).toContain('Ines Kallweit ticked "100 dips on three boards without a loss"')
   })
 })
 

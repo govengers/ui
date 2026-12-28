@@ -10,7 +10,11 @@ import { formatDateTime, formatSpan, formatTime } from '../../format'
 import { useNow } from '../../now'
 import { around, personOf, type ActivityEntry } from './activity'
 
-const props = defineProps<{ entry: ActivityEntry }>()
+const props = defineProps<{
+  entry: ActivityEntry
+  /** By the same person as the one before it: the name stays, quiet. */
+  again?: boolean | undefined
+}>()
 defineSlots<{
   mark?: () => unknown
   text?: () => unknown
@@ -28,7 +32,7 @@ const time = computed(() => (props.entry.running ? formatSpan((now.value.getTime
 </script>
 
 <template>
-  <div class="ui-activity-row" :data-said="said || undefined" :data-tone="entry.tone" :data-running="entry.running || undefined">
+  <div class="ui-activity-row" :data-said="said || undefined" :data-tone="entry.tone" :data-running="entry.running || undefined" :data-again="again || undefined">
     <span class="ui-activity-row__mark">
       <slot name="mark">
         <Avatar v-if="said && person" :name="person.name" :src="person.src" size="sm" aria-hidden="true" />
@@ -58,7 +62,6 @@ const time = computed(() => (props.entry.running ? formatSpan((now.value.getTime
         <li v-for="(change, index) in changes" :key="index">
           <span v-if="change.field" class="ui-activity-row__field">{{ change.field }}</span>
           <del v-if="change.from !== undefined"><span class="ui-visually-hidden">{{ t('ui.changeFrom') + ' ' }}</span>{{ change.from }}</del>
-          <Icon v-if="change.from !== undefined && change.to !== undefined" name="arrow-right" size="sm" class="ui-activity-row__arrow" />
           <ins v-if="change.to !== undefined"><span class="ui-visually-hidden">{{ t('ui.changeTo') + ' ' }}</span>{{ change.to }}</ins>
         </li>
       </ul>
@@ -93,6 +96,7 @@ const time = computed(() => (props.entry.running ? formatSpan((now.value.getTime
 .ui-activity-row__line, .ui-activity-row__more { min-width: 0; overflow-wrap: anywhere; }
 .ui-activity-row__more { grid-column: 2 / -1; }
 .ui-activity-row__name { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+.ui-activity-row[data-again] .ui-activity-row__name { color: inherit; font-weight: inherit; }
 .ui-activity-row[data-running] .ui-activity-row__line { color: var(--ui-ink); }
 .ui-activity-row__object { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 a.ui-activity-row__object { text-decoration-color: var(--ui-border-strong); }
@@ -103,8 +107,6 @@ a.ui-activity-row__object { text-decoration-color: var(--ui-border-strong); }
 .ui-activity-row__field { color: var(--ui-muted); }
 .ui-activity-row__changes del { color: var(--ui-muted); text-decoration-color: var(--ui-border-strong); }
 .ui-activity-row__changes ins { color: var(--ui-ink); font-weight: var(--ui-weight-medium); text-decoration: none; }
-.ui-activity-row__arrow { align-self: center; color: var(--ui-muted); }
-[dir="rtl"] .ui-activity-row__arrow { rotate: 180deg; }
 
 .ui-activity-row__text { max-width: var(--ui-measure); color: var(--ui-ink); white-space: pre-line; }
 

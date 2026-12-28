@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { around, dayName, daysOf, inOrder, sentence, type ActivityEntry } from './activity'
+import { againOf, around, dayName, daysOf, inOrder, newSince, sentence, type ActivityEntry } from './activity'
 
 const at = (year: number, month: number, day: number, hours = 12, minutes = 0): string => new Date(year, month - 1, day, hours, minutes).toISOString()
 const t = (key: string): string => key
@@ -34,5 +34,21 @@ describe('activity', () => {
     expect(sentence({ id: 'a', at: '', by: { name: 'Bo Li' }, what: 'moved {object} to Friday', object: { label: 'PO-7' } })).toBe('Bo Li moved PO-7 to Friday')
     expect(sentence({ id: 'a', at: '', by: 'Bo Li', text: 'It fits.' })).toBe('Bo Li: It fits.')
     expect(sentence({ id: 'a', at: '', what: 'Confirmation sent' })).toBe('Confirmation sent')
+  })
+
+  test('the line of the last visit ends the day before when a day begins with what is new', () => {
+    const entries: ActivityEntry[] = [{ id: 'a', at: at(2027, 1, 11, 9) }, { id: 'b', at: at(2027, 1, 12, 9) }, { id: 'c', at: at(2027, 1, 12, 10) }]
+    expect(daysOf(entries, 'b').map(({ visit }) => visit)).toEqual([1, undefined])
+    expect(daysOf(entries, 'c').map(({ visit }) => visit)).toEqual([undefined, 1])
+    expect(daysOf(entries, 'a').map(({ visit }) => visit)).toEqual([0, undefined])
+    expect([newSince(entries, at(2027, 1, 11, 12)), newSince(entries, at(2027, 1, 10)), newSince(entries, undefined)]).toEqual([2, 0, 0])
+  })
+
+  test('a name is quiet while the same person goes on, and never where somebody speaks', () => {
+    const [day] = daysOf([
+      { id: 'a', at: at(2027, 1, 11, 9), by: 'Bo Li', what: 'opened it' }, { id: 'b', at: at(2027, 1, 11, 10), by: { name: 'Bo Li' }, what: 'moved it' },
+      { id: 'c', at: at(2027, 1, 11, 11), by: 'Bo Li', text: 'It fits.' }, { id: 'd', at: at(2027, 1, 11, 12), what: 'Mail sent' }, { id: 'e', at: at(2027, 1, 11, 13), what: 'Mail read' },
+    ])
+    expect([...againOf(day!)]).toEqual(['b'])
   })
 })

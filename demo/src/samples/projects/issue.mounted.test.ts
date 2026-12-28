@@ -90,7 +90,7 @@ describe('the page of an issue', () => {
     field.dispatchEvent(new Event('input', { bubbles: true }))
     await settle()
     await press(button('Send', app.root))
-    expect(said(app.root.querySelector('.history [data-last]'))).toContain('Yes, for the pilot.')
+    expect(said([...app.root.querySelectorAll('.history [data-entry]')].at(-1))).toContain('Yes, for the pilot.')
     expect([field.value, field.placeholder]).toEqual(['', 'Write a comment'])
     expect(said(app.root.querySelector('.ui-app-shell__nav .ui-nav-entry__count'))).toBe('3')
   })
