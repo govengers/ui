@@ -69,6 +69,7 @@ Do not load:
 | `description` | `string` | none | a line under the title |
 | `saveLabel` | `string` | `ui.save` | |
 | `rows` | `number` | `4` | how many fields the placeholder has while the record loads |
+| `row` | `boolean` | `false` | the Fields in the slot are `row`s: the placeholder has its names beside the fields, too |
 | `sticky` | `boolean` | `true` | the bar stays in view while there is something to save. `false` for a short form beside others |
 | `show` | `Record<string, (value) => string>` | none | how a colleague's value reads, by field name, where it is a code, cents or an id |
 

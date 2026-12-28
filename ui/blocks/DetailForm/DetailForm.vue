@@ -27,6 +27,8 @@ const props = withDefaults(defineProps<{
   saveLabel?: string | undefined
   /** How many fields the placeholder has while the record loads. */
   rows?: number | undefined
+  /** The Fields are `row`s, with their names beside them: so is the placeholder. */
+  row?: boolean | undefined
   /** The bar stays in view while there is something to save. `false` for a short form beside others. */
   sticky?: boolean | undefined
   /** How a value of somebody else reads, by field name: `{ country: (code) => formatCountry(code, locale) }`. */
@@ -155,8 +157,8 @@ const failure = computed(() => {
       </EmptyState>
       <Skeleton v-else :loading="loading">
         <template #shape>
-          <div class="ui-detail-form__fields">
-            <div v-for="row in rows" :key="row" class="ui-detail-form__shape"><Skeleton width="6rem" /><Skeleton shape="rect" height="var(--ui-control-h)" /></div>
+          <div class="ui-detail-form__fields" :data-row="row || undefined">
+            <div v-for="nth in rows" :key="nth" class="ui-detail-form__shape"><Skeleton width="6rem" /><Skeleton shape="rect" height="var(--ui-control-h)" /></div>
           </div>
         </template>
         <div class="ui-detail-form__fields"><slot :fields="form.fields" :errors="form.errors" /></div>
@@ -181,4 +183,7 @@ const failure = computed(() => {
 .ui-detail-form__fields { container-type: inline-size; display: flex; flex-direction: column; gap: var(--ui-space-4); }
 /* A label and its control. */
 .ui-detail-form__shape { display: grid; gap: var(--ui-space-1); font-size: var(--ui-text-sm); }
+/* The columns of Field's `row`, and one above the other where that has no room for two. */
+@media (min-width: 40rem) { [data-row] > .ui-detail-form__shape { grid-template-columns: var(--ui-field-label, minmax(0, 2fr)) minmax(0, 3fr); align-items: center; column-gap: var(--ui-space-5); } }
+@container (max-width: 25rem) { [data-row] > .ui-detail-form__shape { grid-template-columns: minmax(0, 1fr); } }
 </style>
