@@ -27,14 +27,15 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   font-weight: var(--ui-weight-medium);
-  text-wrap: pretty;
+  /* A name of two lines never leaves one short word in the second. */
+  text-wrap: balance;
 }
 .ui-board__open { color: inherit; text-decoration: none; outline: none; }
 /* The whole card is the link. */
 .ui-board__open::after { content: ""; position: absolute; inset: calc(-1 * var(--ui-border-width)); border-radius: inherit; }
 .ui-board__card:has(.ui-board__open:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
 
-.ui-board__note { display: flex; align-items: flex-start; gap: var(--ui-space-1); margin-block-start: var(--ui-space-1); color: var(--ui-muted); }
+.ui-board__note { display: flex; align-items: flex-start; gap: var(--ui-space-1); margin-block-start: var(--ui-space-1); color: var(--ui-muted); text-wrap: pretty; }
 .ui-board__note > :deep(svg) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 .ui-board__code { white-space: nowrap; }
 .ui-board__foot { display: flex; align-items: center; gap: var(--ui-space-1); min-height: 1.75rem; margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-xs); }
