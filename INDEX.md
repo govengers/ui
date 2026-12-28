@@ -90,7 +90,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Banner: Notice that stands as long as its cause does, with what to do and one Button (alert)
 - ui/blocks/ConnectionBanner*: Says what keeps the page from its server (network, server, session, version) and what still works (offline)
 - ui/blocks/FeedbackCapture*: Report dialog that adds errors and environment, and shows what it sends (bug report)
-- ui/blocks/JobProgress*: Background job with its progress, result, Cancel and Retry (cancel job)
+- ui/blocks/JobProgress*: Work in the background: how far, how long still, why it failed, its result; a tray for the top bar (cancel job)
 - ui/blocks/NotificationInbox*: A bell that counts what waits for you, and a panel with the news of the last days behind it (unread)
 - ui/blocks/UpdateHint*: A quiet Button in the top bar when a newer version waits, and what a reload would lose (app update)
 - ui/blocks/WhatsNew: After an update, once: what is new and the way there, in the corner of the page (what's new)

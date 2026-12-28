@@ -1,227 +1,242 @@
 <script setup lang="ts">
-// JobProgress: the background-mode block (D29) over govengers/jobs' job view. Follows one job
-// live (`target` + `id`), or shows a job the page already holds (`job`, a row of the live jobs
-// list): its status, its progress, why it failed, Cancel and Retry when the page passes the
-// mutations, and the way to its result, which comes from the item read. Emits `done` once per run.
-import { computed, shallowRef, watch } from 'vue'
+// JobProgress: work that goes on in the background (D29), a job of govengers/jobs: what it is, how far it
+// has come and how long still, why it failed, and the way to its result. A panel for the one somebody
+// waits for, a row in a list of them (`inline`). It says nothing it was not told: no share without a
+// report, no rest of time before there is something to reckon with. How it is read: useJob.ts.
+import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
-import { ApiError, type LiveTarget, type MutationTarget } from '@/api/runtime'
-import { useLive, useLiveConnection, useLiveStatus } from '@/api/vue'
 import Badge from '../../Badge/Badge.vue'
 import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
+import Icon from '../../Icon/Icon.vue'
+import ProgressBar from '../../ProgressBar/ProgressBar.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
-import { formatPercent } from '../../format'
-import { actionsOf, barValue, errorClassKey, finished, finishedNow, type JobLike } from './job'
+import { formatDateTime, formatPercent, formatSpan, formatTime } from '../../format'
+import { useNow } from '../../now'
+import { actionsOf, errorClassKey, finished, remaining, shareOf, show, silence, wordsOf, type JobLike } from './job'
+import { useJob, type JobCall, type JobRead } from './useJob'
 
 const props = withDefaults(defineProps<{
   /** The job item read, e.g. live['jobs.item']; with `job` it is read once for the result. */
-  target?: LiveTarget<{ id: string }, JobLike> | undefined
+  target?: JobRead | undefined
   id?: string | undefined
   /** A job the page already reads: shown as it is, no subscription. Wins over target. */
   job?: JobLike | undefined
-  /** What the job does, in words; the job's kind by default. */
-  title?: string | undefined
+  /** What it does, with the name of the thing: "Revenue by customer, November". Its `kind` in words is only a stopgap. */
+  title?: string | ((job: JobLike) => string) | undefined
   /** Where a succeeded job's result is shown, from its result; none hides "Open result". */
   resultRoute?: ((result: unknown, job: JobLike) => RouteLocationRaw | undefined) | undefined
   resultLabel?: string | undefined
+  /** What came out, in a few words: "471 of 476 rows, 5 skipped". With `warning` it is not all as it should be. */
+  outcome?: ((result: unknown, job: JobLike) => string | { text: string; warning: true } | undefined) | undefined
   /** The cancel mutation, e.g. calls.cancelJob; none hides Cancel. */
-  cancel?: MutationTarget<{ id: string }, undefined, JobLike> | undefined
-  /** The retry mutation, e.g. calls.retryJob; none hides Retry. */
-  retry?: MutationTarget<{ id: string }, undefined, JobLike> | undefined
-  /** `inline`: one compact row, for a list. */
+  cancel?: JobCall | undefined
+  /** The retry mutation, e.g. calls.retryJob; none hides Run again. */
+  retry?: JobCall | undefined
+  /** `inline`: a row, for a list. */
   variant?: 'default' | 'inline'
 }>(), { variant: 'default' })
+const emit = defineEmits<{
+  /** Its run is over, once per run. `live` is false when it was over before anybody looked. */
+  done: [job: JobLike, live: boolean]
+}>()
+defineSlots<{
+  /** Under a succeeded one: a summary, a download. */
+  result?: (scope: { result: unknown; job: JobLike }) => unknown
+  /** Under a failed one: the way to the cause, "Open row 214". */
+  failure?: (scope: { job: JobLike }) => unknown
+}>()
 
-const emit = defineEmits<{ done: [job: JobLike] }>()
-const slots = defineSlots<{ result?: (props: { result: unknown; job: JobLike }) => unknown }>()
 const { t, locale } = useI18n()
-const connection = useLiveConnection()
+const slots = useSlots()
+const { current, loading, unread, readAgain, result, resultError, readResult, acting, refusal, act } = useJob(props, props.resultRoute !== undefined || props.outcome !== undefined || slots['result'] !== undefined, (job, live) => emit('done', job, live))
 
-// ponytail: the source is fixed at mount; a page that switches between `job` and `target` keys the block.
-const live = props.job === undefined && props.target !== undefined ? useLive(props.target, () => ({ id: props.id ?? '' })) : undefined
-const current = computed(() => props.job ?? live?.data.value)
-const actions = computed(() => (current.value === undefined ? { cancel: false, retry: false } : actionsOf(current.value)))
-const bar = computed(() => current.value?.status === 'queued' || current.value?.status === 'running')
-
-// A status the block does not know (a newer govengers/jobs) shows as it is, neutral.
-const badges: Partial<Record<string, { variant: 'neutral' | 'info' | 'success' | 'danger'; label: string }>> = {
-  queued: { variant: 'neutral', label: 'ui.queued' },
-  running: { variant: 'info', label: 'ui.running' },
-  succeeded: { variant: 'success', label: 'ui.succeeded' },
-  failed: { variant: 'danger', label: 'ui.failed' },
-  cancelled: { variant: 'neutral', label: 'ui.cancelled' },
-}
-const badge = computed(() => {
-  const status = current.value?.status ?? 'queued'
-  const known = status === 'running' && current.value?.cancelRequested === true ? { variant: 'neutral' as const, label: 'ui.cancelling' } : Object.hasOwn(badges, status) ? badges[status] : undefined
-  return known === undefined ? { variant: 'neutral' as const, text: status } : { variant: known.variant, text: t(known.label) }
-})
-
-// A list row carries no result (govengers/jobs leaves it out of the list): a succeeded row
-// without one is read once through the item read. A finished job never changes.
-const fetched = shallowRef<{ id: string; connection: unknown; result: unknown }>()
-const wantsResult = props.resultRoute !== undefined || slots.result !== undefined
-const status = useLiveStatus()
-const resultId = () => (props.job?.status === 'succeeded' && props.job.result == null ? props.job.id : undefined)
-let reading: { id: string; connection: unknown } | undefined
-// A read lost with the socket: retried once the socket is open, and by hand, since a page without
-// a live read leaves the socket idle after the drop and it never opens by itself.
-const lost = shallowRef<{ id: string; connection: unknown; message: string }>()
-async function readResult(): Promise<void> {
-  const id = resultId()
-  const socket = connection.value
-  if (id === undefined || props.target === undefined || !wantsResult) return
-  if ((fetched.value?.id === id && fetched.value.connection === socket) || (reading?.id === id && reading.connection === socket)) return
-  const keep = (result: unknown) => {
-    if (props.job?.id === id && connection.value === socket) fetched.value = { id, connection: socket, result }
-  }
-  reading = { id, connection: socket }
-  lost.value = undefined
-  try {
-    keep((await socket.query(props.target, { id })).result)
-  } catch (error) {
-    // shortcut: a refusal (a job past its retention) is final and shows no result; a refusal message may be wanted later.
-    if (error instanceof ApiError) keep(undefined)
-    else if (props.job?.id === id && connection.value === socket) lost.value = { id, connection: socket, message: error instanceof Error ? error.message : String(error) }
-  } finally {
-    if (reading?.id === id && reading.connection === socket) reading = undefined
-  }
-}
-watch([resultId, connection], readResult, { immediate: true })
-watch(() => status.value === 'open', (open) => open && void readResult())
-const result = computed(() => {
+const name = computed(() => (typeof props.title === 'function' ? current.value && props.title(current.value) : props.title) ?? (current.value ? wordsOf(current.value.kind) : ''))
+const inline = computed(() => props.variant === 'inline')
+const state = computed(() => {
   const job = current.value
-  if (job?.status !== 'succeeded') return undefined
-  if (props.job === undefined || job.result != null) return job.result ?? undefined
-  return fetched.value?.id === job.id && fetched.value.connection === connection.value ? fetched.value.result ?? undefined : undefined
+  if (job?.status === 'running' && job.cancelRequested) return 'cancelling'
+  return job?.status === 'running' && job.heartbeatAt && silence(job, clock.value) !== undefined ? 'silent' : job?.status
 })
-const resultError = computed(() => {
-  const read = lost.value
-  return read !== undefined && read.id === resultId() && read.connection === connection.value ? read.message : undefined
-})
-const route = computed(() => (result.value === undefined || current.value === undefined ? undefined : props.resultRoute?.(result.value, current.value)))
+const known = ['queued', 'running', 'cancelling', 'silent', 'succeeded', 'failed', 'cancelled']
+const share = computed(() => (current.value ? shareOf(current.value) : undefined))
 
-// Cancel and Retry run over the socket; the answer upserts the job into the live reads.
-const running = shallowRef<'cancel' | 'retry'>()
-// A refusal belongs to its job on its connection: another id or a new pair shows none.
-const failure = shallowRef<{ connection: unknown; id: string; message: string }>()
-const actionError = computed(() => (failure.value?.connection === connection.value && failure.value.id === current.value?.id ? failure.value.message : undefined))
-async function act(action: 'cancel' | 'retry'): Promise<void> {
-  const mutation = action === 'cancel' ? props.cancel : props.retry
+// ---- Time ----
+const clock = useNow('second', () => current.value !== undefined && !finished(current.value))
+const began = computed(() => current.value?.startedAt ?? current.value?.createdAt)
+const since = (from: string | null | undefined, to: Date): number | undefined => (from ? Math.max(0, (to.getTime() - Date.parse(from)) / 1000) : undefined)
+/** Seconds still to go when the share last changed. Reckoned then, not anew each second: it would grow until the next report. */
+const rest = ref<{ at: number; seconds: number }>()
+/** Where the way counts from while the server does not say when it began: where one saw it first. */
+let first: { id: string; share: number; at: number } | undefined
+watch([share, () => current.value?.id, () => current.value?.status], () => {
   const job = current.value
-  if (mutation === undefined || job === undefined) return
-  const socket = connection.value
-  running.value = action
-  failure.value = undefined
-  try {
-    await socket.call(mutation, { id: job.id }, undefined)
-  } catch (error) {
-    const message = error instanceof ApiError && error.code === 'conflict' ? t('ui.jobChanged') : error instanceof Error ? error.message : String(error)
-    failure.value = { connection: socket, id: job.id, message }
-  } finally {
-    running.value = undefined
-  }
-}
-
-let reported: string | undefined
-watch(current, (job) => {
-  if (job !== undefined && !finished(job)) reported = undefined // a retry runs the id again: its end is reported too
-  if (!finishedNow(job, reported)) return
-  reported = job.id
-  emit('done', job)
+  rest.value = undefined
+  if (!job || job.status !== 'running' || share.value === undefined) return void (first = undefined)
+  const at = clock.value.getTime()
+  if (first?.id !== job.id || share.value < first.share) first = { id: job.id, share: share.value, at }
+  const from = job.startedAt ? { share: 0, at: Date.parse(job.startedAt) } : first
+  const seconds = remaining(share.value, share.value - from.share, (at - from.at) / 1000)
+  rest.value = seconds === undefined ? undefined : { at, seconds }
 }, { immediate: true })
+const left = computed(() => {
+  if (!rest.value || state.value !== 'running') return undefined
+  const minutes = (rest.value.seconds - (clock.value.getTime() - rest.value.at) / 1000) / 60
+  // It takes longer than it was reckoned: then nothing is said, not "0 min".
+  if (minutes <= 0) return undefined
+  return minutes < 1 ? t('ui.jobLeftSoon') : minutes < 90 ? t('ui.jobLeft', { n: Math.ceil(minutes) }) : t('ui.jobLeftHours', { n: Math.round(minutes / 60) })
+})
+const lasted = computed(() => {
+  const job = current.value
+  const seconds = job?.finishedAt ? since(began.value, new Date(job.finishedAt)) : undefined
+  return seconds === undefined || seconds < 1 ? undefined : formatSpan(seconds)
+})
+
+// ---- Words ----
+const upper = (text: string): string => text.charAt(0).toLocaleUpperCase(locale.value) + text.slice(1)
+const cameOut = computed(() => {
+  const said = result.value !== undefined && current.value ? props.outcome?.(result.value, current.value) : undefined
+  return typeof said === 'string' ? { text: said, warning: false } : said
+})
+/** What it is at, at the start of the line. */
+const now = computed(() => {
+  const job = current.value
+  if (!job) return ''
+  switch (state.value) {
+    case 'queued': return job.ahead ? t('ui.jobAhead', { n: job.ahead }) : t('ui.jobWaiting')
+    case 'silent': return t('ui.jobSilent', { time: formatSpan(silence(job, clock.value)!) })
+    case 'cancelling': return t('ui.jobStopping')
+    case 'succeeded': return cameOut.value?.text ?? (lasted.value ? t('ui.jobDoneIn', { time: lasted.value }) : t('ui.done'))
+    case 'failed': return job.error ? upper(job.error) : errorClassKey(job) ? t(errorClassKey(job)!) : t('ui.jobNoReason')
+    case 'cancelled': return share.value ? t('ui.jobCancelledAt', { value: formatPercent(share.value, locale.value) }) : t('ui.cancelled')
+    case 'running': {
+      const again = job.attempt !== undefined && job.attempt > 1 ? t('ui.jobAttempt', { n: job.attempt, total: job.maximumAttempts ?? job.attempt }) : ''
+      return [job.progressMessage ? upper(job.progressMessage) : again ? '' : t('ui.running'), again].filter(Boolean).join(', ')
+    }
+    default: return ''
+  }
+})
+/** Its figures, at the end of the line. */
+const figures = computed(() => {
+  const job = current.value
+  if (!job) return ''
+  if (state.value === 'running') {
+    const spent = since(began.value, clock.value)
+    return [share.value === undefined ? undefined : formatPercent(share.value, locale.value), left.value ?? (spent === undefined || spent < 1 ? undefined : formatSpan(spent))].filter(Boolean).join(', ')
+  }
+  if (!finished(job) || !job.finishedAt) return ''
+  const today = new Date(job.finishedAt).toDateString() === clock.value.toDateString()
+  return [cameOut.value && lasted.value, (today ? formatTime : formatDateTime)(job.finishedAt, locale.value)].filter(Boolean).join(', ')
+})
+const advice = computed(() => (current.value?.error && errorClassKey(current.value) ? t(errorClassKey(current.value)!) : undefined))
+/** Said aloud: what changes for the person, not each percent. Rows of a list say nothing, or twenty of them would talk without end. */
+const news = computed(() => (inline.value || !current.value ? '' : state.value === 'failed' ? `${name.value}. ${t('ui.failed')}: ${now.value}` : state.value === 'running' ? `${name.value}. ${t('ui.running')}` : `${name.value}. ${now.value}`))
+
+// ---- What can be done ----
+const route = computed(() => (result.value === undefined || current.value === undefined ? undefined : props.resultRoute?.(result.value, current.value)))
+const actions = computed(() => (current.value === undefined ? { cancel: false, retry: false } : actionsOf(current.value)))
+const offered = computed(() => (resultError.value ? 'read' : props.cancel && actions.value.cancel ? 'cancel' : props.retry && actions.value.retry ? 'retry' : route.value ? 'open' : undefined))
+/** One Button takes the place of the other: a press meant for Cancel must not open the result that just came. */
+let changedAt = 0
+watch(offered, () => { changedAt = performance.now() })
+function guard(event: MouseEvent): void {
+  if (event.detail < 1 || performance.now() - changedAt > 500) return
+  event.preventDefault()
+  event.stopPropagation()
+}
+
+/** In a row a long reason is three lines, and all of it on a press. */
+const more = ref(false)
+const cut = ref(false)
+const reason = ref<HTMLElement | null>(null)
+const measure = (): void => { if (reason.value && !more.value) cut.value = reason.value.scrollHeight > reason.value.clientHeight + 1 }
+const sized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+watch(reason, (now, before) => { if (before) sized?.unobserve(before); if (now) sized?.observe(now) }, { flush: 'post' })
+onBeforeUnmount(() => sized?.disconnect())
+watch(() => current.value?.id, (id, _, cleanup) => { more.value = false; if (id !== undefined) cleanup(show(id)) }, { immediate: true })
 </script>
 
 <template>
-  <div class="ui-job-progress" :data-variant="variant" :data-state="live?.error.value ? 'error' : undefined" :aria-busy="live?.loading.value || undefined">
-    <Banner v-if="live?.error.value" variant="danger">
-      {{ live.error.value.message }}
-      <template #action><Button size="sm" @click="live.retry()">{{ t('ui.retry') }}</Button></template>
+  <div class="ui-job" :data-variant="variant" :data-state="unread ? 'unread' : state" :aria-busy="loading || undefined">
+    <Banner v-if="unread" variant="danger">
+      {{ unread }}
+      <template #action><Button size="sm" @click="readAgain()">{{ t('ui.retry') }}</Button></template>
     </Banner>
-    <Skeleton v-else-if="!current" :lines="2" />
-    <template v-else>
-      <div class="ui-job-progress__head" aria-live="polite">
-        <span class="ui-job-progress__title">{{ title ?? current.kind }}</span>
-        <Badge :variant="badge.variant">{{ badge.text }}</Badge>
-      </div>
-      <div v-if="bar" class="ui-job-progress__bar">
-        <progress class="ui-job-progress__progress" max="100" :value="barValue(current)" :aria-label="title ?? current.kind" />
-        <span v-if="barValue(current) !== undefined" class="ui-job-progress__percent">{{ formatPercent((barValue(current) ?? 0) / 100, locale) }}</span>
-      </div>
-      <p v-if="bar && current.progressMessage" class="ui-job-progress__message">{{ current.progressMessage }}</p>
-      <p v-if="current.status === 'failed' && (current.error || errorClassKey(current))" class="ui-job-progress__error">
-        <span v-if="errorClassKey(current)" class="ui-job-progress__class">{{ t(errorClassKey(current) ?? '') }}</span>
-        {{ current.error }}
-      </p>
-      <slot v-if="result !== undefined" name="result" :result="result" :job="current" />
-      <p v-if="resultError" class="ui-job-progress__error" role="alert">{{ resultError }}</p>
-      <p v-if="actionError" class="ui-job-progress__error" role="alert">{{ actionError }}</p>
-      <!-- The result Retry sits here, not in the alert: the inline alert clips its overflow. -->
-      <div v-if="route || resultError || (cancel && actions.cancel) || (retry && actions.retry)" class="ui-job-progress__actions">
-        <Button v-if="resultError" variant="ghost" size="sm" data-action="retryResult" @click="readResult()">{{ t('ui.retry') }}</Button>
-        <Button v-if="cancel && actions.cancel" variant="ghost" :size="variant === 'inline' ? 'sm' : 'md'" :data-action="cancel.name" :loading="running === 'cancel'" @click="act('cancel')">
-          {{ t('ui.cancelJob') }}
-        </Button>
-        <Button v-if="retry && actions.retry" :size="variant === 'inline' ? 'sm' : 'md'" :data-action="retry.name" :loading="running === 'retry'" @click="act('retry')">
-          {{ t('ui.retryJob') }}
-        </Button>
-        <Button v-if="route" variant="primary" :size="variant === 'inline' ? 'sm' : 'md'" :to="route" data-action="openResult">
-          {{ resultLabel ?? t('ui.openResult') }}
-        </Button>
-      </div>
-    </template>
+    <div v-else class="ui-job__body">
+      <div v-if="!current" class="ui-job__wait"><Skeleton width="40%" /><Skeleton width="70%" /></div>
+      <template v-else>
+        <div class="ui-job__name">
+          <span>{{ name }}</span>
+          <Badge v-if="state === 'failed'" variant="danger">{{ t('ui.failed') }}</Badge>
+          <Badge v-else-if="!known.includes(state ?? '')">{{ state }}</Badge>
+        </div>
+        <div class="ui-job__state">
+          <ProgressBar v-if="!inline || ['running', 'cancelling', 'silent'].includes(state ?? '')" class="ui-job__bar" :label="name" :value="share" :still="state !== 'running' && state !== 'succeeded'" />
+          <p v-if="now" :key="state" class="ui-job__line">
+            <span class="ui-job__now" :data-more="more || undefined">
+              <Icon v-if="state === 'succeeded'" :name="cameOut?.warning ? 'triangle-alert' : 'check'" size="sm" :data-warning="cameOut?.warning || undefined" />
+              <Icon v-else-if="inline && state === 'silent'" name="triangle-alert" size="sm" data-warning />
+              <span ref="reason">{{ now }}</span>
+            </span>
+            <span v-if="figures" class="ui-job__figures">{{ figures }}</span>
+          </p>
+          <button v-if="inline && (cut || more)" type="button" class="ui-job__more" :aria-expanded="more" @click="more = !more">{{ t(more ? 'ui.showLess' : 'ui.showAll') }}</button>
+          <p v-if="advice" class="ui-job__advice">{{ advice }}</p>
+          <div v-if="state === 'failed' && $slots.failure" class="ui-job__own"><slot name="failure" :job="current" /></div>
+          <div v-if="result !== undefined && $slots.result" class="ui-job__own"><slot name="result" :result="result" :job="current" /></div>
+          <p v-if="resultError || refusal" class="ui-job__refusal" role="alert">{{ resultError ?? refusal }}</p>
+        </div>
+        <div class="ui-job__action" @click.capture="guard">
+          <Button v-if="offered === 'read'" variant="ghost" size="sm" data-action="retryResult" @click="readResult()">{{ t('ui.retry') }}</Button>
+          <Button v-else-if="offered === 'cancel'" variant="ghost" size="sm" :data-action="cancel!.name" :loading="acting === 'cancel'" :aria-label="`${t('ui.cancel')}: ${name}`" @click="act('cancel')">{{ t('ui.cancel') }}</Button>
+          <Button v-else-if="offered === 'retry'" :variant="inline || current.errorClass === 'permanent' ? 'ghost' : 'secondary'" size="sm" :data-action="retry!.name" :loading="acting === 'retry'" :aria-label="`${t('ui.retryJob')}: ${name}`" @click="act('retry')">{{ t('ui.retryJob') }}</Button>
+          <Button v-else-if="offered === 'open'" :variant="inline ? 'ghost' : 'primary'" size="sm" :to="route!" data-action="openResult" :aria-label="`${resultLabel ?? t('ui.openResult')}: ${name}`">{{ resultLabel ?? t('ui.openResult') }}</Button>
+        </div>
+      </template>
+    </div>
+    <p v-if="!inline" class="ui-visually-hidden" role="status">{{ news }}</p>
   </div>
 </template>
 
 <style scoped>
-.ui-job-progress {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ui-space-3);
-  padding: var(--ui-card-p);
-  background: var(--ui-surface);
-  border: var(--ui-border-width) solid var(--ui-border);
-  border-radius: var(--ui-radius-card);
-}
-.ui-job-progress[data-variant="inline"] {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--ui-space-2) var(--ui-space-4);
-  padding: var(--ui-row-py) 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-}
-/* A failed read is the Banner alone, without the panel around it. */
-.ui-job-progress[data-state="error"] { padding: 0; border: 0; background: none; }
-.ui-job-progress__head { display: flex; align-items: center; gap: var(--ui-space-3); min-width: 0; }
-.ui-job-progress__title { font-weight: var(--ui-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-job-progress[data-variant="default"] .ui-job-progress__title { flex: 1; }
+.ui-job { container-type: inline-size; color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+/* Name and Button, the bar, the line: in every state in the same places, so nothing moves from waiting to done. */
+.ui-job__body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-1) var(--ui-space-4); align-items: center; }
+.ui-job__name { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); min-inline-size: 0; font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
+.ui-job__action { grid-area: 1 / 2; display: flex; justify-content: flex-end; min-block-size: var(--ui-control-h-sm); align-items: center; }
+/* Its words end where the text ends, its ground lies past it. */
+.ui-job__action > :deep([data-variant="ghost"]) { margin-inline-end: calc(-1 * var(--ui-space-2)); }
+.ui-job__state { grid-column: 1 / -1; display: grid; gap: var(--ui-space-2); min-inline-size: 0; }
+.ui-job__line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-space-4); min-block-size: 1.5em; margin: 0; color: var(--ui-ink-2); animation: ui-job-line var(--ui-duration) var(--ui-ease-out); }
+@keyframes ui-job-line { from { opacity: 0; } }
+.ui-job__now { display: flex; align-items: baseline; gap: var(--ui-space-2); min-inline-size: 0; overflow-wrap: anywhere; }
+.ui-job__now > :deep(svg) { flex: none; align-self: center; color: var(--ui-success-ink); }
+.ui-job__now > :deep([data-warning]) { color: var(--ui-warning-ink); }
+.ui-job__figures { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.ui-job__advice { margin: 0; color: var(--ui-muted); }
+.ui-job__own { margin-block-start: var(--ui-space-1); }
+.ui-job__own:empty { display: none; }
+.ui-job__refusal { margin: 0; color: var(--ui-danger); overflow-wrap: anywhere; }
+.ui-job__more { appearance: none; justify-self: start; padding: 0; border: 0; background: none; color: var(--ui-link, var(--ui-accent)); font: inherit; text-decoration: underline; cursor: pointer; }
+.ui-job__wait { grid-column: 1 / -1; display: grid; gap: var(--ui-space-4); align-content: center; min-block-size: 4.5rem; }
 
-.ui-job-progress__bar { display: flex; align-items: center; gap: var(--ui-space-3); }
-.ui-job-progress[data-variant="inline"] .ui-job-progress__bar { flex: 1; min-width: 8rem; }
-.ui-job-progress__progress {
-  flex: 1;
-  height: var(--ui-space-2);
-  appearance: none;
-  border: 0;
-  border-radius: var(--ui-radius-pill);
-  background: var(--ui-track);
-  color: var(--ui-accent);
-  overflow: hidden;
-}
-.ui-job-progress__progress::-webkit-progress-bar { background: var(--ui-track); }
-.ui-job-progress__progress::-webkit-progress-value { background: var(--ui-accent); border-radius: var(--ui-radius-pill); transition: width var(--ui-duration-move) var(--ui-ease); }
-.ui-job-progress__progress::-moz-progress-bar { background: var(--ui-accent); border-radius: var(--ui-radius-pill); }
-.ui-job-progress__percent { min-width: 3rem; text-align: end; font-size: var(--ui-text-sm); color: var(--ui-muted); }
+/* Why it failed is what one came for: first, and as dark as the name. */
+[data-state="failed"] .ui-job__line { color: var(--ui-ink); }
+.ui-job[data-state="cancelled"], .ui-job[data-state="cancelling"], .ui-job[data-state="silent"] { --ui-progress: var(--ui-border-strong); }
+.ui-job[data-state="succeeded"] { --ui-progress: var(--ui-success); }
 
-.ui-job-progress__message { font-size: var(--ui-text-sm); color: var(--ui-muted); }
-.ui-job-progress__error { font-size: var(--ui-text-sm); color: var(--ui-on-danger-soft); }
-.ui-job-progress__class { display: block; font-weight: var(--ui-weight-medium); }
-.ui-job-progress[data-variant="inline"] .ui-job-progress__error { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-job-progress__actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
-.ui-job-progress[data-variant="inline"] .ui-job-progress__actions { margin-inline-start: auto; }
+.ui-job[data-variant="default"]:not([data-state="unread"]) { padding: var(--ui-card-p); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); }
+
+/* ---- a row: name, state and Button stand under each other in all rows of a list ---- */
+.ui-job[data-variant="inline"] { padding-block: var(--ui-row-py); }
+.ui-job[data-variant="inline"] .ui-job__advice { font-size: var(--ui-text-xs); }
+.ui-job[data-variant="inline"] .ui-job__now:not([data-more]) > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+@container (min-width: 40rem) {
+  [data-variant="inline"] > .ui-job__body { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 8rem; min-block-size: calc(var(--ui-control-h-sm) + var(--ui-space-1)); }
+  [data-variant="inline"] .ui-job__state { grid-area: 1 / 2; gap: var(--ui-space-1); }
+  [data-variant="inline"] .ui-job__action { grid-area: 1 / 3; }
+  [data-variant="inline"][data-state="failed"] > .ui-job__body { align-items: start; }
+  [data-variant="inline"][data-state="failed"] :is(.ui-job__name, .ui-job__state) { padding-block-start: calc((var(--ui-control-h-sm) - 1.5em) / 2); }
+}
 </style>

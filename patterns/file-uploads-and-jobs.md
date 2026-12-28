@@ -31,10 +31,15 @@ Start with a call (`calls.startJob`), get the job id back, render `JobProgress` 
 and `retryJob` for the block's buttons). The handler's `SetResult` is the job's `result`; the
 page's `resultRoute` turns it into a route, the block offers "Open result" and the agent's
 background mode redirects there (D29). Imports and exports are jobs:
-"save then watch" in a `Stepper`'s last step.
+"save then watch" in a `Stepper`'s last step. Give it a `title` with the name of the thing, "Revenue by
+customer, November", and let an import say what came out with `outcome`: "471 of 476 rows, 5 skipped".
+
+Nobody has to stay on the page: `JobTray` in the frame's top bar shows how many run and says with a Toast
+when one ends that is not on the screen. The server tells the job's `startedAt` and `heartbeatAt` along, if it can: then
+the time left is right from the first look, and a worker that went quiet is noticed.
 
 ## Feedback
 
-A `Toast` for work the user is not looking at (an export while they browse elsewhere): `busy` when it
+For a job `JobTray` does it. Any other work the user is not looking at is a `Toast`: `busy` when it
 starts, and with the same `key` how it ended, with an action to open the result; a `Banner` on the
 page when the page itself is the result.

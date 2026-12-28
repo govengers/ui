@@ -1,96 +1,107 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useLiveConnection, useLiveList } from '@/api/vue'
 import { calls, live } from '@/fake/api'
 import JobProgress from './JobProgress.vue'
+import JobTray from './JobTray.vue'
 import type { JobLike } from './job'
 import Button from '../../Button/Button.vue'
-import Icon from '../../Icon/Icon.vue'
+import Toast from '../../Toast/Toast.vue'
+import { now } from '../../now'
 
+const ago = (seconds: number): string => new Date(now().getTime() - seconds * 1000).toISOString()
+
+// The accounts of a coffee roaster. What each job does is said by the page: the server knows only its kind.
+const names: Record<string, string> = { report: 'Revenue by customer, November', import: 'Address list of the trade fair', export: 'Orders of 2026 for the tax adviser' }
+const nameOf = (job: JobLike): string => names[job.kind] ?? 'Job'
+
+// One that counts on by itself, so that the time left can be seen going down.
+const rows = ref(214)
+const counting = setInterval(() => { rows.value = rows.value >= 470 ? 214 : rows.value + 3 }, 1500)
+onBeforeUnmount(() => clearInterval(counting))
+const started = ago(96)
+const report = computed<JobLike>(() => ({ id: 'counting', kind: 'report', status: 'running', progress: (rows.value / 476) * 100, progressMessage: `customer ${rows.value} of 476`, startedAt: started }))
+
+const states: { title: string; job: JobLike }[] = [
+  { title: 'Orders of 2026 for the tax adviser', job: { id: 's1', kind: 'export', status: 'queued', progress: null, ahead: 2, createdAt: ago(8) } },
+  { title: 'Address list of the trade fair', job: { id: 's2', kind: 'import', status: 'running', progress: null, startedAt: ago(12) } },
+  { title: 'Stock of all three warehouses', job: { id: 's3', kind: 'stock', status: 'running', progress: 62, progressMessage: 'warehouse 2 of 3', attempt: 3, maximumAttempts: 10, startedAt: ago(41) } },
+  { title: 'Labels for Monday', job: { id: 's4', kind: 'labels', status: 'running', progress: 70, cancelRequested: true, startedAt: ago(20) } },
+  { title: 'Price list for the shops', job: { id: 's5', kind: 'export', status: 'running', progress: 38, heartbeatAt: ago(75), startedAt: ago(130) } },
+  { title: 'Revenue by customer, October', job: { id: 's6', kind: 'report', status: 'succeeded', progress: 100, createdAt: ago(6200), finishedAt: ago(5980), result: { fileId: 'fil-3' } } },
+  { title: 'Address list of the open day', job: { id: 's7', kind: 'import', status: 'succeeded', progress: 100, createdAt: ago(9100), finishedAt: ago(9060), result: { rows: 476, skipped: 5 } } },
+  { title: 'Address list of the trade fair', job: { id: 's8', kind: 'import', status: 'failed', progress: 60, error: 'row 214 names the customer cus-981, who does not exist', errorClass: 'permanent', createdAt: ago(7300), finishedAt: ago(7260) } },
+  { title: 'Orders of 2025', job: { id: 's9', kind: 'export', status: 'failed', progress: 20, error: '', errorClass: 'lease_expired', createdAt: ago(99000), finishedAt: ago(98700) } },
+  { title: 'Labels for Friday', job: { id: 's10', kind: 'labels', status: 'cancelled', progress: 45, createdAt: ago(120000), finishedAt: ago(119900) } },
+]
+/** What came out of an import; a report just has a file. */
+const outcome = (result: unknown) => {
+  const { rows: all, skipped } = result as { rows?: number; skipped?: number }
+  return skipped ? { text: `${all! - skipped} of ${all} addresses, ${skipped} skipped`, warning: true as const } : undefined
+}
+const resultRoute = (result: unknown) => (typeof result === 'object' && result !== null && 'fileId' in result ? '/files' : undefined)
+
+// Live: started here, followed here, and heard of on every page.
 const connection = useLiveConnection()
-const started = ref<string[]>([])
+const { items: jobs } = useLiveList(live.jobs, { limit: 6 })
+const mine = ref<string>()
 const starting = ref(false)
-const finished = ref<string[]>([])
-
-async function start() {
+async function start(): Promise<void> {
   starting.value = true
   try {
-    const job = await connection.value.call(calls.startJob, {}, { kind: 'report' })
-    started.value = [job.id, ...started.value]
+    mine.value = (await connection.value.call(calls.startJob, {}, { kind: 'report' })).id
   } finally {
     starting.value = false
   }
 }
-
-const { items: jobs } = useLiveList(live.jobs, { limit: 6 })
-
-const samples: JobLike[] = [
-  { id: 'sample-queued', kind: 'export', status: 'queued', progress: null },
-  { id: 'sample-claimed', kind: 'import', status: 'running', progress: null },
-  { id: 'sample-running', kind: 'import', status: 'running', progress: 45, progressMessage: 'row 214 of 476' },
-  { id: 'sample-cancelling', kind: 'export', status: 'running', progress: 70, cancelRequested: true },
-  { id: 'sample-succeeded', kind: 'report', status: 'succeeded', progress: 100, result: { fileId: 'fil-3' } },
-  { id: 'sample-failed', kind: 'import', status: 'failed', progress: 60, error: 'row 214: the customer cus-981 does not exist', errorClass: 'permanent' },
-  { id: 'sample-lost', kind: 'export', status: 'failed', progress: null, error: '', errorClass: 'lease_expired' },
-  { id: 'sample-cancelled', kind: 'export', status: 'cancelled', progress: null },
-]
-
-/** The demo's result is `{ fileId }`: open the files page. */
-const resultRoute = (result: unknown) => (typeof result === 'object' && result !== null && 'fileId' in result ? '/files' : undefined)
 </script>
 
 <template>
-  <section>
-    <h2>Start a job, follow it live</h2>
-    <div class="row">
-      <Button variant="primary" data-action="startJob" :loading="starting" @click="start">
-        <template #icon><Icon name="play" /></template>
-        Start report
-      </Button>
-      <span class="muted">done: {{ finished.length === 0 ? 'none yet' : finished.join(', ') }}</span>
-    </div>
-    <div class="stack">
-      <JobProgress
-        v-for="id in started"
-        :key="id"
-        :target="live['jobs.item']"
-        :id="id"
-        title="Monthly revenue report"
-        :cancel="calls.cancelJob"
-        :retry="calls.retryJob"
-        :result-route="resultRoute"
-        @done="(job) => finished.push(`${job.id.slice(-4)} ${job.status}`)"
-      />
-    </div>
-  </section>
+  <div class="demo">
+    <section>
+      <h2>What somebody waits for</h2>
+      <JobProgress class="one" title="Revenue by customer, November" :job="report" :cancel="calls.cancelJob" />
+    </section>
 
-  <section>
-    <h2>Every status (a job the page already holds)</h2>
-    <div class="grid">
-      <JobProgress v-for="job in samples" :key="job.id" :job="job" :result-route="resultRoute" />
-    </div>
-  </section>
+    <section>
+      <h2>From waiting to done</h2>
+      <div class="grid">
+        <JobProgress v-for="{ title, job } in states" :key="job.id" :title="title" :job="job" :result-route="resultRoute" :outcome="outcome" :cancel="calls.cancelJob" :retry="calls.retryJob">
+          <template #failure="{ job: failed }"><Button v-if="failed.errorClass === 'permanent'" size="sm">Open row 214</Button></template>
+        </JobProgress>
+      </div>
+    </section>
 
-  <section>
-    <h2>Inline: rows of the live jobs list, Cancel and Retry, the result read from the item</h2>
-    <ul class="rows">
-      <li v-for="job in jobs" :key="job.id">
-        <JobProgress :job="job" variant="inline" :target="live['jobs.item']" :cancel="calls.cancelJob" :retry="calls.retryJob" :result-route="resultRoute" />
-      </li>
-    </ul>
-  </section>
+    <section>
+      <h2>In a list</h2>
+      <ul class="rows">
+        <li v-for="{ title, job } in states" :key="job.id"><JobProgress variant="inline" :title="title" :job="job" :result-route="resultRoute" :outcome="outcome" :cancel="calls.cancelJob" :retry="calls.retryJob" /></li>
+      </ul>
+    </section>
 
-  <section>
-    <h2>Unknown job: the read's refusal with a retry</h2>
-    <JobProgress :target="live['jobs.item']" id="job-404" />
-  </section>
+    <section>
+      <h2>Started here, heard of everywhere</h2>
+      <div class="bar">
+        <span>Roastery</span>
+        <JobTray :jobs="jobs" :title="nameOf" :target="live['jobs.item']" :result-route="resultRoute" :cancel="calls.cancelJob" :retry="calls.retryJob" />
+      </div>
+      <div class="start">
+        <Button data-action="startJob" :loading="starting" @click="start">Make the revenue report</Button>
+        <Button v-if="mine" variant="ghost" @click="mine = undefined">Leave the page</Button>
+      </div>
+      <Toast />
+      <JobProgress v-if="mine" :id="mine" :key="mine" class="one" title="Revenue by customer, November" :target="live['jobs.item']" :cancel="calls.cancelJob" :retry="calls.retryJob" :result-route="resultRoute" />
+    </section>
+  </div>
 </template>
 
 <style scoped>
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin-bottom: var(--ui-space-4); }
-.muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.stack { display: flex; flex-direction: column; gap: var(--ui-space-3); max-width: 36rem; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--ui-space-4); }
-.rows { margin: 0; padding: 0; list-style: none; max-width: 48rem; }
-.rows > li + li { border-top: var(--ui-border-width) solid var(--ui-divider); }
+.demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-12); }
+h2 { margin-block-end: var(--ui-space-4); font-size: var(--ui-text-md); }
+.one { max-inline-size: 36rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: var(--ui-space-4); align-items: start; }
+.rows { margin: 0; padding: 0; list-style: none; }
+.rows > li + li { border-block-start: 1px solid var(--ui-border); }
+.bar { display: flex; align-items: center; justify-content: space-between; min-block-size: 3.5rem; padding-inline: var(--ui-space-4); border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); font-weight: var(--ui-weight-semibold); }
+.start { display: flex; gap: var(--ui-space-2); margin-block: var(--ui-space-4); }
 </style>

@@ -5,7 +5,10 @@ import { defineComponent, h, ref, type Component } from 'vue'
 import { useLive } from '../../../demo/src/api/vue'
 import { calls, live, type Job } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { toasts } from '../../Toast/toast'
+import type { JobLike } from './job'
 import JobProgress from './JobProgress.vue'
+import JobTray from './JobTray.vue'
 
 let view: Mounted | undefined
 afterEach(() => {
@@ -32,8 +35,8 @@ test('without the item read a list row offers no result', async () => {
 })
 
 test('Retry runs a dead job again; Cancel then stops it; done fires for each run', async () => {
-  const done: string[] = []
-  view = mount(JobProgress as Component, () => ({ target: live['jobs.item'], id: 'job-2', cancel: calls.cancelJob, retry: calls.retryJob, onDone: (job: Job) => done.push(job.status) }))
+  const done: unknown[] = []
+  view = mount(JobProgress as Component, () => ({ target: live['jobs.item'], id: 'job-2', cancel: calls.cancelJob, retry: calls.retryJob, onDone: (job: Job, seen: boolean) => done.push([job.status, seen]) }))
   await settle()
   expect(view.root.textContent).toContain('Running it again fails the same way')
   expect(button('cancelJob')).toBeNull()
@@ -46,7 +49,8 @@ test('Retry runs a dead job again; Cancel then stops it; done fires for each run
   expect(view.engine.store.tables.jobs.find((job) => job.id === 'job-2')?.status).toBe('cancelled')
   expect(view.root.textContent).toContain('Cancelled')
   expect(button('cancelJob')).toBeNull()
-  expect(done).toEqual(['failed', 'cancelled'])
+  // The first had failed before anybody looked.
+  expect(done).toEqual([['failed', false], ['cancelled', true]])
 })
 
 test('a refused call says so beside the job', async () => {
@@ -68,7 +72,7 @@ test('a refusal belongs to its job: another id shows none', async () => {
   expect(view.root.querySelector('[role="alert"]')).not.toBeNull()
   id.value = 'job-1'
   await settle()
-  expect(view.root.textContent).toContain('export')
+  expect(view.root.textContent).toContain('Export')
   expect(view.root.querySelector('[role="alert"]')).toBeNull()
 })
 
@@ -114,4 +118,63 @@ test('a status named like an Object member shows as it is', async () => {
   view = mount(JobProgress as Component, () => ({ job: { id: 'a', kind: 'export', status: 'constructor', progress: null } }))
   await settle()
   expect(view.root.textContent).toContain('constructor')
+})
+
+const row = (patch: Partial<JobLike>): JobLike => ({ id: 'a', kind: 'monthlyReport', status: 'running', progress: null, ...patch })
+const ago = (seconds: number): string => new Date(Date.now() - seconds * 1000).toISOString()
+
+test('it says what it was told and no more: waiting, running, how long still, who went quiet', async () => {
+  const job = ref(row({ status: 'queued', ahead: 2 }))
+  view = mount(JobProgress as Component, () => ({ job: job.value }))
+  const text = (): string => view!.root.querySelector('.ui-job__line')!.textContent!
+  await settle()
+  expect(view.root.querySelector('.ui-job__name')!.textContent).toBe('Monthly report')
+  expect(text()).toBe('Waiting, 2 ahead of it')
+  job.value = row({ startedAt: ago(5), progress: 50, progressMessage: 'row 5 of 10' })
+  await settle()
+  // Five seconds are nothing to reckon with.
+  expect(text()).toBe('Row 5 of 1050%, 5s')
+  job.value = row({ startedAt: ago(120), progress: 51, progressMessage: 'row 6 of 10', attempt: 2, maximumAttempts: 10 })
+  await settle()
+  expect(text()).toBe('Row 6 of 10, attempt 2 of 1051%, about 2 min left')
+  job.value = row({ startedAt: ago(120), heartbeatAt: ago(60), progress: 51 })
+  await settle()
+  expect(text()).toStartWith('Not heard of for 1m 00s')
+  job.value = row({ status: 'cancelled', progress: 51, finishedAt: ago(0) })
+  await settle()
+  expect(text()).toStartWith('Cancelled at 51%')
+})
+
+test('a failure begins with its cause; what came out of a success stands in its line', async () => {
+  const job = ref(row({ status: 'failed', error: 'row 214: no such customer', errorClass: 'permanent' }))
+  view = mount(JobProgress as Component, () => ({ job: job.value, variant: 'inline', outcome: () => ({ text: '471 of 476 rows', warning: true }) }))
+  await settle()
+  expect(view.root.querySelector('.ui-job__state')!.textContent).toBe('Row 214: no such customerRunning it again fails the same way until the cause is fixed.')
+  expect(view.root.querySelector('[role=status]')).toBeNull()
+  job.value = row({ status: 'succeeded', result: { rows: 471 } })
+  await settle()
+  expect(view.root.querySelector('.ui-job__line')!.textContent).toContain('471 of 476 rows')
+})
+
+test('JobTray counts what runs, says once what ended off the screen, and leads to its result', async () => {
+  const jobs = ref([row({ id: 'job-1' }), row({ id: 'b', status: 'succeeded' })])
+  const watching = ref(false)
+  view = mount(defineComponent(() => () => h('div', [
+    h(JobTray as Component, { jobs: jobs.value, title: ({ id }: JobLike) => `Report ${id}`, target: live['jobs.item'], resultRoute }),
+    watching.value ? h(JobProgress as Component, { job: jobs.value[0] }) : null,
+  ])))
+  await settle()
+  expect(view.root.querySelector('button')!.textContent).toContain('1 running')
+  jobs.value = [row({ id: 'job-1', status: 'succeeded' }), jobs.value[1]!]
+  await settle()
+  expect(toasts.map(({ message }) => message)).toEqual(['Report job-1 is ready'])
+  expect(toasts[0]!.action?.label).toBe('Open result')
+  expect(view.root.querySelector('button')!.textContent).toContain('1 finished')
+  // One that is on the screen says it itself.
+  watching.value = true
+  jobs.value = [row({ id: 'c' })]
+  await settle()
+  jobs.value = [row({ id: 'c', status: 'failed' })]
+  await settle()
+  expect(toasts).toHaveLength(1)
 })

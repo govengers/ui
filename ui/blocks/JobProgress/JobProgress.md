@@ -2,9 +2,9 @@
 name: JobProgress
 tier: block
 group: Messages
-line: Background job with its progress, result, Cancel and Retry
-intent: [progress bar, long running task, export progress, job progress, background job, import status, async result, cancel job, retry job]
-uses: [Badge, Banner, Button, Skeleton, format]
+line: Work in the background: how far, how long still, why it failed, its result; a tray for the top bar
+intent: [progress bar, long running task, export progress, job progress, background job, import status, async result, cancel job, retry job, time remaining, job tray, activity indicator]
+uses: [Badge, Banner, Button, Icon, Popover, ProgressBar, Skeleton, Toast, focus, format, now, submit]
 livewire: true
 status: ready
 laws: [doherty-threshold, goal-gradient-effect, peak-end-rule, teslers-law, zeigarnik-effect]
@@ -12,33 +12,32 @@ laws: [doherty-threshold, goal-gradient-effect, peak-end-rule, teslers-law, zeig
 
 # JobProgress
 
-One background job (D29) as govengers/jobs answers it (its `postgresadapter.View`): what it does,
-its status badge, a progress bar while it runs (indeterminate until the job reports), the
-handler's last progress message, why it failed and what the failure's class means, Cancel and
-Retry when the page passes the jobs mutations, and "Open result" once it succeeded with a result
-the page can route to. Follows the job live by id, or shows a job the page already reads; a
-compact `inline` variant fits a list row.
+Work that goes on after the call (D29), one job of govengers/jobs: what it is, a bar, and one line under it with what it
+is at, the percent and the time. From waiting to done it has the same height, and Cancel, "Run again" and "Open result"
+take turns in one place. `inline` makes it a row whose parts stand under those of the next one. `JobTray` is for the bar at
+the top of every page: how many run, all of them behind a press, and a Toast when one ends that is not on the screen.
 
 ## When to use it
 
 - Work that outlasts a request: an export, an import, a calculation.
-- `inline` for one row in a list of jobs.
+- `inline` for the rows of a list of jobs.
+- `JobTray` once in the frame, so that one can leave the page and still hear of it.
 
 ## Use something else when
 
 - A file on its way to the server: [FileUpload](../FileUpload/FileUpload.md).
 - A save that takes a second: the `loading` of [Button](../../Button/Button.md).
 - Steps a person goes through: [Stepper](../Stepper/Stepper.md).
-- A share that is no job: [ProgressRing](../../ProgressRing/ProgressRing.md).
+- A share that is no job: [ProgressBar](../../ProgressBar/ProgressBar.md), [ProgressRing](../../ProgressRing/ProgressRing.md).
 
 ## Load
 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `JobProgress.vue`, `job.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Badge`, `Banner`, `Button`, `Skeleton`, `format` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `job.ts`, `JobLike` | to use it | what it reads of a job |
+| `JobTray.vue` | for the frame: skim | its props are those of JobProgress |
+| `JobProgress.vue`, `useJob.ts` | only to change it | what is said when; the reads, the calls, the end |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:
@@ -48,6 +47,10 @@ Do not load:
 | `JobProgress.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+```vue
+<JobProgress :id="job.id" :target="live['jobs.item']" title="Revenue by customer, November"
+  :cancel="calls.cancelJob" :retry="calls.retryJob" :result-route="toFile" />
+```
 
 ## Props
 
@@ -56,90 +59,90 @@ Do not load:
 | `target` | `LiveTarget<{ id }, JobLike>` | none | the job item read, `live['jobs.item']`; with `job` it is read once for a succeeded job's result |
 | `id` | `string` | none | the job to follow |
 | `job` | `JobLike` | none | a job the page already holds (a row of `live.jobs`): shown as is, no subscription; wins over `target` |
-| `title` | `string` | the job's `kind` | what the job does, in words |
-| `resultRoute` | `(result, job) => RouteLocationRaw \| undefined` | none | where a succeeded job's result is shown; `undefined` (or no result) hides "Open result" |
-| `resultLabel` | `string` | `ui.openResult` | the result button |
+| `title` | `string \| (job) => string` | its `kind` in words | what it does, with the name of the thing. "Report" is a stopgap: ten reports are ten times "Report" |
+| `resultRoute` | `(result, job) => RouteLocationRaw \| undefined` | none | where its result is shown; `undefined` (or no result) hides the Button |
+| `resultLabel` | `string` | "Open result" | in place of it: "Download", "To the customers" |
+| `outcome` | `(result, job) => string \| { text, warning: true }` | none | what came out, in place of "Done in 40s": "471 of 476 rows, 5 skipped" with a warning sign |
 | `cancel` | `MutationTarget<{ id }, undefined, JobLike>` | none | `calls.cancelJob`; shows Cancel while queued or running |
-| `retry` | `MutationTarget<{ id }, undefined, JobLike>` | none | `calls.retryJob`; shows Retry for a failed (dead) job |
-| `variant` | `default \| inline` | `default` | `default` a bordered panel, `inline` one row without a frame |
+| `retry` | `MutationTarget<{ id }, undefined, JobLike>` | none | `calls.retryJob`; shows "Run again" for a failed (dead) job, quietly where that will not help |
+| `variant` | `default \| inline` | `default` | `default` a panel for the one somebody waits for, `inline` a row |
 
-`JobLike` (`job.ts`) is the part of govengers/jobs' view the block reads: `{ id, kind, status:
-queued | running | succeeded | failed | cancelled, progress: number | null (percent, null until
-reported), progressMessage?, result?, error?, errorClass?: transient | permanent | lease_expired |
-null, cancelRequested? }`. The view carries more (queue, attempt, times); pass it as it is.
-`status` and `errorClass` are typed `string`: livewire's generator writes a named Go string type
-as `string` unless the application lists it in `generate.Options.Enums`, and a union from
-`generate.EnumOf` fits too. A status the block does not know shows as it is, in a neutral badge.
+`JobLike` (`job.ts`) is the part of govengers/jobs' view it reads: `{ id, kind, status, progress (percent or null),
+progressMessage?, result?, error?, errorClass?, cancelRequested?, createdAt?, finishedAt?, attempt?, maximumAttempts? }`.
+Three more say more where the application adds them: `startedAt` (the time left counts from there and not from the first
+look), `heartbeatAt` (after 30 s without a word of its worker it says so) and `ahead` ("Waiting, 2 ahead of it").
+`status` and `errorClass` are typed `string`: livewire's generator writes a named Go string type as `string` unless the
+application lists it in `generate.Options.Enums`. A status it does not know shows as it is, in a neutral badge.
+
+### JobTray
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `jobs` | `JobLike[]` | required | the last ones of this person, running and ended: a live read of the running ones alone never sees one end |
+| `title` | `(job) => string` | required | |
+| `target`, `cancel`, `retry`, `resultRoute`, `resultLabel`, `outcome` | as above | none | handed to its rows; the Toast leads to the result, too |
+
+It is there only while something runs or ended since one last looked.
+
+## What it says
+
+| State | Line |
+|-------|------|
+| queued | "Waiting to start", the bar empty and still |
+| running, nothing reported | "Running", a part of the bar travels, the time so far |
+| running | "Row 214 of 476" and "45%, about 2 min left". The time left only from a tenth and ten seconds on; it is reckoned at each report and never grows in between |
+| running, a cancel asked for | "Stopping at the next step" |
+| succeeded | "Done in 3m 40s" or the `outcome`, and when; the bar runs to its end |
+| failed | the `error` first, as dark as the name, then what its class means |
+| cancelled | "Cancelled at 45%" |
 
 ## Slots
 
 | Slot | Props | Content |
 |------|-------|---------|
-| `result` | `{ result, job }` | under a succeeded job with a result: a summary ("1,240 rows"), a download link |
+| `result` | `{ result, job }` | under a succeeded job with a result: a summary, a download |
+| `failure` | `{ job }` | under a failed one: the way to the cause, a Button "Open row 214" |
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
-| `done` | `JobLike` | the job is `succeeded`, `failed` or `cancelled`: once per run, also when the first push already shows it finished; a retried job reports its next end again |
+| `done` | `JobLike, live` | the job is `succeeded`, `failed` or `cancelled`: once per run, a retried one again. `live` is `false` when it was over before anybody looked: a fast job, or a page opened later |
 
 ## With livewire
 
-govengers/jobs' `livewireadapter.Declarations` declares the `jobs` resource (`live.jobs`,
-`live['jobs.item']`) and, with a `Write` check, `cancelJob` and `retryJob` (`POST
-/jobs/{id}/cancel`, `/retry`, answering the view with an `upserts` effect on `jobs`). Pass the
-descriptors and the id the start call answered:
+govengers/jobs' `livewireadapter.Declarations` declares the `jobs` resource (`live.jobs`, `live['jobs.item']`) and, with a
+`Write` check, `cancelJob` and `retryJob` (`POST /jobs/{id}/cancel`, `/retry`, answering the view with an `upserts` effect on
+`jobs`). Pass the descriptors and the id the start call answered:
 
 ```ts
 const job = await connection.value.call(calls.startJob, {}, { kind: 'export' })
-const resultRoute = (result: unknown) => ({ name: 'files.detail', params: { id: (result as { fileId: string }).fileId } })
-```
-```vue
-<JobProgress :target="live['jobs.item']" :id="job.id" title="Customer export"
-  :cancel="calls.cancelJob" :retry="calls.retryJob" :result-route="resultRoute" @done="onDone" />
+const toFile = (result: unknown) => ({ name: 'files.detail', params: { id: (result as { fileId: string }).fileId } })
 ```
 
-For a list, read `live.jobs` once with `useLiveList` and give each row `:job="row"
-variant="inline"`: one subscription for the list instead of one per row. The list leaves the
-result out (`null` in its items), so give the rows `:target="live['jobs.item']"` too when they
-offer the result: a row that succeeded without a result reads its item once
-(`connection.query`), a finished job does not change. A `job` that carries its result uses it.
+For a list, read `live.jobs` once with `useLiveList` and give each row `:job="row" variant="inline"`: one subscription for
+the list instead of one per row. The list leaves the result out (`null` in its items), so give the rows
+`:target="live['jobs.item']"` too when they offer the result: a row that succeeded without one reads its item once
+(`connection.query`), for a finished job does not change.
 
-Cancel and Retry run over the socket; the answer upserts the job into every live read of `jobs`,
-so the badge changes at once. A running job's cancel is a request (`cancelRequested`, badge
-"Cancelling") that its worker honours on the next heartbeat. A refusal shows under the job: 409
-(the job finished or was retried meanwhile) as `ui.jobChanged`, anything else with its message;
-it belongs to that job and connection, so another `id` or a new pair shows none.
+Cancel and Retry run over the socket; the answer upserts the job into every live read of `jobs`. A running job's cancel is
+a request (`cancelRequested`) that its worker honours at the next heartbeat. A refusal shows under the job: 409 (it finished
+or was retried meanwhile) as "The job changed meanwhile", anything else through `errorText`; it belongs to that job and
+connection, so another `id` or a new pair shows none.
 
 ## Agent
 
-"Open result" is a link (`to` = `resultRoute(result, job)`) with `data-action="openResult"`.
-Cancel and Retry carry `data-action` = the mutation's name (`cancelJob`, `retryJob`); a lost
-result read offers Retry as `data-action="retryResult"` in the actions row, outside the alert,
-which the inline variant clips to one line. The bar is a
-native `<progress>` (role `progressbar`, its value while running and reported, indeterminate
-otherwise), named by the title. Status changes are announced (`aria-live="polite"` on the title
-row), progress steps are not.
-
-## Messages
-
-`ui.queued`, `ui.running`, `ui.succeeded`, `ui.failed`, `ui.cancelled`, `ui.cancelling`,
-`ui.cancelJob`, `ui.retryJob`, `ui.jobPermanent`, `ui.jobLeaseExpired`, `ui.jobChanged`,
-`ui.openResult`, `ui.retry`.
+"Open result" is a link with `data-action="openResult"`; Cancel and "Run again" carry `data-action` = the mutation's name;
+their names have the title in them, "Cancel: Price list". A lost result read offers Retry as `data-action="retryResult"`. The
+bar is a native `<progress>` named by the title. The panel says aloud when it starts, ends or fails, not each percent; rows say nothing.
 
 ## Gotchas
 
-- The source is fixed at mount: switching between `job` and `target`, or to another `target`,
-  needs a `:key`. A new `id` resubscribes by itself.
-- A failed read (an unknown id, a forbidden job) shows its message with Retry instead of the
-  job; a job that failed shows its `error`, or only the badge when it has none.
-- `done` fires for finished rows of a list too; listen on the one you started.
-- The result is the handler's JSON (`jobs.SetResult`, at most 64 KiB): a reference and a summary.
-  `resultRoute` reads it; the block never shows it raw. The retention deletes finished jobs (7
-  days by default), and with them the result: a refused item read shows no result. A list row
-  whose read was lost with the socket says so with Retry, and reads it again once the socket is
-  open (a page without a live read leaves the socket idle: only Retry brings the result then).
-- `progress` is `null` until the attempt's first report and again after a claim: the bar is
-  indeterminate then, never 0 %. A failed job keeps the progress of its last attempt.
-- An older copy reads `resultRoute` from the job row and `progress` as a number: a re-copy needs
-  the page's `resultRoute` function instead.
+- The source is fixed at mount: switching between `job` and `target`, or to another `target`, needs a `:key`. A new `id`
+  resubscribes by itself.
+- `done` fires for finished rows of a list too: look at `live`, or listen on the one you started.
+- The result is the handler's JSON (`jobs.SetResult`, at most 64 KiB): a reference and a summary, never shown raw. The
+  retention deletes finished jobs (7 days by default), and with them the result: a refused item read shows none.
+- `progress` is `null` until the attempt's first report and again after a claim. A failed job keeps the progress of its last attempt.
+- For half a second after Cancel gave way to another Button a press does nothing: it was meant for Cancel.
+- `JobTray` needs [Toast](../../Toast/Toast.md) mounted in the frame.

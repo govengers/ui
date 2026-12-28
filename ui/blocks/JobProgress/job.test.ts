@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { actionsOf, barValue, errorClassKey, finishedNow, type JobLike } from './job'
+import { actionsOf, errorClassKey, finishedNow, onScreen, remaining, shareOf, show, silence, wordsOf, type JobLike } from './job'
 
 const job = (status: JobLike['status'], patch: Partial<JobLike> = {}): JobLike => ({ id: 'job-1', kind: 'export', status, progress: null, ...patch })
 
@@ -25,11 +25,40 @@ describe('job', () => {
     expect(actionsOf(job('cancelled'))).toEqual({ cancel: false, retry: false })
   })
 
-  test('barValue: the reported percent while running, clamped; none before a report or while queued', () => {
-    expect(barValue(job('running', { progress: 45.5 }))).toBe(45.5)
-    expect(barValue(job('running', { progress: 140 }))).toBe(100)
-    expect(barValue(job('running'))).toBeUndefined()
-    expect(barValue(job('queued', { progress: 30 }))).toBeUndefined()
+  test('shareOf: what was reported, never more than all, none before a report or while it waits, all once it succeeded', () => {
+    expect(shareOf(job('running', { progress: 45.5 }))).toBe(0.455)
+    expect(shareOf(job('running', { progress: 140 }))).toBe(1)
+    expect(shareOf(job('running'))).toBeUndefined()
+    expect(shareOf(job('queued', { progress: 30 }))).toBeUndefined()
+    expect(shareOf(job('succeeded'))).toBe(1)
+    expect(shareOf(job('failed', { progress: 60 }))).toBe(0.6)
+  })
+
+  test('remaining: nothing before a tenth and ten seconds, then as fast as so far', () => {
+    expect(remaining(0.5, 0.5, 9)).toBeUndefined()
+    expect(remaining(0.05, 0.05, 60)).toBeUndefined()
+    expect(remaining(0.25, 0.25, 60)).toBe(180)
+    // Seen from 40% on: 20% took a minute, 40% are left.
+    expect(remaining(0.6, 0.2, 60)).toBeCloseTo(120)
+    expect(remaining(1, 0.5, 60)).toBeUndefined()
+  })
+
+  test('silence: only while it runs, only where the worker is heard, only after half a minute', () => {
+    const now = new Date('2026-12-28T12:01:00Z')
+    expect(silence(job('running', { heartbeatAt: '2026-12-28T12:00:00Z' }), now)).toBe(60)
+    expect(silence(job('running', { heartbeatAt: '2026-12-28T12:00:45Z' }), now)).toBeUndefined()
+    expect(silence(job('running'), now)).toBeUndefined()
+    expect(silence(job('failed', { heartbeatAt: '2026-12-28T12:00:00Z' }), now)).toBeUndefined()
+  })
+
+  test('wordsOf: a code word in words; show: counts who shows a job', () => {
+    expect(wordsOf('monthlyReport')).toBe('Monthly report')
+    expect(wordsOf('price-list_import')).toBe('Price list import')
+    const [one, two] = [show('job-9'), show('job-9')]
+    one()
+    expect(onScreen.has('job-9')).toBe(true)
+    two()
+    expect(onScreen.has('job-9')).toBe(false)
   })
 
   test('errorClassKey: a sentence for permanent and lease_expired failures only', () => {
