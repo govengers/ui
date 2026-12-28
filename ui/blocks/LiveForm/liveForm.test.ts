@@ -43,6 +43,7 @@ async function setup(drop: (frame: RequestFrame) => boolean = () => false) {
     params: { id },
     call: calls.updateCustomer,
     pick: (customer: Customer): UpdateCustomer => ({ name: customer.name, email: customer.email, country: customer.country }),
+    by: () => 'Mirela Popescu',
     connection: pair.connection,
   }))
   if (form === undefined) throw new Error('no form')
@@ -75,10 +76,82 @@ describe('useLiveForm', () => {
     await eventually('the push refilled the email', () => form.fields.email === 'theirs@example.com')
     expect(form.fields.name).toBe('Mine')
     expect(form.touched.value).toEqual(['name'])
-    expect(form.conflicts.value).toEqual(['name'])
+    expect(form.conflicts.value).toEqual([{ name: 'name', theirs: 'Theirs', by: 'Mirela Popescu' }])
+    expect(form.pushed.value).toEqual(['email'])
 
     engine.store.update('customers', id, { name: 'Mine' })
     await eventually('the server agreed with the edit', () => form.touched.value.length === 0)
+    expect(form.conflicts.value).toEqual([])
+    stop()
+  })
+
+  test('a conflict is settled with the other value or with one\'s own', async () => {
+    const { engine, form, id, calledWith, stop } = await setup()
+    Object.assign(form.fields, { name: 'Mine', country: 'AT' })
+    engine.store.update('customers', id, { name: 'Theirs', country: 'FR' })
+    await eventually('both are in conflict', () => form.conflicts.value.length === 2)
+    form.take('name')
+    expect([form.fields.name, form.touched.value]).toEqual(['Theirs', ['country']])
+    form.keep('country')
+    expect(form.conflicts.value).toEqual([])
+    expect([form.fields.country, form.touched.value]).toEqual(['AT', ['country']])
+    expect(await form.save()).toBe(true)
+    expect(calledWith().map((frame) => frame.body)).toEqual([{ country: 'AT' }])
+    stop()
+  })
+
+  test('reset answers the way back, but not into another record', async () => {
+    const { engine, form, id, stop } = await setup()
+    const name = form.fields.name ?? ''
+    form.fields.name = 'Mine'
+    const back = form.reset()
+    expect([form.fields.name, form.dirty.value]).toEqual([name, false])
+    back()
+    expect([form.fields.name, form.touched.value]).toEqual(['Mine', ['name']])
+    const late = form.reset()
+    engine.store.update('customers', id, { name: 'Theirs' })
+    await eventually('the push arrived', () => form.fields.name === 'Theirs')
+    late()
+    expect([form.fields.name, form.touched.value, form.conflicts.value]).toEqual(['Mine', ['name'], []])
+    stop()
+  })
+
+  test('a second save while one runs is the same one', async () => {
+    const { form, calledWith, stop } = await setup()
+    form.fields.name = 'Ada'
+    expect(await Promise.all([form.save(), form.save()])).toEqual([true, true])
+    expect(calledWith()).toHaveLength(1)
+    stop()
+  })
+
+  test('savedAt stands from a save to the next edit', async () => {
+    const { form, stop } = await setup()
+    expect(form.savedAt.value).toBeUndefined()
+    form.fields.name = 'Ada'
+    const before = Date.now()
+    expect(await form.save()).toBe(true)
+    expect(form.savedAt.value).toBeGreaterThanOrEqual(before)
+    form.fields.name = 'Bea'
+    await tick()
+    expect(form.savedAt.value).toBeUndefined()
+    stop()
+  })
+
+  test('what the server keeps in other words is no conflict and nobody else\'s change', async () => {
+    const seen: number[] = []
+    let push = (): void => undefined
+    const { engine, form, id, stop } = await setup((frame) => {
+      if (frame.op !== 'call') return false
+      push()
+      return false
+    })
+    push = () => {
+      engine.store.update('customers', id, { name: 'Ada trimmed' })
+      seen.push(form.conflicts.value.length)
+    }
+    form.fields.name = ' Ada '
+    expect(await form.save()).toBe(true)
+    expect(seen).toEqual([0])
     expect(form.conflicts.value).toEqual([])
     stop()
   })

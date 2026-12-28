@@ -135,16 +135,16 @@ useAgentAction(deleteCustomer, () => remove())
     <template v-else>
       <Banner v-if="stale" icon="clock">{{ t('ui.stale') }}</Banner>
       <div class="columns">
-        <DetailForm :form="form" :title="t('customers.detail.details')" action="updateCustomer" @saved="toast({ message: t('customers.detail.saved'), variant: 'success' })">
-          <template #default="{ fields, errors, disabled }">
+        <DetailForm :form="form" :title="t('customers.detail.details')" action="updateCustomer">
+          <template #default="{ fields, errors }">
             <Field :label="t('customers.detail.fields.name')" :error="errors['name']" required>
-              <Input v-model="fields.name" name="name" autocomplete="organization" :disabled="disabled" />
+              <Input v-model="fields.name" name="name" autocomplete="organization" />
             </Field>
             <Field :label="t('customers.detail.fields.email')" :error="errors['email']" required>
-              <Input v-model="fields.email" type="email" name="email" autocomplete="email" :disabled="disabled" />
+              <Input v-model="fields.email" type="email" name="email" autocomplete="email" />
             </Field>
             <Field :label="t('customers.detail.fields.country')" :error="errors['country']" required>
-              <Select v-model="fields.country" name="country" autocomplete="country" :options="countryOptions(countries, locale, fields.country)" :disabled="disabled" />
+              <Select v-model="fields.country" name="country" autocomplete="country" :options="countryOptions(countries, locale, fields.country)" />
             </Field>
           </template>
         </DetailForm>

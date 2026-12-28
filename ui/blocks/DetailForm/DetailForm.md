@@ -2,9 +2,9 @@
 name: DetailForm
 tier: block
 group: Input
-line: Edit form of one record as a card, with loading, errors, Cancel and Save
-intent: [edit record, unsaved changes, record form, detail form, edit form, form card, save and cancel, live edit form]
-uses: [Card, ActionBar, Banner, Button, Icon, Skeleton, LiveForm]
+line: Edit form of one record, with a bar that names what changed, saves it, or takes a discard back
+intent: [edit record, unsaved changes, record form, detail form, edit form, form card, save and cancel, save bar, live edit form, form section, form layout, discard changes, error summary]
+uses: [ActionBar, Button, Card, EmptyState, Icon, LiveForm, Skeleton, format, shortcuts, submit]
 livewire: false
 status: ready
 laws: [flow, law-of-proximity, parkinsons-law, peak-end-rule, serial-position-effect, zeigarnik-effect]
@@ -12,15 +12,15 @@ laws: [flow, law-of-proximity, parkinsons-law, peak-end-rule, serial-position-ef
 
 # DetailForm
 
-The card of an edit form over a `useLiveForm` result. While the record loads it shows a skeleton,
-and a failed read shows a Banner with Retry. The page's Fields go in the default slot, a save
-failure no field explains shows under them, and the ActionBar with Cancel and Save follows.
-Enter submits through a real `<form>`.
+The edit form of a record that exists: your Fields on a card and a bar under them that says where the
+form stands. It comes into view with the first change and names it, leads to every field that was refused,
+says when it was saved, and brings discarded edits back. What a colleague changes meanwhile stands at the
+field it is about. The state is a `useLiveForm` result.
 
 ## When to use it
 
-- An existing record is edited in place, with `useLiveForm` behind it.
-- Settings take one per topic, each with its own Save.
+- An existing record is edited in place.
+- Settings: one per topic, each with its own Save.
 
 ## Use something else when
 
@@ -28,17 +28,17 @@ Enter submits through a real `<form>`.
 - A new record: [Dialog](../../Dialog/Dialog.md), or [Sheet](../../Sheet/Sheet.md) from about four
   fields on.
 - A task in several steps: [Stepper](../Stepper/Stepper.md).
-- Reading a record without editing it: [DetailDrawer](../DetailDrawer/DetailDrawer.md).
+- Reading a record without editing it: [DetailDrawer](../DetailDrawer/DetailDrawer.md). One value of it,
+  changed where it stands: [ValuePicker](../../ValuePicker/ValuePicker.md).
 
 ## Load
 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `DetailForm.vue` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Card`, `ActionBar`, `Banner`, `Button`, `Icon`, `Skeleton`, `LiveForm` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
-| `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
+| the card of `LiveForm` | to make the state | `useLiveForm` and its options |
+| `DetailForm.vue`, `FormState.vue` | to use it: skim; to change it: read | the behaviour, the words of the bar |
+| `FormSection.vue`, `FormRow.vue` | for a longer form: skim | its parts, fields side by side |
 
 Do not load:
 
@@ -47,67 +47,88 @@ Do not load:
 | `DetailForm.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+```vue
+<DetailForm :form="form" title="Delivery address" action="updateCustomer">
+  <template #default="{ fields, errors }">
+    <Field label="Street" :error="errors['street']"><Input v-model="fields.street" name="street" /></Field>
+    <FormRow split="7rem 1fr">
+      <Field label="Postal code" :error="errors['postalCode']"><Input v-model="fields.postalCode" name="postalCode" /></Field>
+      <Field label="Town" :error="errors['city']"><Input v-model="fields.city" name="city" /></Field>
+    </FormRow>
+  </template>
+</DetailForm>
+```
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `form` | `LiveFormState<Item, Patch>` | required | what `useLiveForm` returned |
-| `title` | `string` | required | the card's heading |
 | `action` | `string` | required | the update call's name, the Save button's `data-action` |
-| `cancelLabel` | `string \| undefined` | `ui.cancel` | |
-| `saveLabel` | `string \| undefined` | `ui.save` | |
+| `title` | `string` | none | the heading of the card. Without it there is no card: the slot brings its own |
+| `description` | `string` | none | a line under the title |
+| `saveLabel` | `string` | `ui.save` | |
+| `rows` | `number` | `4` | how many fields the placeholder has while the record loads |
+| `sticky` | `boolean` | `true` | the bar stays in view while there is something to save. `false` for a short form beside others |
+| `show` | `Record<string, (value) => string>` | none | how a colleague's value reads, by field name, where it is a code, cents or an id |
+
+`FormSection` parts a longer form: `title`, `description`, the fields in its slot. The heading stands beside
+them from 40rem on, above them below that. `FormRow` puts what belongs together side by side, `split` are its
+columns (`7rem 1fr`).
 
 ## Slots
 
 | Slot | Scope | Content |
 |------|-------|---------|
-| default | `{ fields, errors, conflicts, disabled }` | one `Field` per field: `v-model="fields.name"`, `:error="errors.name"`; `disabled` is true while saving |
+| default | `{ fields, errors }` | one `Field` per field: `v-model="fields.name"`, `:error="errors['name']"`, `name="name"` |
+| `danger` | | in the bar, far from Save: delete |
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
-| `saved` | none | `save()` succeeded; a submit with nothing touched sends nothing and emits nothing |
-| `cancelled` | none | Cancel was clicked, after `reset()` |
+| `saved` | none | a save went through. The bar says so, a toast is not needed |
+| `discarded` | none | Discard was pressed; its Undo stands in the bar for 8 seconds |
 
-## With livewire
+## What the bar says
 
-It does not subscribe or call anything itself; the `form` prop does. That keeps the composable
-usable without the card (a Sheet, a settings page with two cards over one record).
+| State | Words | Buttons |
+|-------|-------|---------|
+| untouched | nothing; its line keeps its place | Save, quiet. A press says "Nothing has changed" |
+| changed | "Changed: Street and Town" | Discard, Save |
+| refused | "Still to correct:" and the name of each field, a press goes there | Discard, Save |
+| a colleague changed the same field | "Also changed by somebody else:" and its name | Discard, Save |
+| not sent | why, in a sentence | Discard, Save |
+| saved | "Saved at 14:02", until the next change | Save, quiet |
+| discarded | "2 changes discarded" with Undo | Save, quiet |
 
-```vue
-<DetailForm :form="form" :title="t('customer.title')" action="updateCustomer" @saved="toast(t('customer.saved'))">
-  <template #default="{ fields, errors, disabled }">
-    <Field :label="t('customer.name')" :error="errors.name" required>
-      <Input v-model="fields.name" name="name" :disabled="disabled" />
-    </Field>
-  </template>
-</DetailForm>
-```
+## Keys
+
+| Key | Does |
+|-----|------|
+| Enter | in a field of one line: saves |
+| Ctrl or Cmd and S | saves, while the focus is in the form |
+
+## Motion
+
+The bar comes up from the edge with the first change and goes back when it is saved ([ActionBar](../../ActionBar/ActionBar.md)).
+Its words fade over. Nothing on the page moves for it.
+
+## Texts
+
+`ui.save`, `ui.discard`, `ui.undo`, `ui.retry`, `ui.barSaving`, `ui.barFailed`, `ui.formChanged`, `ui.formNothing`, `ui.formSavedAt`,
+`ui.formDiscarded`, `ui.formCheck`, `ui.formBoth`, `ui.namesMore`.
 
 ## Agent
 
-Save is `type="submit"` with `data-action` = the call name: drive mode fills the fields by their
-`name` and pauses on this button (D27). Cancel carries no `data-action`; it changes nothing. The
-read error's Banner is `role="alert"`, and its Retry re-subscribes.
+Save is `type="submit"` with `data-action` = the call's name: drive mode fills the fields by their `name` and pauses
+there (D27). Discard has no `data-action`: it changes nothing on the server. The words of the bar are a `role="status"`.
 
 ## Gotchas
 
-- The ActionBar sits after the card, not inside it: a Card clips its content (`overflow:
-  hidden`), so a sticky bar inside it would never stick.
-- The action bar's hint names no field. "Changed elsewhere" means one of `conflicts`; put a
-  per-field hint on the Field from the slot's `conflicts` when the form is long.
-- A control disabled while saving loses the focus; after the save the form gives it back, or
-  moves it to the first refused field in DOM order (`aria-invalid`). Leave `disabled` unbound
-  and the user can keep typing: an edit during the save stays touched and goes with the next one.
-- A refused field's error clears when the user leaves it (`focusout`) with another value than
-  the refused one (`form.settle`), once the press that took the focus away has ended: the line
-  going away must not move Save from under the pointer. The control's `name` must be the server's
-  field name.
-- The leave guard is `useLiveForm`'s, not this card's: the form state can outlive the card (a
-  settings tab), and so does the guard. A query-only navigation does not ask, two dirty forms
-  ask twice, the unload prompt is unreliable on iOS Safari; `leaveGuard: false` on `useLiveForm`
-  for a form whose edits may be dropped.
-- A refusal with field errors shows only at the fields (`saveError` stays empty). A field the
-  page did not render never shows its error, so render every field the call validates.
+- Do not disable the fields while it saves: they stay as they are, and what is typed meanwhile goes with the next save.
+- The names in the bar are the labels of the Fields. A field that is not on the page is named as in the patch.
+- A refusal shows at the Field of the same `name`. One without a control on the page is said in the bar.
+- Leaving with unsaved edits asks in a dialog that names them, with "Save and leave". Nobody is asked with
+  `leaveGuard: false`, for a change of the query, or after `form.reset()`.
+- The bar stands after the card, not in it: a sticky bar in a Card would stop at its edge.

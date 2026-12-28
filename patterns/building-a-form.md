@@ -10,16 +10,16 @@ status: ready
 
 # Building a form
 
-Forms are a stack of `Field`s, one control each, with the actions after the fields. The server
-validates; the form shows `ApiError.fields` next to the field that failed.
+A form is a stack of `Field`s, one control each, with the actions after them. What is wrong stands in the
+Field, never in a browser's bubble and never only at the top of the page.
 
 ## Edit an existing record
 
-`useLiveForm({ target: live['customers.item'], params: { id }, call: calls.updateCustomer })`
-gives `fields` (the editable copy), `errors`, `dirty`, `save()`. `DetailForm` renders it: title,
-the Fields in the slot, the `ActionBar` with Cancel and Save (`type="submit"`,
-`data-action="updateCustomer"`). Save sends only touched fields; a push from another user refills
-only untouched ones and lists touched fields whose server value changed in `conflicts`.
+`useLiveForm({ target: live['customers.item'], params: { id }, call: calls.updateCustomer, pick })` is the
+state, `DetailForm` draws it: the Fields in its slot, `errors` at each, and the bar that names what changed.
+Save sends only touched fields. What a colleague changes meanwhile comes in by itself, or stands at the field
+that both have changed. More than about seven fields: `FormSection`s; what belongs together side by side:
+`FormRow`.
 
 ## Create a record
 
@@ -28,13 +28,23 @@ around `connection.call(calls.createCustomer, {}, body)`: Enter sends, `errors` 
 typed text is not lost without a question. Close on success. No local insert: the push renders the
 new row.
 
+## When something is wrong
+
+| Moment | What happens | Who does it |
+|--------|--------------|-------------|
+| a field is left with a wrong value | it says so | `Field` |
+| the form is sent | every wrong field says so, the first one has the focus | `Field`, `useSubmit`, `useLiveForm` |
+| several are wrong, some out of sight | their names stand beside Save and lead there | `DetailForm` |
+| the server refuses | the same, by the `name` of the control | `useSubmit`, `useLiveForm` |
+| it did not arrive | a sentence beside the button, what was typed stays | the same, `errorText` |
+
 ## Rules
 
-- Every control has a `name` equal to the API field; the error map and the agent both key on it.
-- Native validation first (`required`, `type="email"`, `min`, `max`); server errors second.
+- Every control has a `name` equal to the API field; errors, conflicts and the agent find it by that.
+- Native checks first (`required`, `type="email"`, `minlength`); the server's second.
 - One primary action per form; `danger` only for destructive ones, behind a confirm `Dialog`.
 - The `ActionBar` comes after the fields in DOM order, or it does not stick.
-- Never disable the submit button while invalid; let the user click and see the errors.
+- Never disable the submit button while something is missing, nor the fields while it saves.
 
 ## Which control for a choice
 
@@ -45,7 +55,7 @@ new row.
 | one of about 6 to 15, known in advance, or with long labels | `Select` |
 | one of more, or a record from the server | `Combobox` |
 | a value of a record that is changed where it is read, at once and without a form | `ValuePicker` |
-| a number whose feel counts more than the figure, or a range from and to | `Slider`; an exact figure stays an `Input` with `type="number"` |
+| a number whose feel counts more than the figure, or a range from and to | `Slider`; an exact figure is a `NumberField`, money a `MoneyInput` |
 | a free value, with suggestions | `Input` with `list` and a native `<datalist>` |
 | several values that all have room, up to about 7 | `Checkbox` group in a `Field group` |
 | several of more, from the server, or new words | `TokenField` |

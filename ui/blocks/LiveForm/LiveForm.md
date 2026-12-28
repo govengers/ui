@@ -3,8 +3,8 @@ name: LiveForm
 tier: block
 group: Input
 line: State of an edit form over a live record that saves only touched fields
-intent: [useLiveForm, dirty form, unsaved changes, edit conflict, leave guard, live form, edit form state, touched fields, save only changed fields, patch form, form field errors, warn before leaving]
-uses: [Field]
+intent: [useLiveForm, dirty form, unsaved changes, edit conflict, merge conflict, leave guard, live form, edit form state, touched fields, save only changed fields, patch form, form field errors, warn before leaving, two people editing]
+uses: [Button, Dialog, Field, Icon, changed, format, now]
 livewire: true
 status: ready
 laws: [peak-end-rule, postels-law, teslers-law, zeigarnik-effect]
@@ -12,23 +12,23 @@ laws: [peak-end-rule, postels-law, teslers-law, zeigarnik-effect]
 
 # LiveForm
 
-`useLiveForm` in `liveForm.ts`, a composable, not a component: the state of an edit form over
-one live record (D33). Save sends only the touched fields. A push refills only the untouched
-ones; a touched field keeps the user's text. Field errors come from `ApiError.fields`, and a
-retried save keeps its Idempotency-Key. While the form is dirty, leaving the page asks first
-(`useLeaveGuard`, D96). Render it with `DetailForm` or with your own Field stack.
+`useLiveForm` in `liveForm.ts`: the state of an edit form over one live record. Save sends only the
+touched fields. A field nobody touched follows the server, a touched one keeps the person's text. When
+somebody else has changed the same field, `LiveChanges.vue` shows both values at that field and settles
+it there. `LeaveDialog.vue` asks before unsaved edits are lost.
+[DetailForm](../DetailForm/DetailForm.md) draws all of it; this card is for a frame of your own.
 
 ## When to use it
 
-- Several people can change the record: untouched fields follow, touched ones stay and are named as
-  conflicts.
-- The page draws the fields itself and still wants errors, saving and the question before leaving.
+- Several people can change the record.
+- The page draws the frame itself and still wants errors, saving, conflicts and the question before leaving.
+- A switch that is saved as it is pressed, with `leaveGuard: false`.
 
 ## Use something else when
 
-- The usual card with Cancel and Save: [DetailForm](../DetailForm/DetailForm.md), which draws this
-  state.
-- A record that does not exist yet: [Building a form](../../../patterns/building-a-form.md).
+- The usual card with Discard and Save: [DetailForm](../DetailForm/DetailForm.md).
+- A record that does not exist yet: [submit](../../submit.md), see
+  [Building a form](../../../patterns/building-a-form.md).
 - A task in several steps: [Stepper](../Stepper/Stepper.md).
 
 ## Load
@@ -36,8 +36,9 @@ retried save keeps its Idempotency-Key. While the form is dirty, leaving the pag
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `liveForm.ts`, `leaveGuard.ts` | to use it: skim; to change it: read | the behaviour |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `liveForm.ts`, `LiveChanges.vue` | to use it: skim; to change it: read | the state, the line at a field |
+| `leaveGuard.ts`, `LeaveDialog.vue` | to change how leaving is asked about | the guard, its dialog |
+| `controls.ts` | to change how a field is found on the page | by the `name` of its control |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:
@@ -47,103 +48,125 @@ Do not load:
 | `LiveForm.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+## A form of your own
+
+```vue
+<script setup lang="ts">
+const { form, fields, errors, saving, dirty, ...rest } = useLiveForm({
+  target: live['customers.item'], params: () => ({ id: props.id }), call: calls.updateCustomer,
+  pick: ({ name, email }: Customer): UpdateCustomer => ({ name, email }),
+})
+const state = { form, fields, errors, saving, dirty, ...rest }
+</script>
+<template>
+  <form v-bind="form">
+    <Field label="Name" :error="errors['name']" required><Input v-model="fields.name" name="name" /></Field>
+    <Field label="Email" :error="errors['email']"><Input v-model="fields.email" type="email" name="email" /></Field>
+    <LiveChanges :form="state" />
+    <LeaveDialog :form="state" action="updateCustomer" />
+    <Button type="submit" variant="primary" data-action="updateCustomer" :loading="saving">Save</Button>
+  </form>
+</template>
+```
+
+The `name` of each control is the name of its field in the patch: errors, conflicts and an agent find it by that.
 
 ## Props
 
-None: a composable. Its options:
+`useLiveForm` is a composable. Its options:
 
 | Option | Type | Default | Notes |
 |--------|------|---------|-------|
 | `target` | `LiveTarget<Params, Item>` | required | the live read of the record, `live['customers.item']` |
-| `params` | `MaybeRefOrGetter<Params>` | required | `{ id }`; a ref or getter is followed, another record refills every field |
-| `call` | `MutationTarget<Params, Patch, unknown>` | required | the update (PATCH), `calls.updateCustomer`; same parameters as the read |
-| `pick` | `(item: Item) => Patch` | every field | the fields the form edits; give it, so `id` and `createdAt` stay out of `fields` |
+| `params` | `MaybeRefOrGetter<Params>` | required | `{ id }`; another record refills every field |
+| `call` | `MutationTarget<Params, Patch, unknown>` | required | the update (PATCH); same parameters as the read |
+| `pick` | `(item: Item) => Patch` | every field | the fields the form edits, so that `id` and `createdAt` stay out |
+| `by` | `(item: Item) => string \| null \| undefined` | none | who changed the record last: a conflict names the person |
 | `connection` | `MaybeRefOrGetter<LiveConnection>` | the provided pair's | |
-| `leaveGuard` | `boolean` | `true` | calls `useLeaveGuard(dirty)`; `false` for a form whose edits may be dropped, and for a form that saves on change (a switch that saves at once), which would ask during its own save |
+| `leaveGuard` | `boolean` | `true` | asks before unsaved edits are lost |
+
+`LiveChanges`:
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `form` | `LiveFormState` | required | what `useLiveForm` returned |
+| `show` | `Record<string, (value) => string>` | none | how a value reads, by field name, where it is a code, cents or an id. A `Select`, a yes or no, a number, a date and a list of words need nothing |
+
+`LeaveDialog`:
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `form` | `LiveFormState` | required | |
+| `action` | `string` | required | the update call's name, for "Save and leave" |
+| `save` | `() => Promise<boolean>` | `form.save` | when the page does more than save |
 
 ## Returns (`LiveFormState<Item, Patch>`)
 
 | Key | Type | Notes |
 |-----|------|-------|
-| `fields` | `Patch` (reactive) | the editable copy: `v-model="fields.name"` |
+| `form` | listeners | `v-bind="form"` on the `<form>`: saves, puts the focus on the first wrong field, stops at an open conflict |
+| `fields` | `Patch` | the editable copy: `v-model="fields.name"` |
 | `item` | `ShallowRef<Item \| undefined>` | the record as the server has it now |
-| `loading` | `ComputedRef<boolean>` | no record and no read error: the skeleton condition |
-| `error` | `ShallowRef<ApiError \| NetworkError \| undefined>` | the read's error; `retry()` |
-| `saving` | `Ref<boolean>` | |
-| `saveError` | `ShallowRef<ApiError \| NetworkError \| undefined>` | a failure no field explains |
-| `errors` | `Record<string, string>` (reactive) | `ApiError.fields` by the server's field name: `:error="errors.email"` |
-| `touched` | `ComputedRef<string[]>` | fields whose value differs from the server value they were filled with |
-| `dirty` | `ComputedRef<boolean>` | `touched` is not empty |
-| `conflicts` | `ComputedRef<string[]>` | touched fields the server changed since the user started editing them |
-| `save()` | `Promise<boolean>` | sends `touched` only; with nothing touched it makes no call and answers true |
-| `reset()` | `void` | every field takes the server's value, errors clear |
-| `settle(name)` | `void` | the user left field `name`: its error clears when the value differs from the one it held when the refused save went out, once no pointer is down; `DetailForm` calls it on `focusout` |
-| `retry()` | `void` | subscribes the read again |
+| `loading`, `error`, `retry()` | | of the read |
+| `touched`, `dirty` | `string[]`, `boolean` | fields that differ from what the server had |
+| `errors` | `Record<string, string>` | what the server refused, by field: `:error="errors['email']"` |
+| `saveError` | `ApiError \| NetworkError` | a failure no field on the page can say: `errorText` of [submit](../../submit.md) makes the sentence |
+| `saving` | `boolean` | |
+| `savedAt` | `number \| undefined` | when the last save went through, in ms; gone with the next edit |
+| `conflicts` | `LiveConflict[]` | `{ name, theirs, by }` of each field both have changed |
+| `take(name)`, `keep(name)` | | settles a conflict: with the other value, or with the person's own |
+| `pushed` | `string[]` | the untouched fields the last push has changed |
+| `save(form?)` | `Promise<boolean>` | sends the touched fields; true when saved, also when nothing was touched |
+| `reset()` | `() => void` | drops every edit; the answer brings them back |
+| `settle(name)` | | the person left the field; `form` calls it |
+| `leave` | ref | who asks before leaving; `LeaveDialog` puts itself there, else the browser asks |
 
-`useLeaveGuard(dirty: Ref<boolean>)` in `leaveGuard.ts` is the guard on its own, for a form
-state that is not a LiveForm. While `dirty` it asks `window.confirm(t('ui.leaveUnsaved'))` before
-a navigation to another path (`router.beforeEach`) and holds the browser's prompt on a page unload
-(`beforeunload`); both go when the calling component's scope ends.
+`useLeaveGuard(dirty, question?)` in `leaveGuard.ts` is the guard alone, for a state that is not a LiveForm.
 
-## Slots
+## When two change the same field
 
-None.
+| Moment | What happens |
+|--------|--------------|
+| somebody saves a field you have not touched | it takes the new value, its box is tinted for a moment |
+| somebody saves a field you are changing | your text stays; under it stands who changed it to what, with "Use this" and "Keep mine" |
+| you press Save before that is settled | nothing is sent, the focus goes to the first of these Buttons |
+| the other person comes to the same value | there is nothing left to settle |
 
 ## Events
 
-None; `save()` answers whether it saved.
+None; `save()` answers whether it saved, `savedAt` changes when it did.
 
 ## With livewire
 
-```ts
-const { fields, errors, saving, save } = useLiveForm({
-  target: live['customers.item'], params: () => ({ id: route.params.id as string }), call: calls.updateCustomer,
-  pick: (customer): UpdateCustomer => ({ name: customer.name, email: customer.email }),
-})
-```
+- The read is `useLive`; the save is `connection.call(call, params, patch, { idempotencyKey })`. The same
+  patch saved again, after a `NetworkError`, sends the same key, so the server runs it once.
+- A refusal with `fields` lands in `errors`. A field that is not in the form, and any other failure, goes to
+  `saveError`.
 
-- The read is `useLive`; the save is `connection.call(call, params, patch, { idempotencyKey })`
-  with the patch made once by `prepareCall`. The same patch saved again, after a `NetworkError`,
-  sends the same key, so the server runs it once. A new patch gets a new key.
-- A refusal with `fields` lands in `errors`. When every refused field is a form field, `saveError`
-  stays empty, because the fields already show the failure. A refusal naming a field the form
-  does not have also goes to `saveError`, and so does any other failure.
+## Motion
 
-## Messages
+The line of a conflict comes out of its field and goes at once. A value that came in by itself tints the box of
+its field once per push, never on the first load.
 
-`ui.leaveUnsaved`.
+## Texts
+
+`ui.formTheirs`, `ui.formTheirsEmpty`, `ui.formSomebody`, `ui.formTake`, `ui.formKeep`, `ui.yes`, `ui.no`, `ui.leaveTitle`,
+`ui.leaveText`, `ui.leaveDrop`, `ui.leaveSave`, `ui.keepEditing`, `ui.leaveUnsaved`.
 
 ## Agent
 
-The composable has no DOM. The page names each control after its field (`name="email"`) and the
-submit `data-action` after the call (`updateCustomer`); `DetailForm` does that for the button.
+Each control has its field's `name`, the submit `Button` the call's `data-action`. A conflict is a
+`role="group"` with `data-conflict="<name>"`, named by the field's label; it is read out when it comes.
 
 ## Gotchas
 
-- A conflict is a hint, never an overwrite. A touched field keeps the user's text when a push
-  changes it, and `conflicts` names it; show a hint (`DetailForm` does in its action bar, or
-  `:hint` on the Field). Saving then overwrites the server's value with the user's.
-- Touched means "differs from the server value it was filled with", not "was typed in". Typing a
-  field back to its old value untouches it, and a push that agrees with the user's text ends the
-  edit.
-- `fields` is filled from the record, so it is empty until `item` arrives. Render the controls
-  under `v-if="item"` or behind `loading`, like `DetailForm`.
-- `fields` is not watched: nothing rebuilds it except a push of an untouched field and
-  `reset()`. Never assign the whole record into it; set fields one by one.
-- A field's error clears when the user leaves it with another value than the refused one; a
-  custom Field stack calls `settle(name)` on blur (`@focusout` on the form, the control's `name`).
-  `settle` waits until no pointer is down, then one task: the error line going away moves what is
-  under it, and a press on Save that took the focus away would end its click on nothing. Never
-  clear an error yourself on blur. Every error clears on the next `save()` or `reset()`; none
-  clears while the user types.
-- An error is about the value the server refused. A push that changes an untouched refused field
-  clears its error, also while the save is still on its way.
-- The leave guard lives as long as the form state, not as long as the card that shows it: a page
-  that keeps its state across tabs keeps the guard, and so does a page a `KeepAlive` caches. A
-  query-only navigation (a tab, a filter) does not ask; two dirty forms on one page ask twice; the
-  unload prompt is unreliable on iOS Safari. Without a component or a router (a model test) there
-  is no guard.
-- A leave the app forces must not be cancellable half way. A page that leaves after it discarded
-  the record (delete, archive) calls `reset()` first, else the guard asks about edits to a record
-  that is gone. An action that ends something and then leaves (a logout) navigates first and acts
-  only when the navigation went through, else Cancel keeps the user on a page whose session ended.
+- Without `LiveChanges` in the form a conflict shows nowhere, and Save writes over the other value.
+- Touched means "differs from what the server had", not "was typed in": typing it back ends the edit.
+- `fields` is empty until `item` arrives: render the controls behind `loading`.
+- Never assign the whole record into `fields`; set fields one by one.
+- An error is about the value that was refused: it goes when the field is left with another one, when a push
+  changes it, and with the next save. Never while typing, never while a press is on its way.
+- The guard lives as long as the form state, also while a tab hides the form or a `KeepAlive` keeps the page.
+  Another query on the same path never asks. iOS Safari may skip the browser's own prompt on closing a tab.
+- A page that leaves after it deleted the record calls `reset()` first, or it is asked about edits to
+  something that is gone. A sign-out navigates first and ends the session only when that went through.

@@ -20,6 +20,7 @@ test('a confirmed delete with a touched field goes to the list and never asks to
     asked += 1
     return false
   }
+  const question = () => [...view!.root.querySelectorAll('dialog')].find((dialog) => dialog.textContent?.includes('Leave without saving?'))
   let router: Router | undefined
   // The page links to the list routes by name; the harness router has a catch-all only.
   const Host = defineComponent({
@@ -41,7 +42,7 @@ test('a confirmed delete with a touched field goes to the list and never asks to
   name.value = 'Edited, not saved'
   name.dispatchEvent(new Event('input', { bubbles: true }))
   await settle(1)
-  expect(view.root.textContent).toContain('Unsaved changes')
+  expect(view.root.textContent).toContain('Changed: Name')
 
   // The Dialog's confirm button, pressed without opening the dialog first.
   view.root.querySelector<HTMLButtonElement>('dialog [data-action="deleteCustomer"]')?.click()
@@ -49,4 +50,5 @@ test('a confirmed delete with a touched field goes to the list and never asks to
   expect(view.engine.store.tables.customers.some((customer) => customer.id === 'cus-001')).toBe(false)
   expect(router.currentRoute.value.path).toBe('/customers')
   expect(asked).toBe(0)
+  expect(question()?.open ?? false).toBe(false)
 })

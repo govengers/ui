@@ -13,7 +13,6 @@ export const messages = {
         timezone: 'Time zone',
         language: 'Default language',
         languageHint: 'For new members and for mails.',
-        saved: 'Settings saved',
       },
       profile: {
         title: 'Profile',
@@ -62,7 +61,6 @@ export const messages = {
         timezone: 'Zeitzone',
         language: 'Standardsprache',
         languageHint: 'Für neue Mitglieder und für Mails.',
-        saved: 'Einstellungen gespeichert',
       },
       profile: {
         title: 'Profil',

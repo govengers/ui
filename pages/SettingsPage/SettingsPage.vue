@@ -139,20 +139,19 @@ useAgentAction(deleteWorkspace, () => { confirming.value = true })
       :form="general"
       :title="t('settings.general.title')"
       action="updateSettings"
-      @saved="toast({ message: t('settings.general.saved'), variant: 'success' })"
     >
-      <template #default="{ fields, errors, disabled }">
+      <template #default="{ fields, errors }">
         <Field :label="t('settings.general.companyName')" :error="errors.companyName" required>
-          <Input v-model="fields.companyName" name="companyName" :disabled="disabled" />
+          <Input v-model="fields.companyName" name="companyName" />
         </Field>
         <Field :label="t('settings.general.supportEmail')" :hint="t('settings.general.supportEmailHint')" :error="errors.supportEmail" required>
-          <Input v-model="fields.supportEmail" type="email" name="supportEmail" :disabled="disabled" />
+          <Input v-model="fields.supportEmail" type="email" name="supportEmail" />
         </Field>
         <Field :label="t('settings.general.timezone')" :error="errors.timezone">
-          <Select v-model="fields.timezone" name="timezone" :options="timezones" :disabled="disabled" />
+          <Select v-model="fields.timezone" name="timezone" :options="timezones" />
         </Field>
         <Field :label="t('settings.general.language')" :hint="t('settings.general.languageHint')" :error="errors.language">
-          <Select v-model="fields.language" name="language" :options="languages" :disabled="disabled" />
+          <Select v-model="fields.language" name="language" :options="languages" />
         </Field>
       </template>
     </DetailForm>
