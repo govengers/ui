@@ -1,48 +1,138 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import Toast from './Toast.vue'
-import { toast } from './toast'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
+import Icon from '../Icon/Icon.vue'
+import Sheet from '../Sheet/Sheet.vue'
+import Switch from '../Switch/Switch.vue'
+import { formatCurrency, formatDate } from '../format'
+import { provideUndo } from '../undo'
+import Toast from './Toast.vue'
+import { dismiss, toast } from './toast'
 
-const archived = ref(0)
-function archive() {
-  archived.value += 1
-  toast({ message: 'Customer archived.', action: { label: 'Undo', run: () => { archived.value -= 1 } } })
+const { locale } = useI18n()
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+const nothing = () => undefined
+
+const invoices = ref([
+  { id: '2026-0118', customer: 'Holm Optik', due: '2026-12-18', amount: 1284.5, sent: false, archived: false },
+  { id: '2026-0121', customer: 'Kern & Voss', due: '2026-12-21', amount: 640, sent: false, archived: false },
+  { id: '2026-0124', customer: 'Bakery Aldana', due: '2027-01-04', amount: 219.9, sent: false, archived: false },
+  { id: '2026-0125', customer: 'Studio Marek', due: '2027-01-08', amount: 3570, sent: false, archived: false },
+])
+type Invoice = (typeof invoices.value)[number]
+const open = computed(() => invoices.value.filter((invoice) => !invoice.archived))
+
+const down = ref(false)
+function send(invoice: Invoice) {
+  const key = `send ${invoice.id}`
+  if (down.value) return void toast({ key, message: `Invoice ${invoice.id} was not sent`, detail: 'The mail server does not answer.', variant: 'danger', action: { label: 'Try again', run: () => send(invoice) } })
+  invoice.sent = true
+  toast({ key, message: `Invoice ${invoice.id} sent to ${invoice.customer}`, variant: 'success' })
 }
-// Three show, the fourth waits; closing one lets it in while the others slide together.
-function fourAtOnce() {
-  for (const month of ['January', 'February', 'March', 'April']) toast({ message: `${month} report exported.` })
+
+const { change } = provideUndo()
+function archive(invoice: Invoice) {
+  return change({ text: `Invoice ${invoice.id} archived`, do: () => { invoice.archived = true }, undo: () => { invoice.archived = false } })
+}
+
+async function exportAll() {
+  toast({ key: 'export', message: 'Exporting 128 invoices', busy: true })
+  await wait(2500)
+  toast({ key: 'export', message: 'The export is ready', detail: '128 invoices, 2.4 MB', variant: 'success', action: { label: 'Download', run: nothing } })
+}
+
+const shown = ref(false)
+function copyLink() {
+  toast({ message: 'Link copied', variant: 'success' })
+}
+
+const scans = ['Rent January.pdf', 'Phone 12-2026.pdf', 'Fuel 19.12.2026.jpg', 'Printer lease.pdf', 'Parking.heic']
+async function upload(name: string, place: number) {
+  const read = !name.endsWith('.heic')
+  toast({ key: name, message: `Reading ${name}`, busy: true })
+  await wait(1200 + place * 700)
+  if (read) toast({ key: name, message: `${name} filed`, variant: 'success' })
+  else toast({ key: name, message: `${name} was not read`, detail: 'Pictures have to be JPG or PNG.', variant: 'danger' })
+}
+
+let reminder: number | undefined
+function closing() {
+  reminder = toast({ key: 'closing', message: 'December closes at 18:00', detail: '2 invoices are not sent yet.', variant: 'warning' })
 }
 </script>
 
 <template>
-  <!-- The demo stands in for the app shell: the host is mounted once, here. -->
-  <Toast />
   <section>
-    <h2>Fire a toast</h2>
-    <div class="row">
-      <Button @click="toast({ message: 'Export started. You get a mail when it is ready.' })">Neutral</Button>
-      <Button @click="toast({ message: 'Invoice 2026-0042 sent.', variant: 'success' })">Success</Button>
-      <Button @click="toast({ message: 'Could not delete the customer: it still has open invoices.', variant: 'danger' })">Danger</Button>
-      <Button data-action="archiveCustomer" @click="archive">Archive (with Undo)</Button>
-      <Button variant="ghost" @click="toast({ message: 'Stays until closed.', duration: Infinity })">Until closed</Button>
-      <Button variant="ghost" @click="fourAtOnce">Four at once</Button>
-    </div>
-    <p class="muted">archived: {{ archived }}</p>
-  </section>
-  <section>
-    <h2>Preview</h2>
+    <h2>How it went</h2>
     <Toast
       :preview="[
-        { message: 'Export started. You get a mail when it is ready.' },
-        { message: 'Customer archived.', variant: 'success', action: { label: 'Undo', run: () => {} } },
-        { message: 'Could not delete the customer: it still has open invoices.', variant: 'danger' },
+        { message: 'Exporting 128 invoices', busy: true },
+        { message: '3 invoices archived', action: { label: 'Undo', run: nothing } },
+        { message: 'Reminder sent to Kern & Voss', variant: 'success' },
+        { message: 'Invoice 2026-0118 was not sent', detail: 'The mail address of Holm Optik does not exist.', variant: 'danger', action: { label: 'Correct it', run: nothing } },
       ]"
     />
+  </section>
+  <section>
+    <h2>Send, archive, export</h2>
+    <div class="tools">
+      <Button data-action="exportInvoices" @click="exportAll"><template #icon><Icon name="download" /></template>Export</Button>
+      <Switch v-model="down" label="The mail server is down" />
+    </div>
+    <TransitionGroup tag="ul" name="ui-list" class="invoices">
+      <li v-for="invoice in open" :key="invoice.id" class="invoice">
+        <span class="what">{{ invoice.customer }}<span class="muted">{{ invoice.id }}, due {{ formatDate(invoice.due, locale) }}</span></span>
+        <span class="amount">{{ formatCurrency(invoice.amount, locale, 'EUR') }}</span>
+        <Button size="sm" data-action="sendInvoice" @click="send(invoice)">{{ invoice.sent ? 'Send again' : 'Send' }}</Button>
+        <Button size="sm" variant="ghost" data-action="archiveInvoice" :label="`Archive ${invoice.id}`" @click="archive(invoice)"><template #icon><Icon name="archive" /></template></Button>
+      </li>
+    </TransitionGroup>
+    <Toast />
+  </section>
+  <section>
+    <h2>While a panel is open</h2>
+    <Button data-action="openInvoice" @click="shown = true">Invoice 2026-0125</Button>
+    <Sheet v-model="shown" title="Invoice 2026-0125" description="Studio Marek, due 08.01.2027">
+      <dl class="facts">
+        <div><dt>Shelving, 6 m</dt><dd>{{ formatCurrency(2400, locale, 'EUR') }}</dd></div>
+        <div><dt>Mounting</dt><dd>{{ formatCurrency(600, locale, 'EUR') }}</dd></div>
+        <div><dt>VAT 19%</dt><dd>{{ formatCurrency(570, locale, 'EUR') }}</dd></div>
+        <div class="total"><dt>Total</dt><dd>{{ formatCurrency(3570, locale, 'EUR') }}</dd></div>
+      </dl>
+      <template #actions>
+        <Button data-action="copyLink" @click="copyLink"><template #icon><Icon name="link" /></template>Copy link</Button>
+        <Button variant="primary" @click="shown = false">Done</Button>
+      </template>
+    </Sheet>
+  </section>
+  <section>
+    <h2>Five files at once</h2>
+    <Button data-action="uploadScans" @click="scans.forEach(upload)"><template #icon><Icon name="upload" /></template>Upload the scans</Button>
+  </section>
+  <section>
+    <h2>A reminder that goes when it is settled</h2>
+    <div class="tools">
+      <Button @click="closing">Remind me</Button>
+      <Button variant="ghost" @click="reminder !== undefined && dismiss(reminder)">Send both</Button>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.row { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; margin-bottom: var(--ui-space-3); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-3); max-width: 44rem; margin-block-end: var(--ui-space-3); }
+.invoices { position: relative; max-width: 44rem; margin: 0; padding: 0; list-style: none; border-block: var(--ui-border-width) solid var(--ui-divider); }
+.invoice { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); width: 100%; padding-block: var(--ui-space-2); }
+.invoice + .invoice { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.what { display: grid; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.facts { display: grid; gap: var(--ui-space-3); margin: 0; }
+.facts div { display: flex; justify-content: space-between; gap: var(--ui-space-4); }
+.facts dd { margin: 0; }
+.total { padding-block-start: var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-weight: var(--ui-weight-semibold); }
+@media (max-width: 30rem) {
+  .invoice { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .amount { grid-column: 2 / -1; text-align: end; }
+  .amount + * { grid-column: 2; }
+}
 </style>

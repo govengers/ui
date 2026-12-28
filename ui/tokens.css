@@ -371,8 +371,8 @@
   --ui-tabbar-h: 3.375rem;
   /* Where a sticky footer stops: 0 outside a shell; AppShell sets the phone bar's height on phones. */
   --ui-sticky-bottom: 0px;
-  /* What lies over the bottom of the page above that and toasts have to clear: ActionBar sets its height
-     while it floats; a page with something else down there (a composer) sets it on <html>. */
+  /* What a page of yours has at the bottom above that and toasts have to clear (a composer): set it on
+     <html>. Toast clears a floating ActionBar and the shell's dock by itself. */
   --ui-toast-lift: 0px;
   --ui-tooltip-w: 16rem;
 }

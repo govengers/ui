@@ -51,6 +51,7 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   let openedAt = 0
   let asking = false
   let pressedGround = false
+  let offKeyboard = (): void => undefined
 
   function enter(): void {
     const dialog = element.value
@@ -77,17 +78,7 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     }
     openedAt = performance.now()
     swallowRest()
-    window.visualViewport?.addEventListener('resize', overKeyboard)
-    window.visualViewport?.addEventListener('scroll', overKeyboard)
-    overKeyboard()
-  }
-
-  /** The keyboard of a phone lies over the page and leaves its size alone: a panel at the bottom reads how much is covered. */
-  function overKeyboard(): void {
-    const seen = window.visualViewport
-    // A page zoomed in shows less of itself, too.
-    const covered = seen && seen.scale < 1.01 ? Math.max(0, Math.round(window.innerHeight - seen.height - seen.offsetTop)) : 0
-    entry?.dialog.style.setProperty('--ui-keyboard', `${covered}px`)
+    offKeyboard = onKeyboard((covered) => dialog.style.setProperty('--ui-keyboard', `${covered}px`))
   }
 
   async function leave(): Promise<void> {
@@ -124,8 +115,7 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     const at = stack.indexOf(entry)
     stack.splice(at, 1)
     entry = undefined
-    window.visualViewport?.removeEventListener('resize', overKeyboard)
-    window.visualViewport?.removeEventListener('scroll', overKeyboard)
+    offKeyboard()
     if (dialog.open) dialog.close()
     if (stack.length === 0) unlock()
     const above = stack[at]
@@ -199,6 +189,20 @@ function onPress(event: PointerEvent): void {
   pressed = event.target instanceof Element ? event.target.closest('a[href], button, summary, [tabindex]') : null
 }
 
+/**
+ * The keyboard of a phone lies over the page and leaves the page's size alone. Says how many pixels of
+ * the bottom it covers, at once and whenever that changes, until the answer is called.
+ */
+export function onKeyboard(run: (covered: number) => void): () => void {
+  const seen = window.visualViewport
+  // A page zoomed in shows less of itself, too.
+  const look = (): void => run(seen && seen.scale < 1.01 ? Math.max(0, Math.round(window.innerHeight - seen.height - seen.offsetTop)) : 0)
+  const types = ['resize', 'scroll'] as const
+  for (const type of types) seen?.addEventListener(type, look)
+  look()
+  return () => { for (const type of types) seen?.removeEventListener(type, look) }
+}
+
 // The page behind a modal does not scroll. Where scrollbars take room their place stays free, so
 // nothing on the page moves sideways.
 let before: { overflow: string; gutter: string } | undefined
@@ -223,7 +227,7 @@ function unlock(): void {
  * does Enter or Space coming up.
  */
 let ended = (): void => undefined
-function swallowRest(): void {
+export function swallowRest(): void {
   ended()
   const guard = (event: Event): void => {
     if (event.type === 'keyup' && !['Enter', ' '].includes((event as KeyboardEvent).key)) return

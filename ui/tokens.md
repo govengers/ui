@@ -177,7 +177,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | Token | For |
 |-------|-----|
 | `--ui-sticky-top`, `--ui-sticky-bottom` | where something sticky stops, under the top bar and above the phone bar. The page scrolls a focused field clear of both |
-| `--ui-toast-lift` | what else floats at the bottom and toasts have to clear, above `--ui-sticky-bottom`: the ActionBar sets it, a page with a composer sets it on `<html>` |
+| `--ui-toast-lift` | what else a page has at the bottom that toasts have to clear, above `--ui-sticky-bottom`: a composer sets it on `<html>`. Toast clears a floating ActionBar and the dock by itself |
 | `--ui-topbar-h`, `--ui-tabbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w` | the measures of its bars |
 | `--ui-pagebar-h` | the bar that holds a page's title once it has scrolled away. On phones it is as high as the top bar and lies over it |
 | `--ui-tooltip-w` | the widest tooltip |

@@ -17,7 +17,7 @@ failed silently; bad moments stick harder than good ones.
 ## In this collection
 
 - A save ends in a Toast ("Saved") with an optional follow-up such as Undo (`ui/Toast/Toast.md`);
-  a danger toast stays 8 s instead of 5 s.
+  an error stays until it is closed.
 - DetailForm gives focus back after the save or moves it to the first refused field; a failure
   no field explains shows under the fields.
 - LiveForm keeps the user's text when a push arrives and retries a save with the same

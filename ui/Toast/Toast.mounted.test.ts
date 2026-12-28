@@ -1,27 +1,33 @@
-// Toast mounted (D69, D93): how long a toast stays, the pause while focus is inside, three per
-// live region, the leaving toast and where focus goes when a toast closes. Timers are fake; a
-// removal is asserted after the timers ran, never synchronously, because TransitionGroup keeps a
-// leaving toast until its fade ends. Animation frames run on the test's clock (the harness's), and
-// the harness empties the module-wide queue after every test.
-import { afterEach, expect, jest, test } from 'bun:test'
-import { nextTick } from 'vue'
+// Toast mounted: when the time of a toast runs and when it stands, those that wait, the keyboard, a
+// finger, a dialog, and what a screen reader hears. The clock is fake; a toast that leaves is asserted
+// after its fade, for TransitionGroup keeps it until then.
+import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { h, nextTick, ref } from 'vue'
 import { key, mount, type Mounted } from '../../scripts/test/mount'
+import Dialog from '../Dialog/Dialog.vue'
 import Toast from './Toast.vue'
-import { dismiss, toast, toasts } from './toast'
+import { dismiss, toast, toasts, type ToastOptions } from './toast'
 
-let view: Mounted | undefined
+// jsdom hides every closed popover, and knows no open one.
+beforeAll(() => {
+  const style = document.createElement('style')
+  style.textContent = '.ui-toast { display: flex; }'
+  document.head.append(style)
+})
+let view: Mounted
+beforeEach(() => {
+  jest.useFakeTimers()
+  view = mount(Toast)
+})
 afterEach(() => {
-  view?.unmount()
-  view = undefined
-  // Let jsdom's frame loop run dry on the fake clock: a loop it started there (a pending frame, or
-  // the focus fixup after a focused node was removed) would outlive the fake timers and hold every
-  // later animation frame, and with it every leave of the next test.
+  // What jsdom began on the fake clock has to end on it.
   jest.advanceTimersByTime(100)
   jest.useRealTimers()
 })
 
-/** Runs the fake clock, then lets Vue render and a leave finish (two animation frames). */
-async function pass(ms: number): Promise<void> {
+/** Lets Vue render, runs the clock, then lets a leave finish: two animation frames. */
+async function pass(ms = 0): Promise<void> {
+  await nextTick()
   jest.advanceTimersByTime(ms)
   for (let round = 0; round < 3; round++) {
     await nextTick()
@@ -29,269 +35,299 @@ async function pass(ms: number): Promise<void> {
   }
   await nextTick()
 }
+async function said(...all: ToastOptions[]): Promise<void> {
+  for (const options of all) toast(options)
+  await pass()
+}
+const undo = (run = (): void => undefined) => ({ label: 'Undo', run })
+const items = () => [...document.querySelectorAll<HTMLElement>('.ui-toast__item')]
+const messages = () => items().map((item) => item.querySelector('.ui-toast__message')?.textContent)
+const itemOf = (message: string) => items().find((item) => item.querySelector('.ui-toast__message')?.textContent === message)!
+const closeOf = (message: string) => itemOf(message).querySelector<HTMLButtonElement>('.ui-toast__close')!
+const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('.ui-toast button')].find((one) => one.textContent!.trim() === text)!
+/** A click as a key makes it (detail 0) or a pointer (detail 1). */
+const press = (target: Element, detail = 0) => target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }))
+const point = (target: EventTarget, type: string, init: PointerEventInit = {}) => target.dispatchEvent(new PointerEvent(type, { bubbles: !/enter|leave/.test(type), cancelable: true, pointerId: 1, isPrimary: true, ...init }))
+const host = () => document.querySelector<HTMLElement>('.ui-toast')!
+const heard = (role: string) => document.querySelector(`.ui-visually-hidden[role="${role}"]`)!.textContent
+/** A control of the page with the focus, as before every press. */
+function onPage(): HTMLButtonElement {
+  const control = document.createElement('button')
+  view.root.prepend(control)
+  control.focus()
+  return control
+}
 
-/** A click as a keyboard press makes it (detail 0) or as a pointer does (detail 1). */
-const press = (target: Element | null | undefined, detail = 0) => target?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }))
-const closeOf = (message: string) => [...(view?.root.querySelectorAll('.ui-toast__item') ?? [])]
-  .find((item) => item.querySelector('.ui-toast__message')?.textContent === message)?.querySelector<HTMLButtonElement>('.ui-toast__close')
-
-const messages = (selector = '.ui-toast__item') => [...(view?.root.querySelectorAll(selector) ?? [])].map((item) => item.querySelector('.ui-toast__message')?.textContent)
-
-test('a neutral toast is gone after five seconds', async () => {
-  jest.useFakeTimers()
-  view = mount(Toast)
-  toast({ message: 'Export started.' })
-  await pass(4800)
-  expect(messages()).toEqual(['Export started.'])
-  await pass(300)
-  expect(messages()).toEqual([])
-})
-
-test('a danger toast stays after a minute and goes on dismiss', async () => {
-  jest.useFakeTimers()
-  view = mount(Toast)
-  const id = toast({ message: 'Could not delete the customer.', variant: 'danger' })
-  await pass(60_000)
-  expect(messages()).toEqual(['Could not delete the customer.'])
-  dismiss(id)
-  await pass(0)
-  expect(messages()).toEqual([])
-})
-
-test('the countdown stands while focus is inside the host', async () => {
-  jest.useFakeTimers()
-  view = mount(Toast)
-  toast({ message: 'Export started.' })
-  await pass(0)
-  const close = view.root.querySelector<HTMLButtonElement>('.ui-toast__item button')
-  close?.focus()
-  expect(document.activeElement).toBe(close)
-  await pass(10_000)
-  expect(messages()).toEqual(['Export started.'])
-  close?.blur()
-  await pass(5100)
-  expect(messages()).toEqual([])
-})
-
-// jsdom matches no :hover and the harness's matchMedia no query: both are stood in for here.
-for (const [pointer, hovers] of [['a mouse', true], ['a touch screen', false]] as const) {
-  test(`a hovered host ${hovers ? 'pauses' : 'does not pause'} the countdown on ${pointer}`, async () => {
-    const { matchMedia } = globalThis
-    const { matches } = Element.prototype
-    globalThis.matchMedia = ((query: string) => ({ ...matchMedia(query), matches: query === '(hover: hover)' && hovers })) as typeof matchMedia
-    Element.prototype.matches = function (this: Element, selectors: string) { return selectors === ':hover' ? this.classList.contains('ui-toast') : matches.call(this, selectors) }
+describe('the time it has', () => {
+  test('is five seconds, then it goes', async () => {
+    await said({ message: 'Saved' })
+    await pass(4700)
+    expect(messages()).toEqual(['Saved'])
+    await pass(400)
+    expect(messages()).toEqual([])
+  })
+  test('runs for each of them on its own', async () => {
+    await said({ message: 'A' })
+    await pass(3000)
+    await said({ message: 'B' })
+    await pass(2000)
+    expect(messages()).toEqual(['B'])
+    await pass(3000)
+    expect(messages()).toEqual([])
+  })
+  test('stands under a mouse, not after a finger', async () => {
+    await said({ message: 'Saved' })
+    point(host(), 'pointerenter', { pointerType: 'mouse' })
+    await pass(60_000)
+    expect(messages()).toEqual(['Saved'])
+    point(host(), 'pointerleave', { pointerType: 'mouse' })
+    await pass(4500)
+    expect(messages()).toEqual(['Saved'])
+    point(host(), 'pointerenter', { pointerType: 'touch' })
+    await pass(600)
+    expect(messages()).toEqual([])
+  })
+  test('stands while the focus is inside', async () => {
+    await said({ message: 'Saved' })
+    closeOf('Saved').focus()
+    await pass(60_000)
+    expect(messages()).toEqual(['Saved'])
+    closeOf('Saved').blur()
+    await pass(5100)
+    expect(messages()).toEqual([])
+  })
+  test('stands in a tab nobody sees', async () => {
+    await said({ message: 'Saved' })
+    const hidden = (is: boolean): void => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: is })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
     try {
-      jest.useFakeTimers()
-      view = mount(Toast)
-      toast({ message: 'Export started.' })
-      await pass(10_000)
-      expect(messages()).toEqual(hovers ? ['Export started.'] : [])
+      hidden(true)
+      await pass(60_000)
+      expect(messages()).toEqual(['Saved'])
+      hidden(false)
+      await pass(5100)
+      expect(messages()).toEqual([])
     } finally {
-      globalThis.matchMedia = matchMedia
-      Element.prototype.matches = matches
+      delete (document as unknown as Record<string, unknown>)['hidden']
     }
   })
-}
-
-test('a fourth toast waits until one of the first three of its region closes', async () => {
-  jest.useFakeTimers()
-  view = mount(Toast)
-  const ids = ['One', 'Two', 'Three', 'Four'].map((message) => toast({ message, duration: Infinity }))
-  await pass(0)
-  expect(messages()).toEqual(['One', 'Two', 'Three'])
-  dismiss(ids[1] ?? 0)
-  await pass(0)
-  expect(messages()).toEqual(['One', 'Three', 'Four'])
+  test('begins anew with news in its place', async () => {
+    toast({ key: 'export', message: 'Exporting', busy: true })
+    await pass(60_000)
+    const before = itemOf('Exporting')
+    toast({ key: 'export', message: 'The export is ready', variant: 'success' })
+    await pass(4500)
+    expect(itemOf('The export is ready')).toBe(before)
+    await pass(600)
+    expect(messages()).toEqual([])
+  })
 })
 
-test('an error shows at once while three toasts that stay fill the polite region', async () => {
-  jest.useFakeTimers()
-  view = mount(Toast)
-  for (const message of ['Archived 1.', 'Archived 2.', 'Archived 3.', 'Archived 4.']) toast({ message, action: { label: 'Undo', run: () => undefined } })
-  toast({ message: 'Could not delete the customer.', variant: 'danger' })
-  await pass(0)
-  expect(messages()).toEqual(['Archived 1.', 'Archived 2.', 'Archived 3.', 'Could not delete the customer.'])
+describe('more than fit', () => {
+  const four: ToastOptions[] = ['A', 'B', 'C', 'D'].map((id) => ({ message: `${id} archived`, action: undo() }))
+  test('wait and are counted; one that closes lets one in', async () => {
+    await said(...four)
+    expect(messages()).toEqual(['B archived', 'C archived', 'D archived'])
+    expect(button('1 more').getAttribute('aria-expanded')).toBe('false')
+    press(closeOf('C archived'), 1)
+    await pass()
+    expect(messages()).toEqual(['A archived', 'B archived', 'D archived'])
+    expect(document.querySelector('.ui-toast__more')).toBeNull()
+  })
+  test('lose no time while they wait', async () => {
+    await said({ message: 'Saved' }, ...four.slice(0, 3))
+    expect(messages()).not.toContain('Saved')
+    await pass(60_000)
+    press(closeOf('A archived'), 1)
+    await pass(4500)
+    expect(messages()).toContain('Saved')
+    await pass(600)
+    expect(messages()).not.toContain('Saved')
+  })
+  test('come when they are asked for, and close together', async () => {
+    const control = onPage()
+    await said(...four)
+    button('1 more').focus()
+    press(button('1 more'))
+    await pass()
+    expect(messages().length).toBe(4)
+    press(button('Close all'))
+    await pass()
+    expect([toasts.length, messages()]).toEqual([0, []])
+    expect(document.activeElement).toBe(control)
+  })
 })
 
-test('a leaving toast is inert, stays for its fade and does not run its action twice', async () => {
-  jest.useFakeTimers()
-  view = mount(Toast)
-  let runs = 0
-  toast({ message: 'Customer archived.', action: { label: 'Undo', run: () => void runs++ } })
-  await pass(0)
-  // Vue drops a click stamped with the very moment its listener was attached; the fake clock stands still.
-  jest.advanceTimersByTime(1)
-  const item = view.root.querySelector('.ui-toast__item')
-  const undo = item?.querySelector('button:not(.ui-toast__close)')
-  press(undo)
-  await nextTick()
-  expect(item?.isConnected).toBe(true)
-  expect(item?.hasAttribute('inert')).toBe(true)
-  press(undo)
-  press(item?.querySelector('.ui-toast__close'))
-  expect(runs).toBe(1)
-  await pass(0)
-  expect(item?.isConnected).toBe(false)
+describe('its action', () => {
+  test('runs once, however often it is pressed on its way out', async () => {
+    let runs = 0
+    await said({ message: 'Archived', action: undo(() => { runs += 1 }) })
+    const pressed = button('Undo')
+    press(pressed)
+    await nextTick()
+    expect(itemOf('Archived').hasAttribute('inert')).toBe(true)
+    press(pressed)
+    expect(runs).toBe(1)
+    await pass()
+    expect(messages()).toEqual([])
+  })
+  test('gives the focus back to the page, not to the next toast', async () => {
+    const control = onPage()
+    await said({ message: 'Not sent', variant: 'danger' }, { message: 'Archived', action: undo() })
+    button('Undo').focus()
+    press(button('Undo'))
+    expect(document.activeElement).toBe(control)
+  })
 })
 
-/** Records the options of every focus() call on `element`, then focuses as before. */
-function recordFocus(element: HTMLElement): (FocusOptions | undefined)[] {
-  const calls: (FocusOptions | undefined)[] = []
-  const focus = element.focus.bind(element)
-  element.focus = (options?: FocusOptions) => {
-    calls.push(options)
-    focus(options)
-  }
-  return calls
-}
-
-test('a keyboard close moves focus to the next toast itself, the last one gives it back in view', async () => {
-  jest.useFakeTimers()
-  const opener = document.body.appendChild(document.createElement('button'))
-  try {
-    view = mount(Toast)
-    for (const message of ['One', 'Two']) toast({ message, duration: Infinity })
-    await pass(1)
-    opener.focus()
-    const calls = recordFocus(opener)
-    closeOf('One')?.focus()
-    press(closeOf('One'))
-    const two = closeOf('Two')?.closest('.ui-toast__item')
-    expect(document.activeElement).toBe(two as Element)
-    expect(two?.getAttribute('tabindex')).toBe('-1')
-    expect(two?.getAttribute('role')).toBe('group')
-    expect(document.getElementById(two?.getAttribute('aria-labelledby') ?? '')?.textContent).toBe('Two')
-    // A window switch blurs it but leaves it the active element: it stays focusable.
-    two?.dispatchEvent(new FocusEvent('blur'))
-    expect(two?.getAttribute('tabindex')).toBe('-1')
-    await pass(0)
-    closeOf('Two')?.focus()
-    expect(two?.hasAttribute('tabindex')).toBe(false)
-    press(closeOf('Two'))
-    expect(document.activeElement).toBe(opener)
-    expect(calls).toEqual([{ preventScroll: false }])
-  } finally {
-    opener.remove()
-  }
-})
-
-test('after a keyboard close the held key repeats nothing until it comes up', async () => {
-  jest.useFakeTimers()
-  const opener = document.body.appendChild(document.createElement('button'))
-  try {
-    view = mount(Toast)
-    toast({ message: 'One', duration: Infinity })
-    await pass(1)
-    opener.focus()
-    closeOf('One')?.focus()
-    press(closeOf('One'))
-    expect(document.activeElement).toBe(opener)
-    expect(key(opener, 'Enter', { repeat: true }).defaultPrevented).toBe(true)
-    opener.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
-    expect(key(opener, 'Enter', { repeat: true }).defaultPrevented).toBe(false)
-  } finally {
-    opener.remove()
-  }
-})
-
-test('after a Space close or a click without a key, the next held key repeats', async () => {
-  jest.useFakeTimers()
-  const field = document.body.appendChild(document.createElement('input'))
-  try {
-    view = mount(Toast)
-    for (const message of ['One', 'Two']) toast({ message, duration: Infinity })
-    await pass(1)
+describe('the keyboard', () => {
+  test('F6 goes to the newest and back, also out of a field', async () => {
+    const field = document.createElement('input')
+    view.root.prepend(field)
     field.focus()
-    // Space presses on keyup: the key is up when the toast closes.
-    closeOf('One')?.focus()
-    key(closeOf('One') as Element, ' ')
-    closeOf('One')?.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }))
-    press(closeOf('One'))
-    await pass(0)
-    field.focus()
-    expect(key(field, 'Backspace').defaultPrevented).toBe(false)
-    expect(key(field, 'Backspace', { repeat: true }).defaultPrevented).toBe(false)
-    // A click with detail 0 and no key at all, as an assistive technology's default action sends.
-    closeOf('Two')?.focus()
-    press(closeOf('Two'))
+    expect(key(field, 'F6').defaultPrevented).toBe(false)
+    await said({ message: 'A archived', action: undo() }, { message: 'Saved' })
+    expect(key(field, 'F6').defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(closeOf('Saved'))
+    key(document.activeElement!, 'F6')
     expect(document.activeElement).toBe(field)
-    expect(key(field, 'ArrowDown').defaultPrevented).toBe(false)
-    expect(key(field, 'ArrowDown', { repeat: true }).defaultPrevented).toBe(false)
-  } finally {
-    field.remove()
+  })
+  test('Escape goes back and closes nothing', async () => {
+    const control = onPage()
+    await said({ message: 'Archived', action: undo() })
+    key(control, 'F6')
+    expect(document.activeElement).toBe(button('Undo'))
+    const escape = key(document.activeElement!, 'Escape')
+    expect([escape.defaultPrevented, document.activeElement === control, messages()]).toEqual([true, true, ['Archived']])
+  })
+  test('closing goes on to the next toast itself, where Enter closes nothing, and from the last one back', async () => {
+    const control = onPage()
+    await said({ message: 'A', variant: 'danger' }, { message: 'B', variant: 'danger' })
+    closeOf('A').focus()
+    press(closeOf('A'))
+    expect(document.activeElement).toBe(itemOf('B'))
+    // Enter is still down.
+    expect(key(document.activeElement!, 'Enter', { repeat: true }).defaultPrevented).toBe(true)
+    key(document.activeElement!, 'Tab')
+    await pass()
+    closeOf('B').focus()
+    expect(itemOf('B').hasAttribute('tabindex')).toBe(false)
+    press(closeOf('B'))
+    expect(document.activeElement).toBe(control)
+  })
+  test('a pointer gives the focus back at once, and the time of the others runs', async () => {
+    const control = onPage()
+    await said({ message: 'A' }, { message: 'B' })
+    closeOf('A').focus()
+    press(closeOf('A'), 1)
+    expect(document.activeElement).toBe(control)
+    await pass(5100)
+    expect(messages()).toEqual([])
+  })
+  test('one that goes by itself does not take the focus with it', async () => {
+    const control = onPage()
+    const id = toast({ message: 'December closes at 18:00', variant: 'warning' })
+    await pass()
+    closeOf('December closes at 18:00').focus()
+    dismiss(id)
+    await pass()
+    expect(document.activeElement).toBe(control)
+  })
+})
+
+describe('a finger', () => {
+  const drag = async (item: HTMLElement, by: number) => {
+    Object.defineProperty(item, 'offsetWidth', { configurable: true, value: 358 })
+    point(item, 'pointerdown', { pointerType: 'touch', clientX: 100, clientY: 700 })
+    point(window, 'pointermove', { pointerType: 'touch', clientX: 100 + by / 2, clientY: 702 })
+    point(window, 'pointermove', { pointerType: 'touch', clientX: 100 + by, clientY: 702 })
   }
+  test('pushes it off the screen, or lets go and it stays', async () => {
+    await said({ message: 'Not sent', variant: 'danger' })
+    const item = itemOf('Not sent')
+    await drag(item, 60)
+    expect(item.style.translate).toMatch(/^52px/)
+    jest.advanceTimersByTime(400)
+    point(window, 'pointerup', { pointerType: 'touch', clientX: 160, clientY: 702 })
+    await pass()
+    expect([messages(), item.style.translate]).toEqual([['Not sent'], ''])
+    await drag(item, 200)
+    point(window, 'pointerup', { pointerType: 'touch', clientX: 300, clientY: 702 })
+    expect(item.dataset['gone']).toBe('right')
+    await pass()
+    expect(messages()).toEqual([])
+  })
+  test('that rests on it holds its time', async () => {
+    await said({ message: 'Saved' })
+    point(itemOf('Saved'), 'pointerdown', { pointerType: 'touch' })
+    await pass(60_000)
+    expect(messages()).toEqual(['Saved'])
+    point(window, 'pointerup', { pointerType: 'touch' })
+    await pass(5100)
+    expect(messages()).toEqual([])
+  })
 })
 
-test('unmounting the host releases a guard still armed', async () => {
-  jest.useFakeTimers()
-  const opener = document.body.appendChild(document.createElement('button'))
-  try {
-    view = mount(Toast)
-    toast({ message: 'One', duration: Infinity })
-    await pass(1)
-    opener.focus()
-    closeOf('One')?.focus()
-    press(closeOf('One'))
-    expect(key(opener, 'Enter', { repeat: true }).defaultPrevented).toBe(true)
-    view.unmount()
-    view = undefined
-    expect(key(opener, 'Enter', { repeat: true }).defaultPrevented).toBe(false)
-  } finally {
-    opener.remove()
-  }
+describe('a screen reader', () => {
+  test('hears the words and the way to the button, an error at once, and does not find them twice', async () => {
+    await said({ message: 'Archived', action: undo() }, { message: 'Not sent', detail: 'The server does not answer.', variant: 'danger' })
+    expect(heard('status')).toBe('')
+    await pass(100)
+    expect(heard('status')).toBe('Archived. Undo: F6.')
+    expect(heard('alert')).toBe('Not sent. The server does not answer.')
+    await pass(5000)
+    expect([heard('status'), heard('alert')]).toEqual(['', ''])
+    expect(host().getAttribute('aria-label')).toBe('Notifications')
+    expect(document.getElementById(itemOf('Not sent').getAttribute('aria-labelledby')!)?.textContent).toBe('Not sent')
+  })
+  test('hears news in the place of an old one', async () => {
+    toast({ key: 'export', message: 'Exporting', busy: true })
+    await pass(200)
+    toast({ key: 'export', message: 'The export is ready' })
+    await pass(200)
+    expect(heard('status')).toContain('The export is ready.')
+  })
 })
 
-test('a pointer close gives focus back to where it came from without scrolling', async () => {
-  jest.useFakeTimers()
-  const opener = document.body.appendChild(document.createElement('button'))
-  try {
-    view = mount(Toast)
-    for (const message of ['One', 'Two']) toast({ message, duration: Infinity })
-    await pass(1)
-    opener.focus()
-    const calls = recordFocus(opener)
-    closeOf('One')?.focus()
-    press(closeOf('One'), 1)
-    expect(document.activeElement).toBe(opener)
-    expect(calls).toEqual([{ preventScroll: true }])
-    expect(key(opener, 'Enter', { repeat: true }).defaultPrevented).toBe(false)
-  } finally {
-    opener.remove()
-  }
+test('while a dialog is open it stands inside, stays there for the keyboard, and comes out with it', async () => {
+  const open = ref(true)
+  const page = mount(() => h(Dialog, { modelValue: open.value, 'onUpdate:modelValue': (to: boolean) => (open.value = to), title: 'Invoice' }, () => h('input')))
+  await said({ message: 'Link copied' })
+  const dialog = page.root.querySelector('dialog')!
+  expect(dialog.contains(itemOf('Link copied'))).toBe(true)
+  key(dialog.querySelector('input')!, 'F6')
+  key(document.activeElement!, 'Escape')
+  expect(open.value).toBe(true)
+  open.value = false
+  await pass()
+  expect([dialog.contains(host()), messages()]).toEqual([false, ['Link copied']])
 })
 
-test('a preview shows every toast and a press in it moves no focus', async () => {
-  jest.useFakeTimers()
-  const preview = ['One', 'Two', 'Three', 'Four'].map((message) => ({ message }))
-  view = mount(Toast, () => ({ preview }))
-  await pass(1)
-  expect(messages()).toEqual(['One', 'Two', 'Three', 'Four'])
-  // Only a keyboard handoff makes a toast focusable, so a click on its text holds no timer.
-  expect(view.root.querySelector('.ui-toast__item[tabindex]')).toBeNull()
-  closeOf('One')?.focus()
-  press(closeOf('One'))
-  expect(document.activeElement).toBe(closeOf('One') as Element)
-  expect(messages()).toEqual(['One', 'Two', 'Three', 'Four'])
+test('a dialog that is taken off the page takes no toast with it', async () => {
+  const there = ref(true)
+  mount(() => (there.value ? h(Dialog, { modelValue: true, title: 'Invoice' }) : null))
+  await said({ message: 'Deleted' })
+  there.value = false
+  await pass()
+  expect([document.querySelector('dialog'), messages()]).toEqual([null, ['Deleted']])
 })
 
-test('a timed toast shown beside three errors still leaves after five seconds', async () => {
-  jest.useFakeTimers()
-  view = mount(Toast)
-  for (const message of ['Error 1.', 'Error 2.', 'Error 3.']) toast({ message, variant: 'danger' })
-  toast({ message: 'Export started.' })
-  await pass(4800)
-  expect(messages()).toContain('Export started.')
-  await pass(300)
-  expect(messages()).toEqual(['Error 1.', 'Error 2.', 'Error 3.'])
+test('mounted twice, one speaks, and the other takes over when it goes', async () => {
+  const second = mount(Toast)
+  await said({ message: 'Saved' })
+  expect(messages()).toEqual(['Saved'])
+  second.unmount()
+  await pass()
+  expect(messages()).toEqual(['Saved'])
 })
 
-test('danger goes to the assertive region, the others to the polite one', async () => {
-  jest.useFakeTimers()
-  view = mount(Toast)
-  toast({ message: 'Export started.' })
-  toast({ message: 'Could not delete the customer.', variant: 'danger' })
-  toast({ message: 'Invoice 2026-0042 sent.', variant: 'success' })
-  await pass(0)
-  expect(messages('[role="status"][aria-live="polite"] > .ui-toast__item')).toEqual(['Export started.', 'Invoice 2026-0042 sent.'])
-  expect(messages('[role="alert"][aria-live="assertive"] > .ui-toast__item')).toEqual(['Could not delete the customer.'])
+test('a preview shows all it is given, for good, and leaves the queue alone', async () => {
+  view.unmount()
+  mount(Toast, () => ({ preview: ['A', 'B', 'C', 'D'].map((message) => ({ message })) }))
+  await said({ message: 'Saved' })
+  await pass(60_000)
+  expect(messages()).toEqual(['A', 'B', 'C', 'D'])
+  expect(host().hasAttribute('popover')).toBe(false)
 })

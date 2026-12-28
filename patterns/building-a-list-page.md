@@ -61,11 +61,11 @@ empty list that says why it is empty:
 
 ## Deleting
 
-- Reversible (the backend soft-deletes and offers a restore call): delete at once and toast with
-  an Undo action that calls restore. No confirm: the undo is the safety net.
+- Reversible (the backend soft-deletes and offers a restore call): delete at once through `change()` of
+  `undo`, which offers the way back in a toast. No confirm: the undo is the safety net.
 - Irreversible: a `Dialog variant="danger"` that names the item ("Delete Café Morgenrot?") or the count
   ("Delete 3 customers?"), with "Cancel" and the verb "Delete" naming the same item or count on
-  the confirm button. The title keeps its text while the dialog leaves.
+  the confirm button: `useConfirm()` asks it, waits for the call and shows why it was refused.
 - Rare and very destructive (a workspace, an account): the dialog also asks for the typed name.
 - Confirm only what cannot be undone: a dialog on every routine action trains the click-through
   (NN/g, "Confirmation Dialogs Can Prevent User Errors (If Not Overused)").

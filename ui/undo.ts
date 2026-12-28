@@ -56,9 +56,9 @@ export function provideUndo(): Undo {
 
   /** One at a time: an offer that was overtaken would take back something else than it says. */
   function say(message: string, offer?: { label: string; run: () => unknown }, failed = false): void {
-    if (shown !== undefined) dismiss(shown)
+    if (gone) return
     const action = offer && { label: offer.label, run: () => void offer.run() }
-    shown = gone ? undefined : toast({ message, action, ...(failed ? { variant: 'danger' } : { duration: offered }) })
+    shown = toast({ key: 'undo', message, action, ...(failed ? { variant: 'danger' } : { duration: offered }) })
   }
   /** With another try where that can help. */
   function sayFailed(message: string, failure: unknown, again: () => unknown): void {

@@ -1,15 +1,22 @@
-// The toast queue. Call toast() from anywhere; the Toast host, mounted once in the app shell,
-// shows the first three of each live region (newest at the bottom), counts their time down and
-// pauses while the user hovers or focuses it. Later toasts wait their turn: an error is never
-// pushed out unread, and never waits behind follow-ups, because errors have their own region.
+// The toast queue. Call toast() from anywhere; the Toast host, mounted once in the application's frame,
+// shows the newest three and says how many wait. Nothing is lost: what waits keeps its time and comes
+// back when there is room. The same thing said again stands there once, and a thing that has more to say
+// (an export that is ready now) says it in its own place.
 import { shallowReactive } from 'vue'
 
-export type ToastVariant = 'neutral' | 'success' | 'danger'
+export type ToastVariant = 'neutral' | 'success' | 'warning' | 'danger'
 
 export interface ToastOptions {
+  /** What happened, with the name of the thing: "Invoice 2026-0042 sent". */
   message: string
+  /** A second line: the reason, the part that did not work. */
+  detail?: string | undefined
   variant?: ToastVariant | undefined
-  /** Milliseconds on screen: 5000 by default; a danger toast or one with an action stays until closed; any number overrides. */
+  /** It still goes on: a turning mark, and it stays until a toast with the same `key` says how it ended. */
+  busy?: boolean | undefined
+  /** One thing, one toast: the next one with this key takes the place of the last. */
+  key?: string | undefined
+  /** Milliseconds on screen. By default as long as it takes to read, 5000 at least; busy, a warning, an error or one with an action stays until closed. */
   duration?: number | undefined
   /** One follow-up, e.g. Undo. Running it closes the toast. */
   action?: { label: string; run: () => void } | undefined
@@ -17,36 +24,78 @@ export interface ToastOptions {
 
 export interface ToastItem {
   id: number
+  key: string | undefined
   message: string
+  detail: string | undefined
   variant: ToastVariant
+  busy: boolean
   action: ToastOptions['action']
-  /** Milliseconds left; the host counts it down while the toast is visible and not paused. */
+  /** Milliseconds left; the host counts it down while the toast is on the screen and not paused. */
   remaining: number
+  /** Said this often. */
+  times: number
+  /** It took the place of another one: what it says now comes in, the toast itself stands. */
+  again: boolean
+  /** Grows with every toast(), also when it takes the place of an older one: the highest is the newest. */
+  turn: number
 }
 
-/** Toasts on screen per live region (polite, assertive); the rest of a region waits. */
+/** Toasts on the screen at once; the others wait. */
 export const visibleToasts = 3
 
-/** The queue, oldest first. Shallow: the host's countdown on `remaining` renders nothing. */
+/** The queue in the order of the screen, the newest last. Shallow: the countdown on `remaining` renders nothing. */
 export const toasts = shallowReactive<ToastItem[]>([])
 
+/** The mounted hosts; the last one shows the queue. */
+export const hosts = shallowReactive<symbol[]>([])
+
 let lastId = 0
+let lastTurn = 0
+
+/** A line of 70 characters needs its five seconds, a longer one more. */
+const perCharacter = 70
 
 export function toastItem(options: ToastOptions, id: number): ToastItem {
-  const variant = options.variant ?? 'neutral'
-  // An error or a follow-up must not time out before it is read (WCAG 2.2 SC 2.2.1, D93).
-  const remaining = options.duration ?? (options.action || variant === 'danger' ? Infinity : 5000)
-  return { id, message: options.message, variant, action: options.action, remaining }
+  const { message, detail, variant = 'neutral', busy = false, action, duration } = options
+  // What has to be answered or read must not run away (WCAG 2.2 SC 2.2.1).
+  const stays = busy || action !== undefined || variant === 'danger' || variant === 'warning'
+  const remaining = duration ?? (stays ? Infinity : Math.max(5000, perCharacter * `${message}${detail ?? ''}`.length))
+  // Said twice it is one toast. One with an action is not: each Undo takes back something else.
+  const key = options.key ?? (action ? undefined : [variant, message, detail].join('\n'))
+  return { id, key, message, detail, variant, busy, action, remaining, times: 1, again: false, turn: 0 }
 }
 
 /** Queues a toast and returns its id for dismiss(). */
 export function toast(options: ToastOptions): number {
-  lastId += 1
-  toasts.push(toastItem(options, lastId))
-  return lastId
+  const item = toastItem(options, 0)
+  item.turn = ++lastTurn
+  const at = item.key === undefined ? -1 : toasts.findIndex(({ key }) => key === item.key)
+  const before = toasts[at]
+  if (before) {
+    item.id = before.id
+    item.again = true
+    if (options.key === undefined) item.times = before.times + 1
+    toasts.splice(at, 1, item)
+  } else {
+    item.id = ++lastId
+    toasts.push(item)
+  }
+  return item.id
 }
 
 export function dismiss(id: number): void {
   const index = toasts.findIndex(item => item.id === id)
   if (index >= 0) toasts.splice(index, 1)
+}
+
+/**
+ * Which of them are on the screen: always the newest, because it answers what the person did just now,
+ * then errors, then the others by age. In the order of the queue.
+ */
+export function onScreen(items: readonly ToastItem[], room = visibleToasts): readonly ToastItem[] {
+  if (items.length <= room) return items
+  const newest = items.reduce((one, other) => (other.turn > one.turn ? other : one))
+  const rank = (item: ToastItem): number => (item === newest ? 2 : item.variant === 'danger' ? 1 : 0)
+  const chosen = [...items].sort((a, b) => rank(b) - rank(a) || b.turn - a.turn).slice(0, room)
+  return items.filter(item => chosen.includes(item))
 }

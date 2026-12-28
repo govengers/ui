@@ -75,7 +75,9 @@ const { bind, close } = useModal(dialog, open, { busy: () => props.busy })
 ```
 
 `topModal` is the `<dialog>` on top, or null. What has to stay usable over a modal (a toast) must stand
-inside it: the rest of the page is inert.
+inside it: the rest of the page is inert. `onKeyboard(run)` says how many pixels of the bottom the keyboard
+of a phone covers, now and whenever that changes, and answers with what ends it. `swallowRest()` drops the
+repeats of the key that is down and the rest of a double click, when the focus has just moved.
 
 ## Keys
 

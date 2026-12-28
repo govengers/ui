@@ -31,6 +31,6 @@ background mode redirects there (D29). Imports and exports are jobs:
 
 ## Feedback
 
-A `Toast` on success for things the user is not looking at (an export that finished while
-they browsed elsewhere), with an action to open the result; a `Banner` on the page when the
-page itself is the result.
+A `Toast` for work the user is not looking at (an export while they browse elsewhere): `busy` when it
+starts, and with the same `key` how it ended, with an action to open the result; a `Banner` on the
+page when the page itself is the result.

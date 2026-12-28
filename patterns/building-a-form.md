@@ -23,9 +23,10 @@ only untouched ones and lists touched fields whose server value changed in `conf
 
 ## Create a record
 
-A `Dialog` with the same Fields and a local reactive object; on submit
-`connection.call(calls.createCustomer, {}, body)`; map a thrown `ApiError`'s `fields` to the
-Fields' `error` props; close on success. No local insert: the push renders the new row.
+A `Dialog` with the same Fields, a local reactive object, and `form`, `busy`, `error` of `useSubmit`
+around `connection.call(calls.createCustomer, {}, body)`: Enter sends, `errors` go to the Fields, and
+typed text is not lost without a question. Close on success. No local insert: the push renders the
+new row.
 
 ## Rules
 
