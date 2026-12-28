@@ -37,7 +37,9 @@
 .ui-board__code { white-space: nowrap; }
 .ui-board__foot { display: flex; align-items: center; gap: var(--ui-space-1); min-height: 1.75rem; margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .ui-board__facts { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); min-width: 0; }
-.ui-board__fact { display: inline-flex; align-items: center; gap: var(--ui-space-1); unicode-bidi: plaintext; }
+.ui-board__fact { display: inline-flex; align-items: baseline; gap: var(--ui-space-1); unicode-bidi: plaintext; }
+/* Its word stands on the line of the others: a sign in front of it would lend it its lower edge. */
+.ui-board__fact > :deep(svg) { align-self: center; }
 [data-tone="warning"] { color: var(--ui-warning-ink); }
 [data-tone="danger"] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 .ui-board__urgent { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
