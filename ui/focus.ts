@@ -1,7 +1,7 @@
 // focus: where the keyboard goes when the element that had it is gone. A deleted row, a removed
 // chip, a closed dialog whose opener vanished: without this the focus falls to the page and a
 // person with a keyboard starts again at the top.
-import { nextTick, onBeforeUpdate, type Ref } from 'vue'
+import { nextTick, onBeforeUnmount, onBeforeUpdate, type Ref } from 'vue'
 
 const controls = 'a[href], button:not(:disabled), input:not(:disabled, [type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])'
 
@@ -151,9 +151,21 @@ export function useKeptFocus(piece: Readonly<Ref<HTMLElement | null>>, to?: () =
     const held = document.activeElement
     if (!held || held === piece.value || !piece.value?.contains(held)) return
     void nextTick(() => {
-      const lost = !held.isConnected || held.matches(':disabled')
+      const lost = !held.isConnected || held.matches(':disabled, a:not([href], [tabindex])')
       if (lost && [held, document.body].includes(document.activeElement as HTMLElement) && piece.value) hold(to?.() ?? piece.value)
     })
+  })
+}
+
+/**
+ * For a piece whose panel can hold the focus: when a live update takes the row it stands in, `back`, the answer of
+ * `rememberFocus`, says where it goes on. Not when the whole page goes: the next one says itself where one begins.
+ * Call it in `setup`.
+ */
+export function useFocusHandedOn(piece: Readonly<Ref<HTMLElement | null>>, back: () => void): void {
+  const { pathname } = location
+  onBeforeUnmount(() => {
+    if (piece.value?.contains(document.activeElement) && location.pathname === pathname) void nextTick(back)
   })
 }
 

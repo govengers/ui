@@ -54,12 +54,12 @@ Do not load:
 
 | Option | Default | What |
 |--------|---------|------|
-| `placement` | `auto` | `auto` below or above; `bottom`, `top` never flip; `end`, `start` beside the anchor, on the other side when only that has room |
+| `placement` | `auto` | `auto` below or above; `bottom`, `top` are kept while the panel fits there or has 16rem to scroll in, else as `auto`; `end`, `start` beside the anchor, on the other side when only that has room |
 | `align` | `start` | `start`, `center`, `end`: what lines up with the anchor. In a right-to-left page `start` is the right edge |
 | `gap` | `4` | px between anchor and panel |
 | `matchWidth` | `false` | the panel is at least as wide as the anchor, as far as the screen goes |
 | `height` | the panel's | chooses the side by this height, for a panel that will grow when its content arrives |
-| `cover` | `false` | `auto`: where it does not fit and both sides have less than 16rem (a phone on its side, its keyboard up, large text) it lies over its anchor and may be as high as the screen. Not for a list under a field somebody types in |
+| `cover` | `false` | `auto`: where it does not fit and both sides have less than 16rem (a phone on its side, its keyboard up, large text) it lies over its anchor and may be as high as the screen, until the screen changes. Not for a list under a field somebody types in |
 | `whole` | `false` | `auto`: it is read as a whole, as a calendar is. Where it fits on neither side it lies over its anchor instead of being scrolled |
 
 ```ts
@@ -86,6 +86,6 @@ edge of the screen pushed it aside.
 - `top`, `left`, `max-height`, `min-width` (with `matchWidth`) and `visibility` of the panel belong to
   the script. Let the content scroll: the panel needs `overflow: auto`.
 - It measures `offsetWidth` and `offsetHeight`, so a panel that is scaled while it opens lands right.
-- While a field in the panel holds the focus, the panel stays, wherever its anchor goes: in the end at the edge of
-  the screen.
+- While somebody writes in a field of the panel, it stays, wherever its anchor goes: in the end at the edge of the
+  screen, and until the focus leaves the panel.
 - The room below ends at an on-screen keyboard (the visual viewport), except while the page is zoomed.

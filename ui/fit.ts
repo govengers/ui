@@ -90,8 +90,15 @@ export function useCut(text: Readonly<Ref<HTMLElement | null>>, lines = false): 
     }
     measure()
   }
-  onMounted(sync)
+  onMounted(() => {
+    sync()
+    // Other letters in a box of the same size.
+    document.fonts?.addEventListener('loadingdone', measure)
+  })
   onUpdated(sync)
-  onBeforeUnmount(() => observer?.disconnect())
+  onBeforeUnmount(() => {
+    observer?.disconnect()
+    document.fonts?.removeEventListener('loadingdone', measure)
+  })
   return cut
 }

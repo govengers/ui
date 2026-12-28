@@ -117,10 +117,12 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
     const rooms = { bottom: below, top: above, over: room }
     const needs = options.height ?? height
     const choose = (): keyof typeof rooms => {
-      if (placement !== 'auto') return placement
+      // A side that is asked for is kept while the panel fits there or can be worked in.
+      if (placement !== 'auto' && (needs <= rooms[placement] || rooms[placement] >= least * rem)) return placement
       // The side it once took, also when the content got shorter or longer: a panel that changes sides
-      // under the pointer takes away what one was about to press.
-      const was = before && before.side in rooms ? before.side as keyof typeof rooms : undefined
+      // under the pointer takes away what one was about to press. Over its anchor only until the screen
+      // changes: the keyboard went, and there is room beside it again.
+      const was = before && before.side in rooms && (before.side !== 'over' || before.room === tallest) ? before.side as keyof typeof rooms : undefined
       if (was && (needs <= rooms[was] || (!options.whole && rooms[was] >= Math.max(before!.room - 1, least * rem)))) return was
       if (needs <= below) return 'bottom'
       if (needs <= above) return 'top'
@@ -171,8 +173,8 @@ const typing = 'input, textarea, select, [contenteditable]'
  * Keeps an open panel at its anchor: places it now and before every frame, through scrolling of any
  * container, resizing and a live update that moves the anchor's row. The side is chosen once and stays
  * as long as the panel has its room there. An anchor that scrolled out of sight or left the page takes
- * its panel along: the panel hides at once and `lost` runs (close it), unless a field in the panel
- * holds the focus; then it stays at the edge of the screen. The answer ends it.
+ * its panel along: the panel hides at once and `lost` runs (close it), unless somebody is writing in a
+ * field of the panel; then it stays at the edge of the screen until the focus leaves the panel. The answer ends it.
  */
 export function follow(anchor: () => Element | Box | null, panel: HTMLElement, options: () => PlaceOptions, lost: () => void): () => void {
   let frame = 0
@@ -180,6 +182,8 @@ export function follow(anchor: () => Element | Box | null, panel: HTMLElement, o
   let visible = true
   let since: number | undefined
   let went: Went | undefined
+  /** Somebody was writing in it when the anchor went out of sight: it stays until they leave it, on the way to its button, too. */
+  let kept = false
   // Tells what no rect does: that a scrolling box between the anchor and the page clips it away.
   const sight = typeof IntersectionObserver === 'undefined' ? undefined : new IntersectionObserver((entries) => {
     visible = entries.at(-1)?.isIntersecting ?? true
@@ -200,7 +204,10 @@ export function follow(anchor: () => Element | Box | null, panel: HTMLElement, o
       watched = target
       visible = true
     }
-    const gone = found === null || (target !== undefined && (!target.isConnected || !visible)) && !panel.contains(document.activeElement?.closest(typing) ?? null)
+    const away = target !== undefined && (!target.isConnected || !visible)
+    const focused = panel.contains(document.activeElement) ? document.activeElement : null
+    kept = away && focused !== null && (kept || focused.closest(typing) !== null)
+    const gone = found === null || (away && !kept)
     set(panel.style, 'visibility', gone ? 'hidden' : '')
     if (!gone) since = undefined
     else {

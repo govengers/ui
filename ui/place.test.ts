@@ -49,9 +49,14 @@ describe('above and below', () => {
     expect(run({ left: 100, top: 300, width: 80, height: 40 }, [200, 600])).toMatchObject({ side: 'bottom', top: '344px', room: '448px' })
     expect(run({ left: 100, top: 500, width: 80, height: 40 }, [200, 600])).toMatchObject({ side: 'top', top: '8px', room: '488px' })
   })
-  test('bottom and top never flip', () => {
-    expect(run({ left: 100, top: 700, width: 80, height: 40 }, [200, 100], { placement: 'bottom' }).side).toBe('bottom')
-    expect(run({ left: 100, top: 10, width: 80, height: 40 }, [200, 100], { placement: 'top' }).side).toBe('top')
+  test('bottom and top are kept while the panel fits there or can be worked in, and given up where nobody would see it', () => {
+    const low = { left: 100, top: 750, width: 80, height: 40 }
+    // Auto would take the other side, which has more room.
+    expect(run({ left: 100, top: 500, width: 80, height: 40 }, [200, 240], { placement: 'bottom' }).side).toBe('bottom')
+    expect(run({ left: 100, top: 480, width: 80, height: 40 }, [200, 700], { placement: 'bottom' })).toMatchObject({ side: 'bottom', room: '268px' })
+    expect(run({ left: 100, top: 280, width: 80, height: 40 }, [200, 700], { placement: 'top' })).toMatchObject({ side: 'top', room: '268px' })
+    expect(run(low, [200, 100], { placement: 'bottom' })).toMatchObject({ side: 'top', top: '646px' })
+    expect(run({ left: 100, top: 10, width: 80, height: 40 }, [200, 100], { placement: 'top' }).side).toBe('bottom')
   })
   test('the edges or the middles line up; matchWidth sets the least width', () => {
     const anchor = { left: 500, top: 100, width: 80, height: 40 }
@@ -117,7 +122,7 @@ describe('the visual viewport', () => {
   })
   test('a visual viewport moved down takes its offset from the room above', () => {
     view({ offsetTop: 200, height: 400, scale: 1 })
-    expect(run(anchor, [200, 300], { placement: 'top' }).room).toBe('88px')
+    expect(run(anchor, [200, 80], { placement: 'top' }).room).toBe('88px')
     expect(run(anchor, [200, 300]).room).toBe('248px')
   })
   test('a zoomed page keeps the layout viewport', () => {
@@ -125,8 +130,8 @@ describe('the visual viewport', () => {
     expect(run(anchor, [200, 100]).room).toBe('448px')
   })
   test('no room is 0, never negative', () => {
-    view({ offsetTop: 0, height: 320, scale: 1 })
-    expect(run(anchor, [200, 100], { placement: 'bottom' }).room).toBe('0px')
+    view({ offsetTop: 290, height: 40, scale: 1 })
+    expect(run(anchor, [200, 100]).room).toBe('0px')
   })
   test('beside its anchor it stays inside it too', () => {
     view({ offsetTop: 0, height: 320, scale: 1 })
@@ -262,6 +267,21 @@ describe('follow', () => {
     stop()
   })
 
+  test('over its anchor while the keyboard is up, beside it again when that has gone', async () => {
+    const view = (height: number) => Object.defineProperty(window, 'visualViewport', { value: { offsetTop: 0, height, scale: 1 }, configurable: true })
+    view(300)
+    const panel = panelOf(200, 260)
+    const anchor = fake({ left: 100, top: 130, width: 80, height: 40 })
+    const stop = follow(() => anchor, panel, () => ({ cover: true }), () => undefined)
+    await wait(40)
+    expect(panel.dataset['placement']).toBe('over')
+    view(800)
+    await wait(40)
+    delete (window as unknown as Record<string, unknown>)['visualViewport']
+    expect(panel.dataset['placement']).toBe('bottom')
+    stop()
+  })
+
   test('an anchor scrolled out of its box hides the panel; back in time it shows again, else it is lost', async () => {
     let lost = 0
     const anchor = fake({ left: 100, top: 100, width: 80, height: 40 })
@@ -313,6 +333,14 @@ describe('follow', () => {
     clip(false)
     await wait(420)
     expect([panel.style.visibility, lost]).toEqual(['', 0])
+    // On to the button that sends it: that is no leaving.
+    const button = panel.appendChild(document.createElement('button'))
+    button.focus()
+    await wait(420)
+    expect([panel.style.visibility, lost]).toEqual(['', 0])
+    button.blur()
+    await wait(420)
+    expect(lost).toBe(1)
     stop()
   })
 })
