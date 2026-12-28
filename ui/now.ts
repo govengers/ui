@@ -30,19 +30,20 @@ function refresh(ticker: Ticker): void {
   if (ticker.users > 0 && !document.hidden) wait(ticker)
 }
 
-/** A timer may fire this many milliseconds early. */
+/** A timer may fire a little early: then it looks again after so many milliseconds. */
 const early = 20
 
-function wait(ticker: Ticker): void {
+/** Until the next full step. `before` is what the clock said the last time: one that stands still is looked at once a step. */
+function wait(ticker: Ticker, before?: number): void {
   const { step } = ticker
-  const next = (Math.floor(read() / step) + 1) * step
-  // At least a moment apart: a clock that stands still shortly before the full second must not spin.
+  const at = read()
+  const next = (Math.floor(at / step) + 1) * step
   ticker.timer = setTimeout(() => {
-    // The full second itself, not the few milliseconds after it: a running time never skips one.
     const late = read() - next
-    ticker.time.value = late > -early && late < step / 2 ? new Date(next) : now()
-    wait(ticker)
-  }, Math.max(early, next - read()))
+    // The full second itself, not the few milliseconds after it: a running time never skips one.
+    if (late >= 0 || late < -early) ticker.time.value = late >= 0 && late < step / 2 ? new Date(next) : now()
+    wait(ticker, at)
+  }, at === before ? step : Math.max(early, next - at))
 }
 
 function onVisibility(): void {

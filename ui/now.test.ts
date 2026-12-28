@@ -111,9 +111,9 @@ test('a clock that stands still a millisecond before the full second neither run
   const second = use('second')
   let asked = 0
   setClock(() => (asked++, time))
-  jest.advanceTimersByTime(1000)
-  expect(second.at()).toBe('52:01.000')
-  expect(asked).toBeLessThan(300)
+  jest.advanceTimersByTime(60_000)
+  expect(second.at()).toBe('52:00.999')
+  expect(asked).toBeLessThan(200)
   time = start + 400
   jest.advanceTimersByTime(3000)
   expect(second.at()).toBe('52:00.400')
