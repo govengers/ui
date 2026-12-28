@@ -13,6 +13,7 @@ import EmptyState from '../../EmptyState/EmptyState.vue'
 import FilterBar from '../../FilterBar/FilterBar.vue'
 import Menu, { type MenuItem } from '../../Menu/Menu.vue'
 import Pagination from '../../Pagination/Pagination.vue'
+import { errorText } from '../../submit'
 import Table, { type TableColumn, type TableGroup, type TableKey, type TableSort } from '../../Table/Table.vue'
 import { keepWay } from '../../way'
 import { composeFilter, cursorWindow, errorKey, needsMore, sortTerms } from './searchTable'
@@ -193,7 +194,7 @@ const reading = computed(() => loading.value || (rows.value.length > 0 && !error
 const stale = computed(() => !props.hideStale && status.value !== 'open' && items.value.length > 0)
 /** Not there, or not for this person: asking again changes nothing. */
 const refused = computed(() => (error.value ? errorKey(error.value) : undefined))
-const errorText = computed(() => (refused.value ? (rows.value.length > 0 ? t(refused.value) : undefined) : error.value?.message))
+const failure = computed(() => (refused.value ? (rows.value.length > 0 ? t(refused.value) : undefined) : error.value && errorText(error.value, t)))
 
 watch(shownTotal, (value) => emit('total', value), { immediate: true })
 // A page whose rows all left (deletes, live changes) steps back to the last page instead of standing
@@ -278,7 +279,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
     <span ref="head" class="ui-search-table__head" />
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
     <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
-      :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="size" :error="errorText" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo"
+      :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="size" :error="failure" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo"
       :matching="selectMatching ? shownTotal ?? undefined : undefined" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :density="density" :frameless="frameless">
       <template v-if="searchable || $slots.toolbar || $slots.tools" #toolbar>
         <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="columns.filter((column) => column.sortable)" :total="shownTotal" :noun="noun?.(shownTotal ?? 0)" @clear="emit('clear')">

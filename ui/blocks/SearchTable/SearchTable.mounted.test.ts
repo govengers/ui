@@ -90,6 +90,8 @@ test('a refused read keeps the search box, says why in the table and reads again
   await settle(6)
   const alert = () => table!.root.querySelector('tbody [role="alert"]')
   expect([alert()?.querySelector('button')?.textContent?.trim(), table.root.querySelector('input[name="search"]') !== null]).toEqual(['Retry', true])
+  // A sentence for a person: the engine's own word for it ("internal", "invalid_query") is not one.
+  expect(alert()!.textContent!.replace('Retry', '').trim()).toMatch(/^[A-Z].* .*\.$/)
   refused.value = false
   await settle(6)
   expect([alert(), table.root.querySelectorAll('.ui-table__row').length > 0]).toEqual([null, true])

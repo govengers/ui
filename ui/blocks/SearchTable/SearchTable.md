@@ -4,7 +4,7 @@ tier: block
 group: Lists
 line: Live list with search, order, ticked rows and pages
 intent: [data table, live table, list toolbar, search table, live list, list page, searchable list, filtered list, paginated list, cursor pagination list, list with bulk actions, list with row menu]
-uses: [address, Button, EmptyState, FilterBar, Menu, Pagination, Table, way]
+uses: [address, Button, EmptyState, FilterBar, Menu, Pagination, submit, Table, way]
 livewire: true
 status: ready
 laws: [cognitive-load, doherty-threshold, flow, parkinsons-law, postels-law, selective-attention]
@@ -154,7 +154,7 @@ URL (`syncQuery`) let the agent link to a list state. A `role="status"` says wha
   the bar of the ticked rows. Without a search, toolbar or tools there is no sheet, and Table has its own line for both.
 - The block is a size container like Table: inside a flex row it needs a width (`flex: 1` or
   `width: 100%`).
-- Live errors carry no HTTP status: the text branches on `error.code`, every other refusal shows its message.
+- Live errors carry no HTTP status: the text branches on `error.code`; every other failure is a sentence for a person, by `errorText` of [submit](../../submit.md).
 - A dropped socket keeps the last rows on screen with the muted `ui.stale` line under them (`hideStale`
   drops it where the page has its own notice); the shell's `ConnectionBanner` says the rest.
 - Cursor mode: livewire's `useLiveList` tiles pages for "load more"; previous and next step
