@@ -14,7 +14,7 @@ import type { Request } from '../model'
 import { useWords } from '../parts/words'
 import { offersOf, type Offer } from './answers'
 
-const props = defineProps<{ request: Request; busy: boolean; error: { text: string; at?: string | undefined } | null }>()
+const props = defineProps<{ request: Request; busy: boolean; error: { text: string; at?: string | undefined } | null; /** On a phone it holds the decision alone; the question stands in the head. */ single: boolean }>()
 const emit = defineEmits<{ decide: [answer: string, given: { reason?: string; text?: string }]; mail: []; ask: [] }>()
 const { t } = useI18n()
 const { euro } = useWords()
@@ -48,7 +48,7 @@ const said = computed(() => (props.error !== null && (props.error.at === undefin
 </script>
 
 <template>
-  <footer class="bar">
+  <div class="bar">
     <form v-if="open === 'reason'" ref="panel" class="panel" novalidate @submit.prevent="decline">
       <Field :label="t('agents.desk.reasons.title')" group :error="error?.at === 'reason' ? error.text : undefined">
         <RadioGroup v-model="reason" class="reasons" name="reason" :options="reasons.map((value) => ({ value, label: t(`agents.desk.reasons.${value}`) }))" />
@@ -74,15 +74,15 @@ const said = computed(() => (props.error !== null && (props.error.at === undefin
           :variant="place > 0 ? 'secondary' : offer.danger ? 'danger' : 'primary'" @click="take(offer)"
         >{{ t(`agents.desk.act.${offer.label}`, offer.params ?? {}, offer.n ?? 1) }}</Button>
         <Button @click="show('reason')">{{ t('agents.desk.act.decline') }}</Button>
-        <Button class="ask" variant="ghost" @click="emit('ask')"><template #icon><Icon name="message-square" /></template>{{ t('agents.desk.act.ask') }}</Button>
+        <Button v-if="!single" class="ask" variant="ghost" @click="emit('ask')"><template #icon><Icon name="message-square" /></template>{{ t('agents.desk.act.ask') }}</Button>
       </div>
       <input ref="file" type="file" accept="image/*,application/pdf" hidden @change="emit('decide', 'upload', {})">
     </template>
-  </footer>
+  </div>
 </template>
 
 <style scoped>
-.bar { padding: var(--ui-space-3) var(--desk-gutter); background: var(--ui-surface); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.bar { flex: 1; min-inline-size: 0; }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 .ask { margin-inline-start: auto; }
 .panel { display: grid; gap: var(--ui-space-3); max-inline-size: 40rem; padding-block: var(--ui-space-1); }
@@ -90,7 +90,5 @@ const said = computed(() => (props.error !== null && (props.error.at === undefin
 @container (max-width: 34rem) {
   .buttons > :first-child { flex: 1 1 100%; }
   .buttons > * { flex: 1 1 auto; }
-  /* On a phone the bar holds the decision alone; the question stands at the top of the request. */
-  .buttons > .ask { display: none; }
 }
 </style>

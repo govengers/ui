@@ -8,6 +8,8 @@ import { day, startOfDay } from './time'
 export interface DeskRow {
   /** The request's id in Your turn, the run's in the others. */
   id: Id
+  /** The same before and after an answer: a run that was answered goes on under its request, so its row travels. */
+  key: Id
   run: Run
   agent: Agent
   request: Request | null
@@ -38,7 +40,7 @@ export const byDue = (left: Request, right: Request): number => (left.due ?? Inf
 export function deskOf(state: State, now: Moment): Desk {
   const agents = new Map(state.agents.map((agent) => [agent.id, agent]))
   const row = (run: Run, request: Request | null = null): DeskRow => ({
-    id: request?.id ?? run.id, run, agent: agents.get(run.agent)!, request,
+    id: request?.id ?? run.id, key: (request ?? answeredOf(state, run.id))?.id ?? run.id, run, agent: agents.get(run.agent)!, request,
     title: request === null ? run.title : wordsOf(request, request.short), amount: request === null ? null : amountOf(request),
   })
   const recent = startOfDay(now) - day
@@ -49,6 +51,10 @@ export function deskOf(state: State, now: Moment): Desk {
     finished: state.runs.filter((run) => isOver(run) && run.since >= recent + 9 * 3_600_000 && run.startedAt >= recent + 9 * 3_600_000).sort((left, right) => right.since - left.since).map((run) => row(run)),
   }
 }
+/** What a run asked last and somebody has answered. */
+export const answeredOf = (state: State, run: Id): Request | undefined =>
+  state.requests.filter((request) => request.run === run && !isPending(request)).reduce<Request | undefined>((last, each) => (last !== undefined && last.decidedAt! > each.decidedAt! ? last : each), undefined)
+
 /** Since when the agent had worked when it asked: the start, or the last time it got an answer. */
 export function workedFrom({ startedAt, before }: Run, { askedAt }: Request): Moment {
   const yours = before.map((each, at) => (each.state === 'yours' || each.state === 'stuck' ? at : -1)).filter((at) => at >= 0 && (before[at + 1]?.from ?? askedAt) < askedAt).at(-1)

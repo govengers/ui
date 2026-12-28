@@ -60,8 +60,8 @@ h3 { margin: 0 0 var(--ui-space-2); display: flex; align-items: center; gap: var
 .sum { justify-content: space-between; align-items: baseline; font-size: var(--ui-text-sm); }
 .id, .amount { font-family: var(--ui-font-figures); font-variant-numeric: tabular-nums lining-nums; }
 
-.first { padding: var(--ui-space-4); border-radius: var(--ui-radius-card); background: var(--ui-warning-soft); color: var(--ui-ink); }
-.first h3 { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-on-warning-soft); }
+.first { padding: var(--ui-space-4); border-radius: var(--ui-radius-card); background: var(--ui-surface-2); }
+.first h3 { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-warning-ink); }
 .first p { margin: var(--ui-space-1) 0 0; max-inline-size: var(--ui-measure); }
 .who { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); }
 .who .amount { margin-inline-start: auto; font-weight: var(--ui-weight-semibold); }

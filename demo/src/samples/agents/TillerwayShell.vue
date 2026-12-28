@@ -109,7 +109,6 @@ const commands = computed(() => [
 <style scoped>
 /* On a phone it is in the menu of the account. */
 @media (max-width: 48rem) { .live { display: none; } }
-/* A toast stands above the bar a view ends in, not on its buttons. On a phone that bar takes two rows. */
-:global(:root:has(article > footer)) { --ui-toast-lift: calc(var(--ui-control-h) + var(--ui-space-3) * 2); }
-@media (max-width: 48rem) { :global(:root:has([data-request] > footer)) { --ui-toast-lift: calc(var(--ui-control-h) * 2 + var(--ui-space-3) * 3); } }
+/* On a phone the bar of a decision has its buttons in two rows, and a toast stands above both. */
+@media (max-width: 48rem) { :global(:root:has([data-request] ~ .ui-pane-foot)) { --ui-toast-lift: calc(var(--ui-control-h) * 2 + var(--ui-space-3) * 3); } }
 </style>

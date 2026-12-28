@@ -48,16 +48,14 @@ export function useDesk(first: Readonly<Ref<boolean>>): DeskChoice {
     if (there !== undefined) return there
     const request = find(state.value, 'requests', id)
     const run = find(state.value, 'runs', request?.run ?? id)
-    return run === undefined ? undefined : { id, run, request: request ?? null, agent: get(state.value, 'agents', run.agent), title: run.title, amount: null }
+    return run === undefined ? undefined : { id, run, request: request ?? null, key: id, agent: get(state.value, 'agents', run.agent), title: run.title, amount: null }
   }
   const chosen = computed(() => {
     const id = route.query['item']
-    return (typeof id === 'string' ? rowOf(id) : undefined) ?? (first.value ? rows.value[0] : undefined)
+    // While the search finds nothing, what stood open stays.
+    return (typeof id === 'string' ? rowOf(id) : undefined) ?? (first.value ? rows.value[0] ?? deskOf(state.value, now.value.getTime()).yours[0] : undefined)
   })
-  const to = (id: Id | null): RouteLocationRaw => ({ query: { ...route.query, item: id ?? undefined } })
-  return {
-    desk, rows, chosen, search, to,
-    // Beside the list a choice is no step worth going back to; on a phone the request is a screen of its own.
-    choose: (id) => (first.value ? router.replace(to(id)) : router.push(to(id))),
-  }
+  // Beside the list a choice is no step worth going back to; on a phone the request is a screen of its own.
+  const to = (id: Id | null): RouteLocationRaw => ({ query: { ...route.query, item: id ?? undefined }, replace: first.value })
+  return { desk, rows, chosen, search, to, choose: (id) => router.push(to(id)) }
 }

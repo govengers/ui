@@ -70,7 +70,7 @@ export const runsOnScreen: Run[] = [
     plan: ['Read the alert', 'Look at the last change', 'Compare the servers', 'Remove the cause'], at: 2,
   }),
   run({
-    id: 'R-2422', agent: 'refunds', title: '17:40 from Skerrin cancelled: 19 bookings', start: today('09:38'), state: 'waiting', since: today('09:38:12'), line: 'The booking system is busy, next try at 09:46', cost: 9, from: 'event',
+    id: 'R-2422', agent: 'refunds', title: '17:40 from Skerrin cancelled: 19 bookings', start: today('09:38'), state: 'waiting', since: today('09:38:12'), line: 'Booking system busy, next try 09:46', cost: 9, from: 'event',
     plan: ['Find the bookings', 'Look for later bookings', 'Work out each amount', 'Pay', 'Write to the guests'], at: 0,
   }),
   run({

@@ -195,13 +195,13 @@ describe('the chat', () => {
 test('asked beside a request, the conversation goes on in the chat', async () => {
   const here = await open('/?item=A-322')
   const { root, router } = here
-  await press(named(root.querySelector('article > footer')!, 'Ask about it'))
+  await press(named(root.querySelector('.ui-pane-foot')!, 'Ask about it'))
   await press(named(root, 'Why is 58213 on the list?'))
   await pass(here, 20)
   const box = root.querySelector('[aria-label="Ask Refund clerk"]')!
   expect(text(box)).toContain('So there is nothing to pay.')
   // The request waits where it was.
-  expect(text(root.querySelector('article > footer button'))).toBe('Pay 14 refunds, €763.90')
+  expect(text(root.querySelector('.ui-pane-foot button'))).toBe('Pay 14 refunds, €763.90')
   await press(named(box, 'Open in Chat'))
   expect(router.currentRoute.value.params['id']).toBe('T-4')
   expect(text(said(root).at(-1))).toContain('So there is nothing to pay.')
