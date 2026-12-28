@@ -38,6 +38,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Switch: On and off for a setting that applies at once, with the wait and the refusal of the server (toggle)
 - ui/Textarea: Multi-line text field that grows with its content (comment box)
 - ui/TimeField: A time of the day typed the way people write it, in the notation of the page (time field)
+- ui/ValuePicker: A value changed where it stands, in a cell or a row of facts: text at rest, a list on a press or a key (inline edit)
 - ui/blocks/DetailForm: Edit form of one record as a card, with loading, errors, Cancel and Save (edit record)
 - ui/blocks/LiveForm*: State of an edit form over a live record that saves only touched fields (useLiveForm)
 - ui/blocks/Markdown*: Markdown editor with toolbar, images and mentions, and a safe viewer (rich text)

@@ -27,7 +27,9 @@ do not hold it.
 - Up to about five options that are worth comparing: [RadioGroup](../RadioGroup/RadioGroup.md), or
   [SegmentedControl](../SegmentedControl/SegmentedControl.md) for a view that changes at once.
 - More than about 15 options, or records from the server: [Combobox](../Combobox/Combobox.md).
-- Several values: [Checkbox](../Checkbox/Checkbox.md) over an array, or
+- A value that is changed where it stands, in a table cell or a list of facts, or several values:
+  [ValuePicker](../ValuePicker/ValuePicker.md).
+- Several values in a form: [Checkbox](../Checkbox/Checkbox.md) over an array, or
   [FacetFilter](../blocks/FacetFilter/FacetFilter.md) above a list.
 - Actions instead of a value: [Menu](../Menu/Menu.md).
 
@@ -103,7 +105,7 @@ and other attributes land on the `<select>`, only `class` and `style` on the wra
 - The model decides what is shown. A page that keeps its value after `update:modelValue` sees the field
   go back to it.
 - A phone's picker, and a browser that cannot draw the list yet (Firefox), show labels and groups only,
-  no icon, hint or note. What decides the choice belongs into the label, or take a Combobox.
+  no icon, hint or note. What decides the choice belongs into the label, or take a ValuePicker.
 - An option's `avatar` is not drawn: people are a Combobox.
 - With `required` from the Field, nothing chosen counts as missing, and so does the `none` row.
 - The type of the event is the type of `modelValue`. With `none`, bind something that can be `null`.

@@ -42,6 +42,8 @@ const searchCustomers: OptionSearch = async (text, signal) => {
 - Fewer fixed options: [Select](../Select/Select.md), or up to about five
   [RadioGroup](../RadioGroup/RadioGroup.md).
 - Free text with suggestions: [Input](../Input/Input.md) with a `<datalist>`.
+- A value that is changed where it stands, in a table cell or a list of facts:
+  [ValuePicker](../ValuePicker/ValuePicker.md).
 - Several values as a list filter: [FacetFilter](../blocks/FacetFilter/FacetFilter.md).
 - Unsure which control fits: [Building a form](../../patterns/building-a-form.md).
 
@@ -149,7 +151,7 @@ for a target, so an answer from the server may take that long:
   emits `null`, and the browser refuses the submit.
 - X and Retry are not tab stops: emptying the field and Enter do the same from the keyboard.
 - The list is a manual popover inside the piece, so it lies over a `Dialog` it stands in and is
-  not cut by a scrolling parent. The panel is as wide as the field, at least 16rem.
+  not cut by a scrolling parent. The panel is as wide as the field, or as its longest row up to 24rem.
 - `options` that arrive while the list is open show up, but none is active until an arrow or the
   next key: render the field once the page has its options.
 - On touch screens the text is at least 16 px (`--ui-field-text-min`, D84), whatever the `size`.

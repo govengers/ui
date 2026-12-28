@@ -1,0 +1,227 @@
+<script setup lang="ts" generic="Value extends string | number | null | undefined | readonly (string | number)[]">
+// ValuePicker: a value that is changed where it stands, in a table cell, a row of facts or a bar. At
+// rest it is text; a press or its key opens a list of what else it can be, with a search field when the
+// list is long. An array takes several. The change is made at once: there is no Save here.
+import { computed, nextTick, ref, useAttrs, useSlots } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { rememberFocus } from '../focus'
+import Icon from '../Icon/Icon.vue'
+import type { ListOption } from '../listbox'
+import { fewOptions, useOptions, type OptionCreate, type OptionSearch, type OptionValue } from '../OptionList/options'
+import OptionFace from '../OptionList/OptionFace.vue'
+import OptionList from '../OptionList/OptionList.vue'
+import OptionPanel from '../OptionList/OptionPanel.vue'
+import { usePhone } from '../OptionList/phone'
+import { ariaKeys, useShortcuts, type Keys } from '../shortcuts'
+
+defineOptions({ inheritAttrs: false })
+
+const props = defineProps<{
+  /** One value, or an array for several. */
+  modelValue: Value
+  /** What the value is: "Status". It names the button, the list and the key. */
+  label: string
+  options?: readonly ListOption[] | undefined
+  /** Asks the server; wins over `options`. */
+  search?: OptionSearch | undefined
+  /** The options of chosen values that `options` does not hold: with `search`, always pass them. */
+  selected?: ListOption | readonly ListOption[] | null | undefined
+  /** Offers what was typed and is not in the list as a new one, and answers it. */
+  create?: OptionCreate | undefined
+  /** A first row that takes the one value away, emitted as `null`: "Nobody". */
+  none?: string | undefined
+  /** Stands there while nothing is chosen; else `none`. */
+  placeholder?: string | undefined
+  /** Several, for more than one record: the values that only some of them have. */
+  partly?: readonly OptionValue[] | undefined
+  /** Opens it from anywhere on the page; listed behind the question mark. */
+  shortcut?: Keys | undefined
+  name?: string | undefined
+  /** With a line around it, for a row of pickers in a form or a bar. */
+  outline?: boolean | undefined
+  disabled?: boolean | undefined
+  /** The value as text, without a button. */
+  readonly?: boolean | undefined
+  align?: 'start' | 'end' | undefined
+}>()
+
+const emit = defineEmits<{ 'update:modelValue': [value: Value]; 'update:partly': [values: OptionValue[]]; close: [] }>()
+defineSlots<{
+  /** Instead of the closed value: the chosen options. */
+  value?: (scope: { options: ListOption[] }) => unknown
+  option?: (scope: { option: ListOption; active: boolean; chosen: boolean }) => unknown
+  footer?: () => unknown
+}>()
+
+const { t } = useI18n()
+const attrs = useAttrs()
+const slots = useSlots()
+const root = ref<HTMLElement | null>(null)
+const trigger = ref<HTMLButtonElement | null>(null)
+const view = ref<InstanceType<typeof OptionList> | null>(null)
+const phone = usePhone()
+
+const several = computed(() => Array.isArray(props.modelValue))
+const values = computed<OptionValue[]>(() => {
+  const value = props.modelValue as OptionValue | null | undefined | readonly OptionValue[]
+  if (Array.isArray(value)) return [...value]
+  return value === null || value === undefined || value === '' ? [] : [value as OptionValue]
+})
+const list = useOptions(props, {
+  get several() { return several.value },
+  // Nothing chosen is the row `none`.
+  values: () => (values.value.length === 0 && props.none !== undefined ? [''] : values.value),
+  take: ({ value }) => {
+    if (!several.value) {
+      close()
+      if (value !== (values.value[0] ?? '')) emit('update:modelValue', (value === '' ? null : value) as Value)
+      return
+    }
+    const has = values.value.includes(value)
+    if (props.partly?.includes(value)) emit('update:partly', props.partly.filter((other) => other !== value))
+    emit('update:modelValue', (has ? values.value.filter((other) => other !== value) : [...values.value, value]) as unknown as Value)
+    void nextTick(() => view.value?.select())
+  },
+})
+const { open } = list
+
+const chosen = computed(() => values.value.map(list.find))
+const people = computed(() => chosen.value.length > 1 && chosen.value.every(({ avatar }) => avatar))
+const shown = computed(() => chosen.value.slice(0, people.value ? 3 : 2))
+const empty = computed(() => props.placeholder ?? props.none ?? t('ui.notSet'))
+const words = computed(() => chosen.value.map(({ label }) => label).join(', ') || empty.value)
+const long = computed(() => props.search !== undefined || props.create !== undefined || (props.options?.length ?? 0) > fewOptions)
+
+let giveBack = (): void => undefined
+function show(): void {
+  if (open.value || !trigger.value || trigger.value.matches(':disabled')) return
+  giveBack = rememberFocus(trigger.value)
+  list.show()
+}
+/** `keep`: the focus went somewhere else by itself. */
+function close(keep = false): void {
+  if (!open.value) return
+  const inside = root.value?.contains(document.activeElement) || document.activeElement === document.body
+  list.close()
+  if (!keep && inside) {
+    // It is still in the panel, which goes with the next render.
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    giveBack()
+  }
+  emit('close')
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (!open.value) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      show()
+    }
+  } else if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    close()
+  } else if (event.key === 'Tab' && !(slots['footer'] && !event.shiftKey)) close() // On from where the value stands.
+}
+function onFocusOut(event: FocusEvent): void {
+  const next = event.relatedTarget as Node | null
+  if (open.value && next && !root.value?.contains(next)) close(true)
+}
+
+if (props.shortcut) useShortcuts(() => t('ui.changeGroup'), () => (props.shortcut && !props.readonly ? [{ label: props.label, keys: props.shortcut, run: show, when: !props.disabled }] : []))
+
+defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.focus() })
+</script>
+
+<template>
+  <span ref="root" class="ui-value-picker" @keydown.capture="onKeydown" @focusout="onFocusOut">
+    <component
+      :is="readonly ? 'span' : 'button'"
+      ref="trigger"
+      v-bind="attrs"
+      class="ui-value-picker__value"
+      :type="readonly ? undefined : 'button'"
+      :name="readonly ? undefined : name"
+      :disabled="disabled || undefined"
+      :data-outline="outline || undefined"
+      :data-empty="chosen.length === 0 || undefined"
+      :data-open="open || undefined"
+      :aria-label="readonly ? undefined : `${label}: ${words}`"
+      :aria-haspopup="readonly ? undefined : long ? 'dialog' : 'listbox'"
+      :aria-expanded="readonly ? undefined : open"
+      :aria-keyshortcuts="shortcut && !readonly ? ariaKeys(shortcut) : undefined"
+      @click="open ? close() : readonly || show()"
+    >
+      <slot name="value" :options="chosen">
+        <span v-if="people" class="ui-value-picker__people"><OptionFace v-for="option in shown" :key="option.value" :option="option" /></span>
+        <template v-else-if="chosen.length > 0">
+          <OptionFace v-if="chosen.length === 1" :option="chosen[0]!" />
+          <span class="ui-value-picker__words">{{ shown.map((option) => option.label).join(', ') }}</span>
+        </template>
+        <span v-else class="ui-value-picker__words">{{ empty }}</span>
+        <span v-if="chosen.length > shown.length" class="ui-value-picker__more">+{{ chosen.length - shown.length }}</span>
+      </slot>
+      <Icon v-if="!readonly" name="chevron-down" size="sm" class="ui-value-picker__chevron" />
+    </component>
+    <OptionPanel class="ui-value-picker__panel" :open="open" :anchor="() => trigger" :title="label" :sheet="phone && long" :align="align" role="dialog" :done="several" @opened="view?.focus()" @close="(reason) => close(reason === 'outside')" @gone="list.gone">
+      <OptionList ref="view" :list="list" :label="label" :several="several" :partly="partly" :keys="long ? 'search' : 'list'" :shortcut="shortcut">
+        <template v-if="$slots.option" #option="scope"><slot name="option" v-bind="scope" /></template>
+        <template v-if="$slots.footer" #footer><slot name="footer" /></template>
+      </OptionList>
+    </OptionPanel>
+  </span>
+</template>
+
+<style scoped>
+.ui-value-picker { display: contents; }
+
+/* At rest it is text that stands on the same edge as the text around it; its ground reaches out past it. */
+.ui-value-picker__value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  min-width: 0;
+  max-width: calc(100% + 2 * (var(--ui-space-2) + var(--ui-border-width)));
+  min-height: var(--ui-control-h-sm);
+  margin-inline: calc(-1 * (var(--ui-space-2) + var(--ui-border-width)));
+  padding: 0 var(--ui-space-1) 0 var(--ui-space-2);
+  background: none;
+  border: var(--ui-border-width) solid transparent;
+  border-radius: var(--ui-radius-control);
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: start;
+  vertical-align: middle;
+}
+.ui-value-picker__value { --ui-icon-md: var(--ui-icon-sm); --ui-option-face: 1.375rem; }
+/* A cell has room above and below its text: the row stays as high as one with text alone. */
+@media (pointer: fine) {
+  td > .ui-value-picker > .ui-value-picker__value { margin-block: calc((1lh - var(--ui-control-h-sm)) / 2); }
+}
+/* The size of a menu; the sheet on a phone keeps the size of the page. */
+.ui-value-picker__panel[popover] { --ui-icon-md: var(--ui-icon-sm); font-size: var(--ui-text-sm); }
+span.ui-value-picker__value { padding-inline-end: var(--ui-space-2); }
+.ui-value-picker__value[data-outline] { max-width: 100%; margin-inline: 0; padding-inline: var(--ui-space-3) var(--ui-space-2); background: var(--ui-surface); border-color: var(--ui-border-strong); font-size: var(--ui-text-sm); }
+.ui-value-picker__value[data-empty] { color: var(--ui-muted); }
+.ui-value-picker__value:disabled { color: var(--ui-muted); cursor: not-allowed; }
+/* Mixed from the ink: it shows on a page, a hovered row and a chosen one. */
+@media (hover: hover) {
+  button.ui-value-picker__value:hover:not(:disabled) { background: color-mix(in srgb, var(--ui-ink) 8%, transparent); }
+  button.ui-value-picker__value[data-outline]:hover:not(:disabled) { background: var(--ui-surface-2); }
+}
+.ui-value-picker__value[data-open], .ui-value-picker__value[data-outline][data-open] { background: color-mix(in srgb, var(--ui-ink) 8%, transparent); }
+.ui-value-picker__value:focus-visible { outline-offset: 0; }
+
+.ui-value-picker__words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-value-picker__more { flex: none; color: var(--ui-muted); }
+.ui-value-picker__people { display: inline-flex; flex: none; gap: 2px; }
+
+/* A quiet value shows that it opens when somebody comes near; a finger does not come near, so there it always does. */
+.ui-value-picker__chevron { flex: none; color: var(--ui-muted); opacity: 0; transition: opacity var(--ui-duration-fast) var(--ui-ease), rotate var(--ui-duration-fast) var(--ui-ease); }
+.ui-value-picker__value:is([data-outline], [data-open], :focus-visible) > .ui-value-picker__chevron { opacity: 1; }
+.ui-value-picker__value[data-open] > .ui-value-picker__chevron { rotate: calc(var(--ui-moves) * 180deg); }
+.ui-value-picker__value:disabled > .ui-value-picker__chevron { visibility: hidden; }
+@media (hover: hover) { .ui-value-picker__value:hover > .ui-value-picker__chevron { opacity: 1; } }
+@media (hover: none) { .ui-value-picker__chevron { opacity: 1; } }
+</style>

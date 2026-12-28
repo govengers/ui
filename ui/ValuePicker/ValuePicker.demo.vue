@@ -1,0 +1,141 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import Card from '../Card/Card.vue'
+import { formatDate } from '../format'
+import Input from '../Input/Input.vue'
+import type { ListOption } from '../listbox'
+import Meter from '../Meter/Meter.vue'
+import Table, { type TableColumn } from '../Table/Table.vue'
+import ValuePicker from './ValuePicker.vue'
+
+// The work orders of a firm that looks after lifts.
+interface Order { id: string; title: string; status: string; person: string | null; labels: string[]; due: string | null }
+const statuses: ListOption[] = [
+  { value: 'open', label: 'Open', icon: 'circle' },
+  { value: 'running', label: 'In progress', icon: 'circle-dot', tone: 'info' },
+  { value: 'parts', label: 'Waiting for parts', icon: 'clock', tone: 'warning' },
+  { value: 'check', label: 'To be inspected', icon: 'clipboard-list' },
+  { value: 'done', label: 'Done', icon: 'circle-check', tone: 'success' },
+]
+const priorities: ListOption[] = [
+  { value: 'high', label: 'High', icon: 'signal-high', hint: 'within 4 hours' }, { value: 'normal', label: 'Normal', icon: 'signal-medium', hint: 'this week' }, { value: 'low', label: 'Low', icon: 'signal-low', hint: 'with the next visit' },
+]
+const people = ref<ListOption[]>([
+  { value: 'ada', label: 'Adaeze Obi', avatar: true, hint: '3 orders' }, { value: 'bo', label: 'Bo Li', avatar: true, hint: '1 order' },
+  { value: 'cem', label: 'Cem Aydın', avatar: true, hint: '6 orders' }, { value: 'dor', label: 'Dorothea Lindqvist-Haas', avatar: true, hint: 'off until 11 January', disabled: true },
+  { value: 'eli', label: 'Eliška Dvořáková', avatar: true, hint: '4 orders' }, { value: 'fio', label: 'Fionn Gallagher', avatar: true, hint: '2 orders' },
+])
+const labels = ref<ListOption[]>(['Car door', 'Contract', 'Drive', 'Emergency call', 'Hydraulics', 'Inspection', 'Shaft lighting', 'Warranty'].map((label) => ({ value: label, label })))
+const addLabel = (text: string): ListOption => {
+  const made = { value: text, label: text }
+  labels.value.push(made)
+  return made
+}
+
+const order = reactive({ status: 'running', person: 'cem' as string | null, priority: 'high', labels: ['Car door', 'Warranty'] })
+const orders = ref<Order[]>([
+  { id: 'WO-2318', title: 'Car door of lift 3 closes in two goes', status: 'running', person: 'cem', labels: ['Car door', 'Warranty'], due: '2027-01-07' },
+  { id: 'WO-2321', title: 'Yearly inspection, Kornmarkt 8', status: 'check', person: 'eli', labels: ['Inspection'], due: '2027-01-12' },
+  { id: 'WO-2324', title: 'Light in the shaft flickers above the fourth floor', status: 'open', person: null, labels: [], due: null },
+  { id: 'WO-2309', title: 'Oil at the cylinder, Hafenstraße 41', status: 'parts', person: 'fio', labels: ['Hydraulics', 'Contract', 'Drive'], due: '2027-01-08' },
+])
+const columns: TableColumn[] = [{ key: 'id', label: 'Order' }, { key: 'title', label: 'What' }, { key: 'status', label: 'Status' }, { key: 'person', label: 'Person' }, { key: 'labels', label: 'Labels' }]
+
+// Three orders at once: two are on contract, all three have a person.
+const common = ref<string[]>(['Inspection'])
+const some = ref<(string | number)[]>(['Contract', 'Drive'])
+
+// What a choice would do, before it is made: the hours of the crew in each week, with this order in it.
+const weeks = [{ value: 2, label: 'Week 2', hours: 61 }, { value: 3, label: 'Week 3', hours: 64 }, { value: 4, label: 'Week 4', hours: 12 }]
+const week = ref(2)
+const own = 5
+const room = 67
+const hoursOf = (value: string | number) => weeks.find((each) => each.value === value)!.hours
+
+const due = ref<string | null>('2027-01-08')
+const days: ListOption[] = [{ value: '2027-01-05', label: 'Tomorrow', hint: 'Tue 5 Jan' }, { value: '2027-01-08', label: 'Friday', hint: 'Fri 8 Jan' }, { value: '2027-01-15', label: 'End of next week', hint: 'Fri 15 Jan' }]
+const dueText = computed(() => due.value && formatDate(due.value, 'en-GB'))
+
+const picker = ref<{ open: () => void } | null>(null)
+onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?.open() })
+</script>
+
+<template>
+  <section class="first">
+    <h2>A work order, changed where it stands</h2>
+    <Card title="Car door of lift 3 closes in two goes">
+      <dl class="facts">
+        <div><dt>Status</dt><dd><ValuePicker ref="picker" v-model="order.status" label="Status" :options="statuses" shortcut="s" data-action="setStatus" /></dd></div>
+        <div><dt>Person</dt><dd><ValuePicker v-model="order.person" label="Person" :options="people" none="Nobody yet" shortcut="a" data-action="assign" /></dd></div>
+        <div><dt>Priority</dt><dd><ValuePicker v-model="order.priority" label="Priority" :options="priorities" shortcut="p" data-action="setPriority" /></dd></div>
+        <div><dt>Labels</dt><dd><ValuePicker v-model="order.labels" label="Labels" :options="labels" :create="addLabel" placeholder="Add labels" shortcut="l" data-action="setLabels" /></dd></div>
+      </dl>
+    </Card>
+  </section>
+  <section>
+    <h2>In the cells of a table</h2>
+    <Table :columns="columns" :rows="orders" row-key="id" caption="Work orders">
+      <template #cell-title="{ row }"><span class="title">{{ row.title }}</span></template>
+      <template #cell-status="{ row }"><ValuePicker v-model="row.status" :label="`Status of ${row.id}`" :options="statuses" /></template>
+      <template #cell-person="{ row }"><ValuePicker v-model="row.person" :label="`Person for ${row.id}`" :options="people" none="Nobody yet" /></template>
+      <template #cell-labels="{ row }"><ValuePicker v-model="row.labels" :label="`Labels of ${row.id}`" :options="labels" :create="addLabel" placeholder="None" /></template>
+    </Table>
+  </section>
+  <section>
+    <h2>Three orders at once: a dash is on some of them</h2>
+    <div class="bar">
+      <span>3 selected</span>
+      <ValuePicker v-model="common" v-model:partly="some" label="Labels" :options="labels" placeholder="Labels" outline>
+        <template #value>Labels</template>
+      </ValuePicker>
+    </div>
+    <p class="quiet">On all: {{ common.join(', ') || 'none' }}. On some: {{ some.join(', ') || 'none' }}.</p>
+  </section>
+  <section>
+    <h2>What a choice would do, before it is made</h2>
+    <div class="line">
+      <span>Planned for</span>
+      <ValuePicker v-model="week" label="Week" :options="weeks" outline>
+        <template #option="{ option, chosen }">
+          <span class="week"><span>{{ option.label }}</span><span class="quiet">{{ hoursOf(option.value) + (chosen ? 0 : own) }} of {{ room }} h</span><Meter class="load" show="bar" size="sm" :label="option.label" :value="hoursOf(option.value)" :limit="room" :preview="chosen ? undefined : hoursOf(option.value) + own" :reach="1.1" unit="h" /></span>
+        </template>
+      </ValuePicker>
+    </div>
+  </section>
+  <section>
+    <h2>A few days to pick, and any other</h2>
+    <div class="line">
+      <span>Due</span>
+      <ValuePicker v-model="due" label="Due" :options="days" :selected="due ? { value: due, label: dueText! } : null" none="No date" outline>
+        <template v-if="due" #value>{{ dueText }}</template>
+        <template #footer><Input v-model="due" type="date" aria-label="Another day" size="sm" /></template>
+      </ValuePicker>
+    </div>
+  </section>
+  <section>
+    <h2>To read only, not available, a long value in a narrow place</h2>
+    <dl class="facts narrow">
+      <div><dt>Status</dt><dd><ValuePicker model-value="done" label="Status" :options="statuses" readonly /></dd></div>
+      <div><dt>Person</dt><dd><ValuePicker model-value="ada" label="Person" :options="people" disabled /></dd></div>
+      <div><dt>Person</dt><dd><ValuePicker model-value="dor" label="Person" :options="people" /></dd></div>
+      <div><dt>Crew</dt><dd><ValuePicker :model-value="['ada', 'bo', 'cem', 'fio']" label="Crew" :options="people" /></dd></div>
+      <div><dt>Status</dt><dd><ValuePicker model-value="on-hold" label="Status" :options="statuses" /></dd></div>
+    </dl>
+  </section>
+</template>
+
+<style scoped>
+.first { max-width: 26rem; min-height: 25rem; }
+.facts { display: grid; gap: var(--ui-space-1); margin: 0; font-size: var(--ui-text-sm); }
+.facts > div { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; }
+.facts dt { color: var(--ui-muted); }
+.facts dd { display: flex; min-width: 0; margin: 0; }
+.narrow { max-width: 15rem; }
+.title { display: block; min-width: 12rem; }
+.bar, .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); font-size: var(--ui-text-sm); }
+.week { display: flex; flex: 1; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-3); padding-block: var(--ui-space-1); }
+.load { flex: 0 0 100%; }
+.quiet { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.bar + .quiet { margin-block-start: var(--ui-space-2); }
+@media (max-width: 48rem) { .first { min-height: 0; } }
+</style>
