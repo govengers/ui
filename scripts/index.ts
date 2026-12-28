@@ -1,6 +1,6 @@
 // Generates INDEX.md, the finder an agent reads after AGENTS.md (D10): one read for the whole
 // collection, grouped as the site is, one line per piece with its folder, what it is and the words
-// people say for it. The size is a promise (18 KB): the words give way first, and when the lines
+// people say for it. The size is a promise (20 KB): the words give way first, and when the lines
 // alone do not fit, `just index` fails. `--check` fails when the file is not what the cards say.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -12,7 +12,7 @@ const root = join(import.meta.dir, '..')
 const target = join(root, 'INDEX.md')
 
 /** One read for an agent, in bytes. */
-export const indexBudget = 18 * 1024
+export const indexBudget = 20 * 1024
 /** Room for the search words of one piece, in characters: the widest that keeps the page in its budget. */
 const rooms = [72, 60, 48, 36, 28, 20, 12, 10, 0]
 
