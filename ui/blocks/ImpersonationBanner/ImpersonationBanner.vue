@@ -114,7 +114,7 @@ function onLeave(banner: Element): void {
             <span class="ui-impersonation-banner__more">
               <span v-if="account" class="ui-impersonation-banner__account">{{ account }}</span>
               <!-- A time that counts down is not announced; its end is. Whether the server has ended it too is for the app to ask. -->
-              <span v-if="left !== undefined" class="ui-impersonation-banner__left" :data-over="over || undefined"><Icon v-if="over" name="clock" size="sm" />{{ over ? t('ui.impersonationEnded') : t('ui.timeLeft', { time }) }}</span>
+              <span v-if="left !== undefined" class="ui-impersonation-banner__left" :data-over="over || undefined">{{ over ? t('ui.impersonationEnded') : t('ui.timeLeft', { time }) }}</span>
               <span v-if="readOnly">{{ t('ui.readOnly') }}</span>
               <span class="ui-impersonation-banner__actor">{{ t('ui.impersonatingActor', { actor: nameOf(actor) }) }}</span>
             </span>
@@ -139,7 +139,7 @@ function onLeave(banner: Element): void {
 .ui-impersonation-banner__more { min-width: 0; display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); }
 .ui-impersonation-banner__more > * { min-width: 0; overflow-wrap: anywhere; }
 .ui-impersonation-banner__left { font-variant-numeric: tabular-nums lining-nums; }
-.ui-impersonation-banner__left[data-over] { display: inline-flex; align-items: center; gap: var(--ui-space-1); font-weight: var(--ui-weight-semibold); }
+.ui-impersonation-banner__left[data-over] { font-weight: var(--ui-weight-semibold); }
 .ui-impersonation-banner__failed { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; text-wrap: balance; }
 /* The banner the other way round: a look's own Button may be a shade of the page and would not be seen here.
    A name longer than the place goes on in the next line, on the Button too. */
