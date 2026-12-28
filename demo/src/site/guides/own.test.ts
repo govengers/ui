@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readTokens } from '../../../../scripts/contrast-core'
 import { hexToOklch, hueDistance } from '../../../../scripts/brand/oklch'
-import { block, hexOf, leadingOf, ownTokens, readable, settled, typedColour, verdict } from './own'
+import { block, hexOf, leadingOf, nearest, ownTokens, readable, settled, typedColour, verdict } from './own'
 
 const ui = join(import.meta.dir, '..', '..', '..', '..', 'ui')
 const defaults = readFileSync(join(ui, 'tokens.css'), 'utf8')
@@ -29,6 +29,16 @@ describe('make it yours', () => {
     const now = readTokens(`${css}\n${block(own)}`)
     expect(hueDistance(hexToOklch(hexOf(now, '--ui-link', 'light')).h, hexToOklch('#0057b8').h)).toBeLessThan(5)
     expect(own.has('--ui-accent')).toBe(false)
+  })
+  test('what is offered in place of a faint colour passes every pair itself', () => {
+    // Ledger with #55aaaa: the first colour that can be read as a link was still too faint in a table.
+    const { css } = looks.find(({ look }) => look === 'ledger')!
+    const tokens = readTokens(css)
+    const passes = (colour: string): boolean => verdict(`${css}\n${block(ownTokens(tokens, { colour }))}`).failing.length === 0
+    const offered = nearest(readable(tokens, '#55aaaa'), passes)!
+    expect(passes(offered)).toBe(true)
+    expect(hueDistance(hexToOklch(offered).h, hexToOklch('#55aaaa').h)).toBeLessThan(12)
+    expect(nearest('#55aaaa', () => false)).toBeUndefined()
   })
   test('a colour made readable passes every pair of every look, in both themes', () => {
     const failed = looks.flatMap(({ look, css }) => colours.flatMap((colour) => {

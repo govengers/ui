@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, watch, watchEffect, type ComputedRef } from 
 import { useRoute, useRouter } from 'vue-router'
 import { readTokens } from '../../../../scripts/contrast-core'
 import { fontsOf } from './letters'
-import { block, hexOf, leadingOf, ownTokens, readable, verdict, type Choice, type Verdict } from './own'
+import { block, hexOf, leadingOf, nearest, ownTokens, readable, verdict, type Choice, type Verdict } from './own'
 import { defaults, presetCss, tokensOf } from './presets'
 
 export interface Own {
@@ -53,7 +53,9 @@ export function useOwn(look: () => string): Own {
   const better = computed(() => {
     const { colour } = choice.value
     if (!colour || result.value.failing.length === 0) return undefined
-    const next = readable(tokensOf(look()), colour)
+    const { face } = choice.value
+    const passes = (next: string): boolean => verdict(`${defaults}\n${presetCss(look())}\n${block(ownTokens(tokensOf(look()), { ...choice.value, colour: next }, face ? tokensOf(face) : undefined))}`).failing.length === 0
+    const next = nearest(readable(tokensOf(look()), colour), passes)
     return next === colour ? undefined : next
   })
 

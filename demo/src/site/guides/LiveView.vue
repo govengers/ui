@@ -67,13 +67,24 @@ async function again(): Promise<void> {
   await load()
 }
 
-const ask = (change: Omit<Asked, 'kind'>): void => say(frame.value?.contentWindow, { kind: 'asked', ...change })
+/** Asked for and not answered yet. Until then the application still speaks of before, and nobody is to follow it back there. */
+let wanted: Partial<Pick<Told, 'look' | 'theme' | 'density' | 'path'>> = {}
+let patient: ReturnType<typeof setTimeout> | undefined
+function ask(change: Omit<Asked, 'kind'>): void {
+  for (const key of ['look', 'theme', 'density', 'path'] as const) if (change[key] !== undefined) Object.assign(wanted, { [key]: change[key] })
+  clearTimeout(patient)
+  patient = setTimeout(() => { wanted = {} }, 3000)
+  say(frame.value?.contentWindow, { kind: 'asked', ...change })
+}
 let told: Told | undefined
 let asked = 0
 const stop = hear<Told>('told', () => frame.value?.contentWindow, (message) => {
   const first = told === undefined || !stands.value
   told = message
-  emit('told', message)
+  // What was chosen while it loaded, and what the address cannot carry.
+  if (first) ask({ ...differs(message), ...(props.tokens ? { tokens: props.tokens } : {}) })
+  for (const key of ['look', 'theme', 'density', 'path'] as const) if (wanted[key] === message[key]) delete wanted[key]
+  emit('told', { ...message, ...wanted })
   // A state is a document of its own: what was asked of the one before while it went away is asked again.
   if (message.show === props.show) asked = 0
   else if ((asked += 1) <= 3) ask({ show: props.show })
@@ -82,23 +93,19 @@ const stop = hear<Told>('told', () => frame.value?.contentWindow, (message) => {
   const inner = frame.value?.contentWindow as (Window & typeof globalThis) | null | undefined
   if (props.title === undefined && inner) inner.HTMLElement.prototype.focus = () => undefined
   giveBack()
-  // What was chosen while it loaded, and what the address cannot carry.
-  if (message.look !== props.look) ask({ look: props.look })
-  if (message.theme !== props.theme) ask({ theme: props.theme })
-  if (message.density !== props.density) ask({ density: props.density })
-  if (message.path !== props.path) ask({ path: props.path })
-  if (props.tokens) ask({ tokens: props.tokens })
   clearTimeout(patience)
   done?.()
   // Its first rows come a moment after its frame does.
   patience = setTimeout(() => { stands.value = true }, 260)
 })
+const differs = (message: Told): Partial<Pick<Told, 'look' | 'theme' | 'density' | 'path'>> => Object.fromEntries((['look', 'theme', 'density', 'path'] as const).filter((key) => message[key] !== props[key]).map((key) => [key, props[key]]))
 watch(() => props.look, (look) => ask({ look }))
 watch(() => props.theme, (theme) => ask({ theme }))
 watch(() => props.density, (density) => ask({ density }))
 watch(() => props.path, (path) => ask({ path }))
 watch(() => props.tokens, (tokens) => ask({ tokens }))
-watch(() => props.show, (show) => ask({ show }))
+// A state is shown on the view it was asked for, wherever somebody went inside meanwhile.
+watch(() => props.show, (show) => ask({ show, path: props.path }))
 
 const measure = new ResizeObserver(([entry]) => { if (entry) room.value = { width: entry.contentRect.width, height: entry.contentRect.height } })
 const near = new IntersectionObserver((entries) => {
@@ -133,6 +140,7 @@ onBeforeUnmount(() => {
   near.disconnect()
   stop()
   clearTimeout(patience)
+  clearTimeout(patient)
   done?.()
 })
 /** The running application, for what reads it: the same origin, drawn at `scale`. */
@@ -141,16 +149,16 @@ defineExpose({ ask, inside, scale })
 </script>
 
 <template>
-  <div ref="box" class="view" :style="{ background: ground }" :aria-busy="(title !== undefined && !stands) || undefined">
+  <div ref="box" class="view" :data-picture="title === undefined || undefined" :style="{ background: ground }" :aria-busy="(title !== undefined && !stands) || undefined">
     <iframe
       v-if="src" ref="frame" :src="src" :style="style" :data-stands="stands || undefined"
       :title="title ?? ''" :inert="title === undefined || !stands" :aria-hidden="title === undefined || undefined" :tabindex="title === undefined ? -1 : undefined" :scrolling="title === undefined ? 'no' : undefined"
     />
     <template v-if="!stands">
       <EmptyState v-if="silent && title !== undefined" class="silent" kind="failed" title="The application did not start" description="The connection may be slow."><template #action><Button @click="again">Try again</Button></template></EmptyState>
-      <!-- A picture stands beside a text that says what it shows: a reader hears nothing of it. -->
-      <p v-else-if="silent" class="silent none" aria-hidden="true">The picture did not load.</p>
-      <div v-else-if="title !== undefined" class="waits"><Skeleton width="30%" height="2rem" shape="rect" /><Skeleton shape="row" lead="none" :count="5" :lines="2" /></div>
+      <!-- A picture is small, and may lie under the press of a whole card. -->
+      <div v-else-if="silent" class="lost" role="status"><p>The picture did not load.</p><Button size="sm" @click="again">Try again</Button></div>
+      <div v-else class="waits"><Skeleton width="30%" height="2rem" shape="rect" /><Skeleton shape="row" lead="none" :count="title === undefined ? 3 : 5" :lines="2" /></div>
     </template>
   </div>
 </template>
@@ -165,6 +173,6 @@ iframe[inert] { pointer-events: none; }
 .waits, .silent { position: absolute; inset: 0; padding: var(--ui-space-8) var(--ui-space-6); }
 .waits { display: grid; align-content: start; gap: var(--ui-space-8); animation: late 1ms var(--ui-loading-delay) backwards; }
 @keyframes late { from { visibility: hidden; } }
-/* On the ground of a look that is not the one of the page: its own ground under the words. */
-.none { display: grid; place-content: center; background: var(--ui-surface-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.view[data-picture] .waits { gap: var(--ui-space-3); padding: 8%; }
+.lost { position: absolute; inset: 0; z-index: 1; display: grid; align-content: center; justify-items: center; gap: var(--ui-space-2); background: var(--ui-surface-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 </style>

@@ -20,13 +20,21 @@ const props = defineProps<{ look: string; tokens: string }>()
 const route = useRoute()
 const router = useRouter()
 
-// Where the application is: a tab leads there, and so does whatever is pressed inside it.
-const path = ref<string>(views.find(({ value }) => value === route.query['view'])?.path ?? '/')
+// Where the application is: a tab leads there, and so does whatever is pressed inside it. A view without a tab
+// stands in the address as it is: `view=/orders/so-10641`.
+const pathOf = (asked: unknown): string => views.find(({ value }) => value === asked)?.path ?? (typeof asked === 'string' && /^\/(?!\/)/.test(asked) ? asked : '/')
+const path = ref<string>(pathOf(route.query['view']))
 const view = computed({
   get: () => views.find((each) => each.path === path.value)?.value ?? '',
-  set: (value: string) => { path.value = views.find((each) => each.value === value)?.path ?? '/' },
+  set: (value: string) => { path.value = pathOf(value) },
 })
-const follow = (told: Told): void => { path.value = told.path }
+/** Its settings change how it looks as well: the page around it says what is on the screen, so it goes along. */
+function follow(told: Told): void {
+  path.value = told.path
+  if (told.theme !== theme.value) choose({ theme: told.theme })
+  if (told.density !== density.value) choose({ density: told.density })
+  if (told.look !== props.look) choose({ look: told.look })
+}
 
 const widths = [{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }] as const
 const usual = phone.value ? 'phone' : 'desktop'
@@ -42,7 +50,7 @@ const others = computed(() => [
 ])
 watch(() => props.look, (look) => { if (other.value === look) other.value = '' })
 // What somebody compares, on which page and how wide: a link shows a colleague the same.
-watch([view, width, other], () => void router.replace({ query: { ...route.query, view: view.value === 'home' || view.value === '' ? undefined : view.value, width: width.value === usual ? undefined : width.value, with: other.value || undefined } }))
+watch([path, width, other], () => void router.replace({ query: { ...route.query, view: view.value === 'home' ? undefined : view.value || path.value, width: width.value === usual ? undefined : width.value, with: other.value || undefined } }))
 const beside = computed(() => (other.value === 'theme' ? { look: props.look, theme: darkNow.value ? 'light' as const : 'dark' as const } : other.value === '' ? undefined : { look: other.value, theme: theme.value }))
 
 const cut = ref(50)
@@ -72,11 +80,14 @@ const base = import.meta.env.BASE_URL
     </div>
     <div class="frame" :data-width="width">
       <div ref="box" class="box">
+        <!-- Half of each lies behind the other: compared they are pictures, or the keys would go where nobody sees them. -->
+        <div class="both" :inert="beside !== undefined">
         <LiveView class="view" :look="look" :path="path" :theme="theme" :density="density" :tokens="tokens" :width="width === 'phone' ? 390 : 1100" grow :ground="groundOf(look)" :title="`An application in the look ${nameOf(look)}`" @told="follow" />
         <LiveView
           v-if="beside" :key="other" class="view second" :style="{ clipPath: `inset(0 0 0 ${cut}%)` }" :look="beside.look" :path="path" :theme="beside.theme" :density="density" :tokens="other === 'theme' ? tokens : ''"
-          :width="width === 'phone' ? 390 : 1100" grow :ground="groundOf(beside.look)" title="The same view for comparison" @told="follow"
+          :width="width === 'phone' ? 390 : 1100" grow :ground="groundOf(beside.look)" title="The same view for comparison"
         />
+        </div>
         <div
           v-if="beside" class="cut" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Line between the two" :aria-valuenow="Math.round(cut)" aria-valuemin="0" aria-valuemax="100" :style="{ left: `${cut}%` }"
           @pointerdown="($event.currentTarget as HTMLElement).setPointerCapture($event.pointerId)" @pointermove="drag" @keydown="press"
@@ -85,6 +96,7 @@ const base = import.meta.env.BASE_URL
     </div>
     <div class="foot">
       <label>Compare with <Select v-model="other" size="sm" :options="others" /></label>
+      <p v-if="beside">Both follow the views above.</p>
       <Button size="sm" variant="ghost" :href="`${base}app/starter${path}${path.includes('?') ? '&' : '?'}look=${look}`">{{ tokens ? `Open ${nameOf(look)} without your changes` : 'Open it in the whole window' }}</Button>
     </div>
   </section>
@@ -100,12 +112,13 @@ const base = import.meta.env.BASE_URL
 .frame { height: clamp(26rem, calc(100dvh - 20rem), 50rem); }
 .box { position: relative; height: 100%; margin-inline: auto; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: min(var(--ui-radius-card), 0.75rem); overflow: hidden; }
 .frame[data-width="phone"] .box { max-width: 24.375rem; }
-.view { position: absolute; inset: 0; }
+.both, .view { position: absolute; inset: 0; }
 .cut { position: absolute; inset-block: 0; width: 1.5rem; margin-inline-start: -0.75rem; cursor: ew-resize; touch-action: none; }
 .cut::before { content: ""; position: absolute; inset-block: 0; left: calc(0.75rem - 1px); width: 2px; background: var(--ui-ink); }
 .cut span { position: absolute; inset-block-start: 50%; left: 0; width: 1.5rem; height: 2.5rem; margin-block-start: -1.25rem; border: 2px solid var(--ui-surface); border-radius: var(--ui-radius-pill); background: var(--ui-ink); }
 .cut:focus-visible { outline: none; }
 .cut:focus-visible span { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .foot > :last-child { margin-inline-start: calc(-1 * var(--ui-space-2)); }
+.foot p { margin-inline-end: auto; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .foot label { display: inline-flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 </style>

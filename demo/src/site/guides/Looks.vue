@@ -1,18 +1,19 @@
 <script setup lang="ts">
 // /looks: the same application eight times, alive, each in its own look, all on one screen. Choosing
 // one puts the whole site into it. The view, the width and the chosen look are in the address.
-import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Button from '../../../../ui/Button/Button.vue'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
+import Menu from '../../../../ui/Menu/Menu.vue'
 import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.vue'
+import TabPanel from '../../../../ui/Tabs/TabPanel.vue'
 import Tabs from '../../../../ui/Tabs/Tabs.vue'
-import { instruction } from '../../looks'
-import { brandLooks } from '../../presets'
 import { choose, density, looks, theme, wanted } from '../appearance'
 import { phone } from '../screen'
 import { darkNow } from './dark'
+import { handoff } from './handoff'
 import LiveView from './LiveView.vue'
 import { headingOf, useLetters } from './letters'
 import { groundOf } from './presets'
@@ -37,13 +38,11 @@ const shade = computed({ get: () => (darkNow.value ? 'dark' : 'light'), set: (va
 // files of the look are here.
 const picked = computed({ get: () => wanted.value, set: (look) => choose({ look }) })
 const chosen = computed(() => looks.find((look) => look.preset === picked.value) ?? looks[0]!)
-/** The one chosen before: whoever tried two has these two to compare. */
-const before = ref<string>()
-watch(picked, (_now, old) => { before.value = old })
-const both = computed(() => (before.value !== undefined && before.value !== picked.value ? before.value : undefined))
-const on = computed(() => ({ view: route.query['view'], width: width.value === 'phone' ? 'phone' : undefined }))
+// The page of the look goes on where somebody is here: the same view, as wide.
+const closer = (beside?: string) => ({ path: `/looks/${chosen.value.preset}`, query: { view: route.query['view'], width: width.value, with: beside } })
+const others = computed(() => looks.filter(({ preset }) => preset !== chosen.value.preset).map(({ preset }) => ({ label: nameOf(preset), to: closer(preset) })))
 const said = computed(() => words[chosen.value.preset])
-const text = computed(() => instruction(chosen.value, brandLooks.includes(chosen.value)))
+const text = computed(() => handoff(chosen.value, { density: density.value }))
 const whole = ref(false)
 // Every name in the letters of its look: the applications have fetched them, so they cost nothing.
 const letters = useLetters(looks.map((look) => look.preset))
@@ -56,13 +55,14 @@ const letters = useLetters(looks.map((look) => look.preset))
       <p>One application, eight looks, all of them running. Choose one and this site takes it on.</p>
     </header>
     <div class="tools">
-      <Tabs v-model="view" :items="views.map(({ value, label }) => ({ value, label }))" label="View to compare" />
+      <Tabs id="look-view" v-model="view" :items="views.map(({ value, label }) => ({ value, label }))" label="View to compare" />
       <div class="set">
         <SegmentedControl v-model="width" label="Width" :options="widths" />
         <SegmentedControl v-model="shade" label="Theme" :options="themes" />
       </div>
     </div>
 
+    <TabPanel tabs="look-view" :value="view">
     <div class="wall" role="radiogroup" aria-label="Look" :data-width="width">
       <div v-for="look in looks" :key="look.preset" class="look">
         <LiveView class="picture" :look="look.preset" :path="path" :theme="theme" :density="density" :width="width === 'phone' ? 390 : 1120" :ground="groundOf(look.preset)" @told.once="letters.load" />
@@ -71,21 +71,22 @@ const letters = useLetters(looks.map((look) => look.preset))
         <p :id="`for-${look.preset}`">{{ width === 'phone' ? words[look.preset]?.short ?? look.suits : look.suits }}</p>
       </div>
     </div>
+    </TabPanel>
 
     <section class="chosen" aria-labelledby="chosen">
       <div class="what">
         <h2 id="chosen">{{ nameOf(chosen.preset) }}</h2>
         <p v-if="said">{{ said.decision }}</p>
-        <!-- On a phone the bar at the thumb holds one line. -->
-        <p v-if="phone && both"><RouterLink :to="{ path: `/looks/${chosen.preset}`, query: { ...on, with: both } }">Compare {{ nameOf(chosen.preset) }} with {{ nameOf(both) }}</RouterLink></p>
       </div>
       <div class="hand">
-        <pre :data-whole="whole || undefined" tabindex="0" aria-label="Instruction for a coding agent">{{ whole ? text : text.replaceAll('\n\n', '\n') }}</pre>
+        <pre :data-whole="whole || undefined" :tabindex="whole ? 0 : undefined" aria-label="Instruction for a coding agent">{{ whole ? text : text.replaceAll('\n\n', '\n') }}</pre>
         <button type="button" class="more" :aria-expanded="whole" @click="whole = !whole">{{ whole ? 'Show less' : 'Show all of it' }}</button>
       </div>
       <div class="actions">
-        <Button variant="primary" :to="{ path: `/looks/${chosen.preset}`, query: on }">Look closer at {{ nameOf(chosen.preset) }}</Button>
-        <Button v-if="!phone && both" :to="{ path: `/looks/${chosen.preset}`, query: { ...on, with: both } }">Compare with {{ nameOf(both) }}</Button>
+        <Button variant="primary" :to="closer()">Look closer at {{ nameOf(chosen.preset) }}</Button>
+        <Menu :label="`Compare ${nameOf(chosen.preset)} with`" :items="others">
+          <template #trigger="{ toggle, expanded }"><Button class="compare" v-bind="expanded" :label="phone ? `Compare ${nameOf(chosen.preset)} with another look` : undefined" @click="toggle"><template #icon><Icon name="columns-2" /></template><template v-if="!phone" #default>Compare with another</template></Button></template>
+        </Menu>
         <CopyButton size="md" variant="secondary" :value="text" :icon-only="phone" :label="`Copy the ${nameOf(chosen.preset)} instruction`" />
       </div>
     </section>
@@ -132,7 +133,7 @@ h2 { font-size: var(--ui-text-lg); }
 pre { margin: 0; max-height: calc(3 * 1.5 * var(--ui-text-xs)); overflow: hidden; color: var(--ui-ink-2); font-size: var(--ui-text-xs); line-height: 1.5; white-space: pre-wrap; }
 pre[data-whole] { max-height: 40dvh; overflow: auto; }
 .more { min-height: 1.5rem; padding: 0; border: 0; background: none; color: var(--ui-accent); font-size: var(--ui-text-xs); text-decoration: underline; text-underline-offset: 0.15em; }
-@media (pointer: coarse) { .more { min-height: var(--ui-touch-min); } .what a { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
+@media (pointer: coarse) { .more { min-height: var(--ui-touch-min); } }
 .actions { display: grid; align-content: start; justify-items: stretch; gap: var(--ui-space-2); }
 
 @media (max-width: 64rem) {
@@ -144,7 +145,7 @@ pre[data-whole] { max-height: 40dvh; overflow: auto; }
 @media (max-width: 48rem) {
   .chosen { display: contents; }
   .what { margin-block-start: var(--ui-space-4); }
-  .actions { position: sticky; inset-block-end: 0; grid-template-columns: minmax(0, 1fr) auto; margin-inline: calc(-1 * var(--site-edge)); padding: var(--ui-space-3) var(--site-edge) max(var(--ui-space-3), env(safe-area-inset-bottom)); border-block-start: var(--ui-border-width) solid var(--ui-border); background: var(--ui-bg); }
+  .actions { position: sticky; inset-block-end: 0; grid-template-columns: minmax(0, 1fr) auto auto; margin-inline: calc(-1 * var(--site-edge)); padding: var(--ui-space-3) var(--site-edge) max(var(--ui-space-3), env(safe-area-inset-bottom)); border-block-start: var(--ui-border-width) solid var(--ui-border); background: var(--ui-bg); }
 }
 @media (max-width: 40rem) {
   .wall, .wall[data-width="phone"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-4) var(--ui-space-3); }

@@ -117,6 +117,19 @@ export function readable(tokens: Map<string, string>, colour: string): string {
   return standOff(colour, ['--ui-bg', '--ui-surface', '--ui-raised'].map((name) => hexOf(tokens, name, 'light')), 4.5, 'light') ?? colour
 }
 
+/** The colour nearest to the first one, lighter or darker, with which every pair passes: a proposal that fails again is none. */
+export function nearest(first: string, passes: (colour: string) => boolean): string | undefined {
+  if (passes(first)) return first
+  const own = hexToOklch(first)
+  for (let step = 1; step <= 80; step += 1) {
+    for (const l of [own.l - step * 0.01, own.l + step * 0.01]) {
+      const next = l > 0.05 && l < 0.99 ? at(own, { l }) : undefined
+      if (next && passes(next)) return next
+    }
+  }
+  return undefined
+}
+
 /** What a token comes down to: the name of another one is worth nothing beside the tokens of a different look. */
 export function settled(tokens: ReadonlyMap<string, string>, name: string): string {
   const raw = tokens.get(name) ?? ''

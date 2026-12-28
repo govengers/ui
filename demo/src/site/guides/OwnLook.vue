@@ -47,14 +47,18 @@ const face = computed({ get: () => props.own.choice.value.face ?? props.look, se
 const tight = computed({ get: () => density.value, set: (value) => choose({ density: value }) })
 const densities = [{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }] as const
 
-const changed = computed(() => props.own.css.value !== '')
+const changed = computed(() => props.own.css.value !== '' || density.value === 'compact')
+function back(): void {
+  props.own.set({ colour: undefined, radius: undefined, face: undefined })
+  choose({ density: 'comfortable' })
+}
 const failing = computed(() => props.own.verdict.value.failing)
 // The words a person has for the grounds and marks that can fail.
 const plain: Record<string, string> = {
   '--ui-link': 'Links', '--ui-link-hover': 'Links under the pointer', '--ui-button-word': 'Quiet buttons', '--ui-button-word-hover': 'Quiet buttons under the pointer', '--ui-accent': 'What is on', '--ui-on-accent': 'Text on the colour', '--ui-on-primary': 'Text on the main button', '--ui-focus': 'The focus ring', '--ui-on-accent-soft': 'Text on its tint', '--ui-selected': 'A chosen row', '--ui-chart': 'Charts',
   '--ui-bg': 'the page', '--ui-surface': 'a card', '--ui-raised': 'a dialog', '--ui-surface-2': 'a hovered row', '--ui-track': 'an empty bar',
 }
-const worst = computed(() => [...failing.value].sort((a, b) => a.ratio / a.min - b.ratio / b.min).slice(0, 3).map(({ fg, bg, scheme, ratio, min }) => ({
+const faint = computed(() => [...failing.value].sort((a, b) => a.ratio / a.min - b.ratio / b.min).map(({ fg, bg, scheme, ratio, min }) => ({
   key: `${fg}${bg}${scheme}`, text: `${plain[fg] ?? fg} on ${plain[bg] ?? bg}, ${scheme}: ${ratio.toFixed(1)}, needs ${min}`,
 })))
 const block = computed(() => (props.own.css.value ? `/* After ui/presets/${props.look}.css */\n${props.own.css.value}` : ''))
@@ -83,7 +87,8 @@ const lines = computed(() => presetCss(props.look).match(/--ui-[\w-]+\s*:/g)?.le
         <Icon name="triangle-alert" size="sm" />
         <div>
           <p>{{ failing.length === 1 ? 'One pair is' : `${failing.length} pairs are` }} too faint.</p>
-          <ul><li v-for="each in worst" :key="each.key">{{ each.text }}</li><li v-if="failing.length > worst.length">and {{ failing.length - worst.length }} more</li></ul>
+          <ul><li v-for="each in faint.slice(0, 3)" :key="each.key">{{ each.text }}</li></ul>
+          <details v-if="faint.length > 3"><summary>{{ faint.length === 4 ? 'The other one' : `The other ${faint.length - 3}` }}<Icon name="chevron-down" size="sm" /></summary><ul><li v-for="each in faint.slice(3)" :key="each.key">{{ each.text }}</li></ul></details>
           <p v-if="props.own.plain.value">The application and the samples show it. The page itself keeps the colour of {{ nameOf(look) }}, so you can read this.</p>
           <Button v-if="props.own.better.value" size="sm" @click="props.own.set({ colour: props.own.better.value })"><template #icon><span class="swatch" :style="{ background: props.own.better.value }" /></template>Take {{ props.own.better.value }}</Button>
         </div>
@@ -92,10 +97,11 @@ const lines = computed(() => presetCss(props.look).match(/--ui-[\w-]+\s*:/g)?.le
 
     <div class="out">
       <template v-if="changed">
-        <pre tabindex="0" aria-label="Your tokens"><code>{{ block }}</code></pre>
+        <pre v-if="block" tabindex="0" aria-label="Your tokens"><code>{{ block }}</code></pre>
+        <p v-if="density === 'compact'">Compact is no token: write <code>data-density="compact"</code> on <code>&lt;html&gt;</code>.</p>
         <div class="actions">
-          <CopyButton size="md" variant="secondary" :value="block" :label="failing.length === 0 ? 'Copy your tokens' : 'Copy them, too faint or not'" />
-          <Button variant="ghost" @click="props.own.set({ colour: undefined, radius: undefined, face: undefined })">Back to {{ nameOf(look) }}</Button>
+          <CopyButton v-if="block" size="md" variant="secondary" :value="block" :label="failing.length === 0 ? 'Copy your tokens' : 'Copy them, too faint or not'" />
+          <Button variant="ghost" @click="back">Back to {{ nameOf(look) }}</Button>
         </div>
       </template>
       <p v-else>Your tokens stand here once you change something. {{ nameOf(look) }} itself sets {{ lines }}.</p>
@@ -116,6 +122,11 @@ h2 { font-size: var(--ui-text-lg); }
 .verdict svg { margin-block-start: 0.15em; }
 .verdict > div { display: grid; justify-items: start; gap: var(--ui-space-2); }
 .verdict ul { margin: 0; padding: 0; list-style: none; }
+.verdict li + li { margin-block-start: var(--ui-space-1); }
+summary { display: flex; align-items: center; gap: var(--ui-space-1); width: fit-content; cursor: pointer; text-decoration: underline; text-underline-offset: 0.15em; }
+details[open] > summary svg { scale: 1 -1; }
+.verdict details ul { margin-block-start: var(--ui-space-1); }
+@media (pointer: coarse) { summary { min-height: var(--ui-touch-min); align-content: center; } }
 .swatch { display: block; width: 1rem; height: 1rem; border-radius: var(--ui-radius-sm); }
 .out { display: grid; gap: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 pre { max-height: 11rem; margin: 0; padding: var(--ui-space-3); overflow: auto; border-radius: var(--ui-radius-control); background: var(--ui-sunk); color: var(--ui-ink); font-size: var(--ui-text-xs); }

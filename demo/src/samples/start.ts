@@ -102,11 +102,13 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
     if (known(asked.look)) preset.value = asked.look
     if (asked.theme) theme.value = asked.theme
     if (asked.density) density.value = asked.density
-    if (asked.show) setShow(asked.show)
+    // First the view, then the state: a state that needs a fresh document starts it where the application stands.
+    const there = asked.path === undefined ? undefined : router.replace(asked.path)
+    const { show: state } = asked
+    if (state) void Promise.resolve(there).finally(() => setShow(state))
     if (asked.story === 'start') context.showAround()
     if (asked.story === 'stop') story?.stop()
     if (asked.startOver) context.startOver()
-    if (asked.path !== undefined) void router.replace(asked.path)
     if (asked.tokens !== undefined) {
       tokens.textContent = asked.tokens
       document.head.append(tokens)

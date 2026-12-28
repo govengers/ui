@@ -7,9 +7,8 @@ import { useRoute, useRouter } from 'vue-router'
 import Button from '../../../../ui/Button/Button.vue'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
-import { instruction } from '../../looks'
-import { brandLooks } from '../../presets'
 import { choose, density, look as worn, looks } from '../appearance'
+import { handoff } from './handoff'
 import Letters from './Letters.vue'
 import LookFiles from './LookFiles.vue'
 import MotionBoard from './MotionBoard.vue'
@@ -34,16 +33,7 @@ watch(worn, (name) => { if (name !== props.look && look.value) void router.repla
 
 const own = useOwn(() => (look.value ? props.look : 'neutral'))
 const said = computed(() => words[props.look])
-const text = computed(() => {
-  if (!look.value) return ''
-  const { face } = own.choice.value
-  return [
-    instruction(look.value, brandLooks.includes(look.value)),
-    ...(face ? [`Our headings have the letters of the look "${face}": copy ui/fonts/${face}.css with the files it names for them to src/ui/fonts/ and import it beside fonts/${props.look}.css.`] : []),
-    ...(own.css.value ? [`These tokens are ours. Put them into src/ui/presets/own.css and import it last, after presets/${props.look}.css:\n\n${own.css.value}`] : []),
-    ...(density.value === 'compact' ? ['It is compact: write data-density="compact" on <html>.'] : []),
-  ].join('\n\n')
-})
+const text = computed(() => (look.value ? handoff(look.value, { face: own.choice.value.face, css: own.css.value, density: density.value }) : ''))
 const frames = { bar: 'a bar on top and a sidebar', sidebar: 'a sidebar of full height', top: 'the areas in a row on top', tiles: 'large tiles at the side' }
 const arranged = { panes: ' in panes', account: ' as an account', next: ' with one job at a time' }
 const patterns = { herringbone: 'a herringbone', signals: 'twelve signals over time', 'account book': 'a page of an account book', 'loading bays': 'numbered loading bays', 'depth lines': 'the depth lines of a sea chart', 'planting plan': 'the plan of an orchard', 'round tiles': 'big and small round tiles', none: '' }
