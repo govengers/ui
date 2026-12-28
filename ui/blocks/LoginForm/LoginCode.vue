@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// LoginCode: the second step of LoginForm. Who is signing in, one wide field for the code, which takes
-// it as it was copied and goes on by itself after a paste, and the way over a backup code.
-import { nextTick, onMounted, useTemplateRef, watch } from 'vue'
+// LoginCode: the second step of LoginForm. Who is signing in, one field for the code with a dash for every
+// digit that is still to come, and the way over a backup code. It is one real input, so it takes the code
+// as it was copied, as a phone fills it in, and goes on by itself when it came in one piece.
+import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Field from '../../Field/Field.vue'
 import Input from '../../Input/Input.vue'
@@ -34,6 +35,8 @@ function take(value: string): void {
   if (element && element.value !== next) element.value = next
   if (whole) void nextTick(() => emit('complete'))
 }
+/** 6 digits; somebody who types a seventh has a server that wants 8. */
+const digits = computed(() => (code.value.length > 6 ? 8 : 6))
 defineExpose({ select: () => input.value?.select() })
 </script>
 
@@ -48,6 +51,8 @@ defineExpose({ select: () => input.value?.select() })
     <Input
       ref="input"
       class="ui-login-code__input"
+      :class="{ 'ui-login-code__input--dashes': !backup }"
+      :style="{ '--ui-code-digits': digits, '--ui-code-typed': Math.min(code.length, digits) }"
       :model-value="code"
       name="code"
       size="lg"
@@ -72,4 +77,21 @@ defineExpose({ select: () => input.value?.select() })
 }
 /* One figure is as wide as the other, and large enough to compare it with the phone. */
 .ui-login-code__input { font-family: var(--ui-font-mono); font-size: var(--ui-text-xl); }
+/* Every digit has a place of its own, in the middle of the box: --_place wide, 1ch of it the digit. The
+   caret behind the last one needs a place too, or the browser scrolls the first digit away. */
+.ui-login-code__input--dashes {
+  --_place: min(1.75em, 100cqi / (var(--ui-code-digits) + 1));
+  container: ui-login-code / inline-size;
+  justify-content: center;
+  direction: ltr;
+}
+.ui-login-code__input--dashes :deep(.ui-control__native) {
+  flex: none;
+  width: calc((var(--ui-code-digits) + 1) * var(--_place));
+  margin-inline-start: var(--_place);
+  padding-inline: calc((var(--_place) - 1ch) / 2) 0;
+  font-size: min(1em, 130cqi / (var(--ui-code-digits) + 1));
+  letter-spacing: calc(var(--_place) - 1ch);
+  background: repeating-linear-gradient(to right, transparent 0 calc(var(--_place) / 5), var(--ui-border-strong) 0 calc(var(--_place) * 0.8), transparent 0 var(--_place)) no-repeat calc(var(--ui-code-typed) * var(--_place)) 74% / calc((var(--ui-code-digits) - var(--ui-code-typed)) * var(--_place)) 2px;
+}
 </style>

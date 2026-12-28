@@ -48,6 +48,52 @@ test('wrong credentials: said at the password, which is selected, and only once'
   expect(view!.root.textContent).not.toContain('the reason of the server')
 })
 
+test('a second try moves nothing: the refusal stands until the next answer, and the same one is read out again', async () => {
+  let answer = (): void => {}
+  show(() => new Promise((_, reject) => { answer = () => reject(refused('invalid_credentials')) }))
+  const line = (): string | undefined => view!.root.querySelector('[role="alert"]')?.textContent?.trim()
+  const status = (): string | undefined => view!.root.querySelector('form > [role="status"]')?.textContent?.trim()
+  const attempt = async (password: string): Promise<void> => {
+    fill('identifier', 'ada')
+    fill('password', password)
+    await settle(2)
+    await send()
+  }
+  await attempt('wrong')
+  answer()
+  await settle(5)
+  const said = line()
+  expect([said?.length ? 'said' : '', status()]).toEqual(['said', ''])
+  await attempt('wrong too')
+  expect(line()).toBe(said)
+  answer()
+  await settle(5)
+  expect([line(), status()]).toEqual([said, said])
+})
+
+test('what is found before sending replaces the last refusal, and a way back drops it', async () => {
+  show(async ({ identifier, code }) => {
+    if (identifier === 'mirela') throw refused('account_locked')
+    if (code === undefined) return { challenge: 'totp' }
+    throw refused('invalid_totp_code')
+  })
+  fill('identifier', 'mirela')
+  fill('password', 'x')
+  await send()
+  expect(view!.root.querySelector('.ui-banner')).not.toBeNull()
+  fill('identifier', '')
+  await send()
+  expect(view!.root.querySelector('.ui-banner')).toBeNull()
+  expect(field('identifier').getAttribute('aria-invalid')).toBe('true')
+  fill('identifier', 'bo')
+  await send()
+  fill('code', '111111')
+  await settle(5)
+  expect(view!.root.querySelectorAll('[role="alert"]').length).toBe(1)
+  await press('Not you?')
+  expect(view!.root.querySelectorAll('[role="alert"]').length).toBe(0)
+})
+
 test('what a password manager wrote without an event is sent', async () => {
   let got: LoginCredentials | undefined
   show(async (credentials) => void (got = credentials))
@@ -81,6 +127,23 @@ test('the code step: who it is, a pasted code goes on by itself, a wrong one is 
   await press('Not you?')
   expect([field('identifier').value, field('password').value]).toEqual(['bo', ''])
   expect(document.activeElement).toBe(field('identifier'))
+})
+
+test('the code has a place for every digit: six, eight for a server that wants eight, none for a backup code', async () => {
+  show(async () => ({ challenge: 'totp' }))
+  fill('identifier', 'bo')
+  fill('password', 'secret')
+  await send()
+  const places = (): string[] => ['--ui-code-digits', '--ui-code-typed'].map((name) => view!.root.querySelector<HTMLElement>('.ui-login-code__input')!.style.getPropertyValue(name))
+  expect(places()).toEqual(['6', '0'])
+  fill('code', '123')
+  await settle(1)
+  expect(places()).toEqual(['6', '3'])
+  for (const digit of ['1234', '12345', '123456', '1234567']) fill('code', digit)
+  await settle(1)
+  expect(places()).toEqual(['8', '7'])
+  await press('Use a backup code')
+  expect(view!.root.querySelector('.ui-login-code__input--dashes')).toBeNull()
 })
 
 test('a sign-in that took too long starts again and says so', async () => {

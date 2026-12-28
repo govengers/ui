@@ -14,8 +14,9 @@ laws: [parkinsons-law, hicks-law]
 
 The sign-in card against govengers/auth (D57). The redirect providers (OIDC, GitHub) stand first, a
 line "or", then user name or email and password. The code of the second factor is a step of its own:
-who is signing in, one wide field, a way over a backup code, a way back. What is wrong stands at its
-field; what is no field's fault (locked, offline, too many tries) stands under the button. `layout="sso"`
+who is signing in, one field with a dash for every digit that is still to come, a way over a backup
+code, a way back. What is wrong stands at its field; what is no field's fault (locked, offline, too
+many tries) stands under the button. `layout="sso"`
 hides the password behind a button.
 
 ## When to use it
@@ -95,7 +96,8 @@ None. `login` does the work; navigate from inside it once it succeeded.
 ## Motion
 
 The second step comes from its side, going back from the other (`.ui-turn`, `--ui-duration`). A
-refusal stays in its place until the next answer is there, so a second try moves nothing.
+refusal stays in its place until the next answer is there, also while the next password is typed, so
+a second try moves nothing; the same sentence a second time is read out again (`role="status"`).
 
 ## With livewire
 
@@ -132,8 +134,9 @@ each provider button is `data-action="loginSso"` with `data-provider="<name>"`. 
   name or an email, whichever its options enable.
 - Password managers: a real form with `username` and `current-password`; what they write without
   an event is read when the form is sent, and the code step carries the user name, hidden.
+- The card is 26rem wide and never wider than its place; the page centres it.
 - A code is taken as it was copied ("123 456", "123-456"): 6 digits, or 8 (govengers/auth's
-  `TOTP.Digits`). Pasted or filled in as a whole it is sent at once; typed, the person decides. A
+  `TOTP.Digits`): it is one input, the dashes are drawn, and the seventh digit makes room for eight. Pasted or filled in as a whole it is sent at once; typed, the person decides. A
   backup code has no pattern.
 - "Last used" is one key in `localStorage`, `ui.login-last`, with the provider's `name`; a sign-in
   with the password removes it. It shows only where there is more than one way in.

@@ -7,7 +7,7 @@ export type { LoginAnswer, LoginCredentials, LoginProvider } from './login'
 // code of the second factor as a step of its own. Outside livewire: a pair belongs to an identity, which
 // only exists after the login. The page passes `login` (session.login wrapped with the navigation, D57).
 // What is wrong stands at its field, the rest under the button, so nothing moves away from the pointer.
-import { computed, nextTick, onMounted, onScopeDispose, reactive, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Banner from '../../Banner/Banner.vue'
@@ -93,23 +93,39 @@ async function go(next: 'credentials' | 'code'): Promise<void> {
   identifierInput.value?.select()
 }
 function back(): void {
-  clear()
+  forget()
   void go('credentials')
 }
 function switchCode(): void {
-  clear()
+  forget()
   code.value = ''
   backup.value = !backup.value
 }
 
-// A refusal stays in its place until the next answer is there: gone and back again it would move the
-// Button twice. What was refused is selected, so that typing replaces it.
-const said = reactive({ identifier: '', password: '', code: '', form: '' })
-watch([busy, error, () => ({ ...errors })], () => {
-  if (busy.value) return
-  Object.assign(said, { identifier: errors['identifier'] ?? '', password: errors['password'] ?? '', code: errors['code'] ?? '', form: error.value })
-  if (!said.identifier && (said.password || said.code)) setTimeout(() => (passwordInput.value ?? codeStep.value)?.select())
+// A refusal stays in its place until the next answer is there, also when something else is typed meanwhile:
+// gone and back again it would move the Button twice. What was refused is selected, so that typing replaces it.
+const nothing = { identifier: '', password: '', code: '', form: '' }
+const refusal = shallowRef(nothing)
+const shown = computed(() => {
+  const found = !busy.value && (Object.keys(errors).length > 0 || error.value !== '')
+  return found ? { ...nothing, ...errors, form: error.value } : refusal.value
 })
+/** The same sentence a second time changes nothing on the page: it is read out once more. */
+const again = ref('')
+watch(busy, (runs) => {
+  if (runs) return void (again.value = '')
+  const before = refusal.value
+  refusal.value = { ...nothing, ...errors, form: error.value }
+  const { password: wrong, code: refused, form: other } = refusal.value
+  if (JSON.stringify(before) === JSON.stringify(refusal.value)) again.value = wrong || refused || other
+  if (wrong || refused) setTimeout(() => (passwordInput.value ?? codeStep.value)?.select())
+})
+// Found before anything was sent: the last answer is no longer the news.
+watch(() => Object.keys(errors).length, (count) => { if (count > 0 && !busy.value) refusal.value = nothing }, { flush: 'sync' })
+function forget(): void {
+  clear()
+  refusal.value = nothing
+}
 
 // ---- The way out to a provider takes a moment: the pressed one says so, the others wait ----
 const leaving = ref<string>()
@@ -176,10 +192,10 @@ const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : prop
       <!-- post: what is typed never ends up in the address, also when no script runs. -->
       <form v-if="passwordShown" ref="formElement" class="ui-login-form__form" method="post" v-bind="form">
         <template v-if="step === 'credentials'">
-          <Field :label="t('ui.identifier')" :error="said.identifier">
+          <Field :label="t('ui.identifier')" :error="shown.identifier">
             <Input ref="identifierInput" v-model="identifier" name="identifier" required autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" />
           </Field>
-          <Field :label="t('ui.password')" :error="said.password">
+          <Field :label="t('ui.password')" :error="shown.password">
             <Input ref="passwordInput" v-model="password" type="password" name="password" required autocomplete="current-password" enterkeyhint="go" />
             <template v-if="forgot" #aside>
               <a v-if="typeof forgot === 'string'" :href="forgot">{{ t('ui.loginForgot') }}</a>
@@ -187,10 +203,11 @@ const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : prop
             </template>
           </Field>
         </template>
-        <LoginCode v-else ref="codeStep" v-model="code" v-model:backup="backup" :identifier="identifier" :error="said.code" @back="back" @complete="formElement?.requestSubmit()" />
+        <LoginCode v-else ref="codeStep" v-model="code" v-model:backup="backup" :identifier="identifier" :error="shown.code" @back="back" @complete="formElement?.requestSubmit()" />
         <Button type="submit" variant="primary" block data-action="login" :loading="busy" :done="done && through">{{ t('ui.signIn') }}</Button>
         <Button v-if="step === 'code'" variant="ghost" block @click="switchCode">{{ backup ? t('ui.useAuthenticator') : t('ui.useBackupCode') }}</Button>
-        <Banner v-if="said.form" variant="danger">{{ said.form }}</Banner>
+        <Banner v-if="shown.form" variant="danger">{{ shown.form }}</Banner>
+        <p class="ui-visually-hidden" role="status">{{ again }}</p>
       </form>
       <div v-if="slots.footer && step === 'credentials'" class="ui-login-form__footer"><slot name="footer" /></div>
     </div>
@@ -198,20 +215,32 @@ const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : prop
 </template>
 
 <style scoped>
-.ui-login-form { width: 100%; max-width: 26rem; }
+/* A width of its own, so that it does not shrink to its words where the parent does not stretch it. */
+.ui-login-form { width: 26rem; max-width: 100%; }
 .ui-login-form__logo { margin-block-end: var(--ui-space-5); }
 .ui-login-form__title { font-size: var(--ui-text-xl); }
 .ui-login-form__notice { margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); line-height: var(--ui-leading); text-wrap: pretty; }
 /* A step comes in from its side: inside the card. */
 .ui-login-form :deep(.ui-card__body) { overflow-x: clip; }
-.ui-login-form__step { margin-block-start: var(--ui-space-2); }
+.ui-login-form__step { container: ui-login-step / inline-size; margin-block-start: var(--ui-space-2); }
 .ui-login-form__step, .ui-login-form__form { display: flex; flex-direction: column; gap: var(--ui-space-4); }
+.ui-login-form__form { position: relative; }
 .ui-login-form__providers { display: flex; flex-direction: column; gap: var(--ui-space-2); }
+/* The name of a company is read whole, in large type too. */
+.ui-login-form__providers :deep(.ui-button__label) { overflow-wrap: anywhere; }
 .ui-login-form__last { font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
 .ui-login-form__or { display: flex; align-items: center; gap: var(--ui-space-3); margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.ui-login-form__or::before, .ui-login-form__or::after { content: ""; flex: 1; height: var(--ui-border-width); background: var(--ui-divider); }
+.ui-login-form__or::before, .ui-login-form__or::after { content: ""; flex: 1; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .ui-login-form__footer { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); font-size: var(--ui-text-sm); }
+/* Large type on a small screen: the words get the room of the sign, and "Forgot password?" stands under
+   the field, not over its label. */
+@container ui-login-step (max-width: 15rem) {
+  .ui-login-form__providers :deep(.ui-button > svg:first-child) { display: none; }
+  .ui-login-form__form :deep(.ui-field__aside) { grid-area: 6 / 1 / auto / -1; justify-self: start; margin-block: var(--ui-space-1) 0; }
+}
 @media (pointer: coarse) {
+  /* A finger's height, taken out of the room around it. */
+  .ui-login-form__footer { margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
   .ui-login-form__footer > :slotted(:is(a, button)) { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); }
 }
 </style>
