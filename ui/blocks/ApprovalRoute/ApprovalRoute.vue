@@ -135,7 +135,7 @@ const hidden = computed(() => (props.compact && props.steps.length > room ? Math
   width: 2px;
   background: var(--ui-track);
 }
-.ui-approval-route__step:not(:last-child) > .ui-approval-route__person:last-child::after { background: var(--ui-ink-2); scale: 1 0; transform-origin: top; transition: scale var(--ui-duration-slow) var(--ui-ease); }
+.ui-approval-route__step:not(:last-child) > .ui-approval-route__person:last-child::after { background: var(--ui-ink-2); scale: 1 0; transform-origin: top; transition: scale max(0.01ms, calc(var(--ui-moves) * var(--ui-duration-slow))) var(--ui-ease); }
 .ui-approval-route__step[data-state="done"]:not(:last-child) > .ui-approval-route__person:last-child::after { scale: 1 1; }
 /* A line of words between two steps: the way goes on beside it. */
 .ui-approval-route__rule::before { inset-block: calc(-1 * var(--ui-space-2)) var(--ui-space-1); }
