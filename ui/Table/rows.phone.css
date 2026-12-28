@@ -53,9 +53,13 @@
   .ui-table__cell[data-phone="detail"][data-align="end"] .ui-table__text { display: inline; }
   /* The name of a figure and the figure are one. */
   .ui-table__cell[data-phone="detail"][data-align="end"]:not([data-edit]) { flex: none; white-space: nowrap; }
-  /* A value that can be pressed is as high as a finger needs, and the line stays as high as its text;
-     at the sides its ring has room. */
-  .ui-table__cell[data-phone="detail"]:not([data-edit]):has(button) { display: flex; align-self: center; margin-block: calc((1lh - var(--ui-touch-min)) / 2); overflow: clip; overflow-clip-margin: var(--ui-space-3); }
+  /* The ring of a value that can be pressed has room at its sides. */
+  .ui-table__cell[data-phone="detail"]:not([data-edit]):has(button) { display: flex; align-self: center; align-items: center; overflow: clip; overflow-clip-margin: var(--ui-space-3); }
+  /* A finger needs its 44 px, and the line stays as high as its text. Not with a pointer: there a value takes
+     no more than its line, and what is taken back twice prints two lines over each other. */
+  @media (pointer: coarse) {
+    .ui-table__cell[data-phone="detail"]:not([data-edit]):has(button) { min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
+  }
 
   /* Fields stand under the two lines: a text with its name over it, a figure across from its name when it
      is the only one. */
