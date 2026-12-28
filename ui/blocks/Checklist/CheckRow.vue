@@ -12,7 +12,7 @@ const props = defineProps<{
   /** The page sent the person here: it stands in the way. */
   sent?: boolean | undefined
 }>()
-defineEmits<{ settle: []; tick: [done: boolean]; left: [] }>()
+const emit = defineEmits<{ settle: []; tick: [done: boolean]; left: [] }>()
 defineSlots<{ detail?: () => unknown }>()
 const { t } = useI18n()
 
@@ -39,7 +39,7 @@ watch(acts, async (now) => {
         <p v-if="check.text" class="ui-check__text">{{ check.text }}</p>
         <slot name="detail" />
       </div>
-      <Button v-if="acts" class="ui-check__action" size="sm" :to="check.to" @click="$emit('settle')">{{ check.action }}</Button>
+      <Button v-if="acts" class="ui-check__action" size="sm" :to="check.to" @click="check.to === undefined && emit('settle')">{{ check.action }}</Button>
     </template>
   </li>
 </template>

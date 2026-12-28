@@ -1,4 +1,5 @@
 // What a Checklist shows, and where it stands. The page asks the same rules: may this be filed yet?
+import type { RouteLocationRaw } from 'vue-router'
 
 /**
  * `open` still to do, `running` being done or looked at, `done`, `warning` one can go on in spite of it,
@@ -16,7 +17,7 @@ export interface Check {
   /** The way to settle it: the words of its Button. */
   action?: string | undefined
   /** Where that Button leads; without it the list emits `settle`. */
-  to?: string | undefined
+  to?: RouteLocationRaw | undefined
   /** Only a person can say so: a box to tick, `open` or `done`. */
   manual?: boolean | undefined
   /** What it belongs to in a long list: "Bank", "Invoices". */

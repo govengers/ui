@@ -35,7 +35,10 @@ test('what needs a person stands open, what was fine is one line; a settled one 
   expect(text(root.querySelector('summary'))).toBe('2 checks passed')
   expect(rows('details li')).toEqual(['weight done', 'papers done'])
   expect(text(root.querySelector('.ui-checklist__count'))).toBe('2 still open')
-  expect(root.querySelector('[data-check="ramp"] a')?.getAttribute('href')).toBe('/driver')
+  const lead = root.querySelector<HTMLElement>('[data-check="ramp"] a')!
+  expect(lead.getAttribute('href')).toBe('/driver')
+  lead.click()
+  expect(settled).toEqual([])
 
   const scan = root.querySelector<HTMLElement>('[data-check="pallets"] button')!
   scan.focus()
