@@ -95,7 +95,6 @@ afterEach(async () => {
   forget()
   dom.window.localStorage.clear()
   dom.window.sessionStorage.clear()
-  TestResizeObserver.forget()
   // Last: the test whose view failed on its way out fails, the next one starts clean all the same.
   if (failed.length > 0) throw failed[0]
 })

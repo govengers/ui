@@ -15,11 +15,6 @@ export class TestResizeObserver {
     this.#callback = callback
     TestResizeObserver.last = this
   }
-  /** Between two tests: whoever still observes belongs to the one before. */
-  static forget(): void {
-    TestResizeObserver.last = undefined
-    TestResizeObserver.#made.clear()
-  }
   observe(element: Element): void {
     this.disconnected = false
     this.#observed.add(element)
