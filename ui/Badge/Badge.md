@@ -54,7 +54,7 @@ Do not load:
 | `size` | `sm \| md` | `md` | 24 and 20px high; `sm` inside a control or a dense row |
 | `plain` | `boolean` | none | `true`: no ground, the size and ink of the text around it: the normal case. `false`, given on purpose, is the coloured one among plain ones: its ground hangs out of the column, so that "Paid" and "12 days late" begin at the same place and the row is as high as the others |
 | `dot` | `boolean` | `false` | a dot in the colour of the variant; with `plain`, where every row has a state |
-| `count` | `number` | none | a number instead of the slot, round, written in the reader's language |
+| `count` | `number` | none | a number instead of the slot, round (square in a look without round corners), written in the reader's language |
 | `max` | `number` | none | the highest number written out: 99 shows 120 as "99+" |
 | `label` | `string` | none | what a screen reader says instead of the bare number: "3 cards" |
 | `removable` | `boolean` | `false` | a cross at its end; on touch screens the whole is 44px high |
