@@ -1,5 +1,6 @@
 // The agent surface of an application (D23, D24): what a page is for, what it can do, and the
 // steps the visual driver executes. Declared statically next to the pages, bound at runtime.
+import { topModal } from '../modal'
 
 /** One thing a page can do; `name` equals the livewire call name so chat, driver and server share it. */
 export interface AgentAction {
@@ -37,13 +38,22 @@ export type DriveTarget =
   | { page: string }
   | { selector: string }
 
+/** What every step can say: `say` while the agent does it ("Searching for Hartwig Metallbau"), `ask` when the person does it. */
+interface Said { say?: string; ask?: string }
+
 /** One step of a guide or drive plan (D25, D28). */
 export type DriveStep =
-  | { kind: 'navigate'; path: string; say?: string }
-  | { kind: 'spotlight'; target: DriveTarget; say: string }
-  | { kind: 'click'; target: DriveTarget; say?: string }
-  | { kind: 'fill'; target: DriveTarget; value: string; say?: string }
-  | { kind: 'pause'; target: DriveTarget; say: string }
+  | ({ kind: 'navigate'; path: string } & Said)
+  | ({ kind: 'spotlight'; target: DriveTarget; say: string } & Said)
+  | ({ kind: 'click'; target: DriveTarget } & Said)
+  /** A text, an option of a Select or a Combobox, `true` or `false` for a Checkbox or a Switch. */
+  | ({ kind: 'fill'; target: DriveTarget; value: string } & Said)
+  | ({ kind: 'pause'; target: DriveTarget; say: string } & Said)
+  /** Until the target is there: the answer of a call, a row that has to arrive. */
+  | ({ kind: 'wait'; target: DriveTarget } & Said)
+
+/** A step that stands at a place on the page. */
+export type PlacedStep = Exclude<DriveStep, { kind: 'navigate' }>
 
 export interface DrivePlan {
   goal: string
@@ -57,19 +67,26 @@ export function selectorOf(target: DriveTarget): string {
   return target.selector
 }
 
+/** Drawn on the page. `checkVisibility` says no to an element without a box of its own: ask what is in it. */
+function visible(element: Element): boolean {
+  if (element.checkVisibility?.({ visibilityProperty: true } as CheckVisibilityOptions) ?? true) return true
+  return getComputedStyle(element).display === 'contents' && [...element.children].some(visible)
+}
+
+/** The modal dialog on top: the rest of the page is inert under it. */
+export function openDialog(): HTMLElement | null {
+  return topModal.value ?? [...document.querySelectorAll<HTMLElement>('dialog:modal')].at(-1) ?? null
+}
+
 /**
- * The element a target means on screen: the first VISIBLE match. A list page has one
- * `data-action="deleteCustomer"` per row menu, all in the DOM and hidden until opened, and a
- * dialog's submit shares its name with the opener behind the backdrop.
+ * The element a target means on screen: the first one a person can see and reach. A list page has one
+ * `data-action="deleteCustomer"` per row menu, all in the DOM and hidden until opened; a dialog's
+ * submit shares its name with the button behind it, and behind an open dialog nothing can be reached.
  */
 export function resolveTarget(target: DriveTarget, root: ParentNode = document): HTMLElement | null {
-  // An open modal dialog covers the page, and checkVisibility() does not know: search it first.
-  const modal = root.querySelector<HTMLElement>('dialog:modal')
-  const scopes: ParentNode[] = modal ? [modal, root] : [root]
-  for (const scope of scopes) {
-    const matches = [...scope.querySelectorAll<HTMLElement>(selectorOf(target))]
-    const visible = matches.find(element => element.checkVisibility?.({ visibilityProperty: true } as CheckVisibilityOptions) ?? true)
-    if (visible) return visible
-  }
-  return root.querySelector<HTMLElement>(selectorOf(target))
+  const dialog = openDialog()
+  const scope = dialog && root.contains(dialog) ? dialog : root
+  const selector = selectorOf(target)
+  const own = scope === dialog && dialog.matches(selector) ? [dialog] : []
+  return [...own, ...scope.querySelectorAll<HTMLElement>(selector)].find(element => !element.closest('[inert]') && visible(element)) ?? null
 }

@@ -2,9 +2,9 @@
 name: agent
 tier: primitive
 group: Agents
-line: Types and registry of the actions an agent can run on a page
+line: Names the actions of a page, finds a target on screen and acts on it
 intent: [action registry, app map, useAgentAction, agent actions, drive plan, drive step, agent surface]
-uses: []
+uses: [modal]
 livewire: false
 status: ready
 laws: [mental-model]
@@ -12,9 +12,9 @@ laws: [mental-model]
 
 # agent
 
-The agent surface of an application (D23, D24, D48): `types.ts` (AgentAction, AgentPage,
-AppMap, DriveTarget, DriveStep, DrivePlan, `selectorOf`) and `registry.ts` (`useAgentAction`,
-`boundActions`, `findAction`). A module, not a component: it is copied as a directory.
+What an application offers to an assistant, and what Spotlight and AgentCursor share: the words for
+actions, steps and targets, the list of what the open page can do, and the hand that presses and types. A
+folder of modules without a component, copied as it is.
 
 ## When to use it
 
@@ -32,8 +32,8 @@ AppMap, DriveTarget, DriveStep, DrivePlan, `selectorOf`) and `registry.ts` (`use
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `registry.ts`, `types.ts` | to use it: skim; to change it: read | the behaviour |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `types.ts`, `registry.ts` | to use it: skim; to change it: read | actions, plans, targets; what the open page can do |
+| `act.ts`, `layer.ts`, `glide.ts` | only when changing Spotlight or AgentCursor | press and type; stand above an open dialog; travel |
 
 Do not load:
 
@@ -42,15 +42,27 @@ Do not load:
 | `agent.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## Use
 
 - A page folder exports `actions.ts` with its `AgentAction[]`; the page binds handlers with
   `useAgentAction(action, run)` while mounted.
-- `Spotlight`, `AgentCursor` and `AgentDock` resolve targets with `selectorOf`.
-- The project's `scripts/app-map.ts` (from `templates/project/`) imports every `actions.ts`.
+- `resolveTarget(target)` answers the element a person can see and reach, or `null`. The project's
+  `scripts/app-map.ts` (from `templates/project/`) imports every `actions.ts`.
+- A step carries the words for both ways: `say` while the agent does it ("Searching for Hartwig
+  Metallbau"), `ask` when the person does it ("Type the customer's name").
+
+| File | Gives |
+|------|-------|
+| `types.ts` | `AgentAction`, `AgentPage`, `AppMap`, `DriveTarget`, `DriveStep`, `DrivePlan`, `PlacedStep`; `selectorOf`, `resolveTarget`, `openDialog` |
+| `registry.ts` | `useAgentAction`, `boundActions`, `findAction` |
+| `act.ts` | `press` and `fill`, which answer a `Refusal` when nothing happened; `blocked`, `nameOf`, `controlOf` |
+| `layer.ts` | `useLayer`: a manual popover that moves into the open dialog and stays on top |
+| `glide.ts` | `useGlide`: one clock for what travels together, on the look's time and curve |
 
 ## Gotchas
 
 - Names equal livewire call names. A page that invents another name breaks the shared
   vocabulary of chat, driver and server tools.
+- Under an open modal dialog only the dialog is searched: the rest of the page is inert.
+- `fill` leaves the field afterwards, as a person does, so that a rule on blur runs.
+- The browser lets no script choose a file; `fill` says so.
