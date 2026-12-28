@@ -203,6 +203,8 @@ defineExpose({ open: show, close: hide, toggle, panel })
 .ui-popover__panel:popover-open { display: flex; }
 /* The panel itself has the focus when nothing in it wants it; it has just come, that says enough. */
 .ui-popover__panel:focus-visible, .ui-popover__body:focus-visible { outline: none; }
+/* Its middle has it to be scrolled by the arrow keys: that is said, around the whole, for the middle fades at its ends. */
+.ui-popover__panel:has(> .ui-popover__middle > .ui-popover__body:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 
 /* What is too long scrolls between the heading and the actions, and fades where it goes on; at its head
    only under a title of ours, for a head of its own that sticks there would fade with it. A
