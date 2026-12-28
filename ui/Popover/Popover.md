@@ -64,7 +64,7 @@ Do not load:
 | `modelValue` | `boolean` | `false` | open state, `v-model`; works without it too |
 | `title` | `string` | none | the heading of the panel, and its name. With it, or with `actions`, the content is padded |
 | `label` | `string` | none | the name of a panel without a heading |
-| `placement` | `auto \| bottom \| top \| end \| start` | `auto` | `bottom` and `top` never flip; `end` and `start` put it beside the trigger, on the other side where only that has room |
+| `placement` | `auto \| bottom \| top \| end \| start` | `auto` | `bottom` and `top` are kept while the panel fits there or has 16rem to scroll in; `end` and `start` put it beside the trigger, on the other side where only that has room |
 | `align` | `start \| center \| end` | `start` | what of the panel lines up with the trigger |
 | `matchWidth` | `boolean` | `false` | the panel is at least as wide as the trigger |
 | `whole` | `boolean` | `false` | read as a whole, as a calendar is: where it fits neither above nor below it lies over the trigger instead of being scrolled |
@@ -134,7 +134,8 @@ found by role and name. Buttons inside that change data carry their own `data-ac
   goes over the trigger, and all of it scrolls if even that is not enough. Something long that wants the whole
   width there is a [Sheet](../Sheet/Sheet.md) from the bottom, chosen by the page as `RangePicker` does.
 - A trigger that is scrolled out of its box or removed takes the panel along (it closes after 300 ms),
-  unless a field in it has the focus: then it stays at the edge of the screen.
+  unless somebody writes in it: then it stays at the edge of the screen until the focus leaves it, so that its
+  button can still be reached.
 - If the action removes the row the trigger stands in, call `close()` first: the focus then goes to the same
   control of the next row.
 - The vertical room is the visual viewport's while the page is not zoomed, so a panel ends above an

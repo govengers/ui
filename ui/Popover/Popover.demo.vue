@@ -8,7 +8,7 @@ import DateField from '../DateField/DateField.vue'
 import Field from '../Field/Field.vue'
 import Icon from '../Icon/Icon.vue'
 import RadioGroup from '../RadioGroup/RadioGroup.vue'
-import { formatDate } from '../format'
+import { formatCurrency, formatDate, formatNumber } from '../format'
 import { useSubmit } from '../submit'
 import Popover from './Popover.vue'
 
@@ -41,9 +41,15 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   const sent = { ...wanted.value[moving.value!]! }
   await wait(700)
   deliveries.value = deliveries.value.map((each) => (each.number === sent.number ? sent : each))
+  wanted.value[sent.number] = { ...sent }
   said.value = `${sent.customer} now gets it on ${whenOf(sent)}`
   if (moving.value === sent.number) moving.value = undefined
 })
+
+const order = 18430
+const costs: [string, number][] = [['Material', 12877.4], ['Freight', 940], ['Packing', 300]]
+const margin = costs.reduce((rest, [, amount]) => rest - amount, order)
+const euro = (amount: number): string => formatCurrency(amount, locale.value, 'EUR')
 
 // A filter that works while it is open.
 const carriers = [
@@ -63,16 +69,16 @@ const shown = computed(() => carriers.filter(({ name }) => chosen.value.length =
     <ul class="deliveries">
       <li v-for="delivery in deliveries" :key="delivery.number">
         <span class="what"><strong>{{ delivery.customer }}</strong><span class="quiet">{{ whenOf(delivery) }}</span></span>
-        <Popover :model-value="moving === delivery.number" title="Move the delivery" align="end" @update:model-value="(open) => { if (open) { clear(); moving = delivery.number } else if (moving === delivery.number) moving = undefined }">
+        <Popover :model-value="moving === delivery.number" :title="`Delivery to ${delivery.customer}`" align="end" @update:model-value="(open) => { if (open) { clear(); moving = delivery.number } else if (moving === delivery.number) moving = undefined }">
           <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" :aria-label="`Move the delivery to ${delivery.customer}`" @click="toggle">Move</Button></template>
           <form :id="`move-${delivery.number}`" v-bind="form" class="form">
-            <p class="quiet">Elbe Kurier confirms the new day by email.</p>
-            <Field label="Day" :error="errors.date" required><DateField v-model="wanted[delivery.number]!.date" name="date" min="2027-01-04" /></Field>
+            <p class="quiet">Planned for {{ whenOf(delivery) }}. Elbe Kurier confirms a new day by email.</p>
+            <Field label="Day" :error="errors.date" required><DateField v-model="wanted[delivery.number]!.date" name="date" min="2027-01-04" :readonly="busy" /></Field>
             <Field label="Between" group><RadioGroup v-model="wanted[delivery.number]!.window" name="window" :options="windows" /></Field>
             <p v-if="error" role="alert">{{ error }}</p>
           </form>
           <template #actions>
-            <Button variant="ghost" @click="cancel(delivery)">Cancel</Button>
+            <Button variant="ghost" :disabled="busy" @click="cancel(delivery)">Cancel</Button>
             <Button type="submit" :form="`move-${delivery.number}`" variant="primary" data-action="moveDelivery" :loading="busy">Move delivery</Button>
           </template>
         </Popover>
@@ -83,9 +89,9 @@ const shown = computed(() => carriers.filter(({ name }) => chosen.value.length =
   <section>
     <h2>Filtering by carrier</h2>
     <div class="row">
-      <Popover label="Carrier" class="long">
+      <Popover label="Carrier" title="Carrier" class="long">
         <template #trigger="{ toggle, expanded }">
-          <Button v-bind="expanded" @click="toggle"><template #icon><Icon name="funnel" /></template>Carrier <Badge v-if="chosen.length > 0" size="sm">{{ chosen.length }}</Badge></Button>
+          <Button v-bind="expanded" @click="toggle"><template #icon><Icon name="funnel" /></template>{{ chosen.length === 1 ? chosen[0] : 'Carrier' }} <Badge v-if="chosen.length > 1" size="sm">{{ chosen.length }}</Badge></Button>
         </template>
         <div class="choices">
           <Checkbox v-for="{ name, open } in carriers" :key="name" v-model="chosen" name="carrier" :value="name" :label="name" :description="openOf(open)" />
@@ -100,10 +106,15 @@ const shown = computed(() => carriers.filter(({ name }) => chosen.value.length =
   <section>
     <h2>How a margin is made up</h2>
     <p class="row">
-      <span>Margin <strong>23.4 %</strong></span>
+      <span>Margin <strong>{{ formatNumber(margin / order * 100, locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }} %</strong></span>
       <Popover title="Margin of the order" align="center">
         <template #trigger="{ toggle, expanded }"><Button variant="ghost" size="sm" label="Where the margin comes from" v-bind="expanded" @click="toggle"><template #icon><Icon name="circle-question-mark" /></template></Button></template>
-        <p class="quiet">€18,430.00 net, less €12,877.40 for material, €940.00 for freight and €300.00 for packing. Working hours are not in it yet.</p>
+        <dl class="sum">
+          <div><dt>Order, net</dt><dd>{{ euro(order) }}</dd></div>
+          <div v-for="[what, amount] in costs" :key="what"><dt>{{ what }}</dt><dd>{{ euro(-amount) }}</dd></div>
+          <div class="rest"><dt>Margin</dt><dd>{{ euro(margin) }}</dd></div>
+        </dl>
+        <p class="quiet">Working hours are not in it yet.</p>
       </Popover>
     </p>
   </section>
@@ -125,12 +136,19 @@ const shown = computed(() => carriers.filter(({ name }) => chosen.value.length =
 <style scoped>
 .deliveries { max-width: 36rem; margin: 0; padding: 0; list-style: none; }
 .deliveries li { display: flex; align-items: center; gap: var(--ui-space-3); padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+/* The row a panel belongs to, also where it covers half of it. */
+.deliveries li:has([aria-expanded="true"]) { background: var(--ui-surface-2); box-shadow: var(--ui-space-2) 0 var(--ui-surface-2), calc(-1 * var(--ui-space-2)) 0 var(--ui-surface-2); }
 .what { flex: 1; min-width: 0; display: grid; }
 .what strong { font-weight: var(--ui-weight-medium); }
 .form { display: grid; gap: var(--ui-space-4); }
 /* What is in sight ends in the middle of a carrier and fades: there is more. */
 .long { --ui-popover-h: 20rem; }
 .choices { min-width: 12rem; }
+.sum { display: grid; gap: var(--ui-space-1); min-width: 15rem; margin: var(--ui-space-1) 0 0; font-size: var(--ui-text-sm); }
+.sum div { display: flex; justify-content: space-between; gap: var(--ui-space-4); }
+.sum dd { margin: 0; font-variant-numeric: tabular-nums; }
+.sum .rest { padding-block-start: var(--ui-space-1); border-block-start: var(--ui-border-width) solid var(--ui-raised-line); font-weight: var(--ui-weight-semibold); }
+.sum + .quiet { margin: var(--ui-space-2) 0 0; }
 .note { max-width: 16rem; padding: var(--ui-space-3) var(--ui-space-4); }
 .quiet { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .row { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-3); align-items: center; }

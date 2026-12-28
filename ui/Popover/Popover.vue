@@ -4,7 +4,7 @@
 // where neither side has room to work in) and keeps it there while it is open. Menu and every block with a
 // custom dropdown (filters, pickers) build on it.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import { controlsIn, endRepeats, firstStop, rememberFocus } from '../focus'
+import { controlsIn, endRepeats, firstStop, rememberFocus, useFocusHandedOn } from '../focus'
 import { boxed, follow, type Box } from '../place'
 
 interface Point { x: number; y: number }
@@ -76,12 +76,15 @@ function show(): void {
   stay(element)
   if (!props.autofocus) return
   const first = (): HTMLElement | undefined => element.querySelector<HTMLElement>('[autofocus]:not(:disabled)') ?? firstStop(element)
-  const there = first()
   // Nothing in it to press, but more than fits: what scrolls gets the focus, for the arrow keys.
-  const body = element.querySelector<HTMLElement>('.ui-popover__body')
-  ;(there ?? (body && body.scrollHeight > body.clientHeight ? body : element)).focus({ preventScroll: true })
-  // A panel that is built only while it is open (`v-if="open"`) has its controls a moment later.
-  if (!there) void nextTick(() => { if (document.activeElement === element || document.activeElement === body) first()?.focus({ preventScroll: true }) })
+  const rest = (): HTMLElement => {
+    const body = element.querySelector<HTMLElement>('.ui-popover__body')
+    return body && body.scrollHeight > body.clientHeight ? body : element
+  }
+  const there = first() ?? rest()
+  there.focus({ preventScroll: true })
+  // What is built only while it is open (`v-if="open"`) is there a moment later, and comes before the actions.
+  void nextTick(() => { if (document.activeElement === there) (first() ?? rest()).focus({ preventScroll: true }) })
 }
 
 /** Closes it and gives the focus back; if what opened it goes away with the action, its neighbour gets it. */
@@ -146,6 +149,7 @@ function stay(element: HTMLElement): void {
   open.value = true
   emit('open')
 }
+useFocusHandedOn(panel, () => giveBack())
 onBeforeUnmount(() => leave())
 
 // Opened at a point it is a manual popover, and closes itself: the browser takes the end of the press

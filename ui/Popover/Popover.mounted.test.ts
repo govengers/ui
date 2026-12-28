@@ -146,3 +146,29 @@ test('with nothing to press in it and more than fits, what scrolls has the focus
   press(button())
   expect(document.activeElement === body).toBe(true)
 })
+
+test('a form that is built late comes before the actions that were there already', async () => {
+  const open = ref(false)
+  view = mount(defineComponent({ render: () => h(Popover, { 'modelValue': open.value, 'onUpdate:modelValue': (now: boolean) => { open.value = now } }, {
+    trigger: ({ toggle, expanded }: Scope) => h('button', { id: 'trigger', ...expanded, onClick: toggle }, 'Move'),
+    default: () => (open.value ? h('input', { name: 'day' }) : undefined),
+    actions: () => h('button', { id: 'cancel' }, 'Cancel'),
+  }) }))
+  press(document.querySelector<HTMLElement>('#trigger')!)
+  await settle()
+  expect(document.activeElement?.getAttribute('name')).toBe('day')
+})
+
+test('a live update that takes its row while the focus is in the panel hands it to the next row', async () => {
+  const rows = ref(['one', 'two'])
+  view = mount(defineComponent({ render: () => h('ul', rows.value.map((row) => h('li', { key: row }, h(Popover, {}, {
+    trigger: ({ toggle, expanded }: Scope) => h('button', { id: row, ...expanded, onClick: toggle }, 'Move'),
+    default: () => h('input', { name: 'day' }),
+  })))) }))
+  press(document.querySelector<HTMLElement>('#one')!)
+  await settle()
+  expect(document.activeElement?.getAttribute('name')).toBe('day')
+  rows.value = ['two']
+  await settle()
+  expect(document.activeElement?.id).toBe('two')
+})
