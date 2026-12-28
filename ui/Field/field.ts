@@ -4,6 +4,7 @@
 import { computed, inject, onMounted, onScopeDispose, onUpdated, useAttrs, watch, watchEffect, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import './field.css'
+import type { Control } from './validity'
 
 /** How much of what a control may hold is used: the Field shows "264 of 280". */
 export interface Room { used: number; limit: number }
@@ -21,6 +22,8 @@ export interface FieldContext {
   room: Ref<Room | undefined>
   /** Set by the control: what it did to the value on its own, "Rounded up to packs of 12." */
   note: Ref<string>
+  /** Called by the control when its value became wrong, or right again, while nobody was in it: another field moved its limit. */
+  judge: (control: Control) => void
 }
 
 export const fieldKey: InjectionKey<FieldContext> = Symbol('ui field')

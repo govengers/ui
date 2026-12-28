@@ -89,6 +89,7 @@ One way for all of them. The Field says what the browser finds; `error` says wha
 | the form is sent | every wrong field says so, the first one gets the focus |
 | a field is left | it says so when its value was changed and is wrong. One that was only passed through stays quiet |
 | while typing | the sentence goes as soon as the value is right; none ever comes |
+| another field makes it wrong | a control that knows its own rule says so at once with `useField()?.judge(control)`, as a due date before the invoice date |
 | a press on something else | a line comes or goes only after the click has landed, so nothing moves away from under it |
 
 A rule the browser does not know: `element.setCustomValidity('Ends before it starts.')` on the control,

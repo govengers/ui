@@ -56,7 +56,7 @@ const describedBy = computed(() => [
   room.value && `${id}-limit`,
 ].filter(Boolean).join(' ') || undefined)
 
-provide(fieldKey, { id, label: toRef(props, 'label'), group: toRef(props, 'group'), describedBy, invalid, required: toRef(props, 'required'), room, note })
+provide(fieldKey, { id, label: toRef(props, 'label'), group: toRef(props, 'group'), describedBy, invalid, required: toRef(props, 'required'), room, note, judge })
 
 /** The control the last sentence was about: a group has several. */
 let wrong: Control | undefined
@@ -72,6 +72,12 @@ function say(control: Control): void {
 /** What was wrong is right now: that is said at once, also while typing. */
 function recheck(): void {
   if (found.value && (!wrong?.isConnected || !wrong.willValidate || wrong.validity.valid)) found.value = ''
+}
+
+/** Its value is the same, and wrong since another field changed: nobody will leave it, so it is said now. */
+function judge(control: Control): void {
+  if (mine(control) && !control.validity.valid) say(control)
+  else recheck()
 }
 
 // The form was sent: the browser's bubble stays away, the first wrong control has the focus.
