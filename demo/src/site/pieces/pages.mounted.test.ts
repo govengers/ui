@@ -75,7 +75,7 @@ describe('the controls beside the stage', () => {
     const loading = [...view.root.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find(each => each.textContent.trim() === 'loading')!
     loading.click()
     await nextTick()
-    expect(code()).toMatch(/ loading[ >]/)
+    expect(code()).toMatch(/\sloading[\s>]/)
     loading.click()
     await nextTick()
     expect(code()).toBe(plain)

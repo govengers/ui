@@ -4,10 +4,11 @@
 // label through Tooltip, a disabled one its reason, also when it is pressed. Timing, width and the accessibility tree are
 // browser checks.
 import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
-import { defineComponent, h, nextTick, ref, type Component } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref, type Component } from 'vue'
 import type { Router } from 'vue-router'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import Icon from '../Icon/Icon.vue'
+import { singleKeys } from '../shortcuts'
 import { forget } from '../Tooltip/tooltip'
 import Button from './Button.vue'
 import ButtonDemo from './Button.demo.vue'
@@ -140,6 +141,19 @@ test('the hold survives a window switch, ends when disabled turns false and come
   button.blur()
   await flush()
   expect([button.disabled, button.getAttribute('aria-disabled')]).toEqual([true, null])
+})
+
+test('a reason that goes while the Button stays off does not take the focus with it', async () => {
+  const reason = ref<string | undefined>('November is filed.')
+  view = mount(defineComponent(() => () => h(Button, { disabled: true, reason: reason.value }, { default: () => 'Issue' })))
+  const button = view.root.querySelector('button')!
+  button.focus()
+  reason.value = undefined
+  await flush()
+  expect([focused(), button.disabled, button.getAttribute('aria-disabled')]).toEqual(['button', false, 'true'])
+  button.blur()
+  await flush()
+  expect(button.disabled).toBe(true)
 })
 
 test('a press in the task that ends the hold does nothing: the guard does not wait for the render', async () => {
@@ -347,4 +361,48 @@ test('a focused disabled Button is not dimmed as a whole, so its focus ring keep
   const source = await Bun.file(new URL('./Button.vue', import.meta.url)).text()
   const held = '.ui-button[aria-disabled]:focus-visible:not([data-state])'
   expect([source.includes(`${held} { opacity: 1; }`), /\[data-variant="primary"\]\[aria-disabled\]:focus-visible[^{]*\{ background: color-mix\(/.test(source)]).toEqual([true, true])
+})
+
+test('a held Enter presses once: its repeats are taken from whatever Button has the focus by then', async () => {
+  const { button } = form()
+  const press = (repeat: boolean) => {
+    const event = new KeyboardEvent('keydown', { key: 'Enter', repeat, bubbles: true, cancelable: true })
+    button.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  await clock()
+  expect([press(false), press(true)]).toEqual([false, true])
+})
+
+test('a line of the page about it stays with it, the reason stands behind', async () => {
+  const reason = ref<string | undefined>('November is filed.')
+  view = mount(defineComponent(() => () => h(Button, { 'aria-describedby': 'about', disabled: true, reason: reason.value }, { default: () => 'Issue' })))
+  const button = view.root.querySelector('button')!
+  const [first, second] = button.getAttribute('aria-describedby')!.split(' ')
+  expect([first, document.getElementById(second!)?.textContent]).toEqual(['about', 'November is filed.'])
+  reason.value = undefined
+  await flush()
+  expect(button.getAttribute('aria-describedby')).toBe('about')
+})
+
+test('a single letter is no shortcut of it while the person has those turned off', async () => {
+  view = mount(defineComponent(() => () => [h(Button, { keys: 'm' }, { default: () => 'Mine' }), h(Button, { keys: 'mod+s' }, { default: () => 'Save' })]))
+  const told = () => [...view!.root.querySelectorAll('button')].map((button) => button.hasAttribute('aria-keyshortcuts'))
+  expect(told()).toEqual([true, true])
+  singleKeys.value = false
+  await flush()
+  expect(told()).toEqual([false, true])
+  singleKeys.value = true
+})
+
+test('pressed again while the tick stands there, its ring does not wait', async () => {
+  const state = reactive({ loading: true, done: false })
+  view = mount(defineComponent(() => () => h(Button, { ...state }, { default: () => 'Save' })))
+  const again = () => view!.root.querySelector('[data-mark="loading"]')?.hasAttribute('data-again')
+  expect(again()).toBe(false)
+  Object.assign(state, { loading: false, done: true })
+  await flush()
+  Object.assign(state, { loading: true, done: false })
+  await flush()
+  expect(again()).toBe(true)
 })

@@ -11,7 +11,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Icon from '../Icon/Icon.vue'
 import Kbd from '../Kbd/Kbd.vue'
-import { ariaKeys, type Keys } from '../shortcuts'
+import { ariaKeys, worksNow, type Keys } from '../shortcuts'
 import Tooltip from '../Tooltip/Tooltip.vue'
 
 const props = withDefaults(defineProps<{
@@ -31,21 +31,27 @@ const props = withDefaults(defineProps<{
   keys?: Keys | undefined
   to?: RouteLocationRaw | undefined
   href?: string | undefined
+  /** A line of the page about it (`aria-describedby`): the reason stands behind it, not in its place. */
+  ariaDescribedby?: string | undefined
 }>(), { variant: 'secondary', size: 'md', type: 'button' })
 
 const { t } = useI18n()
 const why = useId()
 const tag = computed(() => (props.to ? RouterLink : props.href ? 'a' : 'button'))
 const state = computed(() => (props.loading ? 'loading' : props.done ? 'done' : undefined))
+/** Pressed again while the tick stands there: the ring follows it at once, the words are not there to wait with. */
+const again = ref(false)
+watch(state, (now, before) => { again.value = now === 'loading' && before === 'done' }, { flush: 'sync' })
 const refused = computed(() => (props.disabled && !props.loading ? props.reason : undefined))
+const described = computed(() => [props.ariaDescribedby, refused.value && why].filter(Boolean).join(' ') || undefined)
 const root = ref<unknown>(null)
 /**
- * Disabled while it held the focus (a load that ends with `disabled` set): native disabled would drop
+ * Disabled while it held the focus (a load that ends with `disabled` set, a reason that goes): native disabled would drop
  * the focus to the page, so it stays aria-disabled and guarded until the focus leaves. Sync: the
  * focus is read before the render that would disable it.
  */
 const held = ref(false)
-watch(() => props.disabled && !props.loading, (off) => {
+watch(() => props.disabled && !props.loading && !props.reason, (off) => {
   held.value = off && root.value instanceof HTMLButtonElement && root.value === document.activeElement
 }, { flush: 'sync' })
 /** Native disabled drops the focus to the page and can say nothing: only for `disabled` on a <button> that does not hold it and has no reason to give, and loading wins. */
@@ -68,6 +74,10 @@ function guard(event: MouseEvent): void {
   event.preventDefault()
   event.stopImmediatePropagation()
 }
+/** A held Enter presses once: what a press opens or puts in its place has the focus then, and would be pressed next. */
+function once(event: KeyboardEvent): void {
+  if (event.repeat) event.preventDefault()
+}
 </script>
 
 <template>
@@ -85,10 +95,11 @@ function guard(event: MouseEvent): void {
     :aria-disabled="inert ? 'true' : undefined"
     :aria-busy="loading || undefined"
     :aria-label="label"
-    :aria-describedby="refused ? why : undefined"
-    :aria-keyshortcuts="keys && ariaKeys(keys)"
+    :aria-describedby="described"
+    :aria-keyshortcuts="keys && worksNow(keys) ? ariaKeys(keys) : undefined"
     @click.capture="guard"
     @auxclick.capture="guard"
+    @keydown.enter="once"
     @blur="release"
   >
     <slot name="icon" />
@@ -96,7 +107,7 @@ function guard(event: MouseEvent): void {
     <slot name="trailing" />
     <Kbd v-if="keys && $slots.default" :keys="keys" hint />
     <Transition name="ui-swap">
-      <span v-if="state" :key="state" class="ui-button__mark" :data-mark="state">
+      <span v-if="state" :key="state" class="ui-button__mark" :data-mark="state" :data-again="again || undefined">
         <Icon v-if="state === 'done'" name="check" :label="t('ui.done')" />
         <template v-else><Icon name="loader-circle" busy class="ui-button__turning" /><Icon name="ellipsis" class="ui-button__still" /></template>
       </span>
@@ -141,14 +152,15 @@ function guard(event: MouseEvent): void {
 /* An icon beside the words is as high as they are; alone it has the middle size, in a small Button the small one. */
 .ui-button:is([data-size="sm"], :has(> .ui-button__label)):not([data-size="lg"]) { --ui-icon-md: var(--ui-icon-sm); }
 
-.ui-button[data-variant="primary"] { background: var(--ui-primary); color: var(--ui-on-primary); }
+/* A plain Badge in it (a number) is written in its ink where the ground is not the page's. */
+.ui-button[data-variant="primary"] { --ui-badge-neutral-ink: var(--ui-on-primary); background: var(--ui-primary); color: var(--ui-on-primary); }
 .ui-button[data-variant="secondary"] { background: var(--ui-button-ground); color: var(--ui-ink); border-color: var(--ui-button-line); }
 /* A surrounding that changes the ground (AppShell's top bar) sets the ghost ink at rest (D102). */
 .ui-button[data-variant="ghost"] { background: transparent; color: var(--ui-button-ghost-ink, var(--ui-ink-2)); }
 .ui-button[data-variant="danger"] { background: var(--ui-danger-fill); color: var(--ui-on-danger-fill); }
 .ui-button[data-variant="danger-quiet"] { background: var(--ui-button-ground); color: var(--ui-danger); border-color: var(--ui-button-line); }
 /* A toggle that is on: the ground of the one that is on, and an edge of the same hue. */
-.ui-button[aria-pressed="true"]:not([data-variant="primary"]) { background: var(--ui-current); color: var(--ui-on-current); border-color: var(--ui-button-on-line); }
+.ui-button[aria-pressed="true"]:not([data-variant="primary"]) { --ui-badge-neutral-ink: var(--ui-on-current); background: var(--ui-current); color: var(--ui-on-current); border-color: var(--ui-button-on-line); }
 /* Its menu or panel stands open: held down, so that in a list of equal rows one sees whose menu it is. */
 .ui-button:is([data-variant="secondary"], [data-variant="ghost"])[aria-haspopup][aria-expanded="true"] { background: var(--ui-button-press); color: var(--ui-ink); }
 @media (forced-colors: active) {
@@ -201,7 +213,9 @@ function guard(event: MouseEvent): void {
 .ui-button[data-state] > :deep(:not(.ui-button__mark, .ui-tooltip)) { opacity: 0; }
 .ui-button[data-state="loading"] { cursor: progress; }
 .ui-button[data-state="loading"] > :deep(:not(.ui-button__mark, .ui-tooltip)) { transition-delay: var(--ui-loading-delay), 0s; }
-.ui-button__mark[data-mark="loading"].ui-swap-enter-active { transition-delay: var(--ui-loading-delay); }
+.ui-button__mark[data-mark="loading"]:not([data-again]).ui-swap-enter-active { transition-delay: var(--ui-loading-delay); }
+/* Back at rest the ring goes at once: fading, it would lie over the words that come back. */
+.ui-button:not([data-state]) > .ui-button__mark { opacity: 0; transition: none; }
 .ui-button__mark { position: absolute; inset: 0; display: grid; place-items: center; }
 .ui-button__mark > * { grid-area: 1 / 1; }
 .ui-button:not([data-variant="primary"], [data-variant="danger"]) > .ui-button__mark[data-mark="done"] { color: var(--ui-success-ink); }

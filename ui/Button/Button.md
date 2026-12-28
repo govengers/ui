@@ -62,6 +62,7 @@ Do not load:
 | `block` | `boolean` | `false` | full width; a long label takes a second line, a word longer than the place breaks |
 | `label` | `string` | none | required for an icon-only button: its accessible name, shown as a tooltip on hover and keyboard focus |
 | `keys` | `Keys` | none | the shortcut that does the same (`mod+enter`), behind the words or in the tooltip of an icon, and as `aria-keyshortcuts`. It listens to nothing: that is `useShortcuts` |
+| `ariaDescribedby` | `string` | none | `aria-describedby`: the id of a line of the page about it, like the total beside Approve; a `reason` is read behind it, not in its place |
 | `to` | `RouteLocationRaw` | none | renders a `RouterLink` |
 | `href` | `string` | none | renders an `<a>` |
 
@@ -150,13 +151,14 @@ description.
   shows no label, so the icon must be clear on its own.
 - A `reason` shows when somebody asks, by hover, focus or a press. What everybody has to know before that stands on the page.
 - In a contrast theme what is off has the theme's own colour for it (`GrayText`) at full strength, with a `reason` as well.
+- A held Enter presses once. Hold and repeat is for a control of its own (NumberField).
 - The tick is for the eyes: a name that changes is not read out. Where nothing else on the page says that it went
   through, put the outcome into a line with `role="status"`.
 - `label` on a button with text replaces the text as its name and shows no tooltip.
 - A submit is not disabled because a field is wrong: pressing it is how somebody finds out what is
   missing ([submit](../submit.md)). `reason` is for what no field of the page can change.
 - `aria-pressed` needs a name that is true on and off: "Bold", not "Make bold" and then "Undo bold". It belongs on a secondary or
-  ghost Button: `primary` and the two of danger are filled or red at rest and look the same on and off.
+  ghost Button: `primary` looks the same on and off, and the two of danger lose their red.
 - `done` is not for a press that leads to another page or closes its dialog: there the result shows itself.
 - A Button the page removes or replaces when the action ends (another state's buttons) loses the
   focus: `useSubmit` and `rememberFocus` ([focus](../focus.md)) move it to its neighbour.

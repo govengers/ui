@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import Button from './Button.vue'
 import Card from '../Card/Card.vue'
 import Dialog from '../Dialog/Dialog.vue'
@@ -17,6 +17,7 @@ const answer = (ms = 900) => new Promise((resolve) => setTimeout(resolve, ms))
 // The bill: one main action, the others quieter, the dangerous one apart. While one decision runs, the
 // others wait; once it is made, there is nothing to press twice.
 const lines = [['3.000 sheets Munken Pure, 120 g', '1.486,80'], ['4.000 envelopes C5', '331,01'], ['Freight', '43,00'], ['VAT 19 %', '353,55']]
+const total = useId()
 const watching = ref(false)
 const open = 'Delivered on 18.12.2026, due on 08.01.2027.'
 const state = ref(open)
@@ -55,9 +56,12 @@ const address = useSubmit(async () => {
 })
 // The carrier answers the second time only.
 let tries = 0
+const ordered = ref(false)
 const pickup = useSubmit(async () => {
+  ordered.value = false
   await answer()
   if (tries++ % 2 === 0) throw new TypeError('Failed to fetch')
+  ordered.value = true
 })
 
 // The same three by hand, to look at one moment as long as one likes; a press goes through all of them.
@@ -66,6 +70,7 @@ const phases: { value: Phase; label: string }[] = [{ value: 'rest', label: 'At r
 const phase = ref<Phase>('rest')
 let step: ReturnType<typeof setTimeout> | undefined
 function run() {
+  clearTimeout(step)
   phase.value = 'runs'
   step = setTimeout(() => { phase.value = 'done'; step = setTimeout(() => { phase.value = 'rest' }, 1500) }, 1400)
 }
@@ -101,12 +106,12 @@ const delivery = ref('')
       <template #actions>
         <Button variant="ghost" label="Tell me when it is paid" :aria-pressed="watching" @click="watching = !watching"><template #icon><Icon name="bell" /></template></Button>
       </template>
-      <p class="amount">2.214,36 €</p>
+      <p :id="total" class="amount">2.214,36 €</p>
       <p class="muted" role="status">{{ state }}</p>
       <dl class="lines"><div v-for="[what, amount] in lines" :key="what"><dt>{{ what }}</dt><dd>{{ amount }}</dd></div></dl>
       <template #footer>
         <div v-if="!decided" class="foot">
-          <Button variant="primary" data-action="approveBill" :loading="deciding" @click="approve">Approve</Button>
+          <Button variant="primary" data-action="approveBill" :aria-describedby="total" :loading="deciding" @click="approve">Approve</Button>
           <Button data-action="askSupplier" :disabled="deciding" @click="state = 'Weserpapier has been asked for the delivery note.'"><template #icon><Icon name="message-square" /></template>Ask the supplier</Button>
           <Button variant="danger-quiet" class="far" data-action="rejectBill" :disabled="deciding" @click="settle(true, 'Rejected. Weserpapier has been told.')">Reject</Button>
         </div>
@@ -127,11 +132,11 @@ const delivery = ref('')
     <h2>Deleting: quiet on the page, loud where it is confirmed</h2>
     <div class="row">
       <Button v-if="!gone" variant="danger-quiet" @click="asking = true"><template #icon><Icon name="trash" /></template>Delete customer</Button>
-      <Button v-else data-action="restoreCustomer" @click="gone = false"><template #icon><Icon name="undo-2" /></template>Bring it back</Button>
+      <Button v-else variant="ghost" @click="gone = false">Show the example again</Button>
       <span class="muted" role="status">{{ gone ? 'Lindqvist Boats is deleted.' : 'Lindqvist Boats, 14 orders' }}</span>
     </div>
     <Dialog v-model="asking" title="Delete Lindqvist Boats?">
-      <p>Its 14 orders stay in the archive.</p>
+      <p>Its 14 orders stay in the archive. The customer cannot be brought back.</p>
       <template #actions>
         <Button @click="asking = false">Keep it</Button>
         <Button variant="danger" data-action="deleteCustomer" @click="remove">Delete customer</Button>
@@ -142,16 +147,17 @@ const delivery = ref('')
     <h2>A call that goes through, and one that fails</h2>
     <form class="row row--end" v-bind="address.form">
       <Field label="Deliver to" :error="address.errors['quay']"><Input v-model="quay" name="quay" required /></Field>
-      <Button type="submit" variant="primary" data-action="updateAddress" :loading="address.busy.value" :done="address.done.value">Save address</Button>
+      <Button type="submit" variant="primary" data-action="updateAddress" :loading="address.busy.value" :done="address.done.value && known === quay">Save address</Button>
       <span class="muted beside" role="status">{{ known && known === quay ? 'The driver has it.' : '' }}</span>
     </form>
     <div class="row">
       <Button data-action="orderPickup" :loading="pickup.busy.value" :done="pickup.done.value" @click="pickup.submit"><template #icon><Icon name="truck" /></template>Order the pickup</Button>
       <span class="error" role="alert">{{ pickup.error.value }}</span>
+      <span class="muted" role="status">{{ ordered ? 'The carrier comes today between 15:00 and 17:00.' : '' }}</span>
     </div>
   </section>
   <section>
-    <h2>Each moment of a call: the width stays</h2>
+    <h2>A call, moment by moment</h2>
     <SegmentedControl v-model="chosen" label="Moment of the call" :options="phases" />
     <div class="row under">
       <Button variant="primary" :loading="phase === 'runs'" :done="phase === 'done'" @click="run">Send invoice</Button>
@@ -161,6 +167,7 @@ const delivery = ref('')
   </section>
   <section>
     <h2>On and off, and the key that does the same</h2>
+    <p class="note" :data-look="text.join(' ')">Meet the crane at gate B</p>
     <div ref="toolbar" class="row">
       <div class="tools" role="group" aria-label="Text">
         <Button v-for="{ name, icon, keys } in tools" :key="name" variant="ghost" size="sm" :label="name" :keys="keys" :aria-pressed="text.includes(name)" @click="toggle(name)"><template #icon><Icon :name="icon" /></template></Button>
@@ -168,7 +175,6 @@ const delivery = ref('')
       <Button size="sm" keys="m" :aria-pressed="mine" @click="mine = !mine"><template #icon><Icon name="user" /></template>Only mine</Button>
       <span class="muted">{{ mine ? '3 of 14 jobs' : '14 jobs' }}</span>
     </div>
-    <p class="note" :data-look="text.join(' ')">Meet the crane at gate B</p>
   </section>
   <section>
     <h2>Not now, and why</h2>
@@ -223,7 +229,7 @@ const delivery = ref('')
 .far { margin-inline-start: auto; }
 .tools { display: flex; gap: var(--ui-space-1); }
 .under { margin: var(--ui-space-3) 0 0; }
-.note { margin: var(--ui-space-3) 0 0; }
+.note { margin: 0 0 var(--ui-space-3); }
 .note[data-look~="Bold"] { font-weight: var(--ui-weight-semibold); }
 .note[data-look~="Italic"] { font-style: italic; }
 .note[data-look~="List"] { display: list-item; margin-inline-start: var(--ui-space-5); }
