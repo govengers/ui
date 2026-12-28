@@ -4,7 +4,7 @@ tier: primitive
 group: Overlays
 line: Modal window for a decision or a short form
 intent: [confirm, popup, alert dialog, dialog, modal, confirmation, delete confirm, form dialog, unsaved changes, type to confirm]
-uses: [beyond, Button, Field, Icon, Input, modal, submit, swipe]
+uses: [beyond, Button, Field, focus, Icon, Input, modal, submit, swipe]
 livewire: false
 status: ready
 laws: [fittss-law, flow, jakobs-law, law-of-common-region, occams-razor, serial-position-effect]
@@ -12,8 +12,8 @@ laws: [fittss-law, flow, jakobs-law, law-of-common-region, occams-razor, serial-
 
 # Dialog
 
-A modal dialog on the native `<dialog>`: a title, a body that scrolls, and the actions, which stay in view. In
-the middle of a wide screen, from the bottom on a phone. It holds a form, says why a call failed, and asks
+A modal dialog on the native `<dialog>`: a title, a body that scrolls, and the actions, which stay in view
+while the body scrolls. In the middle of a wide screen, from the bottom on a phone. It holds a form, says why a call failed, and asks
 before typed text is lost. `useConfirm()` is the same for a question: one call, no markup.
 
 ## When to use it
@@ -61,7 +61,10 @@ const voidInvoice = (invoice: Invoice) => confirm({
 ```
 
 It answers `true` once `run` went through, `false` when the person did not want to. While `run` is on its way
-nothing closes the dialog; when it is refused, the reason stands above the buttons and the same button tries again.
+nothing closes the dialog; when it is refused, the reason stands above the buttons and the same button tries again. The
+reason is the server's own sentence where the rejection carries a `status` below 500 and a `message` that is one ("Bo Li has
+paid it already."), else a general one for its status ([errorText](../submit.md)). A second question, asked while the first
+still runs, lies over it.
 
 | Field | What |
 |-------|------|
@@ -72,7 +75,7 @@ nothing closes the dialog; when it is refused, the reason stands above the butto
 | `danger` | it cannot be taken back: a red button, announced as an alert |
 | `call` | `data-action` of the button |
 | `type` | what has to be typed first, the name of the thing: for what costs dearly |
-| `run` | does it; rejects with the reason |
+| `run` | does it; rejects with the reason: `{ status: 409, message: 'Bo Li has paid it already.' }` |
 
 ## A form
 
@@ -98,7 +101,8 @@ With `form`, Enter in a field sends it, and closing asks "Discard what you typed
 else than before the person touched it. Going on typing is an answer, too. The page's own `open = false` asks nothing.
 
 **In steps**: a [Stepper](../blocks/Stepper/Stepper.md) as the body, without `form` and without the `actions` slot. It brings its own form
-and its own buttons, so say with `dirty` when something would be lost.
+and its own buttons, so say with `dirty` when something would be lost. Its step and what was typed live as long as the page's
+component does: give it a `:key` that is new with every opening, or it opens again at the last step.
 
 ## Props
 
@@ -110,11 +114,11 @@ and its own buttons, so say with `dirty` when something would be lost.
 | `size` | `sm \| md \| lg \| xl` | `md` | 24, 32, 48 or 64rem wide: a question, a short form, a text to read, something to choose from. A phone gives all its width |
 | `variant` | `default \| danger` | `default` | `danger`: a warning mark before the title, announced as an alert |
 | `form` | `Submission['form']` | none | `form` of [`useSubmit`](../submit.md): body and actions stand in one `<form>` |
-| `busy` | `boolean` | `false` | the call runs: nothing closes it. Together with the Button's `loading` |
+| `busy` | `boolean` | `false` | the call runs: nothing closes it, and the body takes no input until the answer is there. Together with the Button's `loading` |
 | `error` | `string` | none | why the call failed, above the actions |
 | `dirty` | `boolean` | with `form` it finds out | something would be lost: closing asks first. `false`: never asks |
 | `persistent` | `boolean` | `false` | no X; Escape and a press beside it do nothing: the actions are the only way out |
-| `inline` | `boolean` | `false` | open in the page flow, no modal; docs and previews only |
+| `inline` | `boolean` | `false` | open in the page flow, no modal, an X that does nothing; docs and previews only |
 
 ## Slots
 
@@ -122,14 +126,14 @@ and its own buttons, so say with `dirty` when something would be lost.
 |------|-------|---------|
 | default | | the body; it scrolls when it is taller than the screen |
 | `header` | | in place of the heading; the X stays |
-| `actions` | `{ close }` | the Buttons, the harmless one first, the act last. `close` for Cancel: it asks when something would be lost |
+| `actions` | `{ close }` | the Buttons, the harmless one first, the act last. `close` for Cancel: it asks when something would be lost. A `<p>` among them says why the act is not possible yet; on a phone it stands above them |
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
 | `update:modelValue` | `false` | the person closed it |
-| `close` | none | it closed, whoever did it |
+| `close` | none | it closed, whoever did it; not when the page it stands in goes |
 
 ## Where it stands
 
@@ -142,9 +146,10 @@ was when it opened: an error or a longer list makes it grow downwards. On a phon
 |-----|------|
 | Enter | in a field, with `form`: sends it |
 | Escape | closes it; on the question about typed text it goes back to the field |
+| Arrows, Space, Page Down | in a body that is only text and longer than its place: scroll it |
 
-The first focus goes to the first field, or in a question to the harmless answer. `autofocus` on an element
-overrules it, see [modal](../modal.md).
+The first focus goes to the first field, in a question to the harmless answer, and in a long text to the text. `autofocus` on
+an element overrules it, see [modal](../modal.md).
 
 ## Motion
 

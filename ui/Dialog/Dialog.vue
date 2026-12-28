@@ -63,6 +63,9 @@ const pull = usePull(dialog, () => (pulls.value && !props.busy ? 'down' : undefi
   border-radius: var(--ui-radius-card);
   background: var(--ui-raised);
   --ui-table-head: var(--ui-table-head-card);
+  /* From the ink: a raised ground can have the very grey of the page's own rules. */
+  --ui-divider: color-mix(in srgb, var(--ui-ink) 16%, transparent);
+  --ui-table-rule: var(--ui-divider);
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
   /* Mostly it is the body that scrolls: DialogFrame.vue. */
@@ -78,7 +81,9 @@ const pull = usePull(dialog, () => (pulls.value && !props.busy ? 'down' : undefi
 .ui-dialog[data-size="sm"] { max-width: 24rem; }
 .ui-dialog[data-size="lg"] { max-width: 48rem; }
 .ui-dialog[data-size="xl"] { max-width: 64rem; }
-.ui-dialog[data-inline] { position: static; margin: 0; }
+/* What it holds has headings of its own. */
+.ui-dialog:is([data-size="lg"], [data-size="xl"]) { --ui-dialog-title: var(--ui-text-xl); }
+.ui-dialog[data-inline] { position: static; margin: 0; box-shadow: var(--ui-shadow-md); }
 
 /* Phones: from the bottom edge and as wide as the screen, like a Sheet. */
 @media (max-width: 48rem) {

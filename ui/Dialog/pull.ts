@@ -27,7 +27,8 @@ export function usePull(panel: Readonly<Ref<HTMLElement | null>>, way: () => 'do
     from = undefined
     const [box, to, target] = [panel.value, way(), event.target as Element]
     if (!box || !to || !event.isPrimary) return
-    const head = target.closest('.ui-dialog__header') !== null
+    // Not the head either once the panel itself has scrolled (large text): first back to its start.
+    const head = target.closest('.ui-dialog__header') !== null && box.scrollTop === 0
     // A mouse in a text selects it, and from the side also the title.
     if (event.pointerType === 'mouse' && (!head || to !== 'down')) return
     if (!head && (event.timeStamp - scrolled < runsOut || taken(target, box, to))) return

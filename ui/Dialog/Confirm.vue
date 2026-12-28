@@ -20,13 +20,22 @@ const typed = ref('')
 const pattern = computed(() => props.request.type?.replace(/[^\p{L}\p{N} ]/gu, sign => `\\u{${sign.codePointAt(0)!.toString(16)}}`))
 const wrong = computed(() => t('ui.confirmTypeWrong', { word: props.request.type ?? '' }))
 let went = false
+/** The page it was asked in is gone. */
+let left = false
 const { form, busy, error, errors } = useSubmit(async () => {
-  await props.request.run?.()
-  went = true
-  open.value = false
+  try {
+    await props.request.run?.()
+    went = true
+    open.value = false
+  } finally {
+    if (left) props.answer(went)
+  }
 })
-// Also when the page it was asked in is gone before anybody answered.
-onUnmounted(() => props.answer(went))
+// Nobody answered any more. While it runs nobody can say yet whether it went through.
+onUnmounted(() => {
+  left = true
+  if (!busy.value) props.answer(went)
+})
 </script>
 
 <template>

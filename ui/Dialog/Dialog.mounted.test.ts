@@ -5,9 +5,12 @@ import { defineComponent, h, ref, type Component } from 'vue'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
 import Button from '../Button/Button.vue'
+import DateField from '../DateField/DateField.vue'
+import Field from '../Field/Field.vue'
 import Input from '../Input/Input.vue'
 import Sheet from '../Sheet/Sheet.vue'
 import Switch from '../Switch/Switch.vue'
+import { rememberFocus } from '../focus'
 import { useSubmit } from '../submit'
 import { useConfirm, type ConfirmRequest } from './confirm'
 import Dialog from './Dialog.vue'
@@ -209,6 +212,56 @@ test('asked from a sheet it stands over the sheet, when that one is wider', asyn
   expect([wide(384), wide(512)]).toEqual(['608px', 'auto'])
 })
 
+test('while the call runs what was sent stays as it is, the focus waits in the dialog and returns to the field', async () => {
+  const busy = ref(false)
+  const view = mount(defineComponent(() => () => h(Dialog, { modelValue: true, title: 'Rename', busy: busy.value }, () => h('input', { name: 'name' }))))
+  await rest()
+  const field = view.root.querySelector('input')!
+  expect(document.activeElement).toBe(field)
+  const back = rememberFocus()
+  busy.value = true
+  await rest()
+  expect([field.closest('[inert]') !== null, document.activeElement === view.root.querySelector('dialog')]).toEqual([true, true])
+  busy.value = false
+  await rest()
+  back()
+  expect([field.closest('[inert]'), document.activeElement === field]).toEqual([null, true])
+})
+
+test('as a preview it stands still: the page does not scroll to its error, its X is out of reach', async () => {
+  const { scrollIntoView } = HTMLElement.prototype
+  const scrolled: string[] = []
+  HTMLElement.prototype.scrollIntoView = function (this: Element) { scrolled.push(this.className) }
+  try {
+    const { dialog } = await rename(Dialog, { inline: true, error: 'They paid already.' })
+    expect([scrolled, dialog.querySelector('[data-modal-close]')!.closest('[inert]') !== null]).toEqual([[], true])
+    const error = ref<string>()
+    mount(defineComponent(() => () => h(Dialog, { modelValue: true, title: 'Void', error: error.value })))
+    await rest()
+    error.value = 'They paid already.'
+    await rest()
+    expect(scrolled).toEqual(['ui-dialog__error'])
+  } finally {
+    HTMLElement.prototype.scrollIntoView = scrollIntoView
+  }
+})
+
+test('a date changed by an arrow key counts as typed, though no field says so with an event', async () => {
+  const [open, day] = [ref(true), ref<string | null>('2027-01-08')]
+  const view = mount(defineComponent(() => {
+    const { form } = useSubmit(() => Promise.resolve())
+    return () => h(Dialog, { modelValue: open.value, 'onUpdate:modelValue': (now: boolean | undefined) => (open.value = now ?? false), title: 'Repair', form }, () => h(DateField, { name: 'ready', modelValue: day.value, 'onUpdate:modelValue': (now: string | null) => (day.value = now) }))
+  }))
+  await rest()
+  const field = view.root.querySelector('input')!
+  key(field, 'ArrowUp')
+  field.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp', bubbles: true }))
+  await rest()
+  expect(day.value).toBe('2027-01-09')
+  await escape(view.root.querySelector('dialog')!)
+  expect([open.value, view.root.querySelector('.ui-dialog__question') !== null]).toEqual([true, true])
+})
+
 test('danger is announced as an alert', async () => {
   expect((await rename(Dialog, { variant: 'danger' })).dialog.getAttribute('role')).toBe('alertdialog')
   expect((await rename(Dialog)).dialog.hasAttribute('role')).toBe(false)
@@ -277,6 +330,44 @@ describe('useConfirm', () => {
     await type(field, 'Books 2016 (a+b)')
     form.requestSubmit(button(dialog(), 'Destroy 2016'))
     expect([await answer, ran]).toEqual([true, 1])
+  })
+  test('a second question while the first one runs lies over it, and each gets its own answer', async () => {
+    const { confirm, dialog } = page()
+    let go = (): void => undefined
+    const first = confirm({ ...voids, run: () => new Promise<void>((resolve) => { go = resolve }) })
+    await rest()
+    const under = dialog()
+    under.querySelector('form')!.requestSubmit(button(under, 'Void invoice'))
+    await rest()
+    const second = confirm({ title: 'Void invoice 2026-0422?', action: 'Void invoice' })
+    await rest()
+    expect([under.isConnected, dialog() === under]).toEqual([true, false])
+    click(button(dialog(), 'Cancel'))
+    expect(await second).toBe(false)
+    go()
+    expect(await first).toBe(true)
+  })
+  test('has ids of its own: its title and its label name nothing on the page', async () => {
+    let confirm!: (request: ConfirmRequest) => Promise<boolean>
+    mount(defineComponent(() => {
+      confirm = useConfirm()
+      return () => h(Dialog, { modelValue: true, title: 'Books' }, () => h(Field, { label: 'Year' }, () => h(Input, { name: 'year' })))
+    }))
+    void confirm({ title: 'Destroy the books of 2015?', action: 'Destroy 2015', type: 'Books 2015' })
+    await rest()
+    const ids = [...document.querySelectorAll('[id]')].map(({ id }) => id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+  test('leaving the page while it runs answers with how it went', async () => {
+    const { confirm, view, dialog } = page()
+    let go = (): void => undefined
+    const answer = confirm({ ...voids, run: () => new Promise<void>((resolve) => { go = resolve }) })
+    await rest()
+    dialog().querySelector('form')!.requestSubmit(button(dialog(), 'Void invoice'))
+    await rest()
+    view.unmount()
+    go()
+    expect(await answer).toBe(true)
   })
   test('leaving the page takes the question along and answers false', async () => {
     const { confirm, view } = page()

@@ -66,6 +66,9 @@ const pull = usePull(sheet, () => (!pulls.value || props.busy ? undefined : edge
   border-radius: min(var(--ui-radius-card), var(--_in) * 1000);
   background: var(--ui-raised);
   --ui-table-head: var(--ui-table-head-card);
+  /* From the ink: a raised ground can have the very grey of the page's own rules. */
+  --ui-divider: color-mix(in srgb, var(--ui-ink) 16%, transparent);
+  --ui-table-rule: var(--ui-divider);
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
   /* Mostly it is the body that scrolls: DialogFrame.vue. */
@@ -81,6 +84,8 @@ const pull = usePull(sheet, () => (!pulls.value || props.busy ? undefined : edge
 .ui-sheet[data-size="sm"] { --_w: 20rem; }
 .ui-sheet[data-size="lg"] { --_w: 40rem; }
 .ui-sheet[data-size="xl"] { --_w: 56rem; }
+/* What it holds has headings of its own. */
+.ui-sheet:is([data-size="lg"], [data-size="xl"]) { --ui-dialog-title: var(--ui-text-xl); }
 
 .ui-sheet[data-side="right"] { inset: var(--_in) var(--_in) calc(var(--_in) + var(--ui-keyboard, 0px)) auto; padding-right: env(safe-area-inset-right, 0px); border-left-width: var(--ui-border-width); }
 .ui-sheet[data-side="left"] { inset: var(--_in) auto calc(var(--_in) + var(--ui-keyboard, 0px)) var(--_in); padding-left: env(safe-area-inset-left, 0px); border-right-width: var(--ui-border-width); }

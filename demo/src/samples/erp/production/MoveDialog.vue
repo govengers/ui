@@ -61,6 +61,4 @@ const { form, busy, error } = useSubmit(async () => {
 <style scoped>
 p { flex: 1 1 100%; margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 p[data-late] { color: var(--ui-danger); }
-/* There the foot of a dialog wraps upwards: what follows is read before the buttons. */
-@media (max-width: 40rem) { p { order: 1; } }
 </style>

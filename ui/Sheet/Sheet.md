@@ -51,11 +51,11 @@ Do not load:
 | `side` | `right \| left \| bottom` | `right` | the edge it comes from. `left` for filters and navigation, `bottom` where the width of the page counts. Phones (up to 48rem): always the bottom |
 | `size` | `sm \| md \| lg \| xl` | `md` | 20, 28, 40 or 56rem wide: filters, a form, a record, a document. A phone gives all its width |
 | `form` | `Submission['form']` | none | `form` of [`useSubmit`](../submit.md): body and actions stand in one `<form>`, Enter in a field sends it |
-| `busy` | `boolean` | `false` | the call runs: nothing closes it. Together with the Button's `loading` |
+| `busy` | `boolean` | `false` | the call runs: nothing closes it, and the body takes no input until the answer is there. Together with the Button's `loading` |
 | `error` | `string` | none | why the call failed, above the actions |
 | `dirty` | `boolean` | with `form` it finds out | something would be lost: closing asks first. `false`: never asks |
 | `persistent` | `boolean` | `false` | no X, no pull; Escape and a press beside it do nothing |
-| `inline` | `boolean` | `false` | open in the page flow, no modal; docs and previews only |
+| `inline` | `boolean` | `false` | open in the page flow, no modal, an X that does nothing; docs and previews only |
 
 ## Slots
 
@@ -63,14 +63,14 @@ Do not load:
 |------|-------|---------|
 | default | | the body; it scrolls between head and foot |
 | `header` | | in place of the heading; the X stays |
-| `actions` | `{ close }` | the Buttons, always in view, the act last. `close` for Cancel: it asks when something would be lost |
+| `actions` | `{ close }` | the Buttons, in view while the body scrolls, the act last. `close` for Cancel: it asks when something would be lost |
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
 | `update:modelValue` | `false` | the person closed it |
-| `close` | none | it closed, whoever did it |
+| `close` | none | it closed, whoever did it; not when the page it stands in goes |
 
 ## Motion
 
@@ -84,7 +84,9 @@ The button that saves carries the `data-action` of its call. The sheet is a `dia
 
 ## Gotchas
 
-- The first focus goes to the first field; on a touch screen to the sheet itself, whose keyboard would cover it.
+- The first focus goes to the first field; on a touch screen to the sheet itself, because the keyboard would cover it. In a
+  text without a control that is longer than the sheet it goes to the text: arrows and Page Down scroll it.
+- Where head and foot leave the body less than 12rem (large text, a phone on its side) the whole panel scrolls, its foot too.
 - Keep what it shows until it opens again: it is visible for `--ui-duration` after it closed.
 - A finger pulls it by its head and, once the body is at its start, by the body. Not from a field, a slider or something with
   `touch-action: none`: a piece that takes a drag itself sets that.

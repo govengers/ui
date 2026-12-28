@@ -22,19 +22,28 @@ const refusal = (message: string, status = 409) => Object.assign(new Error(messa
 
 // Bank details of a supplier.
 const supplier = reactive({ name: 'Holzhandel Brandhorst', holder: 'Brandhorst & Töchter KG', iban: 'DE12 5001 0517 0648 4898 90' })
+/** The form for it: what is typed, and the call that keeps it. */
+function useAccount(saved = (): void => undefined) {
+  const draft = reactive({ holder: supplier.holder, iban: supplier.iban })
+  const job = useSubmit(async () => {
+    await wait(900)
+    if (!/^DE\d{20}$/.test(draft.iban.replaceAll(' ', ''))) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { iban: 'A German IBAN has DE and 20 digits' } })
+    Object.assign(supplier, draft)
+    saved()
+  })
+  function reset() {
+    Object.assign(draft, { holder: supplier.holder, iban: supplier.iban })
+    job.clear()
+  }
+  return { draft, job, reset }
+}
+const shown = useAccount()
 const editing = ref(false)
-const draft = reactive({ holder: '', iban: '' })
+const { draft, job: bank, reset } = useAccount(() => { editing.value = false })
 function edit() {
-  Object.assign(draft, { holder: supplier.holder, iban: supplier.iban })
-  bank.clear()
+  reset()
   editing.value = true
 }
-const bank = useSubmit(async () => {
-  await wait(900)
-  if (!/^DE\d{20}$/.test(draft.iban.replaceAll(' ', ''))) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { iban: 'A German IBAN has DE and 20 digits' } })
-  Object.assign(supplier, draft)
-  editing.value = false
-})
 
 // Open invoices, two of them can be voided.
 const invoices = ref([
@@ -56,10 +65,10 @@ const voidInvoice = ({ number, customer, paid }: (typeof invoices.value)[number]
   },
 })
 
-const years = ref(['2016', '2017'])
+const years = ref(['2014', '2015'])
 const destroyYear = (year: string) => confirm({
   title: `Destroy the books of ${year}?`,
-  text: '1,904 receipts and 212 invoices go. The ten years for keeping them are over.',
+  text: `1,904 receipts and 212 invoices go. They had to be kept until ${day(`${Number(year) + 10}-12-31`)}.`,
   action: `Destroy ${year}`,
   danger: true,
   call: 'destroyYear',
@@ -84,6 +93,8 @@ const clauses = computed(() => [
 
 // Somebody new, in two steps.
 const inviting = ref(false)
+/** Each time a Stepper of its own: what the last person was invited with is no step of this one. */
+const round = ref(0)
 const step = ref('who')
 const guest = reactive({ mail: '', role: 'receipts' })
 const roles = [
@@ -97,6 +108,7 @@ const steps = computed((): StepItem[] => [
 function invite() {
   Object.assign(guest, { mail: '', role: 'receipts' })
   step.value = 'who'
+  round.value += 1
   inviting.value = true
 }
 const sizes = { sm: 'a question', md: 'a short form', lg: 'a text to read', xl: 'something to choose from' } as const
@@ -106,20 +118,20 @@ const size = ref<keyof typeof sizes>()
 <template>
   <section>
     <h2>Changing the bank details of a supplier</h2>
-    <Dialog inline title="Bank details" :description="`Payments go to this account from ${day('2027-01-02')} on.`">
+    <Dialog inline title="Bank details" :description="`Payments go to this account from ${day('2027-01-02')} on.`" :form="shown.job.form" :busy="shown.job.busy.value" :error="shown.job.error.value">
       <div class="fields">
-        <Field label="Account holder"><Input model-value="Brandhorst & Töchter KG" name="holder" /></Field>
-        <Field label="IBAN"><Input model-value="DE12 5001 0517 0648 4898 90" name="iban" /></Field>
+        <Field label="Account holder" :error="shown.job.errors['holder']" required><Input v-model="shown.draft.holder" name="holder" autocomplete="off" /></Field>
+        <Field label="IBAN" :error="shown.job.errors['iban']" required><Input v-model="shown.draft.iban" name="iban" autocomplete="off" spellcheck="false" /></Field>
       </div>
       <template #actions>
-        <Button>Cancel</Button>
-        <Button variant="primary">Save account</Button>
+        <Button :disabled="shown.job.busy.value" @click="shown.reset">Cancel</Button>
+        <Button type="submit" variant="primary" :loading="shown.job.busy.value" :done="shown.job.done.value">Save account</Button>
       </template>
     </Dialog>
   </section>
 
   <section>
-    <h2>A form: Enter sends it, what was typed is not lost by a press beside it</h2>
+    <h2>Opened from the page: Enter sends it, a press beside it loses nothing</h2>
     <div class="card">
       <dl>
         <dt>{{ supplier.name }}</dt>
@@ -155,7 +167,7 @@ const size = ref<keyof typeof sizes>()
     <h2>The name typed first, where a mistake costs dearly</h2>
     <ul class="rows">
       <li v-for="year in years" :key="year">
-        <span class="what">Books of {{ year }}<span class="muted">to keep until {{ day(`${Number(year) + 10}-12-31`) }}</span></span>
+        <span class="what">Books of {{ year }}<span class="muted">kept until {{ day(`${Number(year) + 10}-12-31`) }}</span></span>
         <Button @click="destroyYear(year)">Destroy</Button>
       </li>
     </ul>
@@ -183,7 +195,7 @@ const size = ref<keyof typeof sizes>()
     <h2>One step after the other</h2>
     <Button @click="invite"><template #icon><Icon name="plus" /></template>Invite somebody</Button>
     <Dialog v-model="inviting" title="Invite to the books" :dirty="guest.mail !== ''">
-      <Stepper v-model="step" label="Invite to the books" :steps="steps" @finish="inviting = false">
+      <Stepper :key="round" v-model="step" label="Invite to the books" :steps="steps" @finish="inviting = false">
         <template #default="{ step: { key }, errors }">
           <Field v-if="key === 'who'" label="Mail address" hint="The invitation goes there and is good for a week" :error="errors['mail']" required><Input v-model="guest.mail" name="mail" type="email" autocomplete="off" /></Field>
           <Field v-else label="Access" group><RadioGroup v-model="guest.role" name="role" :options="roles" /></Field>
@@ -202,7 +214,8 @@ const size = ref<keyof typeof sizes>()
 
   <section>
     <h2>Refused, and waiting for an answer</h2>
-    <div class="pair">
+    <!-- Pictures of two moments: nothing in them can be pressed. -->
+    <div class="pair" inert>
       <Dialog inline size="sm" variant="danger" title="Void invoice 2026-0431?" description="Kita Regenbogenland e.V. gets a cancellation by mail. The number stays used." error="They paid €1,000.00 already. Refund it first.">
         <template #actions><Button>Cancel</Button><Button variant="danger">Void invoice</Button></template>
       </Dialog>

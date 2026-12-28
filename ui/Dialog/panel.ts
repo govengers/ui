@@ -31,7 +31,7 @@ export interface Panel {
   /** For the <dialog>. */
   bind: ComputedRef<Record<string, unknown>>
   /** For the DialogFrame. */
-  frame: ComputedRef<FrameProps & { typed: Typed }>
+  frame: ComputedRef<FrameProps & { typed: Typed; preview: boolean }>
   /** The person closes it: asks when something would be lost. */
   close: () => void
   /** The question stands in place of the actions. */
@@ -61,7 +61,7 @@ export function usePanel(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   })
   // The question stays in place while the panel leaves, or the actions would be back for a moment.
   const discard = (): void => void (open.value = false)
-  const frame = computed(() => ({ title: props.title, description: props.description, form: props.form, busy: props.busy, error: props.error, persistent: props.persistent, typed: typed.on }))
+  const frame = computed(() => ({ title: props.title, description: props.description, form: props.form, busy: props.busy, error: props.error, persistent: props.persistent, typed: typed.on, preview: props.inline === true }))
   return { bind, frame, close, asking, discard }
 }
 
@@ -96,7 +96,7 @@ function useTyped() {
     form = event.currentTarget as HTMLFormElement
     if (!touched) before = held()
   }
-  /** It ends. A switch or a list of choices writes its field with the next render. */
+  /** It ends. A switch or a list of choices writes its field with the next render, and so does an arrow key in a date, without any `input`. */
   async function end(): Promise<void> {
     await nextTick()
     const now = held()
@@ -107,7 +107,7 @@ function useTyped() {
     } else touched ||= differs(now)
   }
   return {
-    on: { onPointerdownCapture: begin, onKeydownCapture: begin, onBeforeinputCapture: begin, onInput: end, onChange: end, onClick: end },
+    on: { onPointerdownCapture: begin, onKeydownCapture: begin, onBeforeinputCapture: begin, onInput: end, onChange: end, onClick: end, onKeyup: end },
     lost: () => earlier || (touched && differs(held())),
     forget: () => {
       touched = earlier = false

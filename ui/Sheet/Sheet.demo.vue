@@ -29,16 +29,25 @@ const repairs = ref<Repair[]>([
 ])
 const mechanics = ['Ines', 'Tomasz'].map((name) => ({ value: name, label: name }))
 
+/** The form for one of them: what is typed, and the call that keeps it. */
+function useOrder(saved = (): void => undefined) {
+  const draft = reactive<Repair>({ ...repairs.value[0]! })
+  const job = useSubmit(async () => {
+    await wait(700)
+    Object.assign(repairs.value.find(({ id }) => id === draft.id)!, draft)
+    saved()
+  })
+  function take(repair: Repair) {
+    Object.assign(draft, repair)
+    job.clear()
+  }
+  return { draft, job, take }
+}
+const shown = useOrder()
 const open = ref(false)
-const draft = reactive<Repair>({ ...repairs.value[0]! })
-const order = useSubmit(async () => {
-  await wait(700)
-  Object.assign(repairs.value.find(({ id }) => id === draft.id)!, draft)
-  open.value = false
-})
+const { draft, job: order, take } = useOrder(() => { open.value = false })
 function edit(repair: Repair) {
-  Object.assign(draft, repair)
-  order.clear()
+  take(repair)
   open.value = true
 }
 const confirm = useConfirm()
@@ -62,6 +71,10 @@ const filtering = ref(false)
 const who = ref<string[]>([])
 const onlyWaiting = ref(false)
 const found = computed(() => repairs.value.filter(({ mechanic, waits }) => (who.value.length === 0 || who.value.includes(mechanic)) && (!onlyWaiting.value || waits)))
+function unfilter() {
+  who.value = []
+  onlyWaiting.value = false
+}
 
 const history = ref(false)
 const steps = computed(() => [
@@ -71,12 +84,12 @@ const steps = computed(() => [
   ['2026-12-15T18:12:00', 'Leyla Sandkamp agreed by mail and asks for new brake pads, too.'],
   ['2026-12-16T08:15:00', 'Bearing 6903-2RS ordered with Radgroßhandel Hansen, 2 pieces.'],
   ['2026-12-18T11:30:00', `Hansen: the bearing comes on ${day('2027-01-05')}, the holidays are in between.`],
-  ['2026-12-18T11:45:00', 'Leyla Sandkamp told by phone. She takes a loan bike, no. 3.'],
-  ['2026-12-21T10:10:00', 'Brake pads front and rear replaced, discs measured: 1.6 mm, good until spring.'],
+  ['2026-12-18T11:45:00', 'Leyla Sandkamp told by phone. She takes a loan bike, no.\u00a03.'],
+  ['2026-12-21T10:10:00', 'Brake pads front and rear replaced, discs measured: 1.6\u00a0mm, good until spring.'],
   ['2026-12-21T10:55:00', 'Tires pumped to 3.5 bar, a cut in the rear one marked.'],
   ['2026-12-22T14:00:00', 'Moved to the cellar, place 12, until the bearing is there.'],
   ['2026-12-28T09:30:00', `Hansen confirms ${day('2027-01-05')}. Ready on ${day('2027-01-08')}, as agreed.`],
-])
+].reverse())
 
 const parts = ref(false)
 const choosing = ref(false)
@@ -88,17 +101,17 @@ const size = ref<keyof typeof sizes>()
 <template>
   <section>
     <h2>A repair order beside its list</h2>
-    <Sheet inline title="Repair R-1182" :description="`Cargo bike of Leyla Sandkamp, here since ${day('2026-12-14')}`">
+    <Sheet inline title="Repair R-1182" :description="`Cargo bike of Leyla Sandkamp, here since ${day('2026-12-14')}`" :form="shown.job.form" :busy="shown.job.busy.value" :error="shown.job.error.value">
       <div class="fields">
-        <Field label="What is to be done"><Textarea model-value="Motor makes a noise under load. Rear brake pads are down." name="work" :rows="2" /></Field>
+        <Field label="What is to be done" :error="shown.job.errors['work']" required><Textarea v-model="shown.draft.work" name="work" :rows="2" /></Field>
         <div class="two">
-          <Field label="Mechanic"><Select model-value="Tomasz" name="mechanic" :options="mechanics" /></Field>
-          <Field label="Ready on"><DateField model-value="2027-01-08" name="ready" /></Field>
+          <Field label="Mechanic"><Select v-model="shown.draft.mechanic" name="mechanic" :options="mechanics" /></Field>
+          <Field label="Ready on" :error="shown.job.errors['ready']" required><DateField v-model="shown.draft.ready" name="ready" min="2026-12-28" /></Field>
         </div>
       </div>
       <template #actions>
-        <Button>Cancel</Button>
-        <Button variant="primary">Save repair</Button>
+        <Button :disabled="shown.job.busy.value" @click="shown.take(repairs[0]!)">Cancel</Button>
+        <Button type="submit" variant="primary" :loading="shown.job.busy.value" :done="shown.job.done.value">Save repair</Button>
       </template>
     </Sheet>
   </section>
@@ -138,13 +151,17 @@ const size = ref<keyof typeof sizes>()
       <Button @click="filtering = true"><template #icon><Icon name="funnel" /></template>Filter</Button>
       <span class="muted">{{ found.length }} of {{ repairs.length }} repairs</span>
     </div>
+    <ul v-if="found.length > 0" class="found">
+      <li v-for="{ id, bike, mechanic, waits } in found" :key="id"><span>{{ bike }}</span><span class="muted">{{ mechanic }}{{ waits ? ', waits for a part' : '' }}</span></li>
+    </ul>
+    <p v-else class="found">No repair {{ who.length === 1 ? `of ${who[0]} ` : '' }}waits for a part. <Button size="sm" @click="unfilter">Clear filters</Button></p>
     <Sheet v-model="filtering" title="Filter" side="left" size="sm">
       <div class="fields">
         <Field label="Mechanic" group><Checkbox v-for="{ value, label } in mechanics" :key="value" v-model="who" name="mechanic" :value="value" :label="label" /></Field>
         <Field label="State" group><Checkbox v-model="onlyWaiting" name="waits" label="Waits for a part" /></Field>
       </div>
       <template #actions>
-        <Button variant="ghost" @click="who = []; onlyWaiting = false">Clear</Button>
+        <Button variant="ghost" @click="unfilter">Clear</Button>
         <Button variant="primary" @click="filtering = false">{{ found.length === 1 ? 'Show 1 repair' : `Show ${found.length} repairs` }}</Button>
       </template>
     </Sheet>
@@ -171,10 +188,11 @@ const size = ref<keyof typeof sizes>()
 
   <section>
     <h2>Refused, and on its way</h2>
-    <div class="pair">
-      <Sheet inline size="sm" title="Repair R-1185" error="Ines changed this order a minute ago. Reload it to see what is new.">
+    <!-- Pictures of two moments: nothing in them can be pressed. -->
+    <div class="pair" inert>
+      <Sheet inline size="sm" title="Repair R-1185" error="Ines changed this order a minute ago. Take her version, then add yours.">
         <Field label="Ready on"><DateField model-value="2027-01-05" name="ready" /></Field>
-        <template #actions><Button>Cancel</Button><Button variant="primary">Save repair</Button></template>
+        <template #actions><Button>Cancel</Button><Button variant="primary">Take her version</Button></template>
       </Sheet>
       <Sheet inline size="sm" busy title="Repair R-1191">
         <Field label="Ready on"><DateField model-value="2027-01-05" name="ready" disabled /></Field>
@@ -195,7 +213,10 @@ const size = ref<keyof typeof sizes>()
 <style scoped>
 .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--ui-space-4); }
-.back { margin-inline-start: calc(-1 * var(--ui-control-px)); }
+/* Its icon stands on the edge of the fields. */
+.back { margin-inline-start: calc(-0.4 * var(--ui-control-h) - var(--ui-border-width)); }
+.found { max-width: 32rem; margin: var(--ui-space-3) 0 0; padding: 0; list-style: none; }
+.found li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--ui-space-4); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .list { max-width: 44rem; margin: 0; padding: 0; list-style: none; border-block: var(--ui-border-width) solid var(--ui-divider); }
 .row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto 5.5rem auto; align-items: center; gap: var(--ui-space-4); padding: var(--ui-space-2); }
 .row + .row { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
@@ -211,7 +232,7 @@ const size = ref<keyof typeof sizes>()
 .price { text-align: end; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
 .steps { display: grid; gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }
-.steps li { display: grid; }
+.steps li { display: grid; text-wrap: pretty; }
 .parts { margin: 0; padding: 0; list-style: none; }
 .parts li { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-4); padding-block: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .parts li > :first-child { display: grid; }
