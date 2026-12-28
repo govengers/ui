@@ -2,7 +2,7 @@
 // speaks, where it leads back to, and what one does with it.
 import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter, type RouteLocationRaw } from 'vue-router'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useConfirm } from '../../../../ui/Dialog/confirm'
 import { useNow } from '../../../../ui/now'
 import { useAct } from './act'
@@ -29,6 +29,7 @@ export const inColumn = ref(true)
 export function useTalking() {
   const { t } = useI18n()
   const router = useRouter()
+  const route = useRoute()
   const words = useWords()
   const confirm = useConfirm()
   const { quietly } = useAct()
@@ -42,6 +43,8 @@ export function useTalking() {
   /** "Seun Adeyi", "#harbour-museum". */
   const nameOf = ({ id }: Pick<Huddle, 'id'>): string => words.where(id)
   const titleOf = (one: Huddle): string => t(one.state === 'calling' ? 'chat.huddle.calling' : one.state === 'unanswered' ? 'chat.huddle.unanswered' : inChannel(one) ? 'chat.huddle.titleRoom' : 'chat.huddle.title', { name: nameOf(one) })
+  /** Its pane is open, with mute and leave at the foot: no second bar is needed. */
+  const opened = computed(() => route.query['side'] === 'huddle' && talk.value !== undefined && talk.value.state !== 'unanswered')
   /** The conversation with the talk beside it. */
   const placeOf = (id: Id): RouteLocationRaw => {
     const at = addressOf({ conversation: id }) as { path: string }
@@ -64,6 +67,6 @@ export function useTalking() {
   }
   const leave = (): Promise<void> => { const last = talk.value; return quietly(() => { leaveHuddle(); goes(last) }) }
   const muted = computed({ get: () => talk.value?.muted ?? false, set: (now) => void quietly(() => muteHuddle({ muted: now })) })
-  return { talk, ended, runs, speaker, nameOf, titleOf, inChannel, show, start, leave, muted }
+  return { talk, ended, runs, opened, speaker, nameOf, titleOf, inChannel, show, start, leave, muted }
 }
 export type Talking = ReturnType<typeof useTalking>

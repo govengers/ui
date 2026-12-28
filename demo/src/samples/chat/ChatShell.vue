@@ -76,7 +76,7 @@ const foot = useTemplateRef<HTMLElement>('foot')
 const footWidth = useWidth(() => foot.value, foot)
 /** A column that is folded, a rail or not there has no room for it. */
 watch([footWidth, rings], () => { inColumn.value = footWidth.value >= 12 }, { flush: 'post' })
-const over = computed(() => rings.value && !inColumn.value && !(route.query['side'] === 'huddle' && talking.talk.value !== undefined && talking.talk.value.state !== 'unanswered'))
+const over = computed(() => rings.value && !inColumn.value && !talking.opened.value)
 
 useShortcuts(() => t('chat.keys.everywhere'), () => [
   { keys: '/', label: t('chat.results.field'), run: () => void router.push({ name: 'search' }) },
