@@ -64,8 +64,8 @@ function go(by: 1 | -1): void {
   if (next) void router.push(next.to!)
 }
 useShortcuts(() => t('agents.nav.agents'), () => (known.value ? [
-  { keys: 'alt+arrowdown', label: t('agents.agent.keys.next'), run: () => go(1), inFields: true },
-  { keys: 'alt+arrowup', label: t('agents.agent.keys.previous'), run: () => go(-1), inFields: true },
+  { keys: 'alt+arrowdown', label: t('agents.agent.keys.next'), run: () => go(1), repeat: true },
+  { keys: 'alt+arrowup', label: t('agents.agent.keys.previous'), run: () => go(-1), repeat: true },
 ] : []))
 </script>
 
