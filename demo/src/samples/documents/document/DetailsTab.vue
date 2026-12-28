@@ -79,7 +79,13 @@ h3 { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-md); }
 .place { max-inline-size: 100%; padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; color: inherit; font: inherit; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
 @media (hover: hover) { .place:hover { color: var(--ui-accent); } }
 .place[data-lit] { color: var(--ui-accent); }
-/* A finger gets more than the words, the row stays as high as the others. */
-@media (pointer: coarse) { .place { position: relative; } .place::after { content: ''; position: absolute; inset: -.6875rem -.5rem; } }
+/* A finger gets more than the words, and rows that keep apart. */
+@media (pointer: coarse) {
+  .details :deep(.ui-description-list) { row-gap: var(--ui-space-3); }
+  .place { position: relative; }
+  .place::after { content: ''; position: absolute; inset: -.75rem -.5rem; }
+}
+/* It can be changed, said as the other values say it. */
+@media (hover: hover) { .details :deep(.ui-description__value .ui-value-picker__words) { text-decoration: underline dotted 1px var(--ui-border-strong); text-underline-offset: 0.3em; } }
 .unsure { color: var(--ui-warning); font-size: var(--ui-text-xs); }
 </style>

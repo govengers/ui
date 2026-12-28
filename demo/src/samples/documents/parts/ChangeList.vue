@@ -39,6 +39,7 @@ const words = useWords()
 .head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-3); margin-block-end: var(--ui-space-1); }
 h3 { margin: 0; font-size: var(--ui-text-md); }
 a { flex: none; }
+@media (pointer: coarse) { a { position: relative; } a::after { content: ''; position: absolute; inset: -.75rem -.5rem; } }
 ol { display: grid; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: none; }
 .heading { display: block; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .words { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; text-wrap: pretty; }
