@@ -51,7 +51,7 @@ async function close(focused: boolean): Promise<void> {
   </DescriptionEditor>
   <div v-else ref="box" class="ui-description" :data-typed="typed || undefined">
     <DescriptionChoice v-if="edit?.options && save" :item="item" :edit="edit" :save="save"><template v-if="$slots['value'] && !empty" #default><slot name="value" /></template></DescriptionChoice>
-    <span v-else class="ui-description__value" :class="{ 'ui-changed': changed }" :data-empty="empty || undefined" :data-own="(!empty && $slots['value']) || undefined" @click="pick">
+    <span v-else class="ui-description__value" :class="{ 'ui-changed': changed }" :data-empty="empty || undefined" :data-own="(!empty && $slots['value'] !== undefined) || undefined" @click="pick">
       <template v-if="empty">{{ item.empty ?? t('ui.noValue') }}</template>
       <slot v-else name="value">
         <RouterLink v-if="item.to" :to="item.to">{{ item.value }}</RouterLink>

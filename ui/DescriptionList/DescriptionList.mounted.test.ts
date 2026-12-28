@@ -41,6 +41,8 @@ test('a slot stands in for a value, not for a missing one', () => {
   const badge = { 'value-state': () => h('b', 'Waiting') }
   expect(show(() => [{ key: 'state', label: 'State', value: 'waiting' }], {}, badge).value().textContent).toBe('Waiting')
   expect(show(() => [{ key: 'state', label: 'State' }], {}, badge).value().textContent).toBe('Not set')
+  // That it is there is said without the function of the slot.
+  expect(show(() => [{ key: 'state', label: 'State', value: 'waiting' }], {}, badge).value().querySelector('[data-own]')?.getAttribute('data-own')).toBe('true')
 })
 
 test('an address goes on in the next line after the @ or before a dot, and reads as one', () => {
