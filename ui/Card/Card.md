@@ -69,7 +69,7 @@ Do not load:
 
 ## Recipes
 
-A Table with its sum under the figures. In a card a Table has no frame and no corners, there is nothing to switch off:
+A Table with its sum under the figures. In a card a Table has no frame, no corners and no strong line of its own, there is nothing to switch off:
 
 ```vue
 <Card title="Open invoices" description="3 open, 1 overdue" flush>

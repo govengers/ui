@@ -75,6 +75,8 @@ const id = useId()
      rows may reach further out. */
   --ui-table-frame: 0px;
   --ui-table-radius: 0px;
+  /* Its strong line, too: the rule over the title is that line, and two of them box the title in. */
+  --ui-table-edge: 0px;
   --ui-table-head: var(--ui-table-head-card);
   --ui-table-inset: var(--ui-table-bleed);
   --ui-table-out: var(--ui-table-bleed);

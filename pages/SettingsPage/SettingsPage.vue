@@ -112,6 +112,10 @@ useAgentAction(updateMe, (params) => connection.value.call(calls.updateMe, {}, p
   .settings-page[data-sections="list"] .settings-page__list { display: block; position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-page-p)); }
   .settings-page[data-sections="list"] :deep(.ui-page-header__tabs) { display: none; }
 }
+/* Under the tabs their line is the rule of the first section (Card.vue); the list, hidden here, stands between the two. */
+@container (max-width: 55.99rem) {
+  .settings-page__list + :deep(.ui-card), .settings-page__list + :deep(* .ui-card:first-child:not(.settings-page__list + * :not(:first-child) *)) { --ui-card-rule: transparent; --ui-card-lead: 0px; }
+}
 /* A look with the head of the page in the margin has the tabs under the title there, one below the other: that is the list. */
 @container style(--ui-page-head: beside) {
   .settings-page[data-sections="list"] .settings-page__body { grid-template-columns: minmax(0, 1fr); }
