@@ -30,7 +30,7 @@ const write = (): void => void router.push(addressOf({ conversation: openDirect(
 
 <template>
   <template v-if="id === state.me || person.app">{{ person.name }}</template>
-  <HoverCard v-else :label="person.name">
+  <HoverCard v-else :label="person.name" placement="top">
     <button type="button" class="name">{{ person.name }}</button>
     <template #card="{ close }">
       <div class="who">
