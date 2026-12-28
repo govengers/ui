@@ -172,7 +172,7 @@ const dock = ref(window.innerWidth > 1100)
     <h2>A list of the application's own under the areas</h2>
     <div class="frame">
       <div class="screen">
-        <AppShell title="Harlow Supplies" :nav="areas('list', '', ['Orders', 'Customers', 'Items'])" :account="account" layout="sidebar">
+        <AppShell title="Harlow Supplies" :nav="areas('list', '', ['Orders', 'Customers', 'Items'])" :account="account" layout="sidebar" list-unread>
           <template #navList><NavList :entries="conversations" label="Conversations" size="sm" :current="route.query['list'] ? null : undefined" /></template>
           <Page v-if="route.query['list']"><PageHeader :title="pageOf('list', '').title" /><Table :columns="pageOf('list', '').columns" :rows="pageOf('list', '').rows" row-key="0" /></Page>
           <Page v-else width="content">

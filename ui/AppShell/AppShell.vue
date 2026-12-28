@@ -35,6 +35,8 @@ const props = withDefaults(defineProps<{
   layout?: 'bar' | 'sidebar' | 'top' | 'tiles' | undefined
   /** `top`: the bar reaches both edges on every page. For an application in which some pages do and some do not, or its areas would jump. */
   wide?: boolean | undefined
+  /** Something is new in the `navList`: on a phone, where that list is in More, More says so. */
+  listUnread?: boolean | undefined
   /** `false` takes the phone's tabs away: a conversation or a form that was opened over them. */
   tabs?: boolean | undefined
   /** On tablets and phones the dock shrinks to a strip so a guide or drive plan can reach the page. */
@@ -69,12 +71,17 @@ const shape = computed(() => props.layout === 'tiles' ? 'tiles' : size.value ===
 /** The person stands at the foot of the column where there is one, else at the end of the bar. */
 const atFoot = computed(() => !props.bare && !phone.value && !inBar.value)
 
-/** Beside the page while that keeps a phone's width; as a strip, or beside a list of its own on a tablet, the dock lies over it. */
-const over = computed(() => room.value === 'phone' || (room.value === 'rail' && (!!props.dockCollapsed || (inBar.value && !!slots.navList))))
+/** The dock stands beside the page, and lies over it on a phone, or as a strip. */
+const over = computed(() => room.value === 'phone' || (room.value === 'rail' && !!props.dockCollapsed))
+/** The application's list gives its column to who wants the room: who folds the areas, and a dock where the page would have less than a phone. */
+const listAway = (): boolean => (canFold.value && folded.value)
+  || (!!slots.dock && !props.dockCollapsed && (room.value === 'rail' || (props.layout === 'tiles' && !margin.value)))
 /** On a phone an open dock lies over all but the top bar: what it covers is out of the keyboard's way, too. */
 const covered = computed(() => phone.value && !props.dockCollapsed && !props.bare)
 onUpdated(() => {
-  if (document.activeElement?.closest('.ui-app-shell__body[inert], .ui-app-shell__tabs[inert]')) goOnAt(shell.value?.querySelector('.ui-app-shell__dock'))
+  const held = document.activeElement
+  if (held?.closest('.ui-app-shell__body[inert], .ui-app-shell__tabs[inert]')) goOnAt(shell.value?.querySelector('.ui-app-shell__dock'))
+  else if (held?.closest('.ui-app-shell__side [hidden], .ui-app-shell__side[hidden]')) (shell.value?.querySelector<HTMLElement>('.ui-app-shell__fold') ?? main.value)?.focus({ preventScroll: true })
 })
 
 /** Closed, it gives the keyboard back to what opened it. A dock that sees to that itself has let go of it by then. */
@@ -137,11 +144,11 @@ function skip(): void {
           </div>
         </div>
       </header>
-      <div v-if="!bare && !phone && (!inBar || $slots.navList)" class="ui-app-shell__side" data-sticks>
+      <div v-if="!bare && !phone && (!inBar || $slots.navList)" class="ui-app-shell__side" data-sticks :hidden="(inBar && listAway()) || undefined">
         <div class="ui-app-shell__scroll">
           <nav v-if="!inBar && nav.length > 0" class="ui-app-shell__nav" :aria-label="t('ui.mainNav')"><NavList :entries="nav" :shape="shape" :remember="remember" /></nav>
-          <!-- Who folds the column wants the room, not the list in a column of its own. -->
-          <div v-if="$slots.navList && !(canFold && folded)" class="ui-app-shell__list"><slot name="navList" /></div>
+          <!-- Away it is hidden, not gone: which groups are folded and where it was scrolled to stays. -->
+          <div v-if="$slots.navList" class="ui-app-shell__list" :hidden="listAway() || undefined"><slot name="navList" /></div>
         </div>
         <div v-if="!inBar && ($slots.navFooter || account)" class="ui-app-shell__foot">
           <div v-if="$slots.navFooter" class="ui-app-shell__nav-footer"><slot name="navFooter" /></div>
@@ -160,7 +167,7 @@ function skip(): void {
     <Transition name="ui-app-shell-dock" @before-enter="onDockEnter" @before-leave="onDockLeave"><aside v-if="$slots.dock" class="ui-app-shell__dock" data-sticks><slot name="dock" /></aside></Transition>
     <Transition name="ui-app-shell-tabs">
       <div v-if="hasTabs" class="ui-app-shell__tabs" data-sticks :inert="(covered && !!$slots.dock) || undefined">
-        <ShellTabs :nav="nav" :most="most" :remember="remember">
+        <ShellTabs :nav="nav" :most="most" :remember="remember" :list-unread="listUnread">
           <template v-if="$slots.navList" #list><slot name="navList" /></template>
           <template v-if="$slots.navFooter" #footer><slot name="navFooter" /></template>
         </ShellTabs>

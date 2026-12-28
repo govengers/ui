@@ -126,7 +126,7 @@ test('the person stands at the foot of the column, in a bar and on phones in the
     const root = await shell(areas(3), { at, layout, account })
     expect(place(root), `${layout} at ${at}`).toEqual([...expected])
     expect(root.querySelectorAll('.ui-shell-account').length).toBe(1)
-    expect(root.querySelector('.ui-shell-account')!.getAttribute('aria-label')).toBe('Account, Jana Behrens')
+    expect(root.querySelector('.ui-shell-account')!.getAttribute('aria-label')).toBe('Account, Jana Behrens, Harlow Freight')
     view!.unmount()
   }
 })
@@ -182,6 +182,11 @@ test('what is new or late in an area is said by its tab, and by More for those b
   const nav = [...areas(4), { label: 'Trucks', icon: 'truck', to: '/trucks', unread: true, mark: { icon: 'triangle-exclamation-point', label: 'One is late', tone: 'warning' } }, { label: 'Reports', icon: 'folder', to: '/reports' }] satisfies NavEntry[]
   const root = await shell(nav, { at: phone })
   expect([...more(root)!.querySelectorAll('.ui-visually-hidden')].map(each => each.textContent)).toEqual(['Unread', 'One is late'])
+})
+
+test('More says that something is new in the list of the application, which it holds', async () => {
+  const root = await shell(areas(3), { at: phone, slots: ['navList'], listUnread: true })
+  expect(more(root)!.dataset['unread']).toBe('true')
 })
 
 test('with enlarged letters there are fewer tabs, none of them cut', async () => {
@@ -284,8 +289,16 @@ test('on a tablet the dock stands beside the page, which keeps a phone of room; 
   await settle()
   expect(over(root)).toBe(true)
   view!.unmount()
-  // Two columns beside it are too much.
-  expect(over(await shell(areas(3), { at: tablet, layout: 'top', slots: ['dock', 'navList'] }))).toBe(true)
+  // A list in a column of its own gives it up meanwhile, and keeps what was folded in it.
+  for (const layout of ['bar', 'tiles', 'top']) {
+    const wide = await shell(areas(3), { at: tablet, layout, slots: ['navList'] })
+    const list = wide.querySelector('.in-navList')!
+    expect([layout, list.closest('[hidden]')]).toEqual([layout, null])
+    state.slots = ['navList', 'dock']
+    await settle()
+    expect([over(wide), wide.querySelector('.in-navList') === list, !!list.closest('[hidden]')]).toEqual([false, true, true])
+    view!.unmount()
+  }
 })
 
 test("the application's list stands in the column, and beside a bar in one of its own", async () => {
@@ -385,7 +398,7 @@ test('the person folds the column by its knob or by Ctrl B; it stays so, and the
   expect(knob(root)!.getAttribute('aria-label')).toBe(messages.en.ui.navFold)
   knob(root)!.click()
   await settle()
-  const form = () => [shellOf(root).dataset['size'], shellOf(root).hasAttribute('data-dock-over'), !!root.querySelector('.in-navList')]
+  const form = () => [shellOf(root).dataset['size'], shellOf(root).hasAttribute('data-dock-over'), !root.querySelector('.in-navList')!.closest('[hidden]')]
   // As narrow as on a tablet, but the dock keeps its place beside the page: there is room for it.
   expect(form()).toEqual(['rail', false, false])
   expect(knob(root)!.getAttribute('aria-label')).toBe(messages.en.ui.navUnfold)

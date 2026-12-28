@@ -254,7 +254,7 @@
 .ui-app-shell[data-layout="tiles"] .ui-app-shell__side { --_col: var(--ui-tiles-w); }
 .ui-app-shell:is([data-size="rail"], [data-layout="tiles"]):not([data-layout="top"]) {
   .ui-app-shell__side { display: grid; grid-template: minmax(0, 1fr) auto / var(--_col); width: auto; }
-  .ui-app-shell__side:has(.ui-app-shell__list) { grid-template-columns: var(--_col) var(--ui-sidebar-w); }
+  .ui-app-shell__side:has(.ui-app-shell__list:not([hidden])) { grid-template-columns: var(--_col) var(--ui-sidebar-w); }
   .ui-app-shell__scroll { display: contents; }
   .ui-app-shell__nav, .ui-app-shell__list { overflow: auto; overscroll-behavior: contain; padding: var(--ui-space-2); }
   .ui-app-shell__nav { --_nav-in: min(var(--ui-nav-inset), var(--ui-space-1)); --ui-nav-list-pad: 0px; padding-inline: var(--_nav-in); }
@@ -264,6 +264,8 @@
 }
 /* top with a list: only the list stands at the side. */
 .ui-app-shell[data-layout="top"] .ui-app-shell__side { width: calc(var(--ui-sidebar-w) + var(--_start)); }
+
+.ui-app-shell :is(.ui-app-shell__side, .ui-app-shell__list)[hidden] { display: none; }
 
 .ui-app-shell__body { grid-area: body; display: flex; flex-direction: column; min-width: 0; }
 /* Its banners are parts of the body: one that stays (data-stays) then sticks as long as the page is. */

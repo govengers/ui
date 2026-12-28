@@ -85,6 +85,7 @@ const account: Account = { name: 'Jana Behrens', detail: 'Sales', menu: [{ label
 | `layout` | `'bar' \| 'sidebar' \| 'top' \| 'tiles'` | `'bar'` | see below; once per application |
 | `wide` | `boolean` | `false` | in `top`: the bar reaches both edges on every page. Set it where some pages are `full` or `fill` and others are not: without it the areas stand elsewhere from page to page |
 | `tabs` | `boolean` | `true` | `false` takes the phone's tabs away while a conversation or a form is open over them; that page needs a way back (`back` of PageHeader) |
+| `listUnread` | `boolean` | `false` | something is new in the `navList`: on a phone, where that list is in More, More says so |
 | `dockCollapsed` | `boolean` | `false` | on tablets and phones the dock is a strip, so that a guide reaches the page |
 | `remember` | `string` | `'ui.nav'` for the column | the key under which this browser keeps which groups are folded, and with `.column` whether the column is. Give one where two applications share an address |
 
@@ -97,7 +98,8 @@ const account: Account = { name: 'Jana Behrens', detail: 'Sales', menu: [{ label
 
 In `bar` and `sidebar` a look can leave the icons out of the open column (`--ui-sidebar-icon: none`, as `neutral` does); folded, on a
 tablet and on a phone they are there. In both the person can fold the column at its edge: names under icons as on a tablet, and
-the room goes to the page. The `navList` is away while it is folded; the dock keeps its place.
+the room goes to the page. The `navList` is hidden while it is folded, with its groups and its place as they were; the dock
+keeps its place.
 
 ## Events
 
@@ -113,7 +115,7 @@ None.
 | `navList` | the application's own list under the areas, a `NavList`. In `top` it is a column at the side, on phones it is in More |
 | `navFooter` | one line at the foot: a switch of the workspace, a version. On phones it is in More |
 | `banners` | above the page, on every page. One with the attribute `data-stays` sticks under the top bar |
-| `dock` | a panel beside the page, over it on phones: `AgentDock`. On a tablet it takes at most 45 percent, so the page keeps the width of a phone; in `top` with a `navList` it lies over the page there. Put `v-if` on the slot |
+| `dock` | a panel beside the page, over it on phones: `AgentDock`. On a tablet it takes at most 45 percent, and the `navList` gives its column meanwhile, so the page keeps the width of a phone. Put `v-if` on the slot |
 
 ## Keys
 
@@ -124,7 +126,8 @@ None.
 | `Escape` | closes More, a group beside the rail, the account's menu |
 | `Ctrl B`, `Cmd B` | folds the column and unfolds it, where there is one with names |
 
-A tap on the tab of the page one is on goes back to its top.
+A tap on the tab of the page one is on goes back to its top, or to that of the pane on the screen, and opens the area as its tab does:
+what was opened beside a list is closed.
 
 On a phone an open dock covers the page and the tabs, and the keyboard and a screen reader pass over both. A dock that
 closes gives the focus back to what opened it.

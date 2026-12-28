@@ -12,7 +12,7 @@ import NavList from '../NavList/NavList.vue'
 import { useTravel } from '../NavList/travel'
 import Sheet from '../Sheet/Sheet.vue'
 
-const props = defineProps<{ nav: readonly Entry[]; most: number; remember?: string | undefined }>()
+const props = defineProps<{ nav: readonly Entry[]; most: number; remember?: string | undefined; listUnread?: boolean | undefined }>()
 const slots = defineSlots<{ list?: () => unknown; footer?: () => unknown }>()
 const { t } = useI18n()
 const route = useRoute()
@@ -28,7 +28,7 @@ const current = computed(() => currentOf(itemsOf(props.nav), route, router))
 /** A page that is no area belongs to the application's own list, which is in More. */
 const behind = computed(() => current.value ? !tabs.value.includes(current.value.item) : !!slots.list && route.matched.length > 0)
 /** What waits behind More is said on More. */
-const waiting = computed(() => waitsIn(rest.value))
+const waiting = computed(() => { const inside = waitsIn(rest.value); return { ...inside, unread: inside.unread ?? (props.listUnread || undefined) } })
 useTravel(row, () => behind.value ? 'more' : current.value && keyOf(current.value.item))
 
 // Any navigation closes it; so does a tap on the page one is on, which is none.
@@ -39,8 +39,10 @@ function onClick(event: MouseEvent): void {
 /** A tap on the tab of the page one is on goes back to its top, as everywhere on a phone. */
 function toTop(event: MouseEvent): void {
   if (!(event.target as Element).closest('a[aria-current="page"]')) return
-  const box = scroller(row.value!) ?? document.scrollingElement
-  box?.scrollTo({ top: 0, behavior: getComputedStyle(row.value!).getPropertyValue('--ui-motion').trim() === '0' ? 'auto' : 'smooth' })
+  const behavior = getComputedStyle(row.value!).getPropertyValue('--ui-motion').trim() === '0' ? 'auto' : 'smooth'
+  // A page that fills the screen does not scroll: the pane that is on the screen does.
+  const panes = [...row.value!.closest('.ui-app-shell')?.querySelectorAll('.ui-page[data-width="fill"], .ui-page[data-width="fill"] *') ?? []].filter(box => box.scrollTop > 0 && /auto|scroll/.test(getComputedStyle(box).overflowY) && !box.closest('[inert]'))
+  for (const box of [scroller(row.value!) ?? document.scrollingElement, ...panes]) box?.scrollTo({ top: 0, behavior })
 }
 </script>
 
