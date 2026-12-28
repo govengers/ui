@@ -23,6 +23,8 @@ export const exempt: Exempt[] = [
   { selector: '.ui-markdown li > input[type="checkbox"]:disabled', why: 'not a target: the task box of rendered markdown is disabled, it takes no pointer action' },
   { selector: '.ui-empty-state__description a', why: 'inline: a link in the sentence of the description' },
   { selector: '.ui-checkbox__label a', why: 'inline: a link in the sentence of a checkbox label' },
+  { selector: '.ui-citation-mark', why: 'inline: a number behind a sentence; an area around it takes the finger, too' },
+  { selector: 'button.ui-reactions__mark', why: 'its ::before is 44 px high and takes the finger; the probe measures the box' },
 ]
 
 /** Too small when the probe was written (18.11.2026) and not fixed yet; each piece has a line in TODO.md. */
