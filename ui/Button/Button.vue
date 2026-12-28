@@ -136,7 +136,8 @@ function guard(event: MouseEvent): void {
 .ui-button__label { min-width: 0; overflow: clip; text-overflow: ellipsis; }
 /* The full width of its place, and more than one line where that is still too little (a phone, German). */
 .ui-button[data-block] { display: flex; flex-shrink: 1; width: 100%; padding-block: calc(var(--_h) * 0.18); white-space: normal; }
-.ui-button[data-block] .ui-button__label { text-wrap: balance; }
+/* A word longer than the place breaks: cut, one could not read what one presses. */
+.ui-button[data-block] .ui-button__label { overflow-wrap: anywhere; text-wrap: balance; }
 /* An icon beside the words is as high as they are; alone it has the middle size, in a small Button the small one. */
 .ui-button:is([data-size="sm"], :has(> .ui-button__label)):not([data-size="lg"]) { --ui-icon-md: var(--ui-icon-sm); }
 

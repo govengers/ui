@@ -59,7 +59,7 @@ Do not load:
 | `done` | `boolean` | `false` | it went through: `done` of `useSubmit`, true for 1.5 s. A tick in the place of the content; a press works |
 | `disabled` | `boolean` | `false` | native `disabled` on a `<button>`, `aria-disabled` on a link, with a `reason` and while it holds the focus; `loading` wins while both are set |
 | `reason` | `string` | none | why it is disabled, one sentence: its description and its tooltip, which a press shows as well, by a finger too; the Button stays in the tab order |
-| `block` | `boolean` | `false` | full width; a long label takes a second line |
+| `block` | `boolean` | `false` | full width; a long label takes a second line, a word longer than the place breaks |
 | `label` | `string` | none | required for an icon-only button: its accessible name, shown as a tooltip on hover and keyboard focus |
 | `keys` | `Keys` | none | the shortcut that does the same (`mod+enter`), behind the words or in the tooltip of an icon, and as `aria-keyshortcuts`. It listens to nothing: that is `useShortcuts` |
 | `to` | `RouteLocationRaw` | none | renders a `RouterLink` |
@@ -155,7 +155,8 @@ description.
 - `label` on a button with text replaces the text as its name and shows no tooltip.
 - A submit is not disabled because a field is wrong: pressing it is how somebody finds out what is
   missing ([submit](../submit.md)). `reason` is for what no field of the page can change.
-- `aria-pressed` needs a name that is true on and off: "Bold", not "Make bold" and then "Undo bold".
+- `aria-pressed` needs a name that is true on and off: "Bold", not "Make bold" and then "Undo bold". It belongs on a secondary or
+  ghost Button: `primary` and the two of danger are filled or red at rest and look the same on and off.
 - `done` is not for a press that leads to another page or closes its dialog: there the result shows itself.
 - A Button the page removes or replaces when the action ends (another state's buttons) loses the
   focus: `useSubmit` and `rememberFocus` ([focus](../focus.md)) move it to its neighbour.
