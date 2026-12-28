@@ -29,7 +29,7 @@ function type(value: string | number | null): void {
   if (hex) props.own.set({ colour: `#${hex.length === 3 ? [...hex].map((digit) => digit + digit).join('') : hex}`.toLowerCase() })
 }
 const says = computed(() => (leadingOf(props.own.look.value) === '--ui-primary'
-  ? 'The main button and where you are. Links keep their own colour.'
+  ? (props.own.look.value.get('--ui-link') ?? '').includes('#') ? 'The main button, the links and the frame. What is chosen keeps its own colour.' : 'The main button and where you are. Links keep their own colour.'
   : inkButtons(props.own.look.value) ? 'Links and what is chosen. The buttons of this look stay ink.' : 'Links, what is chosen and the main button.'))
 
 const own = (name: string): number => {
