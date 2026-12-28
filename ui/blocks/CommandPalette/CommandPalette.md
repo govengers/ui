@@ -54,6 +54,7 @@ Do not load:
 | `hotkey` | `string` | `'k'` | Cmd or Ctrl plus this key toggles the palette; `''` for none |
 | `storageKey` | `string` | `'ui.palette.recent'` | localStorage key prefix of the last 6 picks; the pair's identity is appended (`ui.palette.recent:<identity>`), so a pick never shows to the next account on the browser; removed when the identity's connection ends; `''` keeps none |
 | `placeholder` | `string \| undefined` | `ui.paletteSearch` | |
+| `initialText` | `string` | `''` | what the field holds when it opens, selected, so the next letter replaces it |
 | `inline` | `boolean` | `false` | open in the page flow without `showModal()`; docs and previews only |
 
 `highlight` of `ui/listbox.ts` marks the typed words of a label; the palette renders a match as
@@ -69,6 +70,12 @@ read whose resource has a searchable field into a group: each search is
 | Event | Payload | When |
 |-------|---------|------|
 | `select` | `{ group, id, label, hint? }` | a search result or a recent pick was chosen; the page navigates |
+
+## Slots
+
+| Slot | Props | Content |
+|------|-------|---------|
+| `preview` | `{ pick }` | beside the list, what the marked result is: a picture, a card. `pick` is `{ group, id, label, hint? }`, or `undefined` while nothing is marked or an action is. The dialog is then 60rem wide and keeps its height; under 48rem the slot is not shown. It is `inert` and hidden from screen readers, so it may only repeat what the option says |
 
 ## With livewire
 
@@ -89,6 +96,8 @@ input `aria-expanded`, only while there is an option.
 
 ## Gotchas
 
+- A group with nothing to show is not listed. Its heading comes when its answer takes longer than 0.4 s, and stays
+  when the search failed.
 - Nothing is active on an empty query (Enter does nothing until an arrow key); typing or pasting
   makes the first option active once its group and every group above it answered, and the
   results come before the actions, so Enter opens the top hit. Until then Enter does nothing

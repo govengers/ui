@@ -26,6 +26,7 @@ useAgentAction({ name: 'startExport', description: 'Exports the customer list as
 useAgentAction({ name: 'deleteCustomer', description: 'Deletes one customer.', params: { id: 'the customer' }, page: 'demo.palette', mutating: true }, () => undefined)
 
 const open = ref(false)
+const looking = ref(false)
 function onSelect(pick: RecentPick) {
   said.value = `Open ${pick.group} ${pick.id}: ${pick.label}`
 }
@@ -44,9 +45,19 @@ function onSelect(pick: RecentPick) {
     <h2>Open, in the page flow: quick actions (deleteCustomer needs an id, so it is not offered)</h2>
     <CommandPalette :groups="groups" inline hotkey="" storage-key="" />
   </section>
+  <section>
+    <h2>With what the marked result is beside the list</h2>
+    <p><Button @click="looking = true"><template #icon><Icon name="search" /></template>Find a customer</Button></p>
+    <CommandPalette v-model:open="looking" :groups="groups" hotkey="" storage-key="" initial-text="nord" @select="onSelect">
+      <template #preview="{ pick }">
+        <div v-if="pick" class="preview"><strong>{{ pick.label }}</strong><span>{{ pick.hint }}</span></div>
+      </template>
+    </CommandPalette>
+  </section>
 </template>
 
 <style scoped>
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
+.preview { display: grid; align-content: center; justify-items: center; height: 100%; padding: var(--ui-space-4); text-align: center; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

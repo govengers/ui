@@ -5,7 +5,7 @@ import type { PaletteGroup, RecentPick } from './palette'
 import { mount, type Mounted } from '../../../scripts/test/mount'
 import { useAgentAction } from '../../agent/registry'
 import CommandPalette from './CommandPalette.vue'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 
 let palette: Mounted | undefined
 afterEach(() => {
@@ -264,5 +264,51 @@ describe('CommandPalette', () => {
     await flush()
     enter(input)
     expect(picks.map((pick) => pick.id)).toEqual(['f1'])
+  })
+
+  test('the preview gets the marked result, and nothing for an action', async () => {
+    jest.useFakeTimers()
+    const WithPreview = defineComponent({
+      setup() {
+        useAgentAction({ name: 'createTask', description: 'Adds a card to the backlog.', page: 'test', mutating: true }, () => undefined)
+        return () => h(CommandPalette, { groups, inline: true, hotkey: '' }, { preview: ({ pick }: { pick: RecentPick | undefined }) => h('b', pick ? `${pick.group} ${pick.id} ${pick.label}` : 'nothing') })
+      },
+    })
+    palette = mount(WithPreview)
+    const seen = (): string => palette!.root.querySelector('b')?.textContent ?? ''
+    expect(seen()).toBe('nothing')
+    const input = await type(palette.root, 'back')
+    expect(seen()).toBe('tasks t1 Task back')
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    await flush()
+    expect(seen()).toBe('nothing')
+  })
+
+  test('it opens with the text the page began with', async () => {
+    jest.useFakeTimers()
+    const open = ref(false)
+    palette = mount(CommandPalette, () => ({ groups, hotkey: '', open: open.value, initialText: 'side panel' }))
+    open.value = true
+    await flush()
+    jest.advanceTimersByTime(200)
+    await flush()
+    expect(listed(palette.root).join()).toContain('Task side panel')
+  })
+
+  test('a group is listed when it has something, fails, or keeps somebody waiting', async () => {
+    jest.useFakeTimers()
+    const three: PaletteGroup[] = [
+      { key: 'none', label: 'Nothing here', search: async () => [] },
+      { key: 'late', label: 'Late', search: () => new Promise(() => undefined) },
+      { key: 'broken', label: 'Broken', search: async () => { throw new Error('refused') } },
+      ...groups,
+    ]
+    palette = mount(CommandPalette, () => ({ groups: three, inline: true, hotkey: '' }))
+    const headings = (): string => [...palette!.root.querySelectorAll('.ui-command-palette__heading')].map((heading) => heading.textContent?.trim()).join(' | ')
+    await type(palette.root, 'fix')
+    expect(headings()).toBe('Broken Search failed | Tasks')
+    jest.advanceTimersByTime(300)
+    await flush()
+    expect(headings()).toBe('Late | Broken Search failed | Tasks')
   })
 })

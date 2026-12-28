@@ -18,11 +18,17 @@ const props = withDefaults(defineProps<{
   /** The localStorage key prefix of the recent picks, the pair's identity is appended; empty keeps none. */
   storageKey?: string | undefined
   placeholder?: string | undefined
+  /** What the field holds when it opens: a search that something on the page already began. */
+  initialText?: string | undefined
   /** Shown in the page flow without showModal(): no backdrop, no focus trap. Docs and previews only. */
   inline?: boolean | undefined
 }>(), { hotkey: 'k', storageKey: 'ui.palette.recent' })
 
 const emit = defineEmits<{ select: [pick: RecentPick] }>()
+defineSlots<{
+  /** Beside the list, from 48rem: what the marked result is. Without a marked result `pick` is undefined. */
+  preview?: (scope: { pick: RecentPick | undefined }) => unknown
+}>()
 const open = defineModel<boolean>('open', { default: false })
 
 interface Option {
@@ -34,6 +40,8 @@ interface Option {
   action?: string | undefined
   /** A mutating action: never the default option, Enter runs it only after an arrow chose it. */
   mutating?: boolean | undefined
+  /** The result behind it; an action has none. */
+  pick?: RecentPick | undefined
   run: () => void
 }
 interface Section {
@@ -69,9 +77,14 @@ const found = shallowRef<Record<string, { state: Section['state']; results: Pale
 
 // Searches: 150 ms after the last key, every group at once; a newer text aborts the older reads.
 let debounce: ReturnType<typeof setTimeout> | undefined
+/** An answer takes long enough to say that it is on its way; a quick one would only make headings flash. */
+const slow = ref(false)
+let patience: ReturnType<typeof setTimeout> | undefined
 let controller: AbortController | undefined
 watch(text, (value) => {
   clearTimeout(debounce)
+  clearTimeout(patience)
+  slow.value = false
   controller?.abort()
   activeId.value = undefined
   if (value.trim() === '') {
@@ -80,6 +93,7 @@ watch(text, (value) => {
   }
   found.value = Object.fromEntries(props.groups.map((group) => [group.key, { state: 'loading' as const, results: found.value[group.key]?.results ?? [] }]))
   debounce = setTimeout(() => search(value.trim()), 150)
+  patience = setTimeout(() => { slow.value = true }, 400)
 })
 
 // The end of the connection or a new pair (logout, 4401, account switch): nothing typed or
@@ -133,7 +147,7 @@ const sections = computed<Section[]>(() => {
   const out: Section[] = []
   if (empty && recent.value.length > 0) {
     out.push({ key: 'recent', label: t('ui.recent'), state: 'ready', options: recent.value.map((entry) => ({
-      id: `recent:${entry.group}:${entry.id}`, icon: 'rotate-ccw-clock', label: entry.label, hint: entry.hint ?? groupLabel(entry.group), run: () => pick(entry.group, entry),
+      id: `recent:${entry.group}:${entry.id}`, icon: 'rotate-ccw-clock', label: entry.label, hint: entry.hint ?? groupLabel(entry.group), pick: entry, run: () => pick(entry.group, entry),
     })) })
   }
   // Typed text: the results first, so Enter opens the top hit rather than running an action.
@@ -141,7 +155,7 @@ const sections = computed<Section[]>(() => {
     for (const group of props.groups) {
       const entry = found.value[group.key] ?? { state: 'loading' as const, results: [] }
       out.push({ key: group.key, label: group.label, state: entry.state, options: entry.results.map((result) => ({
-        id: `${group.key}:${result.id}`, icon: 'arrow-right', label: result.label, hint: result.hint, run: () => pick(group.key, result),
+        id: `${group.key}:${result.id}`, icon: 'arrow-right', label: result.label, hint: result.hint, pick: { group: group.key, ...result }, run: () => pick(group.key, result),
       })) })
     }
   }
@@ -149,9 +163,12 @@ const sections = computed<Section[]>(() => {
   return out
 })
 const options = computed(() => sections.value.flatMap((section) => section.options))
+/** A group that has nothing to show stands there only while it keeps somebody waiting, or failed. */
+const shown = computed(() => sections.value.filter((section) => section.options.length > 0 || section.state === 'failed' || (section.state === 'loading' && slow.value)))
 const optionId = (index: number): string => `${uid}-option-${index}`
 const indexOf = (option: Option): number => options.value.indexOf(option)
 const active = computed(() => options.value.findIndex((option) => option.id === activeId.value))
+const marked = computed(() => options.value[active.value]?.pick)
 const searching = computed(() => sections.value.some((section) => section.state === 'loading'))
 const failed = computed(() => sections.value.filter((section) => section.state === 'failed').map((section) => section.label))
 // A failed group says so in its heading; "No results" beside it would claim what nobody knows.
@@ -204,10 +221,11 @@ function sync(value: boolean): void {
   const element = dialog.value
   if (props.inline) return
   if (value && element && !element.open) {
-    text.value = ''
+    text.value = props.initialText ?? ''
     activeId.value = undefined
     element.showModal()
     input.value?.focus()
+    input.value?.select()
   } else if (!value && element?.open) {
     element.close()
   }
@@ -226,6 +244,7 @@ onScopeDispose(() => {
   for (const stop of stops) stop()
   window.removeEventListener('keydown', onGlobalKey)
   clearTimeout(debounce)
+  clearTimeout(patience)
   controller?.abort()
 })
 
@@ -245,6 +264,7 @@ function onBackdropClick(event: MouseEvent): void {
     class="ui-command-palette"
     :open="inline || undefined"
     :data-inline="inline || undefined"
+    :data-preview="$slots.preview ? '' : undefined"
     :aria-label="t('ui.commandPalette')"
     @close="open = false"
     @keydown="onKeydown"
@@ -275,7 +295,7 @@ function onBackdropClick(event: MouseEvent): void {
     <div class="ui-command-palette__list" tabindex="-1" @mousedown.prevent>
       <!-- A listbox only while it owns an option; before that the headings alone show the search and its failure. -->
       <div :id="`${uid}-list`" :role="options.length > 0 ? 'listbox' : undefined" :aria-label="options.length > 0 ? t('ui.results') : undefined">
-        <div v-for="section in sections" :key="section.key" role="group" class="ui-command-palette__group" :aria-labelledby="`${uid}-${section.key}`">
+        <div v-for="section in shown" :key="section.key" role="group" class="ui-command-palette__group" :aria-labelledby="`${uid}-${section.key}`">
           <div :id="`${uid}-${section.key}`" role="presentation" class="ui-command-palette__heading">
             {{ section.label }}
             <Icon v-if="section.state === 'loading'" name="loader-circle" size="sm" class="ui-command-palette__spinner" />
@@ -304,6 +324,8 @@ function onBackdropClick(event: MouseEvent): void {
       </div>
       <p v-else-if="options.length === 0 && text.trim() === ''" class="ui-command-palette__nothing">{{ t('ui.paletteEmpty') }}</p>
     </div>
+    <!-- Seen beside the list, not read: the option says the same in words. -->
+    <div v-if="$slots.preview" class="ui-command-palette__preview" aria-hidden="true" inert><slot name="preview" :pick="marked" /></div>
     <p class="ui-visually-hidden" role="status">{{ spoken }}</p>
     <p class="ui-command-palette__footer">{{ t('ui.paletteKeys') }}</p>
   </dialog>
@@ -360,9 +382,24 @@ function onBackdropClick(event: MouseEvent): void {
 .ui-command-palette__option[aria-selected="true"] :is(.ui-command-palette__hint, .ui-command-palette__option-icon) { color: inherit; }
 .ui-command-palette__nothing { padding: var(--ui-space-6) var(--ui-space-2); color: var(--ui-muted); text-align: center; }
 .ui-command-palette__nothing-hint { margin-block-start: var(--ui-space-1); font-size: var(--ui-text-sm); }
+/* With a preview the window keeps its size: the list may grow and shrink, the picture stands still. */
+.ui-command-palette[data-preview] { max-width: 60rem; height: min(36rem, calc(100dvh - 2 * var(--ui-space-8))); max-height: none; margin-block-start: max(var(--ui-space-8), 8dvh); }
+.ui-command-palette[data-preview][open] { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); }
+.ui-command-palette[data-preview] :is(.ui-command-palette__search, .ui-command-palette__footer) { grid-column: 1 / -1; }
+.ui-command-palette__preview { min-width: 0; min-height: 0; overflow: hidden; border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
 .ui-command-palette__footer { padding: var(--ui-space-2) var(--ui-space-4); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 @media (prefers-reduced-motion: no-preference) {
   .ui-command-palette__spinner { animation: ui-command-palette-spin 1s linear infinite; }
 }
 @keyframes ui-command-palette-spin { to { transform: rotate(360deg); } }
+/* Half as wide: what it is stands under the name, not behind it. */
+@media (min-width: 48.01rem) {
+  .ui-command-palette[data-preview] .ui-command-palette__option { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--ui-space-3); padding-block: var(--ui-space-1); }
+  .ui-command-palette[data-preview] :is(.ui-command-palette__label, .ui-command-palette__hint) { grid-column: 2; max-width: none; }
+  .ui-command-palette[data-preview] .ui-command-palette__option-icon { grid-row: span 2; }
+}
+@media (max-width: 48rem) {
+  .ui-command-palette[data-preview][open] { grid-template-columns: minmax(0, 1fr); }
+  .ui-command-palette__preview { display: none; }
+}
 </style>
