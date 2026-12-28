@@ -45,17 +45,17 @@ const reason = ref<string | number | null>(null)
     </div>
   </section>
   <section>
-    <h2>A list, one option not possible</h2>
+    <h2>Terms of payment, one of them not possible</h2>
     <Field label="Terms of payment" group><RadioGroup v-model="payment" name="terms" :options="terms" /></Field>
   </section>
   <section>
-    <h2>Short facts in a column</h2>
+    <h2>A cost centre with its number</h2>
     <Field label="Cost centre" group class="facts">
       <RadioGroup model-value="4110" name="costCentre" :options="[{ value: '4110', label: 'Warehouse', detail: '4110' }, { value: '4120', label: 'Vehicles', detail: '4120' }, { value: '4390', label: 'Repairs and maintenance', detail: '4390' }]" />
     </Field>
   </section>
   <section>
-    <h2>With a picture of each</h2>
+    <h2>A layout chosen by its picture</h2>
     <Field label="Head of the invoice" group class="pictures">
       <RadioGroup v-model="sheet" name="sheet" layout="cards" :options="sheets">
         <template #extra="{ option }"><span class="sheet" :data-logo="option.value"><i /><i /><i /><i /></span></template>
@@ -63,7 +63,7 @@ const reason = ref<string | number | null>(null)
     </Field>
   </section>
   <section>
-    <h2>Something is wrong with the choice, or there is none</h2>
+    <h2>Wrong, missing and locked</h2>
     <div class="row">
       <Field label="Plan" group error="Team needs a billing address first.">
         <RadioGroup v-model="plan" name="plan" :options="[{ value: 'solo', label: 'Solo' }, { value: 'team', label: 'Team' }]" />

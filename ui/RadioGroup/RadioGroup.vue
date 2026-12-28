@@ -69,8 +69,10 @@ async function choose(value: string | number): Promise<void> {
         :aria-invalid="field?.invalid.value || undefined"
         @change="choose(option.value)"
       >
-      <span :id="`${id}-${index}`" class="ui-radio-group__label">{{ option.label }}</span>
-      <span v-if="option.detail" :id="`${id}-${index}-detail`" class="ui-radio-group__detail">{{ option.detail }}</span>
+      <span class="ui-radio-group__head">
+        <span :id="`${id}-${index}`" class="ui-radio-group__label">{{ option.label }}</span>
+        <span v-if="option.detail" :id="`${id}-${index}-detail`" class="ui-radio-group__detail">{{ option.detail }}</span>
+      </span>
       <span v-if="option.description" :id="`${id}-${index}-description`" class="ui-radio-group__description">{{ option.description }}</span>
       <span v-if="$slots.extra" class="ui-radio-group__extra"><slot name="extra" :option="option" :checked="option.value === modelValue" /></span>
     </label>
@@ -83,8 +85,8 @@ async function choose(value: string | number): Promise<void> {
 /* The row is the click target: a control's height, the circle centred on the first line (as Checkbox). */
 .ui-radio-group__option {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  /* What is left over goes under the text, not between circle, label and detail. */
+  grid-template-columns: auto minmax(0, 1fr);
+  /* What is left over goes under the text, not between it and the circle. */
   grid-auto-rows: max-content;
   align-content: start;
   align-items: start;
@@ -93,18 +95,20 @@ async function choose(value: string | number): Promise<void> {
   min-height: var(--ui-control-h);
   padding-block: calc((var(--ui-control-h) - 1lh) / 2);
   color: var(--ui-ink);
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 /* Details form a column of their own. */
-.ui-radio-group__option:has(> .ui-radio-group__detail) { width: 100%; }
+.ui-radio-group__option:has(.ui-radio-group__detail) { width: 100%; }
 /* The circle fades, the words do not: why it cannot be chosen has to be readable. */
 .ui-radio-group__option[data-disabled] { color: var(--ui-placeholder); cursor: not-allowed; }
 .ui-radio-group__option[data-disabled] > .ui-radio-group__control { opacity: var(--ui-disabled-opacity); }
 
-.ui-radio-group__label { grid-column: 2; }
-.ui-radio-group__detail { grid-area: 1 / 3; text-align: end; }
-.ui-radio-group__description { grid-column: 2 / -1; color: var(--ui-muted); }
-.ui-radio-group__extra { grid-column: 2 / -1; margin-top: var(--ui-space-2); }
+/* The detail stands at the far end; where it and the longest word of the label have no room beside each other, under the label. */
+.ui-radio-group__head { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-3); }
+.ui-radio-group__label { flex: 1 1 min-content; min-width: 0; overflow-wrap: break-word; }
+.ui-radio-group__description { grid-column: 2; color: var(--ui-muted); }
+.ui-radio-group__extra { grid-column: 2; margin-top: var(--ui-space-2); }
 
 /* Chosen: a filled circle with a dot. */
 .ui-radio-group__control {
@@ -159,11 +163,12 @@ async function choose(value: string | number): Promise<void> {
 /* Pressed: in the first frame, as a Button (D104). */
 .ui-radio-group__option:active > .ui-radio-group__control:enabled { background: var(--_ground-down); transition: none; }
 
-/* Cards: side by side when each gets 12rem, else all of them one under the other, never two and one left over.
+/* Cards: side by side when each gets 12rem (9rem for a picture and its name), else all of them one under the other, never two and one left over.
    The basis is far below nothing or far above the whole width, so the row never breaks in between. */
-.ui-radio-group[data-layout="cards"] { --_gap: var(--ui-space-3); flex-flow: row wrap; gap: var(--_gap); margin-block-start: var(--ui-space-2); }
+.ui-radio-group[data-layout="cards"] { --_gap: var(--ui-space-3); --_least: 12rem; flex-flow: row wrap; gap: var(--_gap); margin-block-start: var(--ui-space-2); }
+.ui-radio-group[data-layout="cards"]:has(.ui-radio-group__extra):not(:has(.ui-radio-group__detail, .ui-radio-group__description)) { --_least: 9rem; }
 .ui-radio-group[data-layout="cards"] > .ui-radio-group__option {
-  flex: 1 1 calc((var(--ui-radio-group-n) * 12rem + (var(--ui-radio-group-n) - 1) * var(--_gap) - 100%) * 999);
+  flex: 1 1 calc((var(--ui-radio-group-n) * var(--_least) + (var(--ui-radio-group-n) - 1) * var(--_gap) - 100%) * 999);
   width: auto;
   max-width: 100%;
   padding: calc(var(--ui-space-4) - var(--ui-border-width));

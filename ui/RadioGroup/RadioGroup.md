@@ -41,6 +41,7 @@ choice people compare. Emits the chosen option's own value, a number stays a num
   [Switch](../Switch/Switch.md) (applies at once).
 - Two to five short words side by side: [SegmentedControl](../SegmentedControl/SegmentedControl.md).
 - Changing the view instead of a value: [Tabs](../Tabs/Tabs.md).
+- A choice nobody changes here: a line in a [DescriptionList](../DescriptionList/DescriptionList.md).
 
 ## Load
 
@@ -64,8 +65,8 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `modelValue` | `string \| number \| null` | `null` | the checked option's `value`; give it a default, never leave it `null` |
-| `options` | `{ value: string \| number; label: string; description?: string; detail?: string; disabled?: boolean }[]` | required | texts are already translated; `description` is a second, muted line, also the reason why it cannot be chosen; `detail` is a price, a date or a number at the far end |
-| `layout` | `list \| cards` | `list` | `cards`: side by side when each gets 12rem, else all of them one under the other, never two and one left over |
+| `options` | `{ value: string \| number; label: string; description?: string; detail?: string; disabled?: boolean }[]` | required | texts are already translated; `description` is a second, muted line, also the reason why it cannot be chosen; `detail` is a price, a date or a number at the far end, under the label where both have no room |
+| `layout` | `list \| cards` | `list` | `cards`: side by side when each gets 12rem (9rem when it holds a picture and its name alone), else all of them one under the other, never two and one left over |
 | `name` | `string` | a generated id | shared by every radio; the agent's handle (D23), always set it in forms |
 | `disabled` | `boolean` | `false` | disables every option |
 
