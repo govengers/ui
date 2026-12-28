@@ -80,16 +80,31 @@ defineExpose({ focus: () => textarea.value?.focus(), select: () => textarea.valu
   width: 100%;
   /* `rows` lines plus padding and border: field-sizing ignores the rows attribute. */
   min-height: calc(var(--ui-textarea-rows) * 1lh + var(--_box));
-  /* And half a line: one that is cut through says that it goes on, where no scrollbar shows (a phone). */
-  max-height: calc((var(--ui-textarea-max) + 0.5) * 1lh + var(--_box));
+  /* And half a line: one that is cut through says that it goes on, where no scrollbar shows (a phone). The
+     text runs on under the padding, so that much of the half is there already. */
+  max-height: calc(var(--ui-textarea-max) * 1lh + var(--_box) + max(0rem, 0.5lh - var(--_pad)));
   padding: var(--_pad) var(--ui-control-px);
   field-sizing: content;
   resize: vertical;
 }
+/* The line that is cut may be an empty one: a shade at the foot, too, until the end is reached (base.css). It
+   lies behind the text, and the ground, the border and the ring stay whole. */
+@supports (animation-timeline: scroll(self)) {
+  .ui-textarea {
+    background-image: linear-gradient(to top, color-mix(in srgb, var(--ui-ink) 16%, transparent), transparent);
+    background-position: bottom;
+    background-repeat: no-repeat;
+    background-size: 100% var(--_fade-end);
+    animation: ui-fade-end 1ms linear both;
+    animation-timeline: scroll(self block);
+    animation-range: calc(100% - 2rem) 100%;
+  }
+}
 .ui-textarea[data-size="sm"] { --_h: var(--ui-control-h-sm); }
 .ui-textarea[data-size="lg"] { --_h: var(--ui-control-h-lg); }
-/* Pulled larger or smaller by hand: the browser writes the height into the style, and it holds. */
-.ui-textarea[style*="height:"] { max-height: none; }
+/* Pulled larger or smaller by hand: the browser writes the height into the style, and it holds. A
+   line-height of the page is none. */
+.ui-textarea:is([style^="height:"], [style*=" height:"]) { max-height: none; }
 .ui-textarea:disabled, .ui-textarea[rows="1"] { resize: none; }
 /* The corner to pull. The browser draws its own over the border of a round box: two lines further in, in the
    look's ink. On a touch screen a drawn one would not show at all. */

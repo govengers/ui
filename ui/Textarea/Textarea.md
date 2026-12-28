@@ -49,8 +49,8 @@ Do not load:
 |------|------|---------|-------|
 | `modelValue` | `string \| null` | `''` | |
 | `name` | `string` | none | the agent's handle for the field (D23); always set it in forms |
-| `rows` | `number` | `3` | the height it starts with, in lines. With 1 it is as high as the Button beside it |
-| `maxRows` | `number` | `12` | the lines it grows to on its own. A longer text shows half a line more, cut through, so that one sees that it goes on |
+| `rows` | `number` | `3` | the height it starts with, in lines. With 1 it is as high as the Button beside it and has no corner to pull |
+| `maxRows` | `number` | `12` | the lines it grows to on its own. A longer text shows half a line more, cut through, and a shade at the foot until its end is reached |
 | `size` | `sm \| md \| lg` | `md` | the text size of the Input of the same size |
 | `limit` | `number` | none | most characters. The Field counts, nothing is cut off, and a longer text is refused with how much is too much |
 | `placeholder`, `disabled`, `readonly` | native | | passed through, like every attribute |
@@ -70,7 +70,7 @@ Do not load:
 | Key | What |
 |-----|------|
 | Enter | a new line |
-| Ctrl or Cmd with Enter | presses the first submit button of the form around it. While that is disabled or busy nothing happens. A page that uses the key for something else prevents the event |
+| Ctrl or Cmd with Enter | presses the first submit button of the form around it. While that is disabled or busy nothing happens. A form without one is sent, as by Enter in an Input. Say the key on the button: `<Button type="submit" keys="mod+enter">`. A page that uses the key for something else prevents the event |
 
 ## Motion
 
