@@ -282,15 +282,7 @@ export interface CustomerFacets {
   tags: DistinctValue[]
 }
 
-/** One calendar day of orders (`ordersPerDay`): how many were placed, and what the paid and shipped ones among them add up to. */
-export interface OrdersDay {
-  /** "yyyy-MM-dd" in the server's time zone. */
-  day: string
-  orders: number
-  revenue: number
-}
-
-/** One calendar month of orders (`ordersPerMonth`), counted as in `OrdersDay`. */
+/** One calendar month of orders (`ordersPerMonth`): how many were placed, and what the paid and shipped ones among them add up to. */
 export interface OrdersMonth {
   /** "yyyy-MM" in the server's time zone. */
   month: string

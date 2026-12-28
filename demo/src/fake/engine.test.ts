@@ -2,12 +2,12 @@
 // engine with latency 0 and waits for what the socket delivers.
 
 import { describe, expect, test } from 'bun:test'
-import { format, subDays } from 'date-fns'
+import { format, startOfMonth, subMonths } from 'date-fns'
 import { effectScope } from 'vue'
 import { ApiError, createLivePair, type ListResponse, type LiveState, type PresenceItem } from '../api/runtime'
 import { useLiveList } from '../api/vue'
-import { calls, cancelJob, createCustomer, getBilling, getCustomerFacets, getCustomers, getJobs, getJobsItem, getOrders, getOrdersPerDay, getTasks, live, moveTask, retryJob, saveFilter, uploadFile, type CustomersFilter } from './api'
-import type { Customer, CustomerFacets, FileItem, OrderRow, OrdersDay } from './data'
+import { calls, cancelJob, createCustomer, getBilling, getCustomerFacets, getCustomers, getJobs, getJobsItem, getOrders, getOrdersPerMonth, getTasks, live, moveTask, retryJob, saveFilter, uploadFile, type CustomersFilter } from './api'
+import type { Customer, CustomerFacets, FileItem, OrderRow, OrdersMonth } from './data'
 import { createFakeEngine } from './engine'
 import { starter } from './starter'
 
@@ -194,31 +194,30 @@ describe('fake engine', () => {
     pair.end()
   })
 
-  test('orders per day: 30 days oldest first with the empty ones, every order counted, pushed on a write', async () => {
+  test('orders per month: twelve and this one, oldest first with the empty ones, every order counted, pushed on a write', async () => {
     const { engine, pair } = setup()
     engine.store.tables.orders.splice(0)
     const order = (id: string, patch: Partial<OrderRow>): OrderRow => ({
       id, customerId: 'cus-001', number: id, status: 'paid', lines: [{ article: 'A-1', name: 'Something', quantity: 1, price: 0.1, vat: 7 }],
       createdAt: new Date().toISOString(), dueAt: null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '', ...patch,
     })
-    // More paid orders in one day than a list page holds (100).
-    for (let index = 0; index < 120; index++) engine.store.insert('orders', order(`many-${index}`, { createdAt: subDays(new Date(), 3).toISOString() }))
+    // More paid orders in one month than a list page holds (100).
+    for (let index = 0; index < 120; index++) engine.store.insert('orders', order(`many-${index}`, {}))
     engine.store.insert('orders', order('open', { status: 'open' }))
     engine.store.insert('orders', order('cancelled', { status: 'cancelled' }))
-    engine.store.insert('orders', order('old', { createdAt: subDays(new Date(), 30).toISOString() }))
+    engine.store.insert('orders', order('old', { createdAt: subMonths(startOfMonth(new Date()), 13).toISOString() }))
 
-    const days = await getOrdersPerDay(pair.client)
-    expect(days.map((entry) => entry.day)).toEqual(Array.from({ length: 30 }, (_, index) => format(subDays(new Date(), 29 - index), 'yyyy-MM-dd')))
-    expect(days.at(-4)).toMatchObject({ orders: 120, revenue: 12 })
-    expect(days.at(-1)).toMatchObject({ orders: 2, revenue: 0 })
-    expect(days.reduce((sum, entry) => sum + entry.orders, 0)).toBe(122)
+    const months = await getOrdersPerMonth(pair.client)
+    expect(months.map((entry) => entry.month)).toEqual(Array.from({ length: 13 }, (_, index) => format(subMonths(startOfMonth(new Date()), 12 - index), 'yyyy-MM')))
+    expect(months.at(-1)).toMatchObject({ orders: 122, revenue: 12 })
+    expect(months.reduce((sum, entry) => sum + entry.orders, 0)).toBe(122)
 
-    const watched = collector<OrdersDay[]>()
-    pair.connection.subscribe(live.ordersPerDay, {}, watched.listener)
-    await eventually('the days arrived', () => watched.states.length === 1)
+    const watched = collector<OrdersMonth[]>()
+    pair.connection.subscribe(live.ordersPerMonth, {}, watched.listener)
+    await eventually('the months arrived', () => watched.states.length === 1)
     engine.store.update('orders', 'open', { status: 'shipped', lines: [{ article: 'A-1', name: 'Something', quantity: 4, price: 10, vat: 7 }] })
-    await eventually('the days were replaced', () => watched.states.length === 2)
-    expect(watched.states[1]?.data.at(-1)).toMatchObject({ orders: 2, revenue: 40 })
+    await eventually('the months were replaced', () => watched.states.length === 2)
+    expect(watched.states[1]?.data.at(-1)).toMatchObject({ orders: 122, revenue: 52 })
     pair.end()
   })
 

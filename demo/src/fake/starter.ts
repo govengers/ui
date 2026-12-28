@@ -3,11 +3,11 @@
 // totals, names behind ids and "late" are computed when a row is read, from the orders as they are
 // at that moment, so no two places can say different numbers.
 
-import { format, startOfDay, startOfMonth, subDays, subMonths } from 'date-fns'
+import { format, startOfMonth, subMonths } from 'date-fns'
 import { uuidv7 } from '../api/runtime'
 import { storedWrites } from './agent'
 import { reads as apiReads, calls as apiCalls, downloads as apiDownloads, uploads as apiUploads } from './api'
-import type { ApiKey, Customer, CustomerNoteRow, CustomerRow, FileItem, Job, Message, Order, OrderRow, OrdersDay, OrdersMonth, OrderStatus, OrdersWaiting, PriceListItem, Settings, Shown, Tables, Task, User } from './data'
+import type { ApiKey, Customer, CustomerNoteRow, CustomerRow, FileItem, Job, Message, Order, OrderRow, OrdersMonth, OrderStatus, OrdersWaiting, PriceListItem, Settings, Shown, Tables, Task, User } from './data'
 import { changesOf, figuresOf, historyOf } from './customers'
 import { articles, regulars, type Article } from './people'
 import { Refusal } from './query'
@@ -419,12 +419,6 @@ export const starter = define({
       unread: context.tables.notifications.filter((notification) => notification.readAt === null).length,
       needsYou: context.tables.notifications.filter((notification) => notification.open).length,
     })),
-    /** The last 30 calendar days, today included, oldest first (D117): a read that aggregates every order. */
-    ordersPerDay: read((context): OrdersDay[] => {
-      const today = startOfDay(context.clock.now())
-      const keyOf = (moment: Date): string => format(moment, 'yyyy-MM-dd')
-      return tally(context.tables.orders, Array.from({ length: 30 }, (_, index) => keyOf(subDays(today, 29 - index))), keyOf).map(({ key, ...sums }) => ({ day: key, ...sums }))
-    }),
     /** The twelve whole months before this one, then this one so far, oldest first. */
     ordersPerMonth: read((context): OrdersMonth[] => {
       const month = startOfMonth(context.clock.now())
