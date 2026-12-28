@@ -29,6 +29,8 @@ onBeforeUnmount(pane.head())
 const ways = computed(() => panes.waysOf(pane.name))
 const heading = useTemplateRef<HTMLElement>('heading')
 const cut = useCut(heading, true)
+const second = useTemplateRef<HTMLElement>('second')
+const secondCut = useCut(second)
 /** The other way comes up in the same place: the second half of a double click would take back the first. */
 const press = (event: MouseEvent, go: () => void): void => { if (event.detail < 2) go() }
 </script>
@@ -44,7 +46,7 @@ const press = (event: MouseEvent, go: () => void): void => { if (event.detail < 
         <span v-if="count !== undefined" class="ui-pane-head__count">{{ new Intl.NumberFormat(locale).format(count) }}</span>
         <Tooltip v-if="cut" kind="label" :text="title" />
       </component>
-      <p v-if="subtitle || $slots.subtitle" class="ui-pane-head__subtitle"><slot name="subtitle">{{ subtitle }}</slot></p>
+      <p v-if="subtitle || $slots.subtitle" ref="second" class="ui-pane-head__subtitle"><slot name="subtitle">{{ subtitle }}</slot><Tooltip v-if="secondCut && subtitle" kind="label" press="show" :text="subtitle" /></p>
     </div>
     <div v-if="$slots.actions || ways.side || ways.close || ways.fold" class="ui-pane-head__actions">
       <slot name="actions" />

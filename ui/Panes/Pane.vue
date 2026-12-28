@@ -21,10 +21,13 @@ watch([heads, () => props.ways], () => { lent.value = heads.value - Number(lent.
 
 // Another one stands in it: from its top, and whoever was at something that only the last one had is at its title.
 let had = false
+const said = ref('')
 watch(() => props.pane.of, () => { had = root.value?.contains(document.activeElement) ?? false }, { flush: 'pre' })
 watch(() => props.pane.of, () => {
   if (root.value) root.value.scrollTop = 0
   if (had && document.activeElement === document.body) void focus()
+  // The focus stayed on the same button, "Ready": which one it is about now is not to be heard from it.
+  else if (had) said.value = [...root.value?.querySelectorAll('.ui-pane-head__title, .ui-pane-head__subtitle') ?? []].map((line) => line.textContent.trim()).join(', ')
   changed = performance.now()
 }, { flush: 'post' })
 /** "Ready" opens the next one, and its button stands where the first press was: the second half of a double click is not about that one. */
@@ -62,5 +65,6 @@ defineExpose({ focus, holds: (element: Element | null) => root.value?.contains(e
       <PaneHead v-if="lent" :title="pane.label" />
       <slot />
     </div>
+    <p class="ui-visually-hidden" aria-live="polite">{{ said }}</p>
   </section>
 </template>

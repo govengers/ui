@@ -14,7 +14,7 @@ laws: [law-of-common-region, jakobs-law, fittss-law, law-of-proximity]
 
 The frame of a mailbox, a desk for approvals, a chat, a document with its comments. Up to three panes that each
 scroll for themselves. Its own width decides, not the screen: where all fit they stand side by side, with less
-room one lies over the main one, and on a phone there is one at a time with an arrow back. People drag the lines
+room the side one takes the place of the list, and on a phone there is one at a time with an arrow back. People drag the lines
 between them, and put a pane away that they do not need.
 
 ## When to use it
@@ -54,8 +54,8 @@ Do not load:
 | `list` | pane | none | what one chooses from. Leave it out for a page with something beside it |
 | `main` | pane | required | what is open |
 | `side` | pane | none | what belongs to it. It is there while its slot is |
-| `v-model` | `list`, `main` or `side` | the first | where the person is: on a phone the one on the screen; `side` also where it lies over the main one. Set it to `main` when something is opened |
-| `over` | `side` or `list` | `side` | which one lies over the main one where not all fit |
+| `v-model` | `list`, `main` or `side` | the first | where the person is: on a phone the one on the screen; `side` also where not all fit and it is there. Set it to `main` when something is opened |
+| `over` | `side` or `list` | `side` | which one comes only when it is called where not all fit |
 | `covers` | `opened` or `always` | none | on a phone: `opened`: what is opened slides over the whole screen, the bars of the [AppShell](../AppShell/AppShell.md), too, like a conversation in a chat. `always`: the first one does so as well, on a page that was opened itself |
 | `remember` | string | none | the key in localStorage that keeps the widths and what was put away |
 
@@ -68,15 +68,17 @@ Do not load:
 | `of` | what it shows, the id: with another one it starts at its top, and the second half of the double press that opened it does nothing in it |
 | `bare` | no padding and no scrolling, what stands in it brings both: a [MessageList](../blocks/MessageList/MessageList.md) with a Composer |
 
-With 70rem of its own all three stand side by side. With less one lies over the main one, and the two that are left
-stand beside each other down to their least, 42rem. Below that there is one at a time. A list and a main one alone
-change at 42rem; with your own sizes it is their sums.
+With 70rem of its own all three stand side by side. With less there are two: the list and the main one, or, once it was
+called, the side one in the place of the list, so that what is open and what belongs to it are read together. Its X, Escape
+or the way back to the list bring the list again. Where the main and the side one do not fit either (under 44rem, or without
+a list), and with `over="list"`, the one that is called lies over the main one until somebody goes on there. Under 42rem
+there is one at a time. A list and a main one alone change at 42rem; with your own sizes it is their sums.
 
 ## Events
 
 | Event | Payload | When |
 |-------|---------|------|
-| `close` | `'side'` | a pane that `closes` was closed: take away what was open, and its slot |
+| `close` | `'side'` | a pane that `closes` was closed, also by going on beside it: take away what was open, and its slot |
 
 ## Slots
 
@@ -104,7 +106,7 @@ a pane back, the one that puts it away, the X. A pane without one gets one when 
 | Prop | Notes |
 |------|-------|
 | `title` | an h2. Two lines, or one with a `subtitle`; cut, a Tooltip says the whole of it |
-| `subtitle` | one line |
+| `subtitle` | one line; cut, a Tooltip says the whole of it |
 | `count` | behind the title |
 | `level` | 1, 2 or 3, of the heading; 1 where the pane is what the page is about and no PageHeader stands above it |
 
@@ -123,7 +125,7 @@ Buttons or a field in the default slot; it stays at the bottom while the pane sc
 | Key | What |
 |-----|------|
 | J, K | with an [ItemList](../ItemList/ItemList.md) as the list: the next one, the one before it, also while one reads what is open |
-| Escape | closes what lies over the main one; else back to the list, to the row that is open. Where the list was put away it is left to others |
+| Escape | closes the side one where it was called or `closes`, also while one writes in it; else back to the list, to the row that is open. Where the list was put away it is left to others |
 | Right, in the list | to what is open |
 | Left, Right on the line | a rem; four with Shift |
 | Home, End on the line | as narrow, as wide as it gets |
@@ -131,7 +133,8 @@ Buttons or a field in the default slot; it stays at the bottom while the pane sc
 | double press on the line | its first width |
 
 The focus goes along: to the title of what was opened, back to where the person was when it is closed. Where the one
-that is open changes and with it goes the button that was just pressed, it goes to the title of the next one.
+that is open changes and with it goes the button that was just pressed, it goes to the title of the next one. Where the
+button stays, the title of the next one is said.
 
 On a phone Back, or the swipe for it, closes what is open instead of leaving the page. A page whose address says what is
 open has its own steps, and Panes adds none. So on a phone it writes what is opened with `push`: with `replace`
@@ -139,7 +142,7 @@ there is no step at all, and Back leaves the page.
 
 ## Motion
 
-On a phone the next pane slides in from its side over the one before it, and back out. A pane that lies over,
+On a phone the next pane slides in from its side over the one before it, and back out. A pane that is called,
 is put away or comes with its slot slides from its own edge; the others have their new width at once. Every way
 can be turned round halfway. Nothing moves for a key on the line or when the window changes. Reduced motion fades.
 

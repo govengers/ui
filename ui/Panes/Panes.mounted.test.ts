@@ -75,8 +75,30 @@ test('on a phone a press goes on, the arrow goes back, and the focus with them',
   expect([now.at, seen(), at()]).toEqual(['list', ['list'], 'row'])
 })
 
-test('with less room the side one lies over the main one, until Escape or a press beside it', async () => {
+test('with room for two the side one takes the place of the list, until it is closed or the list is asked for', async () => {
   width = 800
+  const { seen, button, at, press, root, now } = await panes({ at: 'main' })
+  await press(button('Customer'))
+  expect([seen(), at(), now.at]).toEqual([['main', 'side'], 'Customer', 'side'])
+  await press(root.querySelector<HTMLElement>('#act')!)
+  expect(seen()).toEqual(['main', 'side'])
+  await press(button('Close'))
+  expect([seen(), at(), now.at]).toEqual([['list', 'main'], 'act', 'main'])
+  await press(button('Customer'))
+  await press(button('Show Jobs'))
+  expect([seen(), at(), now.at]).toEqual([['list', 'main'], 'row', 'list'])
+})
+
+test('with room for two put away by its line it is closed, not put away for later', async () => {
+  width = 800
+  const { seen, button, press, lines, now } = await panes({ at: 'main', props: { remember: 'work' } })
+  await press(button('Customer'))
+  key(lines()[0]!, 'Enter'); await settle()
+  expect([seen(), now.at, localStorage.getItem('work')]).toEqual([['list', 'main'], 'main', null])
+})
+
+test('with less room still the side one lies over the main one, until Escape or a press beside it', async () => {
+  width = 688
   const { seen, button, at, press, root, now } = await panes({ at: 'main' })
   await press(button('Customer'))
   expect([seen(), at()]).toEqual([['list', 'main', 'side'], 'Customer'])
@@ -85,6 +107,21 @@ test('with less room the side one lies over the main one, until Escape or a pres
   await press(button('Customer'))
   await press(root.querySelector<HTMLElement>('#act')!)
   expect([seen(), at(), now.at]).toEqual([['list', 'main'], 'act', 'main'])
+})
+
+test('a thread over the main one is closed for good by a press beside it, and by Escape while one writes in it', async () => {
+  width = 640
+  const { now, seen, root } = await panes({ at: 'main', side: false, props: { list: undefined, side: { label: 'Thread', closes: true } } })
+  const open = async () => { now.side = true; now.at = 'side'; await settle() }
+  await open()
+  expect(seen()).toEqual(['main', 'side'])
+  root.querySelector('#act')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await settle()
+  expect([now.closed, now.at, seen()]).toEqual([['side'], 'main', ['main']])
+  await open()
+  const field = root.querySelector('[data-pane="side"]')!.appendChild(document.createElement('textarea'))
+  field.focus()
+  key(field, 'Escape'); await settle()
+  expect(now.closed).toHaveLength(2)
 })
 
 test('a list over the main one: what is chosen in it is read next, closing it goes back to its button', async () => {
@@ -105,7 +142,7 @@ test('the pane that holds the focus stays when the room gets smaller', async () 
   const { seen, pane, now } = await panes({ at: 'main' })
   pane('side').focus()
   await resize(800)
-  expect(seen()).toEqual(['list', 'main', 'side'])
+  expect(seen()).toEqual(['main', 'side'])
   await resize(390)
   expect([seen(), now.at]).toEqual([['side'], 'side'])
 })
@@ -273,7 +310,8 @@ test('another record begins at its top, and who was at something that only the l
   root.querySelector<HTMLElement>('#act')!.focus()
   now.of = 'b'
   await settle()
-  expect([pane('main').scrollTop, at()]).toEqual([0, 'act'])
+  // The button stayed, and nobody could hear from it that it is about another one now.
+  expect([pane('main').scrollTop, at(), pane('main').querySelector('[aria-live]')!.textContent]).toEqual([0, 'act', 'One'])
   now.props = { ready: true }
   now.of = 'c'
   await settle()

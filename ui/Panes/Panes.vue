@@ -4,8 +4,9 @@ export type { MainPane, PaneName, Room, SidePane, SizedPane } from './panes'
 
 <script setup lang="ts">
 // Panes: a list, what is open from it, and what belongs to that, side by side. How much room it has
-// itself decides, not the screen: where they do not fit, one of them lies over the main one, and on a
-// phone there is one at a time with a way back. The person can drag their widths, and they are kept.
+// itself decides, not the screen: with room for two the list goes while the side one is there, with
+// less one of them lies over the main one, and on a phone there is one at a time with a way back. The
+// person can drag their widths, and they are kept.
 import { computed, onBeforeUnmount, onMounted, provide, ref, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useShortcuts, type Shortcut } from '../shortcuts'
@@ -86,12 +87,16 @@ function putAway(name: Side, away: boolean): void {
 // ---- Where each of them stands ----
 const there = computed(() => (['list', 'main', 'side'] as const).filter((name) => name === 'main' || (props[name] !== undefined && slots[name] !== undefined)))
 const here = computed<PaneName>(() => (at.value && there.value.includes(at.value) ? at.value : there.value[0]!))
-/** The one that can lie over the main one does so now. */
+/** Not all fit, and the one that is called when it is needed is there now. */
 const lies = ref(false)
+const called = (name: PaneName): boolean => room.value === 'medium' && name === props.over && lies.value
+/** The side one takes the place of the list: what is open and what belongs to it are read together. Where not even these two fit, it lies over the main one. */
+const trades = computed(() => called('side') && there.value.includes('list') && there.value.includes('side') && width.value >= least.value + measures.value.side!.min)
 const places = computed(() => {
   const place = (name: PaneName): Place => {
     if (room.value === 'narrow') return name === here.value ? 'here' : there.value.indexOf(name) < there.value.indexOf(here.value) ? 'before' : 'after'
     if (name === 'main') return 'beside'
+    if (trades.value) return name === 'side' ? 'beside' : 'away'
     if (room.value === 'medium' && name === props.over) return lies.value ? 'over' : 'away'
     return isAway(name) ? 'away' : 'beside'
   }
@@ -123,8 +128,8 @@ const before = (name: PaneName): PaneName | undefined => there.value[there.value
 function open(name: PaneName): void {
   ask(name)
   if (name !== 'main' && room.value !== 'narrow') {
-    if (places.value[name] === 'away' && !(room.value === 'medium' && name === props.over)) putAway(name, false)
-    else if (room.value === 'medium' && name === props.over) lies.value = true
+    if (room.value === 'medium') lies.value = name === props.over
+    if (places.value[name] === 'away') putAway(name, false)
   }
   at.value = name
 }
@@ -133,7 +138,7 @@ function close(name: PaneName): void {
   // As long as `asked`: a page that has it in its address answers after its router.
   setTimeout(() => { if (closed === name) closed = undefined }, 100)
   const to = before(name) ?? 'main'
-  const lay = places.value[name] === 'over'
+  const lay = called(name)
   if (name !== 'main' && !lay && room.value !== 'narrow' && !(name === 'side' && props.side?.closes)) return putAway(name, true)
   lies.value = false
   at.value = lay || name === 'list' ? 'main' : to
@@ -157,7 +162,8 @@ let settles = 0
 let stayed: PaneName | undefined
 watch(room, (now) => {
   const held = stayed = holder()
-  if (now === 'medium') lies.value = held === props.over || (props.over === 'side' && at.value === 'side')
+  // Who is in the list keeps it.
+  if (now === 'medium') lies.value = held === props.over || (props.over === 'side' && at.value === 'side' && held !== 'list')
   if (now === 'narrow' && held && held !== here.value) at.value = held
   settle()
 }, { flush: 'pre' })
@@ -195,7 +201,7 @@ watch(seen, (now, was) => {
   const left = was.find((name) => !now.includes(name))
   if (came === undefined && left === undefined) return
   const lost = had !== undefined && (had === 'line' ? left !== undefined : !now.includes(had))
-  if (came !== undefined && (came === asked || lost)) {
+  if (came !== undefined && (came === asked || (lost && (left === undefined || closed !== left)))) {
     if (had !== undefined && had !== 'line') cameFrom.set(came, had)
     void parts.get(came)?.focus(came === 'list' || (left !== undefined && there.value.indexOf(came) < there.value.indexOf(left)))
   } else if (lost && left !== undefined) {
@@ -209,10 +215,12 @@ watch(seen, (now, was) => {
 
 function onFocusin(): void {
   inside.value = holder()
-  if (inside.value === 'main' && lies.value) at.value = 'main'
+  if (inside.value === 'main') dismiss()
 }
-function onMainClick(): void {
-  if (room.value === 'medium' && lies.value) { lies.value = false; at.value = 'main' }
+/** Somebody goes on in the main one: what lies over it goes, for good where it `closes`, and the page hears of it. */
+function dismiss(): void {
+  if (places.value.list === 'over') close('list')
+  else if (places.value.side === 'over') close('side')
 }
 
 const labelOf = (name: PaneName): string => props[name]?.label ?? ''
@@ -220,7 +228,7 @@ const waysOf = (name: PaneName): Ways => {
   const back = before(name)
   if (room.value === 'narrow') return { back, side: name === 'main' && there.value.includes('side') && props.side?.closes !== true }
   if (name === 'main') return { list: there.value.includes('list') && !isSeen('list'), side: there.value.includes('side') && !isSeen('side') && props.side?.closes !== true }
-  const closes = places.value[name] === 'over' || (name === 'side' && props.side?.closes === true)
+  const closes = called(name) || (name === 'side' && props.side?.closes === true)
   return { close: closes, fold: !closes && props[name]?.folds === true }
 }
 provide(panesKey, { labelOf, waysOf, open, close })
@@ -228,14 +236,19 @@ provide(panesKey, { labelOf, waysOf, open, close })
 const rtl = (): boolean => root.value !== null && getComputedStyle(root.value).direction === 'rtl'
 useShortcuts(() => t('ui.panes'), () => {
   const name = inside.value
-  const back = name === undefined ? undefined : places.value[name] === 'over' ? 'main' : before(name)
+  const closes = name !== undefined && (called(name) || (name === 'side' && props.side?.closes === true))
+  const back = name === undefined ? undefined : called(name) ? 'main' : before(name)
   // Put away or not on the screen it is no way back, and Escape belongs to whoever else wants it.
   const goes = back !== undefined && (room.value === 'narrow' || isSeen(back))
   return [
-    ...(!goes || name === undefined ? [] : [{ keys: 'escape', label: t('ui.paneBack', { pane: labelOf(back) }), run: () => {
-      if (places.value[name] === 'beside' && !(name === 'side' && props.side?.closes)) void parts.get(back)?.focus(true)
-      else close(name)
-    } }] satisfies Shortcut[]),
+    ...(!goes || name === undefined ? [] : [{ keys: 'escape', label: t('ui.paneBack', { pane: labelOf(back) }),
+      // Also while one writes in it: the field has had its turn. From one that stays, only a button goes back.
+      ...(closes && { inFields: true as const }),
+      run: () => {
+        if (places.value[name] === 'beside' && !closes) void parts.get(back)?.focus(true)
+        else close(name)
+      },
+    }] satisfies Shortcut[]),
     ...(name === 'list' && places.value.list !== 'here' ? [{ keys: rtl() ? 'arrowleft' : 'arrowright', label: t('ui.paneInto', { pane: labelOf('main') }), run: () => { void parts.get('main')?.focus() } }] satisfies Shortcut[] : []),
   ]
 }, { scope: root })
@@ -260,7 +273,7 @@ function leave(element: Element): void {
 
 function drop(name: Side, to: number | undefined): void {
   drag.value = undefined
-  if (to === 0) putAway(name, true)
+  if (to === 0) { if (called(name)) close(name); else putAway(name, true) }
   else if (to !== undefined) keep({ [name]: Math.round(to * 100) / 100 })
 }
 defineExpose({ open, close, room })
@@ -274,7 +287,7 @@ defineExpose({ open, close, room })
       <PaneRule v-if="places.list === 'beside'" side="list" :pane="list.label" :controls="`${uid}-list`" :value="widths.list" :min="measures.list!.min" :max="limit('list')" :folds="list.folds === true"
         @drag="drag = { name: 'list', width: $event }" @drop="drop('list', $event)" @reset="keep({ list: undefined })" />
     </template>
-    <Pane :ref="part('main')" name="main" :pane="main" :place="places.main" :ways="waysOf('main')" @click.capture="onMainClick"><slot name="main" :room="room" /></Pane>
+    <Pane :ref="part('main')" name="main" :pane="main" :place="places.main" :ways="waysOf('main')" @pointerdown.capture="dismiss"><slot name="main" :room="room" /></Pane>
     <PaneRule v-if="side && $slots.side && places.side === 'beside'" side="side" :pane="side.label" :controls="`${uid}-side`" :value="widths.side" :min="measures.side!.min" :max="limit('side')" :folds="side.folds === true"
       @drag="drag = { name: 'side', width: $event }" @drop="drop('side', $event)" @reset="keep({ side: undefined })" />
     <Transition name="ui-pane" @before-leave="leave">

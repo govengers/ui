@@ -5,6 +5,7 @@ import AppShell, { type NavEntry } from '../AppShell/AppShell.vue'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
 import DescriptionList from '../DescriptionList/DescriptionList.vue'
+import EmptyState from '../EmptyState/EmptyState.vue'
 import Icon from '../Icon/Icon.vue'
 import ItemList, { type ItemGroup, type ListItem } from '../ItemList/ItemList.vue'
 import Menu, { type MenuEntry } from '../Menu/Menu.vue'
@@ -38,25 +39,29 @@ const groupsOf = (list: readonly Job[]): ItemGroup<Job>[] => (['stand', 'parts',
 const groups = computed(() => groupsOf(jobs.value))
 const total = ({ work }: Job): number => work.reduce((sum, [, price]) => sum + price, 0)
 
-const desk = reactive<{ pane: PaneName; chosen: string }>({ pane: 'list', chosen: '2041' })
+const desk = reactive<{ pane: PaneName; chosen: string | null }>({ pane: 'list', chosen: '2041' })
 const frames = reactive<{ width: string; pane: PaneName; chosen: string }[]>([{ width: '50rem', pane: 'side', chosen: '2033' }, { width: '24.375rem', pane: 'list', chosen: '2043' }])
-const jobOf = (id: string): Job => jobs.value.find((job) => job.id === id)!
-const job = computed(() => jobOf(desk.chosen))
+const jobOf = (id: string): Job => jobs.value.find((each) => each.id === id)!
+const job = computed(() => jobs.value.find((each) => each.id === desk.chosen))
 const list = useTemplateRef<{ next: () => void }>('list')
 const put = (now: Job): void => { jobs.value = jobs.value.map((each) => (each.id === now.id ? now : each)) }
 /** The next one opens first, so what stands beside the list never empties. */
 function ready(): void {
-  const was = job.value
+  const was = job.value!
   list.value?.next()
   void change({ text: `${was.who} knows: the ${was.bike.toLowerCase()} is ready`, do: () => put({ ...was, group: 'ready', end: 'now', note: undefined }), undo: () => put(was) })
 }
 const usual: Job['work'] = [['Wash and grease, 20 min', 24], ['New bell', 9.5], ['Lights, look and adjust', 12]]
-const more = computed((): MenuEntry[] => usual.map(([what, price]) => ({
-  label: what, detail: money(price), action: 'addWork', disabled: job.value.work.some(([each]) => each === what), hint: job.value.work.some(([each]) => each === what) ? 'Stands on the job already' : undefined,
-  run: () => { const was = job.value; void change({ text: `${what} added for ${was.who}`, do: () => put({ ...was, work: [...was.work, [what, price]] }), undo: () => put(was) }) },
-})))
+const more = (was: Job): MenuEntry[] => usual.map(([what, price]) => ({
+  label: what, detail: money(price), action: 'addWork', disabled: was.work.some(([each]) => each === what), hint: was.work.some(([each]) => each === what) ? 'Stands on the job already' : undefined,
+  run: () => void change({ text: `${what} added for ${was.who}`, do: () => put({ ...was, work: [...was.work, [what, price]] }), undo: () => put(was) }),
+}))
 const only = ref(false)
 const listed = computed(() => (only.value ? groupsOf(jobs.value.filter(({ end }) => end?.includes(':'))) : groups.value))
+function showAll(): void {
+  only.value = false
+  desk.chosen = jobs.value[0]!.id
+}
 
 // Where the text needs the room, the list lies over it.
 const chapters = [
@@ -93,7 +98,8 @@ const pages = ref<PaneName>('list')
 const area = ref('general')
 const prices: [what: string, price: number][] = [['Yearly service', 89], ['Change a tube', 12], ['Bleed a brake', 36], ['Adjust the gears', 18], ['True a wheel', 28]]
 const texts = [{ key: 'in', label: 'When it is taken in', value: 'Your bicycle is with us. We call before we do more than was agreed.' }, { key: 'part', label: 'When a part is missing', value: 'We are waiting for a part and write as soon as it is here.' }, { key: 'ready', label: 'When it is ready', value: 'Your bicycle is ready. We are here until 18:30.' }]
-const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesday to Saturday' }, { id: 'prices', title: 'Prices', text: `${prices.length} kinds of work` }, { id: 'texts', title: 'Messages to customers', text: `${texts.length} texts` }]
+const areas = [{ id: 'general', title: 'Opening hours', text: 'Tuesday to Saturday' }, { id: 'prices', title: 'Prices', text: `${prices.length} kinds of work` }, { id: 'texts', title: 'Messages to customers', text: `${texts.length} texts` }]
+const open = computed(() => areas.find(({ id }) => id === area.value)!)
 const facts = computed(() => ({
   general: [{ key: 'week', label: 'Tuesday to Friday', value: '9:00 to 18:30' }, { key: 'sat', label: 'Saturday', value: '10:00 to 14:00' }, { key: 'closed', label: 'Closed', value: '24 December to 3 January' }],
   prices: prices.map(([label, price]) => ({ key: label, label, value: money(price) })),
@@ -105,12 +111,12 @@ const facts = computed(() => ({
   <section>
     <h2>Jobs, the one that is open, and whose bicycle it is</h2>
     <div class="frame">
-      <Panes v-model="desk.pane" :list="{ label: 'Jobs', folds: true }" :main="{ label: 'Job', of: desk.chosen }" :side="{ label: 'Customer', size: 19, folds: true }" remember="ui-demo.panes">
+      <Panes v-model="desk.pane" :list="{ label: 'Jobs', folds: true }" :main="{ label: 'Job', of: desk.chosen ?? '' }" :side="{ label: 'Customer', size: 19, folds: true }" remember="ui-demo.panes">
         <template #list>
           <PaneHead title="Jobs" :count="listed.flatMap(({ items }) => items).length"><template #actions><Button variant="ghost" label="Only what is due today" :aria-pressed="only" @click="only = !only"><template #icon><Icon name="calendar" /></template></Button></template></PaneHead>
-          <ItemList ref="list" v-model="desk.chosen" label="Jobs" :groups="listed" :of="only ? 'today' : 'all'" @open="desk.pane = 'main'" />
+          <ItemList ref="list" v-model="desk.chosen" label="Jobs" :groups="listed" :of="only ? 'today' : 'all'" @open="desk.pane = 'main'"><template #empty><p>Nothing more is due today.</p></template></ItemList>
         </template>
-        <template #main>
+        <template v-if="job" #main>
           <PaneHead :title="job.bike" :subtitle="`Job ${job.id}, since ${job.came}`"><template #actions><Badge v-if="job.group === 'ready'" tone="success">Ready</Badge></template></PaneHead>
           <div class="job">
             <p class="said">{{ job.said }}</p>
@@ -119,9 +125,13 @@ const facts = computed(() => ({
               <div class="total"><dt>Together</dt><dd>{{ money(total(job)) }}</dd></div>
             </dl>
           </div>
-          <PaneFoot v-if="job.group !== 'ready'"><Button variant="primary" data-action="finishJob" @click="ready">Ready, tell {{ job.tell }}</Button><Menu :items="more" align="start" label="Add work"><template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle">Add work</Button></template></Menu></PaneFoot>
+          <PaneFoot v-if="job.group !== 'ready'"><Button variant="primary" data-action="finishJob" @click="ready">Ready, tell {{ job.tell }}</Button><Menu :items="more(job)" align="start" label="Add work"><template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle">Add work</Button></template></Menu></PaneFoot>
         </template>
-        <template #side>
+        <template v-else #main>
+          <EmptyState v-if="listed.some(({ items }) => items.length > 0)" title="Choose a job" />
+          <EmptyState v-else kind="all-clear" title="All that was due today is ready"><template #action><Button @click="showAll">Show all jobs</Button></template></EmptyState>
+        </template>
+        <template v-if="job" #side>
           <PaneHead :title="job.who" />
           <DescriptionList class="facts" stacked :columns="1" :items="[{ key: 'phone', label: 'Telephone', value: job.phone }, { key: 'frame', label: 'Frame number', value: job.frame }, { key: 'bought', label: 'Bought', value: job.bought }]" />
           <template v-if="job.before.length > 0">
@@ -192,7 +202,7 @@ const facts = computed(() => ({
           </ol>
         </template>
         <template v-if="thread" #side>
-          <PaneHead title="Comments" :count="thread.notes.length" :subtitle="`${clauses.indexOf(thread) + 1}. ${thread.text}`" />
+          <PaneHead :title="`Comments on clause ${clauses.indexOf(thread) + 1}`" :subtitle="thread.text" />
           <MessageList :key="thread.id" class="notes" :messages="thread.notes" :author-of="(from) => ({ name: people[from] ?? from })" me="me" label="Comments on the clause" />
           <PaneFoot><Composer class="answer" label="Your comment" :draft-key="`lease-${thread.id}`" :send="(message) => send(thread!.id, message)" /></PaneFoot>
         </template>
@@ -206,10 +216,10 @@ const facts = computed(() => ({
       <AppShell title="Workshop" layout="sidebar" :nav="nav" :account="{ name: 'Ilka Brandt', detail: 'Workshop at the canal', menu: [{ label: 'Profile', icon: 'user' }, { label: 'Sign out', icon: 'log-out' }] }">
         <Page width="fill">
           <PageHeader title="Settings" />
-          <Panes v-model="pages" covers="opened" :list="{ label: 'Settings', size: 18 }" :main="{ label: 'Opening hours' }">
+          <Panes v-model="pages" covers="opened" :list="{ label: 'Settings', size: 18 }" :main="{ label: open.title, of: area }">
             <template #list><ItemList v-model="area" label="Settings" :items="areas" @open="pages = 'main'" /></template>
             <template #main>
-              <PaneHead :title="areas.find(({ id }) => id === area)!.title" />
+              <PaneHead :title="open.title" />
               <DescriptionList :columns="1" :items="facts" />
             </template>
           </Panes>
