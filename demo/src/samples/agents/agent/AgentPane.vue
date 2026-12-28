@@ -66,7 +66,7 @@ const pause = (): void => { void act('pauseAgent', { agent: props.id, paused: pa
 const more = computed<MenuItem[]>(() => [
   // On a phone the line under the name needs the room.
   ...(wide.value || paused.value ? [] : [{ label: t('agents.agent.pause'), icon: 'pause' as const, action: 'pauseAgent', run: pause }]),
-  ...(linkTo('chat') ? [{ label: t('agents.agent.ask'), icon: 'message-square' as const, to: linkTo('chat')! }] : []),
+  ...(agent.value?.live ? [{ label: t('agents.agent.ask'), icon: 'message-square' as const, to: linkTo('chat.thread', { id: 'new' }, { agent: props.id })! }] : []),
   { label: t('agents.agent.inFleet'), icon: 'chart-no-axes-gantt', to: linkTo('fleet')! },
   ...(linkTo('costs') ? [{ label: t('agents.agent.itsCosts'), icon: 'wallet' as const, to: linkTo('costs', {}, { agent: props.id })! }] : []),
 ])
