@@ -53,7 +53,7 @@ const wordsHint = computed(() => {
 </script>
 
 <template>
-  <form class="rules" @submit.prevent>
+  <form class="rules" data-action="setNotificationRule" @submit.prevent>
     <p class="aloud"><template v-for="part in sentences" :key="part.key"><Aloud :text="part.text" />{{ ' ' }}</template></p>
 
     <Field :label="t('chat.notifications.about')" group><RadioGroup name="about" :model-value="rules.about" :options="about" @update:model-value="setAbout($event as Level)" /></Field>

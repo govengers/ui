@@ -117,8 +117,10 @@ async function enter(event: KeyboardEvent): Promise<void> {
 .find { max-width: 28rem; }
 .room { display: flex; gap: var(--ui-space-3); min-width: 0; white-space: normal; }
 .sign { flex: none; margin-block-start: calc((1lh - var(--ui-icon-md)) / 2); color: var(--ui-muted); }
-.lines { display: grid; min-width: 0; }
-.about { overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-overflow: ellipsis; white-space: nowrap; }
+.lines { min-width: 0; }
+.name { display: block; }
+/* A box of its own in the line: the underline of the link stays with the name. */
+.about { display: inline-block; max-width: 100%; vertical-align: top; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-overflow: ellipsis; white-space: nowrap; }
 .said { display: -webkit-box; overflow: hidden; color: var(--ui-ink-2); font-size: var(--ui-text-sm); white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
 .said[data-found] { -webkit-line-clamp: 2; line-clamp: 2; }
 .more { color: var(--ui-muted); font-size: var(--ui-text-sm); }
