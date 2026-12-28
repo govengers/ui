@@ -141,6 +141,7 @@ test('with nothing to press in it and more than fits, what scrolls has the focus
   const body = panel().querySelector<HTMLElement>('.ui-popover__body')!
   press(button())
   expect(document.activeElement === panel()).toBe(true)
+  await settle()
   press(button())
   await settle()
   Object.defineProperties(body, { scrollHeight: { value: 900 }, clientHeight: { value: 300 } })
