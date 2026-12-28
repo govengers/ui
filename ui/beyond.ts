@@ -37,7 +37,11 @@ export function useBeyond(element: Readonly<Ref<HTMLElement | null>>, side: 'top
   }
   function start(): void {
     stop()
-    if (!element.value || typeof IntersectionObserver === 'undefined') return
+    if (!element.value || typeof IntersectionObserver === 'undefined') {
+      // What is no longer there lies past no edge.
+      beyond.value = false
+      return
+    }
     look()
     // A dialog that opens: an element that was not drawn and one that lies below are the same to the
     // observer, so it has to be asked again.

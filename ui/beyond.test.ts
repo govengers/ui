@@ -38,10 +38,17 @@ test('at the top: gone upwards, not still below', async () => {
   expect(beyond.value).toBe(false)
 })
 
-test('of several reports at once the last one counts', async () => {
-  const beyond = show('top', () => 56)
+test('out and in again before it was told: the last one counts; what is gone lies past no edge', async () => {
+  const there = ref(true)
+  let beyond!: Ref<boolean>
+  view = mount(defineComponent(() => { const element = ref<HTMLElement | null>(null); beyond = useBeyond(element, 'top', () => 56); return () => (there.value ? h('h1', { ref: element }) : h('p')) }))
   await settle(1)
   see([entry(false, 10), entry(true, 60)])
+  expect(beyond.value).toBe(false)
+  see([entry(false, 10)])
+  expect(beyond.value).toBe(true)
+  there.value = false
+  await settle(1)
   expect(beyond.value).toBe(false)
 })
 
