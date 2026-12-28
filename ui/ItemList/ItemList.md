@@ -2,7 +2,7 @@
 name: ItemList
 tier: primitive
 group: Lists
-line: What waits for a person, in rows of two lines: one is open beside it, one key goes on to the next
+line: Rows of two lines to work through by key, one of them open beside the list
 intent: [item list, inbox, queue, master list, message list, mail list, to-do, worklist, triage, list beside details, two-line rows, J and K, conversation list]
 uses: [Button, Checkbox, Icon, Skeleton, changed, focus, rows, selection, shortcuts]
 livewire: false

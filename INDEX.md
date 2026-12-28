@@ -12,7 +12,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/NavList: The entries of a navigation, loose or in groups that fold, with counts, signs and one mark that travels (nav list)
 - ui/Page: The content column of a page: its width, margins and rhythm, or panes that fill the screen (container)
 - ui/PageHeader: The head of a page: the way up, title and status, facts, actions that fold, views, and a bar that stays (heading)
-- ui/Panes: A list, what is open from it, and what belongs to that: side by side, or one at a time on a phone (split view)
+- ui/Panes: A list, what is open and its details side by side, one at a time on a phone (split view)
 - ui/blocks/CommandPalette*: One field behind Cmd or Ctrl and K that finds records, places and commands by name (ctrl k)
 
 ## Actions
@@ -51,7 +51,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/Stepper: A form in several steps: errors in their step, nothing lost going back, a review (wizard)
 
 ## Lists
-- ui/ItemList: What waits for a person, in rows of two lines: one is open beside it, one key goes on to the next (item list)
+- ui/ItemList: Rows of two lines to work through by key, one of them open beside the list (item list)
 - ui/Pagination: What a list shows of how many, and the pages of it by number, or previous and next without a total (load more)
 - ui/SwipeRow: A row pulled aside to finish it or keep it for later, also by Button (swipe left)
 - ui/Table: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone (data grid)
@@ -159,8 +159,8 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/now.ts: The app's clock, so that relative and running times stay true, change together and rest when nobody looks (timer)
 - ui/OptionList: The open list behind Combobox, TokenField and ValuePicker, to build another picker on
 - ui/place.ts: Puts a panel next to its trigger or at the pointer, keeps it on the screen and beside its anchor (flip)
-- ui/rows.ts: What a list does when its rows change: they close up, travel or come in, and the reader keeps the place (flip)
-- ui/selection.ts: Which rows of a list are ticked: one, a range with Shift, a group, all (select all)
+- ui/rows.ts: Rows that come, go and travel while the reader keeps the place (flip)
+- ui/selection.ts: Which rows are ticked: one, a range with Shift, all of them (select all)
 - ui/shortcuts.ts: Every key of the app in one registry: silent in fields and under dialogs, listed behind the question mark (hotkey)
 - ui/steady.ts: A second press never runs what took the first one's place (held key)
 - ui/submit.ts: One call behind a form or a button, sent once, with every failure as a sentence where it belongs (validation)

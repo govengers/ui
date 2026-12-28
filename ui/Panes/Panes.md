@@ -2,7 +2,7 @@
 name: Panes
 tier: layout
 group: Frame
-line: A list, what is open from it, and what belongs to that: side by side, or one at a time on a phone
+line: A list, what is open and its details side by side, one at a time on a phone
 intent: [split view, master detail, list and detail, three panes, resizable panels, splitter, side panel, inspector, thread, mail layout, two-pane layout]
 uses: [Button, Icon, focus, shortcuts]
 livewire: false

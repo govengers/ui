@@ -2,7 +2,7 @@
 name: rows
 tier: primitive
 group: Modules
-line: What a list does when its rows change: they close up, travel or come in, and the reader keeps the place
+line: Rows that come, go and travel while the reader keeps the place
 intent: [list animation, flip, reorder animation, row removed, scroll anchoring, live list, insert on top, transition group]
 uses: []
 livewire: false

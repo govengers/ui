@@ -2,7 +2,7 @@
 name: selection
 tier: primitive
 group: Modules
-line: Which rows of a list are ticked: one, a range with Shift, a group, all
+line: Which rows are ticked: one, a range with Shift, all of them
 intent: [shift click, range select, multi select, select all, checkbox list, bulk selection, ticked rows]
 uses: []
 livewire: false
