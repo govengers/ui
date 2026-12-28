@@ -861,6 +861,16 @@ export const messages = {
       updateTyped: 'What you typed here is lost if it is not saved yet.',
       updateTypedIn: 'What you typed in “{field}” is lost if it is not saved yet.',
       updateAnyway: 'Reload anyway',
+      // ItemList
+      itemsNew: '{n} new | {n} new | {n} new',
+      itemNext: 'Next row',
+      itemPrevious: 'Previous row',
+      itemFirst: 'First row',
+      itemLast: 'Last row',
+      itemTick: 'Select the row',
+      itemExtendDown: 'Extend the selection down',
+      itemExtendUp: 'Extend the selection up',
+      itemUntick: 'Clear the selection',
     },
   },
   de: {
@@ -1722,6 +1732,16 @@ export const messages = {
       updateTyped: 'Was du hier geschrieben hast, geht verloren, wenn es noch nicht gespeichert ist.',
       updateTypedIn: 'Was du unter „{field}“ geschrieben hast, geht verloren, wenn es noch nicht gespeichert ist.',
       updateAnyway: 'Trotzdem neu laden',
+      // ItemList
+      itemsNew: '{n} neue | {n} neuer | {n} neue',
+      itemNext: 'Nächste Zeile',
+      itemPrevious: 'Vorige Zeile',
+      itemFirst: 'Erste Zeile',
+      itemLast: 'Letzte Zeile',
+      itemTick: 'Zeile auswählen',
+      itemExtendDown: 'Auswahl nach unten erweitern',
+      itemExtendUp: 'Auswahl nach oben erweitern',
+      itemUntick: 'Auswahl aufheben',
     },
   },
 } as const

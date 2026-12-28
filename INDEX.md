@@ -49,6 +49,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/blocks/Stepper: A form in several steps: errors in their step, nothing lost going back, a review (wizard)
 
 ## Lists
+- ui/ItemList: What waits for a person, in rows of two lines: one is open beside it, one key goes on to the next (item list)
 - ui/Pagination: What a list shows of how many, and the pages of it by number, or previous and next without a total (load more)
 - ui/SwipeRow: A row pulled aside to finish it or keep it for later, also by Button (swipe left)
 - ui/Table: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone (data grid)
@@ -153,6 +154,8 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/now.ts: The app's clock, so that relative and running times stay true, change together and rest when nobody looks (current time)
 - ui/OptionList: The open list behind Combobox, TokenField and ValuePicker, to build another picker on (option list)
 - ui/place.ts: Puts a panel next to its trigger or at the pointer, keeps it on the screen and beside its anchor (positioning)
+- ui/rows.ts: What a list does when its rows change: they close up, travel or come in, and the reader keeps the place (flip)
+- ui/selection.ts: Which rows of a list are ticked: one, a range with Shift, a group, all (shift click)
 - ui/shortcuts.ts: Every key of the app in one registry: silent in fields and under dialogs, listed behind the question mark (hotkey)
 - ui/steady.ts: A second press never runs what took the first one's place (double click)
 - ui/submit.ts: One call behind a form or a button, sent once, with every failure as a sentence where it belongs (submit form)

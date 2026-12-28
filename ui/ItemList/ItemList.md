@@ -1,0 +1,149 @@
+---
+name: ItemList
+tier: primitive
+group: Lists
+line: What waits for a person, in rows of two lines: one is open beside it, one key goes on to the next
+intent: [item list, inbox, queue, master list, message list, mail list, to-do, worklist, triage, list beside details, two-line rows, J and K, conversation list]
+uses: [Button, Checkbox, Icon, Skeleton, changed, focus, rows, selection, shortcuts]
+livewire: false
+status: ready
+laws: [fittss-law, law-of-common-region, millers-law, doherty-threshold]
+---
+
+# ItemList
+
+Things to work through, one after the other: messages, approvals, faults, bank lines. Each has two lines, one of
+them is the current one, and what it holds stands beside the list. A row that is done leaves, the others close
+up, and the mark and the focus go on to the next. New ones wait while somebody is in the list, so nothing moves
+away from under a finger.
+
+## When to use it
+
+- The list pane of a mailbox, an approval queue, a board of faults, a chat.
+- A short list of things to choose from on a page or in a Drawer, each more than a word.
+
+## Use something else when
+
+- Values are compared from row to row, or sorted by more than one thing: [Table](../Table/Table.md).
+- A choice in a form: [RadioGroup](../RadioGroup/RadioGroup.md) with cards, [Select](../Select/Select.md).
+- What happened, in the order of time: [Activity](../blocks/Activity/Activity.md).
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `ItemList.vue`, `items.ts` | to use it: skim; to change it: read | rows, keys, who comes next |
+| `ItemRow.vue`, `row.css`, `ItemList.css` | to change the look | one row; heads, bar, states |
+| `useHeld.ts` | to change what waits | when new rows are held back |
+| [rows](../rows.md) | to change the motion | closing up, travelling |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `ItemList.demo.vue` | the gallery; only for a change to the demo |
+| `*.test.ts` | tests are not copied and not needed to use it |
+
+## Props
+
+| Prop | Type | Default | Notes |
+|------|------|---------|-------|
+| `label` | string | required | names the list, and its keys in the overview |
+| `items` | `ListItem[]` | `[]` | the rows, without groups |
+| `groups` | `ItemGroup[]` | - | the rows in groups with a heading and a count; an empty group shows only with `empty` |
+| `v-model` | string or null | - | the current one's id. The list changes it itself when that row is gone |
+| `v-model:selected` | string[] | `[]` | ids of the ticked ones |
+| `v-model:folded` | string[] | `[]` | ids of the folded groups |
+| `of` | string or number | - | what it is a list of: the tab, the search, the order. With another value the rows stand at once, from the top, and nothing waits |
+| `follow` | boolean | `true` | `false`: arrows move the focus alone, Enter opens. For rows that lead to a page of their own |
+| `selectable` | boolean | `false` | rows can be ticked |
+| `loading`, `loadingRows` | boolean, number | `false`, 6 | rows that are there stay |
+| `error` | string | - | why it could not be read. Rows that are there stay, with the sentence under them |
+| `rowAttrs` | (item) => attributes | - | on the row: what `useDrag` binds |
+| `level` | 2, 3 or 4 | 3 | of the groups' headings |
+
+| `ListItem` | Notes |
+|------------|-------|
+| `id`, `title` | the title wraps to two lines at most |
+| `end` | end of the first line: an amount, a time |
+| `text`, `note` | second line, one line high; `note` stands at its end: until when |
+| `tone` | `warning` or `danger`: colours the note |
+| `icon` | before the lines, where rows are of different kinds |
+| `unread` | `true` stands out, `false` steps back; without it rows are all the same |
+| `to` | the row is a link |
+
+`ItemGroup`: `id`, `label`, `items`, `count` (when more exist than are here; `false` shows none), `folds`, `empty`.
+
+## Events
+
+| Event | Payload | When |
+|-------|---------|------|
+| `open` | item | a row was pressed or opened with Enter; not when an arrow key went over it |
+| `retry` | - | the button beside `error`; it shows only when this is bound |
+
+## Slots
+
+| Slot | Props | What |
+|------|-------|------|
+| `lead` | `{ item }` | before the lines, instead of the icon: an Avatar |
+| `title`, `end`, `text`, `note` | `{ item }` | instead of what the item says, where it is more than text |
+| `action` | `{ item }` | the one thing done with a row without opening it: a small ghost Button |
+| `groupEnd` | `{ group }` | at the end of a group's head |
+| `bulk` | `{ selected }` | in the bar of the ticked ones |
+| `empty` | - | instead of "No results" |
+
+## Functions
+
+| Function | What |
+|----------|------|
+| `next()` | marks the next in its group, takes the focus along and returns its id. Call it before you change the row: what stands beside the list goes straight from one to the next |
+| `focus(id?)` | puts the focus on a row, by default the current one |
+
+```vue
+<script setup lang="ts">
+const list = useTemplateRef('list')
+const approve = (id: string) => { list.value?.next(); own(() => send(id)) }
+</script>
+<template>
+  <ItemList ref="list" v-model="current" label="Approvals" :groups="groups" @open="show">
+    <template #action="{ item }"><Button size="sm" @click="approve(item.id)">Approve</Button></template>
+  </ItemList>
+</template>
+```
+
+## Keys
+
+| Key | What |
+|-----|------|
+| Tab | into the list, to the current row, then to its box and its action, then out |
+| Up, Down, K, J | the next and the previous row, on the same control: from action to action |
+| Home, End | the first, the last |
+| Enter | opens |
+| X | ticks |
+| Shift with Up, Down, K, J, a press | ticks a range |
+| Ctrl or Cmd with A, or with a press | ticks all, ticks one |
+| Escape | clears the ticks |
+
+While a key is held the mark goes along and `v-model` follows when it comes to rest.
+
+## Motion
+
+Rows close up, travel to another group and come in through [rows](../rows.md); nothing moves when `of`
+changes, and nothing for a key. Reduced motion fades only.
+
+## Agent
+
+Rows carry `data-row`, the current one `aria-current`. Put `data-action` on what stands in `action`.
+
+## Gotchas
+
+- Give `of` the search and the tab. Without it a list whose rows changed by less than half looks like the same
+  list, and new rows wait.
+- A new row waits while the pointer or the focus is in the list or it is scrolled down; "2 new" lets them in.
+  What the person brought about (`own` of [changed](../changed.md), `useUndo`, `useSubmit`) comes at once.
+- It has no height of its own: put it into something that scrolls. A pane sets `--ui-list-ground` to its
+  ground; without it the heads that stick have the page's.
+- One action per row. More of them belong to what stands open.
+- Hundreds of rows are fine; thousands want a search or pages first.
+- `follow` with a request per row: the model waits 150 ms while a key is held, a tap on a key asks at once.

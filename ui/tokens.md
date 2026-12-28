@@ -167,6 +167,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-table-inset`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | how far the outer columns stand from its edge, the ground of a group's head, the line over the sums and the one under them (`3px double`) |
 | `--ui-table-text`, `--ui-table-row-min`, `--ui-row-py` | text size and height of a row |
 | `--ui-header-ground`, `--ui-header-pad`, `--ui-header-lift`, `--ui-header-bleed`, `--ui-header-rule` | the page header: a band of colour, or a line under it |
+| `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: from edge to edge with a rule between them, or plates with corners at a distance from the edges |
 | `--ui-sheet-inset` | how far a Sheet stands from the edges of the screen; with a distance it is a card with corners of its own |
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | the sidebar and the phone bar |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |

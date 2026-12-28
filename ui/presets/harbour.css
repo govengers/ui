@@ -75,6 +75,7 @@
   --ui-radius-sm: 4px;
   --ui-radius-control: 8px;
   --ui-radius-card: 8px;
+  --ui-item-rule: 0px;
 
   --ui-shadow-sm: none;
   --ui-shadow-md: 0 4px 14px rgb(12 47 71 / 0.16);

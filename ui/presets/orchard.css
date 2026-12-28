@@ -75,6 +75,9 @@
   --ui-radius-button: var(--ui-radius-pill);
   --ui-radius-card: 28px;
   --ui-sheet-inset: var(--ui-space-3);
+  --ui-item-inset: var(--ui-space-2);
+  --ui-item-radius: var(--ui-radius-control);
+  --ui-item-rule: 0px;
 
   --ui-shadow-sm: none;
   --ui-shadow-md: 0 6px 18px rgb(109 31 73 / 0.14);

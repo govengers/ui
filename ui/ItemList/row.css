@@ -1,0 +1,84 @@
+/* A row of ItemList.vue. It has two shapes, and the look says which: from edge to edge with a rule
+   between two rows, or a plate with corners at a distance from the edges (--ui-item-inset). */
+
+.ui-item {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: var(--ui-space-3);
+  margin-inline: var(--ui-item-inset);
+  padding-inline: calc(var(--_pad) - var(--ui-item-inset));
+  border-radius: var(--ui-item-radius);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-sm);
+  /* Keys bring a row clear of the head that sticks over it. */
+  scroll-margin-block: calc(var(--ui-sticky-top) + var(--_head)) var(--ui-space-2);
+}
+.ui-item::before { content: ""; position: absolute; inset: 0 0 auto; border-block-start: var(--ui-item-rule) solid var(--ui-table-rule); pointer-events: none; }
+.ui-item:first-child::before { border-block-start-width: var(--_first, var(--ui-item-rule)); }
+:global([data-acts] .ui-item) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+:global([data-acts][data-selectable] .ui-item > .ui-item__press) { grid-column: 2; }
+:global([data-acts] .ui-item > .ui-item__action) { grid-column: -2; }
+/* On its way to another group it covers the rows it passes. */
+.ui-item[data-travels] { z-index: 1; background: var(--_ground); }
+
+.ui-item__press {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ui-space-3);
+  padding: var(--ui-row-py) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+/* All of the row is pressed, up to its edges; what stands beside it lies above. */
+.ui-item__press::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ui-item__press:focus-visible { outline: none; }
+.ui-item__press:focus-visible::after { outline: 2px solid var(--ui-focus); outline-offset: -2px; border-radius: var(--ui-item-radius); }
+.ui-item > :is(.ui-item__check, .ui-item__action) { position: relative; z-index: 1; }
+
+/* ---- what it says ---- */
+.ui-item__lead { flex: none; display: grid; place-items: center; min-width: var(--ui-icon-md); min-height: 1lh; color: var(--ui-muted); }
+.ui-item__lines { flex: 1; min-width: 0; display: grid; gap: calc(var(--ui-space-1) / 2); }
+.ui-item__line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-3); min-width: 0; }
+.ui-item__title { min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-wrap: pretty; font-weight: var(--ui-weight-semibold); }
+.ui-item__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-item__line[data-second] { color: var(--ui-muted); }
+.ui-item__end, .ui-item__note { flex: none; white-space: nowrap; }
+.ui-item__end { color: var(--ui-ink-2); }
+.ui-item__note[data-tone="danger"] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+.ui-item__note[data-tone="warning"] { color: var(--ui-warning-ink); font-weight: var(--ui-weight-medium); }
+/* What was read steps back in weight, so that the eye goes to the rest; nothing gets a dot. */
+.ui-item[data-unread="false"] .ui-item__title { font-weight: var(--ui-weight-normal); color: var(--ui-ink-2); }
+
+/* ---- what is chosen ---- */
+.ui-item[data-ticked] { background: color-mix(in srgb, var(--ui-selected) 55%, var(--_ground)); }
+@media (hover: hover) { .ui-item:not([data-current]):hover { background: var(--ui-surface-2); } .ui-item[data-ticked]:not([data-current]):hover { background: color-mix(in srgb, var(--ui-selected) 80%, var(--_ground)); } }
+.ui-item:not([data-current]):has(> .ui-item__press:active) { background: var(--ui-surface-3); }
+.ui-item[data-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
+.ui-item[data-current] :is(.ui-item__title, .ui-item__end, .ui-item__lead, .ui-item__line[data-second]) { color: inherit; }
+/* A rule beside a coloured ground is a line too many. */
+.ui-item:is([data-current], [data-ticked])::before, .ui-item:is([data-current], [data-ticked]) + .ui-item::before { border-color: transparent; }
+
+/* The word of a quiet Button stands on the trailing edge, not its box. */
+.ui-item__action { --ui-button-ghost-ink: var(--ui-accent); flex: none; display: flex; align-items: center; justify-content: flex-end; margin-inline-end: calc(-1 * var(--ui-space-3)); }
+.ui-item__check { align-self: flex-start; min-height: 0; padding-block: var(--ui-row-py); }
+
+/* With a sign in front, the box takes its place as soon as somebody goes there to tick; for a finger, and
+   without a sign, it stands beside it always. Neither moves the text. */
+@media (hover: hover) and (pointer: fine) {
+  .ui-item[data-swaps] > .ui-item__check { position: absolute; inset-block: 0 auto; inset-inline-start: calc(var(--_pad) - var(--ui-item-inset)); width: var(--ui-icon-md); min-width: 0; justify-content: center; opacity: 0; }
+  :is([data-ticking] .ui-item[data-swaps], .ui-item[data-swaps]:is(:hover, :has(:focus-visible))) { & > .ui-item__check { opacity: 1; } & .ui-item__lead { opacity: 0; } }
+}
+@media (pointer: coarse) { .ui-item, .ui-item__check { min-height: var(--ui-touch-min); } .ui-item { font-size: var(--ui-text-md); } .ui-item__line[data-second] { font-size: var(--ui-text-sm); } }
+
+@media (forced-colors: active) {
+  .ui-item[data-current] { forced-color-adjust: none; background: Highlight; }
+  .ui-item[data-current], .ui-item[data-current] :is(.ui-item__title, .ui-item__end, .ui-item__lead, .ui-item__note, .ui-item__line[data-second]) { color: HighlightText; }
+  .ui-item[data-current] > .ui-item__press:focus-visible::after { outline-color: HighlightText; outline-offset: calc(-1 * var(--ui-space-1)); }
+}

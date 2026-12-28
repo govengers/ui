@@ -193,6 +193,12 @@
   /* The least row height with a mouse; touch screens keep --ui-touch-min. */
   --ui-table-row-min: var(--ui-touch-min);
 
+  /* ---- structure: rows beside what they open (ItemList, Tree). Two shapes: from edge to edge with a rule
+     between two rows (inset 0), or a plate with corners at a distance from the edges and no rule ---- */
+  --ui-item-inset: 0px;
+  --ui-item-radius: 0px;
+  --ui-item-rule: var(--ui-border-width);
+
   /* ---- structure: how far a Sheet stands from the edges of the screen. With a distance it is a card
      with corners of its own ---- */
   --ui-sheet-inset: 0px;

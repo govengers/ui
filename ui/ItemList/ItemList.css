@@ -1,0 +1,81 @@
+/* The frame of ItemList.vue: the heads of the groups, what waits above them, the bar for ticked rows. */
+
+.ui-item-list {
+  /* The text of a row stands on the text line of the page or the pane around it. */
+  --_pad: var(--ui-list-p, var(--ui-page-p));
+  --_ground: var(--ui-list-ground, var(--ui-surface));
+  --_head: 2.5rem;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ui-item-list__rows { margin: 0; padding: 0; list-style: none; }
+/* The actions of all rows share a column, so that the figures before them stand under each other. */
+.ui-item-list[data-acts] .ui-item-list__rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.ui-item-list[data-acts][data-selectable] .ui-item-list__rows { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* No line over the first row where nothing stands above it. */
+.ui-item-list__rows:first-child { --_first: 0px; }
+/* Its room is inside, so that a head that sticks pushes the one before it away. */
+.ui-item-list__group { padding-block-end: var(--ui-space-3); }
+.ui-item-list__group:last-of-type { padding-block-end: 0; }
+
+/* ---- the head of a group stays while its rows pass under it ---- */
+.ui-item-list__head {
+  position: sticky;
+  top: var(--ui-sticky-top);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  min-height: var(--_head);
+  padding-inline: var(--_pad);
+  background: var(--_ground);
+}
+.ui-item-list__name { min-width: 0; display: flex; align-items: center; gap: var(--ui-space-2); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
+.ui-item-list__count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.ui-item-list__fold { display: flex; align-items: center; gap: var(--ui-space-1); min-height: var(--ui-control-h-sm); margin-inline-start: calc(-1 * var(--ui-space-1)); padding: 0 var(--ui-space-1) 0 0; border: 0; border-radius: var(--ui-radius-sm); background: none; font-weight: inherit; }
+.ui-item-list__chevron { transition: rotate var(--ui-duration-fast) var(--ui-ease); }
+.ui-item-list__fold[aria-expanded="true"] > .ui-item-list__chevron { rotate: 90deg; }
+[dir="rtl"] .ui-item-list__fold[aria-expanded="false"] > .ui-item-list__chevron { rotate: 180deg; }
+.ui-item-list__quiet { padding: 0 var(--_pad) var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+
+/* ---- "2 new" hangs at the end of the first line; it takes no room, so no row moves when it comes ---- */
+.ui-item-list__new { position: sticky; top: var(--ui-sticky-top); z-index: 3; display: flex; justify-content: flex-end; height: 0; padding-inline-end: calc(var(--_pad) - var(--ui-space-2)); }
+.ui-item-list__new > * { flex: none; margin-block-start: calc((var(--_head) - var(--ui-control-h-sm)) / 2); box-shadow: var(--ui-shadow-sm); }
+.ui-item-list-new-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out), translate var(--ui-duration-move) var(--ui-ease-out); }
+.ui-item-list-new-leave-active { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-item-list-new-enter-from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel)); }
+.ui-item-list-new-leave-to { opacity: 0; }
+
+/* ---- nothing, not yet, not any more ---- */
+.ui-item-list__wait { padding-inline: var(--_pad); }
+.ui-item-list__none { display: grid; justify-items: start; gap: var(--ui-space-3); padding: var(--ui-space-5) var(--_pad); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+.ui-item-list__stale { position: sticky; bottom: var(--ui-sticky-bottom); z-index: 2; display: flex; align-items: center; gap: var(--ui-space-2); margin-block-start: var(--ui-space-3); padding: var(--ui-space-2) var(--_pad); background: var(--ui-danger-soft); color: var(--ui-ink); font-size: var(--ui-text-sm); }
+.ui-item-list__stale > .ui-icon { flex: none; color: var(--ui-danger); }
+.ui-item-list__stale > p { flex: 1; }
+
+/* ---- what can be done with the ticked rows: at the lower edge, no row moves ---- */
+.ui-item-list__bar {
+  position: sticky;
+  bottom: var(--ui-sticky-bottom);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-1) var(--ui-space-2);
+  margin-block-start: auto;
+  padding: var(--ui-space-2) calc(var(--_pad) - var(--ui-space-2)) var(--ui-space-2) var(--_pad);
+  border-block-start: var(--ui-border-width) solid var(--ui-raised-line);
+  background: var(--ui-raised);
+  font-size: var(--ui-text-sm);
+}
+.ui-item-list__words { flex: 1; font-weight: var(--ui-weight-medium); white-space: nowrap; }
+.ui-item-list-bar-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out), translate var(--ui-duration-move) var(--ui-ease-out); }
+.ui-item-list-bar-leave-active { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-item-list-bar-enter-from { opacity: 0; translate: 0 var(--ui-travel); }
+.ui-item-list-bar-leave-to { opacity: 0; }
+
+@media (pointer: coarse) { .ui-item-list { --_head: var(--ui-touch-min); } }
