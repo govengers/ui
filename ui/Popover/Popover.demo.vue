@@ -21,7 +21,7 @@ const previewOpen = ref(true)
     <div class="row">
       <Popover v-model="filterOpen" label="City filter">
         <template #trigger="{ toggle, expanded }">
-          <Button v-bind="expanded" @click="toggle">City<template #icon><Icon name="filter" /></template></Button>
+          <Button v-bind="expanded" @click="toggle">City<template #icon><Icon name="funnel" /></template></Button>
         </template>
         <template #default="{ close }">
           <div class="panel">

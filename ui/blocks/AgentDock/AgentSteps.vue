@@ -15,7 +15,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-const icons: Record<StepStatus, IconName> = { waiting: 'clock', running: 'loader', done: 'check', failed: 'alert-circle', declined: 'x' }
+const icons: Record<StepStatus, IconName> = { waiting: 'clock', running: 'loader-circle', done: 'check', failed: 'circle-exclamation-point', declined: 'x' }
 const running = computed(() => runningStep(props.steps))
 const failures = computed(() => failedSteps(props.steps))
 const count = computed(() => t('ui.agentSteps', { n: props.steps.length }, props.steps.length))
@@ -34,7 +34,7 @@ watch(failures, (now, before) => {
 <template>
   <details class="ui-agent-steps" :open="open" @toggle="open = ($event.target as HTMLDetailsElement).open">
     <summary class="ui-agent-steps__summary" @click="onPress">
-      <template v-if="running"><Icon name="loader" class="ui-agent-steps__spinner" />{{ running.label }}</template>
+      <template v-if="running"><Icon name="loader-circle" class="ui-agent-steps__spinner" />{{ running.label }}</template>
       <span v-else>{{ goal ? `${goal}, ${count}` : count }}<span v-if="failures > 0" class="ui-agent-steps__failed">, {{ t('ui.agentStepsFailed', { n: failures }) }}</span></span>
       <Icon name="chevron-right" class="ui-agent-steps__chevron" />
     </summary>
@@ -59,7 +59,7 @@ watch(failures, (now, before) => {
 .ui-agent-steps__failed { color: var(--ui-danger); }
 .ui-agent-steps__list { display: flex; flex-direction: column; gap: var(--ui-space-2); margin: var(--ui-space-2) 0; padding: 0; padding-inline-start: var(--ui-space-3); border-inline-start: var(--ui-border-width) solid var(--ui-divider); list-style: none; }
 .ui-agent-steps__step { position: relative; display: flex; gap: var(--ui-space-2); color: var(--ui-ink-2); }
-.ui-agent-steps__step > .ui-icon { margin-block-start: calc((1lh - 1.25em) / 2); color: var(--ui-muted); }
+.ui-agent-steps__step > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-md, 1.25rem)) / 2); color: var(--ui-muted); }
 .ui-agent-steps__step[data-state="failed"] > .ui-icon { color: var(--ui-danger); }
 .ui-agent-steps__label { min-width: 0; }
 .ui-agent-steps__detail { display: block; color: var(--ui-muted); }

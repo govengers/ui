@@ -58,9 +58,9 @@ function onClick(event: MouseEvent) {
     </div>
     <time v-if="written(message)" class="ui-agent-message__time" :datetime="message.createdAt">{{ formatAge(message.createdAt, locale) }}</time>
     <template v-if="failed(message)">
-      <p class="ui-agent-message__error" data-spoken><Icon name="alert-circle" />{{ message.error }}</p>
+      <p class="ui-agent-message__error" data-spoken><Icon name="circle-exclamation-point" />{{ message.error }}</p>
       <Button v-if="retry" size="sm" class="ui-agent-message__retry" :data-action="retry" :loading="busy" @click="emit('retry')">
-        <template #icon><Icon name="refresh" /></template>{{ t('ui.retry') }}
+        <template #icon><Icon name="refresh-cw" /></template>{{ t('ui.retry') }}
       </Button>
     </template>
     <AgentApproval v-if="approval" :id="message.id" :approval="approval" :decide="decide" />
@@ -68,7 +68,7 @@ function onClick(event: MouseEvent) {
     <p v-else-if="plan" class="ui-agent-message__goal">{{ plan.goal }}</p>
     <div v-if="plan" class="ui-agent-message__plan">
       <Button v-if="mode !== 'drive'" size="sm" @click="emit('showMe', plan)">
-        <template #icon><Icon name="sparkles" /></template>{{ t('ui.showMe') }}
+        <template #icon><Icon name="mouse-pointer" /></template>{{ t('ui.showMe') }}
       </Button>
       <Button v-if="mode !== 'guide'" size="sm" @click="emit('doIt', plan)">
         <template #icon><Icon name="play" /></template>{{ t('ui.doIt') }}
@@ -94,7 +94,7 @@ function onClick(event: MouseEvent) {
 }
 .ui-agent-message__time { font-size: var(--ui-text-xs); color: var(--ui-muted); }
 .ui-agent-message__error { display: flex; gap: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-danger); overflow-wrap: anywhere; }
-.ui-agent-message__error > .ui-icon { margin-block-start: calc((1lh - 1.25em) / 2); }
+.ui-agent-message__error > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-md, 1.25rem)) / 2); }
 .ui-agent-message__retry { align-self: flex-start; }
 .ui-agent-message__goal { font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-agent-message__plan { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }

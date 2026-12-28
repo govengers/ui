@@ -15,7 +15,7 @@ withDefaults(defineProps<{
 
 defineEmits<{ dismiss: [] }>()
 const { t } = useI18n()
-const icons: Record<string, IconName> = { info: 'info', warning: 'alert-triangle', danger: 'alert-circle', success: 'check-circle' }
+const icons: Record<string, IconName> = { info: 'info', warning: 'triangle-exclamation-point', danger: 'circle-exclamation-point', success: 'circle-check' }
 </script>
 
 <template>

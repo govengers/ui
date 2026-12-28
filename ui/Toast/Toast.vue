@@ -16,7 +16,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const id = useId()
 const host = ref<HTMLElement | null>(null)
-const icons = { neutral: 'info', success: 'check-circle', danger: 'alert-circle' } as const
+const icons = { neutral: 'info', success: 'circle-check', danger: 'circle-exclamation-point' } as const
 
 // Preview items get negative ids so they never match a queued toast; a preview shows all of them.
 // The queue shows the first three of each region on its own, so an error never waits behind

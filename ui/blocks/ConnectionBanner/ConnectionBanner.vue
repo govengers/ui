@@ -30,7 +30,7 @@ const reconnecting = computed(() => status.value === 'reconnecting' || (status.v
 </script>
 
 <template>
-  <Banner v-if="reconnecting" class="ui-connection-banner" variant="warning" icon="refresh">{{ t('ui.reconnecting') }}</Banner>
+  <Banner v-if="reconnecting" class="ui-connection-banner" variant="warning" icon="refresh-cw">{{ t('ui.reconnecting') }}</Banner>
   <Banner v-else-if="status === 'ended'" class="ui-connection-banner" variant="danger">
     {{ t('ui.offline') }}
     <template v-if="reconnect" #action><Button size="sm" data-action="reconnect" @click="reconnect">{{ t('ui.retry') }}</Button></template>

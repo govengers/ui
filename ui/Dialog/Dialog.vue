@@ -79,7 +79,7 @@ function onClick(event: MouseEvent) {
     @click="onClick"
   >
     <header class="ui-dialog__header">
-      <Icon v-if="variant === 'danger'" name="alert-triangle" class="ui-dialog__icon" />
+      <Icon v-if="variant === 'danger'" name="triangle-exclamation-point" class="ui-dialog__icon" />
       <h2 :id="`${id}-title`" class="ui-dialog__title">{{ title }}</h2>
       <Button v-if="!persistent" variant="ghost" :label="t('ui.close')" class="ui-dialog__close" @click="close">
         <template #icon><Icon name="x" /></template>

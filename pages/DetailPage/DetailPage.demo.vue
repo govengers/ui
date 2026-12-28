@@ -24,7 +24,7 @@ const id = engine.store.tables.orders.at(-1)?.customerId ?? 'cus-001'
     <h2>A seeded customer: edit a field and save, move the status, live changes arrive as pushes</h2>
     <div class="bar">
       <Button size="sm" variant="ghost" data-action="tick" @click="engine.store.tick()">
-        <template #icon><Icon name="refresh" /></template>Random change
+        <template #icon><Icon name="refresh-cw" /></template>Random change
       </Button>
     </div>
     <div class="frame"><DetailPage :id="id" /></div>

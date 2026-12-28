@@ -64,7 +64,7 @@ Do not load:
   <Button>Export</Button>
 </Tooltip>
 
-<button type="button" aria-label="Bold"><Icon name="bold" /><Tooltip text="Bold" kind="label" /></button>
+<button type="button" aria-label="Bold"><Icon name="letter-b" /><Tooltip text="Bold" kind="label" /></button>
 ```
 
 ## Timing

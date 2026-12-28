@@ -226,7 +226,7 @@ defineExpose({ focus: () => input.value?.focus() })
     <Button v-if="clearable" variant="ghost" :size="size" :label="t('ui.clear')" tabindex="-1" @mousedown.prevent @click="clear">
       <template #icon><Icon name="x" /></template>
     </Button>
-    <span class="ui-combobox__chevron" @mousedown.prevent @click="toggle"><Icon :name="state === 'loading' ? 'loader' : 'chevron-down'" :class="{ 'ui-combobox__spinner': state === 'loading' }" /></span>
+    <span class="ui-combobox__chevron" @mousedown.prevent @click="toggle"><Icon :name="state === 'loading' ? 'loader-circle' : 'chevron-down'" :class="{ 'ui-combobox__spinner': state === 'loading' }" /></span>
     <div v-if="open" ref="panel" popover="manual" class="ui-combobox__panel" @mousedown.prevent>
       <!-- tabindex: browsers make a scrolling list a tab stop, and Tab would leave the focus in the closed panel. -->
       <ul v-if="listed" :id="`${uid}-list`" role="listbox" tabindex="-1" class="ui-combobox__list" :aria-label="t('ui.results')">

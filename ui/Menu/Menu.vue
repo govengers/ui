@@ -88,7 +88,7 @@ defineExpose({ toggle: () => popover.value?.toggle() })
     <template #trigger="{ open, toggle, expanded }">
       <slot name="trigger" :open="open" :toggle="toggle" :expanded="expanded">
         <Button variant="ghost" :label="label ?? t('ui.actions')" v-bind="expanded" @click="toggle">
-          <template #icon><Icon name="more-vertical" /></template>
+          <template #icon><Icon name="ellipsis-vertical" /></template>
         </Button>
       </slot>
     </template>
@@ -105,7 +105,7 @@ defineExpose({ toggle: () => popover.value?.toggle() })
           :data-action="item.action"
           @click="activate(item)"
         >
-          <Icon v-if="item.icon" :name="item.icon" />{{ item.label }}
+          <Icon v-if="item.icon" :name="item.icon" size="sm" />{{ item.label }}
         </RouterLink>
         <button
           v-else
@@ -118,7 +118,7 @@ defineExpose({ toggle: () => popover.value?.toggle() })
           :disabled="item.disabled"
           @click="activate(item)"
         >
-          <Icon v-if="item.icon" :name="item.icon" />{{ item.label }}
+          <Icon v-if="item.icon" :name="item.icon" size="sm" />{{ item.label }}
         </button>
       </template>
     </div>

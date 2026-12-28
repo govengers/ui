@@ -149,7 +149,7 @@ function planFailed() {
         :type="stoppable ? 'button' : 'submit'" variant="primary" :data-action="stoppable ? cancel?.name : send.name"
         :label="stoppable ? t('ui.stop') : t('ui.send')" :loading="pending || stopping" :disabled="!stoppable && draft.trim() === ''" @click="onAction"
       >
-        <template #icon><Icon :name="stoppable ? 'square' : 'arrow-up'" /></template>
+        <template #icon><Icon :name="stoppable ? 'circle-stop' : 'arrow-up'" /></template>
       </Button>
     </form>
     <Spotlight

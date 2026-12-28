@@ -117,7 +117,7 @@ const noMatch = ref('zzzz')
       <template #toolbar>
         <Button :variant="onlyActive ? 'secondary' : 'primary'" :aria-pressed="!onlyActive" @click="onlyActive = false">All</Button>
         <Button :variant="onlyActive ? 'primary' : 'secondary'" :aria-pressed="onlyActive" @click="onlyActive = true">Active only</Button>
-        <Button variant="ghost" data-action="tick" @click="engine.store.tick()"><template #icon><Icon name="refresh" /></template>Random change</Button>
+        <Button variant="ghost" data-action="tick" @click="engine.store.tick()"><template #icon><Icon name="refresh-cw" /></template>Random change</Button>
         <Button variant="ghost" data-action="bumpFirst" @click="bumpFirst"><template #icon><Icon name="arrow-up" /></template>Bump first row</Button>
       </template>
       <template #cell-status="{ row }"><Badge :variant="badge[row.status]" dot>{{ row.status }}</Badge></template>

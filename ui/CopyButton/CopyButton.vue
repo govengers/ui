@@ -34,7 +34,7 @@ const name = computed(() => props.label ?? t('ui.copy'))
 const faces = computed(() => [
   { state: 'idle', icon: 'copy', text: name.value },
   { state: 'copied', icon: 'check', text: t('ui.copied') },
-  { state: 'failed', icon: 'alert-circle', text: t('ui.copyFailedShort') },
+  { state: 'failed', icon: 'circle-exclamation-point', text: t('ui.copyFailedShort') },
 ] as const)
 const face = computed(() => faces.value.find((candidate) => candidate.state === state.value)!)
 const message = computed(() => (said.value === 'idle' ? '' : said.value === 'copied' ? t('ui.copied') : t('ui.copyFailedShort')))

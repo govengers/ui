@@ -72,7 +72,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Badge: Small label for a status, a count or a tag (chip, pill, status dot, status label)
 - ui/BrandPanel: Ground in the brand's colours with a drawn pattern (hero panel, sign-in artwork, background pattern, brand panel, decoration)
 - ui/Card: Surface with an optional title, actions and footer (panel, box, tile, link card, section container)
-- ui/Icon: One icon from the typed Lucide set (symbol, glyph, pictogram)
+- ui/Icon: One of 150 Lucide icons by its name, in three sizes with one weight of line (symbol, glyph, pictogram, spinner)
 
 ## Records
 - ui/blocks/DetailDrawer*: Side panel with one record, with previous and next through the list (quick view, row detail, detail drawer, record drawer, detail panel)

@@ -76,7 +76,7 @@ function guard(event: MouseEvent): void {
   >
     <slot name="icon" />
     <span v-if="$slots.default" class="ui-button__label"><slot /></span>
-    <Icon v-if="loading" name="loader" class="ui-button__spinner" />
+    <Icon v-if="loading" name="loader-circle" class="ui-button__spinner" />
     <Tooltip v-if="label && !$slots.default" :text="label" kind="label" />
   </component>
 </template>
@@ -102,6 +102,8 @@ function guard(event: MouseEvent): void {
 .ui-button[data-size="sm"] { min-height: var(--ui-control-h-sm); min-width: var(--ui-control-h-sm); padding: 0 var(--ui-space-2); font-size: var(--ui-text-xs); }
 .ui-button[data-size="lg"] { min-height: var(--ui-control-h-lg); min-width: var(--ui-control-h-lg); padding: 0 var(--ui-space-4); font-size: var(--ui-text-md); }
 .ui-button[data-block] { display: flex; width: 100%; }
+/* An icon beside the words is as high as they are; alone it has the middle size, in a small Button the small one. */
+.ui-button:is([data-size="sm"], :has(> .ui-button__label)):not([data-size="lg"]) { --ui-icon-md: var(--ui-icon-sm, 1rem); }
 
 .ui-button[data-variant="primary"] { background: var(--ui-primary); color: var(--ui-on-primary); }
 .ui-button[data-variant="secondary"] { background: var(--ui-surface); color: var(--ui-ink); border-color: var(--ui-border-strong); }

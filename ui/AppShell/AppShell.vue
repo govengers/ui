@@ -72,7 +72,7 @@ const { more, moreCurrent, sheetFooter, open, swallowRepeat, holdMore, onFocusOu
       </RouterLink>
       <template v-if="overflowing()">
         <button type="button" class="ui-app-shell__link ui-app-shell__more" aria-haspopup="dialog" :aria-expanded="more" :aria-current="moreCurrent ? 'true' : undefined" @click="open" @keydown="holdMore">
-          <Icon name="more-horizontal" />
+          <Icon name="ellipsis" />
           <span class="ui-app-shell__label">{{ t('ui.more') }}</span>
         </button>
         <Sheet v-model="more" :title="t('ui.more')" @click.capture="swallowRepeat" @keydown.capture="swallowRepeat" @keyup.capture="swallowRepeat">

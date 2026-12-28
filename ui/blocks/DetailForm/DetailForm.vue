@@ -82,7 +82,7 @@ function cancel(): void {
     <ActionBar v-if="form.item.value !== undefined">
       <template #lead>
         <span v-if="form.conflicts.value.length > 0" class="ui-detail-form__hint">
-          <Icon name="alert-triangle" /> {{ t('ui.changedElsewhere') }}
+          <Icon name="triangle-exclamation-point" /> {{ t('ui.changedElsewhere') }}
         </span>
         <span v-else-if="form.dirty.value" class="ui-detail-form__hint">{{ t('ui.unsavedChanges') }}</span>
       </template>

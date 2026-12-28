@@ -95,7 +95,7 @@ function retry(): void {
       <Card class="mosaic__wide" :title="t('home.mosaic.jobs')" as="section">
         <Skeleton v-if="jobs.loading.value" :lines="2" />
         <div v-else-if="jobs.items.value.length > 0" class="mosaic__stack"><JobProgress v-for="job in jobs.items.value" :key="job.id" :job="job" variant="inline" /></div>
-        <EmptyState v-else :title="t('home.mosaic.noJobs')" icon="check-circle" />
+        <EmptyState v-else :title="t('home.mosaic.noJobs')" icon="circle-check" />
       </Card>
     </div>
   </Page>

@@ -155,7 +155,7 @@ const customers = computed(() => rows.items.value
           </PageHeader>
           <div class="toolbar">
             <Input v-model="search" type="search" name="search" aria-label="Search customers" placeholder="Search customers" />
-            <Button data-action="filter" :aria-pressed="onlyActive" @click="onlyActive = !onlyActive"><template #icon><Icon name="filter" /></template>Filter</Button>
+            <Button data-action="filter" :aria-pressed="onlyActive" @click="onlyActive = !onlyActive"><template #icon><Icon name="funnel" /></template>Filter</Button>
           </div>
           <div><Badge data-facet="status" variant="accent" pill>Status is {{ onlyActive ? 'active' : 'any' }}</Badge></div>
           <p v-if="note" role="status">{{ note }}</p>

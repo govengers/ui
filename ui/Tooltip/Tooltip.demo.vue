@@ -5,8 +5,8 @@ import Button from '../Button/Button.vue'
 import Dialog from '../Dialog/Dialog.vue'
 import Icon from '../Icon/Icon.vue'
 
-const tools = [{ icon: 'bold', label: 'Bold' }, { icon: 'italic', label: 'Italic' }, { icon: 'link', label: 'Insert link' }, { icon: 'code', label: 'Code' }] as const
-const rail = [{ icon: 'home', label: 'Overview' }, { icon: 'users', label: 'Customers' }, { icon: 'settings', label: 'Settings' }] as const
+const tools = [{ icon: 'letter-b', label: 'Bold' }, { icon: 'italic', label: 'Italic' }, { icon: 'link', label: 'Insert link' }, { icon: 'code', label: 'Code' }] as const
+const rail = [{ icon: 'house', label: 'Overview' }, { icon: 'users', label: 'Customers' }, { icon: 'settings', label: 'Settings' }] as const
 const share = ref(false)
 // Focus on load shows the tooltip at once, so the screenshot has the panel in it.
 const preview = ref<HTMLElement | null>(null)

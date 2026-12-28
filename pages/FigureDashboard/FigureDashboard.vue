@@ -79,7 +79,7 @@ function retry(): void {
       <section class="column">
         <h2>{{ t('home.figure.waiting') }}</h2>
         <Skeleton v-if="waiting.loading.value" :lines="6" />
-        <EmptyState v-else-if="waiting.items.value.length === 0" :title="t('home.figure.noneWaiting')" icon="check-circle" />
+        <EmptyState v-else-if="waiting.items.value.length === 0" :title="t('home.figure.noneWaiting')" icon="circle-check" />
         <ul v-else class="orders">
           <li v-for="order in waiting.items.value" :key="order.id">
             <RouterLink :to="`/orders/${order.id}`">{{ order.number }}</RouterLink>

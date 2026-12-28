@@ -76,7 +76,7 @@ if (props.syncQuery) {
     <template #trigger="{ toggle: toggleOpen, expanded }">
       <div class="ui-facet-filter" role="group" :aria-label="t('ui.filters')">
         <Button data-action="filter" v-bind="expanded" @click="onButton(toggleOpen)">
-          <template #icon><Icon name="filter" /></template>
+          <template #icon><Icon name="funnel" /></template>
           {{ t('ui.filters') }}
           <Badge v-if="chips.length" variant="accent" size="sm" pill>{{ chips.length }}</Badge>
         </Button>

@@ -180,7 +180,7 @@ defineExpose({ add })
           :data-action="upload.name"
           @click="(event: MouseEvent) => entry.upload && retry(entry.upload, event)"
         >
-          <template #icon><Icon name="refresh" /></template>
+          <template #icon><Icon name="refresh-cw" /></template>
         </Button>
         <Button
           v-if="removable(entry)"

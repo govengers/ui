@@ -57,7 +57,7 @@ function save() {
     <div class="row">
       <Button variant="primary" loading>Save</Button>
       <Button loading><template #icon><Icon name="download" /></template>Export</Button>
-      <Button variant="ghost" label="Refresh" loading><template #icon><Icon name="refresh" /></template></Button>
+      <Button variant="ghost" label="Refresh" loading><template #icon><Icon name="refresh-cw" /></template></Button>
     </div>
     <form class="row" @submit.prevent="save">
       <Field label="Name"><Input v-model="name" name="name" /></Field>

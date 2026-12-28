@@ -91,7 +91,7 @@ summary.ui-agent-approval__title { font-weight: var(--ui-weight-medium); cursor:
 /* The exact value: its own line breaks and spaces stay, a long one wraps and is never cut. */
 .ui-agent-approval__details dd { min-width: 0; margin: 0; white-space: pre-wrap; }
 .ui-agent-approval__decided { display: flex; gap: var(--ui-space-2); color: var(--ui-ink-2); }
-.ui-agent-approval__decided > .ui-icon { margin-block-start: calc((1lh - 1.25em) / 2); }
+.ui-agent-approval__decided > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-md, 1.25rem)) / 2); }
 .ui-agent-approval__error { color: var(--ui-danger); }
 .ui-agent-approval__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ui-space-2); }
 @media (pointer: coarse) {

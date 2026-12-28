@@ -40,7 +40,7 @@ onScopeDispose(() => narrow.removeEventListener('change', followNarrow))
 const signingOut = computed(() => signOutState.value === 'ending' || signOutState.value === 'slow')
 const reload = (): void => location.reload()
 const nav: NavItem[] = [
-  { label: 'Home', icon: 'home', to: { name: 'home' } },
+  { label: 'Home', icon: 'house', to: { name: 'home' } },
 ]
 /** The build's version (VITE_APP_VERSION at build time); `development` in `vite dev`. */
 const version: string = import.meta.env.VITE_APP_VERSION ?? 'development'
@@ -62,7 +62,7 @@ const paletteKey = computed(() => (apple ? '⌘ K' : `${t('ui.keyCtrl')} K`))
 
 <template>
   <div v-if="signingOut" class="app-signing-out">
-    <p role="status"><Icon name="loader" class="app-signing-out__icon" />{{ signOutState === 'slow' ? t('ui.signOutSlow') : t('ui.signingOut') }}</p>
+    <p role="status"><Icon name="loader-circle" class="app-signing-out__icon" />{{ signOutState === 'slow' ? t('ui.signOutSlow') : t('ui.signingOut') }}</p>
     <Button v-if="signOutState === 'slow'" @click="reload">{{ t('ui.reload') }}</Button>
   </div>
   <RouterView v-else-if="route.meta.public" />

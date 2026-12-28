@@ -81,7 +81,7 @@ afterEach(() => {
   hooks.clear()
 })
 
-const items = (n: number): NavItem[] => Array.from({ length: n }, (_, index) => ({ label: `Area ${index + 1}`, icon: 'home', to: `/area-${index + 1}`, ...(index === 5 ? { count: 3 } : {}) }))
+const items = (n: number): NavItem[] => Array.from({ length: n }, (_, index) => ({ label: `Area ${index + 1}`, icon: 'house', to: `/area-${index + 1}`, ...(index === 5 ? { count: 3 } : {}) }))
 
 /** The footer: a link, a button that counts its clicks, an uncontrolled field, a popover and a dialog of its own. */
 const footer = () => [
@@ -278,7 +278,7 @@ test('a footer that appears, or an item added in place, marks More at once when 
   expect(more(root)!.getAttribute('aria-current')).toBe('true')
   view?.unmount()
   root = await shell(5, { path: '/area-6' })
-  state.nav.push({ label: 'Area 6', icon: 'home', to: '/area-6' })
+  state.nav.push({ label: 'Area 6', icon: 'house', to: '/area-6' })
   await settle()
   expect(more(root)!.getAttribute('aria-current')).toBe('true')
 })

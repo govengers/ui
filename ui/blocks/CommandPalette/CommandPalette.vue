@@ -133,7 +133,7 @@ const sections = computed<Section[]>(() => {
   const out: Section[] = []
   if (empty && recent.value.length > 0) {
     out.push({ key: 'recent', label: t('ui.recent'), state: 'ready', options: recent.value.map((entry) => ({
-      id: `recent:${entry.group}:${entry.id}`, icon: 'history', label: entry.label, hint: entry.hint ?? groupLabel(entry.group), run: () => pick(entry.group, entry),
+      id: `recent:${entry.group}:${entry.id}`, icon: 'rotate-ccw-clock', label: entry.label, hint: entry.hint ?? groupLabel(entry.group), run: () => pick(entry.group, entry),
     })) })
   }
   // Typed text: the results first, so Enter opens the top hit rather than running an action.
@@ -278,7 +278,7 @@ function onBackdropClick(event: MouseEvent): void {
         <div v-for="section in sections" :key="section.key" role="group" class="ui-command-palette__group" :aria-labelledby="`${uid}-${section.key}`">
           <div :id="`${uid}-${section.key}`" role="presentation" class="ui-command-palette__heading">
             {{ section.label }}
-            <Icon v-if="section.state === 'loading'" name="loader" size="sm" class="ui-command-palette__spinner" />
+            <Icon v-if="section.state === 'loading'" name="loader-circle" size="sm" class="ui-command-palette__spinner" />
             <span v-else-if="section.state === 'failed'" class="ui-command-palette__failed">{{ t('ui.searchFailed') }}</span>
           </div>
           <div

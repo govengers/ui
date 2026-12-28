@@ -121,7 +121,7 @@ const statusVariant: Record<OrderStatus, 'neutral' | 'accent' | 'success' | 'war
         <div v-else-if="jobs.items.value.length > 0" class="dashboard__stack">
           <JobProgress v-for="job in jobs.items.value" :key="job.id" :job="job" variant="inline" />
         </div>
-        <EmptyState v-else :title="t('home.dashboard.jobs.empty')" icon="check-circle" />
+        <EmptyState v-else :title="t('home.dashboard.jobs.empty')" icon="circle-check" />
       </Card>
       <Card :title="t('home.dashboard.billing.title')" as="section">
         <Banner v-if="forbidden(billing.error.value)" variant="info">{{ t('home.dashboard.billing.forbidden') }}</Banner>

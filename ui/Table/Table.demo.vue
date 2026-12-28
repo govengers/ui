@@ -61,7 +61,7 @@ const euro = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', m
       <template #cell-status="{ value }"><span class="status" :data-status="value">{{ value }}</span></template>
       <template #cell-revenue="{ row }">{{ euro.format(row.revenue) }}</template>
       <template #actions="{ row }">
-        <Button variant="ghost" size="sm" :label="`Actions for ${row.name}`"><template #icon><Icon name="more-horizontal" /></template></Button>
+        <Button variant="ghost" size="sm" :label="`Actions for ${row.name}`"><template #icon><Icon name="ellipsis" /></template></Button>
       </template>
       <template #bulk="{ selected: keys }">
         <Button size="sm" data-action="exportCustomers"><template #icon><Icon name="download" /></template>Export {{ keys.length }}</Button>
@@ -77,7 +77,7 @@ const euro = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', m
         <template #cell-status="{ value }"><span class="status" :data-status="value">{{ value }}</span></template>
         <template #cell-revenue="{ row }">{{ euro.format(row.revenue) }}</template>
         <template #actions="{ row }">
-          <Button variant="ghost" size="sm" :label="`Actions for ${row.name}`"><template #icon><Icon name="more-horizontal" /></template></Button>
+          <Button variant="ghost" size="sm" :label="`Actions for ${row.name}`"><template #icon><Icon name="ellipsis" /></template></Button>
         </template>
       </Table>
     </div>

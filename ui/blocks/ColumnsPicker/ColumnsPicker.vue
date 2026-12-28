@@ -64,7 +64,7 @@ defineExpose({ open: () => popover.value?.open() })
   <Popover ref="popover" align="end" :label="t('ui.columns')" @open="focusFirst">
     <template #trigger="{ toggle, expanded }">
       <Button variant="ghost" :label="t('ui.columns')" v-bind="expanded" @click="toggle">
-        <template #icon><Icon name="columns" /></template>
+        <template #icon><Icon name="columns-2" /></template>
       </Button>
     </template>
     <div ref="list" class="ui-columns-picker" @keydown="onKeydown">
@@ -80,7 +80,7 @@ defineExpose({ open: () => popover.value?.open() })
       />
       <div role="separator" class="ui-columns-picker__separator" />
       <button type="button" class="ui-columns-picker__reset" @click="reset">
-        <Icon name="refresh" size="sm" />{{ t('ui.reset') }}
+        <Icon name="refresh-cw" size="sm" />{{ t('ui.reset') }}
       </button>
     </div>
   </Popover>

@@ -68,9 +68,9 @@ const apple = /Mac|iPhone|iPad/.test(navigator.userAgent)
 const shortcut = (key: string): string => (apple ? `⌘${key}` : `${t('ui.keyCtrl')}+${key}`)
 /** `key`: the letter that formats with Ctrl or Cmd (onKeydown), named in the label and in aria-keyshortcuts. */
 const tools: { format: Format; icon: IconName; label: string; key?: string }[] = [
-  { format: 'bold', icon: 'bold', label: 'ui.bold', key: 'B' },
+  { format: 'bold', icon: 'letter-b', label: 'ui.bold', key: 'B' },
   { format: 'italic', icon: 'italic', label: 'ui.italic', key: 'I' },
-  { format: 'heading', icon: 'heading', label: 'ui.heading' },
+  { format: 'heading', icon: 'letter-h', label: 'ui.heading' },
   { format: 'link', icon: 'link', label: 'ui.link' },
   { format: 'code', icon: 'code', label: 'ui.code' },
   { format: 'quote', icon: 'quote', label: 'ui.quote' },

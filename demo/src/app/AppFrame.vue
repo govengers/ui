@@ -16,7 +16,7 @@ const route = useRoute()
 const { locale } = useI18n()
 const german = computed(() => locale.value === 'de')
 const nav = computed<NavItem[]>(() => [
-  { label: german.value ? 'Übersicht' : 'Overview', icon: 'home', to: { name: 'home' } },
+  { label: german.value ? 'Übersicht' : 'Overview', icon: 'house', to: { name: 'home' } },
   { label: german.value ? 'Kunden' : 'Customers', icon: 'users', to: { name: 'customers.list' } },
   { label: german.value ? 'Bestellungen' : 'Orders', icon: 'list', to: { name: 'orders.list' }, count: 3 },
   { label: german.value ? 'Einstellungen' : 'Settings', icon: 'settings', to: { name: 'settings' } },
@@ -37,7 +37,7 @@ const looksPage = `${import.meta.env.BASE_URL}looks`
       <Button variant="ghost" :label="dark ? 'Light theme' : 'Dark theme'" @click="theme = dark ? 'light' : 'dark'"><template #icon><Icon :name="dark ? 'sun' : 'moon'" /></template></Button>
       <Button variant="ghost" :aria-label="german ? 'Switch to English' : 'Auf Deutsch umschalten'" @click="language">{{ german ? 'EN' : 'DE' }}</Button>
       <Button variant="ghost" label="Sign out" :to="{ name: 'auth.login' }"><template #icon><Icon name="log-out" /></template></Button>
-      <Button variant="ghost" :label="`Back to all looks (this is ${look.preset})`" :href="looksPage"><template #icon><Icon name="grid" /></template></Button>
+      <Button variant="ghost" :label="`Back to all looks (this is ${look.preset})`" :href="looksPage"><template #icon><Icon name="layout-grid" /></template></Button>
     </template>
     <RouterView />
   </AppShell>

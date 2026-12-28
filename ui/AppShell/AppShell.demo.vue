@@ -16,7 +16,7 @@ import Table, { type TableColumn } from '../Table/Table.vue'
 
 // The items lead to other demos; the one that leads here is the current page.
 const nav: NavItem[] = [
-  { label: 'Dashboard', icon: 'home', to: { path: '/pages/Dashboard' } },
+  { label: 'Dashboard', icon: 'house', to: { path: '/pages/Dashboard' } },
   { label: 'Customers', icon: 'users', to: { path: '/ui/AppShell' }, count: 12 },
   { label: 'Orders', icon: 'list', to: { path: '/pages/ListPage' } },
   { label: 'Files', icon: 'folder', to: { path: '/ui/blocks/FileUpload' } },
@@ -25,12 +25,12 @@ const nav: NavItem[] = [
 
 // The sixth area is this page: with six or more items it sits behind More on phones.
 const areas: NavItem[] = [
-  { label: 'Dashboard', icon: 'home', to: { path: '/pages/Dashboard' } },
+  { label: 'Dashboard', icon: 'house', to: { path: '/pages/Dashboard' } },
   { label: 'Customers', icon: 'users', to: { path: '/pages/ListPage' }, count: 12 },
   { label: 'Orders', icon: 'list', to: { path: '/pages/DetailPage' } },
   { label: 'Files', icon: 'folder', to: { path: '/ui/blocks/FileUpload' } },
   { label: 'Calendar', icon: 'calendar', to: { path: '/ui/blocks/RangePicker' } },
-  { label: 'Reports', icon: 'grid', to: { path: '/ui/AppShell' }, count: 3 },
+  { label: 'Reports', icon: 'layout-grid', to: { path: '/ui/AppShell' }, count: 3 },
   { label: 'Messages', icon: 'message-square', to: { path: '/ui/blocks/NotificationInbox' } },
   { label: 'API keys', icon: 'key', to: { path: '/ui/blocks/ApiKeyManager' } },
   { label: 'Settings', icon: 'settings', to: { path: '/pages/SettingsPage' } },

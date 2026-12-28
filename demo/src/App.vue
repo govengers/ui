@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
-import Icon from '../../ui/Icon/Icon.vue'
 import { demos } from './demos'
 import { density, preset, presets, theme } from './presets'
 
@@ -16,7 +15,7 @@ const groupTitle: Record<string, string> = { ui: 'Components', 'ui/blocks': 'Blo
 <template>
   <div class="shell">
     <header class="top">
-      <RouterLink to="/" class="brand"><Icon name="sparkles" /> govengers/ui</RouterLink>
+      <RouterLink to="/" class="brand">govengers/ui</RouterLink>
       <div class="controls">
         <label>Preset
           <select v-model="preset">

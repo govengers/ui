@@ -72,7 +72,7 @@ function doReload(): void {
 </script>
 
 <template>
-  <Banner v-if="shown" class="ui-update-hint" variant="info" icon="refresh" dismissible @dismiss="dismissed = current">
+  <Banner v-if="shown" class="ui-update-hint" variant="info" icon="refresh-cw" dismissible @dismiss="dismissed = current">
     {{ t('ui.updateAvailable') }}
     <template #action><Button size="sm" variant="primary" data-action="reload" @click="doReload">{{ t('ui.reload') }}</Button></template>
   </Banner>

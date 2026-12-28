@@ -51,7 +51,7 @@ const WithPair = defineComponent({
     <h2>Customers, a country chip preset through the URL; live changes arrive as pushes</h2>
     <div class="bar">
       <Button size="sm" variant="ghost" data-action="tick" :disabled="bare !== null" @click="engine.store.tick()">
-        <template #icon><Icon name="refresh" /></template>Random change
+        <template #icon><Icon name="refresh-cw" /></template>Random change
       </Button>
       <Button size="sm" variant="ghost" :aria-pressed="bare !== null" @click="toggleFirstRun">
         <template #icon><Icon name="users" /></template>Without customers
