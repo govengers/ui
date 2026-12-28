@@ -17,6 +17,8 @@ export interface Drawn {
   iconBeside: boolean
   /** On the bar. `cut`: with an ellipsis, there is room for a part of it. */
   inside: string
+  /** Under the name on the bar, never beside it. */
+  detail: string
   /** Behind the bar. */
   beside: string
   /** After the name behind the bar, or alone there: what is wrong, or where it was. */
@@ -44,6 +46,8 @@ export interface DrawOptions {
   px: number
   /** A name that says what the row says already is not repeated. */
   rowLabel: string
+  /** The row says it for all of them: no lock on each. */
+  rowFixed?: boolean | undefined
   /** Stretches with something of their own, in units, on one track or on all: a name beside a bar ends before them. */
   away?: readonly { at: number; size: number; track?: number }[]
   textWidth: (text: string) => number
@@ -58,13 +62,13 @@ export function stand(item: Pick<Shown, 'start' | 'end' | 'mark' | 'days' | 'ear
   return { at, size: axis.at(item.end) - at }
 }
 
-export function drawnOf({ items, trackOf, axis, px, rowLabel, away = [], textWidth, extraOf }: DrawOptions): Drawn[] {
+export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, away = [], textWidth, extraOf }: DrawOptions): Drawn[] {
   const places = items.filter((shown) => (shown.end > axis.from || (shown.early && shown.end === axis.from)) && shown.start < axis.to).map((shown) => ({ shown, ...stand(shown, axis), track: trackOf.get(shown.id) ?? 0 }))
   return places.map(({ shown, at, size, track }) => {
     const { item } = shown
     const name = item.text ?? (item.label === rowLabel ? '' : item.label)
     const extra = item.problem ?? extraOf(shown)
-    const icon = item.problem === undefined ? (item.fixed ? 'lock' : stateIcon[item.state ?? 'planned'] ?? item.icon) : 'triangle-exclamation-point'
+    const icon = item.problem === undefined ? (item.fixed && !rowFixed ? 'lock' : item.icon ?? stateIcon[item.state ?? 'planned']) : 'triangle-exclamation-point'
     const width = size * px
     const end = at + size
     // Up to the next one on its line; a mark on top of a bar has none.
@@ -76,12 +80,14 @@ export function drawnOf({ items, trackOf, axis, px, rowLabel, away = [], textWid
     const iconBeside = icon !== undefined && !shown.mark && width < iconRoom + 6
     const taken = iconBeside ? iconRoom : 0
     const long = behindIt.length > 0 && textWidth(behindIt.join('  ')) + taken <= room
+    const inside = fits || (!long && !shown.mark && width >= least) ? name : ''
     const extraOnly = !long && extra !== '' && textWidth(extra) + taken <= room
     return {
       id: shown.id, shown, at, size, track,
       icon: shown.mark || (iconBeside && taken > room) ? undefined : icon,
       iconBeside,
-      inside: fits || (!long && !shown.mark && width >= least) ? name : '',
+      inside,
+      detail: inside === '' ? '' : item.detail ?? '',
       beside: long && !fits ? name : '',
       extra: long || extraOnly ? extra : '',
       thin: !shown.mark && width < 12,

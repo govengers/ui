@@ -61,14 +61,15 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `rows` | `LaneRow[]` | required | `{ id, label, bars, parent?, note?, icon?, capacity?, away?, values?, error? }`, in the order they stand; `parent` makes a tree that folds |
+| `rows` | `LaneRow[]` | required | `{ id, label, bars, parent?, note?, icon?, fixed?, capacity?, away?, values?, error? }`, in the order they stand; `parent` makes a tree that folds; `fixed` (true, or why) for a row in which nothing moves: one lock at its name instead of one on every bar |
 | `label` | `string` | required | what it is, for a screen reader: "Plan of the release" |
 | `heading` | `string` | none | what the rows are, over their names: "Phase", "Machine" |
 | `scale` | `'hours' \| 'days' \| 'weeks' \| 'months' \| 'elapsed'` | `'days'` | what one looks at; `elapsed` counts from the start of a run |
 | `from` | `LaneTime` | the first bar | where the time begins |
 | `to` | `LaneTime` | the last bar | where it ends; a day is part of it |
 | `working` | `Working` | none | `{ days: [1, 2, 3, 4, 5], hours?, closed? }`; the rest is shaded, and a bar of whole days keeps its working days when it moves |
-| `workedOnly` | `boolean` | `false` | days, in hours also hours, that are not worked take no room |
+| `workedOnly` | `boolean` | `false` | days, in hours also hours, that are not worked take no room; a line stands where some are left out |
+| `weekNumbers` | `boolean` | `false` | over the days stands their week: "Wk 3, January 2027", as a plant counts |
 | `step` | `number` | by the scale | minutes of one step of a move: 15 in hours, a day in days and weeks, a week in months |
 | `columns` | `LaneColumn[]` | none | `{ key, label }` behind the time; their texts are in `values` of a row |
 | `selected` | `string` | none | the id of the bar or the row that is open beside it |
@@ -81,8 +82,9 @@ Do not load:
 | `across` | `boolean` | `false` | a bar may go into another row |
 | `actions` | `(item: LaneItem, row: LaneRow) => MenuItem[]` | none | more entries for the menu of a bar, over the moves |
 | `loadText` | `(load: number, capacity?: number) => string` | the figures | a sum of `load` in words: "26.8 h", "26.8 of 24 h" |
-| `now` | `boolean` | `true` | a line at this moment |
+| `now` | `boolean` | `true` | a line at this moment; where every bar is of whole days, today is a column |
 | `height` | `string` | none | a CSS length: the rows scroll in it and the head stays, in the table too; without it they are as high as they are |
+| `asTable` | `boolean` | `true` | the button "Show as a table"; `false` where the page has a list of the same things |
 | `loading` | `boolean` | `false` | placeholders for the bars, in the rows there are or in six; bars that are there already stay while they are read again |
 | `error` | `string` | none | nothing could be loaded: a sentence over it, with another try |
 | `v-model:zoom` | `number` | `1` | how wide the time is; never narrower than the room |
@@ -92,8 +94,10 @@ Do not load:
 A bar is `{ id, label, start, end? }`, a diamond `{ id, label, at, early? }`: on a whole day it stands for its end, with
 `early` for its beginning, like a delivery whose parts are used the same day. Both take `state` (`planned`, `running`,
 `waiting`, `done`, `failed`, `skipped`), `after` (the ids of what has to end first), `fixed` (true, or why:
-"Booked with the lab"), `problem` ("Waits for castors"), `load`, `series`, `note`, `text` and `icon`; a bar also
-`progress` from 0 to 1. Without an `end` it runs up to now.
+"Booked with the lab"), `problem` ("Waits for castors"), `load`, `series`, `note`, `text`, `detail` and `icon`
+(in place of the sign of its state); a bar also `progress` from 0 to 1. Without an `end` it runs up to now.
+`detail` is a quieter second line, "12 WB-1500" under the number of the order: give it when the first thing
+everybody asks of a bar is not its name. One bar with it makes all of them two lines high.
 
 A `LaneTime` is a whole day, `'2027-02-26'`, or a moment: ms, or an ISO text with a time. Give whole days as
 days. The last day belongs to the bar, a move answers in the form the bar was given in, and no time zone can

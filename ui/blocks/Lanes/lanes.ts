@@ -13,8 +13,11 @@ interface LaneThing {
   label: string
   /** What is written on it instead of its name; '' for nothing. */
   text?: string | undefined
+  /** A quieter second line on the bar: "6 WB-1500". Where one of them has it, all bars are two lines high. */
+  detail?: string | undefined
   /** One more fact, for the card at the pointer and the table: "8.4 hours", "Karin Holt". */
   note?: string | undefined
+  /** Before its name, in place of the sign of its state. */
   icon?: IconName | undefined
   /** Default `planned`: hollow, still to come. */
   state?: LaneState | undefined
@@ -53,6 +56,8 @@ export interface LaneRow {
   /** The row it belongs to; that one folds. */
   parent?: string | undefined
   bars: readonly LaneItem[]
+  /** Nothing in it can be moved, or why: "Promised to the customer". The lock then stands at its name and not on every bar. */
+  fixed?: boolean | string | undefined
   /** What it can do in one period; the sum of `load` is written under its bars. A row with children adds up theirs. */
   capacity?: number | undefined
   /** When this row is away: a holiday, a repair. */

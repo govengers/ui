@@ -6,13 +6,13 @@ import Icon from '../../Icon/Icon.vue'
 import { headOf, type Tick } from './axis'
 import { lanesKey } from './context'
 
-const props = defineProps<{ heading?: string | undefined; label: string; now: number; showNow: boolean; /** There is more to see that way. */ out: boolean; in: boolean }>()
+const props = defineProps<{ heading?: string | undefined; label: string; now: number; showNow: boolean; /** There is more to see that way. */ out: boolean; in: boolean; asTable: boolean; weekNumbers: boolean }>()
 defineEmits<{ now: []; zoom: [by: 1 | -1]; table: [] }>()
 const lanes = inject(lanesKey)!
 const { axis, measure, words } = lanes
 const { t, locale } = words
 
-const head = computed(() => headOf(axis.value, measure.px.value, locale.value, props.now))
+const head = computed(() => headOf(axis.value, measure.px.value, locale.value, props.now, props.weekNumbers ? (number) => `${t('ui.weekShort')} ${number}` : undefined))
 const here = computed(() => (props.showNow && !head.value.ticks.some((tick) => tick.now) ? axis.value.at(props.now) : undefined))
 const hours = computed(() => axis.value.scale === 'hours')
 const nowText = computed(() => (hours.value ? new Intl.DateTimeFormat(locale.value, { hour: 'numeric', minute: '2-digit' }).format(props.now) : t('ui.lanesToday')))
@@ -34,7 +34,7 @@ const range = computed(() => words.range())
         <Button v-if="showNow" class="ui-lanes__today" size="sm" variant="ghost" @click="$emit('now')">{{ hours ? t('ui.lanesNow') : t('ui.lanesToday') }}</Button>
         <Button size="sm" variant="ghost" :label="t('ui.lanesZoomOut')" :disabled="!out" @click="$emit('zoom', -1)"><template #icon><Icon name="zoom-out" /></template></Button>
         <Button size="sm" variant="ghost" :label="t('ui.lanesZoomIn')" :disabled="!props.in" @click="$emit('zoom', 1)"><template #icon><Icon name="zoom-in" /></template></Button>
-        <Button size="sm" variant="ghost" :label="t('ui.lanesAsTable')" data-lanes-swap @click="$emit('table')"><template #icon><Icon name="list" /></template></Button>
+        <Button v-if="asTable" size="sm" variant="ghost" :label="t('ui.lanesAsTable')" data-lanes-swap @click="$emit('table')"><template #icon><Icon name="list" /></template></Button>
       </span>
       <span class="ui-lanes__heading">{{ heading }}</span>
     </div>
@@ -87,7 +87,7 @@ const range = computed(() => words.range())
 .ui-lanes__group { inset-block-start: 0; block-size: 2rem; border-inline-start: var(--ui-border-width) solid var(--ui-table-rule); color: var(--ui-on-table-head-active); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); line-height: 2rem; }
 .ui-lanes__group:first-child { border-inline-start-color: transparent; }
 /* The month stays readable while its days scroll by. */
-.ui-lanes__group > span { position: sticky; inset-inline-start: calc(var(--_name) + var(--ui-space-2)); display: inline-block; padding-inline: var(--ui-space-2); }
+.ui-lanes__group > span { position: sticky; inset-inline-start: var(--_name); display: inline-block; padding-inline: var(--ui-space-2); }
 .ui-lanes__tick { inset-block-end: 0; block-size: 2rem; padding-inline: var(--ui-space-2); line-height: 2rem; }
 .ui-lanes__tick::before { content: ""; position: absolute; inset-block-end: 0; inset-inline-start: 0; inline-size: var(--ui-border-width); block-size: 0.375rem; background: var(--ui-border-strong); }
 .ui-lanes__tick[data-now] { color: var(--ui-on-table-head-active); font-weight: var(--ui-weight-semibold); }

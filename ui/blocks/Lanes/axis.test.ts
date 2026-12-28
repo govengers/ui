@@ -50,6 +50,8 @@ describe('the axis', () => {
     // Good Friday stands where the next worked day begins.
     expect(short.at(day('2027-03-27'))).toBe(4)
     expect(dayText(short.timeAt(4))).toBe('2027-03-30')
+    // A line stands where days are left out, and nowhere else.
+    expect([short.breaks, axisOf(range).breaks]).toEqual([[4], []])
   })
 
   test('hours: the night is shaded, and the range begins with a full hour', () => {
@@ -77,6 +79,15 @@ describe('what is written above it', () => {
     expect(labels(weeks.groups)).toEqual(['January 2027', 'February 2027'])
     const months = headOf(plan, 3, 'de-DE')
     expect([labels(months.ticks), labels(months.groups)]).toEqual([['Jan', 'Feb'], ['2027']])
+  })
+
+  test('days under the number of their week, with the month where there is room for it', () => {
+    const wk = (number: number) => `Wk ${number}`
+    const compact = axisOf({ scale: 'days', from: day('2026-12-31'), to: day('2027-01-16'), calendar: week, compact: true })
+    expect(labels(headOf(compact, 60, 'en-GB', undefined, wk).groups)).toEqual(['Wk 53', 'Wk 1, January 2027', 'Wk 2, January 2027'])
+    expect(labels(headOf(compact, 30, 'en-GB', undefined, wk).groups)).toEqual(['Wk 53', 'Wk 1', 'Wk 2'])
+    // Where a tick is a week already, the months are what is missing.
+    expect(labels(headOf(plan, 16, 'en-GB', undefined, wk).groups)).toEqual(['January 2027', 'February 2027'])
   })
 
   test('a month too narrow for its name is written short, then not at all', () => {

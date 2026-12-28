@@ -44,6 +44,8 @@ const props = withDefaults(defineProps<{
   working?: Working | undefined
   /** Days (in hours: also hours) that are not worked take no room. */
   workedOnly?: boolean | undefined
+  /** Over the days stands their week by its number, before the month: "Wk 3, January 2027". */
+  weekNumbers?: boolean | undefined
   /** Minutes one step of a move takes: default 15 in hours, a day in days and weeks, a week in months. */
   step?: number | undefined
   /** Columns behind the time: costs, a count. Their texts are in the rows' `values`. */
@@ -72,9 +74,11 @@ const props = withDefaults(defineProps<{
   now?: boolean | undefined
   /** A CSS length: the lanes scroll in it, the head stays. Without it they are as high as their rows. */
   height?: string | undefined
+  /** The button that shows it as a table; `false` where the page has a list of its own. */
+  asTable?: boolean | undefined
   loading?: boolean | undefined
   error?: string | undefined
-}>(), { scale: 'days', links: 'near', resize: true, now: true })
+}>(), { scale: 'days', links: 'near', resize: true, now: true, asTable: true })
 
 const zoom = defineModel<number>('zoom', { default: 1 })
 const folded = defineModel<readonly string[]>('folded', { default: () => [] })
@@ -112,7 +116,7 @@ const sent = shallowRef<ReadonlyMap<string, Shift>>(new Map())
 const items = computed(() => {
   const found = new Map<string, Shown>()
   for (const row of props.rows) for (const bar of row.bars) {
-    const item = placed(bar, row.id, time.value)
+    const item = placed(row.fixed === undefined || bar.fixed !== undefined ? bar : { ...bar, fixed: row.fixed }, row.id, time.value)
     found.set(item.id, { ...item, ...sent.value.get(item.id) })
   }
   return found
@@ -366,6 +370,8 @@ provide(lanesKey, {
 })
 
 const showsNow = computed(() => props.now && props.scale !== 'elapsed' && time.value >= axis.value.from && time.value <= axis.value.to)
+/** Nothing on it knows an hour, and a day is wide enough to be seen: then today is a column and not a line. */
+const byDay = computed(() => props.scale === 'days' && measure.px.value >= 40 && [...items.value.values()].every((item) => item.days))
 const sight = useSight({ box, axis, measure, zoom, scale: () => props.scale, now: () => (showsNow.value ? time.value : undefined), rtl, leave: hide })
 
 // ---- Lanes or a table ----
@@ -398,6 +404,7 @@ const marks = computed(() => {
   const series = near.value === undefined || draft.value ? undefined : items.value.get(near.value)?.item.series
   return series === undefined ? undefined : new Set([...items.value.values()].filter((item) => item.item.series === series).map((item) => item.id))
 })
+const tall = computed(() => props.rows.some((row) => row.bars.some((bar) => bar.detail !== undefined)))
 const empty = computed(() => !props.loading && !props.error && props.rows.length === 0)
 const placeholders: LaneRow[] = Array.from({ length: 6 }, (_, index) => ({ id: `ui-lanes-${index}`, label: '', bars: [] }))
 const drawn = computed(() => (props.loading && lines.value.length === 0 ? linesOf(placeholders, [], () => []) : lines.value))
@@ -411,7 +418,7 @@ defineExpose({
 </script>
 
 <template>
-  <section ref="root" class="ui-lanes" :data-view="seen" :data-state="draft ? 'moving' : ties.now.value ? 'tying' : undefined" :aria-busy="loading || undefined">
+  <section ref="root" class="ui-lanes" :data-view="seen" :data-tall="tall || undefined" :data-state="draft ? 'moving' : ties.now.value ? 'tying' : undefined" :aria-busy="loading || undefined">
     <p v-if="error" class="ui-lanes__failed" role="alert"><Icon name="circle-exclamation-point" />{{ error }}<Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></p>
     <slot v-if="empty" name="empty"><EmptyState kind="first-use" :title="t('ui.lanesEmpty')" /></slot>
     <LanesTable
@@ -423,10 +430,11 @@ defineExpose({
       @keydown="onKeydown" @focusin="onFocusin" @focusout="onFocusout" @pointerover="onOver" @pointerleave="onLeave"
     >
       <i class="ui-lanes__probe" data-lanes-probe aria-hidden="true" />
-      <LanesHead :heading="heading" :label="label" :now="time" :show-now="showsNow" :out="sight.canOut.value" :in="sight.canIn.value" @now="sight.toNow" @zoom="sight.zoomBy" @table="swap('table')" />
+      <LanesHead :heading="heading" :label="label" :now="time" :show-now="showsNow" :out="sight.canOut.value" :in="sight.canIn.value" :as-table="asTable" :week-numbers="weekNumbers" @now="sight.toNow" @zoom="sight.zoomBy" @table="swap('table')" />
       <div class="ui-lanes__body" role="rowgroup">
         <div class="ui-lanes__back" aria-hidden="true">
           <span v-for="stretch in axis.off" :key="stretch.at" class="ui-lanes__off" :style="{ '--at': stretch.at, '--size': stretch.size }" />
+          <span v-for="at in axis.breaks" :key="`break-${at}`" class="ui-lanes__break" :style="{ '--at': at }" />
           <LanesLinks :lines="lines" :items="shownNow" :draft="draft" :tie="ties.now.value" :all="links === 'all'" />
         </div>
         <!-- v-memo: a component with a slot is drawn anew at each step of a drag, a hundred times for one row that changed. -->
@@ -438,7 +446,7 @@ defineExpose({
         >
           <template v-if="$slots.label" #label="scope"><slot name="label" v-bind="scope" /></template>
         </LanesRow>
-        <span v-if="showsNow" class="ui-lanes__now" aria-hidden="true" :style="{ '--at': axis.at(time) }" />
+        <span v-if="showsNow" class="ui-lanes__now" aria-hidden="true" :data-day="byDay || undefined" :style="{ '--at': byDay ? Math.floor(axis.at(time)) : axis.at(time) }" />
       </div>
     </div>
     <LanesNote

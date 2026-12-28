@@ -8,6 +8,8 @@
   --_value: 5.5rem;
   min-inline-size: 0;
 }
+/* Two lines on every bar. */
+.ui-lanes[data-tall] { --_track: 2.625rem; --_pad: var(--ui-space-1); --_name: 11rem; }
 [dir="rtl"] .ui-lanes { --_side: -1; }
 .ui-lanes__box {
   position: relative;
@@ -26,16 +28,21 @@
 .ui-lanes__body { position: relative; inline-size: max-content; min-inline-size: 100%; }
 .ui-lanes__back { position: absolute; inset-block: 0; inset-inline-start: var(--_name); inline-size: calc(var(--u) * var(--units)); }
 .ui-lanes__off { position: absolute; inset-block: 0; inset-inline-start: calc(var(--u) * var(--at)); inline-size: calc(var(--u) * var(--size)); background: color-mix(in srgb, var(--ui-ink) 6%, transparent); }
+/* Here a weekend or a night is left out. */
+.ui-lanes__break { position: absolute; inset-block: 0; inset-inline-start: calc(var(--u) * var(--at) - var(--ui-border-width)); border-inline-start: var(--ui-border-width) solid var(--ui-border); }
 .ui-lanes__now { position: absolute; z-index: 0; inset-block: 0; inset-inline-start: calc(var(--_name) + var(--u) * var(--at)); inline-size: 2px; margin-inline-start: -1px; background: var(--ui-ink); pointer-events: none; }
+/* Where a day is the smallest thing there is, now is all of it. */
+.ui-lanes__now[data-day] { inline-size: calc(var(--u) - var(--ui-border-width)); margin: 0; background: color-mix(in srgb, var(--ui-accent) 10%, transparent); }
 .ui-lanes__failed { display: flex; align-items: center; gap: var(--ui-space-2); margin-block-end: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-text-sm); }
 .ui-lanes[data-state="tying"] { cursor: crosshair; }
 .ui-lanes[data-state="moving"] { cursor: grabbing; }
 .ui-lanes[data-state] { user-select: none; -webkit-user-select: none; }
 @media (pointer: coarse) {
-  .ui-lanes { --_track: 2.25rem; --_pad: var(--ui-space-1); }
+  .ui-lanes:not([data-tall]) { --_track: 2.25rem; --_pad: var(--ui-space-1); }
 }
 @media (max-width: 64rem) {
   .ui-lanes { --_name: 12rem; }
+  .ui-lanes[data-tall] { --_name: 9rem; }
 }
 @media (max-width: 40rem) {
   .ui-lanes { --_name: 9rem; --_value: 4.5rem; }
@@ -43,4 +50,5 @@
 @media (forced-colors: active) {
   .ui-lanes__off { background: none; border-inline: 1px dotted GrayText; }
   .ui-lanes__now { background: Highlight; }
+  .ui-lanes__now[data-day] { background: none; border-inline: 1px solid Highlight; }
 }

@@ -74,6 +74,33 @@ describe('what a screen reader gets', () => {
   })
 })
 
+describe('what a row and its bars show', () => {
+  test('a second line on one bar makes room for two on all of them', () => {
+    const rows = plan()
+    rows[2] = { ...rows[2]!, bars: [{ ...rows[2]!.bars[0]!, text: 'B2', detail: '12 m³' } as LaneItem] }
+    const { root, bar } = show({ rows })
+    expect(root.querySelector('.ui-lanes')!.hasAttribute('data-tall')).toBe(true)
+    expect([...bar('b2').querySelectorAll('.ui-lanes__text > span')].map((line) => line.textContent)).toEqual(['B2', '12 m³'])
+    expect(bar('b3').querySelector('.ui-lanes__detail')).toBeNull()
+  })
+  test('a row that is fixed has one lock, and none of its bars is lifted', async () => {
+    const rows = plan()
+    rows[3] = { ...rows[3]!, fixed: 'Promised' }
+    const { root, bar } = show({ rows, move: () => undefined })
+    expect(root.querySelectorAll('[data-lane-row="walls"] .ui-lanes__locked').length).toBe(1)
+    expect(bar('b3').querySelector('svg')).toBeNull()
+    expect(bar('b3').getAttribute('aria-label')).toContain('Cannot be moved')
+    expect(bar('b3').getAttribute('aria-label')).toContain('Promised')
+    await press(bar('b3'), ' ')
+    expect(root.querySelector('[data-lifted]')).toBeNull()
+  })
+  test('the button for the table is not there where the page has a list of its own', () => {
+    expect(show().root.querySelector('[data-lanes-swap]')).not.toBeNull()
+    view!.unmount()
+    expect(show({ asTable: false }).root.querySelector('[data-lanes-swap]')).toBeNull()
+  })
+})
+
 describe('moving by keys', () => {
   test('without `move` nothing is lifted', async () => {
     const { bar, root } = show()

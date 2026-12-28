@@ -124,6 +124,18 @@ span.ui-lanes__title { cursor: default; }
 .ui-lanes__text { display: flex; align-items: center; gap: var(--ui-space-1); min-inline-size: 0; max-inline-size: 100%; padding-inline: calc(var(--ui-space-2) - var(--ui-border-width)); }
 .ui-lanes__text > :deep(svg) { flex: none; }
 .ui-lanes__text .ui-lanes__label { line-height: 1.4; }
+/* The name with its sign, and under both what it is. */
+.ui-lanes__text[data-two] { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0; padding-inline: var(--ui-space-1); }
+.ui-lanes__text[data-two] > :deep(svg) { inline-size: 0.875em; block-size: 0.875em; margin-inline-end: 0.1875rem; }
+.ui-lanes__text[data-two] > .ui-lanes__label { grid-column: 2; }
+.ui-lanes__detail { grid-column: 1 / -1; overflow: hidden; font-weight: var(--ui-weight-normal); line-height: 1.4; text-overflow: ellipsis; unicode-bidi: plaintext; white-space: nowrap; }
+.ui-lanes__locked { flex: none; color: var(--ui-muted); }
+/* A row of two lines has them for its name, too. */
+.ui-lanes[data-tall] .ui-lanes__title { flex-wrap: wrap; align-content: center; row-gap: 0; }
+.ui-lanes[data-tall] .ui-lanes__title > .ui-lanes__label { flex: 1; }
+.ui-lanes[data-tall] .ui-lanes__title > .ui-lanes__quiet { order: 1; flex: 1 0 100%; margin-inline-start: 0; }
+/* Under the two lines, not through them. */
+.ui-lanes[data-tall] .ui-lanes__progress { inset-block-start: auto; block-size: 0.1875rem; background: var(--_line); border-inline-end: 0; border-start-start-radius: 0; }
 /* As much of it as is done: a stronger ground, and its end is a line. */
 .ui-lanes__progress { position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--progress) * 100%); background: color-mix(in srgb, var(--_line) 26%, transparent); border-inline-end: var(--ui-border-width) solid var(--_line); border-start-start-radius: inherit; border-end-start-radius: inherit; }
 .ui-lanes__edge { position: absolute; inset-block: -1px; inline-size: min(0.5rem, 25%); cursor: ew-resize; }

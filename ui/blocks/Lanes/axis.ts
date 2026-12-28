@@ -2,7 +2,8 @@
 // units (an hour, a day, or the whole of a measured run) that are equally wide, so that one number, the
 // px of a unit, is the zoom of everything, a day without work can be left out, and the day the clocks
 // change is as wide as the others. Pure: nothing here knows the screen.
-import { addDays, dayStart, hour, minute, type Calendar } from './time'
+import { weekNumber } from '../../dates'
+import { addDays, dayStart, dayText, hour, minute, type Calendar } from './time'
 
 /** From one day in hours to years in months; `elapsed` counts from the start of a run in its own units. */
 export type LaneScale = 'hours' | 'days' | 'weeks' | 'months' | 'elapsed'
@@ -21,6 +22,8 @@ export interface Axis {
   timeAt: (units: number) => number
   /** Where nobody works. */
   off: Stretch[]
+  /** Units before which time is left out: a weekend, a night. */
+  breaks: number[]
 }
 
 /** The least px of one unit at zoom 1; a short range is stretched over the width there is. */
@@ -35,7 +38,7 @@ const nextDay = (moment: number): number => addDays(moment, 1)
 export function axisOf({ scale, from, to, calendar, compact = false }: { scale: LaneScale; from: number; to: number; calendar: Calendar; compact?: boolean | undefined }): Axis {
   if (scale === 'elapsed') {
     const span = Math.max(1, to - from)
-    return { scale, from, to: from + span, units: 1, off: [], at: (moment) => clamp((moment - from) / span, 1), timeAt: (units) => from + units * span }
+    return { scale, from, to: from + span, units: 1, off: [], breaks: [], at: (moment) => clamp((moment - from) / span, 1), timeAt: (units) => from + units * span }
   }
   const hours = scale === 'hours'
   const isOff = (moment: number): boolean => {
@@ -75,7 +78,8 @@ export function axisOf({ scale, from, to, calendar, compact = false }: { scale: 
     const index = Math.min(units - 1, Math.max(0, Math.floor(place)))
     return starts[index]! + (place - index) * length(index)
   }
-  return { scale, from: starts[0]!, to: last + length(units - 1), units, at, timeAt, off: compact ? [] : offOf(starts, isOff, hours, calendar, at) }
+  const breaks = compact ? starts.flatMap((moment, index) => (index > 0 && moment > starts[index - 1]! + length(index - 1) ? [index] : [])) : []
+  return { scale, from: starts[0]!, to: last + length(units - 1), units, at, timeAt, breaks, off: compact ? [] : offOf(starts, isOff, hours, calendar, at) }
 }
 
 const clamp = (value: number, most: number): number => Math.min(most, Math.max(0, value))
@@ -108,13 +112,14 @@ function offOf(starts: readonly number[], isOff: (moment: number) => boolean, ho
 // ---- What is written above it ----
 
 /** Px a label needs, so that two never touch. */
-const room = { time: 52, timeLong: 68, day: 26, dayLong: 52, week: 40, month: 34, group: 92, groupShort: 40, elapsed: 72 }
+const room = { time: 52, timeLong: 68, day: 26, dayLong: 52, week: 40, month: 34, group: 92, groupShort: 40, groupWeek: 172, elapsed: 72 }
 const clockSteps = [5, 10, 15, 30, 60, 120, 180, 360, 720]
 const runSteps = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1e3, 2e3, 5e3, 1e4, 15e3, 3e4, 6e4, 12e4, 3e5, 6e5, 9e5, 18e5, hour, 2 * hour, 3 * hour, 6 * hour, 12 * hour, 24 * hour]
 
 export interface Head { /** The upper line: the day, the month or the year. */ groups: Tick[]; ticks: Tick[] }
 
-export function headOf(axis: Axis, px: number, locale: string, now?: number): Head {
+/** `week` writes a week by its number, "Wk 3": then days stand under their weeks, not under their month alone. */
+export function headOf(axis: Axis, px: number, locale: string, now?: number, week?: (number: number) => string): Head {
   const say = (options: Intl.DateTimeFormatOptions) => {
     const format = new Intl.DateTimeFormat(locale, options)
     return (moment: number): string => format.format(moment)
@@ -151,9 +156,14 @@ export function headOf(axis: Axis, px: number, locale: string, now?: number): He
   const dayOnly = say({ day: 'numeric' })
   const weekdayAndDay = (moment: number): string => `${say({ weekday: 'short' })(moment)} ${dayOnly(moment)}`
   const months = () => grouped(axis, px, month, nextMonth, (moment, wide) => (wide ? monthLong(moment) : monthShort(moment)))
-  if (px >= room.day) return { groups: months(), ticks: spans(axis, dayStart, nextDay, (moment) => (px >= room.dayLong ? weekdayAndDay(moment) : dayOnly(moment)), now) }
   const monday = (moment: number): number => addDays(dayStart(moment), -((new Date(moment).getDay() + 6) % 7))
-  if (7 * px >= room.week) return { groups: months(), ticks: spans(axis, monday, (moment) => addDays(moment, 7), dayOnly, undefined) }
+  const nextMonday = (moment: number): number => addDays(moment, 7)
+  const weeks = (say: (number: number) => string) => grouped(axis, px, monday, nextMonday, (moment, wide) => {
+    const name = say(weekNumber(dayText(moment)))
+    return wide ? `${name}, ${monthLong(moment)}` : name
+  }, undefined, room.groupWeek)
+  if (px >= room.day) return { groups: week ? weeks(week) : months(), ticks: spans(axis, dayStart, nextDay, (moment) => (px >= room.dayLong ? weekdayAndDay(moment) : dayOnly(moment)), now) }
+  if (7 * px >= room.week) return { groups: months(), ticks: spans(axis, monday, nextMonday, dayOnly, undefined) }
   const every = [1, 3, 12].find((count) => count * 30 * px >= room.month) ?? 12
   const quarter = (moment: number): number => new Date(new Date(moment).getFullYear(), Math.floor(new Date(moment).getMonth() / every) * every, 1).getTime()
   return {
@@ -175,10 +185,10 @@ function spans(axis: Axis, begin: (moment: number) => number, next: (moment: num
   }
   return found
 }
-function grouped(axis: Axis, px: number, begin: (moment: number) => number, next: (moment: number) => number, label: (moment: number, wide: boolean) => string, now?: number): Tick[] {
+function grouped(axis: Axis, px: number, begin: (moment: number) => number, next: (moment: number) => number, label: (moment: number, wide: boolean) => string, now?: number, long = room.group): Tick[] {
   return spans(axis, begin, next, (moment) => {
     const width = (axis.at(next(begin(moment))) - axis.at(moment)) * px
-    return width >= room.groupShort ? label(moment, width >= room.group) : ''
+    return width >= room.groupShort ? label(moment, width >= long) : ''
   }, now)
 }
 

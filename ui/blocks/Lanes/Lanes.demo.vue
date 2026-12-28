@@ -66,16 +66,17 @@ function doorTaken({ shifts: [shift] }: LaneMove): string | undefined {
 }
 
 // A plant that makes benches: one operation a day, five in a row, and so many hours a day at each place.
+// What is made stands under the number of the order.
 const order = (id: string, item: string, first: number, hours: readonly number[], rest: Partial<LaneBar> = {}) => hours.map((load, op) => {
   const date = workday(first + op)
-  return { op, bar: { id: `${id}-${op}`, label: `${id} ${item}`, text: id, start: date, end: date, load, series: id, after: op === 0 ? [] : [`${id}-${op - 1}`], ...(first + op < 0 ? { state: 'done' as const } : first + op === 0 ? { state: 'running' as const } : {}), ...rest } satisfies LaneBar }
+  return { op, bar: { id: `${id}-${op}`, label: `${id} ${item}`, text: id, detail: item, start: date, end: date, load, series: id, after: op === 0 ? [] : [`${id}-${op - 1}`], ...(first + op < 0 ? { state: 'done' as const } : first + op === 0 ? { state: 'running' as const } : {}), ...rest } satisfies LaneBar }
 })
 /** Working days from this Monday on. */
 const workday = (index: number): string => day(Math.floor(index / 5), ((index % 5) + 5) % 5 + 1)
 const orders = [
-  ...order('2204', '6 benches 2000', -3, [4.8, 9, 6, 12, 5.4]), ...order('2205', '12 packing tables', -1, [4.8, 9, 7.2, 9.6, 6]), ...order('2207', '8 benches 1500', 0, [5.6, 8.8, 8, 14.4, 6.4]),
-  ...order('2209', '4 benches 1500', 1, [2.4, 4.4, 4, 7.2, 3.2]), ...order('2211', '10 test tables', 2, [4, 8, 5, 7, 5]), ...order('2213', '14 packing tables', 4, [7, 10.5, 8.4, 11.2, 7]),
-  ...order('2215', '6 benches 1500', 5, [4.2, 6.6, 6, 10.8, 4.8]), ...order('2216', '20 packing tables', 5, [8, 15, 12, 16, 10], { problem: 'Waits for steel tube' }),
+  ...order('2204', '6 benches 2000', -3, [4.8, 9, 6, 12, 5.4]), ...order('2205', '12 tables', -1, [4.8, 9, 7.2, 9.6, 6]), ...order('2207', '8 benches 1500', 0, [5.6, 8.8, 8, 14.4, 6.4]),
+  ...order('2209', '4 benches 1500', 1, [2.4, 4.4, 4, 7.2, 3.2]), ...order('2211', '10 trolleys', 2, [4, 8, 5, 7, 5]), ...order('2213', '14 tables', 4, [7, 10.5, 8.4, 11.2, 7]),
+  ...order('2215', '6 benches 1500', 5, [4.2, 6.6, 6, 10.8, 4.8]), ...order('2216', '20 tables', 5, [8, 15, 12, 16, 10], { problem: 'Waits for steel tube' }),
 ]
 const places = ['Saw and laser', 'Welding', 'Powder coating', 'Assembly', 'Test and pack']
 const hoursADay = [16, 16, 16, 24, 8]
@@ -122,7 +123,7 @@ const failed = ref(true)
   <section>
     <h2>Two weeks in the plant, with the hours each place has</h2>
     <Lanes
-      :rows="plant" label="Production plan" heading="Place" scale="days" :from="day(0)" :to="day(1, 5)" :working="week" worked-only :resize="false" :load-text="hoursText"
+      :rows="plant" label="Production plan" heading="Place" scale="days" :from="day(0)" :to="day(1, 5)" :working="week" worked-only week-numbers :resize="false" :load-text="hoursText"
       :refuse="({ shifts: [shift], conflicts }: LaneMove) => (conflicts.some((each) => each.id === shift.id) ? 'The step before it is not done by then.' : undefined)"
       :move="(move: LaneMove) => { plant = moved(plant, move) }"
     >

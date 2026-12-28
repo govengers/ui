@@ -68,7 +68,7 @@ const comes = (id: string): boolean => elsewhere.value && id === props.draft!.id
 const left = (id: string): boolean => elsewhere.value && id === props.draft!.id && stays(id)
 /** Where what moves came from. */
 const origins = computed(() => (props.draft === undefined ? [] : props.line.items.filter((item) => (item.id === props.draft!.id && !elsewhere.value) || pushed.value.has(item.id)).map((item) => ({ id: item.id, mark: item.mark, track: props.line.trackOf.get(item.id) ?? 0, ...stand(item, axis.value) }))))
-const drawn = computed(() => drawnOf({ items: far.value ? [] : props.items, trackOf: props.line.trackOf, axis: axis.value, px: measure.calm.value, rowLabel: props.line.row.label, away: [...aways.value, ...origins.value], textWidth: measure.textWidth, extraOf }))
+const drawn = computed(() => drawnOf({ items: far.value ? [] : props.items, trackOf: props.line.trackOf, axis: axis.value, px: measure.calm.value, rowLabel: props.line.row.label, rowFixed: !!props.line.row.fixed, away: [...aways.value, ...origins.value], textWidth: measure.textWidth, extraOf }))
 const slack = computed(() => {
   if (!props.spare) return undefined
   const at = axis.value.at(props.spare.from)
@@ -188,6 +188,7 @@ defineExpose({ onMenu })
           <Skeleton v-if="loading && line.row.label === ''" width="60%" />
           <span v-else class="ui-lanes__label" :title="line.row.label">{{ line.row.label }}</span>
           <span v-if="line.row.note" class="ui-lanes__quiet">{{ line.row.note }}</span>
+          <Icon v-if="line.row.fixed" name="lock" size="sm" class="ui-lanes__locked" />
         </slot>
       </component>
     </div>
@@ -213,7 +214,7 @@ defineExpose({ onMenu })
             :data-back="(marked !== undefined && !marked.has(bar.id)) || undefined" @click="lanes.open(bar.shown.item, line.row)" @contextmenu.prevent="onMenu(bar.id)"
           >
             <span v-if="'progress' in bar.shown.item && bar.shown.item.progress !== undefined" class="ui-lanes__progress" :style="{ '--progress': Math.min(1, Math.max(0, bar.shown.item.progress)) }" />
-            <span v-if="bar.inside || (bar.icon && !bar.iconBeside)" class="ui-lanes__text" :data-stuck="stuck === bar.id ? covered ? 'covered' : '' : undefined"><Icon v-if="bar.icon && !bar.iconBeside" :name="bar.icon" size="sm" /><span v-if="bar.inside" class="ui-lanes__label">{{ bar.inside }}</span></span>
+            <span v-if="bar.inside || (bar.icon && !bar.iconBeside)" class="ui-lanes__text" :data-stuck="stuck === bar.id ? covered ? 'covered' : '' : undefined" :data-two="bar.detail !== '' || undefined"><Icon v-if="bar.icon && !bar.iconBeside" :name="bar.icon" size="sm" /><span v-if="bar.inside" class="ui-lanes__label">{{ bar.inside }}</span><span v-if="bar.detail" class="ui-lanes__detail">{{ bar.detail }}</span></span>
             <template v-if="!comes(bar.id) && moving.resizable(bar.shown)">
               <span v-if="moving.grips(bar.shown) === 'all'" class="ui-lanes__edge" data-edge="start" v-bind="moving.bind(bar.id)?.start" />
               <span class="ui-lanes__edge" data-edge="end" v-bind="moving.bind(bar.id)?.end" />
