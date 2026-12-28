@@ -31,10 +31,10 @@ const props = defineProps<{
 const emit = defineEmits<{ done: []; back: [] }>()
 const { t } = useI18n()
 const { money, account, person, month } = useWords()
-const { options } = useAccountOptions()
 const { changeEntry, reverseEntry } = useEntryActs()
 
 const { kept, parts } = partsOf(props.entry.postings)
+const { options } = useAccountOptions(() => parts[0]?.no)
 const target = owedTo(kept)
 /** A row while it is written: the account may be missing, and so may the amount. */
 interface Draft { key: number; no: string | null; tax: Tax; amount: number | null }
