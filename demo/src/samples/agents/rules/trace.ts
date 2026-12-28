@@ -1,6 +1,7 @@
 // The measured side of a run: its steps as rows on a time axis, repeated ones under one, and what stands out.
 import type { Cents, Id, Moment, Run, State, Step } from '../model'
 import { stepsFor } from '../data/steps'
+import { isOver } from './runs'
 import { get } from './tables'
 import { costOf } from './tokens'
 
@@ -58,3 +59,26 @@ export function findingOf(run: Run, rows: readonly TraceRow[]): Finding {
   const longest = [...rows].sort((left, right) => right.seconds - left.seconds)[0]
   return longest !== undefined && total > 600 && longest.seconds > total * 0.5 ? { kind: 'longest', row: longest, share: longest.seconds / total } : { kind: 'nothing' }
 }
+
+/** The runs of an agent that a limit on the same step would have ended early, and what they had cost by then. */
+export function endedBy(state: State, agent: Id, times: number): { run: Run; cents: Cents }[] {
+  return state.runs.filter((run) => run.agent === agent).flatMap((run) => {
+    const count = new Map<string, number>()
+    let cents = 0
+    for (const step of state.steps) {
+      if (step.run !== run.id || step.kind === 'message') continue
+      const nth = (count.get(step.done) ?? 0) + 1
+      if (nth > times) return [{ run, cents: Math.round(cents) }]
+      count.set(step.done, nth)
+      cents += costOf(step) * 100
+    }
+    return []
+  })
+}
+/** Half of the runs of an agent that are over cost less than this. */
+export function usualCost(state: State, agent: Id): Cents | undefined {
+  const costs = state.runs.filter((run) => run.agent === agent && isOver(run)).map(({ cost }) => cost).sort((left, right) => left - right)
+  return costs[Math.floor(costs.length / 2)]
+}
+/** Whether the questions and answers of a run are there, or only its times and sums. */
+export const isKept = (state: State, run: Run): boolean => state.steps.some((step) => step.run === run.id)

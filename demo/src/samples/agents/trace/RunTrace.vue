@@ -1,0 +1,116 @@
+<script setup lang="ts">
+// Where the time and the money of a run went: what stands out in one sentence, every step on one axis,
+// and the one that is chosen beside it with what it was asked and what came back.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { textIn, useAddress } from '../../../../../ui/address'
+import Button from '../../../../../ui/Button/Button.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import Input from '../../../../../ui/Input/Input.vue'
+import { useNow } from '../../../../../ui/now'
+import Panes from '../../../../../ui/Panes/Panes.vue'
+import SegmentedControl from '../../../../../ui/SegmentedControl/SegmentedControl.vue'
+import { useShortcuts } from '../../../../../ui/shortcuts'
+import Lanes from '../../../../../ui/blocks/Lanes/Lanes.vue'
+import type { Run } from '../model'
+import { useWide } from '../parts/media'
+import { useWords } from '../parts/words'
+import { isWorking } from '../rules/runs'
+import { endOf, stepsOf, traceOf } from '../rules/trace'
+import { useStore } from '../store'
+import Finding from './Finding.vue'
+import KindSide from './KindSide.vue'
+import StepSide from './StepSide.vue'
+import { inKind, kindOf, matching, orders, rowsOf, stepOf, type Order } from './rows'
+
+const props = defineProps<{ run: Run; loading: boolean }>()
+const { t } = useI18n()
+const { state } = useStore()
+const { took, small } = useWords()
+const { query, write } = useAddress()
+
+const works = computed(() => isWorking(props.run))
+const now = useNow('second', works)
+const steps = computed(() => stepsOf(state.value, props.run).filter((step) => step.kind !== 'message'))
+/** A question may have been asked after the run had come to rest. */
+const end = computed(() => Math.max(endOf(props.run, now.value.getTime()), ...steps.value.map((step) => step.at + (step.seconds ?? 0) * 1000)))
+const kinds = computed(() => traceOf(steps.value, end.value))
+
+const order = computed<Order>({ get: () => orders.find((each) => each === textIn(query.value, 'order')) ?? 'time', set: (next) => write({ order: next === 'time' ? undefined : next }) })
+const find = computed({ get: () => textIn(query.value, 'q') ?? '', set: (next) => write({ q: next || undefined }) })
+const found = computed(() => (find.value.trim() === '' ? undefined : matching(steps.value, find.value)))
+const marked = computed(() => (found.value === undefined ? undefined : [...found.value].flatMap((id) => [inKind(id), `one:${id}`])))
+
+const rows = computed(() => rowsOf(kinds.value, order.value, end.value, { took, small, times: (n) => t('agents.trace.count', { n }), nth: (n, of) => t('agents.desk.of', { done: n, of }) }))
+/** A table says from when to when, that is long enough. */
+const wide = useWide('48rem')
+const columns = computed(() => [...(wide.value ? [{ key: 'time', label: t('agents.trace.took') }] : []), { key: 'cost', label: t('agents.desk.run.cost') }])
+/** Repeated steps begin closed: the row over them has all of their bars. */
+const opened = ref<readonly string[]>([])
+const folded = computed({
+  get: () => kinds.value.filter((kind) => kind.steps.length > 1).map((kind) => kindOf(kind.id)).filter((id) => !opened.value.includes(id)),
+  set: (next) => { opened.value = kinds.value.map((kind) => kindOf(kind.id)).filter((id) => !next.includes(id)) },
+})
+
+/** `step` is one step, `all` every step of a kind; both are the same on the other side of the run. */
+const chosen = computed(() => steps.value.find((step) => step.id === textIn(query.value, 'step')))
+const kind = computed(() => kinds.value.find((each) => (chosen.value ? each.steps.includes(chosen.value) : each.id === textIn(query.value, 'all'))))
+const choose = (id: string | undefined): void => write({ step: id, all: undefined })
+function openRow(id: string): void { if (id.startsWith('kind:')) write({ step: undefined, all: stepOf(id) }); else choose(id) }
+const isOpen = computed(() => chosen.value !== undefined || kind.value !== undefined)
+const close = (): void => write({ step: undefined, all: undefined })
+const selected = computed(() => {
+  if (chosen.value === undefined) return kind.value && kindOf(kind.value.id)
+  return kind.value!.steps.length > 1 && folded.value.includes(kindOf(kind.value!.id)) ? inKind(chosen.value.id) : chosen.value.id
+})
+const pane = computed<'main' | 'side'>({ get: () => (isOpen.value ? 'side' : 'main'), set: (next) => { if (next === 'main') close() } })
+
+/** To the step before or after, in the order of time, over all kinds. */
+function go(by: 1 | -1, where: (step: (typeof steps.value)[number]) => boolean = () => true): void {
+  const from = chosen.value ? steps.value.indexOf(chosen.value) : by > 0 ? -1 : steps.value.length
+  for (let at = from + by; at >= 0 && at < steps.value.length; at += by) if (where(steps.value[at]!)) return choose(steps.value[at]!.id)
+}
+const isFailed = ({ state: how }: { state: string }): boolean => how === 'failed'
+const failures = computed(() => steps.value.filter(isFailed).length)
+/** After the last one the first comes again. */
+function nextFailure(): void {
+  const before = chosen.value
+  go(1, isFailed)
+  if (chosen.value === before && failures.value > 0) choose(steps.value.find(isFailed)!.id)
+}
+useShortcuts(() => t('agents.run.trace'), () => [
+  { keys: 'j', label: t('agents.run.keys.next'), run: () => go(1), repeat: true },
+  { keys: 'k', label: t('agents.run.keys.previous'), run: () => go(-1), repeat: true },
+  ...(failures.value > 0 ? [{ keys: 'n' as const, label: t('agents.trace.nextFailure'), run: nextFailure }] : []),
+  ...(isOpen.value ? [{ keys: 'escape' as const, label: t('agents.trace.close'), run: close }] : []),
+])
+</script>
+
+<template>
+  <Panes v-model="pane" :main="{ label: t('agents.trace.title'), min: 28 }" :side="{ label: t('agents.trace.step'), size: 24, min: 18, max: 40, closes: true, of: chosen?.id ?? kind?.id }" covers="opened" remember="agents.trace" @close="close">
+    <template #main>
+      <Finding :run="run" :kinds="kinds" :steps="steps" :until="end" :loading="loading" />
+      <div class="bar">
+        <SegmentedControl v-model="order" size="sm" name="order" :label="t('agents.trace.order')" :options="orders.map((value) => ({ value, label: t(`agents.trace.orders.${value}`) }))" />
+        <Input v-model="find" type="search" name="q" size="sm" class="find" :aria-label="t('agents.trace.find')" :placeholder="t('agents.trace.find')"><template #prefix><Icon name="search" size="sm" /></template></Input>
+        <span v-if="found" class="found" role="status">{{ t('agents.trace.found', { n: found.size }, found.size) }}</span>
+        <Button v-if="failures > 0" size="sm" variant="ghost" keys="n" @click="nextFailure">{{ t('agents.trace.failures', { n: failures }, failures) }}</Button>
+      </div>
+      <Lanes
+        v-model:folded="folded" scale="elapsed" :label="t('agents.trace.title')" :heading="t('agents.trace.step')" :rows="loading ? rows.map((row) => ({ ...row, bars: [], values: {} })) : rows" :from="run.startedAt" :to="end"
+        :columns="columns" :selected="selected" v-bind="marked ? { marked } : {}" :loading="loading"
+        @open="(item) => choose(stepOf(item.id))" @open-row="(row) => openRow(row.id)"
+      />
+    </template>
+    <template v-if="isOpen && !loading" #side>
+      <StepSide v-if="chosen && kind" :run="run" :step="chosen" :kind="kind" :until="end" @go="go" />
+      <KindSide v-else-if="kind" :run="run" :kind="kind" :until="end" @choose="choose" />
+    </template>
+  </Panes>
+</template>
+
+<style scoped>
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); margin-block: var(--ui-space-4) var(--ui-space-3); }
+.find { flex: 0 1 16rem; min-inline-size: 9rem; }
+.found { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+</style>

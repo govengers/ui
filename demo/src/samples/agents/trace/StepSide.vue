@@ -1,0 +1,91 @@
+<script setup lang="ts">
+// One step: when, how long, for how much and by which model, what it was asked and what came back.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../../../../../ui/Button/Button.vue'
+import DescriptionList from '../../../../../ui/DescriptionList/DescriptionList.vue'
+import { formatTime } from '../../../../../ui/format'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
+import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
+import { useAct, type Refused } from '../act'
+import type { Moment, Run, Step } from '../model'
+import { useWords } from '../parts/words'
+import { linkTo } from '../routes'
+import { outputOf } from '../rules/outputs'
+import { isWorking } from '../rules/runs'
+import { find } from '../rules/tables'
+import { costOf } from '../rules/tokens'
+import { isKept, secondsOf, type TraceRow } from '../rules/trace'
+import OutputLines from '../run/OutputLines.vue'
+import { useStore } from '../store'
+import KeepCase from './KeepCase.vue'
+
+const props = defineProps<{ run: Run; step: Step; kind: TraceRow; until: Moment }>()
+defineEmits<{ go: [by: 1 | -1] }>()
+const { t, locale } = useI18n()
+const { state } = useStore()
+const { act, busy } = useAct()
+const { took, small, number, percent } = useWords()
+
+const cents = computed(() => costOf(props.step) * 100)
+const facts = computed(() => {
+  const { at, model, read, cached, written } = props.step
+  return [
+    { key: 'started', label: t('agents.desk.run.started'), value: formatTime(new Date(at), locale.value) },
+    { key: 'took', label: t('agents.trace.took'), value: took(secondsOf(props.step, props.until)) },
+    { key: 'cost', label: t('agents.desk.run.cost'), value: cents.value === 0 ? t('agents.trace.free') : t('agents.trace.share', { cost: small(cents.value), share: percent(cents.value / Math.max(1, props.run.cost)) }) },
+    ...(model === null ? [] : [
+      { key: 'model', label: t('agents.trace.model'), value: t(`agents.trace.models.${model}`) },
+      { key: 'read', label: t('agents.trace.read'), value: number(read + cached) },
+      { key: 'cached', label: t('agents.trace.cached'), value: number(cached) },
+      { key: 'written', label: t('agents.trace.written'), value: number(written) },
+    ]),
+  ]
+})
+const nth = computed(() => props.kind.steps.indexOf(props.step) + 1)
+const output = computed(() => outputOf(state.value, props.run, props.step))
+const kept = computed(() => isKept(state.value, props.run))
+const refused = ref<Refused | null>(null)
+const retry = async (): Promise<void> => { refused.value = await act('retryFrom', { run: props.run.id, step: props.step.id }) }
+/** Only an agent that has cases can get one more. */
+const set = computed(() => state.value.sets.find((each) => each.agent === props.run.agent && find(state.value, 'cases', `${each.id}/1`)))
+const keeping = ref(false)
+</script>
+
+<template>
+  <PaneHead :title="step.state === 'running' ? step.doing : step.done" v-bind="kind.steps.length > 1 ? { subtitle: t('agents.desk.of', { done: nth, of: kind.steps.length }) } : {}">
+    <template #actions>
+      <Button size="sm" variant="ghost" :label="t('agents.run.keys.previous')" keys="k" @click="$emit('go', -1)"><template #icon><Icon name="chevron-up" /></template></Button>
+      <Button size="sm" variant="ghost" :label="t('agents.run.keys.next')" keys="j" @click="$emit('go', 1)"><template #icon><Icon name="chevron-down" /></template></Button>
+    </template>
+  </PaneHead>
+  <div class="step" :data-step="step.id">
+    <DescriptionList :items="facts" stacked />
+    <section v-if="step.asked"><h3>{{ t('agents.run.asked') }}</h3><code>{{ step.asked }}</code></section>
+    <section v-if="step.back || output?.length">
+      <h3>{{ t('agents.run.cameBack') }}</h3>
+      <p v-if="step.back" :data-failed="step.state === 'failed' || undefined">{{ step.back }}</p>
+      <OutputLines v-if="output?.length" :key="step.id" :lines="output" :label="t('agents.run.cameBack')" :tail="step.state === 'running'" />
+    </section>
+    <p v-if="!kept" class="gone">{{ t('agents.trace.gone') }}</p>
+  </div>
+  <PaneFoot v-if="kept">
+    <p v-if="refused" class="refused" role="alert">{{ refused.text }}</p>
+    <Button size="sm" :to="linkTo('runs.detail', { id: run.id }, { step: step.id })!" replace>{{ t('agents.run.inActivity') }}</Button>
+    <Button v-if="!isWorking(run)" size="sm" data-action="retryFrom" :loading="busy" @click="retry">{{ t('agents.run.retry') }}</Button>
+    <Button v-if="set" size="sm" @click="keeping = true">{{ t('agents.trace.keep') }}</Button>
+    <KeepCase v-if="set" v-model="keeping" :run="run" />
+  </PaneFoot>
+</template>
+
+<style scoped>
+.step { display: grid; gap: var(--ui-space-5); }
+h3 { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-muted); }
+section { min-inline-size: 0; }
+section > p { margin: 0 0 var(--ui-space-2); overflow-wrap: anywhere; }
+[data-failed] { color: var(--ui-danger); }
+code { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
+.gone { margin: 0; color: var(--ui-muted); }
+.refused { flex: 1 1 100%; margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
+</style>

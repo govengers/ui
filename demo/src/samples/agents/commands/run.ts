@@ -20,8 +20,8 @@ export const steerRun: Command<{ run: Id; text: string; now?: boolean }> = (stat
   const run = running(state, id)
   if (run === undefined) return refuse('over')
   const told = log(set(state, 'runs', id, { told: { text: text.trim(), by: you(state), at } }), at, `${toldIt}${text.trim()}`, { run: id })
-  // Read as soon as a step ends (rules/runs.ts, hear).
-  if (!now) return done(told, 'told')
+  // Read as soon as a step ends (rules/runs.ts, hear). Until then it stands over the field with its own way back: no toast.
+  if (!now) return done(told)
   const step = lastStep(state, id)
   const cut = step?.state === 'running' ? step : undefined
   const ended = cut === undefined ? told : endStep(told, id, at, { state: 'stopped', done: run.progress === null ? `${cut.done}: interrupted` : `${cut.done}: interrupted at ${run.progress.done} of ${run.progress.of}` })

@@ -1,6 +1,6 @@
 // Amounts, times and people in the visitor's language. One place, so that a time looks the same everywhere.
 import { useI18n } from 'vue-i18n'
-import { formatCurrency, formatDateTime, formatNumber, formatPercent } from '../../../../../ui/format'
+import { formatCurrency, formatDateTime, formatNumber, formatPercent, formatSpan } from '../../../../../ui/format'
 import { useNow } from '../../../../../ui/now'
 import type { Cents, Id, Moment } from '../model'
 import { nameOf } from '../rules/runs'
@@ -40,9 +40,11 @@ export function useWords() {
     if (minutes < 24 * 60) return t('agents.time.hours', { h: Math.floor(minutes / 60), m: String(minutes % 60).padStart(2, '0') })
     return t('agents.time.days', { n: Math.round(minutes / 60 / 24) }, Math.round(minutes / 60 / 24))
   }
+  /** How long a step took, as the pieces write it, with tenths where they count: "8.4s", "42s", "4m 12s", "33m". */
+  const took = (seconds: number): string => (seconds < 10 ? `${formatNumber(seconds, locale.value, { maximumFractionDigits: 1 })}s` : formatSpan(seconds).replace(/ 00[ms]$/, ''))
 
   return {
-    now, time, date, when, due, span,
+    now, took, time, date, when, due, span,
     /** Less than an hour is left, or it is over. */
     isUrgent: (at: Moment): boolean => at - now.value.getTime() < hour,
     longDate: (at: Moment): string => formatDateTime(new Date(at), locale.value, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
@@ -50,6 +52,8 @@ export function useWords() {
     dates: (from: Moment, to: Moment): string => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'long' }).formatRange(from, to),
     tomorrow: () => addDays(startOfDay(now.value.getTime()), 1),
     euro: (cents: Cents): string => formatCurrency(cents / 100, locale.value, 'EUR'),
+    /** What a step cost, not rounded: "€0.02", or less than a cent; nothing for a tool. */
+    small: (cents: number): string => (cents === 0 ? '' : cents < 0.5 ? t('agents.time.underCent') : formatCurrency(cents / 100, locale.value, 'EUR')),
     /** A price with three decimals: €0.801 per litre. */
     price: (euros: number): string => formatCurrency(euros, locale.value, 'EUR', { minimumFractionDigits: 3 }),
     number: (value: number): string => formatNumber(value, locale.value),

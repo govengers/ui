@@ -1,0 +1,92 @@
+// Where the time and money of a run went, as a person looks for it: the sentence on top, the step that
+// was repeated, what one of them said, and the limit against it.
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { settle } from '../../../../scripts/test/mount'
+import { openSample } from '../testing'
+import type { Showing } from '../sample'
+
+const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
+const named = (root: ParentNode, name: string): HTMLElement | undefined => all(root, 'button').find((each) => text(each) === name)
+async function press(element: Element | null | undefined): Promise<void> {
+  expect(element).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  ;(element as HTMLElement).click()
+  await settle(8)
+}
+async function key(name: string): Promise<void> {
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, composed: true, cancelable: true }))
+  await settle(8)
+}
+const open = (path: string, show: Showing = 'normal') => openSample('agents', path, { show })
+const side = (root: ParentNode): HTMLElement | null => root.querySelector('[data-pane="side"]')
+const lanes = (root: ParentNode): (string | undefined)[] => all(root, '[data-lane-row]').map((row) => row.dataset['laneRow'])
+
+const narrow = globalThis.matchMedia
+beforeAll(() => { globalThis.matchMedia = ((query: string) => ({ ...narrow(query), matches: query.includes('min-width'), addEventListener: () => undefined, removeEventListener: () => undefined })) as typeof matchMedia })
+afterAll(() => { globalThis.matchMedia = narrow })
+
+describe('the trace of a run', () => {
+  test('says what stands out, and has one row for each kind of step', async () => {
+    const { root } = await open('/runs/R-2334/trace')
+    expect(text(root.querySelector('.finding strong'))).toBe('It ran the checkout tests 38 times. That is €27.36 of €31.40.')
+    expect(lanes(root)).toEqual(['R-2334.1', 'kind:R-2334.2', 'kind:R-2334.5', 'R-2334.51'])
+    expect(text(root.querySelector('[data-lane-row="kind:R-2334.2"]'))).toContain('×38')
+    // Next to it no second loud button: what this side is about is the limit.
+    expect(all(root, '.ui-button[data-variant="primary"]').filter((each) => each.closest('dialog') === null).map(text)).toEqual(['Limit repeated steps'])
+  })
+
+  test('the limit says what it would have changed, counts at once and can be taken back', async () => {
+    const { root } = await open('/runs/R-2334/trace')
+    await press(named(root, 'Limit repeated steps'))
+    const dialog = document.querySelector('dialog[open]')!
+    expect(text(dialog.querySelector('form > p'))).toBe('This month it would have stopped R-2334 at €9.85 instead of €31.40.')
+    await press(dialog.querySelector('[data-action="setLimit"]'))
+    expect(text(root.querySelector('.finding'))).toContain('From now on it stops when it does the same step more than 12 times.')
+    await press(all(document, '.ui-toast button').find((each) => text(each) === 'Undo'))
+    expect(named(root, 'Limit repeated steps')).toBeTruthy()
+  })
+
+  test('a kind opens its numbers and each of its steps; J and K go on, N to the next one that failed, Escape closes', async () => {
+    const { root, router } = await open('/runs/R-2334/trace?all=R-2334.2')
+    expect(text(side(root))).toContain('€27.36, 87.1% of the run')
+    await router.push('/runs/R-2334/trace?step=R-2334.19')
+    await settle(8)
+    expect(text(side(root)?.querySelector('.ui-pane-head'))).toContain('14 of 38')
+    expect(text(side(root))).toContain('1 of 54 failed: "pays with a voucher"')
+    await key('j')
+    expect(router.currentRoute.value.query['step']).toBe('R-2334.20')
+    await key('n')
+    expect(router.currentRoute.value.query['step']).toBe('R-2334.21')
+    await key('Escape')
+    expect(router.currentRoute.value.query['step']).toBeUndefined()
+    expect(router.currentRoute.value.name).toBe('runs.trace')
+  })
+
+  test('the same step stands open on the other side', async () => {
+    const { root, router } = await open('/runs/R-2418/trace?step=R-2418.5')
+    await key('t')
+    expect(router.currentRoute.value.fullPath).toBe('/runs/R-2418?step=R-2418.5')
+    expect(root.querySelector('[data-entry="R-2418.5"] details')?.hasAttribute('open')).toBe(true)
+  })
+
+  test('longest and dearest put that on top, and a search leaves only what it finds bright', async () => {
+    const { root, router, go } = await open('/runs/R-2418/trace')
+    await press(all(root, 'input[name="order"]').find((radio) => (radio as HTMLInputElement).value === 'longest'))
+    expect(router.currentRoute.value.query['order']).toBe('longest')
+    expect(lanes(root)[0]).toBe('R-2418.6')
+    await go('/runs/R-2418/trace?q=58213')
+    expect(text(root.querySelector('.found'))).toBe('3 steps')
+  })
+
+  test('a run of which only the sums are kept says so; one that is read, and one that is not there', async () => {
+    const { root, go } = await open('/runs/R-2300/trace?step=R-2300.2')
+    expect(text(side(root))).toContain('What it was asked and what came back is not kept of this run')
+    expect(side(root)?.querySelector('[data-action="retryFrom"]')).toBeNull()
+    await go('/runs/R-1/trace')
+    expect(text(root.querySelector('main'))).toContain('There is no run R-1')
+    const loading = await open('/runs/R-2334/trace', 'loading')
+    expect(all(loading.root, '[data-lane-item]')).toHaveLength(0)
+    expect(loading.root.querySelector('.finding .ui-skeleton')).not.toBeNull()
+  })
+})

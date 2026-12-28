@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { cases } from './data/cases'
 import { calendarFiles, paymentFiles } from './data/files'
 import { loopRun } from './data/loop'
+import { checkoutTests } from './data/outputs'
 import { october } from './data/people'
 import { spent } from './data/spent'
 import { startState } from './data/start'
@@ -12,13 +13,15 @@ import { amountOf, deskOf, invoiced, yourTurn } from './rules/desk'
 import { fareOf, sumOf } from './rules/fares'
 import { costsOf, standsOut, stoppedBy } from './rules/costs'
 import { changeOf } from './rules/lines'
+import { outputOf } from './rules/outputs'
 import { isWorking } from './rules/runs'
 import { nextOf, plannedOf } from './rules/schedule'
 import { get } from './rules/tables'
 import { resultOf } from './rules/tests'
+import { textOf } from './rules/texts'
 import { addDays, nov, opening } from './rules/time'
 import { centsOf, costOf } from './rules/tokens'
-import { findingOf, stepsOf, traceOf } from './rules/trace'
+import { endedBy, findingOf, stepsOf, traceOf } from './rules/trace'
 
 const state = startState(opening)
 const sum = (all: readonly number[]): number => all.reduce((total, each) => total + each, 0)
@@ -144,4 +147,28 @@ test('a company that has just begun has nothing in it', () => {
   const empty = startState(opening, true)
   expect(deskOf(empty, opening)).toEqual({ yours: [], working: [], finished: [] })
   expect(costsOf(empty, opening)).toMatchObject({ spent: 0, budget: 0, runs: 0 })
+})
+
+test('what a tool gave back in full agrees with its sentence', () => {
+  const run = (id: string) => state.runs.find((each) => each.id === id)!
+  const output = (id: string, nth: number) => outputOf(state, run(id), stepsOf(state, run(id))[nth - 1]!)!
+  expect(new Set(checkoutTests).size).toBe(218)
+  expect(checkoutTests[186]).toBe('refund of a partly paid order')
+  // "164 of 164 passed.", 131 of 218 so far, "14 payments, €763.90."
+  expect(output('R-2419', 4)).toHaveLength(164)
+  expect(output('R-2419', 5)).toHaveLength(131)
+  expect(Math.round(output('R-2418', 5).reduce((sum, { text }) => sum + Number(text.split('€')[1]) * 100, 0))).toBe(76390)
+  // Of the 38 runs of R-2334 every one lists its 54 tests, and one of them failed where the step did.
+  for (const step of stepsOf(state, run('R-2334')).filter((each) => each.asked === 'suite: checkout')) {
+    const lines = outputOf(state, run('R-2334'), step)!
+    expect(lines).toHaveLength(54)
+    expect(lines.filter(({ result }) => result === 'failed').map(({ text }) => text)).toEqual(step.state === 'failed' ? ['pays with a voucher'] : [])
+  }
+  // Every changed file that is counted has its lines.
+  for (const each of state.runs) for (const file of each.files) expect(textOf(file)?.name).toBe(file.name)
+})
+
+test('a limit on the same step names the runs it would have ended, and what they had cost by then', () => {
+  expect(endedBy(state, 'site', 12).map(({ run, cents }) => [run.id, cents])).toEqual([['R-2334', 985]])
+  expect(endedBy(state, 'site', 38)).toEqual([])
 })

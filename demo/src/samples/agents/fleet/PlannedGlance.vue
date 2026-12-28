@@ -92,6 +92,7 @@ async function moveTo(to: number): Promise<void> {
 <style scoped>
 .glance { display: grid; gap: var(--ui-space-5); justify-items: start; }
 .glance > :not(.rule) { justify-self: stretch; }
+.rule { margin-inline-start: calc(-1 * var(--ui-control-px)); }
 .acts { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 .move { display: grid; gap: var(--ui-space-3); justify-items: start; }
 .fields { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--ui-space-3); justify-self: stretch; }

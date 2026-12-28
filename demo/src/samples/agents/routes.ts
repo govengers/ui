@@ -10,7 +10,14 @@ export const routes: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'desk', component: () => import('./desk/DeskView.vue'), meta: { title: 'agents.nav.desk' } },
       { path: 'fleet', name: 'fleet', component: () => import('./fleet/FleetView.vue'), meta: { title: 'agents.nav.fleet' } },
-      { path: 'runs/:id', name: 'runs.detail', component: () => import('./run/RunView.vue') },
+      // Two sides of one run in one frame, which stays while one turns from one to the other.
+      {
+        path: 'runs/:id', component: () => import('./run/RunFrame.vue'),
+        children: [
+          { path: '', name: 'runs.detail', component: () => import('./run/RunActivity.vue'), meta: { frame: 'runs' } },
+          { path: 'trace', name: 'runs.trace', component: () => import('./trace/RunTrace.vue'), meta: { frame: 'runs' } },
+        ],
+      },
       // One view for both, so that it stays while one goes from conversation to conversation.
       { path: 'chat', name: 'chat', component: () => import('./chat/ChatView.vue'), meta: { title: 'agents.nav.chat', frame: 'chat' } },
       { path: 'chat/:id', name: 'chat.thread', component: () => import('./chat/ChatView.vue'), meta: { frame: 'chat' } },
@@ -18,7 +25,7 @@ export const routes: RouteRecordRaw[] = [
   },
 ]
 
-const areas: { name: string; label: string; icon: SampleNavItem['icon'] }[] = [
+export const areas: { name: string; label: string; icon: SampleNavItem['icon'] }[] = [
   { name: 'desk', label: 'agents.nav.desk', icon: 'inbox' },
   { name: 'fleet', label: 'agents.nav.fleet', icon: 'chart-no-axes-gantt' },
   { name: 'chat', label: 'agents.nav.chat', icon: 'message-square' },

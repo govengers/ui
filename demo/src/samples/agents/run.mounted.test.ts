@@ -1,5 +1,5 @@
 // One run as a person follows it: what it did in order, a word to it, stopping and going on.
-import { describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample } from '../testing'
 
@@ -13,11 +13,10 @@ async function press(element: HTMLElement | null | undefined): Promise<void> {
   element!.click()
   await settle(8)
 }
-/** One of the two takes the other's place once that one has faded. */
-async function until(there: () => boolean): Promise<void> {
-  for (let tries = 0; !there() && tries < 100; tries += 1) await new Promise((resolve) => setTimeout(resolve, 10))
-  expect(there()).toBe(true)
-}
+// As wide as a tablet: on a phone the facts are on the other side.
+const narrow = globalThis.matchMedia
+beforeAll(() => { globalThis.matchMedia = ((query: string) => ({ ...narrow(query), matches: query.includes('min-width'), addEventListener: () => undefined, removeEventListener: () => undefined })) as typeof matchMedia })
+afterAll(() => { globalThis.matchMedia = narrow })
 const head = (root: ParentNode): string => text(root.querySelector('.ui-page-header'))
 
 describe('a run', () => {
@@ -25,22 +24,49 @@ describe('a run', () => {
     const { root } = await openSample('agents', '/runs/R-2419')
     expect(text(root.querySelector('h1'))).toBe('Update the payment library to 8.3')
     for (const part of ['Working', 'Running the checkout tests', '131 of 218', 'Site mechanic, version 22', '09:18 by Jonas Eide', '24 min', '€1.93, no limit set']) expect(head(root)).toContain(part)
-    expect(text(root.querySelector('.plan summary'))).toContain('4 of 8')
+    expect(text(root.querySelector('.plan .ui-checklist__count'))).toBe('4 of 8 done')
+    expect(all(root, '[data-file]').map(text)).toEqual(['checkout/pay.ts+5-4', 'checkout/refund.ts+2-2', 'package.json+1-1'])
     expect(root.querySelector('a[aria-current="page"], a[data-current]')?.textContent).toContain('Desk')
   })
 
-  test('a word to it stands there until it is read, and can be taken back', async () => {
+  test('a word to it stands over the field until it is read, a second one goes along, and both can be taken back', async () => {
     const { root } = await openSample('agents', '/runs/R-2419')
     const field = root.querySelector<HTMLTextAreaElement>('textarea[name="message"]')!
-    await press(named(root, 'Tell it after this step'))
-    expect(text(root.querySelector('.tell'))).toContain('Write something first.')
-    field.value = 'Leave the vouchers for tomorrow'
+    const tell = async (words: string): Promise<void> => {
+      field.value = words
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle(4)
+      await press(root.querySelector<HTMLElement>('.tell [data-action="steerRun"]'))
+    }
+    await tell('Leave the vouchers for tomorrow')
+    expect(text(root.querySelector('.told p'))).toContain('Leave the vouchers for tomorrow')
+    expect(field.value).toBe('')
+    await tell('And tell Oskar')
+    expect(root.querySelector('.told p')?.textContent).toContain('Leave the vouchers for tomorrow\nAnd tell Oskar')
+    await press(named(root, 'Take back'))
+    expect(root.querySelector('.told')).toBeNull()
+  })
+
+  test('what a tool gave back is behind the entry: the first lines, and all of them', async () => {
+    const { root } = await openSample('agents', '/runs/R-2419?step=R-2419.4')
+    const entry = root.querySelector('[data-entry="R-2419.4"]')!
+    expect(entry.querySelector('details')?.hasAttribute('open')).toBe(true)
+    expect(all(entry, 'details li')).toHaveLength(12)
+    await press(named(entry, 'Show all 164 lines'))
+    expect(all(entry, 'details li')).toHaveLength(164)
+  })
+
+  test('the plan can be changed where it has not begun', async () => {
+    const { root } = await openSample('agents', '/runs/R-2419')
+    const plan = (): (string | undefined)[] => all(root, '.plan [data-check]').map((step) => text(step.querySelector('.ui-check__label')))
+    expect(all(root, '.plan [data-check] button[aria-haspopup]')).toHaveLength(3)
+    await press(named(root, 'Step'))
+    const field = root.querySelector<HTMLInputElement>('input[name="step"]')!
+    field.value = 'Tell Oskar'
     field.dispatchEvent(new Event('input', { bubbles: true }))
     await settle(4)
-    await press(named(root, 'Tell it after this step'))
-    await until(() => text(root.querySelector('.told')).includes('Leave the vouchers for tomorrow'))
-    await press(named(root, 'Take back'))
-    await until(() => root.querySelector('.told') === null && root.querySelector('textarea[name="message"]') !== null)
+    await press(root.querySelector<HTMLElement>('.plan form button'))
+    expect(plan().at(-1)).toBe('Tell Oskar')
   })
 
   test('stopped, it keeps what it changed; it goes on where it was', async () => {
@@ -48,14 +74,25 @@ describe('a run', () => {
     await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="stopRun"]'))
     expect(head(root)).toContain('Stopped by you, 3 changed files are kept')
     expect(root.querySelector('.tell')).toBeNull()
+    expect(text(root.querySelector('.plan [data-state="open"]'))).toContain('Stopped')
+    // A second press on the same spot was meant for Stop.
+    await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="continueRun"]'))
+    expect(head(root)).toContain('Stopped by you')
+    await new Promise((resolve) => setTimeout(resolve, 520))
     await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="continueRun"]'))
     expect(head(root)).toContain('131 of 218')
   })
 
   test('one that waits for a person leads to the decision', async () => {
     const { root, router } = await openSample('agents', '/runs/R-2418')
-    await press(root.querySelector<HTMLElement>('.waiting a'))
+    await press(all(root, '.ui-page-header a').find((link) => text(link) === 'Decide now'))
     expect(router.currentRoute.value.fullPath).toBe('/?item=A-322')
+  })
+
+  test('without a connection nothing turns: it says when it was seen last', async () => {
+    const { root } = await openSample('agents', '/runs/R-2419', { show: 'offline' })
+    expect(text(root.querySelector('[data-entry="R-2419.5"]'))).toContain('131 of 218, last seen 09:42')
+    expect(all(root, 'main [data-busy], main .ui-icon[aria-busy="true"]')).toHaveLength(0)
   })
 
   test('an address without a run says so', async () => {

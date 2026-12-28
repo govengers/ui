@@ -1,0 +1,27 @@
+// The whole of what came back from a step, for the one who wants to see more than its sentence.
+import { loopRun } from '../data/loop'
+import { checkoutTests, failing, partyOf, passed, unitTests, voucherTests, type OutputLine } from '../data/outputs'
+import type { RefundLine, Run, State, Step } from '../model'
+import { fareOf } from './fares'
+import { euros } from './words'
+
+const linesOf = (state: State, run: Run): readonly RefundLine[] => state.requests.flatMap(({ run: id, body }) => (id === run.id && body.kind === 'payments' ? body.lines : []))
+const voucher = voucherTests.indexOf('pays with a voucher') + 1
+
+/** undefined: its sentence says all of it. A step that runs has as much as has arrived. */
+export function outputOf(state: State, run: Run, step: Step): OutputLine[] | undefined {
+  if (step.asked === 'bun test unit') return passed(unitTests)
+  if (step.asked === 'bun test checkout') {
+    if (step.state === 'failed') return failing(checkoutTests, checkoutTests.indexOf('refund of a partly paid order') + 1)
+    return passed(checkoutTests, step.state === 'running' ? run.progress?.done ?? 0 : checkoutTests.length)
+  }
+  if (run.id === loopRun && step.asked === 'suite: checkout') return step.state === 'failed' ? [...failing(voucherTests, voucher), ...passed(voucherTests).slice(voucher)] : passed(voucherTests)
+  if (run.agent !== 'refunds') return undefined
+  const lines = linesOf(state, run)
+  if (lines.length === 0) return undefined
+  const wide = Math.max(...lines.map(({ guest }) => guest.length))
+  const row = (line: RefundLine, end: string): OutputLine => ({ text: `${line.id}  ${line.guest.padEnd(wide)}  ${end}` })
+  if (step.done === 'Listed its bookings') return lines.map((line) => row(line, partyOf(line)))
+  if (step.done === 'Read 14 payments' || step.done === 'Worked out each amount') return lines.map((line) => row(line, euros(fareOf(line.party))))
+  return undefined
+}

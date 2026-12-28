@@ -18,7 +18,7 @@ import { linkTo } from '../routes'
 import { isPending } from '../rules/desk'
 import { isWorking, isYours } from '../rules/runs'
 import { get } from '../rules/tables'
-import { entriesOf } from '../run/entries'
+import { useEntries } from '../run/useEntries'
 import { useStore } from '../store'
 
 const props = defineProps<{ run: Run }>()
@@ -30,7 +30,9 @@ const words = useWords()
 const agent = computed(() => get(state.value, 'agents', props.run.agent))
 const request = computed(() => state.value.requests.find((each) => each.run === props.run.id && isPending(each)))
 const decide = computed(() => (request.value && isYours(props.run) ? linkTo('desk', {}, { item: request.value.id }) : undefined))
-const steps = computed(() => entriesOf(state.value, props.run, { told: t('agents.run.told'), of: (done, of) => t('agents.desk.of', { done, of }) }).map(({ text: _text, ...entry }) => entry))
+const entries = useEntries(() => props.run)
+/** The sentences alone; what is behind them stands on its page. */
+const steps = computed(() => entries.value.map(({ text: _text, detail: _detail, ...entry }) => entry))
 const open = computed(() => linkTo('runs.detail', { id: props.run.id }))
 const facts = computed(() => {
   const { startedAt, since, results, cost, plan } = props.run
@@ -69,7 +71,7 @@ const refused = ref<Refused | null>(null)
 .glance { display: grid; gap: var(--ui-space-5); }
 .line { margin: 0; display: grid; gap: var(--ui-space-1); overflow-wrap: anywhere; }
 
-.figures { margin-inline-start: var(--ui-space-2); font-family: var(--ui-font-figures); }
+.figures { margin-inline-start: var(--ui-space-2); font-variant-numeric: tabular-nums; }
 h3 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .refused { flex: 1 1 100%; margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 </style>
