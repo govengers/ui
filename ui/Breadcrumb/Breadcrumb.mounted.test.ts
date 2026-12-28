@@ -64,6 +64,17 @@ test('a level that goes behind "..." while the keyboard is on it hands it to tha
   expect(document.activeElement).toBe(root.querySelector('.ui-breadcrumb__more'))
 })
 
+test('when the "..." is drawn anew behind the top, whoever was on it is on the new one', async () => {
+  const root = await show(path, 300)
+  const dots = root.querySelector<HTMLElement>('.ui-breadcrumb__more')!
+  dots.focus()
+  room = 400
+  TestResizeObserver.last!.report()
+  await settle()
+  expect(seen(root)).toEqual(['Documents', '...', 'Approvals', 'Plan'])
+  expect(document.activeElement === root.querySelector('.ui-breadcrumb__more')).toBe(true)
+})
+
 test('"..." opens the levels between, from the top down', async () => {
   const root = await show(path, 400)
   root.querySelector<HTMLButtonElement>('.ui-breadcrumb__more')!.click()

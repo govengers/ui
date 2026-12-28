@@ -12,8 +12,8 @@ laws: [jakobs-law, serial-position-effect]
 
 # Breadcrumb
 
-The levels above a page, each a link. It never wraps: what has no room between the first level and the
-last ones stands behind "...", and in a narrow place only the level above is left, with an arrow back.
+The levels above a page, each a link, and the page itself. It never wraps: this page and the level above it always
+stand there, and what has no room is behind "...", so that every level is within reach on a phone, too.
 
 ## When to use it
 
@@ -77,4 +77,5 @@ A landmark with a list of links; this page carries `aria-current="page"`.
 - This page and the level above it always stand there, in the narrowest place too; then the top, then the others from
   here upwards. What has no room is behind the "...". Where even the two are too wide, the one above gives way first.
 - One level alone is a way back, with an arrow.
+- A name that is cut is said in full by a tooltip; under a finger a link opens its level, whose title is that name.
 - It is as wide as its place. In a flex row give it `flex: 1; min-width: 0`.

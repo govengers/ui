@@ -13,7 +13,7 @@ watch(cut, (now) => emit('cut', now))
 </script>
 
 <template>
-  <span ref="name" class="ui-breadcrumb__text">{{ text }}</span>
+  <span ref="name" class="ui-breadcrumb__text" dir="auto">{{ text }}</span>
   <Tooltip v-if="cut" :text="text" kind="label" :press="press" />
 </template>
 

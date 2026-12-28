@@ -58,12 +58,14 @@ const at = computed(() => kept.value.has(0) ? 1 : 0)
 /** The name of this page is no link. Where it is cut the keyboard can stop at it, and the tooltip says all of it. */
 const cut = ref(false)
 
-// A level that goes behind "..." while the keyboard is on it hands it to that button; when the button goes, to the levels that are back.
+// A level that goes behind "..." while the keyboard is on it hands it to that button; when the button goes, or is
+// drawn anew at another place, to that one or to the levels that are back.
 watch(kept, async () => {
   const held = document.activeElement
   if (!held || !row.value?.contains(held)) return
   await nextTick()
-  if (!held.closest('[data-away]')) return
+  if (held.isConnected && !held.closest('[data-away]')) return
+  if (![held, document.body].includes(document.activeElement as HTMLElement)) return
   const stops = controlsIn(row.value)
   const next = stops.find(stop => stop.matches('.ui-breadcrumb__more')) ?? stops.at(-1)
   next?.focus()
