@@ -59,7 +59,8 @@ thumb. `DiffFields` does the same for a record: the old value, the new one, what
 | `v-model:layout` | `'split' \| 'unified'` | `split` | what the person chose; under 640 px it is always one text |
 | `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at |
 
-`DiffBlock`: `id`, `text`, `title` (the name in the list, "2 Rent"), `heading`. Give both versions of a
+`DiffBlock`: `id`, `text`, `title` (the name in the list, "2 Rent"), `heading`, `note` (what the change
+comes to, under its name in the list: "+736.00 a month"). Give both versions of a
 clause the same `id`: it then stays one row, however much was rewritten. Without ids rows are found by
 their words.
 

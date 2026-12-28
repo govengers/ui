@@ -45,6 +45,11 @@ test('the list says the words of a few places, and none of many or of long ones'
   expect(places('see this', `see ${'a long text '.repeat(6)}`)).toBeUndefined()
 })
 
+test('a part says what its change comes to', () => {
+  const rows = rowsOf([{ id: 'a', text: 'rent 18' }, { id: 'b', text: 'same' }], [{ id: 'a', text: 'rent 19', note: '+1 a month' }, { id: 'b', text: 'same', note: 'never said' }])
+  expect(changesOf(rows, named).map(({ note }) => note)).toEqual(['+1 a month'])
+})
+
 test('without ids a rewritten line stands beside the old one, a new one by itself', () => {
   const rows = rowsOf(blocksOf('const a = 1\nreturn total(a)\n', true), blocksOf('import { b }\nconst a = 1\nreturn total(a, b)\n', true))
   expect(rows.map(({ kind, beforeLine, afterLine }) => [kind, beforeLine, afterLine])).toEqual([['added', undefined, 1], ['same', 1, 2], ['changed', 2, 3]])

@@ -60,7 +60,7 @@ onBeforeUnmount(() => observer?.disconnect())
       </div>
       <div v-for="row in shown" :key="row.key" role="row" class="ui-diff-fields__row" :data-same="row.same || undefined">
         <span role="rowheader" class="ui-diff-fields__label">{{ row.label }}</span>
-        <span v-if="row.words" role="cell" aria-colspan="2" class="ui-diff-fields__long"><DiffWords :words="row.words" /></span>
+        <span v-if="row.words" role="cell" aria-colspan="2" class="ui-diff-fields__long" dir="auto"><DiffWords :words="row.words" /></span>
         <template v-else>
           <span role="cell" class="ui-diff-fields__value"><template v-if="row.same">{{ row.before || '–' }}</template><DiffWords v-else-if="row.before" :words="[{ kind: 'removed', text: row.before }]" /><span v-else class="ui-diff-fields__none">{{ t('ui.diffEmpty') }}</span></span>
           <span role="cell" class="ui-diff-fields__value"><template v-if="row.same">{{ narrow ? '' : row.after || '–' }}</template><DiffWords v-else-if="row.after" :words="[{ kind: 'added', text: row.after }]" /><span v-else class="ui-diff-fields__none">{{ t('ui.diffEmpty') }}</span></span>

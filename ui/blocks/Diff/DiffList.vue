@@ -25,11 +25,12 @@ function onKeydown(event: KeyboardEvent): void {
   <ol class="ui-diff-list" @keydown="onKeydown">
     <li v-for="(change, index) in changes" :key="change.id">
       <button type="button" class="ui-diff-list__change" :aria-current="index === at ? 'true' : undefined" @click="emit('show', index)">
-        <span class="ui-diff-list__title">{{ change.title }}</span>
+        <span class="ui-diff-list__title"><bdi>{{ change.title }}</bdi></span>
         <span class="ui-diff-list__words">
-          <template v-if="change.places"><span v-for="(words, place) in change.places" :key="place" class="ui-diff-list__place"><DiffWords :words="words" /></span></template>
+          <template v-if="change.places"><span v-for="(words, place) in change.places" :key="place" dir="auto" class="ui-diff-list__place"><DiffWords :words="words" /></span></template>
           <template v-else>{{ t(kindKeys[change.kind]) }}</template>
         </span>
+        <span v-if="change.note" class="ui-diff-list__note"><bdi>{{ change.note }}</bdi></span>
         <Icon v-if="seen.includes(change.id)" class="ui-diff-list__seen" name="check" size="sm" :label="t('ui.diffWasSeen')" />
       </button>
     </li>
@@ -56,6 +57,7 @@ function onKeydown(event: KeyboardEvent): void {
 .ui-diff-list__title { font-weight: var(--ui-weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-diff-list__words { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); grid-column: 1; min-width: 0; color: var(--ui-muted); }
 .ui-diff-list__place { min-width: 0; overflow-wrap: anywhere; }
-.ui-diff-list__change[aria-current] .ui-diff-list__words { color: inherit; }
+.ui-diff-list__note { grid-column: 1; color: var(--ui-ink-2); }
+.ui-diff-list__change[aria-current] :is(.ui-diff-list__words, .ui-diff-list__note) { color: inherit; }
 .ui-diff-list__seen { grid-area: 1 / 2; align-self: center; color: var(--ui-muted); }
 </style>

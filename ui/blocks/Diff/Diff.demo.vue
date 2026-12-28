@@ -20,7 +20,7 @@ const signed: DiffBlock[] = [
 ]
 const proposed: DiffBlock[] = [
   ...clause('premises', '1 Premises', 'The landlord lets the warehouse at Hafenstraße 41 with 2,310 m² of floor space, the loading yard and eighteen parking spaces.'),
-  ...clause('rent', '2 Rent', 'The monthly rent is 19,136.00 EUR plus VAT. It is due on the third working day of the month.'),
+  ...clause('rent', '2 Rent', 'The monthly rent is 19,136.00 EUR plus VAT. It is due on the third working day of the month.').map((block) => (block.heading ? block : { ...block, note: '+736.00 EUR a month' })),
   ...clause('term', '3 Term', 'The lease begins on 01.04.2025 and ends on 31.03.2032.', 'Either party may end the lease early with six months’ notice to the end of a quarter.'),
   ...clause('upkeep', '4 Upkeep', 'The landlord keeps the roof, the outer walls and the gates in good repair. The tenant bears repairs inside up to 2,500.00 EUR a year.'),
   ...clause('roof', '5 Solar panels', 'The landlord may put solar panels on the roof. Work on it is announced four weeks ahead and stops no delivery.'),

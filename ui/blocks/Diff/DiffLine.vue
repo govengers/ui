@@ -51,7 +51,7 @@ const where = computed(() => (props.lines ? t('ui.diffCommentLine', { n: props.r
         <span class="ui-diff-line__number" aria-hidden="true">{{ !split && !narrow && cell.side === 'before' ? '' : cell.number }}</span>
         <span class="ui-diff-line__sign" aria-hidden="true">{{ cell.mark === 'removed' ? '−' : cell.mark === 'added' ? '+' : '' }}</span>
       </template>
-      <component :is="lines ? 'code' : 'p'" v-if="cell.words" class="ui-diff-line__text" :data-heading="cell.heading || undefined"><span v-if="lines && cell.mark" class="ui-visually-hidden">{{ t(cell.mark === 'removed' ? 'ui.diffRemoved' : 'ui.diffAdded') }}: </span><DiffWords :words="cell.words" /></component>
+      <component :is="lines ? 'code' : 'p'" v-if="cell.words" class="ui-diff-line__text" dir="auto" :data-heading="cell.heading || undefined"><span v-if="lines && cell.mark" class="ui-visually-hidden">{{ t(cell.mark === 'removed' ? 'ui.diffRemoved' : 'ui.diffAdded') }}: </span><DiffWords :words="cell.words" /></component>
       <p v-else-if="!lines && !quiet" class="ui-diff-line__none">{{ t(cell.side === 'before' ? 'ui.diffNotYet' : 'ui.diffGone') }}</p>
     </div>
     <button v-if="commentable" type="button" class="ui-diff-line__comment" :aria-label="where" :title="where" @click="emit('comment')"><Icon name="message-square" size="sm" /></button>

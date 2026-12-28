@@ -10,6 +10,8 @@ export interface DiffBlock {
   /** What stands in the list of changes for it: "2 Rent". It holds for the parts after it, too. */
   title?: string | undefined
   heading?: boolean | undefined
+  /** What its change comes to, under its name in the list: "+736.00 a month". */
+  note?: string | undefined
 }
 
 export interface Segment { kind: 'same' | 'removed' | 'added'; text: string }
@@ -37,6 +39,7 @@ export interface DiffChange {
   rows: readonly DiffRow[]
   /** The words that made way and those that came, place by place, when they are few enough for the list. */
   places?: readonly (readonly Segment[])[] | undefined
+  note?: string | undefined
 }
 
 /** What a kind of change is called. */
@@ -209,10 +212,11 @@ export function changesOf(rows: readonly DiffRow[], nameOf: (row: DiffRow) => st
     const places = kinds.size === 1 && kind === 'changed' ? group.flatMap((row) => placesOf(row.words ?? [])) : []
     const said = places.length > 0 && places.length <= few && places.flat().every(({ text }) => text.length <= short)
     const first = group[0]!
+    const note = group.map((row) => row.after?.note ?? row.before?.note).find((text) => text !== undefined)
     return {
       id: first.after?.id ?? first.before?.id ?? `${first.beforeLine ?? '-'}:${first.afterLine ?? '-'}`,
       kind, title: first.title ?? nameOf(first), rows: group,
-      ...(said ? { places } : {}),
+      ...(said ? { places } : {}), ...(note === undefined ? {} : { note }),
     }
   })
 }
