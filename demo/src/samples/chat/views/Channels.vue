@@ -116,6 +116,8 @@ async function enter(event: KeyboardEvent): Promise<void> {
 
 <style scoped>
 .find { max-width: 28rem; }
+/* A row on its way is as high as one with a name and a purpose. */
+.rooms :deep(tr.ui-table__waiting) { --ui-table-row-min: calc(2lh + 2 * var(--ui-row-py)); min-height: 4rem; }
 .room { display: flex; gap: var(--ui-space-3); min-width: 0; white-space: normal; }
 .sign { flex: none; margin-block-start: calc((1lh - var(--ui-icon-md)) / 2); color: var(--ui-muted); }
 /* Its line is that of the name, not of the sign: on a phone the time across from it stands on it. */
