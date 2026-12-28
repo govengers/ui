@@ -96,7 +96,7 @@ const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4]
       <Meter label="A target that was passed" :value="312" :limit="280" target unit="meals" />
       <Meter label="No limit" :value="1.93" :limit="null" :format="euro" />
       <Meter label="Not known" :value="null" :limit="40" />
-      <Meter label="Refused" :value="null" :limit="40" missing="only the owner sees this" />
+      <Meter label="Refused" :value="null" :limit="40" missing="Only the owner sees this" />
       <Meter label="Loading" :value="null" :limit="40" loading />
     </div>
   </section>

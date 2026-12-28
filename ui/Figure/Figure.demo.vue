@@ -1,0 +1,89 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../Button/Button.vue'
+import Checkbox from '../Checkbox/Checkbox.vue'
+import { own } from '../changed'
+import { formatCurrency, formatNumber, formatPercent } from '../format'
+import Figure from './Figure.vue'
+
+const { locale } = useI18n()
+const euro = (value: number) => formatCurrency(value, locale.value, 'EUR')
+const percent = (value: number) => formatPercent(value, locale.value, 1)
+const points = (value: number) => `${formatNumber(value * 100, locale.value, { maximumFractionDigits: 1 })} points`
+
+const balance = 17714.3
+const bills = [
+  { id: 'KM 8821', name: 'Kurierdienst Möwe', due: '4 days late', amount: 255.61 },
+  { id: 'F 40552', name: 'Värmsund Bruk AB', due: 'due tomorrow', amount: 3180 },
+  { id: '2026-318', name: 'Steuerbüro Petersen', due: 'due tomorrow', amount: 345.1 },
+  { id: '261254', name: 'Papierkontor Eider', due: 'due Thursday', amount: 2191.98 },
+]
+const ticked = ref(['KM 8821', 'F 40552'])
+const paying = computed(() => bills.filter(({ id }) => ticked.value.includes(id)).reduce((sum, { amount }) => sum + amount, 0))
+const tick = (id: string, on: boolean) => own(() => { ticked.value = on ? [...ticked.value, id] : ticked.value.filter(other => other !== id) })
+
+const stock = ref(28)
+</script>
+
+<template>
+  <section>
+    <h2>Which bills go out today</h2>
+    <div class="pay">
+      <Figure size="lg" label="Left on the account" :value="balance - paying" :format="euro" note="Wages and rent leave on 4 January." />
+      <ul>
+        <li v-for="bill in bills" :key="bill.id">
+          <Checkbox :model-value="ticked.includes(bill.id)" :label="bill.name" :description="`${bill.id}, ${bill.due}`" @update:model-value="tick(bill.id, $event === true)" />
+          <span>{{ euro(bill.amount) }}</span>
+        </li>
+      </ul>
+      <Figure size="sm" align="end" :label="ticked.length === 1 ? '1 payment' : `${ticked.length} payments`" :value="paying" :format="euro" />
+    </div>
+  </section>
+  <section>
+    <h2>Compared with something</h2>
+    <div class="row">
+      <Figure label="Open invoices" :value="22707.85" :format="euro" :compare="{ value: 25810.25, label: 'a week ago' }" better="less" />
+      <Figure label="Orders in November" :value="318" :compare="{ value: 283, label: 'in October' }" relative better="more" />
+      <Figure label="Delivered on time" :value="0.942" :format="percent" :format-difference="points" :compare="{ value: 0.955, label: 'in October' }" better="more" />
+      <Figure label="Suppliers" :value="64" :compare="{ value: 64, label: 'in October' }" />
+    </div>
+  </section>
+  <section>
+    <h2>Your change and somebody else's</h2>
+    <div class="row">
+      <Figure label="Lifting columns, 650 mm" :value="stock" unit="pcs" note="All reserved for MO-2204" />
+      <div class="buttons">
+        <Button @click="own(() => { stock -= 6 })">Take 6 out</Button>
+        <Button variant="ghost" @click="stock += 40">A delivery is booked in elsewhere</Button>
+      </div>
+    </div>
+  </section>
+  <section>
+    <h2>Three sizes, long and below zero</h2>
+    <div class="sizes">
+      <Figure size="lg" label="Orders in hand" :value="12481310.55" :format="euro" note="Until the end of March" />
+      <Figure label="Result in November" :value="-4182.6" :format="euro" note="Before tax" />
+      <Figure size="sm" label="Paid by card" :value="1920.4" :format="euro" note="41 payments" />
+    </div>
+  </section>
+  <section>
+    <h2>Loading, not known, not allowed</h2>
+    <div class="row">
+      <Figure label="Open invoices" :value="null" loading />
+      <Figure label="Exchange rate gain" :value="null" note="The bank sends it in the evening." />
+      <Figure label="Salaries" :value="null" missing="Only the management sees this" />
+      <Figure label="Complaints" :value="0" note="Since 1 December" />
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.pay { display: grid; gap: var(--ui-space-5); max-width: 30rem; }
+.pay ul { margin: 0; padding: 0; list-style: none; border-block: var(--ui-border-width) solid var(--ui-divider); }
+.pay li { display: flex; justify-content: space-between; gap: var(--ui-space-4); padding-block: var(--ui-space-1); font-size: var(--ui-text-sm); }
+.pay li > span { padding-block: calc((var(--ui-control-h) - 1lh) / 2); }
+.row { display: flex; flex-wrap: wrap; align-items: start; gap: var(--ui-space-6) var(--ui-space-12); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); align-self: center; }
+.sizes { display: grid; gap: var(--ui-space-6); }
+</style>

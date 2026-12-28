@@ -50,7 +50,7 @@ test('a press on the bar is one on the list: the focus stands there and the arro
 
 test('what is not known and what is owed the other way are said', () => {
   const { root, drawn } = show({ parts: [{ key: 'a', label: 'A', value: 5 }, { key: 'b', label: 'B', value: null }, { key: 'c', label: 'C', value: -2 }] })
-  expect([...root.querySelectorAll('li')].map(row => row.textContent!.trim())).toEqual(['A5', 'Bnot known yet', 'C-2not in the bar'])
+  expect([...root.querySelectorAll('li')].map(row => row.textContent!.trim())).toEqual(['A5', 'BNot known yet', 'C-2not in the bar'])
   expect(drawn()).toHaveLength(1)
 })
 

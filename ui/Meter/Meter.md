@@ -61,7 +61,7 @@ Do not load:
 | `show` | `all \| numbers \| bar` | `all` | label and numbers over the bar; the numbers beside it, over it where it is narrow; the bar alone |
 | `size` | `sm \| md` | `md` | a bar of 4 or 8 px |
 | `note` | `string` | none | a sentence under the bar: what follows from it |
-| `missing` | `string` | "not known yet" | why there is no value: "only the owner sees this" |
+| `missing` | `string` | "Not known yet" | why there is no value: "Only the owner sees this" |
 | `loading` | `boolean` | `false` | keeps the place |
 
 ```vue

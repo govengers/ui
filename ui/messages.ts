@@ -359,7 +359,7 @@ export const messages = {
       connectionTryFailed: 'That did not work yet.',
       connectionBack: 'Connected again',
       // Meter, ShareBar, Figure, Distribution, CellGrid
-      notKnown: 'not known yet',
+      notKnown: 'Not known yet',
       amountOf: '{value} of {limit}',
       amountOver: '{n} over',
       amountMore: '{n} more',
@@ -431,6 +431,9 @@ export const messages = {
       packsRounded: 'Rounded up: this comes in packs of {n}.',
       rest: 'Rest',
       restTake: 'Take the rest, {amount}',
+      moreThan: '{n} more than {label}',
+      lessThan: '{n} less than {label}',
+      sameAs: 'The same as {label}',
     },
   },
   de: {
@@ -790,7 +793,7 @@ export const messages = {
       connectionTryFailed: 'Das ging noch nicht.',
       connectionBack: 'Wieder verbunden',
       // Meter, ShareBar, Figure, Distribution, CellGrid
-      notKnown: 'noch nicht bekannt',
+      notKnown: 'Noch nicht bekannt',
       amountOf: '{value} von {limit}',
       amountOver: '{n} zu viel',
       amountMore: '{n} mehr',
@@ -862,6 +865,9 @@ export const messages = {
       packsRounded: 'Aufgerundet: Das gibt es nur in Packungen zu {n}.',
       rest: 'Rest',
       restTake: 'Den Rest übernehmen, {amount}',
+      moreThan: '{n} mehr als {label}',
+      lessThan: '{n} weniger als {label}',
+      sameAs: 'So viel wie {label}',
     },
   },
 } as const

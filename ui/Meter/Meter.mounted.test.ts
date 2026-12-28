@@ -41,7 +41,7 @@ test('the mark is said, also when only the bar is shown', () => {
 })
 
 test('no limit and no value are text, never a bar at zero', () => {
-  for (const [props, text] of [[{ value: 1.93, limit: null }, '1.93, no limit set'], [{ value: null, limit: 40 }, 'not known yet'], [{ value: null, limit: 40, missing: 'only the owner sees this' }, 'only the owner sees this']] as const) {
+  for (const [props, text] of [[{ value: 1.93, limit: null }, '1.93, no limit set'], [{ value: null, limit: 40 }, 'Not known yet'], [{ value: null, limit: 40, missing: 'only the owner sees this' }, 'only the owner sees this']] as const) {
     for (const how of ['all', 'bar']) {
       const root = show({ ...props, show: how })
       expect(meter(root)).toBeNull()

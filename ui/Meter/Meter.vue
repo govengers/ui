@@ -34,7 +34,7 @@ const props = withDefaults(defineProps<{
   size?: 'sm' | 'md' | undefined
   /** A sentence under the bar. */
   note?: string | undefined
-  /** Why there is no value, in place of "not known yet". */
+  /** Why there is no value, in place of "Not known yet". */
   missing?: string | undefined
   loading?: boolean | undefined
 }>(), { show: 'all', size: 'md' })

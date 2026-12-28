@@ -47,7 +47,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `label` | `string` | required | what is divided; the name of the list, not shown |
-| `parts` | `readonly SharePart[]` | required | `{ key, label, value, detail?, tone? }` in the order they are drawn. `value: null` is "not known yet"; below zero is written and not drawn |
+| `parts` | `readonly SharePart[]` | required | `{ key, label, value, detail?, tone? }` in the order they are drawn. `value: null` is "Not known yet"; below zero is written and not drawn |
 | `format` | `(value: number) => string` | the number in the reader's locale | |
 | `ordered` | `boolean` | `false` | the parts are steps of one scale, like age: one colour, stronger with each step |
 | `modelValue` | `string \| null` | none | with `v-model`: the key of the chosen part, `null` for none. Without it nothing can be pressed |
