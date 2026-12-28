@@ -68,13 +68,14 @@ const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` 
 .release__changes { display: grid; margin: 0; padding: 0; list-style: none; }
 .change { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ui-space-2); margin-inline: calc(-1 * var(--ui-space-2)); padding: var(--ui-space-1) var(--ui-space-2); line-height: var(--ui-leading); overflow-wrap: break-word; text-wrap: pretty; }
 .change__audience { font-weight: var(--ui-weight-semibold); }
-.change__lead { font-weight: var(--ui-weight-medium); white-space: nowrap; }
+.change__lead { position: relative; font-weight: var(--ui-weight-medium); white-space: nowrap; }
 .change mark { border-radius: 2px; background: var(--ui-selected); color: inherit; }
 
 /* What the address names: out of the way of the bar above, on a ground that stays as long as the address does. */
 .release, .change { scroll-margin-top: calc(var(--ui-sticky-top) + var(--ui-space-4)); }
 .change[data-target], .release[data-target] .release__version { border-radius: var(--ui-radius-sm); background: var(--ui-selected); }
 .release[data-target] .release__version { box-shadow: 0 0 0 var(--ui-space-1) var(--ui-selected); }
+@media (forced-colors: active) { .change[data-target], .release[data-target] .release__version { outline: 2px solid Highlight; } }
 
 /* The button takes no height from the line it stands in. */
 .copy { margin-block: calc((1lh - var(--ui-control-h-sm)) / 2); }
@@ -84,6 +85,8 @@ const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` 
   :is(.release__head, .change):is(:hover, :focus-within) .copy, .copy[data-state="failed"] { opacity: 1; }
 }
 @media (pointer: coarse) {
+  /* A finger needs more than the height of a line; the lines stay as they are. */
+  .change__lead::after { content: ""; position: absolute; inset: calc((1lh - var(--ui-touch-min)) / 2) calc(-1 * var(--ui-space-2)); }
   .copy { margin-block: 0; }
   .copy > :deep(.ui-button:not(:active)) { color: var(--ui-muted); }
   .change { align-items: start; padding-block: 0; }
