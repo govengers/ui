@@ -49,7 +49,7 @@ function page(cards: readonly Card[], missing: readonly Missing[], room: number)
     '',
     'Generated from the cards by `just index`, do not edit. A line gives the folder, what the piece is and, in',
     'brackets, other words for it. The card `<Name>.md` in the folder is the contract (`ui/Button/Button.md`, for',
-    '`ui/format.ts` it is `ui/format.md`): read it before the code. `*` reads live data over livewire. No match here:',
+    '`ui/format.ts` it is `ui/format.md`): read it before the code. `*` works over livewire (`just needs <Name>` asks its','pieces, too). No match here:',
     '`grep -ril "<word>" ui pages patterns --include="*.md"`, then the last list.',
   ]
   for (const group of groups) {

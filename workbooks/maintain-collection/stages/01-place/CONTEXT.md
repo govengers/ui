@@ -9,7 +9,7 @@ The request: a new piece, a change to one, a token, a look, a text, an icon, a p
 2. The place: primitive or layout piece `ui/<Name>/`, block with live data `ui/blocks/<Name>/`, page recipe `pages/<Name>/`, module `ui/<name>.ts` beside `ui/<name>.md`
    (one with several files `ui/<name>/`), pattern `patterns/<slug>.md`, knowledge `knowledge/<area>/<slug>.md`. A new pattern, note or recipe folder is
    found by itself.
-3. What projects have copied stays compatible. A token is never renamed or removed: add one, keep the old as an alias. A prop changes its
+3. What projects have copied stays compatible. A token is renamed or removed only by a decision in `docs/design.md` that says what takes its place. A prop changes its
    meaning only with its name. Texts are added in `en` and `de`.
 4. A new token needs two uses, or one use that every look answers differently. A new icon is pasted from Lucide into `ui/Icon/icons.ts`, in the
    alphabet, with its meaning in `names.ts`. A new npm package needs a decision with its reason.

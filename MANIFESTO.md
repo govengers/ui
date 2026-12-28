@@ -45,8 +45,8 @@ tests navigate by. A control without a name is invisible twice.
 ## P7 Measured, not claimed
 
 A contrast ratio in a comment is a claim. The contrast script measures every pair of every preset
-in both themes; the index is generated from the cards; screenshots exist for every demo. CI fails
-when the files say something else than the code.
+in both themes; the index is generated from the cards; every demo has its pictures. CI fails when a
+card names something the code does not have, or leaves out what it has.
 
 ## P8 Livewire is the data path
 
@@ -55,6 +55,6 @@ Blocks and pages speak livewire: live reads, calls with idempotency, field error
 
 ## P9 The application is agent-operable from the start
 
-Chat, guide and drive are part of the shell, not an add-on. Every page declares what it is for,
-every action declares its name; the same vocabulary serves the human, the visual driver and the
+Chat, guide and drive have their place in the shell, and nothing has to be rebuilt when the agent
+comes (`patterns/adding-the-in-app-agent.md`). Every page declares what it is for, every action its name; the same vocabulary serves the human, the visual driver and the
 server-side tools.

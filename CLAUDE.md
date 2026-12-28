@@ -17,7 +17,7 @@ routes a task to its workbook (`workbooks/README.md`); procedure lives there, fa
 | `workbooks/<task>/`, `skills/` | steps for a task; the thin entries that lead to them, and `govengers-ui`, the skill for a project without a checkout |
 | `templates/` | what `scripts/copy.ts start` writes into a new project |
 | `demo/src/site/`, `demo/src/samples/` | the site; the sample applications (`samples/README.md`) |
-| `demo/src/fake/`, `demo/src/api/` | the server in the browser and livewire's client; projects get both as `src/mock/`, `src/api/` |
+| `demo/src/fake/`, `demo/src/api/` | the server in the browser and livewire's client; a project without a server gets both as `src/mock/`, `src/api/`, one with a server has its generator write `src/api/` |
 | `scripts/copy.ts`, `scripts/copy/` | the copy command, here (`just copy`) and published as `copy.mjs` |
 | `scripts/site.ts`, `scripts/site/` | the published files beside the site: HTML and Markdown for every page, `llms.txt`, `r/*.json`, the skill |
 | `scripts/` | index, contracts of the cards, contrast, lint, pictures (`look.ts`), touch targets, the mounted-test harness |
@@ -45,7 +45,8 @@ Load the workbook's `CONTEXT.md`, the current stage, and what that names. Do not
 1. **Copy, never import.** Nothing here becomes a package; a project's copy is its own, stamped with the commit it came from.
    Improvements come back here as a `maintain-collection` run.
 2. **The card is the contract.** Props, slots, events, live data, what an agent finds and gotchas live in `<Name>.md`; the code must not know more than
-   the card says. The site, `INDEX.md`, the published files and the copy command are made from it: `just index` and the tests fail when it does not hold.
+   the card says. The site, `INDEX.md`, the published files and the copy command are made from it. `just index` and the tests hold names, `uses`, files and links
+   against the code; types, defaults, payloads and what a sentence claims you compare yourself.
 3. **Tokens are the only knob.** Components read `var(--ui-*)`, looks override tokens, `just lint` names what is neither. A look no token
    expresses is a request for a token.
 4. **Native first, accessibility not negotiable:** names, focus, 44 px on touch, measured contrast, reduced motion. No minimalism trims these.
@@ -57,8 +58,8 @@ Load the workbook's `CONTEXT.md`, the current stage, and what that names. Do not
 8. **Gates before done:** `bun run check`, `just lint`, `just contrast`, `just index`, `just test`, `bun run build`; `just template-check` when a template, a module or
    the copy command changed; pictures of what changed, looked at (`just look`, judged by `workbooks/review-ui/checklist.md`); `just touch-probe --only=<Name>` for a
    piece with controls. Never claim a check you did not run.
-9. **Learn loop.** A workbook run ends with `workbooks/_shared/learn/CONTEXT.md`: a report when something was wrong or missing, one line in
-   `journal/<yyyy-mm>.md` otherwise. A wrong or missing sentence on a card is fixed in the run.
+9. **Learn loop.** A workbook run ends with `workbooks/_shared/learn/CONTEXT.md`: always one line in `journal/<yyyy-mm>.md`, and a report when something was
+   wrong or missing. A wrong or missing sentence on a card is fixed in the run.
 10. **Decisions are numbered, never edited.** A change of a convention is a new `Dnn` in `docs/design.md`.
 11. **Commits:** one piece or one change per commit, `<Name>: <what>`; no attribution of any kind; never `git add -A` when scratch files may exist; push only when
     the human says so.

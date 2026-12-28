@@ -7,7 +7,7 @@ install:
     bun install
 
 # Everything CI runs.
-ci: check index-check contrast lint template-check test build
+ci: check index-check contrast lint template-check screenshots-check test build
 
 # Type-check every component, page, script and the demo.
 check:
@@ -55,9 +55,13 @@ site port="4173":
 copy *args:
     @bun scripts/copy.ts {{ args }}
 
-# Render every component, block and page in the default preset, light and dark, into screenshots/.
-screenshots:
-    bun run screenshots
+# Render every component, block and page in the default preset, light and dark, into screenshots/: just screenshots --only=Button for one.
+screenshots *args:
+    bun scripts/screenshots.ts {{ args }}
+
+# Fail when a demo has no picture in screenshots/.
+screenshots-check:
+    bun scripts/screenshots.ts --check
 
 # List every control of every demo under 44 by 44 px on a touch screen, both densities (D87). Local, not in CI.
 touch-probe *args:

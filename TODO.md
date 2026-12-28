@@ -29,12 +29,9 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 Board: a refused move is said only in the visually hidden live region (`ui.moveFailed`); a sighted user sees the card jump back without a word, and neither the card nor the demo shows `move-error`.
 - 18.11.2026 contrast: neutral dark `--ui-danger` text on the hover ground `--ui-surface-2` measures 3.96:1 and `--ui-accent` 4.05:1 (a danger Menu item, a link in a hovered row); colour and ground are set in different rules, so the declared-pair scan cannot see it.
 - 18.11.2026 contrast: disabled field text (`--ui-disabled-ink` on `--ui-sunk`) is 1.9 to 2.6:1, outside SC 1.4.3 and still hard to read; `Card.demo.vue` paints `--ui-muted` on `--ui-sunk` at 4.2:1 in paper light (demo only).
-- 18.11.2026 demo: `demo/src/App.vue` (the demonstrator's own chrome) has a bare `:hover` and `100vh`; the lint does not run there.
 - 18.11.2026 Toast: it sizes against `100vw`, which includes the scrollbar.
 - 18.11.2026 Spotlight: it sizes against `100vw`, which includes the scrollbar.
-- 18.11.2026 just ci: does not run `screenshots.ts --check`; the CI workflow does.
 - 18.11.2026 presets: one that sets `--ui-control-h` would undercut the coarse block of D84; nothing checks presets for it.
-- 18.11.2026 maintain-collection workbook: `stages/01-place` says tokens are never removed; D86 removed one on evidence ("never removed without a decision").
 - 19.11.2026 AppShell: `--ui-sticky-bottom` sits on the root while any shell that is not `bare` and has tabs is in the document, also one shown in a frame, so the page's own sticky ActionBar then stands 54 px high (the demonstrator's AppShell and AgentDock pages, which have no such bar). Moving the token onto the shell would need the shell to compute the page's scroll padding, which repeats ActionBar's height formula; one shell per page never meets it.
 - 19.11.2026 Button (owner): Chromium on Android paints its own tap highlight over a pressed Button. Measured on the top bar's ghost Button: with D104's pressed colour under it 3.42 to 4.80:1, with no pressed colour 3.29 to 5.71:1 (the highlight over the chrome). `-webkit-tap-highlight-color: transparent` on Button would leave the pressed colour as the one feedback.
 - 19.11.2026 screenshots (owner): 53 of the 124 committed pictures differ from a fresh render of the same tree on the same machine (10 by at most 2 of 255, about 12 in small boxes of live text, 24 across the frame by up to 241 of 255, 7 with another height); `Icon.light.png` is from 02.11.2026 and shows the demonstrator's top bar across the page and 57 of the 71 icons. It predates the pass: a render that equals the base keeps its committed file, and `screenshots.ts --check` tests presence only. A before and after compares two fresh renders, never a committed file; one commit with a full fresh render would end it.
@@ -53,5 +50,4 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 28.12.2026 design review, ListPage on phones: the first record starts 538 px down; one row with search and a filter sheet, and a card led by the name.
 - 28.12.2026 design review, dashboards: figures without a comparison; "Largest customers" is all time beside a twelve-month total.
 - 28.12.2026 design review, DetailPage: two solid red and two solid primary Buttons on one page, against rule 4 of the contract; dark danger is salmon beside a pink primary (orchard).
-- 28.12.2026 design review, small: the rail cuts a navFooter Button, compact rows are 44.5 px.
 - 28.12.2026 design review, small: BrandPanel lines run through the headline, the rail cuts a navFooter Button, compact rows are 44.5 px.

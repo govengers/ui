@@ -1,7 +1,8 @@
 # Stage 01: collect
 
 ## Input
-`grep -l "groomed: no" journal/runs/*.md` plus `journal/deferred.md`.
+`grep -l "^groomed: no" journal/runs/[0-9]*.md` plus `journal/deferred.md` if there is one. `journal/runs/README.md` holds the template, it is no report.
+None found: say so and stop.
 
 ## Process
 1. Read each report. Take every line from "What went wrong", "Instructions that were wrong or

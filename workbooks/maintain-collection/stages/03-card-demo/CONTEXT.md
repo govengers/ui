@@ -11,9 +11,14 @@ The built files.
    piece; `## Load`, with a "Do not load" table whose `Skip` column names the files a project does not get; Props; Slots; Events; "With livewire" for a block;
    Agent; Messages; Gotchas, each something that bit somebody. The tables are read by scripts, keep their heads:
    `Prop | Type | Default | Notes`, `Event | Payload | When`, `Slot | Props | Content`. Default is `required`, `none` or the value.
+   "When", "Something else" and Gotchas are lists: a line without `- ` in front, or two spaces when it goes on, does not reach the page.
+   A `|` inside a cell is written `\|`, also in code. The model of all of it: `ui/Button/Button.md`.
+   The usual call, where one line of props does not say it, stands behind the tables of `## Load` as a `vue` block with its imports: the page shows it
+   first. A piece whose demo only works on this site gets `## Example` with one that works in a project.
 3. `<Name>.demo.vue`: a `<section>` with an `<h2>` for each thing a reader wants to do, the most usual first. A section is published as an example with the script and
    the style it uses, so what it needs stands at the top level of the script. Content of the trade, no "Item 1". States that have to be seen: loading, empty, error,
-   disabled, the longest text. A block runs over `demo/src/fake/api.ts`.
+   disabled, the longest text; of these the ones the piece has. A block runs over `demo/src/fake/api.ts`. The page takes the first section that imports only what a project
+   gets (pieces, modules, `@/api/`, a picture), so let the first one be like that.
 4. A recipe also has `## When copying`: what is still a customer's after `copy --as` has renamed it, file by file. Its descriptor import carries the line
    `// In a project: import ... from '@/api/api'` above it.
 5. A pattern: one task from beginning to end, 6 KB at most, with a `ts` or `vue` block somebody can paste. A knowledge note as the README of its folder says.

@@ -2,7 +2,11 @@
 
 Compile the run reports since the last grooming into improvements of the workbooks, cards,
 knowledge notes, skills and scripts. Run it on a cadence (after every ten reports, or monthly),
-not inside a task. In a target project it grooms `docs/ui/` the same way.
+not inside a task.
+
+In a project everything named here lies under `docs/ui/`: `docs/ui/workbooks/`, `docs/ui/knowledge/`, `docs/ui/journal/`. There is no card, no
+script of this collection and no `INDEX.md` to regenerate: what concerns those is a line in the project's `TODO.md`, to be reported to govengers/ui.
+`deferred.md` is written with the first finding that waits.
 
 ## Load
 
