@@ -6,9 +6,9 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Avatar from '../../Avatar/Avatar.vue'
 import Icon from '../../Icon/Icon.vue'
-import { formatDateTime, formatSpan, formatTime } from '../../format'
+import { formatDate, formatDateTime, formatSpan, formatTime } from '../../format'
 import { useNow } from '../../now'
-import { around, personOf, type ActivityEntry } from './activity'
+import { around, isDay, personOf, type ActivityEntry } from './activity'
 
 const props = defineProps<{
   entry: ActivityEntry
@@ -28,7 +28,8 @@ const words = computed(() => (props.entry.what === undefined ? undefined : aroun
 const said = computed(() => props.entry.text !== undefined)
 const changes = computed(() => props.entry.changes ?? [])
 const now = useNow('second', () => props.entry.running === true)
-const time = computed(() => (props.entry.running ? formatSpan((now.value.getTime() - Date.parse(props.entry.at)) / 1000) : formatTime(props.entry.at, locale.value)))
+const time = computed(() => (props.entry.running ? formatSpan((now.value.getTime() - Date.parse(props.entry.at)) / 1000) : isDay(props.entry.at) ? '' : formatTime(props.entry.at, locale.value)))
+const exact = computed(() => (isDay(props.entry.at) ? formatDate(`${props.entry.at}T00:00`, locale.value) : formatDateTime(props.entry.at, locale.value)))
 </script>
 
 <template>
@@ -53,7 +54,7 @@ const time = computed(() => (props.entry.running ? formatSpan((now.value.getTime
     </p>
     <span class="ui-activity-row__end">
       <span v-if="entry.result" class="ui-activity-row__result">{{ entry.result }}</span>
-      <time class="ui-activity-row__time" :datetime="entry.at" :title="formatDateTime(entry.at, locale)">{{ time }}</time>
+      <time class="ui-activity-row__time" :datetime="entry.at" :title="exact">{{ time }}</time>
       <slot name="end" />
     </span>
     <!-- Under the line and as wide as the row: the time stands beside the first line only. -->
@@ -65,7 +66,7 @@ const time = computed(() => (props.entry.running ? formatSpan((now.value.getTime
           <ins v-if="change.to !== undefined"><span class="ui-visually-hidden">{{ t('ui.changeTo') + ' ' }}</span>{{ change.to }}</ins>
         </li>
       </ul>
-      <div v-if="said" class="ui-activity-row__text"><slot name="text">{{ entry.text }}</slot></div>
+      <div v-if="said" class="ui-activity-row__text" :data-plain="!$slots.text || undefined"><slot name="text">{{ entry.text }}</slot></div>
       <details v-if="entry.detail" class="ui-activity-row__detail">
         <summary><Icon name="chevron-right" size="sm" />{{ entry.detail.label }}</summary>
         <div class="ui-activity-row__behind"><slot name="detail"><pre tabindex="0">{{ entry.detail.text }}</pre></slot></div>
@@ -108,7 +109,9 @@ a.ui-activity-row__object { text-decoration-color: var(--ui-border-strong); }
 .ui-activity-row__changes del { color: var(--ui-muted); text-decoration-color: var(--ui-border-strong); }
 .ui-activity-row__changes ins { color: var(--ui-ink); font-weight: var(--ui-weight-medium); text-decoration: none; }
 
-.ui-activity-row__text { max-width: var(--ui-measure); color: var(--ui-ink); white-space: pre-line; }
+.ui-activity-row__text { max-width: var(--ui-measure); color: var(--ui-ink); }
+/* The line breaks of what was typed; Markdown has its own. */
+.ui-activity-row__text[data-plain] { white-space: pre-line; }
 
 .ui-activity-row__detail > summary { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-height: 1.5rem; color: var(--ui-muted); list-style: none; cursor: pointer; }
 .ui-activity-row__detail > summary::-webkit-details-marker { display: none; }

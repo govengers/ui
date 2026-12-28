@@ -34,6 +34,14 @@ describe('activity', () => {
     expect(sentence({ id: 'a', at: '', by: { name: 'Bo Li' }, what: 'moved {object} to Friday', object: { label: 'PO-7' } })).toBe('Bo Li moved PO-7 to Friday')
     expect(sentence({ id: 'a', at: '', by: 'Bo Li', text: 'It fits.' })).toBe('Bo Li: It fits.')
     expect(sentence({ id: 'a', at: '', what: 'Confirmation sent' })).toBe('Confirmation sent')
+    expect(sentence({ id: 'a', at: '', by: 'Bo Li', what: 'moved the delivery', changes: [{ from: 'Thursday', to: 'Friday' }] })).toBe('Bo Li moved the delivery, Friday')
+    expect(sentence({ id: 'a', at: '', what: 'Ran the checkout tests', result: '218 passed' })).toBe('Ran the checkout tests, 218 passed')
+  })
+
+  test('a day without a time is that day everywhere, before what has a time', () => {
+    const days = daysOf(inOrder([{ id: 'b', at: at(2027, 1, 12, 9) }, { id: 'a', at: '2027-01-12' }, { id: 'c', at: at(2027, 1, 13, 0, 1) }]))
+    expect(days.map(({ key, entries }) => [key, entries.map(({ id }) => id)])).toEqual([['2027-01-12', ['a', 'b']], ['2027-01-13', ['c']]])
+    expect(dayName('2027-01-12', new Date(2027, 1, 1), 'en', t)).toBe('Tuesday, January 12')
   })
 
   test('the line of the last visit ends the day before when a day begins with what is new', () => {
@@ -41,7 +49,7 @@ describe('activity', () => {
     expect(daysOf(entries, 'b').map(({ visit }) => visit)).toEqual([1, undefined])
     expect(daysOf(entries, 'c').map(({ visit }) => visit)).toEqual([undefined, 1])
     expect(daysOf(entries, 'a').map(({ visit }) => visit)).toEqual([0, undefined])
-    expect([newSince(entries, at(2027, 1, 11, 12)), newSince(entries, at(2027, 1, 10)), newSince(entries, undefined)]).toEqual([2, 0, 0])
+    expect([newSince(entries, at(2027, 1, 11, 12)), newSince(entries, at(2027, 1, 10)), newSince(entries, undefined)]).toEqual([2, 3, 0])
   })
 
   test('a name is quiet while the same person goes on, and never where somebody speaks', () => {

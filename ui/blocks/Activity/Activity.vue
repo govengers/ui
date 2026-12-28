@@ -25,6 +25,8 @@ const props = withDefaults(defineProps<{
   older?: number | undefined
   /** ISO time of the reader's last visit, from before this one: what is newer stands open, after a line that says so. */
   seen?: string | undefined
+  /** The reader's own name, as it stands in `by`: only their own entry comes in over what they are reading. */
+  me?: string | undefined
   /** Its name for assistive technology. */
   label?: string | undefined
   loading?: boolean | undefined
@@ -57,7 +59,7 @@ const edge = (side: 'top' | 'bottom') => (): number => Math.max(0, parseFloat(ge
 const above = useBeyond(head, 'top', edge('top'))
 const below = useBeyond(foot, 'bottom', edge('bottom'))
 const reading = (): boolean => hovered.value || above.value || (root.value?.contains(document.activeElement) ?? false)
-const { shown, visit, folded, waiting, arrived, unfold, letIn } = useArrivals(() => props.entries, () => props.order, () => props.limit, () => props.seen, reading)
+const { shown, visit, folded, waiting, arrived, told, unfold, letIn } = useArrivals(() => props.entries, () => props.order, () => props.limit, () => props.seen, () => props.me, reading)
 const days = computed(() => daysOf(shown.value, visit.value).map((day) => ({ ...day, again: againOf(day) })))
 const more = computed(() => folded.value + props.older)
 const visited = computed(() => (props.seen ? t('ui.activitySeen', { when: dueIn(props.seen, locale.value, now.value).text }) : ''))
@@ -67,7 +69,7 @@ const unseen = ref(0)
 watch(arrived, (entries) => { if (props.order === 'oldest' && below.value) unseen.value += entries.length })
 watch(below, (hidden) => { if (!hidden) unseen.value = 0 })
 const news = computed(() => (props.order === 'newest' ? waiting.value : unseen.value))
-const heard = computed(() => arrived.value.map(sentence).join('. '))
+const heard = computed(() => told.value.map(sentence).join('. '))
 
 const rowOf = (entry: string | undefined): HTMLElement | undefined => [...root.value?.querySelectorAll<HTMLElement>('[data-entry]:not([inert])') ?? []].find((row) => row.dataset['entry'] === entry)
 /** To the row, for the eye and for the keys; the Button that led there may be gone. */
@@ -187,8 +189,9 @@ function showNew(): void {
 /* Its words on the edge of the days; a contrast theme draws its frame, which stands there then. */
 @media (forced-colors: none) { .ui-activity__more > .ui-button { margin-inline-start: calc(-1 * (var(--ui-space-3) + var(--ui-border-width))); } }
 
-/* It stands over the list, on the line of the day: nothing moves when it comes, and it covers no row. */
-.ui-activity__news { position: sticky; inset-block-start: calc(max(0px, var(--ui-sticky-top)) + var(--ui-space-2)); z-index: var(--ui-z-sticky); display: grid; justify-items: center; height: 0; }
+/* It stands over the list, on the line of the day: nothing moves when it comes. In the middle of the list it lies at the end of a
+   row, where the time is, and never over who did what. */
+.ui-activity__news { position: sticky; inset-block-start: calc(max(0px, var(--ui-sticky-top)) + var(--ui-space-2)); z-index: var(--ui-z-sticky); display: grid; justify-items: end; height: 0; }
 .ui-activity__news[data-end] { inset-block: auto calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-control-h-sm) + var(--ui-space-3)); }
 .ui-activity__news > .ui-button { margin-block-start: -0.375rem; border-radius: var(--ui-radius-pill); padding-inline: var(--ui-space-3); background: var(--ui-raised); box-shadow: var(--ui-shadow-md); animation: ui-activity-news var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-activity-news { from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel)); } }

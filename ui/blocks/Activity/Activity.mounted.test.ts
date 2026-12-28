@@ -84,6 +84,28 @@ test("the person's own word is never kept back, and what waited comes with it", 
   expect(ids(view).slice(0, 3)).toEqual(['e5', 'e4', 'e3'])
 })
 
+test("with the reader's name, a colleague's entry waits also while a call of one's own is on its way", async () => {
+  const { view, entries } = show(many(3), { order: 'newest', me: 'Ruth Zellmer' })
+  await settle()
+  hover(view, 'pointerenter')
+  own(() => { entries.value = [...entries.value, entry(4)] })
+  await settle()
+  expect(ids(view)[0]).toBe('e3')
+  expect(button(view, '1 new entry')).toBeDefined()
+  own(() => { entries.value = [...entries.value, entry(5, { by: 'Ruth Zellmer' })] })
+  await settle()
+  expect(ids(view).slice(0, 2)).toEqual(['e5', 'e4'])
+})
+
+test('what was running and is done is said once, with what came of it; a day alone has no time', async () => {
+  const { view, entries } = show([entry(1, { at: '2027-01-12' }), entry(2, { by: undefined, what: 'Running the tests', running: true })])
+  await settle()
+  expect(view.root.querySelector('[data-entry="e1"] time')?.textContent).toBe('')
+  entries.value = [entries.value[0]!, entry(2, { by: undefined, what: 'Ran the tests', result: '218 passed' })]
+  await settle()
+  expect(view.root.querySelector('[role="status"]')?.textContent).toBe('Ran the tests, 218 passed')
+})
+
 test('another record starts over; a deleted entry does not unfold the rest', async () => {
   const { view, entries } = show(many(12), { limit: 4 })
   await settle()
@@ -114,7 +136,7 @@ test('a failed read says so and is not drawn as empty; after Retry the focus is 
   const view = mount(Activity as Component, () => ({ entries: failed.value ? [] : many(2), error: failed.value ? 'The history could not be read.' : undefined, onRetry: () => { failed.value = false } }))
   await settle()
   expect(view.root.textContent).toContain('The history could not be read.')
-  expect(view.root.textContent).not.toContain('Nothing has happened')
+  expect(view.root.textContent).not.toContain('will appear here')
   button(view, 'Retry')!.focus()
   button(view, 'Retry')!.click()
   await settle()
@@ -167,6 +189,14 @@ test('newest first the line stands under what is new; without anything new, or o
   const { view } = show(many(4), { order: 'newest', seen: entry(2).at })
   await settle()
   expect(lines(view)).toEqual(['e4', 'e3', 'visit', 'e2', 'e1'])
+  // All that is new, more than the limit: the line under it is no reason to look for it behind the Button.
+  const more = show(many(12), { order: 'newest', limit: 4, seen: entry(6).at })
+  await settle()
+  expect(lines(more.view)).toEqual(['e12', 'e11', 'e10', 'e9', 'e8', 'e7', 'visit', 'e6'])
+  // All of it is new: all of it stands open, and there is nothing to part it from.
+  const all = show(many(12), { limit: 4, seen: entry(0).at })
+  await settle()
+  expect(lines(all.view)).toHaveLength(12)
   for (const seen of [entry(4).at, entry(0).at, undefined]) {
     const other = show(many(4), { seen })
     await settle()

@@ -17,7 +17,7 @@ export interface ActivityChange {
 
 export interface ActivityEntry {
   id: string
-  /** ISO time; of a running one when it began. */
+  /** ISO time; of a running one when it began. A day alone, `2027-01-12`, where no time is known: a booking, a letter. */
   at: string
   /** Nobody: the sentence stands alone. */
   by?: string | ActivityPerson | undefined
@@ -58,22 +58,26 @@ export function againOf(day: ActivityDay): ReadonlySet<string> {
   }).map(({ id }) => id))
 }
 
+/** Only a day is known: no time is made up for it. */
+export const isDay = (at: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(at)
+/** As a moment by the reader's clock; a day alone begins at midnight, theirs. */
+const momentOf = (at: string): Date => new Date(isDay(at) ? `${at}T00:00` : at)
+
 /** By time, the oldest first; what has the same time keeps the order it came in. */
 export function inOrder(entries: readonly ActivityEntry[]): ActivityEntry[] {
-  return entries.map((entry) => ({ entry, time: Date.parse(entry.at) })).sort((a, b) => a.time - b.time).map(({ entry }) => entry)
+  return entries.map((entry) => ({ entry, time: momentOf(entry.at).getTime() })).sort((a, b) => a.time - b.time).map(({ entry }) => entry)
 }
 
 const two = (value: number): string => String(value).padStart(2, '0')
 export function dayOf(at: string | Date): string {
-  const date = new Date(at)
+  const date = typeof at === 'string' ? momentOf(at) : at
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
 }
 
-/** How many are newer than the last visit; none when all of them are, for then there was no visit to speak of. */
+/** How many are newer than the last visit; none without one. */
 export function newSince(sorted: readonly ActivityEntry[], seen: string | undefined): number {
   const since = seen === undefined ? NaN : Date.parse(seen)
-  const news = sorted.filter(({ at }) => Date.parse(at) > since).length
-  return news < sorted.length ? news : 0
+  return sorted.filter(({ at }) => momentOf(at).getTime() > since).length
 }
 
 /**
@@ -97,7 +101,7 @@ export function dayName(at: string, now: Date, locale: string, t: (key: string) 
   const day = dayOf(at)
   if (day === dayOf(now)) return t('ui.today')
   if (day === dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))) return t('ui.yesterday')
-  const date = new Date(at)
+  const date = momentOf(at)
   return new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) }).format(date)
 }
 
@@ -107,9 +111,10 @@ export function around(what: string): [before: string, after: string] {
   return at < 0 ? [`${what} `, ''] : [what.slice(0, at), what.slice(at + '{object}'.length)]
 }
 
-/** The entry as one line of plain text, for a screen reader that hears it arrive. */
+/** The entry as one line of plain text, with what it is now and what came of it, for a screen reader that hears it arrive. */
 export function sentence(entry: ActivityEntry): string {
   const [before, after] = around(entry.what ?? '')
   const said = entry.what === undefined ? '' : entry.object ? `${before}${entry.object.label}${after}` : entry.what
-  return [[personOf(entry.by)?.name, said].filter(Boolean).join(' ').trim(), entry.text].filter(Boolean).join(': ')
+  const facts = [...(entry.changes ?? []).map(({ field, to }) => [field, to].filter(Boolean).join(' ')), entry.result].filter(Boolean)
+  return [[[personOf(entry.by)?.name, said].filter(Boolean).join(' ').trim(), ...facts].filter(Boolean).join(', '), entry.text].filter(Boolean).join(': ')
 }

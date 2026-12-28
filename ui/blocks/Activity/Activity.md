@@ -52,7 +52,8 @@ Do not load:
 | `order` | `'oldest' \| 'newest'` | `'oldest'` | `oldest` reads as a story and ends where the next word is written; `newest` answers "what happened last", for a side column |
 | `limit` | `number` | `10` | how many stand open at first, always the newest; one or two more are shown, too |
 | `older` | `number` | `0` | how many still older ones the server has; the Button counts them, asks with `older` and turns until they are in `entries` |
-| `seen` | `string` | - | ISO time of the reader's last visit, from before this one: a line "You were last here yesterday, 17:40" stands at its place, and all that is newer is open, also beyond `limit` |
+| `seen` | `string` | - | ISO time of the reader's last visit, from before this one: a line "You were last here yesterday, 17:40" stands at its place, and all that is newer is open, also beyond `limit`. When all of them are newer there is no line, and all are open |
+| `me` | `string` | - | the reader's own name, as it stands in `by`: with it a colleague's entry waits also while a call of the reader's is on its way |
 | `label` | `string` | `ui.activity` | its name for assistive technology |
 | `loading` | `boolean` | `false` | placeholders while there are no entries; entries that are there stay |
 | `error` | `string` | - | why it could not be read; the entries that are there stay under it |
@@ -61,7 +62,7 @@ Do not load:
 
 | Field | What |
 |-------|------|
-| `id`, `at` | its key and its ISO time; of a running one when it began |
+| `id`, `at` | its key and its ISO time; of a running one when it began. A day alone, `2027-01-12`, where no time is known: none is shown |
 | `by` | a name, or `{ name, src? }`. Leave it out when nobody did it: the sentence stands alone |
 | `what` | the rest of the sentence after the name, in the past: `'moved {object} to Friday'`. `{object}` is where the object stands; without it the object comes last |
 | `object` | `{ label, to?, href? }`, a link when it points somewhere |
@@ -117,8 +118,8 @@ New ones and a reader:
 ## Agent
 
 A region with its label; each day an ordered list named by the day, each entry a list item with
-`data-entry="<id>"`. The time is a `<time datetime>` with the full date in its title. What arrives by itself is
-said once through a polite status.
+`data-entry="<id>"`. The time is a `<time datetime>` with the full date in its title. What arrives by itself, and
+what was running and is done, is said once through a polite status.
 
 ## Gotchas
 

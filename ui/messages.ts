@@ -358,7 +358,7 @@ export const messages = {
       noLimitAlone: 'No limit set',
       // Activity
       activity: 'Activity',
-      activityEmpty: 'Nothing has happened here yet.',
+      activityEmpty: 'Changes and comments will appear here.',
       activityOlder: 'Show 1 earlier entry | Show {n} earlier entries',
       activityNew: '1 new entry | {n} new entries',
       activitySeen: 'You were last here {when}',
@@ -1513,7 +1513,7 @@ export const messages = {
       noLimitAlone: 'Ohne Grenze',
       // Activity
       activity: 'Verlauf',
-      activityEmpty: 'Hier ist noch nichts passiert.',
+      activityEmpty: 'Hier erscheinen Änderungen und Kommentare.',
       activityOlder: '1 früheren Eintrag zeigen | {n} frühere Einträge zeigen',
       activityNew: '1 neuer Eintrag | {n} neue Einträge',
       activitySeen: 'Zuletzt hier: {when}',
