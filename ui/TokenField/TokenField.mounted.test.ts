@@ -51,6 +51,11 @@ function setup(initial: Record<string, unknown> = {}) {
   }
 }
 
+test('a person in a token has one letter, for two do not fit into a circle that small', () => {
+  const { root } = setup({ options: [{ value: 'bo', label: 'Bo Li', avatar: true }], modelValue: ['bo'] })
+  expect(root.querySelector('.ui-field-token .ui-avatar')?.textContent).toBe('B')
+})
+
 describe('taking', () => {
   test('Enter and a comma take the first match, and the text is free for the next', async () => {
     const { type, press, input, tokens, emitted } = setup()

@@ -27,7 +27,7 @@ const cut = useCut(words)
 
 <template>
   <li class="ui-field-token" :class="{ 'ui-changed': again }" :data-partly="partly || undefined" :data-coming="coming || undefined" :data-value="coming ? undefined : option.value">
-    <OptionFace :option="option" />
+    <OptionFace :option="option" small />
     <button v-if="partly && !locked" type="button" class="ui-field-token__all" tabindex="-1" :title="t('ui.tokenAll')" :aria-label="`${option.label}, ${t('ui.tokenAll')}`" @mousedown.prevent @click="emit('all')">{{ option.label }}</button>
     <span v-else ref="words" class="ui-field-token__words" :title="cut ? option.label : undefined">{{ option.label }}</span>
     <span v-if="coming" class="ui-field-token__wait"><Icon name="loader-circle" size="sm" busy /></span>
@@ -55,7 +55,7 @@ const cut = useCut(words)
   font-size: var(--ui-text-sm);
   cursor: default;
   --ui-icon-md: var(--ui-icon-sm);
-  --ui-option-face: calc(var(--_token) - var(--ui-space-2));
+  --ui-option-face: min(1.5rem, var(--_token) - var(--ui-space-1));
 }
 .ui-field-token:has(> .ui-option-face) { padding-inline-start: var(--ui-space-1); }
 .ui-field-token[data-partly] { background: none; border: var(--ui-border-width) dashed var(--ui-border-strong); color: var(--ui-muted); }

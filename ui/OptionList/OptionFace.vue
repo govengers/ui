@@ -5,11 +5,11 @@ import Avatar from '../Avatar/Avatar.vue'
 import Icon from '../Icon/Icon.vue'
 import type { ListOption } from '../listbox'
 
-defineProps<{ option: ListOption; /** Others in the list have a face: without one, its place stays free. */ place?: 'person' | 'icon' | undefined }>()
+defineProps<{ option: ListOption; /** Others in the list have a face: without one, its place stays free. */ place?: 'person' | 'icon' | undefined; /** In a token: one letter, two do not fit into a circle this small. */ small?: boolean | undefined }>()
 </script>
 
 <template>
-  <span v-if="option.avatar" class="ui-option-face" data-person aria-hidden="true"><Avatar :name="option.label" :src="typeof option.avatar === 'string' ? option.avatar : undefined" size="sm" /></span>
+  <span v-if="option.avatar" class="ui-option-face" data-person aria-hidden="true"><Avatar :name="option.label" :src="typeof option.avatar === 'string' ? option.avatar : undefined" :size="small ? 'xs' : 'sm'" /></span>
   <span v-else-if="option.icon" class="ui-option-face" :data-tone="option.tone"><Icon :name="option.icon" /></span>
   <span v-else-if="place" class="ui-option-face" :data-place="place" />
 </template>
