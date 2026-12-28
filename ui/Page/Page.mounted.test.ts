@@ -1,5 +1,8 @@
 // Page mounted: the first page of a document stands at once, the one that takes its place fades in.
+// And what it tells its children in CSS, which no mounted test can see.
 import { expect, test } from 'bun:test'
+import { join } from 'node:path'
+import { Glob } from 'bun'
 import { h, type Component } from 'vue'
 import { mount, settle } from '../../scripts/test/mount'
 import Page from './Page.vue'
@@ -19,4 +22,18 @@ test('the first pages of a document stand, the next one arrives', async () => {
   expect(new Set(before).size).toBe(1)
   expect([page.dataset['page'], page.dataset['width'], page.hasAttribute('data-arrives')]).toEqual(['orders.detail', 'fill', true])
   next.unmount()
+})
+
+// A Table right under a Page had no head that stays: both called the edge --_top, on the same element.
+test('what a page sets on its children is made of names no other piece uses for itself', async () => {
+  const ui = join(import.meta.dir, '..')
+  const own = new Set([...(await Bun.file(join(import.meta.dir, 'Page.vue')).text()).matchAll(/> \* \{([^}]*)\}/g)].flatMap(([, rule]) => [...rule!.matchAll(/var\((--_[\w-]+)/g)].map(([, name]) => name!)))
+  expect([...own]).toEqual(['--_page-top'])
+  const clashes: string[] = []
+  for await (const file of new Glob('**/*.{vue,css}').scan(ui)) {
+    if (file === 'Page/Page.vue') continue
+    const text = await Bun.file(join(ui, file)).text()
+    for (const name of own) if (new RegExp(`${name}\\s*:`).test(text)) clashes.push(`${file} ${name}`)
+  }
+  expect(clashes).toEqual([])
 })

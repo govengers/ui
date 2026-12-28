@@ -29,7 +29,8 @@ onMounted(() => setTimeout(() => { seen = true }))
 
 <style scoped>
 .ui-page {
-  --_top: var(--ui-sticky-top);
+  /* Its own name for it: a child that calls the same thing --_top would close a circle, and both were void. */
+  --_page-top: var(--ui-sticky-top);
   width: 100%;
   margin: 0 auto;
   padding: var(--ui-page-p);
@@ -43,12 +44,12 @@ onMounted(() => setTimeout(() => { seen = true }))
 
 /* The page itself does not scroll: what stands last takes the height that is left, and what sticks
    inside a pane sticks to the pane. */
-.ui-page[data-width="fill"] { --_top: 0px; --ui-sticky-bottom: 0px; flex: 1; min-height: 0; }
+.ui-page[data-width="fill"] { --_page-top: 0px; --ui-sticky-bottom: 0px; flex: 1; min-height: 0; }
 .ui-page[data-width="fill"] > :last-child { flex: 1; min-height: 0; }
 
 /* What sticks in the page stops under PageHeader's bar. */
-.ui-page > * { --ui-sticky-top: var(--_top); }
-.ui-page:has(> .ui-page-bar) > * { --ui-sticky-top: max(var(--_top), calc(var(--ui-pagebar-top, var(--_top)) + var(--ui-pagebar-h))); }
+.ui-page > * { --ui-sticky-top: var(--_page-top); }
+.ui-page:has(> .ui-page-bar) > * { --ui-sticky-top: max(var(--_page-top), calc(var(--ui-pagebar-top, var(--_page-top)) + var(--ui-pagebar-h))); }
 
 /* It is there and can be pressed from the first moment, only its paint comes in. */
 .ui-page[data-arrives] { animation: ui-page-arrive var(--ui-duration-fast) var(--ui-ease-out) backwards; }

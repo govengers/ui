@@ -206,7 +206,7 @@ watch(past, (gone) => {
 :global(:root:has(.ui-page-bar)) { --ui-pagebar: var(--ui-pagebar-h); }
 
 /* ---- the bar: no height of its own in the page, over which it lies while the title is away ---- */
-.ui-page-bar { position: sticky; top: var(--ui-pagebar-top, var(--_top, var(--ui-sticky-top))); z-index: calc(var(--ui-z-sticky) + 1); height: 0; margin-block-end: calc(-1 * var(--ui-page-p)); container-type: inline-size; }
+.ui-page-bar { position: sticky; top: var(--ui-pagebar-top, var(--_page-top, var(--ui-sticky-top))); z-index: calc(var(--ui-z-sticky) + 1); height: 0; margin-block-end: calc(-1 * var(--ui-page-p)); container-type: inline-size; }
 .ui-page-bar__line {
   position: relative;
   isolation: isolate;
