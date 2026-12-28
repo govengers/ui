@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The field in place of a value: Enter, the tick and leaving it save, Escape and the X put back what was
 // there. A refusal stands under the field, which stays open with what was typed.
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { inject, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Field from '../Field/Field.vue'
@@ -9,20 +9,23 @@ import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
 import Textarea from '../Textarea/Textarea.vue'
 import type { Description, DescriptionEdit } from './DescriptionList.vue'
-import { drafts, useSaving, type Save } from './saving'
+import { draftsKey, useSaving, type Save } from './saving'
 
 const props = defineProps<{ item: Description; edit: DescriptionEdit; save: Save; kept?: string | undefined }>()
 const emit = defineEmits<{ close: [focused: boolean] }>()
-defineSlots<{ default?: (props: { value: string; update: (value: string) => void }) => unknown }>()
+defineSlots<{ default?: (props: { value: string; update: (value: string) => void; busy: boolean }) => unknown }>()
 
 const { t } = useI18n()
 const { send, busy, problem, forget } = useSaving(() => props.item, () => props.save)
-const before = String(props.edit.value ?? props.item.value ?? '')
+const drafts = inject(draftsKey)!
+let before = String(props.edit.value ?? props.item.value ?? '')
 const found = drafts.get(props.kept ?? '')
-const draft = ref(found ?? before)
+const draft = ref(found?.text ?? before)
 const form = ref<HTMLFormElement>()
 /** What was typed when it was sent the last time. */
-let sent: string | undefined
+let sent = found?.sent
+/** Why it was refused before somebody went to another record and came back. */
+const earlier = ref(found?.problem ?? '')
 /** A field that is taken off the page loses the focus too: that is no leaving. */
 let closed = false
 
@@ -35,8 +38,13 @@ async function save(): Promise<void> {
   // Asked here, said by the Field.
   if (busy.value || !form.value!.checkValidity()) return
   if (draft.value === before) return close()
-  sent = draft.value
-  if (await send(sent)) close()
+  earlier.value = ''
+  const now = sent = draft.value
+  if (!await send(now)) return
+  if (draft.value === now) return close()
+  // Something else was typed meanwhile, into a control of the page's own: that is what counts.
+  before = now
+  if (!form.value?.contains(document.activeElement)) void save()
 }
 function leave(event: FocusEvent): void {
   if (closed || form.value?.contains(event.relatedTarget as Node | null)) return
@@ -48,6 +56,7 @@ function leave(event: FocusEvent): void {
 }
 function update(value: string | number | null): void {
   draft.value = String(value ?? '')
+  earlier.value = ''
   forget()
 }
 /** Escape, and Ctrl or Cmd with Enter for several lines. A letter that is still being composed keeps both to itself. */
@@ -65,7 +74,9 @@ function press(event: KeyboardEvent): void {
 
 // The record goes and the field with it.
 onBeforeUnmount(() => {
-  if (!closed && props.kept !== undefined && draft.value !== before) drafts.set(props.kept, draft.value)
+  if (closed || props.kept === undefined || draft.value === before) return
+  // On its way still: whether it will be refused nobody here will know.
+  drafts.set(props.kept, busy.value ? { text: draft.value } : { text: draft.value, sent, problem: problem.value || earlier.value })
 })
 onMounted(async () => {
   await nextTick()
@@ -81,8 +92,8 @@ onMounted(async () => {
 
 <template>
   <form ref="form" class="ui-description-editor" novalidate @submit.prevent="save" @focusout="leave" @keydown="press">
-    <Field :label="item.label" hide-label :required="edit.required" :error="problem" class="ui-description-editor__field">
-      <slot :value="draft" :update="update">
+    <Field :label="item.label" hide-label :required="edit.required" :error="problem || earlier" class="ui-description-editor__field">
+      <slot :value="draft" :update="update" :busy="busy">
         <Textarea v-if="edit.multiline" size="sm" :rows="2" :name="item.key" :limit="edit.limit" :readonly="busy" :model-value="draft" @update:model-value="update" />
         <Input v-else size="sm" :name="item.key" :type="edit.type" :limit="edit.limit" :readonly="busy" :model-value="draft" @update:model-value="update" />
       </slot>

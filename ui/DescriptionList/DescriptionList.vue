@@ -37,9 +37,10 @@ export interface Description {
 // DescriptionList: names and their values, in as many columns as its own width has room for, the name
 // beside its value or above it where that is narrow. What has no value says so in words. A value can be
 // copied, and changed in its place.
-import { ref, watch } from 'vue'
+import { provide, ref, watch } from 'vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import DescriptionValue from './DescriptionValue.vue'
+import { draftsKey } from './saving'
 
 const props = withDefaults(defineProps<{
   items: readonly Description[]
@@ -61,8 +62,10 @@ const slots = defineSlots<{
   /** In place of the text, when there is a value: a Badge, a Meter. */
   [value: `value-${string}`]: (props: { item: Description }) => unknown
   /** A control of your own for changing it. */
-  [edit: `edit-${string}`]: (props: { value: string; update: (value: string) => void }) => unknown
+  [edit: `edit-${string}`]: (props: { value: string; update: (value: string) => void; busy: boolean }) => unknown
 }>()
+
+provide(draftsKey, new Map())
 
 /** So the bars look like values and not like a fence. */
 const widths = ['8rem', '6rem', '11rem', '7rem']
@@ -133,7 +136,7 @@ dd:has(> .ui-description-editor) { --_over: min(0px, (2rem - var(--ui-control-h-
 
 /* Beside their names the values stand 2rem apart, and two targets of a finger would lie over each other. */
 @media (pointer: coarse) {
-  .ui-description-list:is([data-actions], :has(dd a)) .ui-description-list__row > * { --_more: clamp(0px, -1 * var(--_narrow), (var(--ui-touch-min) - 2rem) / 2); }
+  .ui-description-list:is([data-actions], :has(dd a)) .ui-description-list__row > * { --_most-more: calc((var(--ui-touch-min) - 2rem) / 2); --_more: clamp(0px, var(--_most-more) - var(--_narrow), var(--_most-more)); }
 }
 
 dd[data-arrived] { animation: ui-description-seen var(--ui-duration) var(--ui-ease-out); }

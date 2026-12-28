@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One value of a DescriptionList: the text or what stands for it, the words when there is none, and the
 // buttons that copy and change it. Their room is kept, so nothing moves under the pointer.
-import { computed, nextTick, ref } from 'vue'
+import { computed, inject, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Button from '../Button/Button.vue'
@@ -11,12 +11,12 @@ import Icon from '../Icon/Icon.vue'
 import DescriptionChoice from './DescriptionChoice.vue'
 import DescriptionEditor from './DescriptionEditor.vue'
 import type { Description, DescriptionEdit } from './DescriptionList.vue'
-import { drafts, type Save } from './saving'
+import { draftsKey, type Save } from './saving'
 
 const props = defineProps<{ item: Description; save?: Save | undefined; record?: string | number | undefined }>()
 defineSlots<{
   value?: () => unknown
-  edit?: (props: { value: string; update: (value: string) => void }) => unknown
+  edit?: (props: { value: string; update: (value: string) => void; busy: boolean }) => unknown
 }>()
 
 const { t } = useI18n()
@@ -33,7 +33,7 @@ const joints = computed(() => String(props.item.value ?? '').split(/(?<=@)|(?=\.
 const box = ref<HTMLElement>()
 /** Where a draft of this value is kept, when the list says what it is about. */
 const kept = props.record === undefined ? undefined : `${props.record}/${props.item.key}`
-const editing = ref(kept !== undefined && drafts.has(kept))
+const editing = ref(kept !== undefined && inject(draftsKey)!.has(kept))
 
 /** A press on the text means the pencil, unless it marked a piece of it or hit a link. */
 function pick(event: MouseEvent): void {
@@ -86,6 +86,8 @@ async function close(focused: boolean): Promise<void> {
 /* In the middle of the first line. The list says when they show. */
 .ui-description__actions { flex: none; display: flex; margin-block: calc((2rem - var(--ui-control-h-sm)) / 2); color: var(--ui-muted); opacity: var(--ui-description-actions, 1); transition: opacity var(--ui-duration-fast) var(--ui-ease); }
 .ui-description__actions:has([data-state="copied"], [data-state="failed"]) { opacity: 1; }
+/* Who comes with the keyboard sees at once where they are. */
+.ui-description__actions:focus-within { transition: none; }
 /* At the end of the row, where the sign ends on the edge of the text. */
 @media (hover: none) {
   .ui-description { justify-content: space-between; }

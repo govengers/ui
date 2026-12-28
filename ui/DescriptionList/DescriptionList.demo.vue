@@ -10,16 +10,18 @@ import DescriptionList, { type Description } from './DescriptionList.vue'
 // Who was opened stands in the address, so the way back works.
 const route = useRoute()
 const at = (open?: string) => ({ query: { ...route.query, open } })
+/** One customer for the whole page: what is changed below stands above, too. */
+const customer = reactive<Record<string, string>>({ phone: '+49 421 5550 142', mail: 'orders@lindqvist.example', terms: '30', reference: '', limit: '5000', note: 'Ring at the gate, the crane is free from 7:00. In winter the second gate stays closed, and lorries over 12 t turn on the quay.' })
 const facts = computed((): Description[] => [
   { key: 'number', label: 'Customer number', value: '10482', copy: true },
   { key: 'contact', label: 'Contact', value: 'Marit Lindqvist', to: at('marit') },
   { key: 'vat', label: 'VAT number', value: 'DE 298 104 773', copy: 'DE298104773' },
-  { key: 'phone', label: 'Phone', value: '+49 421 5550 142', href: 'tel:+494215550142' },
+  { key: 'phone', label: 'Phone', value: customer['phone'], href: `tel:${customer['phone']?.replaceAll(' ', '')}` },
   { key: 'iban', label: 'IBAN', value: 'DE89 3704 0044 0532 0130 00', copy: 'DE89370400440532013000' },
   { key: 'open', label: 'Open amount', value: '€0.00' },
   { key: 'insurance', label: 'Insurance', empty: 'No certificate yet' },
   { key: 'since', label: 'Customer since', value: 'March 2019' },
-  { key: 'note', label: 'Note', value: 'Ring at the gate, the crane is free from 7:00. In winter the second gate stays closed, and lorries over 12 t turn on the quay.', wide: true },
+  { key: 'note', label: 'Note', value: customer['note'], wide: true },
 ])
 const marit: Description[] = [
   { key: 'job', label: 'Job', value: 'Orders and deliveries' },
@@ -29,7 +31,6 @@ const marit: Description[] = [
 
 // A server in the page: it takes half a second and refuses some of it.
 const terms = [{ value: 14, label: '14 days net' }, { value: 30, label: '30 days net' }, { value: 60, label: '60 days net' }]
-const customer = reactive<Record<string, string>>({ phone: '+49 421 5550 142', mail: 'orders@lindqvist.example', terms: '30', reference: '', limit: '5000', note: 'Ring at the gate, the crane is free from 7:00.' })
 const euro = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
 const changeable = (): Description[] => [
   { key: 'phone', label: 'Phone', value: customer['phone'], edit: { type: 'tel' } },
@@ -65,7 +66,8 @@ const names: Description[] = [
 ]
 
 const waiting = ref(true)
-const arriving = () => facts.value.slice(0, 6).map(fact => (waiting.value ? { ...fact, value: undefined } : fact))
+/** The number is known from the list one came from. */
+const arriving = () => facts.value.slice(0, 6).map(fact => (waiting.value && fact.key !== 'number' ? { ...fact, value: undefined } : fact))
 </script>
 
 <template>

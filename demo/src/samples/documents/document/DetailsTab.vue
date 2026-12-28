@@ -51,11 +51,11 @@ function show(anchor: string): void {
             <span v-if="fact.unsure" class="unsure">{{ t('documents.document.unsure') }}</span>
           </span>
         </template>
-        <template v-for="fact in read.filter(({ key }) => fieldKind(key) === 'money')" :key="fact.key" #[`edit-${fact.key}`]="{ value, update }">
-          <MoneyInput size="sm" align="start" :name="fact.key" :model-value="value === '' ? null : Number(value)" @update:model-value="(cents) => update(cents === null ? '' : String(cents))" />
+        <template v-for="fact in read.filter(({ key }) => fieldKind(key) === 'money')" :key="fact.key" #[`edit-${fact.key}`]="{ value, update, busy }">
+          <MoneyInput size="sm" :readonly="busy" align="start" :name="fact.key" :model-value="value === '' ? null : Number(value)" @update:model-value="(cents) => update(cents === null ? '' : String(cents))" />
         </template>
-        <template v-for="fact in read.filter(({ key }) => fieldKind(key) === 'day')" :key="fact.key" #[`edit-${fact.key}`]="{ value, update }">
-          <DateField size="sm" :name="fact.key" :model-value="value || null" @update:model-value="(day) => update(day ?? '')" />
+        <template v-for="fact in read.filter(({ key }) => fieldKind(key) === 'day')" :key="fact.key" #[`edit-${fact.key}`]="{ value, update, busy }">
+          <DateField size="sm" :readonly="busy" :name="fact.key" :model-value="value || null" @update:model-value="(day) => update(day ?? '')" />
         </template>
       </DescriptionList>
     </section>
@@ -66,7 +66,7 @@ function show(anchor: string): void {
           <ValuePicker v-if="!fixed" :model-value="data.document.tags" name="tags" :label="t('documents.document.tags')" :options="tagOptions" :placeholder="t('documents.document.noTags')" :create="(name) => ({ value: name.trim(), label: name.trim() })" @update:model-value="(chosen) => tag((chosen as string[]).map(String))" />
           <span v-else>{{ data.document.tags.join(', ') || t('documents.document.noTags') }}</span>
         </template>
-        <template #edit-date="{ value, update }"><DateField size="sm" name="date" :model-value="value || null" @update:model-value="(day) => update(day ?? '')" /></template>
+        <template #edit-date="{ value, update, busy }"><DateField size="sm" :readonly="busy" name="date" :model-value="value || null" @update:model-value="(day) => update(day ?? '')" /></template>
       </DescriptionList>
     </section>
     <p v-if="running" class="fixed">{{ t('documents.document.locked') }} <Button v-if="running.askedBy === me" size="sm" data-action="withdrawApproval" @click="withdraw(running)">{{ t('documents.document.withdrawFirst') }}</Button></p>

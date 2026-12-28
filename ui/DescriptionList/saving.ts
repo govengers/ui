@@ -1,15 +1,22 @@
 // saving: how one value of a DescriptionList is sent, for the field and for the list of choices.
-import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, watch, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { useSubmit } from '../submit'
 import type { Description } from './DescriptionList.vue'
 
 export type Save = (key: string, value: string) => Promise<unknown>
 
+/** What was typed and could not be saved yet, as it was left. */
+export interface Draft {
+  text: string
+  /** What was refused already: it is not sent once more by looking at it. */
+  sent?: string | undefined
+  problem?: string | undefined
+}
 /**
- * What was typed and could not be saved yet, by record and value: somebody who went to the next record with a
- * refused field open finds it as it was left. Gone with the page.
+ * The drafts of one list, by record and value: somebody who went to the next record with a refused field open finds
+ * it again. They go with the list, so that 42 of the customers is never 42 of the orders.
  */
-export const drafts = new Map<string, string>()
+export const draftsKey: InjectionKey<Map<string, Draft>> = Symbol('drafts of a DescriptionList')
 
 export interface Saving {
   /** True when it went through and the new value is there. */
@@ -18,6 +25,8 @@ export interface Saving {
   /** Why it was refused; empty while nothing was. */
   problem: ComputedRef<string>
   forget: () => void
+  /** The list shows another record now, or none: nothing may be sent any more, it would reach the wrong one. */
+  gone: () => boolean
 }
 
 /** The new value often comes as a push after the answer. Shown before, the old one would look as if nothing was saved. So long it is waited for, in ms. */
@@ -27,7 +36,9 @@ export function useSaving(item: () => Description, save: () => Save): Saving {
   /** What the server said about this value; anything else is in `error`. */
   const refused = ref('')
   let sending = ''
-  const { submit, busy, error, clear } = useSubmit(async () => {
+  let gone = false
+  onScopeDispose(() => (gone = true))
+  const { submit, busy, error, clear } = useSubmit(async (signal) => {
     const { key, value } = item()
     try {
       await save()(key, sending)
@@ -35,10 +46,10 @@ export function useSaving(item: () => Description, save: () => Save): Saving {
       refused.value = (failure as { fields?: Record<string, string> } | null)?.fields?.[key] ?? ''
       throw failure
     }
-    await arrival(value)
+    if (!signal.aborted) await arrival(value, signal)
   })
 
-  function arrival(before: Description['value']): Promise<void> {
+  function arrival(before: Description['value'], signal: AbortSignal): Promise<void> {
     return new Promise((resolve) => {
       if (item().value !== before) return resolve()
       const end = (): void => {
@@ -48,6 +59,7 @@ export function useSaving(item: () => Description, save: () => Save): Saving {
       }
       const stop = watch(() => item().value, end)
       const timer = setTimeout(end, onItsWay)
+      signal.addEventListener('abort', end, { once: true })
     })
   }
   function forget(): void {
@@ -64,5 +76,6 @@ export function useSaving(item: () => Description, save: () => Save): Saving {
     busy,
     problem: computed(() => refused.value || error.value),
     forget,
+    gone: () => gone,
   }
 }

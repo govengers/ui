@@ -85,7 +85,7 @@ Do not load:
 | Slot | Content |
 |------|---------|
 | `value-<key>` | in place of the text while there is a value: a Badge, a Meter. Scope `{ item }`. Give `value` too, it says whether there is one |
-| `edit-<key>` | a control of your own: a DateField, a Combobox. Scope `{ value, update }`, both text |
+| `edit-<key>` | a control of your own: a DateField, a Combobox. Scope `{ value, update, busy }`, the value as text; give `busy` to its `readonly` |
 
 ## Recipes
 
@@ -113,7 +113,8 @@ the field; any other is put into a sentence by `errorText` of [submit](../submit
 <kbd>Enter</kbd>. Afterwards the focus is on the pencil again.
 
 Leaving the field saves too, and only when something was changed. A field that was refused stays open and
-says why; it does not take the focus back, and it is still there when somebody went to the next `record` and came back. A value with `options` has the keys of the ValuePicker: what is
+says why; it does not take the focus back, and it is still there, with the reason, when somebody went to the next `record` and
+came back. It is not sent once more before something is changed. A value with `options` has the keys of the ValuePicker: what is
 taken stands there at once, and the old one is back when it was refused.
 
 ## Motion
@@ -138,6 +139,10 @@ opens has the `key` as its `name`, and so has the button of a value with `option
 - A press on the text of a value that can be changed opens it as well. Marking a part of it does not.
 - What was saved arrives through `items`. Until then, 3 s at most, the field keeps what was typed and turns. A `save` that
   changes nothing at all in `items` keeps it that long.
+- `save` is called while its `record` is shown, never after. Who chooses twice within one answer and goes to the next
+  record before it comes has saved the first choice only.
+- What is typed for a `record` and was not saved is kept as long as the list is on the page.
+- A value with `options` that has none of them (a closed folder, a list still being read) stands there in the words of `value`.
 - With a finger rows with something to press are 44px high where the names stand beside the values, 32px elsewhere.
 - Three facts, `stacked` with three `columns`, stand side by side on a phone, too: keep their values short.
 - Its first and last words stand on the edge of its box, as those of a paragraph do.

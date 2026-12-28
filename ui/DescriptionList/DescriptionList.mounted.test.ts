@@ -182,3 +182,79 @@ test('Escape and Ctrl with Enter belong to a letter that is still being composed
   composing('Escape'); composing('Enter'); await settle()
   expect([field()?.value, saved]).toEqual(['に', []])
 })
+
+/** One list that shows one record after the other, and a server that answers by hand. */
+function records(items: (at: string) => Description[], slots: Record<string, (scope: never) => unknown> = {}) {
+  const at = ref('bo')
+  const sent: string[] = []
+  const answers: { ok: () => void; no: (words: string) => void }[] = []
+  const { root } = mount(() => h(DescriptionList, {
+    record: at.value, items: items(at.value),
+    save: (name: string, value: string) => new Promise<void>((ok, fail) => {
+      sent.push(`${at.value} ${name}=${value}`)
+      answers.push({ ok, no: (words) => fail(Object.assign(new Error('no'), { status: 422, code: 'invalid', fields: { [name]: words } })) })
+    }),
+  }, slots))
+  const go = async (to: string) => { at.value = to; await settle() }
+  return { root, sent, answers, go, field: () => root.querySelector('input') }
+}
+
+test('a choice that waits for the one before it is never sent to the next record', async () => {
+  const options = [{ value: 14, label: '14 days net' }, { value: 30, label: '30 days net' }, { value: 60, label: '60 days net' }]
+  const { root, sent, answers, go } = records(() => [{ key: 'terms', label: 'Payment', value: '30 days net', edit: { value: 30, options, required: true } }])
+  for (const words of ['14 days', '60 days']) {
+    root.querySelector<HTMLButtonElement>('button[name="terms"]')!.click(); await settle()
+    ;[...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent?.includes(words))!.click(); await settle()
+  }
+  await go('ada')
+  answers[0]!.ok()
+  // As long as a new value is waited for, and a little more.
+  await new Promise((done) => setTimeout(done, 3100)); await settle()
+  expect(sent).toEqual(['bo terms=14'])
+}, 10_000)
+
+test('a refused field that is there again says why, and is not sent once more by leaving it', async () => {
+  const { root, sent, answers, go, field } = records((at) => [{ key: 'mail', label: 'Mail', value: `${at}@li.example`, edit: true }])
+  root.querySelector<HTMLButtonElement>('button[aria-label="Change Mail"]')!.click(); await settle()
+  field()!.value = 'bo@li.com'; field()!.dispatchEvent(new Event('input', { bubbles: true })); await settle()
+  root.querySelector('form')!.requestSubmit(); await settle()
+  answers[0]!.no('This address does not take mail.'); await settle()
+  await go('ada'); await go('bo')
+  expect([field()!.value, root.querySelector('dd')!.textContent!.includes('This address does not take mail.')]).toEqual(['bo@li.com', true])
+  field()!.focus(); field()!.blur(); await settle()
+  expect(sent).toHaveLength(1)
+})
+
+test('two lists with a record of the same number keep their drafts apart', async () => {
+  const lists = () => mount(() => h(DescriptionList, { record: 42, items: [{ key: 'note', label: 'Note', value: 'Ring twice', edit: true }], save: async () => { throw new Error('no') } }))
+  const customers = lists()
+  customers.root.querySelector<HTMLButtonElement>('button[aria-label="Change Note"]')!.click(); await settle()
+  const field = customers.root.querySelector('input')!
+  field.value = 'Ring once'; field.dispatchEvent(new Event('input', { bubbles: true })); await settle()
+  customers.unmount()
+  expect(lists().root.querySelector('input')).toBeNull()
+})
+
+test('what is set is said, also when it is none of the options any more', async () => {
+  const { root } = show(() => [{ key: 'folder', label: 'Folder', value: 'Finance / 2019', edit: { value: 'f-19', options: [{ value: 'f-26', label: 'Finance / 2026' }] } }], { save: async () => undefined })
+  await settle()
+  expect(root.querySelector('button[name="folder"]')!.getAttribute('aria-label')).toBe('Folder: Finance / 2019')
+})
+
+test('a control of your own knows that it is being saved, and what is changed meanwhile is not lost', async () => {
+  const { root, sent, answers } = records(() => [{ key: 'limit', label: 'Limit', value: '5000', edit: true }], {
+    'edit-limit': (({ value, update, busy }: { value: string; update: (value: string) => void; busy: boolean }) => h('input', { name: 'own', value, 'data-busy': busy || undefined, onInput: (event: Event) => update((event.target as HTMLInputElement).value) })) as never,
+  })
+  const own = () => root.querySelector<HTMLInputElement>('input[name="own"]')
+  const type = async (text: string) => { own()!.value = text; own()!.dispatchEvent(new Event('input', { bubbles: true })); await settle() }
+  root.querySelector<HTMLButtonElement>('button[aria-label="Change Limit"]')!.click(); await settle()
+  await type('6000'); root.querySelector('form')!.requestSubmit(); await settle()
+  expect(own()!.hasAttribute('data-busy')).toBe(true)
+  await type('7000')
+  own()!.focus()
+  answers[0]!.ok()
+  await new Promise((done) => setTimeout(done, 3100)); await settle()
+  expect(own()!.value).toBe('7000')
+  own()!.blur(); await settle()
+  expect(sent).toEqual(['bo limit=6000', 'bo limit=7000'])
+}, 10_000)
