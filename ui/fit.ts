@@ -64,13 +64,17 @@ export function useFit(box: Readonly<Ref<HTMLElement | null>>, measure: (box: HT
   return count
 }
 
-/** Whether a text of one line is cut: then a Tooltip says the whole of it. */
-export function useCut(text: Readonly<Ref<HTMLElement | null>>): Ref<boolean> {
+/** Whether a text of one line, or of as many `lines` as its box lets through, is cut: then a Tooltip says the whole of it. */
+export function useCut(text: Readonly<Ref<HTMLElement | null>>, lines = false): Ref<boolean> {
   const cut = ref(false)
   let observer: ResizeObserver | undefined
   onMounted(() => {
     if (!text.value || typeof ResizeObserver === 'undefined') return
-    observer = new ResizeObserver(() => { cut.value = !!text.value && text.value.scrollWidth > text.value.clientWidth })
+    observer = new ResizeObserver(() => {
+      const box = text.value
+      // A quarter: letters may reach a little out of a tight line, a line that is hidden is at least a third.
+      cut.value = box !== null && (box.scrollWidth > box.clientWidth || (lines && box.scrollHeight > box.clientHeight * 1.25))
+    })
     observer.observe(text.value)
   })
   onBeforeUnmount(() => observer?.disconnect())
