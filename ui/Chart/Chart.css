@@ -54,9 +54,10 @@
 .ui-chart__moment span { position: absolute; top: 0; inset-inline-start: var(--ui-space-2); color: var(--ui-ink); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap; }
 .ui-chart__moment[data-side="before"] span { inset-inline: auto var(--ui-space-2); }
 
-/* The distance between two series: a measure with its two ends, its words beside it on the card's ground. */
+/* The distance between two series: a measure with its two ends, its words beside it on the ground of the card, or of the page
+   where a card has none. */
 .ui-chart__gap { position: absolute; width: var(--ui-space-2); border: 1px solid var(--ui-ink); border-inline-start: 0; transform: translateX(-50%); pointer-events: none; }
-.ui-chart__gap span { position: absolute; top: var(--ui-space-1); inset-inline-start: calc(100% + var(--ui-space-1)); padding-inline: var(--ui-space-1); background: var(--ui-surface); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); white-space: nowrap; }
+.ui-chart__gap span { position: absolute; top: var(--ui-space-1); inset-inline-start: calc(100% + var(--ui-space-1)); padding-inline: var(--ui-space-1); background: color-mix(in srgb, var(--ui-surface) calc(var(--ui-card-box) * 100%), var(--ui-bg)); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); white-space: nowrap; }
 .ui-chart__gap[data-side="before"] span { inset-inline: auto calc(100% + var(--ui-space-1)); text-align: end; }
 /* With the height for it the words take two lines, and less of what stands beside them. */
 .ui-chart__gap[data-tall] span { width: min-content; min-width: 4rem; white-space: normal; overflow-wrap: normal; text-wrap: balance; line-height: var(--ui-leading-tight); }
