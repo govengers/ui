@@ -42,6 +42,8 @@ const found = computed(() => (find.value.trim() === '' ? undefined : matching(st
 const marked = computed(() => (found.value === undefined ? undefined : [...found.value].flatMap((id) => [inKind(id), `one:${id}`])))
 
 const rows = computed(() => rowsOf(kinds.value, order.value, end.value, works.value, { took, cost: (cents) => share(cents, props.run.cost), times: (n) => t('agents.trace.count', { n }), nth: (n, of) => t('agents.desk.of', { done: n, of }) }))
+/** While it is read the names stand there already: the bars come into their rows, and nothing jumps. */
+const drawn = computed(() => (props.loading ? rows.value.map((row) => ({ ...row, bars: [], values: {} })) : rows.value))
 const wide = useWide('48rem')
 /** Beside an open step there is still a time line, however narrow; on a phone the piece says what it shows, until somebody asks for the other. */
 const asked = ref<'lanes' | 'table'>()
@@ -100,7 +102,7 @@ useShortcuts(() => t('agents.run.trace'), () => [
         <Button v-if="failures > 0 && !loading" size="sm" variant="ghost" keys="n" @click="nextFailure">{{ t('agents.trace.failures', { n: failures }, failures) }}</Button>
       </div>
       <Lanes
-        v-model:folded="folded" v-model:view="view" class="steps" scale="elapsed" :label="t('agents.trace.title')" :heading="t('agents.trace.step')" :rows="loading ? [] : rows" :from="run.startedAt" :to="end"
+        v-model:folded="folded" v-model:view="view" class="steps" scale="elapsed" :label="t('agents.trace.title')" :heading="t('agents.trace.step')" :rows="drawn" :from="run.startedAt" :to="end"
         :columns="columns" :selected="selected" v-bind="marked ? { marked } : {}" :loading="loading"
         @open="(item) => choose(stepOf(item.id))" @open-row="(row) => openRow(row.id)"
       />
