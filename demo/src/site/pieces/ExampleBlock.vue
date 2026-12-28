@@ -38,7 +38,7 @@ const title = computed(() => props.example.title || props.entry.name)
       <p class="led" role="status"><template v-if="led === '/'">In your application this link opens the page it names.</template><template v-else-if="led">In your application this link opens <code>{{ led }}</code>.</template></p>
       <CodeView class="code" :html="example.template" :copied="wholeOf(example)" :whole="example.script || example.style ? wholeOf(example) : undefined" :needs="commandFor(entry.name, example)" :peek="3" :label="`Copy the code of “${title}”`" />
     </div>
-    <p v-if="example.demoOnly" class="note">It talks to the server of this site. In your project the data comes from your own.</p>
+    <p v-if="example.demoOnly" class="note">It uses what only this site has: its server, its papers, its small helpers. In your project they are your own.</p>
   </section>
 </template>
 

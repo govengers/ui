@@ -1,6 +1,6 @@
 // Starts a project as `copy.mjs start` does, in both shapes, and runs its own gates in it: types,
 // lint, the agent's map, the build. Catches a template that imports what no copy brings, a piece
-// that no longer fits the frame, and an example of the guide that does not compile.
+// that no longer fits the frame, and an example of a page or of the guide that does not compile.
 // `just template-check`.
 
 import { spawnSync } from 'node:child_process'
@@ -11,6 +11,7 @@ import { parseChangelogs } from '../ui/changelog'
 import { checkout } from './copy'
 import { run } from './copy/run'
 import { isPiece, readCollection } from './site/collection'
+import { exampleCode } from './site/pieces'
 
 const root = join(import.meta.dir, '..')
 const source = checkout()
@@ -47,6 +48,12 @@ await Promise.all([
       extends: './tsconfig.json', include: ['src/**/*', 'env.d.ts'],
       compilerOptions: { types: ['vite/client'], noUnusedLocals: true, noUnusedParameters: true, erasableSyntaxOnly: true, noFallthroughCasesInSwitch: true },
     }))
+    // The example on the page of every piece, as somebody pastes it. Those over live data need records of their own.
+    mkdirSync(join(target, 'src/examples'))
+    for (const card of readCollection(root).cards.filter(isPiece)) {
+      const code = exampleCode(card)
+      if (code !== undefined && code.includes('<script') && !code.includes("from '@/api/")) writeFileSync(join(target, 'src/examples', `${card.name}.vue`), code)
+    }
     // The guide's kind of record is what a list page renamed for it asks for.
     const guide = readFileSync(join(root, 'patterns/working-without-a-backend.md'), 'utf8')
     writeFileSync(join(target, 'src/mock/data.ts'), /```ts\n([\s\S]*?)```/.exec(guide)![1]!)

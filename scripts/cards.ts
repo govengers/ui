@@ -7,7 +7,7 @@ import { dirname, join, relative } from 'node:path'
 import { bullets, firstParagraph, frontMatter, links, list, sections } from './markdown'
 
 export { readContract, type Contract } from './contract'
-export { readExamples, source, type Example } from './examples'
+export { forProject, readExamples, source, type Example } from './examples'
 
 export const tiers = ['primitive', 'layout', 'block', 'page', 'pattern'] as const
 export type Tier = (typeof tiers)[number]

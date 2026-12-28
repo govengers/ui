@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, posix, relative } from 'node:path'
 import { messages } from '../ui/messages'
 import type { Card } from './cards'
-import { readExamples, type Example } from './examples'
+import { picture, readExamples, type Example } from './examples'
 import { bullets, links, plain, sections, table } from './markdown'
 
 export interface Prop {
@@ -41,6 +41,8 @@ export interface Contract extends Card {
   slots: Slot[]
   keys: Key[]
   gotchas: string[]
+  /** The usual call, as the card writes it behind the tables of `## Load`, with what has to be known for it; empty without one. */
+  usual: string
   /** Every section of the card by its title, as Markdown, for what has no field of its own. */
   sections: Record<string, string>
   /** What is copied, from the repository root: no card, demo or test. */
@@ -78,14 +80,25 @@ export function readContract(root: string, card: Card, cards: readonly Card[]): 
     slots: slotsOf(parts.get('Slots')),
     keys: keysOf(parts),
     gotchas: bullets(parts.get('Gotchas')),
+    usual: (parts.get('Load') ?? '').replace(/^[\s\S]*\n\|[^\n]*(?:\n|$)/, '').trim(),
     sections: Object.fromEntries([...parts].filter(([title]) => title !== '')),
     files,
     order: orderOf(card, cards),
     packages: unique(code.flatMap(importsOf).flatMap(from => (/^[.@]\//.test(from) || from.startsWith('..') || from.startsWith('node:') ? [] : from.split('/').slice(0, from.startsWith('@') ? 2 : 1).join('/')))),
     tokens: unique(code.flatMap(each => each.match(/--ui-[a-z0-9-]*[a-z0-9]/g) ?? [])).filter(name => declared.has(name)),
     messages: messagesOf([...code, parts.get('Messages') ?? '']),
-    examples: existsSync(demo) ? readExamples(readFileSync(demo, 'utf8'), relative(root, demo)) : [],
+    examples: existsSync(demo) ? readExamples(readFileSync(demo, 'utf8'), relative(root, demo)).map(example => ({ ...example, demoOnly: example.demoOnly || !copied(example, cards, root) })) : [],
   }
+}
+
+/** A project has all an example imports: files that are copied, and the client. A picture is one of its own (`forProject`). */
+function copied({ script }: Example, cards: readonly Card[], root: string): boolean {
+  return importsOf(script).filter(from => from.startsWith('@/') && !from.startsWith('@/api/') && !picture.test(from)).every(from => {
+    const path = from.slice(2)
+    if ((foundation as readonly string[]).includes(`${path}.ts`)) return true
+    const card = cards.find(each => posix.dirname(each.path) === posix.dirname(path) && basename(posix.dirname(path)) === each.name) ?? cards.find(each => each.path === `${path}.md`)
+    return card !== undefined && filesOf(root, card).some(file => file === path || file === `${path}.ts`)
+  })
 }
 
 /** The files of a piece: its folder without what the card's "Do not load" names (a demo's helper), or the one module beside a card like ui/format.md. */

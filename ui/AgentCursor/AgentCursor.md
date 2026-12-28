@@ -45,6 +45,34 @@ Do not load:
 | `AgentCursor.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+## Example
+
+```vue
+<script setup lang="ts">
+import { shallowRef } from 'vue'
+import { useRouter } from 'vue-router'
+import AgentCursor from '@/ui/AgentCursor/AgentCursor.vue'
+import type { DrivePlan } from '@/ui/agent/types'
+
+const router = useRouter()
+const plan = shallowRef<DrivePlan | null>(null)
+/** The answer of the agent brings the plan; its targets are the names on the page. */
+function carryOut(): void {
+  plan.value = { goal: 'Add Hartwig Metallbau from Fulda', steps: [
+    { kind: 'navigate', path: '/customers', say: 'To the customers' },
+    { kind: 'click', target: { action: 'newCustomer' }, say: 'This opens a new one' },
+    { kind: 'fill', target: { field: 'name' }, value: 'Hartwig Metallbau', say: 'As it stands on their letter' },
+    { kind: 'click', target: { action: 'createCustomer' }, say: 'This adds Hartwig Metallbau to your customers.' },
+  ] }
+}
+defineExpose({ carryOut })
+</script>
+
+<template>
+  <AgentCursor :plan="plan" @navigate="(path) => router.push(path)" @done="plan = null" />
+</template>
+```
+
 ## Props
 
 | Prop | Type | Default | Notes |

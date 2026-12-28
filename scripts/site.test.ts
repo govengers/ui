@@ -8,6 +8,7 @@ import { siteFiles } from './site'
 import { problems } from './site/check'
 import { isPiece, readCollection, type Files } from './site/collection'
 import type { LookData } from './site/looks'
+import { exampleCode } from './site/pieces'
 import type { Item } from './site/registry'
 
 const root = join(import.meta.dir, '..')
@@ -67,6 +68,14 @@ describe('the published files', () => {
     expect(page).toContain('href="/ui/ui/Menu"')
     const titles = [...files].filter(([address]) => address.endsWith('.html') && !address.endsWith('/index.html')).map(([, content]) => /<title>(.*?)<\/title>/.exec(content as string)![1])
     expect(new Set(titles).size).toBe(titles.length)
+  })
+
+  test('the example of a page holds nothing that only this site has, and no more than one read of it', () => {
+    const examples = collection.cards.filter(isPiece).flatMap(card => { const code = exampleCode(card); return code === undefined ? [] : [{ name: card.name, code }] })
+    expect(examples.length).toBeGreaterThan(80)
+    expect(examples.filter(({ code }) => /from '@\/(fake|papers|pictures|site|samples)\//.test(code)).map(({ name }) => name)).toEqual([])
+    expect(text('ui/EmptyState.md')).toContain('\n## The usual call\n')
+    expect(text('ui/AppShell.md').match(/^## Example/gm)).toHaveLength(1)
   })
 
   test('the skill carries the digest of what is served', () => {

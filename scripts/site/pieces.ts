@@ -3,11 +3,14 @@
 // demo that runs outside the demonstrator stands under it.
 
 import { addressOf, home } from '../../demo/src/site/files/prompts'
-import { source, type Contract } from '../cards'
+import { forProject, source, type Contract, type Example } from '../cards'
 import { isPiece, published, read, type Collection } from './collection'
 
 /** What one read of an agent may cost. */
 export const pageBudget = 16 * 1024
+
+/** An example longer than this costs more than it says: a shorter one of the demo takes its place. */
+const exampleBudget = 4500
 
 /** The sections of a card in the order of its page; what is not named here follows in the card's own order. */
 const first = ['When to use it', 'Use something else when']
@@ -16,13 +19,14 @@ export function pieceMarkdown(collection: Collection, card: Contract): string {
   const address = `${addressOf(card)}.md`
   const { '': _about, Load: _load, ...sections } = card.sections
   const section = (title: string): string[] => (sections[title] ? [`## ${title}`, sections[title]] : [])
-  const rest = Object.keys(sections).filter(title => !first.includes(title))
+  const rest = Object.keys(sections).filter(title => !first.includes(title) && title !== 'Example')
   const body = [
     `# ${card.name}`,
     `> ${card.line}`,
     card.about,
     ...first.flatMap(section),
     ...(isPiece(card) ? [copy(collection, card)] : []),
+    ...(card.usual ? [`## The usual call\n\n${card.usual}`] : []),
   ]
   const example = isPiece(card) ? exampleOf(card) : []
   const page = (parts: readonly string[]): string => `${published(collection, [...body, ...parts, ...rest.flatMap(section)].filter(Boolean).join('\n\n'), card.path, address)}\n`
@@ -47,11 +51,25 @@ function copy(collection: Collection, card: Contract): string {
   ].join('\n\n')
 }
 
-/** The first example a project can paste. */
+/**
+ * The example of a page: the card's own `## Example`, for a piece whose demo shows it at work in this site; else the first
+ * of the demo that a project can paste and that is not too long. A recipe is copied whole, and a card that writes the usual
+ * call itself says more than a rare case of the demo: both take only what the demo begins with.
+ */
 function exampleOf(card: Contract): string[] {
-  const example = card.examples.find(each => !each.demoOnly)
-  return example === undefined ? [] : [`## Example: ${example.title}`, `\`\`\`vue\n${source(example).trim()}\n\`\`\``]
+  if (card.sections['Example']) return ['## Example', card.sections['Example']]
+  const example = pasteable(card)
+  return example === undefined || ((card.tier === 'page' || card.usual.includes('```vue')) && example !== card.examples[0]) ? [] : [`## Example: ${example.title}`, `\`\`\`vue\n${source(forProject(example)).trim()}\n\`\`\``]
 }
+
+export function pasteable({ examples }: Contract): Example | undefined {
+  const usable = examples.filter(({ demoOnly }) => !demoOnly)
+  const size = (example: Example): number => source(example).length
+  return usable.find(example => size(example) <= exampleBudget) ?? [...usable].sort((a, b) => size(a) - size(b))[0]
+}
+
+/** The code of that example, for `just template-check`: it compiles in a fresh project. The usual call is an excerpt. */
+export const exampleCode = (card: Contract): string | undefined => /```vue\n([\s\S]*?)```/.exec(exampleOf(card).at(-1) ?? '')?.[1]
 
 /** The texts of the cards themselves, for a search over what the site says. */
 export const cardText = (collection: Collection, card: Contract): string => read(collection, card.path)

@@ -5,7 +5,8 @@ import typescript from 'typescript'
 import { babelParse, compileScript, parse, registerTS } from 'vue/compiler-sfc'
 import { readCards, type Card } from './cards'
 import { filesOf, foundation, importsOf, readContract, type Contract } from './contract'
-import { readExamples, source } from './examples'
+import { forProject, readExamples, source } from './examples'
+import { declared as declaredBy } from './names'
 
 /** As much of a syntax tree as the test reads. */
 interface Syntax { type: string; name?: string; value?: Syntax; key?: Syntax; declaration?: Syntax; arguments?: Syntax[]; properties?: Syntax[]; elements?: Syntax[] }
@@ -147,6 +148,33 @@ onMounted(() => menu.value?.toggle())`)
     expect(readExamples(demo.replace('<Menu ref', '<p>{{ live }}</p><Menu ref'), 'ui/Button/Button.demo.vue')[1]).toMatchObject({ demoOnly: false, script: expect.stringContaining("import { live } from '@/api/api'") })
   })
 
+  test('a section takes the names it uses: not a key, a loop variable or a tag of the same name, and of a pattern only its own', () => {
+    const [first] = readExamples(`<script setup lang="ts">
+import { ref } from 'vue'
+import { useSubmit } from '@/ui/submit'
+import photo from '@/pictures/yard-before.webp'
+const rows = ref(3)
+const form = ref('another section')
+const { errors, busy, clear } = useSubmit(async () => {})
+const read = (result: { rows: number }) => { const { rows: all } = result; return all }
+const row = ref('another section')
+</script>
+<template><div><section><h2>One</h2><form><p v-for="row in [1]" :key="row">{{ read({ rows: row }) }} {{ busy }}</p><img :src="photo" /></form></section></div></template>`, 'ui/X/X.md')
+    expect(first!.script).toBe(`import { useSubmit } from '@/ui/submit'
+import photo from '@/pictures/yard-before.webp'
+
+const { busy } = useSubmit(async () => {})
+const read = (result: { rows: number }) => { const { rows: all } = result; return all }`)
+    expect(forProject(first!).script).toContain("const photo = '/yard-before.webp' // a picture of your own, in public/")
+  })
+
+  test('an example with what only this site has is to look at; a card says its usual call behind what to load', () => {
+    expect(contract('FileUpload').examples.some(({ script, demoOnly }) => script.includes("'@/papers/") && demoOnly)).toBe(true)
+    expect(contract('Button').examples[0]!.demoOnly).toBe(false)
+    expect(contract('EmptyState').usual).toContain('```vue')
+    expect(contract('Button').usual).toBe('')
+  })
+
   test('every example of every demo compiles alone: no name of the demo is missing in it', () => {
     const problems = contracts.flatMap(({ name, examples }) => examples.flatMap(example => {
       const { descriptor, errors } = parse(source(example), { filename: join(root, `${name}.vue`) })
@@ -158,36 +186,29 @@ onMounted(() => menu.value?.toggle())`)
     expect(problems).toEqual([])
   })
 
-  test('nor is a name of the demo missing in the script of an example', () => {
-    const namesIn = (text: string): { declared: Set<string>; used: Set<string> } => {
-      const [declared, used] = [new Set<string>(), new Set<string>()]
-      const file = typescript.createSourceFile('x.ts', text, typescript.ScriptTarget.Latest, true)
-      const names = (node: typescript.Node): void => { if (typescript.isIdentifier(node)) declared.add(node.text); else node.forEachChild(names) }
-      for (const statement of file.statements) {
-        if (typescript.isVariableStatement(statement)) statement.declarationList.declarations.forEach(({ name }) => names(name))
-        else if (typescript.isImportDeclaration(statement)) { if (statement.importClause) names(statement.importClause) }
-        else if ('name' in statement && statement.name) names(statement.name as typescript.Node)
-      }
-      const visit = (node: typescript.Node): void => {
-        const { parent } = node
-        const member = parent && 'name' in parent && parent.name === node && !typescript.isShorthandPropertyAssignment(parent)
-        if (typescript.isIdentifier(node) && !member) used.add(node.text)
-        node.forEachChild(visit)
-      }
-      visit(file)
-      return { declared, used }
-    }
-    const problems = pieces.flatMap(({ name, path }) => {
-      const demo = join(root, path.replace(/\.md$/, '.demo.vue'))
-      if (!existsSync(demo)) return []
-      const text = readFileSync(demo, 'utf8')
-      const whole = namesIn(parse(text).descriptor.scriptSetup?.content ?? '').declared
-      return readExamples(text, path).flatMap(({ title, script }) => {
-        const { declared, used } = namesIn(script)
-        const missing = [...used].filter(each => whole.has(each) && !declared.has(each))
-        return missing.length > 0 ? [`${name}, "${title}": ${missing.join(', ')}`] : []
-      })
+  test('nor is a name missing in the script of an example, nor there without a use: TypeScript itself reads each, its template compiled in', () => {
+    const examples = contracts.flatMap(({ name, examples: all }) => all.filter(({ script }) => script !== '').map(example => {
+      const { descriptor } = parse(source(example), { filename: join(root, `${name}.vue`) })
+      return { of: `${name}, "${example.title}"`, alone: example.script, whole: compileScript(descriptor, { id: 'x', inlineTemplate: true }).content }
+    }))
+    // Vue lifts types out of the function it makes, away from what they are the type of: a missing name shows in the script alone.
+    const texts = new Map(examples.flatMap(({ alone, whole }, index) => [[`/alone/${index}.ts`, `${alone}\nexport {}`], [`/whole/${index}.ts`, whole]]))
+    const program = typescript.createProgram([...texts.keys()], { noLib: true, noResolve: true, noUnusedLocals: true, types: [], target: typescript.ScriptTarget.ESNext, module: typescript.ModuleKind.ESNext }, {
+      getSourceFile: (path, target) => (texts.has(path) ? typescript.createSourceFile(path, texts.get(path)!, target, true) : undefined),
+      fileExists: path => texts.has(path), readFile: path => texts.get(path), getDefaultLibFileName: () => 'lib.d.ts', writeFile: () => undefined, getCurrentDirectory: () => '/', getCanonicalFileName: path => path, useCaseSensitiveFileNames: () => true, getNewLine: () => '\n',
     })
+    const [missing, unused] = [[2304, 2552, 18004], [6133, 6192, 6196, 6198]]
+    // Without the library `Object` is unknown as well: only what the demos themselves import or declare counts as missing.
+    const names = new Set(pieces.map(({ path }) => join(root, path.replace(/\.md$/, '.demo.vue'))).filter(existsSync).flatMap(demo =>
+      babelParse(parse(readFileSync(demo, 'utf8')).descriptor.scriptSetup?.content ?? '', { sourceType: 'module', plugins: ['typescript'] }).program.body.flatMap(node =>
+        (node.type === 'ImportDeclaration' ? node.specifiers.map(({ local }) => local.name) : declaredBy(node)))))
+    const problems = [...texts.keys()].flatMap(path => program.getSemanticDiagnostics(program.getSourceFile(path)).flatMap(({ code, messageText, start, length }) => {
+      const text = texts.get(path)!
+      const at = text.slice(start, start! + length!)
+      // A variable that is set here and read in another section of the demo stays.
+      const set = text.slice(0, start).endsWith('let ')
+      return (path.startsWith('/alone') ? missing.includes(code) && names.has(at) : unused.includes(code) && !set) ? [`${examples[Number(/\d+/.exec(path)![0])]!.of}: ${typescript.flattenDiagnosticMessageText(messageText, ' ')}`] : []
+    }))
     expect(problems).toEqual([])
   })
 })

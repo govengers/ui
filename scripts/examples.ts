@@ -5,6 +5,7 @@
 import { posix } from 'node:path'
 import { babelParse, parse } from 'vue/compiler-sfc'
 import { clientImports } from './client'
+import { declared, taken } from './names'
 
 export interface Example {
   /** The heading of the section, "Sending an invoice". */
@@ -15,17 +16,26 @@ export interface Example {
   script: string
   /** The rules of the demo's own style that the markup's classes need. */
   style: string
-  /** It drives the demonstrator's fake server (`@/fake/`), which a project does not have: to look at, not to paste. */
+  /** It uses what only this site has (its server in `@/fake/`, its papers, a helper of the demo): to look at, not to paste. */
   demoOnly: boolean
 }
 
+/** An expression of a template; its tree is `null` for a mere name, and missing where Vue made none. */
+interface Expression { content: string; ast?: object | null | false; loc: { source: string } }
 /** The nodes of a template that matter here: elements, interpolations, and the expressions of directives. */
-interface Node { type: number; tag?: string; props?: Attribute[]; children?: Node[]; content?: { loc: { source: string } } | string; loc: { source: string; start: { offset: number }; end: { offset: number } } }
-interface Attribute { type: number; name: string; value?: { content: string }; exp?: { loc: { source: string } }; arg?: { isStatic: boolean; loc: { source: string } } }
+interface Node { type: number; tag?: string; props?: Attribute[]; children?: Node[]; content?: Expression | string; loc: { source: string; start: { offset: number }; end: { offset: number } } }
+interface Attribute { type: number; name: string; value?: { content: string }; exp?: Expression; arg?: Expression & { isStatic: boolean }; forParseResult?: { source: Expression; value?: Expression; key?: Expression; index?: Expression } }
 const element = 1
 const interpolation = 5
 const attribute = 6
 const directive = 7
+
+export const picture = /\.(webp|png|jpe?g|svg)$/
+
+/** The example as somebody pastes it: a picture of this site becomes the address of one of their own. */
+export function forProject(example: Example): Example {
+  return { ...example, script: example.script.replace(/^import (\w+) from '@\/[^']*?([\w-]+\.(?:webp|png|jpe?g|svg))'$/gm, "const $1 = '/$2' // a picture of your own, in public/") }
+}
 
 /** A whole component from an example, ready to paste. */
 export function source({ script, template, style }: Example): string {
@@ -54,7 +64,7 @@ export function readExamples(text: string, file: string): Example[] {
     const box = section.props!.find(({ type, name }) => type === attribute && name === 'class')?.value?.content
     const body = dedent(lead + markup)
     const classes = new Set([...(box ?? '').split(/\s+/), ...inner.flatMap(classesInMarkup)])
-    const script = needed(statements, new Set(inner.flatMap(namesInMarkup)))
+    const script = needed(statements, new Set(inner.flatMap(node => namesInMarkup(node))), new Set(inner.flatMap(refsInMarkup)))
     return {
       // A count in a heading is no part of its name.
       title: (heading?.children ?? []).map(child => child.loc.source).join('').replace(/\s*\(?\{\{.*?\}\}\)?/g, '').trim(),
@@ -66,17 +76,32 @@ export function readExamples(text: string, file: string): Example[] {
   })
 }
 
-/** Every name a piece of markup may take from the script: component tags, expressions, template refs. */
-function namesInMarkup(node: Node): string[] {
-  if (node.type === interpolation) return identifiers((node.content as { loc: { source: string } }).loc.source)
+const namesIn = (expression: Expression | undefined): string[] =>
+  !expression ? [] : expression.ast ? taken(expression.ast) : expression.ast === null ? [expression.content] : []
+
+/** Every name a piece of markup takes from the script: component tags and expressions; not what its own loops and slots declare. */
+function namesInMarkup(node: Node, around: ReadonlySet<string> = new Set()): string[] {
+  const free = (names: readonly string[], bound: ReadonlySet<string>): string[] => names.filter(name => !bound.has(name))
+  if (node.type === interpolation) return free(namesIn(node.content as Expression), around)
   if (node.type !== element) return []
+  const loop = node.props!.find(({ forParseResult }) => forParseResult)?.forParseResult
+  const slot = node.props!.find(({ type, name }) => type === directive && name === 'slot')?.exp
+  const within = new Set([...around, ...[loop?.value, loop?.key, loop?.index, slot].flatMap(own => (own?.ast ? declared((own.ast as { params?: unknown }).params) : own ? [own.content] : []))])
   return [
-    node.tag!,
-    ...node.props!.flatMap(({ type, name, value, exp, arg }) => type === directive
-      ? [`v${name[0]!.toUpperCase()}${name.slice(1)}`, ...identifiers(exp?.loc.source ?? (arg?.isStatic && name === 'bind' ? camel(arg.loc.source) : '')), ...(arg && !arg.isStatic ? identifiers(arg.loc.source) : [])]
-      : name === 'ref' && value ? [value.content] : []),
-    ...node.children!.flatMap(namesInMarkup),
+    ...(/[A-Z]/.test(node.tag!) ? [node.tag!] : []),
+    ...free(namesIn(loop?.source), around),
+    ...free(node.props!.filter(({ type }) => type === directive).flatMap(({ name, exp, arg }) => {
+      const short = !exp && name === 'bind' && arg?.isStatic ? [camel(arg.content)] : []
+      return [`v${name[0]!.toUpperCase()}${name.slice(1)}`, ...(name === 'for' ? [] : namesIn(exp)), ...short, ...(arg && !arg.isStatic ? namesIn(arg) : [])]
+    }), within),
+    ...node.children!.flatMap(child => namesInMarkup(child, within)),
   ]
+}
+
+/** An element's `ref` brings its variable only along with a statement that works on it. */
+function refsInMarkup(node: Node): string[] {
+  if (node.type !== element) return []
+  return [...node.props!.flatMap(({ type, name, value }) => (type === attribute && name === 'ref' && value ? [value.content] : [])), ...node.children!.flatMap(refsInMarkup)]
 }
 
 function classesInMarkup(node: Node): string[] {
@@ -101,17 +126,12 @@ function readRules(css: string): string[] {
 
 const camel = (name: string): string => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
 
-/** The names in a piece of code that are not members or strings. Too many is harmless: only declared ones count. */
-function identifiers(code: string): string[] {
-  // In one go: the two slashes of an address in a string begin no comment.
-  const bare = code.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, found => (found[0] === '/' ? '' : found[0] === '`' ? found.replaceAll('//', ' ') : '""'))
-  return bare.match(/(?<![\w$]|(?<!\.\.)\.)[A-Za-z_$][\w$]*/g) ?? []
-}
-
 interface Statement {
   text: string
   declares: string[]
   uses: string[]
+  /** `const { form, busy } = …`: the names of the pattern one by one, so an example takes only those it uses. */
+  pattern?: { from: number; to: number; object: boolean; parts: { names: string[]; text: string }[] }
   /** An import: its specifiers by local name, and where they come from. */
   imported?: { from: string; type: boolean; parts: { local: string; text: string; kind: 'default' | 'named' | 'all' }[] }
 }
@@ -131,14 +151,18 @@ function readStatements(script: string, file: string): Statement[] {
       }))
       return { text, declares: parts.map(({ local }) => local), uses: [], imported: { from: inProject(node.source.value, file), type: node.importKind === 'type', parts } }
     }
-    const declares = node.type === 'VariableDeclaration' ? node.declarations.flatMap(({ id }) => identifiers(script.slice(id.start!, 'typeAnnotation' in id && id.typeAnnotation ? id.typeAnnotation.start! : id.end!)))
-      : 'id' in node && node.id && 'name' in node.id ? [String(node.id.name)] : []
-    return { text, declares, uses: identifiers(text) }
+    const declares = 'id' in node && node.id && 'name' in node.id ? [String(node.id.name)] : declared(node)
+    const uses = taken(node).filter(name => !declares.includes(name))
+    const id = node.type === 'VariableDeclaration' && node.declarations.length === 1 ? node.declarations[0]!.id : undefined
+    const parts = id?.type === 'ObjectPattern' ? id.properties : id?.type === 'ArrayPattern' ? id.elements : []
+    if (!id || parts.length === 0 || parts.some(part => part === null || part.type === 'RestElement') || ('typeAnnotation' in id && id.typeAnnotation)) return { text, declares, uses }
+    const begins = script.indexOf(text, from)
+    return { text, declares, uses, pattern: { from: id.start! - begins, to: id.end! - begins, object: id.type === 'ObjectPattern', parts: parts.map(part => ({ names: declared(part), text: script.slice(part!.start!, part!.end!) })) } }
   })
 }
 
 /** The statements that declare the names, and what those need in turn, in the order of the demo. */
-function needed(statements: readonly Statement[], names: Set<string>): string {
+function needed(statements: readonly Statement[], names: ReadonlySet<string>, refs: ReadonlySet<string>): string {
   const kept = new Set<Statement>()
   const wanted = new Set(names)
   const own = new Set(statements.flatMap(({ declares, imported }) => (imported ? [] : declares)))
@@ -148,7 +172,7 @@ function needed(statements: readonly Statement[], names: Set<string>): string {
       if (kept.has(statement) || statement.imported) continue
       // A statement that declares nothing (a watcher, a timer) comes along once all it works on is there.
       const worksOn = statement.uses.filter(name => own.has(name))
-      const effect = statement.declares.length === 0 && worksOn.length > 0 && worksOn.every(name => wanted.has(name))
+      const effect = statement.declares.length === 0 && worksOn.length > 0 && worksOn.every(name => wanted.has(name) || refs.has(name))
       if (!effect && !statement.declares.some(name => wanted.has(name))) continue
       kept.add(statement)
       for (const name of statement.uses) wanted.add(name)
@@ -162,7 +186,12 @@ function needed(statements: readonly Statement[], names: Set<string>): string {
     const clause = [...parts.filter(({ kind }) => kind !== 'named').map(({ text }) => text), ...(named.length > 0 ? [`{ ${named.join(', ')} }`] : [])].join(', ')
     return [clientImports(`import ${imported.type ? 'type ' : ''}${clause} from '${imported.from}'`)]
   })
-  const rest = statements.filter(statement => kept.has(statement)).map(({ text }) => text)
+  const rest = statements.filter(statement => kept.has(statement)).map(({ text, pattern }) => {
+    if (!pattern || pattern.parts.every(({ names }) => names.some(name => wanted.has(name)))) return text
+    const used = pattern.parts.map(part => (part.names.some(name => wanted.has(name)) ? part.text : ''))
+    const list = pattern.object ? `{ ${used.filter(Boolean).join(', ')} }` : `[${used.join(', ').replace(/(, )+$/, '')}]`
+    return text.slice(0, pattern.from) + list + text.slice(pattern.to)
+  })
   return [imports.join('\n'), rest.join('\n')].filter(Boolean).join('\n\n')
 }
 

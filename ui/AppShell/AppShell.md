@@ -46,6 +46,34 @@ Do not load:
 | `AppShell.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
+## Example
+
+```vue
+<script setup lang="ts">
+import { RouterView } from 'vue-router'
+import AppShell, { type Account, type NavEntry } from '@/ui/AppShell/AppShell.vue'
+import Toast from '@/ui/Toast/Toast.vue'
+
+const props = defineProps<{ waiting: number; signOut: () => void }>()
+// Names of routes in src/router.ts. The first four are the phone's tabs.
+const nav: NavEntry[] = [
+  { label: 'Orders', icon: 'list', to: { name: 'orders.list' }, count: props.waiting },
+  { label: 'Customers', icon: 'users', to: { name: 'customers.list' } },
+  { label: 'Warehouse', icon: 'warehouse', items: [{ label: 'Items', icon: 'package', to: { name: 'items.list' } }, { label: 'Counts', icon: 'clipboard-list', to: { name: 'counts.list' } }] },
+]
+const account: Account = { name: 'Jana Behrens', detail: 'Sales', menu: [{ label: 'Sign out', icon: 'log-out', action: 'logout', run: props.signOut }] }
+</script>
+
+<template>
+  <AppShell title="Harlow Supplies" layout="sidebar" :nav="nav" :account="account">
+    <RouterView />
+  </AppShell>
+  <Toast />
+</template>
+```
+
+`node copy.mjs start <look>` writes this as `src/App.vue`.
+
 ## Props
 
 | Prop | Type | Default | Notes |

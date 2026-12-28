@@ -4,7 +4,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'vue/compiler-sfc'
-import { readCards, readContract, source, type Card, type Contract, type Example, type Group } from '../cards'
+import { forProject, readCards, readContract, source, type Card, type Contract, type Example, type Group } from '../cards'
 import { around, table } from '../markdown'
 import { highlight } from './highlight'
 import { addressOf, prose, withoutDecisions } from './prose'
@@ -200,7 +200,7 @@ function page(root: string, base: string, contract: Contract, contracts: readonl
     notes: { props: notes('Props', contract.props), events: notes('Events', contract.sections['Events']?.includes('\n|') || contract.sections['Events']?.startsWith('|') ? contract.events : []), slots: notes('Slots', contract.slots), keys: notes(titles.find(title => /^Keys\b/.test(title)), keys) },
     gotchas: contract.gotchas.map(text => inline(leading(text))),
     ...(motion ? { motion: block(motion) } : {}),
-    more: Object.entries(contract.sections)
+    more: Object.entries({ 'The usual call': contract.usual, ...contract.sections })
       .filter(([title, text]) => !shown.has(title) && text !== '' && !(keys.length > 0 && /^Keys\b/.test(title)) && !(title === 'Messages' && onlyNames(text)))
       // Its props stand among the props.
       .map(([title, text]) => [title, Object.keys(table(text)[0] ?? {})[0] === 'Prop' ? Object.values(around(text)).filter(Boolean).join('\n\n') : text] as const)
@@ -250,7 +250,7 @@ function reasonOf(text: string): string {
 const imported = ({ script }: Example): string[] => [...script.matchAll(/from\s+['"]@\/((?:ui|pages)\/[^'"]+)['"]/g)].map(([, path]) => (/\.\w+$/.test(path!) ? path! : `${path!}.ts`))
 
 function shownExample(example: Example): Omit<PageExample, 'alone' | 'also'> {
-  const whole = source(example)
+  const whole = source(forProject(example))
   const start = whole.indexOf('<template>\n') + '<template>\n'.length
   const end = whole.indexOf('\n</template>', start)
   const style = whole.indexOf('<style', end)
