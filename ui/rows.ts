@@ -57,6 +57,23 @@ export function reveal(row: HTMLElement, glide = false): void {
 }
 
 /**
+ * "Retry" stands where the rows would, and goes while they are read once more, and so does "Clear the search": whoever pressed it goes on in the
+ * rows, or at the button again when it failed again, as long as they stayed. `none`: what stands there without rows.
+ */
+export function useGoOn(none: Readonly<Ref<HTMLElement | null>>, what: { states: () => readonly unknown[]; rows: () => boolean; go: () => void }): void {
+  let waits = false
+  watch(what.states, () => { waits ||= none.value?.contains(document.activeElement) ?? false }, { flush: 'pre' })
+  watch(what.states, () => {
+    if (!waits) return
+    if (document.activeElement !== document.body) waits = none.value?.contains(document.activeElement) ?? false
+    else if (what.rows()) {
+      waits = false
+      what.go()
+    } else none.value?.querySelector<HTMLElement>('button')?.focus()
+  }, { flush: 'post' })
+}
+
+/**
  * A list is one stop of Tab: the controls in a row are in its way only while `on`, in the row Tab goes to.
  * What they were given as `tabindex` comes back then. Call it when the row was mounted and updated.
  */

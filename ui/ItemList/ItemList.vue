@@ -11,11 +11,12 @@ import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
+import CutTip from '../Tooltip/CutTip.vue'
 import { rememberFocus } from '../focus'
-import { reveal, useMark, useRows } from '../rows'
+import { reveal, useGoOn, useMark, useRows } from '../rows'
 import { useSelection } from '../selection'
 import { useShortcuts, type Shortcut } from '../shortcuts'
-import ItemRow from './ItemRow.vue'
+import ItemRows, { rowSlots } from './ItemRows.vue'
 import { heirOf, type ItemGroup, type ItemPulls, type ListItem } from './items'
 import { errorText } from '../submit'
 import { useHeld } from './useHeld'
@@ -50,7 +51,7 @@ const emit = defineEmits<{ open: [item: Item] }>()
 const current = defineModel<string | null>()
 const selected = defineModel<string[]>('selected', { default: () => [] })
 const folded = defineModel<string[]>('folded', { default: () => [] })
-const slots = defineSlots<{
+defineSlots<{
   lead?: (scope: { item: Item }) => unknown
   title?: (scope: { item: Item }) => unknown
   end?: (scope: { item: Item }) => unknown
@@ -70,12 +71,13 @@ const all = computed<readonly ItemGroup<Item>[]>(() => (props.groups ?? [{ id: '
 const { shown, waiting, release } = useHeld(root, () => all.value, () => props.of)
 const isFolded = (group: ItemGroup<Item>): boolean => group.folds === true && folded.value.includes(group.id)
 const order = computed(() => shown.value.flatMap(({ items }) => items.map(({ id }) => id)))
-/** The rows one can go to. */
-const open = computed(() => shown.value.flatMap((group) => (isFolded(group) ? [] : group.items)))
+// ---- Pulled aside by a finger ----
+const { pulled, begin, busy, refused, can, again, dismiss } = usePull(root, (id) => { const item = open.value.find((each) => each.id === id); return item && { title: item.title, pulls: props.pulls?.(item) } })
+/** The rows one can go to: not one whose call is on its way. */
+const open = computed(() => shown.value.flatMap((group) => (isFolded(group) ? [] : group.items)).filter(({ id }) => !busy.has(id)))
 useRows(root, { of: () => props.of, ids: () => shown.value.flatMap((group) => [...(group.label ? [`head:${group.id}`] : []), ...(isFolded(group) ? [] : group.items.map(({ id }) => id))]) })
 const number = (n: number): string => new Intl.NumberFormat(locale.value).format(n)
 const nothing = computed(() => shown.value.length === 0)
-const rows = computed(() => Object.keys(slots).join())
 
 function fold(group: ItemGroup<Item>): void {
   folded.value = isFolded(group) ? folded.value.filter((id) => id !== group.id) : [...folded.value, group.id]
@@ -123,6 +125,8 @@ function show(id: string | null | undefined): void {
   if (row) reveal(row)
 }
 onMounted(() => show(marked.value))
+const none = useTemplateRef<HTMLElement>('none')
+useGoOn(none, { states: () => [props.loading, props.error, nothing.value], rows: () => !nothing.value, go: () => focusRow(stop.value) })
 watch(current, (id) => { if (!placeOf(document.activeElement)) show(id) }, { flush: 'post' })
 
 // ---- A row that is gone hands on what it had ----
@@ -137,8 +141,6 @@ watch([shown, order], () => {
   const another = !Object.is(list, props.of)
   list = props.of
   const held = document.activeElement
-  // Tried again, or the search cleared: the button that did it is gone when the rows are there.
-  if (now.size > 0 && held?.closest('.ui-item-list__none') && root.value?.contains(held)) return void nextTick(() => { if (document.activeElement === document.body) focusRow(stop.value) })
   const place = placeOf(held)
   const was = before.some(({ items }) => items.some(({ id }) => id === marked.value))
   const gone = marked.value != null && was && !now.has(marked.value) && !another ? marked.value : undefined
@@ -180,15 +182,13 @@ function clear(): void {
   if (root.value?.querySelector('.ui-item-list__bar')?.contains(document.activeElement)) focusRow(last ?? stop.value)
 }
 
-// ---- Pulled aside by a finger ----
-const { pulled, begin, refused, again } = usePull(root, (id) => { const item = open.value.find((each) => each.id === id); return item && { title: item.title, pulls: props.pulls?.(item) } })
-
+// ---- What a pull did not do ----
 /** "Not done: It runs, Kelder Street 14", and under it why. */
 const why = computed(() => {
   if (!refused.value) return undefined
-  const { id, label, title, failure } = refused.value
-  // Under another search, or gone: it says what was not done, but nothing is done to what nobody sees.
-  return { what: t('ui.changeFailed', { change: `${label}, ${title}` }), reason: errorText(failure, t), again: isOpen(id) }
+  const { label, title, failure } = refused.value
+  // Under another search, or gone: it says what was not done, but nothing is done to what nobody sees. Nor is another thing done than the one it names.
+  return { what: t('ui.changeFailed', { change: `${label}, ${title}` }), reason: errorText(failure, t), again: can(refused.value) }
 })
 
 // ---- What lies over the rows at the lower edge ----
@@ -308,7 +308,7 @@ async function letIn(): Promise<void> {
     <div class="ui-item-list__new" role="status"><Transition name="ui-item-list-new"><Button v-if="waiting.length > 0" size="sm" @click="letIn"><template #icon><Icon name="arrow-up" size="sm" /></template>{{ t('ui.itemsNew', { n: number(waiting.length) }, waiting.length) }}</Button></Transition></div>
 
     <Skeleton v-if="loading && nothing && !error" class="ui-item-list__wait" shape="row" lead="none" :count="loadingRows" />
-    <div v-else-if="nothing" class="ui-item-list__none" :role="error ? 'alert' : undefined">
+    <div v-else-if="nothing" ref="none" class="ui-item-list__none" :role="error ? 'alert' : undefined">
       <template v-if="error"><p>{{ error }}</p><Button v-if="onRetry" size="sm" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button></template>
       <slot v-else name="empty"><p>{{ t('ui.noResults') }}</p></slot>
     </div>
@@ -323,22 +323,14 @@ async function letIn(): Promise<void> {
         <slot name="groupEnd" :group="group" />
       </div>
       <p v-if="group.items.length === 0" class="ui-item-list__quiet">{{ group.empty }}</p>
-      <ul v-else-if="!isFolded(group)" class="ui-item-list__rows" :aria-label="group.label ? undefined : label">
-        <ItemRow v-for="item in group.items" :key="item.id" v-memo="[item, marked === item.id, stop === item.id, selectable && has(item.id), rows, rowAttrs ? {} : 0, locale]" v-bind="rowAttrs?.(item)" :item="item" :current="marked === item.id" :stop="stop === item.id" :ticked="selectable ? has(item.id) : undefined"
-          @press="press(item, $event)" @tick="tick(item.id, $event)">
-          <template v-if="$slots.lead" #lead><slot name="lead" :item="item" /></template>
-          <template v-if="$slots.title" #title><slot name="title" :item="item" /></template>
-          <template v-if="$slots.end" #end><slot name="end" :item="item" /></template>
-          <template v-if="$slots.text" #text><slot name="text" :item="item" /></template>
-          <template v-if="$slots.note" #note><slot name="note" :item="item" /></template>
-          <template v-if="$slots.action" #action><slot name="action" :item="item" /></template>
-        </ItemRow>
-      </ul>
+      <ItemRows v-else-if="!isFolded(group)" class="ui-item-list__rows" :items="group.items" :label="group.label ? undefined : label" :marked="marked" :stop="stop" :selectable="selectable" :has="has" :row-attrs="rowAttrs" @press="press" @tick="tick">
+        <template v-for="name in rowSlots.filter((each) => $slots[each])" #[name]="scope"><slot :name="name" v-bind="scope" /></template>
+      </ItemRows>
     </section>
 
     <div v-if="pulled" class="ui-item-list__pull" :data-side="pulled.side" :data-far="pulled.far" :data-tone="pulled.pull.tone ?? (pulled.side === 'right' ? 'primary' : 'neutral')" :style="{ top: `${pulled.top}px`, height: `${pulled.height}px` }" aria-hidden="true"><Icon :name="pulled.pull.icon" /><span>{{ pulled.pull.label }}</span></div>
     <div ref="foot" class="ui-item-list__foot">
-      <div v-if="why" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ why.what }}<br>{{ why.reason }}</p><Button v-if="why.again" size="sm" @click="again">{{ t('ui.retry') }}</Button><Button variant="ghost" size="sm" :label="t('ui.close')" @click="refused = undefined"><template #icon><Icon name="x" size="sm" /></template></Button></div>
+      <div v-if="why" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ why.what }}<br>{{ why.reason }}</p><Button v-if="why.again" size="sm" @click="again">{{ t('ui.retry') }}</Button><Button variant="ghost" size="sm" :label="t('ui.close')" @click="dismiss"><template #icon><Icon name="x" size="sm" /></template></Button></div>
       <div v-if="error && !nothing" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ error }}</p><Button v-if="onRetry" size="sm" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button></div>
       <Transition name="ui-item-list-bar">
         <div v-if="ticking" class="ui-item-list__bar" role="group" :aria-label="t('ui.selection')">
@@ -348,6 +340,7 @@ async function letIn(): Promise<void> {
         </div>
       </Transition>
     </div>
+    <CutTip :root="root" row=".ui-item" cell=".ui-item__press" text=".ui-item__title, .ui-item__text" />
   </div>
 </template>
 

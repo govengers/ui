@@ -399,6 +399,89 @@ test('a quick flick does nothing before its word was seen, and a pull that is re
   expect([now.done, why()]).toEqual([['b'], null])
 })
 
+/** A finger that pulls a row over to the right, far enough. */
+let clock = 1000
+function pullOver(press: HTMLElement): void {
+  Object.defineProperty(press.closest('.ui-item')!, 'offsetWidth', { value: 300, configurable: true })
+  const send = (target: EventTarget, type: string, x: number): void => {
+    clock += 100
+    const event = new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: 20 })
+    Object.defineProperty(event, 'timeStamp', { value: clock })
+    target.dispatchEvent(event)
+  }
+  send(press, 'pointerdown', 100); send(window, 'pointermove', 180); send(window, 'pointermove', 260); send(window, 'pointerup', 260)
+}
+const refusal = (): Error => Object.assign(new Error(), { status: 503 })
+
+test('what is tried again is what was named: a row whose pull means something else by now offers nothing', async () => {
+  const { root, now, press } = list()
+  const pulls = (label: string) => ({ id }: ListItem) => ({ right: { label, icon: 'check', run: async () => { now.done.push(`${label} ${id}`); throw refusal() } } })
+  now.more = { pulls: pulls('Approve') }
+  await settle()
+  pullOver(press('b')); await settle(4)
+  const retry = () => [...root.querySelectorAll<HTMLElement>('.ui-item-list__stale button')].find((each) => each.textContent === 'Retry')
+  expect([now.done, retry() !== undefined]).toEqual([['Approve b'], true])
+  now.more = { pulls: pulls('Pay') }; await settle()
+  expect([root.querySelector('.ui-item-list__stale p')!.textContent!.includes('Approve, Row b'), retry()]).toEqual([true, undefined])
+})
+
+test('a row whose call is on its way is out of reach of the keys and of the ticks, and comes back when it is refused', async () => {
+  let refuse = (): void => {}
+  const { now, row, press, at } = list({ more: { selectable: true, pulls: () => ({ right: { label: 'Done', icon: 'check', run: () => new Promise((_, reject) => { refuse = () => reject(refusal()) }) } }) } })
+  await settle()
+  pullOver(press('b')); await settle()
+  expect(row('b').inert).toBe(true)
+  press('a').focus()
+  key(press('a'), 'a', { ctrlKey: true }); await settle()
+  expect(now.selected).toEqual(['a', 'c', 'd'])
+  key(press('a'), 'ArrowDown'); await settle()
+  expect(at()).toBe('c')
+  refuse(); await settle(3)
+  expect(row('b').inert).toBe(false)
+  key(press('c'), 'ArrowUp'); await settle()
+  expect(at()).toBe('b')
+})
+
+test('what was refused stays until it is tried again or put aside, also when another one is refused after it', async () => {
+  const { root, press } = list({ more: { pulls: () => ({ right: { label: 'Done', icon: 'check', run: () => Promise.reject(refusal()) } }) } })
+  await settle()
+  const says = () => root.querySelector('.ui-item-list__stale p')?.textContent?.replace(/Something.*/, '')
+  pullOver(press('b')); await settle(4)
+  pullOver(press('c')); await settle(4)
+  expect(says()).toBe('Not done: “Done, Row c”')
+  click(root.querySelector('.ui-item-list__stale button[aria-label="Close"]')!); await settle()
+  expect(says()).toBe('Not done: “Done, Row b”')
+  click(root.querySelector('.ui-item-list__stale button[aria-label="Close"]')!); await settle()
+  expect(says()).toBeUndefined()
+})
+
+test('a group that begins with a new row waits with it, head and all', async () => {
+  const { root, now, press, ids } = list()
+  await settle()
+  press('a').focus()
+  now.groups = [{ id: 'now', label: 'Now', empty: 'Nothing', items: [item('n1')] }, ...now.groups]; await settle()
+  expect([ids(), [...root.querySelectorAll('.ui-item-list__name')].map((each) => each.textContent!.trim())]).toEqual([['a', 'b', 'c', 'd'], ['One3', 'Two1']])
+  click(root.querySelector('.ui-item-list__new button')!); await settle()
+  expect(ids()).toEqual(['n1', 'a', 'b', 'c', 'd'])
+})
+
+test('a key draws two rows, however many groups there are', async () => {
+  let drawn = 0
+  const { press } = list({}, { text: () => { drawn += 1; return 'text' } })
+  await settle()
+  drawn = 0
+  press('a').focus()
+  key(press('a'), 'ArrowDown'); await settle()
+  expect(drawn).toBe(2)
+})
+
+test('rows that can be ticked from now on have their boxes at once', async () => {
+  const { root, now } = list({ groups: [{ id: '', label: '', items: ['a', 'b', 'c', 'd'].map((id) => item(id)) }], more: { selectable: false } })
+  await settle()
+  now.more = { selectable: true }; await settle()
+  expect(root.querySelectorAll('.ui-item__check')).toHaveLength(4)
+})
+
 test('the bar says what is ticked and not to be seen', async () => {
   const { root, now } = list({ selected: ['a', 'd'], more: { selectable: true } })
   await settle()
@@ -407,6 +490,19 @@ test('the bar says what is ticked and not to be seen', async () => {
   expect(root.querySelector('.ui-item-list__words')!.textContent).toBe('2 selected, 1 not shown')
 })
 
+test('while it is read once more the focus waits: at the button again when it failed again, in the rows when they come', async () => {
+  const now = reactive({ items: [] as ListItem[], error: 'No answer.' as string | undefined, loading: false })
+  const { root } = mount(defineComponent(() => () => h(ItemList as unknown as Component, { label: 'Rows', items: now.items, error: now.error, loading: now.loading, onRetry: () => { now.error = undefined; now.loading = true } })))
+  await settle()
+  const button = () => root.querySelector<HTMLElement>('.ui-item-list__none button')!
+  button().focus(); click(button()); await settle(2)
+  expect(document.activeElement).toBe(document.body)
+  Object.assign(now, { error: 'Still no answer.', loading: false }); await settle(2)
+  expect(document.activeElement).toBe(button())
+  click(button()); await settle(2)
+  Object.assign(now, { items: [item('a'), item('b')], loading: false }); await settle(2)
+  expect(document.activeElement!.closest('[data-row]')?.getAttribute('data-row')).toBe('a')
+})
 test('tried again, the rows that come have the focus the button had', async () => {
   const failed = reactive({ groups: [] as { id: string; label: string; items: ListItem[] }[], error: 'No answer.' as string | undefined })
   const { root } = mount(defineComponent(() => () => h(ItemList as unknown as Component, { label: 'Rows', groups: failed.groups, error: failed.error, onRetry: () => { failed.error = undefined; failed.groups = [{ id: 'g', label: 'G', items: [item('a'), item('b')] }] } })))

@@ -4,7 +4,7 @@ tier: primitive
 group: Lists
 line: Rows of two lines to work through by key, one of them open beside the list
 intent: [item list, inbox, queue, master list, message list, mail list, to-do, worklist, triage, list beside details, two-line rows, J and K, conversation list, swipe rows]
-uses: [Button, Checkbox, Icon, Skeleton, changed, focus, rows, selection, shortcuts, submit, swipe]
+uses: [Button, Checkbox, Icon, Skeleton, Tooltip, changed, focus, rows, selection, shortcuts, submit, swipe]
 livewire: false
 status: ready
 laws: [fittss-law, law-of-common-region, millers-law, doherty-threshold]
@@ -35,7 +35,7 @@ away from under a finger.
 |------|------|-----|
 | this card | always | the contract |
 | `ItemList.vue`, `items.ts` | to use it: skim; to change it: read | rows, keys, who comes next |
-| `ItemRow.vue`, `row.css`, `ItemList.css` | to change the look | one row; heads, bar, states |
+| `ItemRows.vue`, `ItemRow.vue`, `row.css`, `ItemList.css` | to change the look | one row; heads, bar, states |
 | `useHeld.ts` | to change what waits | when new rows are held back |
 | `usePull.ts` | to change the pull of a finger | the sign under the row, the way out and back |
 | [rows](../rows.md) | to change the motion | closing up, travelling |
@@ -63,12 +63,12 @@ Do not load:
 | `loading`, `loadingRows` | boolean, number | `false`, 6 | rows that are there stay |
 | `error` | string | - | why it could not be read. Rows that are there stay, with the sentence under them |
 | `rowAttrs` | (item) => attributes | - | on the row: what `useDrag` binds |
-| `pulls` | (item) => `{ right, left }` | - | what a finger does that pulls the row aside, each `{ label, icon, tone, run }`: right for done with it, left for later. One word each. Nothing happens before that word could be read, however quick the flick was. Return the promise of the call: when it is refused, the list says why, and offers it again while the row is in sight. The same must be found in `action` or in what the row opens |
+| `pulls` | (item) => `{ right, left }` | - | what a finger does that pulls the row aside, each `{ label, icon, tone, run }`: right for done with it, left for later. One word each. Nothing happens before that word could be read, however quick the flick was. Return the promise of the call: until it answers no key and no tick reaches the row; when it is refused, the list says why, and offers it again while the row is in sight and its pull still has that label. The same must be found in `action` or in what the row opens |
 | `level` | 2, 3 or 4 | 3 | of the groups' headings |
 
 | `ListItem` | Notes |
 |------------|-------|
-| `id`, `title` | the title wraps to two lines at most |
+| `id`, `title` | the title wraps to two lines at most; what is cut of it or of `text` is shown on hover and to the keys |
 | `end` | end of the first line: an amount, a time |
 | `text`, `note` | second line, one line high; `note` stands at its end: until when |
 | `tone` | `warning` or `danger`: colours the note |
@@ -147,7 +147,8 @@ Rows carry `data-row`, the current one `aria-current`. Put `data-action` on what
 
 - Give `of` the search and the tab. Without it a list whose rows changed by less than half looks like the same
   list, and new rows wait.
-- A new row waits while the pointer, a finger or the focus is in the list or it is scrolled down; "2 new" lets them in.
+- A new row waits while the pointer, a finger or the focus is in the list or it is scrolled down, and so does a group that
+  begins with it; "2 new" lets them in.
   What the person brought about (`own` of [changed](../changed.md), `useUndo`, `useSubmit`) comes at once.
 - It has no height of its own: put it into something that scrolls. [Panes](../Panes/Panes.md) and a `flush` [Card](../Card/Card.md) set
   `--ui-list-ground` to their ground; without it the heads that stick have the page's. `--ui-list-p` is how far the text of

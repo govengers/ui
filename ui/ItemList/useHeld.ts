@@ -21,6 +21,7 @@ export function useHeld<Item extends ListItem>(root: Readonly<Ref<HTMLElement | 
 
   // What was on the screen last. Plain on purpose: it changes after a render and must not cause one.
   let known: Set<string> | undefined
+  let heads = new Set<string>()
   let knownOf: unknown
   const letIn = ref(0)
 
@@ -31,14 +32,18 @@ export function useHeld<Item extends ListItem>(root: Readonly<Ref<HTMLElement | 
     if (!busy.value || !known || isOwn() || !Object.is(knownOf, of()) || !follows([...known], now)) return new Set()
     return pushing(now, known)
   })
-  const shown = computed(() => held.value.size === 0 ? groups() : groups().map((group) => {
-    if (!group.items.some(({ id }) => held.value.has(id))) return group
+  const shown = computed(() => held.value.size === 0 ? groups() : groups().flatMap((group) => {
+    if (!group.items.some(({ id }) => held.value.has(id))) return [group]
+    const items = group.items.filter(({ id }) => !held.value.has(id))
+    // A group that begins with them waits with them: its head would push as well.
+    if (items.length === 0 && !heads.has(group.id)) return []
     // It is one more already, also while it waits.
-    return { ...group, count: group.count ?? group.items.length, items: group.items.filter(({ id }) => !held.value.has(id)) }
+    return [{ ...group, count: group.count ?? group.items.length, items }]
   }))
   watch([ids, held], () => {
     known = new Set(ids.value.filter((id) => !held.value.has(id)))
     knownOf = of()
+    heads = new Set(shown.value.map(({ id }) => id))
   }, { flush: 'post', immediate: true })
 
   function release(): void {

@@ -57,6 +57,7 @@ useRows(root, { ids: () => groups.value.flatMap(({ id, items }) => [`head:${id}`
 
 | Function | What |
 |----------|------|
+| `useGoOn(none, { states, rows, go })` | "Retry" stands in `none`, in the place of the rows, and is gone while they are read once more: whoever pressed it and stayed goes on in the rows (`go`), or at the button again when it failed again |
 | `reveal(row, glide?)` | scrolls the box around a row until the row is seen whole, clear of its `scroll-margin`; the page stays. `glide` for the eye to follow, never for a key |
 | `useMark(current, foreign?)` | the marked row, `{ marked, mark(id, held) }`: ahead of the model while a key is held, and the model follows when the key is let go, another one is pressed, or after 150 ms. `foreign(id)` when the page marked another one itself |
 | `park(row, on)` | takes the controls in a row out of Tab's way, and with `on` puts them back: in the row Tab goes to |
