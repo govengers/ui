@@ -28,16 +28,15 @@ import UploadRows from '../parts/UploadRows.vue'
 import { addressOf, halves } from './address'
 import DecisionPane from './DecisionPane.vue'
 import DeskList from './DeskList.vue'
+import { room as beside, size } from './panes'
 import PileStep from './PileStep.vue'
 import { useDecisions } from './useDecisions'
 import { useDesk } from './useDesk'
 
 const { t } = useI18n()
 const route = useRoute()
-/** In rem. */
-const size = { list: 20, main: 31, side: 21 }
 const page = useTemplateRef<InstanceType<typeof Page>>('page')
-const room = useRoom(computed(() => (page.value?.$el as HTMLElement | undefined) ?? null), { three: size.list + size.main + size.side, two: size.main + size.side })
+const room = useRoom(computed(() => (page.value?.$el as HTMLElement | undefined) ?? null), beside)
 const narrow = computed(() => room.value === 'narrow')
 
 // ---- one decision, then the next: the keyboard stands on its name, and a second press is not meant for it ----

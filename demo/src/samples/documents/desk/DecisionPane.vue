@@ -84,6 +84,11 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
       <DuplicatePane v-else-if="kind === 'duplicate'" :item="item" @compare="openOther(item.document.duplicateOf!)" />
       <FileForm v-else ref="form" :item="item" :customers="customers" :file="decisions.file" :clips="narrow" />
       <template v-if="narrow && kind === 'file'" #actions><Button type="submit" form="desk-file" variant="primary" data-action="fileDocument" :loading="form?.busy ?? false">{{ t('documents.desk.fileAction') }}</Button></template>
+      <!-- Whoever has read it through decides here, without closing it first. -->
+      <template v-else-if="narrow && kind === 'approve' && !gone" #actions>
+        <Button aria-haspopup="dialog" data-action="sendBackDocument" @click="sendingBack = true">{{ t('documents.desk.sendBack') }}</Button>
+        <Button variant="primary" data-action="approveDocument" :loading="approval.busy.value" @click="approval.submit">{{ t('documents.desk.approveAction') }}</Button>
+      </template>
     </component>
 
     <component :is="narrow ? 'div' : PaneFoot" v-if="kind !== 'reading'" :class="{ 'documents-bar': narrow, bar: narrow }">
@@ -94,14 +99,14 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
           <Menu :items="more" align="start" :label="t('documents.desk.more')" />
         </template>
         <template v-if="kind === 'approve'">
-          <Button aria-haspopup="dialog" :aria-keyshortcuts="ariaKeys('r')" @click="sendingBack = true">{{ t('documents.desk.sendBack') }}</Button>
+          <Button aria-haspopup="dialog" data-action="sendBackDocument" :aria-keyshortcuts="ariaKeys('r')" @click="sendingBack = true">{{ t('documents.desk.sendBack') }}</Button>
           <Button variant="primary" data-action="approveDocument" :aria-keyshortcuts="ariaKeys('a')" :loading="approval.busy.value" @click="approval.submit">{{ t('documents.desk.approveAction') }}</Button>
         </template>
         <template v-else-if="kind === 'duplicate'">
           <Button @click="again = true">{{ t('documents.desk.fileAnyway') }}</Button>
           <Button variant="primary" data-action="trashDocuments" :loading="discarding.busy.value" @click="discarding.submit">{{ t('documents.desk.discard') }}</Button>
         </template>
-        <Button v-else-if="narrow" variant="primary" @click="details = true">{{ t('documents.desk.fileTitle') }}</Button>
+        <Button v-else-if="narrow" variant="primary" aria-haspopup="dialog" data-action="fileDocument" @click="details = true">{{ t('documents.desk.fileTitle') }}</Button>
         <Button v-else type="submit" form="desk-file" variant="primary" data-action="fileDocument" :loading="form?.busy ?? false">{{ t('documents.desk.fileAction') }}</Button>
       </ActionBar>
     </component>

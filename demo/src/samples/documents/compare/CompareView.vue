@@ -2,7 +2,7 @@
 // What somebody changed in a document: both versions clause by clause, and the list of the changes
 // with what each comes to. Whoever has to decide does so here, and what goes back quotes the change
 // that is open.
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Banner from '../../../../../ui/Banner/Banner.vue'
@@ -36,14 +36,23 @@ const { read, data, from, to, before, after, choose } = useComparison(() => prop
 useHome(() => data.value?.document)
 const seen = useSeen(() => `${props.id}/${from.value?.number}/${to.value?.number}`)
 const diff = useTemplateRef('diff')
+/** It opens at the first change; who has read some of them already stands where they were. */
+watch(() => data.value !== undefined && before.value !== null && after.value !== null && `${from.value?.number}/${to.value?.number}`, async (ready) => {
+  if (!ready || seen.value.length > 0) return
+  await nextTick()
+  diff.value?.show(0)
+}, { immediate: true, flush: 'post' })
 
 /** What it is printed in. */
 const face = computed(() => (to.value?.paper ? liveryOf(sheetsOf(to.value.paper)[0]!.from).face : undefined))
 
 // ---- the decision, when it is about the version on the right ----
 const task = computed(() => (data.value?.task && to.value?.number === data.value.document.version ? data.value.task : null))
-/** Back to where the person came from: the desk opens what waits next. */
+let here = true
+onBeforeUnmount(() => { here = false })
+/** Back to where the person came from: the desk opens what waits next. Who has gone on meanwhile stays there. */
 function decided(): void {
+  if (!here) return
   const { back } = router.options.history.state
   void router.push(typeof back === 'string' && back.startsWith('/desk') ? { name: 'desk' } : documentAt(props.id))
 }

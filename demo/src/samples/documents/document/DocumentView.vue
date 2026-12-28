@@ -168,7 +168,7 @@ onBeforeUnmount(() => { covered.value = false })
         <div v-if="narrow && data" class="foot document-foot">
           <nav class="four" :aria-label="t('documents.document.panel')"><Button v-for="each in tabs" :key="each" variant="ghost" size="sm" aria-haspopup="dialog" @click="open(each)">{{ t(`documents.document.tabs.${each}`) }}</Button></nav>
           <ActionBar v-if="data.task" :sticky="false">
-            <Button aria-haspopup="dialog" @click="sendingBack = true">{{ t('documents.desk.sendBack') }}</Button>
+            <Button aria-haspopup="dialog" data-action="sendBackDocument" @click="sendingBack = true">{{ t('documents.desk.sendBack') }}</Button>
             <Button variant="primary" data-action="approveDocument" :loading="approval.busy.value" @click="approval.submit">{{ actions.approveLabel.value }}</Button>
           </ActionBar>
         </div>
