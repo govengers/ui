@@ -67,7 +67,7 @@ Do not load:
 
 Heads of one letter are cut into the first card and the cards run on. Words stand over cards of their own.
 
-`sign` is for what somebody has to see before the call: on hold, an amount that is late. With `to` it leads to what it
+`sign` is for what somebody has to see before the call: on hold, a payment that is late. With `to` it leads to what it
 speaks of. It is left out in the tab that says the same.
 
 ## Address

@@ -71,15 +71,15 @@ test('a tab shows as many as it counts, stands in the address, and Back undoes i
   expect(names()).toHaveLength(everybody)
 })
 
-test('a late amount leads to the open orders of that customer, and is their sum', async () => {
+test('a late payment is a word and leads to the open orders of that customer: not all of them need be late', async () => {
   const { root, engine } = await open()
   const signs = [...root.querySelectorAll<HTMLAnchorElement>('a.entry__sign')]
   expect(signs.length).toBeGreaterThan(0)
   for (const sign of signs) {
     const query = new URL(sign.href, 'http://x').searchParams
     expect(query.get('tab')).toBe('open')
-    const { waiting } = engine.context.shown('customers', query.get('customerId')!)
-    expect(sign.textContent!.replace(/[^\d.]/g, '')).toBe(waiting.toFixed(2))
+    expect(engine.context.shown('customers', query.get('customerId')!).late).toBe(true)
+    expect(sign.textContent!.trim()).toBe('Payment late')
   }
 })
 

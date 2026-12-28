@@ -155,7 +155,7 @@ watch(items, showFresh, { flush: 'post' })
       <template #shape>
         <div class="directory__list">
           <div class="directory__cards">
-            <div v-for="n in of.shape === 'face' ? 14 : 10" :key="n" class="directory__blank"><Skeleton shape="rect" class="directory__blank-picture" height="auto" /><Skeleton :lines="2" /></div>
+            <div v-for="n in of.shape === 'face' ? 14 : 10" :key="n" class="directory__blank"><Skeleton shape="rect" class="directory__blank-picture" height="auto" /><div class="directory__blank-words"><Skeleton :lines="2" /></div></div>
           </div>
         </div>
       </template>
