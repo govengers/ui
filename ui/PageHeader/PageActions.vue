@@ -4,6 +4,9 @@ import type { MenuItem } from '../Menu/Menu.vue'
 /** The one a page is for. What is dangerous is always in the menu, whatever else it says of itself. */
 export const primaryOf = (actions: readonly PageAction[]): PageAction | undefined => actions.find(action => action.primary && !action.danger)
 
+/** Always in the menu: what is asked for, what is dangerous, and what a Button cannot show, more entries behind it or a tick. */
+export const staysFolded = (action: PageAction): boolean => !!action.folded || !!action.danger || !!action.items || action.checked !== undefined
+
 export interface PageAction extends MenuItem {
   /** The one the page is for: it stands at the end and folds last. One at most, and none with `danger`. */
   primary?: boolean | undefined
@@ -16,10 +19,11 @@ export interface PageAction extends MenuItem {
 <script setup lang="ts">
 // PageActions: the actions of a page in one row. The first ones as Buttons, as many as the header has
 // room for, the rest and what is dangerous in one menu, the primary one at the end.
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
+import { controlsIn } from '../focus'
 import Menu from '../Menu/Menu.vue'
 
 const props = defineProps<{
@@ -34,18 +38,31 @@ const { t } = useI18n()
 
 const primary = computed(() => primaryOf(props.actions))
 const others = computed(() => props.actions.filter(action => action !== primary.value))
-const beside = computed(() => others.value.filter(action => !action.folded && !action.danger))
-const always = computed(() => others.value.filter(action => action.folded && !action.danger))
+const beside = computed(() => others.value.filter(action => !staysFolded(action)))
+const always = computed(() => others.value.filter(action => staysFolded(action) && !action.danger))
 const danger = computed(() => others.value.filter(action => action.danger))
 const menu = computed<MenuItem[]>(() => {
   const calm = [...props.tight && primary.value ? [primary.value] : [], ...beside.value.slice(props.count), ...always.value]
   return [...calm, ...(calm.length > 0 && danger.value.length > 0 ? [{ label: '-' }] : []), ...danger.value]
     .map(({ primary: _, folded: __, loading, ...item }: PageAction): MenuItem => ({ ...item, disabled: item.disabled || loading }))
 })
+
+// An action that folds while the keyboard is on it hands it to the menu it is in now, and gets it back with its place.
+const root = ref<HTMLElement | null>(null)
+let folded: HTMLElement | undefined
+watch([() => props.count, () => props.tight], () => {
+  const held = document.activeElement
+  if (!(held instanceof HTMLElement) || !root.value?.contains(held)) return
+  const more = root.value.querySelector('[data-fit="more"]')
+  if (held.closest('[data-away]')) {
+    folded = held
+    if (more) controlsIn(more)[0]?.focus({ preventScroll: true })
+  } else if (more?.contains(held) && folded?.isConnected && !folded.closest('[data-away]')) folded.focus({ preventScroll: true })
+}, { flush: 'post' })
 </script>
 
 <template>
-  <div class="ui-page-actions">
+  <div ref="root" class="ui-page-actions">
     <span v-for="(action, index) in beside" :key="action.label" data-fit="action" :data-away="index >= count || undefined">
       <Button :size="size" :to="action.to" :disabled="action.disabled" :loading="action.loading" :data-action="index < count ? action.action : undefined" @click="action.run?.()">
         <template v-if="action.icon" #icon><Icon :name="action.icon" /></template>{{ action.label }}

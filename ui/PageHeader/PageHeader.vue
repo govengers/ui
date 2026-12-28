@@ -25,10 +25,11 @@ import Breadcrumb, { type Crumb } from '../Breadcrumb/Breadcrumb.vue'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
+import Tooltip from '../Tooltip/Tooltip.vue'
 import { useBeyond } from '../beyond'
-import { howManyFit, useFit, widthOf } from '../fit'
+import { howManyFit, useCut, useFit, widthOf } from '../fit'
 import { controlsIn } from '../focus'
-import PageActions, { primaryOf, type PageAction } from './PageActions.vue'
+import PageActions, { primaryOf, staysFolded, type PageAction } from './PageActions.vue'
 
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
@@ -66,7 +67,7 @@ const below = ref(false)
 let natural = 0
 const primary = computed(() => primaryOf(props.actions))
 const hasPrimary = computed(() => !!primary.value)
-const always = computed(() => props.actions.some(action => action !== primary.value && (action.folded || action.danger)))
+const always = computed(() => props.actions.some(action => action !== primary.value && staysFolded(action)))
 // With another word it is measured anew, beside the title.
 watch(() => primary.value?.label, () => { natural = 0; below.value = false })
 const fits = useFit(row, box => {
@@ -96,13 +97,21 @@ const bar = ref<HTMLElement | null>(null)
 const inPage = ref(false)
 onMounted(() => { inPage.value = !!head.value?.parentElement?.classList.contains('ui-page') })
 const stays = computed(() => inPage.value && (props.sticky ?? levels.value.length > 0))
-const past = useBeyond(heading, 'top', () => bar.value ? parseFloat(getComputedStyle(bar.value).top) || 0 : 0)
+const edge = (): number => bar.value ? parseFloat(getComputedStyle(bar.value).top) || 0 : 0
+const past = useBeyond(heading, 'top', edge)
+/** The actions of the header stand under the title or are higher: while all of them are in sight, the bar has none, so each is there once. */
+const acts = ref<HTMLElement | null>(null)
+const actsPast = useBeyond(acts, 'top', edge, true)
+/** The one line of the bar may cut the title: then a tooltip says all of it. */
+const named = ref<HTMLElement | null>(null)
+const cut = useCut(named)
 // Back at the top: whoever stood in the bar stands on the same Button of the header now, or on the way up.
-watch(past, (gone) => {
+watch([past, actsPast], ([gone, away]) => {
   const held = document.activeElement
-  if (gone || !head.value || !bar.value?.contains(held)) return
-  const fit = held?.closest<HTMLElement>('[data-fit]')?.dataset['fit']
-  const [same] = fit ? [...head.value.querySelectorAll(`[data-fit="${fit}"]`)].flatMap(controlsIn) : [];
+  if (!head.value || !bar.value?.contains(held)) return
+  const fit = held?.closest('.ui-page-actions') ? held.closest<HTMLElement>('[data-fit]')?.dataset['fit'] : undefined
+  if (gone && (away || !fit)) return
+  const [same] = fit ? [...head.value.querySelectorAll(`.ui-page-actions > [data-fit="${fit}"]`)].flatMap(controlsIn) : [];
   (same ?? controlsIn(head.value)[0])?.focus({ preventScroll: true })
 }, { flush: 'pre' })
 
@@ -132,9 +141,9 @@ onBeforeUnmount(() => parts?.disconnect())
   <div v-if="stays" ref="bar" class="ui-page-bar" data-sticks :data-shown="past || undefined" :inert="!past || undefined">
     <div ref="line" class="ui-page-bar__line">
       <Button v-if="up?.to" :to="up.to" variant="ghost" size="sm" :label="up.label" class="ui-page-bar__up"><template #icon><Icon name="chevron-left" /></template></Button>
-      <span class="ui-page-bar__title" aria-hidden="true">{{ title }}</span>
+      <span class="ui-page-bar__name" aria-hidden="true"><span ref="named" class="ui-page-bar__title" dir="auto">{{ title }}</span><Tooltip v-if="cut" :text="title" kind="label" press="show" /></span>
       <span v-if="$slots.status && !untitled" class="ui-page-header__status"><slot name="status" /></span>
-      <PageActions v-if="actions.length > 0" :actions="actions" :count="0" :tight="inLine < 2" size="sm" class="ui-page-bar__actions" />
+      <PageActions v-if="actions.length > 0" :actions="actions" :count="0" :tight="inLine < 2" size="sm" class="ui-page-bar__actions" :data-off="!actsPast || undefined" />
     </div>
   </div>
   <header ref="head" class="ui-page-header" :aria-busy="!!loading || undefined" :style="{ '--_tall': `${tall}px` }" v-bind="$attrs">
@@ -156,7 +165,7 @@ onBeforeUnmount(() => parts?.disconnect())
           <span class="ui-page-header__pending" data-width="subtitle">&nbsp;<Skeleton width="100%" class="ui-page-header__bar" /></span>
         </p>
       </div>
-      <div v-if="$slots.actions || actions.length > 0" class="ui-page-header__actions" :data-below="below || undefined">
+      <div v-if="$slots.actions || actions.length > 0" ref="acts" class="ui-page-header__actions" :data-below="below || undefined">
         <div v-if="$slots.actions" class="ui-page-header__own" data-fit="own"><slot name="actions" /></div>
         <PageActions v-if="actions.length > 0" :actions="actions" :count="count" />
       </div>
@@ -305,10 +314,12 @@ onBeforeUnmount(() => parts?.disconnect())
 /* Its ground and its line go to both edges of the page, as the header's band does. */
 .ui-page-bar__line::before, .ui-page-bar__line::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ui-header-ground); box-shadow: 0 0 0 100vmax var(--ui-header-ground); clip-path: inset(0 -100vmax); }
 .ui-page-bar__line::after { inset-block-start: auto; height: max(1px, var(--ui-border-width)); background: var(--ui-divider); box-shadow: 0 0 0 100vmax var(--ui-divider); }
-.ui-page-bar__title { min-width: 0; overflow: hidden; font-weight: var(--ui-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.ui-page-bar__name { min-width: 0; display: flex; align-items: center; min-height: var(--ui-control-h-sm); font-weight: var(--ui-weight-semibold); }
+.ui-page-bar__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-page-bar__up { margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h-sm)) / 2); }
 [dir="rtl"] .ui-page-bar__up :deep(.ui-icon) { scale: -1 1; }
 .ui-page-bar__actions { margin-inline-start: auto; }
+.ui-page-bar__actions[data-off] { visibility: hidden; }
 @container (max-width: 30rem) { .ui-page-bar__line > .ui-page-header__status { display: none; } }
 /* On paper nothing can be pressed: the title stays, what it is about, and the period. */
 @media print { .ui-page-bar, .ui-page-header__up, .ui-page-header__actions > .ui-page-actions, .ui-page-header__own > :deep(:not(.ui-period-picker)) { display: none; } }

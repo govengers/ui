@@ -18,9 +18,9 @@ const lines = [
   { item: 'Fender, 80 cm, navy', amount: 8, price: 39.5 },
   { item: 'Shackle, stainless, 10 mm', amount: 40, price: 4.5 },
 ]
-type Step = 'waiting' | 'approved' | 'cancelled'
+type Step = 'waiting' | 'held' | 'approved' | 'cancelled'
 const step = ref<Step>('waiting')
-const badges = { waiting: ['warning', 'Waiting for approval'], approved: ['success', 'Approved'], cancelled: ['neutral', 'Cancelled'] } as const
+const badges = { waiting: ['warning', 'Waiting for approval'], held: ['neutral', 'On hold'], approved: ['success', 'Approved'], cancelled: ['neutral', 'Cancelled'] } as const
 const facts = computed<Fact[]>(() => [
   { label: 'Customer', value: 'Lindqvist Boats', to: here },
   { label: 'Total', value: euros(lines.reduce((sum, { amount, price }) => sum + amount * price, 0)) },
@@ -33,8 +33,9 @@ const did = (what: string, next?: Step) => (): void => { past.value = [...past.v
 const actions = computed<PageAction[]>(() => [
   step.value === 'waiting' ? { label: 'Approve', icon: 'check', primary: true, action: 'approveOrder', run: did('approved it', 'approved') }
   : step.value === 'approved' ? { label: 'Print label', icon: 'printer', primary: true, action: 'printLabel', run: did('printed the label') }
+  : step.value === 'held' ? { label: 'Go on', icon: 'play', primary: true, action: 'releaseOrder', run: did('took it off hold', 'waiting') }
   : { label: 'Open again', icon: 'undo-2', primary: true, action: 'reopenOrder', run: did('opened it again', 'waiting') },
-  { label: 'Put on hold', icon: 'pause', action: 'holdOrder', run: did('put it on hold', 'waiting') },
+  ...step.value === 'waiting' ? [{ label: 'Put on hold', icon: 'pause', action: 'holdOrder', run: did('put it on hold', 'held') } as const] : [],
   { label: 'Copy', icon: 'copy', action: 'copyOrder', run: did('copied it to 2612-0149') },
   { label: 'Send again', icon: 'mail', folded: true, action: 'sendOrder', run: did('sent the confirmation again') },
   ...step.value === 'cancelled' ? [] : [{ label: 'Cancel order', icon: 'ban', danger: true, action: 'cancelOrder', run: did('cancelled it', 'cancelled') } as const],
@@ -120,7 +121,7 @@ const trail: Crumb[] = [{ label: 'Customers', to: here }, { label: 'Lindqvist Bo
     <h2>The record is on its way</h2>
     <div class="paper">
       <Page>
-        <PageHeader title="Order" loading :back="here" back-label="Orders" :facts="facts.map(({ label }) => ({ label }))" />
+        <PageHeader title="Order" loading :back="here" back-label="Orders" :facts="facts.map(({ label }) => ({ label }))" :actions="actions.map((action) => ({ ...action, disabled: true }))" />
       </Page>
     </div>
   </section>

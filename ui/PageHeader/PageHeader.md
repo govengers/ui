@@ -4,7 +4,7 @@ tier: layout
 group: Frame
 line: The head of a page: the way up, title and status, facts, actions that fold, views, and a bar that stays
 intent: [heading, back link, page actions, page title, page header, counted tabs row, loading title, record header, sticky header, overflow actions, key facts]
-uses: [beyond, Breadcrumb, Button, fit, focus, Icon, Menu, Skeleton]
+uses: [beyond, Breadcrumb, Button, fit, focus, Icon, Menu, Skeleton, Tooltip]
 livewire: false
 status: ready
 laws: [fittss-law, hicks-law, law-of-proximity, serial-position-effect, von-restorff-effect]
@@ -62,9 +62,10 @@ Do not load:
 `PageAction` is a `MenuItem` (`label`, `icon`, `action`, `to`, `run`, `disabled`, `danger`) with `primary`
 (one at most: at the end of the row, the last to fold), `loading` and `folded` (always in the menu). The
 order is the priority: the last one folds first. One with `danger` is always in the menu, under a line, and never
-the primary one. When not even the primary one has room beside the title, the actions take a row under it.
+the primary one; one with `items` or `checked` is there too, as a Button shows neither. When not even the primary one has room beside the title, the actions take a row under it.
 
-The bar that stays has the primary action and the menu. It keeps 12rem for the title: where the primary action would
+The bar that stays has the primary action and the menu, as soon as those of the header are no longer all in sight: the
+main action is on the screen once. It keeps 12rem for the title: where the primary action would
 take them, it is the first one in the menu there.
 
 ## Slots
@@ -83,7 +84,8 @@ take them, it is the first one in the menu there.
 |------|------|
 | `Tab` | the bar that stays, while it shows, then the way up, the actions, the tabs |
 
-Who is on a Button of the bar while the page goes back to its top is on the same one of the header then.
+Who is on a Button of the bar while the page goes back to its top is on the same one of the header then. An action
+that folds while the focus is on it hands it to the menu.
 
 ## Motion
 
@@ -98,7 +100,8 @@ fades. Actions fold without motion, as they do so while the window changes.
 
 A detail page whose title comes from its record passes `loading` while the record loads
 (`!error && loading` without data) instead of a placeholder name such as "Customer" that the real
-name replaces a moment later. Keep `title` set to that fallback: it shows on an error. A subtitle
+name replaces a moment later. Give it the `actions` already, `disabled`: they hold their place, on a phone a row of
+their own. Keep `title` set to that fallback: it shows on an error. A subtitle
 that does not depend on the record stays as it is; one that does is left out while loading, and
 its line is held by a bar.
 
@@ -117,6 +120,7 @@ finds a page's main action by `[data-page] .ui-page-header [data-action]`.
   be the first thing in a `Page`: the band goes up to the page's top edge.
 - On phones the bar lies over the shell's top bar instead of taking more of the screen. A sticky table
   head or a toolbar that reads `--ui-sticky-top` stops under the bar at every width.
+- A title the bar cuts is said in full by a tooltip, by a finger's press too.
 - Actions given in the slot do not fold, are not in the bar that stays, and wrap under the title.
 - A loading bar holds one line. A long title that wraps on a phone still pushes the header down
   when it arrives; nothing can know its length before the data.

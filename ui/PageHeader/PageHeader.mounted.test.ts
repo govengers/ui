@@ -212,13 +212,21 @@ test('in the bar the title keeps 12rem: the primary action gives way into the me
   } finally { Object.defineProperty(Element.prototype, 'scrollWidth', scrollWidth) }
 })
 
-test('the bar with the title: on a page below another one, out of reach until the title has scrolled away', async () => {
-  let see: ((entries: Partial<IntersectionObserverEntry>[]) => void) | undefined
+/** What the observer of the one element is told: whether it is in sight, and at which height it stands. */
+function watchSights(what: string): (entries: Partial<IntersectionObserverEntry>[]) => void {
+  type Told = (entries: Partial<IntersectionObserverEntry>[]) => void
+  const seen = new Map<Element, Told>()
   ;(globalThis as Record<string, unknown>)['IntersectionObserver'] = class {
-    constructor(callback: typeof see) { see = callback }
-    observe() {}
+    readonly told: Told
+    constructor(told: Told) { this.told = told }
+    observe(element: Element) { seen.set(element, this.told) }
     disconnect() {}
   }
+  return entries => { for (const [element, told] of seen) if (element.isConnected && element.matches(what)) told(entries) }
+}
+
+test('the bar with the title: on a page below another one, out of reach until the title has scrolled away', async () => {
+  const see = watchSights('.ui-page-header__title')
   const show = async (props: Record<string, unknown>) => {
     view = mount(defineComponent({ render: () => h(Page, null, { default: () => h(PageHeader as Component, { title: 'Order 2612-0148', ...props }) }) }))
     await settle()
@@ -231,27 +239,67 @@ test('the bar with the title: on a page below another one, out of reach until th
   const bar = (await show({ back: '/orders', backLabel: 'Orders' }))!
   expect(bar.hasAttribute('inert')).toBe(true)
   // Below the screen is not past it.
-  see!([{ isIntersecting: false, boundingClientRect: { top: 900 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
+  see([{ isIntersecting: false, boundingClientRect: { top: 900 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
   await settle(1)
   expect(bar.hasAttribute('data-shown')).toBe(false)
-  see!([{ isIntersecting: false, boundingClientRect: { top: 10 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
+  see([{ isIntersecting: false, boundingClientRect: { top: 10 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
   await settle(1)
   expect([bar.hasAttribute('data-shown'), bar.hasAttribute('inert'), bar.querySelector('.ui-page-bar__title')?.textContent]).toEqual([true, false, 'Order 2612-0148'])
   const up = bar.querySelector<HTMLElement>('a')!
   expect(up.getAttribute('aria-label')).toBe('Orders')
   up.focus()
-  see!([{ isIntersecting: true, boundingClientRect: { top: 60 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
+  see([{ isIntersecting: true, boundingClientRect: { top: 60 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
   await settle(1)
   expect(document.activeElement).toBe(view!.root.querySelector('.ui-page-header a'))
   // On one of its Buttons they go on at the same one of the header.
   view!.unmount()
   const other = (await show({ back: '/orders', actions }))!
-  see!([{ isIntersecting: false, boundingClientRect: { top: 10 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
+  see([{ isIntersecting: false, boundingClientRect: { top: 10 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
   await settle(1)
   other.querySelector<HTMLElement>('[data-fit="primary"] .ui-button')!.focus()
-  see!([{ isIntersecting: true, boundingClientRect: { top: 60 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
+  see([{ isIntersecting: true, boundingClientRect: { top: 60 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
   await settle(1)
   expect(document.activeElement).toBe(view!.root.querySelector('.ui-page-header [data-fit="primary"] .ui-button'))
+})
+
+test('the bar has the actions only once those of the header are out of sight: the main one is never there twice', async () => {
+  const row = watchSights('.ui-page-header__actions')
+  view = mount(defineComponent({ render: () => h(Page, null, { default: () => h(PageHeader as Component, { title: 'Order 2612-0148', back: '/orders', actions }) }) }))
+  await settle()
+  const off = () => view!.root.querySelector('.ui-page-bar__actions')!.hasAttribute('data-off')
+  expect(off()).toBe(true)
+  const rootBounds = { top: 56 } as DOMRect
+  row([{ isIntersecting: true, intersectionRatio: 0.4, boundingClientRect: { top: 40 } as DOMRect, rootBounds }])
+  await settle(1)
+  expect(off()).toBe(false)
+  // Back in sight: whoever was on the menu of the bar is on the one of the header.
+  view.root.querySelector<HTMLElement>('.ui-page-bar [data-fit="more"] .ui-button')!.focus()
+  row([{ isIntersecting: true, intersectionRatio: 1, boundingClientRect: { top: 60 } as DOMRect, rootBounds }])
+  await settle(1)
+  expect(off()).toBe(true)
+  expect(document.activeElement === view.root.querySelector('.ui-page-header .ui-page-actions [data-fit="more"] .ui-button')).toBe(true)
+})
+
+test('an action that folds hands the keyboard to the menu, and gets it back with its place', async () => {
+  const root = await wide(700, { back: '/orders', trail: [{ label: 'Customers', to: '/a' }, { label: 'Orders', to: '/b' }] })
+  const copy = root.querySelector<HTMLElement>('.ui-page-actions [data-action="copy"]')!
+  copy.focus()
+  const turn = async (room: number) => {
+    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get() { return room } })
+    TestResizeObserver.reportAll()
+    await settle()
+  }
+  await turn(330)
+  expect(document.activeElement === root.querySelector('.ui-page-actions [data-fit="more"] .ui-button')).toBe(true)
+  await turn(700)
+  expect(document.activeElement === copy).toBe(true)
+})
+
+test('more entries behind an action, or a tick: a Button shows neither, so it is in the menu', async () => {
+  const root = await wide(900, { actions: [action('Edit'), action('Move to', { items: [action('Hall 3')] }), action('Follow', { checked: true })] })
+  expect(row(root)).toEqual(['Edit', '...'])
+  expect((await menu(root))[0]).toBe('Move to')
+  expect(root.querySelector('.ui-page-actions [role="menuitemcheckbox"]')?.textContent?.trim()).toBe('Follow')
 })
 
 test('outside a Page there is no bar', async () => {
