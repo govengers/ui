@@ -52,8 +52,8 @@ const columns = computed((): TableColumn[] => {
   const label = (key: string): string => t(`documents.sharing.column.${key}`)
   return [
     { key: 'title', label: label('what') },
-    { key: 'forWhom', label: label('who'), wrap: true, from: 34 },
-    { key: 'lastOpened', label: label('last'), width: '10rem', sortable: 'desc', from: 44 },
+    { key: 'forWhom', label: label('who'), wrap: true, width: '34%', from: 40 },
+    { key: 'lastOpened', label: label('last'), width: '10rem', sortable: 'desc', from: 50 },
     kind.value === 'active' ? { key: 'ends', label: label('ends'), width: '7.5rem', sortable: true, phone: 'figure' } : { key: 'endedOn', label: label('ended'), width: '9rem', sortable: 'desc', phone: 'figure' },
   ]
 })
@@ -155,5 +155,5 @@ useShortcuts(() => t('documents.sharing.title'), () => [
 .soon { color: var(--ui-warning-ink); font-weight: var(--ui-weight-medium); }
 /* Where the column for it has no room, whom it is for stands under what it is. */
 .who { display: none; color: var(--ui-ink-2); font-weight: 400; font-size: var(--ui-text-sm); }
-@container (max-width: 33.99rem) { .who { display: block; } }
+@container (max-width: 39.99rem) { .who { display: block; } }
 </style>
