@@ -112,12 +112,17 @@ function done(): void {
 .ui-line-card__wrong { display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-danger); }
 
 /* Two fields beside each other where they have room, the first of them wider: it may have buttons. */
-.ui-line-card__fields { display: flex; flex: 1; flex-wrap: wrap; gap: var(--ui-space-3); min-width: 0; padding-block: calc((var(--_row) - var(--ui-control-h)) / 2) var(--ui-space-4); padding-inline-end: var(--ui-space-3); outline: 0; }
+.ui-line-card__fields { container: ui-line-card / inline-size; display: flex; flex: 1; flex-wrap: wrap; gap: var(--ui-space-3); min-width: 0; padding-block: calc((var(--_row) - var(--ui-control-h)) / 2) var(--ui-space-4); padding-inline-end: var(--ui-space-3); outline: 0; }
 .ui-line-card[data-blank] > .ui-line-card__fields { padding-block-end: calc((var(--_row) - var(--ui-control-h)) / 2); }
 .ui-line-card__fields > * { flex: 1 1 5rem; min-width: 0; margin: 0; }
 .ui-line-card__fields > :is([data-cell="quantity"], [data-cell="price"]) { flex-basis: 8rem; }
 /* As wide as its number at least, sooner than one of its buttons is pushed out. */
 .ui-line-card__fields > [data-cell="quantity"] { min-width: auto; }
+/* A small screen with the largest letters has room for the number or for its buttons. */
+@container ui-line-card (max-width: 9em) {
+  .ui-line-card__fields :deep(.ui-number__button) { display: none; }
+  .ui-line-card__fields :deep(.ui-number) { min-width: 0; }
+}
 .ui-line-card__fields > :is(.ui-line-card__text, .ui-line-card__sum, .ui-line-card__acts) { flex-basis: 100%; }
 .ui-line-card__more { animation: ui-line-card-in var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-line-card-in { from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel-sm)); } }
