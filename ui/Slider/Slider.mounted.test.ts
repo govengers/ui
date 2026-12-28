@@ -86,6 +86,76 @@ test('a scroll takes nothing back that somebody else has set meanwhile', async (
   expect(value.value).toBe(10)
 })
 
+test('set from elsewhere during a drag: that is what counts, also after one more move', async () => {
+  const one = slider(12)
+  const input = inputs(one.root)[0]!
+  input.dispatchEvent(new Event('pointerdown'))
+  await move(input, 5)
+  one.value.value = 10
+  await nextTick()
+  await move(input, 6)
+  expect(one.value.value).toBe(6)
+  input.dispatchEvent(new Event('pointercancel'))
+  await nextTick()
+  expect([one.value.value, one.rested]).toEqual([10, []])
+  // Two on one place: the pair that came is no longer on one place.
+  const two = slider([60, 60])
+  const to = inputs(two.root)[1]!
+  to.dispatchEvent(new Event('pointerdown'))
+  await move(to, 65)
+  two.value.value = [40, 80]
+  await nextTick()
+  await move(to, 70)
+  expect(two.value.value).toEqual([40, 70])
+  // Also when it came before the first move.
+  const early = slider([60, 60])
+  inputs(early.root)[1]!.dispatchEvent(new Event('pointerdown'))
+  early.value.value = [40, 80]
+  await nextTick()
+  await move(inputs(early.root)[1]!, 70)
+  expect(early.value.value).toEqual([40, 70])
+})
+
+test('change says what the person has made: nothing when it was refused, taken back or set from elsewhere', async () => {
+  const hold = async ({ root }: { root: HTMLElement }, to: number, meanwhile = () => {}) => {
+    const input = inputs(root)[0]!
+    input.dispatchEvent(new Event('keydown'))
+    await move(input, to)
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    meanwhile()
+    await nextTick()
+    input.dispatchEvent(new Event('keyup'))
+    await nextTick()
+  }
+  const refused = slider(12, { 'onUpdate:modelValue': () => {} })
+  await hold(refused, 15)
+  expect(refused.rested).toEqual([])
+  const pushed = slider(12)
+  await hold(pushed, 15, () => { pushed.value.value = 10 })
+  expect([pushed.value.value, pushed.rested]).toEqual([10, []])
+  await hold(pushed, 12)
+  expect(pushed.rested).toEqual([12])
+})
+
+test('a word or a figure under the track goes to exactly its value, with the nearer thumb', async () => {
+  const words = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('.ui-slider__word')]
+  const one = slider(12, { max: 30, ticks: [0, 10, 20, 30] })
+  words(one.root)[2]!.click()
+  await nextTick()
+  await nextTick()
+  expect([one.value.value, one.rested, document.activeElement === inputs(one.root)[0]]).toEqual([20, [20], true])
+  const two = slider([20, 60], { ticks: [0, 50, 100] })
+  words(two.root)[1]!.click()
+  await nextTick()
+  words(two.root)[0]!.click()
+  await nextTick()
+  expect(two.value.value).toEqual([0, 50])
+  const locked = slider(12, { ticks: [0, 50], disabled: true })
+  words(locked.root)[1]!.click()
+  await nextTick()
+  expect(locked.value.value).toBe(12)
+})
+
 test('two thumbs on one place: whichever is hit, they can be drawn apart both ways', async () => {
   const { root, value } = slider([60, 60])
   const [from, to] = inputs(root) as [HTMLInputElement, HTMLInputElement]

@@ -39,6 +39,7 @@ const { t, locale } = useI18n()
 const attrs = useAttrs()
 const { native } = useControl()
 const root = ref<HTMLElement | null>(null)
+const inputs = (): HTMLInputElement[] => [...root.value?.querySelectorAll('input') ?? []]
 
 const pair = computed(() => typeof props.modelValue !== 'number')
 /** Of a pair the lower one first, also when an address had them the other way round. */
@@ -47,7 +48,8 @@ const values = computed<number[]>(() => (typeof props.modelValue === 'number' ? 
 const both = computed(() => (pair.value ? { id: native.value['id'] as string | undefined, role: attrs['aria-label'] || attrs['aria-labelledby'] ? 'group' : undefined, 'aria-label': attrs['aria-label'] as string | undefined, 'aria-labelledby': attrs['aria-labelledby'] as string | undefined } : {}))
 const each = computed<Record<string, unknown>>(() => ({ ...native.value, required: undefined, ...(pair.value && { id: undefined, 'aria-labelledby': undefined }) }))
 const write = computed(() => props.format ?? ((value: number) => new Intl.NumberFormat(locale.value).format(value)))
-const words = (each: readonly number[]): string => each.map(value => write.value(value)).join(' – ')
+/** Two amounts break between them, never within one. */
+const words = (each: readonly number[]): string => each.map(value => write.value(value).replaceAll(' ', '\u00A0')).join('\u00A0– ')
 
 /** How far along the track, from 0 to 1. */
 const share = (value: number): number => (props.max > props.min ? Math.min(1, Math.max(0, (value - props.min) / (props.max - props.min))) : 0)
@@ -68,18 +70,21 @@ const marks = computed(() => (props.ticks ?? []).map((tick, index, all) => {
 /** Heights of the bars, the highest 1; what is there at all can be seen. */
 const bars = computed(() => { const most = Math.max(1, ...props.bins ?? []); return (props.bins ?? []).map(count => (count > 0 ? Math.max(0.06, count / most) : 0)) })
 
-const { take, moved, release, takeBack, press, letGo, rest } = useThumbs({
+const { take, moved, release, takeBack, press, letGo, rest, pick } = useThumbs({
   now: () => props.modelValue,
   values: () => values.value,
   move: value => emit('update:modelValue', value),
   rest: value => emit('change', value),
   // The thumb is where the model is: it stopped at the other one, or the parent kept its value.
-  settle: () => root.value?.querySelectorAll('input').forEach((input, at) => { if (input.valueAsNumber !== values.value[at]) input.value = String(values.value[at]) }),
+  settle: () => inputs().forEach((input, at) => { if (input.valueAsNumber !== values.value[at]) input.value = String(values.value[at]) }),
 })
+async function goTo(value: number): Promise<void> {
+  if (!props.disabled) inputs()[await pick(value)]?.focus()
+}
 </script>
 
 <template>
-  <div ref="root" v-bind="both" class="ui-slider" :class="attrs['class']" :style="[place, attrs['style'] as string | undefined]" :data-disabled="disabled || undefined" :data-ticks="marks.length > 0 || undefined" :data-bins="bars.length > 0 || undefined">
+  <div ref="root" v-bind="both" class="ui-slider" :class="attrs['class']" :style="[place, attrs['style'] as string | undefined]" :dir="attrs['dir'] as string | undefined" :data-disabled="disabled || undefined" :data-joint="(pair && values[0] === values[1]) || undefined" :data-ticks="marks.length > 0 || undefined" :data-bins="bars.length > 0 || undefined">
     <div class="ui-slider__bar">
       <!-- Twice over each other: the chosen part is cut out of the coloured ones, so it follows the thumb within a bar. -->
       <template v-if="bars.length > 0">
@@ -113,7 +118,7 @@ const { take, moved, release, takeBack, press, letGo, rest } = useThumbs({
       </template>
       <template v-for="mark in marks" :key="mark.value">
         <span class="ui-slider__tick" aria-hidden="true" :style="mark.place" />
-        <span class="ui-slider__word" :data-figure="mark.figure" aria-hidden="true" :style="mark.place">{{ mark.label }}</span>
+        <span class="ui-slider__word" :data-figure="mark.figure" aria-hidden="true" :style="mark.place" @click="goTo(mark.value)">{{ mark.label }}</span>
       </template>
     </div>
     <!-- Both ends lie unseen under the value, so the track keeps its length while the digits change. -->
@@ -139,8 +144,8 @@ const { take, moved, release, takeBack, press, letGo, rest } = useThumbs({
 }
 @media (pointer: coarse) { .ui-slider { --_thumb: var(--ui-space-6); } }
 
-/* A control's height, and under it the words of the ticks: the inputs lie over all of it, so a word can be pressed too.
-   A place on the track is where the middle of the thumb is. */
+/* A control's height, and under it the words of the ticks: the inputs lie over all of it but the words, which go to their
+   own value. A place on the track is where the middle of the thumb is. */
 .ui-slider__bar { position: relative; display: grid; flex: 1 1 8rem; grid-template-rows: var(--ui-control-h); min-width: 0; container-type: inline-size; }
 
 /* The bars stand on the track, from the first place of the thumb to the last. */
@@ -167,6 +172,8 @@ const { take, moved, release, takeBack, press, letGo, rest } = useThumbs({
   height: var(--_track);
   background: var(--ui-track);
   border-radius: var(--ui-radius-pill);
+  /* How far it goes has to be seen, at zero above all: the line of a field around a quiet ground. */
+  box-shadow: inset 0 0 0 1px var(--ui-border-strong);
 }
 .ui-slider__fill {
   position: absolute;
@@ -218,6 +225,9 @@ const { take, moved, release, takeBack, press, letGo, rest } = useThumbs({
   pointer-events: none;
   transition: scale calc(var(--ui-moves) * var(--ui-duration-spring)) var(--ui-ease-spring), background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease);
 }
+/* Two on one place stand a little apart, or they would look like one. */
+.ui-slider[data-joint] .ui-slider__thumb { margin-inline-start: calc(var(--_thumb) * -0.2); }
+.ui-slider[data-joint] .ui-slider__thumb ~ .ui-slider__thumb { margin-inline-start: calc(var(--_thumb) * 0.2); }
 @media (hover: hover) {
   .ui-slider__control:hover:enabled + .ui-slider__thumb { --_ring: var(--ui-accent-hover); background: light-dark(var(--ui-selected), color-mix(in srgb, var(--ui-accent) 35%, var(--ui-ink))); }
 }
@@ -233,6 +243,8 @@ const { take, moved, release, takeBack, press, letGo, rest } = useThumbs({
 .ui-slider__word {
   --_way: 1;
   --_gap: calc(var(--ui-space-1) / 2);
+  position: relative;
+  z-index: 1;
   grid-area: 2 / 1;
   width: max-content;
   max-width: calc((var(--ui-slider-right) - var(--ui-slider-left)) * 100cqi - 2 * var(--_gap));
@@ -244,12 +256,19 @@ const { take, moved, release, takeBack, press, letGo, rest } = useThumbs({
   text-align: center;
   text-wrap: balance;
   overflow-wrap: anywhere;
+  cursor: pointer;
 }
+.ui-slider[data-disabled] .ui-slider__word { cursor: not-allowed; }
+/* A figure is small: what can be hit is larger, as far as there is room between the track and what comes below. */
+.ui-slider__word::after { --_more: calc(var(--ui-space-1) * 0.75); content: ""; position: absolute; inset: calc(-1 * var(--_more)) 0; }
+.ui-slider__word[data-figure]::after { inset-inline: calc(-1 * var(--ui-space-2)); }
+@media (pointer: coarse) { .ui-slider__word::after { --_more: var(--ui-space-2); } .ui-slider__word[data-figure]::after { inset-inline: calc(-1 * var(--ui-space-4)); } }
 /* A figure in two halves is none. */
 .ui-slider__word[data-figure] { white-space: nowrap; }
 [dir="rtl"] .ui-slider__word { --_way: -1; }
 
-.ui-slider__value { display: grid; flex: none; margin-inline-start: auto; align-items: center; height: var(--ui-control-h); color: var(--ui-ink); font-weight: var(--ui-weight-medium); text-align: end; white-space: nowrap; }
+/* Two long amounts that have no room beside each other in a line of their own stand one under the other. */
+.ui-slider__value { display: grid; flex: none; max-width: 100%; margin-inline-start: auto; align-items: center; min-height: var(--ui-control-h); color: var(--ui-ink); font-weight: var(--ui-weight-medium); text-align: end; }
 .ui-slider__value > span { grid-area: 1 / 1; }
 .ui-slider__room { visibility: hidden; }
 

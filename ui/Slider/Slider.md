@@ -65,8 +65,8 @@ Do not load:
 | `min` | `number` | `0` | where the track begins |
 | `max` | `number` | `100` | where it ends |
 | `step` | `number` | `1` | |
-| `ticks` | `(number \| { value: number; label: string })[]` | none | marks under the track, in the order of their values; a number is written by `format` and never broken, a word breaks where the next one begins. A press on the word goes there. Five at most, fewer on a phone |
-| `bins` | `number[]` | none | how many lie in each of so many equal parts from `min` to `max`, drawn over the track, those in the chosen part in the accent and the others in `--ui-chart-quiet`; 10 to 30 of them, counted by the server |
+| `ticks` | `(number \| { value: number; label: string })[]` | none | marks under the track, in the order of their values; a number is written by `format` and never broken, a word breaks where the next one begins. A press on either goes to exactly that value. Five at most, fewer on a phone, and none so close to its neighbour that both have no room |
+| `bins` | `number[]` | none | how many lie in each of so many equal parts from `min` to `max`, drawn over the track, those in the chosen part in the accent and the others in `--ui-chart-quiet`; one that is not empty is 6% high at least; 10 to 30 of them, counted by the server. With a `step` as wide as a part, or some of them, no bar is chosen in half |
 | `format` | `(value: number) => string` | the number in the page's language | shown beside the track and said by a screen reader |
 | `hideValue` | `boolean` | `false` | the page shows the value itself |
 | `disabled` | `boolean` | `false` | |
@@ -77,13 +77,13 @@ Do not load:
 | Event | Payload |
 |-------|---------|
 | `update:modelValue` | the number or the pair, while it moves |
-| `change` | the same, once it rests, after a drag or when the key is let go: save or load here, and take only the last answer |
+| `change` | the same, once it rests, after a drag or when the key is let go: save or load here, and take only the last answer. Not when it rests where it was, or when somebody else has set it meanwhile |
 
 ## Keys
 
 The arrow keys go one step, Page up and Page down about a tenth, Home and End to the ends. Of two thumbs
-each has its place in the tab order and stops at the other. Where both lie on one place a pointer draws them apart either
-way, whichever it has hit.
+each has its place in the tab order and stops at the other. Two on one place stand a little apart, so that both are seen, and a pointer
+draws them apart either way, whichever it has hit.
 
 ## Motion
 
@@ -99,11 +99,14 @@ input, `class` and `style` on the row.
 ## Gotchas
 
 - Two thumbs belong in a `Field` with `group`: the legend names both, each says "From" or "To".
-- `bins` is a drawing for the eye and is not said. Write the number of hits beside the Slider, in a `role="status"`.
+- `bins` is a drawing for the eye and is not said. Write the number of hits beside the Slider, and say it in a hidden `role="status"` on `change`,
+  not at every step.
 - `update:modelValue` comes many times a second. Work out figures from it; calls to a server go to `change`.
-- The track keeps 8rem: where large text or a narrow column leave less, the value goes under it.
+- The track keeps 8rem: where large text or a narrow column leave less, the value goes under it; two long amounts
+  stand one under the other there.
 - The value keeps the room of its longest end, so the track does not move while the digits change. A `format` that
   is longer in between moves it.
 - Alone, without a `Field`, it needs an `aria-label`; of two thumbs that is the name of both together.
-- A value between two steps or outside the ends is written as it is and the thumb stands beside it; the next key goes on from the nearest step.
+- A value between two steps or outside the ends is written as it is and the thumb stands beside it; the next key goes on from the nearest step, which is
+  also what a native post sends.
   Give the Slider the same step as a NumberField on the same value.
