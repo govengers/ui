@@ -44,10 +44,11 @@ Do not load:
 
 ## useShortcuts
 
-`useShortcuts(group, list, { scope?, overModals?, listed? })`: `group` is the heading in the overview, `list` an array or
+`useShortcuts(group, list, { scope?, overModals?, listed?, within? })`: `group` is the heading in the overview, `list` an array or
 a function that gives one. `scope` is a template ref: the keys work only while the focus is inside it.
 `overModals` keeps them alive under an open dialog, for what is not about the page behind it. `listed: false`
 keeps them out of the overview: the same keys with a wider `scope`, which stand there already.
+`within` is an element in the dialog the component opens, where its keys have to work while that is open.
 
 | Field | What |
 |-------|------|

@@ -106,6 +106,12 @@ test('without room for both it comes over the list, and goes beside it when ther
   rows()[1]!.click()
   await settle()
   expect([drawer()!.tagName, name()]).toEqual(['DIALOG', names()[1]])
+  // The keys on its buttons work there, too.
+  key(document.activeElement!, 'j')
+  await settle()
+  expect(name()).toBe(names()[2])
+  key(document.activeElement!, 'k')
+  await settle()
   width = 1100
   TestResizeObserver.last!.report()
   await settle()

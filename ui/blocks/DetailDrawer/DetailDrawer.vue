@@ -195,7 +195,7 @@ useShortcuts(() => t('ui.details'), () => (!isOpen.value || props.inline ? [] : 
   { keys: 'j', label: t('ui.recordAfter'), run: () => step('next'), when: steps.value?.next !== undefined, repeat: true },
   { keys: 'k', label: t('ui.recordBefore'), run: () => step('previous'), when: steps.value?.previous !== undefined, repeat: true },
   ...(beside.value ? [{ keys: 'escape' as const, label: t('ui.close'), run: close }] : []),
-]))
+]), { within: tools })
 
 let goBack = (): boolean => false
 if (props.syncQuery) {

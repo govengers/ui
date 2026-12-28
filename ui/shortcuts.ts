@@ -44,6 +44,8 @@ export interface ShortcutOptions {
   overModals?: boolean
   /** `false`: the overview does not show them, for another entry with the same words does. */
   listed?: boolean
+  /** Where they stand, when that is not the component's own element: an element in the dialog it opens. */
+  within?: MaybeRefOrGetter<HTMLElement | null>
 }
 
 interface Entry {
@@ -64,7 +66,7 @@ const entries = shallowReactive<Entry[]>([])
  */
 export function useShortcuts(group: MaybeRefOrGetter<string>, list: MaybeRefOrGetter<readonly Shortcut[]>, options: ShortcutOptions = {}): void {
   const component = getCurrentInstance()
-  const entry: Entry = { group, list, scope: options.scope, overModals: options.overModals ?? false, listed: options.listed ?? true, root: () => (component?.proxy?.$el as Node | undefined) ?? null }
+  const entry: Entry = { group, list, scope: options.scope, overModals: options.overModals ?? false, listed: options.listed ?? true, root: () => toValue(options.within) ?? (component?.proxy?.$el as Node | undefined) ?? null }
   const add = (): void => {
     if (entries.includes(entry)) return
     if (entries.length === 0) window.addEventListener('keydown', onKeydown)
