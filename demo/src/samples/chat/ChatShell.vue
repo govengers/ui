@@ -16,6 +16,7 @@ import { commandsIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import { begin } from './begin'
 import { openDirect } from './commands/channels'
+import { openWorkspace } from './commands/settings'
 import ConversationList from './ConversationList.vue'
 import { findGroups, placeFound, type Found } from './find'
 import { useNotices } from './notices'
@@ -65,6 +66,9 @@ const areas = computed<NavEntry[]>(() => {
 /** The conversation on the screen: the search offers to look in it, and a huddle would begin there. */
 const here = computed(() => { const id = route.params['id']; return typeof id === 'string' && isMine(state, id) ? id : undefined })
 
+/** Back, a link or the bar of a huddle can lead into a conversation of the other workspace: then that is where one is. */
+watch(() => state.conversations[String(route.params['id'] ?? '')]?.workspace, (id) => { if (id !== undefined && id !== state.workspace) openWorkspace({ id }) }, { immediate: true })
+
 const searching = ref(false)
 const groups = computed(() => findGroups(t, words, here.value))
 function go({ group, id }: { group: string; id: string }): void {
@@ -84,7 +88,7 @@ watch([footWidth, rings], () => { inColumn.value = footWidth.value >= 12 }, { fl
 const over = computed(() => rings.value && !inColumn.value && !talking.opened.value)
 
 useShortcuts(() => t('chat.keys.everywhere'), () => [
-  { keys: '/', label: t('chat.results.field'), run: () => void router.push({ name: 'search' }) },
+  { keys: '/', label: t('chat.keys.filters'), run: () => void router.push({ name: 'search' }) },
   { keys: 'ctrl+shift+h', label: t('chat.huddle.keyStart'), run: () => void (talking.talk.value === undefined || talking.talk.value.state === 'unanswered' ? here.value && talking.start(here.value) : talking.leave()), when: talking.talk.value !== undefined || here.value !== undefined, inFields: true },
   { keys: 'ctrl+shift+space', label: t('chat.huddle.keyMute'), run: () => { talking.muted.value = !talking.muted.value }, when: talking.runs.value, inFields: true },
 ])

@@ -25,7 +25,7 @@ export const rooms: readonly Message[] = [
   deliveries('d4', 19, '07:05', 'deliveries-app', '3 crates arrived at Harbour Museum, ramp 2. Signed by Seun Adeyi.'),
   deliveries('d5', 19, '08:20', 'luc', 'Ramp 2 is blocked by the caterer until 09:30. Van 1 waits at the quay.'),
 
-  workshop('w1', 18, '09:05', 'tobias', 'Bench plan this week: 1 frames for Kelder Street, 2 trims for showcases 12 and 13, 3 closed until the extraction is serviced.'),
+  workshop('w1', 18, '09:05', 'tobias', 'Bench plan this week: bench 1 builds frames for Kelder Street, bench 2 trims showcases 12 and 13, bench 3 is closed until the extraction is serviced.'),
   workshop('w2', 18, '09:21', 'kofi', 'Can I have bench 2 for the label rails?', bench),
   workshop('w3', 18, '09:25', 'tobias', 'Not before Wednesday.', bench),
   workshop('w4', 19, '07:12', 'tobias', 'Bench 2 is free from Wednesday 12:00.', bench),

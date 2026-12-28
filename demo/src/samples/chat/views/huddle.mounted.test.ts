@@ -5,6 +5,7 @@ import type { Ref } from 'vue'
 import { settle } from '../../../../../scripts/test/mount'
 import type { Showing } from '../../sample'
 import { openSample } from '../../testing'
+import { openWorkspace } from '../commands/settings'
 import { state } from '../state'
 
 const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -49,6 +50,19 @@ describe('a huddle', () => {
     await router.push('/catch-up')
     await settle(12)
     expect(said(root.querySelector('main'))).toContain('You: Huddle, 2 minutes. Press tour Thursday 16:00.')
+  })
+
+  test('goes on in the other workspace, and its name leads back into the one it belongs to', async () => {
+    const { root, context: { clock }, router } = await call('seun')
+    clock.set(clock.now() + 3000)
+    await settle(12)
+    openWorkspace({ id: 'partners' })
+    await router.push('/catch-up')
+    await settle(12)
+    expect(document.title).toBe('Catch up - Harbour Museum partners')
+    await press(root, '.ui-call-bar__open')
+    expect(document.title).toBe('Seun Adeyi - Norrholt')
+    expect(state.workspace).toBe('norrholt')
   })
 
   test('that nobody takes offers a message instead', async () => {

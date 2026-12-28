@@ -80,7 +80,7 @@ const en = {
   notifications: notifications.en,
   decision: { amount: 'Amount', left: 'Contingency left', approve: 'Approve', approveAmount: 'Approve {amount}', decline: 'Decline' },
   outcome: { label: 'Outcome', approved: 'Approved: {text}', declined: 'Declined: {text}', by: '{name}, {time}', set: 'Set as outcome', wasSet: 'Outcome: {text}', remove: 'Not the outcome', removed: 'Outcome removed' },
-  keys: { everywhere: 'Everywhere', list: 'Catch up', next: 'Next conversation', previous: 'Previous conversation', reply: 'Reply', sendDone: 'Send and done', firstNew: 'First new message', nextNew: 'Next conversation with news', read: 'Close the thread, then mark as read', messages: 'On a message', react: 'React', thread: 'Open its thread', out: 'Back to the channel', edit: 'Edit your message', later: 'Later', regions: 'Around the screen', nextRegion: 'Next part of the screen', previousRegion: 'Previous part of the screen' },
+  keys: { everywhere: 'Everywhere', filters: 'Search with filters', list: 'Catch up', next: 'Next conversation', previous: 'Previous conversation', reply: 'Reply', sendDone: 'Send and done', firstNew: 'First new message', nextNew: 'Next conversation with news', read: 'Close the thread, then mark as read', messages: 'On a message', react: 'React', thread: 'Open its thread', out: 'Back to the channel', edit: 'Edit your message', later: 'Later', regions: 'Around the screen', nextRegion: 'Next part of the screen', previousRegion: 'Previous part of the screen' },
   refused: {
     server: 'The server did not take it.',
     offline: 'There is no connection. Try again when it is back.',
@@ -181,7 +181,7 @@ const de: typeof en = {
   notifications: notifications.de,
   decision: { amount: 'Betrag', left: 'Reserve danach', approve: 'Freigeben', approveAmount: '{amount} freigeben', decline: 'Ablehnen' },
   outcome: { label: 'Ergebnis', approved: 'Freigegeben: {text}', declined: 'Abgelehnt: {text}', by: '{name}, {time}', set: 'Als Ergebnis festhalten', wasSet: 'Ergebnis: {text}', remove: 'Doch nicht das Ergebnis', removed: 'Ergebnis entfernt' },
-  keys: { everywhere: 'Überall', list: 'Aufholen', next: 'Nächste Unterhaltung', previous: 'Vorige Unterhaltung', reply: 'Antworten', sendDone: 'Senden und erledigt', firstNew: 'Erste neue Nachricht', nextNew: 'Nächste Unterhaltung mit Neuem', read: 'Thread schließen, dann als gelesen markieren', messages: 'Auf einer Nachricht', react: 'Reagieren', thread: 'Ihren Thread öffnen', out: 'Zurück in den Kanal', edit: 'Eigene Nachricht bearbeiten', later: 'Später', regions: 'Auf dem Bildschirm', nextRegion: 'Nächster Bereich', previousRegion: 'Voriger Bereich' },
+  keys: { everywhere: 'Überall', filters: 'Suchen mit Filtern', list: 'Aufholen', next: 'Nächste Unterhaltung', previous: 'Vorige Unterhaltung', reply: 'Antworten', sendDone: 'Senden und erledigt', firstNew: 'Erste neue Nachricht', nextNew: 'Nächste Unterhaltung mit Neuem', read: 'Thread schließen, dann als gelesen markieren', messages: 'Auf einer Nachricht', react: 'Reagieren', thread: 'Ihren Thread öffnen', out: 'Zurück in den Kanal', edit: 'Eigene Nachricht bearbeiten', later: 'Später', regions: 'Auf dem Bildschirm', nextRegion: 'Nächster Bereich', previousRegion: 'Voriger Bereich' },
   refused: {
     server: 'Der Server hat es nicht angenommen.',
     offline: 'Es gibt keine Verbindung. Versuche es wieder, sobald sie da ist.',
