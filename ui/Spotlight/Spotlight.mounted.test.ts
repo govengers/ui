@@ -172,6 +172,16 @@ test('a row holds nothing to stop at: Tab goes on behind it, and the focus is on
   end()
 })
 
+test('Tab goes to what is shown also where a list has given its stop to another row', async () => {
+  const { by, end } = stage('<ul><li><button id="first" type="button">Confirm</button></li><li><button id="second" type="button" tabindex="-1">Confirm</button></li></ul><button id="after" type="button">After</button>', { target: target('second'), canNext: true, closable: false })
+  await wait(30)
+  key(document.activeElement!, 'Tab')
+  expect(document.activeElement).toBe(by('second'))
+  key(by('second'), 'Tab', { shiftKey: true })
+  expect(bubble()!.contains(document.activeElement)).toBe(true)
+  end()
+})
+
 test('the focus is never lost on the way: the card takes it, and after a closing word it is where the last thing stands', async () => {
   const { more, by, end } = stage('<input id="name"><button id="save" type="button">Save</button>', { target: target('name'), step: 1 })
   await wait(30)
@@ -186,6 +196,23 @@ test('the focus is never lost on the way: the card takes it, and after a closing
   await settle()
   expect(document.activeElement).toBe(by('save'))
   end()
+})
+
+test('who uses the target by key goes on by key: the card takes the focus back from the row the page went on to, not from a finger', async () => {
+  for (const hand of ['key', 'pointer']) {
+    const { more, by, end } = stage('<button id="first" type="button">Confirm</button><button id="second" type="button">Confirm</button><button id="all" type="button">Confirm all</button>', { target: target('first'), step: 1 })
+    await wait(30)
+    by('first').focus()
+    if (hand === 'key') key(by('first'), 'Enter')
+    else by('first').dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    by('first').click()
+    by('second').focus()
+    await wait(5)
+    more.value = { target: target('all'), step: 2, canNext: true }
+    await wait(30)
+    expect(document.activeElement).toBe(hand === 'key' ? bubble()!.querySelector('[data-variant="primary"]') : by('second'))
+    end()
+  }
 })
 
 test('a press on a label counts once, and one that ended the hint counts for nothing', async () => {

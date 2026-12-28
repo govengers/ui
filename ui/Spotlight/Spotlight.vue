@@ -126,16 +126,24 @@ const me = Symbol('spotlight')
 let opener: HTMLElement | null = null
 /** What was shown last: a closing word in the middle of the page is about nothing. */
 let last: HTMLElement | null = null
-/** What held the focus has gone, or was left on the way here: the card takes it, or Tab would begin at the top. From the card it goes on to a button that came later. */
+/** The last target was used by key, and nothing has been shown since. */
+let byKey = false
+/**
+ * What held the focus has gone, or was left on the way here: the card takes it, or Tab would begin at the top. From the card it goes on to a button that came later.
+ * Who used the last target by key goes on by key: what the page handed the focus to meanwhile, the next row of a list, is not what is shown now.
+ */
 function takeUp(): void {
-  if (wanted.value && !props.acting && [document.body, bubble.value].includes(document.activeElement as HTMLElement)) focus()
+  const held = document.activeElement as HTMLElement
+  const elsewhere = byKey && !stage.element()?.contains(held)
+  byKey = false
+  if (wanted.value && !props.acting && (elsewhere || [document.body, bubble.value].includes(held))) focus()
 }
 watch(wanted, async (open) => {
   if (open) {
     opener = document.activeElement as HTMLElement | null
     keys.value = opener !== document.body && opener?.matches(':focus-visible') === true
     shown.value = true
-    missing.value = met = ready.value = false
+    missing.value = met = ready.value = byKey = false
     stack.push(me)
     listen(true)
     await nextTick()
@@ -196,6 +204,7 @@ function onUse(event: Event): void {
   if (event.type === 'click' ? field !== null || !(from.closest('a[href], button, summary, [role="button"], [role="option"], [role="menuitem"], [role="tab"], [role="switch"], [tabindex]') || from.matches('input') || target === from) : field === null) return
   // Leaving a field for Next says so a moment after Next has gone on: that is about the step before.
   const said = place.value
+  byKey = keys.value
   setTimeout(() => { if (wanted.value && place.value === said) emit('acted') })
 }
 
@@ -244,6 +253,8 @@ function step(from: Element | null, back: boolean): boolean {
   const stops = (root: HTMLElement) => controlsIn(root).filter(control => control.tabIndex >= 0)
   const own = stops(bubble.value)
   const theirs = target ? stops(target) : []
+  // In a list with one stop for Tab the others wait for the arrow keys: what is shown can be gone to all the same.
+  if (target && theirs.length === 0) theirs.push(...controlsIn(target).slice(0, 1))
   // A row or a card holds nothing to stop at: the way goes on behind it.
   if (target && theirs.length === 0) theirs.push(...stops(openDialog() ?? document.body).filter(control => !bubble.value!.contains(control) && target.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 1))
   if (!back && from === own.at(-1) && theirs[0]) theirs[0].focus()
