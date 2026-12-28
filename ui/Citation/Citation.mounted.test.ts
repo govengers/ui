@@ -72,3 +72,27 @@ test('Citation is one mark of its own', async () => {
   await settle()
   expect(view.root.querySelector('blockquote')!.textContent).toBe('At 7 °C or below.')
 })
+
+test('the next number takes over: only one says that it is open, and a source that is gone leads nowhere', async () => {
+  const { view, marks } = await mountText('Cold [1], old [2]')
+  marks()[0]!.click()
+  await settle()
+  marks()[1]!.click()
+  await settle()
+  expect(marks().map((mark) => mark.getAttribute('aria-expanded'))).toEqual([null, 'true'])
+  expect([...view.root.querySelectorAll('.ui-citation-text__source')].map((one) => one.localName)).toEqual(['button', 'div', 'a'])
+})
+
+test('without anybody who listens there is no Open on a source without an address', async () => {
+  const view = mount(CitationText as Component, () => ({ sources, list: true }), { default: () => h('p', 'Cold [1], as agreed [3]') })
+  await settle()
+  const [cold, agreed] = view.root.querySelectorAll<HTMLButtonElement>('.ui-citation-mark')
+  cold!.click()
+  await settle()
+  const card = view.root.querySelector('[popover]')!
+  expect(card.querySelector('button, a')).toBeNull()
+  agreed!.click()
+  await settle()
+  expect(card.querySelector('a')!.getAttribute('href')).toBe('#terms')
+  expect(view.root.querySelectorAll('ol button')).toHaveLength(0)
+})

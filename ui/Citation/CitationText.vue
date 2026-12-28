@@ -2,9 +2,10 @@
 // CitationText: a text with numbers in brackets, `[2]`, whose sources are known: each number becomes a
 // button that opens the passage. The text comes through the slot from any renderer and may still grow.
 // Under it, on request, all sources in a list that opens.
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
+import { controlsIn } from '../focus'
 import { follow } from '../place'
 import CitationCard from './CitationCard.vue'
 import { markCitations, type CitationSource } from './citations'
@@ -20,6 +21,9 @@ const emit = defineEmits<{
   open: [source: CitationSource, n: number]
 }>()
 const { t } = useI18n()
+/** Without an address and without anybody who listens there is nowhere to go. */
+const instance = getCurrentInstance()
+const canOpen = (): boolean => instance?.vnode.props?.['onOpen'] !== undefined
 
 const text = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
@@ -57,6 +61,7 @@ async function onClick(event: MouseEvent): Promise<void> {
   if (!target || !panel.value) return
   if (isOpen()) panel.value.hidePopover()
   if (target === closing) return void (closing = null)
+  mark?.removeAttribute('aria-expanded')
   mark = target
   shown.value = Number(target.dataset['source'])
   await nextTick()
@@ -68,10 +73,21 @@ async function onClick(event: MouseEvent): Promise<void> {
   if (event.detail === 0) panel.value.focus()
 }
 function onToggle(event: Event): void {
-  if ((event as ToggleEvent).newState === 'open') return
+  // Closed and opened at the next number in one press: it is told once, late.
+  if ((event as ToggleEvent).newState === 'open' || isOpen()) return
   leave()
   mark?.removeAttribute('aria-expanded')
 }
+/** The card stands at the end of the page's order: Tab leaves it to where the number stands, so the way through the text goes on. */
+function onTab(event: KeyboardEvent): void {
+  const stops = controlsIn(panel.value!).filter((control) => control !== panel.value)
+  if (document.activeElement !== (event.shiftKey ? stops[0] : stops.at(-1)) && document.activeElement !== panel.value) return
+  if (!event.shiftKey && document.activeElement === panel.value && stops.length > 0) return
+  panel.value!.hidePopover()
+  mark?.focus()
+  if (event.shiftKey) event.preventDefault()
+}
+const wayTo = (source: CitationSource): 'a' | 'button' | 'div' => (source.gone ? 'div' : source.href ? 'a' : canOpen() ? 'button' : 'div')
 function open(n: number): void {
   if (isOpen()) panel.value?.hidePopover()
   emit('open', props.sources[n - 1]!, n)
@@ -85,14 +101,17 @@ function open(n: number): void {
       <summary>{{ t('ui.sources', { n: sources.length }, sources.length) }}<Icon name="chevron-right" size="sm" /></summary>
       <ol role="list">
         <li v-for="(source, index) in sources" :key="index">
-          <component :is="source.href ? 'a' : 'button'" :type="source.href ? undefined : 'button'" :href="source.href" class="ui-citation-text__source" @click="open(index + 1)">
-            <span class="ui-citation-text__n">{{ index + 1 }}</span><span class="ui-citation-text__title">{{ source.title }}</span><span v-if="source.place" class="ui-citation-text__place">{{ source.place }}</span>
+          <component
+            :is="wayTo(source)" :type="wayTo(source) === 'button' ? 'button' : undefined" :href="wayTo(source) === 'a' ? source.href : undefined" class="ui-citation-text__source"
+            v-on="wayTo(source) === 'div' ? {} : { click: () => open(index + 1) }"
+          >
+            <span class="ui-citation-text__n">{{ index + 1 }}</span><span class="ui-citation-text__title">{{ source.title }}</span><span v-if="source.gone || source.place" class="ui-citation-text__place">{{ source.gone ? t('ui.sourceMissing') : source.place }}</span>
           </component>
         </li>
       </ol>
     </details>
-    <div ref="panel" popover role="dialog" tabindex="-1" class="ui-citation-text__card ui-panel" :aria-label="shown ? sources[shown - 1]?.title : undefined" @toggle="onToggle">
-      <CitationCard v-if="shown && sources[shown - 1]" :source="sources[shown - 1]!" can-open @open="open(shown)" />
+    <div ref="panel" popover role="dialog" tabindex="-1" class="ui-citation-text__card ui-panel" :aria-label="shown ? sources[shown - 1]?.title : undefined" @toggle="onToggle" @keydown.tab="onTab">
+      <CitationCard v-if="shown && sources[shown - 1]" :source="sources[shown - 1]!" :can-open="canOpen()" @open="open(shown)" />
     </div>
   </div>
 </template>
@@ -114,7 +133,7 @@ function open(n: number): void {
 .ui-citation-text__place { grid-column: 2; color: var(--ui-muted); font-size: var(--ui-text-xs); overflow-wrap: anywhere; }
 @media (hover: hover) {
   .ui-citation-text__sources > summary:hover { color: var(--ui-ink); }
-  .ui-citation-text__source:hover { background: var(--ui-surface-2); }
+  .ui-citation-text__source:is(a, button):hover { background: var(--ui-surface-2); }
 }
 @media (pointer: coarse) {
   .ui-citation-text__sources > summary, .ui-citation-text__source { min-height: var(--ui-touch-min); align-content: center; }

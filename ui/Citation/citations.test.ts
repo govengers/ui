@@ -9,12 +9,13 @@ function marked(html: string) {
   return { root, made, again: () => markCitations(root, sources, () => 'again') }
 }
 
-test('a number in brackets becomes a button with the name of its source, together with its word and full stop', () => {
+test('a number in brackets becomes a button with the name of its source, behind its word and the full stop', () => {
   const { root, made } = marked('<p>The limit is 20 minutes [1]. The rest [2][1]</p>')
   expect(made).toBe(3)
   expect([...root.querySelectorAll('button')].map((mark) => [mark.textContent, mark.getAttribute('aria-label'), mark.type])).toEqual([['1', 'Source 1: Handbook', 'button'], ['2', 'Source 2: Incident', 'button'], ['1', 'Source 1: Handbook', 'button']])
-  expect([...root.querySelectorAll('.ui-citation-keep')].map((one) => one.textContent)).toEqual(['minutes1.', 'rest21'])
-  expect(root.textContent).toBe('The limit is 20 minutes1. The rest21')
+  expect([...root.querySelectorAll('.ui-citation-keep')].map((one) => one.textContent)).toEqual(['minutes.1', 'rest21'])
+  expect(root.textContent).toBe('The limit is 20 minutes.1 The rest21')
+  expect(marked('<p>(see the handbook [1]).</p>').root.textContent).toBe('(see the handbook1).')
 })
 
 test('a number without a source, code, a link and a list without citations stay as they are', () => {
@@ -33,7 +34,7 @@ test('a text that is marked already gets nothing new, so the page is not drawn a
 
 test('the text around stays in order', () => {
   const { root } = marked('<p><strong>14 minutes</strong> [2], and then [3] nothing</p>')
-  expect(root.querySelector('p')!.textContent).toBe('14 minutes 2, and then [3] nothing'.replace('minutes 2', 'minutes2'))
+  expect(root.querySelector('p')!.textContent).toBe('14 minutes,2 and then [3] nothing')
 })
 
 test('what is selected stays selected when the sources come later', () => {

@@ -4,7 +4,7 @@ tier: primitive
 group: Agents
 line: A number behind a sentence that opens its source, also in an agent's text
 intent: [citations, sources, references, footnotes, inline citation, source preview, grounding, where does this come from, agent answer with sources]
-uses: [Button, Icon, place, Popover]
+uses: [Button, focus, Icon, place, Popover]
 livewire: false
 status: ready
 laws: [cognitive-load, law-of-proximity]
@@ -14,7 +14,8 @@ laws: [cognitive-load, law-of-proximity]
 
 A small number at the end of a sentence. A press shows the passage word for word, then what it is and where, and a way
 to open it. `CitationText` makes such numbers out of `[2]` in a text somebody else wrote, while it is still being
-written, and lists all sources under it. `Citation` is one number in a text of your own.
+written, and lists all sources under it. `Citation` is one number in a text of your own. The number stands behind the full stop, as in
+print, and it moves there by itself when the model wrote it before.
 
 ## When to use it
 
@@ -70,7 +71,7 @@ Do not load:
 
 | Event | Payload | When |
 |-------|---------|------|
-| `open` | `source` | Open on the card. A source with an `href` opens there by itself, too. `CitationText` adds the number |
+| `open` | `source` | Open on the card or in the list. A source with an `href` opens there by itself, too. `CitationText` adds the number. When the page does not listen, a source without an `href` has no Open |
 
 ## Slots
 
@@ -78,7 +79,8 @@ Do not load:
 
 ## Keys
 
-The number is a button. Enter opens the card with the focus on it, Tab goes to Open, Escape back to the number.
+The number is a button. Enter opens the card with the focus on it, Tab goes to Open and then on in
+the text behind the number, Escape and Shift+Tab back to the number.
 
 ## Motion
 
@@ -91,7 +93,7 @@ The card stands at once; the list under the text opens with its chevron.
 ## Agent
 
 Each number is a button with the name of its source, the card a dialog with its title. The numbers are not
-copied along with the text.
+copied along with the text, and MessageList does not read them out (`data-unspoken`).
 
 ## Gotchas
 
@@ -100,4 +102,5 @@ copied along with the text.
 - Give the passage. A list of titles proves nothing; the sentence somebody can compare does.
 - Marks are made in the page after the renderer has drawn. It has to draw its blocks anew when they change
   (`v-html`), as MarkdownView does; single text nodes a template updates in place are not followed.
+- In a text of your own write it right behind the stop, without a space: `came too late.<Citation :n="1" :source="terms" />`.
 - Code, links and what stands under `data-citations="off"` are left alone.

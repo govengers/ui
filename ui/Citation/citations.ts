@@ -19,8 +19,9 @@ export interface CitationSource {
 
 /**
  * Marks as they are written, brackets around the number of a source, from 1, with the end of the word
- * before them and the full stop behind: a line may break before a button, whatever character stands
- * beside it, so the three are kept together by hand.
+ * before them and the full stop behind. The number is set after the stop, as in print: before it the
+ * stop floats behind the box. A line may break before a button, whatever character stands beside it, so
+ * the three are kept together by hand.
  */
 const pattern = /([^\s[]{0,24}?)[^\S\n]*(\[\d{1,3}\](?:\s*\[\d{1,3}\])*)([.,;:!?)]*)/g
 /** Numbers in brackets that are something else: code, the words of a link, a mark that is made already. */
@@ -43,7 +44,8 @@ export function markCitations(root: Element, sources: readonly CitationSource[],
       if (!numbers.some((n) => sources[n - 1])) continue
       const together = document.createElement('span')
       together.className = 'ui-citation-keep'
-      together.append(word, ...numbers.map((n) => (sources[n - 1] ? button(n, name(n, sources[n - 1]!)) : ` [${n}]`)), stop)
+      const marks = numbers.map((n) => (sources[n - 1] ? button(n, name(n, sources[n - 1]!)) : ` [${n}]`))
+      together.append(word, ...(stop.startsWith(')') ? [...marks, stop] : [stop, ...marks]))
       made += numbers.filter((n) => sources[n - 1]).length
       const cut = node.splitText(match.index)
       cut.splitText(whole.length)
@@ -58,6 +60,7 @@ function button(n: number, label: string): HTMLButtonElement {
   mark.type = 'button'
   mark.className = 'ui-citation-mark'
   mark.dataset['source'] = String(n)
+  mark.dataset['unspoken'] = ''
   mark.setAttribute('aria-haspopup', 'dialog')
   mark.setAttribute('aria-label', label)
   mark.textContent = String(n)

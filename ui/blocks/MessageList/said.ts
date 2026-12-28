@@ -9,6 +9,8 @@ export const mostSaid = 3
 export function spokenText(row: Element | null): string {
   return [...(row?.querySelectorAll('[data-spoken]') ?? [])].filter((part) => !part.querySelector('[data-spoken]')).map((part) => {
     const copy = part.cloneNode(true) as Element
+    // The number of a source is for the eye.
+    for (const mark of copy.querySelectorAll('[data-unspoken]')) mark.remove()
     // textContent knows neither: the words around a line break would run into one, a picture would be silent.
     for (const gap of copy.querySelectorAll('br, img')) gap.replaceWith(` ${gap.getAttribute('alt') ?? ''} `)
     return copy.textContent?.replace(/\s+/g, ' ').trim() ?? ''
