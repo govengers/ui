@@ -134,10 +134,8 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
         <PaneHead v-else-if="current && row" ref="head" :title="senderOf(current)" :subtitle="current.kind === 'bill' && room !== 'narrow' ? `${about(row)}, ${came(current.row)}` : about(row)">
           <template v-if="bill && !original" #actions><Button variant="ghost" :label="t('accounting.bills.discard')" data-action="discardBill" @click="discard()"><template #icon><Icon name="trash-2" /></template></Button></template>
         </PaneHead>
+        <!-- The fields come first for the keyboard: from the name of a document, Tab leads into them and not through the size of the page. -->
         <div v-if="current && row" class="work" :data-tall="tall || undefined">
-          <DocumentPages class="paper" :document="current" :link="link">
-            <template #tools><Button class="taller" size="sm" variant="ghost" :label="t(`accounting.bills.paper.${tall ? 'shorter' : 'taller'}`)" @click="tall = !tall"><template #icon><Icon :name="tall ? 'chevron-up' : 'chevron-down'" /></template></Button></template>
-          </DocumentPages>
           <div class="side">
             <div class="content">
               <Skeleton v-if="loading" :lines="9" />
@@ -155,6 +153,9 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
               <Button v-if="other" :data-action="other.action" @click="other.run()">{{ other.label }}</Button>
             </PaneFoot>
           </div>
+          <DocumentPages class="paper" :document="current" :link="link">
+            <template #tools><Button class="taller" size="sm" variant="ghost" :label="t(`accounting.bills.paper.${tall ? 'shorter' : 'taller'}`)" @click="tall = !tall"><template #icon><Icon :name="tall ? 'chevron-up' : 'chevron-down'" /></template></Button></template>
+          </DocumentPages>
         </div>
         <div v-else class="alone"><AllChecked ref="cleared" /></div>
       </template>
@@ -172,18 +173,18 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
 .thumb[data-slip] { inline-size: 1.625rem; margin-inline: .125rem; }
 
 .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(23rem, 41%, 28rem); }
-.paper { min-height: 0; }
+.paper { order: -1; min-height: 0; }
 .taller { display: none; }
 .side { container: desk / inline-size; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
 .content { flex: 1; padding: var(--ui-space-4) var(--ui-space-5); }
 .foot { padding-inline: var(--ui-space-5); }
 /* No room for both: the paper is a strip that stays while the fields pass under it. */
 @container ui-pane (max-width: 47rem) {
-  .work { display: block; overflow-y: auto; }
-  .paper { position: sticky; inset-block-start: 0; z-index: 1; block-size: 36dvh; border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+  .work { display: flex; flex-direction: column; overflow-y: auto; }
+  .paper { flex: none; position: sticky; inset-block-start: 0; z-index: 1; block-size: 36dvh; border-block-end: var(--ui-border-width) solid var(--ui-divider); }
   .work[data-tall] .paper { block-size: calc(100% - var(--ui-control-h) - 2 * var(--ui-space-3)); }
   .taller { display: inline-flex; }
-  .side { overflow: visible; border: 0; }
+  .side { flex: 1 0 auto; overflow: visible; border: 0; }
   .content { padding-inline: var(--ui-page-p); }
   .content :deep(:is(input, button, textarea)) { scroll-margin-block: calc(36dvh + var(--ui-space-8)) calc(var(--ui-control-h) + var(--ui-space-8)); }
   .foot { padding-inline: var(--ui-page-p); }

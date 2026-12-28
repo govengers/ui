@@ -61,6 +61,12 @@ describe('to check', () => {
     expect([books.bills['b15'], tabs(root)]).toEqual([undefined, ['To check 4', 'To pay 4', 'All 15']])
   })
 
+  test('from the name of a document the keyboard goes into its fields, not through the size of the page', async () => {
+    const { root } = await open('/bills?id=b14')
+    const [first] = all(root, '[data-pane="main"] :is(input, button)').filter((each) => each.dataset['action'] !== 'discardBill')
+    expect(first).toBe(field(root, 'no'))
+  })
+
   test('Jonas gets it with a question that is written already, and can be relieved of it', async () => {
     const { root } = await open('/bills?id=b16')
     await press(button(root, 'Return to Jonas'))
