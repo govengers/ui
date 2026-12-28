@@ -21,8 +21,13 @@ What a page can rely on:
   site looks now. Setting `look` fades the whole document over; nothing else has to be animated.
 - **The address** carries `look`, `theme` and `density`. The frame puts them on every link and keeps them out
   of the router: a page never reads or writes them, and must not use these names in its own query.
-- **`virtual:catalog`**: every piece with name, address, group, line and search words (`catalog-types.ts`).
+- **`virtual:catalog`**: every piece with name, address, group, line and search words (`catalog-types.ts`), and
+  `madeWith`: the components each sample application imports, read from its code.
+- **A new sample application** appears by itself on the start page, in `/apps` and in the search once it stands in
+  `samples/index.ts`. What the site says about it stands in `apps/about.ts`: only what a person can read or do there.
 - **`live.ts`**: the fake server for demos. A route that mounts a piece has `beforeEnter: needLive`, or calls it.
+- **Keys** go through `ui/shortcuts.ts`; the list behind `?` and its switch stand in `frame/SiteFrame.vue`.
+- **A frame** whose address changes gets a new `:key`: sent on, it adds a step to the Back button of the page.
 - **`openSearch('side panel')`** (`search/open.ts`) opens the search with a text.
 - **Room**: `main` brings the padding; bar, page and foot share `--site-edge` and stop at 90rem.
 - `phone` (`screen.ts`) is true up to 48rem, where the pieces turn to their phone layout.
