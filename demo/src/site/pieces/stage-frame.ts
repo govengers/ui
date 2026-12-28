@@ -20,7 +20,7 @@ export interface StageState {
   open: boolean
 }
 
-export type ToStage = { to: 'stage'; state: StageState }
+export type ToStage = { to: 'stage'; state: Partial<StageState> }
 export type FromStage = { from: 'stage'; ready?: true; height?: number; failed?: string }
 
 /** The address of the stage alone. `?bare=1` is the site without its frame, as for a sample application. */

@@ -3,10 +3,10 @@
 // screen, made to fit, out of reach for mouse, keyboard and screen reader. It is made when it comes
 // near the screen. What opens a panel by itself gets a document of its own, or the panel would
 // leave the picture: open popovers lie over the whole page.
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onErrorCaptured, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onErrorCaptured, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { previews } from 'virtual:previews'
 import { density, preset, theme } from '../../presets'
-import { stageAddress } from './stage-frame'
+import { stageAddress, type ToStage } from './stage-frame'
 import type { Entry } from './types'
 import { provideOwnRouter } from './own-router'
 import { later, whenNear } from './queue'
@@ -81,7 +81,8 @@ function give(): void {
   void nextTick(() => {
     if (!frame.value) return
     const { clientWidth, clientHeight } = frame.value
-    const width = Math.max(clientWidth, layout.value ?? 480)
+    // A dialog needs a window around it, a list that is open its own height below the field.
+    const width = Math.max(clientWidth, props.entry.behind && props.entry.wide && window.innerWidth >= 640 ? 1000 : props.entry.behind || props.entry.alone ? 480 : 640)
     page.value = { width: `${width}px`, height: `${(clientHeight * width) / clientWidth}px`, scale: String(clientWidth / width) }
   })
 }
@@ -90,13 +91,18 @@ onMounted(() => { cancel = whenNear(frame.value!, () => { cancel = later(() => v
 onBeforeUnmount(() => { cancel(); clearTimeout(again); sizes.disconnect() })
 watch([preset, density], () => nextTick(measure))
 
-const address = computed(() => stageAddress(import.meta.env.BASE_URL, { piece: props.entry.path, example: 0, look: preset.value, theme: theme.value, density: density.value, open: true }))
+/** The address it opens at. A new look is told to it: another address would load it again and add a step to the Back button. */
+const address = stageAddress(import.meta.env.BASE_URL, { piece: props.entry.path, example: 0, look: preset.value, theme: theme.value, density: density.value, open: true })
+const inside = useTemplateRef<HTMLIFrameElement>('document')
+function tell(): void {
+  inside.value?.contentWindow?.postMessage({ to: 'stage', state: { look: preset.value, theme: theme.value, density: density.value } } satisfies ToStage, location.origin)
+}
+watch([preset, theme, density], tell)
 </script>
 
 <template>
   <div ref="frame" class="preview" inert aria-hidden="true" :data-top="(state === 'here' && fit.top) || undefined" :data-page="entry.tier === 'page' || undefined">
-    <!-- A new frame for a new address: one that is sent on adds a step to the Back button of the page. -->
-    <iframe v-if="state === 'framed'" :key="address" class="document" :src="address" :style="page" title="" loading="lazy" tabindex="-1" />
+    <iframe v-if="state === 'framed'" ref="document" class="document" :src="address" :style="page" title="" @load="tell" loading="lazy" tabindex="-1" />
     <div v-else-if="state === 'here'" ref="inner" class="inner" :data-settled="settled || undefined" :style="{ width: layout ? `${layout}px` : undefined, height: fit.height, '--_scale': fit.scale }">
       <component :is="view" />
     </div>
