@@ -13,7 +13,7 @@ beforeEach(() => { dropped = [] })
 const rowHeight = 40
 const rect = (left: number, top: number, width: number, height: number): DOMRect => ({ left, top, width, height, x: left, y: top, right: left + width, bottom: top + height, toJSON: () => null })
 /** A list of rows of 40 px, drawn as a consumer would. */
-function list(options: Partial<DragOptions<number>> & { keys?: boolean; inner?: () => unknown } = {}) {
+function list(options: Partial<DragOptions<number>> & { keys?: boolean; inner?: () => unknown; press?: () => void } = {}) {
   const items = ref(['a', 'b', 'c', 'd'].map((id) => ({ id })))
   let drag!: ReturnType<typeof useDrag<number>>
   view = mount(defineComponent(() => {
@@ -32,7 +32,7 @@ function list(options: Partial<DragOptions<number>> & { keys?: boolean; inner?: 
     return () => h('main', [h('ul', shown.value.map((entry) => (entry.kind === 'gap'
       ? h('li', { key: 'gap', class: 'gap' })
       : h('li', { key: entry.item.id, id: entry.item.id, tabindex: options.keys ? 0 : undefined, ...drag.item(entry.item.id, { keys: options.keys ?? false }) }, [
-          entry.item.id, options.inner?.() as never, options.keys ? undefined : h('button', { type: 'button', ...drag.grip(entry.item.id) }),
+          entry.item.id, options.inner?.() as never, options.keys ? undefined : h('button', { type: 'button', ...drag.grip(entry.item.id, options.press ? { press: options.press } : {}) }),
         ])))), h(drag.Words), h('button', { id: 'other' })])
   }))
   const boxes = Element.prototype.getBoundingClientRect
@@ -512,8 +512,12 @@ describe('by keyboard', () => {
   })
   test('a button in a thing that is its own grip keeps its Space', () => {
     const { row, drag } = list({ keys: true, inner: () => h('button', { class: 'more' }) })
-    expect(key(row('b').querySelector('.more')!, ' ').defaultPrevented).toBe(false)
-    expect(drag.lift.value).toBeNull()
+    const more = row('b').querySelector('.more')!
+    expect(key(more, ' ').defaultPrevented).toBe(false)
+    // A browser presses it when Space comes up.
+    const up = new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true })
+    more.dispatchEvent(up)
+    expect([up.defaultPrevented, drag.lift.value]).toEqual([false, null])
   })
   test('a thing that is its own grip opens with Enter and lifts with Space; other keys go through', () => {
     const { row, drag } = list({ keys: true })
@@ -669,6 +673,40 @@ test('move does the same without a drag, for a menu', async () => {
   expect([dropped.length, said()]).toEqual([1, 'Move of a cancelled'])
 })
 
+describe('while somebody else works', () => {
+  test('what is in the hand and taken away is said by its name, and the next one has the focus', async () => {
+    const { items, grip, said, drag } = list()
+    grip('b').focus()
+    key(grip('b'), ' ')
+    items.value = items.value.filter(({ id }) => id !== 'b')
+    await settle(2)
+    expect([drag.lift.value, said(), document.activeElement === grip('c')]).toEqual([null, 'Somebody else has taken b away.', true])
+  })
+  test('one of a selection that is held back now is not counted any more, before it is let go', async () => {
+    const closed = ref<string[]>([])
+    const { row, drag, said } = list({ along: () => ['b', 'c'], from: (id, ids) => (closed.value.includes(id) ? undefined : inOrder(() => ['a', 'b', 'c', 'd']).from(id, ids)) })
+    pointer(row('b'), 'pointerdown', 60)
+    pointer(window, 'pointermove', 5)
+    await nextTick()
+    expect(ghosts()[0]!.textContent).toBe('b and c')
+    closed.value = ['c']
+    await nextTick()
+    expect([ghosts()[0]!.textContent, drag.lift.value?.ids]).toEqual(['b', ['b']])
+    expect(said()).toContain('b lifted')
+  })
+  test('the copy says what the thing says now', async () => {
+    const word = ref('10:55')
+    const { row } = list({ inner: () => h('time', word.value) })
+    pointer(row('b'), 'pointerdown', 60)
+    pointer(window, 'pointermove', 105)
+    await settle(1)
+    expect(ghosts()[0]!.textContent).toContain('10:55')
+    word.value = '11:15'
+    await settle(1)
+    expect(ghosts()[0]!.textContent).toContain('11:15')
+  })
+})
+
 test('what is held back is not moved from a menu either', async () => {
   const { drag, said } = list({ from: (id) => (id === 'a' ? undefined : 0) })
   drag.move('a', 3)
@@ -676,15 +714,18 @@ test('what is held back is not moved from a menu either', async () => {
   expect([dropped, said()]).toEqual([[], ''])
 })
 
-test('a grip with a press of its own opens it with a click, and lifts with the keys', () => {
+test('a grip with a press of its own opens it with a click or Enter, and lifts with Space', () => {
   let pressed = 0
-  const { drag, grip } = list()
-  const bound = drag.grip('a', { press: () => (pressed += 1) })
-  expect(bound).not.toHaveProperty('aria-pressed')
-  bound.onClick(new MouseEvent('click'))
+  const { drag, grip } = list({ press: () => (pressed += 1) })
+  expect(grip('a').hasAttribute('aria-pressed')).toBe(false)
+  grip('a').click()
   expect([pressed, drag.lift.value]).toEqual([1, null])
+  // Left alone, the browser makes a click of it.
+  expect([key(grip('a'), 'Enter').defaultPrevented, drag.lift.value]).toEqual([false, null])
   key(grip('a'), ' ')
   expect(drag.lift.value?.ids).toEqual(['a'])
+  // One that is lifted it puts down.
+  expect([key(grip('a'), 'Enter').defaultPrevented, drag.lift.value]).toEqual([true, null])
 })
 
 test('beside each other from right to left the arrows and the places go that way', () => {

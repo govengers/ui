@@ -328,6 +328,7 @@ export const messages = {
       singleKeysOff: 'Keys with a dashed frame do nothing now. Arrows, Enter, F keys and those with {key} work.',
       // drag (the words of a move, cardLifted to moveFailed, stand with Board)
       dragHelp: 'Space lifts it, the arrow keys move it, Space puts it down, Escape puts it back.',
+      dragGone: 'Somebody else has taken {card} away.',
       dragPosition: 'position {n} of {total}',
       dragKeys: 'Moving by keyboard',
       dragLift: 'Lift it, and put it down',
@@ -1603,6 +1604,7 @@ export const messages = {
       singleKeysOff: 'Tasten mit gestricheltem Rand tun jetzt nichts. Pfeile, Enter, F-Tasten und die mit {key} gehen.',
       // drag (die Worte für das Verschieben, cardLifted bis moveFailed, stehen bei Board)
       dragHelp: 'Leertaste hebt an, Pfeiltasten verschieben, Leertaste legt ab, Escape legt zurück.',
+      dragGone: 'Jemand anders hat {card} weggenommen.',
       dragPosition: 'Position {n} von {total}',
       dragKeys: 'Mit der Tastatur verschieben',
       dragLift: 'Anheben und ablegen',

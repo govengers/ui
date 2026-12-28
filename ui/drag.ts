@@ -75,6 +75,8 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
   const uid = useId()
   const help = `${uid}-help`
   const lift: ShallowRef<Lift<Spot> | null> = shallowRef(null)
+  /** What is in the hand, by name: when somebody else takes it away there is nobody left to ask. */
+  let named = ''
   const said = ref('')
   const ghost = createGhost()
   let press: Press | undefined
@@ -102,7 +104,8 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     const { width = 0, height = 0 } = press?.box ?? {}
     lift.value = { ids, by, spot, moved: false, mod: false, size: { width, height } }
     if (!document.getElementById(help)) console.warn('useDrag: <Words /> is not on the page, so a screen reader hears nothing of this')
-    said.value = t('ui.cardLifted', { card: options.name(ids), where: options.where(spot, ids, false) })
+    named = options.name(ids)
+    said.value = t('ui.cardLifted', { card: named, where: options.where(spot, ids, false) })
     return true
   }
 
@@ -193,9 +196,24 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     ghost.remove()
   }
 
-  // What was taken away by somebody else falls out of the hand.
+  // What was taken away by somebody else falls out of the hand, and the next one has the focus.
   watch(() => lift.value !== null && home(lift.value.ids) === undefined, (gone) => {
-    if (gone) fallOut()
+    if (!gone || !lift.value) return
+    const { ids: [id], ids, by } = lift.value
+    const next = besides(ids)
+    fallOut()
+    said.value = t('ui.dragGone', { card: named })
+    if (by === 'keyboard') keepFocus(id, nextTick(), next)
+  })
+  // One of a selection: the others stay in the hand, and what is said of them is true at once, not only when they are let go.
+  watch(() => lift.value?.ids.slice(1).filter((id) => !movable(id)).length, (out) => {
+    if (!out || !lift.value) return
+    const [first, ...others] = lift.value.ids
+    const ids: Lift<Spot>['ids'] = [first, ...others.filter(movable)]
+    lift.value = { ...lift.value, ids }
+    named = options.name(ids)
+    ghost.rename(named)
+    if (lift.value.spot !== undefined) said.value = t('ui.cardLifted', { card: named, where: options.where(lift.value.spot, ids, lift.value.mod) })
   })
 
   // ---- The focus ----
@@ -237,7 +255,11 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     const at = all.indexOf(ids[0])
     return [...all.slice(at + 1), ...all.slice(0, Math.max(0, at)).reverse()].filter((id) => !ids.includes(id))
   }
-  onUpdated(restoreFocus)
+  onUpdated(() => {
+    restoreFocus()
+    // Somebody else may have changed what stands in it.
+    if (dragging()) ghost.renew(itemOf(lift.value!.ids[0]))
+  })
   const letFocusGo = (): void => {
     kept = undefined
   }
@@ -249,14 +271,16 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     else if (lift.value.ids[0] === id) putDown(true)
   }
 
-  function onKeydown(event: KeyboardEvent, id: string, button: boolean): void {
+  /** A control in a thing that takes the keys itself, a checkbox or a button at its end, keeps its Space. */
+  const inControl = (event: KeyboardEvent): boolean => (event.target as Element).closest(`${controls}, [data-drag-item]`) !== event.currentTarget
+
+  /** `opens`: Enter has something to open, the thing itself or the menu of its grip. */
+  function onKeydown(event: KeyboardEvent, id: string, opens: boolean): void {
     const current = lift.value
-    if (event.isComposing || event.defaultPrevented || (current && (current.ids[0] !== id || current.by === 'pointer'))) return
-    // A control in a thing that takes the keys itself, a checkbox or a button at its end, keeps its Space.
-    if (!button && (event.target as Element).closest(`${controls}, [data-drag-item]`) !== event.currentTarget) return
+    if (event.isComposing || event.defaultPrevented || inControl(event) || (current && (current.ids[0] !== id || current.by === 'pointer'))) return
     setMod(event)
-    // Enter on a thing that is its own grip opens it; it drops one that is lifted.
-    if (event.key === ' ' || (event.key === 'Enter' && (button || current))) {
+    // One that is lifted it puts down.
+    if (event.key === ' ' || (event.key === 'Enter' && (!opens || current))) {
       event.preventDefault()
       if (!event.repeat) toggle(id)
       return
@@ -281,7 +305,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
   }
   // Firefox presses a button when Space comes up, whatever happened when it went down.
   function onKeyup(event: KeyboardEvent): void {
-    if (event.key === ' ') event.preventDefault()
+    if (event.key === ' ' && !inControl(event)) event.preventDefault()
   }
   // A screen reader activates with a click; Safari does not focus what was clicked.
   function onClick(event: MouseEvent, id: string): void {
@@ -474,9 +498,9 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     for (const id of [...held]) if (!now?.ids.includes(id)) held.delete(id)
     for (const id of now?.ids ?? []) held.add(id)
   }, { flush: 'sync' })
-  const keys = (id: string, button: boolean) => ({
+  const keys = (id: string, opens: boolean) => ({
     'aria-describedby': help,
-    onKeydown: (event: KeyboardEvent) => onKeydown(event, id, button),
+    onKeydown: (event: KeyboardEvent) => onKeydown(event, id, opens),
     onKeyup,
     onFocusout: () => onFocusout(id),
   })
@@ -490,11 +514,11 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
       'data-lifted': held.has(id) ? lift.value?.by : undefined,
       style: { WebkitTouchCallout: 'none' } as const,
       onPointerdown: (event: PointerEvent) => onPointerdown(event, id),
-      ...(withKeys ? keys(id, false) : {}),
+      ...(withKeys ? keys(id, true) : {}),
     }),
     /**
      * For its handle, a `<button type="button">` with an icon in it. It brings its name along. `press`: what a tap or a
-     * click does, opening the menu with the ways that need no drag; the keys lift all the same.
+     * click does, and Enter, opening the menu with the ways that need no drag; Space lifts all the same.
      */
     grip: (id: string, { press }: { press?: (event: MouseEvent) => void } = {}) => ({
       'data-drag-grip': '',
@@ -502,7 +526,7 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
       ...(press ? {} : { 'aria-pressed': held.has(id) && lift.value?.ids[0] === id }),
       style: { touchAction: 'none' } as const,
       onClick: (event: MouseEvent) => (press ? press(event) : onClick(event, id)),
-      ...keys(id, true),
+      ...keys(id, press !== undefined),
     }),
     /** What a screen reader hears, and how the keys work: once, beside the things. */
     Words: (() => h('div', { class: 'ui-visually-hidden' }, [h('p', { id: help }, t('ui.dragHelp')), h('p', { 'aria-live': 'assertive' }, said.value)])) as FunctionalComponent,
@@ -653,6 +677,10 @@ function createGhost() {
     if (item && box?.dataset['dragGhost'] === 'copy') box.firstElementChild!.replaceChildren(...cloneOf(item).childNodes)
   }
 
+  function rename(label: string): void {
+    if (box?.dataset['dragGhost'] === 'label') box.firstElementChild!.textContent = label
+  }
+
   /** It flies into its place, new or old, and the thing itself appears when it is there. */
   async function land(item: HTMLElement | null): Promise<void> {
     const flying = box
@@ -669,7 +697,7 @@ function createGhost() {
     if (box === flying) remove()
   }
 
-  return { show, move, renew, land, remove, nowhere: (yes: boolean): void => void (box && (box.style.opacity = yes ? '0.6' : '')) }
+  return { show, move, renew, rename, land, remove, nowhere: (yes: boolean): void => void (box && (box.style.opacity = yes ? '0.6' : '')) }
 }
 
 /** A name hangs at the end of the pointer, below it, or above a finger, which would cover it; where the window ends, on the other side. */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, h, nextTick, ref, useTemplateRef, watch, type FunctionalComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Badge from './Badge/Badge.vue'
 import Checkbox from './Checkbox/Checkbox.vue'
@@ -10,6 +10,10 @@ import { toast } from './Toast/toast'
 import { inOrder, useDrag, withGap } from './drag'
 import { hold } from './focus'
 import { provideUndo } from './undo'
+
+/** When the van gets there, and by how much that is another time than before. */
+const Arrival: FunctionalComponent<{ at: string; by?: string | undefined }> = ({ at, by }) => h('span', { class: 'time', 'data-new': by === undefined ? undefined : '' }, by === undefined ? at : [at, h('span', { class: 'by' }, by)])
+Arrival.props = ['at', 'by']
 
 const { t } = useI18n()
 const { change } = provideUndo()
@@ -30,14 +34,15 @@ const placed = (ids: readonly string[], spot: number) => {
   return [...others.slice(0, spot), ...stops.value.filter((stop) => ids.includes(stop.id)), ...others.slice(spot)]
 }
 /** When the van gets there: it starts at half past seven and drives a quarter of an hour from stop to stop. */
-function timesOf(ordered: typeof stops.value): Map<string, string> {
+function arrivalsOf(ordered: typeof stops.value): Map<string, number> {
   let minutes = 450
   return new Map(ordered.map((stop) => {
     const at = minutes
     minutes += stop.minutes + 15
-    return [stop.id, `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`]
+    return [stop.id, at]
   }))
 }
+const clock = (at: number): string => `${String(Math.floor(at / 60)).padStart(2, '0')}:${String(at % 60).padStart(2, '0')}`
 const order = useDrag({
   ...inOrder(() => stops.value.map((stop) => stop.id)),
   along: (id) => (chosen.value.includes(id) ? chosen.value : []),
@@ -57,15 +62,20 @@ function whereOf(aimed: number, ids: readonly string[]): string {
   const after = order.lift.value?.moved === false ? stops.value : placed(ids, spot)
   const at = after.flatMap((stop, index) => (ids.includes(stop.id) ? [index + 1] : []))
   const together = at.at(-1)! - at[0]! === at.length - 1
-  return `${t('ui.dragPosition', { n: at.length > 1 && together ? `${at[0]} to ${at.at(-1)}` : at.join(', '), total: after.length })}, ${timesOf(after).get(ids[0]!)}`
+  return `${t('ui.dragPosition', { n: at.length > 1 && together ? `${at[0]} to ${at.at(-1)}` : at.join(', '), total: after.length })}, ${clock(arrivalsOf(after).get(ids[0]!)!)}`
 }
 const lifted = computed(() => stops.value.filter((stop) => order.lift.value?.ids.includes(stop.id)))
 /** Until it goes somewhere, and where letting go puts it back, everything stands as it did: only then is there a gap. */
 const going = computed(() => (order.lift.value?.moved && order.lift.value.spot !== undefined ? order.lift.value : null))
 const shown = computed(() => withGap(stops.value, going.value, going.value?.spot, lifted.value))
 /** In the order that is shown: so one sees what a place means before letting go. */
-const arrivals = computed(() => timesOf(going.value ? placed(going.value.ids, going.value.spot!) : stops.value))
-const planned = computed(() => timesOf(stops.value))
+const arrivals = computed(() => arrivalsOf(going.value ? placed(going.value.ids, going.value.spot!) : stops.value))
+const planned = computed(() => arrivalsOf(stops.value))
+/** "+45 min": who waits longer for it, and who gets the van sooner. */
+const laterBy = (id: string): string | undefined => {
+  const by = arrivals.value.get(id)! - planned.value.get(id)!
+  return by === 0 ? undefined : `${by > 0 ? '+' : '−'}${Math.abs(by)} min`
+}
 /** The ways without a drag: a tap or a click on the grip opens them. */
 const waysOf = (id: string): MenuItem[] => {
   const ids = chosen.value.includes(id) ? chosen.value : [id]
@@ -116,8 +126,9 @@ const filed = useDrag<string>({
     return key === 'ArrowLeft' || key === 'ArrowRight' ? 'desk' : undefined
   },
   drop: ({ ids: [id], spot }) => {
-    const before = papers.value
-    const { name } = before.find((paper) => paper.id === id)!
+    const at = papers.value.findIndex((paper) => paper.id === id)
+    const paper = papers.value[at]!
+    const { name } = paper
     const folder = open.value.find((each) => each.id === spot)
     // Closed since it was aimed there: the paper stays, and it is said why.
     if (!folder) {
@@ -127,11 +138,12 @@ const filed = useDrag<string>({
     return change({
       text: `Moved ${name} to ${folder.name}`,
       do: () => {
-        papers.value = before.filter((paper) => paper.id !== id)
+        papers.value = papers.value.filter((other) => other.id !== id)
         folder.count += 1
       },
+      // To its place on the desk, beside what has come there meanwhile.
       undo: () => {
-        papers.value = before
+        papers.value = [...papers.value.slice(0, at), paper, ...papers.value.slice(at)]
         folder.count -= 1
       },
     })
@@ -161,11 +173,11 @@ const foldersFor = (id: string): MenuGroup[] => [
       <TransitionGroup tag="ol" :name="order.lift.value?.by === 'keyboard' ? 'none' : 'ui-list'" class="rows" :data-moving="order.lift.value ? '' : undefined">
         <template v-for="entry in shown" :key="entry.kind === 'gap' ? 'gap' : entry.item.id">
           <li v-if="entry.kind === 'gap'" class="gap" aria-hidden="true">
-            <span v-for="stop in lifted" :key="stop.id" class="row"><span class="time" data-new>{{ arrivals.get(stop.id) }}</span><span class="what">{{ stop.name }}<span class="muted">{{ stop.what }}</span></span></span>
+            <span v-for="stop in lifted" :key="stop.id" class="row"><Arrival :at="clock(arrivals.get(stop.id)!)" :by="laterBy(stop.id)" /><span class="what">{{ stop.name }}<span class="muted">{{ stop.what }}</span></span></span>
           </li>
           <li v-else class="row" :data-chosen="chosen.includes(entry.item.id) || undefined" :data-hidden="entry.hidden || undefined" v-bind="order.item(entry.item.id)">
             <Checkbox :model-value="chosen" :value="entry.item.id" :label="entry.item.name" hide-label @update:model-value="chosen = $event as string[]" />
-            <span class="time" :data-new="arrivals.get(entry.item.id) !== planned.get(entry.item.id) || undefined">{{ arrivals.get(entry.item.id) }}</span>
+            <Arrival :at="clock(arrivals.get(entry.item.id)!)" :by="laterBy(entry.item.id)" />
             <span class="what">{{ entry.item.name }}<span class="muted">{{ entry.item.what }}</span></span>
             <Menu :items="waysOf(entry.item.id)" :label="t('ui.moveCard', { card: nameOf(chosen.includes(entry.item.id) ? chosen : [entry.item.id]) })">
               <template #trigger="{ toggle, expanded }">
@@ -199,7 +211,7 @@ const foldersFor = (id: string): MenuGroup[] => [
       <div class="folders">
         <h3 id="drag-folders">Folders</h3>
         <ul class="rows" aria-labelledby="drag-folders">
-          <li v-for="folder in folders" :key="folder.id" class="row folder" :data-folder="folder.id" :data-target="filed.lift.value?.spot === folder.id || undefined" :data-closed="folder.closed || undefined" :data-shut="shut === folder.id || undefined">
+          <li v-for="folder in folders" :key="folder.id" class="row folder" :data-folder="folder.id" :data-target="(filed.lift.value?.spot === folder.id && !folder.closed) || undefined" :data-closed="folder.closed || undefined" :data-shut="shut === folder.id || undefined">
             <Icon :name="folder.closed ? 'lock' : 'folder'" /><span class="what">{{ folder.name }}</span><Badge size="sm">{{ folder.count }}</Badge>
           </li>
         </ul>
@@ -234,7 +246,9 @@ const foldersFor = (id: string): MenuGroup[] => [
 .gap .muted { visibility: hidden; }
 /* An arrival that is another one than before. */
 .time[data-new] { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
-.time { min-width: 3rem; color: var(--ui-muted); }
+.time { flex: none; width: 4.25rem; color: var(--ui-muted); }
+/* Under the time, so that no name moves aside for it. */
+.time :deep(.by) { display: block; font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); white-space: nowrap; }
 .what { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .grip { display: grid; flex: none; place-items: center; width: var(--ui-control-h-sm); height: var(--ui-control-h-sm); padding: 0; border: 0; border-radius: var(--ui-radius-control); background: none; color: var(--ui-muted); cursor: inherit; }

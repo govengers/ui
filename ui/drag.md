@@ -62,7 +62,7 @@ beside the list there is none.
 | Answer | What |
 |--------|------|
 | `item(id)` | for the element of a thing: `v-bind`. `item(id, { keys: true })` when it has the focus itself and no grip: Space lifts, Enter stays its own. The element may be a `<button>`, and a handle inside one may be a thing of its own (Lanes: a bar and its two ends) |
-| `grip(id)` | for its handle, a `<button type="button">` with an icon; brings its name along. `grip(id, { press })`: a click or a tap calls `press`, which opens the menu with the ways that need no drag; Space and Enter lift all the same |
+| `grip(id)` | for its handle, a `<button type="button">` with an icon; brings its name along. `grip(id, { press })`: a click, a tap or Enter calls `press`, which opens the menu with the ways that need no drag; Space lifts all the same |
 | `Words` | a component, once beside the things: the live region and the help for the keys |
 | `lift` | what is in the hand, or null: `ids`, `by` (`pointer`, `keyboard`), `spot`, `moved`, `mod` (Ctrl or Cmd is held), `size` |
 | `move(id, spot)` | the same without a drag, for "Move up" in a menu; what `along` answers comes along, what `from` holds back stays, one of a selection too. Its promise says whether it went: a dialog waits for that before it closes |
@@ -72,10 +72,19 @@ beside the list there is none.
 <script setup lang="ts">
 const drag = useDrag({
   ...inOrder(() => stops.value.map((stop) => stop.id)),
+  // Moves it in `stops` at once and asks the server; refused, it goes back and a toast says why (`change` of ui/undo.ts).
   drop: ({ ids: [id], spot }) => moveStop(id, spot),
   name: ([id]) => stopOf(id).name,
   where: (spot) => t('ui.dragPosition', { n: spot + 1, total: stops.value.length }),
 })
+// Without a drag: from the menu on the grip.
+const waysOf = ({ id }: Stop) => {
+  const at = stops.value.findIndex((stop) => stop.id === id)
+  return [
+    { label: t('ui.moveUp'), icon: 'arrow-up', disabled: at === 0, run: () => drag.move(id, at - 1) },
+    { label: t('ui.moveDown'), icon: 'arrow-down', disabled: at === stops.value.length - 1, run: () => drag.move(id, at + 1) },
+  ]
+}
 const lifted = computed(() => stops.value.filter((stop) => drag.lift.value?.ids.includes(stop.id)))
 // Until it goes somewhere, and where letting go puts it back, the list stands as it did.
 const going = computed(() => (drag.lift.value?.moved && drag.lift.value.spot !== undefined ? drag.lift.value : null))
@@ -135,7 +144,7 @@ when the things in the hand do not stand beside each other (the demo).
 
 - A button or a field in a thing keeps its own Space.
 - On the grip: Space or Enter lifts, the arrows move, Space or Enter puts it down, Escape puts it back. So does
-  leaving the grip. While a pointer drags the keys do nothing, except Escape.
+  leaving the grip. Where the grip has a `press` of its own, Enter opens that and Space lifts. While a pointer drags the keys do nothing, except Escape.
 
 ## Motion
 
@@ -153,7 +162,8 @@ follows what stands in the lifted thing.
 - While a pointer drags, never move or remove the lifted element: a finger's events end with the element they began
   on. `withGap` marks it `hidden` (`[data-hidden] { display: none }`) and draws a gap.
 - Somebody else may take a thing out of the list meanwhile: an index is past the end then. Clamp it in `where` and `drop`,
-  and look there whether what it goes into still takes something: `drop` answers `false` and it stays.
+  and look there whether what it goes into still takes something: `drop` answers `false` and it stays. When the lifted thing
+  itself is taken away it falls out of the hand, that is said, and the next one has the focus; one of a selection only leaves the selection.
 - Give the things `user-select: none`: a finger that rests would select a word on iOS.
 - Use `label` where the thing goes into something else: a copy would fly back to its row.
 - A copy keeps its look because it hangs in the same parent. Table rows get a label by themselves.
