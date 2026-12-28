@@ -58,7 +58,7 @@ theme.value = 'dark'
 |------|------|
 | `theme`, `density`, `motion` | refs, the same ones for every caller |
 | `set(theme)`, `cycle()` | the theme, for a button: to one value, or to the next one |
-| `persist` | called after every change with `{ theme, density, motion }`, to keep them with the user and not only in this browser; one call after the other, so that the last choice is the last to arrive |
+| `persist` | called after a change with `{ theme, density, motion }`, to keep them with the user and not only in this browser; one call after the other, and one for all that changed while one was out, so that the last choice is the last to arrive |
 
 ## Gotchas
 

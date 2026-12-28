@@ -57,7 +57,7 @@ async function save(): Promise<void> {
 }
 
 export interface UseThemeOptions {
-  /** Called after every change with all three, so the application can keep them with the user (a livewire call). */
+  /** Called after a change with all three, one call after the other, what changes meanwhile in one more; so the application can keep them with the user (a livewire call). */
   persist?: (appearance: Appearance) => Promise<void> | void
 }
 
