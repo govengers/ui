@@ -22,6 +22,8 @@ import ApiKeyCreate from './ApiKeyCreate.vue'
 import { forgetWhenGone, inOrder, keyState, type ApiKeyRow, type ApiKeyScope, type NewApiKey } from './apiKeys'
 
 const props = withDefaults(defineProps<{
+  /** `ui.apiKeys` by default: say what they are for where the page around it is called API keys already. */
+  title?: string | undefined
   /** The caller's keys, read whole, e.g. live.apiKeys. */
   target: LiveTarget<never, ListResponse<ApiKeyRow>>
   /** Answers the row plus `secret`; declared without an upserts effect (the card says why). */
@@ -77,7 +79,7 @@ forgetWhenGone(connection, () => {
   <section class="ui-api-key-manager">
     <header class="ui-api-key-manager__head" :data-bare="none || undefined">
       <!-- Without a key the empty state is the heading people see. -->
-      <h2 class="ui-api-key-manager__title" :class="{ 'ui-visually-hidden': none }">{{ t('ui.apiKeys') }}</h2>
+      <h2 class="ui-api-key-manager__title" :class="{ 'ui-visually-hidden': none }">{{ title ?? t('ui.apiKeys') }}</h2>
       <Button v-if="rows.length > 0" @click="make()">
         <template #icon><Icon name="plus" /></template>{{ t('ui.newApiKey') }}
       </Button>

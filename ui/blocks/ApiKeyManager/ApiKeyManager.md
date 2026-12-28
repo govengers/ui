@@ -55,6 +55,7 @@ Do not load:
 | `revoke` | `MutationTarget<{ id }, undefined, unknown>` | required | |
 | `scopes` | `ApiKeyScope[]` | required | `{ value: 'tasks:read', label, description? }`; unknown scopes on a row show as their text. More than three get a box above them for all |
 | `expiryDays` | `number[]` | `[90, 30, 365, 0]` | the choices, first preselected; `0` is never |
+| `title` | `string` | `ui.apiKeys` | over the list; one of your own where a tab above it is called "API keys" already |
 
 `ApiKeyRow` (exported from `apiKeys.ts`): `{ id, name, prefix, scopes, expiresAt, lastUsedAt,
 createdAt }`, times as RFC 3339 strings or `null`.
