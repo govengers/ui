@@ -107,8 +107,12 @@ div.ui-brand-panel__art { container-type: size; }
 .ui-brand-panel[data-shape="band"] > div.ui-brand-panel__art { mask: linear-gradient(to right, transparent, black var(--ui-brand-edge)); }
 [dir="rtl"] .ui-brand-panel[data-shape="band"] > div.ui-brand-panel__art { mask-image: linear-gradient(to left, transparent, black var(--ui-brand-edge)); }
 .ui-brand-panel[data-shape="band"] > .ui-brand-panel__words { grid-area: 1 / 1; justify-content: center; }
+/* Smaller there, more of it is seen. */
+.ui-brand-panel[data-shape="band"] .ui-brand-panel__drawing { --_size: var(--ui-brand-band); width: calc(100% / var(--_size)); height: calc(100% / var(--_size)); scale: var(--_size); transform-origin: 0 0; }
+[dir="rtl"] .ui-brand-panel[data-shape="band"] .ui-brand-panel__drawing { transform-origin: 100% 0; }
 /* On a phone it is a strip, and the sentence is a line under the name. */
 @container (max-width: 40rem) {
+  .ui-brand-panel[data-shape="band"] .ui-brand-panel__drawing { --_size: calc(var(--ui-brand-band) * var(--ui-brand-band)); }
   .ui-brand-panel[data-shape="band"] > .ui-brand-panel__words { gap: var(--ui-space-1); max-width: 75cqi; padding: var(--ui-space-4) var(--ui-space-5); }
   .ui-brand-panel[data-shape="band"] .ui-brand-panel__line { font-size: var(--ui-text-sm); line-height: var(--ui-leading); font-family: var(--ui-font-sans); font-weight: var(--ui-weight-normal); letter-spacing: normal; }
 }

@@ -35,7 +35,7 @@ in a strip of 5rem as in half a screen.
 | this card | always | the contract |
 | `BrandPanel.vue` | to use it: skim; to change it: read | the behaviour |
 | `ui/presets/<preset>.css`, `--ui-brand-pattern` | for a drawing of your own | what the drawing is |
-| `ui/tokens.css` | only when changing the look | `--ui-chrome`, `--ui-on-chrome`, `--ui-brand-mark`, `--ui-brand-edge`, `--ui-brand-parts` |
+| `ui/tokens.css` | only when changing the look | `--ui-chrome`, `--ui-on-chrome`, `--ui-brand-mark`, `--ui-brand-edge`, `--ui-brand-band`, `--ui-brand-parts` |
 
 Do not load:
 
@@ -80,6 +80,8 @@ themselves, `--ui-brand-parts: apart`, and what is around the panel shows betwee
 For a brand of your own: one tile, seamless, lines of 1px, drawn from the bottom up (`0 100%`), or from the top (`0 0`) where it fades, for a thing the
 product is about. A line that leaves the tile comes in again on the other side, or it is seen at every seam. In a band
 the drawing comes out of the ground over `--ui-brand-edge`; solid marks look lit by that, so signal and soft set it to `0px`.
+A band is low and the strip on a phone lower still. Where the drawing has whole things in it, like the numbers of
+signal's bays, `--ui-brand-band` makes it smaller there (`0.46`, on a phone that times itself), so that they stand whole.
 Lines in all directions end above the words as if cut: `linear-gradient(to top, transparent, black 9rem) intersect, `
 before the tile lets them sink into the ground, as in harbour.
 
