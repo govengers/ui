@@ -36,6 +36,14 @@ const kinds: readonly Kind[] = [
       return thread === undefined ? [] : [{ id: `${thread.id}:${source.id}`, label: source.name, hint: source.place }]
     }),
   },
+  {
+    // `C-refunds:412` is a case of a set, a name without a number the set itself.
+    key: 'tests', to: (id) => { const [set = '', n] = id.split(':'); return linkTo('tests.detail', { id: set }, n === undefined ? {} : { case: n }) },
+    find: (state, text) => [
+      ...state.sets.filter((set) => holds(text, set.name, nameOf(state, set.agent))).map((set) => ({ id: set.id, label: set.name, hint: nameOf(state, set.agent) })),
+      ...state.cases.filter((each) => holds(text, each.title, each.story, `#${each.n}`)).map((each) => ({ id: `${each.set}:${each.n}`, label: each.title, hint: `${get(state, 'sets', each.set).name}, ${each.n}` })),
+    ],
+  },
 ]
 
 export function searchGroups(state: () => State, label: (key: string) => string, when: (at: number) => string): PaletteGroup[] {

@@ -2,6 +2,7 @@
 // The conversations of the last days, one's own and those of colleagues, found by what was written in them.
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
@@ -22,6 +23,7 @@ import type { Chat } from './useChat'
 
 const props = defineProps<{ chat: Chat; reading: Reading; /** Nothing stands beside it: it heads the page. */ alone: boolean }>()
 const { t } = useI18n()
+const router = useRouter()
 const { state } = useStore()
 const { now, name, time, date } = useWords()
 const search = ref('')
@@ -47,7 +49,7 @@ useShortcuts(() => t('agents.nav.chat'), () => [{ keys: '/', label: t('agents.ch
   </PaneHead>
   <div v-if="some && !reading.failed.value" class="find"><Input ref="find" v-model="search" type="search" name="find" size="sm" :aria-label="t('agents.chat.list.find')" :placeholder="t('agents.chat.list.find')"><template #prefix><Icon name="search" size="sm" /></template></Input></div>
   <!-- That nothing could be read stands beside it, once. -->
-  <ItemList v-if="!reading.failed.value || alone" :model-value="current" :label="t('agents.nav.chat')" :groups="reading.loading.value || reading.failed.value ? [] : groups" :of="search" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.list.failed') : undefined" @retry="reading.retry">
+  <ItemList v-if="!reading.failed.value || alone" :model-value="current" :label="t('agents.nav.chat')" :groups="reading.loading.value || reading.failed.value ? [] : groups" :of="search" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.list.failed') : undefined" :follow="!alone" @update:model-value="(id) => { if (id && !alone) void router.push(chat.toThread(id, true)) }" @retry="reading.retry">
     <template #lead="{ item }"><AgentMark :agent="agentOf(item.id)" /></template>
     <template #empty>
       <EmptyState v-if="search" :query="search"><template #action><Button size="sm" @click="search = ''">{{ t('agents.desk.empty.clear') }}</Button></template></EmptyState>

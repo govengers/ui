@@ -14,11 +14,11 @@ import { ariaKeys, useShortcuts, type Keys } from '../../../../ui/shortcuts'
 import { commandsIn, placesIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import { useAct } from './act'
+import { useNews } from './news'
 import NewTask from './parts/NewTask.vue'
 import { useWords } from './parts/words'
 import { you } from './rules/runs'
-import { isPending, wordsOf, yourTurn } from './rules/desk'
-import { get } from './rules/tables'
+import { yourTurn } from './rules/desk'
 import { resultLink, searchGroups } from './search'
 import { useStore } from './store'
 
@@ -55,18 +55,10 @@ function go({ group, id }: { group: string; id: string }): void {
   if (to) void router.push(to)
 }
 
-// A request that comes by itself, or that a colleague has answered, is said once, for whoever does not see the count.
-const news = ref('')
-watch(() => state.value.requests, (now, before) => {
-  const waited = new Set(before.filter(isPending).map(({ id }) => id))
-  const fresh = now.find((request) => isPending(request) && !waited.has(request.id) && request.askedAt > sample.clock.now() - 5000)
-  const settled = now.find((request) => waited.has(request.id) && !isPending(request) && request.decidedBy !== you(state.value))
-  if (fresh) news.value = t('agents.asks', { agent: name(get(state.value, 'runs', fresh.run).agent), title: wordsOf(fresh, fresh.title) })
-  else if (settled) news.value = t('agents.settled', { name: name(settled.decidedBy), title: wordsOf(settled, settled.title) })
-})
+const news = useNews()
 
 const letters: Record<string, Keys> = { desk: 'g d', fleet: 'g f', chat: 'g c', agents: 'g a', tests: 'g t', costs: 'g m' }
-useShortcuts(() => t('agents.keys.go'), () => props.nav.map(({ name: area, label }) => ({ keys: letters[area]!, label: t('agents.keys.goTo', { area: label }), run: () => void router.push({ name: area }) })))
+useShortcuts(() => t('agents.keys.go'), () => props.nav.map(({ name: area, label }) => ({ keys: letters[area]!, label, run: () => void router.push({ name: area }) })))
 useShortcuts(() => t('agents.keys.everywhere'), () => (state.value.agents.length > 0 ? [{ keys: 'c', label: t('agents.task.new'), run: () => { asking.value = true } }] : []))
 
 const { theme, density, shortcutsOpen } = sample
@@ -75,7 +67,7 @@ const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' &&
 const account = computed<Account>(() => ({ name: name(you(state.value)), detail: 'Ormsund Ferries', menu: [
   { label: t(dark.value ? 'agents.account.light' : 'agents.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
   { label: t(density.value === 'compact' ? 'agents.account.comfortable' : 'agents.account.compact'), icon: 'sliders-horizontal', run: () => { density.value = density.value === 'compact' ? 'comfortable' : 'compact' } },
-  { label: t(held.value ? 'agents.live.go' : 'agents.live.hold'), icon: held.value ? 'play' : 'pause', run: () => hold(!held.value) },
+  { label: t(held.value ? 'agents.live.go' : 'agents.live.hold'), icon: held.value ? 'play' : 'radio', run: () => hold(!held.value) },
   { label: locale.value === 'de' ? 'English' : 'Deutsch', icon: 'globe', run: () => { locale.value = locale.value === 'de' ? 'en-GB' : 'de' } },
   { label: t('agents.account.shortcuts'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
   { label: '-' },
@@ -90,12 +82,12 @@ const commands = computed(() => [
 <template>
   <AppShell :title="title" :nav="items" :account="account" :layout="sample.look.value.shell">
     <template #actions>
-      <Button v-if="state.agents.length > 0" class="live" variant="ghost" data-action="hold" :label="t(held ? 'agents.live.go' : 'agents.live.hold')" @click="hold(!held)"><template #icon><Icon :name="held ? 'play' : 'pause'" /></template></Button>
+      <Button v-if="state.agents.length > 0" class="live" variant="ghost" data-action="hold" :label="t(held ? 'agents.live.go' : 'agents.live.hold')" @click="hold(!held)"><template #icon><Icon :name="held ? 'play' : 'radio'" /></template></Button>
       <Button v-if="state.agents.length > 0" variant="ghost" :label="t('agents.task.new')" :aria-keyshortcuts="ariaKeys('c')" @click="asking = true"><template #icon><Icon name="plus" /></template></Button>
       <Button variant="ghost" :label="t('agents.search.open')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
     </template>
     <template #banners>
-      <ConnectionBanner :still="lostSince === null ? undefined : t('agents.offline', { time: time(lostSince) })" />
+      <ConnectionBanner :still="lostSince === null ? undefined : t('agents.offline')" />
       <Banner v-if="heldSince !== null">{{ t('agents.live.held', { time: time(heldSince) }) }}<template #action><Button size="sm" @click="hold(false)">{{ t('agents.live.goOn') }}</Button></template></Banner>
       <Banner v-if="paused" variant="warning">{{ t('agents.desk.empty.paused', { time: time(paused.at) }) }}<template #action><Button size="sm" data-action="resumeFleet" @click="act('resumeFleet', {})">{{ t('agents.desk.empty.resume') }}</Button></template></Banner>
     </template>

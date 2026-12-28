@@ -1,0 +1,144 @@
+// One application, not six views: every link leads to something, what is counted in two places agrees after
+// every action, Undo works from wherever one is, and what comes by itself is said where it is not seen.
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { settle } from '../../../../scripts/test/mount'
+import { openSample } from '../testing'
+import { linkTo } from './routes'
+import { costsOf } from './rules/costs'
+import { deskOf } from './rules/desk'
+import { resultLink, searchGroups } from './search'
+import { useStore } from './store'
+
+const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
+const named = (root: ParentNode, name: string | RegExp): HTMLElement | undefined => all(root, 'button, a').find((each) => (typeof name === 'string' ? text(each) === name : name.test(text(each))))
+async function press(element: HTMLElement | null | undefined): Promise<void> {
+  expect(element).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  element!.click()
+  await settle(8)
+}
+const key = async (init: KeyboardEventInit): Promise<void> => {
+  ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }))
+  await settle(8)
+}
+const areas = ['/', '/fleet', '/chat', '/agents', '/tests', '/costs']
+
+describe('every link', () => {
+  for (const locale of ['en', 'de'] as const) {
+    test(`leads to a view with one heading and no text left open, in ${locale}`, async () => {
+      const { root, go, router } = await openSample('agents', '/', { locale })
+      const seen = new Set<string>()
+      const kinds = new Map<string, number>()
+      const queue = areas.map((path) => ({ path, from: 'the menu' }))
+      for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+        const { path, from } = next
+        const to = router.resolve(path)
+        // A few of each kind: one with these and those in its address is like the next one.
+        const kind = `${String(to.name)}?${Object.keys(to.query).sort().join('&')}`
+        if (seen.has(path) || (kinds.get(kind) ?? 0) >= 4) continue
+        seen.add(path)
+        kinds.set(kind, (kinds.get(kind) ?? 0) + 1)
+        await go(path)
+        const main = root.querySelector('main')!
+        const open = [/undefined/, /NaN/, /\bagents\.[a-z]+\./, /Invalid Date/, /\{\w+\}/].filter((each) => each.test(text(main)))
+        expect({ path, from, headings: all(main, 'h1').length, open, missing: main.querySelector('[data-kind="not-found"]') !== null }).toEqual({ path, from, headings: 1, open: [], missing: false })
+        queue.push(...all(main, 'a[href^="/"]').map((link) => ({ path: link.getAttribute('href')!, from: `${path}: ${text(link)}` })))
+      }
+      expect(kinds.size).toBeGreaterThan(12)
+    }, 60_000)
+  }
+})
+
+describe('what is counted twice', () => {
+  // Side by side, as on a desk: the Fleet has its facts there.
+  const narrow = globalThis.matchMedia
+  beforeAll(() => { globalThis.matchMedia = ((query: string) => ({ ...narrow(query), matches: query.includes('min-width'), addEventListener: () => undefined, removeEventListener: () => undefined })) as typeof matchMedia })
+  afterAll(() => { globalThis.matchMedia = narrow })
+
+  test('agrees after every action, and Ctrl Z takes it back from another view', async () => {
+    const { root, go } = await openSample('agents')
+    const { state, now } = useStore()
+    const badge = (): number => Number(text(root.querySelector('nav a[href="/"] .ui-nav-entry__count')) || 0)
+    const fact = (label: string): number => parseInt(text(all(root, '.ui-page-header__fact').find((each) => text(each.querySelector('dt')) === label)?.querySelector('dd')), 10) || 0
+    const group = (label: string): number => Number(text(all(root, '.ui-item-list__name').find((head) => text(head).startsWith(label))).replace(/\D/g, ''))
+    async function agree(): Promise<[number, number]> {
+      const { yours, working } = deskOf(state.value, now())
+      await go('/')
+      expect([badge(), group('Your turn'), group('Working')]).toEqual([yours.length, yours.length, working.length])
+      await go('/fleet')
+      expect([badge(), fact('Your turn'), fact('Working')]).toEqual([yours.length, yours.length, working.length])
+      return [yours.length, working.length]
+    }
+    expect(await agree()).toEqual([6, 5])
+
+    await go('/?item=A-322')
+    await press(named(root, 'Leave out'))
+    await press(named(root, /^Pay 13 refunds, €702.60$/))
+    expect(await agree()).toEqual([5, 6])
+    await key({ key: 'z', ctrlKey: true })
+    expect(await agree()).toEqual([6, 5])
+    // What was left out before is a step of its own and stays.
+    await go('/?item=A-322')
+    expect(named(root, /^Pay 13 refunds, €702.60$/)).toBeTruthy()
+
+    await go('/runs/R-2419')
+    await press(named(root, 'Stop'))
+    expect(await agree()).toEqual([6, 4])
+    await go('/costs')
+    await key({ key: 'z', ctrlKey: true })
+    expect(await agree()).toEqual([6, 5])
+  })
+
+  test('the money: an agent says of itself what Costs says of it', async () => {
+    const { root, go } = await openSample('agents', '/costs')
+    const { state, now } = useStore()
+    const inCosts = Object.fromEntries(state.value.agents.map(({ id }) => [id, text(root.querySelector(`[name="budget.${id}"]`)?.closest('tr'))]))
+    for (const { agent, results } of costsOf(state.value, now()).agents.filter(({ results }) => results > 0)) {
+      const made = new Intl.NumberFormat('en-GB').format(results)
+      await go(`/agents/${agent.id}`)
+      expect(`${agent.id}: ${text(root.querySelector('.ui-panes [aria-current="true"]'))}`).toContain(`${made} ${agent.makes[results === 1 ? 0 : 1]}`)
+      expect(`${agent.id}: ${inCosts[agent.id]}`).toContain(made)
+    }
+  })
+})
+
+describe('what comes by itself', () => {
+  test('is a toast that leads to the request, and only a sentence for the reader where it is seen', async () => {
+    const { root, context, router } = await openSample('agents', '/costs')
+    const { state } = useStore()
+    const before = new Set(state.value.requests.map(({ id }) => id))
+    const until = async (fresh: number): Promise<void> => {
+      for (let turn = 0; turn < 600 && state.value.requests.filter(({ id }) => !before.has(id)).length < fresh; turn++) { context.clock.set(context.clock.now() + 1000); await settle(2) }
+      await settle(8)
+    }
+    await until(1)
+    const first = state.value.requests.find(({ id }) => !before.has(id))!
+    const toast = document.querySelector('.ui-toast')
+    expect(text(toast)).toContain('needs you')
+    await press(named(toast!, 'Decide now'))
+    expect(router.currentRoute.value).toMatchObject({ name: 'desk', query: { item: first.id } })
+    expect(root.querySelector('[data-request]')!.getAttribute('data-request')).toBe(first.id)
+  }, 30_000)
+})
+
+describe('the search', () => {
+  test('finds a thing by what is in it, of every kind, and every result has its place', async () => {
+    const { router } = await openSample('agents')
+    const { state } = useStore()
+    const groups = searchGroups(() => state.value, (key) => key, () => '')
+    expect(groups.map(({ key }) => key)).toEqual(['requests', 'runs', 'agents', 'threads', 'documents', 'sources', 'tests'])
+    const find = async (group: string, words: string): Promise<string[]> => {
+      const answer = await groups.find(({ key }) => key === group)!.search(undefined as never, words, new AbortController().signal)
+      return (Array.isArray(answer) ? answer : answer.results).map(({ id }) => id)
+    }
+    expect(await find('requests', 'refunds 15:10')).toContain('A-322')
+    expect((await find('tests', 'refund'))[0]).toBe('refund-cases')
+    for (const { key } of groups) {
+      const [id] = await find(key, key === 'threads' ? '' : 'e')
+      expect(id).toBeTruthy()
+      expect(router.resolve(resultLink(key, id!)!).matched.length).toBeGreaterThan(0)
+    }
+    expect(linkTo('nowhere')).toBeUndefined()
+  })
+})
