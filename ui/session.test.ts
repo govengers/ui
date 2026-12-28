@@ -309,6 +309,18 @@ describe('session', () => {
   })
 })
 
+test('a change without an answer ends after a while, and the way out behind it is open', async () => {
+  const never = (init: RequestInit | undefined) => new Promise<Response>((_, reject) => init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason as Error)))
+  const { session, signIn, log } = fixture({ 'DELETE /auth/impersonation': never, 'POST /auth/password/logout': () => reply(204) }, { patience: 20 })
+  signIn({ ...bob, impersonator: ada })
+  await session.resume()
+  const stop = session.stopImpersonating()
+  const out = session.logout()
+  expect(await stop.catch((error: Error) => error.name)).toBe('TimeoutError')
+  await out
+  expect(log).toContain('POST /auth/password/logout')
+})
+
 describe('safeRedirect', () => {
   test.each([
     ['/tasks?board=1#top', '/tasks?board=1#top'],

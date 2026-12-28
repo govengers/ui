@@ -67,6 +67,8 @@ export interface SessionOptions {
   /** Runs when a signed-in identity ended without the app asking (401, 4401, another tab): route to the login page. */
   onSignedOut?: (() => void) | undefined
   fetch?: typeof fetch | undefined
+  /** How long one call may take, in ms; 15 s by default. Then it counts as unanswered. */
+  patience?: number | undefined
   /** Full-page navigation for redirect logouts; `location.assign` by default. */
   navigate?: ((href: string) => void) | undefined
 }
@@ -136,7 +138,8 @@ export function safeRedirect(raw: unknown, fallback = '/'): string {
 
 export function createSession(options: SessionOptions): Session {
   const paths = { ...defaultPaths, ...options.paths }
-  const send = (path: string, init?: RequestInit): Promise<Response> => (options.fetch ?? fetch)(path, { credentials: 'same-origin', ...init })
+  // Changes wait for each other: one without an answer must not keep the way out shut.
+  const send = (path: string, init?: RequestInit): Promise<Response> => (options.fetch ?? fetch)(path, { credentials: 'same-origin', signal: AbortSignal.timeout(options.patience ?? 15_000), ...init })
   const navigate = options.navigate ?? ((href: string) => window.location.assign(href))
 
   const identity = shallowRef<SessionIdentity | null>(null)

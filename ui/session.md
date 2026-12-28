@@ -60,7 +60,8 @@ Do not load:
 Options: `createPair(key, onUnauthorized)` (required: builds the pair, passes `onUnauthorized`
 to both the client and the connection), `providers` (redirect logins), `paths` (`me`,
 `password`, `impersonation`, `dev` prefixes, govengers/auth defaults), `onSignedOut` (route to
-the login page), `fetch` and `navigate` (tests). A redirect provider's `name` is the identity's
+the login page), `patience` (how long one call may take, 15 s: then it counts as unanswered, and a
+change that waits behind it runs), `fetch` and `navigate` (tests). A redirect provider's `name` is the identity's
 `provider` after its login: the OIDC provider's `Name` (`company` for `/auth/oidc/company`),
 `github` for GitHub; a wrong name logs out through the password route instead.
 
