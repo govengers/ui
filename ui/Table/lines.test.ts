@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
 import { linesOf, type LineSource } from './lines'
 import { nextSort, phoneRoles, type TableColumn } from './table'
 
@@ -72,4 +73,11 @@ test('a column with fields that a narrow row leaves out stays out: what gives a 
 test('only its own box makes the names stay: a page around it may be marked wide for a reason of its own', async () => {
   const css = await Bun.file(new URL('rows.css', import.meta.url)).text()
   expect(css.split('[data-wide]').slice(0, -1).filter((before) => !before.endsWith(':where(.ui-table__box)'))).toEqual([])
+})
+
+test('a row settles the colour of its own line, so a look whose lines end at the text draws all of it in one', () => {
+  const css = readFileSync(new URL('rows.css', import.meta.url), 'utf8')
+  const [own, group] = [css.indexOf(':where(.ui-table__row, .ui-table__inside) { --_rule: var(--ui-table-rule); }'), css.indexOf('.ui-table__row:has(+ .ui-table__group), ')]
+  expect(own).toBeGreaterThan(0)
+  expect(group).toBeGreaterThan(own)
 })
