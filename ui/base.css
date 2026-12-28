@@ -88,12 +88,12 @@ img, svg { display: block; max-width: 100%; }
  * <html data-motion="reduced"> is the same as a person's own setting inside the application, and
  * data-motion="full" overrules the system's.
  */
-:root[data-motion="reduced"] { --ui-motion: 0; --ui-skeleton-shine: var(--ui-skeleton); scroll-behavior: auto !important; }
+:root[data-motion="reduced"] { --ui-motion: 0; scroll-behavior: auto !important; }
 :root[data-motion="reduced"] *,
 :root[data-motion="reduced"] *::before,
 :root[data-motion="reduced"] *::after { animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) { --ui-motion: 0; --ui-skeleton-shine: var(--ui-skeleton); scroll-behavior: auto !important; }
+  :root:not([data-motion="full"]) { --ui-motion: 0; scroll-behavior: auto !important; }
   :root:not([data-motion="full"]) *,
   :root:not([data-motion="full"]) *::before,
   :root:not([data-motion="full"]) *::after { animation-iteration-count: 1 !important; scroll-behavior: auto !important; }

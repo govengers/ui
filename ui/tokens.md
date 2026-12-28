@@ -62,7 +62,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-chrome`, `--ui-on-chrome` | the dark parts of the shell: top bar, brand panel, tooltip |
 | `--ui-scrim` | over the page, behind a Dialog or Sheet |
 | `--ui-track` | the empty part of a bar, a ring, a meter, a slider |
-| `--ui-skeleton`, `--ui-skeleton-shine` | a placeholder and the light that runs over it |
+| `--ui-skeleton` | a placeholder; mixed from `currentColor`, so it shows on every ground that has an ink of its own |
 | `--ui-paper`, `--ui-on-paper`, `--ui-paper-line`, `--ui-paper-mark` | a printed page on the screen, light in both themes; the mark is a highlighted passage |
 | `--ui-text-selection` | text somebody selects |
 

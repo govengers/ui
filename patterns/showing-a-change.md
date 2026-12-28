@@ -23,6 +23,7 @@ answer, it happens in one frame. The pieces below already move; a page rarely ad
 | the same one leaves | the way back or a fade, faster: the user is done with it | `--ui-duration-fast` | the same (D93, D120) |
 | another tab | the line slides to it | `--ui-duration` | `Tabs` (D119) |
 | a row comes, goes or changes places | the rows slide, a new one fades in, a removed one goes at once | `--ui-duration` | `Table` (D118) |
+| data arrives where a placeholder was seen | the result fades in over it; after a quick answer it is simply there | `--ui-duration` | `Skeleton` with `loading` |
 | another step | its content comes from the side it lies on | `--ui-duration` | `Stepper` (D121) |
 
 Times, curves, distances and scales come only from the motion tokens (`ui/tokens.md`); the shared rules are
@@ -37,7 +38,7 @@ the same rule.
 ## What never moves
 
 - Focus rings and the highlight that follows the arrow keys: the eye has to find them at once.
-- The first paint of a page, and content that replaces a `Skeleton`: it would arrive later.
+- The first paint of a page, and a result nobody saw a placeholder for: it would arrive later.
 - Validation while the user types, a value that ticks, a change of theme.
 - The box that takes the pointer: a hovered card that lifts can slip from under the pointer at its
   edge. Move something inside it, or change a colour or a shadow.

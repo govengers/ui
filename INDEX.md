@@ -62,7 +62,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Messages
 - ui/EmptyState: Message where a list is empty, with the one next step (no results, zero state, not found)
-- ui/Skeleton: Placeholder in the shape of content that is still loading (shimmer, loading state, loader)
+- ui/Skeleton: Placeholder in the shape of what is loading, and the way from it to the result (loading state, loading placeholder)
 - ui/Toast: Short message after an action, with Undo where it helps (snackbar, notification)
 - ui/Banner: Full-width notice for a state that lasts, with one action (alert, callout, maintenance notice)
 - ui/blocks/ConnectionBanner*: Says what keeps the page from its server (network, server, session, version) and what still works (offline, reconnecting, socket status)

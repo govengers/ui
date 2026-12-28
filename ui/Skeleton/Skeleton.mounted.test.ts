@@ -1,0 +1,59 @@
+// Skeleton mounted: what assistive technology gets while something loads, and that the result fades in
+// only for somebody who saw the placeholder. Its opacity says that; jsdom runs no animation, so it is
+// given here.
+import { afterEach, expect, spyOn, test, type Mock } from 'bun:test'
+import { h, ref } from 'vue'
+import { mount, settle } from '../../scripts/test/mount'
+import Skeleton from './Skeleton.vue'
+
+let style: Mock<typeof getComputedStyle> | undefined
+afterEach(() => style?.mockRestore())
+function opacity(value: string): void {
+  const real = globalThis.getComputedStyle
+  style = spyOn(globalThis, 'getComputedStyle').mockImplementation((element, pseudo) => {
+    const computed = real(element, pseudo)
+    return element.classList.contains('ui-skeleton') ? new Proxy(computed, { get: (target, name) => name === 'opacity' ? value : Reflect.get(target, name) }) : computed
+  })
+}
+
+test('a placeholder alone is hidden from assistive technology and has as many lines as asked for', () => {
+  const { root } = mount(Skeleton, () => ({ lines: 3 }))
+  expect(root.firstElementChild!.getAttribute('aria-hidden')).toBe('true')
+  expect(root.querySelectorAll('.ui-skeleton__line').length).toBe(3)
+  expect(root.querySelector('[aria-busy]')).toBeNull()
+})
+
+test('every shape draws as many as it is told', () => {
+  for (const [shape, part] of [['row', 'row'], ['card', 'card'], ['figure', 'figure']] as const) {
+    const view = mount(Skeleton, () => ({ shape, count: 4 }))
+    expect(view.root.querySelectorAll(`.ui-skeleton__${part}`).length, shape).toBe(4)
+    view.unmount()
+  }
+})
+
+async function load(shown: string) {
+  opacity(shown)
+  const loading = ref(true)
+  const { root } = mount(Skeleton, () => ({ loading: loading.value, shape: 'row', count: 2 }), { default: () => h('p', 'Halvorsen Timber') })
+  const holder = root.firstElementChild!
+  expect(holder.getAttribute('aria-busy')).toBe('true')
+  expect(holder.textContent).toBe('Loading')
+  loading.value = false
+  await Promise.resolve()
+  await Promise.resolve()
+  return holder
+}
+
+test('the result of a placeholder somebody saw fades in over it', async () => {
+  const holder = await load('0.8')
+  expect(holder.getAttribute('aria-busy')).toBe('false')
+  expect(holder.querySelector('.ui-skeleton-holder__result')!.className).toContain('ui-skeleton-enter-active')
+  expect(holder.querySelector('p')!.textContent).toBe('Halvorsen Timber')
+})
+
+test('a quick answer is simply there: no fade, and the placeholder is gone at once', async () => {
+  const holder = await load('0')
+  expect(holder.querySelector('.ui-skeleton-holder__result')!.className).toBe('ui-skeleton-holder__result')
+  await settle(1)
+  expect(holder.querySelector('.ui-skeleton')).toBeNull()
+})

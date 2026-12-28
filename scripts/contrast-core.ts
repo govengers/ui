@@ -16,6 +16,8 @@ export interface Pair {
   max?: number
   /** What lies under a translucent `bg`; the surface when left out. */
   under?: string
+  /** What `currentColor` is there: the ink of the text on that ground. */
+  ink?: string
   /** One theme only: raised is lighter than the surface in the dark, in the light a line and a shadow do it. */
   scheme?: Scheme
 }
@@ -41,7 +43,12 @@ export const pairs: Pair[] = [
   { fg: '--ui-selected', bg: '--ui-surface', min: 1.1, max: 1.35 },
   ...seen('--ui-selected', 1.05, '--ui-raised'),
   ...seen('--ui-track', 1.15, '--ui-surface', '--ui-bg', '--ui-raised'),
-  ...seen('--ui-skeleton', 1.12, '--ui-surface', '--ui-bg', '--ui-raised'),
+  // A placeholder stands wherever text will stand, also in the dark parts of the shell and on paper.
+  ...[
+    ...['--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-sunk', '--ui-raised', '--ui-card-ground', '--ui-table-ground', '--ui-table-stripe', '--ui-header-ground'].map(bg => [bg, '--ui-ink']),
+    ['--ui-surface', '--ui-muted'], ['--ui-bg', '--ui-muted'], ['--ui-selected', '--ui-on-selected'], ['--ui-paper', '--ui-on-paper'],
+    ['--ui-chrome', '--ui-on-chrome'], ['--ui-nav', '--ui-on-nav'],
+  ].map(([bg, ink]): Pair => ({ fg: '--ui-skeleton', bg: bg!, ink: ink!, min: 1.2 })),
   ...text('--ui-on-paper', '--ui-paper', '--ui-paper-mark'),
   ...seen('--ui-paper-mark', 1.1, '--ui-paper'),
   ...['--ui-surface', '--ui-bg', '--ui-raised'].flatMap(under => ['--ui-ink', '--ui-ink-2'].map(fg => ({ fg, bg: '--ui-text-selection', min: 4.5, under }))),
@@ -124,6 +131,7 @@ function resolveAlpha(tokens: Map<string, string>, name: string, scheme: Scheme,
 
 function parseColor(tokens: Map<string, string>, value: string, scheme: Scheme, depth: number): Rgba {
   if (value === 'transparent') return [0, 0, 0, 0]
+  if (value === 'currentColor') return resolveAlpha(tokens, value, scheme, depth + 1)
   const lightDark = /^light-dark\((.+)\)$/s.exec(value)
   if (lightDark) {
     const [light, dark] = splitTop(lightDark[1]!)
@@ -195,7 +203,8 @@ export interface Measurement extends Pair { scheme: Scheme; ratio: number; ok: b
 export function measureTokens(tokens: Map<string, string>): Measurement[] {
   return (['light', 'dark'] as Scheme[]).flatMap(scheme => pairs.filter(pair => pair.scheme === undefined || pair.scheme === scheme).map(pair => {
     const ground = resolve(tokens, pair.bg, scheme, resolve(tokens, pair.under ?? '--ui-surface', scheme))
-    const ratio = contrast(resolve(tokens, pair.fg, scheme, ground), ground)
+    const inked = pair.ink ? new Map([...tokens, ['currentColor', `var(${pair.ink})`]]) : tokens
+    const ratio = contrast(resolve(inked, pair.fg, scheme, ground), ground)
     return { ...pair, scheme, ratio, ok: ratio >= pair.min && ratio <= (pair.max ?? Infinity) }
   }))
 }

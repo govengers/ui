@@ -74,7 +74,7 @@ export async function launchBrowser(): Promise<Browser> {
  * Their appear animations stop too: the capture restarts them in cells hidden on phones and would
  * catch those placeholders still hidden.
  */
-export const stillStyle = ':root { --ui-loading-delay: 0ms; } .ui-skeleton, .ui-skeleton__line, .ui-table__loading, .ui-table__loading td { animation: none !important; }'
+export const stillStyle = ':root { --ui-loading-delay: 0ms; } .ui-skeleton, .ui-skeleton *, .ui-table__loading, .ui-table__loading td { animation: none !important; transition: none !important; }'
 
 async function render(cards: Card[]): Promise<void> {
   mkdirSync(out, { recursive: true })
