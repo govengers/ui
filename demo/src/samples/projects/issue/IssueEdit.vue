@@ -31,13 +31,14 @@ const { form, submit, busy, error, errors } = useSubmit(async () => {
 })
 const mentions = (query: string) => people.value.filter(({ name }) => name.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(({ id, name, role }) => ({ value: firstNameOf(id), label: name, hint: role }))
 
+const line = useTemplateRef<{ focus: () => void }>('line')
 const editor = useTemplateRef<{ focus: () => void }>('editor')
-onMounted(() => { if (props.first === 'text') editor.value?.focus() })
+onMounted(() => (props.first === 'title' ? line : editor).value?.focus())
 </script>
 
 <template>
   <form v-bind="form" class="edit" @keydown.esc="emit('close')">
-    <Field :label="t('projects.fields.title')" :error="errors['title']" required><Input v-model="title" name="title" :autofocus="first === 'title'" /></Field>
+    <Field :label="t('projects.fields.title')" :error="errors['title']" required><Input v-model="title" ref="line" name="title" /></Field>
     <Field :label="t('projects.fields.text')"><MarkdownEditor ref="editor" v-model="text" name="text" :rows="12" :mentions="mentions" @submit="submit()" /></Field>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
     <div class="actions">

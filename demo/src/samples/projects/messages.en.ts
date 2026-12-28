@@ -40,7 +40,7 @@ export const en = {
   // Beside the options where one field of an issue is chosen.
   choose: {
     of: '{field} of {id}', free: '{days} free', full: 'nothing free', over: '{days} too many', away: 'away', onlyTeam: 'Takes only issues of {team}',
-    planned: 'Planned in {cycle}', fill: '{days} of {all}', fillWith: '{days} of {all}, {then} with this', otherDay: 'Another day', daysWrong: 'Half days up to 20, like 1.5.',
+    planned: 'Planned in {cycle}', fill: '{days} of {all}', fillWith: '{days} of {all}, {then} with this | {days} of {all}, {then} with this | {days} of {all}, {then} with these', otherDay: 'Another day', daysWrong: 'Half days up to 20, like 1.5.',
     dueOn: 'Due {day}', reviewBy: 'Review by {name}',
   },
   // Where an issue stands, on its card, in its row and on its page.
@@ -70,10 +70,10 @@ export const en = {
 
   // What the toast says after a command.
   did: {
-    created: '"{title}" is created', deleted: '{id} is deleted', deletedMany: '{n} issues are deleted | {n} issue is deleted | {n} issues are deleted', changed: '{id} is changed', commented: 'Your comment is on {id}',
-    status: '{id} is now "{to}"', inReview: '{id} is in review', done: '{id} is done', assigned: '{id} goes to {name}', unassigned: '{id} has nobody now',
-    toCycle: '{id} moved to cycle {number}', toBacklog: '{id} moved to the backlog', estimated: '{id}: {days}', priority: '{id}: priority {to}', due: '{id} is due {day}', noDue: '{id} has no due date now',
-    project: '{id} belongs to {name}', noProject: '{id} belongs to no project now', taskDone: 'Ticked: {text}', taskOpen: 'Open again: {text}',
+    created: '"{title}" is created', deleted: '{id} is deleted', deletedMany: '{n} issues are deleted | {n} issue is deleted | {n} issues are deleted', changed: '{id} is changed | {id} is changed | {id} are changed', commented: 'Your comment is on {id}',
+    status: '{id} is now "{to}" | {id} is now "{to}" | {id} are now "{to}"', inReview: '{id} is in review | {id} is in review | {id} are in review', done: '{id} is done | {id} is done | {id} are done', assigned: '{id} goes to {name} | {id} goes to {name} | {id} go to {name}', unassigned: '{id} has nobody now | {id} has nobody now | {id} have nobody now',
+    toCycle: '{id} moved to cycle {number}', toBacklog: '{id} moved to the backlog', estimated: '{id}: {days}', priority: '{id}: priority {to}', due: '{id} is due {day} | {id} is due {day} | {id} are due {day}', noDue: '{id} has no due date now | {id} has no due date now | {id} have no due date now',
+    project: '{id} belongs to {name} | {id} belongs to {name} | {id} belong to {name}', noProject: '{id} belongs to no project now | {id} belongs to no project now | {id} belong to no project now', taskDone: 'Ticked: {text}', taskOpen: 'Open again: {text}',
     approved: '{id} is approved', sentBack: '{id} goes back to {name}', accepted: '{id} goes to {name}, cycle {number}', declined: '{id} is declined',
     datesMoved: '{phase} moves to {dates}', datesKept: '{phase} keeps its dates',
     phaseMoved: '{phase} is now {dates}', linked: '{phase} starts after {other}', unlinked: '{phase} no longer waits for {other}', signed: 'You signed "{gate}"', noted: 'Your note is on {project}',

@@ -35,7 +35,7 @@ export function useCommands() {
   const { change } = useUndo()
   const { nameOf, firstNameOf, projectOf } = useDirectory()
   const words = useWords()
-  const say = (key: string, named: Record<string, unknown> = {}): string => t(`projects.did.${key}`, named)
+  const say = (key: string, named: Record<string, unknown> = {}): string => t(`projects.did.${key}`, named, 1)
 
   async function send<Parameters extends object, Given, Answer>(target: MutationTarget<Parameters, Given, Answer>, parameters: Parameters, body: Given, options: LiveCallOptions<Answer> = {}): Promise<Answer> {
     try {
@@ -59,8 +59,9 @@ export function useCommands() {
     return answer
   }
 
-  /** What a changed field says in the toast, by the field that weighs most. */
-  function changed(id: string, patch: IssuePatch): string {
+  /** What a changed field says in the toast, by the field that weighs most; `count` when it is about several. */
+  function changed(id: string, patch: IssuePatch, count = 1): string {
+    const say = (key: string, named: Record<string, unknown>): string => t(`projects.did.${key}`, named, count)
     if (patch.status !== undefined) return say(patch.status === 'done' ? 'done' : patch.status === 'review' ? 'inReview' : 'status', { id, to: t(`projects.marks.${patch.status}`) })
     if (patch.assignee !== undefined) return patch.assignee === null ? say('unassigned', { id }) : say('assigned', { id, name: nameOf(patch.assignee) })
     if (patch.cycle !== undefined) return patch.cycle === null ? say('toBacklog', { id }) : say('toCycle', { id, number: patch.cycle })
@@ -75,7 +76,7 @@ export function useCommands() {
     ...issue, ...patch,
     ...(patch.assignee === undefined ? {} : { assigneeName: nameOf(patch.assignee) || null }), ...(patch.project === undefined ? {} : { projectName: projectOf(patch.project) || null }),
   } : undefined)
-  const manyChanged = (count: number, patch: IssuePatch): string => changed(t('projects.issues', { n: count }, count), patch)
+  const manyChanged = (count: number, patch: IssuePatch): string => changed(t('projects.issues', { n: count }, count), patch, count)
 
   return {
     /** A failure of a call that is not a command (a read, an upload), in words. */

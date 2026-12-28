@@ -48,14 +48,14 @@ const folded = ref<TableKey[]>([])
 watch(() => view.by, (by) => { folded.value = by === 'status' ? ['done'] : [] }, { immediate: true })
 
 const columns = computed((): (TableColumn & ColumnOption)[] => [
-  { key: 'id', label: t('projects.fields.id'), figures: true, width: '6rem', phone: 'detail' },
+  { key: 'id', label: t('projects.fields.id'), figures: true, width: '5.5rem', phone: 'detail' },
   { key: 'title', label: t('projects.fields.issue'), sortable: true, required: true, phone: 'title' },
   { key: 'status', label: t('projects.fields.status'), width: '8.5rem', from: 60 },
-  { key: 'priority', label: t('projects.fields.priority'), sortable: true, width: '7rem', from: 48 },
-  { key: 'project', label: t('projects.fields.project'), sortable: true, width: '11rem', from: 68, hideOnPhone: true },
-  { key: 'assignee', label: t('projects.fields.person'), sortable: true, width: '11rem', phone: 'detail' },
+  { key: 'priority', label: t('projects.fields.priority'), sortable: true, width: '6.5rem', from: 48 },
+  { key: 'project', label: t('projects.fields.project'), sortable: true, width: '8.5rem', from: 68, hideOnPhone: true },
+  { key: 'assignee', label: t('projects.fields.person'), sortable: true, width: '10.5rem', phone: 'detail' },
   { key: 'estimate', label: t('projects.fields.days'), sortable: 'desc', align: 'end', width: '5.5rem', phone: 'figure' },
-  { key: 'due', label: t('projects.fields.due'), sortable: true, figures: true, width: '7rem', from: view.asPage ? undefined : 54, phone: 'detail' },
+  { key: 'due', label: t('projects.fields.due'), sortable: true, figures: true, width: '6.5rem', from: view.asPage ? undefined : 54, phone: 'detail' },
   { key: 'cycle', label: t('projects.fields.cycle'), sortable: true, width: '7rem', from: 74, hideOnPhone: true },
   { key: 'labels', label: t('projects.fields.labels'), width: '9rem', optional: true, hideOnPhone: true },
   { key: 'started', label: t('projects.fields.age'), sortable: true, figures: true, width: '7rem', optional: true, hideOnPhone: true },
@@ -64,7 +64,9 @@ const columns = computed((): (TableColumn & ColumnOption)[] => [
 const choice = useColumns(() => columns.value.filter(({ key }) => key !== view.by && !(key === 'cycle' && view.tab !== 'open') && !(key === 'status' && !view.hasBoard && view.tab !== 'open')), { storageKey: 'lathwork.columns' })
 
 // ---- Ticked rows ----
-const selected = ref<TableKey[]>([])
+const chosen = ref<TableKey[]>([])
+/** The row with the field for a new one is none to tick. */
+const selected = computed({ get: () => chosen.value, set: (keys) => { chosen.value = keys.filter((key) => key !== '') } })
 const ticked = computed(() => issues.value.filter(({ id }) => selected.value.includes(id)))
 // Whoever moves ten issues to the next cycle is done with them here.
 watch(issues, (now) => {
@@ -165,6 +167,8 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
 .issue { display: flex; align-items: baseline; gap: var(--ui-space-3); }
 /* One line that gives way, as the Table's own texts do. */
 .title { display: -webkit-box; min-width: 12ch; overflow: hidden; white-space: normal; word-break: break-all; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
+/* The field for a new one stands where its title will, and has no box to tick. */
+.issues-list :deep(.draft .ui-table__select > *) { visibility: hidden; }
 /* The group that would take the rows in the hand. */
 .issues-list :deep(:is(tr:has([data-over]), tr.over) > *) { background: var(--ui-selected); }
 @container (max-width: 34rem) {

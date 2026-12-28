@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The field in a group of the list for a new issue: Enter creates it and is free for the next one,
 // Escape closes it, and so does leaving it empty.
-import { ref, useTemplateRef } from 'vue'
+import { onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Input from '../../../../../ui/Input/Input.vue'
 import { errorText } from '../../../../../ui/submit'
@@ -17,6 +17,11 @@ const create = useNewHere()
 const title = ref('')
 const refused = ref('')
 const root = useTemplateRef<HTMLElement>('root')
+onMounted(() => {
+  root.value?.querySelector('input')?.focus()
+  // The row knows how much of the list its head and its sums cover, the field does not.
+  root.value?.closest('tr')?.scrollIntoView({ block: 'nearest' })
+})
 async function add(): Promise<void> {
   const text = title.value.trim()
   if (text === '') return
@@ -36,7 +41,7 @@ function left(event: FocusEvent): void {
 
 <template>
   <span ref="root" class="new" @focusout="left">
-    <Input v-model="title" name="new-title" size="sm" autofocus :aria-label="t('projects.board.newTitle')" :placeholder="t('projects.board.newTitle')" :aria-invalid="refused !== '' || undefined" data-action="createIssue" @keydown.enter.prevent="add" @keydown.esc.stop.prevent="emit('close')" />
+    <Input v-model="title" name="new-title" size="sm" :aria-label="t('projects.board.newTitle')" :placeholder="t('projects.board.newTitle')" :aria-invalid="refused !== '' || undefined" data-action="createIssue" @keydown.enter.prevent="add" @keydown.esc.stop.prevent="emit('close')" />
     <span v-if="refused" class="refused" role="alert">{{ refused }}</span>
   </span>
 </template>

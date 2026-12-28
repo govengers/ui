@@ -69,10 +69,10 @@ export const de: Same<typeof en> = {
   },
 
   did: {
-    created: '"{title}" ist angelegt', deleted: '{id} ist gelöscht', deletedMany: '{n} Aufgaben sind gelöscht | {n} Aufgabe ist gelöscht | {n} Aufgaben sind gelöscht', changed: '{id} ist geändert', commented: 'Dein Kommentar steht bei {id}',
-    status: '{id} ist jetzt "{to}"', inReview: '{id} ist in Prüfung', done: '{id} ist erledigt', assigned: '{id} geht an {name}', unassigned: '{id} gehört jetzt niemandem',
-    toCycle: '{id} ist jetzt in Zyklus {number}', toBacklog: '{id} liegt jetzt im Vorrat', estimated: '{id}: {days}', priority: '{id}: Priorität {to}', due: '{id} ist fällig: {day}', noDue: '{id} hat keinen Termin mehr',
-    project: '{id} gehört zu {name}', noProject: '{id} gehört zu keinem Projekt mehr', taskDone: 'Abgehakt: {text}', taskOpen: 'Wieder offen: {text}',
+    created: '"{title}" ist angelegt', deleted: '{id} ist gelöscht', deletedMany: '{n} Aufgaben sind gelöscht | {n} Aufgabe ist gelöscht | {n} Aufgaben sind gelöscht', changed: '{id} ist geändert | {id} ist geändert | {id} sind geändert', commented: 'Dein Kommentar steht bei {id}',
+    status: '{id} ist jetzt "{to}" | {id} ist jetzt "{to}" | {id} sind jetzt "{to}"', inReview: '{id} ist in Prüfung | {id} ist in Prüfung | {id} sind in Prüfung', done: '{id} ist erledigt | {id} ist erledigt | {id} sind erledigt', assigned: '{id} geht an {name} | {id} geht an {name} | {id} gehen an {name}', unassigned: '{id} gehört jetzt niemandem | {id} gehört jetzt niemandem | {id} gehören jetzt niemandem',
+    toCycle: '{id} ist jetzt in Zyklus {number} | {id} ist jetzt in Zyklus {number} | {id} sind jetzt in Zyklus {number}', toBacklog: '{id} liegt jetzt im Vorrat | {id} liegt jetzt im Vorrat | {id} liegen jetzt im Vorrat', estimated: '{id}: {days}', priority: '{id}: Priorität {to}', due: '{id} ist fällig: {day} | {id} ist fällig: {day} | {id} sind fällig: {day}', noDue: '{id} hat keinen Termin mehr | {id} hat keinen Termin mehr | {id} haben keinen Termin mehr',
+    project: '{id} gehört zu {name} | {id} gehört zu {name} | {id} gehören zu {name}', noProject: '{id} gehört zu keinem Projekt mehr | {id} gehört zu keinem Projekt mehr | {id} gehören zu keinem Projekt mehr', taskDone: 'Abgehakt: {text}', taskOpen: 'Wieder offen: {text}',
     approved: '{id} ist freigegeben', sentBack: '{id} geht zurück an {name}', accepted: '{id} geht an {name}, Zyklus {number}', declined: '{id} ist abgelehnt',
     datesMoved: '{phase} ist jetzt am {dates}', datesKept: '{phase} behält den Termin',
     phaseMoved: '{phase} ist jetzt {dates}', linked: '{phase} beginnt nach {other}', unlinked: '{phase} wartet nicht mehr auf {other}', signed: 'Du hast "{gate}" unterschrieben', noted: 'Deine Notiz steht bei {project}',

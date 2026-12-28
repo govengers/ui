@@ -92,14 +92,15 @@ defineExpose({ open: () => picker.value?.open() })
   <ValuePicker ref="picker" v-bind="$attrs" :model-value="value" :label="label" :options="options" :none="several ? undefined : noneOf(field)" :placeholder="verb ?? (quiet ? '–' : noneOf(field)) ?? label" :create="create" :name="field"
     :shortcut="keyed ? letter : undefined" :outline="verb !== undefined" :data-action="one ? 'updateIssue' : 'bulkUpdateIssues'" @update:model-value="(next) => set(next as Value | string[])" @close="emit('close')">
     <template v-if="verb !== undefined || bare || says" #value="{ options: now }">
-      <template v-if="verb !== undefined || says">{{ verb ?? says }}</template>
+      <span v-if="verb !== undefined" class="verb">{{ verb }}</span>
+      <template v-else-if="says">{{ says }}</template>
       <OptionFace v-else-if="now[0]" :option="now[0]" />
     </template>
     <template v-if="field === 'cycle'" #option="{ option }">
       <span class="cycle">
         <span>{{ option.label }}</span>
         <Meter v-if="cycle(Number(option.value))" :label="t('projects.choose.planned', { cycle: option.label })" size="sm" :value="cycle(Number(option.value))!.days" :limit="cycle(Number(option.value))!.capacity" :preview="brings(Number(option.value)) === 0 ? undefined : cycle(Number(option.value))!.days + brings(Number(option.value))" :format="(days) => String(days)" show="bar" />
-        <span v-if="cycle(Number(option.value))" class="fills">{{ t(brings(Number(option.value)) === 0 ? 'projects.choose.fill' : 'projects.choose.fillWith', { days: cycle(Number(option.value))!.days, all: words.days(cycle(Number(option.value))!.capacity), then: cycle(Number(option.value))!.days + brings(Number(option.value)) }) }}</span>
+        <span v-if="cycle(Number(option.value))" class="fills">{{ t(brings(Number(option.value)) === 0 ? 'projects.choose.fill' : 'projects.choose.fillWith', { days: cycle(Number(option.value))!.days, all: words.days(cycle(Number(option.value))!.capacity), then: cycle(Number(option.value))!.days + brings(Number(option.value)) }, issues.length) }}</span>
       </span>
     </template>
     <template v-if="field === 'due'" #footer>
@@ -109,6 +110,8 @@ defineExpose({ open: () => picker.value?.open() })
 </template>
 
 <style scoped>
+/* What is done, not a value that is missing. */
+.verb { color: var(--ui-ink); }
 .cycle { display: grid; gap: var(--ui-space-1); min-width: 13rem; padding-block: var(--ui-space-1); }
 .fills { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 </style>

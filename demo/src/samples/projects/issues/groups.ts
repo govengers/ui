@@ -42,7 +42,7 @@ export function useGroups(issues: ComputedRef<readonly Issue[]>): Groups {
     groups: computed(() => {
       if (view.by === 'none') return undefined
       const used = new Set(issues.value.map(groupOf))
-      return used.size === 0 ? [] : every.value.filter(({ key, always }) => always === true || used.has(key))
+      return used.size === 0 ? [] : every.value.filter(({ key, always }) => always === true || used.has(key)).map((group) => ({ ...group, count: issues.value.filter((issue) => groupOf(issue) === group.key).length }))
     }),
     patchOf(key) {
       switch (view.by) {
