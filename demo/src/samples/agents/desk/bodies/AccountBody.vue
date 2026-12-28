@@ -1,0 +1,55 @@
+<script setup lang="ts">
+// Another bank account: old and new under each other, digit under digit, the letter as it came, and the
+// one check that counts, a call to the supplier.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Field from '../../../../../../ui/Field/Field.vue'
+import Input from '../../../../../../ui/Input/Input.vue'
+import type { Body } from '../../model'
+import { useWords } from '../../parts/words'
+
+const props = defineProps<{ body: Extract<Body, { kind: 'account' }>; closed: boolean; error?: { text: string; at?: string | undefined } | null }>()
+const digits = defineModel<string>('text', { required: true })
+const { t } = useI18n()
+const { euro } = useWords()
+/** In groups of four as on the letter, the last four digits marked: those are the ones the supplier reads out. */
+const marked = (account: string): { digit: string; last: boolean; gap: boolean }[] => [...account.replace(/\s/g, '')].map((digit, at, all) => ({ digit, last: at >= all.length - 4, gap: at % 4 === 0 && at > 0 }))
+const accounts = computed(() => (['before', 'after'] as const).map((which) => ({ which, number: props.body[which], digits: marked(props.body[which]) })))
+</script>
+
+<template>
+  <div class="account">
+    <dl>
+      <div v-for="{ which, number, digits: each } in accounts" :key="which">
+        <dt>{{ t(`agents.desk.account.${which}`) }}</dt>
+        <dd :aria-label="number"><span v-for="({ digit, last, gap }, at) in each" :key="at" :class="{ last, gap }" aria-hidden="true">{{ digit }}</span></dd>
+      </div>
+      <div><dt>{{ t('agents.desk.account.next') }}</dt><dd>{{ euro(body.invoice) }}</dd></div>
+    </dl>
+    <Field v-if="!closed" class="digits" :label="t('agents.desk.account.digits')" :hint="t('agents.desk.account.digitsHint')" :error="error?.at === 'digits' ? error.text : undefined">
+      <Input v-model="digits" name="digits" inputmode="numeric" maxlength="4" autocomplete="off" />
+    </Field>
+    <figure>
+      <figcaption>{{ t('agents.desk.account.letter') }}</figcaption>
+      <blockquote><strong>{{ body.supplier }}</strong><p>{{ body.letter }}</p></blockquote>
+    </figure>
+  </div>
+</template>
+
+<style scoped>
+.account { display: grid; gap: var(--ui-space-6); }
+dl { margin: 0; display: grid; gap: var(--ui-space-2); }
+dl > div { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--ui-space-4); align-items: baseline; }
+dt { color: var(--ui-muted); }
+dd { margin: 0; font-family: var(--ui-font-figures); }
+.gap { margin-inline-start: 1ch; }
+.last { font-weight: var(--ui-weight-bold); color: var(--ui-ink); }
+dd:has(.last) { color: var(--ui-ink-2); }
+.digits { max-inline-size: 22rem; }
+.digits :deep(input) { font-family: var(--ui-font-mono); inline-size: 6rem; }
+figure { margin: 0; }
+figcaption { margin-block-end: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+blockquote { margin: 0; padding: var(--ui-space-5) var(--ui-space-6); max-inline-size: 32rem; background: var(--ui-paper); color: var(--ui-on-paper); border: var(--ui-border-width) solid var(--ui-paper-line); font-size: var(--ui-text-sm); line-height: var(--ui-leading); }
+blockquote p { margin: var(--ui-space-3) 0 0; }
+@container (max-width: 34rem) { dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+</style>

@@ -1,0 +1,39 @@
+// What a command answers: `said` in the toast that offers to take it back, `refused` where it was tried.
+export const answers = {
+  en: {
+    said: {
+      declined: 'Declined: {title}', refunds: '{n} refund approved | {n} refunds approved', asked: '{name} was asked', invoice: 'Invoice {invoice} of {name} approved', account: 'New account of {name} confirmed', answered: 'Answered: {answer}',
+      changes: 'Sent back with your comment', merged: 'Change approved', mailed: 'Mail to {name} sent', uploaded: 'New scan of {trailer} handed over', byHand: '{trailer} is yours now', restarted: 'Restart of {what} approved', sent: 'Notice to {n} booking approved | Notice to {n} bookings approved',
+      told: 'It reads this after the present step', interrupted: 'Interrupted, it reads your message', stopped: 'Stopped: {title}', continued: 'It goes on', discarded: '{n} changed file discarded | {n} changed files discarded', retried: 'Started again as {run}', started: '{name} has started, {run}', plan: 'Plan changed',
+      skipped: '{name} leaves this run out', unskipped: '{name} runs again', moved: '{name} runs at {time}', movedOverlap: '{name} runs at {time}, at the same time as {other}. Both use the booking system', ruleMoved: '{name} runs at {time} from now on', rule: '{name} has a new rule', ruleOn: '{name} runs by itself again', ruleOff: '{name} no longer runs by itself',
+      fleetPaused: 'The fleet is paused', fleetResumed: 'The fleet works again', sendAsked: 'The request is on the Desk', draftGone: 'Draft {n} discarded', restored: 'Version {n} is a draft now', live: '{name}: version {n} is live', budget: 'New budget for {name}', limit: 'New limit for {name}', agentPaused: '{name} is paused', agentResumed: '{name} works again',
+      testStopped: 'Test stopped after {n} case | Test stopped after {n} cases', caseCorrected: 'Case {n} corrected', caseOut: 'Case {n} left out', caseBack: 'Case {n} counts again', caseKept: 'Kept as case {n}',
+    },
+    refused: {
+      gone: 'This request is no longer there.', decided: '{name} has decided this already.', noLine: 'One booking has to stay in. Decline the request if nothing is to be paid.', line: 'Decide on booking {booking} first.', reason: 'Say why, the agent learns from it.',
+      digits: 'Call the supplier and type the last four digits they read to you.', digitsWrong: 'These are not the last digits of the new account. Do not pay, and ask {name} again.', answer: 'Choose an answer or write one.', comment: 'Say what is to be changed.', mail: 'The mail is empty.',
+      tooLate: 'The agent has gone on since. You can still stop the run.', offline: 'No connection since {time}, so nothing can be decided now.', server: 'The server did not take it. Nothing was changed, try again in a moment.', empty: 'Write something first.', over: 'This run is over.', read: 'It has read the message already.', nothingToDiscard: 'There are no changed files.',
+      task: 'Say what is to be done.', agent: 'Choose an agent.', paused: '{name} is paused.', fleetPaused: 'The fleet is paused.', running: 'The fleet is not paused.', begun: 'This step has begun.', past: 'This time has passed.', rule: 'Choose at least one day and one time.',
+      answering: 'Wait for the answer, or stop it.', answered: 'The answer is there already.', asked: 'This is on the Desk already.', limit: 'A limit is more than zero.', budget: 'A budget is more than zero.', noDraft: 'There is no draft.', untested: 'Draft {n} has not been tested as it is now.', testing: 'The test is still running.',
+      worse: '{n} case is newly wrong. Say why it goes live all the same. | {n} cases are newly wrong. Say why it goes live all the same.', noCases: 'There are no cases yet.', there: 'The sentence is in the draft already.', amount: 'An amount in euros, zero or more.', noSet: 'This agent has no cases to test with.',
+    },
+  },
+  de: {
+    said: {
+      declined: 'Abgelehnt: {title}', refunds: '{n} Erstattung genehmigt | {n} Erstattungen genehmigt', asked: '{name} wurde gefragt', invoice: 'Rechnung {invoice} von {name} genehmigt', account: 'Neues Konto von {name} bestätigt', answered: 'Beantwortet: {answer}',
+      changes: 'Mit deinem Kommentar zurückgegeben', merged: 'Änderung genehmigt', mailed: 'Mail an {name} gesendet', uploaded: 'Neuer Scan von {trailer} übergeben', byHand: '{trailer} liegt jetzt bei dir', restarted: 'Neustart von {what} genehmigt', sent: 'Nachricht an {n} Buchung genehmigt | Nachricht an {n} Buchungen genehmigt',
+      told: 'Er liest das nach dem jetzigen Schritt', interrupted: 'Unterbrochen, er liest deine Nachricht', stopped: 'Angehalten: {title}', continued: 'Es geht weiter', discarded: '{n} geänderte Datei verworfen | {n} geänderte Dateien verworfen', retried: 'Neu gestartet als {run}', started: '{name} hat begonnen, {run}', plan: 'Plan geändert',
+      skipped: '{name} lässt diesen Lauf aus', unskipped: '{name} läuft wieder', moved: '{name} läuft um {time}', movedOverlap: '{name} läuft um {time}, zugleich mit {other}. Beide nutzen das Buchungssystem', ruleMoved: '{name} läuft ab jetzt um {time}', rule: '{name} hat eine neue Regel', ruleOn: '{name} läuft wieder von selbst', ruleOff: '{name} läuft nicht mehr von selbst',
+      fleetPaused: 'Die Flotte pausiert', fleetResumed: 'Die Flotte arbeitet wieder', sendAsked: 'Die Anfrage liegt auf dem Tisch', draftGone: 'Entwurf {n} verworfen', restored: 'Version {n} ist jetzt ein Entwurf', live: '{name}: Version {n} ist live', budget: 'Neues Budget für {name}', limit: 'Neue Grenze für {name}', agentPaused: '{name} pausiert', agentResumed: '{name} arbeitet wieder',
+      testStopped: 'Test nach {n} Fall angehalten | Test nach {n} Fällen angehalten', caseCorrected: 'Fall {n} berichtigt', caseOut: 'Fall {n} ausgelassen', caseBack: 'Fall {n} zählt wieder', caseKept: 'Als Fall {n} behalten',
+    },
+    refused: {
+      gone: 'Diese Anfrage gibt es nicht mehr.', decided: '{name} hat das schon entschieden.', noLine: 'Eine Buchung muss bleiben. Lehne ab, wenn nichts gezahlt werden soll.', line: 'Entscheide zuerst über Buchung {booking}.', reason: 'Sag warum, der Agent lernt daraus.',
+      digits: 'Ruf den Lieferanten an und gib die letzten vier Ziffern ein, die er dir vorliest.', digitsWrong: 'Das sind nicht die letzten Ziffern des neuen Kontos. Zahle nicht und frag bei {name} noch einmal nach.', answer: 'Wähle eine Antwort oder schreibe eine.', comment: 'Sag, was geändert werden soll.', mail: 'Die Mail ist leer.',
+      tooLate: 'Der Agent ist schon weiter. Du kannst den Lauf noch anhalten.', offline: 'Keine Verbindung seit {time}, deshalb lässt sich jetzt nichts entscheiden.', server: 'Der Server hat es nicht angenommen. Nichts wurde geändert, versuch es gleich noch einmal.', empty: 'Schreib zuerst etwas.', over: 'Dieser Lauf ist vorbei.', read: 'Die Nachricht ist schon gelesen.', nothingToDiscard: 'Es gibt keine geänderten Dateien.',
+      task: 'Sag, was zu tun ist.', agent: 'Wähle einen Agenten.', paused: '{name} pausiert.', fleetPaused: 'Die Flotte pausiert.', running: 'Die Flotte pausiert nicht.', begun: 'Dieser Schritt hat begonnen.', past: 'Diese Zeit ist vorbei.', rule: 'Wähle mindestens einen Tag und eine Uhrzeit.',
+      answering: 'Warte auf die Antwort oder halte sie an.', answered: 'Die Antwort ist schon da.', asked: 'Das liegt schon auf dem Tisch.', limit: 'Eine Grenze ist größer als null.', budget: 'Ein Budget ist größer als null.', noDraft: 'Es gibt keinen Entwurf.', untested: 'Entwurf {n} wurde so noch nicht getestet.', testing: 'Der Test läuft noch.',
+      worse: '{n} Fall ist neu falsch. Sag, warum es trotzdem live geht. | {n} Fälle sind neu falsch. Sag, warum es trotzdem live geht.', noCases: 'Es gibt noch keine Fälle.', there: 'Der Satz steht schon im Entwurf.', amount: 'Ein Betrag in Euro, null oder mehr.', noSet: 'Dieser Agent hat keine Fälle zum Testen.',
+    },
+  },
+}

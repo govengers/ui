@@ -1,0 +1,39 @@
+// The frame, times and states.
+export const frame = {
+  en: {
+    nav: { desk: 'Desk', fleet: 'Fleet', chat: 'Chat', agents: 'Agents', tests: 'Tests', costs: 'Costs' },
+    task: {
+      new: 'New task', title: 'New task', what: 'What is to be done?', whatHint: 'One task. Name what it is about: a booking, a sailing, a file.', who: 'Agent', start: 'Start the task',
+    },
+    search: { open: 'Search', placeholder: 'Runs, requests, agents, sources', requests: 'Your turn', runs: 'Runs', agents: 'Agents', threads: 'Conversations', sources: 'Sources' },
+    live: { hold: 'Hold live updates', go: 'Go on with live updates' },
+    account: { dark: 'Dark', light: 'Light', compact: 'More rows on the screen', comfortable: 'More room', shortcuts: 'Keys', startOver: 'Start over' },
+    keys: { go: 'Go to', goTo: 'Go to {area}', everywhere: 'Everywhere' },
+    offline: 'No connection since {time}. What you see may be old.',
+    reconnect: 'Try again',
+    asks: '{agent} needs you: {title}',
+    time: { yesterday: 'yesterday, {time}', tomorrow: 'tomorrow, {time}', in: 'in {time}', late: '{time} late', minutes: '{n} min', hours: '{h} h {m} min', days: '{n} day | {n} days' },
+    state: {
+      yours: 'Your turn', stuck: 'Stuck', working: 'Working', waiting: 'Waiting', done: 'Done', failed: 'Failed', stopped: 'Stopped', declined: 'Declined', approved: 'Approved', answered: 'Answered',
+    },
+    change: { same: 'Right in both', better: 'Now right', worse: 'Newly wrong', wrong: 'Still wrong', open: 'Not back yet' },
+  },
+  de: {
+    nav: { desk: 'Tisch', fleet: 'Flotte', chat: 'Chat', agents: 'Agenten', tests: 'Tests', costs: 'Kosten' },
+    task: {
+      new: 'Neue Aufgabe', title: 'Neue Aufgabe', what: 'Was ist zu tun?', whatHint: 'Eine Aufgabe. Nenne, worum es geht: eine Buchung, eine Fahrt, eine Datei.', who: 'Agent', start: 'Aufgabe starten',
+    },
+    search: { open: 'Suchen', placeholder: 'Läufe, Anfragen, Agenten, Quellen', requests: 'Du bist dran', runs: 'Läufe', agents: 'Agenten', threads: 'Gespräche', sources: 'Quellen' },
+    live: { hold: 'Aktualisierung anhalten', go: 'Aktualisierung fortsetzen' },
+    account: { dark: 'Dunkel', light: 'Hell', compact: 'Mehr Zeilen auf dem Bildschirm', comfortable: 'Mehr Platz', shortcuts: 'Tasten', startOver: 'Von vorn beginnen' },
+    keys: { go: 'Gehe zu', goTo: 'Gehe zu {area}', everywhere: 'Überall' },
+    offline: 'Keine Verbindung seit {time}. Was du siehst, kann veraltet sein.',
+    reconnect: 'Erneut versuchen',
+    asks: '{agent} braucht dich: {title}',
+    time: { yesterday: 'gestern, {time}', tomorrow: 'morgen, {time}', in: 'in {time}', late: '{time} zu spät', minutes: '{n} min', hours: '{h} h {m} min', days: '{n} Tag | {n} Tagen' },
+    state: {
+      yours: 'Du bist dran', stuck: 'Steckt fest', working: 'Arbeitet', waiting: 'Wartet', done: 'Fertig', failed: 'Fehlgeschlagen', stopped: 'Angehalten', declined: 'Abgelehnt', approved: 'Genehmigt', answered: 'Beantwortet',
+    },
+    change: { same: 'In beiden richtig', better: 'Jetzt richtig', worse: 'Neu falsch', wrong: 'Weiter falsch', open: 'Noch offen' },
+  },
+}
