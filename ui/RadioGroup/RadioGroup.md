@@ -39,6 +39,7 @@ choice people compare. Emits the chosen option's own value, a number stays a num
   [Combobox](../Combobox/Combobox.md).
 - A yes or no: [Checkbox](../Checkbox/Checkbox.md) (saved with the form) or
   [Switch](../Switch/Switch.md) (applies at once).
+- Two to five short words side by side: [SegmentedControl](../SegmentedControl/SegmentedControl.md).
 - Changing the view instead of a value: [Tabs](../Tabs/Tabs.md).
 
 ## Load

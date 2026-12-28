@@ -35,7 +35,8 @@ filled shape, so the two are told apart without the colour.
 ## Use something else when
 
 - A choice that is saved with the rest of a form: [Checkbox](../Checkbox/Checkbox.md).
-- More than two states: [RadioGroup](../RadioGroup/RadioGroup.md).
+- More than two states: [SegmentedControl](../SegmentedControl/SegmentedControl.md) or
+  [RadioGroup](../RadioGroup/RadioGroup.md).
 - Something that happens once: [Button](../Button/Button.md).
 
 ## Load

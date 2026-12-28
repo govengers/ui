@@ -19,6 +19,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/CopyButton: Button that copies one value and says whether it worked (clipboard, share link)
 - ui/Kbd: The keys of a shortcut as caps, with the words of this computer's keyboard (keyboard key, shortcut hint)
 - ui/Menu: List of actions behind one button, for table rows, cards and the top bar (dropdown, kebab menu)
+- ui/SegmentedControl: Two to five short choices side by side, one of them on, with a marker that slides (segmented control)
 - ui/ActionBar: Save and Cancel of a form, in reach at the bottom while there is something to save (save bar, sticky footer)
 
 ## Input
@@ -151,7 +152,6 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Not here, use this
 - accordion, collapsible, disclosure: the native `<details>` and `<summary>`
-- segmented control, button group, toggle group: `Tabs` for views, `RadioGroup` for a value
 - split button: a `Button` beside a `Menu`
 - slider, range slider: `Input` with `type="number"`
 - tags input, multi combobox, token field: Checkboxes in a `Field` with `group`, above a list `FacetFilter`

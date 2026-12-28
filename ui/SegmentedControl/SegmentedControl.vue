@@ -1,0 +1,198 @@
+<script setup lang="ts" generic="Value extends string | number">
+// SegmentedControl: two to five short choices beside each other, one of them on. Radios underneath, so
+// the arrow keys move the choice and a form can post it. All segments are equally wide: the marker
+// slides by whole segments and nothing has to be measured for it.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useField } from '../Field/field'
+import Icon from '../Icon/Icon.vue'
+import type { IconName } from '../Icon/icons'
+import Tooltip from '../Tooltip/Tooltip.vue'
+
+const props = withDefaults(defineProps<{
+  modelValue?: Value | null | undefined
+  options: readonly { value: Value; label: string; icon?: IconName | undefined; count?: number | undefined; disabled?: boolean | undefined }[]
+  /** What is chosen here, for assistive technology ("View"). Leave it out in a `Field group`: its label is the name. */
+  label?: string | undefined
+  /** Icons alone; each label becomes the tooltip and stays the name. */
+  iconOnly?: boolean | undefined
+  size?: 'sm' | 'md' | undefined
+  /** As wide as its box: in a form, on a phone. */
+  block?: boolean | undefined
+  disabled?: boolean | undefined
+  /** Shared by the radios; a generated id when not set. */
+  name?: string | undefined
+}>(), { modelValue: null, size: 'md' })
+
+const emit = defineEmits<{ 'update:modelValue': [value: Value] }>()
+
+const field = useField()
+const id = useId()
+const root = ref<HTMLElement | null>(null)
+const inputs = (): HTMLInputElement[] => [...root.value?.querySelectorAll('input') ?? []]
+const at = computed(() => props.options.findIndex(({ value }) => value === props.modelValue))
+
+// The marker slides for the person who chooses: then the browser has already turned the radio when the
+// model follows. For a push, or a choice that comes from the address, it stands there at once.
+const slides = ref(false)
+watch(at, now => { slides.value = inputs().findIndex(input => input.checked) === now })
+
+// A parent that keeps its value gets its choice back after its turn (as RadioGroup).
+async function choose(value: Value): Promise<void> {
+  slides.value = true
+  emit('update:modelValue', value)
+  await nextTick()
+  inputs().forEach((input, index) => { input.checked = index === at.value })
+}
+
+// Too little room for the widest segment: the icon goes above its word and both get smaller. `needed`
+// is the width at which everything fits again.
+const tight = ref(false)
+let needed = 0
+let observer: ResizeObserver | undefined
+function fit(): void {
+  const box = root.value
+  if (!box || box.offsetWidth === 0) return
+  if (tight.value) { tight.value = box.offsetWidth < needed; return }
+  const widest = Math.max(...[...box.querySelectorAll('label')].map(segment => segment.scrollWidth))
+  needed = Math.ceil(widest * props.options.length)
+  tight.value = needed > box.offsetWidth + 1
+}
+onMounted(() => {
+  if (typeof ResizeObserver === 'undefined' || !root.value) return
+  observer = new ResizeObserver(fit)
+  observer.observe(root.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
+// Other words, another width: measured again from the start.
+watch(() => [props.options, props.iconOnly, props.size], async () => { tight.value = false; await nextTick(); fit() }, { deep: true, flush: 'post' })
+</script>
+
+<template>
+  <div
+    ref="root"
+    class="ui-segmented"
+    :role="label ? 'radiogroup' : undefined"
+    :aria-label="label"
+    :data-size="size"
+    :data-block="block || undefined"
+    :data-tight="tight || undefined"
+    :data-slides="slides || undefined"
+    :style="{ '--ui-segmented-n': options.length, '--ui-segmented-at': Math.max(0, at) }"
+  >
+    <span v-if="at >= 0" class="ui-segmented__marker" :data-disabled="disabled || undefined" />
+    <label v-for="option in options" :key="option.value" class="ui-segmented__segment" :data-disabled="disabled || option.disabled || undefined">
+      <input
+        class="ui-segmented__control"
+        type="radio"
+        :name="name ?? id"
+        :value="option.value"
+        :checked="option.value === modelValue"
+        :disabled="disabled || option.disabled"
+        :required="field?.required.value || undefined"
+        :aria-invalid="field?.invalid.value || undefined"
+        @change="choose(option.value)"
+      >
+      <Icon v-if="option.icon" :name="option.icon" class="ui-segmented__icon" />
+      <span :class="iconOnly && option.icon ? 'ui-visually-hidden' : 'ui-segmented__label'">{{ option.label }}</span>
+      <span v-if="option.count !== undefined" class="ui-segmented__count">{{ option.count }}</span>
+      <Tooltip v-if="iconOnly && option.icon" :text="option.label" kind="label" />
+    </label>
+  </div>
+</template>
+
+<style scoped>
+/* The segments fill the whole height, so all of it can be hit; frame and marker are drawn behind them.
+   Outer height as a Button and a field beside it. */
+.ui-segmented {
+  --_height: var(--ui-control-h);
+  --_pad: var(--ui-control-px);
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  max-width: 100%;
+  min-height: var(--_height);
+  font-size: var(--ui-text-sm);
+  font-weight: var(--ui-weight-medium);
+}
+.ui-segmented[data-size="sm"] { --_height: var(--ui-control-h-sm); --_pad: var(--ui-space-2); font-size: var(--ui-text-xs); }
+.ui-segmented[data-block], .ui-segmented[data-tight] { display: grid; width: 100%; }
+/* The legend of a Field group leaves no gap of its own. */
+legend + .ui-segmented { margin-block-start: var(--ui-space-1); }
+.ui-segmented::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background: var(--ui-surface);
+  border: var(--ui-border-width) solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-control);
+}
+.ui-segmented:has([aria-invalid="true"], :user-invalid)::before { border-color: var(--ui-danger); }
+
+/* It lies on the frame and brings its own line: one line around the choice, not a box in a box. */
+.ui-segmented__marker {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(100% / var(--ui-segmented-n));
+  translate: calc(var(--ui-segmented-at) * 100%) 0;
+  background: var(--ui-selected);
+  border: var(--ui-border-width) solid var(--ui-accent);
+  border-radius: var(--ui-radius-control);
+  print-color-adjust: exact;
+}
+[dir="rtl"] .ui-segmented__marker { translate: calc(var(--ui-segmented-at) * -100%) 0; }
+.ui-segmented__marker[data-disabled] { opacity: var(--ui-disabled-opacity); }
+.ui-segmented[data-slides] > .ui-segmented__marker { transition: translate var(--ui-duration-move) var(--ui-ease); }
+
+.ui-segmented__segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ui-space-2);
+  min-width: var(--_height);
+  padding-inline: var(--_pad);
+  color: var(--ui-ink-2);
+  line-height: var(--ui-leading-tight);
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--ui-duration-fast) var(--ui-ease);
+}
+.ui-segmented__segment:has(:checked) { color: var(--ui-on-selected); }
+.ui-segmented__segment[data-disabled] { color: var(--ui-placeholder); cursor: not-allowed; }
+.ui-segmented__segment[data-disabled] > .ui-segmented__icon { opacity: var(--ui-disabled-opacity); }
+.ui-segmented__segment:has(.ui-segmented__label), .ui-segmented[data-size="sm"] > .ui-segmented__segment { --ui-icon-md: var(--ui-icon-sm); }
+/* The radio lies over its segment, unseen: what it answers to the pointer and to a screen magnifier is the segment. */
+.ui-segmented__control { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.ui-segmented__count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+
+.ui-segmented[data-tight] > .ui-segmented__segment { flex-direction: column; gap: 0; padding: var(--ui-space-1); font-size: var(--ui-text-xs); white-space: normal; text-wrap: balance; }
+
+/* Ground of a segment under the pointer, inside the frame. */
+.ui-segmented__segment::before {
+  --_in: calc(var(--ui-border-width) + 2px);
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: var(--_in);
+  border-radius: max(0px, calc(var(--ui-radius-control) - var(--_in)));
+}
+@media (hover: hover) {
+  .ui-segmented__segment:not(:has(:checked), [data-disabled]):hover { color: var(--ui-ink); }
+  .ui-segmented__segment:not(:has(:checked), [data-disabled]):hover::before { background: var(--ui-surface-2); }
+}
+.ui-segmented__segment:not(:has(:checked), [data-disabled]):active::before { background: var(--ui-surface-3); }
+.ui-segmented__segment:has(:focus-visible) { border-radius: var(--ui-radius-control); outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+
+/* Windows contrast themes replace every ground: the state is drawn in the system's own colours. */
+@media (forced-colors: active) {
+  .ui-segmented__marker { background: Highlight; border-color: Highlight; forced-color-adjust: none; }
+  .ui-segmented__segment:has(:checked), .ui-segmented__segment:has(:checked) > .ui-segmented__count { color: HighlightText; forced-color-adjust: none; }
+  .ui-segmented__segment[data-disabled] { color: GrayText; }
+}
+</style>

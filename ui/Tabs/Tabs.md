@@ -26,6 +26,8 @@ tabs of a list page.
 
 - The main areas of the application: the `nav` of [AppShell](../AppShell/AppShell.md).
 - Steps that follow each other: [Stepper](../blocks/Stepper/Stepper.md).
+- The same things drawn another way (list, tiles, timeline), or a period over a figure:
+  [SegmentedControl](../SegmentedControl/SegmentedControl.md).
 - One value in a form: [RadioGroup](../RadioGroup/RadioGroup.md).
 - Narrowing a list by several values at once: [FacetFilter](../blocks/FacetFilter/FacetFilter.md).
 
