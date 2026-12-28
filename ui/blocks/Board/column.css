@@ -16,11 +16,10 @@
 .ui-board__column[data-aimed] { background: var(--ui-selected); }
 
 .ui-board__header { display: flex; flex: none; align-items: center; gap: var(--ui-space-1); min-height: var(--ui-control-h-sm); }
-/* The row above the columns has the name: without a sum or a button there is nothing left to say. */
-.ui-board__column[data-single] > .ui-board__header:not(:has(> :nth-child(2))) { display: contents; }
-.ui-board__column[data-single] .ui-board__sum { margin-inline-end: auto; padding-inline: calc(var(--ui-space-3) + var(--ui-border-width)) 0; }
-.ui-board__column[data-single] h3 + :not(.ui-board__sum) { margin-inline-start: auto; }
-.ui-board__title { flex: 1; min-width: 0; font-family: inherit; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
+/* Where name and sum do not both have room the sum goes, onto a second line that nobody sees: the name is not cut for it. */
+.ui-board__says { display: flex; flex: 1; flex-wrap: wrap; align-content: flex-start; align-items: center; justify-content: space-between; gap: 0 var(--ui-space-1); min-width: 0; height: var(--ui-control-h-sm); overflow-y: clip; }
+.ui-board__column[data-single] .ui-board__sum { padding-inline: calc(var(--ui-space-3) + var(--ui-border-width)) 0; line-height: var(--ui-control-h-sm); }
+.ui-board__title { min-width: 0; max-width: 100%; font-family: inherit; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
 .ui-board__heading, .ui-board__strip { border: 0; border-radius: var(--ui-radius-sm); background: none; color: inherit; font-weight: inherit; text-align: start; }
 /* Its words begin where the words of the cards do. */
 .ui-board__heading {
@@ -35,11 +34,12 @@
 .ui-board__count, .ui-board__sum { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
 /* "2 h" stays "2 h" on a page that reads from right to left. It ends where the words of the cards end. */
 .ui-board__sum { unicode-bidi: plaintext; }
-.ui-board__sum:last-child { padding-inline-end: calc(var(--ui-space-3) + var(--ui-border-width)); }
+.ui-board__says:last-child > .ui-board__sum { padding-inline-end: calc(var(--ui-space-3) + var(--ui-border-width)); }
 /* The arrow takes the place of the count while the pointer or the focus is there: the name keeps its room. */
 .ui-board__swap { min-width: var(--ui-icon-sm); display: grid; flex: none; align-items: baseline; justify-items: start; }
 .ui-board__swap > * { grid-area: 1 / 1; }
 .ui-board__swap > .ui-board__fold { align-self: center; color: var(--ui-muted); opacity: 0; }
+.ui-board__heading:focus-visible { outline-offset: -2px; }
 .ui-board__heading:focus-visible .ui-board__fold { opacity: 1; }
 .ui-board__heading:focus-visible .ui-board__swap > :not(.ui-board__fold) { opacity: 0; }
 @media (hover: hover) {

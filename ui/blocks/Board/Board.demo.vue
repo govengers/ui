@@ -112,7 +112,7 @@ const few = columns.slice(0, 4)
     <InShop :shop="rush">
       <Board
         :target="live.repairs" :limit="300" :columns="long" column-field="stage" rank-field="rank" :item-label="titleOf" :card-facts="facts"
-        :move="calls.moveRepair" :move-args="moveArgs" :sum="work" label="Repairs before Easter" class="low"
+        :move="calls.moveRepair" :move-args="moveArgs" :sum="work" label="Repairs before Easter"
       />
     </InShop>
   </section>
@@ -155,7 +155,6 @@ const few = columns.slice(0, 4)
 .repair dl > div { display: flex; justify-content: space-between; gap: var(--ui-space-3); }
 .repair dt { color: var(--ui-muted); }
 .repair dd { margin: 0; }
-.low { --ui-board-h: 30rem; }
 .line { display: flex; align-items: center; gap: var(--ui-space-2); min-height: 1.75rem; }
 .bike { flex: 1; min-width: 0; }
 .line time { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); }

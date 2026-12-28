@@ -36,8 +36,8 @@
 
 .ui-board__note { display: flex; align-items: flex-start; gap: var(--ui-space-1); margin-block-start: var(--ui-space-1); color: var(--ui-muted); }
 .ui-board__note > :deep(svg) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
-.ui-board__foot { display: flex; align-items: center; gap: var(--ui-space-2); min-height: 1.75rem; margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-xs); }
-.ui-board__facts { display: flex; flex: 1; flex-wrap: wrap; gap: 0 var(--ui-space-3); min-width: 0; }
+.ui-board__foot { display: flex; align-items: center; gap: var(--ui-space-1); min-height: 1.75rem; margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.ui-board__facts { display: flex; flex: 1; flex-wrap: wrap; gap: 0 var(--ui-space-2); min-width: 0; }
 .ui-board__fact { display: inline-flex; align-items: center; gap: var(--ui-space-1); unicode-bidi: plaintext; }
 [data-tone="warning"] { color: var(--ui-warning-ink); }
 [data-tone="danger"] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }

@@ -89,24 +89,26 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
       <span v-if="!loading" class="ui-visually-hidden">, {{ said }}</span>
     </button>
     <template v-else>
-      <div class="ui-board__header">
-        <h3 v-if="single" :id="id" class="ui-visually-hidden">{{ column.label }}</h3>
-        <h3 v-else class="ui-board__title">
-          <button type="button" class="ui-board__heading" aria-expanded="true" data-board-fold @click="fold">
-            <span class="ui-board__line">
-              <span :id="id" class="ui-board__label">{{ column.label }}</span>
-              <span class="ui-board__swap">
-                <template v-if="!loading">
-                  <Badge v-if="over" size="sm" variant="warning" aria-hidden="true">{{ figure }}</Badge>
-                  <span v-else class="ui-board__count" aria-hidden="true">{{ figure }}</span>
-                </template>
-                <Icon name="chevrons-left" size="sm" class="ui-board__fold" />
+      <h3 v-if="single" :id="id" class="ui-visually-hidden">{{ column.label }}</h3>
+      <div v-if="!single || sum || board.create.value || slots.actions" class="ui-board__header">
+        <div class="ui-board__says">
+          <h3 v-if="!single" class="ui-board__title">
+            <button type="button" class="ui-board__heading" aria-expanded="true" data-board-fold @click="fold">
+              <span class="ui-board__line">
+                <span :id="id" class="ui-board__label">{{ column.label }}</span>
+                <span class="ui-board__swap">
+                  <template v-if="!loading">
+                    <Badge v-if="over" size="sm" variant="warning" aria-hidden="true">{{ figure }}</Badge>
+                    <span v-else class="ui-board__count" aria-hidden="true">{{ figure }}</span>
+                  </template>
+                  <Icon name="chevrons-left" size="sm" class="ui-board__fold" />
+                </span>
               </span>
-            </span>
-            <span v-if="!loading" class="ui-visually-hidden">, {{ said }}</span>
-          </button>
-        </h3>
-        <span v-if="sum" class="ui-board__sum">{{ sum }}</span>
+              <span v-if="!loading" class="ui-visually-hidden">, {{ said }}</span>
+            </button>
+          </h3>
+          <span v-if="sum" class="ui-board__sum">{{ sum }}</span>
+        </div>
         <Button v-if="board.create.value" ref="plus" variant="ghost" size="sm" :label="makes" :aria-expanded="making" data-board-new @click="making = !making"><template #icon><Icon name="plus" /></template></Button>
         <slot name="actions" :column="column" />
       </div>

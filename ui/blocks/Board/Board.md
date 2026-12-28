@@ -68,7 +68,7 @@ Do not load:
 | `moveError` | `(failure, item) => string \| undefined` | - | why a move was refused, in the words of the application; else the general ones |
 | `create` | `(title, placement) => Promise<unknown>` | - | gives every column a plus. The card stands there from Enter on, with a ring until this answers. Rejects when it was refused: the text comes back with the reason |
 | `createLabel` | `string` | "New card" | "New repair" |
-| `sum` | `(items, column) => string` | - | a sum in the header: "12.5 h". Of the loaded cards |
+| `sum` | `(items, column) => string` | - | a sum in the header: "12.5 h". Of the loaded cards. It gives way where the name of the column needs the room |
 | `cardActions` | `(item) => MenuEntry[]` | - | under the moves in the menu of a card |
 | `label` | `string` | - | the name of the board |
 | `v-model:folded` | `string[]` | `[]` | the keys of the folded columns; keep it where the person's settings live. On a phone nothing is folded, and nothing there changes it |

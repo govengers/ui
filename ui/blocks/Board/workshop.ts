@@ -1,6 +1,6 @@
 // The bicycle workshop of Board's demo: its repairs, what its server does with them, and the frame that
 // gives a board its connection. Only for the demo; nobody copies it.
-import { computed, defineComponent, onScopeDispose, provide, type PropType, type SlotsType } from 'vue'
+import { computed, defineComponent, h, onScopeDispose, provide, type PropType, type SlotsType } from 'vue'
 import { createLivePair, type LiveConnection, type WebSocketLike } from '@/api/runtime'
 import { livePairKey } from '@/api/vue'
 import { createFakeEngine, type FakeEngine } from '@/fake/engine'
@@ -126,6 +126,7 @@ export const InShop = defineComponent({
     onScopeDispose(() => pair.end())
     provide(livePairKey, computed(() => pair))
     if (props.history) provideUndo()
-    return () => slots.default?.({ connection: pair.connection })
+    // The height is not the screen's: an example stands in a frame that is as high as what is in it.
+    return () => h('div', { style: { '--ui-board-h': '30rem', minWidth: 0 } }, slots.default?.({ connection: pair.connection }))
   },
 })
