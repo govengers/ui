@@ -23,9 +23,11 @@
 @media (hover: hover) and (pointer: fine) { label.ui-share-bar__part { cursor: pointer; } }
 @media (pointer: coarse) { label.ui-share-bar__part { pointer-events: none; } }
 .ui-share-bar[data-state="refreshing"] .ui-share-bar__bar { opacity: var(--ui-disabled-opacity); transition: opacity var(--ui-duration) var(--ui-ease) var(--ui-loading-delay); }
-/* The others keep their edge: how long they are is still compared. */
-.ui-share-bar__part[data-off]:not([data-unknown], [data-none]) { background: color-mix(in srgb, currentColor 30%, transparent); box-shadow: inset 0 0 0 1px var(--_edge, currentColor); }
-@media (hover: hover) { .ui-share-bar__part[data-off="under"]:not([data-unknown], [data-none]) { background: color-mix(in srgb, currentColor 45%, transparent); } }
+/* The others keep their edge: how long they are is still compared. In forced colours they keep their pattern, too. */
+@media (forced-colors: none) {
+  .ui-share-bar__part[data-off]:not([data-unknown], [data-none]) { background: color-mix(in srgb, currentColor 30%, transparent); box-shadow: inset 0 0 0 1px var(--_edge, currentColor); }
+  .ui-share-bar__part[data-off="under"]:not([data-unknown], [data-none]) { background: color-mix(in srgb, currentColor 45%, transparent); }
+}
 
 .ui-share-bar__list { display: flex; flex-wrap: wrap; gap: var(--ui-space-2) var(--ui-space-8); margin: var(--ui-space-3) 0 0; padding: 0; list-style: none; }
 .ui-share-bar__item { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: var(--ui-space-2); width: 100%; text-align: start; font-size: inherit; line-height: var(--ui-leading); }
@@ -83,8 +85,7 @@ button.ui-share-bar__item:active { background: var(--ui-surface-3); }
 [data-tone="warning"] { color: var(--ui-warning); }
 [data-tone="danger"] { color: var(--ui-danger); }
 [data-tone="info"] { color: var(--ui-info); }
-/* 3:1 to the surface, and in no look as strong as the first chart colour. */
-[data-tone="neutral"] { color: color-mix(in srgb, var(--ui-ink) 48%, var(--ui-surface)); }
+[data-tone="neutral"] { color: var(--ui-chart-quiet); }
 /* One colour in steps: from pale on the ground to deep in the ink. Each has an edge
    a shade stronger than itself, which is what makes 3:1 of the pale ones. */
 [data-step] { --_edge: color-mix(in srgb, currentColor, var(--ui-ink) 45%); box-shadow: inset 0 0 0 1px var(--_edge); color: color-mix(in srgb, var(--ui-ink) calc(max(0, var(--step) - 0.6) * 75%), color-mix(in srgb, var(--ui-chart) calc(20% + 80% * var(--step)), var(--ui-surface))); }
@@ -102,6 +103,8 @@ button.ui-share-bar__item:active { background: var(--ui-surface-3); }
   .ui-share-bar__key:is([data-none], [data-unknown]), .ui-share-bar__part[data-unknown] { background: none; }
   .ui-share-bar__part[data-none] { outline: 0; }
   :is(.ui-share-bar__key, .ui-share-bar__part)[data-unknown] { outline: 0; border-color: CanvasText; }
-  .ui-share-bar__part[data-off]:not([data-unknown], [data-none]) { background: Canvas; }
-  button.ui-share-bar__item[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  /* The chosen one has the edge of its button. */
+  .ui-share-bar__bar:has([data-off="true"]) .ui-share-bar__part:not([data-off], [data-none]) { outline: 0.1875rem solid Highlight; outline-offset: -0.1875rem; }
+  button.ui-share-bar__item[aria-pressed="true"] { border-color: Highlight; }
+  button.ui-share-bar__item[aria-pressed="true"]:not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
 }

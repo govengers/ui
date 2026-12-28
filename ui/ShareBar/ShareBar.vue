@@ -15,7 +15,7 @@ export interface SharePart {
 // ShareBar: one whole divided into its parts, to scale, with every amount as text below it in the
 // same order. With v-model a part is a filter: pressing it chooses it, a second press lets go. The
 // bar is then made of labels: a press on one is a press on its button, and nothing in it is a stop.
-// A part that is not known stands in the bar as a dashed end without a length, and a choice of a part
+// A part that is not known stands in the bar, dashed and without a length of its own, and a choice of a part
 // that is not there is none.
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'

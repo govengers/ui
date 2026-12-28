@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Table, { type TableColumn } from '../Table/Table.vue'
+import { goOnAt } from '../focus'
 import { formatCurrency, formatNumber } from '../format'
 import ShareBar, { type SharePart } from './ShareBar.vue'
 
@@ -38,10 +39,14 @@ function pay(number: string): void {
   paid.value = [...paid.value, number]
   if (shown.value.length === 0) age.value = null
 }
+const list = useTemplateRef<HTMLElement>('list')
+/** The button goes with what it undid: the keyboard goes on at the invoice that is back. */
 function undo(): void {
-  paid.value = paid.value.filter(number => number !== last.value!.number)
+  const { number } = last.value!
+  paid.value = paid.value.filter(other => other !== number)
   age.value = last.value!.age
   last.value = undefined
+  void nextTick(() => goOnAt([...list.value!.querySelectorAll('tbody tr')][shown.value.findIndex(invoice => invoice.number === number)]))
 }
 const shown = computed(() => left.value.filter(invoice => age.value === null || invoice.age === age.value))
 const columns: TableColumn[] = [{ key: 'number', label: 'Invoice' }, { key: 'customer', label: 'Customer', wrap: true }, { key: 'due', label: 'Due' }, { key: 'open', label: 'Open', align: 'end' }]
@@ -67,7 +72,7 @@ const teamColumns: TableColumn[] = [{ key: 'name', label: 'Team' }, { key: 'work
 <template>
   <section>
     <h2>Who owes us, and since when</h2>
-    <div class="stack">
+    <div ref="list" class="stack">
       <p>{{ late.length === 0 ? 'Nobody is late.' : `${late.length === 1 ? 'One invoice is' : `${late.length} invoices are`} late, ${euro(late.reduce((sum, { open }) => sum + open, 0))} in all.` }}</p>
       <ShareBar v-model="age" label="Open invoices" total :parts="ages" :format="euro" ordered />
       <div class="listed">

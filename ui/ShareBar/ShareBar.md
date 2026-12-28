@@ -13,7 +13,7 @@ laws: [law-of-common-region, von-restorff-effect]
 # ShareBar
 
 One bar, divided by share, with the whole above it and the amounts below it in the same order. Whole percentages add up
-to 100; what is less than half of one and gets none says "<1%". With `v-model` a part filters what stands under the bar: who owes us, and since when.
+to 100; what is less than one percent says "<1%" and is not in that sum. With `v-model` a part filters what stands under the bar: who owes us, and since when.
 
 ## When to use it
 
@@ -100,7 +100,7 @@ key have a pattern of their own.
 
 - Let the filter show everything again when its part is empty: a chosen part with no rows looks like a fault.
 - With an amount that is not known or below zero no part has a percentage. The sum takes off what is below zero, and is
-  "Not known yet" as soon as one part is. A part that is not known stands in the bar as a dashed end of one length;
+  "Not known yet" as soon as one part is. A part that is not known stands in its place in the bar, dashed and of one length;
   several of them take two fifths of it at most.
 - As a filter it changes what stands below: say there what it holds now, "Open invoices, over 30 days late".
 - `show="bar"` cannot be a filter. Name its parts in their order in the head of the column, "Done, in review, open".

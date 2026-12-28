@@ -3,13 +3,15 @@
 export interface Share {
   /** Of the drawn whole, in percent, not rounded. */
   width: number
-  /** Whole percent; all of them together are 100. Undefined where there is no true one. */
+  /** Whole percent, 0 for what is less than one. Undefined where there is no true one. */
   percent: number | undefined
 }
 
 /**
- * Whole percentages are given out by largest remainder, so that they add up to 100. A part below zero
- * or not known has no width; with one of them no part has a percentage, for the whole is not known.
+ * Whole percentages are given out by largest remainder, so that they add up to 100 where every part has one.
+ * What is less than one percent is said to be that and takes none, so that two little ones that are equal are
+ * said alike. A part below zero or not known has no width; with one of them no part has a percentage, for the
+ * whole is not known.
  */
 export function sharesOf(values: readonly (number | null)[]): Share[] {
   const drawn = values.map(value => Math.max(0, value ?? 0))
@@ -17,9 +19,11 @@ export function sharesOf(values: readonly (number | null)[]): Share[] {
   if (whole === 0) return values.map(() => ({ width: 0, percent: undefined }))
   const widths = drawn.map(value => (value / whole) * 100)
   if (values.some(value => value === null || value < 0)) return widths.map(width => ({ width, percent: undefined }))
-  const percents = widths.map(Math.floor)
-  const rest = 100 - percents.reduce((sum, percent) => sum + percent, 0)
-  const first = widths.map((width, index) => ({ index, left: width - percents[index]! })).sort((a, b) => b.left - a.left)
+  // One of a hundred is 1 percent, whatever the division makes of it.
+  const counted = widths.map(width => (width < 1 - 1e-9 ? 0 : width))
+  const percents = counted.map(width => Math.floor(width + 1e-9))
+  const rest = Math.round(counted.reduce((sum, width) => sum + width, 0)) - percents.reduce((sum, percent) => sum + percent, 0)
+  const first = counted.map((width, index) => ({ index, left: width - percents[index]! })).sort((a, b) => b.left - a.left)
   for (const { index } of first.slice(0, rest)) percents[index]! += 1
   return widths.map((width, index) => ({ width, percent: percents[index] }))
 }

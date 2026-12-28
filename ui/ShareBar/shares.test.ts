@@ -12,6 +12,13 @@ test('whole percentages add up to 100, whatever the rounding', () => {
   }
 })
 
+test('equal parts of less than one percent are said alike', () => {
+  expect(text([992, 4, 4])).toEqual(['99%', '<1%', '<1%'])
+  expect(text([98.2, 0.6, 0.6, 0.6])).toEqual(['98%', '<1%', '<1%', '<1%'])
+  expect(text([99, 1])).toEqual(['99%', '1%'])
+  expect(text([148.2, 61.4, 12.9, 7.6, 0.8])).toEqual(['64%', '27%', '6%', '3%', '<1%'])
+})
+
 test('a little is not nothing, and almost all is not all', () => {
   expect(text([1, 999])).toEqual(['<1%', '>99%'])
   expect(text([0, 12])).toEqual(['0%', '100%'])
