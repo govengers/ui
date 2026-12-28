@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Field from '../Field/Field.vue'
+import NumberField from '../NumberField/NumberField.vue'
 import { formatCurrency, formatPercent } from '../format'
 import Slider from './Slider.vue'
 
@@ -17,9 +18,12 @@ const taken = computed(() => Math.round(list * discount.value) / 100)
 const offer = computed(() => list - taken.value)
 const margin = computed(() => formatPercent((offer.value - cost) / offer.value, locale.value, 1))
 
-const nights = [68, 74, 79, 84, 89, 95, 98, 112, 119, 134, 158, 210]
+// Prices of 46 rooms, and how many lie in each 10 euros between 50 and 250: a server counts them.
+const nights = [54, 62, 64, 68, 71, 74, 75, 78, 79, 81, 82, 84, 85, 86, 88, 89, 89, 92, 93, 94, 95, 95, 98, 99, 102, 104, 105, 108, 109, 112, 115, 118, 119, 124, 125, 129, 134, 138, 145, 149, 158, 165, 179, 189, 198, 235]
+const spread = Array.from({ length: 20 }, (_, part) => nights.filter(each => each >= 50 + part * 10 && each < 60 + part * 10).length)
 const price = ref<[number, number]>([75, 120])
 const found = computed(() => nights.filter(each => each >= price.value[0] && each <= price.value[1]).length)
+const rebate = ref<number | null>(7.5)
 
 const offset = ref(-1.5)
 const degrees = (value: number) => `${value > 0 ? '+' : ''}${new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1 }).format(value)} °C`
@@ -44,11 +48,20 @@ const lengths = [{ value: 1, label: 'One line' }, { value: 2, label: 'A paragrap
     </div>
   </section>
   <section>
-    <h2>Between two prices</h2>
+    <h2>Rooms between two prices</h2>
     <div class="offer">
-      <Field label="Price per night" group><Slider v-model="price" name="price" :min="50" :max="250" :step="5" :format="round" /></Field>
+      <Field label="Price per night" group><Slider v-model="price" name="price" :min="50" :max="250" :step="5" :bins="spread" :format="round" /></Field>
       <p class="hits" role="status">{{ found }} of {{ nights.length }} rooms</p>
     </div>
+  </section>
+  <section>
+    <h2>By feel or to the decimal</h2>
+    <Field label="Rebate of the year" group hint="Paid out in January." class="offer">
+      <div class="both">
+        <Slider :model-value="rebate ?? 0" aria-label="Rebate by feel" :max="15" :step="0.5" hide-value @update:model-value="rebate = $event" />
+        <NumberField v-model="rebate" name="rebate" aria-label="Rebate in percent" :min="0" :max="15" :digits="1" unit="%" :buttons="false" />
+      </div>
+    </Field>
   </section>
   <section>
     <h2>Below and above zero</h2>
@@ -57,13 +70,13 @@ const lengths = [{ value: 1, label: 'One line' }, { value: 2, label: 'A paragrap
     </Field>
   </section>
   <section>
-    <h2>Few steps, each with a word</h2>
+    <h2>A few steps with their words</h2>
     <Field label="Length of the summary" class="offer">
       <Slider v-model="detail" name="detail" :min="1" :max="3" :ticks="lengths" :format="value => lengths[value - 1]!.label" hide-value />
     </Field>
   </section>
   <section>
-    <h2>Wrong, and not to be changed</h2>
+    <h2>Too much, and locked</h2>
     <div class="pair">
       <Field label="Discount" error="More than 20% needs an approval."><Slider :model-value="24" :max="30" :format="percent" /></Field>
       <Field label="Volume of the gong" hint="Set by the head of the shift."><Slider :model-value="60" :format="percent" disabled /></Field>
@@ -73,6 +86,7 @@ const lengths = [{ value: 1, label: 'One line' }, { value: 2, label: 'A paragrap
 
 <style scoped>
 .offer { max-width: 28rem; }
+.both { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; gap: var(--ui-space-4); align-items: center; }
 .pair { display: grid; gap: var(--ui-space-4); max-width: 28rem; }
 .hits { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .sum { margin: var(--ui-space-4) 0 0; font-size: var(--ui-text-sm); }

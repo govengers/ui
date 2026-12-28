@@ -56,6 +56,14 @@ test('the fill begins at zero where zero lies between the ends, else at the edge
   expect([place(edge), edge.querySelector('.ui-slider__fill')!.hasAttribute('data-edge')]).toEqual([[0, 0.25], true])
 })
 
+test('bins: a bar for each, the highest full, none where nothing lies, and nothing said about them', () => {
+  const { root } = slider([20, 60], { bins: [0, 1, 40, 20] })
+  const layers = [...root.querySelectorAll('.ui-slider__bins')]
+  expect(layers.map(layer => layer.getAttribute('aria-hidden'))).toEqual(['true', 'true'])
+  expect([...layers[0]!.querySelectorAll('i')].map(bar => bar.style.height)).toEqual(['0%', '6%', '100%', '50%'])
+  expect(slider(20).root.querySelector('.ui-slider__bins')).toBeNull()
+})
+
 test('a swipe that became a scroll puts the value back, and nothing has rested', async () => {
   const { root, value, rested } = slider(12)
   const input = inputs(root)[0]!

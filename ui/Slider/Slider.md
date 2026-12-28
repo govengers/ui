@@ -20,7 +20,7 @@ keys. A pair as the model gives two thumbs on one track. The value stands beside
 
 - The feel matters more than the exact figure, and something changes while it moves: a discount with the
   margin under it, a threshold with the number of hits.
-- A range over a list: a price from and to.
+- A range over a list: a price from and to, with `bins` that show where the entries lie.
 - A few steps in an order: short, normal, long.
 
 ```vue
@@ -28,13 +28,14 @@ keys. A pair as the model gives two thumbs on one track. The value stands beside
   <Slider v-model="discount" name="discount" :max="30" :ticks="[0, 10, 20, 30]" :format="value => formatPercent(value / 100, locale)" />
 </Field>
 <Field :label="t('rooms.price')" group>
-  <Slider v-model="price" name="price" :min="50" :max="250" :step="5" @change="load" />
+  <Slider v-model="price" name="price" :min="50" :max="250" :step="5" :bins="rooms.perPrice" @change="load" />
 </Field>
 ```
 
 ## Use something else when
 
-- An exact figure somebody knows already: [Input](../Input/Input.md) with `type="number"`.
+- An exact figure somebody knows already: [NumberField](../NumberField/NumberField.md). Both on one value,
+  when a figure is felt first and then settled: a `Field` with `group`, the Slider with `hide-value`, an `aria-label` each.
 - Up to five choices without an order: [SegmentedControl](../SegmentedControl/SegmentedControl.md) or
   [RadioGroup](../RadioGroup/RadioGroup.md).
 - How far something has come: [ProgressRing](../ProgressRing/ProgressRing.md).
@@ -63,6 +64,7 @@ Do not load:
 | `min`, `max` | `number` | `0`, `100` | |
 | `step` | `number` | `1` | |
 | `ticks` | `(number \| { value: number; label: string })[]` | none | marks under the track; a number is written by `format`. Five at most, fewer on a phone |
+| `bins` | `number[]` | none | how many lie in each of so many equal parts from `min` to `max`, drawn over the track, those in the chosen part in the accent; 10 to 30 of them, counted by the server |
 | `format` | `(value: number) => string` | the number in the page's language | shown beside the track and said by a screen reader |
 | `hideValue` | `boolean` | `false` | the page shows the value itself |
 | `disabled` | `boolean` | `false` | |
@@ -93,6 +95,7 @@ input, `class` and `style` on the row.
 ## Gotchas
 
 - Two thumbs belong in a `Field` with `group`: the legend names both, each says "From" or "To".
+- `bins` is a drawing for the eye and is not said. Write the number of hits beside the Slider, in a `role="status"`.
 - `update:modelValue` comes many times a second. Work out figures from it; calls to a server go to `change`.
 - The value keeps the room of its longest end, so the track does not move while the digits change. A `format` that
   is longer in between moves it.

@@ -17,6 +17,8 @@ const props = withDefaults(defineProps<{
   step?: number | undefined
   /** Marks under the track, with a word where one helps; five at most. */
   ticks?: readonly (number | { value: number; label: string })[] | undefined
+  /** How many lie in each of so many equal parts between the ends, drawn over the track: where it pays to look. */
+  bins?: readonly number[] | undefined
   /** How a value is written, shown and said: `value => formatPercent(value / 100, locale)`. */
   format?: ((value: number) => string) | undefined
   /** The page shows the value itself. */
@@ -53,6 +55,9 @@ const place = computed(() => {
 })
 const marks = computed(() => (props.ticks ?? []).map(tick => (typeof tick === 'number' ? { value: tick, label: write.value(tick) } : tick)))
 
+/** Heights of the bars, the highest 1; what is there at all can be seen. */
+const bars = computed(() => { const most = Math.max(1, ...props.bins ?? []); return (props.bins ?? []).map(count => (count > 0 ? Math.max(0.06, count / most) : 0)) })
+
 /** What the inputs say now; one thumb stops at the other. */
 function read(index: number, input: HTMLInputElement): Value {
   const value = input.valueAsNumber
@@ -75,8 +80,12 @@ function letGo(): void {
 </script>
 
 <template>
-  <div ref="root" class="ui-slider" :class="attrs['class']" :style="[place, attrs['style'] as string | undefined]" :data-disabled="disabled || undefined" :data-ticks="marks.length > 0 || undefined">
+  <div ref="root" class="ui-slider" :class="attrs['class']" :style="[place, attrs['style'] as string | undefined]" :data-disabled="disabled || undefined" :data-ticks="marks.length > 0 || undefined" :data-bins="bars.length > 0 || undefined">
     <div class="ui-slider__bar">
+      <!-- Twice over each other: the chosen part is cut out of the coloured ones, so it follows the thumb within a bar. -->
+      <template v-if="bars.length > 0">
+        <span v-for="kind in ['all', 'chosen']" :key="kind" class="ui-slider__bins" :data-kind="kind" aria-hidden="true"><i v-for="(high, index) in bars" :key="index" :style="{ height: `${high * 100}%` }" /></span>
+      </template>
       <span class="ui-slider__track"><span class="ui-slider__fill" :data-edge="start === undefined || undefined" /></span>
       <template v-for="(value, index) in values" :key="index">
         <input
@@ -131,6 +140,24 @@ function letGo(): void {
 .ui-slider__bar { position: relative; flex: 1; min-width: 0; height: var(--ui-control-h); }
 .ui-slider[data-ticks] { margin-block-end: calc(1lh * 0.9); }
 
+/* The bars stand on the track, from the first place of the thumb to the last. */
+.ui-slider[data-bins] { --_bins: var(--ui-space-10); margin-block-start: calc(var(--_bins) - (var(--ui-control-h) - var(--_track)) / 2 + var(--ui-space-1)); }
+.ui-slider__bins {
+  position: absolute;
+  inset-inline: calc(var(--_thumb) / 2);
+  bottom: calc((100% + var(--_track)) / 2 + 1px);
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: var(--_bins);
+  pointer-events: none;
+}
+.ui-slider__bins > i { flex: 1; background: var(--ui-track); }
+.ui-slider__bins[data-kind="chosen"] { clip-path: inset(0 calc((1 - var(--ui-slider-to)) * 100%) 0 calc(var(--ui-slider-from) * 100%)); }
+[dir="rtl"] .ui-slider__bins[data-kind="chosen"] { clip-path: inset(0 calc(var(--ui-slider-from) * 100%) 0 calc((1 - var(--ui-slider-to)) * 100%)); }
+/* Quieter than the track: what can be moved leads. */
+.ui-slider__bins[data-kind="chosen"] > i { background: color-mix(in srgb, var(--ui-accent) 50%, transparent); print-color-adjust: exact; }
+
 .ui-slider__track {
   position: absolute;
   inset-inline: 0;
@@ -181,7 +208,8 @@ function letGo(): void {
   inset-inline-start: calc(var(--ui-slider-at) * (100% - var(--_thumb)));
   width: var(--_thumb);
   height: var(--_thumb);
-  background: var(--ui-surface);
+  /* The part that is held is the light one, in the dark too. */
+  background: light-dark(var(--ui-surface), var(--ui-ink));
   border: 2px solid var(--_ring);
   border-radius: var(--ui-radius-pill);
   box-shadow: var(--ui-shadow-sm);
@@ -189,7 +217,7 @@ function letGo(): void {
   transition: scale calc(var(--ui-moves) * var(--ui-duration-spring)) var(--ui-ease-spring), background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease);
 }
 @media (hover: hover) {
-  .ui-slider__control:hover:enabled + .ui-slider__thumb { --_ring: var(--ui-accent-hover); background: var(--ui-selected); }
+  .ui-slider__control:hover:enabled + .ui-slider__thumb { --_ring: var(--ui-accent-hover); background: light-dark(var(--ui-selected), color-mix(in srgb, var(--ui-accent) 35%, var(--ui-ink))); }
 }
 /* Held: it fills and grows a little, so it is seen around a finger. */
 .ui-slider__control:active:enabled + .ui-slider__thumb { z-index: 1; background: var(--ui-accent); scale: calc(1 + var(--ui-moves) * 0.15); }
@@ -224,8 +252,9 @@ function letGo(): void {
 @media (forced-colors: active) {
   .ui-slider__track { border: 1px solid ButtonText; }
   .ui-slider__tick::before { background: ButtonText; }
-  .ui-slider__fill, .ui-slider__thumb { forced-color-adjust: none; }
-  .ui-slider__fill { background: Highlight; }
+  .ui-slider__fill, .ui-slider__thumb, .ui-slider__bins > i { forced-color-adjust: none; }
+  .ui-slider__bins > i { background: GrayText; }
+  .ui-slider__fill, .ui-slider__bins[data-kind="chosen"] > i { background: Highlight; }
   .ui-slider__thumb { background: Canvas; border-color: Highlight; }
   .ui-slider[data-disabled] > .ui-slider__value { color: GrayText; }
 }
