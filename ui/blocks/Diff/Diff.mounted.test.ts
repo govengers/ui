@@ -134,9 +134,10 @@ test('what stands over the sides in place of the labels stays when nothing chang
   expect(root.textContent).toContain('Nothing changed')
   expect(labels()).toEqual(['Version 3, signed', 'V4'])
   width = 390
-  const phone = mount(Diff, () => ({ before, after }), { slots: { beforeLabel: ({ narrow }: { narrow: boolean }) => (narrow ? 'V3' : 'long') } } as never)
+  const phone = mount(Diff, () => ({ before, after }), { beforeLabel: ({ narrow }: { narrow: boolean }) => (narrow ? 'V3' : 'long') })
   await settle()
   expect(phone.root.querySelector('.ui-diff__head')).toBeNull()
+  expect(phone.root.querySelector('.ui-diff__labels')!.textContent).toContain('V3')
 })
 
 test('one change alone is shown and seen by its one button', async () => {
