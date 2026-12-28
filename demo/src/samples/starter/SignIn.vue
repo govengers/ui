@@ -43,7 +43,7 @@ async function reset(): Promise<void> {
     <template #after>
       <p class="how">{{ state === 'forgotPassword' ? t('starter.signIn.noMail') : t('starter.signIn.how', { name: person.name.split(' ')[0], other: colleague.email }) }}</p>
     </template>
-    <template v-if="look.preset === 'soft' || look.pattern !== 'none'" #aside="{ shape }">
+    <template v-if="look.pattern !== 'none'" #aside="{ shape }">
       <BrandPanel :shape="shape" :name="companyName" :line="t('starter.signIn.line')" :note="shape === 'panel' ? t('starter.signIn.note') : undefined" :image="look.preset === 'soft' ? roastery : undefined" />
     </template>
   </LoginPage>
