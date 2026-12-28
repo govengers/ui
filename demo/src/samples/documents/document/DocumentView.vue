@@ -25,6 +25,7 @@ import { pathOf } from '../model/folders'
 import { me, personOf } from '../model/people'
 import type { Id, Note } from '../model/types'
 import { hasPage } from '../papers'
+import AnswerButtons from '../parts/AnswerButtons.vue'
 import DocumentPages from '../parts/DocumentPages.vue'
 import HandOverDialog from '../parts/HandOverDialog.vue'
 import { useRoom } from '../parts/panes'
@@ -168,14 +169,15 @@ onBeforeUnmount(() => { covered.value = false })
         <div v-if="narrow && data" class="foot document-foot">
           <nav class="four" :aria-label="t('documents.document.panel')"><Button v-for="each in tabs" :key="each" variant="ghost" size="sm" aria-haspopup="dialog" @click="open(each)">{{ t(`documents.document.tabs.${each}`) }}</Button></nav>
           <ActionBar v-if="data.task" :sticky="false">
-            <Button aria-haspopup="dialog" data-action="sendBackDocument" @click="sendingBack = true">{{ t('documents.desk.sendBack') }}</Button>
-            <Button variant="primary" data-action="approveDocument" :loading="approval.busy.value" @click="approval.submit">{{ actions.approveLabel.value }}</Button>
+            <AnswerButtons :approve="actions.approveLabel.value" :busy="approval.busy.value" @approve="approval.submit" @send-back="sendingBack = true" />
           </ActionBar>
         </div>
 
         <Sheet v-if="narrow" v-model="panel" :title="t('documents.document.panel')" @close="relight">
           <template #header><DocumentTabs v-model="tab" :versions="data?.versions.length" /></template>
           <DocumentPanel :of="of" :link="link" :tab="tab" @ask="asking = true" @shown="toPage" />
+          <!-- Whoever has read there who else has to agree answers there. -->
+          <template v-if="data?.task && tab === 'approval'" #actions><AnswerButtons :approve="actions.approveLabel.value" :busy="approval.busy.value" @approve="approval.submit" @send-back="sendingBack = true" /></template>
         </Sheet>
         <template v-if="data">
           <AskDialog v-model="asking" :document="data.document" @asked="open('approval')" />

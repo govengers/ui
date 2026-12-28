@@ -24,6 +24,7 @@ import { calendarRange, rangeToConditions } from '../../../../../ui/blocks/Range
 import SearchTable from '../../../../../ui/blocks/SearchTable/SearchTable.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { documentAt } from '../document/address'
+import { dayOf } from '../model/time'
 import { me, personOf } from '../model/people'
 import type { Id, Person } from '../model/types'
 import DocumentCell from '../parts/DocumentCell.vue'
@@ -66,7 +67,7 @@ const order = computed({
 const columns = computed<TableColumn[]>(() => {
   const label = (key: string): string => t(`documents.approvals.column.${key}`)
   const [document, way] = [{ key: 'title', label: label('document') }, { key: 'steps', label: label('route'), width: '12rem', from: byDate.value ? 54 : 42, hideOnPhone: true }]
-  if (kind.value === 'finished') return [document, way, { key: 'askedByName', label: label('asked'), width: '10rem', from: 50 }, { key: 'finishedAt', label: label('finished'), figures: true, width: '11rem', sortable: 'desc' }]
+  if (kind.value === 'finished') return [document, way, { key: 'askedByName', label: label('asked'), width: '10rem', from: 50 }, { key: 'finishedAt', label: label('finished'), figures: true, width: '11rem', sortable: 'desc', phone: 'figure' }]
   return [
     document, ...(byDate.value ? [{ key: 'waiting', label: label('waiting'), width: '11rem' }] : []), way,
     { key: 'since', label: label('since'), width: '5.75rem', from: byDate.value ? 42 : 0, sortable: byDate.value, hideOnPhone: true },
@@ -149,7 +150,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
           </template>
           <template #cell-due="{ row }"><span class="due" :data-late="row.overdue || undefined"><Icon v-if="row.overdue" name="triangle-alert" size="sm" />{{ words.until(row.due) }}</span><span class="lasting">{{ words.lasting(row.since) }}</span></template>
           <template #cell-askedByName="{ row }">{{ words.person(personOf(row.askedBy)) }}</template>
-          <template #cell-finishedAt="{ row }"><Badge v-if="row.state === 'withdrawn'" variant="neutral">{{ t('documents.approvals.state.withdrawn') }}</Badge><template v-else>{{ words.when(row.finishedAt!) }}</template></template>
+          <template #cell-finishedAt="{ row }"><Badge v-if="row.state === 'withdrawn'" variant="neutral">{{ t('documents.approvals.state.withdrawn') }}</Badge><template v-else><span class="when">{{ words.when(row.finishedAt!) }}</span><span class="day">{{ words.until(dayOf(row.finishedAt!)) }}</span></template></template>
 
           <template #empty="{ search, clear }">
             <EmptyState v-if="search" kind="filtered" :query="search"><template #action><Button @click="clear">{{ t('ui.clearSearch') }}</Button></template></EmptyState>
@@ -185,5 +186,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
 .due[data-late] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 /* On a phone the two times stand under each other: until when, and how long already. */
 .lasting { display: none; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
-@container (max-width: 33.99rem) { .lasting { display: block; text-align: end; } }
+/* And of what was decided the day is enough. */
+.day { display: none; }
+@container (max-width: 34rem) { .lasting { display: block; text-align: end; } .when { display: none; } .day { display: inline; } }
 </style>

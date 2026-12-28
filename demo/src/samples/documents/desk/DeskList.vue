@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import ItemList from '../../../../../ui/ItemList/ItemList.vue'
 import type { Id } from '../model/types'
 import PageThumb from '../parts/PageThumb.vue'
+import TitleWords from '../parts/TitleWords.vue'
 import type { DeskItem } from '../world'
 import { usePile } from './pile'
 
@@ -21,12 +22,10 @@ defineExpose({ focus: (id: Id) => list.value?.focus(id) })
 <template>
   <ItemList ref="list" v-model="current" :label="t('documents.desk.waiting')" :groups="groups" :of="of" :follow="!alone" :loading="loading" :loading-rows="9" :level="2" @open="$emit('open')">
     <template #lead="{ item }"><PageThumb :document="item.item.document" class="page" /></template>
-    <!-- A number breaks into two lines nowhere. -->
-    <template #title="{ item }"><template v-for="(word, index) in item.title.split(' ')" :key="index">{{ index > 0 ? ' ' : '' }}<span class="word">{{ word }}</span></template></template>
+    <template #title="{ item }"><TitleWords :title="item.title" /></template>
   </ItemList>
 </template>
 
 <style scoped>
 .page { inline-size: 2.5rem; }
-.word { display: inline-block; max-inline-size: 100%; }
 </style>

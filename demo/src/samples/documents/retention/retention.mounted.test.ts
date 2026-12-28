@@ -93,6 +93,7 @@ test('destroying wants the number, cannot be undone, and leaves a record that op
   const { root, engine, router } = await openView('/retention')
   await press(root.querySelector<HTMLElement>('.ui-action-bar button'))
   expect(text(dialog())).toContain('This cannot be undone.')
+  expect(text(dialog())).toContain('1 set of annual accounts, 16 letters, and 36 vouchers.')
   expect(text(dialog())).toContain('Shred the paper, too: Annual accounts 2015 in binder A, tab 1')
   expect((document.activeElement as HTMLElement).getAttribute('name')).toBe('confirm')
   await write('confirm', '35', dialog())

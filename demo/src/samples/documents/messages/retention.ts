@@ -6,6 +6,7 @@ export const retention = {
     tabs: { decide: 'To decide', hold: 'On hold', rules: 'Rules', records: 'Records' },
     class: { vouchers: 'Vouchers', letters: 'Letters', accounts: 'Annual accounts', contracts: 'Contracts', logs: 'Temperature logs', records: 'Records of destruction', inUse: 'Working papers' },
     of: { vouchers: 'Invoices, bank statements', letters: 'Letters, offers', accounts: '', contracts: 'Contracts, leases, insurance', logs: '', records: '', inUse: 'Data sheets, instructions, inspections' },
+    many: { vouchers: '{n} voucher | {n} vouchers', letters: '{n} letter | {n} letters', accounts: '{n} set of annual accounts | {n} sets of annual accounts', contracts: '{n} contract | {n} contracts', logs: '{n} temperature log | {n} temperature logs', records: '{n} record of destruction | {n} records of destruction', inUse: '{n} working paper | {n} working papers' },
     years: 'One year | {n} years', keptFor: 'kept for {years}', inUse: 'As long as in use',
     column: { document: 'Document', from: 'From', date: 'Date', amount: 'Amount', reason: 'Reason', since: 'On hold since', until: 'Kept until', kind: 'Kind', years: 'Kept for', starts: 'Counted from', filed: 'Filed now', next: 'Due next', destroyed: 'Destroyed', by: 'Decided by' },
     documents: 'One document | {n} documents',
@@ -24,7 +25,7 @@ export const retention = {
     },
     ask: {
       title: 'Destroy one document? | Destroy {n} documents?', text: 'This cannot be undone. They are deleted from the archive and its backups. A record with one line for each of them remains.',
-      paper: 'Shred the paper, too: {list}', copy: '{title} in {place}', confirm: 'Type {n} to go on', wrong: 'Type the number {n}.', cancel: 'Keep them',
+      kinds: '{list}.', paper: 'Shred the paper, too: {list}', copy: '{title} in {place}', confirm: 'Type {n} to go on', wrong: 'Type the number {n}.', cancel: 'Keep them',
     },
     running: 'Destroying one document | Destroying {n} documents', at: '{done} of {n}', stop: 'Stop',
     after: {
@@ -43,6 +44,7 @@ export const retention = {
     tabs: { decide: 'Zu entscheiden', hold: 'Löschsperre', rules: 'Fristen', records: 'Protokolle' },
     class: { vouchers: 'Belege', letters: 'Briefe', accounts: 'Jahresabschlüsse', contracts: 'Verträge', logs: 'Temperaturprotokolle', records: 'Vernichtungsprotokolle', inUse: 'Arbeitsunterlagen' },
     of: { vouchers: 'Rechnungen, Kontoauszüge', letters: 'Briefe, Angebote', accounts: '', contracts: 'Verträge, Mietverträge, Versicherungen', logs: '', records: '', inUse: 'Datenblätter, Anweisungen, Prüfungen' },
+    many: { vouchers: '{n} Beleg | {n} Belege', letters: '{n} Brief | {n} Briefe', accounts: '{n} Jahresabschluss | {n} Jahresabschlüsse', contracts: '{n} Vertrag | {n} Verträge', logs: '{n} Temperaturprotokoll | {n} Temperaturprotokolle', records: '{n} Vernichtungsprotokoll | {n} Vernichtungsprotokolle', inUse: '{n} Arbeitsunterlage | {n} Arbeitsunterlagen' },
     years: 'Ein Jahr | {n} Jahre', keptFor: '{years} aufbewahrt', inUse: 'Solange in Gebrauch',
     column: { document: 'Dokument', from: 'Von', date: 'Datum', amount: 'Betrag', reason: 'Grund', since: 'Gesperrt seit', until: 'Aufzubewahren bis', kind: 'Art', years: 'Frist', starts: 'Gerechnet ab', filed: 'Abgelegt', next: 'Als Nächstes fällig', destroyed: 'Vernichtet', by: 'Entschieden von' },
     documents: 'Ein Dokument | {n} Dokumente',
@@ -61,7 +63,7 @@ export const retention = {
     },
     ask: {
       title: 'Ein Dokument vernichten? | {n} Dokumente vernichten?', text: 'Das lässt sich nicht rückgängig machen. Sie werden aus dem Archiv und seinen Sicherungen gelöscht. Es bleibt ein Protokoll mit einer Zeile für jedes.',
-      paper: 'Auch das Papier schreddern: {list}', copy: '{title} in {place}', confirm: 'Zum Bestätigen {n} eintippen', wrong: 'Tipp die Zahl {n} ein.', cancel: 'Behalten',
+      kinds: '{list}.', paper: 'Auch das Papier schreddern: {list}', copy: '{title} in {place}', confirm: 'Zum Bestätigen {n} eintippen', wrong: 'Tipp die Zahl {n} ein.', cancel: 'Behalten',
     },
     running: 'Ein Dokument wird vernichtet | {n} Dokumente werden vernichtet', at: '{done} von {n}', stop: 'Anhalten',
     after: {

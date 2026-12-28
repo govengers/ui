@@ -15,7 +15,7 @@ const { t } = useI18n()
 const words = useWords()
 const columns = computed((): TableColumn[] => [
   { key: 'title', label: t('documents.retention.column.document') },
-  { key: 'date', label: t('documents.retention.column.destroyed'), figures: true, width: '9rem' },
+  { key: 'date', label: t('documents.retention.column.destroyed'), figures: true, width: '9rem', phone: 'figure' },
   { key: 'by', label: t('documents.retention.column.by'), width: '11rem', from: 46 },
   { key: 'keepUntil', label: t('documents.retention.column.until'), figures: true, width: '9rem', from: 56 },
 ])

@@ -12,11 +12,12 @@ import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
-import { ariaKeys, useShortcuts } from '../../../../../ui/shortcuts'
+import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useSubmit } from '../../../../../ui/submit'
 import { documentAt } from '../document/address'
 import { me, personOf } from '../model/people'
 import type { Id } from '../model/types'
+import AnswerButtons from '../parts/AnswerButtons.vue'
 import HandOverDialog from '../parts/HandOverDialog.vue'
 import OtherDocument from '../parts/OtherDocument.vue'
 import type { DeskItem, FolderRow } from '../world'
@@ -85,10 +86,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
       <FileForm v-else ref="form" :item="item" :customers="customers" :folders="folders" :file="decisions.file" :clips="narrow" />
       <template v-if="narrow && kind === 'file'" #actions><Button type="submit" form="desk-file" variant="primary" data-action="fileDocument" :loading="form?.busy ?? false">{{ t('documents.desk.fileAction') }}</Button></template>
       <!-- Whoever has read it through decides here, without closing it first. -->
-      <template v-else-if="narrow && kind === 'approve' && !gone" #actions>
-        <Button aria-haspopup="dialog" data-action="sendBackDocument" @click="sendingBack = true">{{ t('documents.desk.sendBack') }}</Button>
-        <Button variant="primary" data-action="approveDocument" :loading="approval.busy.value" @click="approval.submit">{{ t('documents.desk.approveAction') }}</Button>
-      </template>
+      <template v-else-if="narrow && kind === 'approve' && !gone" #actions><AnswerButtons :busy="approval.busy.value" @approve="approval.submit" @send-back="sendingBack = true" /></template>
     </component>
 
     <component :is="narrow ? 'div' : PaneFoot" v-if="kind !== 'reading'" :class="{ 'documents-bar': narrow, bar: narrow }">
@@ -98,10 +96,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
         <template v-if="kind !== 'duplicate'" #danger>
           <Menu :items="more" align="start" :label="t('documents.desk.more')" />
         </template>
-        <template v-if="kind === 'approve'">
-          <Button aria-haspopup="dialog" data-action="sendBackDocument" :aria-keyshortcuts="ariaKeys('r')" @click="sendingBack = true">{{ t('documents.desk.sendBack') }}</Button>
-          <Button variant="primary" data-action="approveDocument" :aria-keyshortcuts="ariaKeys('a')" :loading="approval.busy.value" @click="approval.submit">{{ t('documents.desk.approveAction') }}</Button>
-        </template>
+        <AnswerButtons v-if="kind === 'approve'" keys :busy="approval.busy.value" @approve="approval.submit" @send-back="sendingBack = true" />
         <template v-else-if="kind === 'duplicate'">
           <Button @click="again = true">{{ t('documents.desk.fileAnyway') }}</Button>
           <Button variant="primary" data-action="trashDocuments" :loading="discarding.busy.value" @click="discarding.submit">{{ t('documents.desk.discard') }}</Button>
