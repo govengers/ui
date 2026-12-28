@@ -1,4 +1,4 @@
-// changelog: the parser for `changelog/<major>.<minor>.md` files and the pure "show what's new?"
+// releases: the parser for `changelog/<major>.<minor>.md` files and the pure "show what's new?"
 // decision (D62). No Vue: WhatsNew and the Changelog recipe render what this returns.
 
 /** The groups of a release, in the order they are shown. */

@@ -4,7 +4,7 @@ tier: block
 group: Messages
 line: A quiet Button in the top bar when a newer version waits, and what a reload would lose
 intent: [new version available, reload to update, app update, deploy notice, version mismatch, stale bundle, refresh page, update available]
-uses: [Button, changelog, focus, Icon, Popover]
+uses: [Button, focus, Icon, Popover, releases]
 livewire: true
 status: ready
 laws: [selective-attention, postels-law, fittss-law]

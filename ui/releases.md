@@ -1,5 +1,5 @@
 ---
-name: changelog
+name: releases
 tier: primitive
 group: Modules
 line: Parser for changelog files and the rule when to show the news
@@ -10,12 +10,12 @@ status: ready
 laws: [paradox-of-the-active-user, peak-end-rule]
 ---
 
-# changelog
+# releases
 
 The parser for a project's `changelog/<major>.<minor>.md` files and the pure decision "show
 what's new?" (D62): `parseChangelog`, `parseChangelogs`, `mergedGroups`, `decideWhatsNew`,
 `versionLine`, `plainVersion`, `compareVersions`. A module without Vue; `WhatsNew` and the `Changelog` recipe
-render what it returns. A single file, `ui/changelog.ts`.
+render what it returns. A single file, `ui/releases.ts`.
 
 ## When to use it
 
@@ -31,13 +31,13 @@ render what it returns. A single file, `ui/changelog.ts`.
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `changelog.ts` | to use it: skim; to change it: read | the behaviour |
+| `releases.ts` | to use it: skim; to change it: read | the behaviour |
 
 Do not load:
 
 | Skip | Why |
 |------|-----|
-| `changelog.test.ts` | tests are not copied and not needed to use it |
+| `releases.test.ts` | tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
 ## File format
@@ -96,7 +96,7 @@ a minor with a Features bullet. A rollback (stored line newer) shows nothing.
 
 ```ts
 // src/changelog.ts
-import { parseChangelogs } from '@/ui/changelog'
+import { parseChangelogs } from '@/ui/releases'
 const files = import.meta.glob<string>('/changelog/*.md', { query: '?raw', import: 'default', eager: true })
 export const { lines: releases, errors: changelogErrors } = parseChangelogs(files)
 ```

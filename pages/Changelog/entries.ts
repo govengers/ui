@@ -1,6 +1,6 @@
 // The release notes as the page shows them: an address for every release and every change, only what the
 // running build has, and what is left of it by a search and a choice of audience. No Vue.
-import { changeGroups, compareVersions, plainVersion, type ChangeGroup, type ChangeLead, type ReleaseLine } from '../../ui/changelog'
+import { changeGroups, compareVersions, plainVersion, type ChangeGroup, type ChangeLead, type ReleaseLine } from '../../ui/releases'
 import { fold } from '../../ui/listbox'
 
 export interface Change {

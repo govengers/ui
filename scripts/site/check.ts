@@ -36,7 +36,17 @@ export function problems(files: Files, url = home): string[] {
     ...(/\.(md|txt|html)$/.test(address) && text.includes('\u2014') ? [`${address}: holds a long dash (U+2014)`] : []),
     ...linksOf(address, text, url).filter(link => !served(link)).map(link => `${address}: leads to ${link || '/'}, where nothing is`),
     ...(/%[A-Z]{2,}%/.test(text) && /\.(md|txt|html)$/.test(address) ? [`${address}: holds a placeholder`] : []),
-  ]).concat(orderProblems(files))
+  ]).concat(twice([...files.keys()]), orderProblems(files))
+}
+
+/** Two addresses that differ only in their capitals are one file on the disks of most people. */
+function twice(addresses: readonly string[]): string[] {
+  const seen = new Map<string, string>()
+  return addresses.flatMap(address => {
+    const other = seen.get(address.toLowerCase())
+    seen.set(address.toLowerCase(), address)
+    return other === undefined ? [] : [`${address}: is ${other} on a disk that does not tell capitals apart`]
+  })
 }
 
 function tooBig(address: string, text: string): string[] {

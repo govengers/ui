@@ -2,7 +2,7 @@
 // One change, as it was written, whom it is for when it is not for everybody, and the link to the place
 // where it can be seen.
 import { RouterLink } from 'vue-router'
-import type { ChangeLead } from '../../changelog'
+import type { ChangeLead } from '../../releases'
 
 defineProps<{ text: string; audience?: string | undefined; lead?: ChangeLead | undefined }>()
 /** `elsewhere`: it opens in another tab, and the notes stay as they are. */

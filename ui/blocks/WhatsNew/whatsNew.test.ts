@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { parseChangelog } from '../../changelog'
+import { parseChangelog } from '../../releases'
 import { dayOfLine, linesOf, linesSince, readSeen, resetWhatsNew, writeSeen } from './whatsNew'
 
 function memory() {

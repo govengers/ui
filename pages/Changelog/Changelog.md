@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Release notes: every version, what changed in it and for whom
 intent: [version history, whats new page, changelog page, release notes page, what changed, all changes, permalink]
-uses: [Page, PageHeader, Button, CopyButton, EmptyState, Icon, Input, Select, address, changelog, focus, format, listbox, agent]
+uses: [Page, PageHeader, Button, CopyButton, EmptyState, Icon, Input, Select, address, focus, format, listbox, releases, agent]
 livewire: false
 status: ready
 laws: [jakobs-law, law-of-common-region]
@@ -26,14 +26,14 @@ own. Static: the notes ship with the bundle, no read (D62).
 
 - The news once after an update: [WhatsNew](../../ui/blocks/WhatsNew/WhatsNew.md); its "Earlier versions" leads here.
 - What happened to one record: [Activity](../../ui/blocks/Activity/Activity.md).
-- The changes are shown somewhere else: [changelog](../../ui/changelog.md) reads the files.
+- The changes are shown somewhere else: [releases](../../ui/releases.md) reads the files.
 
 ## Load
 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `ui/changelog.md` | you write the notes | the file format: groups, audiences, links |
+| `ui/releases.md` | you write the notes | the file format: groups, audiences, links |
 | `Changelog.vue`, `ReleaseNotes.vue`, `entries.ts`, `messages.ts`, `actions.ts` | to change it | the page, one release, what is found, every word, nothing for the agent |
 
 Do not load:
@@ -82,9 +82,9 @@ out: the numbers behind it would move.
 
 ## When copying
 
-1. `node copy.mjs Changelog changelog` writes the page and the module that reads the notes.
+1. `node copy.mjs Changelog` writes the page and `src/ui/releases.ts`, which reads the notes.
 2. Keep the notes in `changelog/<major>.<minor>.md` at the project root and parse them once in
-   `src/changelog.ts` (changelog card, "With Vite"); add the test that `changelogErrors` is empty.
+   `src/changelog.ts` ([releases](../../ui/releases.md), "With Vite"); add the test that `changelogErrors` is empty.
 3. Route: `{ path: '/changelog', name: 'help.changelog', component: Changelog, props: { releases, version: import.meta.env.VITE_APP_VERSION }, meta: { page: 'help.changelog', title: 'What has changed', intent: 'See what changed in each version' } }`.
 4. Link it from the user menu, from `WhatsNew` (`:to="{ name: 'help.changelog' }"`) and from the version on the
    sign-in (`LoginPage`'s `changelog`), if it is a public route.

@@ -109,6 +109,7 @@ describe('the check', () => {
     expect(broken(all => all.set('looks.md', '`--ui-accent-ink`'))).toEqual(['looks.md: names --ui-accent-ink, which no file declares or reads'])
     expect(broken(all => all.set('looks.md', 'one \u2014 two'))).toEqual(['looks.md: holds a long dash (U+2014)'])
     expect(broken(all => all.set('llms.txt', 'x'.repeat(19_000)))[0]).toContain('llms.txt: 19000 bytes, at most 18432')
+    expect(broken(all => all.set('r/badge.json', all.get('r/Badge.json')!))).toContain('r/badge.json: is r/Badge.json on a disk that does not tell capitals apart')
     expect(broken(all => all.delete('r/Icon.json')).some(line => line.includes('its order names Icon, which has no item'))).toBe(true)
   })
 })

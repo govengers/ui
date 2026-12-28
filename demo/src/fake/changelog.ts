@@ -2,7 +2,7 @@
 // and reads them with import.meta.glob (changelog card). Inline here because every .md under ui/
 // and pages/ is a card.
 
-import { parseChangelogs } from '../../../ui/changelog'
+import { parseChangelogs } from '../../../ui/releases'
 
 export const changelogFiles: Record<string, string> = {
   '/changelog/2.4.md': `# 2.4 - Saved filters

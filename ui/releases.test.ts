@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { ChangelogError, compareVersions, decideWhatsNew, mergedGroups, parseChangelog, parseChangelogs, plainVersion, versionLine } from './changelog'
+import { ChangelogError, compareVersions, decideWhatsNew, mergedGroups, parseChangelog, parseChangelogs, plainVersion, versionLine } from './releases'
 
 const line24 = `# 2.4 - Saved filters
 

@@ -4,7 +4,7 @@ tier: block
 group: Messages
 line: After an update, once: what is new and the way there, in the corner of the page
 intent: [release notes, what's new, changelog popup, new features, announce a feature, once per user, product update]
-uses: [Button, changelog, Dialog, focus, format, Icon, modal]
+uses: [Button, Dialog, focus, format, Icon, modal, releases]
 livewire: false
 status: ready
 laws: [paradox-of-the-active-user, peak-end-rule, selective-attention]
@@ -33,7 +33,7 @@ and covers no work. All changes, also those of versions that were skipped, are o
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `ui/changelog.md` | always | how the files are written, and how an item leads somewhere |
+| `ui/releases.md` | always | how the files are written, and how an item leads somewhere |
 | `WhatsNew.vue`, `WhatsNewItem.vue`, `whatsNew.ts` | to change it | the panel and the dialog, one change, what was seen |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 

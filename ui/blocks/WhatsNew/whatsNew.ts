@@ -2,7 +2,7 @@
 // A project that wants once per user passes readSeen and writeSeen backed by a user setting. A
 // storage that is missing or blocked reads as nothing stored: decideWhatsNew treats that as a
 // first visit, so the notes never open on every load.
-import { compareVersions, mergedGroups, plainVersion, versionLine, type ReleaseLine } from '../../changelog'
+import { compareVersions, mergedGroups, plainVersion, versionLine, type ReleaseLine } from '../../releases'
 
 type Memory = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 

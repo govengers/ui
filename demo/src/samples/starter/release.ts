@@ -2,7 +2,7 @@
 // so. This server lives in the page, so "Reload" only takes the number over and what was changed stays.
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { parseChangelogs, type ReleaseLine } from '../../../../ui/changelog'
+import { parseChangelogs, type ReleaseLine } from '../../../../ui/releases'
 import type { Clock } from '../../fake/clock'
 import { useSample } from '../sample'
 import { history } from './history'

@@ -1,7 +1,7 @@
 // The changelog's index: addresses that hold in every language, nothing ahead of the running build, and
 // what a search and an audience leave of it.
 import { describe, expect, test } from 'bun:test'
-import { parseChangelogs } from '../../ui/changelog'
+import { parseChangelogs } from '../../ui/releases'
 import { audiencesOf, changesOf, found, noted } from './entries'
 
 const { lines } = parseChangelogs({

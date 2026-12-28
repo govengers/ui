@@ -3,7 +3,7 @@
 import { expect, test } from 'bun:test'
 import { settle, wait } from '../../../../scripts/test/mount'
 import { isShown, usePopovers } from '../../../../scripts/test/popover'
-import { parseChangelogs } from '../../../../ui/changelog'
+import { parseChangelogs } from '../../../../ui/releases'
 import type { Shown, Tables } from '../../fake/data'
 import { openSample } from '../testing'
 import { files } from './release'

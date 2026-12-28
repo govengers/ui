@@ -4,7 +4,7 @@ import { useRouter, type Router } from 'vue-router'
 import { key, mount, settle, until, wait, type Mounted } from '../../../scripts/test/mount'
 import { isShown, usePopovers } from '../../../scripts/test/popover'
 import { releases } from '../../../demo/src/fake/changelog'
-import { parseChangelogs } from '../../changelog'
+import { parseChangelogs } from '../../releases'
 import WhatsNew from './WhatsNew.vue'
 
 usePopovers()
