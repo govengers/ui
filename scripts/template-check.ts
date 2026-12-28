@@ -71,12 +71,16 @@ await Promise.all([
       extends: './tsconfig.json', include: ['src/**/*', 'env.d.ts'],
       compilerOptions: { types: ['vite/client'], noUnusedLocals: true, noUnusedParameters: true, erasableSyntaxOnly: true, noFallthroughCasesInSwitch: true },
     }))
-    // The example on the page of every piece, as somebody pastes it. Those over live data need records of their own.
+    // The example on the page of every piece, as somebody pastes it. One over live data stands on the records a new project
+    // begins with; where it names others, those of its own application, it is not checked.
     mkdirSync(join(target, 'src/examples'))
-    for (const card of readCollection(root).cards.filter(isPiece)) {
-      const code = exampleCode(card)
-      if (code !== undefined && code.includes('<script') && !code.includes("from '@/api/")) writeFileSync(join(target, 'src/examples', `${card.name}.vue`), code)
-    }
+    const begins = readFileSync(join(target, 'src/mock/data.ts'), 'utf8')
+    writeFileSync(join(target, 'src/mock/first.ts'), begins)
+    for (const card of readCollection(root).cards.filter(isPiece)) exampleCode(card).forEach((code, index) => {
+      const named = [...code.matchAll(/\b(?:live|calls|uploads|downloads)(?:\.(\w+)|\['(\w+)[\w.]*'\])/g)].map(([, name, table]) => (name ?? table)!)
+      if (code.includes("from '@/api/") && !named.every(name => new RegExp(`^ {4}${name}: `, 'm').test(begins))) return
+      writeFileSync(join(target, 'src/examples', `${card.name}${index || ''}.vue`), code.replace("from '@/api/api'", "from '@/mock/first'"))
+    })
     // The guide's kind of record is what a list page renamed for it asks for, and has no page of its own.
     const guide = readFileSync(join(root, 'patterns/working-without-a-backend.md'), 'utf8')
     writeFileSync(join(target, 'src/mock/data.ts'), /```ts\n([\s\S]*?)```/.exec(guide)![1]!)

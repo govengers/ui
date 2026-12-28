@@ -115,7 +115,7 @@ describe('the published files', () => {
   })
 
   test('the example of a page holds nothing that only this site has, and no more than one read of it', () => {
-    const examples = collection.cards.filter(isPiece).flatMap(card => { const code = exampleCode(card); return code === undefined ? [] : [{ name: card.name, code }] })
+    const examples = collection.cards.filter(isPiece).flatMap(card => exampleCode(card).map(code => ({ name: card.name, code })))
     expect(examples.length).toBeGreaterThan(80)
     expect(examples.filter(({ code }) => /from '@\/(fake|papers|pictures|site|samples)\//.test(code)).map(({ name }) => name)).toEqual([])
     expect(text('ui/EmptyState.md')).toContain('\n## The usual call\n')

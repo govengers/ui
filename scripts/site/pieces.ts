@@ -2,6 +2,7 @@
 // repository. `## Load`, which speaks of files here, becomes `## Copy`; the first example of the
 // demo that runs outside the demonstrator stands under it.
 
+import { posix } from 'node:path'
 import { addressOf, home } from '../../demo/src/site/files/prompts'
 import { forProject, source, type Contract, type Example } from '../cards'
 import { besides, importsOf } from '../contract'
@@ -47,13 +48,19 @@ function copy(collection: Collection, card: Contract): string {
     '## Copy',
     `\`node copy.mjs ${card.name}\` ([copy.mjs](${home}copy.mjs)) in the folder with \`package.json\` writes the files, adds missing tokens and texts, and prints what is left to do.`,
     [
-      `- Files: ${card.files.map(file => `\`src/${file}\``).join(', ')}. By hand: [${card.name}.json](${home}r/${card.name}.json).`,
-      `- Copied first, in this order: ${before.join(', ')}.`,
+      `- Files: ${filesOf(card)}. By hand: [${card.name}.json](${home}r/${card.name}.json).`,
+      before.length > 12 ? `- Copied first: ${before.length} others it stands on, \`meta.order\` of that file names them.` : `- Copied first, in this order: ${before.join(', ')}.`,
       `- npm: ${packages.map(name => `\`${collection.versions.get(name) ?? name}\``).join(', ')}.`,
       ...dataOf(collection, card),
       ...(card.tier === 'page' && card.laws.length > 0 ? [`- Review with: the questions of ${card.laws.map(law => `\`${law}\``).join(', ')} in \`docs/ui/knowledge/laws-of-ux/\`, which a project made with \`start\` has.`] : []),
     ].join('\n'),
   ].join('\n\n')
+}
+
+/** The folder once and the names in it. */
+function filesOf({ files }: Contract): string {
+  const folder = posix.dirname(files[0]!)
+  return files.length > 1 && files.every(file => file.startsWith(`${folder}/`)) ? `in \`src/${folder}/\` ${files.map(file => file.slice(folder.length + 1)).join(', ')}` : files.map(file => `\`src/${file}\``).join(', ')
 }
 
 /** Where the data comes from, and that the live client has to be there, also for a piece that takes only its types. */
@@ -86,11 +93,15 @@ function exampleOf(card: Contract): string[] {
   return example === undefined || ((card.tier === 'page' || card.usual.includes('```vue')) && example !== card.examples[0]) ? [] : [`## Example: ${example.title}`, `\`\`\`vue\n${source(forProject(example)).trim()}\n\`\`\``]
 }
 
-export function pasteable({ examples }: Contract): Example | undefined {
-  const usable = examples.filter(({ demoOnly }) => !demoOnly)
+export function pasteable({ name, props, examples }: Contract): Example | undefined {
+  // A dialog that stands open in the page is a picture of one: nobody learns from it how to open and close it.
+  const previews = props.filter(({ of, meaning }) => !of && /\bpreviews?\b/.test(meaning)).map(({ name: prop }) => prop)
+  const isPreview = ({ template }: Example): boolean => [...template.matchAll(new RegExp(`<${name}\\b((?:[^>"']|"[^"]*"|'[^']*')*)>`, 'g'))].some(([, attributes]) => previews.some(prop => new RegExp(`(?:^|\\s):?${prop}(?=[\\s=/]|$)`).test(attributes!.replace(/"[^"]*"/g, '""'))))
+  const usable = examples.filter(example => !example.demoOnly && !isPreview(example))
   const size = (example: Example): number => source(example).length
   return usable.find(example => size(example) <= exampleBudget) ?? [...usable].sort((a, b) => size(a) - size(b))[0]
 }
 
-/** The code of that example, for `just template-check`: it compiles in a fresh project. The usual call is an excerpt. */
-export const exampleCode = (card: Contract): string | undefined => /```vue\n([\s\S]*?)```/.exec(exampleOf(card).at(-1) ?? '')?.[1]
+/** The code of that example, for `just template-check`: it compiles in a fresh project. So does a usual call that is written over live data; the others are excerpts. */
+export const exampleCode = (card: Contract): string[] =>
+  [card.usual.includes("from '@/api/api'") ? card.usual : '', ...exampleOf(card)].flatMap(text => [...text.matchAll(/```vue\n([\s\S]*?)```/g)].map(([, code]) => code!)).filter(code => code.includes('<script'))
