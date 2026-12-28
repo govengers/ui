@@ -16,7 +16,8 @@ for (const name of [
   'window', 'document', 'navigator', 'location', 'history', 'localStorage', 'sessionStorage', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame',
   'Node', 'Document', 'Element', 'HTMLElement', 'SVGElement', 'MathMLElement', 'HTMLInputElement', 'HTMLTextAreaElement', 'HTMLDialogElement', 'Text', 'Comment', 'DocumentFragment', 'ShadowRoot', 'MutationObserver', 'Storage', 'DOMException',
   'HTMLAnchorElement', 'HTMLButtonElement', 'HTMLFormElement', 'HTMLSelectElement',
-  'Event', 'CustomEvent', 'UIEvent', 'KeyboardEvent', 'MouseEvent', 'PointerEvent', 'FocusEvent', 'InputEvent', 'ClipboardEvent',
+  'Range', 'NodeFilter',
+  'Event', 'CustomEvent', 'UIEvent', 'KeyboardEvent', 'MouseEvent', 'WheelEvent', 'PointerEvent', 'FocusEvent', 'InputEvent', 'ClipboardEvent',
 ]) {
   if (view[name] !== undefined) globals[name] = view[name]
 }
