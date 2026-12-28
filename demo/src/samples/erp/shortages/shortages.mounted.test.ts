@@ -13,7 +13,7 @@ const text = (root: ParentNode, selector: string): string => read(root.querySele
 const texts = (root: ParentNode, selector: string): string[] => [...root.querySelectorAll(selector)].map(read)
 const line = (root: ParentNode): string => text(root, '.ui-page-header__subtitle')
 const count = (root: ParentNode): string => text(root, '.ui-app-shell__nav .ui-nav-entry__count')
-const main = (root: ParentNode): HTMLButtonElement => root.querySelector<HTMLButtonElement>('.ui-action-bar .ui-button:last-child')!
+const main = (root: ParentNode): HTMLButtonElement => root.querySelector<HTMLButtonElement>('.ui-pane-foot [data-next]')!
 const button = (name: string): HTMLElement => [...document.querySelectorAll('button')].find((each) => read(each) === name)!
 /** Vue drops an event of the millisecond its listener was attached in. */
 async function press(element: HTMLElement | null | undefined): Promise<void> {
@@ -33,8 +33,8 @@ describe('the morning', () => {
     expect(document.title).toBe('Shortages - Stillage')
     expect(line(root)).toBe('5 customer orders will ship late, €46,333.00. Planned today at 05:30.')
     expect(count(root)).toBe('4')
-    expect(texts(root, '.parts h2')).toEqual(['Customer orders late2', 'Production waits2', 'Order soon3'])
-    expect(text(root, '.parts [aria-current]')).toBe('Lifting column, 650 mm50 pcs short from 15 Jan4 orders late')
+    expect(texts(root, '.ui-item-list h2')).toEqual(['Customer orders late2', 'Production waits2', 'Order soon3'])
+    expect(text(root, '.ui-item-list [aria-current]')).toBe('Lifting column, 650 mm50 pcs short from 15 Jan4 orders late')
     expect(text(root, '.why')).toBe('50 pcs short from 15 Jan. Vestrup Motion moved PO-3307 (40 pcs) from 14 Jan to 26 Jan.')
     expect(text(root, '.sum')).toBe('No fix picked. 4 orders stay late, €40,353.00.')
   })
@@ -60,7 +60,7 @@ describe('the morning', () => {
     expect(line(root)).toStartWith('1 customer order will ship late, €5,980.00.')
     expect(count(root)).toBe('3')
     // The part stays open though it has left the list, and leads on to the next one.
-    expect(root.querySelector('[data-part="AC-650"]') === null).toBe(true)
+    expect(root.querySelector('[data-row="AC-650"]') === null).toBe(true)
     expect(text(root, '.covered')).toBe('All 4 orders it held up ship as promised.Next part: Castor 125 mm, with brake')
     await press(root.querySelector<HTMLElement>('.covered a'))
     expect(text(root, '.why')).toContain('60 pcs of PO-3318 have stood at dock 2 since 07:10, not booked in.')
@@ -72,7 +72,7 @@ describe('the morning', () => {
     expect(text(root, '.goes')).toStartWith('Assembly of MO-2211 can start on 19 Jan. SO-4124 for Hartlage Tools ships on 21 Jan, as promised.')
     await go('/')
     expect(line(root)).toStartWith('Every customer order ships as promised.')
-    expect(texts(root, '.parts h2')).toEqual(['Production waits2', 'Order soon3'])
+    expect(texts(root, '.ui-item-list h2')).toEqual(['Production waits2', 'Order soon3'])
 
     await key('z', { code: 'KeyZ', ctrlKey: true })
     await key('z', { code: 'KeyZ', ctrlKey: true })
@@ -89,7 +89,7 @@ describe('the morning', () => {
     await settle(10)
     expect(line(root)).toStartWith('1 customer order will ship late')
     // The part is still missing in the hall, only no customer waits for it any more.
-    expect(text(root, '.parts [aria-current]')).toBe('Lifting column, 650 mm50 pcs short from 15 Jan4 orders wait')
+    expect(text(root, '.ui-item-list [aria-current]')).toBe('Lifting column, 650 mm50 pcs short from 15 Jan4 orders wait')
     expect(engine.context.shown('sales', 'SO-4121').daysLate).toBe(0)
   })
 
@@ -106,27 +106,27 @@ describe('the morning', () => {
     expect(router.currentRoute.value.fullPath).toBe('/purchasing?tab=approve&item=PO-3324')
     await press(root.querySelector<HTMLElement>('[data-answer="approve"]'))
     await go('/')
-    expect(root.querySelector('[data-part="TP-1500"]') === null).toBe(true)
+    expect(root.querySelector('[data-row="TP-1500"]') === null).toBe(true)
   })
 })
 
 describe('by keyboard', () => {
-  test('arrows open the next part, the right one goes into it, Escape comes back', async () => {
+  test('arrows open the next part, Right goes into it, Ctrl and Enter applies, Escape comes back', async () => {
     const { root, router } = await open()
-    root.querySelector<HTMLElement>('[data-part="AC-650"]')!.focus()
+    root.querySelector<HTMLElement>('[data-row="AC-650"] .ui-item__press')!.focus()
     await key('ArrowDown')
     expect(router.currentRoute.value.query['part']).toBe('CS-125')
-    expect((document.activeElement as HTMLElement).dataset['part']).toBe('CS-125')
-    expect(text(root, '.detail h2')).toBe('Castor 125 mm, with brake')
+    expect(document.activeElement?.closest<HTMLElement>('[data-row]')?.dataset['row']).toBe('CS-125')
+    expect(text(root, '[data-pane="main"] h2')).toBe('Castor 125 mm, with brake')
     await key('ArrowUp')
     await key('ArrowRight')
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Lifting column, 650 mm')
+    expect(read(document.activeElement)).toBe('Lifting column, 650 mm')
     await press(root.querySelector<HTMLInputElement>('[name="fix-transfer"]'))
     root.querySelector<HTMLElement>('.detail')!.focus()
     await key('Enter', { ctrlKey: true })
     expect(line(root)).toStartWith('3 customer orders will ship late')
     await key('Escape')
-    expect((document.activeElement as HTMLElement).dataset['part']).toBe('AC-650')
+    expect(document.activeElement?.closest<HTMLElement>('[data-row]')?.dataset['row']).toBe('AC-650')
   })
 })
 
@@ -135,7 +135,7 @@ describe('what is not there', () => {
     expect(text((await open('/', { show: 'empty' })).root, 'main')).toContain('Nothing is missing')
     const failed = (await open('/', { show: 'error' })).root
     expect(text(failed, 'main')).toContain('The plan could not be worked out')
-    expect(failed.querySelector('.panes')).toBeNull()
+    expect(failed.querySelector('.ui-panes')).toBeNull()
     expect(text((await open('/?part=XX-1')).root, 'main')).toContain('There is no part XX-1')
   })
 

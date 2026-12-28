@@ -1,6 +1,6 @@
 // A list and what is open from it beside it. The address says which one is open, so a link leads to it;
 // on a phone, where only one of the two has room, the way back of the browser closes the open one.
-import { computed, ref, watch, type ComputedRef, type WritableComputedRef } from 'vue'
+import { computed, reactive, ref, watch, type ComputedRef, type WritableComputedRef } from 'vue'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 import type { PaneName, Room } from '../../../../ui/Panes/panes'
 
@@ -16,7 +16,7 @@ export interface Beside {
   go: (id: string) => void
 }
 
-export function useBeside({ asked, ids, to, panes }: {
+export function useBeside({ asked, ids, to, panes, stays = false }: {
   /** The one in the address. */
   asked: () => string | undefined
   /** All there are, in their order. */
@@ -25,14 +25,17 @@ export function useBeside({ asked, ids, to, panes }: {
   to: (id?: string) => RouteLocationRaw
   /** The template ref of the Panes. */
   panes: () => { room: Room } | null
+  /** One that has left the list stays open until another one is chosen: what became of it is the news. */
+  stays?: boolean
 }): Beside {
   const router = useRouter()
   const narrow = computed(() => panes()?.room === 'narrow')
   const last = ref<string>()
   const visited = ref(false)
   watch(asked, (id) => { if (id !== undefined) [last.value, visited.value] = [id, true] }, { immediate: true })
-  watch(ids, (all) => { last.value ??= all[0] }, { immediate: true })
-  const current = computed(() => asked() ?? (ids().includes(last.value ?? '') ? last.value : ids()[0]))
+  const seen = reactive(new Set<string>())
+  watch(ids, (all) => { last.value ??= all[0]; for (const id of all) seen.add(id) }, { immediate: true })
+  const current = computed(() => asked() ?? ([...(stays ? seen : ids())].includes(last.value ?? '') ? last.value : ids()[0]))
   const marked = computed(() => (narrow.value && !visited.value ? undefined : current.value))
 
   /** From one open to the next is no step of its own: Back leads to the list. */

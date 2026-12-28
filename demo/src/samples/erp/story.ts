@@ -10,10 +10,10 @@ export const story: Story = {
   steps: [
     { path: '/', target: { selector: '[data-page="shortages"] .ui-page-header' }, say: told('open'), look: true },
     // On a phone the list and the part are two steps, so these two say where they are.
-    { path: '/?part=AC-650', target: { selector: '[data-page="shortages"] .ui-action-bar .ui-button:last-child' }, say: told('pick') },
+    { path: '/?part=AC-650', target: { selector: '[data-page="shortages"] .ui-pane-foot [data-next]' }, say: told('pick') },
     { target: { selector: '[data-page="shortages"] [data-action="applyFixes"]' }, say: told('apply') },
-    { path: '/', target: { selector: '[data-part="CS-125"]' }, say: told('castor') },
-    { target: { selector: '[data-page="shortages"] .ui-action-bar a.ui-button' }, say: told('delivery') },
+    { path: '/', target: { selector: '[data-row="CS-125"] .ui-item__press' }, say: told('castor') },
+    { target: { selector: '[data-page="shortages"] .ui-pane-foot a[data-next]' }, say: told('delivery') },
     { target: { selector: '[data-page="receiving"] [data-action="bookReceipt"]' }, say: told('bookIn') },
     { target: { selector: '[data-page="receiving"] .goes' }, say: told('booked'), look: true },
     { path: '/production', target: { selector: '[data-page="production.board"] .ui-action-bar [data-action="moveOperation"]' }, say: told('hall') },

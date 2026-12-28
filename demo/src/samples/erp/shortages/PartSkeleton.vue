@@ -4,7 +4,7 @@ import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 </script>
 
 <template>
-  <div class="part" aria-busy="true">
+  <div class="coming" aria-busy="true">
     <Skeleton width="16rem" height="1.75rem" shape="rect" />
     <Skeleton :lines="1" width="60%" />
     <Skeleton shape="rect" height="13rem" />
@@ -13,6 +13,6 @@ import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 </template>
 
 <style scoped>
-.part { display: grid; align-content: start; gap: var(--ui-space-5); padding: var(--ui-space-5); background: var(--ui-surface); }
+.coming { display: grid; align-content: start; gap: var(--ui-space-5); }
 .rows { display: grid; gap: var(--ui-space-3); }
 </style>

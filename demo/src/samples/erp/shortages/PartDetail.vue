@@ -3,9 +3,10 @@
 // on, what helps, who waits for it, and the one button that settles it.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
+import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
+import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useCommands } from '../commands'
 import PromiseDates from '../sales/PromiseDates.vue'
@@ -26,8 +27,6 @@ const props = defineProps<{
   /** The figures are not from now: nothing can be done with them. */
   locked: boolean
 }>()
-/** Back to the list. */
-const emit = defineEmits<{ leave: [] }>()
 const { t } = useI18n()
 const words = useWords()
 const send = useCommands()
@@ -81,76 +80,58 @@ const root = useTemplateRef<HTMLElement>('root')
 useShortcuts(() => t('erp.shortages.title'), () => [
   { keys: 'mod+enter', label: t('erp.shortages.keys.apply'), when: picks.value.length > 0 && !props.locked, run: () => void apply(picks.value) },
 ])
-useShortcuts(() => t('erp.shortages.title'), () => [{ keys: 'escape', label: t('erp.shortages.keys.leave'), run: () => emit('leave') }], { scope: root })
-defineExpose({ focus: () => root.value?.focus({ preventScroll: true }), isHidden: () => root.value !== null && getComputedStyle(root.value).display === 'none' })
 </script>
 
 <template>
+  <PaneHead :title="detail.name" :subtitle="detail.item">
+    <template #actions><Button variant="ghost" :to="{ name: 'stock', query: { item: detail.item } }"><template #icon><Icon name="warehouse" /></template>{{ t('erp.shortages.toStock') }}</Button></template>
+  </PaneHead>
   <article ref="root" class="detail" tabindex="-1" :aria-label="detail.name">
-    <div class="scroll ui-fade-end">
-      <Button class="back" variant="ghost" size="sm" :to="{ query: {} }"><template #icon><Icon name="arrow-left" /></template>{{ t('erp.shortages.back') }}</Button>
-      <header>
-        <div class="name"><h2 class="ui-display">{{ detail.name }}</h2><code>{{ detail.item }}</code></div>
-        <dl><div v-for="place in places" :key="place.key"><dt>{{ t(`erp.shortages.${place.key}`) }}</dt><dd>{{ words.quantity(place.amount, detail.unit) }}</dd></div></dl>
-        <div v-if="detail.cause" class="why"><strong>{{ missing }}</strong> <CauseLine :cause="detail.cause" /></div>
-        <div v-else class="why covered">
-          <p role="status"><Icon name="circle-check" />{{ waited > 0 ? t('erp.shortages.coveredAll', { n: waited }, waited) : t('erp.shortages.coveredHall') }}</p>
-          <Button v-if="next" size="sm" :to="{ query: { part: next.item } }">{{ t('erp.shortages.next', { name: next.name }) }}</Button>
-        </div>
-      </header>
+    <header>
+      <div v-if="detail.cause" class="why"><strong>{{ missing }}</strong> <CauseLine :cause="detail.cause" /></div>
+      <div v-else class="why covered">
+        <p role="status"><Icon name="circle-check" />{{ waited > 0 ? t('erp.shortages.coveredAll', { n: waited }, waited) : t('erp.shortages.coveredHall') }}</p>
+        <Button v-if="next" size="sm" :to="{ query: { part: next.item } }">{{ t('erp.shortages.next', { name: next.name }) }}</Button>
+      </div>
+      <dl><div v-for="place in places" :key="place.key"><dt>{{ t(`erp.shortages.${place.key}`) }}</dt><dd>{{ words.quantity(place.amount, detail.unit) }}</dd></div></dl>
+    </header>
 
-      <section :aria-label="t('erp.shortages.balance')">
-        <h3>{{ t('erp.shortages.balance') }}</h3>
-        <BalanceChart :key="detail.item" :detail="detail" />
-      </section>
+    <section :aria-label="t('erp.shortages.balance')">
+      <h3>{{ t('erp.shortages.balance') }}</h3>
+      <BalanceChart :key="detail.item" :detail="detail" />
+    </section>
 
-      <FixList v-if="detail.fixes.length > 0" v-model="picks" :fixes="detail.fixes" :no-orders="detail.orders.length === 0" :disabled="locked || busy"><h3>{{ t('erp.shortages.helps') }}</h3></FixList>
+    <FixList v-if="detail.fixes.length > 0" v-model="picks" :fixes="detail.fixes" :no-orders="detail.orders.length === 0" :disabled="locked || busy"><h3>{{ t('erp.shortages.helps') }}</h3></FixList>
 
-      <section v-if="detail.orders.length > 0" :aria-label="t('erp.shortages.held')">
-        <h3>{{ t('erp.shortages.held') }}</h3>
-        <HeldOrders :orders="detail.orders" />
-      </section>
-    </div>
-
-    <footer v-if="detail.shortage">
-      <ActionBar :sticky="false">
-        <template #lead><FixBar :detail="detail" /></template>
-        <Button v-if="other" :disabled="locked || busy" @click="other.run?.()">{{ other.label }}</Button>
-        <Button v-if="main" variant="primary" :data-action="main.action" :to="main.to" :disabled="locked" :loading="busy" @click="main.run?.()">{{ main.label }}</Button>
-      </ActionBar>
-    </footer>
-    <PromiseDates v-model="promising" :orders="detail.orders" />
+    <section v-if="detail.orders.length > 0" :aria-label="t('erp.shortages.held')">
+      <h3>{{ t('erp.shortages.held') }}</h3>
+      <HeldOrders :orders="detail.orders" />
+    </section>
   </article>
+  <PaneFoot v-if="detail.shortage">
+    <FixBar class="lead" :detail="detail" />
+    <Button v-if="other" class="go" :disabled="locked || busy" @click="other.run?.()">{{ other.label }}</Button>
+    <Button v-if="main" class="go" variant="primary" data-next :data-action="main.action" :to="main.to" :disabled="locked" :loading="busy" @click="main.run?.()">{{ main.label }}</Button>
+  </PaneFoot>
+  <PromiseDates v-model="promising" :orders="detail.orders" />
 </template>
 
 <style scoped>
-.detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--ui-surface); container: part / inline-size; }
+.detail { display: grid; align-content: start; gap: var(--ui-space-5); min-width: 0; padding-block-end: var(--ui-space-5); container: part / inline-size; }
 .detail:focus { outline: 0; }
-.detail:focus-visible h2 { outline: 2px solid var(--ui-focus); }
-/* What is hidden from the eye stands in it, not in the page: else the page would scroll, too. */
-.scroll { position: relative; display: grid; align-content: start; gap: var(--ui-space-5); flex: 1; min-height: 0; padding: var(--ui-page-p); overflow: auto; overscroll-behavior: contain; }
-.scroll > * { min-width: 0; }
-/* The way back is there where the list is not. */
-.back { display: none; justify-self: start; margin-block: calc(-1 * var(--ui-space-2)) calc(-1 * var(--ui-space-4)); margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h-sm)) / 2); }
-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-2) var(--ui-space-6); align-items: baseline; }
-.name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); }
-h2 { font-size: var(--ui-text-xl); line-height: var(--ui-leading-tight); }
-code { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.detail > * { min-width: 0; }
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-2) var(--ui-space-6); align-items: start; }
 h3 { font-size: var(--ui-text-md); }
 section > h3 { margin-block-end: var(--ui-space-3); }
 dl { display: flex; gap: var(--ui-space-5); margin: 0; }
 dt { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 dd { margin: 0; font-weight: var(--ui-weight-medium); font-variant-numeric: tabular-nums lining-nums; }
-.why { grid-column: 1 / -1; margin: 0; }
 .why:not(.covered) :deep(p) { display: inline; }
 .why strong { color: var(--ui-danger); }
 .covered { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); }
 .covered p { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0; color: var(--ui-success-ink); font-weight: var(--ui-weight-medium); }
-footer { padding-inline: var(--ui-page-p); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-
-@container part (max-width: 40rem) {
-  header { grid-template-columns: minmax(0, 1fr); }
-  dl { grid-row: 3; margin-block-start: var(--ui-space-2); }
-}
-@container shortages (max-width: 42rem) { .back { display: inline-flex; } }
+.lead { flex: 1 1 100%; }
+.go { flex: 1; }
+@container ui-pane (min-width: 40rem) { .lead { flex: 1 1 16rem; } .go { flex: none; } }
+@container part (max-width: 40rem) { header { grid-template-columns: minmax(0, 1fr); } }
 </style>
