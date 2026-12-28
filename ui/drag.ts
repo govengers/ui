@@ -128,7 +128,8 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     if (refocus) keepFocus(ids[0])
   }
 
-  function deliver(ids: Lift<Spot>['ids'], spot: Spot, mod: boolean, refocus: boolean): void {
+  /** Answers whether it went, when that is known. */
+  function deliver(ids: Lift<Spot>['ids'], spot: Spot, mod: boolean, refocus: boolean): Promise<boolean> {
     // In words before it is done: after it, the places have moved on.
     const words = { card: options.name(ids), where: options.where(spot, ids) }
     const next = refocus ? besides(ids) : undefined
@@ -140,27 +141,33 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
       reportError(failure)
       answer = Promise.resolve(false)
     }
-    if (answer === false) return stay(ids, refocus)
+    if (answer === false) {
+      stay(ids, refocus)
+      return Promise.resolve(false)
+    }
     said.value = t('ui.cardMoved', words)
     const mine = {}
     for (const id of ids) latest.set(id, mine)
     const settled = Promise.resolve(answer).then((went) => went !== false, () => false).then((went) => {
       if (!went && latest.get(ids[0]) === mine) said.value = t('ui.moveFailed', words)
       for (const id of ids) if (latest.get(id) === mine) latest.delete(id)
+      return went
     })
     if (refocus) keepFocus(ids[0], settled, next)
+    return settled
   }
 
   /**
    * The same without a drag, for a menu (WCAG 2.5.7): a selection comes along, and the focus goes to the grip. What
-   * `from` holds back stays here too.
+   * `from` holds back stays here too. True when it went, or was there already: a dialog waits for that.
    */
-  function move(id: string, spot: Spot): void {
+  function move(id: string, spot: Spot): Promise<boolean> {
     const ids = together(id)
     const now = home(ids)
-    if (now === undefined) return
-    if (ids.length === 1 && same(spot, now)) stay(ids, true)
-    else deliver(ids, spot, false, true)
+    if (now === undefined) return Promise.resolve(false)
+    if (ids.length > 1 || !same(spot, now)) return deliver(ids, spot, false, true)
+    stay(ids, true)
+    return Promise.resolve(true)
   }
 
   /** Forgets everything without a word: another account, another list. */
@@ -371,8 +378,13 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
   }
 
   function onKey(event: KeyboardEvent): void {
-    if (!dragging()) return
-    if (event.key === 'Escape' && event.type === 'keydown') {
+    const escape = event.key === 'Escape' && event.type === 'keydown'
+    if (!dragging()) {
+      // A finger that still rests, a button that is down: it lifts nothing any more.
+      if (escape) letGo()
+      return
+    }
+    if (escape) {
       event.preventDefault()
       event.stopPropagation()
       onCancel()
@@ -669,8 +681,8 @@ function scrollNear(x: number, y: number, wentX: number, wentY: number, frames: 
     const { left, right, top, bottom } = whole ? { left: 0, right: innerWidth, top: 0, bottom: innerHeight } : box.getBoundingClientRect()
     const beside = atY >= top && atY <= bottom && atX >= left - edge && atX <= right + edge
     const under = atX >= left && atX <= right && atY >= top - edge && atY <= bottom + edge
-    // What sticks to an edge inside the box covers it: the zone begins beside it (`scroll-padding` says how much).
-    const covered = (padding: string): number => (whole ? 0 : parseFloat(padding) || 0)
+    // What sticks to an edge covers it: the zone begins beside it (`scroll-padding` says how much, for the page base.css does).
+    const covered = (padding: string): number => parseFloat(padding) || 0
     if (!across && beside && scrolls(style.overflowX)) across = scroll(box, 'scrollLeft', speed(x, Math.max(0, left + covered(style.scrollPaddingLeft)), Math.min(innerWidth, right - covered(style.scrollPaddingRight)), wentX) * frames)
     if (!down && under && scrolls(style.overflowY)) down = scroll(box, 'scrollTop', speed(y, Math.max(0, top + covered(style.scrollPaddingTop)), Math.min(innerHeight, bottom - covered(style.scrollPaddingBottom)), wentY) * frames)
   }

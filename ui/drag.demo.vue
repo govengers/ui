@@ -126,7 +126,7 @@ const foldersFor = (id: string): MenuGroup[] => [
 
 <template>
   <section>
-    <h2>The stops of van 2, in the order of the day</h2>
+    <h2>Stops of van 2</h2>
     <div class="tour">
       <!-- By key the next press comes before a row has arrived: then they stand at once. -->
       <TransitionGroup tag="ol" :name="order.lift.value?.by === 'keyboard' ? 'none' : 'ui-list'" class="rows" :data-moving="order.lift.value ? '' : undefined">
@@ -150,7 +150,7 @@ const foldersFor = (id: string): MenuGroup[] => [
     </div>
   </section>
   <section>
-    <h2>Papers on the desk, and the folders they go into</h2>
+    <h2>File papers</h2>
     <div ref="desk" class="desk">
       <ul class="rows" aria-label="On the desk">
         <li v-for="paper in papers" :key="paper.id" class="row paper" v-bind="filed.item(paper.id)">
@@ -195,7 +195,7 @@ const foldersFor = (id: string): MenuGroup[] => [
 .gap { border-radius: var(--ui-radius-sm); background: var(--ui-surface-2); }
 .gap .row { padding-inline-start: calc(var(--ui-space-6) + var(--ui-space-5)); }
 .gap .time { color: var(--ui-ink); }
-.time { min-width: 3rem; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.time { min-width: 3rem; color: var(--ui-muted); }
 .what { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr); min-width: 0; overflow-wrap: anywhere; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .grip { display: grid; flex: none; place-items: center; width: var(--ui-control-h-sm); height: var(--ui-control-h-sm); padding: 0; border: 0; border-radius: var(--ui-radius-control); background: none; color: var(--ui-muted); cursor: inherit; }

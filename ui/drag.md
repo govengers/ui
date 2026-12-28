@@ -65,7 +65,7 @@ beside the list there is none.
 | `grip(id)` | for its handle, a `<button type="button">` with an icon; brings its name along. `grip(id, { press })`: a click or a tap calls `press`, which opens the menu with the ways that need no drag; Space and Enter lift all the same |
 | `Words` | a component, once beside the things: the live region and the help for the keys |
 | `lift` | what is in the hand, or null: `ids`, `by` (`pointer`, `keyboard`), `spot`, `moved`, `mod` (Ctrl or Cmd is held), `size` |
-| `move(id, spot)` | the same without a drag, for "Move up" in a menu; what `along` answers comes along, what `from` holds back stays, one of a selection too |
+| `move(id, spot)` | the same without a drag, for "Move up" in a menu; what `along` answers comes along, what `from` holds back stays, one of a selection too. Its promise says whether it went: a dialog waits for that before it closes |
 | `stop()` | forgets everything without a word: another account |
 
 ```vue
@@ -108,10 +108,12 @@ when the things in the hand do not stand beside each other (the demo).
 
 - Mouse and pen: after 4 px, on the grip or anywhere on the thing except its buttons and fields. A link in it is not followed.
 - Finger: on the grip at once, on the thing after resting 400 ms; moving earlier scrolls.
-- Within 48 px of an edge whatever lies there scrolls, also while the pointer rests; the scrollers of the
-  lifted thing go on up to 48 px past their edge. A box with sticky columns says how much of it they cover
-  with `scroll-padding`: the 48 px begin beside them.
-- Escape, or a drop over nothing, puts it back; the button that is still down then opens nothing.
+- Within 48 px of an edge, at most a quarter of the box, whatever lies there scrolls, also while the pointer rests,
+  once it has gone 8 px that way: what was picked up at the edge does not run off. The scrollers of the lifted thing
+  go on up to 48 px past their edge. What sticks to an edge says how much it covers with `scroll-padding`, for the page
+  `base.css` does: the 48 px begin beside it.
+- Escape, or a drop over nothing, puts it back; the button that is still down then opens nothing. Before it became a
+  drag Escape ends the press, too.
 - The focus stays with a thing that had it when it was pressed, also where it lands; one that had none gets none.
   When it went into something and is not here any more, the next one has it, or the one before.
 

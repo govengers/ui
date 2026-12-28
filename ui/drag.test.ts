@@ -274,6 +274,14 @@ describe('by finger', () => {
     window.dispatchEvent(held)
     expect(held.defaultPrevented).toBe(true)
   })
+  test('Escape before the time is up ends the press', async () => {
+    jest.useFakeTimers()
+    const { row, drag } = list()
+    pointer(row('b'), 'pointerdown', 60, touch)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    jest.advanceTimersByTime(500)
+    expect(drag.lift.value).toBeNull()
+  })
   test('on the grip it lifts at once, and takes over what a tap on another grip lifted', async () => {
     const { grip, drag } = list()
     grip('a').click()
