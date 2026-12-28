@@ -18,7 +18,7 @@ long unstructured list in their head, so group it and keep what is needed visibl
 
 - AppShell shows up to five areas as the phone's tabs, with more the first four and More; the order of
   `nav` is a priority decision (`ui/AppShell/AppShell.md`).
-- ColumnsPicker starts from `defaultColumns`, five in `pages/ListPage/customers.list.ts`; more
+- ColumnsPicker starts from the columns that are not `optional`, five in `pages/ListPage/customers.list.ts`; more
   columns are opt-in.
 - The Dashboard recipe opens with four StatusTiles, not a wall of numbers.
 - SettingsPage splits settings into tabs and one Card per concern; Field `group` bundles related

@@ -23,7 +23,7 @@ anyone's impression.
   (D27, D52): people tend to approve what an agent already did without reading it.
 - Any press or key outside the agent's own UI stops AgentCursor: the user takes over, not the
   plan (D25).
-- Most users keep defaults, so defaults are decisions: `defaultColumns` and `defaultSort` per
+- Most users keep defaults, so defaults are decisions: the columns that are not `optional` and `defaultSort` per
   entity in `customers.list.ts`, theme `auto` (D35).
 - ListPage and FacetFilter follow a kit people already use daily (D8, D31), not a
   designer's taste.

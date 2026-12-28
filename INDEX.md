@@ -58,7 +58,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Table: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone (data grid)
 - ui/Tree: Folders in folders: opened, chosen, renamed in place, moved, with columns if need be (tree view)
 - ui/blocks/Board*: Kanban board whose cards move by mouse, finger, keys or menu (task board)
-- ui/blocks/ColumnsPicker: Which columns of a table are shown, and their order
+- ui/blocks/ColumnsPicker: Which columns of a table are shown, and their order (useColumns)
 - ui/blocks/FacetFilter*: Narrows a list by values with live counts, times and amounts (url filter)
 - ui/blocks/SearchTable*: Live list with search, order, ticked rows and pages (data table)
 

@@ -1,27 +1,98 @@
-// ColumnsPicker's model, framework-free: the visible keys in column order with the required ones
-// always in, and their copy in localStorage.
+// Which columns of a table are shown, and in which order. Kept is only what a person decided: a column that
+// comes with the next version of the application is there for everybody the way its page wants it.
+import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 
 export interface ColumnOption {
   key: string
   label: string
-  /** Always shown; its checkbox is ticked and disabled. */
+  /** Always shown: the name of the row. At the start it keeps its place there. */
   required?: boolean | undefined
+  /** Off until somebody wants it. */
+  optional?: boolean | undefined
+  /** As on Table's columns. They hold until a person asks for the column. */
+  hideOnPhone?: boolean | undefined
+  from?: number | undefined
 }
 
-/** The visible keys in column order: unknown keys dropped, required keys added. */
-export function normalize(visible: readonly string[], columns: readonly ColumnOption[]): string[] {
-  return columns.filter(column => column.required || visible.includes(column.key)).map(column => column.key)
+/** What a person decided. What is not in it is as the page wants it. */
+export interface ColumnState {
+  on: readonly string[]
+  off: readonly string[]
+  /** The columns from the first to the last, once one was moved. */
+  order: readonly string[]
+}
+export const untouched: ColumnState = { on: [], off: [], order: [] }
+
+/** In rem: a table on a phone is hardly wider. */
+const phone = 22
+
+/** Whether a column is shown; `narrow`: in a table whose rows take two lines. */
+export function isOn(column: ColumnOption, state: ColumnState, narrow = false): boolean {
+  if (column.required || state.on.includes(column.key)) return true
+  return !state.off.includes(column.key) && !column.optional && !(narrow && (column.hideOnPhone || (column.from ?? 0) > phone))
 }
 
-/** The part of the Web Storage API the picker needs; localStorage in the browser. */
-export interface ColumnStorage {
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
-  removeItem(key: string): void
+/** All columns in the person's order. One that was not there when it was made stands behind the one it follows on the page. */
+export function arranged<Column extends ColumnOption>(columns: readonly Column[], { order }: ColumnState): Column[] {
+  const placed = order.flatMap((key) => columns.find((column) => column.key === key) ?? [])
+  columns.forEach((column, at) => {
+    if (placed.includes(column)) return
+    const before = columns.slice(0, at).filter((other) => placed.includes(other)).at(-1)
+    placed.splice(before ? placed.indexOf(before) + 1 : 0, 0, column)
+  })
+  const first = columns.slice(0, pinned(columns))
+  return [...first, ...placed.filter((column) => !first.includes(column))]
+}
+
+/** How many columns at the start keep their place. */
+export function pinned(columns: readonly ColumnOption[]): number {
+  const free = columns.findIndex((column) => !column.required)
+  return free < 0 ? columns.length : free
+}
+
+export function toggled(state: ColumnState, key: string, on: boolean): ColumnState {
+  const without = (keys: readonly string[]): string[] => keys.filter((other) => other !== key)
+  return { ...state, on: on ? [...without(state.on), key] : without(state.on), off: on ? without(state.off) : [...without(state.off), key] }
+}
+
+/** The column at another place, counted among all but itself. */
+export function moved(columns: readonly ColumnOption[], state: ColumnState, key: string, to: number): ColumnState {
+  const keys = arranged(columns, state).map((column) => column.key).filter((other) => other !== key)
+  keys.splice(to, 0, key)
+  return { ...state, order: keys }
+}
+
+/** The columns for the Table. One a person asked for is there however narrow the table is. */
+export function shownOf<Column extends ColumnOption>(columns: readonly Column[], state: ColumnState): Column[] {
+  return arranged(columns, state).filter((column) => isOn(column, state)).map((column) => (state.on.includes(column.key) ? { ...column, hideOnPhone: undefined, from: undefined } : column))
+}
+
+/** What was kept; undefined for nothing, or nothing that can be read. */
+export function parse(text: string | null | undefined): ColumnState | undefined {
+  try {
+    const kept = JSON.parse(text ?? 'null') as Partial<ColumnState> | null
+    const keys = (value: unknown): string[] => (Array.isArray(value) ? value.filter((key): key is string => typeof key === 'string') : [])
+    return kept && !Array.isArray(kept) && typeof kept === 'object' ? { on: keys(kept.on), off: keys(kept.off), order: keys(kept.order) } : undefined
+  } catch {
+    return undefined
+  }
+}
+
+export interface ColumnChoice<Column extends ColumnOption = ColumnOption> {
+  /** All, in the person's order. */
+  all: ComputedRef<Column[]>
+  /** For the Table. */
+  shown: ComputedRef<Column[]>
+  isOn: (key: string, narrow?: boolean) => boolean
+  set: (key: string, on: boolean) => void
+  move: (key: string, to: number) => void
+  reset: () => void
+  /** Something is not as the page wants it. */
+  changed: ComputedRef<boolean>
 }
 
 /** localStorage, or none where there is none or the browser blocks it (its getter throws). */
-export function defaultStorage(): ColumnStorage | undefined {
+function storage(): Storage | undefined {
   try {
     return typeof localStorage === 'undefined' ? undefined : localStorage
   } catch {
@@ -29,22 +100,30 @@ export function defaultStorage(): ColumnStorage | undefined {
   }
 }
 
-/** The stored choice, normalized; undefined when there is none or it is unreadable. */
-export function readStored(storage: ColumnStorage | undefined, key: string, columns: readonly ColumnOption[]): string[] | undefined {
-  try {
-    const parsed: unknown = JSON.parse(storage?.getItem(key) ?? 'null')
-    return Array.isArray(parsed) ? normalize(parsed.filter((item): item is string => typeof item === 'string'), columns) : undefined
-  } catch {
-    return undefined
+/** The choice of the columns of one table. `storageKey` keeps it in this browser. */
+export function useColumns<Column extends ColumnOption>(columns: MaybeRefOrGetter<readonly Column[]>, { storageKey }: { storageKey?: string } = {}): ColumnChoice<Column> {
+  const given = computed(() => toValue(columns))
+  const state = shallowRef<ColumnState>(untouched)
+  const keysOf = (all: readonly ColumnOption[]): string => JSON.stringify(all.map(({ key }) => key))
+  /** Back where it began by hand is as good as Reset, on a wide table and on a narrow one. */
+  const changed = computed(() => keysOf(arranged(given.value, state.value)) !== keysOf(arranged(given.value, untouched)) || given.value.some((column) => [false, true].some((narrow) => isOn(column, state.value, narrow) !== isOn(column, untouched, narrow))))
+  if (storageKey !== undefined) {
+    // A storage that is blocked or full keeps the choice until the page is left.
+    try { state.value = parse(storage()?.getItem(storageKey)) ?? untouched } catch { /* as above */ }
+    watch(state, (now) => {
+      try {
+        if (changed.value) storage()?.setItem(storageKey, JSON.stringify(now))
+        else storage()?.removeItem(storageKey)
+      } catch { /* as above */ }
+    })
   }
-}
-
-/** Stores the choice, or forgets it (null); a full or blocked storage keeps the choice for this page only. */
-export function writeStored(storage: ColumnStorage | undefined, key: string, visible: readonly string[] | null): void {
-  try {
-    if (visible === null) storage?.removeItem(key)
-    else storage?.setItem(key, JSON.stringify(visible))
-  } catch {
-    // ponytail: the choice lives until reload when storage refuses it
+  return {
+    all: computed(() => arranged(given.value, state.value)),
+    shown: computed(() => shownOf(given.value, state.value)),
+    isOn: (key, narrow) => given.value.some((column) => column.key === key && isOn(column, state.value, narrow)),
+    set: (key, on) => { state.value = toggled(state.value, key, on) },
+    move: (key, to) => { state.value = moved(given.value, state.value, key, to) },
+    reset: () => { state.value = untouched },
+    changed,
   }
 }

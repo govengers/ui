@@ -1071,6 +1071,10 @@ export const messages = {
       atLeast: 'at least {n}',
       atMost: 'at most {n}',
       countsFailed: 'The numbers did not come.',
+      // ColumnsPicker
+      countOf: '{n} of {total}',
+      moveFirst: 'To the start',
+      moveLast: 'To the end',
       // Tree
       treeNew: 'Name of the new one',
       treeRename: 'New name of {name}',
@@ -2156,6 +2160,10 @@ export const messages = {
       atLeast: 'mindestens {n}',
       atMost: 'höchstens {n}',
       countsFailed: 'Die Zahlen sind nicht angekommen.',
+      // ColumnsPicker
+      countOf: '{n} von {total}',
+      moveFirst: 'An den Anfang',
+      moveLast: 'Ans Ende',
       // Tree
       treeNew: 'Name des Neuen',
       treeRename: 'Neuer Name von {name}',

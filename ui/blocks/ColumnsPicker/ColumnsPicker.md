@@ -3,38 +3,50 @@ name: ColumnsPicker
 tier: block
 group: Lists
 line: Which columns of a table are shown, and their order
-intent: [column chooser, hide columns, columns, column picker, show columns, visible columns, table columns, customize table]
-uses: [Popover, Button, Icon, Checkbox]
+intent: [column chooser, show columns, hide columns, column visibility, column order, reorder columns, table settings, table columns, useColumns]
+uses: [Button, Checkbox, drag, FilterBar, Icon, Input, listbox, Menu, Popover]
 livewire: false
 status: ready
-laws: [choice-overload, cognitive-bias, millers-law, parkinsons-law, working-memory]
+laws: [choice-overload, millers-law, cognitive-bias]
 ---
 
 # ColumnsPicker
 
-Which columns a table shows: a ghost icon button opens a list of checkboxes, one per column, and a
-Reset item. Required columns stay ticked and disabled. With `storageKey` the choice survives a
-reload in localStorage.
+The columns of a table to tick and to put in order (D34). A press on a word ticks it, the grip carries a column to
+another place, and the table behind it changes at once. Reset leads back to what the page wants. `useColumns` holds the
+choice, keeps it in the browser and answers the columns for the Table. In the sheet of a narrow
+[FilterBar](../../FilterBar/FilterBar.md) it is a row with a page of its own.
 
 ## When to use it
 
-- A table with more columns than most people need every day.
+- A table with more columns than most people need every day, or whose order depends on the work.
+
+```ts
+const choice = useColumns(() => [
+  { key: 'name', label: t('customers.name'), required: true },
+  { key: 'email', label: t('customers.email'), optional: true },
+  { key: 'revenue', label: t('customers.revenue'), align: 'end' },
+], { storageKey: 'customers.columns' })
+```
+
+```vue
+<SearchTable :target="live.customers" :columns="choice.shown.value" row-key="id">
+  <template #tools><ColumnsPicker :choice="choice" /></template>
+</SearchTable>
+```
 
 ## Use something else when
 
 - Fewer rows instead of fewer columns: [FacetFilter](../FacetFilter/FacetFilter.md).
-- A column that only phones leave out: `hideOnPhone` on the columns of
-  [Table](../../Table/Table.md).
+- A column that only narrow tables leave out: `hideOnPhone` or `from` on the columns of [Table](../../Table/Table.md).
 
 ## Load
 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `ColumnsPicker.vue`, `columns.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Popover`, `Button`, `Icon`, `Checkbox` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
-| `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
+| `columns.ts` | always | `useColumns`, the options of a column |
+| `ColumnsPicker.vue`, `ColumnsList.vue` | to change it | the button, the list |
 
 Do not load:
 
@@ -43,50 +55,61 @@ Do not load:
 | `ColumnsPicker.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `columns` | `ColumnOption[]` | required | `{ key, label, required? }`; a `TableColumn` with `required` fits |
-| `modelValue` | `string[]` | required | v-model: the visible keys, always in column order with the required ones |
-| `storageKey` | `string` | none | remembers the choice under this localStorage key; Reset forgets it |
+| `choice` | `ColumnChoice` | required | what `useColumns(columns, { storageKey? })` answered |
+
+`columns` is a list, a ref or a getter of [Table](../../Table/Table.md)'s columns, each with two more options: `required`
+(always shown; at the start it keeps its place, too) and `optional` (off until somebody wants it). `storageKey` keeps
+the choice in `localStorage`.
+
+| Of the choice | What |
+|---------------|------|
+| `shown` | the columns for the Table, in the person's order |
+| `all`, `isOn(key, narrow?)`, `changed` | what the list draws |
+| `set(key, on)`, `move(key, to)`, `reset()` | the same by code |
 
 ## Slots
 
 None.
 
-## Events
-
-| Event | Payload | When |
-|-------|---------|------|
-| `update:modelValue` | `string[]` | a box ticked, Reset, or a stored choice restored on mount |
-
 ## Exposes
 
-`open()`: opens the list (a demo, a keyboard shortcut).
+`open()`: opens the list (a keyboard shortcut).
 
-## Usage
+## Keys
 
-```ts
-const visible = ref(['name', 'status', 'revenue'])
-const shown = computed(() => columns.filter(column => visible.value.includes(column.key)))
-```
+| Keys | What |
+|------|------|
+| `Up`, `Down`, `Home`, `End` | from box to box |
+| `Space` | ticks |
+| `Alt+Up`, `Alt+Down` | moves the column |
+| `Escape` | closes |
 
-```vue
-<ColumnsPicker v-model="visible" :columns="columns" storage-key="customers.columns" />
-<Table :columns="shown" :rows="items" row-key="id" />
-```
+By mouse a row is dragged anywhere, by finger on its grip or after a moment of resting. A press on the grip opens
+"Move up", "Move down", "To the start" and "To the end" (WCAG 2.5.7).
+
+## Motion
+
+A lifted row leaves a gap, the others make room (`ui-list`). The columns of the table change at once.
+
+## Texts
+
+`ui.columns`, `ui.reset`, `ui.countOf`, `ui.moveUp`, `ui.moveDown`, `ui.moveFirst`, `ui.moveLast`, `ui.moveCard`,
+`ui.dragPosition`, `ui.search`, `ui.searchIn`, `ui.noMatches`.
 
 ## Agent
 
-The trigger's name is "Columns"; every checkbox row carries `data-column="<key>"` and the
-column's label as its name. The choice is plain data: an agent sets the v-model.
+The button is named "Columns"; every row carries `data-column="<key>"`, its box has the column's name. By code:
+`choice.set('email', true)`.
 
 ## Gotchas
 
-- Reset returns to the v-model the page started with, not to the stored choice.
-- A stored choice is normalized on read: columns that no longer exist drop out, required ones
-  come back, so renaming a column never breaks a saved layout.
-- Keyboard: arrows, Home and End move, Space ticks, Escape closes, Tab closes and moves on.
-- A full or blocked localStorage keeps the choice until reload, silently.
+- Kept is what a person decided, not the list: a column that comes later is there for everybody the way its page wants
+  it, and one that is gone drops out.
+- A column somebody asked for is there on a phone, too: `shown` takes `hideOnPhone` and `from` off it. On a phone the
+  boxes say what a phone shows.
+- The last column cannot be taken away. From 13 columns on they are found by typing; while a search is on none is moved.
+- A blocked or full `localStorage` keeps the choice until the page is left, silently.

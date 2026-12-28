@@ -29,20 +29,19 @@ export const tags = ['enterprise', 'smb', 'partner', 'priority', 'trial', 'resel
 
 export type CustomerColumn = TableColumn & ColumnOption
 
+/** What is `optional` is off until somebody picks it in the ColumnsPicker, which remembers the choice. */
 export function columns(t: Translate): CustomerColumn[] {
   return [
     { key: 'name', label: t('customers.list.fields.name'), sortable: true, required: true },
-    { key: 'email', label: t('customers.list.fields.email'), sortable: true, hideOnPhone: true },
+    { key: 'email', label: t('customers.list.fields.email'), sortable: true, optional: true },
     { key: 'status', label: t('customers.list.fields.status'), sortable: true, width: '9rem' },
     { key: 'country', label: t('customers.list.fields.country'), sortable: true, from: 48 },
-    { key: 'owner', label: t('customers.list.fields.owner'), sortable: true, hideOnPhone: true },
+    { key: 'owner', label: t('customers.list.fields.owner'), sortable: true, optional: true },
     { key: 'revenue', label: t('customers.list.fields.revenue'), sortable: true, align: 'end' },
     { key: 'createdAt', label: t('customers.list.fields.createdAt'), sortable: true, hideOnPhone: true },
   ]
 }
 
-/** What the table shows until the user picks other columns (ColumnsPicker remembers the choice). */
-export const defaultColumns = ['name', 'status', 'country', 'revenue', 'createdAt']
 export const defaultSort: TableSort = { key: 'createdAt', direction: 'desc' }
 
 /** Names for ids and codes: the page builds them from its reads and the locale. */

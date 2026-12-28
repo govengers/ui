@@ -10,6 +10,8 @@ import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import type { MenuItem } from '../../Menu/Menu.vue'
 import type { TableColumn, TableGroup, TableKey } from '../../Table/Table.vue'
+import { useColumns, type ColumnOption } from '../ColumnsPicker/columns'
+import ColumnsPicker from '../ColumnsPicker/ColumnsPicker.vue'
 import FacetFilter from '../FacetFilter/FacetFilter.vue'
 import { toFilterDocument, type FacetClause, type FacetDefinition } from '../FacetFilter/facets'
 import { formatCountry, formatCurrency, formatDate } from '../../format'
@@ -18,13 +20,15 @@ const euros = (amount: number): string => formatCurrency(amount, 'en', 'EUR')
 const sum = (amounts: number[]): number => amounts.reduce((total, amount) => total + amount, 0)
 
 // Whom a coffee roastery sells to.
-const customerColumns: TableColumn[] = [
-  { key: 'name', label: 'Customer', sortable: true },
+const choice = useColumns<TableColumn & ColumnOption>([
+  { key: 'name', label: 'Customer', sortable: true, required: true },
+  { key: 'contact', label: 'Contact', optional: true },
   { key: 'email', label: 'E-mail', from: 58 },
   { key: 'country', label: 'Country', sortable: true, from: 46 },
   { key: 'status', label: 'Status', sortable: true, width: '8rem' },
+  { key: 'createdAt', label: 'Customer since', sortable: 'desc', optional: true },
   { key: 'revenue', label: 'Revenue', sortable: 'desc', align: 'end' },
-]
+])
 const statusNames: Record<CustomerStatus, string> = { active: 'Active', onHold: 'On hold', churned: 'Left' }
 const facets: FacetDefinition[] = [
   { key: 'status', label: 'Status', values: Object.entries(statusNames).map(([value, label]) => ({ value, label })) },
@@ -126,9 +130,11 @@ const misspelt = ref('roestwerk')
 <template>
   <section>
     <h2>The customers of a coffee roastery</h2>
-    <SearchTable v-model:selected="picked" v-model:search="words" :target="live.customers" :filter="narrowed" :columns="customerColumns" row-key="id" :page-size="6" :default-sort="{ key: 'revenue', direction: 'desc' }"
+    <SearchTable v-model:selected="picked" v-model:search="words" :target="live.customers" :filter="narrowed" :columns="choice.shown.value" row-key="id" :page-size="6" :default-sort="{ key: 'revenue', direction: 'desc' }"
       :row-actions="rowActions" searchable search-label="Search customers" selectable select-matching caption="Customers" :noun="(n) => (n === 1 ? 'customer' : 'customers')">
       <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['customers.distinct']" :search="words" /></template>
+      <template #tools><ColumnsPicker :choice="choice" /></template>
+      <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, 'en') }}</template>
       <template #cell-country="{ row }">{{ formatCountry(row.country, 'en') }}</template>
       <template #cell-status="{ row }"><Badge v-if="row.status === 'onHold'" variant="warning">{{ statusNames[row.status] }}</Badge><template v-else>{{ statusNames[row.status] }}</template></template>
       <template #cell-revenue="{ row }">{{ euros(row.revenue) }}</template>

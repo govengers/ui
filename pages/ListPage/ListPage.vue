@@ -25,6 +25,7 @@ import Tabs from '../../ui/Tabs/Tabs.vue'
 import type { TableKey } from '../../ui/Table/Table.vue'
 import { toast } from '../../ui/Toast/toast'
 import { useAgentAction } from '../../ui/agent/registry'
+import { useColumns } from '../../ui/blocks/ColumnsPicker/columns'
 import ColumnsPicker from '../../ui/blocks/ColumnsPicker/ColumnsPicker.vue'
 import DetailDrawer from '../../ui/blocks/DetailDrawer/DetailDrawer.vue'
 import FacetFilter from '../../ui/blocks/FacetFilter/FacetFilter.vue'
@@ -34,7 +35,7 @@ import { anyTime, isAnyTime, rangeToConditions, type TimeRange } from '../../ui/
 import SearchTable from '../../ui/blocks/SearchTable/SearchTable.vue'
 import { countryOptions, formatCountry, formatCurrency, formatDate } from '../../ui/format'
 import { createCustomer, deleteCustomer } from './actions'
-import { bulkActions, columns, defaultColumns, defaultSort, detailRoute, facets, rowActions, statuses, statusKeys, statusTone, tabs, type Names } from './customers.list'
+import { bulkActions, columns, defaultSort, detailRoute, facets, rowActions, statuses, statusKeys, statusTone, tabs, type Names } from './customers.list'
 import { messages } from './messages'
 
 // Global scope merges the folder's messages into the app's, so one t resolves page and ui.* keys.
@@ -52,9 +53,7 @@ const names: Names = {
 }
 // REPLACE: the countries the product deals with.
 const countries = computed(() => countryOptions(['AT', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'NL', 'SE', 'US'], locale.value))
-const columnList = computed(() => columns(t))
-const visible = ref([...defaultColumns])
-const shown = computed(() => columnList.value.filter(column => visible.value.includes(column.key)))
+const columnChoice = useColumns(() => columns(t), { storageKey: 'customers.list.columns' })
 const facetList = facets(t, names)
 const statusOptions = computed(() => statuses.map(value => ({ value, label: t(statusKeys[value]) })))
 
@@ -241,15 +240,15 @@ useAgentAction(deleteCustomer, params => connection.value.call(calls.deleteCusto
     </PageHeader>
 
     <!-- tabindex -1, a group named like the page: the list takes the focus when a delete leaves no row. -->
-    <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" :filter="filter" :columns="shown" row-key="id"
+    <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" :filter="filter" :columns="columnChoice.shown.value" row-key="id"
       :default-sort="defaultSort" :row-actions="rowMenu" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')"
       searchable selectable sync-query tabindex="-1" role="group" :aria-label="t('customers.list.title')" @row-click="(row) => (open = row.id)" @rows="(rows) => (ids = rows.map((row) => row.id))"
       @total="(value) => (listTotal = value)">
       <template #toolbar>
         <FacetFilter v-model="clauses" :facets="facetList" :distinct="live['customers.distinct']" :base-filter="base" :search="search" sync-query />
         <RangePicker v-model="range" sync-query />
-        <ColumnsPicker v-model="visible" :columns="columnList" storage-key="customers.list.columns" />
       </template>
+      <template #tools><ColumnsPicker :choice="columnChoice" /></template>
       <template #cell-status="{ row }"><Badge :variant="statusTone[row.status]" :plain="!statusTone[row.status]">{{ t(statusKeys[row.status]) }}</Badge></template>
       <template #cell-country="{ row }">{{ names.country(row.country) }}</template>
       <template #cell-owner="{ row }">{{ names.owner(row.owner) }}</template>

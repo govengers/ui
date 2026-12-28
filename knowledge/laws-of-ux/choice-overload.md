@@ -16,7 +16,7 @@ let people compare options before they pick one.
 
 ## In this collection
 
-- ColumnsPicker starts from `defaultColumns` (five in `pages/ListPage/customers.list.ts`) and has
+- ColumnsPicker starts from the columns that are not `optional` (five in `pages/ListPage/customers.list.ts`) and has
   a Reset item; every other column is one tick away, not on screen.
 - FacetFilter's cascade shows the facets first and only the values of the active facet next, with
   a value search on long facets (`ui/blocks/FacetFilter/FacetCascade.vue`, D31).

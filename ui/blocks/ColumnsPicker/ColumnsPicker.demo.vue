@@ -1,40 +1,59 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useLiveList } from '@/api/vue'
-import { live } from '@/fake/api'
+import { live, type CustomerStatus } from '@/fake/api'
+import { formatCountry, formatCurrency, formatDate } from '../../format'
 import Table, { type TableColumn } from '../../Table/Table.vue'
+import { useColumns, type ColumnOption } from './columns'
 import ColumnsPicker from './ColumnsPicker.vue'
 
-const columns: (TableColumn & { required?: boolean })[] = [
-  { key: 'name', label: 'Name', required: true },
-  { key: 'email', label: 'Email' },
+const { locale } = useI18n()
+const columns: (TableColumn & ColumnOption)[] = [
+  { key: 'name', label: 'Customer', required: true },
+  { key: 'contact', label: 'Contact' },
+  { key: 'email', label: 'E-mail', optional: true },
+  { key: 'city', label: 'City' },
+  { key: 'country', label: 'Country', optional: true },
   { key: 'status', label: 'Status' },
-  { key: 'country', label: 'Country' },
+  { key: 'createdAt', label: 'Customer since', optional: true },
+  { key: 'lastOrderAt', label: 'Last order' },
   { key: 'revenue', label: 'Revenue', align: 'end' },
-  { key: 'createdAt', label: 'Created' },
 ]
-const visible = ref(['name', 'status', 'country', 'revenue'])
-const shown = computed(() => columns.filter(column => visible.value.includes(column.key)))
-const customers = useLiveList(live.customers, { limit: 5 })
+const names: Record<CustomerStatus, string> = { active: 'Active', onHold: 'On hold', churned: 'Left' }
+const choice = useColumns(columns, { storageKey: 'demo.customers.columns' })
+const customers = useLiveList(live.customers, { limit: 7, sort: ['-revenue'] })
 
-// Opened on load so the screenshot shows the checkboxes.
+const fields = ['Street', 'Postal code', 'City', 'Country', 'Phone', 'Payment terms', 'Price list', 'Route', 'Delivery day', 'Contact', 'E-mail', 'Tax number', 'Language', 'Notes']
+const many = useColumns([{ key: 'customer', label: 'Customer', required: true }, ...fields.map((label, index) => ({ key: label, label, optional: index > 4 }))])
+
+// Opened on load, so that a picture shows what is in it.
 const preview = ref<InstanceType<typeof ColumnsPicker> | null>(null)
-onMounted(() => setTimeout(() => preview.value?.open(), 300))
+onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && preview.value?.open(), 300))
 </script>
 
 <template>
-  <section>
-    <h2>Beside a table, remembered in localStorage</h2>
-    <div class="toolbar">
-      <span class="muted">visible: {{ visible.join(', ') }}</span>
-      <ColumnsPicker ref="preview" v-model="visible" :columns="columns" storage-key="demo.customers.columns" />
+  <section class="preview">
+    <h2>What stands in the list of customers</h2>
+    <div class="list">
+      <div class="bar"><ColumnsPicker ref="preview" :choice="choice" /></div>
+      <Table :columns="choice.shown.value" :rows="customers.items.value" row-key="id" :loading="customers.loading.value" :loading-rows="7" caption="Customers">
+        <template #cell-country="{ row }">{{ formatCountry(row.country, locale) }}</template>
+        <template #cell-status="{ row }">{{ names[row.status] }}</template>
+        <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, locale) }}</template>
+        <template #cell-lastOrderAt="{ row }">{{ row.lastOrderAt ? formatDate(row.lastOrderAt, locale) : '' }}</template>
+        <template #cell-revenue="{ row }">{{ formatCurrency(row.revenue, locale, 'EUR') }}</template>
+      </Table>
     </div>
-    <Table :columns="shown" :rows="customers.items.value" row-key="id" :loading="customers.loading.value" />
+  </section>
+  <section>
+    <h2>Fifteen columns: found by typing</h2>
+    <ColumnsPicker :choice="many" />
   </section>
 </template>
 
 <style scoped>
-.toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--ui-space-2); }
-.muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-section { max-width: 60rem; min-height: 26rem; }
+.list { display: grid; gap: var(--ui-space-3); min-width: 0; }
+.bar { display: flex; justify-content: flex-end; }
+.preview { min-height: 28rem; }
 </style>

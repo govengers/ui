@@ -5,6 +5,7 @@ import { defineComponent, h, ref, type Component } from 'vue'
 import { mount as mountStarter, key, settle, type Mounted, type StarterEngine } from '../../../scripts/test/mount'
 import Board from '../../../ui/blocks/Board/Board.vue'
 import type { Placement } from '../../../ui/blocks/Board/board'
+import { useColumns, type ColumnChoice } from '../../../ui/blocks/ColumnsPicker/columns'
 import ColumnsPicker from '../../../ui/blocks/ColumnsPicker/ColumnsPicker.vue'
 import CommandPalette from '../../../ui/blocks/CommandPalette/CommandPalette.vue'
 import { searchGroup } from '../../../ui/blocks/CommandPalette/palette'
@@ -42,18 +43,21 @@ test('SearchTable, FacetFilter, RangePicker and ColumnsPicker list, narrow, date
   const all = [{ key: 'title', label: 'Title', required: true }, { key: 'reader', label: 'Reader' }, { key: 'pages', label: 'Pages' }]
   const clauses = ref<FacetClause[]>([])
   const range = ref<TimeRange>(anyTime)
-  const shown = ref(['title', 'reader', 'pages'])
+  let choice!: ColumnChoice
   const { root, engine } = mount(defineComponent({
-    setup: () => () => h('div', [
+    setup: () => {
+      choice = useColumns(all)
+      return () => h('div', [
       h(FacetFilter as Component, { facets, facetsRead: live['books.facets'], modelValue: clauses.value, 'onUpdate:modelValue': (next: FacetClause[]) => { clauses.value = next } }),
       h(RangePicker, { modelValue: range.value, 'onUpdate:modelValue': (next: TimeRange) => { range.value = next } }),
-      h(ColumnsPicker, { columns: all, modelValue: shown.value, 'onUpdate:modelValue': (next: string[]) => { shown.value = next } }),
+      h(ColumnsPicker, { choice }),
       h(SearchTable as Component, {
         target: live.books, rowKey: 'id', searchable: true, pageSize: 5, defaultSort: { key: 'title', direction: 'asc' },
-        columns: all.filter((column) => shown.value.includes(column.key)).map((column) => ({ ...column, sortable: true })),
+        columns: choice.shown.value.map((column) => ({ ...column, sortable: true })),
         filter: toFilterDocument(clauses.value, { facets, base: { where: { and: rangeToConditions('boughtAt', range.value) } } }),
       }),
-    ]),
+      ])
+    },
   }))
   await settle(6)
   const rows = (): string[] => texts(root, 'tbody tr')
@@ -71,7 +75,8 @@ test('SearchTable, FacetFilter, RangePicker and ColumnsPicker list, narrow, date
   await settle(6)
   expect(rows()).toEqual([expect.stringContaining('Birds of the Estuary'), expect.stringContaining('Small Engines')])
 
-  shown.value = ['title']
+  choice.set('reader', false)
+  choice.set('pages', false)
   await settle()
   expect(texts(root, 'thead th')).toEqual(['Title'])
 

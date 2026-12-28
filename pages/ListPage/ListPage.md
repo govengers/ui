@@ -51,7 +51,7 @@ Do not load:
 | File | What | Edit per entity |
 |------|------|-----------------|
 | `ListPage.vue` | composes the blocks; owns the filter, the tab counts, export, create and delete | the descriptor import, the cells, the create form's fields |
-| `customers.list.ts` | `columns`, `facets`, `tabs`, `rowActions`, `bulkActions`, `defaultColumns`, `defaultSort`, `detailRoute`, status labels and tones | everything |
+| `customers.list.ts` | `columns`, `facets`, `tabs`, `rowActions`, `bulkActions`, `defaultSort`, `detailRoute`, status labels and tones | everything |
 | `actions.ts` | `createCustomer`, `deleteCustomer` as `AgentAction`s (D48) | names = the entity's call names |
 | `messages.ts` | every string under `customers.list` (en, de), mounted by `useI18n({ useScope: 'global', messages })` | the texts |
 
