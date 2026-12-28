@@ -97,6 +97,9 @@ const remark = computed(() => remarksOn(props.setup).find((each) => each.tool.id
 .tool { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 15rem; align-items: start; gap: var(--ui-space-1) var(--ui-space-6); padding-block: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .tool:last-child { border-block-end: 0; }
 strong { font-weight: var(--ui-weight-medium); padding-block-start: var(--ui-space-1); text-wrap: balance; }
+/* The tool somebody was sent here for: its name is marked for a moment. */
+.tool[data-looked] > strong { justify-self: start; border-radius: var(--ui-radius-sm); animation: marked calc(8 * var(--ui-duration-slow)) var(--ui-ease-out) backwards; }
+@keyframes marked { 0%, 50% { background: var(--ui-accent-soft); box-shadow: 0 0 0 var(--ui-space-1) var(--ui-accent-soft); } }
 .evidence { display: grid; gap: var(--ui-space-1); padding-block-start: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; }
 .answers { max-inline-size: 14rem; }
 .note { color: var(--ui-muted); }
