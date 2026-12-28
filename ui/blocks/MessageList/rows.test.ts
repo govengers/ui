@@ -32,6 +32,11 @@ describe('the rows of a conversation', () => {
     expect(groups(three, { newFrom: 'gone' })).toEqual({ '2027-01-19': ['a+b'], '2027-01-20': ['c'] })
   })
 
+  test('who answers themselves in a thread stands there with their name again', () => {
+    const thread = [message('a', 'bo', '2027-01-19T08:00:00'), message('b', 'bo', '2027-01-19T08:01:00'), message('c', 'bo', '2027-01-19T08:02:00')]
+    expect(groups(thread, { opening: 'a' })).toEqual({ '2027-01-19': ['a', 'b+c'] })
+  })
+
   test('a day is the reader\'s own', () => {
     expect(dayOf('2027-01-19T07:31:00.000')).toBe('2027-01-19')
     expect(dayOf(new Date(2027, 0, 5, 23, 59))).toBe('2027-01-05')

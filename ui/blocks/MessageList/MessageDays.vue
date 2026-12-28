@@ -14,6 +14,7 @@ const props = defineProps<{
   me: string | undefined
   turns: boolean
   newFrom: string | undefined
+  opening: string | undefined
   groupMinutes: number
   hasActions: boolean
   canRecall: boolean
@@ -27,7 +28,7 @@ defineSlots<{
 }>()
 const { t, locale } = useI18n()
 
-const days = computed(() => byDay(props.messages, { newFrom: props.newFrom, minutes: props.groupMinutes }))
+const days = computed(() => byDay(props.messages, { newFrom: props.newFrom, minutes: props.groupMinutes, opening: props.opening }))
 const own = (message: Message): boolean => props.me !== undefined && message.from === props.me
 const news = computed(() => {
   const from = props.messages.findIndex((message) => message.id === props.newFrom)

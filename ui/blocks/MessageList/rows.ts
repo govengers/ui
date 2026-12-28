@@ -46,11 +46,11 @@ export function dayOf(moment: string | Date): string {
 
 /**
  * The messages, oldest first, by day and in groups of one person. A group ends after `minutes` from
- * its first message, so the one time it shows is never further off than that, and where the new
- * messages begin.
+ * its first message, so the one time it shows is never further off than that, where the new messages
+ * begin, and after the `opening` of a thread: an answer does not continue it.
  */
-export function byDay<Message extends ListMessage>(messages: readonly Message[], options: { newFrom?: string | undefined; minutes?: number | undefined } = {}): Day<Message>[] {
-  const { newFrom, minutes = 5 } = options
+export function byDay<Message extends ListMessage>(messages: readonly Message[], options: { newFrom?: string | undefined; minutes?: number | undefined; opening?: string | undefined } = {}): Day<Message>[] {
+  const { newFrom, minutes = 5, opening } = options
   const days: Day<Message>[] = []
   let writer: string | undefined
   let until = Number.NEGATIVE_INFINITY
@@ -64,7 +64,7 @@ export function byDay<Message extends ListMessage>(messages: readonly Message[],
     const at = Date.parse(message.at)
     const first = newDay || news || message.from !== writer || at >= until
     if (first) until = at + minutes * 60_000
-    writer = message.from
+    writer = message.id === opening ? undefined : message.from
     parts.at(-1)!.rows.push({ message, first })
   }
   return days

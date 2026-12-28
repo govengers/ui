@@ -433,3 +433,27 @@ test('the day comes along when the reader scrolls, not when the list goes to a p
   screen.scroll(screen.top - 200)
   expect(box(view).dataset['moving']).toBe('')
 })
+
+test('led to a message, the list goes there only when it is out of sight; it has the focus, and the first key on it brings its actions', async () => {
+  let list: { show(id: string): boolean } | null = null
+  const { view } = await mountList(many(1, 20), { ref: (each: typeof list) => { list = each } }, { actions: () => [button('Later')] })
+  const screen = layout(view)
+  screen.scroll(800)
+  expect(list!.show('m10')).toBe(true)
+  expect([screen.top, document.activeElement]).toEqual([800, row(view, 'm10')])
+  expect(list!.show('m2')).toBe(true)
+  expect([screen.place('m2'), document.activeElement]).toEqual([80, row(view, 'm2')])
+  expect(list!.show('gone')).toBe(false)
+  key(row(view, 'm2'), 't')
+  await settle()
+  expect(row(view, 'm2').querySelector('[data-message-actions]')).toBeTruthy()
+})
+
+test('a day that begins with new messages is marked: one line can say both', async () => {
+  const { view, props } = await mountList([say('m1', 'bo', { at: '2027-01-18T08:00:00' }), ...many(2, 2)], { newFrom: 'm2' })
+  const marked = () => [...view.root.querySelectorAll('.ui-messages__day')].map((day) => day.hasAttribute('data-new'))
+  expect(marked()).toEqual([false, true])
+  props.value = { newFrom: 'm3' }
+  await settle()
+  expect(marked()).toEqual([false, false])
+})

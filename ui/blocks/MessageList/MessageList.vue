@@ -39,6 +39,8 @@ const props = withDefaults(defineProps<{
   error?: string | undefined
   /** The message that is meant right now: its thread is open, a search led here. */
   marked?: string | undefined
+  /** The first message of a thread: whoever answers themselves stands there with name and picture again. */
+  opening?: string | undefined
   /** Minutes one name and time stand for. */
   groupMinutes?: number | undefined
 }>(), { variant: 'rows', groupMinutes: 5 })
@@ -245,7 +247,7 @@ defineExpose({
           </div>
           <div v-else data-messages-line><slot name="start" /></div>
           <MessageDays
-            :messages="messages" :author-of="authorOf" :me="me" :turns="variant === 'turns'" :new-from="newFrom" :group-minutes="groupMinutes" :has-actions="$slots.actions !== undefined" :can-recall="canRecall"
+            :messages="messages" :author-of="authorOf" :me="me" :turns="variant === 'turns'" :new-from="newFrom" :opening="opening" :group-minutes="groupMinutes" :has-actions="$slots.actions !== undefined" :can-recall="canRecall"
             @read="emit('read')" @retry="emit('retry', $event)" @recall="emit('recall', $event)"
           >
             <template #author="scope"><slot name="author" v-bind="scope">{{ scope.author.name }}</slot></template>
