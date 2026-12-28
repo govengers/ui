@@ -18,7 +18,8 @@ export interface LookData {
   list: string
   item: string
   letters: { text: string; headings: string; code: string }
-  colours: Record<string, { light: string; dark: string }>
+  /** Or the name of another one: its colour, whatever that is. */
+  colours: Record<string, { light: string; dark: string } | string>
   /** What else the preset sets, as CSS; without the drawing, which is a picture and comes with the item. */
   shape: Record<string, string>
   contrast: Pair[]
@@ -32,12 +33,14 @@ export function lookData(collection: Collection, look: Look): LookData {
   const css = read(collection, `ui/presets/${look.preset}.css`)
   const tokens = readTokens(`${read(collection, 'ui/tokens.css')}\n${css}`)
   const own = readTokens(css)
+  const named = (name: string): string => /^var\((--ui-(?!(?:gray|blue|red|green|amber)-)[\w-]+)\)$/.exec(tokens.get(name) ?? '')?.[1] ?? name
   const colours: LookData['colours'] = {}
   for (const name of tokens.keys()) {
     if (/^--ui-(gray|blue|red|green|amber)-/.test(name)) continue
     try {
       const under = (scheme: 'light' | 'dark') => resolve(tokens, '--ui-surface', scheme)
-      colours[name] = { light: hex(resolve(tokens, name, 'light', under('light'))), dark: hex(resolve(tokens, name, 'dark', under('dark'))) }
+      const colour = { light: hex(resolve(tokens, name, 'light', under('light'))), dark: hex(resolve(tokens, name, 'dark', under('dark'))) }
+      colours[name] = named(name) === name ? colour : named(name)
     } catch { /* a length, a face, a time */ }
   }
   const measured = measureTokens(tokens).filter(({ min }) => min >= 3)
@@ -45,7 +48,6 @@ export function lookData(collection: Collection, look: Look): LookData {
   const lowest = (scheme: string, { fg, bg }: Measurement): number => Math.min(...measured.filter(pair => pair.scheme === scheme && pair.fg === fg && pair.bg === bg).map(pair => pair.ratio))
   // What is another one by name (a strip in the page's ground, a chosen segment in the colours of the primary Button) has
   // that one's contrast: it is said there, unless the page of the look shows the pair.
-  const named = (name: string): string => /^var\((--ui-[\w-]+)\)$/.exec(tokens.get(name) ?? '')?.[1] ?? name
   const elsewhere = ({ fg, bg }: Measurement): boolean => !shown.some(([text, on]) => text === fg && on === bg) && named(bg) !== bg && measured.some(pair => (pair.fg === fg || pair.fg === named(fg)) && pair.bg === named(bg))
   const contrast = measured.filter((pair, at) => pair.scheme === 'light' && !elsewhere(pair) && measured.findIndex(({ fg, bg }) => fg === pair.fg && bg === pair.bg) === at).flatMap((pair): Pair[] => {
     const dark = lowest('dark', pair)
@@ -67,6 +69,7 @@ export function lookData(collection: Collection, look: Look): LookData {
   }
 }
 
+const colourOf = (data: LookData, token: string): { light: string; dark: string } => { const colour = data.colours[token]; return typeof colour === 'string' ? colourOf(data, colour) : colour ?? { light: '', dark: '' } }
 const round = (ratio: number): number => Math.round(ratio * 10) / 10
 /** What the preset says of itself in its first comment. */
 const ideaOf = (css: string): string => (/^\/\*([\s\S]*?)\*\//.exec(css)?.[1] ?? '').replace(/^\s*\* ?/gm, '').replace(/\s+/g, ' ').replace(/^\s*preset: [\w-]+\.\s*/, '').replace(/\s*Tokens only[^.]*\.\s*$/, '').trim()
@@ -119,7 +122,7 @@ export function lookMarkdown(collection: Collection, look: Look, data = lookData
     `Text: ${text}. Headings and the one large figure: ${headings === text ? 'the same' : headings}. Code and identifiers: ${code}. The files (OFL) are part of [look-${look.preset}.json](${data.item}); \`ui/fonts/${look.preset}.css\` declares them and is imported before the preset.`,
     '## Colours',
     'Use the token, never the value. What every token is for: [tokens](../ui/tokens.md).',
-    [row('For', 'Token', 'Light', 'Dark'), row('---', '---', '---', '---'), ...roles.map(([role, token]) => row(role, `\`${token}\``, data.colours[token]?.light ?? '', data.colours[token]?.dark ?? ''))].join('\n'),
+    [row('For', 'Token', 'Light', 'Dark'), row('---', '---', '---', '---'), ...roles.map(([role, token]) => { const colour = colourOf(data, token); return row(role, `\`${token}\``, colour.light, colour.dark) })].join('\n'),
     '## Contrast, measured',
     [row('On', 'Light', 'Dark', 'At least'), row('---', '---:', '---:', '---:'), ...shown.flatMap(([fg, bg]) => {
       const pair = data.contrast.find(each => each.text === fg && each.ground === bg)

@@ -32,6 +32,8 @@ describe('the published files', () => {
       else expect(text('llms.txt')).toContain(`](${address}.md)`)
     }
     for (const look of collection.looks) for (const ending of ['md', 'json', 'html']) expect(files.has(`looks/${look.preset}.${ending}`)).toBe(true)
+    // A contrast of a colour that is another one by name is found under that one, not left out.
+    for (const look of collection.looks) expect(text(`looks/${look.preset}.md`).split('## Contrast, measured')[1]!.split('\n## ')[0]!.match(/^\| `/gm), look.preset).toHaveLength(12)
     for (const sample of collection.samples) for (const address of [`apps/${sample.id}.md`, `app/${sample.id}/index.html`]) expect(files.has(address), address).toBe(true)
     for (const address of ['index.html', 'components.html', 'looks.html', 'patterns.html', 'foundations.html', 'apps.html', 'agents.html', '404.html']) expect(files.has(address), address).toBe(true)
   })
