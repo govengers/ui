@@ -7,6 +7,8 @@
 .ui-meter__body { display: grid; gap: var(--ui-space-2); }
 .ui-meter[data-size="sm"] .ui-meter__body { gap: var(--ui-space-1); }
 /* In the middle of a table row, where text would stand. */
+/* Also where the place is only as wide as what is in it, like the second line of a table row on a phone. */
+.ui-meter[data-show="bar"] { min-width: 6rem; }
 .ui-meter[data-show="bar"] .ui-meter__body { align-content: center; min-height: 1lh; }
 /* Side by side while there is room for both; in a narrow cell the numbers stand over the bar. */
 .ui-meter[data-show="numbers"] .ui-meter__body { display: flex; flex-flow: row-reverse wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-1) var(--ui-space-3); }

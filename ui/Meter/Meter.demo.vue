@@ -38,7 +38,7 @@ const centres = [
 ]
 const columns: TableColumn[] = [
   { key: 'name', label: 'Cost centre' },
-  { key: 'spent', label: 'Spent', align: 'end' },
+  { key: 'spent', label: 'Spent', align: 'end', phone: 'figure' },
   { key: 'used', label: 'Even pace is the tick', width: '40%' },
   { key: 'budget', label: 'Budget', align: 'end' },
 ]
@@ -66,7 +66,7 @@ const days = [['Tue 12', 8.4], ['Wed 13', 12], ['Thu 14', 9.6], ['Fri 15', 14.4]
     <Table :columns="columns" :rows="centres" row-key="name" caption="Cost centres, 19 November">
       <template #cell-spent="{ row }">{{ euro(row.spent) }}</template>
       <template #cell-used="{ row }"><Meter show="bar" :label="row.name" :value="row.spent" :limit="row.budget" :format="euro" :reach="1.1" :warn-at="0.9" :mark="row.budget ? { value: row.budget * pace, label: `even pace: ${euro(row.budget * pace)}` } : undefined" /></template>
-      <template #cell-budget="{ row }">{{ row.budget === null ? 'None set' : euro(row.budget) }}</template>
+      <template #cell-budget="{ row }">{{ row.budget === null ? 'none yet' : euro(row.budget) }}</template>
     </Table>
   </section>
   <section>
