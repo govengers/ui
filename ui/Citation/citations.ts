@@ -1,0 +1,66 @@
+// Sources behind an answer: the numbers in the text ([2]) become buttons once it stands on the page.
+// Done in the page and not in the markdown: the text may come from any renderer, and it is still being
+// written while somebody reads the first line.
+import type { IconName } from '../Icon/icons'
+
+export interface CitationSource {
+  /** What it is: "Operations manual", "Order SO-10418". */
+  title: string
+  /** Where in it, and as of when: "Chapter 4.2, valid since 01.10.2026". */
+  place?: string | undefined
+  /** The passage word for word. An answer that cites shows what it read. */
+  quote?: string | undefined
+  /** Where it opens; without it the card emits `open` only. */
+  href?: string | undefined
+  icon?: IconName | undefined
+  /** It was there when the answer was written. */
+  gone?: boolean | undefined
+}
+
+/**
+ * Marks as they are written, brackets around the number of a source, from 1, with the end of the word
+ * before them and the full stop behind: a line may break before a button, whatever character stands
+ * beside it, so the three are kept together by hand.
+ */
+const pattern = /([^\s[]{0,24}?)[^\S\n]*(\[\d{1,3}\](?:\s*\[\d{1,3}\])*)([.,;:!?)]*)/g
+/** Numbers in brackets that are something else: code, the words of a link, a mark that is made already. */
+const others = 'code, pre, a, button, [data-citations="off"]'
+
+/** Turns `[2]` into a button wherever the text names one of the sources; answers how many it made. */
+export function markCitations(root: Element, sources: readonly CitationSource[], name: (n: number, source: CitationSource) => string): number {
+  const walker = document.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */)
+  const texts: Text[] = []
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text
+    if (node.data.includes('[') && !node.parentElement?.closest(others)) texts.push(node)
+  }
+  let made = 0
+  for (const node of texts) {
+    const parts: (string | HTMLElement)[] = []
+    let from = 0
+    for (const match of node.data.matchAll(pattern)) {
+      const [whole, word, written, stop] = match as unknown as [string, string, string, string]
+      const numbers = [...written.matchAll(/\d+/g)].map(Number)
+      if (!numbers.some((n) => sources[n - 1])) continue
+      const together = document.createElement('span')
+      together.className = 'ui-citation-keep'
+      together.append(word, ...numbers.map((n) => (sources[n - 1] ? button(n, name(n, sources[n - 1]!)) : ` [${n}]`)), stop)
+      made += numbers.filter((n) => sources[n - 1]).length
+      parts.push(node.data.slice(from, match.index), together)
+      from = match.index + whole.length
+    }
+    if (parts.length > 0) node.replaceWith(...parts, node.data.slice(from))
+  }
+  return made
+}
+
+function button(n: number, label: string): HTMLButtonElement {
+  const mark = document.createElement('button')
+  mark.type = 'button'
+  mark.className = 'ui-citation-mark'
+  mark.dataset['source'] = String(n)
+  mark.setAttribute('aria-haspopup', 'dialog')
+  mark.setAttribute('aria-label', label)
+  mark.textContent = String(n)
+  return mark
+}
