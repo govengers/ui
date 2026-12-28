@@ -177,7 +177,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 
 ## Pages
 - pages/Changelog: Release notes: every version, what changed in it and for whom (version history)
-- pages/Dashboard*: "Start page as the sheet of the day: what was ordered, what waits for somebody, the newest orders, jobs" (home page, overview)
+- pages/Dashboard*: Start page as the sheet of the day: what was ordered, what waits for somebody, the newest orders, jobs (home page, overview)
 - pages/DetailPage*: One record: what counts first, what belongs to it, one next step (record page)
 - pages/Directory*: People and places by face, picture and letter, with a search and tabs (card grid, gallery)
 - pages/FigureDashboard*: Start page around one leading figure, without boxes (headline figure)
@@ -199,7 +199,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - patterns/showing-a-change.md: What moves when something changes, for how long, and what never moves (animation, motion)
 - patterns/showing-figures.md: Which figure answers which question, and where its numbers come from (kpi, which chart)
 - patterns/showing-live-data.md: Loading, failed, empty and stale data, lists and running clocks (websocket, real-time)
-- patterns/working-without-a-backend.md: Clickable data in the browser until there is a server, then one file changes and no page (mock data, prototype)
+- patterns/working-without-a-backend.md: Clickable data in the browser until there is a server; when one comes, no page changes (mock data, prototype)
 
 ## Not here, use this
 - color picker, colour picker: the native `<input type="color">`

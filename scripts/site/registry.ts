@@ -5,6 +5,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { addressOf, home, repository } from '../../demo/src/site/files/prompts'
+import { clientImports } from '../client'
 import { foundation, type Contract, type Message } from '../contract'
 import type { Look } from '../../demo/src/looks'
 import { stillMissing } from '../not-here'
@@ -134,7 +135,7 @@ export function stamped(content: string, path: string, from: string): string {
 
 /** A file as a project gets it: the line a recipe brings for a project takes the place of the demonstrator's import under it. */
 export function inProject(content: string): string {
-  return withoutNumbers(content).replace(/^\/\/ In a project: (import .*)\n.*from '@\/fake\/api'.*\n/gm, '$1\n')
+  return withoutNumbers(content).replace(/^\/\/ In a project: (import .*)\n.*from '@\/fake\/api'.*\n/gm, (_, statement: string) => `${clientImports(statement)}\n`)
 }
 
 const textsOf = (messages: readonly Message[]): Item['meta']['messages'] => Object.fromEntries(messages.map(({ key, en, de }) => [key, { en, de }]))

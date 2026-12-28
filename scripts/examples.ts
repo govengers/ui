@@ -4,6 +4,7 @@
 
 import { posix } from 'node:path'
 import { babelParse, parse } from 'vue/compiler-sfc'
+import { clientImports } from './client'
 
 export interface Example {
   /** The heading of the section, "Sending an invoice". */
@@ -159,7 +160,7 @@ function needed(statements: readonly Statement[], names: Set<string>): string {
     if (!imported || parts.length === 0) return []
     const named = parts.filter(({ kind }) => kind === 'named').map(({ text }) => text)
     const clause = [...parts.filter(({ kind }) => kind !== 'named').map(({ text }) => text), ...(named.length > 0 ? [`{ ${named.join(', ')} }`] : [])].join(', ')
-    return [`import ${imported.type ? 'type ' : ''}${clause} from '${imported.from}'`]
+    return [clientImports(`import ${imported.type ? 'type ' : ''}${clause} from '${imported.from}'`)]
   })
   const rest = statements.filter(statement => kept.has(statement)).map(({ text }) => text)
   return [imports.join('\n'), rest.join('\n')].filter(Boolean).join('\n\n')

@@ -47,7 +47,7 @@ export function projectItems(collection: Collection): Item[] {
     item(collection, {
       name: 'mock-server', description: 'A server that runs in the browser: lists, filters, calls and uploads over your own rows', categories: ['project'], page: 'patterns/working-without-a-backend.md',
       files: [
-        template('prototype/data.ts', 'src/mock/data.ts'), template('prototype/api.ts', 'src/api/api.ts'), template('prototype/pair.ts', 'src/api/pair.ts'),
+        template('prototype/data.ts', 'src/mock/data.ts'), ...['api.ts', 'types.ts', 'filters.ts', 'pair.ts'].map(file => template(`prototype/${file}`, `src/api/${file}`)),
         ...engine.map(file => ({ path: `demo/src/fake/${file}.ts`, target: `src/mock/${file}.ts` })), ...['runtime.ts', 'vue.ts'].map(file => ({ path: `demo/src/api/${file}`, target: `src/api/${file}` })),
       ],
     }),

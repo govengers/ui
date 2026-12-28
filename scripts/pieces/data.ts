@@ -272,5 +272,5 @@ function runnable(root: string, contract: Contract, index: number): string {
       text = example.script ? text.replace(/^<script[^>]*>\n/, open => open + line) : `<script setup lang="ts">\n${line}</script>\n\n${text}`
     }
   }
-  return text.replace(/(from\s+['"])@\/(ui|pages)\//g, `$1${root}/$2/`).replace(/(from\s+['"])@\/api\/api(['"])/g, '$1@/fake/api$2')
+  return text.replace(/(from\s+['"])@\/(ui|pages)\//g, `$1${root}/$2/`).replace(/(from\s+['"])@\/api\/(?:api|filters|types)(['"])/g, '$1@/fake/api$2')
 }

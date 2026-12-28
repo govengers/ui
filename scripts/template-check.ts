@@ -51,6 +51,8 @@ await Promise.all([
     const guide = readFileSync(join(root, 'patterns/working-without-a-backend.md'), 'utf8')
     writeFileSync(join(target, 'src/mock/data.ts'), /```ts\n([\s\S]*?)```/.exec(guide)![1]!)
     await copy('ListPage', '--as', 'client,clients')
+    // As livewire's generator writes it: the records and the filters stand in files of their own (scripts/client.ts).
+    writeFileSync(join(target, 'src/api/api.ts'), "export { calls, downloads, live, uploads } from '../mock/data'\n")
   }),
   check('livewire', async target => {
     // The declarations a server's generator writes, as the frame names them.

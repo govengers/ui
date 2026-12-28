@@ -1,7 +1,7 @@
 ---
 name: Working without a backend
 tier: pattern
-line: Clickable data in the browser until there is a server, then one file changes and no page
+line: Clickable data in the browser until there is a server; when one comes, no page changes
 intent: [mock data, prototype, fake server, sample data, no backend yet, demo data, stub api, seed data, api.ts, first version]
 uses: [SearchTable, FileUpload, ListPage, DetailPage, submit]
 livewire: true
@@ -22,7 +22,7 @@ files, and [Adding pieces to an app that exists](adding-to-an-app-that-exists.md
 | File | What | Yours? |
 |------|------|--------|
 | `src/mock/data.ts` | rows, fields, reads, calls, uploads | yes, this is the one you write |
-| `src/api/api.ts` | `live`, `calls`, `uploads`, `downloads` and the types, from `data.ts` | only its two lines |
+| `src/api/api.ts`, `types.ts`, `filters.ts` | `live`, `calls`, `uploads`, `downloads`; the records; the filters: all three pass on what `data.ts` exports | no |
 | `src/api/pair.ts` | the connection `main.ts` gives to the pages | no |
 | `src/mock/engine.ts` and beside it, `src/api/runtime.ts`, `vue.ts` | the server and livewire's client | no, do not read them either |
 
@@ -135,7 +135,8 @@ up: the lines to the total, the totals to the start page. States fit their dates
 
 ## When the server comes
 
-livewire's generator writes `src/api/api.ts`, `runtime.ts` and `vue.ts` with the same names. Delete `src/mock/` and
-`src/api/pair.ts`, and take `main.ts`, `App.vue`, `session.ts` and `router.ts` from `r/project-livewire.json` for the
-sign-in. Another kind of server: keep the primitives, which take plain props ([Table](../ui/Table/Table.md),
+livewire's generator writes `api.ts`, `types.ts`, `filters.ts`, `runtime.ts` and `vue.ts` into `src/api/`. A page finds everything
+where it was when the server declares its reads, calls and types under the names in `data.ts` (`invoices`, `createInvoice`,
+`Invoice`): `bun run check` names what is missing. Then delete `src/mock/` and `src/api/pair.ts`, and take `main.ts`, `App.vue`,
+`session.ts` and `router.ts` from `r/project-livewire.json` for the sign-in. Another kind of server: keep the primitives, which take plain props ([Table](../ui/Table/Table.md),
 [Pagination](../ui/Pagination/Pagination.md)), and send calls through [submit](../ui/submit.md).
