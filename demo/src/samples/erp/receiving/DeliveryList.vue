@@ -5,6 +5,7 @@ import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ItemList from '../../../../../ui/ItemList/ItemList.vue'
 import type { ItemGroup, ListItem } from '../../../../../ui/ItemList/items'
+import { useOutbox } from '../outbox'
 import { useWords } from '../words'
 import type { Delivery, Stage } from '../world/incoming'
 import { useCounts } from './counts'
@@ -14,7 +15,8 @@ const props = defineProps<{ deliveries: readonly Delivery[]; current: string | u
 const emit = defineEmits<{ choose: [id: string]; /** By a code: with the item, when it was the code of one. */ found: [id: string, item?: string] }>()
 const { t } = useI18n()
 const words = useWords()
-const { counts, waiting } = useCounts()
+const { counts } = useCounts()
+const outbox = useOutbox()
 
 const text = ref('')
 const folded = ref(['later'])
@@ -34,7 +36,7 @@ function end(delivery: Delivery): string {
 /** What to know beyond what is in it: a count that was begun, who waits, how late it is. */
 function note(delivery: Delivery): Pick<ListItem, 'note' | 'tone'> {
   const { id, stage, waits, late, overdue, lines, due } = delivery
-  if (waiting[id] !== undefined) return { note: t('erp.receive.notSent'), tone: 'warning' }
+  if (outbox.of('bookReceipt', id).length > 0) return { note: t('erp.receive.notSent'), tone: 'warning' }
   const open = lines.filter((line) => line.open > 0)
   const checked = open.filter((line) => counts[id]?.lines[line.item]?.checked).length
   if (stage === 'gate' && checked > 0 && open.length > 1) return { note: t('erp.receive.countedOf', { n: checked, of: open.length }) }

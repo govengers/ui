@@ -33,9 +33,9 @@ const n = (value: number): string => formatNumber(value, locale.value)
 
 const id = computed(() => props.making.row.id)
 const { used, doneAt } = useStation(() => props.making, () => props.step)
-const waiting = computed(() => outbox.of.value(id.value).filter((each) => each.refused === undefined && each.op === props.step.op))
+const waiting = computed(() => outbox.of('reportPieces', id.value).filter((each) => each.refused === undefined && each.body.op === props.step.op))
 /** Counted here already, though the plan does not know all of it yet. */
-const made = computed(() => props.step.made + sum(waiting.value, (each) => each.good))
+const made = computed(() => props.step.made + sum(waiting.value, (each) => each.body.good))
 /** What can still be made: of the order, and with the parts that are there. */
 const left = computed(() => Math.max(0, Math.min(props.making.row.quantity, props.step.enough) - made.value))
 const isFinal = computed(() => made.value === props.making.row.quantity)
@@ -66,7 +66,7 @@ const { form, busy, error } = useSubmit(async () => {
     reasonError.value = t('erp.production.at.whyError')
     return
   }
-  await outbox.report({ order: id.value, op: props.step.op, good: good.value ?? 0, scrap: scrap.value ?? 0, reason: reason.value === null ? '' : t(`erp.production.at.reasons.${reason.value}`) })
+  await outbox.send('reportPieces', id.value, { op: props.step.op, good: good.value ?? 0, scrap: scrap.value ?? 0, reason: reason.value === null ? '' : t(`erp.production.at.reasons.${reason.value}`) }, scrap.value ?? 0)
   good.value = left.value
   scrap.value = 0
   reason.value = null

@@ -18,7 +18,6 @@ import { useUndo } from '../../../../../ui/undo'
 import { commandsIn, placesIn } from '../../palette'
 import { useSample, type SampleNavItem } from '../../sample'
 import SampleShell from '../../SampleShell.vue'
-import { useOutbox } from '../receiving/counts'
 import { provideOutbox } from '../outbox'
 import { recordRoute } from '../records'
 import type { NoticeRow } from '../world/rows'
@@ -34,7 +33,6 @@ if (locale.value === 'en') locale.value = 'en-GB'
 const router = useRouter()
 const { look, theme, shortcutsOpen, startOver } = useSample()
 const { undo, undoable } = useUndo()
-useOutbox()
 
 provideOutbox()
 const me = useLive(live.me)

@@ -183,6 +183,21 @@ describe('at the machine', () => {
     expect([made(engine, 'saw'), root.querySelector('.unsent')]).toEqual([8, null])
   })
 
+  test('kept too long, it is not booked onto the step that came after: it stays with the reason until it is taken away', async () => {
+    const { root, engine } = await open('/production/MO-2207')
+    engine.show('offline')
+    await settle(10)
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    const order = engine.context.tables.production.find(({ id }) => id === 'MO-2207')!
+    order.made = { ...order.made, saw: 8 }
+    engine.show('normal')
+    for (let wait = 0; wait < 40 && !read(root.querySelector('.unsent')).includes('is done'); wait++) await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(read(root.querySelector('.unsent [role="alert"]'))).toContain('Saw and laser of MO-2207 is done.')
+    expect(made(engine, 'weld')).toBe(0)
+    await press([...root.querySelectorAll<HTMLElement>('.unsent button')].at(-1))
+    expect(root.querySelector('.unsent')).toBeNull()
+  })
+
   test('another step shows what it needs and what is missing; the address keeps it', async () => {
     const { root, router } = await open('/production/MO-2207')
     await press([...root.querySelectorAll<HTMLElement>('.steps [data-id], .steps button')].find((row) => read(row).includes('Assembly')))

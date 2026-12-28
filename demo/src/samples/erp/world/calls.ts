@@ -72,8 +72,8 @@ export const calls = {
   startOperation: call({ run: (context, { id }: Id) => carryOut(context, () => floor.startOperation(context.tables, { id }, context.now())) }),
   pauseOperation: call({ body: { reason: optional(text) }, run: (context, { id }: Id, { reason = '' }) => carryOut(context, () => floor.pauseOperation(context.tables, { id, reason }, context.now())) }),
   reportPieces: call({
-    body: { good: amount, scrap: amount, reason: optional(text) },
-    run: (context, { id }: Id, { good, scrap, reason = '' }) => carryOut(context, () => floor.reportPieces(context.tables, { id, good, scrap, reason }, context.now())),
+    body: { op: optional(oneOf(ops)), good: amount, scrap: amount, reason: optional(text) },
+    run: (context, { id }: Id, { op, good, scrap, reason = '' }) => carryOut(context, () => floor.reportPieces(context.tables, { id, op, good, scrap, reason }, context.now())),
   }),
 
   placePurchase: call({

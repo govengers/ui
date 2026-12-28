@@ -1,26 +1,23 @@
 // The count of one delivery: what goes where, what is missing or too much, and the way to book it in.
 import { computed, ref, watch, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useLiveStatus } from '@/api/vue'
-import { NetworkError } from '@/api/runtime'
 import { useConfirm } from '../../../../../ui/Dialog/confirm'
 import { useSubmit } from '../../../../../ui/submit'
-import { useCommands } from '../commands'
+import { useOutbox, type Counts } from '../outbox'
 import { layOut, type Laid } from '../rules/incoming'
 import { round, sum } from '../rules/plan'
 import type { Held } from '../rules/stock'
 import { useWords } from '../words'
 import type { Delivery, DeliveryLine } from '../world/incoming'
-import { countOf, useCounts, type Booking, type Count, type LineCount } from './counts'
+import { countOf, useCounts, type Count, type LineCount } from './counts'
 
 export interface OpenLine extends DeliveryLine { count: LineCount; laid: Laid }
 
 export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]) {
   const { t } = useI18n()
   const words = useWords()
-  const send = useCommands()
   const confirm = useConfirm()
-  const status = useLiveStatus()
+  const outbox = useOutbox()
   const store = useCounts()
 
   watch(delivery, (now) => { countOf(store, now) }, { immediate: true, flush: 'sync' })
@@ -51,18 +48,16 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
   function goTo(item: string): void {
     count.value.open = item
   }
-  const booking = computed((): Booking => ({
-    body: {
-      rest: missing.value.length > 0 ? count.value.rest : 'close',
-      counted: lines.value.flatMap(({ item, laid }) => [...laid.good.map((put) => ({ ...put, item, damaged: false })), ...laid.bad.map((put) => ({ ...put, item, damaged: true }))]),
-    },
+  const booking = computed((): Counts['bookReceipt'] => ({
+    rest: missing.value.length > 0 ? count.value.rest : 'close',
+    counted: lines.value.flatMap(({ item, laid }) => [...laid.good.map((put) => ({ ...put, item, damaged: false })), ...laid.bad.map((put) => ({ ...put, item, damaged: true }))]),
   }))
 
   /** What still has to be put right, in a sentence. */
   function wrong(): string | undefined {
     const empty = lines.value.find((line) => line.count.quantity === null)
     if (empty !== undefined) { goTo(empty.item); return t('erp.receive.noNumber', { name: empty.name }) }
-    if (booking.value.body.counted.length === 0) return t('erp.receive.nothing')
+    if (booking.value.counted.length === 0) return t('erp.receive.nothing')
     const full = lines.value.find((line) => line.laid.over > 0)
     if (full !== undefined) { goTo(full.item); return t('erp.receive.noRoom', { quantity: words.value.quantity(full.laid.over, full.unit), name: full.name }) }
     return undefined
@@ -74,19 +69,7 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
     const quantity = words.value.quantity(line.count.quantity ?? 0, line.unit)
     return confirm({ title: t('erp.receive.moreTitle', { quantity }), text: t('erp.receive.moreText', { more: words.value.quantity(round((line.count.quantity ?? 0) - line.open), line.unit), name: line.name, order: delivery().id }), action: t('erp.receive.keepAll', { quantity }), cancel: t('erp.receive.recount') })
   }
-  const offline = (): boolean => status.value !== 'open' && status.value !== 'idle'
-  const { submit, busy, error, clear } = useSubmit(async () => {
-    const { id } = delivery()
-    const now = JSON.parse(JSON.stringify(booking.value)) as Booking
-    if (offline()) return void (store.waiting[id] = now)
-    try {
-      await send('bookReceipt', { id, body: now.body, onFailure: 'throw' })
-    } catch (failure) {
-      // It went away while it was being sent: the count waits with the others.
-      if (!(failure instanceof NetworkError)) throw failure
-      store.waiting[id] = now
-    }
-  })
+  const { submit, busy, error, clear } = useSubmit(() => outbox.send('bookReceipt', delivery().id, booking.value))
   const stopped = ref<string>()
   watch(() => JSON.stringify([count.value.rest, lines.value.map(({ count: { checked: _, ...line } }) => line)]), () => { stopped.value = undefined; clear() }, { flush: 'sync' })
   /** The one button: this line is right and on to the next, or all of it into the racks. */
@@ -102,9 +85,9 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
     if (await meansMore()) await submit()
   }
 
-  const waiting = computed(() => store.waiting[delivery().id])
+  const waiting = computed(() => outbox.of('bookReceipt', delivery().id)[0])
   /** Not sent yet, or refused: the count is there again, to be put right. */
-  const takeBack = (): void => { delete store.waiting[delivery().id] }
+  const takeBack = (): void => { if (waiting.value !== undefined) outbox.drop(waiting.value.key) }
   return { count, lines, current, next, inAll, missing, busy, error: computed(() => stopped.value ?? error.value), go, goTo, waiting, takeBack }
 }
 export type BookingOf = ReturnType<typeof useBooking>

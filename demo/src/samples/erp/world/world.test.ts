@@ -102,6 +102,7 @@ test.each([
   ['shipSalesOrder', undefined, 'SO-4116', { reason: 'notReady', day: day('01-13') }],
   ['reportPieces', { good: 1, scrap: 1 }, 'MO-2207', { reason: 'reasonMissing' }],
   ['reportPieces', { good: 4, scrap: 0 }, 'MO-2207', { reason: 'tooMany', quantity: '3' }],
+  ['reportPieces', { op: 'weld', good: 3, scrap: 0 }, 'MO-2207', { reason: 'notRunning', op: 'weld' }],
   ['applyFixes', { item: 'CS-125', fixes: [{ key: 'transfer' }] }, undefined, { reason: 'fixGone' }],
   ['approvePurchase', undefined, 'PO-3307', { reason: 'decided' }],
 ] as const)('%s is refused with its reason', async (name, body, id, fields) => {

@@ -46,8 +46,10 @@ export function pauseOperation(state: State, { id, reason }: { id: string; reaso
 }
 
 /** Good pieces count; scrapped ones are made again, so their material leaves the racks a second time. */
-export function reportPieces(state: State, { id, good, scrap, reason }: { id: string; good: number; scrap: number; reason: string }, now: string): Draft {
+export function reportPieces(state: State, { id, op: counted, good, scrap, reason }: { id: string; op?: Op | undefined; good: number; scrap: number; reason: string }, now: string): Draft {
   const { order, op } = current(state, id)
+  // Counted without a connection it can come late: never onto the operation that came after.
+  if (counted !== undefined && counted !== op) throw new Refused(order.made[counted] >= order.quantity ? 'done' : 'notRunning', { order: id, op: counted })
   const open = order.quantity - order.made[op]
   if (good + scrap < 1) throw new Refused('nothingCounted')
   if (good > open) throw new Refused('tooMany', { order: id, quantity: open })

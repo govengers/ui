@@ -13,7 +13,7 @@ const props = defineProps<{ order: string }>()
 const { t, locale } = useI18n()
 const words = useWords()
 const outbox = useOutbox()
-const kept = computed(() => outbox.of.value(props.order))
+const kept = computed(() => outbox.of('reportPieces', props.order))
 const n = (value: number): string => formatNumber(value, locale.value)
 </script>
 
@@ -21,7 +21,7 @@ const n = (value: number): string => formatNumber(value, locale.value)
   <section v-if="kept.length > 0" class="unsent" :aria-label="t('erp.production.at.unsent')">
     <ul>
       <li v-for="each in kept" :key="each.key">
-        <span class="what">{{ t('erp.production.at.unsentOne', { good: n(each.good), scrap: n(each.scrap), time: words.time(each.at) }, each.scrap) }}</span>
+        <span class="what">{{ t('erp.production.at.unsentOne', { good: n(each.body.good), scrap: n(each.body.scrap), time: words.time(each.at) }, each.body.scrap) }}</span>
         <Badge v-if="each.refused === undefined" variant="warning">{{ t('erp.production.at.unsent') }}</Badge>
         <template v-else>
           <span class="why" role="alert">{{ t('erp.production.at.refusedText', { reason: each.refused }) }}</span>
