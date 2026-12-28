@@ -127,7 +127,7 @@ if (props.syncQuery) {
         <span class="ui-range-picker__box">
           <Button v-bind="phone ? { 'aria-haspopup': 'dialog', 'aria-expanded': sheet } : expanded" class="ui-range-picker__trigger" :data-clearable="clearable || undefined" :aria-label="said" @click="open">
             <template #icon><Icon name="calendar" /></template>
-            <span class="ui-range-picker__text"><span v-if="label" class="ui-range-picker__of">{{ label }}</span><span class="ui-range-picker__range">{{ text }}</span><span v-if="versus" class="ui-range-picker__of">{{ t('ui.versus', { range: versus }) }}</span><Icon v-if="!clearable" name="chevron-down" size="sm" /></span>
+            <span class="ui-range-picker__text"><span v-if="label" class="ui-range-picker__of">{{ label }}</span><span class="ui-range-picker__range">{{ text }}</span><span v-if="versus" class="ui-range-picker__of ui-range-picker__versus">{{ t('ui.versus', { range: versus }) }}</span><Icon v-if="!clearable" name="chevron-down" size="sm" /></span>
           </Button>
           <button v-if="clearable" type="button" class="ui-range-picker__clear" :aria-label="t('ui.clear')" @click="clear"><Icon name="x" size="sm" /></button>
         </span>
@@ -143,15 +143,17 @@ if (props.syncQuery) {
 
 <style scoped>
 .ui-range-picker { display: inline-flex; align-items: center; gap: var(--ui-space-1); min-width: 0; max-width: 100%; }
-.ui-range-picker__box { position: relative; display: inline-flex; min-width: 0; }
-.ui-range-picker__trigger { min-width: 0; max-width: 100%; }
+.ui-range-picker__box { position: relative; display: inline-flex; min-width: 0; max-width: 100%; }
+.ui-range-picker__trigger { flex-shrink: 1; min-width: 0; max-width: 100%; }
 /* The cross takes the place of the chevron, so the button keeps its width when a range comes or goes. */
 .ui-range-picker__trigger[data-clearable] { padding-inline-end: calc(var(--ui-control-px) + var(--ui-icon-sm) + var(--ui-space-2)); }
 .ui-range-picker__trigger :deep(.ui-button__label) { min-width: 0; }
 .ui-range-picker__text { display: flex; align-items: center; gap: var(--ui-space-2); line-height: var(--ui-leading-tight); }
 .ui-range-picker__text > * { flex: none; }
-.ui-range-picker__text > .ui-range-picker__range { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
 .ui-range-picker__of { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+/* Without room the comparison gives way first, then the range. */
+.ui-range-picker__text > :is(.ui-range-picker__range, .ui-range-picker__versus) { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ui-range-picker__text > .ui-range-picker__versus { flex-shrink: 100000; }
 .ui-range-picker__clear {
   position: absolute;
   inset-block: 0;
