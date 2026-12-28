@@ -52,6 +52,15 @@ describe('a decision', () => {
     expect(rows(root)).toHaveLength(7)
   })
 
+  test('a document can be filed from its first moment: its folder comes with it', async () => {
+    const { root, engine } = await open()
+    root.querySelector<HTMLElement>('[data-row="DOC-1192"] .ui-item__press')!.click()
+    while (root.querySelector('#desk-file') === null) await new Promise((resolve) => setTimeout(resolve))
+    root.querySelector<HTMLFormElement>('#desk-file')!.requestSubmit()
+    await settle(8)
+    expect(engine.context.shown('documents', 'DOC-1192').state).toBe('filed')
+  })
+
   test('sent back has the finding as its reason, and none without a reason', async () => {
     const { engine } = await open()
     await key('r')

@@ -6,11 +6,13 @@ import { useLive, type LiveRead } from '@/api/vue'
 import { heirOf } from '../../../../../ui/ItemList/items'
 import type { Id } from '../model/types'
 import { cameFromList } from '../parts/step'
-import { live, type DeskData, type DeskItem } from '../world'
+import { live, type DeskData, type DeskItem, type FolderRow } from '../world'
 import { addressOf, docOf, halfOf, type Half } from './address'
 
 export interface Desk {
   read: LiveRead<DeskData>
+  /** Where a document can go. Here before one opens, so that whoever presses File at once is not told that no folder is chosen. */
+  folders: LiveRead<FolderRow[]>
   /** Everything that waits. */
   all: ComputedRef<DeskItem[]>
   half: ComputedRef<Half>
@@ -39,6 +41,7 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
   const route = useRoute()
   const router = useRouter()
   const read = useLive(live.desk)
+  const folders = useLive(live.folders)
   /** Decided here; the server's rows follow a moment later. */
   const left = ref(new Set<Id>())
   const all = computed(() => (read.data.value?.items ?? []).filter(({ document }) => !left.value.has(document.id)))
@@ -59,8 +62,8 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
     if (here) void router[alone() && current.value === undefined ? 'push' : 'replace'](addressOf(route, { doc: id }))
   }
 
-  watch([items, () => docOf(route), alone], ([rows, wanted], before) => {
-    if (!here || route.name !== 'desk' || read.data.value === undefined) return
+  watch([items, () => docOf(route), alone, folders.loading], ([rows, wanted], before) => {
+    if (!here || route.name !== 'desk' || read.data.value === undefined || folders.loading.value) return
     const found = rows.find(({ document }) => document.id === wanted)
     if (found !== undefined) {
       gone.value = false
@@ -80,7 +83,7 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
   }, { immediate: true })
 
   return {
-    read, all, half, items, current, position, gone, open,
+    read, folders, all, half, items, current, position, gone, open,
     row: computed({ get: () => (gone.value ? null : current.value?.document.id ?? null), set: (id) => open(id ?? undefined) }),
     close() {
       if (cameFromList(route.path, 'doc')) router.back()

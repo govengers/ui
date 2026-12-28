@@ -19,7 +19,7 @@ import { me, personOf } from '../model/people'
 import type { Id } from '../model/types'
 import HandOverDialog from '../parts/HandOverDialog.vue'
 import OtherDocument from '../parts/OtherDocument.vue'
-import type { DeskItem } from '../world'
+import type { DeskItem, FolderRow } from '../world'
 import ApprovePane from './ApprovePane.vue'
 import DuplicatePane from './DuplicatePane.vue'
 import { useFinding } from './findings'
@@ -27,7 +27,7 @@ import FileForm from './FileForm.vue'
 import SendBackDialog from './SendBackDialog.vue'
 import type { Decisions } from './useDecisions'
 
-const props = defineProps<{ item: DeskItem; decisions: Decisions; customers: readonly Id[]; gone: boolean; narrow: boolean; /** Its name stands on the screen: from now on keys are meant for this one. */ settled: boolean }>()
+const props = defineProps<{ item: DeskItem; decisions: Decisions; customers: readonly Id[]; folders: readonly FolderRow[]; gone: boolean; narrow: boolean; /** Its name stands on the screen: from now on keys are meant for this one. */ settled: boolean }>()
 defineEmits<{ next: [] }>()
 const { t } = useI18n()
 
@@ -82,7 +82,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
       <p v-if="kind === 'reading'" class="reading" role="status"><Icon name="loader-circle" busy />{{ t('documents.parts.reading') }}</p>
       <ApprovePane v-else-if="kind === 'approve'" :item="item" @open="openOther" @shown="details = false" />
       <DuplicatePane v-else-if="kind === 'duplicate'" :item="item" @compare="openOther(item.document.duplicateOf!)" />
-      <FileForm v-else ref="form" :item="item" :customers="customers" :file="decisions.file" :clips="narrow" />
+      <FileForm v-else ref="form" :item="item" :customers="customers" :folders="folders" :file="decisions.file" :clips="narrow" />
       <template v-if="narrow && kind === 'file'" #actions><Button type="submit" form="desk-file" variant="primary" data-action="fileDocument" :loading="form?.busy ?? false">{{ t('documents.desk.fileAction') }}</Button></template>
       <!-- Whoever has read it through decides here, without closing it first. -->
       <template v-else-if="narrow && kind === 'approve' && !gone" #actions>

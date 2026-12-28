@@ -3,7 +3,6 @@
 // it could not read well says so. Filing confirms what the fields say.
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useLive } from '@/api/vue'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import Combobox from '../../../../../ui/Combobox/Combobox.vue'
 import DateField from '../../../../../ui/DateField/DateField.vue'
@@ -20,22 +19,20 @@ import { documentTypes, type FieldKey } from '../model/types'
 import { usePlace } from '../parts/place'
 import { stepsOfInvoice } from '../rules/approval'
 import { useWords } from '../words'
-import { live, type DeskItem } from '../world'
+import type { DeskItem, FolderRow } from '../world'
 import { useFiling } from './filing'
 import PageClip from './PageClip.vue'
 import type { Decisions } from './useDecisions'
 
-const props = defineProps<{ item: DeskItem; customers: readonly string[]; file: Decisions['file']; /** The page is not beside the form: a field shows its place in the form itself. */ clips?: boolean }>()
+const props = defineProps<{ item: DeskItem; customers: readonly string[]; folders: readonly FolderRow[]; file: Decisions['file']; /** The page is not beside the form: a field shows its place in the form itself. */ clips?: boolean }>()
 const { t } = useI18n()
 const words = useWords()
 const { show, point } = usePlace()
 const document = props.item.document
 
-const tree = useLive(live.folders)
-const folders = computed(() => tree.data.value ?? [])
-const open = computed(() => folders.value.filter(({ locked }) => !locked).map(({ id }) => ({ value: id, label: pathText(folders.value, id) })))
+const open = computed(() => props.folders.filter(({ locked }) => !locked).map(({ id }) => ({ value: id, label: pathText(props.folders, id) })))
 const { answers, values, asked, folder, amount, checked, filing } = useFiling(document, {
-  customers: () => props.customers, exists: (id) => folders.value.some((each) => each.id === id)
+  customers: () => props.customers, exists: (id) => props.folders.some((each) => each.id === id)
 })
 const types = computed(() => documentTypes.filter((type) => type !== 'record').map((value) => ({ value, label: t(`documents.words.type.${value}`) })))
 const senders = partners.map(({ id, name, what }) => ({ value: id, label: name, hint: what }))
@@ -54,7 +51,7 @@ const deciders = computed(() => stepsOfInvoice(amount.value ?? 0).flatMap(({ peo
 
 const { form, busy, error, errors } = useSubmit(() => {
   const sent = filing()
-  return props.file(props.item, sent, pathText(folders.value, sent.folder))
+  return props.file(props.item, sent, pathText(props.folders, sent.folder))
 })
 defineExpose({ busy })
 

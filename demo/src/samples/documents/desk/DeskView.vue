@@ -53,7 +53,7 @@ async function arrive(): Promise<void> {
   name?.setAttribute('tabindex', '-1')
   name?.focus({ preventScroll: true })
 }
-const { read, all, half, items, current, row, position, gone, open, close, step, decided, undone } = useDesk(() => narrow.value, () => void arrive())
+const { read, folders, all, half, items, current, row, position, gone, open, close, step, decided, undone } = useDesk(() => narrow.value, () => void arrive())
 const decisions = useDecisions({ decided, undone })
 const left = computed(() => t('documents.desk.left', { n: all.value.length }, all.value.length))
 /** On a phone the pile, or what is open from it. */
@@ -133,10 +133,10 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
             </div>
           </template>
         </DocumentPages>
-        <DecisionPane v-if="narrow && current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :gone="gone" narrow :settled="settled" @next="open(undefined)" />
+        <DecisionPane v-if="narrow && current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders.data.value ?? []" :gone="gone" narrow :settled="settled" @next="open(undefined)" />
       </template>
       <template v-if="!narrow" #side>
-        <DecisionPane v-if="current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :gone="gone" :narrow="false" :settled="settled" @next="open(undefined)" />
+        <DecisionPane v-if="current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders.data.value ?? []" :gone="gone" :narrow="false" :settled="settled" @next="open(undefined)" />
         <Skeleton v-else :lines="6" />
       </template>
     </Panes>
