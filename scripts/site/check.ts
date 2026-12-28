@@ -17,6 +17,8 @@ const budgets: [RegExp, number][] = [
   [/^apps\/.+\.md$/, applicationBudget],
   [/^(looks\/.+|looks|patterns|apps|agents|not-here)\.md$/, 12 * 1024],
   [/^looks\/.+\.json$/, 20 * 1024],
+  // Names every token there is, about 200 of them, and is read once for a look.
+  [/^ui\/tokens\.md$/, 18 * 1024],
   [/\.md$/, pageBudget],
 ]
 
