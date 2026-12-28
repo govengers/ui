@@ -3,8 +3,9 @@
 // moves to each target at human pace, a line beside it says what it does, clicks are real clicks and
 // filled values are typed. A mutating click pauses on its button until the person presses it or says
 // go. Any press or key outside [data-agent-ui] stops the plan. The drawing is Spotlight's.
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Spotlight from '../Spotlight/Spotlight.vue'
@@ -32,10 +33,13 @@ const emit = defineEmits<{
   done: []
   stopped: [index: number]
   error: [message: string]
+  /** For a page that does something on the way. Where nobody listens the cursor goes there itself. */
   navigate: [path: string]
 }>()
 
 const { t } = useI18n()
+const router = useRouter()
+const instance = getCurrentInstance()
 const spotlight = ref<InstanceType<typeof Spotlight> | null>(null)
 /** What it is about: it works, it asks, or it tells how it ended. It stays that while the line goes away. */
 const phase = ref<'works' | 'asks' | 'done' | 'stopped' | 'failed'>('works')
@@ -114,7 +118,8 @@ const effects: DriveEffects<HTMLElement> = {
     return now => (now === element || !element.isConnected) && recordOf(now) === was
   },
   async navigate(path) {
-    emit('navigate', path)
+    if (instance?.vnode.props?.['onNavigate']) emit('navigate', path)
+    else await router.push(path)
     await new Promise(resolve => requestAnimationFrame(resolve))
   },
   pause(element, step) {
@@ -124,7 +129,8 @@ const effects: DriveEffects<HTMLElement> = {
     answer.value = own ? undefined : step.kind === 'click' && name !== '' && name.length <= 40 ? name : t('ui.continue')
     // Its sentence was written before: it does not know what the person has put in since.
     const says = step.kind === 'click' && changed() ? t('ui.planChanged') : step.say || t('ui.confirmStep')
-    shown.value = { target: step.target, text: [says, own ? t('ui.planPress', { name }) : ''].join(' ').trim() }
+    // Two sentences, also where the plan wrote the first one without its full stop.
+    shown.value = { target: step.target, text: own ? `${says}${/[.!?…:]["”“»)]?$/.test(says) ? '' : '.'} ${t('ui.planPress', { name })}` : says }
     phase.value = 'asks'
     emit('asks', true)
     return new Promise(resolve => {

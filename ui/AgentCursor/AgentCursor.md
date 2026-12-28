@@ -90,7 +90,7 @@ None.
 | Event | Payload | When |
 |-------|---------|------|
 | `step` | `index: number` | a step starts |
-| `navigate` | `path: string` | a `navigate` step; push the route (`router.push`) |
+| `navigate` | `path: string` | a `navigate` step, for a page that does something on the way: then it pushes the route itself. Where nobody listens the cursor does (`router.push`) |
 | `asks` | `waiting: boolean` | it stands at a button and waits for the person; `false` once they answered. A `step` or an end takes it back, too |
 | `done` | none | the last step went through |
 | `stopped` | `index: number` | "Take over", Escape, `stop()`, or the person used the page |
@@ -107,7 +107,7 @@ server is waited for and never sent a second time.
 
 | Kind | What the cursor does |
 |------|----------------------|
-| `navigate` | emits `navigate`; the next target gets 2 s to render |
+| `navigate` | goes to the path, or emits `navigate` where the page listens; the next target gets 2 s to render |
 | `spotlight` | points and shows `say` for 1.5 s |
 | `click` | points, waits, clicks; a mutating control (below) it leaves to the person |
 | `fill` | writes a text; takes an option of a Select, a Combobox or a ValuePicker by value or by its words; `true` and `false` for a Checkbox or a Switch; a radio by value or label |

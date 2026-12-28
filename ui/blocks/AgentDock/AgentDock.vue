@@ -129,6 +129,7 @@ const { ask, stop, again, suggest, begin, starts, waiting, refused } = useAsking
 const instance = getCurrentInstance()
 /** Whether the page does something with it: a source without an address has no Open then, a dock that cannot close no X, and a link is the browser's. */
 const listens = (event: 'onSource' | 'onClose' | 'onNavigate'): boolean => instance?.vnode.props?.[event] !== undefined
+const goes = listens('onNavigate') ? { navigate: (path: string) => emit('navigate', path) } : {}
 const refusal = (of: string | undefined): string | undefined => (refused.value !== undefined && refused.value.of === of ? refused.value.why : undefined)
 
 const replies = computed(() => {
@@ -233,7 +234,7 @@ onBeforeUnmount(() => {
           v-else :message="message" :newest="message.id === newest?.id" :steps="stepsOf?.(message)" :sources="sourcesOf?.(message)" :approval="approvalOf?.(message)" :decide="decide" :plan="planOf?.(message)" :run="runOf(message.id)"
           :retry="retry?.name" :retrying="waiting === message.id" :refused="refusal(message.id)"
           @start="start(message.id, planOf!(message)!, $event)" @stop="takeOver" @resume="resume" @retry="press(() => once(message.id))"
-          v-on="{ ...(listens('onNavigate') ? { navigate: (path: string) => emit('navigate', path) } : {}), ...(listens('onSource') ? { source: (source: CitationSource) => emit('source', source, message) } : {}) }"
+          v-on="{ ...goes, ...(listens('onSource') ? { source: (source: CitationSource) => emit('source', source, message) } : {}) }"
         >
           <template v-if="$slots.approval && approvalOf?.(message)" #approval><slot name="approval" :message="message" :approval="approvalOf(message)!" /></template>
           <template v-if="$slots.foot" #foot><slot name="foot" :message="message" /></template>
@@ -261,7 +262,7 @@ onBeforeUnmount(() => {
       <template v-if="planOf" #tools><AgentModes v-model="mode" /></template>
     </Composer>
     <Tour :plan="showing" @step="step" @done="ended('done')" @close="ended('stopped')" />
-    <AgentCursor ref="cursor" :plan="driving" :unattended="unattended" @navigate="emit('navigate', $event)" @step="step" @asks="asks" @done="ended('done')" @stopped="ended('stopped')" @error="ended('failed', $event)" />
+    <AgentCursor ref="cursor" :plan="driving" :unattended="unattended" v-on="goes" @step="step" @asks="asks" @done="ended('done')" @stopped="ended('stopped')" @error="ended('failed', $event)" />
   </section>
 </template>
 

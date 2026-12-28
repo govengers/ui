@@ -114,7 +114,7 @@ const ran = (now: boolean, ended?: 'done' | 'stopped' | 'failed') => { running.v
 
 | Event | Payload | When |
 |-------|---------|------|
-| `navigate` | `path` | a plan goes to another page, or a link into the application was pressed: `router.push(path)`. When nobody listens the link is the browser's |
+| `navigate` | `path` | a plan goes to another page, or a link into the application was pressed: `router.push(path)`. When nobody listens the plan goes there by itself and the link is the browser's |
 | `close` | none | the X in the head; without a listener there is none |
 | `running` | `running, ended?` | a plan begins or is over, also because the dock was closed: bind the first to AppShell's `dockCollapsed`. `ended` is `'done'`, `'stopped'` or `'failed'` |
 | `source` | `source, message` | a source was opened; one with an `href` goes there by itself, too. Without a listener a source that has no `href` offers no Open |

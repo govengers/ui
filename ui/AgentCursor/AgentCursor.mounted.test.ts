@@ -332,3 +332,25 @@ test('whatever throws ends the plan with a sentence', async () => {
   expect(told).toEqual(['This step did not work here.'])
   expect(bubble()?.querySelectorAll('button')).toHaveLength(2) // Retry and the X
 })
+
+test('a plan goes to another page by itself, and leaves it to a page that listens', async () => {
+  const goes: DrivePlan = { goal: 'x', steps: [{ kind: 'navigate', path: '/orders' }] }
+  const alone = stage('', goes)
+  await alone.wait()
+  expect([alone.told, alone.view.router.currentRoute.value.fullPath]).toEqual([['done'], '/orders'])
+  alone.view.unmount()
+  const asked: string[] = []
+  const heard = stage('', goes, { onNavigate: (path: string) => asked.push(path) })
+  await heard.wait()
+  expect([asked, heard.view.router.currentRoute.value.fullPath]).toEqual([['/orders'], '/'])
+})
+
+test.each([
+  ['Opening the form', 'Opening the form. Press Pay now'],
+  ['Pay it now?', 'Pay it now? Press Pay now'],
+  ['This pays "Lindqvist Boats"', 'This pays "Lindqvist Boats". Press Pay now'],
+])('what it says and what it asks for are two sentences: %s', async (say, text) => {
+  const { bubble, wait } = stage(buttons, { goal: 'x', steps: [{ kind: 'click', target: { action: 'pay' }, say }] })
+  await wait()
+  expect(bubble()?.textContent).toContain(text)
+})
