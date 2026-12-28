@@ -282,4 +282,6 @@ const calls = computed(() => ({ cancel: typeof props.cancel === 'function' ? und
   [data-variant="inline"][data-state="failed"] > .ui-job__body { align-items: start; }
   [data-variant="inline"][data-state="failed"] :is(.ui-job__name, .ui-job__state) { padding-block-start: calc((var(--ui-control-h-sm) - 1.5em) / 2); }
 }
+/* On paper stands how it went, not what could be done about it. */
+@media print { .ui-job__action, .ui-job__more { display: none; } }
 </style>

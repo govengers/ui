@@ -155,7 +155,7 @@ Rows carry `data-row`, the current one `aria-current`. Put `data-action` on what
   the rows stands from the edge of the list; in a `flush` Card that is where its title stands, 0 in a look whose cards
   are no boxes. `--ui-list-out` is how far their ground then reaches past it.
 - With hardly any room, as with large text on a phone, amount, note and action go under the name; no name is cut.
-- One action per row. More of them belong to what stands open.
+- One action per row. More of them belong to what stands open. It is not printed, and neither is the box.
 - What a pull or an action does away with needs a way back: run it through `change` of [undo](../undo.md).
 - The bar counts what is ticked and not in sight, under another search or in a folded group: "5 selected, 2 not
   shown". What `bulk` does is done with those, too. When that must not be, take them out of `v-model:selected`.

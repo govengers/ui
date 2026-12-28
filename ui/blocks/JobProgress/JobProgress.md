@@ -154,4 +154,5 @@ which of those on the screen ended, with their `outcome`, those of one moment in
 - `progress` is `null` until the attempt's first report and again after a claim. A failed job keeps the progress of its last attempt.
 - For half a second after a Button took the place of another, or another job that of the one before, a press does nothing: it was meant for the one before
   ([steady](../../steady.md)).
+- On paper stands how it went. Cancel, Run again and the result button are not printed.
 - `JobTray` needs [Toast](../../Toast/Toast.md) mounted in the frame.

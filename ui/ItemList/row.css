@@ -116,3 +116,5 @@
   .ui-item[data-current], .ui-item[data-current] :is(.ui-item__title, .ui-item__end, .ui-item__lead, .ui-item__note, .ui-item__line[data-second]) { color: HighlightText; }
   .ui-item[data-current] > .ui-item__press:focus-visible::after { outline-color: HighlightText; outline-offset: calc(-1 * var(--ui-space-1)); }
 }
+/* On paper nothing can be ticked or done, as in a Table, and a row stands on one sheet. */
+@media print { .ui-item { break-inside: avoid; } .ui-item > :is(.ui-item__check, .ui-item__action) { display: none; } }

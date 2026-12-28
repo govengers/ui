@@ -126,5 +126,6 @@ watch(() => ids().join(), () => { if (list.value?.contains(document.activeElemen
   .place .place__act { margin: 0; }
 }
 @media (pointer: coarse) { .places__more { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
+@media print { .place__act { display: none; } }
 @media (forced-colors: active) { .place__picture { border-block-end: var(--ui-border-width) solid CanvasText; } }
 </style>
