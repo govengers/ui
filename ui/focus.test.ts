@@ -1,0 +1,121 @@
+// focus: where it goes when the element that had it is gone (jsdom has no layout: every element counts as drawn).
+import { beforeEach, describe, expect, test } from 'bun:test'
+import { rememberFocus } from './focus'
+
+const at = (selector: string): HTMLElement => document.querySelector<HTMLElement>(selector)!
+const active = (): string => (document.activeElement as HTMLElement).id || document.activeElement!.tagName
+/** Lets a MutationObserver report. */
+const seen = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+beforeEach(() => {
+  document.body.innerHTML = `
+    <main id="main">
+      <button id="new">New invoice</button>
+      <ul id="list">
+        ${[1, 2, 3].map((n) => `<li id="row${n}"><a href="#${n}" id="open${n}">Invoice ${n}</a><button id="delete${n}">Delete</button></li>`).join('')}
+      </ul>
+    </main>`
+})
+
+describe('the element that held the focus', () => {
+  test('is still there: it gets the focus back', () => {
+    at('#delete2').focus()
+    const back = rememberFocus()
+    at('#delete2').blur()
+    back()
+    expect(active()).toBe('delete2')
+  })
+  test('went with its row: the same control of the next row', () => {
+    at('#delete2').focus()
+    const back = rememberFocus()
+    at('#row2').remove()
+    back()
+    expect(active()).toBe('delete3')
+  })
+  test('went with the last row: the row before', () => {
+    at('#delete3').focus()
+    const back = rememberFocus()
+    at('#row3').remove()
+    back()
+    expect(active()).toBe('delete2')
+  })
+  test('went with several rows: the nearest that is left', () => {
+    at('#delete1').focus()
+    const back = rememberFocus()
+    at('#row1').remove()
+    at('#row2').remove()
+    back()
+    expect(active()).toBe('delete3')
+  })
+  test('went alone: what stands beside it in the same row', () => {
+    at('#delete2').focus()
+    const back = rememberFocus()
+    at('#delete2').remove()
+    back()
+    expect(active()).toBe('open2')
+  })
+  test('went with the whole list, and something else stands in its place: that', () => {
+    at('#delete2').focus()
+    const back = rememberFocus()
+    at('#new').remove()
+    at('#list').outerHTML = '<p>No invoices</p><button id="first">Write the first invoice</button>'
+    back()
+    expect(active()).toBe('first')
+  })
+  test('went with everything: the main part, focusable only while it holds the focus', () => {
+    at('#delete2').focus()
+    const back = rememberFocus()
+    at('#main').replaceChildren()
+    back()
+    expect(active()).toBe('main')
+    expect(at('#main').tabIndex).toBe(-1)
+    at('#main').blur()
+    expect(at('#main').hasAttribute('tabindex')).toBe(false)
+  })
+  test('is disabled now, or in a part on its way out: it counts as gone', () => {
+    at('#delete2').focus()
+    const disabled = rememberFocus()
+    ;(at('#delete2') as HTMLButtonElement).disabled = true
+    disabled()
+    expect(active()).toBe('open2')
+    ;(at('#delete2') as HTMLButtonElement).disabled = false
+    at('#delete1').focus()
+    const inert = rememberFocus()
+    at('#row1').setAttribute('inert', '')
+    inert()
+    expect(active()).toBe('delete2')
+  })
+  test('never held it: nothing moves', () => {
+    ;(document.activeElement as HTMLElement).blur?.()
+    rememberFocus()()
+    expect(active()).toBe('BODY')
+  })
+})
+
+describe('an element that goes a moment after it got the focus back (the push of a delete)', () => {
+  test('hands it to the next row', async () => {
+    at('#delete2').focus()
+    rememberFocus()()
+    expect(active()).toBe('delete2')
+    at('#row2').remove()
+    await seen()
+    expect(active()).toBe('delete3')
+  })
+  test('hands on nothing once the person is elsewhere', async () => {
+    at('#delete2').focus()
+    rememberFocus()()
+    at('#open1').focus()
+    at('#open1').blur()
+    at('#row2').remove()
+    await seen()
+    expect(active()).toBe('BODY')
+  })
+  test('hands on nothing after a press on the page', async () => {
+    at('#delete2').focus()
+    rememberFocus()()
+    at('#main').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    at('#row2').remove()
+    await seen()
+    expect(active()).toBe('BODY')
+  })
+})

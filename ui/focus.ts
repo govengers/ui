@@ -1,0 +1,91 @@
+// focus: where the keyboard goes when the element that had it is gone. A deleted row, a removed
+// chip, a closed dialog whose opener vanished: without this the focus falls to the page and a
+// person with a keyboard starts again at the top.
+
+const controls = 'a[href], button:not(:disabled), input:not(:disabled, [type="hidden"]), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"]), [contenteditable]:not([contenteditable="false"])'
+
+/** On the page, drawn, and not in a part that is inert or on its way out. */
+function usable(element: Element): element is HTMLElement {
+  if (!(element instanceof HTMLElement) || !element.isConnected || element.matches(':disabled')) return false
+  if (element.closest('[inert], dialog:not([open]), dialog[data-closing]')) return false
+  return element.checkVisibility?.({ visibilityProperty: true }) ?? true
+}
+
+/** The controls inside an element a person can reach, in their order; the element itself counts. */
+export function controlsIn(element: Element): HTMLElement[] {
+  return [...(element.matches(controls) ? [element] : []), ...element.querySelectorAll(controls)].filter(usable)
+}
+
+/** After the focus went back: how long it still follows an element that goes away, in ms. A deleted row often leaves with the push. */
+const follows = 5000
+
+/**
+ * Call it before the change, with the element that holds the focus (the default). The answer puts
+ * the focus back on it; when it is gone, on the same control of the next neighbour (the next row,
+ * the next chip), else the one before, else on what stands in their place, else on the page's main
+ * part. If the element goes a moment later, the focus moves on then.
+ */
+export function rememberFocus(from: Element | null = document.activeElement): () => void {
+  if (!(from instanceof HTMLElement) || from === document.body) return () => undefined
+  // The way up, with the neighbours on every level as they stand now.
+  const levels: { parent: Element; neighbours: Element[]; nth: number }[] = []
+  for (let node: Element = from; node.parentElement && node !== document.body; node = node.parentElement) {
+    const siblings = [...node.parentElement.children]
+    const at = siblings.indexOf(node)
+    levels.push({ parent: node.parentElement, neighbours: [...siblings.slice(at + 1), ...siblings.slice(0, at).reverse()], nth: Math.max(0, controlsIn(node).indexOf(from)) })
+  }
+
+  function next(): HTMLElement | null {
+    for (const { parent, neighbours, nth } of levels) {
+      if (!parent.isConnected) continue
+      for (const near of [...neighbours.filter((neighbour) => neighbour.parentElement === parent), parent]) {
+        const found = controlsIn(near)
+        if (found.length > 0) return found[near === parent ? 0 : Math.min(nth, found.length - 1)]!
+      }
+      if (parent.matches('main, [role="main"]')) break
+    }
+    return document.querySelector<HTMLElement>('main, [role="main"], h1')
+  }
+
+  function move(): void {
+    // It already stands somewhere sensible (a second modal closed in the same moment): leave it.
+    const focused = document.activeElement
+    if (focused && focused !== document.body && usable(focused)) return
+    const target = next()
+    if (!target) return
+    // A heading or the main part takes the focus only while it holds it.
+    if (!target.matches(controls) && !target.hasAttribute('tabindex')) {
+      target.tabIndex = -1
+      target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true })
+    }
+    target.focus()
+  }
+
+  return () => {
+    if (!usable(from)) return move()
+    from.focus({ preventScroll: true })
+    if (document.activeElement === from) follow(from, move)
+  }
+}
+
+/** Moves on when `element` leaves while it still holds the focus. Ends with the next focus elsewhere. */
+function follow(element: HTMLElement, move: () => void): void {
+  const watcher = new MutationObserver(() => {
+    if (usable(element)) return
+    end()
+    move()
+  })
+  const leave = (event: Event): void => {
+    if (event.target !== element) end()
+  }
+  const timer = setTimeout(end, follows)
+  function end(): void {
+    clearTimeout(timer)
+    watcher.disconnect()
+    document.removeEventListener('focusin', leave)
+    document.removeEventListener('pointerdown', leave)
+  }
+  watcher.observe(document.body, { childList: true, subtree: true })
+  document.addEventListener('focusin', leave)
+  document.addEventListener('pointerdown', leave)
+}

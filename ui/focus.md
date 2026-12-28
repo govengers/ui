@@ -1,0 +1,66 @@
+---
+name: focus
+tier: primitive
+group: Modules
+line: Gives the keyboard focus a sensible place when the element that had it is gone
+intent: [focus after delete, focus return, focus lost, focus restore, next row, removed chip, keyboard, accessibility]
+uses: []
+livewire: false
+status: ready
+laws: [flow]
+---
+
+# focus
+
+Focus never falls to the page. `rememberFocus()` is called before something goes away; its answer puts
+the focus back, or on the next sensible element: the same control of the next row, the row before, what
+stands in the list's place, the page's main part. A single file, `ui/focus.ts`; `modal` and `submit`
+use it.
+
+## When to use it
+
+- A press that removes the thing it was pressed on: a chip, a row, a file, a read message, a banner.
+- A step or a form that replaces the one that held the focus.
+
+## Use something else when
+
+- A dialog or a sheet: [modal](modal.md) does it already.
+- A Button that is busy: [Button](Button/Button.md) keeps its focus by itself.
+
+## Load
+
+| Read | When | Why |
+|------|------|-----|
+| this card | always | the contract |
+| `focus.ts` | to use it: skim; to change it: read | the search for the next element |
+
+Do not load:
+
+| Skip | Why |
+|------|-----|
+| `focus.test.ts` | tests are not copied and not needed to use it |
+
+## Functions
+
+| Function | What |
+|----------|------|
+| `rememberFocus(from?)` | call it before the change; `from` is the element that holds the focus unless you name another. The answer is a function: call it after the change was rendered |
+| `controlsIn(element)` | the controls inside an element that a person can reach, in their order |
+
+```ts
+async function remove(file: File) {
+  const back = rememberFocus()
+  files.value = files.value.filter((other) => other !== file)
+  await nextTick()
+  back()
+}
+```
+
+## Gotchas
+
+- An element counts as gone when it is off the page, hidden, disabled, `inert`, or in a dialog that closes.
+- An element that is still there gets the focus, and is watched for 5 s: a deleted row often leaves only
+  with the server's push, and the focus moves on then. A press or a focus elsewhere ends that.
+- Focus that already stands somewhere sensible is left there.
+- It chooses by place, not by meaning. Where something else is meant (the field for the next entry),
+  focus that instead.
