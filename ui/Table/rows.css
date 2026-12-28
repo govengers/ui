@@ -19,8 +19,8 @@
 [data-grouped] .ui-table__row > .ui-table__cell[data-phone="title"] { font-weight: var(--ui-weight-normal); }
 
 .ui-table__select { width: var(--_select); padding: 0; user-select: none; }
-/* The whole cell is the target, and the box stands where the text of a first column would begin. */
-.ui-table__select .ui-table__check { justify-content: center; width: var(--ui-touch-min); min-height: var(--ui-table-row-min); margin-inline: auto 0; padding-block: calc((var(--ui-table-row-min) - 1lh) / 2); }
+/* The whole cell is the target, and the box stands where the text of a first column would begin. It makes no row higher. */
+.ui-table__select .ui-table__check { align-items: center; justify-content: center; width: var(--ui-touch-min); min-height: max(var(--ui-table-row-min) - var(--ui-border-width), var(--ui-touch-floor)); margin-inline: auto 0; padding-block: 0; }
 .ui-table__opener { width: var(--_open); padding: 0; }
 .ui-table__actions { width: 1%; padding-block: 0; padding-inline: 0 calc(var(--ui-table-inset) - var(--ui-space-2)); text-align: end; white-space: nowrap; --_usual: var(--ui-control-h); --_low: min(var(--ui-control-h), var(--ui-table-row-min)); }
 /* Its Button is no higher than the row: a dense look keeps its rows. What it opens has the usual size. */
