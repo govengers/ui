@@ -137,6 +137,18 @@ describe('what the browser finds', () => {
     await settle(1)
     expect(said('email')).toBe('Write an email address like name@example.com.')
   })
+  test('a finger is up before the focus goes: the line waits for the click', async () => {
+    const { type, leave, said, view } = form()
+    await type('email', 'ines@')
+    window.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 4, pointerType: 'touch' }))
+    window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 4, pointerType: 'touch' }))
+    await settle(1)
+    await leave('email')
+    expect(said('email')).toBe('')
+    view.root.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await settle(1)
+    expect(said('email')).toBe('Write an email address like name@example.com.')
+  })
   test('a group of radios is told once', async () => {
     const { send, said, type } = form(() => [field({ label: 'Delivery', group: true, required: true }, () => h(RadioGroup as Component, { name: 'delivery', options: [{ value: 'post', label: 'By post' }, { value: 'pickup', label: 'Pick up' }] }))])
     await type('name', 'Ines')

@@ -61,13 +61,15 @@ const phrases: readonly [RegExp, string][] = [
   [/^(is |must be )?(already )?(taken|in use|unique)$|already exists$/i, 'ui.fieldTaken'],
 ]
 
-/** One refused field as a sentence: the server's phrase in our words where we know it, else the phrase as a sentence. */
+/** One refused field as a sentence: the server's phrase in our words where we know it, else the phrase as a sentence. A code is never shown. */
 export function fieldText(raw: string, t: Translate): string {
   for (const [phrase, key] of phrases) {
     const match = phrase.exec(raw.trim())
     if (match) return t(key, { ...match.groups })
   }
   const text = raw.trim()
+  // A code for programs ("EMAIL_BLOCKED", "invalid"), or nothing at all.
+  if (/^(?:[a-z][\w.:-]*|[A-Z][A-Z\d_.:-]+)?$/.test(text)) return t('ui.fieldRefused')
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}${/[.!?]$/.test(text) ? '' : '.'}`
 }
 
@@ -85,7 +87,13 @@ function landed(): void {
     for (const act of acts) act()
   })
 }
-/** A context menu takes the release, a window that loses the focus never sees it: neither ends in a click. */
+function lift({ pointerId }: PointerEvent): void {
+  down.delete(pointerId)
+  landed()
+}
+/** How long after a finger is up its click can still come, in ms. */
+const tap = 400
+/** A context menu takes the release, a window that loses the focus never sees it: neither ends in a click. After a click nothing is on its way. */
 function forget(): void {
   down.clear()
   landed()
@@ -95,10 +103,13 @@ if (typeof window !== 'undefined') {
     if (isControl(target)) came.set(target, held(target))
   }, true)
   window.addEventListener('pointerdown', (event) => void down.add(event.pointerId), true)
-  for (const type of ['pointerup', 'pointercancel'] as const) window.addEventListener(type, (event) => {
-    down.delete(event.pointerId)
-    landed()
+  window.addEventListener('pointercancel', lift, true)
+  // A finger is up before the browser moves the focus and clicks: its press ends with the click, or without one.
+  window.addEventListener('pointerup', (event) => {
+    if (/touch|pen/.test(event.pointerType)) setTimeout(() => lift(event), tap)
+    else lift(event)
   }, true)
+  window.addEventListener('click', forget, true)
   window.addEventListener('contextmenu', forget, true)
   // Not capturing: the window's own blur, not every element's.
   window.addEventListener('blur', forget)
