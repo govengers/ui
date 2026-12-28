@@ -19,7 +19,7 @@ html {
   accent-color: var(--ui-accent);
   scrollbar-color: var(--ui-border-strong) transparent;
   /* A focused field or a jump target never ends up under what sticks to the page's edges. */
-  scroll-padding-block: calc(max(0px, var(--ui-sticky-top)) + var(--ui-space-3)) calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-space-3));
+  scroll-padding-block: calc(max(0px, var(--ui-sticky-top)) + var(--ui-pagebar, 0px) + var(--ui-space-3)) calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-space-3));
 }
 
 /* Thin bars inside the page; the page itself keeps the system's, a bigger target. Not inherited. */

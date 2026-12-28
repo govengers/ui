@@ -348,6 +348,8 @@
   --ui-dock-w: 24rem;
   /* Where a sticky header stops: 0 outside a shell; AppShell sets the top bar's height. */
   --ui-sticky-top: 0px;
+  /* The bar that holds the title of a page once it has scrolled away (PageHeader). */
+  --ui-pagebar-h: 3rem;
   /* The phone bar's height (AppShell under 48rem), in rem so it grows with the text. */
   --ui-tabbar-h: 3.375rem;
   /* Where a sticky footer stops: 0 outside a shell; AppShell sets the phone bar's height on phones. */

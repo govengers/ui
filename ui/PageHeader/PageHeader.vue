@@ -1,43 +1,135 @@
+<script lang="ts">
+import type { RouteLocationRaw } from 'vue-router'
+export type { Crumb } from '../Breadcrumb/Breadcrumb.vue'
+export type { PageAction } from './PageActions.vue'
+
+/** Something to know about a record at a glance. Without a value a bar holds its place while it loads. */
+export interface Fact {
+  label: string
+  value?: string | undefined
+  to?: RouteLocationRaw | undefined
+}
+</script>
+
 <script setup lang="ts">
-// PageHeader: title, subtitle, an optional back link and the page's actions (D32). One primary
-// Button at most in the actions slot. `loading`: the record behind the title is still on its way, so
-// a Skeleton bar holds the title's line and, unless the subtitle is known, the subtitle's (D107).
+// PageHeader: the head of a page (D32): the way up, the title with its status, what to know at a
+// glance, and the actions, of which as many stand there as have room (D107 for `loading`). On a page
+// below another one the title stays: once it has scrolled away, a bar holds it with the way up and
+// the actions.
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { type RouteLocationRaw } from 'vue-router'
+import { RouterLink } from 'vue-router'
+import Breadcrumb, { type Crumb } from '../Breadcrumb/Breadcrumb.vue'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
+import { howManyFit, useFit, widthOf } from '../fit'
+import PageActions, { type PageAction } from './PageActions.vue'
+import { usePast } from './past'
 
-withDefaults(defineProps<{
+defineOptions({ inheritAttrs: false })
+const props = withDefaults(defineProps<{
   title: string
   subtitle?: string | undefined
-  /** Where "back" goes; renders a ghost icon button before the title. */
+  /** One level up, for a page below a list. */
   back?: RouteLocationRaw | undefined
+  /** The name of that page. */
   backLabel?: string | undefined
-  /** The record behind the title is still loading: bars instead of the title and a missing subtitle. */
+  /** Two and more levels up, from the top down, without this page. */
+  trail?: readonly Crumb[] | undefined
+  /** What one can do with this page: what has no room is in a menu, what is dangerous always. */
+  actions?: readonly PageAction[] | undefined
+  facts?: readonly Fact[] | undefined
+  /** Keeps title and actions in a bar when they have scrolled away. On when there is a way up. */
+  sticky?: boolean | undefined
+  /** The record behind the title is on its way: bars instead of the title and of what is not known. */
   loading?: boolean | undefined
-}>(), { loading: false })
+}>(), { actions: () => [], facts: () => [], sticky: undefined, loading: false })
+const slots = defineSlots<{ title?: () => unknown; subtitle?: () => unknown; status?: () => unknown; actions?: () => unknown; tabs?: () => unknown }>()
 const { t } = useI18n()
+
+const levels = computed<readonly Crumb[]>(() => props.trail ?? (props.back ? [{ label: props.backLabel ?? t('ui.back'), to: props.back }] : []))
+const up = computed(() => levels.value.at(-1))
+
+// ---- as many actions as have room beside the title ----
+const row = ref<HTMLElement | null>(null)
+/** What the title keeps: its own width in one line, up to a share of the row. */
+const kept = ref<number>()
+/** Not even the primary one has room beside the title: the actions take a row of their own. */
+const below = ref(false)
+const hasPrimary = computed(() => props.actions.some(action => action.primary))
+const always = computed(() => props.actions.some(action => !action.primary && (action.folded || action.danger)))
+const fits = useFit(row, box => {
+  const width = (part: string): number => { const found = box.querySelector(`[data-fit="${part}"]`); return found ? widthOf(found) : 0 }
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  kept.value = Math.ceil(Math.min(width('title') + (slots.status ? width('status') + rem : 0), (box.clientWidth < 30 * rem ? 12 : 20) * rem))
+  if (props.actions.length === 0) return undefined
+  const gap = rem / 2
+  const own = slots.actions ? width('own') + gap : 0
+  const more = width('more')
+  const primary = hasPrimary.value ? [Math.min(width('primary'), box.clientWidth)] : []
+  const all = { widths: [...primary, ...[...box.querySelectorAll('[data-fit="action"]')].map(widthOf)], gap, more: always.value ? 0 : more }
+  const row = box.clientWidth - own - (always.value ? more + gap : 0)
+  const beside = row - kept.value - (parseFloat(getComputedStyle(box).columnGap) || 0)
+  below.value = hasPrimary.value && howManyFit({ ...all, room: beside }) === 0
+  return { ...all, room: below.value ? row : beside }
+})
+const count = computed(() => Math.max(0, fits.value - (hasPrimary.value ? 1 : 0)))
+
+// ---- the bar that stays ----
+const head = ref<HTMLElement | null>(null)
+const heading = ref<HTMLElement | null>(null)
+const bar = ref<HTMLElement | null>(null)
+const inPage = ref(true)
+onMounted(() => { inPage.value = !!head.value?.parentElement?.classList.contains('ui-page') })
+const stays = computed(() => inPage.value && (props.sticky ?? levels.value.length > 0))
+const past = usePast(heading, bar)
+// Back at the top: whoever stood in the bar stands on the way up now, not nowhere.
+watch(past, (gone) => {
+  if (!gone && bar.value?.contains(document.activeElement)) head.value?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true })
+}, { flush: 'pre' })
 </script>
 
 <template>
-  <header class="ui-page-header" :aria-busy="loading || undefined">
-    <div class="ui-page-header__lead">
-      <Button v-if="back" :to="back" variant="ghost" :label="backLabel ?? 'Back'" class="ui-page-header__back">
-        <template #icon><Icon name="arrow-left" /></template>
-      </Button>
-      <div>
-        <h1 class="ui-page-header__title">
-          <span v-if="loading" class="ui-page-header__pending" data-width="title">&nbsp;<Skeleton width="100%" class="ui-page-header__bar" /><span class="ui-visually-hidden">{{ t('ui.loading') }}</span></span>
-          <slot v-else name="title">{{ title }}</slot>
-        </h1>
+  <!-- Before the header, so that it stands at the top from the moment the title is gone. -->
+  <div v-if="stays" ref="bar" class="ui-page-bar" :data-shown="past || undefined" :inert="!past || undefined">
+    <div class="ui-page-bar__line">
+      <Button v-if="up?.to" :to="up.to" variant="ghost" size="sm" :label="up.label" class="ui-page-bar__up"><template #icon><Icon name="chevron-left" /></template></Button>
+      <span class="ui-page-bar__title" aria-hidden="true">{{ title }}</span>
+      <span v-if="$slots.status && !loading" class="ui-page-header__status"><slot name="status" /></span>
+      <PageActions v-if="actions.length > 0" :actions="actions" :count="0" size="sm" class="ui-page-bar__actions" />
+    </div>
+  </div>
+  <header ref="head" class="ui-page-header" :aria-busy="loading || undefined" v-bind="$attrs">
+    <Breadcrumb v-if="levels.length > 0" :items="levels" class="ui-page-header__up" />
+    <div ref="row" class="ui-page-header__row">
+      <div class="ui-page-header__lead" :style="{ flexBasis: kept === undefined ? undefined : `${kept}px` }">
+        <div class="ui-page-header__line">
+          <h1 ref="heading" class="ui-page-header__title">
+            <span v-if="loading" class="ui-page-header__pending" data-width="title">&nbsp;<Skeleton width="100%" class="ui-page-header__bar" /><span class="ui-visually-hidden">{{ t('ui.loading') }}</span></span>
+            <slot v-else name="title">{{ title }}</slot>
+          </h1>
+          <span v-if="$slots.status && !loading" class="ui-page-header__status" data-fit="status"><slot name="status" /></span>
+        </div>
         <p v-if="subtitle || $slots.subtitle" class="ui-page-header__subtitle"><slot name="subtitle">{{ subtitle }}</slot></p>
-        <p v-else-if="loading" class="ui-page-header__subtitle">
+        <p v-else-if="loading && facts.length === 0" class="ui-page-header__subtitle">
           <span class="ui-page-header__pending" data-width="subtitle">&nbsp;<Skeleton width="100%" class="ui-page-header__bar" /></span>
         </p>
       </div>
+      <div v-if="$slots.actions || actions.length > 0" class="ui-page-header__actions" :data-below="below || undefined">
+        <div v-if="$slots.actions" class="ui-page-header__own" data-fit="own"><slot name="actions" /></div>
+        <PageActions v-if="actions.length > 0" :actions="actions" :count="count" />
+      </div>
+      <!-- The texts in one line each, unseen: how wide they would like to be. -->
+      <div class="ui-page-header__twin" data-fit="title" aria-hidden="true"><span class="ui-page-header__title ui-display">{{ title }}</span><span>{{ subtitle }}</span></div>
     </div>
-    <div v-if="$slots.actions" class="ui-page-header__actions"><slot name="actions" /></div>
+    <dl v-if="facts.length > 0" class="ui-page-header__facts">
+      <div v-for="fact in facts" :key="fact.label" class="ui-page-header__fact">
+        <dt>{{ fact.label }}</dt>
+        <dd v-if="fact.value === undefined && loading"><span class="ui-page-header__pending" data-width="fact">&nbsp;<Skeleton width="100%" class="ui-page-header__bar" /></span></dd>
+        <dd v-else><RouterLink v-if="fact.to && fact.value !== undefined" :to="fact.to">{{ fact.value }}</RouterLink><template v-else>{{ fact.value ?? '–' }}</template></dd>
+      </div>
+    </dl>
     <div v-if="$slots.tabs" class="ui-page-header__tabs"><slot name="tabs" /></div>
   </header>
 </template>
@@ -46,13 +138,9 @@ const { t } = useI18n()
 .ui-page-header {
   position: relative;
   isolation: isolate;
+  container-type: inline-size;
   margin-top: calc(-1 * var(--ui-header-lift));
   padding-block: var(--ui-header-pad);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--ui-space-3) var(--ui-space-6);
 }
 /* The band a preset may ask for (D128): a shadow paints it past the page's column to both edges, the
    clip keeps it to the header's own height. By default it has the page's colour and no bleed, and shows nothing. */
@@ -69,20 +157,74 @@ const { t } = useI18n()
 /* Tabs bring their own line and close the header. */
 .ui-page-header:has(> .ui-page-header__tabs) { padding-bottom: 0; }
 .ui-page-header:has(> .ui-page-header__tabs)::before { border-bottom: 0; }
-.ui-page-header__lead { display: flex; align-items: flex-start; gap: var(--ui-space-2); min-width: 0; }
-.ui-page-header__back { margin-top: -0.25rem; }
-.ui-page-header__title { font-size: var(--ui-text-2xl); overflow-wrap: anywhere; }
+
+.ui-page-header__up { margin-block-end: var(--ui-space-1); }
+/* A finger's height, without pushing the title down by it. */
+@media (pointer: coarse) { .ui-page-header__up { margin-block: calc(-1 * var(--ui-space-2)) calc(-1 * var(--ui-space-1)); } }
+
+/* One row as long as the title keeps its share; what has no room is folded before (fit.ts), and a
+   control of the page's own that is wider goes under the title. */
+.ui-page-header__row { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-space-3) var(--ui-space-4); }
+.ui-page-header__lead { flex: 1 1 12rem; min-width: 0; }
+/* As high as the Buttons beside it, so that both stand on one line. */
+.ui-page-header__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); min-height: var(--ui-control-h); }
+.ui-page-header__title { min-width: 0; font-size: var(--ui-text-2xl); overflow-wrap: anywhere; text-wrap: pretty; }
+.ui-page-header__twin { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: grid; height: 0; max-width: 100%; overflow: hidden; visibility: hidden; white-space: nowrap; }
+.ui-page-header__status { flex: none; display: inline-flex; align-items: center; gap: var(--ui-space-2); }
 .ui-page-header__subtitle { margin-top: var(--ui-space-1); color: var(--ui-muted); }
+.ui-page-header__actions { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); margin-inline-start: auto; }
+.ui-page-header__actions[data-below] { flex-basis: 100%; }
+.ui-page-header__actions[data-below] > .ui-page-actions, .ui-page-header__actions[data-below] :deep(.ui-page-actions__primary) { flex: 1; }
+.ui-page-header__actions[data-below] :deep(.ui-page-actions__primary > .ui-button) { width: 100%; }
+.ui-page-header__own { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
+
 /* A line of the text to come: the no-break space gives it the line's height, the bar sits across it. */
 .ui-page-header__pending { position: relative; display: inline-block; max-width: 100%; }
 .ui-page-header__pending[data-width="title"] { width: 18rem; }
 .ui-page-header__pending[data-width="subtitle"] { width: 26rem; }
+.ui-page-header__pending[data-width="fact"] { width: 6rem; }
+.ui-page-header__title:has(> .ui-page-header__pending), .ui-page-header__line:has(.ui-page-header__pending) { width: 100%; }
 .ui-page-header__bar { position: absolute; inset-inline: 0; top: 50%; transform: translateY(-50%); }
-.ui-page-header__actions { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); align-items: center; }
-/* min-width 0: the Tabs strip scrolls sideways inside the header instead of widening the page. */
-.ui-page-header__tabs { flex-basis: 100%; min-width: 0; }
-@media (max-width: 48rem) {
+
+.ui-page-header__facts { display: flex; flex-wrap: wrap; gap: var(--ui-space-3) var(--ui-space-8); margin: var(--ui-space-4) 0 0; }
+.ui-page-header__fact { min-width: 0; }
+.ui-page-header__fact > dt { color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.ui-page-header__fact > dd { margin: 0; font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* The Tabs strip scrolls sideways inside the header instead of widening the page. */
+.ui-page-header__tabs { min-width: 0; margin-block-start: var(--ui-space-3); }
+
+@container (max-width: 25rem) {
   .ui-page-header__title { font-size: var(--ui-text-xl); }
-  .ui-page-header__actions { flex-basis: 100%; }
+  .ui-page-header__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-3) var(--ui-space-4); }
 }
+
+/* A field that gets the focus stops under it too (base.css). */
+:global(:root:has(.ui-page-bar)) { --ui-pagebar: var(--ui-pagebar-h); }
+
+/* ---- the bar: no height of its own in the page, over which it lies while the title is away ---- */
+.ui-page-bar { position: sticky; top: var(--ui-pagebar-top, var(--_top, var(--ui-sticky-top))); z-index: calc(var(--ui-z-sticky) + 1); height: 0; margin-block-end: calc(-1 * var(--ui-page-p)); container-type: inline-size; }
+.ui-page-bar__line {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-2);
+  height: var(--ui-pagebar-h);
+  padding-block-start: var(--ui-pagebar-safe, 0px);
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 calc(-1 * var(--ui-travel));
+  transition: opacity var(--ui-duration-fast) var(--ui-ease-out), translate var(--ui-duration-fast) var(--ui-ease-out), visibility var(--ui-duration-fast);
+}
+.ui-page-bar[data-shown] > .ui-page-bar__line { opacity: 1; visibility: visible; translate: 0; }
+/* Its ground and its line go to both edges of the page, as the header's band does. */
+.ui-page-bar__line::before, .ui-page-bar__line::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ui-header-ground); box-shadow: 0 0 0 100vmax var(--ui-header-ground); clip-path: inset(0 -100vmax); }
+.ui-page-bar__line::after { inset-block-start: auto; height: max(1px, var(--ui-border-width)); background: var(--ui-divider); box-shadow: 0 0 0 100vmax var(--ui-divider); }
+.ui-page-bar__title { min-width: 0; overflow: hidden; font-weight: var(--ui-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
+.ui-page-bar__up { margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h-sm)) / 2); }
+[dir="rtl"] .ui-page-bar__up :deep(.ui-icon) { scale: -1 1; }
+.ui-page-bar__actions { margin-inline-start: auto; }
+@container (max-width: 30rem) { .ui-page-bar__line > .ui-page-header__status { display: none; } }
+@media print { .ui-page-bar { display: none; } }
 </style>

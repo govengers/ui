@@ -2,14 +2,20 @@
 // "Loading" for assistive technology, and one where the subtitle will be unless it is known.
 // How tall the bars are against the text that replaces them is layout: a browser probe checks it.
 import { afterEach, expect, test } from 'bun:test'
-import { h, type Component } from 'vue'
+import { defineComponent, h, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
-import PageHeader from './PageHeader.vue'
+import Page from '../Page/Page.vue'
+import PageHeader, { type PageAction } from './PageHeader.vue'
 
 let view: Mounted | undefined
+const { getBoundingClientRect } = Element.prototype
+const clientWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
 afterEach(() => {
   view?.unmount()
   view = undefined
+  Element.prototype.getBoundingClientRect = getBoundingClientRect
+  Object.defineProperty(Element.prototype, 'clientWidth', clientWidth)
+  delete (globalThis as Record<string, unknown>)['IntersectionObserver']
 })
 
 const parts = (root: HTMLElement) => {
@@ -26,9 +32,9 @@ const parts = (root: HTMLElement) => {
 }
 
 test('loaded: the title and subtitle, not busy', async () => {
-  view = mount(PageHeader as Component, () => ({ title: 'Acme GmbH', subtitle: 'Customer since 2019' }))
+  view = mount(PageHeader as Component, () => ({ title: 'Lindqvist Boats', subtitle: 'Customer since 2019' }))
   await settle(1)
-  expect(parts(view.root)).toEqual({ busy: null, title: 'Acme GmbH', titleBar: false, subtitle: 'Customer since 2019', subtitleBar: false })
+  expect(parts(view.root)).toEqual({ busy: null, title: 'Lindqvist Boats', titleBar: false, subtitle: 'Customer since 2019', subtitleBar: false })
 })
 
 test('loading: bars for the title and the unknown subtitle, the heading named Loading, busy', async () => {
@@ -47,4 +53,119 @@ test('no subtitle and not loading: no subtitle line', async () => {
   view = mount(PageHeader as Component, () => ({ title: 'Customers' }))
   await settle(1)
   expect(parts(view.root).subtitle).toBeNull()
+})
+
+test('a fact holds its place with a bar while it loads, and says so when there is none', async () => {
+  let loading = true
+  view = mount(PageHeader as Component, () => ({ title: 'Order', loading, facts: [{ label: 'Customer', value: 'Lindqvist Boats', to: '/customers/1' }, { label: 'Delivery' }] }))
+  await settle(1)
+  const facts = () => [...view!.root.querySelectorAll('.ui-page-header__fact')].map(fact => [fact.querySelector('dt')!.textContent, fact.querySelector('dd')!.textContent?.trim(), fact.querySelector('.ui-skeleton') !== null])
+  expect(facts()).toEqual([['Customer', 'Lindqvist Boats', false], ['Delivery', '', true]])
+  expect(view.root.querySelector('dd a')?.getAttribute('href')).toBe('/customers/1')
+  view.unmount()
+  loading = false
+  view = mount(PageHeader as Component, () => ({ title: 'Order', loading, facts: [{ label: 'Delivery' }] }))
+  await settle(1)
+  expect(facts()).toEqual([['Delivery', '–', false]])
+})
+
+test('the way up is a link with the name of that page; a trail shows every level above', async () => {
+  const up = () => [...view!.root.querySelectorAll('.ui-page-header__up a')].map(link => [link.textContent?.trim(), link.getAttribute('href')])
+  view = mount(PageHeader as Component, () => ({ title: 'Order', back: '/orders' }))
+  await settle(1)
+  expect(up()).toEqual([['Back', '/orders']])
+  view.unmount()
+  view = mount(PageHeader as Component, () => ({ title: 'Order', trail: [{ label: 'Customers', to: '/customers' }, { label: 'Lindqvist Boats', to: '/customers/1' }] }))
+  await settle(1)
+  expect(up()).toEqual([['Customers', '/customers'], ['Lindqvist Boats', '/customers/1']])
+})
+
+const pressed: string[] = []
+const action = (label: string, more: Partial<PageAction> = {}): PageAction => ({ label, action: label.toLowerCase(), run: () => { pressed.push(label) }, ...more })
+const actions = [action('Approve', { primary: true }), action('Edit'), action('Copy'), action('Print', { folded: true }), action('Delete', { danger: true })]
+/** Every Button is 100 wide, the menu's too, and so is the title. */
+async function wide(room: number, props: Record<string, unknown> = {}): Promise<HTMLElement> {
+  Element.prototype.getBoundingClientRect = function () { return { width: 100, height: 40 } as DOMRect }
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get() { return room } })
+  view = mount(PageHeader as Component, () => ({ title: 'Order', actions, ...props }))
+  await settle()
+  return view.root
+}
+const row = (root: HTMLElement) => [...root.querySelectorAll('.ui-page-header .ui-page-actions > :not([data-away])')].map(place => place.querySelector('.ui-button')!.textContent?.trim() || '...')
+async function menu(root: HTMLElement): Promise<string[]> {
+  root.querySelector<HTMLButtonElement>('.ui-page-header [data-fit="more"] .ui-button')!.click()
+  await settle()
+  return [...document.querySelectorAll('.ui-page-header [role="menuitem"], .ui-page-header [role="separator"]')].map(item => item.textContent?.trim() || '-')
+}
+
+test('as many actions as have room beside the title, the rest in the menu, the dangerous one always', async () => {
+  for (const [room, buttons, folded] of [
+    [700, ['Edit', 'Copy', '...', 'Approve'], ['Print', '-', 'Delete']],
+    [450, ['Edit', '...', 'Approve'], ['Copy', 'Print', '-', 'Delete']],
+    [330, ['...', 'Approve'], ['Edit', 'Copy', 'Print', '-', 'Delete']],
+  ] as const) {
+    const root = await wide(room)
+    expect(row(root), String(room)).toEqual([...buttons])
+    expect(root.querySelector('.ui-page-header__actions')!.hasAttribute('data-below')).toBe(false)
+    expect(await menu(root), String(room)).toEqual([...folded])
+    view!.unmount()
+  }
+})
+
+test('when not even the primary one fits beside the title, they take a row of their own, and that row is measured', async () => {
+  const root = await wide(320, { subtitle: 'Waiting', actions: actions.slice(0, 3) })
+  expect(root.querySelector('.ui-page-header__actions')!.hasAttribute('data-below')).toBe(false)
+  view!.unmount()
+  const narrow = await wide(210, { actions: actions.slice(0, 2) })
+  expect(narrow.querySelector('.ui-page-header__actions')!.hasAttribute('data-below')).toBe(true)
+  expect(row(narrow)).toEqual(['Edit', 'Approve'])
+})
+
+test('an action runs from its Button and from the menu, and its name is in the page once', async () => {
+  pressed.length = 0
+  const root = await wide(330)
+  expect([...root.querySelectorAll('.ui-page-header [data-action]')].map(each => each.getAttribute('data-action')).filter(name => name === 'approve')).toHaveLength(1)
+  root.querySelector<HTMLButtonElement>('.ui-page-header [data-action="approve"]')!.click()
+  await menu(root)
+  root.querySelector<HTMLButtonElement>('.ui-page-header [role="menuitem"][data-action="edit"]')!.click()
+  expect(pressed).toEqual(['Approve', 'Edit'])
+})
+
+test('the bar with the title: on a page below another one, out of reach until the title has scrolled away', async () => {
+  let see: ((entries: Partial<IntersectionObserverEntry>[]) => void) | undefined
+  ;(globalThis as Record<string, unknown>)['IntersectionObserver'] = class {
+    constructor(callback: typeof see) { see = callback }
+    observe() {}
+    disconnect() {}
+  }
+  const show = async (props: Record<string, unknown>) => {
+    view = mount(defineComponent({ render: () => h(Page, null, { default: () => h(PageHeader as Component, { title: 'Order 2612-0148', ...props }) }) }))
+    await settle()
+    return view.root.querySelector<HTMLElement>('.ui-page-bar')
+  }
+  expect(await show({})).toBeNull()
+  view!.unmount()
+  expect(await show({ back: '/orders', sticky: false })).toBeNull()
+  view!.unmount()
+  const bar = (await show({ back: '/orders', backLabel: 'Orders' }))!
+  expect(bar.hasAttribute('inert')).toBe(true)
+  // Below the screen is not past it.
+  see!([{ isIntersecting: false, boundingClientRect: { top: 900 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
+  await settle(1)
+  expect(bar.hasAttribute('data-shown')).toBe(false)
+  see!([{ isIntersecting: false, boundingClientRect: { top: 10 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
+  await settle(1)
+  expect([bar.hasAttribute('data-shown'), bar.hasAttribute('inert'), bar.querySelector('.ui-page-bar__title')?.textContent]).toEqual([true, false, 'Order 2612-0148'])
+  const up = bar.querySelector<HTMLElement>('a')!
+  expect(up.getAttribute('aria-label')).toBe('Orders')
+  up.focus()
+  see!([{ isIntersecting: true, boundingClientRect: { top: 60 } as DOMRect, rootBounds: { top: 56 } as DOMRect }])
+  await settle(1)
+  expect(document.activeElement).toBe(view!.root.querySelector('.ui-page-header a'))
+})
+
+test('outside a Page there is no bar', async () => {
+  view = mount(PageHeader as Component, () => ({ title: 'Order', back: '/orders' }))
+  await settle()
+  expect(view.root.querySelector('.ui-page-bar')).toBeNull()
 })

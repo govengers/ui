@@ -2,9 +2,9 @@
 name: PageHeader
 tier: layout
 group: Frame
-line: Page title with subtitle, back link, page actions and a row for tabs
-intent: [heading, back link, page actions, page title, page header, counted tabs row, loading title]
-uses: [Button, Icon, Skeleton]
+line: The head of a page: the way up, title and status, facts, actions that fold, views, and a bar that stays
+intent: [heading, back link, page actions, page title, page header, counted tabs row, loading title, record header, sticky header, overflow actions, key facts]
+uses: [Breadcrumb, Button, fit, Icon, Menu, Skeleton]
 livewire: false
 status: ready
 laws: [fittss-law, hicks-law, law-of-proximity, serial-position-effect, von-restorff-effect]
@@ -12,8 +12,10 @@ laws: [fittss-law, hicks-law, law-of-proximity, serial-position-effect, von-rest
 
 # PageHeader
 
-The first child of every `Page`: the h1, an optional subtitle and back link, the page's actions
-on the right, and a row for `Tabs` underneath. One primary action per page lives here.
+The first child of every `Page`: the h1 with the way up above it, the record's status beside it, what to
+know at a glance under it, and the page's actions at the end. Of the actions as many stand there as have
+room; the rest is in one menu. On a page below another one, title and actions stay in a bar once they
+have scrolled away.
 
 ## When to use it
 
@@ -32,8 +34,8 @@ on the right, and a row for `Tabs` underneath. One primary action per page lives
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `PageHeader.vue` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Button`, `Icon`, `Skeleton` | when their props show up here | what the composed pieces do |
+| `PageHeader.vue`, `PageActions.vue`, `past.ts` | to use it: skim; to change it: read | the header, the row of actions, whether the title is out of sight |
+| the cards of `Breadcrumb`, `Menu`, `fit` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -43,24 +45,48 @@ Do not load:
 | `PageHeader.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `title` | `string` | required | the h1; the `title` slot overrides it |
+| `title` | `string` | required | the h1; the `title` slot overrides it, the bar that stays shows this one |
 | `subtitle` | `string` | none | muted line under the title |
-| `back` | `RouteLocationRaw` | none | ghost arrow button before the title |
-| `backLabel` | `string` | `Back` | accessible name of the back button; pass the translated word |
-| `loading` | `boolean` | `false` | the record behind the title is still on its way: a Skeleton bar holds the title's line (the heading reads `ui.loading`) and, unless `subtitle` or the `subtitle` slot is given, the subtitle's; the header says `aria-busy` (D107) |
+| `back` | `RouteLocationRaw` | none | one level up, a link above the title |
+| `backLabel` | `string` | `ui.back` | the name of that page: "Customers" says more than "Back" |
+| `trail` | `readonly Crumb[]` | none | two and more levels up, from the top down, without this page: `{ label, to }` |
+| `actions` | `readonly PageAction[]` | `[]` | see below |
+| `facts` | `readonly Fact[]` | `[]` | `{ label, value?, to? }`, three to six; without a value a bar while `loading`, else a dash |
+| `sticky` | `boolean` | on with `back` or `trail` | the bar with title and actions that stays; needs a `Page` around it |
+| `loading` | `boolean` | `false` | the record behind the title is on its way: bars hold the lines of the title, of the values in `facts` and, unless `subtitle` or its slot is given, of the subtitle; the header says `aria-busy` (D107) |
+
+`PageAction` is a `MenuItem` (`label`, `icon`, `action`, `to`, `run`, `disabled`, `danger`) with `primary`
+(one at most: at the end of the row, the last to fold), `loading` and `folded` (always in the menu). The
+order is the priority: the last one folds first. One with `danger` is always in the menu, under a line.
+When not even the primary one has room beside the title, the actions take a row under it.
 
 ## Slots
 
 | Slot | Content |
 |------|---------|
 | `title`, `subtitle` | rich versions of the props |
-| `actions` | `Button`s and a `Menu`; at most one `variant="primary"` |
+| `status` | a `Badge` beside the title |
+| `actions` | controls that are no actions: a period, a switch of views. They wrap and do not fold |
 | `tabs` | a `Tabs` for the counted views of a list page (D32) |
+
+## Keys
+
+| Keys | What |
+|------|------|
+| `Tab` | the bar that stays, while it shows, then the way up, the actions, the tabs |
+
+## Motion
+
+The bar comes down and in within `--ui-duration-fast` when the title has gone. Under reduced motion it
+fades. Actions fold without motion, as they do so while the window changes.
+
+## Texts
+
+`ui.back`, `ui.actions`, `ui.loading`.
 
 ## Loading
 
@@ -72,21 +98,15 @@ its line is held by a bar.
 
 ## Agent
 
-The primary action in `actions` carries `data-action`. The driver finds a page's main action
-by `[data-page] .ui-page-header [data-action]`.
+An action's `action` is rendered as `data-action`, on its Button or on its entry of the menu. The driver
+finds a page's main action by `[data-page] .ui-page-header [data-action]`.
 
 ## Gotchas
 
 - A preset may make it a band from edge to edge, or rule it off (`--ui-header-*`, D128). It must then
   be the first thing in a `Page`: the band goes up to the page's top edge.
+- On phones the bar lies over the shell's top bar instead of taking more of the screen. A sticky table
+  head or a toolbar that reads `--ui-sticky-top` stops under the bar at every width.
+- Actions given in the slot do not fold, are not in the bar that stays, and wrap under the title.
 - A loading bar holds one line. A long title that wraps on a phone still pushes the header down
   when it arrives; nothing can know its length before the data.
-- The bar is a Skeleton laid absolutely across a no-break space in an inline-block, so the line is
-  exactly one line box of the heading or the paragraph. A Skeleton placed as content would be
-  1.5em tall (its padding plus the bar), more than a heading's line, and the header would move
-  when the text replaced it.
-
-- The `tabs` row is never wider than the header: a `Tabs` strip longer than the screen scrolls
-  sideways inside it, so a page with many counted tabs does not scroll sideways on a phone. The
-  row has `min-width: 0`; without it a flex item cannot shrink below its content and the strip
-  set the width of the whole page.
