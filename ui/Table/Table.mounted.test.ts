@@ -1,7 +1,7 @@
 // Table mounted (D69): what a press and a key do, where the focus goes, what stays while something loads
 // or fails. The slide itself, what sticks and the two-line rows are looked at in a browser.
 import { expect, test } from 'bun:test'
-import { createVNode, h, nextTick, reactive, type Component } from 'vue'
+import { createVNode, defineComponent, h, nextTick, reactive, ref, type Component } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
@@ -140,6 +140,19 @@ test('as tiles the rows stand beside each other: an arrow goes where it points, 
   const press = async (name: string): Promise<unknown> => { key(document.activeElement!, name); await settle(); return state['current'] }
   all('.ui-table__row')[0]!.focus()
   expect([await press('ArrowDown'), await press('ArrowRight'), await press('ArrowUp'), await press('ArrowUp'), await press('ArrowLeft')]).toEqual(['c', 'd', 'b', 'b', 'a'])
+})
+
+test('a slot that comes makes tiles of the rows that are there, and rows again when it goes', async () => {
+  const pictures = ref(false)
+  const view = mount(defineComponent(() => () => h(Table as Component, { columns, rows: customers, rowKey: 'id', caption: 'Customers' }, pictures.value ? { tile: ({ row }: { row: Customer }) => row.name } : {})))
+  const tiles = (): number => view.root.querySelectorAll('.ui-table__tile').length
+  expect(tiles()).toBe(0)
+  pictures.value = true
+  await settle()
+  expect([tiles(), view.root.querySelector('.ui-table')!.hasAttribute('data-tiles')]).toEqual([customers.length, true])
+  pictures.value = false
+  await settle()
+  expect([tiles(), view.root.querySelector('.ui-table')!.hasAttribute('data-tiles')]).toEqual([0, false])
 })
 
 test('Shift ticks a range with the pointer and with the keys; Space ticks; the letter A with Ctrl ticks all', async () => {
