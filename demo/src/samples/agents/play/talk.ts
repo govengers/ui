@@ -71,7 +71,8 @@ export function wrote(state: State, id: Id, at: Moment): State {
   const over = set(filed, 'messages', id, { words, state: breaks === null ? 'done' : 'broken', ended: at })
   if (run === null) return over
   const asked = get(over, 'runs', run)
-  return finish(endStep(over, run, at, { back: found.text }), run, `Answered ${nameOf(over, asked.by)} in ${Math.max(1, Math.round((at - found.at) / 1000))} s`, at, 1)
+  // The marks lead to sources beside the conversation; in the run there is nothing they could lead to.
+  return finish(endStep(over, run, at, { back: found.text.replace(/\s*\[\d+\]/g, '') }), run, `Answered ${nameOf(over, asked.by)} in ${Math.max(1, Math.round((at - found.at) / 1000))} s`, at, 1)
 }
 
 /** What was written becomes a document of the conversation, or the next version of one. The same once more is no new version. */
