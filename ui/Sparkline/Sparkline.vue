@@ -67,12 +67,12 @@ const ground = computed(() => (props.zero || (scale.value.low < 0 && scale.value
       <template v-else-if="last">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <line v-if="ground !== undefined" class="ui-sparkline__zero" x1="0" x2="100" :y1="ground" :y2="ground" vector-effect="non-scaling-stroke" />
-          <template v-if="type === 'bar'"><rect v-for="bar in bars" :key="bar.point.index" :x="bar.x" :y="bar.y" :width="thick" :height="bar.height" :data-tone="tone ?? (bar.point === last ? 'main' : 'quiet')" /></template>
+          <template v-if="type === 'bar'"><rect v-for="bar in bars" :key="bar.point.index" :x="bar.x" :y="bar.y" :width="thick" :height="bar.height" :data-tone="tone ?? (bar.point === last ? 'mark' : 'quiet')" /></template>
           <polyline v-for="(course, run) in type === 'line' ? lines : []" :key="run" :points="course" :data-tone="tone ?? 'quiet'" vector-effect="non-scaling-stroke" />
           <line v-if="level !== undefined" class="ui-sparkline__level" x1="0" x2="100" :y1="down(level)" :y2="down(level)" vector-effect="non-scaling-stroke" />
         </svg>
         <template v-if="type === 'line'">
-          <span v-for="point in [...lone, last]" :key="point.index" class="ui-sparkline__dot" :data-last="point === last || undefined" :data-tone="tone ?? (point === last ? 'main' : 'quiet')" :style="{ left: `${across(point)}%`, top: `${down(point.value)}%` }" />
+          <span v-for="point in [...lone, last]" :key="point.index" class="ui-sparkline__dot" :data-last="point === last || undefined" :data-tone="tone ?? (point === last ? 'mark' : 'quiet')" :style="{ left: `${across(point)}%`, top: `${down(point.value)}%` }" />
         </template>
       </template>
     </span>

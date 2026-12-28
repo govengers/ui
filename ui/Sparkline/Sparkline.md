@@ -59,7 +59,7 @@ Do not load:
 | `range` | `[number, number]` | its own values | the same scale for all rows of a column, so that their heights compare |
 | `level` | `number` | none | an average or a target as a dashed line; say it in `label` too |
 | `zero` | `boolean` | `false` | a line stands on 0, which is drawn, instead of on its lowest value |
-| `tone` | `main \| 1..6 \| quiet \| success \| warning \| danger \| neutral` | grey, the latest in `main` | one tone for the whole course, when the course itself is the state |
+| `tone` | `main \| 1..6 \| quiet \| success \| warning \| danger \| neutral` | grey, the latest in `--ui-chart-mark` | one tone for the whole course, when the course itself is the state |
 | `loading` | `boolean` | `false` | keeps the place |
 
 ## Motion

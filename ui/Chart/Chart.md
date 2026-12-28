@@ -39,7 +39,7 @@ same numbers stand below in a table. 0 is always on the scale and values below i
 | `Chart.vue`, `ChartReading.vue`, `ChartMarks.vue`, `ChartTable.vue` | to change it: read | the scale and the layout, what is read above the plot, what is drawn, the table |
 | `reading.ts`, `glide.ts` | to change how it is read or how it moves: read | pointer and keys; from old numbers to new ones |
 | `Chart.css`, `ChartMarks.css`, `Chart.key.css`, `Chart.tones.css` | only when changing the look | the layout, the marks, a mark in small beside its name, the tones |
-| `ui/tokens.css` | only when changing the look | `--ui-chart`, `--ui-chart-quiet`, `--ui-chart-1` to `-6`, `--ui-chart-grid` |
+| `ui/tokens.css` | only when changing the look | `--ui-chart`, `--ui-chart-mark`, `--ui-chart-quiet`, `--ui-chart-1` to `-6`, `--ui-chart-grid` |
 
 Do not load:
 
@@ -73,7 +73,7 @@ Do not load:
 | `height` | `string` | by `size` | the plot's height, a CSS length; reading, axis and table come on top |
 | `rest` | `{ label, value }` | none | what stands above the plot while nobody reads: the total of the period |
 | `marks` | `({ at, label } \| { value, label })[]` | none | "Today" at the key of a category; "Minimum" at a value, which the scale then includes |
-| `highlight` | `string` | none | the key of the one category that counts: the other bars turn grey |
+| `highlight` | `string` | none | the key of the one category that counts: it has `--ui-chart-mark`, the other bars turn grey |
 | `picked` | `string \| null` | none | `v-model:picked`: a press or Enter chooses a category, `null` for none yet; the reading rests on it and the other bars turn grey |
 | `grouped` | `boolean` | `false` | bars of several series side by side; without it they stack and the reading adds a total |
 | `values` | `boolean` | `false` | bars: each says its value and the axis goes; up to about twelve. Where they do not fit, the highest and the last do |

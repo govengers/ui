@@ -252,6 +252,7 @@ test('picking: a press, Enter and the table choose a category; without v-model:p
   await nextTick()
   expect(lead()).toBe('2 pcs Day 2')
   expect(all('.ui-chart-marks__band').map(band => band.hasAttribute('data-quiet'))).toEqual([true, false, true])
+  expect(all('.ui-chart-marks__band').map(band => band.hasAttribute('data-mark'))).toEqual([false, true, false])
   expect(root.querySelector('tbody button[aria-pressed="true"]')?.textContent).toBe('Day 2')
   await set({ picked: undefined })
   expect(root.querySelector('tbody button')).toBeNull()

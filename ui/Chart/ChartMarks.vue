@@ -46,6 +46,7 @@ function boxesOf(lane: readonly DrawnSeries[], index: number) {
 }
 const bands = computed(() => props.categories.map((category, index) => ({
   key: category.key,
+  mark: props.highlight === category.key,
   quiet: props.highlight !== undefined && props.highlight !== category.key,
   lanes: lanes.value.map(lane => boxesOf(lane, index)),
   // An outline that hugs its bar says nothing: only what would change is drawn.
@@ -95,7 +96,7 @@ const at = (series: DrawnSeries, point: ChartPoint) => ({ left: `${props.across(
 <template>
   <div class="ui-chart-marks">
     <template v-if="bars.length > 0 || outlines.length > 0">
-      <div v-for="(band, index) in bands" :key="band.key" class="ui-chart-marks__band" :data-quiet="band.quiet || undefined" :style="{ left: `${across(index)}%`, width: `${step}%` }">
+      <div v-for="(band, index) in bands" :key="band.key" class="ui-chart-marks__band" :data-mark="band.mark || undefined" :data-quiet="band.quiet || undefined" :style="{ left: `${across(index)}%`, width: `${step}%` }">
         <div class="ui-chart-marks__lanes" :style="{ '--ui-chart-lanes': lanes.length }">
           <div v-for="(lane, position) in band.lanes" :key="position" class="ui-chart-marks__lane">
             <span v-for="box in lane" :key="box.key" class="ui-chart-marks__bar" :data-tone="box.tone" :data-under="box.under || undefined" :data-end="box.end || undefined" :data-foot="box.foot || undefined" :data-back="back(box.key)" :style="box.style" />

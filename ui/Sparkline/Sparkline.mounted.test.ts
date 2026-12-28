@@ -65,7 +65,7 @@ test('one range for a column: the same value stands at the same height in each',
 test('bars stand on 0, hang from it below, skip 0, and only the latest has the colour', () => {
   draw([4, 0, -4, 2], { type: 'bar' })
   const bars = [...view!.root.querySelectorAll<SVGElement>('rect')]
-  expect(bars.map(bar => [bar.getAttribute('y'), bar.getAttribute('height'), bar.dataset['tone']])).toEqual([['0', '50', 'quiet'], ['50', '50', 'quiet'], ['25', '25', 'main']])
+  expect(bars.map(bar => [bar.getAttribute('y'), bar.getAttribute('height'), bar.dataset['tone']])).toEqual([['0', '50', 'quiet'], ['50', '50', 'quiet'], ['25', '25', 'mark']])
   expect(view!.root.querySelectorAll('.ui-sparkline__dot')).toHaveLength(0)
 })
 

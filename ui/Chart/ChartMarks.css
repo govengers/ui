@@ -11,6 +11,7 @@
 /* Round where the value ends, square where it stands on the line. */
 .ui-chart-marks__bar[data-end] { border-radius: var(--_r) var(--_r) 0 0; }
 .ui-chart-marks__bar[data-end][data-under] { border-radius: 0 0 var(--_r) var(--_r); }
+.ui-chart-marks__band[data-mark] [data-tone="main"] { color: var(--ui-chart-mark); }
 .ui-chart-marks__band[data-quiet] [data-tone="main"] { color: var(--ui-chart-quiet); }
 .ui-chart-marks__band[data-quiet] [data-tone]:not([data-tone="main"]) { color: color-mix(in srgb, currentColor 45%, var(--ui-surface)); }
 

@@ -1,5 +1,6 @@
 /* The tone of a mark, shared by Chart, Sparkline and BarList: marks paint currentColor. */
 [data-tone="main"] { color: var(--ui-chart); }
+[data-tone="mark"] { color: var(--ui-chart-mark); }
 [data-tone="quiet"] { color: var(--ui-chart-quiet); }
 [data-tone="1"] { color: var(--ui-chart-1); }
 [data-tone="2"] { color: var(--ui-chart-2); }
