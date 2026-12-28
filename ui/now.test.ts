@@ -119,6 +119,12 @@ test('a clock that stands still a millisecond before the full second neither run
   expect(second.at()).toBe('52:00.400')
 })
 
+test('knows two steps', () => {
+  // @ts-expect-error an hour is no step: take the minute, the text changes when it has to
+  const wrong = (): unknown => use('hour')
+  expect(typeof wrong).toBe('function')
+})
+
 test('a page whose Date was replaced later is on that clock', () => {
   setClock()
   const real = globalThis.Date

@@ -228,6 +228,15 @@ describe('the keys', () => {
   })
 })
 
+test('the way back takes what the way there answered, or it does not compile', async () => {
+  const { history } = app()
+  // @ts-expect-error the id is a number
+  await history.change({ text: 'Order created', do: () => Promise.resolve(7), undo: (id: string) => id })
+  // @ts-expect-error a change without a way back is none
+  const half: Parameters<typeof history.change>[0] = { text: 'Paid', do: () => 7 }
+  expect(half.text).toBe('Paid')
+})
+
 test('clear forgets both ways and the offer', async () => {
   const { history, put } = app()
   await put('R-1')

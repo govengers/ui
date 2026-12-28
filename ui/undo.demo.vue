@@ -68,7 +68,7 @@ function archive(...these: Receipt[]) {
       </li>
     </TransitionGroup>
     <p class="total"><span>{{ open.length === 1 ? '1 receipt' : `${open.length} receipts` }}</span><strong><span :class="{ 'ui-changed': changed }">{{ formatCurrency(total, locale, 'EUR') }}</span></strong></p>
-    <p class="muted"><Kbd keys="mod+z" /> takes back, <Kbd keys="mod+shift+z" /> does again. Several at once are one step.</p>
+    <p class="muted keys"><Kbd keys="mod+z" /> takes back, <Kbd keys="mod+shift+z" /> does again. Several at once are one step.</p>
   </section>
   <section>
     <h2>When the server does not answer</h2>
@@ -87,4 +87,5 @@ function archive(...these: Receipt[]) {
 .what { display: grid; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .total { display: flex; justify-content: space-between; margin-block: var(--ui-space-3); }
+@media (hover: none) { .keys { display: none; } }
 </style>
