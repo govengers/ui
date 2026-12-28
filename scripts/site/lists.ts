@@ -11,17 +11,21 @@ export const listBudget = 16 * 1024
 
 const entry = (card: Contract, from: string): string => `- [${card.name}](${relative(from, `${addressOf(card)}.md`)})${card.livewire && isPiece(card) ? '*' : ''}: ${card.line}`
 
-/** Over its budget it sends the reader to a file of its own for what is not here, before it leaves out a piece. */
+/**
+ * Over its budget it says less, step by step, before it leaves out a piece: what is not here by its
+ * names, with the answers in a file of their own; then the modules, which the pieces bring along, by theirs.
+ */
 export function llms(collection: Collection): string {
-  const whole = llmsWith(collection, notHereList(collection))
-  return Buffer.byteLength(whole) <= listBudget ? whole : llmsWith(collection, '[not-here.md](not-here.md) names what other collections have and this one has not, with what to take.')
+  const names = `${stillMissing(collection.cards).map(({ words }) => words[0]).join(', ')}. [What to take for each](not-here.md); \`node copy.mjs list <word>\` says it too.`
+  const steps = [() => llmsWith(collection, notHereList(collection)), () => llmsWith(collection, names), () => llmsWith(collection, names, true)]
+  return steps.map(step => step()).find(text => Buffer.byteLength(text) <= listBudget) ?? steps.at(-1)!()
 }
 
 const notHereList = ({ cards }: Collection): string => stillMissing(cards).map(({ words, use }) => `- ${words.join(', ')}: ${use}`).join('\n')
 
 export const notHereMarkdown = (collection: Collection): string => `# Not here, use this\n\n> What other collections have and this one has not, with what to take instead. Do not invent the component.\n\n${notHereList(collection)}\n`
 
-function llmsWith(collection: Collection, missing: string): string {
+function llmsWith(collection: Collection, missing: string, short = false): string {
   const { cards, looks, samples } = collection
   const pieces = cards.filter(isPiece)
   const count = (tier: string): number => pieces.filter(card => card.tier === tier).length
@@ -40,7 +44,10 @@ function llmsWith(collection: Collection, missing: string): string {
     ].join('\n'),
     ...groups.flatMap(group => {
       const members = cards.filter(card => card.group === group)
-      return members.length === 0 ? [] : [`## ${group}`, members.map(card => entry(card, 'llms.txt')).join('\n')]
+      if (members.length === 0) return []
+      return [`## ${group}`, short && group === 'Modules'
+        ? `What several pieces share; copied with them, read when you write a piece of your own: ${members.map(card => `[${card.name}](${addressOf(card)}.md)`).join(', ')}.`
+        : members.map(card => entry(card, 'llms.txt')).join('\n')]
     }),
     '## Not here, use this',
     missing,
