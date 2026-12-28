@@ -23,6 +23,8 @@ const emit = defineEmits<{
   aim: [at: { x: number; y: number }]
   put: [at: { x: number; y: number }]
   cancel: []
+  /** The page has another size, another face or other words: what stands where has to be looked up again. */
+  moved: []
 }>()
 defineSlots<{ default?: () => unknown }>()
 
@@ -46,6 +48,10 @@ function measure(): void {
     .filter(({ dataset }) => dataset['mark'] === mark.id)
     .map((element) => ({ mark, page: props.number, box: boxIn(outer, rectOf(element)) })))
 }
+function moved(): void {
+  measure()
+  emit('moved')
+}
 const placed = computed(() => [...drawn.value, ...props.marks.flatMap((mark) => (mark.box && mark.page === props.number ? [{ mark, page: props.number, box: mark.box }] : []))])
 const pins = computed(() => props.marks.filter(({ at }) => at).map((mark, index) => ({ mark, sign: mark.sign ?? String(index + 1) })).filter(({ mark }) => mark.page === props.number))
 
@@ -55,16 +61,16 @@ onMounted(() => {
   measure()
   if (!root.value) return
   changed = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver((records) => {
-    if (records.some(({ target }) => !(target instanceof Element ? target : target.parentElement)?.closest('.ui-marks'))) measure()
+    if (records.some(({ target }) => !(target instanceof Element ? target : target.parentElement)?.closest('.ui-marks'))) moved()
   })
   changed?.observe(root.value, { childList: true, characterData: true, subtree: true })
-  sized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
+  sized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(moved)
   sized?.observe(root.value)
   // The typeface of the paper comes after its words: the lines break anew, and nothing else tells of it.
-  document.fonts?.addEventListener('loadingdone', measure)
+  document.fonts?.addEventListener('loadingdone', moved)
 })
 watch(() => props.marks, measure, { flush: 'post' })
-onBeforeUnmount(() => { changed?.disconnect(); sized?.disconnect(); document.fonts?.removeEventListener('loadingdone', measure) })
+onBeforeUnmount(() => { changed?.disconnect(); sized?.disconnect(); document.fonts?.removeEventListener('loadingdone', moved) })
 
 function shares(event: MouseEvent): { x: number; y: number } {
   const { left, top, width, height } = root.value!.getBoundingClientRect()

@@ -120,6 +120,35 @@ test('words are counted, and the search ends empty', async () => {
   delete (Range.prototype as Partial<Range>).getClientRects
 })
 
+test('words that led here stand out without being looked for, and make room for a search', async () => {
+  let wide = 10
+  Range.prototype.getClientRects = () => [rect(0, 0, wide, 10)] as unknown as DOMRectList
+  const doc = ref('one')
+  view = mount(PageViewer as Component, () => ({ title: 'Lease', pages: 3, searchable: true, doc: doc.value, found: ['rent', 'page 2'] }), { page: drawn as never })
+  await settle()
+  const hits = () => [...view!.root.querySelectorAll<HTMLElement>('.ui-marks__hit')]
+  expect(hits()).toHaveLength(4)
+  expect(view.root.querySelector('input[name=find]')).toBeNull()
+  // Another size of the page breaks its lines at other words.
+  const sheet = find('.ui-page-sheet .ui-paper__drawn')
+  sheet.getBoundingClientRect = () => rect(0, 0, 100, 100)
+  wide = 20
+  sheet.querySelector('p')!.append(' and more')
+  await settle()
+  expect(hits()[0]!.style.width).toBe('20%')
+  press('Find in the document')
+  await settle()
+  const field = find<HTMLInputElement>('input[name=find]')
+  field.value = 'says'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle()
+  expect(hits()).toHaveLength(3)
+  key(field, 'Escape')
+  await settle()
+  expect(hits()).toHaveLength(4)
+  delete (Range.prototype as Partial<Range>).getClientRects
+})
+
 test('loading, failed and nothing to show each say so', async () => {
   let again = 0
   const props = ref<Record<string, unknown>>({ loading: true })

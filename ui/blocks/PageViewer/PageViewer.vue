@@ -30,6 +30,8 @@ const props = withDefaults(defineProps<{
   link?: MarkLink | undefined
   /** Words can be looked for: only pages that are drawn have any. */
   searchable?: boolean | undefined
+  /** Words that stand out on the pages without being looked for: what a search over many documents found in this one. */
+  found?: readonly string[] | undefined
   /** `auto`: a strip beside the pages where there is room, and behind the page number. `menu`: only there. */
   thumbnails?: 'auto' | 'menu' | 'none' | undefined
   /** The page is about this document: its keys work wherever the focus is. */
@@ -209,7 +211,25 @@ async function step(way: 1 | -1): Promise<void> {
   await nextTick()
   await near(box.value?.querySelector('.ui-marks__hit[data-now]'))
 }
-const hitsOn = (number: number) => hits.value.flatMap((hit, index) => (hit.page === number ? hit.boxes.map((one) => ({ box: one, now: index === at.value })) : []))
+/** What was found before one came here; a search of one's own takes its place. */
+const foundHere = shallowRef<readonly Hit[]>([])
+async function mark(): Promise<void> {
+  await nextTick()
+  foundHere.value = state.value === 'none' ? [] : (props.found ?? []).flatMap((word) => find(texts(), word))
+}
+watch([() => props.found?.join('\n'), state, () => props.doc], () => void mark(), { immediate: true, flush: 'post' })
+/** A page of another size breaks its lines at other words. All pages say so at once. */
+let moving = false
+function moved(): void {
+  if (moving || (words.value === '' && !props.found?.length)) return
+  moving = true
+  void nextTick(() => {
+    moving = false
+    void mark()
+    if (words.value !== '') hits.value = find(texts(), words.value)
+  })
+}
+const hitsOn = (number: number) => words.value === '' ? foundHere.value.flatMap((hit) => (hit.page === number ? hit.boxes.map((one) => ({ box: one, now: false })) : [])) : hits.value.flatMap((hit, index) => (hit.page === number ? hit.boxes.map((one) => ({ box: one, now: index === at.value })) : []))
 
 // ---- A note ----
 const aim = ref<{ page: number; x: number; y: number }>()
@@ -273,14 +293,14 @@ defineExpose({ go, zoomTo: zoom.to })
         <template v-if="state === 'pages'">
           <PageSheet
             v-for="(info, index) in list" :key="index" ref="sheets" data-zoomed role="group" :aria-label="info.label ?? t('ui.pageOf', { page: index + 1, total: list.length })"
-            class="ui-pages__sheet" :style="{ inlineSize: `${sizeOf(info).width * zoom.scale.value}px` }" :number="index + 1" :marks="marks ?? []" :hits="hitsOn(index + 1)" :searched="words !== ''" :lit="link.lit.value"
+            class="ui-pages__sheet" :style="{ inlineSize: `${sizeOf(info).width * zoom.scale.value}px` }" :number="index + 1" :marks="marks ?? []" :hits="hitsOn(index + 1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved"
             :placing="placing" :aim="aim?.page === index + 1 ? aim : undefined"
             @light="(id) => { link.lit.value = id }" @press="press" @aim="(where) => { aim = { page: index + 1, ...where } }" @put="(where) => put(index + 1, where)" @cancel="placing = false"
           >
             <PagePaper :key="doc ?? ''" class="ui-pages__paper" :page="info"><slot name="page" :page="info" :number="index + 1" :thumb="false" :near="ready.has(index + 1)" /></PagePaper>
           </PageSheet>
         </template>
-        <PageSheet v-else-if="state === 'text'" ref="reading" class="ui-pages__reading" :number="1" :marks="marks ?? []" :hits="hitsOn(1)" :searched="words !== ''" :lit="link.lit.value" @light="(id) => { link.lit.value = id }" @press="press">
+        <PageSheet v-else-if="state === 'text'" ref="reading" class="ui-pages__reading" :number="1" :marks="marks ?? []" :hits="hitsOn(1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved" @light="(id) => { link.lit.value = id }" @press="press">
           <div class="ui-pages__text"><slot name="text" /></div>
         </PageSheet>
         <PagePaper v-else-if="state === 'loading'" class="ui-pages__sheet" :style="{ inlineSize: `min(100%, ${sizeOf(list[0]).width}px)` }" :page="{ ...list[0], src: undefined }">

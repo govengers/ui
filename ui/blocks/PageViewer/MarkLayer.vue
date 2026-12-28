@@ -11,7 +11,7 @@ const props = defineProps<{
   pins: readonly { mark: PageMark; sign: string }[]
   hits: readonly { box: Box; now: boolean }[]
   lit?: string | undefined
-  /** Somebody looks for words: only what was found stands out, and the lit mark. */
+  /** Somebody looks for words: only what was found stands out, and the ring round the lit mark. */
   searched?: boolean | undefined
 }>()
 const emit = defineEmits<{ light: [id: string | undefined]; press: [id: string] }>()
@@ -32,7 +32,7 @@ watch(litBox, (now, before) => {
 <template>
   <div class="ui-marks">
     <template v-for="({ mark, box }, index) in marks" :key="`${mark.id}:${index}`">
-      <span class="ui-marks__mark" :data-mark-box="mark.id" :data-quiet="mark.quiet || searched || undefined" :data-lit="mark.id === lit || undefined" :style="at(box)" />
+      <span class="ui-marks__mark" :data-mark-box="mark.id" :data-quiet="mark.quiet || searched || undefined" :data-lit="(mark.id === lit && !searched) || undefined" :style="at(box)" />
     </template>
     <span v-for="({ box, now }, index) in hits" :key="index" class="ui-marks__hit" :data-now="now || undefined" :style="at(box)" />
     <span v-if="litBox" ref="ring" class="ui-marks__ring" :style="at(litBox)" />
