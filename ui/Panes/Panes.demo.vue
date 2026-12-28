@@ -205,7 +205,8 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
 .frame { width: 100%; max-width: 100%; height: 34rem; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
 .frame.short { height: 26rem; }
 .frame.low { width: 40rem; height: 17rem; }
-.frame.page { --ui-shell-h: 28rem; height: 28rem; contain: layout paint; background: var(--ui-bg); }
+/* It holds what is fixed, like a screen; with `contain` Safari finds nothing under a finger there. */
+.frame.page { --ui-shell-h: 28rem; height: 28rem; transform: translateZ(0); background: var(--ui-bg); }
 .job { display: grid; gap: var(--ui-space-6); max-width: 44rem; padding-block-end: var(--ui-page-p); }
 .said { margin: 0; max-width: var(--ui-measure); }
 .work { margin: 0; display: grid; font-size: var(--ui-text-sm); }
@@ -223,6 +224,6 @@ const areas: ListItem[] = [{ id: 'general', title: 'Opening hours', text: 'Tuesd
 .lease p { margin: 0 0 var(--ui-space-1); }
 .lease .ui-button { margin-inline-start: calc(-1 * var(--ui-space-3)); }
 /* On one edge with the head and the field. */
-.frame .notes { --ui-messages-p: var(--ui-page-p); }
+.frame .notes > :deep(.ui-messages__box) { --ui-messages-p: var(--ui-page-p); }
 .answer { flex: 1; min-width: 0; }
 </style>
