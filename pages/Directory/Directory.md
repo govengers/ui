@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: People and places by face, picture and letter, with a search and tabs
 intent: [card grid, gallery, people list, contact cards, directory, address book, phone book, customers as cards, member list, team page, staff list, alphabetical list]
-uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Kbd, Pagination, Select, Skeleton, Tabs, address, agent, format, submit, way]
+uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Kbd, Pagination, Select, Skeleton, Tabs, address, agent, format, submit, way, failure]
 livewire: true
 status: ready
 laws: [law-of-similarity, law-of-common-region, chunking, fittss-law]

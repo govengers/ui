@@ -16,6 +16,7 @@ import Icon from '../../Icon/Icon.vue'
 import ContextMenu from '../../Menu/ContextMenu.vue'
 import type { MenuEntry } from '../../Menu/menu'
 import { indexAmong, useDrag, type Drag } from '../../drag'
+import { useFailure } from '../../failure'
 import { rememberFocus } from '../../focus'
 import { errorText } from '../../submit'
 import BoardColumnView from './BoardColumn.vue'
@@ -94,6 +95,7 @@ if (props.sort !== undefined) options.sort = props.sort
 // connection's end or a new pair (livewire D76, D83).
 const list = useLiveList(props.target, options)
 const { error, retry, total, items } = list
+const { failure, trying } = useFailure(list)
 watch(() => props.filter, (filter) => (list.filter.value = filter))
 watch(() => props.sort, (sort) => (list.sort.value = sort as Query['sort']))
 watch(() => props.limit, (limit) => (list.limit.value = limit))
@@ -405,9 +407,9 @@ const board: BoardContext<Item> = {
         </div>
       </ContextMenu>
       <!-- Under the cards: what is said here comes and goes, and no card moves for it. -->
-      <Banner v-if="error" variant="danger" class="ui-board__late">
-        {{ errorText(error, t) }}
-        <template #action><Button size="sm" @click="retry">{{ t('ui.retry') }}</Button></template>
+      <Banner v-if="failure !== undefined" variant="danger" class="ui-board__late">
+        {{ errorText(failure, t) }}
+        <template #action><Button size="sm" :loading="trying" @click="retry">{{ t('ui.retry') }}</Button></template>
       </Banner>
       <div v-else class="ui-board__lost" role="status"><p v-if="stale"><Icon name="clock" size="sm" />{{ t('ui.stale') }}</p></div>
       <p v-if="cut !== undefined" class="ui-board__cut" role="status">{{ t('ui.boardCut', { shown: items.length, total: cut }) }}</p>

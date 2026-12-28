@@ -19,6 +19,7 @@ import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import Tabs from '../../ui/Tabs/Tabs.vue'
 import { useTab } from '../../ui/Tabs/tabs'
 import { textIn, useAddress } from '../../ui/address'
+import { useFailure } from '../../ui/failure'
 import { errorText } from '../../ui/submit'
 import { keepWay } from '../../ui/way'
 import DirectoryEntry from './DirectoryEntry.vue'
@@ -61,9 +62,7 @@ const filter = computed(() => ({ ...searched.value, ...(view.value === all ? {} 
 const size = 100
 const list = useLiveList(of.list, { filter: filter.value, sort: of.sort, limit: size })
 const { items, error, loading, stale, retry } = list
-/** The last failure, until new rows came: `retry` clears `error` at once, and the rows are still the old ones. */
-const failure = shallowRef(error.value)
-watch([error, stale, items], ([now, old, rows], [, , before]) => { if (now || (!old && rows !== before)) failure.value = now })
+const { failure, trying } = useFailure(list)
 const total = computed(() => list.total.value ?? 0)
 list.page.value = pageAsked.value
 watch(filter, value => (list.filter.value = value))
@@ -161,7 +160,7 @@ watch(items, showFresh, { flush: 'post' })
 
     <Banner :open="failure !== undefined && items.length > 0" variant="danger">
       {{ errorText(failure, t) }}
-      <template #action><Button size="sm" :loading="!error" @click="retry()">{{ t('ui.retry') }}</Button></template>
+      <template #action><Button size="sm" :loading="trying" @click="retry()">{{ t('ui.retry') }}</Button></template>
     </Banner>
     <EmptyState v-if="error && items.length === 0" kind="failed" :title="word('failed')" :description="errorText(error, t)">
       <template #action><Button @click="retry()">{{ t('ui.retry') }}</Button></template>

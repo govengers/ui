@@ -4,7 +4,7 @@ tier: block
 group: Messages
 line: A bell that counts what waits for you, and a panel with the news of the last days behind it
 intent: [unread, mark as read, mentions, notifications, notification bell, inbox, unread count, mark all read, alerts menu, approvals waiting]
-uses: [Avatar, Banner, Button, EmptyState, Icon, Popover, Sheet, Skeleton, dates, due, focus, format, now, steady, submit]
+uses: [Avatar, Banner, Button, EmptyState, Icon, Popover, Sheet, Skeleton, dates, due, focus, format, now, steady, submit, failure]
 livewire: true
 status: ready
 laws: [selective-attention, zeigarnik-effect, fittss-law]

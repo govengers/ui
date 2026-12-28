@@ -4,7 +4,7 @@ tier: block
 group: Lists
 line: Kanban board whose cards move by mouse, finger, keys or menu
 intent: [trello board, task board, drag and drop cards, kanban board, board with columns, move card, reorder cards, work in progress limit, status columns]
-uses: [Avatar, Badge, Banner, Button, changed, drag, EmptyState, Field, focus, Icon, Menu, Skeleton, submit, Textarea, Toast, undo]
+uses: [Avatar, Badge, Banner, Button, changed, drag, EmptyState, Field, focus, Icon, Menu, Skeleton, submit, Textarea, Toast, undo, failure]
 livewire: true
 status: ready
 laws: [jakobs-law, law-of-common-region, fittss-law, doherty-threshold]

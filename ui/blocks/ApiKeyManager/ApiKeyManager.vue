@@ -15,6 +15,7 @@ import EmptyState from '../../EmptyState/EmptyState.vue'
 import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import { isOwn } from '../../changed'
+import { useFailure } from '../../failure'
 import { formatAge, formatDate, formatDateTime } from '../../format'
 import { useNow } from '../../now'
 import { errorText, useSubmit } from '../../submit'
@@ -38,6 +39,7 @@ const props = withDefaults(defineProps<{
 const { t, locale } = useI18n()
 const connection = useLiveConnection()
 const list = useLiveList(props.target)
+const { failure, trying } = useFailure(list)
 const now = useNow()
 const rows = computed(() => inOrder(list.items.value, now.value.getTime()).map((key) => ({ ...key, state: keyState(key, now.value.getTime()) })))
 const none = computed(() => rows.value.length === 0 && !list.loading.value && !list.error.value)
@@ -84,9 +86,9 @@ forgetWhenGone(connection, () => {
         <template #icon><Icon name="plus" /></template>{{ t('ui.newApiKey') }}
       </Button>
     </header>
-    <Banner v-if="list.error.value && rows.length > 0" variant="danger">
-      {{ errorText(list.error.value, t) }}
-      <template #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template>
+    <Banner v-if="failure !== undefined && rows.length > 0" variant="danger">
+      {{ errorText(failure, t) }}
+      <template #action><Button size="sm" :loading="trying" @click="list.retry()">{{ t('ui.retry') }}</Button></template>
     </Banner>
     <EmptyState v-else-if="list.error.value" kind="failed" :title="t('ui.keysFailed')" :description="errorText(list.error.value, t)">
       <template #action><Button @click="list.retry()">{{ t('ui.retry') }}</Button></template>

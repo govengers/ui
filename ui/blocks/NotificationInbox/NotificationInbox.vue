@@ -12,6 +12,7 @@ import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import Popover from '../../Popover/Popover.vue'
 import Sheet from '../../Sheet/Sheet.vue'
+import { useFailure } from '../../failure'
 import { useNow } from '../../now'
 import { useSteady } from '../../steady'
 import { errorText } from '../../submit'
@@ -123,10 +124,11 @@ const nothing = computed(() => !marks.undoAll.value && unread.value.n === 0 && u
 const all = (): void => void (marks.undoAll.value ?? marks.markAll)()
 const steady = useSteady(() => marks.undoAll.value !== undefined)
 
+const { failure: old, trying } = useFailure(list)
 /** What went wrong while there are rows stands below them: above them it would push every one of them down. */
 const trouble = computed(() => {
   // The list first: "Try again" beside it reads the list, and is no way out of a mark that was refused.
-  const failure = list.error.value ?? marks.failure.value
+  const failure = old.value ?? marks.failure.value
   return sections.value.length > 0 && failure ? errorText(failure, t) : undefined
 })
 const listed = computed(() => ({
@@ -159,7 +161,7 @@ const listed = computed(() => ({
         <InboxList ref="rows" v-bind="listed" />
       </div>
       <template v-if="!sheet && (to || trouble)" #actions>
-        <Banner v-if="trouble" variant="danger">{{ trouble }}<template v-if="list.error.value" #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template></Banner>
+        <Banner v-if="trouble" variant="danger">{{ trouble }}<template v-if="old !== undefined" #action><Button size="sm" :loading="trying" @click="list.retry()">{{ t('ui.retry') }}</Button></template></Banner>
         <Button v-if="to" variant="ghost" size="sm" :to="to" @click="hide">{{ t('ui.allNotifications') }}</Button>
       </template>
     </Popover>
@@ -172,7 +174,7 @@ const listed = computed(() => ({
       </template>
       <InboxList v-if="sheet" ref="rows" class="ui-inbox__sheet" v-bind="listed" />
       <template v-if="sections.length > 0" #actions>
-        <Banner v-if="trouble" variant="danger" class="ui-inbox__trouble">{{ trouble }}<template v-if="list.error.value" #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template></Banner>
+        <Banner v-if="trouble" variant="danger" class="ui-inbox__trouble">{{ trouble }}<template v-if="old !== undefined" #action><Button size="sm" :loading="trying" @click="list.retry()">{{ t('ui.retry') }}</Button></template></Banner>
         <Button v-if="to" variant="ghost" :to="to" @click="hide">{{ t('ui.allNotifications') }}</Button>
         <span v-bind="steady"><Button :disabled="nothing" :data-action="markAllRead.name" @click="all">{{ t(marks.undoAll.value ? 'ui.undo' : 'ui.markAllRead') }}</Button></span>
       </template>
