@@ -22,16 +22,17 @@ const nameOf = (step: Step): string => (step.state === 'running' ? step.doing : 
 
 /** `goesOn`: the run is at work. In one that was stopped the last step was interrupted, and nothing runs. */
 export function rowsOf(kinds: readonly TraceRow[], order: Order, now: Moment, goesOn: boolean, words: TraceWords): LaneRow[] {
-  const bar = (step: Step, id: Id): LaneBar => ({ id, label: nameOf(step), text: '', start: step.at, end: step.at + Math.max(0.2, secondsOf(step, now)) * 1000, state: step.state === 'running' && !goesOn ? 'done' : states[step.state], note: step.back })
+  const bar = (step: Step, id: Id, label = nameOf(step)): LaneBar => ({ id, label, text: '', start: step.at, end: step.at + Math.max(0.2, secondsOf(step, now)) * 1000, state: step.state === 'running' && !goesOn ? 'done' : states[step.state], note: step.back })
   return [...kinds].sort((left, right) => weight[order](left) - weight[order](right) || left.at - right.at).flatMap((kind): LaneRow[] => {
     const values = { time: words.took(kind.seconds), cost: words.cost(kind.cents) }
     if (kind.steps.length === 1) return [{ id: kind.id, label: nameOf(kind.steps[0]!), values, bars: [bar(kind.steps[0]!, inKind(kind.id))] }]
     const own = kind.steps.map((step, index) => ({ step, nth: index + 1, at: step.at, seconds: secondsOf(step, now), cents: costOf(step) * 100 }))
     return [
       { id: kindOf(kind.id), label: kind.name, note: words.times(kind.steps.length), values, bars: kind.steps.map((step) => bar(step, inKind(step.id))) },
-      ...own.sort((left, right) => weight[order](left) - weight[order](right) || left.nth - right.nth).map(({ step, nth, seconds, cents }): LaneRow => ({
-        id: step.id, parent: kindOf(kind.id), label: words.nth(nth, kind.steps.length), values: { time: words.took(seconds), cost: words.cost(cents) }, bars: [bar(step, `one:${step.id}`)],
-      })),
+      ...own.sort((left, right) => weight[order](left) - weight[order](right) || left.nth - right.nth).map(({ step, nth, seconds, cents }): LaneRow => {
+        const label = words.nth(nth, kind.steps.length)
+        return { id: step.id, parent: kindOf(kind.id), label, values: { time: words.took(seconds), cost: words.cost(cents) }, bars: [bar(step, `one:${step.id}`, label)] }
+      }),
     ]
   })
 }
