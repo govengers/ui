@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// ApiKeyManager: the user's API keys over livewire (D60). A live list (name, prefix, scopes,
-// created, last used, expiry), "New API key" (ApiKeyCreate: the secret shown once) and revoke
-// behind a danger confirmation. The block holds no rows of its own: pushes re-render it.
+// ApiKeyManager: the user's API keys over livewire (D60). A list and not a table, the same on a phone:
+// what the key is called and how it starts, what it may do, when it was used and until when it works.
+// "New API key" (ApiKeyCreate: the secret shown once) and revoke behind a question that names the key
+// and says when it was used last. The block holds no rows of its own: pushes re-render it.
 import { computed, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ListResponse, LiveTarget, MutationTarget, NoParameters } from '@/api/runtime'
@@ -12,16 +13,19 @@ import Button from '../../Button/Button.vue'
 import Dialog from '../../Dialog/Dialog.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
 import Icon from '../../Icon/Icon.vue'
-import Table, { type TableColumn } from '../../Table/Table.vue'
-import { formatAge, formatDate } from '../../format'
+import Skeleton from '../../Skeleton/Skeleton.vue'
+import { isOwn } from '../../changed'
+import { formatAge, formatDate, formatDateTime } from '../../format'
+import { useNow } from '../../now'
+import { errorText, useSubmit } from '../../submit'
 import ApiKeyCreate from './ApiKeyCreate.vue'
-import { forgetWhenGone, keyState, newestFirst, type ApiKeyRow, type ApiKeyScope } from './apiKeys'
+import { forgetWhenGone, inOrder, keyState, type ApiKeyRow, type ApiKeyScope, type NewApiKey } from './apiKeys'
 
 const props = withDefaults(defineProps<{
   /** The caller's keys, read whole, e.g. live.apiKeys. */
   target: LiveTarget<never, ListResponse<ApiKeyRow>>
   /** Answers the row plus `secret`; declared without an upserts effect (the card says why). */
-  create: MutationTarget<NoParameters, { name: string; scopes: string[]; expiresAt: string | null }, { secret: string }>
+  create: MutationTarget<NoParameters, NewApiKey, { secret: string; id?: string | undefined }>
   revoke: MutationTarget<{ id: string }, undefined, unknown>
   /** The scopes a key may carry; at least one. */
   scopes: readonly ApiKeyScope[]
@@ -32,26 +36,27 @@ const props = withDefaults(defineProps<{
 const { t, locale } = useI18n()
 const connection = useLiveConnection()
 const list = useLiveList(props.target)
-const rows = computed(() => newestFirst(list.items.value))
-const labelOf = (scope: string): string => props.scopes.find((known) => known.value === scope)?.label ?? scope
-
-const columns = computed<TableColumn[]>(() => [
-  { key: 'name', label: t('ui.keyName') },
-  { key: 'scopes', label: t('ui.scopes') },
-  { key: 'createdAt', label: t('ui.created'), hideOnPhone: true },
-  { key: 'lastUsedAt', label: t('ui.lastUsed') },
-  { key: 'expiresAt', label: t('ui.expires') },
-])
+const now = useNow()
+const rows = computed(() => inOrder(list.items.value, now.value.getTime()).map((key) => ({ ...key, state: keyState(key, now.value.getTime()) })))
+const none = computed(() => rows.value.length === 0 && !list.loading.value && !list.error.value)
+const labelsOf = (key: ApiKeyRow): string => key.scopes.map((scope) => props.scopes.find((known) => known.value === scope)?.label ?? scope).join(', ')
+const usedText = (key: ApiKeyRow): string => (key.lastUsedAt ? t('ui.lastUsedAge', { age: formatAge(key.lastUsedAt, locale.value, now.value) }) : t('ui.neverUsed'))
 
 const creating = ref(false)
+/** The key that was just made: its row is tinted once the dialog is gone. */
+const made = ref<string>()
+const fresh = ref<string>()
+
 const revoking = shallowRef<ApiKeyRow>()
 const revokeOpen = ref(false)
-const revokeBusy = ref(false)
-const revokeError = ref<string>()
-
-function askRevoke(row: ApiKeyRow): void {
-  revoking.value = row
-  revokeError.value = undefined
+const expired = computed(() => revoking.value !== undefined && keyState(revoking.value, now.value.getTime()) === 'expired')
+const { submit, busy, error, clear } = useSubmit(async () => {
+  if (revoking.value) await connection.value.call(props.revoke, { id: revoking.value.id }, undefined)
+  revokeOpen.value = false
+})
+function ask(key: ApiKeyRow): void {
+  clear()
+  revoking.value = key
   revokeOpen.value = true
 }
 
@@ -60,75 +65,82 @@ forgetWhenGone(connection, () => {
   revokeOpen.value = false
   revoking.value = undefined
 })
-
-async function confirmRevoke(): Promise<void> {
-  if (revoking.value === undefined) return
-  revokeBusy.value = true
-  try {
-    await connection.value.call(props.revoke, { id: revoking.value.id }, undefined)
-    revokeOpen.value = false
-  } catch (error) {
-    revokeError.value = error instanceof Error ? error.message : String(error)
-  } finally {
-    revokeBusy.value = false
-  }
-}
 </script>
 
 <template>
   <section class="ui-api-key-manager">
-    <header class="ui-api-key-manager__head">
-      <h2 class="ui-api-key-manager__title">{{ t('ui.apiKeys') }}</h2>
-      <Button variant="primary" @click="creating = true">
+    <header class="ui-api-key-manager__head" :data-bare="none || undefined">
+      <!-- Without a key the empty state is the heading people see. -->
+      <h2 class="ui-api-key-manager__title" :class="{ 'ui-visually-hidden': none }">{{ t('ui.apiKeys') }}</h2>
+      <Button v-if="rows.length > 0" @click="creating = true">
         <template #icon><Icon name="plus" /></template>{{ t('ui.newApiKey') }}
       </Button>
     </header>
-    <Banner v-if="list.error.value" variant="danger">
-      {{ list.error.value.message }}
+    <Banner v-if="list.error.value && rows.length > 0" variant="danger">
+      {{ errorText(list.error.value, t) }}
       <template #action><Button size="sm" @click="list.retry()">{{ t('ui.retry') }}</Button></template>
     </Banner>
-    <Table v-else :columns="columns" :rows="rows" row-key="id" :loading="list.loading.value && rows.length === 0" :caption="t('ui.apiKeys')">
-      <template #cell-name="{ row }">
-        <span class="ui-api-key-manager__name">{{ row.name }}</span>
-        <code class="ui-api-key-manager__prefix">{{ row.prefix }}</code>
-      </template>
-      <template #cell-scopes="{ row }">
-        <span class="ui-api-key-manager__scopes">
-          <Badge v-for="scope in row.scopes" :key="scope" size="sm">{{ labelOf(scope) }}</Badge>
-        </span>
-      </template>
-      <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, locale) }}</template>
-      <template #cell-lastUsedAt="{ row }">{{ row.lastUsedAt ? formatAge(row.lastUsedAt, locale) : t('ui.neverUsed') }}</template>
-      <template #cell-expiresAt="{ row }">
-        <Badge v-if="keyState(row, Date.now()) === 'expired'" variant="danger" size="sm">{{ t('ui.expired') }}</Badge>
-        <Badge v-else-if="keyState(row, Date.now()) === 'expiring'" variant="warning" size="sm">{{ formatAge(row.expiresAt!, locale) }}</Badge>
-        <template v-else>{{ row.expiresAt ? formatDate(row.expiresAt, locale) : t('ui.never') }}</template>
-      </template>
-      <template #actions="{ row }">
-        <Button variant="ghost" size="sm" :data-action="revoke.name" :data-key="row.id" @click="askRevoke(row)">{{ t('ui.revoke') }}</Button>
-      </template>
-      <template #empty>
-        <EmptyState icon="key" :title="t('ui.noApiKeys')" :description="t('ui.noApiKeysHint')" />
-      </template>
-    </Table>
+    <EmptyState v-else-if="list.error.value" kind="failed" :title="t('ui.keysFailed')" :description="errorText(list.error.value, t)">
+      <template #action><Button @click="list.retry()">{{ t('ui.retry') }}</Button></template>
+    </EmptyState>
+    <Skeleton v-if="!list.error.value || rows.length > 0" :loading="list.loading.value && rows.length === 0">
+      <template #shape><div class="ui-api-key-manager__box ui-api-key-manager__shape"><Skeleton shape="row" lead="none" :count="3" /></div></template>
+      <EmptyState v-if="none" kind="first-use" :title="t('ui.noApiKeys')" :description="t('ui.noApiKeysHint')">
+        <template #action><Button variant="primary" @click="creating = true">{{ t('ui.newApiKey') }}</Button></template>
+      </EmptyState>
+      <TransitionGroup v-else tag="ul" name="ui-list" :css="isOwn()" class="ui-api-key-manager__box ui-api-key-manager__list" @before-leave="(row) => row.setAttribute('inert', '')">
+        <li v-for="key in rows" :key="key.id" class="ui-api-key-manager__key" :class="{ 'ui-api-key-manager__key--fresh': key.id === fresh }">
+          <div class="ui-api-key-manager__who">
+            <h3 class="ui-api-key-manager__name">{{ key.name }}</h3>
+            <code class="ui-api-key-manager__prefix">{{ key.prefix }}…</code>
+          </div>
+          <p class="ui-api-key-manager__may">{{ labelsOf(key) || t('ui.keyMayNothing') }}</p>
+          <p class="ui-api-key-manager__when">
+            <span :title="key.lastUsedAt ? formatDateTime(key.lastUsedAt, locale) : undefined">{{ usedText(key) }}</span>
+            <Badge v-if="key.state === 'expired'" variant="danger" size="sm" :plain="false">{{ t('ui.expiredOn', { date: formatDate(key.expiresAt!, locale) }) }}</Badge>
+            <Badge v-else-if="key.state === 'expiring'" variant="warning" size="sm" :plain="false" :title="formatDateTime(key.expiresAt!, locale)">{{ t('ui.expiresAge', { age: formatAge(key.expiresAt!, locale, now) }) }}</Badge>
+            <span v-else>{{ key.expiresAt ? t('ui.expiresOn', { date: formatDate(key.expiresAt, locale) }) : t('ui.expiresNever') }}</span>
+          </p>
+          <Button class="ui-api-key-manager__act" variant="ghost" size="sm" :data-action="revoke.name" :data-key="key.id" :label="t(key.state === 'expired' ? 'ui.removeFile' : 'ui.revokeNamed', { name: key.name })" @click="ask(key)">{{ t(key.state === 'expired' ? 'ui.remove' : 'ui.revoke') }}</Button>
+        </li>
+      </TransitionGroup>
+    </Skeleton>
 
-    <ApiKeyCreate v-model="creating" :create="create" :scopes="scopes" :expiry-days="expiryDays" />
+    <ApiKeyCreate v-model="creating" :create="create" :scopes="scopes" :expiry-days="expiryDays" @created="made = $event" @close="fresh = made" />
 
-    <Dialog v-model="revokeOpen" variant="danger" size="sm" :title="t('ui.revokeKey', { name: revoking?.name ?? '' })" :description="t('ui.revokeHint')">
-      <Banner v-if="revokeError" variant="danger">{{ revokeError }}</Banner>
-      <template #actions>
-        <Button @click="revokeOpen = false">{{ t('ui.cancel') }}</Button>
-        <Button variant="danger" :data-action="revoke.name" :loading="revokeBusy" @click="confirmRevoke">{{ t('ui.revoke') }}</Button>
+    <Dialog v-model="revokeOpen" variant="danger" size="sm" :title="t(expired ? 'ui.removeKey' : 'ui.revokeKey', { name: revoking?.name ?? '' })" :busy="busy" :error="error">
+      <p v-if="revoking && expired">{{ t('ui.removeKeyHint', { date: formatDate(revoking.expiresAt!, locale) }) }}</p>
+      <p v-else-if="revoking"><strong>{{ usedText(revoking) }}.</strong> {{ t('ui.revokeHint') }}</p>
+      <template #actions="{ close }">
+        <Button @click="close">{{ t('ui.cancel') }}</Button>
+        <Button variant="danger" :data-action="revoke.name" :loading="busy" @click="submit">{{ t(expired ? 'ui.remove' : 'ui.revoke') }}</Button>
       </template>
     </Dialog>
   </section>
 </template>
 
 <style scoped>
-.ui-api-key-manager { display: grid; gap: var(--ui-space-4); }
-.ui-api-key-manager__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-3); }
+.ui-api-key-manager { display: grid; gap: var(--ui-space-4); container-type: inline-size; }
+.ui-api-key-manager__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-3); min-height: var(--ui-control-h); }
+.ui-api-key-manager__head[data-bare] { min-height: 0; margin-block-end: calc(-1 * var(--ui-space-4)); }
 .ui-api-key-manager__title { font-size: var(--ui-text-lg); }
-.ui-api-key-manager__name { display: block; font-weight: var(--ui-weight-medium); }
-.ui-api-key-manager__prefix { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.ui-api-key-manager__scopes { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
+.ui-api-key-manager__box { margin: 0; padding: 0; background: var(--ui-surface); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); list-style: none; overflow: clip; }
+.ui-api-key-manager__shape { padding: var(--ui-space-1) var(--ui-card-p); }
+.ui-api-key-manager__list { position: relative; }
+.ui-api-key-manager__key { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-1) var(--ui-space-4); width: 100%; padding: var(--ui-space-3) var(--ui-card-p); font-size: var(--ui-text-sm); }
+.ui-api-key-manager__key + .ui-api-key-manager__key { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.ui-api-key-manager__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); min-width: 0; }
+.ui-api-key-manager__name { min-width: 0; font-family: inherit; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
+.ui-api-key-manager__prefix { color: var(--ui-muted); white-space: nowrap; }
+.ui-api-key-manager__may, .ui-api-key-manager__when { grid-column: 1 / -1; color: var(--ui-ink-2); overflow-wrap: anywhere; }
+.ui-api-key-manager__when { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-4); }
+.ui-api-key-manager__act { grid-column: 2; grid-row: 1; margin-inline-end: calc(-1 * var(--ui-space-3)); }
+/* Room for columns: what the keys may do and when they were used stand under each other. */
+@container (min-width: 44rem) {
+  .ui-api-key-manager__key { grid-template-columns: minmax(0, 3fr) minmax(0, 3fr) minmax(0, 2.5fr) auto; }
+  .ui-api-key-manager__who, .ui-api-key-manager__when { flex-flow: column; align-items: flex-start; gap: calc(var(--ui-space-1) / 2); }
+  .ui-api-key-manager__may, .ui-api-key-manager__when { grid-column: auto; }
+  .ui-api-key-manager__act { grid-column: 4; min-width: 5.5rem; }
+}
+.ui-api-key-manager__key--fresh { animation: ui-changed calc(2 * var(--ui-duration-slow)) var(--ui-ease); }
 </style>

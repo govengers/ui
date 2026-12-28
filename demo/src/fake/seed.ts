@@ -179,8 +179,10 @@ function everythingElse(now: number, customers: readonly CustomerRow[], orders: 
   ]
   const settings: Settings[] = [{ id: 'settings', companyName: company.name, supportEmail: company.email, timezone: 'Europe/Berlin', language: 'en', notifyByEmail: true, weeklyDigest: false }]
   const apiKeys: ApiKey[] = [
-    { id: 'key-1', name: 'CI pipeline', prefix: 'demo_key-1', scopes: ['customers:read', 'orders:read'], expiresAt: new Date(now + 60 * day).toISOString(), lastUsedAt: at(0.1), createdAt: at(40) },
-    { id: 'key-2', name: 'Old import script', prefix: 'demo_key-2', scopes: ['customers:write'], expiresAt: at(3), lastUsedAt: null, createdAt: at(120) },
+    { id: 'key-1', name: 'Web shop', prefix: 'demo_01k3v8qz', scopes: ['customers:read', 'orders:read', 'orders:write'], expiresAt: new Date(now + 60 * day).toISOString(), lastUsedAt: at(0.003), createdAt: at(40) },
+    { id: 'key-2', name: 'Address import from the old system', prefix: 'demo_01jx52mh', scopes: ['customers:write'], expiresAt: at(3), lastUsedAt: at(96), createdAt: at(120) },
+    { id: 'key-3', name: 'Label printer', prefix: 'demo_01k1c7ne', scopes: ['orders:read'], expiresAt: new Date(now + 4 * day).toISOString(), lastUsedAt: at(0.8), createdAt: at(86) },
+    { id: 'key-4', name: 'Monthly report', prefix: 'demo_01k6r0wb', scopes: ['customers:read', 'orders:read'], expiresAt: null, lastUsedAt: null, createdAt: at(2) },
   ]
   return { jobs, files, conversation, tasks, notifications, settings, apiKeys }
 }

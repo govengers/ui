@@ -1,0 +1,68 @@
+// ApiKeyManager mounted (D69): the buttons name their key, a revoke says when it was used, the focus stays in the list.
+import { afterEach, expect, test } from 'bun:test'
+import type { Component } from 'vue'
+import { calls, live } from '../../../demo/src/fake/api'
+import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import ApiKeyManager from './ApiKeyManager.vue'
+
+let view: Mounted | undefined
+afterEach(() => {
+  view?.unmount()
+  view = undefined
+})
+const scopes = [{ value: 'customers:read', label: 'Read customers' }, { value: 'orders:read', label: 'Read orders' }]
+async function show(prepare: (view: Mounted) => void = () => undefined): Promise<void> {
+  view = mount(ApiKeyManager as Component, () => ({ target: live.apiKeys, create: calls.createApiKey, revoke: calls.revokeApiKey, scopes }))
+  prepare(view)
+  await settle(8)
+  await new Promise((resolve) => setTimeout(resolve, 2))
+}
+const names = (): (string | null)[] => [...view!.root.querySelectorAll('li h3')].map((name) => name.textContent)
+const acts = (): HTMLButtonElement[] => [...view!.root.querySelectorAll<HTMLButtonElement>('li button')]
+const dialog = (): HTMLElement => view!.root.querySelector<HTMLElement>('dialog[open]')!
+
+test('what ends soon stands first, what ended last, and every button names its key', async () => {
+  await show()
+  expect(names()).toEqual(['Label printer', 'Monthly report', 'Web shop', 'Address import from the old system'])
+  expect(acts().map((act) => act.getAttribute('aria-label'))).toEqual(['Revoke Label printer', 'Revoke Monthly report', 'Revoke Web shop', 'Remove Address import from the old system'])
+  // A scope the page does not know shows as its text.
+  expect(view!.root.querySelectorAll('li')[2]!.textContent).toContain('Read customers, Read orders, orders:write')
+})
+
+test('revoke: the question names the key and its last use; afterwards the next key has the focus', async () => {
+  await show()
+  acts()[2]!.focus()
+  acts()[2]!.click()
+  await settle(2)
+  expect(dialog().querySelector('.ui-dialog__title')?.textContent).toBe('Revoke Web shop?')
+  expect(dialog().textContent).toContain('Last used 4 minutes ago.')
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  dialog().querySelector<HTMLButtonElement>('[data-action="revokeApiKey"]')!.click()
+  await settle(10)
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  expect(names()).toEqual(['Label printer', 'Monthly report', 'Address import from the old system'])
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove Address import from the old system')
+})
+
+test('an expired key is removed, not revoked', async () => {
+  await show()
+  acts()[3]!.click()
+  await settle(2)
+  expect(dialog().querySelector('.ui-dialog__title')?.textContent).toBe('Remove Address import from the old system?')
+  expect(dialog().textContent).toContain('opens nothing any more')
+})
+
+test('none yet: one button that makes the first', async () => {
+  await show(({ engine }) => engine.show('empty'))
+  expect(view!.root.querySelector('ul')).toBeNull()
+  expect([...view!.root.querySelectorAll('button')].filter((each) => each.textContent?.includes('New API key')).length).toBe(1)
+})
+
+test('a list that cannot be read says so and asks again', async () => {
+  await show(({ engine }) => engine.show('error'))
+  expect(view!.root.textContent).toContain('Your API keys could not be loaded')
+  view!.engine.show('normal')
+  ;[...view!.root.querySelectorAll('button')].find((each) => each.textContent?.includes('Retry'))!.click()
+  await settle(10)
+  expect(names().length).toBe(4)
+})

@@ -2,9 +2,9 @@
 name: ApiKeyManager
 tier: block
 group: Accounts
-line: The user's API keys, with scopes, a secret shown once, and revoke
+line: A person's API keys, a secret shown once, and revoke
 intent: [api tokens, personal access tokens, api keys, create api key, revoke key, machine access, agent access, key scopes, key expiry]
-uses: [Badge, Banner, Button, Checkbox, CopyButton, Dialog, EmptyState, Field, Icon, Input, Select, Table, format]
+uses: [Badge, Banner, Button, Checkbox, CopyButton, Dialog, EmptyState, Field, Icon, Input, Select, Skeleton, changed, format, now, submit]
 livewire: true
 status: ready
 laws: [peak-end-rule, cognitive-load]
@@ -12,11 +12,12 @@ laws: [peak-end-rule, cognitive-load]
 
 # ApiKeyManager
 
-The signed-in user's API keys over livewire (D60): a live table (name and non-secret prefix,
-scopes, created, last used, expiry with an expiring or expired badge), "New API key" (name,
-scopes, expiry) that shows the secret once with a copy button, and revoke behind a danger
-confirmation. Fits govengers/auth's issued keys (`<prefix>_<id>.<secret>`, scopes as
-permissions, optional expiry, last use); the app declares the three livewire operations.
+The signed-in user's API keys over livewire (D60): a live list with the name and the non-secret start of
+the key, what it may do in words, when it was used last and until when it works. Keys that end within
+7 days stand first, expired ones last, each with a mark. "New API key" (name, what it may do, expiry)
+shows the secret once; revoke asks first, names the key and says when it was used last. The same list
+on a phone, without a second layout. Fits govengers/auth's issued keys (`<prefix>_<id>.<secret>`,
+scopes as permissions, optional expiry, last use); the app declares the three livewire operations.
 
 ## When to use it
 
@@ -33,7 +34,7 @@ permissions, optional expiry, last use); the app declares the three livewire ope
 |------|------|-----|
 | this card | always | the contract |
 | `ApiKeyManager.vue`, `ApiKeyCreate.vue`, `apiKeys.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Badge`, `Banner`, `Button`, `Checkbox`, `CopyButton`, `Dialog`, `EmptyState`, `Field`, `Icon`, `Input`, `Select`, `Table`, `format` | when their props show up here | what the composed pieces do |
+| the cards of `Badge`, `Banner`, `Button`, `Checkbox`, `CopyButton`, `Dialog`, `EmptyState`, `Field`, `Icon`, `Input`, `Select`, `Skeleton`, `format` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
@@ -49,9 +50,9 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `target` | `LiveTarget<never, ListResponse<ApiKeyRow>>` | required | the caller's keys, read whole (`live.apiKeys`) |
-| `create` | `MutationTarget<NoParameters, { name, scopes, expiresAt }, { secret }>` | required | answers the row plus `secret` |
+| `create` | `MutationTarget<NoParameters, { name, scopes, expiresAt }, { secret }>` | required | answers the row plus `secret`; with its `id` the new row is tinted once |
 | `revoke` | `MutationTarget<{ id }, undefined, unknown>` | required | |
-| `scopes` | `ApiKeyScope[]` | required | `{ value: 'tasks:read', label, description? }`; unknown scopes on a row show as their text |
+| `scopes` | `ApiKeyScope[]` | required | `{ value: 'tasks:read', label, description? }`; unknown scopes on a row show as their text. More than three get a box above them for all |
 | `expiryDays` | `number[]` | `[90, 30, 365, 0]` | the choices, first preselected; `0` is never |
 
 `ApiKeyRow` (exported from `apiKeys.ts`): `{ id, name, prefix, scopes, expiresAt, lastUsedAt,
@@ -73,25 +74,49 @@ livewire.NewMutation("revokeApiKey", DELETE /api-keys/{id}) // Removes("apiKeys"
   identities (the session only), or an agent with a key mints itself more.
 - Scopes cap the owner's permissions; offer only scopes the owner holds.
 
+## Keys
+
+| Key | What |
+|-----|------|
+| `Enter` | in the name: creates the key |
+| `Escape` | closes the form (it asks when something was typed) and the question; not the secret, which has one way out |
+
+After Create the focus is on "Copy key", after Revoke on the next key's button.
+
+## Motion
+
+The new key's row is tinted once when the dialog is gone. A key the person revoked fades and the rest
+closes up (`ui-list`); what another tab or another program did just is there.
+
+## Texts
+
+`ui.apiKeys`, `ui.newApiKey`, `ui.noApiKeys(Hint)`, `ui.keysFailed`, `ui.keyName(Hint)`, `ui.keyMay`,
+`ui.keyMayAll`, `ui.keyMayMissing`, `ui.keyMayNothing`, `ui.expires`, `ui.inDays`, `ui.never`, `ui.keyUntil`,
+`ui.keyForever`, `ui.createKey`, `ui.newKeySecret`, `ui.secretOnce`, `ui.copyKey`, `ui.copyFailed`,
+`ui.closeUncopied`, `ui.lastUsedAge`, `ui.neverUsed`, `ui.expiresOn`, `ui.expiresAge`, `ui.expiresNever`,
+`ui.expiredOn`, `ui.revoke`, `ui.revokeNamed`, `ui.revokeKey`, `ui.revokeHint`, `ui.removeKey(Hint)`.
+
 ## Agent
 
 "New API key" opens the dialog; its submit is `data-action="createApiKey"` (the `create`
 descriptor's name). Each row's Revoke and the confirmation are `data-action="revokeApiKey"`,
-the row button with `data-key="<id>"`. Fields: `name`, `scopes`, `expiresAt`. Never bound:
+the row button with `data-key="<id>"` and the name "Revoke <name>" ("Remove <name>" for an expired
+key). Fields: `name`, `scopes`, `expiresAt`. Never bound:
 drive mode pauses on both (D52); an agent never creates its own credentials.
 
 ## Gotchas
 
-- The secret lives only in the dialog's state; closing it (Done, Escape is off while it shows)
-  forgets it, and so does a new connection (another identity: logout, user switch,
-  impersonation) or the end of the current one (a 4401 while `/auth/me` cannot be read keeps
-  the ended pair), which also closes both dialogs (`forgetWhenGone`). A create that answers after either is dropped
-  (`attempts`). Nothing writes it to storage. While the closed dialog fades out it keeps the
-  secret's layout with the field emptied, not the create form (D94).
-- The secret view copies through CopyButton, which says Copied or Copy failed on the button and to
-  screen readers, inside the modal dialog; there is no toast. A refused copy also shows
-  `ui.copyFailed` under the field until the next press; the field stays selectable by hand. Closing
-  empties the value, so a write that settles later changes nothing.
+- The secret lives only in the dialog's state; closing it forgets it, and so does a new connection
+  (another identity: logout, user switch, impersonation) or the end of the current one (a 4401 while
+  `/auth/me` cannot be read keeps the ended pair), which also closes both dialogs (`forgetWhenGone`).
+  A create that answers after either is dropped (`attempts`). Nothing writes it to storage. While the
+  closed dialog fades out it keeps the secret's layout with the box emptied, not the form (D94).
+- The secret stands in an `<output>` and not in a field: no `value` attribute in the page, no password
+  manager asks to keep it. One press selects the whole key; copying it by hand counts as copied.
+- Until it was copied the way out is called "Close without copying"; afterwards it is "Done".
+- A refused clipboard selects the key and says so under it, until the next press.
+- A key without anything it may do is refused before the call, together with a missing name.
 - Expiry is computed on the client from the chosen days (`expiresAtFor`); the server validates
   it like any other input and may cap it.
-- Rows are sorted newest first on the client; the list is read whole (a user has a handful).
+- The list is read whole and put in order on the client (`inOrder`): a user has a handful. The marks
+  follow the clock (`useNow`) without a push.

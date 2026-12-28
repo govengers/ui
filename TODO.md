@@ -13,9 +13,8 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 Pagination: its own `<select class="ui-pagination__select">` keeps 14 px text on touch in both densities, so a phone zooms the page on focus; D84 floors only Input, Select and Textarea.
 - 18.11.2026 knowledge/laws-of-ux: `applies` of `paradox-of-the-active-user.md` and `law-of-proximity.md` does not list Tooltip, whose card names both laws; that of `hicks-law.md`, `fittss-law.md` and `jakobs-law.md` does not name RadioGroup.
 - 18.11.2026 Button (owner): under reduced motion a covered loading Button shows a still ring; the alternative is a slow opacity pulse instead of the turn.
-- 18.11.2026 ApiKeyCreate: once a key is created the form with the focused name field or Create is replaced by the secret view and the focus falls to the page inside the modal dialog; focus the secret's Copy button when `secret` is set.
 - 18.11.2026 WorkflowStatus: the transition Buttons are keyed by `transition.to`; a transition that changes the state renders another set, so the pressed Button goes and the focus falls to the page; focus the state line or the first new transition after a successful run.
-- 18.11.2026 forms: ApiKeyCreate `submit` and ListPage `create` run again on a `requestSubmit()` or a dispatched `submit` while busy (Button stops presses only); a first line `if (<busy ref>) return` in each.
+- 18.11.2026 ListPage: `create` runs again on a `requestSubmit()` or a dispatched `submit` while busy (Button stops presses only); `useSubmit` runs once.
 - 18.11.2026 AppShell (owner): a nav item's count shows in the sidebar only; the rail and the phone bar keep it for screen readers but show none; a badge on the icon is a design decision.
 - 18.11.2026 SettingsPage demo: shows no Profile tab, so the theme radios are in no screenshot and outside the touch probe.
 - 18.11.2026 SearchTable demo: the loading section shows 25 placeholder rows (the default page size); give it `:page-size="5"`.
@@ -27,7 +26,6 @@ Defects and ideas seen on the way, one line each with a date. Fixed items are re
 - 18.11.2026 FileUpload: 250 lines, over the about 200 of stage 02; the row could be a sibling component. A failed upload without an answer (offline) shows no reason; a `ui.*` key such as "No answer from the server" would say why. A replacement that finishes while the user removes the old file by hand calls `remove` twice, and the second shows "not found" (on the base too).
 - 18.11.2026 FileUpload demo: no section shows a failed upload with Retry or the percent sent (the fake engine reports no progress), so neither is in a screenshot.
 - 18.11.2026 fake engine: the upload route keeps no Idempotency-Key, so the demo stores a file twice when the answer of a try was lost and the retry sends the same key.
-- 18.11.2026 Input: Vue mirrors the value into the `value` attribute, so ApiKeyCreate's secret sits in `input[name="secret"]`'s attribute while it is shown (on the base too).
 - 18.11.2026 starter `main.ts`: a hash on the first load is never reached (the app mounts after the first navigation); a hash target in rows that arrive after an in-app navigation is not reached either.
 - 18.11.2026 starter `router.ts`: a reload lands where the history entry was when it was last left (vue-router 5.4.0), not where the reader is (4.5.1).
 - 18.11.2026 Board: a refused move is said only in the visually hidden live region (`ui.moveFailed`); a sighted user sees the card jump back without a word, and neither the card nor the demo shows `move-error`.

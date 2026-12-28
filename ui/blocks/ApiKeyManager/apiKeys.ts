@@ -23,6 +23,13 @@ export interface ApiKeyScope {
   description?: string | undefined
 }
 
+/** What the create call takes. */
+export interface NewApiKey {
+  name: string
+  scopes: string[]
+  expiresAt: string | null
+}
+
 export type ApiKeyState = 'active' | 'expiring' | 'expired'
 
 const day = 86_400_000
@@ -40,9 +47,14 @@ export function expiresAtFor(days: number, now: number): string | null {
   return days === 0 ? null : new Date(now + days * day).toISOString()
 }
 
-/** Newest first; the list is read whole, so the order is the block's. */
-export function newestFirst<Key extends Pick<ApiKeyRow, 'createdAt'>>(keys: readonly Key[]): Key[] {
-  return [...keys].sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+/** What needs somebody first: expiring keys, the next to end on top; then the living, newest first; then the expired. */
+export function inOrder<Key extends Pick<ApiKeyRow, 'createdAt' | 'expiresAt'>>(keys: readonly Key[], now: number): Key[] {
+  const rank = { expiring: 0, active: 1, expired: 2 }
+  return [...keys].sort((left, right) => {
+    const [one, other] = [keyState(left, now), keyState(right, now)]
+    if (one !== other) return rank[one] - rank[other]
+    return one === 'expiring' ? left.expiresAt!.localeCompare(right.expiresAt!) : right.createdAt.localeCompare(left.createdAt)
+  })
 }
 
 /**
