@@ -11,6 +11,9 @@ const texts = 'textarea, [contenteditable], input:not([type="checkbox"], [type="
 /** What is read out by itself: no place to go on at. */
 const said = '[role="status"], [role="alert"], [aria-live]'
 
+/** Takes the focus: a control, or something that was given a tabindex. A link that lost its address does not. */
+const takesFocus = (element: Element): boolean => element.matches(`${controls}, [tabindex]`)
+
 /** On the page, drawn, and not in a part that is inert or on its way out. */
 function usable(element: Element): element is HTMLElement {
   if (!(element instanceof HTMLElement) || !element.isConnected || element.matches(':disabled')) return false
@@ -18,7 +21,7 @@ function usable(element: Element): element is HTMLElement {
   return element.checkVisibility?.({ visibilityProperty: true }) ?? true
 }
 
-/** The controls inside an element a person can reach, in their order; the element itself counts. */
+/** The controls inside an element a person can reach, in the order of the page; the element itself counts. Also those the Tab key leaves out: for that one ask for `tabIndex >= 0`. */
 export function controlsIn(element: Element): HTMLElement[] {
   return [...(element.matches(controls) ? [element] : []), ...element.querySelectorAll(controls)].filter(usable)
 }
@@ -37,13 +40,13 @@ export function firstStop(box: HTMLElement): HTMLElement | undefined {
   if (!first) return undefined
   const text = first.matches(texts)
   if (text && matchMedia('(pointer: coarse)').matches) return undefined
-  const { top, bottom } = first.getBoundingClientRect()
+  const { top, bottom, left, right } = first.getBoundingClientRect()
   // Also out of the sight of a box inside it that scrolls, or it would lie behind the foot of the panel.
   for (let at = first.parentElement; at; at = at.parentElement) {
     const { overflowY } = getComputedStyle(at)
     if (at !== box && (overflowY === 'visible' || overflowY === '')) continue
     const seen = at.getBoundingClientRect()
-    if (top < seen.top || bottom > seen.bottom) return undefined
+    if (top < seen.top || bottom > seen.bottom || right < seen.left || left > seen.right) return undefined
     if (at === box) break
   }
   return first
@@ -78,29 +81,37 @@ const follows = 5000
 
 /**
  * Call it before the change, with the element that holds the focus (the default). The answer puts
- * the focus back on it; when it is gone, on the same control of the next neighbour (the next row,
- * the next chip), else the one before, else on what stands in their place, else on the page's main
- * part. If the element goes a moment later, the focus moves on then.
+ * the focus back on it; when it is gone, on what came into its place (an empty list), else on the same
+ * control of the next neighbour (the next row, the next chip), else the one before, else on what holds
+ * them, else on the page's main part. The same control is the one with the same `data-action`, else the
+ * one in the same position. If the element goes a moment later, the focus moves on then.
  */
 export function rememberFocus(from: Element | null = document.activeElement): () => void {
   if (!(from instanceof HTMLElement) || from === document.body) return () => undefined
   const touch = matchMedia('(pointer: coarse)').matches
   // The way up, with the neighbours on every level as they stand now.
-  const levels: { parent: Element; neighbours: Element[]; nth: number }[] = []
+  const levels: { parent: Element; siblings: Element[]; at: number; nth: number }[] = []
   for (let node: Element = from; node.parentElement && node !== document.body; node = node.parentElement) {
     const siblings = [...node.parentElement.children]
-    const at = siblings.indexOf(node)
-    levels.push({ parent: node.parentElement, neighbours: [...siblings.slice(at + 1), ...siblings.slice(0, at).reverse()], nth: Math.max(0, stops(node, touch).indexOf(from)) })
+    levels.push({ parent: node.parentElement, siblings, at: siblings.indexOf(node), nth: Math.max(0, stops(node, touch).indexOf(from)) })
+    if (node.parentElement.matches('main, [role="main"]')) break
   }
+  const { action } = from.dataset
 
   function next(): HTMLElement | null {
-    for (const { parent, neighbours, nth } of levels) {
-      for (const near of parent.isConnected ? [...neighbours.filter((neighbour) => neighbour.parentElement === parent), parent] : []) {
+    for (const { parent, siblings, at, nth } of levels) {
+      if (!parent.isConnected) continue
+      const still = (sibling: Element): boolean => sibling.parentElement === parent
+      const [after, before] = [siblings.slice(at + 1).filter(still), siblings.slice(0, at).reverse().filter(still)]
+      const instead: Element[] = []
+      for (let there = before[0] ? before[0].nextElementSibling : parent.firstElementChild; there && !siblings.includes(there); there = there.nextElementSibling) instead.push(there)
+      for (const near of [...instead, ...after, ...before, parent]) {
         const found = stops(near, touch)
-        if (found.length > 0) return found[near === parent ? 0 : Math.min(nth, found.length - 1)]!
+        if (found.length === 0) continue
+        // Only something of the same kind has the same controls: not the box that says that nothing is left.
+        const alike = near !== parent && near.tagName === siblings[at]!.tagName
+        return (alike && ((action !== undefined && found.find((control) => control.dataset['action'] === action)) || found[Math.min(nth, found.length - 1)])) || found[0]!
       }
-      // No further than the main part, also when that is gone: then the page is another one, and its first link is "Skip to content".
-      if (parent.matches('main, [role="main"]')) break
     }
     return document.querySelector<HTMLElement>('main, [role="main"], h1')
   }
@@ -122,8 +133,8 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
     if (settled() || from.closest('dialog[data-closing]')) return
     if (!usable(from)) return move()
     from.focus({ preventScroll: true })
-    // A box takes no focus: that had something in it which is gone.
     if (document.activeElement === from) follow(from, move)
+    // A box takes no focus: that had something in it which is gone. Nor does a link that lost its address.
     else move()
   }
 }
@@ -131,7 +142,8 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
 /**
  * For a piece that takes one of its own controls away, like Retry when the numbers have come: while the
  * piece stands, the focus stays in it. `to` is what takes it, and without an answer the piece itself,
- * from where Tab goes on with what is in it. Call it in `setup`.
+ * from where Tab goes on with what is in it. Call it in the `setup` of the component that draws the control:
+ * it looks when that one renders, not when a component inside it does.
  */
 export function useKeptFocus(piece: Readonly<Ref<HTMLElement | null>>, to?: () => HTMLElement | null | undefined): void {
   onBeforeUpdate(() => {
@@ -178,7 +190,7 @@ export function handFocusOn(part: Element | null | undefined): (() => void) | un
 function follow(element: HTMLElement, move: () => void): void {
   const { pathname } = location
   const watcher = new MutationObserver(() => {
-    if (usable(element)) return
+    if (usable(element) && takesFocus(element)) return
     end()
     if (location.pathname === pathname) move()
   })
@@ -192,7 +204,9 @@ function follow(element: HTMLElement, move: () => void): void {
     document.removeEventListener('focusin', leave)
     document.removeEventListener('pointerdown', leave)
   }
-  watcher.observe(document.body, { childList: true, subtree: true, attributeFilter: ['disabled', 'hidden', 'inert'] })
+  watcher.observe(document.body, { childList: true, subtree: true })
+  // Hidden or turned off, itself or what it stands in.
+  for (let at: Element | null = element; at && at !== document.body; at = at.parentElement) watcher.observe(at, { attributeFilter: ['disabled', 'hidden', 'inert', 'open', 'style', 'class', 'href', 'tabindex'] })
   document.addEventListener('focusin', leave)
   document.addEventListener('pointerdown', leave)
 }

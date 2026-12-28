@@ -77,6 +77,30 @@ describe('the element that held the focus', () => {
     back()
     expect(active()).toBe('first')
   })
+  test('the list became an empty state: that one, not what stands above it', () => {
+    at('#delete2').focus()
+    const back = rememberFocus()
+    at('#list').outerHTML = '<p>No invoices</p><div><a href="#x" id="learn">How it works</a><button id="first">Write the first invoice</button></div>'
+    back()
+    expect(active()).toBe('learn')
+  })
+  test('the next row has other controls: the one that does the same', () => {
+    at('#row1').innerHTML = '<button id="gone" data-action="removeFile">Remove</button>'
+    at('#row2').innerHTML = '<button id="retry" data-action="uploadFile">Try again</button><button id="same" data-action="removeFile">Remove</button>'
+    at('#gone').focus()
+    const back = rememberFocus()
+    at('#row1').remove()
+    back()
+    expect(active()).toBe('same')
+  })
+  test('stays and takes no focus any more, a link that lost its address: what stands beside it', () => {
+    at('#open2').focus()
+    const back = rememberFocus()
+    at('#open2').removeAttribute('href')
+    at('#open2').blur()
+    back()
+    expect(active()).toBe('delete2')
+  })
   test('went with everything: the main part, focusable only while it holds the focus', () => {
     at('#delete2').focus()
     const back = rememberFocus()
@@ -140,6 +164,14 @@ describe('an element that goes a moment after it got the focus back (the push of
       expect(active()).toBe(at('#row1').hasAttribute('inert') ? 'delete2' : 'open1')
       ;(at('#delete1') as HTMLButtonElement).disabled = false
     }
+  })
+  test('also when a class or a style hides what it stands in (v-show)', async () => {
+    at('#delete1').focus()
+    rememberFocus()()
+    for (const one of ['#open1', '#delete1']) at(one).checkVisibility = () => at('#row1').style.display !== 'none'
+    at('#row1').style.display = 'none'
+    await seen()
+    expect(active()).toBe('delete2')
   })
   test('hands on nothing once the person is elsewhere', async () => {
     at('#delete2').focus()
