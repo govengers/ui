@@ -102,8 +102,8 @@ export const requests: Request[] = [
 ]
 
 /** Night watch asks this 45 seconds in. */
-export const restart = (at: number): Request => request({
-  id: 'A-323', run: 'R-2421', askedAt: at, tool: 'restart',
+export const restart = (id: string, at: number): Request => request({
+  id, run: 'R-2421', askedAt: at, tool: 'restart',
   short: 'Restart server 2 of the booking site', title: 'Restart server 2 of the booking site',
   lead: 'It takes about 40 seconds. The other two servers carry on, guests notice nothing.',
   rule: 'It asks before it restarts anything.',
@@ -118,11 +118,27 @@ export const restart = (at: number): Request => request({
   },
 })
 /** Site mechanic asks this once all tests have passed. */
-export const paymentReview = (at: number): Request => request({
-  id: 'A-324', run: 'R-2419', askedAt: at, tool: 'merge',
+export const paymentReview = (id: string, at: number): Request => request({
+  id, run: 'R-2419', askedAt: at, tool: 'merge',
   short: 'Review: payment library 8.3', title: 'Review the update of the payment library to 8.3',
   lead: 'Three files changed. A payment on the test site went through and was refunded.',
   rule: 'It never merges its own changes.',
   did: 'Renamed three calls, replaced the one that is gone, and corrected the refund of a partly paid order after a test had failed.',
   body: { kind: 'review', cause: 'Version 8.3 counts a refund against what was paid, not against the order. One test caught it.', checks: '218 of 218 tests passed', files: paymentFiles, comments: [] },
+})
+
+/** A payment did not go through. What was paid stays paid; the others wait for what becomes of this one. */
+export const refusedRefund = ({ id, run, at, of, line: { id: line, guest }, paid, left }: { id: string; run: string; at: number; of: string; line: RefundLine; paid: number; left: string }): Request => request({
+  id, run, askedAt: at, tool: 'pay',
+  short: `The bank refused refund ${line}`, title: `Decide about refund ${line}, which the bank has refused`,
+  lead: `${paid} are paid. The other ${left} wait for your answer.`,
+  rule: 'It stops when a payment does not go through.',
+  did: 'Tried it twice, 5 seconds apart. Paid nothing after it.',
+  body: {
+    kind: 'question', note: `The bank says: "Card replaced on 12 Nov, no payment to the old one."`, stopped: { request: of, line },
+    options: [
+      { id: 'leave', label: 'Leave it out', effect: `The other ${left} are paid now. ${guest} gets nothing.` },
+      { id: 'transfer', label: 'Ask for an account', effect: `The other ${left} are paid now. ${guest} gets an e-mail and can name an account.` },
+    ],
+  },
 })

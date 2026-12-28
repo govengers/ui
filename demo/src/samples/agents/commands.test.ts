@@ -143,6 +143,14 @@ describe('steering a run', () => {
   })
 })
 
+test('a line of the history that was taken back leaves no number that is given twice', () => {
+  const first = perform(commands.skipOnce, start, { schedule: 'S-4', at: nov(19, '15:10') }, opening)
+  if ('refused' in first) throw new Error('refused')
+  const second = run(first.state, 'skipOnce', { schedule: 'S-2', at: nov(19, '20:00') }).state
+  const third = run(first.undo(second)!, 'skipOnce', { schedule: 'S-1', at: nov(20, '09:30') }).state
+  expect(new Set(third.entries.map(({ id }) => id)).size).toBe(third.entries.length)
+})
+
 describe('the fleet', () => {
   test('a pause says what it does, holds everything, and nothing is lost', () => {
     expect(effectOfPause(start, opening)).toEqual({ runs: 5, planned: 5 })

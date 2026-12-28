@@ -49,6 +49,11 @@ export function deskOf(state: State, now: Moment): Desk {
     finished: state.runs.filter((run) => isOver(run) && run.since >= recent + 9 * 3_600_000 && run.startedAt >= recent + 9 * 3_600_000).sort((left, right) => right.since - left.since).map((run) => row(run)),
   }
 }
+/** Since when the agent had worked when it asked: the start, or the last time it got an answer. */
+export function workedFrom({ startedAt, before }: Run, { askedAt }: Request): Moment {
+  const yours = before.map((each, at) => (each.state === 'yours' || each.state === 'stuck' ? at : -1)).filter((at) => at >= 0 && (before[at + 1]?.from ?? askedAt) < askedAt).at(-1)
+  return yours === undefined ? startedAt : before[yours + 1]!.from
+}
 export const yourTurn = (state: State): number => state.requests.filter(isPending).length
 
 /** Pending payment lines nobody has decided about yet. */

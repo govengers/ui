@@ -13,7 +13,7 @@ import TurnBar from '../parts/TurnBar.vue'
 import { useWords } from '../parts/words'
 import { requestMarks } from '../marks'
 import { linkTo } from '../routes'
-import { amountOf, isPending, wordsOf, type DeskRow } from '../rules/desk'
+import { amountOf, isPending, wordsOf, type DeskRow, workedFrom } from '../rules/desk'
 import type { Request } from '../model'
 import { find } from '../rules/tables'
 import { useStore } from '../store'
@@ -84,7 +84,7 @@ const change = computed(() => linkTo('agents.detail', { id: props.row.agent.id }
           <strong v-if="amount !== null" class="amount">{{ euro(amount) }}</strong>
           <span>{{ request.lead }}</span>
         </p>
-        <TurnBar v-if="!closed" :agent="row.agent.name" :from="row.run.startedAt" :asked="request.askedAt" :due="request.due" />
+        <TurnBar v-if="!closed" :agent="row.agent.name" :from="workedFrom(row.run, request)" :asked="request.askedAt" :due="request.due" />
         <p v-else class="decided">
           <StateMark :mark="requestMarks[request.state]" />
           {{ t(`agents.desk.decided.${request.state}`, { name: name(request.decidedBy), time: when(request.decidedAt!) }) }}

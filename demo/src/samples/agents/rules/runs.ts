@@ -2,7 +2,7 @@
 // the simulation both go through here, so a run always has one running step at most and costs what its steps cost.
 import { stepsFor } from '../data/steps'
 import type { Cents, Entry, Id, Moment, Run, RunState, State, Step } from '../model'
-import { add, find, get, set } from './tables'
+import { add, find, get, nextId, set } from './tables'
 import { costOf, spend } from './tokens'
 
 /** Whose turn it is. */
@@ -64,7 +64,7 @@ export function finish(state: State, id: Id, line: string, at: Moment, results =
 
 /** One line of history. */
 export function log(state: State, entry: Omit<Entry, 'id'>): State {
-  return add(state, 'entries', { id: `E-${state.entries.length + 1}`, ...entry })
+  return add(state, 'entries', { id: nextId(state, 'entries', 'E-'), ...entry })
 }
 export const you = (state: State): Id => state.fleet[0]!.you
 export const nameOf = (state: State, id: Id | null): string => find(state, 'people', id)?.name ?? find(state, 'agents', id)?.name ?? ''

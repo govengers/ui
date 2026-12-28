@@ -63,7 +63,7 @@ const decline: Answering = (state, request, { reason = '' }, at) => {
   const settled = settle(state, request, 'declined', 'decline', at, reason)
   const logged = log(settled, at, `Declined: ${request.short.replace('{n} ', '')}`, { run: request.run })
   const left = others(state, request).length
-  const next = left > 0 ? turn(logged, request.run, 'yours', `${left} still ${left === 1 ? 'waits' : 'wait'} for you`, at) : turn(logged, request.run, 'declined', declinedLine[request.body.kind], at)
+  const next = left > 0 ? turn(logged, request.run, 'yours', `${left} still ${left === 1 ? 'waits' : 'wait'} for you`, at) : turn(logged, request.run, 'declined', request.body.kind === 'question' && request.body.stopped !== undefined ? 'Stopped, the other refunds were not paid' : declinedLine[request.body.kind], at)
   return done(countAsked(next, request, 'declined'), 'declined', { title: request.short.replace('{n} ', '') })
 }
 const declinedLine: Record<Request['body']['kind'], string> = {
@@ -124,6 +124,7 @@ const accept: Record<Request['body']['kind'], Answering> = {
     const option = body.options.find(({ id }) => id === answer)
     const words = option?.label ?? text.trim()
     if (words === '') return refuse('answer', undefined, 'answer')
+    if (body.stopped !== undefined) return payOn(state, request, body.stopped, words, at)
     const answered = log(settle(state, request, 'answered', words, at), at, `Answered: ${words}`, { run: request.run })
     return done(countAsked(goOn(answered, request, at, `"${words}", finishes the draft`, { doing: 'Finishing the draft', done: 'Finished the draft', seconds: 6, line: option?.id === 'cancel' ? 'Draft with 41 sailings is ready for printing' : 'Draft with 42 sailings is ready for printing', results: 1 }), request, 'approved'), 'answered', { answer: words })
   },
@@ -164,6 +165,15 @@ const accept: Record<Request['body']['kind'], Answering> = {
     const approved = log(settle(state, request, 'approved', 'approve', at), at, `Approved the notice to ${body.count} bookings`, { run: request.run })
     return done(countAsked(goOn(approved, request, at, 'Waits 10 seconds, then sends', { doing: `Writing to ${body.count} bookings`, done: `Wrote to ${body.count} bookings`, seconds: 6, line: `${body.count} bookings told by e-mail and text message`, results: 1 }), request, 'approved'), 'sent', { n: body.count })
   },
+}
+/** Payments that had stopped at one line go on without it. */
+function payOn(state: State, request: Request, { request: id, line }: { request: Id; line: Id }, words: string, at: Moment): Outcome {
+  const { body } = get(state, 'requests', id)
+  if (body.kind !== 'payments') return refuse('gone')
+  const lines = body.lines.map((each) => (each.id === line ? { ...each, choice: 'leave' as const } : each))
+  const left = set(settle(state, request, 'answered', words, at), 'requests', id, { body: { ...body, lines } })
+  const waiting = turn(left, request.run, 'working', 'Waits 10 seconds, then pays the others', at, { progress: { done: body.paid, of: kept(lines).length } })
+  return done(plan(log(waiting, at, `Answered: ${words}`, { run: request.run }), at + grace, 'pay', request.run, { request: id, on: 1 }), 'answered', { answer: words })
 }
 export const lastFour = (account: string): string => account.replace(/\s/g, '').slice(-4)
 

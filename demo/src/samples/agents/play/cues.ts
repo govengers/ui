@@ -3,9 +3,9 @@
 import { decideRequest } from '../commands/desk'
 import { changedFiles } from '../data/today'
 import { paymentFiles } from '../data/files'
-import { paymentReview, restart } from '../data/requests'
+import { paymentReview, refusedRefund, restart } from '../data/requests'
 import { testTakes } from '../data/cases'
-import type { Cue, Moment, RefundLine, State } from '../model'
+import type { Cue, Moment, RefundLine, Request, State } from '../model'
 import { kept, sumOf } from '../rules/fares'
 import { changeOf } from '../rules/lines'
 import { charge, endStep, finish, hear, lastStep, nextStep, planTo, turn } from '../rules/runs'
@@ -48,13 +48,13 @@ export const handlers: Record<string, Handler> = {
   },
   askReview(state, { at }) {
     const asked = nextStep(state, 'R-2419', { at, seconds: 4, cents: 21, kind: 'question', doing: 'Asking for a review', done: 'Asked for a review' })
-    return turn(planTo(add(asked, 'requests', paymentReview(at)), 'R-2419', 'Ask for a review'), 'R-2419', 'yours', 'Tested, waits for a review', at)
+    return turn(planTo(add(asked, 'requests', paymentReview(nextId(state, 'requests', 'A-'), at)), 'R-2419', 'Ask for a review'), 'R-2419', 'yours', 'Tested, waits for a review', at)
   },
 
   /** Night watch has found the slow server and asks. */
   findCause(state, { at }) {
     const found = nextStep(state, 'R-2421', { at, seconds: 3, cents: 6, kind: 'question', doing: 'Asking whether to restart server 2', done: 'Asked whether to restart server 2' }, { back: 'Servers 1 and 3 answer in 0.4 s, server 2 in 6.8 s. Its memory is 97 % full.' })
-    return turn(planTo(add(found, 'requests', restart(at)), 'R-2421', 'Remove the cause'), 'R-2421', 'yours', 'Server 2 is the cause, waits for your yes', at)
+    return turn(planTo(add(found, 'requests', restart(nextId(state, 'requests', 'A-'), at)), 'R-2421', 'Remove the cause'), 'R-2421', 'yours', 'Server 2 is the cause, waits for your yes', at)
   },
 
   /** The booking system answers again; Refund clerk reads the 19 bookings of the 17:40. */
@@ -77,10 +77,16 @@ export const handlers: Record<string, Handler> = {
     const lines = kept(request.body.lines)
     const paid = request.body.paid + 1
     const line = lines[paid - 1] as RefundLine
+    // The one it was unsure about, paid all the same.
+    if (line.doubt !== null) return bankRefuses(state, request, line, lines, at)
     let next = set(state, 'requests', request.id, { body: { ...request.body, paid } })
-    if (paid === 1) next = nextStep(next, run!, { at, seconds: null, doing: `Paying ${count(lines.length, refunds)}`, done: `Paid ${count(lines.length, refunds)}`, asked: `${lines.length} bookings, ${euros(sumOf(lines))}` })
+    // At the first one, and where it goes on after a stop.
+    if (paid === 1 || given['on'] !== undefined) {
+      const rest = lines.slice(paid - 1)
+      next = nextStep(next, run!, { at, seconds: null, doing: `Paying ${count(rest.length, refunds)}`, done: `Paid ${count(rest.length, refunds)}`, asked: `${rest.length} bookings, ${euros(sumOf(rest))}` })
+    }
     next = say(set(next, 'steps', lastStep(next, run!)!.id, { back: `${line.id} ${line.guest} paid` }), run!, 'Paying refunds', paid, lines.length)
-    if (paid < lines.length) return plan(next, at + 2 * second, 'pay', run, given)
+    if (paid < lines.length) return plan(next, at + 2 * second, 'pay', run, { request: request.id })
     const writing = nextStep(next, run!, { at: at + second, seconds: null, cents: 7, doing: `Writing to ${lines.length} guests`, done: `Wrote to ${lines.length} guests` })
     return plan(turn(planTo(writing, run!, 'Write to the guests'), run!, 'working', `Writing to ${lines.length} guests`, at), at + 6 * second, 'refunded', run, given)
   },
@@ -149,6 +155,14 @@ export const handlers: Record<string, Handler> = {
     const next = set(state, 'tests', test.id, { done, state: done < of ? 'running' : 'done' })
     return done < of ? plan(next, at + (testTakes * second) / of, 'caseBack', null, given) : next
   },
+}
+
+/** A payment does not go through: what was paid stays paid, the rest waits for a person. */
+function bankRefuses(state: State, { id, run }: Request, line: RefundLine, lines: readonly RefundLine[], at: Moment): State {
+  const paid = lines.indexOf(line)
+  const tried = nextStep(state, run, { at, seconds: 5, state: 'failed', kind: 'error', doing: `Paying ${line.id}`, done: `Could not pay ${line.id}, two tries`, back: 'The bank: "Card replaced on 12 Nov, no payment to the old one."' }, { state: 'stopped', done: `Paid ${paid} of ${lines.length} refunds` })
+  const asked = add(tried, 'requests', refusedRefund({ id: nextId(state, 'requests', 'A-'), run, at, of: id, line, paid, left: count(lines.length - paid - 1, refunds) }))
+  return turn(asked, run, 'stuck', `${paid} of ${lines.length} paid, the bank refused ${line.id}`, at)
 }
 
 function testFails(state: State, at: Moment): State {
