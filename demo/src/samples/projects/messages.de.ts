@@ -163,7 +163,7 @@ export const de: Same<typeof en> = {
     since: '{issues} fertig seit {day}', teams: 'Teams', allTeams: 'Alle Teams',
     label: 'Arbeitstage, bis eine Aufgabe fertig ist', axis: 'Arbeitstage', counted: 'Fertig', open: 'Jetzt offen', half: 'Die Hälfte in {days}', most: '85 von 100 in {days}', tooFew: 'Zu wenige fertige Aufgaben für eine Aussage ({n} von {enough}).',
     late: 'Seit mehr als {days} offen', lateText: '85 von 100 Aufgaben waren bis dahin fertig.', lateNone: 'Im Moment dauert nichts so lange.', took: 'Aufgaben von {days}', back: 'Was zu lange dauert', planned: '{days} geplant', doing: 'in Arbeit', review: 'zur Prüfung bei {name}',
-    cycles: 'Alle Teams schaffen {days} im Zyklus', cyclesText: 'Im Durchschnitt der letzten drei', chart: 'Fertige und nicht fertige Tage je Zyklus', done: 'Fertig', left: 'Nicht fertig', average: 'Durchschnitt', toCycle: 'Zyklus {number} öffnen',
+    cycles: 'Alle Teams schaffen {days} im Zyklus', cyclesText: 'Im Durchschnitt der letzten drei', chart: 'Fertige und nicht fertige Tage je Zyklus', done: 'Fertig', left: 'Nicht fertig', average: 'Durchschnitt', toCycle: 'Aufgaben ansehen', toCycleLong: 'Aufgaben ansehen, Zyklus {number}',
   },
   timeline: {
     title: 'Zeitplan', phase: 'Phase und ihr letzter Tag', plan: 'Plan der Projekte',

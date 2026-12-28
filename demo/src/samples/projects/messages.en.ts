@@ -167,7 +167,7 @@ export const en = {
     since: '{issues} finished since {day}', teams: 'Teams', allTeams: 'All teams',
     label: 'Working days until an issue is done', axis: 'Working days', counted: 'Finished', open: 'Open now', half: 'Half within {days}', most: '85 of 100 within {days}', tooFew: 'Too few finished issues for a statement ({n} of {enough}).',
     late: 'Open for more than {days}', lateText: '85 of 100 issues were done by then.', lateNone: 'Nothing takes that long at the moment.', took: 'Issues of {days}', back: 'What takes too long', planned: '{days} planned', doing: 'in progress', review: 'with {name} for review',
-    cycles: 'All teams finish {days} a cycle', cyclesText: 'On average of the last three', chart: 'Days done and not done per cycle', done: 'Done', left: 'Not done', average: 'Average', toCycle: 'Open cycle {number}',
+    cycles: 'All teams finish {days} a cycle', cyclesText: 'On average of the last three', chart: 'Days done and not done per cycle', done: 'Done', left: 'Not done', average: 'Average', toCycle: 'Show its issues', toCycleLong: 'Show its issues, cycle {number}',
   },
   timeline: {
     title: 'Timeline', phase: 'Phase, and its last day', plan: 'Plan of the projects',

@@ -20,9 +20,8 @@ import { formatNumber } from '../../../../ui/format'
 import { to } from './areas'
 import { useCommands } from './commands'
 import BurnUp from './cycle/BurnUp.vue'
-import ByTeam from './cycle/ByTeam.vue'
+import Below from './cycle/Below.vue'
 import CloseCycle from './cycle/CloseCycle.vue'
-import CycleDay from './cycle/CycleDay.vue'
 import OpenIssues from './cycle/OpenIssues.vue'
 import Outcome from './cycle/Outcome.vue'
 import Room from './cycle/Room.vue'
@@ -66,6 +65,8 @@ const body = useTemplateRef<HTMLElement>('body')
 /** Course and list side by side: then the page stands, and the list scrolls beside the chart it changes. */
 const wide = useRoom(body, 54)
 provideOpening(() => !wide.value)
+/** What the chart is asked about stands at the chart. With one column the rest comes after what can wait. */
+const below = computed(() => (page.value === undefined || head.value === 'ahead' ? undefined : wide.value || day.value !== null ? 'chart' : 'list'))
 
 const title = computed(() => {
   if (report.value === undefined || head.value === undefined) return t('projects.cycle.other', { number: shown.value })
@@ -133,10 +134,6 @@ useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the ques
     </PageHeader>
     <Banner v-if="error && !gone" variant="danger">{{ explain(error) }}<template #action><Button size="sm" @click="retry()">{{ t('ui.retry') }}</Button></template></Banner>
 
-    <!-- Before the rest: what stands last on this page takes the height that is left. -->
-    <CloseCycle v-if="whole.data.value && whole.data.value.report.state === 'current'" v-model="closing" :page="whole.data.value" @closed="go" />
-    <IssuePane />
-
     <EmptyState v-if="head === 'empty'" kind="first-use" :title="t('projects.cycle.title.empty', { number: shown })" :description="t('projects.cycle.emptyText')">
       <template #action><Button variant="primary" data-action="createIssue" @click="create({ cycle: shown })"><template #icon><Icon name="plus" /></template>{{ t('projects.frame.newIssue') }}</Button></template>
     </EmptyState>
@@ -146,26 +143,24 @@ useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the ques
     <div v-else-if="!error" ref="body" class="cycle" data-panes :data-beside="wide || undefined">
       <div class="course">
         <Room v-if="report && head === 'ahead'" :report="report" :ticked="ticked" />
-        <template v-else>
-          <BurnUp v-model:day="day" class="chart" :report="report" :after="after" />
-          <ByTeam v-if="page && head === 'closed' && day === null" v-model="team" class="changes" :page="page" />
-          <CycleDay v-else-if="page && (day !== null || page.report.changes.length > 0)" v-model:day="day" class="changes" :page="page" />
-        </template>
+        <BurnUp v-else v-model:day="day" :report="report" :after="after" />
+        <Below v-if="page && below === 'chart'" v-model:day="day" v-model:team="team" class="changes" :page="page" />
       </div>
       <Outcome v-if="page && head === 'closed'" class="issues" :page="page" :brief="!wide" :of="`${shown} ${team}`" />
       <OpenIssues v-else v-model:selected="selected" class="issues" :page="page" :after="after" :ticked="ticked" :of="`${shown} ${team}`" />
+      <Below v-if="page && below === 'list'" v-model:day="day" v-model:team="team" class="changes" :page="page" />
+      <IssuePane />
     </div>
+    <CloseCycle v-if="whole.data.value && whole.data.value.report.state === 'current'" v-model="closing" :page="whole.data.value" @closed="go" />
   </Page>
 </template>
 
 <style scoped>
-/* One under the other: the course, what can wait, what has changed. */
-.cycle { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-grid-gap); }
-.cycle:not([data-beside]) > .course { display: contents; }
-.cycle:not([data-beside]) .changes { order: 1; }
+.cycle, .course { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--ui-grid-gap); }
 /* Side by side the page stands: the list scrolls and the chart stays in sight. */
 .cycle[data-beside] { grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(23rem, 36%, 30rem); max-width: 100rem; }
-.cycle[data-beside] > .course { display: grid; align-content: start; gap: var(--ui-grid-gap); overflow-y: auto; }
-.cycle[data-beside] > .issues { min-height: 0; }
+.cycle[data-beside] > .course { overflow-y: auto; }
+/* Both begin under the line of the tabs, which is the rule of both. */
+.cycle[data-beside] > .issues { min-height: 0; --ui-card-rule: transparent; --ui-card-lead: 0px; }
 .cycle[data-beside] > .issues :deep(.ui-card__body) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 </style>

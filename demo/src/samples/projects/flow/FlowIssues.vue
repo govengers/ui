@@ -52,5 +52,5 @@ const title = computed(() => (props.flow === undefined ? t('projects.flow.back')
 </template>
 
 <style scoped>
-.issues { --ui-list-p: var(--ui-card-p); }
+.issues { --ui-list-p: calc(var(--ui-card-p) * var(--ui-card-box)); --ui-list-ground: color-mix(in srgb, var(--ui-card-ground) calc(var(--ui-card-box) * 100%), var(--ui-bg)); }
 </style>
