@@ -140,7 +140,7 @@ export function diffWords(before: string, after: string): Segment[] {
     if (x < a.length) push('same', a[x]!)
     ;[i, j] = [x + 1, y + 1]
   }
-  return calm(raw)
+  return whole(calm(raw))
 }
 
 /** A space or a comma that happens to be equal between two new words belongs to the change: one mark, not five. */
@@ -167,6 +167,22 @@ function calm(segments: readonly Segment[]): Segment[] {
   })
   flush()
   return out
+}
+/** A sentence takes its own full stop along, not that of the one before: "The rest is due." came in, not ". The rest is due". */
+function whole(segments: Segment[]): Segment[] {
+  segments.forEach((change, at) => {
+    const [before, after] = [segments[at - 1], segments[at + 1]]
+    if (change.kind === 'same' || before?.kind !== 'same' || after?.kind !== 'same' || !wordy(change.text)) return
+    for (;;) {
+      const sign = String.fromCodePoint(change.text.codePointAt(0)!)
+      // Something equal stays between this change and the next one.
+      if (wordy(sign) || !after.text.startsWith(sign) || (after.text === sign && at + 2 < segments.length)) return
+      before.text += sign
+      change.text = change.text.slice(sign.length) + sign
+      after.text = after.text.slice(sign.length)
+    }
+  })
+  return segments.filter(({ text }) => text !== '')
 }
 /** After the gap both sides go on changing. */
 const twoSided = (segments: readonly Segment[], at: number): boolean => segments[at + 1]?.kind === 'removed' && segments[at + 2]?.kind === 'added'

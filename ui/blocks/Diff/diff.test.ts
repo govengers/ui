@@ -14,6 +14,12 @@ test('words that change together are one mark, also over the space between them'
   expect(marked('', 'new')).toBe('[+new+]')
 })
 
+test('a sentence that came in takes its own full stop along', () => {
+  expect(marked('The fee is paid.', 'The fee is paid. The rest is due.')).toBe('The fee is paid.[+ The rest is due.+]')
+  expect(marked('One. Three.', 'One. Two. Three.')).toBe('One. [+Two. +]Three.')
+  expect(marked('He is ill.', 'He is ill 😀.')).toBe('He is ill[+ 😀+].')
+})
+
 test('the longest common part is found between equal ends', () => {
   expect(matches([...'abcxyz'], [...'abqyz'])).toEqual([[0, 0], [1, 1], [4, 3], [5, 4]])
   expect(matches([], ['a'])).toEqual([])
