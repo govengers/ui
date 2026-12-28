@@ -52,6 +52,16 @@ describe('down', () => {
     send('pointerup', 100, 130, 4)
     expect(gone).toEqual(['down'])
   })
+  test('a flick so quick that it is a single step leaves; a finger that rested first does not', () => {
+    start(['down'])
+    send('pointermove', 100, 160, 24)
+    send('pointerup', 100, 160, 4)
+    expect(gone).toEqual(['down'])
+    start(['down'])
+    send('pointermove', 100, 160, 600)
+    send('pointerup', 100, 160, 4)
+    expect(gone).toEqual(['down'])
+  })
   test('further up than it stood it gives only a little', () => {
     start(['down'])
     send('pointermove', 100, 150)

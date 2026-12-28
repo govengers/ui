@@ -47,8 +47,10 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
 
   function up(now: PointerEvent): void {
     if (now.pointerId !== pointerId) return
-    const [first, last] = [trail.find(({ at }) => now.timeStamp - at < 100), trail.at(-1)]
-    const speed = first && last && now.timeStamp > first.at ? (last.by - first.by) / (now.timeStamp - first.at) : 0
+    const recent = trail.filter(({ at }) => now.timeStamp - at < 100)
+    // A quick flick can be a single step: then from where it began.
+    const first = recent.length > 1 ? recent[0]! : { at: event.timeStamp, by: 0 }
+    const speed = recent.length > 0 ? (by - first.by) / Math.max(1, now.timeStamp - first.at) : 0
     const size = way === 'left' || way === 'right' ? element.offsetWidth : element.offsetHeight
     const leaves = way !== undefined && by > 0 && (by > size * enough.share || speed > enough.speed)
     // A mouse sends a click after it, on whatever it was let go over.
