@@ -39,16 +39,35 @@ Do not load:
 |------|-----|
 | `ShortcutSheet.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 
+## Example
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import Button from '@/ui/Button/Button.vue'
+import ShortcutSheet from '@/ui/ShortcutSheet/ShortcutSheet.vue'
+import { useShortcuts } from '@/ui/shortcuts'
+
+const keysOpen = ref(false)
+const drafts = ref(0)
+// Every page registers its own; the sheet lists what is registered now.
+useShortcuts('Invoices', [{ keys: 'c', label: 'New invoice', run: () => { drafts.value += 1 } }])
+</script>
+
+<template>
+  <Button @click="keysOpen = true">Keyboard shortcuts</Button>
+  <p role="status">{{ drafts }} drafts</p>
+  <!-- Once, in src/App.vue. -->
+  <ShortcutSheet v-model="keysOpen" />
+</template>
+```
+
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `modelValue` | `boolean` | `false` | open state (`v-model`): a menu entry can open it |
 | `inline` | `boolean` | `false` | stands open in the page, for docs and previews: no X, and its keys do nothing. The switch in it is the real one |
-
-```vue
-<ShortcutSheet v-model="keysOpen" />
-```
 
 ## Keys
 
