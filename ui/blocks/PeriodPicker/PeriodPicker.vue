@@ -136,8 +136,11 @@ defineExpose({
 .ui-period-picker__pair { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); height: 1lh; min-width: 0; overflow: hidden; }
 .ui-period-picker__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ui-period-picker__versus { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
-/* The sign gives its place to the name on the smallest phones, and where the letters are twice as big. */
+/* The sign gives its place to the name on the smallest phones, and where the letters are twice as big; a button after it still
+   finds room in the row. */
 @media (max-width: 22rem) {
+  .ui-period-picker { gap: 0; }
+  .ui-period-picker .ui-period-picker__trigger { padding-inline: var(--ui-space-2); }
   .ui-period-picker__sign { display: none; }
 }
 /* A phone with large letters: the name has a line of its own, the arrows stand under it. */
