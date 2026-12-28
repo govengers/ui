@@ -153,6 +153,12 @@ test('1.000 on an English page is said to be 1.00: it was a thousand where it wa
   expect(root.querySelector('.ui-money-input__result')).toBeNull()
 })
 
+test('a very large amount is not said to be rounded', async () => {
+  const { root, type, input } = show()
+  await type('100000000000')
+  expect([input.value, root.querySelector('.ui-field__note')]).toEqual(['100,000,000,000.00', null])
+})
+
 test('limits in the words of the amount', async () => {
   const { type, value, said } = show({ min: 100, max: 238000 })
   await type('2400')

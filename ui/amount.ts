@@ -222,7 +222,11 @@ export function useTypedAmount(options: {
   const text = computed(() => typed.value ?? (units.value === null ? '' : formatAmount(units.value, locale(), digits(), inside.value, options.least?.())))
   const read = computed(() => (typed.value === null ? units.value : parse(typed.value, digits(), options.up?.())))
   /** The text to three decimals more, in units: 12.4 pieces are 12.4 here. */
-  const exact = computed(() => (typed.value === null ? undefined : (parse(typed.value, digits() + 3) ?? NaN) / 1000))
+  const exact = computed(() => {
+    const finer = typed.value === null ? undefined : parse(typed.value, digits() + 3)
+    // An amount too large to be counted that finely was not rounded.
+    return typeof finer === 'number' ? finer / 1000 : undefined
+  })
   /** What it comes to; undefined where nothing does. */
   const settled = computed(() => (typeof read.value === 'number' && typed.value !== null && options.settle ? options.settle(read.value) : read.value))
   /** What the page gets for it. */
