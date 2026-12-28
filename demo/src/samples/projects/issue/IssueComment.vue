@@ -1,12 +1,11 @@
 <script setup lang="ts">
 // Where the next word on an issue is written: `@` names a colleague, who finds the question on Today.
 // An answer that needs a word (talk.ts) says so here. What was begun stays with its issue.
-import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
 import type { ComposerTrigger } from '../../../../../ui/blocks/Composer/composer'
 import { useShortcuts } from '../../../../../ui/shortcuts'
-import { useLift } from '../parts/lift'
 import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
 import { openQuestion } from '../rules/today'
@@ -27,7 +26,6 @@ const triggers = computed((): ComposerTrigger[] => [{ sign: '@', label: t('proje
 const field = useTemplateRef<InstanceType<typeof Composer>>('field')
 onMounted(() => { talk.field = field.value ?? undefined })
 onBeforeUnmount(() => { talk.field = undefined })
-useLift(computed(() => (props.stays ? (field.value as ComponentPublicInstance | null)?.$el as HTMLElement | undefined : undefined)))
 watch(() => [talk.word, issue.value.id], () => { talk.missing = '' })
 useShortcuts(() => t('projects.nav.issue'), () => [{ keys: 'r', label: label.value, run: () => talk.ask() }])
 </script>
