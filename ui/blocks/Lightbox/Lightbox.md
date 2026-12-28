@@ -56,10 +56,10 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `modelValue` | `string` | none | `v-model`: the `id` of the one that is shown, undefined while closed |
-| `items` | `LightboxItem[]` | required | in the order of the page. When the one that is shown leaves the list, the next one moves up |
+| `items` | `LightboxItem[]` | required | in the order of the page. When the one that is shown leaves the list, also in place, the next one moves up |
 | `label` | `string` | required | what they are together: "Pictures of job 2214" |
 
-An item: `id`, `name`, and for a picture `src` and `alt`. `thumb` is a small one, for the strip and until the large one is
+An item: `id`, `name`, and for a picture `src`, one a browser draws, and `alt`. `thumb` is a small one, for the strip and until the large one is
 there. `width` and `height` at 100%, where the server knows them, say its size before it is loaded. `size` in bytes,
 `type`, and `href` for a Button to save it.
 
@@ -88,7 +88,8 @@ there. `width` and `height` at 100%, where the server knows them, say its size b
 
 A press on the dark ground beside the picture closes; at the sides the whole height is the step to the one before and
 after. A double click or two taps go to 100% where one pointed, and back. Ctrl or Cmd with the wheel and a pinch zoom, a
-mouse pulls. On a phone a swipe to the side goes on, one down closes; the strip below does the same with taps.
+mouse pulls. On a phone a swipe to the side goes on, one down closes, a second finger makes it a pinch; the strip
+below and the two Buttons on the picture do the same with taps.
 
 ## Motion
 
@@ -103,5 +104,7 @@ A modal dialog with `label` as its name. The strip is a list of Buttons with the
 ## Gotchas
 
 - Put it once beside the list, not one into each tile.
-- HEIC and TIFF are drawn by no browser: with their `type` the name and Download stand there instead.
+- Its slots are on the page only while it is open: a document in it starts at its first page each time.
+- HEIC and TIFF are drawn by hardly any browser: give the JPEG the server made of one as `src`, the original as `href`. Without `src`,
+  or when it does not load, the name and Download stand there.
 - Keys of a piece in the slot work, too: a PageViewer with `main` turns its pages with `[` and `]`.

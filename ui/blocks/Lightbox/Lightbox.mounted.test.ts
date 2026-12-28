@@ -1,7 +1,7 @@
 // Lightbox mounted: from one to the next by keys, what happens when the one that is shown goes, what
 // stands there without a picture, and where the focus is afterwards. The flight is arithmetic.
 import { afterEach, expect, test } from 'bun:test'
-import { createCommentVNode, defineComponent, h, ref, type Component } from 'vue'
+import { createCommentVNode, defineComponent, h, reactive, ref, type Component } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { covering } from './flight'
 import Lightbox, { type LightboxItem } from './Lightbox.vue'
@@ -112,17 +112,51 @@ test('the strip takes a small page where the slot draws one', async () => {
   expect([...dialog().querySelectorAll('.ui-lightbox__small')].map((one) => one.firstElementChild?.tagName)).toEqual(['IMG', 'I', 'IMG'])
 })
 
-test('after the flight home a document is cut off at the edge of its room again', async () => {
-  mountPage()
-  shown.value = 'a'
-  await settle()
-  shown.value = undefined
-  await settle()
-  const stage = dialog().querySelector<HTMLElement>('.ui-lightbox__stage')!
-  stage.dataset['flying'] = ''
+test('closed, nothing of it stays: what was in the slot is gone, and the same picture loads again', async () => {
+  let there = 0
+  const Film = defineComponent({ mounted: () => { there += 1 }, unmounted: () => { there -= 1 }, render: () => h('p', 'A film') })
+  mountPage({ item: () => h(Film) })
   shown.value = 'b'
   await settle()
-  expect(stage.dataset['flying']).toBeUndefined()
+  expect(there).toBe(1)
+  shown.value = undefined
+  await settle()
+  expect([there, dialog().childElementCount]).toEqual([0, 0])
+  const image = (): HTMLElement => dialog().querySelector<HTMLElement>('.ui-lightbox__picture > img:last-of-type')!
+  shown.value = 'a'
+  await settle()
+  const first = image()
+  shown.value = undefined
+  await settle()
+  shown.value = 'a'
+  await settle()
+  // Another element: the old one had said long ago that it is there, and would not say it again.
+  expect(image()).not.toBe(first)
+})
+
+test('one that is taken out of the same list goes, too', async () => {
+  mountPage()
+  items.value = reactive([...files]) as LightboxItem[]
+  shown.value = 'b'
+  await settle()
+  items.value.splice(1, 1)
+  await settle()
+  expect(shown.value).toBe('c')
+})
+
+test('the picture the server made of a HEIC is shown; where it does not load, no Retry is offered for what no browser draws', async () => {
+  mountPage()
+  items.value = [{ id: 'h', name: 'attic.heic', type: 'image/heic', src: '/attic.jpg', href: '/attic.heic' }]
+  shown.value = 'h'
+  await settle()
+  expect(dialog().querySelector('.ui-lightbox__picture > img')!.getAttribute('src')).toBe('/attic.jpg')
+  expect(dialog().querySelectorAll('a[download]')).toHaveLength(1)
+  dialog().querySelector('.ui-lightbox__picture > img')!.dispatchEvent(new Event('error'))
+  await settle()
+  expect(dialog().textContent).toContain('No preview')
+  expect(dialog().textContent).not.toContain('Retry')
+  // Once: the bar steps back while the file itself offers it.
+  expect(dialog().querySelectorAll('a[download]')).toHaveLength(1)
 })
 
 test('a large picture covers its tile as the tile covers itself: the middle, the rest cut off', () => {

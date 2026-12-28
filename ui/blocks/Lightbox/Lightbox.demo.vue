@@ -2,7 +2,9 @@
 import { ref } from 'vue'
 import Lightbox, { type LightboxItem } from './Lightbox.vue'
 import Button from '../../Button/Button.vue'
+import Icon from '../../Icon/Icon.vue'
 import FileTile from '../../FileTile/FileTile.vue'
+import { offerFile, profileFile } from '@/papers/files'
 import PagePaper from '../PageViewer/PagePaper.vue'
 import PageViewer from '../PageViewer/PageViewer.vue'
 import OfferPage from '@/papers/OfferPage.vue'
@@ -22,22 +24,25 @@ const facts: Record<string, { by: string; when: string; note: string }> = {
 }
 const items: LightboxItem[] = [
   { id: 'before', name: 'street-side-before.jpg', src: before, alt: 'An old box window with flaking paint', width: 1200, height: 800, size: 2_914_304, href: before },
-  { id: 'sill', name: 'sill-second-floor-left.jpg', src: sill, alt: 'Rotten wood under a window sill, opened with a chisel', width: 1200, height: 800, size: 3_187_712, href: sill },
+  { id: 'sill', name: 'sill-second-floor-left.jpg', src: sill, alt: 'Rotten wood under a window sill, with a folding rule laid against it', width: 1200, height: 800, size: 3_187_712, href: sill },
   { id: 'bench', name: 'sash-7-new-corner.jpg', src: bench, alt: 'A window sash on a workbench with a new lower rail', width: 1200, height: 800, size: 2_402_816, href: bench },
   { id: 'after', name: 'street-side-after.jpg', src: after, alt: 'The same window, repaired and painted', width: 1200, height: 800, size: 2_610_176, href: after },
-  { id: 'offer', name: 'Offer 2214 box windows.pdf', size: 184_320, type: 'application/pdf', href: '#offer' },
-  { id: 'section', name: 'profile-1905-rev-C.dwg', size: 921_600, href: '#section' },
+  { id: 'offer', ...offerFile },
+  { id: 'section', ...profileFile },
 ]
 const shown = ref<string>()
+/** The pictures that go into the offer. */
+const used = ref<readonly string[]>([])
+const use = (id: string): void => { used.value = used.value.includes(id) ? used.value.filter((one) => one !== id) : [...used.value, id] }
 
-const lost: LightboxItem[] = [{ id: 'lost', name: 'attic.jpg', src: '/not-there.jpg', size: 1_204_000, href: '#attic' }]
+const lost: LightboxItem[] = [{ id: 'lost', name: 'attic.jpg', src: '/not-there.jpg', size: 1_204_000 }]
 const alone = ref<string>()
 </script>
 
 <template>
   <div class="demo">
     <section>
-      <h2>What belongs to a job</h2>
+      <h2>Files of a job</h2>
       <div class="grid">
         <FileTile v-for="item in items" :key="item.id" shape="tile" :name="item.name" :size="item.size" :src="item.src" :data-lightbox="item.id" @open="shown = item.id">
           <template v-if="item.id === 'offer'" #picture><PagePaper thumb class="page"><OfferPage :number="1" /></PagePaper></template>
@@ -52,14 +57,14 @@ const alone = ref<string>()
           <div class="facts">
             <p>{{ facts[item.id]!.note }}</p>
             <p class="quiet">{{ facts[item.id]!.by }}<br>{{ facts[item.id]!.when }}</p>
-            <Button v-if="item.src" size="sm">Use in the offer</Button>
+            <Button v-if="item.src" size="sm" @click="use(item.id)"><template v-if="used.includes(item.id)" #icon><Icon name="check" /></template>{{ used.includes(item.id) ? 'Added to the offer' : 'Add to the offer' }}</Button>
           </div>
         </template>
       </Lightbox>
     </section>
 
     <section>
-      <h2>One picture, and it did not load</h2>
+      <h2>A picture that does not load</h2>
       <Button @click="alone = 'lost'">Show the attic</Button>
       <Lightbox v-model="alone" :items="lost" label="Attic" />
     </section>

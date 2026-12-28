@@ -80,11 +80,16 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
   function cancel(now: PointerEvent): void {
     if (now.pointerId === pointerId) end()
   }
+  /** A second finger makes it a pinch: it comes back, and lifting one of them pushes nothing away. */
+  function another(now: PointerEvent): void {
+    if (now.pointerId !== pointerId) end()
+  }
 
   function end(): void {
     window.removeEventListener('pointermove', move)
     window.removeEventListener('pointerup', up)
     window.removeEventListener('pointercancel', cancel)
+    window.removeEventListener('pointerdown', another, true)
     if (!way) return
     way = undefined
     tell()
@@ -96,5 +101,6 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
   window.addEventListener('pointermove', move)
   window.addEventListener('pointerup', up)
   window.addEventListener('pointercancel', cancel)
+  window.addEventListener('pointerdown', another, true)
   return end
 }

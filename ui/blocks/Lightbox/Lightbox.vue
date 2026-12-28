@@ -6,6 +6,7 @@ import { Comment, computed, Fragment, nextTick, ref, useSlots, watch, type VNode
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import FileFace from '../../FileTile/FileFace.vue'
+import FileName from '../../FileTile/FileName.vue'
 import FileSheet from '../../FileTile/FileSheet.vue'
 import { drawable, kindOf } from '../../FileTile/file'
 import Icon from '../../Icon/Icon.vue'
@@ -66,10 +67,10 @@ const at = computed(() => props.items.findIndex(({ id }) => id === shown.value))
 const last = ref<LightboxItem>()
 const item = computed(() => props.items[at.value] ?? last.value)
 watch(() => props.items[at.value], (now) => { if (now) last.value = now }, { immediate: true })
-// The one that is shown was taken away: the next one moves up, and after the last one it closes.
-watch(() => props.items, (now, before) => {
+// The one that is shown was taken away: the next one moves up, and after the last one it closes. By their ids, for a list may also lose one in place.
+watch(() => props.items.map(({ id }) => id), (now, before) => {
   if (shown.value === undefined || at.value >= 0) return
-  shown.value = now[Math.min(before.findIndex(({ id }) => id === shown.value), now.length - 1)]?.id
+  shown.value = now[Math.min(before.indexOf(shown.value), now.length - 1)]
 })
 const open = computed({ get: () => shown.value !== undefined, set: (on) => { if (!on) shown.value = undefined } })
 /** Back to the tile of the one that was shown last, not to the one it was opened with: there it went. */
@@ -79,7 +80,9 @@ const modal = useModal(dialog, open, { closed: () => {
 } })
 
 // ---- The picture ----
-const isPicture = computed(() => item.value?.src !== undefined && (!item.value.type || kindOf(item.value.name, item.value.type) !== 'image' || drawable(item.value.type)))
+const isPicture = computed(() => item.value?.src !== undefined)
+/** The original of it, that no browser draws: another try will not do either. */
+const undrawable = computed(() => item.value?.type !== undefined && kindOf(item.value.name, item.value.type) === 'image' && !drawable(item.value.type))
 /** Sizes as the files said them, and a guess in the right proportions from the tile until then. */
 const sizes = ref<Record<string, Size>>({})
 const guesses = ref<Record<string, Size & { src: string }>>({})
@@ -91,6 +94,8 @@ const size = computed<Size | undefined>(() => {
 const face = computed(() => ({ name: item.value?.name ?? '', size: item.value?.size, type: item.value?.type, href: item.value?.href }))
 /** A slot for documents knows nothing of a drawing: with only comments in it there is nothing to see. */
 const drawn = (nodes: unknown): boolean => Array.isArray(nodes) && (nodes as VNode[]).some((node) => node.type !== Comment && (node.type !== Fragment || drawn(node.children)))
+/** What stands on the stage: a picture, what the slot draws, or the file with its Download. */
+const shows = (): 'picture' | 'own' | 'face' => (isPicture.value ? (state.value === 'failed' ? 'face' : 'picture') : drawn(slots.item?.({ item: item.value! })) ? 'own' : 'face')
 const placeholder = computed(() => item.value && (item.value.thumb ?? guesses.value[item.value.id]?.src))
 const state = ref<'loading' | 'there' | 'failed'>('loading')
 const tries = ref(0)
@@ -150,15 +155,21 @@ watch(open, async (on) => {
     if (stage.value) delete stage.value.dataset['flying']
   }
   const large = picture()
-  if (!tile || !large || (!on && zoom.beyond.value)) return
-  // What scrolls cuts off: not while it flies over the edge of its box.
-  flying.value = true
-  if (stage.value) stage.value.dataset['flying'] = ''
-  fly(large, tile, on ? 'in' : 'out', on ? undefined : pulled)
-  await Promise.allSettled((large.getAnimations?.() ?? []).map((motion) => motion.finished))
-  if (stage.value && open.value) delete stage.value.dataset['flying']
-  flying.value = false
+  if (tile && large && (on || !zoom.beyond.value)) {
+    // What scrolls cuts off: not while it flies over the edge of its box.
+    flying.value = true
+    if (stage.value) stage.value.dataset['flying'] = ''
+    fly(large, tile, on ? 'in' : 'out', on ? undefined : pulled)
+    await ended(large)
+    if (stage.value && open.value) delete stage.value.dataset['flying']
+    flying.value = false
+  }
+  if (on) return
+  // Gone from the screen: nothing of it stays, or a document in it would still answer to Find and Print.
+  await ended(dialog.value)
+  if (!open.value) last.value = undefined
 }, { flush: 'post' })
+const ended = (element: HTMLElement | null): Promise<unknown> => Promise.allSettled((element?.getAnimations?.() ?? []).map((motion) => motion.finished))
 /** Closed for good: the last flight is taken off, or the picture would stay small. */
 watch(open, (on) => { if (on) { for (const motion of picture()?.getAnimations?.() ?? []) motion.cancel(); pulled = undefined } }, { flush: 'post' })
 
@@ -210,7 +221,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
   <dialog ref="dialog" class="ui-lightbox ui-modal" :aria-label="label" v-bind="modal.bind.value" @keydown.tab="byKey = true">
     <template v-if="item">
       <header class="ui-lightbox__bar">
-        <p class="ui-lightbox__title"><span class="ui-lightbox__name">{{ item.name }}</span><span v-if="items.length > 1" class="ui-lightbox__position">{{ position }}</span></p>
+        <p class="ui-lightbox__title"><FileName class="ui-lightbox__name" :name="item.name" /><span v-if="items.length > 1" class="ui-lightbox__position">{{ position }}</span></p>
         <div v-if="isPicture && state !== 'failed'" class="ui-lightbox__zoom">
           <Button variant="ghost" :label="t('ui.zoomOut')" :disabled="!zoom.smaller.value" @click="zoom.smaller.value && zoom.to(zoom.smaller.value)"><template #icon><Icon name="minus" /></template></Button>
           <Button variant="ghost" class="ui-lightbox__scale" :aria-label="`${percent}, ${t(chosen === 'auto' ? 'ui.actualSize' : 'ui.fitPicture')}`" :disabled="percent === ''" @click="zoom.to(chosen === 'auto' ? 1 : 'auto')">{{ percent }}</Button>
@@ -218,7 +229,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
         </div>
         <div class="ui-lightbox__tools">
           <slot name="actions" :item="item" />
-          <Button v-if="item.href" variant="ghost" :label="t('ui.download')" :href="item.href" :download="item.name"><template #icon><Icon name="download" /></template></Button>
+          <Button v-if="item.href && shows() !== 'face'" variant="ghost" :label="t('ui.download')" :href="item.href" :download="item.name"><template #icon><Icon name="download" /></template></Button>
           <Button v-if="slots.aside" variant="ghost" :label="t('ui.details')" :aria-pressed="facts" @click="facts = !facts"><template #icon><Icon name="info" /></template></Button>
           <Button variant="ghost" data-modal-close :label="t('ui.close')" @click="modal.close"><template #icon><Icon name="x" /></template></Button>
         </div>
@@ -230,16 +241,20 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
             ref="stage" class="ui-lightbox__stage" :data-beyond="(isPicture && zoom.beyond.value) || undefined" :data-turn="flying ? undefined : turn" :data-ring="byKey || undefined" :tabindex="isPicture ? 0 : -1" autofocus role="region" :aria-label="item.name"
             v-on="isPicture ? zoom.on : {}" @pointerdown="press" @pointerup.capture="release" @click="beside" @dblclick="twice"
           >
-            <div v-if="isPicture && state === 'failed'" :key="`failed:${item.id}`" class="ui-lightbox__face">
-              <FileFace v-bind="face" :why="t('ui.pictureNotLoaded')"><Button @click="tries++; state = 'loading'">{{ t('ui.retry') }}</Button></FileFace>
+            <div v-if="shows() === 'face'" :key="`face:${item.id}`" class="ui-lightbox__face">
+              <FileFace v-bind="face" :why="isPicture && !undrawable ? t('ui.pictureNotLoaded') : undefined"><Button v-if="isPicture && !undrawable" @click="tries++; state = 'loading'">{{ t('ui.retry') }}</Button></FileFace>
             </div>
             <div v-else-if="isPicture" :key="item.id" class="ui-lightbox__picture" data-zoomed :style="size ? { inlineSize: `${zoom.width.value}px`, blockSize: `${zoom.height.value}px` } : undefined">
               <img v-if="placeholder && state !== 'there'" :src="placeholder" alt="" class="ui-lightbox__placeholder">
               <img :key="tries" :src="item.src" :alt="item.alt ?? item.name" draggable="false" :data-state="state" @load="loaded" @error="state = 'failed'">
               <span v-if="state === 'loading'" class="ui-lightbox__wait"><Icon name="loader-circle" busy /></span>
             </div>
-            <div v-else-if="drawn($slots.item?.({ item }))" :key="`item:${item.id}`" class="ui-lightbox__own"><slot name="item" :item="item" /></div>
-            <div v-else :key="`face:${item.id}`" class="ui-lightbox__face"><FileFace v-bind="face" /></div>
+            <div v-else :key="`item:${item.id}`" class="ui-lightbox__own"><slot name="item" :item="item" /></div>
+          </div>
+          <!-- For one finger: the bar of a phone has no room for them, and not every hand can pinch. -->
+          <div v-if="shows() === 'picture'" class="ui-lightbox__near">
+            <Button :label="t('ui.zoomOut')" :disabled="!zoom.smaller.value" @click="zoom.smaller.value && zoom.to(zoom.smaller.value)"><template #icon><Icon name="minus" /></template></Button>
+            <Button :label="t('ui.zoomIn')" :disabled="!zoom.larger.value" @click="zoom.larger.value && zoom.to(zoom.larger.value)"><template #icon><Icon name="plus" /></template></Button>
           </div>
           <template v-if="items.length > 1">
             <Button class="ui-lightbox__step" data-way="back" :label="t('ui.previous')" :disabled="at <= 0" @click="go(-1)"><template #icon><Icon name="chevron-left" /></template></Button>
@@ -272,7 +287,7 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
 
 .ui-lightbox__bar { position: relative; z-index: 1; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--ui-space-3); padding: calc(var(--ui-space-2) + env(safe-area-inset-top)) var(--ui-space-3) var(--ui-space-2); }
 .ui-lightbox__title { grid-column: 1; display: flex; align-items: baseline; gap: var(--ui-space-3); min-inline-size: 0; padding-inline-start: var(--ui-space-2); }
-.ui-lightbox__name { min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+.ui-lightbox__name { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .ui-lightbox__position { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
 .ui-lightbox__zoom { grid-column: 2; display: flex; align-items: center; }
 .ui-lightbox__scale { min-inline-size: 4.5rem; justify-content: center; font-variant-numeric: tabular-nums; }
@@ -302,6 +317,8 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
 @keyframes ui-lightbox-turn { from { opacity: 0; translate: calc(var(--_side, 1) * var(--ui-travel-lg)) 0; } }
 @keyframes ui-lightbox-in { from { opacity: 0; } }
 
+.ui-lightbox__near { display: none; position: absolute; inset-block-end: var(--ui-space-3); inset-inline-end: var(--ui-space-3); gap: var(--ui-space-2); }
+
 .ui-lightbox__step { position: absolute; inset-block-start: 50%; translate: 0 -50%; }
 /* Beside a fitted picture the whole height at its side is the step: who just misses the button does not close everything. */
 .ui-lightbox__stage:not([data-beyond]) ~ .ui-lightbox__step::before { content: ''; position: absolute; inset: -50dvh calc(-1 * var(--ui-space-3)); }
@@ -318,10 +335,11 @@ useShortcuts(() => props.label, computed<Shortcut[]>(() => {
 .ui-lightbox__small:focus-visible { opacity: 1; outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @media (hover: hover) { .ui-lightbox__small:hover { opacity: 1; } }
 
-/* A phone: fingers do what the steps and the percent do; what is known about it stands below. */
+/* A phone: a swipe and the strip do what the steps do, the two sizes lie on the picture, and what is known about it stands below. */
 @container (max-width: 48rem) {
   .ui-lightbox__bar { grid-template-columns: minmax(0, 1fr) auto; }
   .ui-lightbox__zoom, .ui-lightbox__step { display: none; }
+  .ui-lightbox__near { display: flex; }
   .ui-lightbox__tools { grid-column: 2; }
   .ui-lightbox__title { flex-direction: column; gap: 0; }
   .ui-lightbox__middle { flex-direction: column; }

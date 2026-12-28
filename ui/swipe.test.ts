@@ -91,7 +91,18 @@ test('sideways either way, also when the finger turns round', () => {
   expect(gone).toEqual(['left'])
 })
 
-test('the browser takes the finger for scrolling, or a second one comes: it comes back', () => {
+test('a second finger makes it a pinch: it comes back, and neither lifted pushes it away', () => {
+  start(['left', 'down'])
+  send('pointermove', 20, 100, 16)
+  expect(element.dataset['swiping']).toBe('')
+  send('pointerdown', 200, 200, 16, { pointerId: 2, isPrimary: false })
+  expect(state()).toEqual(['', '', undefined])
+  send('pointermove', -80, 100, 16)
+  send('pointerup', -80, 100, 4)
+  expect([gone, state()]).toEqual([[], ['', '', undefined]])
+})
+
+test('the browser takes the finger for scrolling: it comes back', () => {
   start(['down'])
   send('pointermove', 100, 300)
   send('pointerup', 500, 500, 10, { pointerId: 2 })
