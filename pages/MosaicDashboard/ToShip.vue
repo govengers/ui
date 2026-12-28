@@ -23,7 +23,7 @@ const more = computed(() => (total.value ?? 0) - items.value.length)
     <BrandPanel :plain="total !== 0" :shape="total === 0 ? 'band' : 'panel'">
       <Says leads :sentence="sentence" :loading="orders.loading.value" />
       <ItemList v-if="total !== 0" class="to-ship__rows" :label="t('home.mosaic.toShip.list')" :items="items" :follow="false" of="paid" :loading="orders.loading.value" :loading-rows="3" :error="orders.error.value && t('ui.emptyFailed')">
-        <template #action="{ item }"><Button size="sm" :variant="item.id === items[0]?.id ? 'primary' : 'secondary'" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: item.number })" :loading="shipping.includes(item.id)" @click="ship(item)">{{ t('home.mosaic.toShip.ship') }}</Button></template>
+        <template #action="{ item }"><Button :variant="item.id === items[0]?.id ? 'primary' : 'secondary'" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: item.number })" :loading="shipping.includes(item.id)" @click="ship(item)">{{ t('home.mosaic.toShip.ship') }}</Button></template>
       </ItemList>
       <Button v-if="blank && total === 0" class="to-ship__next" to="/customers">{{ t('home.mosaic.toShip.customers') }}</Button>
       <RouterLink v-else-if="more > 0" class="to-ship__more" :to="to">{{ t('home.mosaic.more', { n: formatNumber(more, locale) }) }}</RouterLink>
@@ -35,6 +35,10 @@ const more = computed(() => (total.value ?? 0) - items.value.length)
 .to-ship { display: grid; min-width: 0; border-radius: var(--ui-radius-card); overflow: clip; & > :deep(.ui-brand-panel) { border-radius: inherit; } }
 /* The text of the rows stands under the sentence, and what lies under a row reaches past it. */
 .to-ship__rows { --ui-list-p: var(--ui-brand-p); margin-inline: calc(-1 * var(--ui-brand-p)); padding-block-start: var(--ui-space-4); }
+/* The work is read from further away than what the other tiles say about it. */
+.to-ship__rows :deep(:is(.ui-item__title, .ui-item__end)) { font-size: var(--ui-text-md); }
+/* On a phone the name of the customer needs the room beside the word. */
+@container mosaic (max-width: 25rem) { .to-ship__rows :deep(.ui-item__action > .ui-button) { padding-inline: calc(var(--ui-space-1) * 2.5); } }
 /* What went wrong stands as near to its heading as in the other tiles. */
 .to-ship__rows:has(> .ui-item-list__none) { padding-block-start: 0; }
 .to-ship__more { align-self: start; font-size: var(--ui-text-sm); }
