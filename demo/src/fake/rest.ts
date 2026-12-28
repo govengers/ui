@@ -40,7 +40,7 @@ export function createFetch(server: Server): typeof fetch {
         return json(answer.status, answer.payload)
       },
     })),
-    ...Object.values(downloads).map((target): Route => ({ method: 'GET', path: target.path, run: (parameters) => csv(target.target, parameters) })),
+    ...Object.values(downloads).map((target): Route => ({ method: 'GET', path: target.path, run: (parameters) => (server.showing === 'loading' ? new Promise<Response>(() => undefined) : csv(target.target, parameters)) })),
     {
       method: 'POST', path: '/filters', run: (_, request) => {
         const body = bodyOf(request)
@@ -79,10 +79,12 @@ export function createFetch(server: Server): typeof fetch {
     const method = (init.method ?? 'GET').toUpperCase()
     const base = url.pathname.indexOf(basePath)
     const path = base < 0 ? url.pathname : url.pathname.slice(base + basePath.length)
+    const { age } = server
     await wait(server.latency)
     init.signal?.throwIfAborted() // taken back on its way: it never arrives
     if (server.showing === 'offline') throw new TypeError('Failed to fetch')
     try {
+      if (age !== server.age) throw new Refusal('not_found') // the world it was sent to is gone
       for (const route of routes) {
         const pathParameters = route.method === method ? matchPath(route.path, path) : undefined
         if (pathParameters === undefined) continue

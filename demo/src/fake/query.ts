@@ -305,6 +305,8 @@ function strip(node: unknown, name: string): unknown {
 interface SortTerm {
   field: string
   descending: boolean
+  /** Compared as moments: one time may be written in two zones. */
+  time: boolean
 }
 
 function parseSort(fields: readonly FieldMeta[], raw: string | undefined, defaultSort: readonly string[]): SortTerm[] {
@@ -312,12 +314,13 @@ function parseSort(fields: readonly FieldMeta[], raw: string | undefined, defaul
   const seen = new Set<string>()
   return parts.map((part, index) => {
     const name = part.trim().replace(/^-/, '')
-    if (!fields.some((candidate) => candidate.name === name && candidate.sort)) {
+    const meta = fields.find((candidate) => candidate.name === name && candidate.sort)
+    if (!meta) {
       throw new Refusal('invalid_sort', { [`sort[${index}]`]: `unknown or unsortable field "${name}"` })
     }
     if (seen.has(name)) throw new Refusal('invalid_sort', { [`sort[${index}]`]: `field "${name}" appears twice` })
     seen.add(name)
-    return { field: name, descending: part.trim().startsWith('-') }
+    return { field: name, descending: part.trim().startsWith('-'), time: meta.type === 'time' }
   })
 }
 
@@ -331,7 +334,7 @@ function comparator(sort: readonly SortTerm[]): (left: Row, right: Row) => numbe
         if (a == null && b == null) continue
         return a == null ? 1 : -1
       }
-      const order = compareValues(a, b)
+      const order = term.time ? Date.parse(String(a)) - Date.parse(String(b)) : compareValues(a, b)
       if (order !== 0) return term.descending ? -order : order
     }
     return compareValues(left.id, right.id)

@@ -66,6 +66,8 @@ export interface FakeEngine<Tables = any, Shown = any> {
 export interface Server {
   readonly latency: number
   readonly showing: Showing
+  /** One more with every reset: what was sent before it is not done in the world that began since. */
+  readonly age: number
   /** The answer to a read by its socket target. */
   read(target: string, parameters: Record<string, string>): unknown
   /** Runs a call; a key seen before gets its first answer again without running it (D16). */
@@ -95,6 +97,8 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
   let random = createRandom((options.seed ?? 1) + 1)
   const filters = new Map<string, FilterItem>()
   const idempotency = new Map<string, Answer>()
+  /** The uploads that are on their way, by the same keys. */
+  const arriving = new Map<string, Promise<Answer>>()
   /** One more with every reset. */
   let age = 0
   const presences = new Map<string, Map<string, PresenceItem>>()
@@ -268,12 +272,26 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
    * livewire D79), then the handler stores the file, which is pushed before the answer reaches the
    * client, as on a real server.
    */
-  async function receive(name: string, parameters: Record<string, string>, body: unknown, contentType: string | null, key: string | undefined): Promise<Answer> {
+  function receive(name: string, parameters: Record<string, string>, body: unknown, contentType: string | null, key: string | undefined): Promise<Answer> {
+    if (key === undefined) return take(name, parameters, body, contentType)
+    const recorded = idempotency.get(key)
+    // Refused also here, as every change is while that is on show.
+    if (recorded !== undefined && showing !== 'refuse') return Promise.resolve(recorded)
+    const same = arriving.get(key)
+    if (same !== undefined) return same
+    const mine = age
+    const going = take(name, parameters, body, contentType).then((answer) => {
+      if (mine === age) idempotency.set(key, answer)
+      return answer
+    }).finally(() => { if (arriving.get(key) === going) arriving.delete(key) })
+    arriving.set(key, going)
+    return going
+  }
+
+  async function take(name: string, parameters: Record<string, string>, body: unknown, contentType: string | null): Promise<Answer> {
     const definition = world.handlers.uploads[name]
     if (definition === undefined) throw new Refusal('not_found')
     if (showing === 'refuse') throw new Refusal('internal')
-    const recorded = key === undefined ? undefined : idempotency.get(key)
-    if (recorded !== undefined) return recorded
     const part = body instanceof FormData ? body.get('file') : body
     if (!(part instanceof Blob)) throw new Refusal('invalid_request', body instanceof FormData ? { file: 'required' } : { body: 'must be a file' })
     const type = body instanceof FormData ? part.type : (contentType ?? part.type)
@@ -283,15 +301,19 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
     const file = { name: parameters['name'] ?? (part instanceof File ? part.name : 'file'), size: part.size, type, url: URL.createObjectURL(part) }
     const mine = age
     await wait(latency() * 6)
-    if (mine !== age) throw new Refusal('not_found') // the world it was sent to is gone
-    const { result, token } = store.step(() => definition.run(context, parameters, file))
-    const answer: Answer = { status: 201, payload: { ...(result as object), ...(token === undefined ? {} : { undo: token }) } }
-    if (key !== undefined) idempotency.set(key, answer)
-    await wait(latency())
-    return answer
+    try {
+      if (mine !== age) throw new Refusal('not_found') // the world it was sent to is gone
+      const { result, token } = store.step(() => definition.run(context, parameters, file))
+      await wait(latency())
+      return { status: 201, payload: { ...(result as object), ...(token === undefined ? {} : { undo: token }) } }
+    } catch (refusal) {
+      URL.revokeObjectURL(file.url)
+      throw refusal
+    }
   }
 
   function exported(table: string, parameters: Record<string, string>): { columns: string[]; rows: Row[] } {
+    if (showing === 'error') throw new Refusal('internal')
     const fields = fieldsFor(table)
     return { columns: fields.map((field) => field.name), rows: select(rows(table), fields, filterOf(table, parameters), parameters['sort'], definitions[table]?.sort ?? [], clock.now()) }
   }
@@ -324,6 +346,9 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
     get showing() {
       return showing
     },
+    get age() {
+      return age
+    },
     read, call, receive, exported, filterOf, filters, saveFilter, recordOf, display, presences, world: world as World,
     filterable(target) {
       const [name = '', kind = ''] = target.split('.')
@@ -337,6 +362,7 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
     clock.reset()
     random = createRandom((options.seed ?? 1) + 1)
     idempotency.clear()
+    arriving.clear()
     store.replace(seeded())
     world.start?.(context)
   }

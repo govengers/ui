@@ -166,12 +166,38 @@ test('an upload sent twice under one key is one file; one that was on its way wh
   const file = new Blob(['x'], { type: 'image/png' })
   const [first, again] = [await client.upload(uploads.scan, {}, file, { idempotencyKey: 'k1' }), await client.upload(uploads.scan, {}, file, { idempotencyKey: 'k1' })]
   expect([again.id, rows().scans.length]).toEqual([first.id, 2])
+  // Also when the first one is still under way.
+  const both = await Promise.all([1, 2].map(() => client.upload(uploads.scan, {}, file, { idempotencyKey: 'k2' })))
+  expect([both[0]!.id === both[1]!.id, rows().scans.length]).toEqual([true, 3])
   const late = failure(client.upload(uploads.scan, {}, file))
   // Arrived after 5 ms, stored after 30 more.
   await new Promise((resolve) => setTimeout(resolve, 15))
   engine.reset()
   expect((await late as ApiError).code).toBe('not_found')
   expect(rows().scans).toHaveLength(1)
+  end()
+})
+
+test('what was sent before the world began anew does nothing in the new one, by socket or by request', async () => {
+  const { engine, client, connection, rows, end } = open(5)
+  await connection.query(live.unread, {})
+  const before = rows()
+  const sent = [connection.call(calls.lend, { id: 'book-1' }, { reader: 'Nils Öberg' }), client.call(calls.lend, { id: 'book-1' }, { reader: 'Nils Öberg' })].map(failure)
+  engine.reset()
+  expect(await Promise.all(sent)).toEqual([expect.any(Error), expect.any(Error)])
+  expect(rows()).toEqual(before)
+  end()
+})
+
+test('a new row that has the id of a removed one is not taken away with that', async () => {
+  const { engine, client, rows, end } = open()
+  const scan = (name: string) => ({ id: 'scan-9', name, size: 1, status: 'ready' as const, url: null })
+  const token = engine.step(() => engine.store.insert('scans', scan('first')))!
+  engine.step(() => engine.store.remove('scans', 'scan-9'))
+  engine.step(() => engine.store.insert('scans', scan('second')))
+  engine.step(() => engine.store.update('scans', 'scan-9', { size: 2 }))
+  await client.call(calls.undo, {}, { undo: token })
+  expect(rows().scans.filter(({ id }) => id === 'scan-9')).toMatchObject([{ name: 'second', size: 2 }])
   end()
 })
 
@@ -216,5 +242,20 @@ test('changes refused: a view is not saved and not deleted, a long filter still 
   expect((await client.listFilters('books')).items.map(({ name }) => name)).toEqual(['North'])
   engine.show('error')
   expect((await failure(client.listFilters('books')) as ApiError).code).toBe('internal')
+  end()
+})
+
+test('an export shows the state that is asked for, as every read does', async () => {
+  const { engine, end } = open()
+  const url = 'http://fake/api/v1/books/export'
+  expect((await (await engine.fetch(url)).text()).split('\n').length).toBeGreaterThan(8)
+  engine.show('error')
+  expect((await engine.fetch(url)).status).toBe(500)
+  engine.show('loading')
+  const controller = new AbortController()
+  const asked = engine.fetch(url, { signal: controller.signal }).then(() => 'answered', () => 'given up')
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  controller.abort()
+  expect(await asked).toBe('given up')
   end()
 })

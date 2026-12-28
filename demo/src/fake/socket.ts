@@ -56,7 +56,12 @@ export function createSockets(server: Server): Sockets {
 
     send(data: string): void {
       const frame = JSON.parse(data) as RequestFrame
-      setTimeout(() => this.handle(frame), frame.op === 'ping' ? 0 : server.latency)
+      const { age } = server
+      setTimeout(() => {
+        // The world it was sent to is gone: nothing of it is changed in the one that began since.
+        if (frame.op === 'call' && age !== server.age) this.refuse(frame.id, new Refusal('not_found'))
+        else this.handle(frame)
+      }, frame.op === 'ping' ? 0 : server.latency)
     }
 
     /** Ends the socket: its subscriptions end and its presences leave, as on the server. */
@@ -78,6 +83,10 @@ export function createSockets(server: Server): Sockets {
       const frame: ResponseFrame = { id, ok: true, status: answer.status }
       if (answer.payload !== undefined) frame.payload = answer.payload
       this.emit(frame)
+    }
+
+    private refuse(id: string, { status, body }: Refusal): void {
+      this.emit({ id, ok: false, status, error: body })
     }
 
     private handle(frame: RequestFrame): void {
@@ -124,8 +133,7 @@ export function createSockets(server: Server): Sockets {
             throw new Refusal('invalid_request', { op: 'is not an operation of the fake socket' })
         }
       } catch (error) {
-        const refusal = asRefusal(error)
-        this.emit({ id: frame.id, ok: false, status: refusal.status, error: refusal.body })
+        this.refuse(frame.id, asRefusal(error))
       }
     }
 

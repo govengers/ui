@@ -73,6 +73,9 @@ describe('query', () => {
     const cursor = { ...options, cursor: true, defaultSort: ['-size'] }
     const first = listPage(rows, { limit: '1' }, undefined, cursor, now)
     const rest = listPage(rows, { limit: '5', after: first.next as string }, undefined, cursor, now)
+    // 10:00 at +02:00 comes before 09:00 in UTC, whatever the texts say.
+    const zones = [{ id: 'later', at: '2026-01-01T09:00:00Z' }, { id: 'first', at: '2026-01-01T10:00:00+02:00' }]
+    expect(listPage(zones, { sort: 'at' }, undefined, options, now).items.map((row) => row.id)).toEqual(['first', 'later'])
     expect([...first.items, ...rest.items].map((row) => row.id)).toEqual(['b', 'a', 'c']) // a row without a value sorts last either way
     expect(rest.next).toBeUndefined()
   })

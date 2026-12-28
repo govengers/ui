@@ -9,7 +9,7 @@ type Fields = Record<string, unknown>
 
 /** One row's change: `before` and `after` hold only the fields an update touched. */
 type Change =
-  | { kind: 'insert'; table: string; id: string }
+  | { kind: 'insert'; table: string; id: string; born: object }
   | { kind: 'remove'; table: string; row: Row; index: number }
   | { kind: 'update'; table: string; id: string; before: Fields; after: Fields }
 
@@ -42,6 +42,8 @@ export function createStore(seeded: Tables, changed: () => void): TableStore {
   const steps = new Map<string, Step>()
   let current: Step | undefined
   let lastToken = 0
+  /** Which insertion a row came from, whatever was changed in it since: another one may have taken its id. */
+  const births = new WeakMap<Row, object>()
 
   const rowsOf = (table: string): Row[] => {
     const rows = tables[table]
@@ -56,7 +58,10 @@ export function createStore(seeded: Tables, changed: () => void): TableStore {
 
   function put(table: string, row: Row, index: number): void {
     rowsOf(table).splice(index, 0, row)
-    note({ kind: 'insert', table, id: row.id })
+    // One that comes back is still the one it was.
+    const born = births.get(row) ?? {}
+    births.set(row, born)
+    note({ kind: 'insert', table, id: row.id, born })
   }
 
   function remove(table: string, id: string): boolean {
@@ -85,6 +90,8 @@ export function createStore(seeded: Tables, changed: () => void): TableStore {
       else (next as Fields)[name] = value
     }
     rows[index] = next
+    const born = births.get(row)
+    if (born) births.set(next, born)
     note({ kind: 'update', table, id, before, after })
     return next
   }
@@ -92,7 +99,8 @@ export function createStore(seeded: Tables, changed: () => void): TableStore {
   /** The other way round, newest first. A field somebody has changed since keeps their value. */
   function invert(change: Change): void {
     if (change.kind === 'insert') {
-      remove(change.table, change.id)
+      const row = rowsOf(change.table).find((candidate) => candidate.id === change.id)
+      if (row !== undefined && births.get(row) === change.born) remove(change.table, change.id)
     } else if (change.kind === 'remove') {
       if (!rowsOf(change.table).some((row) => row.id === change.row.id)) put(change.table, change.row, change.index)
     } else {
