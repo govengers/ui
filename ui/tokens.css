@@ -61,6 +61,12 @@
      --ui-surface-2 of a hovered one. */
   --ui-selected: light-dark(color-mix(in srgb, var(--ui-accent) 13%, var(--ui-surface)), color-mix(in srgb, var(--ui-accent) 15%, var(--ui-surface)));
   --ui-on-selected: var(--ui-ink);
+  /* The one that is on among a few in one control: a segment, the page one is on, a weekday, a Button that is
+     pressed; its number, and the line around it. Quiet like a chosen row, unless a look lets it speak. */
+  --ui-current: var(--ui-selected);
+  --ui-on-current: var(--ui-on-selected);
+  --ui-on-current-count: var(--ui-muted);
+  --ui-current-line: var(--ui-accent);
   /* The unfilled part of a bar, a ring, a meter, a slider. */
   --ui-track: color-mix(in srgb, var(--ui-ink) 12%, transparent);
   /* A printed page: light in both themes. The mark is a highlighted passage or field. */
@@ -85,6 +91,9 @@
   --ui-brand-parts: one;
   /* Over how much of its start the drawing comes out of the ground beside words; 0px cuts it off, for solid marks. */
   --ui-brand-edge: min(4rem, 24%);
+  /* The size of the drawing in a band beside words, and once more so in the strip of a phone: under 1 for a drawing
+     with a thing in it that is nothing when it is cut. */
+  --ui-brand-band: 1;
   /* The sidebar and the phone bar: the surface, unless a preset gives them a ground of their own (D125). */
   --ui-nav: var(--ui-surface);
   --ui-on-nav: var(--ui-ink-2);
@@ -134,6 +143,8 @@
   --ui-card-link-line: var(--ui-card-line);
   /* Around one of several that can be chosen: the card of a RadioGroup, a reaction. */
   --ui-choice-line: var(--ui-border);
+  /* The same around the one that is chosen. */
+  --ui-choice-on: var(--ui-accent);
   --ui-card-shadow: var(--ui-shadow-sm);
   --ui-card-p: var(--ui-space-5);
   /* A card is a box (1) or a section of the page under a rule (0): no ground, no sides, its words on the
@@ -183,6 +194,9 @@
   --ui-accent-soft: light-dark(var(--ui-blue-100), var(--ui-blue-900));
   --ui-on-accent-soft: light-dark(var(--ui-blue-900), var(--ui-blue-100));
   --ui-focus: light-dark(var(--ui-blue-500), var(--ui-blue-400));
+  /* Between the focus ring and a Button, a tick box or a Switch, as a box-shadow: for a look in which these have the
+     line of the ring at rest already. */
+  --ui-focus-band: none;
 
   /* ---- semantic: the primary Button; the accent unless a preset gives it a colour of its own ---- */
   --ui-primary: var(--ui-accent);
@@ -200,6 +214,8 @@
   --ui-button-line: var(--ui-border-strong);
   --ui-button-hover: var(--ui-surface-2);
   --ui-button-press: var(--ui-surface-3);
+  /* Around one that is on: mixed from its ground and its words, so that both are one hue. */
+  --ui-button-on-line: color-mix(in srgb, var(--ui-on-current) 60%, var(--ui-current));
 
   /* ---- semantic: states ----
      The colour itself is a mark (3:1: a dot, an icon, a bar). Text takes the -ink (4.5:1), a tinted
@@ -232,8 +248,12 @@
   --ui-info-soft: light-dark(color-mix(in srgb, var(--ui-info) 12%, var(--ui-surface)), color-mix(in srgb, var(--ui-info) 20%, var(--ui-surface)));
   --ui-on-info-soft: color-mix(in srgb, var(--ui-info) 56%, var(--ui-ink));
 
-  /* Under the tint of a Banner: nothing, so it is mixed into the page or the card it lies on. */
+  /* Under the tint of a Banner: nothing, so it is mixed into the page or the card it lies on. `dark` when it is a
+     dark board by day too: what stands on it then takes its night colours. */
   --ui-banner-ground: transparent;
+  --ui-banner-scheme: inherit;
+  /* 1 when the state is a lamp on that board: its sign and its title are lit in the colour, the ground has no tint. */
+  --ui-banner-lit: 0;
 
   /* ---- structure: how a Table is drawn (D128). Frame: the box around it; edge: a rule in the ink
      above the header and under the last row, for a table without a box ---- */
@@ -301,6 +321,10 @@
 
   /* ---- structure: how high an entry of a Menu is ---- */
   --ui-menu-h: var(--ui-control-h-sm);
+  /* Its letters: text, or those of a Button. */
+  --ui-font-menu: var(--ui-font-sans);
+  --ui-menu-weight: var(--ui-weight-normal);
+  --ui-menu-text: var(--ui-text-sm);
 
   /* ---- structure: how far a Sheet, a dock and the panel of a sign-in stand from the edges of the screen. With a distance it is a card
      with corners of its own ---- */
@@ -429,9 +453,13 @@
   /* How much of its state's colour a Badge has in its ground, and in a line around it. */
   --ui-badge-tint: 16%;
   --ui-badge-line: 0%;
-  /* The Badge of the tone `warning`: a look may fill it, so that what waits for somebody is seen first. */
+  /* The Badge of the tone `warning`: a look may fill it, so that what waits for somebody is seen first. The one of
+     `danger`: a red that is pale enough to be read as text is too pale for a sign. */
   --ui-badge-warning: color-mix(in srgb, var(--ui-warning) var(--ui-badge-tint), transparent);
   --ui-on-badge-warning: var(--ui-on-warning-soft);
+  --ui-badge-danger: color-mix(in srgb, var(--ui-danger) var(--ui-badge-tint), transparent);
+  /* The words of every state on a full ground (tint 100%), which holds none of --ui-on-<state>-soft. No value: they stay. */
+  --ui-on-badge: initial;
   --ui-radius-pill: 999px;
   --ui-border-width: 1px;
 

@@ -47,6 +47,10 @@ export const pairs: Pair[] = [
   ...text('--ui-on-selected', '--ui-selected'),
   { fg: '--ui-selected', bg: '--ui-surface', min: 1.1, max: 1.35 },
   ...seen('--ui-selected', 1.05, '--ui-raised'),
+  // The one that is on in a control: quiet or full, its words and its number are read.
+  ...text('--ui-on-current', '--ui-current'),
+  ...text('--ui-on-current-count', '--ui-current'),
+  ...seen('--ui-current', 1.1, '--ui-surface'),
   ...seen('--ui-track', 1.15, '--ui-surface', '--ui-bg', '--ui-raised'),
   // A placeholder stands wherever text will stand, also in the dark parts of the shell and on paper.
   ...[
@@ -97,6 +101,8 @@ export const pairs: Pair[] = [
   // A Banner writes in ink and lets the ground and the sign speak.
   ...text('--ui-ink', '--ui-danger-soft', '--ui-success-soft', '--ui-warning-soft', '--ui-info-soft'),
   ...text('--ui-ink-2', '--ui-danger-soft', '--ui-success-soft', '--ui-warning-soft', '--ui-info-soft'),
+  // Unless its ground is a board of its own: there the title may be lit in the colour of the state.
+  ...['--ui-ink', '--ui-ink-2', '--ui-danger', '--ui-success-ink', '--ui-warning-ink', '--ui-info-ink'].map((fg): Pair => ({ fg, bg: '--ui-banner-ground', min: 4.5, under: '--ui-surface', schemeOf: '--ui-banner-scheme' })),
 
   ...text('--ui-on-chrome', '--ui-chrome'),
   ...text('--ui-on-bare', '--ui-bare'),

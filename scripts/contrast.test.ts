@@ -203,6 +203,25 @@ describe('contrast', () => {
   })
 })
 
+describe('the focus ring of a look', () => {
+  test('is another colour than the line a Button has at rest, or has a band between the two', async () => {
+    const same: string[] = []
+    const base = await Bun.file(`${import.meta.dir}/../ui/tokens.css`).text()
+    for (const preset of new Bun.Glob('*.css').scanSync(`${import.meta.dir}/../ui/presets`)) {
+      const tokens = readTokens(`${base}\n${await Bun.file(`${import.meta.dir}/../ui/presets/${preset}`).text()}`)
+      for (const scheme of ['light', 'dark'] as const) {
+        const ring = resolve(tokens, '--ui-focus', scheme)
+        const line = resolve(tokens, '--ui-border-strong', scheme)
+        // Of one lightness they may still differ in hue, as yellow and white do.
+        if (contrast(ring, line) >= 1.5 || Math.hypot(...ring.map((channel, index) => channel - line[index]!)) > 60) continue
+        const colour = / (light-dark\(.+\)|var\(.+\)|#\w+)$/.exec(tokens.get('--ui-focus-band')!)?.[1]
+        if (!colour || contrast(resolve(tokens.set('--band', colour), '--band', scheme, ring), ring) < 3) same.push(`${preset} ${scheme}`)
+      }
+    }
+    expect(same).toEqual([])
+  })
+})
+
 describe('the drawing of a look', () => {
   test('is one tile per preset, painted by the token and not by itself, with a size of its own', async () => {
     const drawn: string[] = []
