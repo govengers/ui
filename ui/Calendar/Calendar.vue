@@ -218,12 +218,12 @@ defineExpose({
         <Button size="sm" variant="ghost" :label="t('ui.nextMonth')" :disabled="!after" @click="show(plusMonths(shown, 1), true)"><template #icon><Icon name="chevron-right" class="ui-calendar__arrow" /></template></Button>
       </div>
       <div class="ui-calendar__months" @click="press" @keydown="onKeydown" @pointerover="onPoint" @pointerleave="pointed = undefined" @focusin="onFocus" @focusout="focused = false">
-        <section v-for="(month, index) in visible" :key="index" class="ui-calendar__month">
+        <div v-for="(month, index) in visible" :key="index" class="ui-calendar__month">
           <div class="ui-calendar__title" aria-live="polite">
             <button :id="`${id}-${index}`" type="button" class="ui-calendar__zoom" @click="zoom(index)">{{ title(month) }}<Icon name="chevron-down" size="sm" /></button>
           </div>
           <CalendarMonth :key="month" class="ui-turn" :data-turn="turn" :month="month" :first="first" :week-numbers="weekNumbers" :around="months === 1" :active="active" :state="stateOf" :labelledby="`${id}-${index}`" />
-        </section>
+        </div>
       </div>
     </div>
     <p v-if="speaks" class="ui-calendar__line" aria-hidden="true">{{ zoomed === undefined ? line : '' }}</p>

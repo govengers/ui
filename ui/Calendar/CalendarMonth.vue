@@ -119,7 +119,7 @@ const weeks = computed(() => weeksOf(props.month, props.first).map((days) => ({
   line-height: 1;
 }
 .ui-calendar__day[data-quiet] { color: var(--ui-muted); }
-td[data-within] .ui-calendar__day[data-quiet] { color: var(--ui-ink-2); }
+td[data-within] .ui-calendar__day[data-quiet]:not([data-chosen], [aria-disabled]) { color: var(--ui-ink-2); }
 .ui-calendar__day[data-outside] { font-size: var(--ui-text-xs); }
 .ui-calendar__day[data-today] { border-color: var(--ui-accent); font-weight: var(--ui-weight-semibold); }
 .ui-calendar__day[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
