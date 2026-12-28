@@ -161,7 +161,7 @@ const calls = {
       if (context.tables.customers.some((customer) => customer.id === id)) throw new Refusal('conflict')
       if (body.owner !== undefined) context.get('users', body.owner)
       const row = context.insert('customers', {
-        contact: '', street: '', postalCode: '', city: '', country: 'DE', status: 'active', tags: [], note: '', createdAt: context.now(), owner: context.user, ...body, id,
+        contact: '', contactPicture: null, picture: null, street: '', postalCode: '', city: '', country: 'DE', status: 'active', tags: [], note: '', createdAt: context.now(), owner: context.user, ...body, id,
       })
       note(context, id, 'added')
       return showCustomer(context)(row)

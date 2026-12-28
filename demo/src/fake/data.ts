@@ -24,6 +24,10 @@ export interface CustomerRow {
   email: string
   /** Who to ask for. */
   contact: string
+  /** The address of a picture of that person; null for none. */
+  contactPicture: string | null
+  /** The address of a picture of the place; null while nobody has taken one. */
+  picture: string | null
   street: string
   postalCode: string
   city: string

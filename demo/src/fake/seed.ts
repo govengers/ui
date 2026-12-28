@@ -8,6 +8,7 @@ import type { ApiKey, CustomerRow, FileItem, Job, Message, Notification, OrderLi
 import { dayOf } from '../../../ui/dates'
 import { seedNotes } from './customers'
 import { articles, company, left, locals, newcomers, occasionals, onHold, people, regulars, type Article, type Client } from './people'
+import { contacts, faceOf, pictureOf } from './pictures'
 
 /** Days until an order is due. */
 export const paymentDays = 10
@@ -55,9 +56,12 @@ export function seedTables({ now, random }: { now: number; random: () => number 
   function addCustomer(client: Client, since: number, patch: Partial<CustomerRow> = {}): number {
     const local = locals[client.country] ?? locals['DE']!
     const index = customers.length
+    // Rolled for everybody, also for those who have a name of their own: the rows after it stay as they are.
+    const contact = `${pick(local.first)} ${pick(local.last)}`
+    const known = contacts[client.name]
     customers.push({
       id: `cus-${String(index + 1).padStart(3, '0')}`, name: client.name, email: `orders@${slug(client.name)}.example`,
-      contact: `${pick(local.first)} ${pick(local.last)}`, street: `${pick(local.street)} ${between(1, 88)}`, postalCode: client.postalCode, city: client.city, country: client.country,
+      contact: known ?? contact, contactPicture: known === undefined ? null : faceOf(known), picture: pictureOf(client.name), street: `${pick(local.street)} ${between(1, 88)}`, postalCode: client.postalCode, city: client.city, country: client.country,
       status: 'active', tags: [...(client.tags ?? [])], note: '', createdAt: iso(since), owner: `usr-${(index % 5) + 1}`, ...patch,
     })
     return index
