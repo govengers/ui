@@ -46,7 +46,8 @@ const line = computed((): string | undefined => {
 </script>
 
 <template>
-  <Page :width="tab === 'approve' ? 'fill' : 'page'" data-page="purchasing">
+  <!-- The same left edge on every tab: the panes of the approvals need the whole screen, so the lists have it, too. -->
+  <Page :width="tab === 'approve' ? 'fill' : 'full'" data-page="purchasing">
     <PageHeader :title="t('erp.nav.purchasing')">
       <template v-if="line || !buying.error.value" #subtitle>{{ line }}<Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
       <template #tabs><Tabs :items="items" :model-value="tab" :label="t('erp.nav.purchasing')" /></template>
