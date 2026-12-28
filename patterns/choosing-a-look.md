@@ -46,7 +46,9 @@ columns and groups lie on the page, so put no box around a table.
 
 `orchard` gives each of its two colours one meaning: plum is what one presses, leaf green what one has chosen, an area, a
 tab, a row, a tick. A page never uses the green for "good"; that is the pine of `success`. The look lives from
-pictures: customers, members and houses get a face or a photograph before the first one is shown to anybody.
+pictures: customers, members and houses get a face or a photograph before the first one is shown to anybody. Its start
+page takes them too, `<MosaicDashboard pictures />`: the work of the day as the places it goes to, on the page itself, so
+that plum stays the frame around the page and the one Button.
 
 `ledger` has one rule for everything: what can be pressed has a box, what can be written on is a line, the rest stands
 between rules. So a page of yours gets no box around a group and no ground behind a section (a `Card` is one already).

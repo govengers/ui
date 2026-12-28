@@ -11,6 +11,10 @@ provideUndo()
     <h2>The morning at a roastery</h2>
     <div class="frame"><MosaicDashboard /></div>
   </section>
+  <section>
+    <h2>The same morning, for people who know their customers by sight</h2>
+    <div class="frame"><MosaicDashboard pictures /></div>
+  </section>
 </template>
 
 <style scoped>

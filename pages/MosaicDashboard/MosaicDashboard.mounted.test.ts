@@ -9,6 +9,7 @@ import MosaicDashboard from './MosaicDashboard.vue'
 const text = (node: Element | null | undefined) => node?.textContent?.replace(/\s+/g, ' ').trim()
 let history: Undo
 const App = defineComponent({ setup() { history = provideUndo(); return () => h(MosaicDashboard as Component) } })
+const Pictured = defineComponent({ setup() { history = provideUndo(); return () => h(MosaicDashboard as Component, { pictures: true }) } })
 const says = (root: HTMLElement) => [...root.querySelectorAll('.says')].map(text)
 const orders = (view: Mounted, status: string) => view.engine.store.tables.orders.filter(order => order.status === status)
 async function show(prepare?: (view: Mounted) => void): Promise<Mounted> {
@@ -90,4 +91,41 @@ test('one Banner with one Retry, and no tile claims something it could not read'
   await settle(8)
   expect(root.querySelector('.ui-banner')).toBeNull()
   expect(says(root)[0]).toContain('to ship.')
+})
+
+test('with pictures: three places at the most, the longest waiting first and with the primary Button, and a second click is not for the next one', async () => {
+  const view = mount(Pictured)
+  const store = view.engine.store
+  const waiting = orders(view, 'open').slice(0, 2)
+  for (const { id } of waiting) store.update('orders', id, { status: 'paid', paidAt: new Date(view.engine.context.clock.now()).toISOString() })
+  await settle(8)
+  const cards = () => [...view.root.querySelectorAll<HTMLElement>('.place[data-row]')]
+  const buttons = () => cards().map(card => card.querySelector<HTMLButtonElement>('[data-action="shipOrders"]')!)
+  const all = orders(view, 'paid').sort((one, other) => Date.parse(one.paidAt!) - Date.parse(other.paidAt!))
+  expect(all.length).toBeGreaterThan(3)
+  expect(cards()).toHaveLength(3)
+  expect(cards()[0]!.dataset['row']).toBe(all[0]!.id)
+  expect(buttons().map(button => button.dataset['variant'])).toEqual(['primary', 'secondary', 'secondary'])
+  expect(text(view.root.querySelector('.places__more'))).toBe(`${all.length - 3} more`)
+  for (const card of cards()) expect(card.querySelector('.place__picture')!.childElementCount).toBe(1)
+
+  const [first, second] = cards().map(card => card.dataset['row']!)
+  buttons()[0]!.focus()
+  buttons()[0]!.click()
+  await settle(8)
+  expect(cards()[0]!.dataset['row']).toBe(second!)
+  expect(document.activeElement).toBe(buttons()[0]!)
+  buttons()[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 }))
+  await settle(8)
+  expect(orders(view, 'shipped').map(({ id }) => id)).toContain(first!)
+  expect(orders(view, 'paid').map(({ id }) => id)).toContain(second!)
+})
+
+test('with pictures and nothing to ship the block of the look says so', async () => {
+  const view = mount(Pictured)
+  for (const { id } of orders(view, 'paid')) view.engine.store.update('orders', id, { status: 'shipped' })
+  await settle(8)
+  expect(view.root.querySelector('.places')).toBeNull()
+  expect(says(view.root)[0]).toBe('Nothing to ship. Everything that is paid is on its way.')
+  expect(view.root.querySelector('.to-ship .ui-brand-panel__drawing')).not.toBeNull()
 })

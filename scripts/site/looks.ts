@@ -55,7 +55,7 @@ export function lookData(collection: Collection, look: Look): LookData {
     idea: ideaOf(css),
     shell: look.shell,
     signIn: look.pattern === 'none' ? 'LoginPage without an aside' : `LoginPage with <BrandPanel> in its aside slot (it draws: ${look.pattern})`,
-    start: look.dashboard,
+    start: look.pictures ? `${look.dashboard} with pictures` : look.dashboard,
     list: look.list,
     item: `${home}r/look-${look.preset}.json`,
     letters: { text: family(tokens.get('--ui-font-sans')), headings: family(tokens.get('--ui-font-display') === 'var(--ui-font-sans)' ? tokens.get('--ui-font-sans') : tokens.get('--ui-font-display')), code: family(tokens.get('--ui-font-mono')) },
@@ -90,6 +90,8 @@ export function lookMarkdown(collection: Collection, look: Look, data = lookData
     return found ? `[${name}](${relative(address, `${addressOf(found)}.md`)})` : name
   }
   const row = (...cells: (string | number)[]): string => `| ${cells.join(' | ')} |`
+  /** What is pressed and what is chosen are two colours in it. */
+  const apart = data.colours['--ui-link']?.light !== data.colours['--ui-accent']?.light
   const { text, headings, code } = data.letters
   return `${[
     `# The look ${look.preset}`,
@@ -100,13 +102,13 @@ export function lookMarkdown(collection: Collection, look: Look, data = lookData
       `- New or empty project: \`node copy.mjs start ${look.preset}\` ([copy.mjs](${home}copy.mjs)). It writes the frame, the look with its letters, the rules and a first page.`,
       `- Project with \`src/ui/\`: \`node copy.mjs look ${look.preset}\`, then the two imports in \`src/main.ts\`.`,
       `- See it: [the sample application in this look](${home}app/starter/?look=${look.preset}).`,
-      '- One look for the whole product. Nothing below is changed per page; a brand colour replaces `--ui-accent` in the preset, once.',
+      `- One look for the whole product. Nothing below is changed per page; a brand colour replaces ${apart ? '`--ui-primary` and `--ui-link` in the preset, once, and `--ui-accent` stays what says "chosen"' : '`--ui-accent` in the preset, once'}.`,
     ].join('\n'),
     '## What goes with it',
     [
       row('Part', 'Take'), row('---', '---'),
       row('Frame', `${card('AppShell')} with \`layout="${look.shell}"\``),
-      row('Start page', card(look.dashboard)),
+      row('Start page', `${card(look.dashboard)}${look.pictures ? ' with `pictures`' : ''}`),
       row('Main list', card(look.list)),
       row('Sign-in', look.pattern === 'none' ? `${card('LoginPage')} without an aside` : `${card('LoginPage')} with \`<BrandPanel>\` in its \`aside\` slot; the preset brings its drawing (${look.pattern})`),
     ].join('\n'),

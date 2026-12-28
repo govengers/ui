@@ -17,6 +17,10 @@ describe('looks', () => {
     for (const look of looks) expect(card).toContain(`| \`${look.preset}\` | ${look.suits} | ${look.shell} | ${look.pattern} | ${look.dashboard} | ${look.list} |`)
     for (const look of looks) expect(card).toContain(`| \`${look.preset}\` | ${words[look.preset]!.not.why} | \`${words[look.preset]!.not.take}\` |`)
   })
+  test('a start page with pictures is said where the look is explained', () => {
+    const card = readFileSync(join(root, 'patterns', 'choosing-a-look.md'), 'utf8')
+    for (const look of looks.filter(({ pictures }) => pictures)) expect(card).toContain(`<${look.dashboard} pictures />`)
+  })
   test('the instruction leads to the page of the look and its one command', () => {
     const text = instruction(looks.find(look => look.preset === 'ledger')!)
     for (const part of ['/looks/ledger.md', 'node copy.mjs start ledger']) expect(text).toContain(part)

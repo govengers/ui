@@ -29,6 +29,6 @@ const sentence = computed<Sentence>(() => {
 <template>
   <Tile small :sentence="sentence" :loading="customers.loading.value" :failed="total === undefined && customers.error.value !== undefined">
     <Skeleton v-if="total === undefined" shape="circle" />
-    <AvatarGroup v-else-if="total > 0" size="md" :max="4" :label="t('home.mosaic.arrivals.list')" :people="customers.items.value.map(({ id, name, contact }) => ({ id, name: contact || name, detail: contact ? name : undefined }))" />
+    <AvatarGroup v-else-if="total > 0" size="md" :max="4" :label="t('home.mosaic.arrivals.list')" :people="customers.items.value.map(({ id, name, contact, contactPicture }) => ({ id, name: contact || name, src: contactPicture ?? undefined, detail: contact ? name : undefined }))" />
   </Tile>
 </template>

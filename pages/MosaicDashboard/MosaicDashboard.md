@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page of unlike tiles, each one sentence and what it speaks of, with the work of the day in the large one
 intent: [bento grid, operations overview, dashboard, mosaic, tiles of different sizes, overview, start page, to do today, morning]
-uses: [Page, AvatarGroup, Badge, Banner, BarList, BrandPanel, Button, Card, ItemList, RangePicker, Skeleton, Sparkline, agent, dates, due, format, now, undo]
+uses: [Page, Avatar, AvatarGroup, Badge, Banner, BarList, BrandPanel, Button, Card, ItemList, RangePicker, Skeleton, Sparkline, agent, dates, due, focus, format, now, rows, undo]
 livewire: true
 status: ready
 laws: [von-restorff-effect, law-of-common-region, goal-gradient-effect]
@@ -35,7 +35,8 @@ money that is still to come in and the largest customers.
 | this card | always | the contract |
 | `MosaicDashboard.vue`, `messages.ts`, `actions.ts` | to use it: read | the reads, the grid, the sentences |
 | `Tile.vue`, `Says.vue` | to add a tile: read | the frame of a tile and its sentence |
-| `ToShip.vue`, `MonthSoFar.vue`, `Arrivals.vue`, `Waiting.vue`, `Largest.vue` | the one you replace or change: read | one tile each, about 50 lines |
+| `shipments.ts` | to give the lead another job: read | its sentence, its rows and the act, for both forms |
+| `ToShip.vue` or, with `pictures`, `ToShipPlaces.vue`; `MonthSoFar.vue`, `Arrivals.vue`, `Waiting.vue`, `Largest.vue` | the one you replace or change: read | one tile each, about 50 lines |
 | the cards of `ItemList`, `BarList`, `Sparkline`, `AvatarGroup`, `undo` | when their props show up here | what the composed pieces do |
 
 Do not load:
@@ -44,6 +45,12 @@ Do not load:
 |------|-----|
 | `MosaicDashboard.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
+
+## Props
+
+| Prop | Type | Default | What |
+|------|------|---------|------|
+| `pictures` | `boolean` | `false` | the lead is no block: its sentence stands on the page and under it the three that have waited longest, each with the picture of the place and its Button. For a product whose people know their customers by sight, as in the look orchard; without a picture for most of them leave it |
 
 ## The tiles
 
@@ -67,7 +74,9 @@ where is the grid's business (`mosaic__lead`, `mosaic__wide`), never the tile's.
 - Nothing to ship: the large tile says so beside the drawing of the look, the reward for the last "Ship".
 - Empty: a sentence of its own each. "Nothing to ship. Everything that is paid is on its way." is another one than "No
   orders yet", which has the way to the customers.
-- More than five rows: "11 more" leads to the rest.
+- More than five rows, or three pictures: "11 more" leads to the rest.
+- With `pictures`: a place without one has its initials, the last order has the whole width, and with nothing to ship the block with
+  the drawing of the look takes the place.
 - Stale: a Badge above the tiles.
 
 ## Layout
@@ -78,7 +87,7 @@ one lead: two would cancel each other out.
 
 ## Motion
 
-Ship takes the row out, the others close up, and the sentence counts along; the toast offers Undo, and Ctrl or
+Ship takes the row or the card out, the others close up, and the sentence counts along; the toast offers Undo, and Ctrl or
 Cmd and Z does the same. Bars go from their old value to the new one. What others do comes without any of it.
 
 ## Agent

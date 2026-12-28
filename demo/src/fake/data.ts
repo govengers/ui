@@ -148,6 +148,8 @@ export interface OrderRow {
 export interface Order extends Omit<OrderRow, 'lines'> {
   lines?: OrderLine[]
   customerName: string
+  /** The address of a picture of that customer's place; null for none. */
+  customerPicture: string | null
   country: string
   /** The lines added up, net of VAT. */
   total: number

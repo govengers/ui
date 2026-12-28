@@ -1,63 +1,20 @@
 <script setup lang="ts">
 // The tile that leads: what is to be done today, and doing it. What was shipped leaves the list, the
 // others close up, and the sentence counts along.
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { useLiveConnection, type LiveList } from '@/api/vue'
-// In a project: import { calls, type Order, type OrdersListQuery } from '@/api/api'
-import { calls, type Order, type OrdersListQuery } from '@/fake/api'
 import BrandPanel from '../../ui/BrandPanel/BrandPanel.vue'
 import Button from '../../ui/Button/Button.vue'
 import ItemList from '../../ui/ItemList/ItemList.vue'
-import { dayOf } from '../../ui/dates'
-import { dueIn } from '../../ui/due'
-import { formatCurrency, formatNumber } from '../../ui/format'
-import { useNow } from '../../ui/now'
-import { useUndo } from '../../ui/undo'
-import Says, { type Sentence } from './Says.vue'
+import { formatNumber } from '../../ui/format'
+import Says from './Says.vue'
+import { useToShip, type ToShipProps } from './shipments'
 
-const props = defineProps<{
-  /** Paid orders, the one that has waited longest first. */
-  orders: LiveList<OrdersListQuery, Order>
-  /** No order was ever placed. */
-  blank: boolean
-}>()
+const props = defineProps<ToShipProps>()
 const { t, locale } = useI18n()
-const connection = useLiveConnection()
-const { change } = useUndo()
-const minute = useNow()
-
-const to = { path: '/orders', query: { tab: 'paid' } }
-const total = computed(() => props.orders.total.value)
-/** "today", "3 days ago", after a week the date. */
-const when = (at: string | null): string => (at ? dueIn(dayOf(new Date(at)), locale.value, minute.value).text : '')
-const items = computed(() => props.orders.items.value.map((order) => ({
-  id: order.id, title: order.customerName, to: `/orders/${order.id}`, number: order.number,
-  text: t('home.mosaic.toShip.row', { number: order.number, when: when(order.paidAt) }), end: formatCurrency(order.total, locale.value, order.currency),
-})))
-const sentence = computed<Sentence>(() => {
-  if (total.value === undefined) return { says: t('home.mosaic.toShip.list'), to }
-  if (total.value === 0) return props.blank
-    ? { says: t('home.mosaic.toShip.noOrders'), rest: t('home.mosaic.toShip.noOrdersRest') }
-    : { says: t('home.mosaic.toShip.none'), rest: t('home.mosaic.toShip.noneRest') }
-  const first = props.orders.items.value[0]
-  return { says: t('home.mosaic.toShip.says', { count: formatNumber(total.value, locale.value) }, total.value), rest: first && t('home.mosaic.toShip.since', { when: when(first.paidAt) }), to }
-})
+const { to, total, items, sentence, shipping, ship } = useToShip(props)
 const more = computed(() => (total.value ?? 0) - items.value.length)
-
-const shipping = ref<string[]>([])
-async function ship({ id, number }: { id: string; number: string }): Promise<void> {
-  if (shipping.value.includes(id)) return
-  shipping.value.push(id)
-  await change({
-    text: t('home.mosaic.toShip.shipped', { number }),
-    do: () => connection.value.call(calls.shipOrders, {}, { ids: [id] }),
-    // The demo's server keeps the rows as they were. In a project: the call that takes it back.
-    undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }),
-  })
-  shipping.value = shipping.value.filter((other) => other !== id)
-}
 </script>
 
 <template>

@@ -19,8 +19,10 @@ import Largest from './Largest.vue'
 import { messages } from './messages'
 import MonthSoFar from './MonthSoFar.vue'
 import ToShip from './ToShip.vue'
+import ToShipPlaces from './ToShipPlaces.vue'
 import Waiting from './Waiting.vue'
 
+const { pictures = false } = defineProps<{ /** The work of the day as pictures of the places, on the page itself: where most customers have one. */ pictures?: boolean | undefined }>()
 const { t } = useI18n({ useScope: 'global', messages })
 const connection = useLiveConnection()
 
@@ -33,6 +35,9 @@ const arrivals = useLiveList(live.customers, { filter: { where: { and: rangeToCo
 const largest = useLiveList(live.customers, { filter: { where: { field: 'revenue', op: 'gt', value: 0 } }, sort: ['-revenue'], limit: 7 })
 /** Nobody ever ordered: another sentence than "nothing to ship". */
 const blank = computed(() => months.data.value?.every(({ orders }) => orders === 0) ?? false)
+
+/** With nothing to ship there is no picture to show: the block with the drawing of the look says so. */
+const Lead = computed(() => (pictures && paid.total.value !== 0 ? ToShipPlaces : ToShip))
 
 const reads = [paid, open, sums, months, arrivals, largest]
 const failed = computed(() => reads.some((read) => read.error.value !== undefined))
@@ -55,7 +60,7 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
     <!-- No PageHeader: the sentence of the large tile is the h1. -->
     <div class="mosaic" data-panes>
       <div class="mosaic__grid" data-panes>
-        <ToShip class="mosaic__lead" :orders="paid" :blank="blank" />
+        <component :is="Lead" class="mosaic__lead" :orders="paid" :blank="blank" />
         <MonthSoFar :months="months.data.value" :loading="months.loading.value" :failed="months.error.value !== undefined" />
         <Arrivals :customers="arrivals" />
         <Waiting class="mosaic__wide" :orders="open" :sums="sums.data.value" :blank="blank" />

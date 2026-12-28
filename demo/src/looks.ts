@@ -12,6 +12,8 @@ export interface Look {
   pattern: 'herringbone' | 'signals' | 'account book' | 'loading bays' | 'depth lines' | 'planting plan' | 'round tiles' | 'none'
   dashboard: 'Dashboard' | 'FigureDashboard' | 'MosaicDashboard' | 'WatchDashboard'
   list: 'ListPage' | 'Directory'
+  /** Its start page shows the work of the day as pictures (`pictures` of MosaicDashboard). */
+  pictures?: true
   /** The look whose faces it shows (ui/fonts/<name>.css), for a look derived from a brand. */
   fonts?: string
 }
@@ -24,7 +26,7 @@ export const looks: readonly Look[] = [
   { preset: 'ledger', suits: 'Finance, law and administration: columns that add up, ruled like an account book.', shell: 'top', pattern: 'account book', dashboard: 'FigureDashboard', list: 'ListPage' },
   { preset: 'signal', suits: 'Workshops, warehouses and events: read from a step away, pressed with gloves on.', shell: 'tiles', pattern: 'loading bays', dashboard: 'MosaicDashboard', list: 'ListPage' },
   { preset: 'harbour', suits: 'Operations, dispatch and monitoring: open all day, what waits for somebody comes first.', shell: 'sidebar', pattern: 'depth lines', dashboard: 'WatchDashboard', list: 'ListPage' },
-  { preset: 'orchard', suits: 'Clubs, communities and shops, where people look for a face or a place.', shell: 'top', pattern: 'planting plan', dashboard: 'MosaicDashboard', list: 'Directory' },
+  { preset: 'orchard', suits: 'Clubs, communities and shops, where people look for a face or a place.', shell: 'top', pattern: 'planting plan', dashboard: 'MosaicDashboard', pictures: true, list: 'Directory' },
 ]
 
 /** What a human pastes to a coding agent in the target project. */

@@ -65,7 +65,7 @@ const patterns = { herringbone: 'a herringbone', signals: 'four signals over tim
           <div>
             <h2>What makes it {{ nameOf(props.look) }}</h2>
             <p>{{ said.decision }}</p>
-            <p>The frame is {{ frames[look.shell] }}, the start page is <RouterLink :to="`/pages/${look.dashboard}`">{{ look.dashboard }}</RouterLink>, the main list <RouterLink :to="`/pages/${look.list}`">{{ look.list }}</RouterLink>{{ look.pattern === 'none' ? '' : `, and the sign-in stands beside a panel with ${patterns[look.pattern]}` }}.</p>
+            <p>The frame is {{ frames[look.shell] }}, the start page is <RouterLink :to="`/pages/${look.dashboard}`">{{ look.dashboard }}</RouterLink>{{ look.pictures ? ' with pictures' : '' }}, the main list <RouterLink :to="`/pages/${look.list}`">{{ look.list }}</RouterLink>{{ look.pattern === 'none' ? '' : `, and the sign-in stands beside a panel with ${patterns[look.pattern]}` }}.</p>
           </div>
           <div>
             <h2>When not to take it</h2>
