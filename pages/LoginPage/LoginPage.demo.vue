@@ -38,27 +38,28 @@ const here = { hash: '#login' }
 <template>
   <section id="login">
     <h2>Sign in</h2>
-    <div class="frame"><LoginPage :login="login" :change="change" :providers="providers" :login-route="here" :forgot="here" :imprint="here" version="1.4.0" /></div>
+    <div class="frame"><LoginPage :login="login" :change="change" :providers="providers" :login-route="here" :forgot="here" :imprint="here" version="1.4.0"><template #logo><strong>Kranich Rösterei</strong></template></LoginPage></div>
     <p class="note" role="status">
       <template v-if="signedIn">Signed in as {{ signedIn }}.</template>
       <template v-else>Try <code>ada</code> with <code>secret</code>; <code>bo</code> is asked for a code, <code>123456</code>.</template>
     </p>
   </section>
   <section>
-    <h2>Beside a picture of the company</h2>
+    <h2>With the brand beside it, after a session that ended</h2>
     <div class="frame split">
       <LoginPage ended :login="login" :providers="providers" :login-route="here" :forgot="here" version="1.4.0">
-        <template #aside><BrandPanel name="Kranich Rösterei" line="Every order, from quote to delivery." /></template>
+        <template #logo><strong>Kranich Rösterei</strong></template>
+        <template #aside><BrandPanel name="Kranich Rösterei" line="Orders, stock and invoices of the roastery." note="Trouble signing in? The office is there from 7:30, extension 12." /></template>
       </LoginPage>
     </div>
   </section>
   <section>
     <h2>Signed out</h2>
-    <div class="frame"><LoginPage state="loggedOut" :login="login" :change="change" :login-route="here" :imprint="here" version="1.4.0" /></div>
+    <div class="frame"><LoginPage state="loggedOut" :login="login" :change="change" :login-route="here" :imprint="here" version="1.4.0"><template #logo><strong>Kranich Rösterei</strong></template></LoginPage></div>
   </section>
   <section>
     <h2>Change the password</h2>
-    <div class="frame"><LoginPage state="changePassword" :login="login" :change="change" :login-route="here" :imprint="here" version="1.4.0" /></div>
+    <div class="frame"><LoginPage state="changePassword" :login="login" :change="change" :login-route="here" :imprint="here" version="1.4.0"><template #logo><strong>Kranich Rösterei</strong></template></LoginPage></div>
     <p class="note">The current one is <code>secret</code>.</p>
   </section>
 </template>
