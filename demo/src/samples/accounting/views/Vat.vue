@@ -97,7 +97,7 @@ onBeforeUnmount(() => { looksAt.value = undefined })
       <FilingPanel ref="panel" class="panel" :month="month" :checks="shown.checks" :loading="loading" :bare="narrow" @entry="at.entry = $event" />
       <EmptyState v-if="nothing" class="form" kind="first-use" :title="t(running ? 'accounting.vat.none.title' : 'accounting.vat.none.still', { month: nameOf(month) })" :description="t(running ? 'accounting.vat.none.text' : 'accounting.vat.none.due')" />
       <div v-else class="form">
-        <FormTable v-model:opened="opened" :month="month" :figures="figures" :since="since.figures" :sent="sent" :blank="at.blank === '1'" :loading="loading" @entry="at.entry = $event" />
+        <FormTable v-model:opened="opened" :month="month" :figures="figures" :since="period?.state === 'open' ? since.figures : figures" :sent="sent" :blank="at.blank === '1'" :loading="loading" @entry="at.entry = $event" />
         <Switch :model-value="at.blank === '1'" name="blank" size="sm" :label="t('accounting.vat.blank')" @update:model-value="at.blank = $event ? '1' : ''" />
       </div>
     </div></div>

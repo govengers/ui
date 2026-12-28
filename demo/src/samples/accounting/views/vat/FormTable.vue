@@ -8,6 +8,7 @@ import { RouterLink } from 'vue-router'
 import Table, { type TableColumn, type TableKey } from '../../../../../../ui/Table/Table.vue'
 import { useEntries } from '../../parts/entries'
 import { useWords } from '../../parts/words'
+import type { Entry } from '../../rules/types'
 import type { Figures } from '../../rules/vat'
 import { entries } from '../../state/derived'
 import { formRows, type FormRow } from './form'
@@ -27,11 +28,11 @@ const emit = defineEmits<{ entry: [id: string] }>()
 const opened = defineModel<TableKey[]>('opened', { required: true })
 const { t } = useI18n()
 const { shortDate, monthYear, money, euros } = useWords()
-const { title, source, link } = useEntries()
+const { title, party, source, link } = useEntries()
 
 const rows = computed(() => formRows({
   entries: props.loading ? [] : entries.value, month: props.month, figures: props.figures, since: props.since, sent: props.sent, blank: props.blank,
-  words: { line: ({ name }) => t(`accounting.vat.name.${name}`), entry: title, sum: t('accounting.vat.sum'), rounded: t('accounting.vat.rounded') },
+  words: { line: ({ name }) => t(`accounting.vat.name.${name}`), entry: (entry) => party(entry) ?? title(entry), sum: t('accounting.vat.sum'), rounded: t('accounting.vat.rounded') },
 }))
 const columns = computed((): TableColumn[] => [
   { key: 'name', label: t('accounting.vat.form') },
@@ -43,6 +44,8 @@ const columns = computed((): TableColumn[] => [
       ]
     : [{ key: 'base', label: t('accounting.vat.column.base'), align: 'end' as const, width: '9rem', hideOnPhone: true }, { key: 'tax', label: t('accounting.vat.column.tax'), align: 'end' as const, width: '11.5rem', phone: 'figure' as const }]),
 ])
+/** The number of an invoice says what it is; every other document is named. */
+const documentOf = (entry: Entry): string => (entry.source === 'invoice' && !entry.reverses ? entry.of : source(entry))
 const result = computed(() => props.figures['83'] ?? 0)
 
 function press({ id, kind, entry, children }: FormRow): void {
@@ -59,7 +62,7 @@ function press({ id, kind, entry, children }: FormRow): void {
     <template #cell-name="{ row }">
       <span class="name">
         <span class="line">{{ row.entry ? shortDate(row.entry.date) : row.line }}</span>
-        <span class="text">{{ row.name }}<template v-if="row.entry && !row.entry.total"><span class="document"> <component :is="link(row.entry) ? RouterLink : 'span'" :to="link(row.entry)">{{ source(row.entry) }}</component></span></template>
+        <span class="text"><span v-if="row.entry && !row.entry.total" class="entry">{{ row.name }} <component :is="link(row.entry) ? RouterLink : 'span'" :to="link(row.entry)" class="document">{{ documentOf(row.entry) }}</component></span><template v-else>{{ row.name }}</template>
           <span v-if="row.sent !== undefined && row.now !== row.sent" class="base">{{ t('accounting.vat.column.was', { amount: money(row.sent), difference: money((row.now ?? 0) - row.sent, { signed: true }) }) }}</span>
           <span v-if="!sent && row.base" class="base">{{ t('accounting.vat.column.on', { amount: row.kind === 'line' ? euros(row.base) : money(row.base) }) }}<template v-if="row.boxes?.base">, {{ t('accounting.vat.field', { field: row.boxes.base }) }}</template></span>
         </span>
@@ -72,6 +75,8 @@ function press({ id, kind, entry, children }: FormRow): void {
     <template #cell-difference="{ row }"><FormAmount v-if="row.sent !== undefined && row.now !== row.sent" :amount="(row.now ?? 0) - row.sent" signed /></template>
 
     <template #total-name><span class="name"><span class="line">50</span><span class="text">{{ t(`accounting.vat.lead.${result < 0 ? 'back' : 'pay'}`) }}<span v-if="sent" class="base">{{ t('accounting.vat.column.was', { amount: money(sent['83'] ?? 0), difference: money(result - (sent['83'] ?? 0), { signed: true }) }) }}</span></span></span></template>
+    <!-- Empty, so that the column stays one down to the last line. -->
+    <template v-if="!sent" #total-base />
     <template #total-tax><FormAmount field="83" :amount="result" :since="since['83']" :loading="loading" /></template>
     <template #total-sent><FormAmount field="83" :amount="sent?.['83']" /></template>
     <template #total-now><FormAmount :amount="result" /></template>
@@ -84,10 +89,11 @@ function press({ id, kind, entry, children }: FormRow): void {
 /* The number of the line as the form prints it, under each other whatever its length. */
 .line { flex: none; min-width: 2.75rem; color: var(--ui-muted); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
 .text { min-width: 0; text-wrap: pretty; }
-.document { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
+/* The document goes under the name as a whole where both have no room beside each other. */
+.entry { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-3); }
+.document { color: var(--ui-muted); text-decoration-color: var(--ui-border-strong); }
 /* A phone has one column of figures: the others stand under the name they belong to. */
 .base { display: none; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
-.document a { color: inherit; text-decoration-color: var(--ui-border-strong); }
 /* All tax under a line, before what is taken off it. */
 .form :deep(tr:has(+ [data-kind="sum"])) { --ui-table-rule: var(--ui-ink); }
 .form :deep([data-kind="sum"] > *) { font-weight: var(--ui-weight-semibold); }
@@ -96,4 +102,6 @@ function press({ id, kind, entry, children }: FormRow): void {
 }
 .form :deep(:is([data-kind="sum"], [data-kind="rounded"])) { cursor: default; }
 .form :deep([data-kind="rounded"]) { color: var(--ui-muted); }
+/* The line leads, its entries step back. */
+.form :deep(:is([data-kind="entry"], [data-kind="rounded"]) > th) { font-weight: var(--ui-weight-normal); }
 </style>
