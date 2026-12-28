@@ -22,7 +22,8 @@ const customers: ListOption[] = [
   ] as const).map(([value, label, hint]) => ({ value, label, hint, group: 'All customers' })),
 ]
 const customer = ref<number | null>(10418)
-const nobody = ref<number | null>(null)
+const payer = ref<number | null>(null)
+const target = ref<number | null>(null)
 
 const goods: ListOption[] = [
   ['ESP-110', 'Espresso Molo, whole bean 1 kg', '18.90 €'], ['ESP-111', 'Espresso Molo, whole bean 250 g', '5.60 €'], ['ESP-140', 'Espresso Notte, decaffeinated 1 kg', '21.40 €'],
@@ -56,7 +57,8 @@ async function addReason(text: string): Promise<ListOption> {
 const stops: ListOption[] = [
   { value: 'n', label: 'North, Tuesday' }, { value: 'e', label: 'East, Wednesday' }, { value: 's', label: 'South, Friday', disabled: true, note: 'Full until 15 January.' }, { value: 'w', label: 'West, Thursday' },
 ]
-const tour = ref<string | null>('T-07')
+const tour = ref<string | null>(null)
+const oldTour = ref<string | null>('T-07')
 let tries = 0
 async function searchTours(): Promise<OptionResult> {
   await wait(300)
@@ -64,6 +66,16 @@ async function searchTours(): Promise<OptionResult> {
   return { options: stops }
 }
 const assigning = ref(false)
+const unmoved = ref(false)
+function ask() {
+  target.value = null
+  unmoved.value = false
+  assigning.value = true
+}
+function move() {
+  unmoved.value = target.value === null
+  assigning.value = unmoved.value
+}
 
 // Open from the start, so the page shows the list. By key: a press would take the focus.
 const first = ref<HTMLElement | null>(null)
@@ -91,16 +103,16 @@ onMounted(() => {
   </section>
   <section class="narrow">
     <h2>The tours do not load the first time</h2>
-    <Field label="Delivery tour"><Combobox v-model="nobody" name="tour" :search="searchTours" placeholder="Choose a tour" /></Field>
+    <Field label="Delivery tour"><Combobox v-model="tour" name="tour" :search="searchTours" placeholder="Choose a tour" /></Field>
   </section>
   <section class="narrow">
     <h2>A tour that no longer runs</h2>
-    <Field label="Delivery tour" hint="Imported from the old system."><Combobox v-model="tour" name="oldTour" :options="stops" /></Field>
+    <Field label="Delivery tour" hint="Imported from the old system."><Combobox v-model="oldTour" name="oldTour" :options="stops" /></Field>
   </section>
   <section>
     <h2>An order without a payer, and two that are fixed</h2>
     <div class="row">
-      <Field label="Invoice to" error="Choose who pays the order." required><Combobox v-model="nobody" name="billTo" :options="customers" placeholder="Name or town" /></Field>
+      <Field label="Invoice to" :error="payer === null ? 'Choose who pays the order.' : undefined" required><Combobox v-model="payer" name="billTo" :options="customers" placeholder="Name or town" /></Field>
       <Field label="Customer"><Combobox :model-value="10233" name="posted" :options="customers" readonly /></Field>
       <Field label="Invoice to" hint="Only accounting can change it now."><Combobox :model-value="10233" name="locked" :options="customers" disabled /></Field>
     </div>
@@ -115,10 +127,10 @@ onMounted(() => {
   </section>
   <section>
     <h2>Moving an order, in a dialog</h2>
-    <Button @click="assigning = true">Move the order to another customer</Button>
+    <Button @click="ask">Move the order to another customer</Button>
     <Dialog v-model="assigning" size="sm" title="Move order 2612-0148">
-      <Field label="New customer"><Combobox v-model="nobody" name="moveTo" :options="customers" placeholder="Name or town" /></Field>
-      <template #actions><Button @click="assigning = false">Cancel</Button><Button variant="primary" data-action="moveOrder" @click="assigning = false">Move order</Button></template>
+      <Field label="New customer" :error="unmoved && target === null ? 'Choose who gets the order.' : undefined"><Combobox v-model="target" name="moveTo" :options="customers" placeholder="Name or town" /></Field>
+      <template #actions><Button @click="assigning = false">Cancel</Button><Button variant="primary" data-action="moveOrder" @click="move">Move order</Button></template>
     </Dialog>
   </section>
 </template>

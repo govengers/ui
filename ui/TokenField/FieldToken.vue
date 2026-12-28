@@ -85,6 +85,8 @@ const cut = useCut(words)
   .ui-field-token__remove, .ui-field-token__all { height: var(--ui-touch-min); margin-block: calc((var(--_token) - var(--ui-touch-min)) / 2); }
   .ui-field-token__remove { width: var(--ui-touch-min); margin-inline: calc(-1 * var(--ui-space-3)) calc(-1 * var(--ui-space-1)); }
   .ui-field-token__all { min-width: var(--ui-touch-min); }
+  /* To give it to all and to take it from all are two targets, side by side. */
+  .ui-field-token__all + .ui-field-token__remove { margin-inline-start: 0; }
 }
 @media (hover: hover) {
   .ui-field-token__remove:hover, .ui-field-token__all:hover { color: var(--ui-ink); }

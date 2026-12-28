@@ -100,7 +100,7 @@ on the box.
 
 | Key | In the text | On a token |
 |-----|-------------|------------|
-| Enter | takes the active row, or the first one when the answer is there; with nothing left to take it closes the list, and then sends the form | takes the token away |
+| Enter | takes the active row, or the first one when the answer is there; a text that finds nothing stays. With no text it closes the list, and then sends the form | takes the token away |
 | comma, semicolon | take the active row | |
 | Tab | after typing takes what Enter would take, and moves on | moves on |
 | Backspace | in an empty text it marks the last token | takes the token away and marks the one before |
@@ -108,6 +108,7 @@ on the box.
 | left | at the start of the text it marks the last token | the token before |
 | right, End | the text's | the next one, then the text |
 | up, down | open the list, move in it | |
+| Page up, Page down | go on by six rows in the open list | |
 | Escape | closes the list and drops what was typed | not handled |
 | a letter | | goes on in the text |
 
@@ -115,7 +116,10 @@ on the box.
 
 A text that names one option takes it. Any other stays, and the field says that nothing is chosen for it:
 a form with it is not sent. Escape drops it, and so does discarding the form. The same while a token is
-still on its way.
+still on its way. Done in the sheet of a phone is leaving, too; its X and Escape drop the text.
+
+What is on its way belongs to the value it was typed for: it is called off when the form is discarded or the
+page sets other values. A field that stays on the page while the record changes gets `:key="record.id"`.
 
 ## Motion
 
@@ -139,7 +143,9 @@ Fill the field `name` and press Enter, or click `[role=option][data-value="ada"]
 - `required` is met by one token, not by typed text.
 - The `<input>` holds only what is being typed: a native form post does not send the values, read `v-model`.
 - Pasted text is split at commas, semicolons, tabs and line ends. With `search` each word is looked up by
-  its own call, and all become values together; what nobody knows goes back into the text.
+  its own call, and all become values together; what nobody knows goes back into the text, and so does a
+  name that two options have, or that an answer which is not whole (`total`) may have twice.
+- A value that is typed again stays; a press on its ticked row takes it away.
 - `Lindqvist, Dorothea`: a comma takes the active row only when no option has the text with the comma in it.
 - Up to 7 options drop down on a phone, a longer list or a search is a sheet.
 - The component is generic: a template ref is `useTemplateRef<{ focus: () => void }>('field')`.

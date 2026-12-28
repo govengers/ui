@@ -40,6 +40,7 @@ const known = members.filter(({ value }) => value === 'hen')
 const onAll = ref(['minutes'])
 const onSome = ref(['budget', 'heating'])
 const nobody = ref<string[]>([])
+const long = ref(['minutes', 'yard', 'Notice of the annual general meeting on 14 March'])
 
 // Open from the start, so the page shows the list. By key: a press would take the focus.
 const first = ref<HTMLElement | null>(null)
@@ -72,10 +73,10 @@ onMounted(() => {
   <section>
     <h2>Minutes without a reader, and some that are sent</h2>
     <div class="row">
-      <Field label="Send to" error="Choose at least one person." required><TokenField v-model="nobody" name="missing" :options="members" placeholder="Name or house" /></Field>
+      <Field label="Send to" :error="nobody.length === 0 ? 'Choose at least one person.' : undefined" required><TokenField v-model="nobody" name="missing" :options="members" placeholder="Name or house" /></Field>
       <Field label="Sent to"><TokenField :model-value="['bo', 'hen']" name="sent" :options="members" readonly /></Field>
       <Field label="Copy to" hint="Only the chair can change it now."><TokenField :model-value="['ada', 'gre']" name="locked" :options="members" disabled /></Field>
-      <Field label="Filed under"><TokenField :model-value="['minutes', 'yard', 'Notice of the annual general meeting on 14 March']" name="long" :options="tags" /></Field>
+      <Field label="Filed under"><TokenField v-model="long" name="long" :options="tags" /></Field>
     </div>
   </section>
   <section>

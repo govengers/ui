@@ -400,7 +400,7 @@ describe('Combobox with a list', () => {
     const x = (): Element | null => root.querySelector('button[aria-label="Clear"]')
     // Booleans: a failed comparison of elements prints the whole DOM and never ends.
     await click(x()!)
-    await new Promise((resolve) => setTimeout(resolve, 50)) // it fades
+    for (let wait = 0; x() !== null && wait < 100; wait++) await new Promise((resolve) => setTimeout(resolve, 20)) // it fades
     expect([emitted, document.activeElement === input, x() === null]).toEqual([[null], true, true])
     Object.assign(props, { modelValue: 2, required: '' })
     await flush()
@@ -468,8 +468,70 @@ describe('Combobox: what a value and an option can be', () => {
   })
 })
 
+describe('Combobox: who types fast', () => {
+  const twins: ListOption[] = [{ value: 1, label: 'Bo Li Consulting' }, { value: 2, label: 'Bo Li', hint: 'Mannheim' }, { value: 3, label: 'Bo Li', hint: 'Kassel' }]
+
+  test('a whole name is meant, also where the server put another one first', async () => {
+    const { asked, search } = server()
+    const { type, press, emitted } = setup({ search })
+    await type('Bo Li')
+    await press('Tab')
+    asked.at(-1)!.answer({ options: twins.slice(0, 2), total: 2 })
+    await flush()
+    expect(emitted).toEqual([2])
+  })
+
+  test('two of the same name that nobody has seen are not chosen between', async () => {
+    const { asked, search } = server()
+    const { root, input, type, press, emitted } = setup({ search })
+    await type('Bo Li')
+    await press('Tab')
+    asked.at(-1)!.answer({ options: twins, total: 3 })
+    await flush()
+    expect([emitted, input.value, input.validity.customError, root.querySelectorAll('[role="option"]').length]).toEqual([[], 'Bo Li', true, 0])
+  })
+
+  test('another record was opened before the answer came: it keeps its own value', async () => {
+    const { asked, search } = server()
+    const { input, props, type, press, emitted } = setup({ search, modelValue: null })
+    await type('Bo')
+    await press('Tab')
+    props['modelValue'] = 99
+    await flush()
+    asked.at(-1)!.answer({ options: twins, total: 3 })
+    await flush()
+    expect([emitted, props['modelValue'], input.value]).toEqual([[], 99, '99'])
+  })
+
+  test('a form that is reset: the browser empties the field, the value of the page stays in it', async () => {
+    const { root, input, props } = setup({ modelValue: null }, (field) => h('form', [field]))
+    props['modelValue'] = 2
+    await flush()
+    root.querySelector('form')!.reset()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(input.value).toBe('Köln')
+  })
+
+  test('page up and page down go on by a page', async () => {
+    const { press, active } = setup({ options: Array.from({ length: 30 }, (_, value) => ({ value, label: `Row ${value}` })) })
+    await press('ArrowDown')
+    await press('PageDown')
+    expect(active()).toBe('6')
+    await press('PageDown')
+    await press('PageUp')
+    await press('PageUp')
+    expect(active()).toBe('0')
+  })
+})
+
 describe('Combobox that creates', () => {
   const offered = (root: HTMLElement): Element | null => root.querySelector('[data-create]')
+
+  test('with nothing else in the list the new one is what is said, not that nothing matches', async () => {
+    const { type, status } = setup({ create: (text: string) => ({ value: text, label: text }) })
+    await type('Lift')
+    expect(status()).toBe('Add “Lift”')
+  })
 
   test('a text that is not in the list is offered as the last row, one that is there is not', async () => {
     const { root, type, press, emitted, selected, input } = setup({ create: (text: string) => ({ value: text.toLowerCase(), label: text }) })

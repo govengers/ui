@@ -103,6 +103,7 @@ Do not load:
 | its `shortcut` | opens it, wherever the focus is on the page | goes into the search field |
 | Enter, Space | opens it | Enter takes the active row; Space too, without a search field |
 | up, down | opens it | move |
+| Page up, Page down | the page's | go on by six rows |
 | letters | | jump to a row, or search |
 | Tab | moves on | closes it and moves on from the value |
 | Escape | not handled | closes it and nothing around it; the focus is back on the value. A field in the `footer` takes back what was typed first |
@@ -124,6 +125,9 @@ The button is named "Status: In progress". Attributes such as `data-action` land
 - Of several values two are named, three people are shown, and the rest is counted. All of them, a value
   that is cut, or else its key stand in a tooltip.
 - A list of several stays open. Send the values on `close`, or each one as it comes.
+- A new one that is still being made holds the list open: it is in the value before `close`, and what the
+  server refuses is said in the list. Escape waits for nothing.
+- `disabled` and `readonly` close a list that is open.
 - At rest its text stands on the edge of the text around it, and its ground reaches 8 px past it. A parent
   that cuts what hangs over cuts the ground, too: give it that much padding.
 - On touch it takes the finger on 44 px, and its ring and ground stay 32 px high, clear of the line above.

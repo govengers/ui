@@ -31,8 +31,10 @@ export interface OptionSource {
 export interface OptionHooks {
   /** What is chosen now. */
   values: () => readonly OptionValue[]
-  /** A row was taken: the piece says what that means, and whether the list closes. */
-  take: (option: ListOption) => void
+  /** A row was taken: the piece says what that means, and whether the list closes. `pressed`: by a press on the row itself, not by a key in the text. */
+  take: (option: ListOption, pressed: boolean) => void
+  /** How the piece closes, when that is more than the list being gone: the focus goes back, an event is sent. */
+  close?: (() => void) | undefined
   /** Several can be chosen: in a long list the chosen ones stand on top when it opens. */
   several?: boolean | undefined
   /** Of several: whether they do. Not where they stand right above the list, as tokens. */
@@ -59,6 +61,7 @@ export interface OptionListState {
   /** Prefix of every id in the list. */
   id: string
   open: Ref<boolean>
+  standing: boolean
   /** What the person typed; null while nothing is. */
   text: Ref<string | null>
   /** The field was left, and what was typed waits for the server. */
@@ -105,7 +108,7 @@ export interface OptionListState {
   gone: () => void
   type: (text: string) => void
   retry: () => void
-  take: (index: number) => void
+  take: (index: number, pressed?: boolean) => void
   /** Arrow keys, Enter and Escape of the field the list belongs to; true when the key was the list's. */
   keydown: (event: KeyboardEvent) => boolean
 }
@@ -115,6 +118,8 @@ type Wanted = 'named' | 'first'
 
 /** Rows shown at once; the foot of the list asks to type for the rest. */
 export const rowLimit = 50
+/** Rows Page up and Page down go on: what is seen at once, less the one to hold on to. */
+export const pageRows = 6
 /** Up to this many options are seen at a glance: no search field, no sheet on a phone, no reordering. */
 export const fewOptions = 7
 
@@ -149,7 +154,8 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
   }
   function find(value: OptionValue): ListOption {
     const known = (option: ListOption): boolean => option.value === value
-    return none.value.find(known) ?? source.options?.find(known) ?? given.value.find(known) ?? answer.value.options.find(known) ?? seen.get(value) ?? { value, label: String(value) }
+    // The answer of the server before what the page knew earlier: somebody may have become unavailable.
+    return none.value.find(known) ?? source.options?.find(known) ?? answer.value.options.find(known) ?? given.value.find(known) ?? seen.get(value) ?? { value, label: String(value) }
   }
 
   const matched = computed<OptionResult>(() => (source.search ? answer.value : { options: matchOptions(source.options ?? [], asked.value) }))
@@ -207,6 +213,8 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     activeKey.value = null
   }
 
+  const isNamed = ({ label }: ListOption): boolean => fold(label.trim()) === fold(asked.value)
+
   /** The rows are there: which one is active? `edge`: the arrow that opened the list, which starts at that end. */
   function settle(edge?: string): void {
     if (asked.value === '') {
@@ -220,7 +228,12 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
       // Of several, one that can still be added: Enter on a chosen one would take it away.
       const added = edge && hooks.several ? moveActive(-1, rows.value.length, edge, (index) => isEnabled(index) && !isChosen(rows.value[index]!.value)) ?? -1 : -1
       if (added >= 0) return activate(added)
-    } else edge = 'ArrowDown'
+    } else {
+      // Whoever typed a whole name means it, wherever the server put it.
+      const named = rows.value.findIndex((option) => !option.disabled && isNamed(option))
+      if (named >= 0) return activate(named)
+      edge = 'ArrowDown'
+    }
     if (edge) activate(moveActive(-1, count(), edge, isEnabled) ?? -1)
   }
 
@@ -278,7 +291,8 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
   }
   /** The rows for what was typed are there, or will not come. */
   function finish(how: Wanted): void {
-    if (how === 'first' && active.value >= 0) return take(active.value)
+    // Two of the same name, and nobody has seen them yet: that is for the person to say.
+    if (how === 'first' && active.value >= 0 && rows.value.filter(isNamed).length < 2) return take(active.value)
     if (open.value) return
     const typed = fold(text.value!.trim())
     const same = ({ label }: ListOption): boolean => fold(label) === typed
@@ -286,7 +300,7 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     const option = hooks.values().map(find).find(same) ?? (named.length === 1 ? named[0] : undefined)
     if (option) {
       remember(option)
-      hooks.take(option)
+      hooks.take(option, false)
     } else stay(state.value === 'failed' ? failure.value : undefined)
   }
   function stay(why?: unknown): void {
@@ -303,7 +317,7 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
       const made = await source.create!(offered.value)
       remember(made)
       // Escape while it was made: it is there now, and it is not chosen.
-      if (own === turn) hooks.take(made)
+      if (own === turn) hooks.take(made, false)
     } catch (reason) {
       if (own !== turn) return
       if (open.value) refused.value = reason
@@ -312,14 +326,15 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
       if (own === turn) creating.value = false
     }
   }
-  function take(index: number): void {
+  function take(index: number, pressed = false): void {
+    if (index === rows.value.length) return void make()
     const option = rows.value[index]
-    if (!option) return void make()
-    if (option.disabled) return
+    if (!option || option.disabled) return
     remember(option)
-    hooks.take(option)
+    hooks.take(option, pressed)
   }
 
+  const shut = hooks.close ?? close
   function keydown(event: KeyboardEvent): boolean {
     // 229: Safari ends a composition before it sends the Enter that confirmed it.
     if (event.isComposing || event.keyCode === 229) return true
@@ -341,10 +356,16 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
       // Cancelled, so a dialog around it stays for the next Escape.
       event.preventDefault()
       event.stopPropagation()
-      close()
+      shut()
       return true
     }
     if (!open.value) return false
+    if (event.key === 'PageDown' || event.key === 'PageUp') {
+      if (event.shiftKey || event.ctrlKey || event.metaKey) return false
+      event.preventDefault()
+      if (state.value === 'ready') activate(moveActive(active.value, count(), event.key, isEnabled, pageRows) ?? -1)
+      return true
+    }
     if (event.key === 'Enter') {
       event.preventDefault()
       if (state.value === 'failed') look(false)
@@ -353,15 +374,15 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
         wanted = 'first'
         hurry()
       } else if (state.value === 'ready' && active.value >= 0) take(active.value)
-      // Nothing more to take: the next Enter is the form's.
-      else if (state.value === 'ready' && hooks.several) close()
+      // Nothing more to take: the next Enter is the form's. A text that finds nothing stays: it is not chosen, and it must not look so.
+      else if (state.value === 'ready' && hooks.several && !text.value?.trim()) shut()
       return true
     }
     return false
   }
 
   return {
-    id, open, text, waiting, left, asked, rows, sections, total, state, failure, offered, offers, creating, refused, active, activeId, complete,
+    id, open, standing: hooks.standing === true, text, waiting, left, asked, rows, sections, total, state, failure, offered, offers, creating, refused, active, activeId, complete,
     isChosen, isEnabled, optionId, find, arrived, activate, show, close, leave, type, take, keydown,
     gone: () => { if (!open.value && !waiting.value) reset() },
     retry: () => look(false),

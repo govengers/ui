@@ -6,6 +6,7 @@ import { key, mount, unmountAll } from '../../scripts/test/mount'
 import type { ListOption } from '../listbox'
 import { fewOptions, rowLimit, useOptions, type OptionListState, type OptionResult, type OptionSource, type OptionValue } from './options'
 import { searchDelay } from './search'
+import { useOtherValue } from './left'
 import OptionList from './OptionList.vue'
 import { useSheet } from './phone'
 
@@ -286,4 +287,48 @@ describe('said aloud', () => {
     expect(box()).toBeNull()
     expect(root.querySelector('[role="status"]')!.textContent).toContain('organ')
   })
+})
+
+describe('what is current', () => {
+  test('the answer of the server counts before what the page knew earlier', async () => {
+    const { list, flush, rows, values } = setup({ search: async () => ({ options: [{ value: 'gone', label: 'Follow spot', disabled: true }] }), selected: [{ value: 'gone', label: 'Follow spot' }] }, { chosen: ['gone'], several: true })
+    list.show()
+    await flush()
+    expect(rows()[0]!.getAttribute('aria-disabled')).toBe('true')
+    rows()[0]!.click()
+    expect(values.value).toEqual(['gone'])
+  })
+
+  test('a place that is no row takes nothing and makes nothing', async () => {
+    const made: string[] = []
+    const { list, flush } = setup({ options: store, create: (text) => { made.push(text); return { value: text, label: text } } })
+    list.show()
+    list.type('Piano')
+    await flush()
+    for (const index of [-1, 5, 0.5]) list.take(index)
+    await flush()
+    expect(made).toEqual([])
+    list.take(0)
+    expect(made).toEqual(['Piano'])
+  })
+})
+
+test('a value of the page or of the field: what it told and gets back late, in another order, is its own', async () => {
+  const values = ref<OptionValue[]>([])
+  let others = 0
+  let mine!: (list: OptionValue[]) => void
+  mount(defineComponent(() => {
+    ;({ mine } = useOtherValue(() => values.value, () => others++))
+    return () => null
+  }))
+  mine([2, 1])
+  mine([1, 2, 3])
+  for (const now of [[1, 2], [3, 2, 1]]) {
+    values.value = now
+    await flush()
+  }
+  expect(others).toBe(0)
+  values.value = [9]
+  await flush()
+  expect(others).toBe(1)
 })

@@ -200,3 +200,69 @@ describe('its key', () => {
     expect(read.root.querySelector('button.ui-value-picker__value')).toBeNull()
   })
 })
+
+describe('nothing is lost on the way out', () => {
+  /** Makes what the test answers. */
+  function maker() {
+    let answer!: (option: ListOption) => void
+    let refuse!: (reason: unknown) => void
+    return { create: () => new Promise<ListOption>((resolve, reject) => { answer = resolve; refuse = reject }), answer: (option: ListOption) => answer(option), refuse: (reason: unknown) => refuse(reason) }
+  }
+  const type = async (root: HTMLElement, text: string) => {
+    const field = root.querySelector<HTMLInputElement>('[role="combobox"]')!
+    field.value = text
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await flush()
+  }
+
+  test('Enter with nothing left to take closes it as any other way does: the page is told, the focus goes back', async () => {
+    const { open, press, closed, isOpen, button } = setup({ modelValue: ['Drive'], label: 'Labels', options: labels })
+    await open()
+    await press('Enter')
+    expect([isOpen(), closed(), document.activeElement === button()]).toEqual([false, 1, true])
+  })
+
+  test('Tab while a new one is made: it waits, the value has it, then it closes', async () => {
+    const { create, answer } = maker()
+    const { root, open, press, closed, isOpen, emitted } = setup({ modelValue: ['Drive'], label: 'Labels', options: labels, create })
+    await open()
+    await type(root, 'Lift 3')
+    await press('Enter')
+    expect((await press('Tab')).defaultPrevented).toBe(true)
+    expect([isOpen(), closed(), emitted]).toEqual([true, 0, []])
+    answer({ value: 'lift3', label: 'Lift 3' })
+    await flush()
+    expect([isOpen(), closed(), emitted]).toEqual([false, 1, [['Drive', 'lift3']]])
+  })
+
+  test('refused, it stays open and says why; Escape waits for nothing', async () => {
+    const { create, refuse } = maker()
+    const { root, open, press, isOpen, emitted } = setup({ modelValue: ['Drive'], label: 'Labels', options: labels, create })
+    await open()
+    await type(root, 'Lift 3')
+    await press('Enter')
+    await press('Tab')
+    refuse(Object.assign(new Error('Labels are closed for this year.'), { status: 422 }))
+    await flush()
+    expect([isOpen(), root.querySelector('.ui-option-list__failed')?.textContent]).toEqual([true, 'Labels are closed for this year.'])
+    await press('Enter')
+    await press('Escape')
+    expect([isOpen(), emitted]).toEqual([false, []])
+  })
+
+  test('locked by somebody else while it is open, it closes', async () => {
+    const { open, props, isOpen } = setup({ modelValue: 'running' })
+    await open()
+    props['disabled'] = true
+    await flush()
+    expect(isOpen()).toBe(false)
+  })
+
+  test('Escape in an input method is the input method\'s', async () => {
+    const { open, isOpen } = setup({ modelValue: ['Drive'], label: 'Labels', options: labels })
+    await open()
+    key(document.activeElement!, 'Escape', { isComposing: true })
+    await flush()
+    expect(isOpen()).toBe(true)
+  })
+})

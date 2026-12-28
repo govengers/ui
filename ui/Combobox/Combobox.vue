@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useControl } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
 import type { ListOption } from '../listbox'
-import { useLeftText } from '../OptionList/left'
+import { useLeftText, useOtherValue } from '../OptionList/left'
 import { fewOptions, useOptions, type OptionCreate, type OptionSearch } from '../OptionList/options'
 import OptionFace from '../OptionList/OptionFace.vue'
 import OptionList from '../OptionList/OptionList.vue'
@@ -62,8 +62,11 @@ const list = useOptions(props, {
 const { open, text, left, activeId } = list
 /** On a phone a long list would cover the field it belongs to. */
 const sheet = useSheet(open, () => props.search !== undefined || (props.options?.length ?? 0) > fewOptions)
-const { onItsWay, hush } = useLeftText(input, list)
+const { onItsWay, hush } = useLeftText(input, list, () => shown.value)
+// What was typed for the old value is gone, also when its answer is still on its way.
+const { mine } = useOtherValue(() => (value.value === null ? [] : [value.value]), () => (left.value || list.waiting.value) && list.close())
 function set(option: ListOption | null): void {
+  mine(option ? [option.value] : [])
   emit('update:modelValue', (option?.value ?? null) as Value | null)
   if (option) emit('select', option)
 }
@@ -125,9 +128,15 @@ function onBlur(): void {
   // The window lost the focus, not the field; or the sheet took it.
   if (document.activeElement !== input.value && !(open.value && sheet.value)) leave()
 }
-watch(() => props.disabled, (off) => off && list.close())
-// The page set another value: what was typed for the old one is gone.
-watch(value, () => left.value && list.close())
+watch(() => props.disabled || readonly.value, (off) => off && list.close())
+/** In the sheet of a phone Tab takes what is typed, as in the field. */
+function inSheet(event: KeyboardEvent): void {
+  if (!sheet.value || event.shiftKey || event.isComposing || !text.value?.trim()) return
+  if (list.state.value === 'loading') list.leave('first')
+  else if (list.state.value === 'ready' && list.active.value >= 0) list.take(list.active.value)
+  else return
+  event.preventDefault()
+}
 
 defineExpose({ focus: () => input.value?.focus() })
 </script>
@@ -170,7 +179,7 @@ defineExpose({ focus: () => input.value?.focus() })
       <span v-if="!sheet && (onItsWay !== undefined || (open && list.state.value === 'loading'))" class="ui-combobox__wait"><Icon name="loader-circle" busy /></span>
     </button>
     <OptionPanel :open="open" :anchor="() => root" :title="title" :sheet="sheet" match-width @opened="sheet && view?.focus()" @close="(reason) => reason === 'sheet' ? list.close() : leave()" @gone="list.gone">
-      <OptionList ref="view" :list="list" :label="title" :keys="sheet ? 'search' : 'outside'" :placeholder="placeholder">
+      <OptionList ref="view" :list="list" :label="title" :keys="sheet ? 'search' : 'outside'" :placeholder="placeholder" @keydown.tab="inSheet">
         <template v-if="$slots.option" #option="scope"><slot name="option" v-bind="scope" /></template>
         <template v-if="$slots.footer" #footer><slot name="footer" /></template>
       </OptionList>
@@ -205,6 +214,8 @@ defineExpose({ focus: () => input.value?.focus() })
 .ui-combobox[data-size="sm"] .ui-combobox__button { min-width: var(--ui-control-h-sm); }
 /* Two marks side by side need less than two full squares between their signs. */
 .ui-combobox__button + .ui-combobox__chevron { margin-inline-start: calc(-1 * var(--ui-space-2)); }
+/* A finger needs all of both. */
+@media (pointer: coarse) { .ui-combobox__button + .ui-combobox__chevron { margin-inline-start: 0; } }
 .ui-combobox__button:disabled { color: var(--ui-disabled-ink); cursor: not-allowed; }
 @media (hover: hover) {
   .ui-combobox__button:hover:not(:disabled) { color: var(--ui-ink); }

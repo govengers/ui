@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, useTemplateRef } from 'vue'
 import Button from '../Button/Button.vue'
+import Icon from '../Icon/Icon.vue'
 import type { ListOption } from '../listbox'
 import { useOptions, type OptionValue } from './options'
 import OptionList from './OptionList.vue'
@@ -31,12 +32,26 @@ const stages = useOptions({ options: states }, { values: () => [state.value], st
 things.show()
 stages.show()
 
-// The four answers a list can have instead of rows.
-const quiet = { values: () => [], take: () => undefined }
+// What a list can have instead of rows. The first answer never comes, the second one with the second try.
+const quiet = { values: () => [], take: () => undefined, standing: true }
 const waiting = useOptions({ search: () => new Promise(() => undefined) }, quiet)
-const failing = useOptions({ search: async () => { throw new TypeError('Failed to fetch') } }, quiet)
+let tries = 0
+const lent = ref<OptionValue[]>([])
+const failing = useOptions({ search: async () => {
+  if (tries++ === 0) throw new TypeError('Failed to fetch')
+  return { options: [{ value: 'h-01', label: 'Hazer, on loan', hint: 'from 9 January' }, { value: 'h-02', label: 'Mirror ball, 50 cm', hint: 'from 14 January' }] }
+} }, { values: () => lent.value, standing: true, take: ({ value }) => (lent.value = [value]) })
 const empty = useOptions({ options: store }, quiet)
-const making = useOptions({ options: store, create: async (text) => ({ value: text, label: text }) }, quiet)
+const own = ref<ListOption[]>([])
+const added = ref<OptionValue[]>([])
+const making = useOptions({
+  get options() { return own.value },
+  create: async (text) => {
+    const made = { value: text, label: text }
+    own.value = [...own.value, made]
+    return made
+  },
+}, { values: () => added.value, standing: true, take: ({ value }) => { added.value = [value]; making.type('') } })
 waiting.show()
 failing.show()
 empty.show()
@@ -46,23 +61,17 @@ void nextTick(() => {
   making.type('Piano stool')
 })
 
-const open = ref(false)
 const button = useTemplateRef<HTMLElement>('button')
 const inside = useTemplateRef<InstanceType<typeof OptionList>>('inside')
 const place = ref<OptionValue>('left')
 const places = useOptions({ options: [{ value: 'left', label: 'Stage left' }, { value: 'centre', label: 'Centre' }, { value: 'right', label: 'Stage right' }, { value: 'house', label: 'In the house', note: 'Between rows 8 and 9' }] }, {
   values: () => [place.value],
   take: ({ value }) => { place.value = value; shut() },
+  close: shut,
 })
 function shut() {
-  open.value = false
   places.close()
   button.value?.querySelector('button')?.focus()
-}
-function toggle() {
-  if (open.value) return shut()
-  places.show()
-  open.value = true
 }
 </script>
 
@@ -76,24 +85,24 @@ function toggle() {
   </section>
   <section>
     <h2>Where a platform stands</h2>
-    <span ref="button" class="from" @keydown.esc="open && shut()">
-      <Button aria-haspopup="dialog" :aria-expanded="open" @click="toggle">{{ places.find(place).label }}</Button>
-      <OptionPanel :open="open" :anchor="() => button" title="Where it stands" role="dialog" @close="shut" @opened="inside?.focus()" @gone="places.gone"><OptionList ref="inside" :list="places" label="Where it stands" keys="list" /></OptionPanel>
+    <span ref="button" class="from">
+      <Button aria-haspopup="dialog" :aria-expanded="places.open.value" @click="places.open.value ? shut() : places.show()">{{ places.find(place).label }}<template #trailing><Icon name="chevron-down" /></template></Button>
+      <OptionPanel :open="places.open.value" :anchor="() => button" title="Where it stands" role="dialog" @close="shut" @opened="inside?.focus()" @gone="places.gone"><OptionList ref="inside" :list="places" label="Where it stands" keys="list" /></OptionPanel>
     </span>
   </section>
   <section>
     <h2>A store that is slow, does not answer, or has no piano</h2>
     <div class="row">
       <div class="frame"><OptionList :list="waiting" label="On its way" /></div>
-      <div class="frame"><OptionList :list="failing" label="Did not come" /></div>
-      <div class="frame"><OptionList :list="empty" label="Nothing found" /></div>
-      <div class="frame"><OptionList :list="making" label="Not there yet" /></div>
+      <div class="frame"><OptionList :list="failing" label="On loan" keys="list" /></div>
+      <div class="frame"><OptionList :list="empty" label="From the store" keys="search" placeholder="Search the store" /></div>
+      <div class="frame"><OptionList :list="making" label="Bought for the play" keys="search" placeholder="Name it" /></div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); align-items: start; gap: var(--ui-space-4); max-width: 60rem; }
-.frame { background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); box-shadow: var(--ui-shadow-md); overflow: hidden; }
+.row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); align-items: start; gap: var(--ui-space-4); max-width: 42rem; }
+.frame { background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); overflow: hidden; }
 .from { display: inline-block; }
 </style>

@@ -109,13 +109,15 @@ list does not open.
 | Enter | submits the form | chooses the active option; before the answer, the first one when it is there; searches again after a failure |
 | Tab | moves on | after typing, chooses the active option, or the first one when the answer is there; moves on |
 | Escape | takes back what was typed and left; else not handled, a dialog closes | closes the list and restores the label |
+| Page up, Page down | the page's | go on by six rows |
 | Home, End, left, right | the caret | the caret |
 
-Typing makes the first match active. Opening with a click focuses the field and selects the label, so typing replaces it
+Typing makes the first match active; a label that is exactly the text comes before those that go on. Opening with a click focuses the field and selects the label, so typing replaces it
 and does not add to it; the next click sets the caret.
 
 What a key does never depends on how fast the server is. Enter and Tab before the answer hold for the
-answer: the text stays, the chevron turns, the value comes with it. Another letter or Escape calls it off.
+answer: the text stays, the chevron turns, the value comes with it. Another letter or Escape calls it off, and so does another value from the page.
+Two options of that same name are not chosen between: the text stays, and the field says so.
 
 Leaving the field (a click elsewhere, Tab) closes the list: an emptied field emits `null`, a text that
 equals exactly one label chooses it. Any other text stays, and the field says that nothing is chosen for
@@ -144,6 +146,9 @@ for a target, so an answer from the server may take that long:
 
 - The type of `update:modelValue` follows `modelValue`. The component is generic, so a template ref to
   it is `useTemplateRef<{ focus: () => void }>('field')`, not `InstanceType<typeof Combobox>`.
+- A field that stays on the page while the record changes: give it `:key="record.id"`. A new value calls off
+  what the field still waits for, but two records can have the same one.
+- Give options of the same name a `hint` that tells them apart, a town or a number.
 - With `search`, always pass `selected`, and update it with the value: the piece knows the label
   of what was chosen in it, not of a value that came from a record or a push.
 - The input holds the label, so a native form post would send the label under `name`; read

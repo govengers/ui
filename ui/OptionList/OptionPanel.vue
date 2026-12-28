@@ -23,8 +23,8 @@ const props = defineProps<{
   /** A Done button under a sheet that stays open while several are chosen. */
   done?: boolean | undefined
 }>()
-/** `close`: the person is done with it, or its field is gone. `opened`: it stands, the focus may go in. `gone`: it is off the screen. */
-const emit = defineEmits<{ close: [reason: 'outside' | 'lost' | 'sheet']; opened: []; gone: [] }>()
+/** `close`: the person is done with it, or its field is gone; `done` keeps what was typed, a sheet that is put away does not. `opened`: it stands, the focus may go in. `gone`: it is off the screen. */
+const emit = defineEmits<{ close: [reason: 'outside' | 'lost' | 'sheet' | 'done']; opened: []; gone: [] }>()
 defineSlots<{ default?: () => unknown }>()
 
 const { t } = useI18n()
@@ -123,7 +123,7 @@ onBeforeUnmount(stay)
     @click.stop
   >
     <div class="ui-option-panel__tall" :data-done="done || undefined"><slot /></div>
-    <template v-if="done" #actions><Button variant="primary" @click="emit('close', 'sheet')">{{ t('ui.done') }}</Button></template>
+    <template v-if="done" #actions><Button variant="primary" @click="emit('close', 'done')">{{ t('ui.done') }}</Button></template>
   </Sheet>
   <div v-else-if="shown" ref="panel" popover="manual" class="ui-option-panel ui-panel" :role="role" :aria-label="role && title" @input.stop @change.stop @click.stop>
     <div ref="content" class="ui-option-panel__content"><slot /></div>

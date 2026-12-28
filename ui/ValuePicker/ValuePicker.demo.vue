@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Card from '../Card/Card.vue'
 import DateField from '../DateField/DateField.vue'
@@ -10,7 +10,7 @@ import Table, { type TableColumn } from '../Table/Table.vue'
 import ValuePicker from './ValuePicker.vue'
 
 // The work orders of a firm that looks after lifts.
-interface Order { id: string; title: string; status: string; person: string | null; labels: string[]; due: string | null }
+interface Order { id: string; title: string; status: string; person: string | null; priority: string; labels: string[] }
 const statuses: ListOption[] = [
   { value: 'open', label: 'Open', icon: 'circle' },
   { value: 'running', label: 'In progress', icon: 'circle-dot', tone: 'info' },
@@ -33,21 +33,29 @@ const addLabel = (text: string): ListOption => {
   return made
 }
 
-const order = reactive({ status: 'running', person: 'cem' as string | null, priority: 'high', labels: ['Car door', 'Warranty'] })
+// One collection: the order in the card is the first row of the table.
 const orders = ref<Order[]>([
-  { id: 'WO-2318', title: 'Car door of lift 3 closes in two goes', status: 'running', person: 'cem', labels: ['Car door', 'Warranty'], due: '2027-01-07' },
-  { id: 'WO-2321', title: 'Yearly inspection, Kornmarkt 8', status: 'check', person: 'eli', labels: ['Inspection'], due: '2027-01-12' },
-  { id: 'WO-2324', title: 'Light in the shaft flickers above the fourth floor', status: 'open', person: null, labels: [], due: null },
-  { id: 'WO-2309', title: 'Oil at the cylinder, Hafenstraße 41', status: 'parts', person: 'fio', labels: ['Hydraulics', 'Contract', 'Drive'], due: '2027-01-08' },
+  { id: 'WO-2318', title: 'Car door of lift 3 closes in two goes', status: 'running', person: 'cem', priority: 'high', labels: ['Car door', 'Warranty'] },
+  { id: 'WO-2321', title: 'Yearly inspection, Kornmarkt 8', status: 'check', person: 'eli', priority: 'low', labels: ['Inspection', 'Contract'] },
+  { id: 'WO-2324', title: 'Light in the shaft flickers above the fourth floor', status: 'open', person: null, priority: 'normal', labels: ['Inspection'] },
+  { id: 'WO-2309', title: 'Oil at the cylinder, Hafenstraße 41', status: 'parts', person: 'fio', priority: 'high', labels: ['Inspection', 'Hydraulics', 'Drive'] },
 ])
-const columns: TableColumn[] = [{ key: 'id', label: 'Order' }, { key: 'title', label: 'What', phone: 'title' }, { key: 'status', label: 'Status' }, { key: 'person', label: 'Person' }, { key: 'labels', label: 'Labels', hideOnPhone: true }]
+const order = computed(() => orders.value[0]!)
+const columns: TableColumn[] = [{ key: 'id', label: 'Order' }, { key: 'title', label: 'What', phone: 'title' }, { key: 'status', label: 'Status' }, { key: 'person', label: 'Person' }, { key: 'labels', label: 'Labels' }]
 
-// Three orders at once: two are on contract, all three have a person.
-const common = ref<string[]>(['Inspection'])
-const some = ref<(string | number)[]>(['Contract', 'Drive'])
+// The other three at once: what all of them have, what some have, and a change goes to each.
+const three = computed(() => orders.value.slice(1))
+const common = computed({
+  get: () => labels.value.map(({ value }) => String(value)).filter((label) => three.value.every((one) => one.labels.includes(label))),
+  set: (now) => {
+    const taken = common.value.filter((label) => !now.includes(label))
+    three.value.forEach((one) => (one.labels = [...new Set([...one.labels, ...now])].filter((label) => !taken.includes(label))))
+  },
+})
+const some = computed(() => labels.value.map(({ value }) => String(value)).filter((label) => !common.value.includes(label) && three.value.some((one) => one.labels.includes(label))))
 
-// What a choice would do, before it is made: the hours of the crew in each week, with this order in it.
-const weeks = [{ value: 2, label: 'Week 2', hours: 61 }, { value: 3, label: 'Week 3', hours: 64 }, { value: 4, label: 'Week 4', hours: 12 }]
+// What a choice would do, before it is made: the hours the crew has in each week without this order.
+const weeks = [{ value: 2, label: 'Week 2', hours: 56 }, { value: 3, label: 'Week 3', hours: 64 }, { value: 4, label: 'Week 4', hours: 12 }]
 const week = ref(2)
 const own = 5
 const room = 67
@@ -58,6 +66,7 @@ const { locale } = useI18n()
 const days = computed<ListOption[]>(() => [['2027-01-05', 'Tomorrow'], ['2027-01-08', 'Friday'], ['2027-01-15', 'End of next week']].map(([value, label]) => ({ value: value!, label: label!, hint: formatDateTime(value!, locale.value, { weekday: 'short', day: 'numeric', month: 'short' }) })))
 const dueText = computed(() => due.value && formatDate(due.value, locale.value))
 
+const held = ref('on-hold')
 const narrow = ref('dor')
 const crew = ref(['ada', 'bo', 'cem', 'fio'])
 
@@ -86,10 +95,10 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
     </Table>
   </section>
   <section>
-    <h2>The labels of three orders at once</h2>
+    <h2>The labels of the last three at once</h2>
     <div class="bar">
-      <span>3 selected</span>
-      <ValuePicker v-model="common" v-model:partly="some" label="Labels" :options="labels" placeholder="Labels" outline>
+      <span>3 orders</span>
+      <ValuePicker v-model="common" :partly="some" label="Labels" :options="labels" placeholder="Labels" outline>
         <template #value>Labels</template>
       </ValuePicker>
     </div>
@@ -101,7 +110,7 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
       <span>Planned for</span>
       <ValuePicker v-model="week" label="Week" :options="weeks" outline>
         <template #option="{ option, chosen }">
-          <span class="week"><span>{{ option.label }}</span><span class="quiet">{{ hoursOf(option.value) + (chosen ? 0 : own) }} of {{ room }} h</span><Meter class="load" show="bar" size="sm" :label="option.label" :value="hoursOf(option.value)" :limit="room" :preview="chosen ? undefined : hoursOf(option.value) + own" :reach="1.1" unit="h" /></span>
+          <span class="week"><span>{{ option.label }}</span><span class="quiet">{{ hoursOf(option.value) + own }} of {{ room }} h</span><Meter class="load" show="bar" size="sm" :label="option.label" :value="hoursOf(option.value) + (chosen ? own : 0)" :limit="room" :preview="chosen ? undefined : hoursOf(option.value) + own" :reach="1.1" unit="h" /></span>
         </template>
       </ValuePicker>
     </div>
@@ -125,7 +134,7 @@ onMounted(() => { if (matchMedia('(min-width: 48.01rem)').matches) picker.value?
         <div><dt>Labels</dt><dd><ValuePicker :model-value="['Hydraulics']" label="Labels" :options="labels" disabled /></dd></div>
       </dl>
       <dl class="facts narrow">
-        <div><dt>Status</dt><dd><ValuePicker model-value="on-hold" label="Status" :options="statuses" /></dd></div>
+        <div><dt>Status</dt><dd><ValuePicker v-model="held" label="Status" :options="statuses" /></dd></div>
         <div><dt>Person</dt><dd><ValuePicker v-model="narrow" label="Person" :options="people" /></dd></div>
         <div><dt>Crew</dt><dd><ValuePicker v-model="crew" label="Crew" :options="people" /></dd></div>
       </dl>

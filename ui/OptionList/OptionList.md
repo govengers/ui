@@ -65,7 +65,8 @@ Do not load:
 | Hook | What |
 |------|------|
 | `values()` | what is chosen now |
-| `take(option)` | a row was taken: change the value, close or stay open |
+| `take(option, pressed)` | a row was taken: change the value, close or stay open. `pressed`: by a press on the row, not by a key in the text |
+| `close()` | how your piece closes when that is more than the list being gone: the focus goes back, an event is sent. Call `list.close()` in it |
 | `several` | the chosen ones of a long list stand on top when it opens |
 | `chosenFirst()` | with `several`: `false` keeps them in their place, for a field that shows them itself |
 | `standing` | it stands open in a menu or on a page (you call `show()` once): Escape empties its search, else it is left to what is around it |
@@ -80,7 +81,9 @@ const list = useOptions(props, {
 
 For a list that hangs on a text field: call `list.leave()` when the field is left. A text that names one
 option takes it, `leave('first')` the first one it finds, now or when the server has answered (`waiting`).
-Any other text is `left`, and `useLeftText(input, list)` makes the field say so.
+Any other text is `left`, and `useLeftText(input, list, shown)` makes the field say so; `shown` answers what
+the field shows, for a form that is reset. `useOtherValue(values, other)` tells a value the page set from
+one the field sent: what is still waited for belongs to the old one.
 
 ## OptionList
 
@@ -111,7 +114,7 @@ It exposes `focus()`, `select()` and `status`, the sentence for a `role="status"
 
 | Event | Payload | When |
 |-------|---------|------|
-| `close` | `'outside' \| 'lost' \| 'sheet'` | a press elsewhere; the field is gone from the screen; the sheet was closed |
+| `close` | `'outside' \| 'lost' \| 'sheet' \| 'done'` | a press elsewhere; the field is gone from the screen; the sheet was put away; its Done was pressed |
 | `opened` | none | it stands, the focus may go in |
 | `gone` | none | it is off the screen: call `list.gone()` |
 
@@ -136,6 +139,7 @@ Of `OptionList`; `OptionPanel` takes the list itself.
 | Key | What |
 |-----|------|
 | up, down | move, around the ends, past disabled rows |
+| Page up, Page down | go on by six rows, and stop at the ends |
 | Enter | takes the active row; before the answer, the first one when it is there; asks again after a failure |
 | Space, Home, End, letters | only with `keys="list"`: take, go to an end, jump |
 | Escape | closes the list and nothing around it; one that is `standing` empties its search and leaves the next Escape to what is around it |
@@ -157,6 +161,10 @@ Rows are `[role=option][data-value="..."]`, the row that makes a new one `[data-
 - 50 rows are drawn at most, with "The first 50 of 120" under them. Typing narrows, nothing pages.
 - A value that is in no list is shown as itself. For its label pass `selected`, or `remember()` it.
 - Rows are ordered when the list opens and stay there while it is open, also those just ticked.
+- The open flag is the list's own, `list.open`: a second one beside it stays open after Escape.
+- It opens where the chosen row stands, in the middle of the box.
+- One that is `standing` shows a focus ring; in a panel that has just opened the caret or the active row says
+  where the keys go.
 - Take the row by its index with `take()`, never by calling your own handler: it knows disabled rows,
   the row that makes a new one, and what to remember.
 - The panel is a manual popover: Escape and Tab are your field's. On a phone the sheet has the focus.

@@ -2,7 +2,8 @@
 // OptionList: the open list of Combobox, TokenField and ValuePicker. The rows with their groups, the
 // person's typed words marked, and what stands there instead of rows: a placeholder while they load,
 // why they did not come, nothing found, and the row that makes a new one. What happens in it is in
-// options.ts; where it opens is OptionPanel.vue.
+// options.ts; where it opens is OptionPanel.vue. The rows are no buttons: the focus stays in the field or
+// on the listbox, which points at the active one and has its keys (the listbox pattern of the ARIA guide).
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
@@ -12,7 +13,7 @@ import { highlight, moveActive, typeAhead, type ListOption } from '../listbox'
 import type { Keys } from '../shortcuts'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import { errorText } from '../submit'
-import { rowLimit, type OptionListState, type OptionValue } from './options'
+import { pageRows, rowLimit, type OptionListState, type OptionValue } from './options'
 import OptionFace from './OptionFace.vue'
 
 const props = withDefaults(defineProps<{
@@ -54,7 +55,7 @@ const nothing = computed(() => {
 })
 const why = computed(() => (list.state.value === 'failed' ? errorText(list.failure.value, t) : list.refused.value === undefined ? '' : errorText(list.refused.value, t)))
 /** For assistive technology, outside the listbox; a piece that drives the list from its own field says it there. */
-const status = computed(() => (loading.value ? '' : why.value || more.value || nothing.value || t('ui.resultCount', { n: list.rows.value.length }, list.rows.value.length)))
+const status = computed(() => (loading.value ? '' : why.value || more.value || (list.offered.value !== null && list.rows.value.length === 0 ? t('ui.createOption', { text: list.offered.value }) : nothing.value) || t('ui.resultCount', { n: list.rows.value.length }, list.rows.value.length)))
 defineExpose({ status, focus, select })
 
 const tick = (option: ListOption): 'chosen' | 'partly' | undefined => (list.isChosen(option.value) ? 'chosen' : props.partly?.includes(option.value) ? 'partly' : undefined)
@@ -63,6 +64,8 @@ const tick = (option: ListOption): 'chosen' | 'partly' | undefined => (list.isCh
 function focus(): void {
   const target = field.value && !matchMedia('(pointer: coarse)').matches ? field.value : box.value ?? root.value
   target?.focus({ preventScroll: true })
+  // A sheet had no height before.
+  reveal()
 }
 
 /** After one was taken: the next letter starts anew, the arrows go on from here. */
@@ -84,8 +87,17 @@ function cut(): void {
   element.style.maxHeight = `${ends.filter((end) => end <= clientHeight).at(-1)}px`
 }
 watch(list.sections, cut, { flush: 'post' })
+/** What is chosen may stand far down: the list opens where it is, in the middle and not under the edge that fades. */
+function reveal(): void {
+  const row = list.activeId.value === undefined ? null : document.getElementById(list.activeId.value)
+  const { value: element } = box
+  if (row && element?.contains(row)) element.scrollTop = row.offsetTop - element.offsetTop - (element.clientHeight - row.offsetHeight) / 2
+}
 /** Its panel is shown right after it is drawn, and it has no height until then. */
-onMounted(() => void nextTick(cut))
+onMounted(() => void nextTick(() => {
+  cut()
+  reveal()
+}))
 
 function hover(index: number): void {
   if (list.state.value === 'ready' && list.isEnabled(index) && list.active.value !== index) list.activate(index, false)
@@ -117,7 +129,7 @@ function onKeydown(event: KeyboardEvent): void {
     typed += event.key
     next = jump(typed)
     if (next < 0) return
-  } else next = moveActive(list.active.value, rows.length, event.key, list.isEnabled)
+  } else next = moveActive(list.active.value, rows.length, event.key, list.isEnabled, pageRows)
   if (next === undefined) return
   event.preventDefault()
   list.activate(next)
@@ -125,7 +137,7 @@ function onKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div ref="root" class="ui-option-list" :data-several="several || undefined" tabindex="-1" @mousedown="keepFocus" @keydown="onKeydown">
+  <div ref="root" class="ui-option-list" :data-several="several || undefined" :data-standing="list.standing || undefined" tabindex="-1" @mousedown="keepFocus" @keydown="onKeydown">
     <div v-if="keys === 'search'" class="ui-option-list__search">
       <Icon name="search" class="ui-option-list__glass" />
       <input
@@ -177,7 +189,7 @@ function onKeydown(event: KeyboardEvent): void {
           :aria-checked="tick(option) === 'partly' ? 'mixed' : undefined"
           :aria-disabled="option.disabled || undefined"
           @pointermove="hover(index)"
-          @click="list.take(index)"
+          @click="list.take(index, true)"
         >
           <span v-if="several" class="ui-option-list__box"><Icon v-if="tick(option)" :name="tick(option) === 'partly' ? 'minus' : 'check'" size="sm" /></span>
           <OptionFace :option="option" :place="place" />
@@ -203,7 +215,7 @@ function onKeydown(event: KeyboardEvent): void {
           aria-selected="false"
           :aria-busy="list.creating.value || undefined"
           @pointermove="hover(list.rows.value.length)"
-          @click="list.take(list.rows.value.length)"
+          @click="list.take(list.rows.value.length, true)"
         >
           <Icon :name="list.creating.value ? 'loader-circle' : 'plus'" :busy="list.creating.value" class="ui-option-list__icon" />
           <span class="ui-option-list__words">{{ t('ui.createOption', { text: list.offered.value }) }}</span>
@@ -217,7 +229,7 @@ function onKeydown(event: KeyboardEvent): void {
     <div v-if="why" class="ui-option-list__line ui-option-list__failed">
       <Icon name="circle-exclamation-point" size="sm" />
       <span>{{ why }}</span>
-      <Button v-if="list.state.value === 'failed'" size="sm" tabindex="-1" @click="list.retry">{{ t('ui.retry') }}</Button>
+      <Button v-if="list.state.value === 'failed'" size="sm" :tabindex="keys === 'list' ? undefined : -1" @click="list.retry">{{ t('ui.retry') }}</Button>
     </div>
     <p v-else-if="more" class="ui-option-list__line">{{ more }}</p>
     <div v-if="$slots.footer" class="ui-option-list__footer"><slot name="footer" /></div>
@@ -230,6 +242,8 @@ function onKeydown(event: KeyboardEvent): void {
 .ui-option-list__glass { color: var(--ui-muted); }
 /* The panel is its frame, and the caret says where the keys go: no ring inside a box that just opened for it. */
 .ui-option-list__field { flex: 1; align-self: stretch; min-width: 0; min-height: var(--ui-control-h); padding: 0; background: none; border: 0; outline: 0; font-size: max(var(--ui-field-text-min), 1em); }
+/* On a page nothing has just opened: here the ring says where the keys go. */
+.ui-option-list[data-standing] :is(.ui-option-list__search:has(> .ui-option-list__field:focus-visible), .ui-option-list__rows:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 
 .ui-option-list__rows, .ui-option-list__waiting { flex: 0 1 auto; min-height: 0; padding: var(--ui-space-1); }
 /* The last row is cut and fades: the list goes on, also where scrollbars hide. */

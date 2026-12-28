@@ -2,7 +2,7 @@
 // ValuePicker: a value that is changed where it stands, in a table cell, a row of facts or a bar. At
 // rest it is text; a press or its key opens a list of what else it can be, with a search field when the
 // list is long. An array takes several. The change is made at once: there is no Save here.
-import { computed, nextTick, ref, useAttrs, useSlots } from 'vue'
+import { computed, nextTick, ref, useAttrs, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCut } from '../fit'
 import { rememberFocus } from '../focus'
@@ -73,6 +73,7 @@ const list = useOptions(props, {
   get several() { return several.value },
   // Nothing chosen is the row `none`.
   values: () => (values.value.length === 0 && props.none !== undefined ? [''] : values.value),
+  close: () => close(),
   take: ({ value }) => {
     if (!several.value) {
       close()
@@ -106,9 +107,22 @@ function show(): void {
   giveBack = rememberFocus(trigger.value)
   list.show()
 }
-/** `keep`: the focus went somewhere else by itself. */
-function close(keep = false): void {
+/** What it waits for before it closes: the new one that is being made belongs to this value, and one that is refused is said in the list. */
+let after: { keep: boolean } | undefined
+watch(list.creating, (now) => {
+  if (now || !after) return
+  const { keep } = after
+  after = undefined
+  if (list.refused.value === undefined) close(keep)
+}, { flush: 'post' })
+/** `keep`: the focus went somewhere else by itself. `cancel`: nothing is waited for. */
+function close(keep = false, cancel = false): void {
   if (!open.value) return
+  if (list.creating.value && !cancel) {
+    after = { keep }
+    return
+  }
+  after = undefined
   const inside = root.value?.contains(document.activeElement) || document.activeElement === document.body
   list.close()
   if (!keep && inside) {
@@ -123,14 +137,18 @@ const footerOf = (event: Event): Element | null => (event.target as Element).clo
 function escape(event: KeyboardEvent): void {
   event.preventDefault()
   event.stopPropagation()
-  close()
+  close(false, true)
 }
+// Somebody else has locked it: what stands open must not change it any more.
+watch(() => props.disabled || props.readonly, (off) => off && close(false, true))
 /** A field in the footer takes back what was typed, and its calendar closes, before the panel does. */
 function onEscape(event: KeyboardEvent): void {
   const footer = footerOf(event)
   if (open.value && footer && !event.defaultPrevented && !footer.contains((event.target as Element).closest('[popover]'))) escape(event)
 }
 function onKeydown(event: KeyboardEvent): void {
+  // An input method uses Escape itself.
+  if (event.isComposing || event.keyCode === 229) return
   if (!open.value) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
@@ -138,7 +156,10 @@ function onKeydown(event: KeyboardEvent): void {
     }
   } else if (event.key === 'Escape') {
     if (!footerOf(event)) escape(event)
-  } else if (event.key === 'Tab' && !(slots['footer'] && !event.shiftKey)) close() // On from where the value stands.
+  } else if (event.key === 'Tab' && !(slots['footer'] && !event.shiftKey)) {
+    close() // On from where the value stands.
+    if (open.value) event.preventDefault()
+  }
 }
 function onFocusOut(event: FocusEvent): void {
   const next = event.relatedTarget as Node | null
@@ -179,7 +200,7 @@ defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.foc
       <Icon v-if="!readonly" name="chevron-down" size="sm" class="ui-value-picker__chevron" />
       <Tooltip v-if="tip" :text="tip" kind="label" :keys="readonly ? undefined : shortcut" />
     </component>
-    <OptionPanel class="ui-value-picker__panel" :open="open" :anchor="() => trigger" :title="label" :sheet="sheet" :align="align" :role="bare ? undefined : 'dialog'" :done="several" @opened="view?.focus()" @close="(reason) => close(reason === 'outside')" @gone="list.gone">
+    <OptionPanel class="ui-value-picker__panel" :open="open" :anchor="() => trigger" :title="label" :sheet="sheet" :align="align" :role="bare ? undefined : 'dialog'" :done="several" @opened="view?.focus()" @close="(reason) => close(reason === 'outside', reason === 'lost' || reason === 'sheet')" @gone="list.gone">
       <OptionList ref="view" :list="list" :label="label" :several="several" :partly="partly" :keys="long ? 'search' : 'list'" :shortcut="shortcut">
         <template v-if="$slots.option" #option="scope"><slot name="option" v-bind="scope" /></template>
         <template v-if="$slots.footer" #footer><slot name="footer" /></template>

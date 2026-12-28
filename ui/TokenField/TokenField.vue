@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { useControl } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
 import { fold, type ListOption } from '../listbox'
-import { useLeftText } from '../OptionList/left'
+import { useLeftText, useOtherValue } from '../OptionList/left'
 import { fewOptions, useOptions, type OptionCreate, type OptionSearch, type OptionSource, type OptionValue } from '../OptionList/options'
 import OptionList from '../OptionList/OptionList.vue'
 import OptionPanel from '../OptionList/OptionPanel.vue'
@@ -41,7 +41,7 @@ defineSlots<{ option?: (scope: { option: ListOption; active: boolean; chosen: bo
 
 const { t } = useI18n()
 const id = useId()
-const { native, box, name: called } = useControl(() => [props.modelValue.length > 0 ? `${id}-chosen` : undefined])
+const { native, box, name: called } = useControl(() => [props.modelValue.length + (props.partly?.length ?? 0) > 0 ? `${id}-chosen` : undefined])
 const root = ref<HTMLElement | null>(null)
 const input = ref<HTMLInputElement | null>(null)
 const view = ref<InstanceType<typeof OptionList> | null>(null)
@@ -61,14 +61,25 @@ const source: OptionSource = {
 const list = useOptions(source, { several: true, chosenFirst: () => sheet.value, coming: () => (sheet.value ? coming.value.map(({ label }) => label) : []), values: () => props.modelValue, take })
 const { open, text, left, waiting } = list
 const sheet = useSheet(open, () => props.search !== undefined || (props.options?.length ?? 0) > fewOptions)
-const { coming, bring } = useComing((found) => {
+const { coming, bring, forget } = useComing((found) => {
   list.arrived(found)
   add(found)
 }, back)
-const { onItsWay, hush } = useLeftText(input, list, () => coming.value[0]?.label)
+const { onItsWay, hush } = useLeftText(input, list, () => shown.value, () => coming.value[0]?.label, forget)
+const { mine } = useOtherValue(() => props.modelValue, () => {
+  if (waiting.value || left.value) list.close()
+  forget()
+})
+/** What is typed; while a sheet lies over it, that is there. */
+const shown = computed(() => (sheet.value ? null : text.value) ?? left.value?.text ?? '')
 const listed = computed(() => open.value && !sheet.value && (list.rows.value.length > 0 || list.offered.value !== null))
 const tokens = computed(() => props.modelValue.map((value) => ({ ...list.find(value), partly: false })).concat((props.partly ?? []).map((value) => ({ ...list.find(value), partly: true }))))
 
+/** For assistive technology: what the tokens show. */
+const summary = computed(() => {
+  const words = (partly: boolean): string => tokens.value.filter((token) => token.partly === partly).map(({ label }) => label).join(', ')
+  return [words(false) && t('ui.chosenOf', { name: words(false) }), words(true) && t('ui.partlyOf', { name: words(true) })].filter(Boolean).join('. ')
+})
 /** For assistive technology: what a press did to the tokens. */
 const said = ref('')
 const blinking = ref<OptionValue | null>(null)
@@ -76,6 +87,7 @@ let blink: ReturnType<typeof setTimeout> | undefined
 onBeforeUnmount(() => clearTimeout(blink))
 
 function change(values: OptionValue[]): void {
+  mine(values)
   emit('update:modelValue', values as Value[])
 }
 function add(options: ListOption[]): void {
@@ -102,12 +114,12 @@ function back(words: string[], why: unknown): void {
     list.refused.value = why
   } else left.value = { text: rest, why }
 }
-function take(option: ListOption): void {
+function take(option: ListOption, pressed: boolean): void {
   const typed = Boolean(text.value?.trim())
   if (option.value === unmade) said.value = ''
   else if (!list.isChosen(option.value)) add([option])
-  // Typed again: it is there already, and it shows where.
-  else if (typed) {
+  // Typed again: it is there already, and it shows where. A press on its row with the tick takes it away.
+  else if (typed && !pressed) {
     clearTimeout(blink)
     blinking.value = null
     void nextTick(() => (blinking.value = option.value))
@@ -183,11 +195,12 @@ function onTokenKey(event: KeyboardEvent, at: number): void {
 }
 
 /** One word of a pasted list: an option of that name, a new one, or nothing. */
-async function named(word: string): Promise<ListOption | undefined> {
-  const same = (options: readonly ListOption[]): ListOption | undefined => options.find(({ label, disabled }) => !disabled && fold(label) === fold(word))
-  const found = same(props.search ? (await props.search(word, new AbortController().signal)).options : props.options ?? [])
-  if (found || !props.create) return found
-  return props.create(word)
+async function named(word: string, signal: AbortSignal): Promise<ListOption | undefined> {
+  const { options, total = 0 } = props.search ? await props.search(word, signal) : { options: props.options ?? [] }
+  const same = options.filter(({ label, disabled }) => !disabled && fold(label) === fold(word))
+  // Two of that name, or one and an answer that is not whole: which one is meant is for the person to say.
+  if (same.length > 0) return same.length === 1 && total <= options.length ? same[0] : undefined
+  return props.create?.(word)
 }
 function onPaste(event: ClipboardEvent): void {
   const words = [...new Set((event.clipboardData?.getData('text') ?? '').split(/[,;\t\r\n]+/).map((word) => word.trim()).filter(Boolean))]
@@ -200,13 +213,20 @@ function leave(): void {
   said.value = ''
   list.leave()
 }
+/** The sheet of a phone has the field with the text: a list is pasted there, and Tab takes what is typed. */
+function inSheet(event: KeyboardEvent): void {
+  if (!sheet.value || event.shiftKey || event.isComposing || !text.value?.trim() || (list.state.value === 'ready' && list.active.value < 0)) return
+  event.preventDefault()
+  if (list.state.value === 'loading') list.leave('first')
+  else if (list.active.value >= 0) list.take(list.active.value)
+}
 function onFocusOut(event: FocusEvent): void {
   const next = event.relatedTarget as Node | null
   if ((next && root.value?.contains(next)) || document.activeElement === input.value || (open.value && sheet.value)) return
   leave()
   hush(event)
 }
-watch(() => props.disabled, (off) => off && list.close())
+watch(locked, (now) => now && list.close())
 
 /** A press between the tokens is meant for the text. */
 function press(event: MouseEvent): void {
@@ -235,7 +255,7 @@ defineExpose({ focus: () => input.value?.focus() })
       :inputmode="sheet ? 'none' : undefined"
       :name="name"
       :required="(Boolean(native['required']) && modelValue.length === 0) || undefined"
-      :value="(sheet ? null : text) ?? left?.text ?? ''"
+      :value="shown"
       :placeholder="tokens.length + coming.length > 0 ? undefined : placeholder"
       :disabled="disabled"
       aria-autocomplete="list"
@@ -253,12 +273,12 @@ defineExpose({ focus: () => input.value?.focus() })
       <span v-if="waiting" class="ui-token-field__wait"><Icon name="loader-circle" busy /></span>
     </button>
     <OptionPanel :open="open" :anchor="() => root" :title="title" :sheet="sheet" match-width done @opened="sheet && view?.focus()" @close="(reason) => reason === 'sheet' ? list.close() : leave()" @gone="list.gone">
-      <OptionList ref="view" :list="list" :label="title" several :partly="partly" :keys="sheet ? 'search' : 'outside'" :placeholder="placeholder">
+      <OptionList ref="view" :list="list" :label="title" several :partly="partly" :keys="sheet ? 'search' : 'outside'" :placeholder="placeholder" @paste="onPaste" @keydown.tab="inSheet">
         <template v-if="$slots.option" #option="scope"><slot name="option" v-bind="scope" /></template>
         <template v-if="$slots.footer" #footer><slot name="footer" /></template>
       </OptionList>
     </OptionPanel>
-    <span v-if="modelValue.length > 0" :id="`${id}-chosen`" class="ui-visually-hidden">{{ t('ui.chosenOf', { name: tokens.filter(({ partly }) => !partly).map(({ label }) => label).join(', ') }) }}</span>
+    <span v-if="tokens.length > 0" :id="`${id}-chosen`" class="ui-visually-hidden">{{ summary }}</span>
     <span class="ui-visually-hidden" role="status">{{ said || (open && !sheet ? view?.status : '') }}</span>
   </div>
 </template>

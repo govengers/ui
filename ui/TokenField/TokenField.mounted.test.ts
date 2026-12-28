@@ -90,6 +90,23 @@ describe('taking', () => {
     expect(root.querySelector('.ui-changed')?.textContent).toContain('Bo Li')
   })
 
+  test('a press on the row with the tick takes it away, also while something is typed', async () => {
+    const { type, emitted, root } = setup({ modelValue: ['bo', 'gre'] })
+    await type('bo li')
+    root.querySelector<HTMLElement>('[role="option"][data-value="bo"]')!.click()
+    await flush()
+    expect(emitted).toEqual([['gre']])
+  })
+
+  test('Enter on a text that names nobody keeps it, and the field is not in order', async () => {
+    const { type, press, leave, input } = setup()
+    await type('Peter')
+    expect((await press('Enter')).defaultPrevented).toBe(true)
+    expect(input.value).toBe('Peter')
+    await leave()
+    expect([input.value, input.validity.customError]).toEqual(['Peter', true])
+  })
+
   test('with nothing left to take Enter closes the list, and the next one sends', async () => {
     const { type, press, input } = setup()
     await type('bo')
@@ -126,6 +143,31 @@ describe('faster than the server', () => {
     asked[0]!.answer({ value: 7, label: 'Stool' })
     await flush()
     expect([tokens(), coming(), input.value, emitted]).toEqual([['Stool'], [], 'Lam', [[7]]])
+  })
+
+  test('the changes of the form are discarded: what was on its way is not added to what stands there now', async () => {
+    const { asked, search } = server()
+    const { root, props, paste, coming, emitted } = setup({ options: undefined, search })
+    await paste('Bo Li, Ina')
+    expect(coming()).toEqual(['Bo Li', 'Ina'])
+    root.querySelector('form')!.dispatchEvent(new Event('reset', { bubbles: true }))
+    props['modelValue'] = ['gre']
+    await flush()
+    asked.forEach(({ answer }) => answer(people[1]))
+    await flush()
+    expect([coming(), emitted, props['modelValue']]).toEqual([[], [], ['gre']])
+  })
+
+  test('another record is shown: the same', async () => {
+    const { asked, create } = server()
+    const { props, type, press, coming, emitted } = setup({ modelValue: ['bo'], create })
+    await type('Stool')
+    await press('Enter')
+    props['modelValue'] = ['gre']
+    await flush()
+    asked[0]!.answer({ value: 'stool', label: 'Stool' })
+    await flush()
+    expect([coming(), emitted]).toEqual([[], []])
   })
 
   test('typed twice it is made once', async () => {
@@ -334,4 +376,26 @@ describe('several records at once', () => {
     expect(partly.at(-1)).toEqual([])
     expect(emitted).toHaveLength(1)
   })
+})
+
+describe('two of the same name', () => {
+  const twins = [...people, { value: 'bo2', label: 'Bo Li', hint: 'House 9' }]
+  test('a pasted name that two people have is nobody yet: it goes back into the text, and nobody new is made', async () => {
+    const made: string[] = []
+    const { paste, input, emitted } = setup({ options: twins, create: (text: string) => { made.push(text); return { value: text, label: text } } })
+    await paste('Bo Li, Greta Ruiz-Ortega')
+    expect([emitted, input.value, made]).toEqual([[['gre']], 'Bo Li', []])
+  })
+
+  test('nor is one an answer of the server names that is not whole', async () => {
+    const { paste, input, emitted } = setup({ options: undefined, search: async (text: string) => ({ options: people.filter(({ label }) => label === text), total: text === 'Bo Li' ? 3 : 1 }) })
+    await paste('Bo Li, Adaeze Obi')
+    expect([emitted, input.value]).toEqual([[['ada']], 'Bo Li'])
+  })
+})
+
+test('for assistive technology: what all of them have and what some have', () => {
+  const { root, input } = setup({ modelValue: ['bo'], partly: ['gre', 'ina'] })
+  const said = input.getAttribute('aria-describedby')!.split(' ').map((id) => root.querySelector(`#${CSS.escape(id)}`)?.textContent)
+  expect(said).toContain('Chosen: Bo Li. On some of them: Greta Ruiz-Ortega, Ina Weißgerber')
 })
