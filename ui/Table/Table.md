@@ -102,6 +102,7 @@ A model works unbound too: the table then keeps it.
 |-------|-------|
 | `sortable` | `true`, or `'desc'` where the largest or latest comes first |
 | `align` | `'end'` for figures: one line, in `--ui-font-figures`, the head on the same edge |
+| `figures` | a date or a number that stands at the start: in `--ui-font-figures` as well |
 | `width` | a CSS length; without one the content decides and a long text gives way |
 | `wrap` | a long text goes on in the next line instead of being cut; what a `cell-` slot draws too, which stands on one line otherwise |
 | `edit` | its cells hold a field, whose text then stands on the column's edge |

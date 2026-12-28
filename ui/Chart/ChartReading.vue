@@ -55,7 +55,7 @@ const emit = defineEmits<{ choose: [key: string]; point: [key: string | undefine
 /* A paragraph of its own starts at its own side, which is the left. */
 [dir="rtl"] .ui-chart-reading b { text-align: right; }
 .ui-chart__lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); }
-.ui-chart__lead .ui-chart__figure { font-size: var(--ui-text-md); }
+.ui-chart__lead .ui-chart__figure { font-family: var(--ui-font-headline); font-size: var(--ui-text-md); }
 .ui-chart__list { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-5); margin: 0; padding: 0; list-style: none; }
 .ui-chart__name { display: inline-flex; align-items: baseline; gap: var(--ui-space-1); }
 

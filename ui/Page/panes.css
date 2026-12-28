@@ -1,0 +1,53 @@
+/* In a look whose blocks touch (--ui-page-blocks: touch) the cards, tables and forms of a Page are panes: over the
+   margin to both edges, with one line between two of them. Titles, tools and words stay on the edge of the text.
+   The line is a ring around each, so that two neighbours draw the same one. Not scoped: it is about the
+   children, whichever piece they are. */
+@container style(--ui-page-blocks: touch) {
+  .ui-page {
+    --_line: 0 0 0 var(--ui-border-width) var(--ui-border);
+    --_line-below: 0 var(--ui-border-width) var(--ui-border), var(--ui-border-width) 0 var(--ui-border), calc(-1 * var(--ui-border-width)) 0 var(--ui-border);
+  }
+
+  /* A pane, or a row of them: a box that holds cards and nothing else, a list of cards, or one that says so. */
+  .ui-page > :is(.ui-card, .ui-detail-form, [data-panes], :has(> li > .ui-card), :has(> .ui-card):not(:has(> :not(.ui-card, .ui-detail-form, section)))) {
+    margin-inline: calc(-1 * var(--ui-page-p));
+    border-color: transparent;
+    border-radius: 0;
+    box-shadow: var(--_line);
+
+    & + & { margin-block-start: calc(var(--ui-border-width) - var(--ui-page-p)); }
+    /* The line under the tabs is the upper one of the pane they belong to. */
+    .ui-page-header:has(> .ui-page-header__tabs) + & { margin-block-start: calc(-1 * var(--ui-page-p)); box-shadow: var(--_line-below); }
+
+    &:not(.ui-card, .ui-detail-form) {
+      gap: var(--ui-border-width);
+      align-items: stretch;
+
+      & > *, & > :not(.ui-detail-form) > .ui-card { border-color: transparent; border-radius: 0; box-shadow: var(--_line); }
+      /* A column of cards in it. */
+      & > :has(> .ui-card):not(li, .ui-detail-form) { display: grid; align-content: start; gap: var(--ui-border-width); }
+    }
+    /* What is neither a card nor holds any has no room of its own. */
+    &[data-panes] > :not(.ui-card, .ui-detail-form, :has(> .ui-card)) { padding: var(--ui-card-p); }
+  }
+  /* The form is the pane, its card and its bar are parts of it. */
+  .ui-page .ui-detail-form > .ui-card.ui-card { border-color: transparent; border-radius: 0; box-shadow: none; }
+  .ui-page .ui-detail-form > .ui-action-bar { margin-inline: 0; }
+
+  /* A table reaches the edges with its lines and grounds, its first and last text stand on the edge of the page's. */
+  .ui-page > .ui-table, .ui-page > .ui-search-table > .ui-table {
+    margin-inline: calc(-1 * var(--ui-page-p));
+    --ui-table-frame: 0px;
+    --ui-table-radius: 0px;
+    --ui-table-inset: var(--ui-page-p);
+
+    & > .ui-table__toolbar { padding-inline: var(--ui-page-p); }
+    &:not([data-frameless]) > .ui-table__box { box-shadow: var(--_line); }
+  }
+
+  .ui-page > .ui-page-header > .ui-page-header__tabs {
+    margin-inline: calc(-1 * var(--ui-page-p));
+
+    & > .ui-tabs-row { padding-inline: var(--ui-page-p); }
+  }
+}

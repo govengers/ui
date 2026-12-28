@@ -24,6 +24,14 @@ test('the first pages of a document stand, the next one arrives', async () => {
   next.unmount()
 })
 
+test('what makes the blocks of a page panes is asked of the look, so nothing of it reaches another one', async () => {
+  const css = (await Bun.file(join(import.meta.dir, 'panes.css')).text()).replace(/\/\*[\s\S]*?\*\//g, '').trim()
+  expect(css.startsWith('@container style(--ui-page-blocks: touch) {')).toBe(true)
+  let depth = 0
+  const ends = [...css].flatMap((sign, at) => { depth += sign === '{' ? 1 : sign === '}' ? -1 : 0; return sign === '}' && depth === 0 ? [at] : [] })
+  expect(ends).toEqual([css.length - 1])
+})
+
 // A Table right under a Page had no head that stays: both called the edge --_top, on the same element.
 test('what a page sets on its children is made of names no other piece uses for itself', async () => {
   const ui = join(import.meta.dir, '..')

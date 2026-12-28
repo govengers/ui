@@ -14,7 +14,7 @@
   --_bar: calc(var(--ui-topbar-h) + env(safe-area-inset-top, 0px));
   --_start: env(safe-area-inset-left, 0px);
   /* One left edge for brand, icons, headings and the person, whatever the inset of the entries. */
-  --_edge: max(var(--ui-space-5), calc(var(--ui-nav-inset) + var(--ui-space-3)));
+  --_edge: max(min(var(--ui-space-5), var(--ui-page-p)), calc(var(--ui-nav-inset) + var(--ui-space-3)));
   display: grid;
   grid-template: var(--_bar) minmax(0, 1fr) / auto minmax(0, 1fr) auto;
   grid-template-areas: "top top top" "side body dock";
@@ -62,7 +62,8 @@
 .ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top { --_on: var(--ui-on-nav); --ui-nav-list-hover: var(--ui-nav-hover); --ui-nav-list-on-hover: var(--ui-on-nav-hover); background: var(--ui-nav); color: var(--ui-on-nav); }
 .ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__brand { color: var(--ui-on-nav-hover); }
 .ui-app-shell[data-bare] .ui-app-shell__top { --_on: var(--ui-on-bare); background: var(--ui-bare); color: var(--ui-on-bare); }
-.ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top::after { content: ""; position: absolute; inset: auto 0 0; border-block-end: var(--ui-nav-edge) solid var(--ui-nav-line); }
+.ui-app-shell__top::after { content: ""; position: absolute; inset: auto 0 0; border-block-end: var(--ui-chrome-edge) solid var(--ui-nav-line); pointer-events: none; }
+.ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top::after { border-block-end-width: var(--ui-nav-edge); }
 
 /* Ghost Buttons on a ground of the frame take its ink at rest (D102). A panel that only lives in the
    slot's DOM sits on a surface and gets its own back. A ring is drawn against the ground. */

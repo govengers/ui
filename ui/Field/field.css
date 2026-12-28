@@ -10,7 +10,7 @@
 .ui-control {
   /* The border is part of the height, so a field and a Button in one row end on the same line. */
   min-height: var(--ui-control-h);
-  background-color: var(--ui-surface);
+  background-color: var(--ui-field-ground);
   /* The line in the colour of its state; a look may leave it out above and at the sides (--ui-field-box). */
   --_line: var(--ui-border-strong);
   border: var(--ui-border-width) solid color-mix(in srgb, var(--_line) calc(var(--ui-field-box) * 100%), transparent);

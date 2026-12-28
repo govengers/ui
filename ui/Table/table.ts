@@ -9,6 +9,8 @@ export interface TableColumn {
   sortable?: boolean | 'desc' | undefined
   /** 'end' for figures: one line, in --ui-font-figures, the head on the same edge. */
   align?: 'start' | 'end' | undefined
+  /** Dates and numbers that stand at the start (an order's number): in --ui-font-figures too. */
+  figures?: boolean | undefined
   /** A CSS length. Without one the content decides, and a long text gives way first. */
   width?: string | undefined
   /** A long text goes on in the next line instead of being cut. */

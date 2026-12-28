@@ -31,10 +31,11 @@ const seen = (fg: string, min: number, ...grounds: string[]): Pair[] => grounds.
 
 /** Every pair a component may paint. Add a pair when a component paints a new combination. */
 export const pairs: Pair[] = [
-  ...text('--ui-ink', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-surface-3', '--ui-sunk', '--ui-raised', '--ui-card-ground', '--ui-field-autofill'),
+  ...text('--ui-ink', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-surface-3', '--ui-sunk', '--ui-raised', '--ui-card-ground', '--ui-field-ground', '--ui-field-autofill'),
   ...text('--ui-ink-2', '--ui-surface', '--ui-bg', '--ui-surface-2', '--ui-raised'),
   ...text('--ui-muted', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-sunk', '--ui-raised', '--ui-card-ground', '--ui-selected'),
-  ...text('--ui-placeholder', '--ui-surface', '--ui-raised'),
+  ...text('--ui-placeholder', '--ui-surface', '--ui-raised', '--ui-field-ground'),
+  ...text('--ui-muted', '--ui-field-ground'),
   ...text('--ui-surface', '--ui-ink', '--ui-muted'),
 
   // Raised is a step of its own in the dark, a hovered row shows on it, a chosen one is quiet but there.
@@ -114,8 +115,8 @@ export const pairs: Pair[] = [
   { fg: '--ui-table-rule', bg: '--ui-table-ground', min: 1.15, optional: true },
   ...text('--ui-on-tab', '--ui-tab-ground').map(pair => ({ ...pair, under: '--ui-bg' })),
 
-  ...mark('--ui-border-strong', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised'),
-  ...mark('--ui-field-line-hover', '--ui-bg', '--ui-surface', '--ui-raised'),
+  ...mark('--ui-border-strong', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised', '--ui-field-ground'),
+  ...mark('--ui-field-line-hover', '--ui-bg', '--ui-surface', '--ui-raised', '--ui-field-ground'),
   ...mark('--ui-focus', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised'),
   // Chart marks (D115). The status tones reach 3:1 on --ui-surface only, so a chart sits on a Card.
   ...mark('--ui-chart', '--ui-surface', '--ui-bg'),

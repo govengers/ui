@@ -73,7 +73,7 @@ function askCancel(): void {
     </EmptyState>
     <Banner v-else-if="order.error.value" variant="danger">{{ errorText(order.error.value, t) }}<template #action><Button size="sm" @click="order.retry()">{{ t('ui.retry') }}</Button></template></Banner>
     <Banner v-if="refusal" variant="danger">{{ refusal }}</Banner>
-    <div v-if="!order.error.value" class="columns">
+    <div v-if="!order.error.value" class="columns" data-panes>
       <Card :title="t('starter.order.lines')" as="section">
         <OrderLines v-if="order.data.value" :order="order.data.value" />
         <Skeleton v-else :lines="6" />

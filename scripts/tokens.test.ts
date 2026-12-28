@@ -106,6 +106,16 @@ describe('tokens.css touch floor (D84)', () => {
     })
   }
 
+  test('no look goes under it: a height of its own is a max() with the floor, or high enough for a finger', () => {
+    const own = new Map([['--ui-touch-min', '44px'], ['--ui-touch-floor', 'var(--ui-touch-min)']])
+    for (const name of readdirSync(join(root, 'ui', 'presets'))) {
+      for (const [token, value] of rules(readFileSync(join(root, 'ui', 'presets', name), 'utf8')).flatMap(rule => rule.declarations)) {
+        expect(token, name).not.toMatch(/^--ui-touch-/)
+        if (heights.includes(token)) expect(px(value, own), `${name} ${token}`).toBeGreaterThanOrEqual(44)
+      }
+    }
+  })
+
   test.each(['ui/Field/field.css'])('%s floors its text at --ui-field-text-min', file => {
     expect(readFileSync(join(root, file), 'utf8')).toContain('max(var(--ui-field-text-min)')
   })

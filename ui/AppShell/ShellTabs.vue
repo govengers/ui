@@ -64,7 +64,7 @@ function toTop(event: MouseEvent): void {
 
 <style scoped>
 .ui-shell-tabs { display: flex; }
-.ui-shell-tabs__row { isolation: isolate; flex: 1; min-width: 0; display: flex; margin: 0; padding: min(var(--ui-nav-inset), var(--ui-space-1)); list-style: none; }
+.ui-shell-tabs__row { isolation: isolate; flex: 1; min-width: 0; display: flex; margin: 0; padding: var(--_inset); list-style: none; }
 /* Equal shares whatever the names: a long or enlarged one ends in an ellipsis and More stays on the screen. */
 .ui-shell-tabs__tab { container-type: inline-size; flex: 1 1 0; min-width: 0; }
 /* Enlarged text grows the names as far as a tab has room: a whole name before a large one, but never
@@ -72,10 +72,11 @@ function toTop(event: MouseEvent): void {
 .ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: min(var(--ui-text-control-sm), 19.5cqi); }
 @container (max-width: 3.5rem) { .ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: calc(var(--ui-text-control-sm) * 0.84); } }
 @container (max-width: 3rem) { .ui-shell-tabs__row > .ui-shell-tabs__tab > :deep(.ui-nav-entry) { font-size: max(16.5cqi, var(--ui-text-control-sm) / 2); } }
-/* With two areas a tab is half a screen wide; the mark on it stays as wide as one of five. */
-.ui-shell-tabs__row { --ui-nav-list-lines: 1; --ui-nav-list-mark-w: min(100%, 5rem); }
+/* With two areas a tab is half a screen wide; the mark on it stays as wide as one of five. In a look whose entries
+   go from edge to edge (--ui-nav-inset: 0px) it fills the tab. */
+.ui-shell-tabs__row { --_inset: min(var(--ui-space-1), var(--ui-nav-inset)); --ui-nav-list-lines: 1; --ui-nav-list-mark-w: clamp(100% - var(--ui-nav-inset) * 999, 5rem, 100%); }
 /* The page lies above: the mark goes up to it, over the row's padding and the line of the bar at the most. */
-.ui-shell-tabs__row { --_up: min(var(--ui-nav-drop), var(--ui-space-1) + var(--ui-nav-edge)); --ui-nav-list-mark-h: calc(100% + var(--_up)); --ui-nav-list-mark-y: calc(-1 * var(--_up)); --ui-nav-list-mark-top: max(0px, calc(var(--ui-nav-radius) - var(--ui-nav-drop))); }
+.ui-shell-tabs__row { --_up: min(var(--ui-nav-drop), var(--_inset) + var(--ui-nav-edge)); --ui-nav-list-mark-h: calc(100% + var(--_up)); --ui-nav-list-mark-y: calc(-1 * var(--_up)); --ui-nav-list-mark-top: max(0px, calc(var(--ui-nav-radius) - var(--ui-nav-drop))); }
 .ui-shell-tabs__row :deep(.ui-nav-entry) { min-height: 0; height: 100%; padding: var(--ui-space-1) 0; gap: 0.125rem; }
 .ui-shell-tabs__sheet { display: flex; flex-direction: column; gap: var(--ui-space-4); margin-inline: calc(-1 * var(--ui-space-3)); }
 .ui-shell-tabs__footer { margin-inline: var(--ui-space-3); padding-block-start: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); border-block-start: var(--ui-border-width) solid var(--ui-divider); }

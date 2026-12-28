@@ -69,3 +69,5 @@ onMounted(() => setTimeout(() => { seen = true }))
 .ui-page[data-arrives] { animation: ui-page-arrive var(--ui-duration-fast) var(--ui-ease-out) backwards; }
 @keyframes ui-page-arrive { from { opacity: 0; } }
 </style>
+
+<style src="./panes.css"></style>

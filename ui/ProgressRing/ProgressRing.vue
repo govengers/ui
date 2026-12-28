@@ -94,7 +94,7 @@ const image = computed(() => (props.show === 'ring' || props.size === 'sm' ? { r
 .ui-ring__unknown { stroke: var(--ui-border-strong); stroke-width: var(--thin); }
 
 /* ">99%" is no "<99%" on a right-to-left page. */
-.ui-ring__percent { font-size: var(--ui-text-xs); white-space: nowrap; unicode-bidi: plaintext; }
+.ui-ring__percent { font-family: var(--ui-font-headline); font-size: var(--ui-text-xs); white-space: nowrap; unicode-bidi: plaintext; }
 .ui-ring[data-size="lg"] .ui-ring__percent { font-size: var(--ui-text-2xl); line-height: 1; }
 .ui-ring__words { flex: 1 1 0; min-width: 6rem; overflow-wrap: anywhere; }
 .ui-ring__label { font-weight: var(--ui-weight-medium); }

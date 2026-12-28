@@ -85,7 +85,7 @@ const judged = computed(() => (!props.better || !difference.value ? undefined : 
 .ui-figure__label { color: var(--ui-muted); }
 
 /* A long amount gets smaller rather than broken: about 0.6em to a sign. */
-.ui-figure__value { font-size: min(var(--_size), 100cqi / (var(--chars) * 0.6)); line-height: var(--ui-leading-tight); color: var(--ui-ink); white-space: nowrap; }
+.ui-figure__value { font-family: var(--ui-font-headline); font-size: min(var(--_size), 100cqi / (var(--chars) * 0.6)); line-height: var(--ui-leading-tight); color: var(--ui-ink); white-space: nowrap; }
 .ui-figure[data-size="sm"] { --_size: var(--ui-text-xl); }
 .ui-figure[data-size="md"] { --_size: var(--ui-text-2xl); }
 /* The one that leads knows its own width. */

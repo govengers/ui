@@ -155,7 +155,7 @@ watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([
           <button v-if="line.opens" type="button" class="ui-table__open" :data-stop="pressable ? undefined : ''" :aria-expanded="line.open" :aria-label="t('ui.tableDetailsOf', { row: nameOf(line.row) })" @click="unfold(line)"><Icon name="chevron-right" size="sm" class="ui-table__chevron" /></button>
         </td>
         <component :is="column.key === title ? 'th' : 'td'" v-for="(column, index) in columns" :key="column.key" class="ui-table__cell" :role="column.key === title ? 'rowheader' : 'cell'" :scope="column.key === title ? 'row' : undefined"
-          :data-first="index === 0 || undefined" :data-label="column.label" :data-align="column.align" :data-phone="roles[column.key]" :data-edit="column.edit || undefined" :data-wrap="column.wrap || undefined">
+          :data-first="index === 0 || undefined" :data-label="column.label" :data-align="column.align" :data-figures="column.figures || undefined" :data-phone="roles[column.key]" :data-edit="column.edit || undefined" :data-wrap="column.wrap || undefined">
           <RouterLink v-if="column.key === title && linkOf(line.row)" :to="linkOf(line.row)!" class="ui-table__link" data-stop>
             <slot :name="`cell-${column.key}`" :row="line.row" :value="valueOf(line.row, column.key)"><span class="ui-table__text" :data-long="nameOf(line.row).length > 16 || undefined">{{ nameOf(line.row) }}</span></slot>
           </RouterLink>

@@ -105,6 +105,8 @@
   --ui-on-nav-signal: var(--ui-on-accent);
   /* The line between the navigation and the page. */
   --ui-nav-edge: var(--ui-border-width);
+  /* The line under a top bar on the chrome, for a look whose chrome is not dark enough to end by itself. */
+  --ui-chrome-edge: 0px;
   --ui-nav-weight: var(--ui-weight-medium);
   --ui-nav-count: var(--ui-surface-2);
   --ui-on-nav-count: var(--ui-muted);
@@ -154,11 +156,13 @@
   --ui-divider: light-dark(var(--ui-gray-200), var(--ui-gray-800));
   /* A field is a box (1) or a line to write on (0): how much of its line stands at the other three sides. */
   --ui-field-box: 1;
-  /* A field under the pointer, a step toward the ink; and the ground of one the browser filled in. */
+  /* A field at rest: a look may sink it into its pane. */
+  --ui-field-ground: var(--ui-surface);
+  /* Under the pointer, a step toward the ink; and the ground of one the browser filled in. */
   --ui-field-line-hover: color-mix(in srgb, var(--ui-border-strong) 50%, var(--ui-ink));
-  --ui-field-autofill: color-mix(in srgb, var(--ui-accent) 9%, var(--ui-surface));
+  --ui-field-autofill: color-mix(in srgb, var(--ui-accent) 9%, var(--ui-field-ground));
   /* The ground of the field one is typing in. */
-  --ui-field-focus: var(--ui-surface);
+  --ui-field-focus: var(--ui-field-ground);
 
   /* ---- semantic: accent (buttons, links, state, focus; never a region fill, D36) ---- */
   --ui-accent: light-dark(var(--ui-blue-500), #4f8ff7);
@@ -331,6 +335,8 @@
   --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   /* Headings and headline figures (h1 to h4, .ui-display): the text face unless a preset sets another. */
   --ui-font-display: var(--ui-font-sans);
+  /* The figure one reads first: of a tile, a chart, a ring. */
+  --ui-font-headline: var(--ui-font-display);
   --ui-weight-display: var(--ui-weight-semibold);
   --ui-tracking-display: normal;
   /* What can be pressed and has a name: a Button, a tab, a segment, an area of the navigation. The size
@@ -397,16 +403,20 @@
 
   /* ---- controls and density (D38: data-density="compact" tightens these) ---- */
   /* The outer height, border included: fields and Buttons in one row are equally high. */
-  --ui-control-h: 2.5rem;
-  --ui-control-h-sm: 2rem;
-  --ui-control-h-lg: 3rem;
+  --ui-control-h: max(2.5rem, var(--ui-touch-floor));
+  --ui-control-h-sm: max(2rem, var(--ui-touch-floor));
+  --ui-control-h-lg: max(3rem, var(--ui-touch-floor));
   --ui-control-px: var(--ui-space-3);
   --ui-touch-min: 44px;
+  /* That size on a touch screen, nothing with a mouse. Every height of a control is a max() with it, in a preset too. */
+  --ui-touch-floor: 0px;
   /* The least font size of the text in Input, Select and Textarea: 1rem on touch screens (D84). */
   --ui-field-text-min: 0px;
   --ui-row-py: var(--ui-space-3);
   --ui-page-p: var(--ui-space-6);
   --ui-page-max: 80rem;
+  /* The cards and tables of a page stand `apart`, or they `touch`: panes from edge to edge, one line between two. */
+  --ui-page-blocks: apart;
   --ui-content-max: 48rem;
 
   /* ---- elevation ---- */
@@ -494,9 +504,9 @@
 @media print { :root, :root[data-theme] { color-scheme: light; } }
 
 :root[data-density="compact"] {
-  --ui-control-h: 2rem;
-  --ui-control-h-sm: 1.75rem;
-  --ui-control-h-lg: 2.5rem;
+  --ui-control-h: max(2rem, var(--ui-touch-floor));
+  --ui-control-h-sm: max(1.75rem, var(--ui-touch-floor));
+  --ui-control-h-lg: max(2.5rem, var(--ui-touch-floor));
   --ui-row-py: var(--ui-space-2);
   --ui-table-row-min: 2.25rem;
   --ui-card-p: var(--ui-space-4);
@@ -512,15 +522,5 @@
 
 /* Touch screens: every control size in every density reaches the 44px target (D9, D49, D84). */
 @media (pointer: coarse) {
-  :root {
-    --ui-control-h: max(2.5rem, var(--ui-touch-min));
-    --ui-control-h-sm: max(2rem, var(--ui-touch-min));
-    --ui-control-h-lg: max(3rem, var(--ui-touch-min));
-    --ui-field-text-min: 1rem;
-  }
-  :root[data-density="compact"] {
-    --ui-control-h: max(2rem, var(--ui-touch-min));
-    --ui-control-h-sm: max(1.75rem, var(--ui-touch-min));
-    --ui-control-h-lg: max(2.5rem, var(--ui-touch-min));
-  }
+  :root { --ui-touch-floor: var(--ui-touch-min); --ui-field-text-min: 1rem; }
 }

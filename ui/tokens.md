@@ -80,6 +80,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-disabled-ink`, `--ui-disabled-opacity` | what cannot be used now; opacity for a whole control |
 | `--ui-border` | around a card or a table |
 | `--ui-border-strong` | around a field or a Button: 3:1 to the ground |
+| `--ui-field-ground` | in a field that can be filled in |
 | `--ui-field-line-hover` | around a field under the pointer |
 | `--ui-field-autofill` | a field the browser filled in, in place of its blue |
 | `--ui-field-focus` | the ground of the field one types in |
@@ -129,8 +130,9 @@ A good or bad value takes a state, not a chart colour.
 | Token | For |
 |-------|-----|
 | `--ui-font-sans` | everything, unless another is named |
-| `--ui-font-display`, `--ui-weight-display`, `--ui-tracking-display` | headings and the one large figure (`.ui-display`) |
-| `--ui-font-figures` | right-aligned figures in a table |
+| `--ui-font-display`, `--ui-weight-display`, `--ui-tracking-display` | headings, and what stands as large (`.ui-display`) |
+| `--ui-font-headline` | the figure one reads first: of a tile, a chart, a ring |
+| `--ui-font-figures` | right-aligned figures in a table, and its columns of dates and numbers with `figures` |
 | `--ui-font-mono` | code, keys, identifiers |
 | `--ui-font-control`, `--ui-weight-control`, `--ui-text-control`, `--ui-text-control-sm` | a Button, a tab, a segment, an area of the navigation |
 | `--ui-text-xs` (12 px) | dates, counts, a hint under a field |
@@ -153,6 +155,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 |-------|-----|
 | `--ui-space-1`, `--ui-space-2`, `--ui-space-3`, `--ui-space-4`, `--ui-space-5`, `--ui-space-6`, `--ui-space-8`, `--ui-space-10`, `--ui-space-12`, `--ui-space-16` | times 4 px. Up to 2 inside a control, 3 and 4 inside a group, 6 and more between groups |
 | `--ui-page-p`, `--ui-page-max`, `--ui-content-max` | the page's margin, its widest, the widest of a form or a text page |
+| `--ui-page-blocks` | the cards and tables of a page stand `apart`, or `touch`: panes from edge to edge with one line between two |
 | `--ui-radius-sm`, `--ui-radius-control`, `--ui-radius-button`, `--ui-radius-card`, `--ui-radius-badge`, `--ui-radius-pill` | by what has the corner. Inside another corner: the outer radius less the distance, `max(0px, calc(...))` |
 | `--ui-badge-tint`, `--ui-badge-line` | the share of its state's colour in the ground of a Badge, and in the line of a stamp |
 | `--ui-border-width` | every line around something |
@@ -161,7 +164,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-shadow-lg` | what stands over the page: a dialog, a sheet |
 | `--ui-icon-sm`, `--ui-icon-md`, `--ui-icon-lg`, `--ui-icon-stroke` | 16 beside small text, 20 in controls, 24 alone; one stroke for all |
 | `--ui-control-h`, `--ui-control-h-sm`, `--ui-control-h-lg`, `--ui-menu-h`, `--ui-control-px` | the height of Buttons, fields and the entries of a Menu; their inner margin. 44 px and more on a touch screen |
-| `--ui-touch-min` | the smallest target for a finger |
+| `--ui-touch-min`, `--ui-touch-floor` | the smallest target for a finger; that size on a touch screen, 0 with a mouse |
 | `--ui-field-text-min` | text in a field: 16 px, or iOS zooms in |
 
 ## Parts a look may draw its own way
@@ -191,6 +194,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-nav-radius`, `--ui-nav-inset`, `--ui-nav-shadow`, `--ui-tabbar-shadow`, `--ui-nav-weight` | an entry's shape, its distance to the edge, what the current one adds, also in a phone's tabs |
 | `--ui-nav-drop`, `--ui-nav-edge` | how far the mark of the current area goes on toward the page, and the line between the two. `0px` and the ground `--ui-bg` open it to the page |
 | `--ui-nav-count`, `--ui-on-nav-count`, `--ui-nav-signal`, `--ui-on-nav-signal` | the number at an entry, at the bell (3:1) |
+| `--ui-chrome-edge` | the line under a top bar on the chrome |
 | `--ui-nav-corner` | corners of the page under a top bar and over a phone's tabs: a sheet on the ground of the nav |
 
 ## Set by the shell, read by the pieces
@@ -241,8 +245,8 @@ A preset is one `:root` block that sets tokens and nothing else. It must set its
 letters, radii, shadows and `--ui-motion`. What it leaves out follows from these.
 
 The letters of a look, and how to bring a face of your own: [Choosing a look](../patterns/choosing-a-look.md).
-Colours are `light-dark(<light>, <dark>)`. Run `scripts/contrast.ts` after every change. Never set `--ui-touch-min` or
-`--ui-control-h-sm`; other control heights only above 44 px.
+Colours are `light-dark(<light>, <dark>)`. Run `scripts/contrast.ts` after every change. A control height is
+`max(2rem, var(--ui-touch-floor))`, so that a finger keeps its 44 px.
 
 `--ui-gray-*` and the other rows of one colour make the defaults; nothing else reads them.
 

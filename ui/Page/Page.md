@@ -34,6 +34,7 @@ behind it. Every page component's root is a `Page` carrying `data-page` (D23); `
 |------|------|-----|
 | this card | always | the contract |
 | `Page.vue` | to use it: skim; to change it: read | the behaviour |
+| `panes.css` | to change how the blocks of a page touch | what is a pane, and where its lines run |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -54,6 +55,18 @@ Do not load:
 | Slot | Content |
 |------|---------|
 | default | `PageHeader` first, then cards, tables, forms. In `fill` the last child takes the height that is left |
+
+## Blocks that touch
+
+In a look with `--ui-page-blocks: touch` (`slate`) the blocks right under a `Page` are panes: they go over the margin to both
+edges, and one line stands between two of them. The page does nothing for it.
+
+| Under the `Page` | Becomes |
+|------------------|---------|
+| `Card`, `DetailForm`, `Table`, `SearchTable` | one pane; the toolbar and the pages of a table stay on the edge of the text |
+| a box or a list with nothing in it but Cards, forms and `section`s | a row of panes in the columns that box has |
+| a box with `data-panes` | the same for a mixed row: what is no Card in it gets the padding of one, a box of Cards is a column |
+| everything else | stands in the margin, with the room of the page around it |
 
 ## Motion
 
