@@ -1,6 +1,6 @@
 // Where the toasts stand. Over everything else: in the top layer, and raised again for each new one.
 // While a dialog is open they are inside it, because the page around it is inert, and cover neither its
-// title nor its buttons. On the page they stand above the buttons at the end of a form.
+// title nor its buttons. On the page they stand above the buttons at the end of a form or a pane.
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { onKeyboard, topModal } from '../modal'
 import type { ToastItem } from './toast'
@@ -69,7 +69,7 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
   }
 
   /**
-   * The Buttons at the end of a form, where they rest in the page. An ActionBar that floats is known to
+   * The Buttons at the end of a form, where they rest in the page, and those at the foot of a pane. An ActionBar that floats is known to
    * the styles; where this one stands changes with every scroll, so it is measured when a toast comes
    * and when the page has come to rest.
    */
@@ -81,7 +81,7 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
       const was = parseFloat(box.style.getPropertyValue('--ui-toast-rest')) || 0
       const own = box.getBoundingClientRect()
       const [top, bottom] = [own.top + was, own.bottom + was]
-      for (const bar of document.querySelectorAll('.ui-action-bar:not([data-over], [data-state="clean"], [data-state="saved"])')) {
+      for (const bar of document.querySelectorAll('.ui-action-bar:not([data-over], [data-state="clean"], [data-state="saved"]), .ui-pane-foot')) {
         const at = bar.getBoundingClientRect()
         if (at.height > 0 && at.left < own.right && at.right > own.left && at.top < bottom && at.bottom > top) rest = Math.max(rest, Math.round(bottom - at.top))
       }

@@ -86,7 +86,7 @@ shows them all or closes them all.
 ## Where
 
 Bottom right, on phones over the whole width, above the phone bar (`--ui-sticky-bottom`), an `ActionBar` that floats, a
-dock, the keyboard, and the Buttons of an `ActionBar` that rest at the end of a form there. What a page has there of its own it adds to
+dock, the keyboard, the Buttons of an `ActionBar` that rest at the end of a form there, and those of a `PaneFoot`. What a page has there of its own it adds to
 `--ui-toast-lift` on `<html>`. Over everything else, in
 the top layer. While a `Dialog` or `Sheet` is open the toasts are inside it, can be pressed, and go to the corner or the
 edge that the panel leaves free.

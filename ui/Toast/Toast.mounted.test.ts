@@ -356,6 +356,11 @@ test('it stands above the buttons that rest at the end of a form, not above a ba
   at(bar, 900, 960)
   document.dispatchEvent(new Event('scrollend'))
   expect(rest()).toBe('0px')
+  bar.className = 'ui-pane-foot'
+  at(bar, 700, 760)
+  at(host(), 680, 744)
+  document.dispatchEvent(new Event('scrollend'))
+  expect(rest()).toBe('44px')
 })
 
 test('a dialog that is taken off the page takes no toast with it', async () => {
