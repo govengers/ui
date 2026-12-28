@@ -46,7 +46,7 @@ function save(): void {
 }
 
 const firms = reactive([
-  { name: 'Rechtsschutzversicherungsgesellschaften', text: 'Payment by direct debit on the 15th.', held: false, more: false },
+  { name: 'Rechtsschutzversicherungsgesellschaften', text: 'Payment by direct debit on the 15th.', held: false, more: true },
   { name: 'Vereinigte Werkstätten für Schiffsausrüstung und Maschinenbau Bremerhaven', text: '14 open invoices, 3 of them overdue.', held: false, more: true },
   { name: 'Bo Li', text: 'No order since March.', held: true, more: false },
 ])
