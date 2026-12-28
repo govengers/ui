@@ -162,7 +162,14 @@ watch(current, (id) => {
   marked.value = id
   if (id != null && !mine) show(id)
 })
-onMounted(() => { if (current.value != null) show(current.value) })
+// Whoever comes by a link sees the one it is about, also when what is in the tree comes later.
+onMounted(() => {
+  const arrive = watch(() => current.value != null && wayTo(props.nodes, current.value) !== undefined, (there) => {
+    if (!there) return
+    show(current.value!)
+    void nextTick(() => arrive())
+  }, { immediate: true })
+})
 onBeforeUnmount(() => { clearTimeout(rests); clearTimeout(opens); clearTimeout(forgets) })
 
 // ---- What is gone hands on the mark and the focus ----

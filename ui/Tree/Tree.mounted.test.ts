@@ -95,6 +95,18 @@ test('one that is chosen from outside is opened up to', async () => {
   expect([now.open, keys().includes('proofs')]).toEqual([['books', 'moss'], true])
 })
 
+test('whoever comes by a link has the way to it open, also when the tree comes later, and may close it again', async () => {
+  const { now, keys } = await tree({}, { nodes: [], current: 'proofs', open: [] })
+  expect(keys()).toEqual([])
+  now.nodes = start()
+  await settle()
+  expect([now.open, keys().includes('proofs')]).toEqual([['books', 'moss'], true])
+  now.open = []
+  now.nodes = start()
+  await settle()
+  expect(now.open).toEqual([])
+})
+
 test('a name is typed in place: refused with its reason, saved, and the focus is back on the row', async () => {
   const names: string[] = []
   const { now, row, at, press, field, type } = await tree({
