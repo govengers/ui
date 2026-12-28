@@ -145,8 +145,8 @@ useShortcuts(() => t('erp.stock.title'), () => [
 
 <style scoped>
 .map { display: grid; gap: var(--ui-space-4); align-content: start; }
-/* Those with room stand out; how many they are is no result of a search. */
-.map[data-lifts] :deep(.ui-cell-grid__found) { visibility: hidden; }
+/* Those with room stand out; how many they are is no result of a search, and nothing moves under the finger. */
+.map[data-lifts] :deep(.ui-cell-grid__found) { width: 0; height: 0; overflow: hidden; }
 .nothing { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); margin: 0; color: var(--ui-muted); }
 </style>
 <style>
