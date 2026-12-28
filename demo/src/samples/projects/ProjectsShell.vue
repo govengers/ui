@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The frame of Lathwork: areas with what waits in them, the projects, search over everything, a new
 // issue from anywhere, the bell, the person, and the keys that work on every view.
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useLive } from '@/api/vue'
@@ -16,6 +16,7 @@ import { useAgentAction } from '../../../../ui/agent/registry'
 import { ariaKeys, useShortcuts, type Keys } from '../../../../ui/shortcuts'
 import { commandsIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
+import type { StoryRun } from '../story'
 import { issuesOf, open, to } from './areas'
 import { provideDirectory } from './directory'
 import { marks } from './marks'
@@ -69,8 +70,9 @@ function go({ group, id }: { group: string; id: string }): void {
   if (address) void router.push(address)
 }
 
-// The board and the issue that waits show a colleague at work.
-watch(() => route.name === 'issues' || route.params['id'] === 'FW-214', (looks) => { if (looks) finishAntenna(engine) }, { immediate: true })
+// The board and the issue that waits show a colleague at work. Who follows the story waits for him.
+const story = inject<StoryRun | undefined>('story', undefined)
+watch(() => route.name === 'issues' || route.params['id'] === 'FW-214', (looks) => { if (looks) finishAntenna(engine, story?.running.value ? 5000 : 20_000) }, { immediate: true })
 
 const system = matchMedia('(prefers-color-scheme: dark)')
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))

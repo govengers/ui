@@ -207,4 +207,15 @@ export const en = {
     rule: 'Lowest priority first, nothing that has begun or waits. A colleague with room takes it, else it waits a week.',
     apply: 'Apply {n} moves | Apply {n} move | Apply {n} moves', discard: 'Discard', none: 'There is nothing to move: everybody can do what is planned.',
   },
+  story: {
+    goal: 'Carry the radio freeze through a day, and still keep the date of the test lab',
+    approve: 'Four things wait for you. Leyla’s change comes first: approve it, and it leaves the list.',
+    antenna: 'In review has room again. Matteo is about to finish the antenna, HW-88.',
+    review: 'He has, so nothing holds FW-214 up any more. Drag it to In review.', reviewPhone: 'He has, so nothing holds FW-214 up any more. Hold it and carry it to In review.',
+    hand: 'Tomasz has two days more than fits, Jonas has two free. Drag FW-219 down to Jonas.', handPhone: 'Tomasz has two days more than fits, Jonas has two free. Hold FW-219 and carry it down to Jonas.',
+    tick: 'Not everything will be done by Friday. Tick APP-138: it can wait.', move: 'Move it to the next cycle.', forecast: 'The forecast has counted again: 60 of 67 days will be done on Friday.',
+    slip: 'The test lab is booked for March 8. Pull the end of Radio freeze three weeks to the right, to March 5.', slipPhone: 'The test lab is booked for March 8. What if the radio freeze takes three weeks more? Press “A week later” three times.', slipSave: 'The lab would come five working days too early. Move it anyway.',
+    undo: 'Two phases have given way, and the lab comes 5 working days too early. Take it back with {keys}.', undoPhone: 'The lab comes 5 working days too early now. Take it back with Undo.',
+    yours: 'This menu has eight looks, and what you have done stays in each of them. It is yours now. A reload starts over.',
+  },
 }

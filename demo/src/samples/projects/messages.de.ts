@@ -203,4 +203,15 @@ export const de: Same<typeof en> = {
     rule: 'Niedrigste Priorität zuerst, nichts Begonnenes und nichts, das wartet. Wer im Team Platz hat, übernimmt, sonst wartet es eine Woche.',
     apply: '{n} Aufgaben verschieben | {n} Aufgabe verschieben | {n} Aufgaben verschieben', discard: 'Verwerfen', none: 'Es ist nichts zu verschieben: alle schaffen, was geplant ist.',
   },
+  story: {
+    goal: 'Bring den Funkstand durch den Tag und halte trotzdem den Termin im Prüflabor',
+    approve: 'Vier Dinge warten auf dich. Leylas Änderung ist zuerst dran: Gib sie frei, dann ist sie von der Liste.',
+    antenna: 'Im Review ist wieder Platz. Matteo ist gleich mit der Antenne fertig, HW-88.',
+    review: 'Fertig: FW-214 wartet auf nichts mehr. Zieh es ins Review.', reviewPhone: 'Fertig: FW-214 wartet auf nichts mehr. Halte es gedrückt und trag es ins Review.',
+    hand: 'Tomasz hat zwei Tage mehr, als passt, Jonas hat zwei frei. Zieh FW-219 nach unten zu Jonas.', handPhone: 'Tomasz hat zwei Tage mehr, als passt, Jonas hat zwei frei. Halte FW-219 gedrückt und trag es nach unten zu Jonas.',
+    tick: 'Bis Freitag wird nicht alles fertig. Hak APP-138 an: Das kann warten.', move: 'Verschieb es in den nächsten Zyklus.', forecast: 'Die Prognose ist neu gerechnet: Am Freitag sind 60 von 67 Tagen fertig.',
+    slip: 'Das Prüflabor ist für den 8. März gebucht. Zieh das Ende des Funkstands drei Wochen nach rechts, auf den 5. März.', slipPhone: 'Das Prüflabor ist für den 8. März gebucht. Was, wenn der Funkstand drei Wochen länger dauert? Drück dreimal „Eine Woche später“.', slipSave: 'Das Labor käme fünf Arbeitstage zu früh. Verschieb ihn trotzdem.',
+    undo: 'Zwei Phasen sind mitgerückt, und das Labor kommt jetzt 5 Arbeitstage zu früh. Nimm es mit {keys} zurück.', undoPhone: 'Das Labor kommt jetzt 5 Arbeitstage zu früh. Nimm es mit „Rückgängig“ zurück.',
+    yours: 'In diesem Menü stehen acht Looks, und was du getan hast, bleibt in jedem. Es gehört jetzt dir. Neu laden beginnt von vorn.',
+  },
 }

@@ -4,11 +4,9 @@ import type { IssueRow, Shown, Tables } from '../model'
 import { changeIssue } from './change'
 
 const awaited = new WeakSet<IssueRow>()
-/** Long enough to read the board, short enough to see it happen. */
-const soon = 20_000
 
-/** Matteo is about to finish the antenna: then nothing holds the radio up any more. Once per start. */
-export function finishAntenna({ context, step }: Pick<FakeEngine<Tables, Shown>, 'context' | 'step'>): void {
+/** Matteo is about to finish the antenna: then nothing holds the radio up any more. Once per start; `soon` is long enough to read the board, short enough to see it happen. */
+export function finishAntenna({ context, step }: Pick<FakeEngine<Tables, Shown>, 'context' | 'step'>, soon = 20_000): void {
   const open = (): IssueRow | undefined => context.tables.issues.find(({ id, status }) => id === 'HW-88' && status === 'doing')
   const issue = open()
   if (issue === undefined || awaited.has(issue)) return

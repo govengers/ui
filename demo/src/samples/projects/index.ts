@@ -5,12 +5,13 @@ import type { Sample } from '../sample'
 import { open, routes } from './areas'
 import { messages } from './messages'
 import ProjectsShell from './ProjectsShell.vue'
+import { story } from './story'
 import { world } from './world'
 
 const sample: Sample = {
   company: 'Lathwork',
   navigation: (t) => open.map(({ name, icon }) => ({ name, icon, label: t(`projects.nav.${name}`) })),
   routes, messages, world,
-  shell: ProjectsShell,
+  shell: ProjectsShell, story,
 }
 export default sample
