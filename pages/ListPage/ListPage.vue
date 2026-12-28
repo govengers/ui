@@ -190,6 +190,7 @@ function onRows(rows: Customer[]): void {
   <Page data-page="customers.list">
     <PageHeader :title="t('customers.list.title')" :subtitle="firstUse ? undefined : sentence" :actions="firstUse ? [] : headerActions">
       <template v-if="fresh.loading.value" #subtitle><Skeleton width="min(16rem, 100%)" /></template>
+      <template v-else-if="fresh.total.value" #subtitle><RouterLink :to="{ query: { createdAt: 'thisMonth' } }">{{ sentence }}</RouterLink></template>
       <template v-if="!firstUse" #tabs><Tabs :items="tabItems" :model-value="tab.value" :label="t('customers.list.title')" /></template>
     </PageHeader>
 

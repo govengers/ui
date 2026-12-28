@@ -115,6 +115,14 @@ test('the sentence under the title counts who came this month, whatever the view
   const said = () => view.root.querySelector('.ui-page-header__subtitle')?.textContent
   expect(fresh().length).toBeGreaterThan(1)
   expect(said()).toBe(`${fresh().length} are new in ${month}.`)
+  // It leads to exactly those, and the focus stays on it.
+  const link = view.root.querySelector<HTMLElement>('.ui-page-header__subtitle a')!
+  link.focus()
+  link.click()
+  await settle(10)
+  expect(view.router.currentRoute.value.fullPath).toBe('/customers?createdAt=thisMonth')
+  expect(view.root.querySelectorAll('tbody [data-key]')).toHaveLength(fresh().length)
+  expect(document.activeElement).toBe(link)
   for (const { id } of fresh()) view.engine.store.remove('customers', id)
   await settle(8)
   expect(said()).toBe(`Nobody is new in ${month} yet.`)

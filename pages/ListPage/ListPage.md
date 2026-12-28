@@ -80,7 +80,7 @@ The other pages of the area go into the same folder; the second recipe's texts a
   read on `status`; "All" is their sum. A view keeps the filters and begins at the first page. The number is said once: the pager
   tells which rows are on the screen.
 - **The sentence** under the title says one thing worth knowing about all of them, whatever the view leaves: "5 are new in January."
-  It is no count that stands at a view, in the pager or at the foot. Yours may be another (`sentence`); without one the title stands alone.
+  It leads to them. It is no count that stands at a view, in the pager or at the foot. Yours may be another (`sentence`); without one the title stands alone.
 - **Order**: whom one had to do with last comes first, and somebody new counts as had to do with (`activeAt`): without an order the cell says since when, "New, 2 days ago".
 - **The sum** at the foot is that of every row the view, the filters and the search leave, on the other pages too: the server adds up
   (`customersSum`: `{ customers, waiting, revenue }`, with the filter of the list). It goes with its columns when they are switched off.
