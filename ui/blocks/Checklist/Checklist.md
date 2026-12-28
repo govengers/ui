@@ -12,8 +12,9 @@ laws: [goal-gradient-effect, zeigarnik-effect, von-restorff-effect]
 
 # Checklist
 
-Checks with their state as a shape and in words, why, and the Button that settles each. What was fine
-when the list came is one line, "3 checks passed", that opens. With `plan` it is the plan of somebody at
+Checks with their state as a shape and in words, why, and the Button that settles each. Beside the title it says
+whether one can go on: "2 still open", or "Nothing in the way". What was fine when the list came is one line,
+"3 checks passed", that opens; a long list goes in groups, and a group that is fine is one line, too. With `plan` it is the plan of somebody at
 work: every step in its order, and with `compact` one line, "Run the checkout tests, 4 of 7 done".
 
 ## When to use it
@@ -51,11 +52,11 @@ Do not load:
 |------|------|---------|-------|
 | `title` | `string` | required | what the list is for: "Before you file" |
 | `checks` | `readonly Check[]` | required | in their order |
-| `plan` | `boolean` | `false` | steps one after the other: nothing is folded away |
+| `plan` | `boolean` | `false` | steps one after the other: nothing is folded away, no groups, and the count is "4 of 7 done" |
 | `compact` | `boolean` | `false` | one line with the check that counts now; it opens the list |
-| `loading` | `boolean` | `false` | three lines as Skeleton |
+| `loading` | `boolean` | `false` | three lines as Skeleton, sign and words |
 
-`Check` is `{ key, label, state, text?, action?, to?, manual? }`.
+`Check` is `{ key, label, state, text?, action?, to?, manual?, group? }`.
 
 | `state` | Sign | Stands in the way |
 |---------|------|-------------------|
@@ -67,7 +68,8 @@ Do not load:
 | `skipped` | a dash, struck out, not counted | no |
 
 `text` says what is wrong and with what, `action` names the way to settle it and `to` where that leads.
-`manual` is a box that only a person can tick.
+`manual` is a box that only a person can tick. `group` is the heading it stands under, "Invoices": from about eight
+checks on; the groups keep the order in which they come first.
 
 ```vue
 <Checklist ref="list" title="Before you file" :checks="checks" @settle="settle" @tick="(key, done) => tick(key, done)" />
@@ -103,7 +105,7 @@ A sign turns into the next one in its place (`ui-swap`), a fold opens in `--ui-d
 
 ## Texts
 
-`ui.doneOf`, `ui.checkOpen`, `ui.running`, `ui.done`, `ui.checkWarning`, `ui.checkFailed`, `ui.skipped`, `ui.checksPassed`,
+`ui.doneOf`, `ui.checksLeft`, `ui.checksReady`, `ui.checkOpen`, `ui.running`, `ui.done`, `ui.checkWarning`, `ui.checkFailed`, `ui.skipped`, `ui.checksPassed`,
 `ui.checksAllPassed`, `ui.fieldTick`.
 
 ## Agent
@@ -119,7 +121,7 @@ count, except in a plan, which its [Activity](../Activity/Activity.md) tells.
 ## Gotchas
 
 - A check that is settled while the list is on the screen keeps its line and gets its tick; it is folded away
-  the next time the list is opened. So nothing moves under a reader.
+  the next time the list is opened, or when it gets another `title`. So nothing moves under a reader.
 - Say what is so, not what to do: "Pallets 9 and 12 are not scanned", with the Button "Scan them". Change the
   `label` together with the state: "All 14 pallets are scanned".
 - Do not disable the Button after the list: let it call `toFirst()`. A grey Button does not say what is missing.

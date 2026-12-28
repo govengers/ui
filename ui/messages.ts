@@ -531,6 +531,8 @@ export const messages = {
       skipped: 'Skipped',
       checksPassed: '1 check passed | {n} checks passed',
       checksAllPassed: 'Checked, all is well | All {n} checks passed',
+      checksLeft: '1 still open | {n} still open',
+      checksReady: 'Nothing in the way',
       // Lanes
       lanesToday: 'Today',
       lanesNow: 'Now',
@@ -1582,6 +1584,8 @@ export const messages = {
       skipped: 'Übersprungen',
       checksPassed: '1 Prüfung bestanden | {n} Prüfungen bestanden',
       checksAllPassed: 'Geprüft, alles in Ordnung | Alle {n} Prüfungen bestanden',
+      checksLeft: '1 noch offen | {n} noch offen',
+      checksReady: 'Nichts im Weg',
       // Lanes
       lanesToday: 'Heute',
       lanesNow: 'Jetzt',

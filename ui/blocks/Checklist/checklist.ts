@@ -19,6 +19,15 @@ export interface Check {
   to?: string | undefined
   /** Only a person can say so: a box to tick, `open` or `done`. */
   manual?: boolean | undefined
+  /** What it belongs to in a long list: "Bank", "Invoices". */
+  group?: string | undefined
+}
+
+/** The checks by their group, in the order in which the groups come. */
+export function groupsOf(checks: readonly Check[]): { name: string | undefined; checks: Check[] }[] {
+  const groups = new Map<string | undefined, Check[]>()
+  for (const check of checks) groups.set(check.group, [...groups.get(check.group) ?? [], check])
+  return [...groups].map(([name, all]) => ({ name, checks: all }))
 }
 
 export interface Standing {

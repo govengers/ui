@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import CheckRow from './CheckRow.vue'
-import { standing, type Check } from './checklist'
+import { groupsOf, standing, type Check } from './checklist'
 
 const props = defineProps<{
   checks: readonly Check[]
@@ -35,14 +35,25 @@ const root = ref<HTMLElement | null>(null)
 const stand = computed(() => standing(props.checks))
 
 // What is settled while one looks at it keeps its place and gets its tick; only what was fine when it
-// came is folded away. So nothing moves under the reader.
+// came is folded away. So nothing moves under the reader. Another title is another list.
 const seen = reactive(new Set<string>())
-watch(() => props.checks, (checks) => {
+watch(() => [props.title, props.checks] as const, ([title, checks], before) => {
+  if (before && before[0] !== title) seen.clear()
   for (const { key, state, manual } of checks) if (manual || (state !== 'done' && state !== 'skipped')) seen.add(key)
 }, { immediate: true, deep: true })
-const shown = computed(() => (props.plan ? props.checks : props.checks.filter(({ key }) => seen.has(key))))
-const passed = computed(() => (props.plan ? [] : props.checks.filter(({ key }) => !seen.has(key))))
-const count = computed(() => t('ui.doneOf', { done: stand.value.done, total: stand.value.total }))
+const groups = computed(() => groupsOf(props.checks).map(({ name, checks }) => ({
+  name,
+  shown: props.plan ? checks : checks.filter(({ key }) => seen.has(key)),
+  passed: props.plan ? [] : checks.filter(({ key }) => !seen.has(key)),
+})))
+/** A plan says how far it is; before something final one asks whether one can go on. */
+const count = computed(() => {
+  const { done, total, blocking } = stand.value
+  if (props.plan) return t('ui.doneOf', { done, total })
+  return blocking.length > 0 ? t('ui.checksLeft', { n: blocking.length }, blocking.length) : t('ui.checksReady')
+})
+/** All was well when it came: the folded line says so already. */
+const quiet = computed(() => props.loading || stand.value.total === 0 || (!props.compact && groups.value.length === 1 && groups.value[0]!.shown.length === 0))
 
 /** Says aloud what was settled or went wrong while one was here; a plan is told by its Activity. */
 const news = ref('')
@@ -85,22 +96,26 @@ defineExpose({ toFirst })
           <span class="ui-checklist__now">{{ stand.current?.label ?? title }}</span>
         </template>
         <p v-else :id="`${id}-title`" class="ui-checklist__title">{{ title }}</p>
-        <span v-if="!loading && stand.total > 0" class="ui-checklist__count">{{ count }}</span>
+        <span v-if="!quiet" class="ui-checklist__count">{{ count }}</span>
         <Icon v-if="compact" name="chevron-down" size="sm" class="ui-checklist__more" />
       </component>
 
-      <Skeleton v-if="loading" shape="text" :lines="3" />
-      <component :is="plan ? 'ol' : 'ul'" v-else-if="shown.length > 0" class="ui-checklist__list">
-        <CheckRow v-for="check in shown" :key="check.key" :check="check" :sent="sent === check.key" @left="leave(check)" @settle="emit('settle', check.key)" @tick="(done) => emit('tick', check.key, done)">
-          <template v-if="$slots.detail" #detail><slot name="detail" :check="check" /></template>
-        </CheckRow>
-      </component>
-      <details v-if="!loading && passed.length > 0" class="ui-checklist__passed">
-        <summary><Icon name="check" class="ui-checklist__sign" data-state="done" /><span>{{ shown.length > 0 ? t('ui.checksPassed', { n: passed.length }, passed.length) : t('ui.checksAllPassed', { n: passed.length }, passed.length) }}</span><Icon name="chevron-down" size="sm" class="ui-checklist__more" /></summary>
-        <ul class="ui-checklist__list">
-          <CheckRow v-for="check in passed" :key="check.key" :check="check"><template v-if="$slots.detail" #detail><slot name="detail" :check="check" /></template></CheckRow>
-        </ul>
-      </details>
+      <div v-if="loading" class="ui-checklist__list"><div v-for="width in ['60%', '75%', '45%']" :key="width" class="ui-checklist__loading"><Skeleton shape="circle" width="1.25rem" /><Skeleton :width="width" /></div></div>
+      <template v-for="{ name, shown, passed } in loading ? [] : groups" :key="name ?? ''">
+        <p v-if="name && shown.length > 0" class="ui-checklist__group">{{ name }}</p>
+        <component :is="plan ? 'ol' : 'ul'" v-if="shown.length > 0" class="ui-checklist__list" :aria-label="name">
+          <CheckRow v-for="check in shown" :key="check.key" :check="check" :sent="sent === check.key" @left="leave(check)" @settle="emit('settle', check.key)" @tick="(done) => emit('tick', check.key, done)">
+            <template v-if="$slots.detail" #detail><slot name="detail" :check="check" /></template>
+          </CheckRow>
+        </component>
+        <details v-if="passed.length > 0" class="ui-checklist__passed">
+          <!-- A group that is fine is one line with its name. -->
+          <summary><Icon name="check" class="ui-checklist__sign" data-state="done" /><span v-if="name && shown.length === 0" class="ui-checklist__group">{{ name }}</span><span>{{ t(name || shown.length > 0 ? 'ui.checksPassed' : 'ui.checksAllPassed', { n: passed.length }, passed.length) }}</span><Icon name="chevron-down" size="sm" class="ui-checklist__more" /></summary>
+          <ul class="ui-checklist__list">
+            <CheckRow v-for="check in passed" :key="check.key" :check="check"><template v-if="$slots.detail" #detail><slot name="detail" :check="check" /></template></CheckRow>
+          </ul>
+        </details>
+      </template>
     </component>
     <p class="ui-visually-hidden" role="status">{{ news }}</p>
   </div>
@@ -112,6 +127,10 @@ defineExpose({ toFirst })
 div.ui-checklist__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-4); margin-block-end: var(--ui-space-1); }
 .ui-checklist__title { font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
 .ui-checklist__count { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+/* Nearer to its own checks than to the group before it. */
+.ui-checklist__group { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+:not(.ui-checklist__head) + p.ui-checklist__group { margin-block-start: var(--ui-space-3); }
+.ui-checklist__loading { display: flex; align-items: center; gap: var(--ui-space-3); min-height: 1lh; }
 .ui-checklist__list { display: grid; gap: var(--ui-space-3); margin: 0; padding: 0; list-style: none; }
 
 .ui-checklist__sign { flex: none; width: 1.25rem; color: var(--ui-border-strong); }

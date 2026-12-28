@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import Checklist from './Checklist.vue'
 import type { Check } from './checklist'
 import Button from '../../Button/Button.vue'
@@ -47,11 +47,19 @@ const plan: Check[] = [
 ]
 const stuck = plan.map((check): Check => (check.key === 'test' ? { ...check, state: 'failed', text: 'refund of a partly paid order: 12.40 instead of 12.41' } : check))
 const finished = plan.map((check): Check => ({ ...check, state: check.state === 'skipped' ? 'skipped' : 'done', ...(check.key === 'test' ? { text: '218 passed' } : {}) }))
+// The month end of the same company: long enough for groups.
 const month: Check[] = [
-  { key: 'bank', label: 'Every line of the bank has its document', state: 'done', text: '64 lines' },
-  { key: 'open', label: 'No invoice is older than 30 days', state: 'done' },
-  { key: 'stock', label: 'The stock count is signed', state: 'done', text: 'Aylin Demir, 23 December' },
+  { key: 'lines', group: 'Bank', label: 'Every line has its document', state: 'done', text: '64 lines' },
+  { key: 'balance', group: 'Bank', label: 'The balance is that of the statement', state: 'done', text: '48,206.17 EUR' },
+  { key: 'late', group: 'Invoices', label: 'RE-2291 is 12 days late', state: 'warning', text: 'Halvorsen Energy, 418.60 EUR', action: 'Write a reminder' },
+  { key: 'hours', group: 'Invoices', label: '6.5 hours are not billed yet', state: 'failed', text: 'Repair of the gate, 14 December', action: 'Bill them' },
+  { key: 'sent', group: 'Invoices', label: 'All drafts are sent', state: 'done' },
+  { key: 'count', group: 'Stock', label: 'The count is signed', state: 'done', text: 'Aylin Demir, 23 December' },
+  { key: 'moved', group: 'Stock', label: 'Nothing was booked after the count', state: 'done' },
 ]
+const settled = ref<string[]>([])
+const december = computed(() => month.map((check): Check => (settled.value.includes(check.key) ? { ...check, state: 'done', label: { late: 'The reminder for RE-2291 is on its way', hours: '6.5 hours are billed with RE-2309' }[check.key] ?? check.label } : check)))
+const fine = month.filter(({ state }) => state === 'done').map((check): Check => ({ ...check, group: undefined }))
 </script>
 
 <template>
@@ -75,9 +83,10 @@ const month: Check[] = [
     </div>
   </section>
   <section>
-    <h2>All is well, and still looking</h2>
+    <h2>A month end in groups, all well, and still looking</h2>
     <div class="two">
-      <Checklist title="Before December is closed" :checks="month" />
+      <Checklist title="Before December is closed" :checks="december" @settle="(key) => settled.push(key)" />
+      <Checklist title="Before November is closed" :checks="fine" />
       <Checklist title="Before January is closed" :checks="[]" loading />
     </div>
   </section>

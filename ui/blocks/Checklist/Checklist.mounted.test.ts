@@ -34,7 +34,7 @@ test('what needs a person stands open, what was fine is one line; a settled one 
   expect(rows()).toEqual(['pallets failed', 'ramp warning', 'straps open'])
   expect(text(root.querySelector('summary'))).toBe('2 checks passed')
   expect(rows('details li')).toEqual(['weight done', 'papers done'])
-  expect(text(root.querySelector('.ui-checklist__count'))).toBe('2 of 5 done')
+  expect(text(root.querySelector('.ui-checklist__count'))).toBe('2 still open')
   expect(root.querySelector('[data-check="ramp"] a')?.getAttribute('href')).toBe('/driver')
 
   const scan = root.querySelector<HTMLElement>('[data-check="pallets"] button')!
@@ -44,7 +44,7 @@ test('what needs a person stands open, what was fine is one line; a settled one 
   set('pallets', { state: 'done', label: 'All 14 pallets are scanned', text: undefined })
   await settle()
   expect(rows()).toEqual(['pallets done', 'ramp warning', 'straps open'])
-  expect(text(root.querySelector('[role="status"]'))).toBe('All 14 pallets are scanned: Done. 3 of 5 done')
+  expect(text(root.querySelector('[role="status"]'))).toBe('All 14 pallets are scanned: Done. 1 still open')
   expect((document.activeElement as HTMLElement).dataset['check']).toBe('pallets') // its Button is gone
 
   set('weight', { state: 'failed', label: 'It weighs 400 kg too much' })
@@ -68,6 +68,31 @@ test('toFirst takes the person to what stands in the way, and asks for the box a
   expect(rows().at(-1)).toBe('straps done')
   expect(root.querySelector('[data-check="straps"] [role="alert"]')).toBeNull()
   expect(await toFirst()).toBe(false)
+  // The warning is still there, and one may go on.
+  expect(text(root.querySelector('.ui-checklist__count'))).toBe('Nothing in the way')
+})
+
+test('groups: each with its own, one that is fine is a line with its name', async () => {
+  const checks: Check[] = [
+    { key: 'lines', group: 'Bank', label: 'Every line has its document', state: 'done' }, { key: 'hours', group: 'Invoices', label: '6.5 hours are not billed', state: 'failed' },
+    { key: 'balance', group: 'Bank', label: 'The balance is right', state: 'done' }, { key: 'sent', group: 'Invoices', label: 'All drafts are sent', state: 'done' },
+  ]
+  const { root } = await setup({ checks })
+  expect([...root.querySelectorAll('summary')].map(text)).toEqual(['Bank2 checks passed', '1 check passed'])
+  expect([...root.querySelectorAll('.ui-checklist__all > ul')].map((list) => list.getAttribute('aria-label'))).toEqual(['Invoices'])
+  expect(text(root.querySelector('.ui-checklist__count'))).toBe('1 still open')
+})
+
+test('another title is another list: what was open for the last one is folded; all well is said once', async () => {
+  const [title, checks] = [ref('Truck 1'), ref<Check[]>([{ key: 'weight', label: 'Too heavy', state: 'failed' }, { key: 'papers', label: 'Printed', state: 'done' }])]
+  const { root } = mount(Checklist as Component, () => ({ title: title.value, checks: checks.value }))
+  await settle()
+  title.value = 'Truck 2'
+  checks.value = checks.value.map((check) => ({ ...check, state: 'done' }))
+  await settle()
+  expect(root.querySelectorAll('.ui-checklist__all > ul')).toHaveLength(0)
+  expect(text(root.querySelector('summary'))).toBe('All 2 checks passed')
+  expect(root.querySelector('.ui-checklist__count')).toBeNull()
 })
 
 test('a plan keeps every step in its order; compact it is one line with the step that counts', async () => {
