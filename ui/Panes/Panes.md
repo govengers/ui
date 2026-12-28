@@ -112,7 +112,7 @@ Slots: `title`, `subtitle`, `lead` for an Avatar before them, `actions` for Butt
 
 ### PaneFoot
 
-Buttons or a field in the default slot; it stays at the bottom while the pane scrolls.
+Buttons or a field in the default slot; it stays at the bottom while the pane scrolls. Toasts stand above it.
 
 ## Functions
 

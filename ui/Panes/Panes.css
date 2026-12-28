@@ -49,7 +49,12 @@
 .ui-panes > :deep(.ui-pane[data-bare] > .ui-pane__inner) { height: 100%; }
 /* The list lies a step lower than what is open from it. */
 .ui-panes > :deep(.ui-pane[data-pane="list"]) { --_pane-ground: var(--ui-bg); --ui-list-ground: var(--ui-bg); grid-column: 1; }
-.ui-panes > :deep(.ui-pane:not([data-pane="list"])) { --ui-table-head: var(--ui-table-head-card); }
+/* A Table goes to the edges of a pane, its text stands on the margin. Where a look lets tables lie on the ground of the
+   page, they lie on the ground of the pane here. */
+.ui-panes > :deep(.ui-pane:not([data-pane="list"])) { --ui-table-head: var(--ui-table-head-card); --ui-table-inset: var(--_p); --ui-table-out: var(--_p); }
+@container style(--ui-table-ground: var(--ui-bg)) { .ui-panes > :deep(.ui-pane:not([data-pane="list"])) { --ui-table-ground: var(--_pane-ground); } }
+@container style(--ui-table-stripe: var(--ui-bg)) { .ui-panes > :deep(.ui-pane:not([data-pane="list"])) { --ui-table-stripe: var(--_pane-ground); } }
+@container style(--ui-table-head-card: var(--ui-bg)) { .ui-panes > :deep(.ui-pane:not([data-pane="list"])) { --ui-table-head: var(--_pane-ground); } }
 .ui-panes > :deep(.ui-pane[data-pane="main"]) { --_pane-title: var(--ui-text-lg); }
 .ui-panes > :deep(.ui-pane[data-pane="side"]) { grid-column: 3; }
 

@@ -6,6 +6,11 @@
   <footer class="ui-pane-foot"><slot /></footer>
 </template>
 
+<style>
+/* A toast stands above what is done here, not on it. */
+:root:has(.ui-pane:is([data-place="beside"], [data-place="over"], [data-place="here"]) .ui-pane-foot) { --ui-toast-lift: calc(var(--ui-control-h) + 2 * var(--ui-space-3)); }
+</style>
+
 <style scoped>
 .ui-pane-foot {
   position: sticky;
