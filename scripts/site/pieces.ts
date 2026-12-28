@@ -38,7 +38,8 @@ export function pieceMarkdown(collection: Collection, card: Contract): string {
 function copy(collection: Collection, card: Contract): string {
   if (card.files.length === 0) return `## Copy\n\nNothing to do: every project has it from its start, as part of [foundation.json](${home}r/foundation.json).`
   const before = card.order.filter(name => name !== card.name)
-  const packages = card.packages.filter(name => name !== 'vue')
+  // Those of what it needs, too: by hand nobody else says them.
+  const packages = [...new Set([card, ...collection.cards.filter(({ name }) => before.includes(name))].flatMap(each => each.packages))].filter(name => name !== 'vue').sort()
   return [
     '## Copy',
     `\`node copy.mjs ${card.name}\` ([copy.mjs](${home}copy.mjs)) in the folder with \`package.json\` writes the files, adds missing tokens and texts, and prints what is left to do.`,
@@ -47,6 +48,7 @@ function copy(collection: Collection, card: Contract): string {
       `- Copied first, in this order: ${before.length === 0 ? 'nothing' : before.join(', ')}.`,
       `- npm: ${packages.length === 0 ? 'nothing but `vue`' : packages.map(name => `\`${collection.versions.get(name) ?? name}\``).join(', ')}.`,
       `- Data: ${card.livewire ? `live, through descriptors from \`@/api/api\`. Without a server: [Working without a backend](${home}patterns/working-without-a-backend.md).` : 'plain props.'}`,
+      ...(card.tier === 'page' && card.laws.length > 0 ? [`- Review with: the questions of ${card.laws.map(law => `\`${law}\``).join(', ')} in \`docs/ui/knowledge/laws-of-ux/\`, which a project made with \`start\` has.`] : []),
     ].join('\n'),
   ].join('\n\n')
 }

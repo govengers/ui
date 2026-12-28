@@ -57,6 +57,13 @@ describe('the published files', () => {
     }
   })
 
+  test('a page names what is to be installed for all of it, a recipe also what to review it with', () => {
+    // date-fns comes with format and dates, not with the recipe's own files.
+    expect(text('pages/ListPage.md')).toMatch(/^- npm: `date-fns@[^`]+`, `vue-i18n@/m)
+    expect(text('pages/ListPage.md')).toContain('- Review with: the questions of `choice-overload`')
+    expect(text('ui/Button.md')).not.toContain('Review with')
+  })
+
   test('a link in code stays as it is written: it belongs to the application somebody makes', () => {
     expect(text('patterns/adding-the-in-app-agent.md')).toContain('`[Order 1042](/orders/1042)`')
   })

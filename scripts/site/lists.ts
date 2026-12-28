@@ -33,7 +33,7 @@ function llmsWith(collection: Collection, missing: string, short: readonly Group
   const count = (tier: string): number => pieces.filter(card => card.tier === tier && card.group !== 'Modules').length
   return `${[
     '# govengers/ui',
-    `> Vue 3 and TypeScript for business applications: ${count('primitive') + count('layout')} components, ${count('block')} blocks and ${count('page')} whole pages that are copied into a project and are its own from then on. No npm package, no Tailwind. ${looks.length} looks, made of CSS custom properties \`--ui-*\` only.`,
+    `> Vue 3 and TypeScript for business applications: ${count('primitive') + count('layout')} components, ${count('block')} blocks and ${count('page')} whole pages, with ${pieces.filter(card => card.group === 'Modules').length} modules they share, that are copied into a project and are its own from then on. No npm package, no Tailwind. ${looks.length} looks, made of CSS custom properties \`--ui-*\` only.`,
     `Addresses here are relative to ${home}. Take something else for React, for marketing pages, or when a versioned package is required.`,
     '## How to use it',
     [
@@ -42,7 +42,7 @@ function llmsWith(collection: Collection, missing: string, short: readonly Group
       '- Read the page of a piece before you use it: when to take it, props, slots, events, gotchas. A name without its page is a guess.',
       `- Looks: [which one for what](looks.md): ${looks.map(look => look.preset).join(', ')}.`,
       `- Whole applications with their views and data: [the samples](apps.md): ${samples.map(({ id, name }) => (id === name.toLowerCase() ? name : `${name} (${id})`)).join(', ')}.`,
-      '- `*` marks what shows live data; it runs [without a server](patterns/working-without-a-backend.md) too.',
+      '- `*` marks what works over a govengers/livewire server. Lists, calls and uploads also run [without one](patterns/working-without-a-backend.md); sign-in does not.',
     ].join('\n'),
     ...groups.flatMap(group => {
       const members = cards.filter(card => card.group === group)
@@ -87,7 +87,7 @@ export function applicationsMarkdown({ samples }: Collection): string {
     '# Sample applications',
     '> Whole applications made of these pieces, with invented data that adds up. Open one, change its look, or read how a view is built.',
     samples.map(sample => `- [${sample.name}](apps/${sample.id}.md): ${sample.job} Opens in ${sample.look}: ${home}app/${sample.id}/`).join('\n'),
-    'Each page names the views, the pieces behind every view, the tables and the address of the source.',
+    'Each page names the views, the pieces behind every view, the data and the address of the source.',
   ].join('\n\n')}\n`
 }
 
@@ -118,8 +118,8 @@ export function agentsMarkdown({ commit }: Collection): string {
       '- `src/ui/`: the pieces of the frame, tokens, letters, texts, and `INDEX.md`, the list of what was copied from where',
       '- `src/mock/data.ts`: the records and calls you write until there is a server; `src/api/` names them as a server would',
       '- `DESIGN.md`: the contract of the look; `AGENTS.md`: which task begins where; `docs/ui/`: the steps for a page, a copy, a review',
-      '- `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `scripts/ui-lint.ts`: `bun run dev`, `check`, `lint` and `build` work at once',
-      '- with `--livewire` in place of the data in the browser: sign-in, session, notifications, release notes',
+      '- `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `scripts/`: `bun run dev`, `check`, `lint`, `contrast` and `build` work at once',
+      '- with `--livewire` in place of the data in the browser: sign-in, session, notifications, release notes. It runs once the generator of govengers/livewire has written `src/api/` from your server',
     ].join('\n'),
     '## Keep the skill',
     `\`npx skills add ${home.replace(/\/$/, '')}\` installs it for the agents that know skills, or put the file into \`.claude/skills/govengers-ui/SKILL.md\` or \`.agents/skills/govengers-ui/SKILL.md\` yourself.`,

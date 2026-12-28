@@ -19,7 +19,7 @@ let people compare options before they pick one.
 - ColumnsPicker starts from the columns that are not `optional` (five in `pages/ListPage/customers.list.ts`) and has
   a Reset item; every other column is one tick away, not on screen.
 - FacetFilter's cascade shows the facets first and only the values of the active facet next, with
-  a value search on long facets (`ui/blocks/FacetFilter/FacetCascade.vue`, D31).
+  a value search on long facets (D31).
 - Every facet value shows its live count, so the user compares outcomes without trying each one.
 - FacetPanel shows checkbox lists only for facets marked `short`; long enumerations stay in the
   cascade (D31).
