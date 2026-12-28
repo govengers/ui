@@ -51,7 +51,7 @@ Do not load:
 | `digits` | `number` | those of the currency | more decimals for the price of a screw: with 4, 125 is 0.0125 |
 | `min`, `max` | `number` | none | in the unit of the value. An amount beyond stays and is refused with the limit |
 | `rest` | `number \| null` | none | what is left to settle: a button in the field takes it, as long as the field holds something else |
-| `restLabel` | `string` | `Rest` | the word on that button: "Full amount" |
+| `restLabel` | `string` | `Rest` | the word on that button: "In full"; "Only" where it takes some of the amount back |
 | `hideCurrency` | `boolean` | `false` | the currency stands in the head of the column |
 | `align` | `start \| end` | `end` | where the amount stands: at the end, so that amounts stand under each other, or at the start for a single one among fields of words |
 | `size` | `sm \| md \| lg` | `md` | the height of the Button of that size |

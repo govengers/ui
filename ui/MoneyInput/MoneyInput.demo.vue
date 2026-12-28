@@ -20,6 +20,8 @@ function rest({ open, paid }: { open: number; paid: number | null }): number | u
   const free = Math.min(left.value + (paid ?? 0), open)
   return free > 0 && (paid === null || left.value < 0) ? free : undefined
 }
+/** An amount that is taken back is no rest. */
+const word = (invoice: { open: number; paid: number | null }): string | undefined => (invoice.paid !== null ? 'Only' : rest(invoice) === invoice.open ? 'In full' : undefined)
 const { locale } = useI18n()
 const money = (cents: number): string => formatAmount(cents, locale.value)
 const placed = ref('')
@@ -53,7 +55,7 @@ const plain = ref<number | null>(184)
     <form class="payment" @submit.prevent="place">
       <div v-for="invoice in invoices" :key="invoice.number" class="line">
         <div class="invoice"><strong>{{ invoice.number }}</strong><span>{{ money(invoice.open) }} open</span></div>
-        <Field :label="`Paid on ${invoice.number}`" hide-label><MoneyInput v-model="invoice.paid" :name="`paid-${invoice.number}`" :min="0" :max="invoice.open" :rest="rest(invoice)" :rest-label="rest(invoice) === invoice.open ? 'In full' : undefined" /></Field>
+        <Field :label="`Paid on ${invoice.number}`" hide-label><MoneyInput v-model="invoice.paid" :name="`paid-${invoice.number}`" :min="0" :max="invoice.open" :rest="rest(invoice)" :rest-label="word(invoice)" /></Field>
       </div>
       <dl>
         <div><dt>Received on 27 November</dt><dd>{{ money(received) }} <span>EUR</span></dd></div>
