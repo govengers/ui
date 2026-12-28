@@ -90,6 +90,7 @@ name is the label, with the count behind it ("Unread 3").
   smaller, by itself. Do not switch to `iconOnly` for that. A word that is still too long breaks, with a hyphen where the
   page's `lang` is right.
 - In a row that does not wrap it gives way down to 60 px a segment, then the row is too long: let toolbars wrap.
+- `--ui-segments: trough` (soft) draws it without a line, with the plate of the current tab in a groove.
 - The choice changes on every arrow key. What loads for long belongs behind a debounce, or in a `Select`.
 - A parent that does not take the value gets the old choice back after its turn.
 - A view is part of the address: bind it to the query, so that reload and Back keep it.

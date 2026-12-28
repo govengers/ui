@@ -87,6 +87,7 @@
   --ui-tab-p: var(--ui-space-4);
   --ui-tab-reach: var(--ui-tab-p);
   --ui-tab-hang: 0;
+  --ui-segments: trough;
 
   /* The only colours there are. */
   --ui-danger: light-dark(#b0242b, #f58787);

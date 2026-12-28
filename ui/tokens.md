@@ -199,6 +199,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-tab-line`, `--ui-tab-rule`, `--ui-tab-p` | the line under the current tab, under all, the room beside its words |
 | `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: edge to edge with rules, or plates with corners |
 | `--ui-tab-ground`, `--ui-on-tab`, `--ui-on-tab-count`, `--ui-tab-radius`, `--ui-tab-shadow`, `--ui-tab-inset`, `--ui-tab-reach`, `--ui-tab-hang` | or a plate: ground, words, number, shape, distance to the strip, how far past the words. Hang 0: the plate, not its word, stands on the edge |
+| `--ui-segments` | a SegmentedControl: `frame`, or `trough` with that plate in it |
 | `--ui-sheet-inset` | how far a Sheet, a dock and the panel of a sign-in stand from the edges of the screen; then they have corners |
 | `--ui-nav`, `--ui-on-nav`, `--ui-nav-muted`, `--ui-nav-line`, `--ui-nav-focus` | sidebar and phone bar |
 | `--ui-nav-hover`, `--ui-on-nav-hover`, `--ui-nav-current`, `--ui-on-nav-current` | an entry under the pointer, the page you are on |

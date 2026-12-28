@@ -77,6 +77,8 @@ export const pairs: Pair[] = [
   ...['--ui-surface', '--ui-bg', '--ui-raised'].flatMap(under => [
     ...['--ui-button-ground', '--ui-button-hover', '--ui-button-press'].map((bg): Pair => ({ fg: '--ui-ink', bg, min: 4.5, under })),
     { fg: '--ui-danger', bg: '--ui-button-ground', min: 4.5, under },
+    // The segments that are not chosen, in the trough of a SegmentedControl.
+    { fg: '--ui-muted', bg: '--ui-button-ground', min: 4.5, under },
   ]),
   ...mark('--ui-accent', '--ui-surface-2', '--ui-track'),
   // The filled part of a ProgressBar on the rest of it.

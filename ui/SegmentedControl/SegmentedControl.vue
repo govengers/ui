@@ -205,6 +205,16 @@ legend + .ui-segmented { margin-block-start: var(--ui-space-1); }
 .ui-segmented__segment:has(:focus-visible) { border-radius: var(--ui-radius-control); outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 
 /* Windows contrast themes replace every ground: the state is drawn in the system's own colours. */
+/* A trough without a line, and in it the plate that marks the current one of Tabs. The rest steps back, so that the choice is
+   told by more than its ground. */
+@container style(--ui-segments: trough) {
+  .ui-segmented::before { background: var(--ui-button-ground); border-color: var(--ui-button-line); }
+  .ui-segmented__marker { inset-block: 0.1875rem; margin-inline: 0.1875rem; width: calc(100% / var(--ui-segmented-n) - 0.375rem); translate: calc(var(--ui-segmented-at) * (100% + 0.375rem)) 0; background: var(--ui-tab-ground); border-color: transparent; box-shadow: var(--ui-tab-shadow); }
+  [dir="rtl"] .ui-segmented__marker { translate: calc(var(--ui-segmented-at) * (-100% - 0.375rem)) 0; }
+  .ui-segmented__segment { color: var(--ui-muted); }
+  .ui-segmented__segment:has(:checked) { color: var(--ui-on-tab); }
+}
+
 @media (forced-colors: active) {
   .ui-segmented__marker { background: Highlight; border-color: Highlight; forced-color-adjust: none; }
   .ui-segmented__segment:has(:checked), .ui-segmented__segment:has(:checked) > .ui-segmented__count { color: HighlightText; forced-color-adjust: none; }

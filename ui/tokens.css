@@ -345,6 +345,10 @@
   --ui-tab-reach: 0px;
   --ui-tab-hang: 1;
 
+  /* ---- structure: a SegmentedControl: `frame`, a line around all of them, or `trough`, a groove with the plate of the
+     current tab in it, for a look that has such a plate ---- */
+  --ui-segments: frame;
+
   /* ---- structure: the PageHeader (D128). A band from edge to edge takes a pad, a bleed
      of 100vmax and a lift of --ui-page-p, which takes it up to the top of the page ---- */
   --ui-header-ground: var(--ui-bg);
