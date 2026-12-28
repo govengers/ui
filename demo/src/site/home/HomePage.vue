@@ -23,6 +23,6 @@ import Stage from './Stage.vue'
 <style scoped>
 .home { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-16); }
 /* Head and application are one screen: the application takes what the head leaves, and never less than its work needs. */
-.first { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: var(--ui-space-4); }
+.first { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: var(--ui-space-4); }
 @media (min-width: 64.01rem) { .first { min-height: min(66rem, calc(100dvh - var(--ui-topbar-h) - var(--ui-space-6))); margin-block-start: calc(var(--ui-space-4) - var(--ui-space-8)); gap: var(--ui-space-3); } }
 </style>

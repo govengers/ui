@@ -2,8 +2,9 @@
 // How the collection gets into a project: the text for a coding agent in full, for nobody pastes what
 // he has not read, and the command for who does it himself.
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
-import { chosen, look, titleOf } from '../appearance'
+import { look, titleOf } from '../appearance'
 import { home } from '../files/prompts'
 import { prompt } from './prompt'
 
@@ -16,7 +17,7 @@ const command = computed(() => `curl -O ${home}copy.mjs && node copy.mjs start $
     <div class="way">
       <header>
         <h3>With your coding agent</h3>
-        <p>Paste this into it, in the folder of your project. {{ chosen ? `It sets the project up in ${titleOf(look)}.` : '' }}</p>
+        <p>Paste this into it, in the folder of your project. It sets the project up in {{ titleOf(look) }}. For one piece or a page there is <RouterLink to="/agents">another text</RouterLink>.</p>
       </header>
       <div class="text">
         <pre tabindex="0" aria-label="The prompt">{{ prompt }}</pre>

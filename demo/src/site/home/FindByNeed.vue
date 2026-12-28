@@ -67,7 +67,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 h3 a { color: inherit; text-decoration: none; }
 li a { display: inline-flex; align-items: center; min-height: 1.75rem; color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-decoration: none; }
 @media (hover: hover) { :is(h3, li) a:hover { color: var(--ui-link); text-decoration: underline; } .field:hover { border-color: var(--ui-ink-2); } }
-/* A word is as large as a finger, and the sentence around it stays one. */
-@media (pointer: coarse) { :is(li a, .word) { min-height: var(--ui-touch-min); } .word { padding-inline: 0.625rem; margin-inline: -0.625rem; } }
+@media (pointer: coarse) { :is(li a, .word) { min-height: var(--ui-touch-min); } }
 @media (max-width: 48rem) { header { grid-template-columns: minmax(0, 1fr); margin-block-end: var(--ui-space-5); } }
 </style>
