@@ -64,7 +64,7 @@ div.ui-brand-panel__art { container-type: size; }
 .ui-brand-panel__words { display: flex; flex-direction: column; gap: var(--ui-space-3); min-width: 0; padding: clamp(var(--ui-space-5), 7cqi, var(--ui-space-10)); }
 .ui-brand-panel__name { font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); }
 .ui-brand-panel__line { max-width: max(17ch, 70cqi); font-size: clamp(var(--ui-text-xl), 9cqi, var(--ui-text-3xl)); line-height: 1.05; text-wrap: balance; overflow-wrap: anywhere; }
-.ui-brand-panel__note { margin-block-start: var(--ui-space-3); max-width: 45ch; font-size: var(--ui-text-sm); color: var(--ui-muted); text-wrap: pretty; }
+.ui-brand-panel__note { margin-block-start: var(--ui-space-3); max-width: 45ch; font-size: var(--ui-text-sm); color: var(--ui-muted); text-wrap: balance; }
 .ui-brand-panel :deep(a) { color: inherit; }
 
 /* Wider than high: the words at the start, the drawing goes on beside them and comes out of the ground there,
