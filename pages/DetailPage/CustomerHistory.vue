@@ -70,8 +70,8 @@ const entries = computed(() => (data.value?.items ?? []).map(entryOf))
 </template>
 
 <style scoped>
-/* The times end where the field over them, the amounts of the orders and the rule of the section end. */
-.history { --ui-content-max: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5); }
+/* The field ends where the times under it end (Activity). */
+.history { max-width: 40rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5); }
 .note { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-2); justify-items: start; }
 .note > :first-child { width: 100%; }
 @media print { .note { display: none; } }
