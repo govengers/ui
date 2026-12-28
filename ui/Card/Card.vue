@@ -85,7 +85,11 @@ const id = useId()
 .ui-card[data-link] { --_box: 1; --_line: var(--ui-border-width); border-color: var(--ui-card-link-line); }
 /* The line under the tabs of a page is the rule of the first section after it, however deep that stands, and the
    room under it is the page's: the section begins where everything else beside it begins. */
-:global(.ui-page-header:has(> .ui-page-header__tabs) + .ui-card), :global(.ui-page-header:has(> .ui-page-header__tabs) + * .ui-card:first-child:not(.ui-page-header + * :not(:first-child) *)) { --ui-card-rule: transparent; --ui-card-lead: 0px; }
+:global(.ui-page-header:has(> .ui-page-header__tabs) + .ui-card), :global(.ui-page-header:has(> .ui-page-header__tabs) + * .ui-card:first-child:not(.ui-page-header + * :not(:first-child) *)) {
+  --ui-card-rule: transparent; --ui-card-lead: 0px;
+  /* Forced colours draw a transparent line, and it would run through the title. */
+  @media (forced-colors: active) { border-block-start-width: calc(var(--_line) * var(--_box)); }
+}
 /* What reaches its corners is cut by them. clip, not hidden: a hidden box can still be scrolled by the focus, and
    holds what should stick to the page. Nothing else is cut: the ring of a field stands past the edge of a section. */
 .ui-card:is([data-flush], :has(> .ui-card__media)) { overflow: clip; }
