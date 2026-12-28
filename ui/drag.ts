@@ -5,7 +5,7 @@
 import { computed, h, nextTick, onScopeDispose, onUpdated, ref, shallowReactive, shallowReadonly, shallowRef, useId, watch, type FunctionalComponent, type ShallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { own } from './changed'
-import { useShortcuts, type Keys, type Shortcut } from './shortcuts'
+import { useShortcuts, type Shortcut } from './shortcuts'
 
 export type StepKey = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End' | 'PageUp' | 'PageDown'
 
@@ -517,12 +517,11 @@ export type Drag<Spot> = ReturnType<typeof useDrag<Spot>>
  * Lists how things are moved by keyboard in the overview behind "?", under the name of the piece, and with it the letters
  * the piece has besides. Only said: the thing in the focus hears them itself.
  */
-export function useDragKeys(group: () => string, moves: () => boolean, more: () => readonly { keys: Keys | readonly Keys[]; label: string }[] = () => []): void {
+export function useDragKeys(group: () => string, moves: () => boolean, more: () => readonly Shortcut[] = () => []): void {
   const { t } = useI18n()
-  const said = (keys: Keys | readonly Keys[], label: string): Shortcut => ({ keys, label, when: false, run: () => undefined })
   useShortcuts(group, () => [
-    ...(moves() ? [said('space', t('ui.dragLift')), said(['arrowleft', 'arrowup', 'arrowdown', 'arrowright'], t('ui.dragAlong')), said('escape', t('ui.dragBack'))] : []),
-    ...more().map(({ keys, label }) => said(keys, label)),
+    ...(moves() ? [{ keys: 'space', label: t('ui.dragLift') }, { keys: ['arrowleft', 'arrowup', 'arrowdown', 'arrowright'], label: t('ui.dragAlong') }, { keys: 'escape', label: t('ui.dragBack') }] satisfies Shortcut[] : []),
+    ...more(),
   ])
 }
 
