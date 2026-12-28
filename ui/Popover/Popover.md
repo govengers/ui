@@ -4,7 +4,7 @@ tier: primitive
 group: Overlays
 line: Panel anchored to its trigger, the base of menus and pickers
 intent: [dropdown panel, flyout, filter panel, popover, anchored panel, popup, picker panel, custom dropdown]
-uses: []
+uses: [place]
 livewire: false
 status: ready
 laws: [law-of-uniform-connectedness]
@@ -35,7 +35,7 @@ base of `Menu` and of every block with custom dropdown content (filters, pickers
 |------|------|-----|
 | this card | always | the contract |
 | `Popover.vue` | to use it: skim; to change it: read | the behaviour |
-| `place.ts` | only when changing where the panel goes | the placement, shared with Tooltip and Combobox |
+| `ui/place.ts` | only when changing where the panel goes | copy it too: the placement, shared with Tooltip and Combobox |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -92,8 +92,10 @@ and name. Buttons inside that mutate data carry their own `data-action` (D23).
   the slot (a `Tooltip` around the trigger) is looked through to its first element.
 - `top`, `left`, `max-height`, `min-width` (with `matchWidth`) and `data-placement` on the panel
   belong to the script; style the content, not the panel's position.
-- The placement is `place.ts`, shared with `Tooltip` (D90): copy it with `Popover.vue`, and a
-  placement fix there moves both. `Combobox` uses it too.
+- The placement is `ui/place.ts` (its card: `ui/place.md`): copy it with `Popover.vue`. The panel keeps
+  8 px to every edge of the screen, and `align="start"` is the right edge in a right-to-left page.
+- A trigger that is scrolled out of its box or removed takes the panel along (it closes after 300 ms),
+  unless somebody types in it.
 - The vertical room is the visual viewport's while the page is not zoomed, so a panel ends above an
   on-screen keyboard that lies over the page. Measured with a stubbed viewport only, not on a phone.
 - Opening one popover closes any other open one that is not its ancestor (native `popover="auto"`).

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Tooltip: one plain sentence on hover and keyboard focus (D90, APG Tooltip pattern). It wraps one
 // element (the default slot) or, without a slot, sits inside its trigger. The panel is a manual
-// popover rendered only while shown and placed by Popover's place.ts; touch shows nothing.
+// popover rendered only while shown and placed by ui/place.ts; touch shows nothing.
 import { nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useId, useSlots } from 'vue'
-import { boxed, place } from '../Popover/place'
+import { boxed, follow } from '../place'
 import { claim, focusVisible, modalOpening, release, tooltipDelay, tooltipGrace } from './tooltip'
 
 const props = withDefaults(defineProps<{
@@ -22,7 +22,7 @@ const gap = 4
 let trigger: Element | null = null
 let delay: ReturnType<typeof setTimeout> | undefined
 let grace: ReturnType<typeof setTimeout> | undefined
-let frame = 0
+let leave = () => {}
 /** Shown by keyboard focus: it stays until blur or Escape, wherever the pointer goes (APG). */
 let focused = false
 /** A pointer pressed the trigger: hover shows nothing until it left, so nothing comes back over what the press opened. */
@@ -89,12 +89,6 @@ function describe(on: boolean) {
   else trigger.removeAttribute('aria-describedby')
 }
 
-// While shown, re-place every frame, as Popover does: the trigger may scroll or move.
-function follow() {
-  if (trigger && panel.value) place(trigger, panel.value, { placement: props.placement, align: 'start', matchWidth: false, gap })
-  frame = requestAnimationFrame(follow)
-}
-
 async function show() {
   clearTimeout(delay)
   delay = undefined
@@ -109,8 +103,8 @@ async function show() {
   panel.value.showPopover()
   if (props.kind === 'description') describe(true)
   // A show, hide and show in one task reaches this line twice: one loop only.
-  cancelAnimationFrame(frame)
-  follow()
+  leave()
+  leave = follow(() => trigger, panel.value, () => ({ placement: props.placement, align: 'center', gap }), hide)
 }
 
 function hide() {
@@ -122,7 +116,7 @@ function hide() {
   shown.value = false
   release(hide)
   document.removeEventListener('keydown', onKey, true)
-  cancelAnimationFrame(frame)
+  leave()
   describe(false)
 }
 

@@ -4,7 +4,7 @@ tier: primitive
 group: Input
 line: One value out of a long list, found by typing, also on the server
 intent: [autocomplete, typeahead, searchable select, customer picker, combobox, choose a record, project picker, user picker, long list, search on the server]
-uses: [Button, Field, Icon, Popover, listbox]
+uses: [Button, Field, Icon, place, listbox]
 livewire: false
 status: ready
 laws: [hicks-law, jakobs-law, postels-law, doherty-threshold]
@@ -50,7 +50,7 @@ const searchCustomers: ComboboxSearch = async (text, signal) => {
 | this card | always | the contract |
 | `Combobox.vue`, `combobox.ts` | to use it: skim; to change it: read | the field and its panel; the rows and the search |
 | the cards of `Field`, `listbox` | when their props show up here | the label, hint and error; the keys and the match |
-| `ui/Popover/place.ts` | only when changing where the panel goes | copy it too, the panel is placed by it |
+| `ui/place.ts` | only when changing where the panel goes | copy it too, the panel is placed by it |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:

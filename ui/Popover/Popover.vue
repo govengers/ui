@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Popover: a panel anchored to its trigger, on the native popover attribute (D9): light dismiss,
-// Escape and focus return come from the platform. Script places it with place.ts (below if it
-// fits, above if only that fits, else the roomier side, scrolling) and follows the trigger every
-// frame while open. Menu and every block with a custom dropdown (filters, pickers) build on it.
+// Escape and focus return come from the platform. place.ts puts it below its trigger (above if only
+// that fits, else on the roomier side, scrolling) and keeps it there while it is open. Menu and
+// every block with a custom dropdown (filters, pickers) build on it.
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import { place as placePanel } from './place'
+import { follow } from '../place'
 
 const props = withDefaults(defineProps<{
   placement?: 'auto' | 'bottom' | 'top' | undefined
@@ -26,7 +26,6 @@ const id = useId()
 const root = ref<HTMLElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
 const expanded = computed(() => ({ 'aria-expanded': open.value, 'aria-haspopup': props.role, 'aria-controls': id }))
-const gap = 4
 const focusable = 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
 
 function isOpen() {
@@ -46,7 +45,7 @@ function onKey() {
 function show() {
   if (!panel.value || isOpen()) return
   panel.value.showPopover()
-  place()
+  stay()
   if (props.autofocus) panel.value.querySelector<HTMLElement>(focusable)?.focus({ preventScroll: true })
 }
 
@@ -72,28 +71,24 @@ onMounted(() => {
   if (open.value) show()
 })
 
-// The anchor is the trigger slot's root element (the wrapper is display: contents).
-function place() {
-  const anchor = root.value?.firstElementChild
-  const element = panel.value
-  if (!anchor || !element || anchor === element) return
-  placePanel(anchor, element, { placement: props.placement, align: props.align, matchWidth: props.matchWidth, gap })
+// The anchor is the trigger slot's root element (the wrapper is display: contents). A trigger that
+// scrolled out of sight or was removed takes the panel along.
+let leave = () => {}
+function stay() {
+  leave()
+  if (!panel.value) return
+  const anchor = () => {
+    const first = root.value?.firstElementChild
+    return first && first !== panel.value ? first : null
+  }
+  leave = follow(anchor, panel.value, () => ({ placement: props.placement, align: props.align, matchWidth: props.matchWidth }), hide)
 }
-
-// While open, re-place every frame: covers scroll (of any container), resize, and a live update
-// that moves the trigger's row. Two rect reads per frame, only while a popover is open.
-let frame = 0
-function follow() {
-  place()
-  frame = requestAnimationFrame(follow)
-}
-onBeforeUnmount(() => cancelAnimationFrame(frame))
+onBeforeUnmount(() => leave())
 
 // Every way of opening and closing (toggle, v-model, light dismiss, Escape) ends here.
 function onToggle(event: Event) {
   const opened = (event as ToggleEvent).newState === 'open'
-  cancelAnimationFrame(frame)
-  if (opened) frame = requestAnimationFrame(follow)
+  if (!opened) leave()
   open.value = opened
   if (opened) emit('open')
   else emit('close')
@@ -105,7 +100,7 @@ defineExpose({ open: show, close: hide, toggle, panel })
 <template>
   <div ref="root" class="ui-popover" @pointerdown="onPress" @keydown="onKey" @focusout="onFocusOut">
     <slot name="trigger" :open="open" :toggle="toggle" :close="hide" :expanded="expanded" />
-    <div :id="id" ref="panel" popover class="ui-popover__panel" :role="role" :aria-label="label" @toggle="onToggle">
+    <div :id="id" ref="panel" popover class="ui-popover__panel ui-panel" :role="role" :aria-label="label" @toggle="onToggle">
       <slot :close="hide" />
     </div>
   </div>
@@ -115,7 +110,8 @@ defineExpose({ open: show, close: hide, toggle, panel })
 /* No box of its own: the trigger lays out as if it were the parent's child (full-width fields). */
 .ui-popover { display: contents; }
 
-/* The UA centres a popover (inset: 0, margin: auto); the script sets top, left and max-height. */
+/* The UA centres a popover (inset: 0, margin: auto); the script sets top, left and max-height. It
+   grows out of its trigger by .ui-panel in ui/motion.css. */
 .ui-popover__panel {
   inset: auto;
   z-index: var(--ui-z-overlay);

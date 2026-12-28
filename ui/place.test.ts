@@ -1,0 +1,244 @@
+// place (D51, D90): every branch on fake boxes in a 1000 by 800 viewport, 4 px to the anchor, 8 px to the screen's edge.
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { follow, place, type PlaceOptions } from './place'
+
+const root = document.documentElement
+beforeAll(() => {
+  Object.defineProperty(root, 'clientWidth', { value: 1000, configurable: true })
+  Object.defineProperty(root, 'clientHeight', { value: 800, configurable: true })
+})
+afterAll(() => {
+  delete (root as unknown as Record<string, unknown>)['clientWidth']
+  delete (root as unknown as Record<string, unknown>)['clientHeight']
+})
+
+type Rect = { left: number; top: number; width: number; height: number }
+function fake(box: Rect, style = ''): HTMLElement {
+  const node = document.createElement('div')
+  node.setAttribute('style', style)
+  // The rect a panel has while it opens: scaled to 96%, which must not reach the placement.
+  node.getBoundingClientRect = () => ({ ...box, right: box.left + box.width, bottom: box.top + box.height, x: box.left, y: box.top, toJSON: () => box })
+  document.body.append(node)
+  return node
+}
+function panelOf(width: number, height: number): HTMLElement {
+  const node = fake({ left: 0, top: 0, width: width * 0.96, height: height * 0.96 })
+  Object.defineProperty(node, 'offsetWidth', { value: width })
+  Object.defineProperty(node, 'offsetHeight', { value: height })
+  return node
+}
+
+function where(node: HTMLElement) {
+  const { style, dataset } = node
+  return { side: dataset['placement'], top: style.top, left: style.left, room: style.maxHeight, origin: `${style.getPropertyValue('--ui-origin-x')} ${style.getPropertyValue('--ui-origin-y')}` }
+}
+function run(anchor: Rect, [width, height]: [number, number], options: PlaceOptions = {}, style = '') {
+  const node = panelOf(width, height)
+  place(fake(anchor, style), node, options)
+  return where(node)
+}
+
+describe('above and below', () => {
+  test('auto: below when it fits, growing out of the middle of its anchor', () => {
+    expect(run({ left: 100, top: 100, width: 80, height: 40 }, [200, 100])).toEqual({ side: 'bottom', top: '144px', left: '100px', room: '648px', origin: '40px 0%' })
+  })
+  test('auto: above when only that fits', () => {
+    expect(run({ left: 100, top: 700, width: 80, height: 40 }, [200, 100])).toEqual({ side: 'top', top: '596px', left: '100px', room: '688px', origin: '40px 100%' })
+  })
+  test('auto: the roomier side when neither fits, the panel capped to its room', () => {
+    expect(run({ left: 100, top: 300, width: 80, height: 40 }, [200, 600])).toMatchObject({ side: 'bottom', top: '344px', room: '448px' })
+    expect(run({ left: 100, top: 500, width: 80, height: 40 }, [200, 600])).toMatchObject({ side: 'top', top: '8px', room: '488px' })
+  })
+  test('bottom and top never flip', () => {
+    expect(run({ left: 100, top: 700, width: 80, height: 40 }, [200, 100], { placement: 'bottom' }).side).toBe('bottom')
+    expect(run({ left: 100, top: 10, width: 80, height: 40 }, [200, 100], { placement: 'top' }).side).toBe('top')
+  })
+  test('the edges or the middles line up; matchWidth sets the least width', () => {
+    const anchor = { left: 500, top: 100, width: 80, height: 40 }
+    expect(run(anchor, [200, 100], { align: 'start' }).left).toBe('500px')
+    expect(run(anchor, [200, 100], { align: 'center' }).left).toBe('440px')
+    expect(run(anchor, [200, 100], { align: 'end' }).left).toBe('380px')
+    const node = panelOf(80, 40)
+    place(fake(anchor), node, { matchWidth: true })
+    expect(node.style.minWidth).toBe('80px')
+  })
+  test('right to left the start is the right edge', () => {
+    const anchor = { left: 500, top: 100, width: 80, height: 40 }
+    expect(run(anchor, [200, 100], { align: 'start' }, 'direction: rtl').left).toBe('380px')
+    expect(run(anchor, [200, 100], { align: 'end' }, 'direction: rtl').left).toBe('500px')
+    expect(run(anchor, [200, 100], { align: 'center' }, 'direction: rtl').left).toBe('440px')
+  })
+})
+
+describe('near every edge of the screen a panel keeps 8 px and still points at its anchor', () => {
+  const dot = 24
+  const cases: [string, Rect, Record<string, string>][] = [
+    ['top left', { left: 0, top: 0, width: dot, height: dot }, { side: 'bottom', top: '28px', left: '8px', origin: '4px 0%' }],
+    ['top right', { left: 976, top: 0, width: dot, height: dot }, { side: 'bottom', top: '28px', left: '792px', origin: '196px 0%' }],
+    ['bottom left', { left: 0, top: 776, width: dot, height: dot }, { side: 'top', top: '672px', left: '8px', origin: '4px 100%' }],
+    ['bottom right', { left: 976, top: 776, width: dot, height: dot }, { side: 'top', top: '672px', left: '792px', origin: '196px 100%' }],
+  ]
+  for (const [name, anchor, expected] of cases) test(name, () => expect(run(anchor, [200, 100])).toMatchObject(expected))
+
+  test('a panel wider than the screen starts at its edge', () => {
+    expect(run({ left: 500, top: 100, width: 80, height: 40 }, [1200, 100]).left).toBe('8px')
+  })
+  test('an anchor that hangs over the side of the screen keeps the origin on the panel', () => {
+    expect(run({ left: -100, top: 100, width: 60, height: 40 }, [200, 100])).toMatchObject({ left: '8px', origin: '0px 0%' })
+  })
+})
+
+describe('a place without an element', () => {
+  test('a panel at the pointer opens towards the room', () => {
+    const at = (left: number, top: number) => {
+      const node = panelOf(200, 100)
+      place({ left, top, width: 0, height: 0 }, node, { gap: 0 })
+      return where(node)
+    }
+    expect(at(300, 200)).toMatchObject({ side: 'bottom', left: '300px', top: '200px', origin: '0px 0%' })
+    expect(at(990, 790)).toMatchObject({ side: 'top', left: '792px', top: '690px', origin: '198px 100%' })
+  })
+})
+
+describe('the visual viewport', () => {
+  const view = (value: { offsetTop: number; height: number; scale: number }): void => {
+    Object.defineProperty(window, 'visualViewport', { value, configurable: true })
+  }
+  afterEach(() => {
+    delete (window as unknown as Record<string, unknown>)['visualViewport']
+  })
+  const anchor = { left: 100, top: 300, width: 80, height: 40 }
+
+  test('an on-screen keyboard takes its height from the room below', () => {
+    view({ offsetTop: 0, height: 500, scale: 1 })
+    expect(run(anchor, [200, 100])).toMatchObject({ side: 'bottom', top: '344px', room: '148px' })
+    // 200 px fit below in the page, not above the keyboard.
+    expect(run(anchor, [200, 200])).toMatchObject({ side: 'top', top: '96px', room: '288px' })
+  })
+  test('a visual viewport moved down takes its offset from the room above', () => {
+    view({ offsetTop: 200, height: 400, scale: 1 })
+    expect(run(anchor, [200, 300], { placement: 'top' }).room).toBe('88px')
+    expect(run(anchor, [200, 300]).room).toBe('248px')
+  })
+  test('a zoomed page keeps the layout viewport', () => {
+    view({ offsetTop: 200, height: 400, scale: 2 })
+    expect(run(anchor, [200, 100]).room).toBe('448px')
+  })
+  test('no room is 0, never negative', () => {
+    view({ offsetTop: 0, height: 320, scale: 1 })
+    expect(run(anchor, [200, 100], { placement: 'bottom' }).room).toBe('0px')
+  })
+  test('beside its anchor it stays inside it too', () => {
+    view({ offsetTop: 0, height: 320, scale: 1 })
+    expect(run(anchor, [80, 24], { placement: 'end', align: 'center' }).top).toBe('288px')
+    view({ offsetTop: 400, height: 300, scale: 1 })
+    expect(run(anchor, [80, 24], { placement: 'end', align: 'center' }).top).toBe('408px')
+  })
+})
+
+test('a given height chooses the side, the panel\'s own height where it stands', () => {
+  const anchor = { left: 100, top: 600, width: 80, height: 40 }
+  expect(run(anchor, [200, 50]).side).toBe('bottom')
+  expect(run(anchor, [200, 50], { height: 300 })).toMatchObject({ side: 'top', top: '546px' })
+})
+
+describe('beside its anchor', () => {
+  const small: [number, number] = [80, 24]
+  test('at the inline end, centred on it or with the upper edges in line (a submenu)', () => {
+    expect(run({ left: 10, top: 100, width: 44, height: 44 }, small, { placement: 'end', align: 'center' })).toMatchObject({ side: 'end', top: '110px', left: '58px', origin: '0% 12px' })
+    expect(run({ left: 10, top: 100, width: 44, height: 44 }, [160, 200], { placement: 'end', align: 'start' })).toMatchObject({ top: '100px', origin: '0% 22px' })
+  })
+  test('right to left the inline end is the left side', () => {
+    expect(run({ left: 900, top: 100, width: 44, height: 44 }, small, { placement: 'end', align: 'center' }, 'direction: rtl')).toMatchObject({ side: 'end', left: '816px', origin: '100% 12px' })
+  })
+  test('without room it takes the other side instead of covering its anchor', () => {
+    expect(run({ left: 940, top: 100, width: 44, height: 44 }, small, { placement: 'end' })).toMatchObject({ side: 'start', left: '856px' })
+    expect(run({ left: 10, top: 100, width: 44, height: 44 }, small, { placement: 'end' }, 'direction: rtl')).toMatchObject({ side: 'start', left: '58px' })
+    expect(run({ left: 10, top: 100, width: 44, height: 44 }, small, { placement: 'start' })).toMatchObject({ side: 'end', left: '58px' })
+  })
+})
+
+test('a display: contents anchor is looked through to its first element with a box', () => {
+  const wrapper = fake({ left: 0, top: 0, width: 0, height: 0 }, 'display: contents')
+  wrapper.append(fake({ left: 100, top: 100, width: 80, height: 40 }))
+  const panel = panelOf(200, 100)
+  place(wrapper, panel)
+  expect([panel.style.top, panel.style.left]).toEqual(['144px', '100px'])
+})
+
+describe('follow', () => {
+  let clip: (seen: boolean) => void = () => undefined
+  let watching = 0
+  beforeEach(() => {
+    watching = 0
+    ;(globalThis as Record<string, unknown>)['IntersectionObserver'] = class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) { clip = (seen) => callback([{ isIntersecting: seen }]) }
+      observe() { watching++ }
+      unobserve() { watching-- }
+      disconnect() { watching = 0 }
+    }
+  })
+  afterEach(() => {
+    delete (globalThis as Record<string, unknown>)['IntersectionObserver']
+  })
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  test('places at once and again as the anchor moves, until it is stopped', async () => {
+    const box = { left: 100, top: 100, width: 80, height: 40 }
+    const anchor = fake(box)
+    const panel = panelOf(200, 100)
+    const stop = follow(() => anchor, panel, () => ({}), () => undefined)
+    expect(panel.style.left).toBe('100px')
+    anchor.getBoundingClientRect = () => ({ ...box, left: 300, right: 380, bottom: 140, x: 300, y: 100, toJSON: () => box })
+    await wait(50)
+    expect(panel.style.left).toBe('300px')
+    expect(watching).toBe(1)
+    stop()
+    expect(watching).toBe(0)
+    anchor.getBoundingClientRect = () => ({ ...box, right: 180, bottom: 140, x: 100, y: 100, toJSON: () => box })
+    await wait(50)
+    expect(panel.style.left).toBe('300px')
+  })
+
+  test('an anchor scrolled out of its box hides the panel; back in time it shows again, else it is lost', async () => {
+    let lost = 0
+    const anchor = fake({ left: 100, top: 100, width: 80, height: 40 })
+    const panel = panelOf(200, 100)
+    const stop = follow(() => anchor, panel, () => ({}), () => lost++)
+    await wait(40)
+    clip(false)
+    await wait(60)
+    expect(panel.style.visibility).toBe('hidden')
+    clip(true)
+    await wait(60)
+    expect([panel.style.visibility, lost]).toEqual(['', 0])
+    clip(false)
+    await wait(420)
+    expect([panel.style.visibility, lost, watching]).toEqual(['', 1, 0])
+    stop()
+  })
+
+  test('an anchor that left the page is lost at once', async () => {
+    let lost = 0
+    const anchor = fake({ left: 100, top: 100, width: 80, height: 40 })
+    const stop = follow(() => anchor, panelOf(200, 100), () => ({}), () => lost++)
+    anchor.remove()
+    await wait(60)
+    expect(lost).toBe(1)
+    stop()
+  })
+
+  test('a panel somebody types in stays, whatever happens to its anchor', async () => {
+    let lost = 0
+    const anchor = fake({ left: 100, top: 100, width: 80, height: 40 })
+    const panel = panelOf(200, 100)
+    const input = panel.appendChild(document.createElement('input'))
+    input.focus()
+    const stop = follow(() => anchor, panel, () => ({}), () => lost++)
+    await wait(40)
+    clip(false)
+    await wait(420)
+    expect([panel.style.visibility, lost]).toEqual(['', 0])
+    stop()
+  })
+})

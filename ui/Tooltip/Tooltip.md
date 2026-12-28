@@ -4,7 +4,7 @@ tier: primitive
 group: Overlays
 line: One plain sentence beside its trigger, on hover and focus
 intent: [hover hint, help text, tooltip, hint, help on hover, show the name of an icon button, describe a button, hover text]
-uses: [Popover]
+uses: [place]
 livewire: false
 status: ready
 laws: [paradox-of-the-active-user, law-of-proximity]
@@ -35,7 +35,7 @@ Touch shows nothing, so a tooltip never carries what the user needs.
 |------|------|-----|
 | this card | always | the contract |
 | `Tooltip.vue`, `tooltip.ts` | to use it: skim; to change it: read | the behaviour, the delay and grace |
-| `ui/Popover/place.ts` | only when changing where the panel goes | the placement, shared with Popover |
+| `ui/place.ts` | only when changing where the panel goes | copy it too, the panel is placed by it |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -43,7 +43,7 @@ Do not load:
 | Skip | Why |
 |------|-----|
 | `Tooltip.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
-| `Popover.vue`, other pieces | Tooltip imports only `place.ts` from Popover's directory |
+| other pieces | one piece per need |
 
 ## Props
 

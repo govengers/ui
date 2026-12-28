@@ -1,14 +1,14 @@
 <script setup lang="ts">
 // Combobox: one value out of many, found by typing, from a static list or the page's search (D114).
 // The APG combobox with a list popup: focus stays in the input, which points at the active option.
-// The panel is a manual popover placed by Popover's place.ts; the rows are combobox.ts.
+// The panel is a manual popover placed by ui/place.ts; the rows are combobox.ts.
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import { useField } from '../Field/field'
 import Icon from '../Icon/Icon.vue'
 import { fold, moveActive } from '../listbox'
-import { place } from '../Popover/place'
+import { place } from '../place'
 import { searchDelay, useRows, type ComboboxOption, type ComboboxSearch } from './combobox'
 
 defineOptions({ inheritAttrs: false })
@@ -171,7 +171,7 @@ let frame = 0
 let tallest = 0
 function follow(): void {
   const anchor = input.value?.parentElement
-  if (anchor && panel.value) place(anchor, panel.value, { placement: 'auto', align: 'start', matchWidth: true, gap: 4, height: tallest })
+  if (anchor && panel.value) place(anchor, panel.value, { matchWidth: true, height: tallest })
   frame = requestAnimationFrame(follow)
 }
 watch([open, rows, state], ([now], [before]) => {

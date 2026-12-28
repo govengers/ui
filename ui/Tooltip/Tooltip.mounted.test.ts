@@ -440,10 +440,11 @@ test('showing a second tooltip hides the first', async () => {
 test('placement end puts the panel at the trigger\'s inline end, centred on it', async () => {
   const rect = Element.prototype.getBoundingClientRect
   const root = document.documentElement
+  const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!
   Object.defineProperty(root, 'clientWidth', { value: 1280, configurable: true })
   Object.defineProperty(root, 'clientHeight', { value: 800, configurable: true })
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { get: () => 24, configurable: true })
   Element.prototype.getBoundingClientRect = function (this: Element) {
-    if (this.matches('[role="tooltip"]')) return { top: 0, bottom: 24, left: 0, right: 80, width: 80, height: 24 } as DOMRect
     if (this.matches('button')) return { top: 100, bottom: 144, left: 8, right: 52, width: 44, height: 44 } as DOMRect
     return rect.call(this)
   }
@@ -456,6 +457,7 @@ test('placement end puts the panel at the trigger\'s inline end, centred on it',
     expect([panel?.style.top, panel?.style.left]).toEqual(['110px', '56px'])
   } finally {
     Element.prototype.getBoundingClientRect = rect
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height)
     delete (root as unknown as Record<string, unknown>)['clientWidth']
     delete (root as unknown as Record<string, unknown>)['clientHeight']
   }
