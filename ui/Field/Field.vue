@@ -215,4 +215,13 @@ fieldset > .ui-field__hint { grid-row: 1; margin-block: calc(-1 * var(--ui-space
   .ui-field[data-row] > .ui-field__hint { grid-column: 1; grid-row: 2; margin-block: 0; }
   .ui-field[data-row] .ui-field__aside { grid-column: 1 / -1; grid-row: 6; justify-self: start; margin-block: var(--ui-space-1) 0; }
 }
+/* A wide screen, but a narrow column in it: above each other again. */
+@container (max-width: 25rem) {
+  .ui-field[data-row] { grid-template: none / minmax(0, 1fr) auto; column-gap: var(--ui-space-3); }
+  .ui-field[data-row] > .ui-field__body { display: contents; }
+  .ui-field[data-row] > .ui-field__label { grid-column: 1 / -1; margin-block-end: var(--ui-space-1); padding-block-start: 0; }
+  .ui-field[data-row]:has(> .ui-field__body > .ui-field__aside) > .ui-field__label { grid-column: 1; }
+  .ui-field[data-row] > .ui-field__hint { grid-column: 1 / -1; grid-row: 5; margin-block: var(--ui-space-1) 0; }
+  .ui-field[data-row] .ui-field__aside { grid-column: 2; grid-row: 1; justify-self: auto; margin-block: 0 var(--ui-space-1); }
+}
 </style>

@@ -177,7 +177,8 @@ const failure = computed(() => {
 <style scoped>
 /* The bar brings its own padding above the Buttons. */
 .ui-detail-form { display: flex; flex-direction: column; gap: var(--ui-space-1); }
-.ui-detail-form__fields { display: flex; flex-direction: column; gap: var(--ui-space-4); }
+/* A container: a Field in a `row` asks how wide its column is, not how wide the screen. */
+.ui-detail-form__fields { container-type: inline-size; display: flex; flex-direction: column; gap: var(--ui-space-4); }
 /* A label and its control. */
 .ui-detail-form__shape { display: grid; gap: var(--ui-space-1); font-size: var(--ui-text-sm); }
 </style>
