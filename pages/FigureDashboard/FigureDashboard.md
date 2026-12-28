@@ -2,9 +2,9 @@
 name: FigureDashboard
 tier: page
 group: Pages
-line: Start page around one leading figure, without cards
-intent: [headline figure, single metric, revenue page, dashboard, financial overview, editorial dashboard, start page without cards]
-uses: [Page, PageHeader, Badge, BarList, Button, Chart, EmptyState, Skeleton, format, agent]
+line: Start page around one leading figure, without boxes
+intent: [headline figure, single metric, revenue page, dashboard, financial overview, annual figures, receivables, start page without cards]
+uses: [Page, PageHeader, Badge, BarList, Button, Card, Chart, EmptyState, Skeleton, dates, due, format, now, agent]
 livewire: true
 status: ready
 laws: [von-restorff-effect, law-of-proximity]
@@ -12,27 +12,30 @@ laws: [von-restorff-effect, law-of-proximity]
 
 # FigureDashboard
 
-A start page built around one number: the headline figure with its year as a line, then two plain
-columns (the largest customers, the orders waiting for payment). No cards; rules and space group.
+A start page built around one number. The headline of the last twelve whole months stands over its line, with the
+year before as a thin grey one. The month that runs is told beside it. Below, two columns between rules: who still
+owes money, longest late first, and which customers the figure came from. Every figure leads to the orders it was
+added up from, and every column adds up to its last line. No boxes.
 
 ## When to use it
 
-- One number matters most and everything else explains it.
+- One number matters most and the rest of the page explains it: revenue, donations, hours billed.
+- People ask "how did we do, and what is still to come in?".
 - A project has one start page.
 
 ## Use something else when
 
-- Several figures of equal weight: [Dashboard](../Dashboard/Dashboard.md).
+- What waits today matters more than the year: [Dashboard](../Dashboard/Dashboard.md).
 - Unlike figures with one that leads: [MosaicDashboard](../MosaicDashboard/MosaicDashboard.md).
-- Things that are late, stopped or waiting for somebody: [WatchDashboard](../WatchDashboard/WatchDashboard.md).
+- People come to act on what is late or stopped: [WatchDashboard](../WatchDashboard/WatchDashboard.md).
 
 ## Load
 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `FigureDashboard.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Page`, `PageHeader`, `Badge`, `BarList`, `Button`, `Chart`, `EmptyState`, `Skeleton`, `format` | when their props show up here | what the composed pieces do |
+| `FigureDashboard.vue`, `Waiting.vue`, `messages.ts` | to use it: skim; to change it: read | the figure, its line and the ranking; the orders that wait; the words |
+| the cards of `Chart`, `BarList`, `Card`, `PageHeader` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -42,30 +45,47 @@ Do not load:
 | `FigureDashboard.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## What it reads
 
-| Piece | Read | Notes |
-|-------|------|-------|
-| Headline, sentence and chart | `useLive(live.ordersPerMonth)` | one read the server aggregates: `{ month: '2026-12', orders, revenue }` for the twelve whole months before this one, then this one so far; the page leaves the last one out |
-| Largest customers | `useLiveList(live.customers, { sort: ['-revenue'], limit: 6 })` | each links to its record |
-| Orders waiting for payment | `useLiveList(live.orders, { filter: status eq open, limit: 6, mode: 'cursor' })` | each links to `/orders/:id` |
+| Piece | Read | Leads to |
+|-------|------|----------|
+| Count of orders, headline, sentence, line | `useLive(live.revenueYear)`: `{ from, to, orders, total, before, months, running }`; a month is `{ from, to, orders, revenue, before }` | `/orders?status=paid,shipped&t=<from>..<to>` |
+| The month that runs | `running` of the same read | the same list in its own days |
+| Waiting for payment | `useLiveList(live.orders, { filter: status eq open, sort: ['dueAt'], limit: 6, mode: 'cursor' })` | `/orders/:id` |
+| its sums | `useLive(live.ordersWaiting)`: `{ orders, total, late, lateTotal }` | `/orders?tab=open` |
+| Largest customers | `useLive(live.revenueByCustomer, { limit: 6 })`: `{ from, to, total, customers, largest }` | the same list for one customer: `&customerId=<id>` |
+
+`before` is `null` where nobody knows: the sentence and the grey line are then left out.
 
 ## States
 
-Loading: a Skeleton per block. Failure: said in the place of the block, each with its own Retry; the
-others stay. Stale: a Badge in the header. Empty: a sentence instead of the chart, a sentence instead of the orders.
+| State | Shown |
+|-------|-------|
+| loading | bars as high as the headline, the line and the rows that come: nothing moves when they do |
+| failure | in the place of the block, each with its own Retry; the others stay |
+| stale | a Badge in the header, the figures stay |
+| nothing yet | "No revenue yet" with the way to the orders instead of a nought, and what will stand in each column |
+| all paid | "Every order is paid" |
+| one | no sum under a single row |
+| many | six rows, "10 more orders" with their amount, the sum of all |
 
 ## Agent
 
-`data-page="home.dashboard"`; `actions.ts` is empty, the page only reads.
+`data-page="home.dashboard"`; `actions.ts` is empty, the page only reads. Its links carry the filters, so an agent
+that follows one stands before the same rows as a person.
 
 ## When copying
 
 1. `node copy.mjs FigureDashboard` writes it to `src/pages/FigureDashboard/`; it takes the place of `src/pages/Home/` at the route `/`.
-2. Serve the months as a read of their own, as above; point `/customers/:id` and `/orders/:id` at the project's routes.
+2. Serve `revenueYear`, `revenueByCustomer` and `ordersWaiting` as reads of your own (types in `demo/src/fake/data.ts`): the
+   first two over the same twelve months.
+3. In `behind()` name the list and the filters that hold exactly the rows a figure counts. Then compare: the sum at the foot of
+   that list has to be the figure.
 
 ## Gotchas
 
-- The server adds up (D117): a sum over the rows of a list page is wrong from the first order it leaves out.
-- The year ends with the last whole month: one that has just begun would look like a fall. The subtitle names the months shown.
+- The server adds up (D117). The one thing worked out here is what the listed orders leave of the sum, from two reads that
+  may be a moment apart: that line is only shown when something is left.
+- The year ends with the last whole month. A month that has just begun would look like a fall in the line, so it is told
+  in words, beside what the whole month came to a year ago.
+- The headline is in whole euros, the columns have cents: people add columns up.

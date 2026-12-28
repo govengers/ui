@@ -179,7 +179,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - pages/Dashboard*: "Start page as the sheet of the day: what was ordered, what waits for somebody, the newest orders, jobs" (home page, overview)
 - pages/DetailPage*: One record with its fields, state, related list and Delete (record page)
 - pages/Directory*: Records as cards, with tabs, search and pages (card grid, gallery)
-- pages/FigureDashboard*: Start page around one leading figure, without cards (headline figure)
+- pages/FigureDashboard*: Start page around one leading figure, without boxes (headline figure)
 - pages/ListPage*: All records of one kind, with tabs, filters, bulk actions and a drawer (customers list)
 - pages/LoginPage: Sign-in, signed-out and change-password screens (logout, login page)
 - pages/MosaicDashboard*: Start page of unlike tiles, one of which leads (bento grid, overview)

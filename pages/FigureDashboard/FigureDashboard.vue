@@ -1,92 +1,113 @@
 <script setup lang="ts">
-// FigureDashboard recipe (D126): one headline figure with its year, then two plain columns. No
-// cards: rules and space do the grouping. For a product with one number that matters most.
-import { computed } from 'vue'
+// FigureDashboard recipe (D126): one headline figure with its year and the year before, then the money
+// still to come in and where the rest came from. No boxes: rules and space do the grouping. Every
+// figure leads to the orders it was added up from, and every column adds up to its last line.
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { useLive, useLiveList } from '@/api/vue'
+import { useLive } from '@/api/vue'
 // In a project: import { live } from '@/api/api'
-import { live } from '@/fake/api'
+import { live, type RevenueMonth } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
 import BarList from '../../ui/BarList/BarList.vue'
 import Button from '../../ui/Button/Button.vue'
+import Card from '../../ui/Card/Card.vue'
 import Chart from '../../ui/Chart/Chart.vue'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
-import { formatAge, formatCurrency, formatDateTime } from '../../ui/format'
+import { formatCurrency, formatDateTime, formatNumber, formatPercent } from '../../ui/format'
+import Waiting from './Waiting.vue'
 import { messages } from './messages'
 
 const { t, locale } = useI18n({ useScope: 'global', messages })
 
-// The server adds up (D117): the twelve whole months before this one, then this one so far.
-const perMonth = useLive(live.ordersPerMonth)
-const largest = useLiveList(live.customers, { sort: ['-revenue'], limit: 6 })
-const waiting = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, limit: 6, mode: 'cursor' })
+// The server adds up (D117): twelve whole months, the same ones for both, and the month that runs.
+const year = useLive(live.revenueYear)
+const by = useLive(live.revenueByCustomer, { limit: 6 })
+const waiting = useTemplateRef<InstanceType<typeof Waiting>>('waiting')
 
-// Whole months only, so a month that has just begun never looks like a fall.
-const months = computed(() => (perMonth.data.value ?? []).slice(0, -1).map(({ month: key, revenue }) => ({ start: new Date(`${key}-01T00:00`), value: revenue })))
-const month = (date: Date): string => formatDateTime(date, locale.value, { month: 'short', year: 'numeric' })
-const money = (value: number): string => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
+const money = (value: number): string => formatCurrency(value, locale.value, 'EUR')
+const whole = (value: number): string => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
 const short = (value: number): string => formatCurrency(value, locale.value, 'EUR', { notation: 'compact', maximumFractionDigits: 1 })
-const categories = computed(() => months.value.map(({ start }) => ({ key: month(start), label: formatDateTime(start, locale.value, { month: 'long', year: 'numeric' }), short: formatDateTime(start, locale.value, { month: 'short' }) })))
-const total = computed(() => months.value.reduce((sum, bucket) => sum + bucket.value, 0))
-const best = computed(() => months.value.reduce<(typeof months.value)[number] | undefined>((top, bucket) => (top === undefined || bucket.value > top.value ? bucket : top), undefined))
+const counted = (key: string, n: number): string => t(`home.figure.${key}`, { n: formatNumber(n, locale.value) }, n)
+const start = ({ from }: { from: string }): Date => new Date(`${from}T00:00`)
+const monthName = (month: { from: string }, year?: 'numeric'): string => formatDateTime(start(month), locale.value, { month: 'long', year })
+/** The orders a figure is the sum of. */
+const behind = ({ from, to }: { from: string; to: string }, customerId?: string) => ({ path: '/orders', query: { status: 'paid,shipped', t: `${from}..${to}`, ...(customerId === undefined ? {} : { customerId }) } })
 
-const reads = [perMonth, largest, waiting]
-const stale = computed(() => reads.some(read => read.stale.value && !read.loading.value && read.error.value === undefined))
+const months = computed<RevenueMonth[]>(() => year.data.value?.months ?? [])
+const categories = computed(() => months.value.map(month => ({ key: month.from, label: monthName(month, 'numeric'), short: formatDateTime(start(month), locale.value, { month: 'short' }) })))
+const series = computed(() => [
+  { key: 'revenue', label: t('home.figure.title'), values: months.value.map(({ revenue }) => revenue) },
+  ...(months.value.some(({ before }) => before !== null) ? [{ key: 'before', label: t('home.figure.before'), values: months.value.map(({ before }) => before), compare: 'line' as const }] : []),
+])
+/** How it stands against the twelve months before, and which month did most for it. */
+const says = computed(() => {
+  const { total, before } = year.data.value!
+  const change = before ? total / before - 1 : undefined
+  const held = change === undefined ? undefined : Math.abs(change) < 0.0005 ? t('home.figure.same') : t(change > 0 ? 'home.figure.more' : 'home.figure.less', { share: formatPercent(Math.abs(change), locale.value, 1) })
+  const earning = months.value.filter(({ revenue }) => revenue > 0)
+  const best = earning.length > 1 ? earning.reduce((top, month) => (month.revenue > top.revenue ? month : top)) : undefined
+  return [held, best && t('home.figure.best', { month: monthName(best), value: whole(best.revenue) })].filter(Boolean).join(' ')
+})
+const running = computed(() => (year.data.value?.running.orders ? year.data.value.running : undefined))
+const blank = computed(() => year.data.value?.orders === 0 && !running.value)
+const stale = computed(() => [year, by].some(read => read.stale.value && read.data.value !== undefined) || waiting.value?.stale)
 </script>
 
 <template>
   <Page data-page="home.dashboard">
-    <PageHeader :title="t('home.figure.title')" :subtitle="months.length > 0 ? t('home.figure.subtitle', { from: month(months[0]!.start), to: month(months.at(-1)!.start) }) : undefined">
+    <PageHeader :title="t('home.figure.title')">
+      <template v-if="year.data.value?.orders" #subtitle><RouterLink class="paid" :to="behind(year.data.value)">{{ counted('paid', year.data.value.orders) }}</RouterLink>{{ t('home.figure.period', { from: monthName(year.data.value, 'numeric'), to: monthName({ from: year.data.value.to }, 'numeric') }) }}</template>
+      <template v-else-if="!year.data.value && !year.error.value" #subtitle><Skeleton width="min(28rem, 80vw)" /></template>
       <template v-if="stale" #actions><Badge variant="warning" dot>{{ t('ui.stale') }}</Badge></template>
     </PageHeader>
 
-    <section :aria-label="t('home.figure.months')">
+    <section class="lead" :aria-label="t('home.figure.months')">
+      <EmptyState v-if="year.data.value?.orders === 0" kind="first-use" class="nothing" :title="t('home.figure.nothing')" :description="t('home.figure.empty')">
+        <template #action><Button to="/orders">{{ t('home.figure.first') }}</Button></template>
+      </EmptyState>
       <Chart
-        :label="t('home.figure.months')" type="area" size="figure" :by="t('home.figure.month')" :loading="perMonth.loading.value" :categories="categories"
-        :series="total > 0 ? [{ key: 'revenue', label: t('home.figure.title'), values: months.map(({ value }) => value) }] : []" :format="money" :tick-format="short"
-        :error="perMonth.error.value && t('ui.emptyFailed')" :rest="best && { value: money(total), label: t('home.figure.note', { month: month(best.start), value: money(best.value) }) }"
-        @retry="perMonth.retry()"
-      >
-        <template #empty>{{ t('home.figure.empty') }}</template>
-      </Chart>
+        v-else :label="t('home.figure.months')" type="area" size="figure" height="clamp(11rem, 22cqi, 16rem)" :by="t('home.figure.month')" :loading="year.loading.value" :categories="categories"
+        :series="series" :format="whole" :tick-format="short" :rest="year.data.value && { value: whole(year.data.value.total), label: says }" :error="year.error.value && t('ui.emptyFailed')" @retry="year.retry()"
+      />
+      <!-- The month that has just begun is told, never drawn: it would look like a fall. -->
+      <p v-if="running" class="now">
+        <span>{{ t('home.figure.soFar', { month: monthName(running) }) }}</span>
+        <RouterLink class="now__figure" :to="behind(running)">{{ whole(running.revenue) }}</RouterLink>
+        <span v-if="running.before">{{ t('home.figure.whole', { month: monthName({ from: months[0]!.from }, 'numeric'), value: whole(running.before) }) }}</span>
+      </p>
     </section>
 
     <div class="columns">
-      <section class="column">
-        <h2>{{ t('home.figure.largest') }}</h2>
+      <Waiting ref="waiting" :blank="blank" />
+      <Card as="section" :title="t('home.figure.largest')" :description="t('home.figure.share')">
         <BarList
-          :label="t('home.figure.largest')" :items="largest.items.value.map(customer => ({ key: customer.id, label: customer.name, value: customer.revenue, to: `/customers/${customer.id}` }))"
-          :format="money" :rows="6" :loading="largest.loading.value" :error="largest.error.value && t('ui.emptyFailed')" @retry="largest.retry()"
-        />
-      </section>
-      <section class="column">
-        <h2>{{ t('home.figure.waiting') }}</h2>
-        <Skeleton v-if="waiting.loading.value" :lines="6" />
-        <EmptyState v-else-if="waiting.error.value" kind="failed"><template #action><Button size="sm" @click="waiting.retry()">{{ t('ui.retry') }}</Button></template></EmptyState>
-        <EmptyState v-else-if="waiting.items.value.length === 0" :title="t('home.figure.noneWaiting')" icon="circle-check" />
-        <ul v-else class="orders">
-          <li v-for="order in waiting.items.value" :key="order.id">
-            <RouterLink :to="`/orders/${order.id}`">{{ order.number }}</RouterLink>
-            <span class="orders__age">{{ formatAge(order.createdAt, locale) }}</span>
-            <span class="orders__total">{{ formatCurrency(order.total, locale, order.currency) }}</span>
-          </li>
-        </ul>
-      </section>
+          :label="t('home.figure.largest')" :items="by.data.value?.largest.map(({ id, name, revenue }) => ({ key: id, label: name, value: revenue, to: behind(by.data.value!, id) })) ?? []" :format="money" :total="by.data.value?.total"
+          :others="by.data.value && counted('others', by.data.value.customers - by.data.value.largest.length)" :whole="by.data.value && by.data.value.customers > 1 ? { label: counted('allCustomers', by.data.value.customers), to: behind(by.data.value) } : undefined" :rows="8" :loading="by.loading.value" :error="by.error.value && t('ui.emptyFailed')" @retry="by.retry()"
+        >
+          <template #empty>{{ t('home.figure.noCustomers') }}</template>
+        </BarList>
+      </Card>
     </div>
   </Page>
 </template>
 
 <style scoped>
-.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: var(--ui-space-8) var(--ui-space-12); }
-.column { padding-top: var(--ui-space-4); border-top: 2px solid var(--ui-ink); }
-.column h2 { margin-bottom: var(--ui-space-4); font-size: var(--ui-text-lg); }
-.orders { margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
-.orders li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-3); min-height: var(--ui-control-h); border-bottom: 1px solid var(--ui-divider); }
-.orders a { display: inline-flex; align-items: center; min-height: inherit; }
-.orders__age { color: var(--ui-muted); }
-.orders__total { font-weight: var(--ui-weight-medium); }
+.paid { color: inherit; text-decoration-color: var(--ui-border-strong); }
+/* What stands beside the headline does not push it: both have the first line of the chart for themselves. */
+.lead { display: grid; container-type: inline-size; }
+.lead > * { grid-area: 1 / 1; min-width: 0; }
+.nothing { margin-block-end: var(--ui-space-8); }
+.now { display: grid; justify-self: end; align-self: start; justify-items: end; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.now__figure { color: var(--ui-ink); font-family: var(--ui-font-display); font-size: var(--ui-text-xl); font-weight: var(--ui-weight-display); text-decoration-color: var(--ui-border-strong); }
+@container (max-width: 47.99rem) {
+  .now { grid-area: 2 / 1; justify-self: stretch; justify-items: start; margin-block-start: var(--ui-space-4); }
+}
+/* Sections under a rule in every look, never boxes. */
+.columns { --ui-card-box: 0; --ui-card-shadow: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: var(--ui-space-8) var(--ui-space-12); container-type: normal; }
+.columns > * { container-type: inline-size; }
+@media (hover: hover) { .now__figure:hover, .paid:hover { text-decoration-color: currentColor; } }
 </style>
