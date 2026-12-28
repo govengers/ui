@@ -166,7 +166,7 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
     >
       <template v-if="phone" #list><PaneHead :title="t('chat.nav.chats')" :level="main ? 2 : 1"><template #actions><Button size="sm" :to="{ name: 'channels' }">{{ t('chat.channels.browse') }}</Button></template></PaneHead><ConversationList class="chats" /></template>
       <template #main>
-        <Talk v-if="shown" ref="mainTalk" letters :level="1" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @unread="unread(shown, $event, inMain)">
+        <Talk v-if="shown" ref="mainTalk" letters :level="1" :brief="single" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @unread="unread(shown, $event, inMain)">
           <template #actions><PeopleButton v-if="channel && !single" :channel="channel" @click="toPeople" /><HuddleButton :conversation="shown.conversation" :short="single || channel !== undefined" :open="huddling" /></template>
         </Talk>
         <p v-else class="none">{{ t('chat.catchUp.choose') }}</p>

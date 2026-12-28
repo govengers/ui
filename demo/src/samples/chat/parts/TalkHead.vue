@@ -14,7 +14,7 @@ import type { Person, Place } from '../types'
 import { useWords } from '../words'
 import ThreadTitle from './ThreadTitle.vue'
 
-const props = defineProps<{ talk: Talk; place: Place; /** How many messages were new when it was opened. */ news?: number; level?: 1 | 2 | undefined; /** No room for what a channel is for, which stands beside it. */ brief?: boolean }>()
+const props = defineProps<{ talk: Talk; place: Place; /** How many messages were new when it was opened. */ news?: number; level?: 1 | 2 | undefined; /** No room for what a channel is for: how many are in it. */ brief?: boolean }>()
 const emit = defineEmits<{ news: [] }>()
 defineSlots<{ default?: () => unknown }>()
 const { t } = useI18n()

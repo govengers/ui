@@ -116,7 +116,7 @@ useShortcuts(() => t('chat.keys.list'), () => [
       <template #main>
         <div v-if="loading.state.value === 'loading'" class="coming"><Skeleton shape="row" :count="4" /></div>
         <Talk
-          v-else-if="shown" ref="talk" :level="alone ? 1 : 2" :place="shown" :loading="reading" :new-from="newFrom"
+          v-else-if="shown" ref="talk" :level="alone ? 1 : 2" :brief="alone" :place="shown" :loading="reading" :new-from="newFrom"
           :send-options="waits ? [{ label: t('chat.talk.sendDone'), icon: 'check', action: 'sendMessage', run: () => void sendAndFinish() }] : undefined"
           @read="newFrom = undefined" @unread="unread"
         >
