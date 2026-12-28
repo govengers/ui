@@ -217,6 +217,48 @@ test('before it can be read no key answers it, and one press of Next is one', as
   end()
 })
 
+test('on the way to the next place it cannot be reached, and a button in it that is not seen does nothing', async () => {
+  const { more, end } = stage('<button id="save" type="button">Save</button>', { target: target('save'), step: 1, canNext: true })
+  await wait(30)
+  more.value = { target: target('late'), step: 2, canNext: true }
+  await settle()
+  expect(bubble()!.hasAttribute('inert')).toBe(true)
+  await wait(500)
+  expect(bubble()!.hasAttribute('inert')).toBe(false)
+  end()
+})
+
+test('Escape closes the list that is open in its field first, then the card', async () => {
+  const { heard, by, end } = stage('<input id="who" role="combobox" aria-expanded="true">', { target: target('who') })
+  await wait(30)
+  by('who').focus()
+  key(by('who'), 'Escape')
+  expect(heard).not.toContain('close')
+  by('who').setAttribute('aria-expanded', 'false')
+  key(by('who'), 'Escape')
+  expect(heard).toContain('close')
+  end()
+})
+
+test('an input that is a button counts when it is pressed; the focus somebody has put on the target stays there', async () => {
+  const { heard, by, end } = stage('<input id="send" type="submit" value="Send">', { target: target('send') })
+  await settle()
+  by('send').focus()
+  await wait(30)
+  expect(document.activeElement).toBe(by('send'))
+  by('send').click()
+  await wait(5)
+  expect(heard).toContain('acted')
+  end()
+})
+
+test('the button of the last step says Done by itself', async () => {
+  const { end } = stage('<button id="save" type="button">Save</button>', { target: target('save'), step: 3, total: 3, canNext: true })
+  await wait(30)
+  expect(bubble()!.querySelector('[data-variant="primary"]')!.textContent!.trim()).toBe('Done')
+  end()
+})
+
 test('of two that stand open Escape takes the later one, then the other', async () => {
   const one = stage('<button id="save" type="button">Save</button>', { target: target('save') })
   await wait(30)

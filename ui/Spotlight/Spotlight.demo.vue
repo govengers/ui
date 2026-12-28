@@ -59,12 +59,32 @@ const over = (): void => { hint.value = undefined }
 // ---- in a dialog ----
 const asking = ref(false)
 const reason = ref('')
+const unsaid = ref(false)
+/** Why it went back, once it has. */
+const returned = ref('')
+function ask(): void {
+  show()
+  reason.value = returned.value
+  unsaid.value = false
+  asking.value = true
+}
+function sendBack(): void {
+  unsaid.value = reason.value.trim() === ''
+  if (unsaid.value) return
+  returned.value = reason.value.trim()
+  asking.value = false
+}
 
 // ---- not there yet ----
 const discount = ref(false)
+const percent = ref('')
+const total = computed(() => 1240 * (1 - Math.min(100, Math.max(0, discount.value ? Number(percent.value) || 0 : 0)) / 100))
+const euro = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' })
 
 // ---- with keys ----
 const finder = useTemplateRef<HTMLElement>('finder')
+const wanted = ref('')
+const found = computed(() => orders.filter(({ id, customer }) => `${id} ${customer}`.toLowerCase().includes(wanted.value.trim().toLowerCase())))
 useShortcuts('Orders', [{ keys: 'f', label: 'Find an order', run() { over(); finder.value?.querySelector('input')?.focus() } }])
 </script>
 
@@ -88,18 +108,19 @@ useShortcuts('Orders', [{ keys: 'f', label: 'Find an order', run() { over(); fin
     </Dialog>
     <Spotlight
       :target="stop?.target ?? null" :text="stop?.text ?? ''" :step="at === undefined ? undefined : at + 1" :total="stops.length"
-      :can-back="at !== undefined && at > 0" can-next :next-label="at === stops.length - 1 ? 'Done' : undefined"
+      :can-back="at !== undefined && at > 0" can-next
       @next="go(1)" @back="go(-1)" @close="at = undefined"
     />
   </section>
   <section>
     <h2>In an open dialog</h2>
-    <Button @click="show(); asking = true">Send the order back</Button>
+    <Button @click="ask">Send the order back</Button>
+    <p v-if="returned" class="note" role="status">Order 2612-0151 went back to Brückner Treppenbau: {{ returned }}</p>
     <Dialog v-model="asking" title="Send back order 2612-0151" size="sm" @close="over">
-      <Field label="Reason" hint="The customer reads this."><Input v-model="reason" name="reason" /></Field>
+      <Field label="Reason" hint="The customer reads this." :error="unsaid ? 'Write what is wrong with it.' : undefined"><Input v-model="reason" name="reason" @update:model-value="unsaid = false" /></Field>
       <template #actions>
         <Button @click="show('reason')"><template #icon><Icon name="mouse-pointer" /></template>What goes here?</Button>
-        <Button variant="primary" data-action="sendBack" @click="asking = false">Send back</Button>
+        <Button variant="primary" data-action="sendBack" @click="sendBack">Send back</Button>
       </template>
     </Dialog>
     <Spotlight :target="hint === 'reason' ? { field: 'reason' } : null" text="A sentence the customer can act on: what is missing, and by when." @close="over" @acted="over" />
@@ -109,21 +130,23 @@ useShortcuts('Orders', [{ keys: 'f', label: 'Find an order', run() { over(); fin
     <div class="bar">
       <Button @click="show('discount')">Where is the discount?</Button>
       <Button data-action="toggleDiscount" @click="discount = !discount">{{ discount ? 'Hide the discount' : 'Add a discount' }}</Button>
-      <Input v-if="discount" name="discount" aria-label="Discount in percent" placeholder="Percent" class="percent" />
+      <Input v-if="discount" v-model="percent" inputmode="decimal" name="discount" aria-label="Discount in percent" placeholder="Percent" class="percent" />
     </div>
+    <p class="note">Order 2612-0148: {{ euro.format(total) }}</p>
     <Spotlight
       :target="hint !== 'discount' ? null : discount ? { field: 'discount' } : { action: 'toggleDiscount' }"
-      :text="discount ? 'The percentage goes here. It applies to the whole order.' : 'Press this first: the field for the percentage comes with it.'"
+      :text="discount ? 'The percentage goes here. It comes off the whole order.' : 'Press this first: the field for the percentage comes with it.'"
       :can-next="discount" next-label="Got it" @next="over" @close="over"
     />
   </section>
   <section>
     <h2>With the key that does the same</h2>
     <div ref="finder" class="bar">
-      <Input type="search" name="orderFind" aria-label="Find an order" placeholder="Find an order" class="search" />
+      <Input v-model="wanted" type="search" name="orderFind" aria-label="Find an order" placeholder="Find an order" class="search" />
       <Button @click="show('key')">Is there a key for this?</Button>
     </div>
-    <Spotlight :target="hint === 'key' ? { field: 'orderFind' } : null" text="From anywhere on this page the key brings you here. Try it." can-next next-label="Got it" @next="over" @close="over">
+    <p v-if="wanted" class="note">{{ found.length === 1 ? `1 order: ${found[0]!.id}, ${found[0]!.customer}` : `${found.length} orders` }}</p>
+    <Spotlight :target="hint === 'key' ? { field: 'orderFind' } : null" text="While you are not typing, this key brings you here from the whole page." can-next next-label="Got it" @next="over" @close="over">
       <Kbd keys="f" />
     </Spotlight>
   </section>
@@ -135,4 +158,5 @@ useShortcuts('Orders', [{ keys: 'f', label: 'Find an order', run() { over(); fin
 .search { flex: 1 1 14rem; max-width: 20rem; }
 .page .search { margin-inline-end: auto; }
 .percent { width: 8rem; }
+.note { margin-block-start: var(--ui-space-3); color: var(--ui-ink-2); }
 </style>

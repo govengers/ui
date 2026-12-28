@@ -54,7 +54,7 @@ Do not load:
 | `total` | `number` | none | |
 | `canBack` | `boolean` | `false` | shows Back |
 | `canNext` | `boolean` | `false` | shows the primary button |
-| `nextLabel` | `string` | `ui.next` | its words: `ui.done` on the last step |
+| `nextLabel` | `string` | `ui.next`, on the last step `ui.done` | its words |
 | `closeLabel` | `string` | `ui.close` | the name of the X |
 | `closable` | `boolean` | `true` | `false`: no X, because the `actions` hold the way out; Escape still closes |
 | `open` | `boolean` | none | `true` without a target: the card stands alone in the middle, a closing word |
@@ -90,7 +90,7 @@ a press does. `arrived()` resolves once ring and pointer stand at the target.
 
 | Keys | What it does |
 |------|--------------|
-| Escape | closes it, from anywhere; a dialog under it stays open and keeps what was typed |
+| Escape | closes it, from anywhere; a dialog under it stays open and keeps what was typed. A list or a menu that has been opened since closes first |
 | Tab | from the last button of the card into the target; behind it where the target holds no control |
 | Shift+Tab | from the target back to the card |
 | Arrow Right, Arrow Left | in the card: next, back; mirrored in a right-to-left page |
@@ -109,7 +109,7 @@ sentence, which is read out when it changes.
 
 ## Messages
 
-`ui.stepOf`, `ui.positionOf`, `ui.back`, `ui.next`, `ui.close`, `ui.notHereYet`.
+`ui.stepOf`, `ui.positionOf`, `ui.back`, `ui.next`, `ui.done`, `ui.close`, `ui.notHereYet`.
 
 ## Gotchas
 

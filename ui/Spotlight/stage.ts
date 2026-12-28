@@ -36,6 +36,8 @@ export interface StageOptions {
   swap: () => void
   /** The bubble stands at its place and can be read. */
   entered: () => void
+  /** It goes out of sight, there or on the way to another place. */
+  left: () => void
   /** The target is there, or it has not come for a while. */
   found: (there: boolean) => void
 }
@@ -179,6 +181,7 @@ export function useStage(options: StageOptions) {
     const bubble = options.bubble.value
     if (bubbleIs !== 'in' || !bubble) return
     bubble.style.opacity = '0'
+    options.left()
     bubbleIs = 'animate' in bubble ? 'leaving' : 'out'
     if (bubbleIs === 'leaving') bubble.animate([{ opacity: 1 }, { opacity: 0 }], timing(bubble)).finished.then(() => { if (bubbleIs === 'leaving') bubbleIs = 'out' }, () => undefined)
   }
