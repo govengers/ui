@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { columnsIn, packed, ranked, span } from './gallery'
-import { stageAddress, stateOf } from './stage-frame'
+import { hearTurned, propsIn, sayTurned, stageAddress, stateOf, untouched } from './stage-frame'
 
 const tile = (name: string, more: Partial<{ wide: boolean; tier: 'primitive' | 'page'; preview: boolean }> = {}) => ({ name, wide: false, tier: 'primitive' as 'primitive' | 'page', preview: true, ...more })
 const names = (items: readonly { name: string }[]): string => items.map(({ name }) => name).join(' ')
@@ -40,6 +40,17 @@ describe('the address of a stage', () => {
     expect(url.pathname).toBe('/ui/ui/Button')
     expect(url.searchParams.get('bare')).toBe('1')
     expect(stateOf('ui/Button', url.search, 'ledger')).toEqual(state)
+  })
+  test('what was turned on a page is one word of its address, and comes back the same', () => {
+    const turned = { ...untouched(), width: '390', look: 'ledger', dark: true, compact: false, slow: true } as const
+    expect(sayTurned(turned)).toBe('390,ledger,dark,comfortable,slow')
+    expect(hearTurned(sayTurned(turned), ['neutral', 'ledger'])).toEqual(turned)
+    expect(sayTurned(untouched())).toBe('')
+    expect(hearTurned('pink,1200', ['neutral'])).toEqual(untouched())
+  })
+  test('props out of an address are values: no markup, no listener, no object', () => {
+    expect(propsIn('{"block":true,"label":"Pay","innerHTML":"<img>","onClick":"x","style":{"color":"red"}}')).toEqual({ block: true, label: 'Pay' })
+    expect([propsIn('{"a'), propsIn(null), propsIn('null'), propsIn('[1]')]).toEqual([{}, {}, {}, { 0: 1 }])
   })
   test('is short for the usual, and a cut one shows the example as it is', () => {
     expect(stageAddress('/', { piece: 'ui/Button', example: 0, theme: 'auto', density: 'comfortable', dir: 'ltr', motion: 'system', props: {}, open: false })).toBe('/ui/Button?bare=1&example=0')

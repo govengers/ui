@@ -2,13 +2,13 @@
 // The stage: one example in a document of its own, at the width of a desktop part, a tablet or a phone,
 // in any look, dark, compact, right to left, slowly. It follows the site until somebody turns
 // something here, and only the stage changes then.
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Select from '../../../../ui/Select/Select.vue'
 import { density, look, looks, motion, theme, titleOf } from '../appearance'
 import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.vue'
-import { stageAddress, type FromStage, type StageState, type ToStage } from './stage-frame'
+import { sayTurned, stageAddress, untouched, type FromStage, type StageState, type ToStage, type Turned } from './stage-frame'
 import type { Entry } from './types'
 
 const props = withDefaults(defineProps<{
@@ -24,27 +24,28 @@ const props = withDefaults(defineProps<{
   speaks?: boolean
 }>(), { example: 0, set: () => ({}), moves: false, speaks: false })
 
-type Width = 'full' | '768' | '390'
-const width = ref<Width>('full')
-/** What was turned here; what is missing follows the site. */
-const own = reactive<{ look?: string | undefined; dark?: boolean | undefined; compact?: boolean | undefined; rtl: boolean; slow: boolean; german: boolean }>({ rtl: false, slow: false, german: false })
+const emit = defineEmits<{ /** Everything as it was, what the controls beside it set as well. */ reset: [] }>()
+const own = defineModel<Turned>('turned', { default: untouched })
+const turn = (change: Partial<Turned>): void => { own.value = { ...own.value, ...change } }
+const width = computed({ get: () => own.value.width, set: value => { turn({ width: value }) } })
 const run = ref(0)
-const turned = computed(() => own.look !== undefined || own.dark !== undefined || own.compact !== undefined || own.rtl || own.slow || own.german || width.value !== 'full')
+const changed = computed(() => sayTurned(own.value) !== '' || Object.keys(props.set).length > 0)
 function reset(): void {
-  Object.assign(own, { look: undefined, dark: undefined, compact: undefined, rtl: false, slow: false, german: false })
-  width.value = 'full'
+  own.value = untouched()
+  run.value += 1
+  emit('reset')
 }
 
 const system = matchMedia('(prefers-color-scheme: dark)')
 const systemDark = ref(system.matches)
 const follow = (): void => { systemDark.value = system.matches }
-const dark = computed(() => own.dark ?? (theme.value === 'auto' ? systemDark.value : theme.value === 'dark'))
-const compact = computed(() => own.compact ?? density.value === 'compact')
-const chosen = computed({ get: () => own.look ?? look.value, set: value => { own.look = value === look.value ? undefined : value ?? undefined } })
+const dark = computed(() => own.value.dark ?? (theme.value === 'auto' ? systemDark.value : theme.value === 'dark'))
+const compact = computed(() => own.value.compact ?? density.value === 'compact')
+const chosen = computed({ get: () => own.value.look ?? look.value, set: value => { turn({ look: value === look.value ? undefined : value ?? undefined }) } })
 
 const state = computed<StageState>(() => ({
   piece: props.entry.path, example: props.example, look: chosen.value, theme: dark.value ? 'dark' : 'light', density: compact.value ? 'compact' : 'comfortable',
-  dir: own.rtl ? 'rtl' : 'ltr', lang: own.german && props.speaks ? 'de' : 'en', motion: own.slow ? 'slow' : motion.value, props: { ...props.set }, run: run.value, open: props.entry.behind !== undefined,
+  dir: own.value.rtl ? 'rtl' : 'ltr', lang: own.value.german && props.speaks ? 'de' : 'en', motion: own.value.slow ? 'slow' : motion.value, props: { ...props.set }, run: run.value, open: props.entry.behind !== undefined,
 }))
 const alone = computed(() => stageAddress(import.meta.env.BASE_URL, state.value))
 /** The document loads once; what changes afterwards is told to it, also another piece. */
@@ -90,14 +91,14 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
       <SegmentedControl v-model="width" class="widths" size="sm" label="Width" :options="widths" />
       <Select v-model="chosen" class="look" size="sm" name="stage-look" aria-label="Look" :options="options" />
       <div class="toggles">
-        <Button class="toggle" size="sm" variant="ghost" :aria-pressed="dark" @click="own.dark = !dark">Dark</Button>
-        <Button class="toggle" size="sm" variant="ghost" :aria-pressed="compact" @click="own.compact = !compact">Compact</Button>
-        <Button class="toggle" size="sm" variant="ghost" :aria-pressed="own.rtl" @click="own.rtl = !own.rtl">Right to left</Button>
-        <Button v-if="speaks" class="toggle" size="sm" variant="ghost" :aria-pressed="own.german" @click="own.german = !own.german">German</Button>
-        <Button v-if="moves" class="toggle" size="sm" variant="ghost" :aria-pressed="own.slow" @click="own.slow = !own.slow">Slowly</Button>
+        <Button class="toggle" size="sm" variant="ghost" :aria-pressed="dark" @click="turn({ dark: !dark })">Dark</Button>
+        <Button class="toggle" size="sm" variant="ghost" :aria-pressed="compact" @click="turn({ compact: !compact })">Compact</Button>
+        <Button class="toggle" size="sm" variant="ghost" :aria-pressed="own.rtl" @click="turn({ rtl: !own.rtl })">Right to left</Button>
+        <Button v-if="speaks" class="toggle" size="sm" variant="ghost" :aria-pressed="own.german" @click="turn({ german: !own.german })">German</Button>
+        <Button v-if="moves" class="toggle" size="sm" variant="ghost" :aria-pressed="own.slow" @click="turn({ slow: !own.slow })">Slowly</Button>
       </div>
       <div class="end">
-        <Button v-if="turned" size="sm" variant="ghost" @click="reset">Reset</Button>
+        <Button v-if="changed" size="sm" variant="ghost" @click="reset">Reset</Button>
         <Button size="sm" variant="ghost" :label="moves ? 'Play it again' : 'Start again'" @click="run += 1"><template #icon><Icon name="refresh-cw" /></template></Button>
         <Button size="sm" variant="ghost" label="Open alone in a new tab" :href="alone" target="_blank"><template #icon><Icon name="external-link" /></template></Button>
       </div>

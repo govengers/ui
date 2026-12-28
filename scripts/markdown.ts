@@ -43,6 +43,15 @@ export function table(text: string | undefined): Record<string, string>[] {
   return rows.map(row => Object.fromEntries((head ?? []).map((title, index) => [title, row[index] ?? ''])))
 }
 
+/** What stands before and behind the first table of a text: what its rows leave open. */
+export function around(text: string | undefined): { before: string; after: string } {
+  const lines = (text ?? '').split('\n')
+  const start = lines.findIndex(line => line.startsWith('|'))
+  if (start < 0) return { before: (text ?? '').trim(), after: '' }
+  const end = lines.findIndex((line, index) => index > start && !line.startsWith('|'))
+  return { before: lines.slice(0, start).join('\n').trim(), after: end < 0 ? '' : lines.slice(end).join('\n').trim() }
+}
+
 /** Splits at pipes that are not escaped, and takes the escape away. */
 function cells(row: string): string[] {
   return row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(cell => cell.trim().replace(/\\\|/g, '|'))

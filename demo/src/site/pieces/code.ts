@@ -17,6 +17,9 @@ export function wholeOf(example: Pick<PageExample, 'template' | 'script' | 'styl
   return [example.script, `${tag('&lt;', 'template', '&gt;')}\n${inside}\n${tag('&lt;/', 'template', '&gt;')}`, example.style].filter(Boolean).join('\n\n')
 }
 
+/** The command for an example that is built with more pieces than its own: `node copy.mjs Button Card submit`. */
+export const commandFor = (name: string, { also }: Pick<PageExample, 'also'>): string | undefined => (also.length > 0 ? `node copy.mjs ${[name, ...also].join(' ')}` : undefined)
+
 /** One prop as somebody writes it: `variant="ghost"`, `block`, `:rows="5"`. */
 function written(name: string, value: unknown): { text: string; html: string } {
   const own = kebab(name)

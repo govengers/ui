@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 import { parse } from 'vue/compiler-sfc'
+import { around, sections } from '../markdown'
 import { collect, leading, listens, overrides } from './data'
 import { highlight } from './highlight'
 import { addressOf, prose, withoutDecisions } from './prose'
@@ -77,6 +79,27 @@ describe('the page of a piece', () => {
     expect(button.examples.filter(({ alone }) => alone)).toEqual([])
     expect(all.piece('ui/Menu').examples.filter(({ alone }) => alone).length).toBe(1)
     expect(all.piece('ui/Spotlight').examples.every(({ alone }) => alone)).toBe(true)
+  })
+  test('what a card says around a table reaches the page: a shape, an example, what the component exposes', () => {
+    const { notes } = all.piece('ui/Table')
+    expect(plainText(notes.props!.after)).toContain('sortable')
+    expect(plainText(all.piece('ui/blocks/Composer').notes.events!.after)).toContain('takeBack')
+    // Every word of the four sections, in the table or around it, for every card.
+    const words = (text: string): string[] => plainText(text.replace(/<\/?(?:t[hdr]|p|div|li|h3)\b/g, ' $&')).match(/[A-Za-z]{4,}/g) ?? []
+    for (const page of pages) {
+      const source = sections(readFileSync(join(root, page.card), 'utf8'))
+      const all = new Set(words(JSON.stringify([page.props, page.events, page.slots, page.keys, page.notes, page.noEvents, page.more]).replaceAll('\\n', ' ')))
+      for (const title of ['Props', 'Events', 'Slots']) {
+        const { before, after } = around(source.get(title))
+        const lost = words(withoutDecisions(source.get(title)?.includes('|') ? `${before} ${after}` : '').replace(/\]\([^)]*\)/g, ']').replace(/^#+ .*$/gm, '')).filter(word => !all.has(word))
+        expect({ card: page.card, title, lost }).toEqual({ card: page.card, title, lost: [] })
+      }
+    }
+  })
+  test('an example names the pieces it imports beside those that come along', () => {
+    expect(all.piece('ui/Table').examples[0]!.also).toEqual(['EmptyState', 'Input', 'undo'])
+    expect(button.examples[0]!.also).toEqual([])
+    expect(button.examples.find(({ title }) => title === 'A bill to approve')!.also).toEqual(['Card', 'submit'])
   })
   test('every example can be read as a component', () => {
     const broken = all.entries.flatMap(({ path }) => Array.from({ length: all.counts.get(path)! }, (_, index) => all.example(path, index)).filter(code => parse(code).errors.length > 0).map(() => path))

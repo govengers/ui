@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// A piece of code: coloured, copied by a press, long ones folded to their first lines.
+// A piece of code: coloured, copied by a press, long ones folded to their first lines. The button stands
+// beside the code, never on it: long lines run on under whatever lies over them.
 import { computed, ref } from 'vue'
 import Button from '../../../../ui/Button/Button.vue'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
@@ -17,7 +18,9 @@ const props = withDefaults(defineProps<{
   whole?: string | undefined
   /** So many lines show until somebody wants all. */
   peek?: number
-}>(), { copied: undefined, whole: undefined, peek: 0 })
+  /** The command that brings what the whole file imports and the piece alone does not. */
+  needs?: string | undefined
+}>(), { copied: undefined, whole: undefined, peek: 0, needs: undefined })
 
 const open = ref(false)
 const all = computed(() => props.whole ?? props.html)
@@ -30,18 +33,21 @@ const text = computed(() => textOf(props.copied ?? props.html))
 
 <template>
   <div class="view" :data-folded="(folds && !open) || undefined">
-    <CopyButton class="copy" :value="`${text}\n`" :label="label" icon-only />
     <!-- eslint-disable-next-line vue/no-v-html: made from this repository's own files while the site is built -->
     <pre class="site-code" tabindex="0" :aria-label="label.replace(/^Copy /, '')"><code v-html="shown" /></pre>
+    <CopyButton class="copy" :value="`${text}\n`" :label="label" icon-only />
+    <p v-if="needs && (open || !folds)" class="needs">Everything this file imports comes with <code>{{ needs }}</code><CopyButton :value="needs" label="Copy the command" icon-only size="sm" /></p>
     <Button v-if="folds" class="more" size="sm" variant="ghost" :aria-expanded="open" @click="open = !open">{{ open ? 'Show less' : `Show all ${lines} lines` }}</Button>
   </div>
 </template>
 
 <style scoped>
-.view { position: relative; min-width: 0; }
-pre { overflow: auto; max-height: var(--code-most, none); padding: var(--ui-space-4); padding-inline-end: var(--ui-space-12); }
+.view { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-width: 0; }
+pre { overflow: auto; max-height: var(--code-most, none); padding: var(--ui-space-4); padding-inline-end: var(--ui-space-2); }
 pre:focus-visible { outline-offset: -2px; }
-.copy { position: absolute; inset-block-start: var(--ui-space-2); inset-inline-end: var(--ui-space-2); z-index: 1; background: var(--ui-bg); border-radius: var(--ui-radius-button); }
+.copy { align-self: start; margin: var(--ui-space-2) var(--ui-space-2) 0 0; }
+.needs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2) var(--ui-space-1) var(--ui-space-4); border-block-start: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.needs code { min-width: 0; color: var(--ui-ink); overflow-wrap: anywhere; }
 .view[data-folded] pre { padding-block-end: var(--ui-space-1); }
-.more { margin: 0 0 var(--ui-space-2) var(--ui-space-1); }
+.more { grid-column: 1 / -1; justify-self: start; margin: 0 0 var(--ui-space-2) var(--ui-space-1); }
 </style>

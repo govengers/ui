@@ -5,6 +5,7 @@ import { readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse } from 'vue/compiler-sfc'
 import { readCards, readContract, source, type Card, type Contract, type Example, type Group } from '../cards'
+import { around, table } from '../markdown'
 import { highlight } from './highlight'
 import { addressOf, prose, withoutDecisions } from './prose'
 
@@ -42,8 +43,12 @@ export interface PageExample {
   title: string; template: Html; script: Html; style: Html; lines: number; demoOnly: boolean
   /** It answers to keys from anywhere, or lies over the page: it gets a document of its own. */
   alone: boolean
+  /** Pieces its code imports that do not come along with the piece itself. */
+  also: string[]
+  /** It plays the answers of a server with a timer. */
+  plays: boolean
 }
-export interface PageProp { name: string; of?: string; type: string; kind: Contract['props'][number]['kind']; values?: string[]; required: boolean; default?: string; meaning: Html }
+export interface PageProp { name: string; of?: string; type: string; kind: Contract['props'][number]['kind']; values?: string[]; required: boolean; default?: string; meaning: Html; still?: true }
 export interface CopyStep { name: string; path: string; files: { path: string; bytes: number }[] }
 
 /** The page of one piece. */
@@ -59,6 +64,8 @@ export interface Piece extends Entry {
   noEvents?: Html
   slots: { name: string; scope: string; content: Html }[]
   keys: { keys: Html; does: Html }[]
+  /** What the card says around the table of a section: the shape of a type, an example, what the component exposes. */
+  notes: Record<'props' | 'events' | 'slots' | 'keys', { before: Html; after: Html } | undefined>
   gotchas: Html[]
   motion?: Html
   /** What else the card says, by its own titles. */
@@ -152,6 +159,12 @@ const alone = (root: string, contract: Contract, example: Example | undefined): 
 
 const opens = ({ name, uses, group }: Contract): boolean => group === 'Overlays' || ['Popover', 'Menu', 'place', 'modal', 'Combobox', 'Dialog', 'Sheet'].some(each => uses.includes(each) && name !== 'Tooltip')
 
+/**
+ * Props without a control beside the stage, because the first example cannot answer them: a selection
+ * of 100 where there are eight rows, a Cancel nobody listens to, a second name for a Button with words.
+ */
+const still: Readonly<Record<string, readonly string[]>> = { Button: ['label'], Composer: ['editing', 'hold'], Table: ['matching', 'allMatching', 'capped'] }
+
 /** Menus and dialogs are what comes out of their button; a picture of the button alone says nothing. */
 function behind({ name, group, examples }: Contract): Pick<Entry, 'behind'> {
   if (['Tooltip', 'HoverCard'].includes(name)) return { behind: 'hover' }
@@ -166,22 +179,34 @@ function page(root: string, base: string, contract: Contract, contracts: readonl
   const byName = new Map(contracts.map(each => [each.name, each]))
   const target = contract.examples[0] && targetOf(contract.name, contract.examples[0])
   const { motion, keys } = { motion: contract.sections['Motion'], keys: contract.keys }
+  const titles = Object.keys(contract.sections)
+  /** The words around a table that became rows; a section of words alone stands under its own title. */
+  const notes = (title: string | undefined, rows: readonly unknown[]): { before: Html; after: Html } | undefined => {
+    const { before, after } = around(rows.length > 0 && title ? contract.sections[title] : '')
+    return before || after ? { before: block(before), after: block(after) } : undefined
+  }
+  const owner = new Map(contracts.flatMap(each => each.files.map(file => [file, each.name] as const)))
+  const along = new Set(contract.order)
   return {
     card: contract.path,
     about: block(contract.about),
     when: contract.when.map(inline),
     instead: contract.instead.map(({ text, pieces }) => ({ reason: inline(reasonOf(text)), pieces: pieces.map(path) })),
-    props: contract.props.map(prop => ({ ...prop, type: prop.type.replace(/\s*\|\s*undefined$/, ''), meaning: inline(prop.meaning) })),
+    props: contract.props.map(prop => ({ ...prop, type: prop.type.replace(/\s*\|\s*undefined$/, ''), meaning: inline(prop.meaning), ...(still[contract.name]?.includes(prop.name) ? { still: true as const } : {}) })),
     events: contract.events.map(event => ({ ...event, when: inline(event.when) })),
     slots: contract.slots.map(slot => ({ ...slot, content: inline(slot.content) })),
     keys: keys.map(({ keys, does }) => ({ keys: inline(keys), does: inline(does) })),
+    notes: { props: notes('Props', contract.props), events: notes('Events', contract.sections['Events']?.includes('\n|') || contract.sections['Events']?.startsWith('|') ? contract.events : []), slots: notes('Slots', contract.slots), keys: notes(titles.find(title => /^Keys\b/.test(title)), keys) },
     gotchas: contract.gotchas.map(text => inline(leading(text))),
     ...(motion ? { motion: block(motion) } : {}),
     more: Object.entries(contract.sections)
       .filter(([title, text]) => !shown.has(title) && text !== '' && !(keys.length > 0 && /^Keys\b/.test(title)) && !(title === 'Messages' && onlyNames(text)))
+      // Its props stand among the props.
+      .map(([title, text]) => [title, Object.keys(table(text)[0] ?? {})[0] === 'Prop' ? Object.values(around(text)).filter(Boolean).join('\n\n') : text] as const)
+      .filter(([, text]) => text !== '')
       .map(([title, text]) => ({ title: withoutDecisions(title), html: block(text) })),
     ...(contract.events.length === 0 && says(contract.sections['Events']) ? { noEvents: block(contract.sections['Events']!) } : {}),
-    examples: contract.examples.map(example => ({ ...shownExample(example), alone: alone(root, contract, example) })),
+    examples: contract.examples.map(example => ({ ...shownExample(example), alone: alone(root, contract, example), also: imported(example).map(path => owner.get(path)).filter((name, index, names): name is string => name !== undefined && !along.has(name) && names.indexOf(name) === index).sort() })),
     ...(target ? { target } : {}),
     copy: contract.order.map(name => byName.get(name)!).map(({ name, path, files }) => ({ name, path: addressOf(path), files: files.map(file => ({ path: file, bytes: statSync(join(root, file)).size })) })),
     packages: [...new Set(contract.order.flatMap(name => byName.get(name)!.packages))].sort(),
@@ -220,7 +245,10 @@ function reasonOf(text: string): string {
   return cut ? cut[1]! : text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\.$/, '')
 }
 
-function shownExample(example: Example): Omit<PageExample, 'alone'> {
+/** The files of the collection an example imports, from the repository root: `ui/Card/Card.vue`. */
+const imported = ({ script }: Example): string[] => [...script.matchAll(/from\s+['"]@\/((?:ui|pages)\/[^'"]+)['"]/g)].map(([, path]) => (/\.\w+$/.test(path!) ? path! : `${path!}.ts`))
+
+function shownExample(example: Example): Omit<PageExample, 'alone' | 'also'> {
   const whole = source(example)
   const start = whole.indexOf('<template>\n') + '<template>\n'.length
   const end = whole.indexOf('\n</template>', start)
@@ -232,6 +260,7 @@ function shownExample(example: Example): Omit<PageExample, 'alone'> {
     style: style > 0 ? highlight(whole, 'vue', style).trimEnd() : '',
     lines: example.template.split('\n').length,
     demoOnly: example.demoOnly,
+    plays: /new Promise[^\n]{0,80}setTimeout|new Promise[^\n]{0,80}later\(/.test(example.script),
   }
 }
 

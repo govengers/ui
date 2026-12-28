@@ -115,4 +115,49 @@ describe('the controls beside the stage', () => {
     await nextTick()
     expect(code()).toBe(plain)
   })
+  const field = (view: Mounted, name: string): HTMLInputElement => view.root.querySelector<HTMLInputElement>(`#set-${name}`)!
+  async function write(view: Mounted, name: string, text: string): Promise<void> {
+    const input = field(view, name)
+    input.value = text
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+  }
+  const open = (path: string): Mounted => { const { examples, ...piece } = all.piece(path); return mount(PlayGround, () => ({ page: { piece, examples } })) }
+  const shown = ({ root }: Mounted): string => root.querySelector('.code pre')!.textContent
+  const settle = (): Promise<unknown> => new Promise(done => setTimeout(done, 20))
+
+  test('an emptied text the piece cannot do without is the one of the example, not a missing prop', async () => {
+    const view = open('ui/blocks/Composer')
+    await write(view, 'label', 'To the drivers')
+    expect(shown(view)).toContain('label="To the drivers"')
+    await write(view, 'label', '')
+    expect(shown(view)).toContain('label="Message Morning round"')
+    expect(field(view, 'label').placeholder).toBe('Message Morning round')
+  })
+  test('nothing can be set that the example does not answer', () => {
+    const names = (path: string): string[] => [...open(path).root.querySelectorAll('.control code')].map(each => each.textContent)
+    expect(names('ui/Table')).not.toContain('matching')
+    expect(names('ui/Button')).not.toContain('label')
+    expect(names('ui/blocks/Composer')).not.toContain('editing')
+  })
+  test('what is set stands in the address, and Reset takes it out of the example, the code and the address', async () => {
+    const view = open('ui/Button')
+    const plain = shown(view)
+    ;[...view.root.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find(each => each.textContent.trim() === 'block')!.click()
+    const press = (text: string): void => [...view.root.querySelectorAll('button')].find(each => each.textContent.trim() === text)!.click()
+    press('Dark')
+    await settle()
+    expect(view.router.currentRoute.value.query).toEqual({ stage: 'dark', props: '{"block":true}' })
+    press('Reset')
+    await settle()
+    expect(shown(view)).toBe(plain)
+    expect(view.router.currentRoute.value.query).toEqual({})
+  })
+  test('a whole file names the command that brings what it imports', async () => {
+    const view = open('ui/Table')
+    expect(view.root.querySelector('.needs')).toBeNull()
+    view.root.querySelector<HTMLElement>('.part [value="file"], .part label:last-of-type input, .part label:last-of-type')!.click()
+    await nextTick()
+    expect(view.root.querySelector('.needs')?.textContent).toContain('node copy.mjs Table EmptyState Input undo')
+  })
 })

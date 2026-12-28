@@ -5,7 +5,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onErrorCaptured, onMounted, ref, shallowRef } from 'vue'
 import CodeView from './CodeView.vue'
 import PieceStage from './PieceStage.vue'
-import { wholeOf } from './code'
+import { commandFor, wholeOf } from './code'
 import { provideOwnRouter } from './own-router'
 import { whenNear } from './queue'
 import type { Entry, LiveExample } from './types'
@@ -36,7 +36,7 @@ const title = computed(() => props.example.title || props.entry.name)
         <component :is="view" v-else-if="near" />
       </div>
       <p class="led" role="status"><template v-if="led === '/'">In your application this link opens the page it names.</template><template v-else-if="led">In your application this link opens <code>{{ led }}</code>.</template></p>
-      <CodeView class="code" :html="example.template" :copied="wholeOf(example)" :whole="example.script || example.style ? wholeOf(example) : undefined" :peek="3" :label="`Copy the code of “${title}”`" />
+      <CodeView class="code" :html="example.template" :copied="wholeOf(example)" :whole="example.script || example.style ? wholeOf(example) : undefined" :needs="commandFor(entry.name, example)" :peek="3" :label="`Copy the code of “${title}”`" />
     </div>
     <p v-if="example.demoOnly" class="note">It talks to the server of this site. In your project the data comes from your own.</p>
   </section>

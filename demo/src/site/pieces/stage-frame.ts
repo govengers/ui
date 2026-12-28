@@ -20,6 +20,42 @@ export interface StageState {
   open: boolean
 }
 
+/** What somebody turned on a stage; what is missing follows the site. */
+export interface Turned {
+  width: 'full' | '768' | '390'
+  look?: string | undefined
+  dark?: boolean | undefined
+  compact?: boolean | undefined
+  rtl: boolean
+  slow: boolean
+  german: boolean
+}
+export const untouched = (): Turned => ({ width: 'full', look: undefined, dark: undefined, compact: undefined, rtl: false, slow: false, german: false })
+
+/** All of it in one word of the page's address: `390,ledger,dark`. Empty when nothing was turned. */
+export const sayTurned = ({ width, look, dark, compact, rtl, slow, german }: Turned): string => [
+  width === 'full' ? '' : width, look ?? '', dark === undefined ? '' : dark ? 'dark' : 'light', compact === undefined ? '' : compact ? 'compact' : 'comfortable',
+  rtl ? 'rtl' : '', slow ? 'slow' : '', german ? 'german' : '',
+].filter(Boolean).join()
+
+/** The other way round. A word nobody knows says nothing. */
+export function hearTurned(text: string, looks: readonly string[]): Turned {
+  const words = new Set(text.split(','))
+  const one = (yes: string, no: string): boolean | undefined => (words.has(yes) ? true : words.has(no) ? false : undefined)
+  return {
+    width: words.has('390') ? '390' : words.has('768') ? '768' : 'full', look: looks.find(look => words.has(look)),
+    dark: one('dark', 'light'), compact: one('compact', 'comfortable'), rtl: words.has('rtl'), slow: words.has('slow'), german: words.has('german'),
+  }
+}
+
+/** Props out of an address, for a component: values only, and nothing that would become markup or a listener. */
+export function propsIn(text: string | null | undefined): Record<string, unknown> {
+  try {
+    const read: unknown = JSON.parse(text || '{}')
+    return Object.fromEntries(Object.entries(read as object).filter(([name, value]) => ['string', 'number', 'boolean'].includes(typeof value) && !/^on|^(?:inner|outer)HTML$|^srcdoc$|^[.^]/i.test(name)))
+  } catch { return {} }
+}
+
 export type ToStage = { to: 'stage'; state: Partial<StageState> }
 export type FromStage = { from: 'stage'; ready?: true; height?: number; failed?: string }
 
@@ -42,10 +78,8 @@ const one = <Value extends string>(all: readonly Value[], value: string | null):
 /** The other way round, for the document that opens at such an address. */
 export function stateOf(piece: string, search: string, look: string): StageState {
   const query = new URLSearchParams(search)
-  let props: Record<string, unknown> = {}
-  try { props = JSON.parse(query.get('props') ?? '{}') as Record<string, unknown> } catch { /* a cut address: the example as it is */ }
   return {
-    piece, look, props, run: 0, open: query.has('open'),
+    piece, look, props: propsIn(query.get('props')), run: 0, open: query.has('open'),
     example: Math.max(0, Math.trunc(Number(query.get('example')) || 0)),
     theme: one(['auto', 'light', 'dark'], query.get('theme')),
     density: one(['comfortable', 'compact'], query.get('density')),

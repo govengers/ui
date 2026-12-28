@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Props, events, slots and keys as the card of the piece says them.
+// Props, events, slots and keys as the card of the piece says them, with the words the card has around
+// each table: the shape of a type, an example, what the component exposes.
 import { computed } from 'vue'
 import type { Piece } from './types'
 import './code.css'
@@ -21,6 +22,8 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
 <template>
   <section v-if="piece.props.length > 0" aria-labelledby="props">
     <h2 id="props">Props</h2>
+    <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
+    <div v-if="piece.notes.props?.before" class="site-prose site-words before" v-html="piece.notes.props.before" />
     <template v-for="{ of, rows } in components" :key="of ?? ''">
       <h3 v-if="of && of !== piece.name">{{ of }}</h3>
       <div class="scroll" tabindex="0" role="region" :aria-label="`Props of ${of ?? piece.name}`">
@@ -38,9 +41,13 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
         </table>
       </div>
     </template>
+    <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
+    <div v-if="piece.notes.props?.after" class="site-prose site-words after" v-html="piece.notes.props.after" />
   </section>
   <section v-if="piece.events.length > 0 || piece.noEvents" aria-labelledby="events">
     <h2 id="events">Events</h2>
+    <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
+    <div v-if="piece.notes.events?.before" class="site-prose site-words before" v-html="piece.notes.events.before" />
     <div v-if="piece.noEvents" class="site-prose site-words" v-html="piece.noEvents" />
     <div v-else class="scroll" tabindex="0" role="region" aria-label="Events">
       <table class="site-words">
@@ -54,9 +61,13 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
         </tbody>
       </table>
     </div>
+    <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
+    <div v-if="piece.notes.events?.after" class="site-prose site-words after" v-html="piece.notes.events.after" />
   </section>
   <section v-if="piece.slots.length > 0" aria-labelledby="slots">
     <h2 id="slots">Slots</h2>
+    <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
+    <div v-if="piece.notes.slots?.before" class="site-prose site-words before" v-html="piece.notes.slots.before" />
     <div class="scroll" tabindex="0" role="region" aria-label="Slots">
       <table class="site-words">
         <thead><tr><th scope="col">Slot</th><th v-if="gives" scope="col">Gives</th><th scope="col">What goes in</th></tr></thead>
@@ -69,9 +80,13 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
         </tbody>
       </table>
     </div>
+    <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
+    <div v-if="piece.notes.slots?.after" class="site-prose site-words after" v-html="piece.notes.slots.after" />
   </section>
   <section v-if="piece.keys.length > 0" aria-labelledby="keys">
     <h2 id="keys">Keys</h2>
+    <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
+    <div v-if="piece.notes.keys?.before" class="site-prose site-words before" v-html="piece.notes.keys.before" />
     <table class="site-words narrow">
       <tbody>
         <tr v-for="key in piece.keys" :key="key.keys">
@@ -80,6 +95,8 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
         </tr>
       </tbody>
     </table>
+    <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
+    <div v-if="piece.notes.keys?.after" class="site-prose site-words after" v-html="piece.notes.keys.after" />
   </section>
 </template>
 
@@ -87,6 +104,8 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
 section { min-width: 0; }
 h2 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-xl); scroll-margin-block-start: var(--ui-space-4); }
 h3 { margin-block: var(--ui-space-5) var(--ui-space-2); font-size: var(--ui-text-md); }
+.before { margin-block-end: var(--ui-space-4); }
+.after { margin-block-start: var(--ui-space-5); }
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); }
 :is(th, td) { padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-3) 0; border-block-end: var(--ui-border-width) solid var(--ui-divider); text-align: start; vertical-align: top; }

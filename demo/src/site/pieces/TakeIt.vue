@@ -36,7 +36,7 @@ const packages = computed(() => props.piece.packages.filter(name => name !== 'vu
       <div>
         <h3>With a command</h3>
         <div class="box"><pre class="command" tabindex="0" aria-label="Command"><code>{{ command }}</code></pre><CopyButton class="copy" :value="command" label="Copy the command" icon-only /></div>
-        <p class="note">Run it in the folder with <code>package.json</code>. It writes to <code>src/</code>, leaves alone what is there, and says what is left to do.</p>
+        <p class="note">Run it in the folder with <code>package.json</code>. It writes to <code>src/</code> and says what is left to do. Files of yours stay as they are; tokens and texts that are missing are added to those you have. <code>--dry</code> only shows what would happen.</p>
       </div>
     </div>
 
@@ -70,13 +70,12 @@ h2 { font-size: var(--ui-text-xl); scroll-margin-block-start: var(--ui-space-4);
 h3 { margin-block: var(--ui-space-6) var(--ui-space-2); font-size: var(--ui-text-md); }
 .sum { margin-block-start: var(--ui-space-2); max-width: var(--ui-measure); color: var(--ui-ink-2); }
 .note { max-width: var(--ui-measure); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.box { position: relative; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface); }
-pre { margin: 0; padding: var(--ui-space-3) var(--ui-space-12) var(--ui-space-3) var(--ui-space-4); font-size: var(--ui-text-sm); line-height: 1.55; }
+.box { display: grid; grid-template-columns: minmax(0, 1fr) auto; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-surface); }
+pre { margin: 0; padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-3) var(--ui-space-4); font-size: var(--ui-text-sm); line-height: 1.55; }
 .prompt { max-height: 13rem; overflow-y: auto; font-family: var(--ui-font-sans); white-space: pre-wrap; overflow-wrap: anywhere; }
 .command { overflow-x: auto; font-family: var(--ui-font-mono); }
 .command code { font-size: inherit; }
-.copy { position: absolute; inset-block-start: var(--ui-space-1); inset-inline-end: var(--ui-space-1); background: var(--ui-surface); border-radius: var(--ui-radius-button); }
-.command + .copy { inset-block-start: 50%; translate: 0 -50%; }
+.copy { align-self: start; margin: var(--ui-space-1); }
 .box + .note { margin-block-start: var(--ui-space-2); }
 .files { margin-block-start: var(--ui-space-4); border-block-start: var(--ui-border-width) solid var(--ui-border-strong); }
 .step { padding-block: var(--ui-space-2); }

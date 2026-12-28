@@ -2,13 +2,14 @@
 // The page of one piece, in the order in which somebody decides: what it is, how it looks and answers,
 // when it is right and what is better when not, how it is written, and how it comes into a project.
 import { computed, shallowRef, watch } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { pieces } from 'virtual:pieces'
 import { pages } from 'virtual:previews'
 import Button from '../../../../ui/Button/Button.vue'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Menu, { type MenuItem } from '../../../../ui/Menu/Menu.vue'
+import Select from '../../../../ui/Select/Select.vue'
 import { piecePrompt, repository } from '../files/prompts'
 import { useArrival } from './arrival'
 import ExampleBlock from './ExampleBlock.vue'
@@ -26,6 +27,7 @@ import WhenToUse from './WhenToUse.vue'
 import './code.css'
 
 const props = defineProps<{ group: string; name: string }>()
+const route = useRoute()
 const router = useRouter()
 const path = computed(() => `${props.group}/${props.name}`)
 
@@ -76,6 +78,9 @@ const parts = computed(() => {
 })
 const reading = useSpy(() => parts.value.map(({ id }) => id))
 
+/** Where there is no room for the contents beside the text, they are a list over it. */
+const jump = computed({ get: () => reading.value ?? null, set: id => { if (id) void router.push({ query: route.query, hash: `#${id}` }) } })
+
 /** What it brings along, said in the head: the cost of a piece is part of the choice. */
 const files = computed(() => piece.value?.copy.flatMap(step => step.files) ?? [])
 const cost = computed(() => `${many(files.value.length, 'file')}, ${kilobytes(files.value.reduce((sum, { bytes }) => sum + bytes, 0))}`)
@@ -100,7 +105,7 @@ useArrival(piece)
       <div class="name">
         <RouterLink class="up" :to="{ path: '/components', hash: `#${anchorOf(entry.group)}` }"><Icon name="chevron-left" size="sm" />{{ groupTitle(entry.group) }}</RouterLink>
         <h1>{{ entry.name }}</h1>
-        <p>{{ entry.line }}.<template v-if="files.length > 0">{{ ' ' }}<RouterLink :to="{ hash: '#copy' }">{{ cost }}</RouterLink><template v-if="entry.livewire">, reads live data</template>.</template></p>
+        <p>{{ entry.line }}.<template v-if="files.length > 0">{{ ' ' }}<RouterLink :to="{ query: route.query, hash: '#copy' }">{{ cost }}</RouterLink><template v-if="entry.livewire">, reads live data</template>.</template></p>
       </div>
       <div class="actions">
         <Button v-if="before" variant="ghost" class="turning" :to="`/${before.path}`" :label="`Previous: ${before.name}`"><template #icon><Icon name="chevron-left" /></template></Button>
@@ -116,6 +121,7 @@ useArrival(piece)
     <div v-else-if="!shown?.page" class="ground waiting" aria-hidden="true" />
 
     <div v-if="piece" class="body">
+      <div class="jump"><Select v-model="jump" name="part" aria-label="On this page" placeholder="On this page" :options="parts.map(({ id, label }) => ({ value: id, label }))" /></div>
       <div class="text">
         <div class="about site-prose site-words" v-html="piece.about" />
         <WhenToUse :piece="piece" />
@@ -150,7 +156,7 @@ useArrival(piece)
       </div>
 
       <nav class="contents" aria-label="On this page">
-        <ul><li v-for="part in parts" :key="part.id"><RouterLink :to="{ hash: `#${part.id}` }" :aria-current="reading === part.id ? 'location' : undefined">{{ part.label }}</RouterLink></li></ul>
+        <ul><li v-for="part in parts" :key="part.id"><RouterLink :to="{ query: route.query, hash: `#${part.id}` }" :aria-current="reading === part.id ? 'location' : undefined">{{ part.label }}</RouterLink></li></ul>
       </nav>
     </div>
   </article>
@@ -179,6 +185,7 @@ h2 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-xl); scroll-m
 .up { display: none; }
 .name p a { color: inherit; white-space: nowrap; }
 .contents { position: sticky; inset-block-start: calc(var(--ui-sticky-top) + var(--ui-space-5)); align-self: start; max-height: calc(100dvh - var(--ui-sticky-top) - var(--ui-space-8)); overflow-y: auto; font-size: var(--ui-text-sm); }
+.jump { display: none; position: sticky; inset-block-start: var(--ui-sticky-top); z-index: var(--ui-z-sticky); padding-block: var(--ui-space-2); background: var(--ui-bg); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .contents ul { margin: 0; padding: 0; list-style: none; }
 .contents a { display: block; padding-block: var(--ui-space-1); color: var(--ui-muted); text-decoration: none; }
 .contents a[aria-current] { color: var(--ui-accent); }
@@ -187,7 +194,7 @@ h2 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-xl); scroll-m
 .turn .next { margin-inline-start: auto; }
 [dir="rtl"] :is(.turn, .turning, .up) :deep(svg) { scale: -1 1; }
 @media (hover: hover) { :is(.contents, .turn) a:hover { color: var(--ui-ink); text-decoration: underline; } }
-@media (max-width: 72rem) { .body { grid-template-columns: minmax(0, 1fr); } .contents { display: none; } }
+@media (max-width: 72rem) { .body { grid-template-columns: minmax(0, 1fr); } .contents { display: none; } .jump { display: block; } .text :deep(:is(h2, h3)) { scroll-margin-block-start: calc(var(--ui-control-h) + var(--ui-space-6)); } }
 @media (max-width: 64rem) { .piece { grid-template-columns: 12rem minmax(0, 1fr); column-gap: var(--ui-space-6); } }
 @media (max-width: 48rem) {
   .piece { grid-template-columns: minmax(0, 1fr); }
