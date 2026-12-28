@@ -13,6 +13,8 @@ export interface Clock {
   set(moment: number): void
   pause(): void
   resume(): void
+  /** The time goes on, what is planned does not happen: for pictures and tests, where nothing may come by itself. */
+  hold(): void
   /** Back to the start, with nothing planned; it keeps running or resting as it was. */
   reset(): void
 }
@@ -30,6 +32,7 @@ export function createClock(start: () => number = () => real.now()): Clock {
   let moment = start()
   let since = real.now()
   let running = true
+  let held = false
   let plans: Plan[] = []
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -44,7 +47,7 @@ export function createClock(start: () => number = () => real.now()): Clock {
     clearTimeout(timer)
     timer = undefined
     const next = plans[0]
-    if (!running || next === undefined) return
+    if (!running || held || next === undefined) return
     timer = setTimeout(() => {
       // The first plan is due whatever the clock says: a timer may fire a millisecond early.
       const due = Math.max(now(), next.at)
@@ -74,7 +77,7 @@ export function createClock(start: () => number = () => real.now()): Clock {
       }
     },
     set(to) {
-      for (let next = plans[0]; next !== undefined && next.at <= to; next = plans[0]) {
+      for (let next = plans[0]; !held && next !== undefined && next.at <= to; next = plans[0]) {
         plans.shift()
         move(Math.max(next.at, now()))
         next.run()
@@ -91,6 +94,10 @@ export function createClock(start: () => number = () => real.now()): Clock {
       if (running) return
       running = true
       since = real.now()
+      arm()
+    },
+    hold() {
+      held = true
       arm()
     },
     reset() {
