@@ -129,6 +129,11 @@ test('on the rail a group without icons is one entry that opens its list; one wi
   expect(entry(root, 'Articles').closest('[role="dialog"]')).toBeNull()
 })
 
+test('what `rowAttrs` gives lands on the link of its entry, beside what the entry says itself', async () => {
+  const root = await list('/c/lunch', { rowAttrs: ({ label }: { label: string }) => (label === 'lunch' ? { 'data-drag-item': label, 'data-lifted': 'keyboard' } : {}) })
+  expect([...root.querySelectorAll('[data-drag-item]')].map(each => [each.tagName, each.getAttribute('aria-current'), each.getAttribute('data-lifted')])).toEqual([['A', 'page', 'keyboard']])
+})
+
 test('a label makes it a landmark; `current` overrules the address, null marks nothing', async () => {
   const root = await list('/files', { label: 'Conversations', current: (entries[2] as NavGroup).items[1] })
   expect(root.querySelector('nav')?.getAttribute('aria-label')).toBe('Conversations')

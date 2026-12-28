@@ -23,6 +23,8 @@ const props = withDefaults(defineProps<{
   remember?: string | undefined
   /** The current entry, for a list that is not the address: a view, a chosen section. */
   current?: NavItem | null | undefined
+  /** Attributes and listeners for the link of an entry: what `useDrag` binds. */
+  rowAttrs?: ((item: NavItem) => Record<string, unknown>) | undefined
 }>(), { size: 'md', shape: 'list', current: undefined })
 
 defineSlots<{
@@ -113,16 +115,16 @@ function onKeydown(event: KeyboardEvent): void {
           </button>
           <slot name="groupEnd" :group="part.group" />
         </div>
-        <ul :id="`${id}-${nth}`" class="ui-nav-list__items" :aria-label="part.group?.label">
+        <TransitionGroup :id="`${id}-${nth}`" tag="ul" name="ui-list" class="ui-nav-list__items" :aria-label="part.group?.label">
           <li v-for="item in part.items" :key="keyOf(item)" class="ui-nav-list__item" :data-away="away(part, item) || undefined">
             <div class="ui-nav-list__cell">
-              <NavEntry :label="item.label" :to="item.to" :icon="item.icon" :count="item.count" :mark="item.mark" :unread="item.unread" :current="stateOf(item)" :shape="entryShape">
+              <NavEntry v-bind="rowAttrs?.(item)" :label="item.label" :to="item.to" :icon="item.icon" :count="item.count" :mark="item.mark" :unread="item.unread" :current="stateOf(item)" :shape="entryShape">
                 <template v-if="$slots.lead" #lead><slot name="lead" :item="item" /></template>
                 <template v-if="$slots.trail" #trail><slot name="trail" :item="item" /></template>
               </NavEntry>
             </div>
           </li>
-        </ul>
+        </TransitionGroup>
       </div>
     </template>
   </component>
@@ -131,7 +133,7 @@ function onKeydown(event: KeyboardEvent): void {
 <style scoped>
 .ui-nav-list { isolation: isolate; display: flex; flex-direction: column; gap: var(--ui-space-4); min-width: 0; }
 .ui-nav-list[data-size="sm"] { --ui-nav-list-h: var(--ui-control-h-sm); }
-.ui-nav-list__items { margin: 0; padding: 0; list-style: none; }
+.ui-nav-list__items { position: relative; margin: 0; padding: 0; list-style: none; }
 
 /* An entry folds by its row of the grid, so what stands below slides up with it and a fold turned
    round half way turns round where it is. */
@@ -140,6 +142,10 @@ function onKeydown(event: KeyboardEvent): void {
   grid-template: 1fr / minmax(0, 1fr);
   transition: grid-template-rows var(--ui-duration-move) var(--ui-ease), opacity var(--ui-duration-fast) var(--ui-ease-out), visibility var(--ui-duration-move);
 }
+/* One that joins the list, leaves it or gets another place: the others make room (motion.css, ui-list). */
+.ui-nav-list__item.ui-list-move { transition: transform var(--ui-duration-move) var(--ui-ease); }
+.ui-nav-list__item.ui-list-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out), transform var(--ui-duration-move) var(--ui-ease-out); }
+.ui-nav-list__item.ui-list-leave-active { inset-inline: 0; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-nav-list__item[data-away] { grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
 .ui-nav-list__cell { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
 .ui-nav-list__cell > * { margin-block: 1px; }

@@ -55,6 +55,7 @@ Do not load:
 | `shape` | `'list' \| 'rail' \| 'tiles'` | `'list'` | the last two put the name under the icon, as AppShell does on tablets and in `tiles` |
 | `remember` | `string` | - | the key under which this browser keeps which groups are folded |
 | `current` | `NavItem \| null` | from the address | for a list that is not the address, such as a chosen view |
+| `rowAttrs` | `(item) => attributes` | - | on the link of an entry: what [`useDrag`](../drag.md) binds, `item(id, { keys: true })`, for an order people make themselves |
 
 Current is the entry whose path the address has, or the longest one above it: at `/customers/42` it is
 `/customers`. `/` counts only for itself. An entry with a query needs the same values in the address.
@@ -87,7 +88,8 @@ None. An entry is a link.
 The mark travels to the new entry in `--ui-duration`, and turns round where it is when another one is
 chosen on the way. It does not move on the first paint. Between two groups that are far apart, or when
 it was not on the screen, it appears instead. A group folds in `--ui-duration-move`; what stands under it
-slides along. With reduced motion nothing travels.
+slides along. An entry that joins the list, leaves it or gets another place moves the others aside. With
+reduced motion nothing travels.
 
 ## Texts
 
