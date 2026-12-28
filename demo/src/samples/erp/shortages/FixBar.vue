@@ -1,0 +1,45 @@
+<script setup lang="ts">
+// The sentence beside the button: what the ticked fixes come to, in customer orders and in euros,
+// and what they ask too much of.
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import { useWords } from '../words'
+import type { ShortageDetail } from '../world/reads'
+
+const props = defineProps<{ detail: ShortageDetail }>()
+const { t } = useI18n()
+const words = useWords()
+
+const sentence = computed(() => {
+  const { shortage, orders, draft, unit } = props.detail
+  const say = (key: string, facts = {}, count?: number): string => words.value.say(`erp.shortages.${key}`, facts, count)
+  if (shortage === null) return ''
+  if (draft === null) {
+    const total = orders.reduce((sum, order) => sum + order.total, 0)
+    return orders.length > 0 ? say('noPick', { total }, orders.length) : say(shortage.group === 'waits' ? 'noPickHall' : 'noPickSoon')
+  }
+  return orders.length === 0 ? draft.short === 0 ? say('covers') : say('stillShort', { quantity: draft.short, unit }) : draft.late === 0 ? say('allBack', {}, orders.length) : say('someLate', { total: draft.lateTotal }, draft.late)
+})
+const cost = computed(() => {
+  const { draft, fixes } = props.detail
+  if (draft === null) return ''
+  if (draft.cost === 0) return t('erp.shortages.nothingMore')
+  return words.value.say(fixes.some((fix) => fix.key === 'order') ? 'erp.shortages.spends' : 'erp.shortages.extra', { cost: draft.cost })
+})
+/** The first of them says it: the operations after it follow from the same move. */
+const over = computed(() => props.detail.draft?.overload[0])
+</script>
+
+<template>
+  <p class="sum" role="status">
+    <strong>{{ sentence }}</strong> {{ cost }}
+    <span v-if="over" class="over"><Icon name="triangle-exclamation-point" size="sm" />{{ words.say('erp.shortages.over', { ...over }) }}</span>
+  </p>
+</template>
+
+<style scoped>
+.sum { margin: 0; color: var(--ui-ink-2); }
+strong { color: var(--ui-ink); }
+.over { display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-warning-ink); }
+</style>

@@ -23,8 +23,8 @@ export interface Words {
   say: (key: string, facts?: Facts, count?: number) => string
 }
 
-const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value)
-const isOp = (value: unknown): value is Op => ops.includes(value as Op)
+const isDate = (value: string | number): boolean => typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value)
+const isOp = (value: string | number): boolean => ops.includes(value as Op)
 const moneyKeys = new Set(['amount', 'total', 'cost', 'freight', 'more'])
 const countKeys = new Set(['quantity', 'rest', 'least', 'before'])
 
@@ -44,7 +44,7 @@ export function useWords(): ComputedRef<Words> {
       fact(name, value, unit) {
         if (value === undefined) return ''
         if (name === 'since') return words.time(String(value))
-        if (isDate(value)) return words.day(value)
+        if (isDate(value)) return words.day(String(value))
         if (isOp(value)) return t(`erp.op.${value}`)
         if (moneyKeys.has(name) && typeof value === 'number') return words.money(value)
         // What a server refuses with comes as text, figures too.

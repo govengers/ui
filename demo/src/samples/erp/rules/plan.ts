@@ -64,7 +64,7 @@ export function coverage(state: State, item: string): Coverage {
 export interface Wait { part: string; op: Op; until: number }
 /** A production order as it will really go: the day of each operation once its parts are there. */
 export interface Forecast { order: ProductionOrder; day: Record<Op, number>; ship: number; waits: Wait[] }
-export type SalesState = SalesStatus | 'ready' | 'late' | 'inProduction' | 'planned'
+export type SalesState = Exclude<SalesStatus, 'confirmed'> | 'ready' | 'late' | 'inProduction' | 'planned'
 export interface OrderForecast {
   order: SalesOrder; state: SalesState; ship: number | null
   /** Working days after the promised date. */

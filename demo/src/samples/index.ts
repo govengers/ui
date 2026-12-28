@@ -29,6 +29,16 @@ export const samples: readonly SampleEntry[] = [
     now: '2027-02-10T09:12',
     load: () => import('./projects'),
   },
+  {
+    id: 'erp',
+    name: 'Stillage',
+    job: 'Keep every customer order of a workbench maker on its promised date, from the missing part to the truck.',
+    look: 'signal',
+    theme: 'light',
+    density: 'compact',
+    now: '2027-01-12T08:10',
+    load: () => import('./erp'),
+  },
 ]
 
 export const sampleOf = (id: string | undefined): SampleEntry | undefined => samples.find((sample) => sample.id === id)
