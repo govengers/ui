@@ -94,6 +94,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Badge: A word or a number someone has to notice: a state, a count, a tag that can be taken away (chip, pill)
 - ui/BrandPanel: The brand's ground beside a sign-in: the drawing of the look, a name, one sentence (hero panel)
 - ui/Card: One topic on one surface: title, actions, body, footer; as a whole a link when it has one (panel, box, tile)
+- ui/DescriptionList: Names and their values, to read, to copy and to change in place (key value, facts)
 - ui/Disclosure: A row, or a small line in a text, that opens what belongs to it (accordion, details)
 - ui/Icon: A Lucide icon by its name, in three sizes with one weight of line (symbol, glyph)
 

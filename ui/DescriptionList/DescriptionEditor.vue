@@ -1,0 +1,90 @@
+<script setup lang="ts">
+// The field in place of a value: Enter, the tick and leaving it save, Escape and the X put back what was
+// there. A refusal stands under the field, which stays open with what was typed.
+import { nextTick, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Button from '../Button/Button.vue'
+import Field from '../Field/Field.vue'
+import Icon from '../Icon/Icon.vue'
+import Input from '../Input/Input.vue'
+import Textarea from '../Textarea/Textarea.vue'
+import type { Description, DescriptionEdit } from './DescriptionList.vue'
+import { useSaving, type Save } from './saving'
+
+const props = defineProps<{ item: Description; edit: DescriptionEdit; save: Save }>()
+const emit = defineEmits<{ close: [focused: boolean] }>()
+defineSlots<{ default?: (props: { value: string; update: (value: string) => void }) => unknown }>()
+
+const { t } = useI18n()
+const { send, busy, problem, forget } = useSaving(() => props.item, () => props.save)
+const before = String(props.edit.value ?? props.item.value ?? '')
+const draft = ref(before)
+const form = ref<HTMLFormElement>()
+/** What was typed when it was sent the last time. */
+let sent: string | undefined
+/** A field that is taken off the page loses the focus too: that is no leaving. */
+let closed = false
+
+function close(): void {
+  closed = true
+  emit('close', form.value?.contains(document.activeElement) ?? false)
+}
+async function save(): Promise<void> {
+  // Asked here, said by the Field.
+  if (busy.value || !form.value!.checkValidity()) return
+  if (draft.value === before) return close()
+  sent = draft.value
+  if (await send(sent)) close()
+}
+function leave(event: FocusEvent): void {
+  if (closed || form.value?.contains(event.relatedTarget as Node | null)) return
+  // The window lost the focus, not the field.
+  if (event.target === document.activeElement || busy.value) return
+  if (draft.value === before) close()
+  // Refused, and nothing was changed since: it stays open and says why.
+  else if (draft.value !== sent && form.value!.matches(':valid')) void save()
+}
+function update(value: string | number | null): void {
+  draft.value = String(value ?? '')
+  forget()
+}
+/** Ctrl or Cmd with Enter, for several lines. */
+function hurry(event: KeyboardEvent): void {
+  if (!event.ctrlKey && !event.metaKey) return
+  event.preventDefault()
+  void save()
+}
+
+onMounted(async () => {
+  await nextTick()
+  const control = form.value?.querySelector<HTMLElement>('input, textarea, button')
+  control?.focus()
+  if (control instanceof HTMLInputElement) control.select()
+  // A note is gone on with, not written anew.
+  if (control instanceof HTMLTextAreaElement) control.setSelectionRange(control.value.length, control.value.length)
+})
+</script>
+
+<template>
+  <form ref="form" class="ui-description-editor" novalidate @submit.prevent="save" @focusout="leave" @keydown.esc.stop.prevent="!busy && close()" @keydown.enter="hurry">
+    <Field :label="item.label" hide-label :required="edit.required" :error="problem" class="ui-description-editor__field">
+      <slot :value="draft" :update="update">
+        <Textarea v-if="edit.multiline" size="sm" :rows="2" :name="item.key" :limit="edit.limit" :readonly="busy" :model-value="draft" @update:model-value="update" />
+        <Input v-else size="sm" :name="item.key" :type="edit.type" :limit="edit.limit" :readonly="busy" :model-value="draft" @update:model-value="update" />
+      </slot>
+    </Field>
+    <!-- The press keeps the focus in the field, so it is no leaving. -->
+    <span class="ui-description-editor__actions" @mousedown.prevent>
+      <Button type="submit" size="sm" variant="ghost" :label="t('ui.save')" :loading="busy"><template #icon><Icon name="check" /></template></Button>
+      <Button size="sm" variant="ghost" :label="t('ui.cancel')" :disabled="busy" @click="close"><template #icon><Icon name="x" /></template></Button>
+    </span>
+  </form>
+</template>
+
+<style scoped>
+/* Taller than the row on a touch screen: then it grows down, away from the name above it. */
+.ui-description-editor { display: flex; align-items: flex-start; gap: var(--ui-space-1); margin-block: max(0px, (2rem - var(--ui-control-h-sm)) / 2) calc((2rem - var(--ui-control-h-sm)) / 2); }
+/* The text in the field stands where the text of the value stood. */
+.ui-description-editor__field { flex: 1 1 auto; min-width: 0; max-width: 28rem; margin-inline-start: calc(-1 * (var(--ui-control-px) + var(--ui-border-width))); }
+.ui-description-editor__actions { flex: none; display: flex; }
+</style>

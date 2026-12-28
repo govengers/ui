@@ -25,6 +25,7 @@ the actions. With `to` the whole card is a link and the Buttons in it still are 
 
 - Space and a heading are enough: [Page](../Page/Page.md) alone. Most pages need fewer cards than they have.
 - One key figure: [StatusTile](../StatusTile/StatusTile.md).
+- Names with their values, without a frame: [DescriptionList](../DescriptionList/DescriptionList.md).
 - An edit form: [DetailForm](../blocks/DetailForm/DetailForm.md) brings its card with it.
 - Content over the page: [Dialog](../Dialog/Dialog.md) or [Sheet](../Sheet/Sheet.md).
 

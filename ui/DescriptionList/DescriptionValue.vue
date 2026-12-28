@@ -1,0 +1,80 @@
+<script setup lang="ts">
+// One value of a DescriptionList: the text or what stands for it, the words when there is none, and the
+// buttons that copy and change it. Their room is kept, so nothing moves under the pointer.
+import { computed, nextTick, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
+import Button from '../Button/Button.vue'
+import { useChanged } from '../changed'
+import CopyButton from '../CopyButton/CopyButton.vue'
+import Icon from '../Icon/Icon.vue'
+import DescriptionChoice from './DescriptionChoice.vue'
+import DescriptionEditor from './DescriptionEditor.vue'
+import type { Description, DescriptionEdit } from './DescriptionList.vue'
+import type { Save } from './saving'
+
+const props = defineProps<{ item: Description; save?: Save | undefined }>()
+defineSlots<{
+  value?: () => unknown
+  edit?: (props: { value: string; update: (value: string) => void }) => unknown
+}>()
+
+const { t } = useI18n()
+const empty = computed(() => props.item.value == null || props.item.value === '')
+const copied = computed(() => (props.item.copy && !empty.value ? (props.item.copy === true ? String(props.item.value) : props.item.copy) : undefined))
+const edit = computed((): DescriptionEdit | undefined => (props.item.edit && props.save ? (props.item.edit === true ? {} : props.item.edit) : undefined))
+/** One of a few is taken from a list; anything else is typed. */
+const typed = computed(() => edit.value !== undefined && !edit.value.options)
+const { changed } = useChanged(() => props.item.value ?? '')
+
+const box = ref<HTMLElement>()
+const editing = ref(false)
+
+/** A press on the text means the pencil, unless it marked a piece of it or hit a link. */
+function pick(event: MouseEvent): void {
+  if (typed.value && !(event.target as Element).closest('a, button') && getSelection()?.isCollapsed !== false) editing.value = true
+}
+/** The focus goes back to the pencil, but only from the field: somebody who pressed elsewhere is there. */
+async function close(focused: boolean): Promise<void> {
+  editing.value = false
+  await nextTick()
+  if (focused) box.value?.querySelector<HTMLElement>('[data-part="edit"]')?.focus({ preventScroll: true })
+}
+</script>
+
+<template>
+  <DescriptionEditor v-if="editing && edit && save" :item="item" :edit="edit" :save="save" @close="close">
+    <template v-if="$slots['edit']" #default="scope"><slot name="edit" v-bind="scope" /></template>
+  </DescriptionEditor>
+  <div v-else ref="box" class="ui-description" :data-typed="typed || undefined">
+    <DescriptionChoice v-if="edit?.options && save" :item="item" :edit="edit" :save="save"><template v-if="$slots['value'] && !empty" #default><slot name="value" /></template></DescriptionChoice>
+    <span v-else class="ui-description__value" :class="{ 'ui-changed': changed }" :data-empty="empty || undefined" :data-own="(!empty && $slots['value']) || undefined" @click="pick">
+      <template v-if="empty">{{ item.empty ?? t('ui.noValue') }}</template>
+      <slot v-else name="value">
+        <RouterLink v-if="item.to" :to="item.to">{{ item.value }}</RouterLink>
+        <a v-else-if="item.href" :href="item.href">{{ item.value }}</a>
+        <template v-else>{{ item.value }}</template>
+      </slot>
+    </span>
+    <span v-if="copied !== undefined || typed" class="ui-description__actions">
+      <CopyButton v-if="copied !== undefined" :value="copied" :label="t('ui.copyNamed', { name: item.label })" icon-only />
+      <Button v-if="typed" size="sm" variant="ghost" data-part="edit" :label="t('ui.changeNamed', { name: item.label })" @click="editing = true"><template #icon><Icon name="pencil" /></template></Button>
+    </span>
+  </div>
+</template>
+
+<style scoped>
+.ui-description { display: flex; align-items: flex-start; gap: var(--ui-space-2); min-height: 2rem; color: var(--ui-ink); }
+.ui-description__value { min-width: 0; margin-block: calc((2rem - 1lh) / 2); overflow-wrap: anywhere; white-space: pre-line; }
+/* What is no text stands in the middle of the row and may fill it. */
+.ui-description__value[data-own] { flex: 1; margin-block: 0; min-height: 2rem; display: flex; align-items: center; }
+.ui-description__value[data-own] > :slotted(*) { max-width: 100%; }
+.ui-description__value[data-empty] { color: var(--ui-muted); }
+.ui-description[data-typed] > .ui-description__value { cursor: text; }
+
+/* In the middle of the first line. The list says when they show. */
+.ui-description__actions { flex: none; display: flex; margin-block: calc((2rem - var(--ui-control-h-sm)) / 2); color: var(--ui-muted); opacity: var(--ui-description-actions, 1); transition: opacity var(--ui-duration-fast) var(--ui-ease); }
+.ui-description__actions:has([data-state="copied"], [data-state="failed"]) { opacity: 1; }
+@media (hover: none) { .ui-description { justify-content: space-between; } }
+@media print { .ui-description__actions { display: none; } }
+</style>

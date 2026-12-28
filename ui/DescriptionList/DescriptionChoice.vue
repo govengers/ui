@@ -1,0 +1,48 @@
+<script setup lang="ts">
+// A value that is one of a few: a ValuePicker in its place. What is taken stands there at once and is
+// saved; refused, the old one is back, with the reason under it.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Icon from '../Icon/Icon.vue'
+import { fieldText } from '../submit'
+import ValuePicker from '../ValuePicker/ValuePicker.vue'
+import type { Description, DescriptionEdit } from './DescriptionList.vue'
+import { useSaving, type Save } from './saving'
+
+const props = defineProps<{ item: Description; edit: DescriptionEdit; save: Save }>()
+defineSlots<{ default?: () => unknown }>()
+
+const { t } = useI18n()
+const { send, busy, problem } = useSaving(() => props.item, () => props.save)
+const options = computed(() => props.edit.options ?? [])
+const nothing = computed(() => props.item.empty ?? t('ui.noValue'))
+/** By its value, else by the words that are shown. */
+const current = computed(() => options.value.find(({ value, label }) => (props.edit.value === undefined ? label === props.item.value : String(value) === String(props.edit.value)))?.value ?? null)
+/** Taken and on its way; undefined when nothing is. */
+const taken = ref<string | number | null>()
+
+/** One after the other: what is taken while the last one is being saved goes next. */
+async function take(value: string | number | null): Promise<void> {
+  taken.value = value
+  if (busy.value) return
+  while (taken.value !== undefined) {
+    const sent: string | number | null = taken.value
+    if (!await send(String(sent ?? '')) || taken.value === sent) taken.value = undefined
+  }
+}
+</script>
+
+<template>
+  <div class="ui-description-choice">
+    <ValuePicker :model-value="taken === undefined ? current : taken" :options="options" :label="item.label" :name="item.key" :none="edit.required ? undefined : nothing" :placeholder="nothing" @update:model-value="take">
+      <template v-if="$slots['default'] && taken === undefined && current !== null" #value><slot /></template>
+    </ValuePicker>
+    <p v-if="problem" class="ui-description-choice__problem" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ fieldText(problem, t) }}</p>
+  </div>
+</template>
+
+<style scoped>
+.ui-description-choice { min-width: 0; margin-block: calc((2rem - var(--ui-control-h-sm)) / 2); }
+.ui-description-choice__problem { display: flex; align-items: flex-start; gap: var(--ui-space-1); padding-block: var(--ui-space-1); color: var(--ui-danger); overflow-wrap: anywhere; }
+.ui-description-choice__problem > .ui-icon { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+</style>

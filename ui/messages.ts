@@ -371,6 +371,10 @@ export const messages = {
       activityNew: '1 new entry | {n} new entries',
       changeFrom: 'from',
       changeTo: 'to',
+      // DescriptionList
+      noValue: 'Not set',
+      copyNamed: 'Copy {name}',
+      changeNamed: 'Change {name}',
       // EmptyState
       emptyFirst: 'Nothing here yet',
       emptyClear: 'All done',
@@ -1051,6 +1055,10 @@ export const messages = {
       activityNew: '1 neuer Eintrag | {n} neue Einträge',
       changeFrom: 'von',
       changeTo: 'auf',
+      // DescriptionList
+      noValue: 'Nicht angegeben',
+      copyNamed: '{name} kopieren',
+      changeNamed: '{name} ändern',
       // EmptyState
       emptyFirst: 'Hier ist noch nichts',
       emptyClear: 'Alles erledigt',
