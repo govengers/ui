@@ -238,6 +238,24 @@ describe('ui-lint', () => {
       rmSync(root, { recursive: true, force: true })
     }
   })
+
+  test('a page of a project is known by its name, by the recipe it was copied from, or by its route', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ui-lint-'))
+    const bare = '<template><div /></template>\n'
+    try {
+      for (const folder of ['Home', 'Invoices']) mkdirSync(join(root, 'src/pages', folder), { recursive: true })
+      writeFileSync(join(root, 'src/router.ts'), "export const routes = [{ path: '/overdue', component: () => import('./pages/Invoices/Overdue.vue') }]\n")
+      writeFileSync(join(root, 'src/pages/Home/Home.vue'), bare)
+      writeFileSync(join(root, 'src/pages/Invoices/ListPage.vue'), `<!-- govengers/ui ListPage @ abc -->\n${bare}`)
+      writeFileSync(join(root, 'src/pages/Invoices/NewInvoice.vue'), `<!-- govengers/ui ListPage @ abc -->\n${bare}`)
+      writeFileSync(join(root, 'src/pages/Invoices/Overdue.vue'), bare)
+      writeFileSync(join(root, 'src/pages/Invoices/Reminder.vue'), bare)
+      const found = lintDirectories(root, ['src/ui', 'src/pages'], { strict: false, uiDirectory: 'src/ui' }).filter(({ rule }) => rule === 'UL-010').map(({ file }) => file.split('/').at(-1)!)
+      expect(found.sort()).toEqual(['Home.vue', 'ListPage.vue', 'Overdue.vue'])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
 })
 
 /** Rules found in a style block whose first rule sits on line 3. */

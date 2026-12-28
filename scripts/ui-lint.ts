@@ -35,15 +35,16 @@
 //          another language, or without lang, is missed; match [dir="rtl"] on an ancestor
 // Rules on the template of every .vue file, demos included (HTML comments are not read):
 //   UL-013 an icon-only Button (content only its icon slot) carries label; aria-label shows no tooltip
-// Rules on a page (the <Name>/<Name>.vue file under a pages directory):
+// Rules on a page (under a pages directory <Name>/<Name>.vue, a recipe copied for other records, Invoices/ListPage.vue,
+// and what a route in a .ts beside that directory imports):
 //   UL-010 the root carries data-page
 //   UL-011 the page uses Page and PageHeader; where something else holds the h1, a comment says so: <!-- No PageHeader: why -->
 //   UL-012 a submit or danger Button carries data-action
 // With --strict: UL-020 no <style> block outside the ui directory (D47).
 // tokens.css, base.css, the presets and fonts/ declare the values and are exempt from all but UL-008.
 
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { basename, dirname, join, relative, sep } from 'node:path'
 
 export interface Finding { file: string; line: number; rule: string; message: string }
 
@@ -338,19 +339,28 @@ function lineOf(source: string, offset: number): number {
 export function lintDirectories(root: string, directories: string[], options: { strict: boolean; uiDirectory: string }): Finding[] {
   const files = directories.flatMap(directory => walk(join(root, directory))).filter(file => /\.(vue|css|ts)$/.test(file))
   const known = files.some(file => file.endsWith(`${sep}tokens.css`)) ? new Set(files.flatMap(file => tokenNames(readFileSync(file, 'utf8')))) : undefined
+  const routed = new Set(directories.filter(directory => basename(directory) === 'pages').flatMap(directory => pagesOfRoutes(dirname(join(root, directory)))))
   return files.filter(file => !file.endsWith('.ts')).flatMap(file => {
     const path = relative(root, file)
     const parts = path.split(sep)
-    // Only <Name>/<Name>.vue is the page; a recipe may split sub-components next to it (D22).
-    const page = file.endsWith('.vue') && parts.includes('pages') && parts.at(-1) === `${parts.at(-2)}.vue`
     const insideUi = path.startsWith(options.uiDirectory + sep)
     const source = readFileSync(file, 'utf8')
+    // <Name>/<Name>.vue is the page; a recipe may split sub-components next to it (D22). One copied for the records of a
+    // project, Invoices/ListPage.vue, says so in its first line, and any other is known by its route.
+    const own = basename(file, '.vue')
+    const page = file.endsWith('.vue') && parts.includes('pages') && (own === parts.at(-2) || routed.has(file) || source.startsWith(`<!-- govengers/ui ${own} @`))
     // A .css file next to a component (<style scoped src>) is one style block; tokens.css and presets declare the values and are exempt.
     // No newline after <style>: a finding's line is the line in the .css file.
     const wrapped = file.endsWith('.css') ? `<style>${source}</style>` : source
     if (file.endsWith('.css') && (parts.includes('presets') || parts.includes('fonts') || file.endsWith('tokens.css') || file.endsWith('base.css'))) return known ? unknownTokens(path, source, known) : []
     return lintSource(path, wrapped, { page, strict: options.strict, insideUi, known })
   })
+}
+
+/** The files that the routes of a project lead to: `import('./pages/Invoices/Overdue.vue')` in a `.ts` beside `pages/`. */
+function pagesOfRoutes(folder: string): string[] {
+  const modules = existsSync(folder) ? readdirSync(folder).filter(file => file.endsWith('.ts')) : []
+  return modules.flatMap(file => [...readFileSync(join(folder, file), 'utf8').matchAll(/['"](?:\.|@)\/(pages\/[^'"]+\.vue)['"]/g)].map(([, path]) => join(folder, path!)))
 }
 
 function walk(dir: string): string[] {
