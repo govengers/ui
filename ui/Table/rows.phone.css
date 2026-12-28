@@ -75,7 +75,7 @@
   .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { flex: 1 1 6rem; }
   .ui-table__cell[data-phone="detail"][data-edit][data-align="end"]::before { text-align: end; }
   .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; flex-basis: 100%; }
-  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"]::before { flex: 1 0 auto; margin: 0; font-size: inherit; }
+  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"]::before { flex: 1 0 auto; margin: 0; font-size: inherit; text-align: start; }
   .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] > :deep(*) { flex: 0 1 8rem; }
 
   .ui-table__row > .ui-table__select, .ui-table__row > .ui-table__opener, .ui-table__row > .ui-table__actions,
