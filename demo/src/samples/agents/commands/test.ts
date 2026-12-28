@@ -81,5 +81,5 @@ export const keepAsCase: Command<{ run: Id; title: string; right: Cents }> = (st
   if (state.cases.some((each) => each.from === id)) return refuse('keptCase')
   if (title.trim() === '') return refuse('empty', undefined, 'title')
   const n = nextCase(state, from.id)
-  return done(log(add(state, 'cases', { id: `${from.id}/${n}`, set: from.id, n, title: title.trim(), story: `From ${id}: ${run.title}.`, right, answers: {}, leftOut: null, keptAt: at, from: id }), at, `Kept ${id} as case ${n}`, { agent: run.agent, run: id }), 'caseKept', { n })
+  return done(log(add(state, 'cases', { id: `${from.id}/${n}`, set: from.id, n, title: title.trim(), story: `${run.title}.`, right, answers: {}, leftOut: null, keptAt: at, from: id }), at, `Kept ${id} as case ${n}`, { agent: run.agent, run: id }), 'caseKept', { n })
 }

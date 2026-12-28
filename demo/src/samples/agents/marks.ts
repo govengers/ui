@@ -31,6 +31,6 @@ export const changeMarks: Record<Change, Mark> = {
   better: { icon: 'arrow-up', tone: 'success', word: 'agents.change.better' },
   worse: { icon: 'arrow-down', tone: 'danger', word: 'agents.change.worse' },
   wrong: { icon: 'x', tone: 'warning', word: 'agents.change.wrong' },
-  open: { icon: 'minus', tone: 'neutral', word: 'agents.change.open' },
+  open: { icon: 'minus', tone: 'neutral', word: 'ui.notKnown' },
   missed: { icon: 'minus', tone: 'neutral', word: 'agents.change.missed' },
 }

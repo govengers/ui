@@ -3,6 +3,7 @@
 // came too late. Whoever knows better corrects the right answer here.
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import Field from '../../../../../ui/Field/Field.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
@@ -13,14 +14,18 @@ import Select from '../../../../../ui/Select/Select.vue'
 import { useAct, type Refused } from '../act'
 import { changeMarks } from '../marks'
 import StateMark from '../parts/StateMark.vue'
+import { linkTo } from '../routes'
 import { lateAt, stepsOn } from '../rules/caseSteps'
+import { find } from '../rules/tables'
 import { liveSetup, workingOf, type Compared } from '../rules/tests'
+import { useStore } from '../store'
 import { useResultWords } from './resultWords'
 import type { OpenTest } from './useTest'
 
 const props = defineProps<{ shown: OpenTest; each: Compared }>()
 const { t } = useI18n()
 const { act, busy } = useAct()
+const { state } = useStore()
 const { alone, set, test, agent: owner, published } = props.shown
 const measure = computed(() => set.value!.measure)
 const { amount, how, sections } = useResultWords(() => measure.value)
@@ -33,7 +38,17 @@ const versions = computed(() => {
   if (draft === null || alone.value) return [before]
   return [before, { name: t(published.value ? 'agents.agent.version' : 'agents.agent.draft', { n: test.value!.version }), result: draft, steps: stepsOn(measure.value, test.value!, draft) }]
 })
-const mark = computed(() => (props.each.fresh ? { ...changeMarks.open, word: 'agents.test.fresh' } : alone.value && props.each.change !== 'missed' ? { ...changeMarks[props.each.change], word: `agents.test.only.${props.each.change}` } : changeMarks[props.each.change]))
+const mark = computed(() => (props.each.fresh || props.each.change === 'open' ? changeMarks.open : alone.value && props.each.change !== 'missed' ? { ...changeMarks[props.each.change], word: `agents.test.only.${props.each.change}` } : changeMarks[props.each.change]))
+
+/** One that somebody kept leads back to where it happened: a run, or an answer in a conversation. */
+const origin = computed(() => {
+  const { from } = props.each.case
+  if (from === undefined) return undefined
+  const run = find(state.value, 'runs', from)
+  if (run) return { to: linkTo('runs.detail', { id: run.id })!, title: run.id }
+  const thread = find(state.value, 'threads', find(state.value, 'messages', from)?.thread ?? '')
+  return thread && { to: linkTo('chat.thread', { id: thread.id })!, title: thread.title }
+})
 
 const asks = ref<'right' | 'out' | null>(null)
 const right = ref<number | null>(null)
@@ -64,7 +79,8 @@ async function send(): Promise<void> {
   </PaneHead>
   <article class="case" :data-case="each.case.n">
     <p class="mark"><StateMark :mark="mark" word /></p>
-    <p>{{ each.case.story }}</p>
+    <p v-if="each.case.story !== `${each.case.title}.`">{{ each.case.story }}</p>
+    <p v-if="origin" class="origin">{{ t('agents.test.cases.from') }} <RouterLink :to="origin.to">{{ origin.title }}</RouterLink></p>
     <p class="right"><span>{{ t('agents.test.cases.right') }}</span><strong>{{ amount(each.case.right) }}</strong></p>
     <div v-if="versions.length > 0" class="both" :data-one="versions.length === 1 || undefined">
       <section v-for="version in versions" :key="version.name">
@@ -99,6 +115,7 @@ p { margin: 0; }
 .mark { margin-block-end: calc(-1 * var(--ui-space-3)); font-size: var(--ui-text-sm); }
 .right { display: flex; justify-content: space-between; gap: var(--ui-space-4); padding-block: var(--ui-space-3); border-block: var(--ui-border-width) solid var(--ui-divider); }
 .right strong, .answer { font-family: var(--ui-font-figures); font-variant-numeric: tabular-nums; }
+.origin { margin-block-start: calc(-1 * var(--ui-space-3)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .both { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-space-5); font-size: var(--ui-text-sm); }
 .both[data-one] { grid-template-columns: minmax(0, 1fr); }
 h3 { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }

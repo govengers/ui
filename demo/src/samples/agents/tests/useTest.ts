@@ -49,7 +49,8 @@ export function useTest(id: () => Id): OpenTest {
     return test.value === undefined || test.value.version === now.live
   })
   const outcome = computed<Change | null>({
-    get: () => looks.find((each) => each === textIn(query.value, 'outcome')) ?? null,
+    // What is not known yet is all there in the end: then everything shows again.
+    get: () => looks.find((each) => each === textIn(query.value, 'outcome') && (each !== 'open' || compared.value.some(({ change }) => change === 'open'))) ?? null,
     set: (next) => write({ outcome: next ?? undefined }),
   })
   const listed = computed(() => (outcome.value ? [outcome.value] : looks.filter((each) => each !== 'same')).map((change) => ({ change, cases: compared.value.filter((each) => each.change === change && (change !== 'open' || each.fresh)) })).filter(({ cases }) => cases.length > 0))

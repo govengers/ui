@@ -29,7 +29,7 @@ const columns = computed<TableColumn[]>(() => [
 ])
 interface Row { id: string; n: number; title: string; right: string; each: Compared; change: string }
 const rows = computed<Row[]>(() => listed.value.flatMap(({ change, cases }) => cases.map((each) => ({ id: each.case.id, n: each.case.n, title: each.case.title, right: amount(each.case.right), each, change }))))
-const groups = computed(() => listed.value.map(({ change }) => ({ key: change, label: t(change === 'open' ? 'agents.test.fresh' : alone.value && change !== 'missed' ? `agents.test.only.${change}` : changeMarks[change].word) })))
+const groups = computed(() => listed.value.map(({ change }) => ({ key: change, label: t(alone.value && change !== 'missed' && change !== 'open' ? `agents.test.only.${change}` : changeMarks[change].word) })))
 const out = computed(() => state.value.cases.filter((each) => each.set === set.value!.id && each.leftOut !== null))
 const back = async (id: string): Promise<void> => { refused.value = (await act('leaveOutCase', { case: id, reason: null }))?.text ?? '' }
 </script>

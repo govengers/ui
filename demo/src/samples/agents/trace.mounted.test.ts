@@ -84,6 +84,9 @@ describe('the trace of a run', () => {
     expect(named(side(root)!, 'Keep as a test case')).toBeUndefined()
     await press(all(side(root)!, 'a').find((each) => text(each) === 'Kept as case 41'))
     expect(router.currentRoute.value.fullPath).toMatch(/^\/tests\/[^?]+\?case=41$/)
+    // And the case back to the run.
+    await press(all(root, 'article.case a').find((each) => text(each) === 'R-2418'))
+    expect(router.currentRoute.value.fullPath).toBe('/runs/R-2418')
   })
 
   test('the same step stands open on the other side', async () => {
