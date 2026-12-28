@@ -1,6 +1,6 @@
 .ui-message { position: relative; display: grid; grid-template-columns: var(--ui-message-side) minmax(0, 1fr); column-gap: var(--ui-space-3); padding: var(--ui-space-1) var(--ui-messages-p); scroll-margin-block: var(--ui-space-10) var(--ui-space-4); }
 .ui-message[data-first] { padding-block-start: var(--ui-space-2); margin-block-start: var(--ui-space-2); }
-.ui-message[data-active] { background: var(--ui-surface-2); }
+.ui-message[data-active] { background: color-mix(in oklab, var(--ui-surface-2) 55%, var(--ui-surface)); }
 /* A message is a large ground, with pictures on it: half of what marks a row in a list. */
 .ui-message[aria-current] { background: color-mix(in oklab, var(--ui-selected) 45%, var(--ui-surface)); color: var(--ui-on-selected); }
 .ui-message:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
