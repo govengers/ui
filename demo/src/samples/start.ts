@@ -1,10 +1,10 @@
 // Starts one sample application in this document: its clock, its world, its router, its messages.
 // The bar around it is another document (frame.ts); both speak over bridge.ts.
-import { computed, defineAsyncComponent, nextTick, ref, watchEffect, type Component } from 'vue'
+import { computed, defineAsyncComponent, nextTick, ref, watch, watchEffect, type Component } from 'vue'
 import type { Router } from 'vue-router'
 import { createClock, installClock } from '../fake/clock'
 import { looks } from '../looks'
-import { brandLooks, density, known, preset, ready, theme } from '../presets'
+import { brandLooks, density, known, motion, preset, ready, theme } from '../presets'
 import { clean, differing, dressed, sampleHistory, showings, type Place, type Settings } from './address'
 import { createSampleApp } from './app'
 import { hear, say, type Asked, type Told } from './bridge'
@@ -74,6 +74,8 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
     document.documentElement.lang = i18n.global.locale.value
     localStorage.setItem('demo.locale', i18n.global.locale.value)
   })
+  // Look, theme and density stand in the address of the application, how much moves is the person's own everywhere.
+  watch(motion, (value) => localStorage.setItem('demo.motion', value))
 
   stayInside(router, home, base)
 
