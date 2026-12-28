@@ -193,10 +193,8 @@ defineExpose({ focus: () => select.value?.focus() })
 .ui-select__chevron[data-busy] > svg { opacity: 0; transition-delay: var(--ui-loading-delay); }
 .ui-select__wait { display: inline-flex; animation: ui-select-wait 0s var(--ui-loading-delay) backwards; }
 @keyframes ui-select-wait { from { visibility: hidden; } }
-/* A part of the field, as high as it is, not a box in the box. */
-.ui-select > .ui-button.ui-select__retry { position: absolute; inset-block: var(--ui-border-width); inset-inline-end: var(--ui-border-width); height: auto; min-height: 0; background: none; border-color: transparent; border-inline-start-color: var(--ui-divider); border-start-start-radius: 0; border-end-start-radius: 0; }
-/* The line of the field belongs to its target. */
-.ui-select__retry::before { content: ""; position: absolute; inset: calc(-2 * var(--ui-border-width)); }
+/* A part of the field, as high as it is with its line, not a box in the box. Its ground ends inside that line, also under the pointer. */
+.ui-select > .ui-button.ui-select__retry { position: absolute; inset-block: 0; inset-inline-end: 0; height: auto; min-height: 0; background: none; background-clip: padding-box !important; border-color: transparent; border-inline-start-color: var(--ui-divider); border-start-start-radius: 0; border-end-start-radius: 0; }
 .ui-select__control:has(~ .ui-select__retry) { padding-inline-end: 5rem; }
 
 /* ---- The drawn list: a mouse, and a browser that lets it be drawn. ---- */
