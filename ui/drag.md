@@ -93,6 +93,7 @@ const shown = computed(() => withGap(stops.value, drag.lift.value, drag.lift.val
   lifted thing go on up to 48 px past their edge. A box with sticky columns says how much of it they cover
   with `scroll-padding`: the 48 px begin beside them.
 - Escape, or a drop over nothing, puts it back.
+- The focus stays with a thing that had it when it was pressed, also where it lands; one that had none gets none.
 
 ## Keys
 

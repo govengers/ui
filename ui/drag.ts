@@ -97,15 +97,17 @@ export function useDrag<Spot>(options: DragOptions<Spot>) {
     if (moved !== current.moved || !same(spot, current.spot)) lift.value = { ...current, spot, moved }
   }
 
-  /** `there`: where it was aimed; else back where it came from. The focus goes along with a lift by keyboard. */
+  /** `there`: where it was aimed; else back where it came from. The focus goes along when it was on the thing. */
   function putDown(there: boolean, refocus = true): void {
     const current = lift.value
     if (!current) return
     const { ids, by, spot, moved, mod } = current
     const back = !there || spot === undefined || !moved || (ids.length === 1 && same(spot, home(ids)))
+    // A thing that is a button has the focus since it was pressed, also with the mouse; made anew elsewhere it would lose it.
+    const had = by === 'keyboard' || itemOf(ids[0])?.contains(document.activeElement) === true
     lift.value = null
-    if (back) stay(ids, refocus && by === 'keyboard')
-    else deliver(ids, spot, mod, refocus && by === 'keyboard')
+    if (back) stay(ids, refocus && had)
+    else deliver(ids, spot, mod, refocus && had)
   }
 
   function stay(ids: Lift<Spot>['ids'], refocus: boolean): void {

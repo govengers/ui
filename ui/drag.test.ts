@@ -82,6 +82,23 @@ describe('by pointer', () => {
     await settle(1)
     expect([order(), dropped, said(), ghosts().length]).toEqual(['bacd', [['b', 0, false]], 'b moved to place 1', 0])
   })
+  test('the focus stays with a thing that had it when it was pressed, and goes to none that had not', async () => {
+    const { row, order } = list({ keys: true })
+    const carry = async (id: string, from: number, to: number) => {
+      pointer(row(id), 'pointerdown', from)
+      pointer(window, 'pointermove', from + 10)
+      pointer(window, 'pointermove', to)
+      await nextTick()
+      pointer(window, 'pointerup', to)
+      await settle(1)
+    }
+    row('c').focus()
+    await carry('c', 100, 5)
+    expect([order(), document.activeElement?.id]).toEqual(['cabd', 'c'])
+    row('c').blur()
+    await carry('d', 140, 5)
+    expect([order(), document.activeElement]).toEqual(['dcab', document.body])
+  })
   test('back at its place, or over nothing, it is no move', async () => {
     const { row, order, said } = list({ at: (_, y) => (y > 500 ? undefined : 2) })
     pointer(row('b'), 'pointerdown', 60)
