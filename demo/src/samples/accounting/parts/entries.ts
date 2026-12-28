@@ -18,7 +18,7 @@ export function partyOf({ source, of }: Entry): string | undefined {
 /** Where the document of an entry stands. A correction leads to nothing of its own: it names the entry it is about. */
 export function documentLink({ source, of }: Entry): RouteLocationRaw | undefined {
   if (source === 'invoice') return invoiceLink(of)
-  if (source === 'bill') return linkTo('bills', undefined, { id: of })
+  if (source === 'bill') return linkTo('bills.all', undefined, { id: of })
   if (source === 'line') return linkTo('bank', undefined, { tab: 'placed', line: of })
   return undefined
 }

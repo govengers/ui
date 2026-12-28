@@ -14,11 +14,14 @@ import { askedBy, useEntryActs } from '../acts/entries'
 import { reversalOf } from '../commands/entries'
 import type { Entry } from '../rules/types'
 import { books, isFiled } from '../state/books'
+import { documentOf } from '../state/documents'
 import { documentLink } from './entries'
 import EntryForm from './EntryForm.vue'
 import EntryTable from './EntryTable.vue'
 import InvoicePaper from './InvoicePaper.vue'
 import Notes from './Notes.vue'
+import DocumentPaper from './papers/DocumentPaper.vue'
+import { pageOf } from './papers/page'
 import { useWords } from './words'
 
 const props = defineProps<{ entry: Entry }>()
@@ -43,6 +46,7 @@ const way = computed((): 'change' | 'reverse' | 'invoice' | 'line' | 'total' | '
 })
 const link = computed(() => documentLink(props.entry))
 const invoice = computed(() => (props.entry.source === 'invoice' ? books.invoices[props.entry.of] : undefined))
+const bill = computed(() => (props.entry.source === 'bill' ? documentOf(props.entry.of) : undefined))
 
 const correcting = ref(false)
 watch(() => props.entry.id, () => { correcting.value = false })
@@ -82,7 +86,9 @@ async function stop(): Promise<void> {
       <EntryTable :postings="old.postings" :title="`${date(old.at)}, ${person(old.by)}`" />
     </Disclosure>
 
-    <RouterLink v-if="invoice" class="paper" :to="link!" :aria-label="t('accounting.entry.toInvoice')"><PagePaper thumb><InvoicePaper :invoice="invoice" /></PagePaper></RouterLink>
+    <RouterLink v-if="(invoice || bill) && link" class="paper" :to="link" :aria-label="t(invoice ? 'accounting.entry.toInvoice' : 'accounting.entry.toBill')">
+      <PagePaper thumb :page="bill && pageOf(bill)"><InvoicePaper v-if="invoice" :invoice="invoice" /><DocumentPaper v-else-if="bill" :document="bill" /></PagePaper>
+    </RouterLink>
   </div>
 </template>
 
