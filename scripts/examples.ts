@@ -155,9 +155,9 @@ function readStatements(script: string, file: string): Statement[] {
     const uses = taken(node).filter(name => !declares.includes(name))
     const id = node.type === 'VariableDeclaration' && node.declarations.length === 1 ? node.declarations[0]!.id : undefined
     const parts = id?.type === 'ObjectPattern' ? id.properties : id?.type === 'ArrayPattern' ? id.elements : []
-    if (!id || parts.length === 0 || parts.some(part => part === null || part.type === 'RestElement') || ('typeAnnotation' in id && id.typeAnnotation)) return { text, declares, uses }
+    if (!id || parts.length === 0 || (id.type === 'ObjectPattern' && parts.some(part => part?.type === 'RestElement')) || ('typeAnnotation' in id && id.typeAnnotation)) return { text, declares, uses }
     const begins = script.indexOf(text, from)
-    return { text, declares, uses, pattern: { from: id.start! - begins, to: id.end! - begins, object: id.type === 'ObjectPattern', parts: parts.map(part => ({ names: declared(part), text: script.slice(part!.start!, part!.end!) })) } }
+    return { text, declares, uses, pattern: { from: id.start! - begins, to: id.end! - begins, object: id.type === 'ObjectPattern', parts: parts.map(part => ({ names: declared(part), text: part ? script.slice(part.start!, part.end!) : '' })) } }
   })
 }
 
