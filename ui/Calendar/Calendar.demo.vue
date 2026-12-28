@@ -9,9 +9,9 @@ const { locale } = useI18n()
 const now = today()
 const month = startOf(now, 'month')
 
-/** Deliveries of a wholesaler: Tuesdays and Fridays, nothing on the weekend. */
-const collection = ref<Day>(plus(now, { days: 1 }))
-const marks = (day: Day): DayMark | undefined => (weekdayOf(day) === 2 ? { label: 'Van to the north, 14 places left' } : weekdayOf(day) === 5 ? { label: 'Van to the harbour, 2 places left', tone: 'warning' } : undefined)
+/** Deliveries of a wholesaler: Tuesdays and Fridays, nothing on the weekend. Late in a month people ask for the next one. */
+const collection = ref<Day>(plus(startOf(plus(now.slice(8) > '14' ? startOf(plus(month, { months: 1 }), 'month') : now, { days: 9 }), 'week'), { days: 1 }))
+const marks = (day: Day): DayMark | undefined => (day < now ? undefined : weekdayOf(day) === 2 ? { label: 'Van to the north, 14 places left' } : weekdayOf(day) === 5 ? { label: 'Van to the harbour, 2 places left', tone: 'warning' } : undefined)
 const closed = (day: Day): string | undefined => (weekdayOf(day) >= 6 ? 'The warehouse is closed at the weekend' : undefined)
 
 /** Monday to Friday of the week after. */

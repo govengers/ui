@@ -5,7 +5,7 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
-import { dayOf, firstWeekday, formatDay, startOf, type Day, type Days, type Weekday } from '../dates'
+import { dayOf, daysBetween, firstWeekday, formatDay, startOf, type Day, type Days, type Weekday } from '../dates'
 import { useNow } from '../now'
 import { monthOfDay, moveDay, plusMonths, type DayMark, type Month } from './calendar'
 import CalendarMonth, { type DayState } from './CalendarMonth.vue'
@@ -108,10 +108,9 @@ function reasonOf(day: Day): string | undefined {
 function stateOf(day: Day): DayState {
   const { from, to } = span.value
   const reason = reasonOf(day)
-  const ranged = props.mode === 'range'
   return {
-    chosen: ranged ? day === from || day === to : day === props.modelValue,
-    within: ranged && Boolean(from || to) && (!from || day >= from) && (!to || day <= to),
+    chosen: ranged.value ? day === from || day === to : day === props.modelValue,
+    within: ranged.value && Boolean(from || to) && (!from || day >= from) && (!to || day <= to),
     from: day === from,
     to: day === to,
     today: day === today.value,
@@ -155,14 +154,22 @@ function onKeydown(event: KeyboardEvent): void {
   focusDay(day)
 }
 
-// ---- the line under the days: what the day under the pointer or the keys is about. For the eye: a
-// screen reader has the same words in the name of the day ----
+// ---- the line under the days: what the day under the pointer or the keys is about, or how long the range
+// is. For the eye: a screen reader has the same words in the name of the day ----
 const told = ref<Day>()
-const speaks = computed(() => Boolean(props.min || props.max || props.blocked || props.marks))
+const ranged = computed(() => props.mode === 'range')
+const speaks = computed(() => ranged.value || Boolean(props.min || props.max || props.blocked || props.marks))
+const ask = computed(() => (pending.value ? t('ui.chooseLastDay', { day: formatDay(pending.value, locale.value, { day: 'numeric', month: 'long' }) }) : ''))
 const line = computed(() => {
-  const day = pointed.value ?? (focused.value ? active.value : undefined) ?? told.value ?? (props.mode === 'day' ? props.modelValue : undefined)
+  const day = pointed.value ?? (focused.value ? active.value : undefined) ?? told.value ?? (ranged.value ? undefined : props.modelValue)
   const about = day ? [props.marks?.(day)?.label, reasonOf(day)].filter(Boolean).join('. ') : ''
-  return about || limits.value
+  return about || (ranged.value ? length.value : '') || limits.value
+})
+/** "12 days": what everybody counts who asks for leave. While the second end is missing, what to do. */
+const length = computed(() => {
+  const { from, to } = span.value
+  if (pending.value && from === to) return ask.value
+  return from && to ? new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(daysBetween(from, to) + 1) : ''
 })
 /** At rest: from when, or until when. */
 const limits = computed(() => (props.min ? t('ui.notBefore', { day: formatDay(props.min, locale.value) }) : props.max ? t('ui.notAfter', { day: formatDay(props.max, locale.value) }) : ''))
@@ -222,12 +229,12 @@ defineExpose({
           <div class="ui-calendar__title" aria-live="polite">
             <button :id="`${id}-${index}`" type="button" class="ui-calendar__zoom" @click="zoom(index)">{{ title(month) }}<Icon name="chevron-down" size="sm" /></button>
           </div>
-          <CalendarMonth :key="month" class="ui-turn" :data-turn="turn" :month="month" :first="first" :week-numbers="weekNumbers" :around="months === 1" :active="active" :state="stateOf" :labelledby="`${id}-${index}`" />
+          <CalendarMonth :key="month" class="ui-turn" :data-turn="turn" :month="month" :first="first" :week-numbers="weekNumbers" :around="months === 1" :active="active" :several="mode === 'range'" :state="stateOf" :labelledby="`${id}-${index}`" />
         </div>
       </div>
     </div>
     <p v-if="speaks" class="ui-calendar__line" aria-hidden="true">{{ zoomed === undefined ? line : '' }}</p>
-    <p v-if="mode === 'range'" class="ui-visually-hidden" role="status">{{ pending ? t('ui.chooseLastDay', { day: formatDay(pending, locale, { day: 'numeric', month: 'long' }) }) : '' }}</p>
+    <p v-if="mode === 'range'" class="ui-visually-hidden" role="status">{{ ask }}</p>
   </div>
 </template>
 
@@ -242,7 +249,7 @@ defineExpose({
 /* The months slide in from their side; the room around them keeps the focus rings of the outer days. */
 .ui-calendar__months { display: flex; flex-wrap: wrap; gap: var(--ui-space-4) var(--ui-space-6); margin-inline: calc(-1 * var(--ui-space-1)); padding-inline: var(--ui-space-1); overflow-x: clip; }
 .ui-calendar__month { flex: 1 1 auto; width: calc(7 * var(--_cell) + var(--_numbers, 0px)); min-width: 0; }
-.ui-calendar[data-numbers] { --_numbers: var(--ui-space-6); }
+.ui-calendar[data-numbers] { --_numbers: var(--ui-space-8); }
 .ui-calendar__title { display: flex; min-height: var(--ui-control-h-sm); }
 .ui-calendar__zoom {
   display: inline-flex;
@@ -255,6 +262,10 @@ defineExpose({
   font-weight: var(--ui-weight-semibold);
 }
 .ui-calendar__zoom .ui-icon { color: var(--ui-muted); }
+/* "September 2027", Today and two arrows for a finger: the smallest phones have no room for the sign. */
+@media (max-width: 22rem) {
+  .ui-calendar__zoom .ui-icon { display: none; }
+}
 @media (hover: hover) {
   .ui-calendar__zoom:hover { background: var(--ui-surface-2); }
 }

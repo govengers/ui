@@ -100,7 +100,7 @@ const label = computed(() => (level.value === 'months' ? [t('ui.previousYear'), 
         :aria-current="cell.chosen || undefined"
         :aria-disabled="cell.off || undefined"
         @click="press(cell.key, index)"
-      >{{ cell.text }}</button>
+      ><span class="ui-calendar__name">{{ cell.text }}</span></button>
     </div>
   </div>
 </template>
@@ -119,12 +119,21 @@ const label = computed(() => (level.value === 'months' ? [t('ui.previousYear'), 
 }
 [dir="rtl"] .ui-calendar__arrow { scale: -1 1; }
 .ui-calendar__cells { display: grid; flex: 1; grid-template-columns: repeat(var(--_columns), minmax(0, 1fr)); gap: var(--ui-space-1); padding-block-start: var(--ui-space-2); }
-.ui-calendar__cell { min-height: var(--ui-control-h-sm); padding: 0; background: none; border: var(--ui-border-width) solid transparent; border-radius: var(--ui-radius-control); color: var(--ui-ink); font-size: var(--ui-text-sm); }
-.ui-calendar__cell[data-today] { border-color: var(--ui-accent); font-weight: var(--ui-weight-semibold); }
+/* The whole cell can be pressed; what is drawn in it is as high as a day, or December is a slab of colour. */
+.ui-calendar__cell { display: grid; align-items: center; min-height: var(--ui-control-h-sm); padding: 0; background: none; border: 0; color: var(--ui-ink); font-size: var(--ui-text-sm); }
+.ui-calendar__name { display: grid; place-items: center; height: min(var(--_cell), 100%); border: var(--ui-border-width) solid transparent; border-radius: var(--ui-radius-control); }
+.ui-calendar__cell[data-today] > .ui-calendar__name { border-color: var(--ui-accent); font-weight: var(--ui-weight-semibold); }
 .ui-calendar__cell[aria-disabled] { color: var(--ui-disabled-ink); cursor: not-allowed; }
-.ui-calendar__cell[data-chosen] { background: var(--ui-primary); color: var(--ui-on-primary); font-weight: var(--ui-weight-semibold); }
+.ui-calendar__cell[data-chosen] > .ui-calendar__name { background: var(--ui-primary); border-color: transparent; color: var(--ui-on-primary); font-weight: var(--ui-weight-semibold); }
 @media (hover: hover) {
-  .ui-calendar__cell:hover:not([data-chosen], [aria-disabled]) { background: var(--ui-surface-3); }
+  .ui-calendar__cell:hover:not([data-chosen], [aria-disabled]) > .ui-calendar__name { background: var(--ui-surface-3); }
 }
-.ui-calendar__cell:focus-visible { outline-offset: 1px; }
+.ui-calendar__cell:focus-visible { outline: none; }
+.ui-calendar__cell:focus-visible > .ui-calendar__name { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+@media (forced-colors: active) {
+  .ui-calendar__name { border-color: Canvas; }
+  .ui-calendar__cell[data-today] > .ui-calendar__name { border-color: CanvasText; }
+  .ui-calendar__cell[aria-disabled] { color: GrayText; }
+  .ui-calendar__cell[data-chosen] > .ui-calendar__name { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+}
 </style>

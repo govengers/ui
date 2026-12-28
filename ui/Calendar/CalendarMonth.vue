@@ -28,6 +28,8 @@ const props = defineProps<{
   around: boolean
   /** The day the keyboard stands on: the one tab stop of the calendar. */
   active: Day
+  /** A range can be chosen in it. */
+  several: boolean
   state: (day: Day) => DayState
   labelledby: string
 }>()
@@ -55,7 +57,7 @@ const weeks = computed(() => weeksOf(props.month, props.first).map((days) => ({
 </script>
 
 <template>
-  <table class="ui-calendar__grid" role="grid" :aria-labelledby="labelledby">
+  <table class="ui-calendar__grid" role="grid" :aria-labelledby="labelledby" :aria-multiselectable="several || undefined">
     <thead>
       <tr>
         <th v-if="weekNumbers" scope="col" class="ui-calendar__number" :aria-label="t('ui.week')">{{ t('ui.weekShort') }}</th>
@@ -150,8 +152,12 @@ td[data-within] .ui-calendar__day[data-quiet]:not([data-chosen], [aria-disabled]
 .ui-calendar__day[aria-disabled] .ui-calendar__mark { background: var(--ui-disabled-ink); }
 .ui-calendar__day[data-chosen] .ui-calendar__mark { background: var(--ui-on-primary); }
 @media (forced-colors: active) {
-  .ui-calendar__day[data-chosen] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
-  .ui-calendar__grid td[data-within] { outline: 1px solid Highlight; outline-offset: -1px; }
+  /* 42 boxes are no month: only today has one, a closed day is grey, a range is one frame around its days. */
+  .ui-calendar__day { border-color: Canvas; }
+  .ui-calendar__day[data-today] { border-color: CanvasText; }
+  .ui-calendar__day[aria-disabled] { color: GrayText; }
+  .ui-calendar__day[data-chosen] { background: Highlight; border-color: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .ui-calendar__grid td[data-within] { border-block: 2px solid Highlight; }
   .ui-calendar__mark { background: CanvasText; }
 }
 </style>

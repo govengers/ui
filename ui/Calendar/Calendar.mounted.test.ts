@@ -95,6 +95,22 @@ test('a range: two presses in any order, Escape takes the first one back', async
   expect(key(document.activeElement!, 'Escape').defaultPrevented).toBe(false)
 })
 
+test('a range says how long it is, also while its beginning is out of sight', async () => {
+  const view = await open({ mode: 'range', months: 2, range: { from: '2026-12-14', to: '2026-12-25' } })
+  const line = () => view.root.querySelector('.ui-calendar__line')!.textContent
+  expect([line(), view.root.querySelector('table')!.getAttribute('aria-multiselectable')]).toEqual(['12 days', 'true'])
+  at(view, '2026-12-08')!.click()
+  await settle(1)
+  view.root.querySelector<HTMLButtonElement>('[aria-label="Next month"]')!.click()
+  await settle(1)
+  view.root.querySelector<HTMLButtonElement>('[aria-label="Next month"]')!.click()
+  await settle(1)
+  expect([at(view, '2026-12-08'), line()]).toEqual([null, 'From December 8. Choose the last day.'])
+  at(view, '2027-02-10')!.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }))
+  await settle(1)
+  expect(line()).toBe('65 days')
+})
+
 test('an open end: everything before the last day belongs to it', async () => {
   const view = await open({ mode: 'range', range: { to: '2026-12-03' }, firstDay: 1 })
   expect([...view.root.querySelectorAll('td[aria-selected="true"] button')].map((each) => (each as HTMLElement).dataset['day'])).toEqual(['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'])

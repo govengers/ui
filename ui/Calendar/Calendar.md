@@ -113,6 +113,7 @@ the mark and the reason in it. A day that cannot be chosen has `aria-disabled` a
 - `marks` and `blocked` run for every day on the screen with every change: look the answer up, do not
   compute it there.
 - The line under the days is there as soon as there is a `min`, a `max`, `marks` or `blocked`, also while it is
-  empty, so that nothing moves.
+  empty, so that nothing moves. With `mode="range"` it counts: "12 days", also while the pointer looks for the second end.
+- A range may have closed days in it. Whether they count, the page says.
 - It is as wide as seven controls and shrinks with its place. For the full width of a panel give it `width: 100%`.
 - Six weeks always, so a panel around it never changes its height.
