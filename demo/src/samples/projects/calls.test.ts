@@ -1,0 +1,170 @@
+// What each call does to the tables, why one is refused, and that every one of them can be taken back.
+import { describe, expect, test } from 'bun:test'
+import { openDesk, type Desk } from './testing'
+
+const rows = (desk: Desk) => structuredClone(desk.engine.store.tables)
+const planned = (desk: Desk, number: string) => { const { scope, done, forecast } = desk.read('cycle', { number }); return { scope, done, forecast } }
+const waiting = (desk: Desk) => desk.read('today').requests.map(({ kind }) => kind)
+
+describe('the answers to what waits in Today', () => {
+  test('approving a review finishes the issue: 40 of 70 days, forecast 57', async () => {
+    const desk = openDesk()
+    expect((await desk.send('approveReview', 'FW-209')).refused).toBeUndefined()
+    expect(desk.issue('FW-209')).toMatchObject({ status: 'done', finished: '2027-02-10' })
+    expect(waiting(desk)).toEqual(['dates', 'report', 'question'])
+    expect(planned(desk, '29')).toEqual({ scope: 70, done: 40, forecast: 57 })
+    expect(await desk.send('approveReview', 'FW-209')).toMatchObject({ refused: { reason: 'notInReview' } })
+  })
+  test('asking for changes needs a word and sends the issue back to work', async () => {
+    const desk = openDesk()
+    expect((await desk.send('requestChanges', 'FW-209', { text: ' ' })).refused).toMatchObject({ text: 'must not be empty' })
+    await desk.send('requestChanges', 'FW-209', { text: 'The estimate mark is missing on the small display.' })
+    expect(desk.issue('FW-209')).toMatchObject({ status: 'doing', started: '2027-02-05' })
+    expect(waiting(desk)).toEqual(['dates', 'report', 'question'])
+  })
+  test('accepting the date moves the phase; declining needs a word', async () => {
+    const desk = openDesk()
+    expect((await desk.send('decideProposal', 'p1', { accept: false })).refused).toMatchObject({ word: 'must not be empty' })
+    await desk.send('decideProposal', 'p1', { accept: true })
+    expect(desk.engine.context.get('phases', 'ce-scan')).toMatchObject({ start: '2027-03-01', end: '2027-03-05' })
+    expect(waiting(desk)).toEqual(['review', 'report', 'question'])
+    expect((await desk.send('decideProposal', 'p1', { accept: true })).refused).toMatchObject({ reason: 'answered' })
+  })
+  test('taking in a report plans it, declining needs a reason and cancels it', async () => {
+    const desk = openDesk()
+    await desk.send('acceptIssue', 'FW-228', { assignee: 'jonas', estimate: 1, cycle: 30, priority: 'medium' })
+    expect(desk.issue('FW-228')).toMatchObject({ status: 'todo', assignee: 'jonas', estimate: 1, cycle: 30, week: '2027-02-15' })
+    expect(planned(desk, '30').scope).toBe(35)
+    const other = openDesk()
+    expect((await other.send('declineIssue', 'FW-228', { reason: '' })).refused).toHaveProperty('reason')
+    await other.send('declineIssue', 'FW-228', { reason: 'Rev B is not built any more.' })
+    expect(other.issue('FW-228').status).toBe('cancelled')
+    expect(waiting(other)).toEqual(['review', 'dates', 'question'])
+  })
+  test('a comment answers the question', async () => {
+    const desk = openDesk()
+    await desk.send('addComment', 'FW-214', { text: '@Tomasz 3 µA are fine for the pilot, not for the series.' })
+    expect(waiting(desk)).toEqual(['review', 'dates', 'report'])
+  })
+})
+
+describe('the rules an issue follows', () => {
+  test('nothing is done while it waits; a finished blocker lets it go on', async () => {
+    const desk = openDesk()
+    expect((await desk.send('moveIssue', 'FW-214', { status: 'done', position: 5 })).refused).toMatchObject({ reason: 'waits', issue: 'FW-214', others: 'HW-88' })
+    expect(desk.issue('FW-214')).toMatchObject({ status: 'doing', blocked: true })
+    await desk.send('moveIssue', 'HW-88', { status: 'done', position: 5 })
+    expect(desk.issue('FW-214')).toMatchObject({ blocked: false, blockedBy: ['HW-88'] })
+    expect((await desk.send('moveIssue', 'FW-214', { status: 'done', position: 5 })).refused).toBeUndefined()
+    expect(desk.issue('FW-221').blocked).toBe(false)
+  })
+  test('begun, done and back again: the dates follow the status', async () => {
+    const desk = openDesk()
+    await desk.send('updateIssue', 'FW-217', { status: 'doing' })
+    expect(desk.issue('FW-217')).toMatchObject({ started: '2027-02-10', finished: null, age: 1 })
+    await desk.send('updateIssue', 'FW-217', { status: 'review' })
+    expect(desk.issue('FW-217').reviewer).toBe('tomasz')
+    await desk.send('updateIssue', 'FW-217', { status: 'done' })
+    expect(desk.issue('FW-217').finished).toBe('2027-02-10')
+    await desk.send('updateIssue', 'FW-217', { status: 'doing' })
+    expect(desk.issue('FW-217')).toMatchObject({ started: '2027-02-10', finished: null })
+  })
+  test('somebody else\'s work goes to the lead for review', async () => {
+    const desk = openDesk()
+    await desk.send('moveIssue', 'FW-214', { status: 'review', position: 5 })
+    expect(desk.issue('FW-214').reviewer).toBe('ines')
+    expect(desk.read('today').requests.at(-1)).toMatchObject({ kind: 'review', by: 'tomasz', issue: 'FW-214' })
+  })
+  test('week and cycle follow each other', async () => {
+    const desk = openDesk()
+    await desk.send('updateIssue', 'APP-138', { cycle: 30 })
+    expect(desk.issue('APP-138')).toMatchObject({ cycle: 30, week: '2027-02-15', status: 'todo' })
+    await desk.send('planIssue', 'APP-139', { person: 'priya', week: '2027-02-22' })
+    expect(desk.issue('APP-139')).toMatchObject({ cycle: 30, week: '2027-02-22' })
+    await desk.send('updateIssue', 'APP-139', { cycle: null })
+    expect(desk.issue('APP-139')).toMatchObject({ cycle: null, week: null, status: 'backlog' })
+    await desk.send('planIssue', 'FW-192', { person: 'jonas', week: '2027-02-08' })
+    expect(desk.issue('FW-192')).toMatchObject({ cycle: 29, status: 'todo', assignee: 'jonas', added: '2027-02-10' })
+  })
+  test('a person of another team, a circle and a closed cycle are refused, each with its reason', async () => {
+    const desk = openDesk()
+    expect((await desk.send('planIssue', 'APP-139', { person: 'tomasz', week: '2027-02-08' })).refused).toMatchObject({ reason: 'otherTeam', person: 'Tomasz Wieczorek', team: 'APP' })
+    expect((await desk.send('updateIssue', 'FW-214', { blockedBy: ['HW-88', 'FW-221'] })).refused).toMatchObject({ reason: 'circle', issue: 'FW-214', other: 'FW-221' })
+    expect((await desk.send('updateIssue', 'FW-217', { cycle: 28 })).refused).toMatchObject({ reason: 'cycleClosed', cycle: '28' })
+  })
+  test('a new issue gets the next number of its team', async () => {
+    const desk = openDesk()
+    expect(await desk.send('createIssue', undefined, { title: 'Log the supply dips', team: 'FW', status: 'todo', cycle: 29, assignee: 'jonas', estimate: 1 })).toMatchObject({ id: 'FW-229', status: 'todo', week: '2027-02-08' })
+    expect(await desk.send('createIssue', undefined, { title: 'Spare wall plates', team: 'HW' })).toMatchObject({ id: 'HW-98', status: 'backlog' })
+    expect(desk.engine.store.tables.entries.filter(({ issue }) => issue === 'FW-229')).toHaveLength(1)
+  })
+  test('a box in the text is turned over, and only that one', async () => {
+    const desk = openDesk()
+    const before = desk.issue('FW-214').text!
+    await desk.send('toggleTask', 'FW-214', { index: 2 })
+    expect(desk.issue('FW-214').text).toBe(before.replace('- [ ] 100 dips', '- [x] 100 dips'))
+  })
+})
+
+describe('cycles and phases', () => {
+  test('what moves to the next cycle takes the scope down from today on, the days before keep it', async () => {
+    const desk = openDesk()
+    await desk.send('approveReview', 'FW-209')
+    await desk.send('updateIssue', 'HW-88', { status: 'done' })
+    await desk.send('bulkUpdateIssues', undefined, { ids: ['APP-138'], cycle: 30 })
+    expect(planned(desk, '29')).toEqual({ scope: 67, done: 42, forecast: 60 })
+    expect(desk.read('cycle').days.map(({ scope }) => scope)).toEqual([64, 65, 67, 69, 70, 70, 70, 67, 67, 67])
+    expect(desk.read('cycle').changes.at(-1)).toMatchObject({ issue: 'APP-138', days: -3 })
+    expect(planned(desk, '30').scope).toBe(37)
+  })
+  test('closing freezes 70 and 38, and 32 days go on: 66 of 67', async () => {
+    const desk = openDesk()
+    expect(await desk.send('closeCycle', '29', {})).toMatchObject({ cycle: 30 })
+    expect(desk.engine.context.get('cycles', '29')).toMatchObject({ state: 'done', planned: 70, done: 38 })
+    expect(desk.read('cycle')).toMatchObject({ number: 30, scope: 66, capacity: 67 })
+    expect(desk.read('issueCounts')).toMatchObject({ current: 36, next: 0, cycles: { current: 30, next: 31 } })
+    expect((await desk.send('closeCycle', '29', {})).refused).toMatchObject({ reason: 'cycleClosed' })
+    const other = openDesk()
+    await other.send('closeCycle', '29', { backlog: ['HW-90'] })
+    expect(other.issue('HW-90')).toMatchObject({ status: 'backlog', cycle: null, week: null })
+    expect(other.read('cycle').scope).toBe(65)
+  })
+  test('a phase takes along what waits for it; a booked one only moves when it is rebooked', async () => {
+    const desk = openDesk()
+    const answer = await desk.send('movePhase', 'fw-radio', { start: '2027-02-01', end: '2027-03-05' })
+    expect(answer.moved).toHaveLength(2)
+    expect(desk.read('plan').conflicts).toEqual([{ phase: 'ce-lab', after: 'ce-scan', days: 5 }])
+    expect((await desk.send('movePhase', 'ce-lab', { start: '2027-04-19', end: '2027-04-30' })).refused).toMatchObject({ reason: 'phaseBooked' })
+    await desk.send('movePhase', 'ce-lab', { start: '2027-04-19', end: '2027-04-30', rebook: true })
+    expect(desk.read('plan').conflicts).toEqual([])
+    expect((await desk.send('linkPhases', 'fw-core', { after: 'fw-rc' })).refused).toMatchObject({ reason: 'phaseCircle' })
+  })
+  test('a gate is signed once everything is true, by who signs it', async () => {
+    const desk = openDesk()
+    expect((await desk.send('signGate', 'g-pilot')).refused).toMatchObject({ reason: 'gateNotReady' })
+    expect((await desk.send('signGate', 'g-sale')).refused).toMatchObject({ reason: 'notASigner' })
+  })
+})
+
+test('every call can be taken back, and all of them together lead to the first moment', async () => {
+  const desk = openDesk()
+  const start = rows(desk)
+  const steps: [string, string | undefined, object?][] = [
+    ['approveReview', 'FW-209'], ['decideProposal', 'p1', { accept: true }], ['acceptIssue', 'FW-228', { assignee: 'jonas', estimate: 1, cycle: 30, priority: 'high' }], ['addComment', 'FW-214', { text: 'Yes.' }],
+    ['requestChanges', 'FW-206', { text: 'Not yet.' }], ['declineIssue', 'HW-97', { reason: 'Known.' }], ['createIssue', undefined, { title: 'New', team: 'FW', cycle: 29 }], ['updateIssue', 'FW-229', { title: 'Newer', labels: ['bug'], due: '2027-02-12' }],
+    ['moveIssue', 'FW-214', { status: 'review', position: 12.5 }], ['toggleTask', 'FW-214', { index: 0 }], ['bulkUpdateIssues', undefined, { ids: ['FW-219', 'APP-138'], cycle: 30 }], ['planIssue', 'FW-223', { person: 'jonas', week: '2027-02-15' }],
+    ['applyPlan', undefined, { moves: [{ issue: 'APP-139', person: 'priya', week: '2027-02-15' }] }], ['deleteIssue', 'HW-88'], ['movePhase', 'fw-radio', { start: '2027-02-01', end: '2027-03-05' }], ['linkPhases', 'ap-store', { after: 'pi-build' }],
+    ['postUpdate', 'cert', { health: 'offTrack', text: 'The pre-scan runs into the lab.' }], ['updateIssue', 'FW-217', { status: 'done' }], ['closeCycle', '29', { backlog: ['HW-90'] }], ['markNotificationRead', 'n1'], ['markAllNotificationsRead', undefined],
+  ]
+  const tokens: string[] = []
+  for (const [name, id, body] of steps) {
+    const before = rows(desk)
+    const { undo, refused } = await desk.send(name, id, body)
+    expect([name, refused, typeof undo]).toEqual([name, undefined, 'string'])
+    await desk.undo(undo)
+    expect([name, rows(desk)]).toEqual([name, before])
+    tokens.push((await desk.send(name, id, body)).undo!)
+  }
+  for (const token of tokens.reverse()) await desk.undo(token)
+  expect(rows(desk)).toEqual(start)
+})

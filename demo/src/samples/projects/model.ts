@@ -1,0 +1,156 @@
+// What Lathwork stores and what its reads answer. One unit runs through the whole application: the
+// working day. An issue is estimated in days, a cycle has a scope in days, a person has days a week.
+import type { Day } from './days'
+
+export type Team = 'FW' | 'HW' | 'APP'
+export const teams = ['FW', 'HW', 'APP'] as const satisfies readonly Team[]
+export const statuses = ['triage', 'backlog', 'todo', 'doing', 'review', 'done', 'cancelled'] as const
+export type Status = (typeof statuses)[number]
+/** The columns of the board: the way of an issue once it is planned. */
+export const flow = ['todo', 'doing', 'review', 'done'] as const satisfies readonly Status[]
+export const priorities = ['urgent', 'high', 'medium', 'low', 'none'] as const
+export type Priority = (typeof priorities)[number]
+export const healths = ['onTrack', 'atRisk', 'offTrack'] as const
+export type Health = (typeof healths)[number]
+
+export interface Person {
+  id: string
+  name: string
+  role: string
+  /** Null for who plans and approves, and takes no issues. */
+  team: Team | null
+  /** Working days a week that are free for planned work. */
+  capacity: number
+  away?: { from: Day; to: Day; why: string }
+}
+
+export interface Project { id: string; name: string; lead: string; health: Health; goal: string; /** Its place in lists and on the timeline. */ position: number }
+
+/** A bar of the timeline, Monday to Friday. */
+export interface Phase {
+  id: string
+  project: string
+  name: string
+  start: Day
+  end: Day
+  /** The phases it starts after the end of. */
+  after: string[]
+  /** Booked with someone outside: never moved by another phase. `{2027-04-19}` in the text is a day. */
+  fixed?: { why: string; cost: number; currency: 'EUR' }
+  done?: boolean
+}
+
+export interface Gate {
+  id: string
+  project: string
+  name: string
+  date: Day
+  signers: { person: string; at: string | null }[]
+  /** What must be true first: it is when its issue, or its phase, is done. */
+  needs: { text: string; issue?: string; phase?: string }[]
+}
+
+/** A change of dates somebody asks for. */
+export interface Proposal { id: string; phase: string; by: string; to: string; at: string; start: Day; end: Day; reason: string; answer?: 'accepted' | 'declined'; word?: string }
+
+/** `planned` and `done` are frozen when a cycle is closed; an open one is counted from its issues. */
+export interface Cycle { id: string; number: number; start: Day; end: Day; state: 'done' | 'current' | 'next'; planned?: number; done?: number }
+
+export interface IssueRow {
+  /** "FW-214": the team and a number. */
+  id: string
+  title: string
+  team: Team
+  project: string | null
+  status: Status
+  assignee: string | null
+  /** Working days; null in triage. */
+  estimate: number | null
+  priority: Priority
+  cycle: number | null
+  /** Monday of the week it is planned in: what the workload counts. */
+  week: Day | null
+  /** Its place in a column of the board. */
+  position: number
+  labels: string[]
+  /** The issues it waits for, done or not. */
+  blockedBy: string[]
+  started: Day | null
+  finished: Day | null
+  due: Day | null
+  /** The day it joined a cycle that was running already. */
+  added: Day | null
+  /** Cycles it was in and left while they ran, so that the days before still count it. */
+  left: { cycle: number; added: Day | null; at: Day }[]
+  /** The cycle it was still open at the end of, and moved on from. */
+  rolled: number | null
+  reviewer: string | null
+  /** Markdown; null while nobody wrote any. */
+  text: string | null
+}
+
+/** An issue as the reads show it. */
+export interface Issue extends IssueRow {
+  assigneeName: string | null
+  projectName: string | null
+  /** The open ones among `blockedBy`. */
+  waitsFor: string[]
+  /** The open issues that wait for this one. */
+  holdsUp: string[]
+  blocked: boolean
+  /** Working days since it was started, today or its last day included; null before. */
+  age: number | null
+}
+
+/** What an event says; the words are in messages.ts, so that it reads in every language. */
+export type Change =
+  | { what: 'created' }
+  | { what: 'accepted'; to: string; estimate: number; cycle: number }
+  | { what: 'status'; from: Status; to: Status }
+  | { what: 'review'; to: string }
+  | { what: 'assignee'; from: string | null; to: string | null }
+  | { what: 'estimate'; from: number | null; to: number | null }
+  | { what: 'priority'; from: Priority; to: Priority }
+  | { what: 'cycle'; from: number | null; to: number | null }
+  | { what: 'week'; from: Day | null; to: Day | null }
+  | { what: 'project'; from: string | null; to: string | null }
+  | { what: 'due'; from: Day | null; to: Day | null }
+  | { what: 'title'; from: string; to: string }
+  | { what: 'text' | 'labels' }
+  | { what: 'waits' | 'unlinked'; issue: string }
+  | { what: 'task'; text: string; done: boolean }
+
+/** One line of an issue's history: somebody said something, or changed something. */
+export interface Entry { id: string; issue: string; by: string; at: string; text?: string; change?: Change }
+
+/** A project's status note, written by its lead. */
+export interface Note { id: string; project: string; by: string; at: string; health: Health; text: string }
+
+/** The bell: for information only. What needs an answer is in Today. */
+export interface Notice { id: string; title: string; body: string | null; route: string | null; createdAt: string; readAt: string | null }
+
+export interface Tables {
+  people: Person[]
+  projects: Project[]
+  phases: Phase[]
+  gates: Gate[]
+  proposals: Proposal[]
+  cycles: Cycle[]
+  issues: IssueRow[]
+  entries: Entry[]
+  notes: Note[]
+  notifications: Notice[]
+}
+
+export interface ShownEntry extends Entry { byName: string }
+export interface ShownProject extends Project {
+  leadName: string
+  /** Issues that are planned and not done. */
+  open: number
+  /** Days of its planned issues, and how many of them are done. */
+  days: number
+  done: number
+  /** The newest status note. */
+  note: Note | null
+}
+export type Shown = { issues: Issue; entries: ShownEntry; projects: ShownProject }

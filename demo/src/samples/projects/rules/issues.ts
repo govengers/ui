@@ -1,0 +1,51 @@
+// What follows from the issues themselves: their sum in days, who waits for whom, how old they are.
+import { countWorkdays, type Day } from '../days'
+import type { IssueRow, Status } from '../model'
+
+type Estimated = Pick<IssueRow, 'estimate'>
+/** Working days in all; an issue nobody estimated yet counts nothing. */
+export const daysOf = (issues: readonly Estimated[]): number => issues.reduce((sum, issue) => sum + (issue.estimate ?? 0), 0)
+export const isOpen = ({ status }: Pick<IssueRow, 'status'>): boolean => status !== 'done' && status !== 'cancelled'
+/** Somebody works on it, or on its review. */
+export const isRunning = ({ status }: Pick<IssueRow, 'status'>): boolean => status === 'doing' || status === 'review'
+
+/** The issues this one still waits for. */
+export const waitsFor = (issue: Pick<IssueRow, 'blockedBy'>, issues: readonly IssueRow[]): string[] => issues.filter((other) => issue.blockedBy.includes(other.id) && isOpen(other)).map(({ id }) => id)
+/** The open issues that wait for this one. */
+export const holdsUp = (id: string, issues: readonly IssueRow[]): string[] => issues.filter((other) => isOpen(other) && other.blockedBy.includes(id)).map((other) => other.id)
+
+/** Does this issue wait for the other one, itself or through others? Then the other must not wait for it. */
+export function waitsThrough(id: string, other: string, issues: readonly IssueRow[]): boolean {
+  const seen = new Set<string>()
+  const follow = (at: string): boolean => {
+    if (seen.has(at)) return false
+    seen.add(at)
+    return issues.find((issue) => issue.id === at)?.blockedBy.some((before) => before === other || follow(before)) ?? false
+  }
+  return follow(id)
+}
+
+/** Working days since it was begun: until it was done, or until today. */
+export const ageOf = (issue: Pick<IssueRow, 'started' | 'finished'>, today: Day): number | null => (issue.started === null ? null : countWorkdays(issue.started, issue.finished ?? today))
+
+/** The one step that comes next; null where a person has to decide more. */
+export const nextStatus = (status: Status): Status | null => ({ triage: null, backlog: 'doing', todo: 'doing', doing: 'review', review: 'done', done: 'doing', cancelled: 'todo' } as const)[status]
+
+/** The ticked boxes in an issue's text: "2 of 4". */
+export interface Task { text: string; done: boolean }
+const task = /^(\s*[-*]\s+)\[([ xX])\]\s+(.*)$/
+export const tasksIn = (text: string | null): Task[] => (text ?? '').split('\n').flatMap((line) => {
+  const found = task.exec(line)
+  return found === null ? [] : [{ text: found[3]!, done: found[2] !== ' ' }]
+})
+/** The text with one of its boxes turned over; undefined when there is no such box. */
+export function toggled(text: string, index: number): string | undefined {
+  let at = -1
+  let hit = false
+  const lines = text.split('\n').map((line) => {
+    if (!task.test(line) || ++at !== index) return line
+    hit = true
+    return line.replace(task, (_, dash: string, box: string, rest: string) => `${dash}[${box === ' ' ? 'x' : ' '}] ${rest}`)
+  })
+  return hit ? lines.join('\n') : undefined
+}

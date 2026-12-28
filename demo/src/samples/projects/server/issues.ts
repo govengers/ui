@@ -1,0 +1,128 @@
+// The calls about one issue or several. Each name is what `data-action` says on the button.
+import { Refusal } from '../../../fake/query'
+import { amount, count, finite, listOf, nonEmpty, nullable, oneOf, optional, partial, stringList, text } from '../../../fake/rules'
+import { worldOf } from '../../../fake/world'
+import { priorities, statuses, teams, type IssueRow, type Shown, type Tables } from '../model'
+import { tasksIn, toggled } from '../rules/issues'
+import { changeIssue, note, type Context, type Patch } from './change'
+import { refuse } from './refuse'
+
+const { call } = worldOf<Tables, Shown>()
+const day = nonEmpty
+/** What a form or a picker may set; the rest follows (change.ts). */
+const fields = {
+  title: nonEmpty, text: nullable(text), project: nullable(nonEmpty), status: oneOf(statuses), assignee: nullable(nonEmpty), estimate: nullable(amount),
+  priority: oneOf(priorities), cycle: nullable(count), week: nullable(day), labels: stringList, blockedBy: stringList, due: nullable(day), reviewer: nullable(nonEmpty),
+}
+type Id = { id: string }
+
+/** The number after the last one of the team: "FW-229". */
+function nextId(context: Context, team: IssueRow['team']): string {
+  const numbers = context.tables.issues.filter((issue) => issue.team === team).map(({ id }) => Number(id.split('-')[1]))
+  return `${team}-${Math.max(0, ...numbers) + 1}`
+}
+const below = (context: Context): number => Math.max(0, ...context.tables.issues.map(({ position }) => position)) + 1024
+
+export const issueCalls = {
+  /** A title is enough: without a cycle it stands in the backlog. */
+  createIssue: call({
+    body: { ...partial(fields), title: nonEmpty, team: oneOf(teams) },
+    run(context, _, { title, team, ...given }) {
+      const id = nextId(context, team)
+      context.insert('issues', {
+        id, title, team, project: null, status: 'backlog', assignee: null, estimate: null, priority: 'medium', cycle: null, week: null, position: below(context), labels: [], blockedBy: [],
+        started: null, finished: null, due: null, added: null, left: [], rolled: null, reviewer: null, text: null,
+      })
+      note(context, id, { change: { what: 'created' } }, context.user)
+      // What it is created with is part of its beginning, not a change of it.
+      return changeIssue(context, id, given as Patch, { silent: true })
+    },
+  }),
+  updateIssue: call({ upserts: 'issues', body: partial(fields), run: (context, { id }: Id, body) => changeIssue(context, id, body as Patch) }),
+  /** The board: another column, another place in it. */
+  moveIssue: call({ upserts: 'issues', body: { status: oneOf(statuses), position: finite }, run: (context, { id }: Id, body) => changeIssue(context, id, body) }),
+  /** The same change for several, all of them or, when one is refused, none. */
+  bulkUpdateIssues: call({
+    body: { ids: stringList, ...partial(fields) },
+    run(context, _, { ids, ...patch }) {
+      for (const id of ids) changeIssue(context, id, patch as Patch)
+      return { issues: ids.length }
+    },
+  }),
+  deleteIssue: call({
+    removes: 'issues',
+    run(context, { id }: Id) {
+      context.get('issues', id)
+      for (const other of context.tables.issues.filter((issue) => issue.blockedBy.includes(id))) context.update('issues', other.id, { blockedBy: other.blockedBy.filter((each) => each !== id) })
+      for (const entry of context.tables.entries.filter((each) => each.issue === id)) context.remove('entries', entry.id)
+      context.remove('issues', id)
+    },
+  }),
+
+  approveReview: call({
+    upserts: 'issues',
+    run(context, { id }: Id) {
+      if (context.get('issues', id).status !== 'review') refuse('notInReview', { issue: id })
+      return changeIssue(context, id, { status: 'done' })
+    },
+  }),
+  /** Back to work, with what is missing. */
+  requestChanges: call({
+    upserts: 'issues', body: { text: nonEmpty },
+    run(context, { id }: Id, { text: missing }) {
+      if (context.get('issues', id).status !== 'review') refuse('notInReview', { issue: id })
+      note(context, id, { text: missing }, context.user)
+      return changeIssue(context, id, { status: 'doing' })
+    },
+  }),
+  /** A report becomes work: who, how long, when. */
+  acceptIssue: call({
+    upserts: 'issues', body: { assignee: nonEmpty, estimate: amount, cycle: count, priority: oneOf(priorities) },
+    run(context, { id }: Id, body) {
+      if (context.get('issues', id).status !== 'triage') refuse('notInTriage', { issue: id })
+      note(context, id, { change: { what: 'accepted', to: body.assignee, estimate: body.estimate, cycle: body.cycle } }, context.user)
+      return changeIssue(context, id, { ...body, status: 'todo' }, { silent: true })
+    },
+  }),
+  declineIssue: call({
+    upserts: 'issues', body: { reason: nonEmpty },
+    run(context, { id }: Id, { reason }) {
+      if (context.get('issues', id).status !== 'triage') refuse('notInTriage', { issue: id })
+      note(context, id, { text: reason }, context.user)
+      return changeIssue(context, id, { status: 'cancelled' })
+    },
+  }),
+  /** Also the answer to a question: it leaves the list of whoever was asked. */
+  addComment: call({
+    body: { text: nonEmpty },
+    run(context, { id }: Id, { text: said }) {
+      context.get('issues', id)
+      note(context, id, { text: said }, context.user)
+    },
+  }),
+  /** Turns the box at this place in the text over, counted from 0. */
+  toggleTask: call({
+    upserts: 'issues', body: { index: amount },
+    run(context, { id }: Id, { index }) {
+      const issue = context.get('issues', id)
+      const after = toggled(issue.text ?? '', index)
+      if (after === undefined) throw new Refusal('not_found')
+      context.update('issues', id, { text: after })
+      note(context, id, { change: { what: 'task', ...tasksIn(after)[index]! } }, context.user)
+      return context.shown('issues', id)
+    },
+  }),
+
+  /** Workload: who does it, and in which week; null for both puts it back. */
+  planIssue: call({
+    upserts: 'issues', body: { person: nullable(nonEmpty), week: nullable(day) },
+    run: (context, { id }: Id, { person, week }) => changeIssue(context, id, { assignee: person, week }),
+  }),
+  applyPlan: call({
+    body: { moves: listOf({ issue: nonEmpty, person: nonEmpty, week: day }) },
+    run(context, _, { moves }) {
+      for (const { issue, person, week } of moves) changeIssue(context, issue, { assignee: person, week })
+      return { issues: moves.length }
+    },
+  }),
+}

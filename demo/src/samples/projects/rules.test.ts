@@ -1,0 +1,157 @@
+// The figures of the seed, worked out here from the rules, and what the rules do with a change. The
+// numbers on the right are those of the specification.
+import { describe, expect, test } from 'bun:test'
+import { countWorkdays, endAfter, mondayOf, shift, workdaysBetween } from './days'
+import { teams } from './model'
+import { daysOf } from './rules/issues'
+import { makers } from './rules/people'
+import { push, slackOf } from './rules/push'
+import { openDesk } from './testing'
+
+const { engine, read, issue } = openDesk()
+const { issues, people, phases, cycles, projects } = engine.store.tables
+const inCycle = (cycle: number) => issues.filter((each) => each.cycle === cycle)
+
+describe('the seed', () => {
+  test('is whole: what a row names exists, working days are working days, dates stand in order', () => {
+    expect([people.length, projects.length, phases.length, cycles.length, issues.length]).toEqual([12, 7, 17, 5, 101])
+    expect(new Set(issues.map(({ id }) => id)).size).toBe(101)
+    for (const each of issues) {
+      const { id, assignee, project, team, started, finished, due, added, blockedBy } = each
+      const person = people.find((candidate) => candidate.id === assignee)
+      expect([id, person?.team ?? team, project === null || projects.some((candidate) => candidate.id === project)]).toEqual([id, team, true])
+      for (const other of blockedBy) expect(issues.some((candidate) => candidate.id === other)).toBe(true)
+      for (const day of [started, finished, due, added]) if (day !== null) expect([id, day, workdaysBetween(day, day).length]).toEqual([id, day, 1])
+      if (started !== null && finished !== null) expect(started <= finished).toBe(true)
+    }
+    for (const phase of phases) {
+      expect([phase.id, mondayOf(phase.start), endAfter(phase.start, countWorkdays(phase.start, phase.end))]).toEqual([phase.id, phase.start, phase.end])
+      for (const after of phase.after) expect(phases.find(({ id }) => id === after)!.end < phase.start).toBe(true)
+    }
+  })
+
+  test('gives every issue that was begun or moved a history that ends where it stands', () => {
+    const { entries } = engine.store.tables
+    for (const each of issues) {
+      const told = entries.filter((entry) => entry.issue === each.id)
+      expect([each.id, told.some((entry) => entry.change?.what === 'status' && entry.change.to === 'done')]).toEqual([each.id, each.status === 'done'])
+      expect([each.id, told.some((entry) => entry.change?.what === 'review')]).toEqual([each.id, each.status === 'review'])
+      expect(told.map(({ at }) => at)).toEqual(told.map(({ at }) => at).sort())
+    }
+  })
+
+  test('says nothing with a long dash', () => {
+    expect(JSON.stringify(engine.store.tables)).not.toContain('\u2014')
+  })
+})
+
+describe('cycle 29', () => {
+  const report = read('cycle')
+  test('has 41 issues and 70 days, 38 of them done', () => {
+    expect(report).toMatchObject({ number: 29, issues: 41, scope: 70, done: 38, planned: 64, capacity: 71, daysLeft: 3 })
+    const of = (status: string) => { const found = inCycle(29).filter((each) => each.status === status); return [found.length, daysOf(found)] }
+    expect(['todo', 'doing', 'review', 'done'].map(of)).toEqual([[8, 12], [7, 13], [4, 7], [22, 38]])
+    expect(report.teams).toEqual([{ team: null, issues: 41, days: 70, done: 38 }, { team: 'FW', issues: 18, days: 31, done: 16 }, { team: 'HW', issues: 12, days: 19, done: 11 }, { team: 'APP', issues: 11, days: 20, done: 11 }])
+  })
+  test('grew by 6 days and finished 38, day by day', () => {
+    expect(report.days.map(({ scope }) => scope)).toEqual([64, 65, 67, 69, 70, 70, 70, 70, 70, 70])
+    expect(report.days.slice(0, 7).map(({ done }) => done)).toEqual([1, 6, 11, 16, 26, 31, 38])
+    expect(report.days.slice(8).map(({ done }) => done)).toEqual([null, null])
+    expect(report.changes.map(({ issue: id, days }) => [id, days])).toEqual([['FW-215', 1], ['HW-87', 2], ['FW-219', 2], ['APP-139', 1]])
+  })
+  test('leads to 54 days on Friday, an even pace would stand at 49', () => {
+    expect([report.forecast, report.even, report.doneBy]).toEqual([54, 49, null])
+    expect(report.days.at(-1)!.forecast).toBe(54)
+    expect(read('cycle', { team: 'FW' })).toMatchObject({ scope: 31, done: 16, forecast: 23 })
+  })
+  test('is followed by 34 of 67 days in cycle 30, and follows 60 of 69 in cycle 28', () => {
+    expect(read('cycle', { number: '30' })).toMatchObject({ issues: 17, scope: 34, capacity: 67, forecast: null })
+    expect(read('cycle', { number: '28' })).toMatchObject({ scope: 69, done: 60, planned: 69, issues: 34 })
+    expect(daysOf(inCycle(28))).toBe(60)
+    expect(daysOf(issues.filter((each) => each.rolled === 28))).toBe(9)
+  })
+})
+
+test('the tabs of Issues count 41, 17, 6, 3 and 45', () => {
+  expect(read('issueCounts')).toEqual({ current: 41, next: 17, backlog: 6, triage: 3, open: 45, cycles: { current: 29, next: 30 } })
+  const groups = read('issueGroups', { by: 'status', filter: JSON.stringify({ where: { field: 'cycle', op: 'eq', value: 29 } }) })
+  expect(groups.find(({ key }) => key === 'review')).toEqual({ key: 'review', count: 4, days: 7 })
+})
+
+describe('today', () => {
+  const today = read('today')
+  test('four things wait for Ines, the oldest first', () => {
+    expect(today.requests.map(({ kind, by, title }) => [kind, by, title])).toEqual([
+      ['review', 'leyla', 'Keep the schedule when the clock is lost'], ['dates', 'ruth', 'Radio certification'],
+      ['report', 'support', 'Display flickers at 10 % brightness'], ['question', 'tomasz', 'Radio drops off the mesh after a brown-out'],
+    ])
+  })
+  test('her own work is 3 days until Friday, and two issues of her team are blocked', () => {
+    expect(today.work.map(({ id }) => id)).toEqual(['FW-212', 'FW-217', 'FW-218'])
+    expect([daysOf(today.work), today.until]).toEqual([3, '2027-02-12'])
+    expect(today.blocked.map(({ id, waitsFor }) => [id, ...waitsFor])).toEqual([['FW-214', 'HW-88'], ['FW-221', 'FW-214']])
+  })
+  test('the date Ruth asks for uses up the slack before the test lab', () => {
+    expect(read('proposal', { id: 'p1' })).toMatchObject({ phaseName: 'Pre-scan in house', slack: { before: 5, after: 0, phase: 'Test lab', fixed: true, start: '2027-03-08' }, moved: [], conflicts: [] })
+  })
+})
+
+describe('the timeline', () => {
+  const until = (end: string) => push(phases, { id: 'fw-radio', start: '2027-02-01', end })
+  test('a move uses up the slack, then pushes by the least, then runs into what is booked', () => {
+    expect(until('2027-02-19')).toEqual({ moved: [], conflicts: [] })
+    expect(until('2027-02-26')).toEqual({ moved: [{ id: 'fw-rc', start: '2027-03-01', end: '2027-03-26' }, { id: 'ce-scan', start: '2027-03-01', end: '2027-03-05' }], conflicts: [] })
+    expect(until('2027-03-05')).toEqual({
+      moved: [{ id: 'fw-rc', start: '2027-03-08', end: '2027-04-02' }, { id: 'ce-scan', start: '2027-03-08', end: '2027-03-12' }],
+      conflicts: [{ phase: 'ce-lab', after: 'ce-scan', days: 5 }],
+    })
+  })
+  test('alone, only the one moves and the conflicts show', () => {
+    const alone = push(phases, { id: 'fw-radio', start: '2027-02-01', end: '2027-02-26' }, true)
+    expect(alone.moved).toEqual([])
+    expect(alone.conflicts.map(({ phase, days }) => [phase, days])).toEqual([['fw-rc', 5], ['ce-scan', 5]])
+  })
+  test('shows at the start no conflict, and how much room each phase has', () => {
+    expect(read('plan').conflicts).toEqual([])
+    expect(slackOf(phases, 'fw-radio')).toEqual({ days: 5, before: 'fw-rc' })
+    expect(slackOf(phases, 'la-ship')).toBeNull()
+  })
+  test('a project says how much of its planned work is done', () => {
+    expect(read('plan').projects.map(({ name, days, done, open }) => [name, done, days, open])).toEqual([
+      ['Firmware 1.0', 38, 63, 14], ['Pilot build', 22, 35, 6], ['Radio certification', 5, 6, 1], ['Installer app', 28, 47, 10], ['Field trial', 0, 4, 2], ['Series launch', 1, 3, 2], ['R3 upkeep 2.8', 4, 6, 1],
+    ])
+  })
+})
+
+describe('the workload', () => {
+  const load = read('workload')
+  const cell = (person: string, week: number) => { const { days, free } = load.rows.find((row) => row.person.id === person)!.cells[week]!; return `${days} of ${free}` }
+  test('adds up per person and week', () => {
+    expect(load.weeks.map(({ days, free, cycle }) => [days, free, cycle])).toEqual([[36, 35.5, 29], [20, 31.5, 30], [14, 35.5, 30]])
+    expect(load.rows).toHaveLength(makers(people).length)
+    expect([cell('tomasz', 0), cell('priya', 0), cell('jonas', 0), cell('leyla', 1), cell('carla', 0)]).toEqual(['6 of 4', '4 of 3', '2 of 4', '2 of 0', '2 of 2.5'])
+    expect([load.unplanned.length, daysOf(load.unplanned)]).toEqual([6, 16])
+  })
+  test('is even after three moves', () => {
+    expect(read('suggestion')).toEqual([{ issue: 'FW-219', person: 'jonas', week: '2027-02-08' }, { issue: 'APP-139', person: 'priya', week: '2027-02-15' }, { issue: 'FW-223', person: 'jonas', week: '2027-02-15' }])
+  })
+})
+
+describe('the pace', () => {
+  test('half of the issues take 3 days, 85 of 100 take 5', () => {
+    const flow = read('flow')
+    expect([flow.finished, flow.half, flow.most, flow.average]).toEqual([56, 3, 5, 59])
+    expect(flow.spread.map(({ finished }) => finished.length)).toEqual([5, 17, 12, 12, 5, 2, 1, 0, 2, 0])
+    expect(flow.late.map(({ id, age }) => [id, age])).toEqual([['FW-214', 10], ['HW-88', 6], ['APP-131', 6]])
+    expect(flow.cycles).toEqual([{ number: 26, done: 57, left: 7 }, { number: 27, done: 61, left: 5 }, { number: 28, done: 60, left: 9 }, { number: 29, done: 38, left: 32 }])
+  })
+  test('per team', () => {
+    expect(teams.map((team) => { const { finished, half, most } = read('flow', { team }); return [finished, half, most] })).toEqual([[23, 3, 5], [17, 3, 4], [16, 4, 5]])
+  })
+})
+
+test('days: weekends do not count, a span keeps its length', () => {
+  expect(countWorkdays('2027-02-10', '2027-02-15')).toBe(4)
+  expect([shift('2027-02-12', 1), shift('2027-02-15', -1), shift('2027-02-10', 10)]).toEqual(['2027-02-15', '2027-02-12', '2027-02-24'])
+  expect(issue('FW-214').age).toBe(10)
+})
