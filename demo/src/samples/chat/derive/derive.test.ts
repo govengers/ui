@@ -1,11 +1,14 @@
 // What the application works out for the reader: who waits and why, what would have told them, what a search finds.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { following, keepOrder, others, putAside, waiting } from './catchup'
+import { findRooms, isIn, roomsOf } from './channels'
 import { laterTimes } from './later'
+import { beforeAt, sectionsOf, spotOf, spotsFor } from './list'
 import { preview } from './notify'
 import { nameOf, threadTitle } from './places'
 import { around, costliestFilter, passageOf, search, searchMessages } from './search'
 import { firstSentence, hasWord, mentioned, questionIn, sentencesOf } from './text'
+import { moveChannel } from '../commands/channels'
 import { setChannelLevel, setNotificationRule, rulesOf } from '../commands/settings'
 import { state } from '../state'
 import { stand, type Stand } from '../testing'
@@ -134,4 +137,33 @@ test('days', () => {
   expect(dayAt(now, 1, '08:00')).toBe(on(20, '08:00'))
   expect(nextMonday(now, '08:00')).toBe(on(25, '08:00'))
   expect([daysBefore(on(18, '18:12'), now), daysBefore(now, now)]).toEqual([1, 0])
+})
+
+describe('all channels', () => {
+  test('a private one that is not yours is not there; an archived one stands with the archived only', () => {
+    expect(roomsOf(state).filter((room) => isIn(room, 'all'))).toHaveLength(11)
+    expect(roomsOf(state).filter((room) => isIn(room, 'archived')).map(({ id }) => id)).toEqual(['tender-archive-2026'])
+    state.seats = {}
+    state.conversations['quotes'] = { ...state.conversations['quotes']!, members: [] } as never
+    expect(roomsOf(state).map(({ id }) => id)).not.toContain('quotes')
+  })
+  test('are found by name, then by purpose, then by what was said, the newest first', () => {
+    expect(findRooms(state, 'glass').map(({ id, by, times }) => [id, by, times])).toEqual([['glass-and-light', 'name', expect.any(Number)], ['harbour-museum', 'said', 2], ['workshop', 'said', 1], ['drawings', 'said', 1]])
+    expect(findRooms(state, 'glazing')).toEqual([])
+  })
+})
+
+describe('your list of channels', () => {
+  const first = 'harbour-museum', last = 'workshop'
+  test('has every place once, over all headings', () => {
+    expect(spotsFor(state, first)).toHaveLength(3 + 7)
+    expect(spotOf(state, last)).toEqual({ section: 'Channels', at: 5 })
+  })
+  test('puts a channel exactly where the place says, at the end of a heading too', () => {
+    for (const spot of spotsFor(state, last)) {
+      moveChannel({ id: last, section: spot.section, before: beforeAt(state, last, spot) })
+      expect(spotOf(state, last)).toEqual(spot)
+      expect(sectionsOf(state).map(({ section }) => section)).toEqual(['Harbour Museum', 'Channels'])
+    }
+  })
 })

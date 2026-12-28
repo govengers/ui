@@ -64,7 +64,7 @@ watch(open, (now) => {
   purpose.value = ''
   who.value = 'open'
   members.value = []
-}, { immediate: true, flush: 'sync' })
+}, { immediate: true })
 </script>
 
 <template>

@@ -1,0 +1,216 @@
+// All channels as a person uses them: found by name and by what was said, joined, made, left, put away,
+// and in one's own order in the list beside every view.
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { settle } from '../../../../../scripts/test/mount'
+import { openSample } from '../../testing'
+import { sectionsOf } from '../derive/list'
+import { latency } from '../server'
+import { state } from '../state'
+
+const usual = { ...latency }
+beforeAll(() => void Object.assign(latency, { normal: 0, slow: 0 }))
+afterAll(() => void Object.assign(latency, usual))
+
+const open = (path = '/channels', options: Parameters<typeof openSample>[2] = {}) => openSample('chat', path, options)
+type Root = ParentNode
+const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+const rows = (root: Root): string[] => [...root.querySelectorAll('tbody tr[data-key]')].map((row) => (row as HTMLElement).dataset['key']!)
+const row = (root: Root, id: string): HTMLElement => root.querySelector<HTMLElement>(`tbody tr[data-key="${id}"]`)!
+const tabs = (root: Root): string[] => [...root.querySelectorAll('main .ui-tabs a, main .ui-tabs button')].map(said)
+const listed = (): [string, string[]][] => sectionsOf(state).map(({ section, ids }) => [section, ids])
+const labelled = (root: Root, label: string): HTMLElement => [...root.querySelectorAll<HTMLElement>('button, a')].filter((each) => said(each) === label || each.getAttribute('aria-label') === label).at(-1)!
+
+/** Vue drops an event of the millisecond its listener was attached in. */
+async function press(element: HTMLElement | null | undefined): Promise<void> {
+  expect(element).toBeTruthy()
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  element!.click()
+  await answered()
+}
+async function answered(): Promise<void> {
+  await settle(8)
+  await new Promise((resolve) => setTimeout(resolve, 4))
+  await settle(12)
+}
+async function type(field: HTMLInputElement, text: string): Promise<void> {
+  field.value = text
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await answered()
+}
+async function key(name: string, on: Element): Promise<void> {
+  on.dispatchEvent(new KeyboardEvent('keydown', { key: name, code: name === ' ' ? 'Space' : name, bubbles: true, cancelable: true }))
+  await answered()
+}
+const search = (root: Root): HTMLInputElement => root.querySelector<HTMLInputElement>('main input[name="query"]')!
+/** An entry of the menu of a row. */
+async function choose(root: Root, id: string, label: string): Promise<void> {
+  await press(row(root, id).querySelector<HTMLElement>('button[aria-haspopup="menu"]'))
+  await press([...row(root, id).querySelectorAll<HTMLElement>('[role^="menuitem"]')].find((item) => said(item).startsWith(label)))
+}
+
+describe('all channels', () => {
+  test('eleven, nine of them joined, one more archived; who is not in one can join it there', async () => {
+    const { root } = await open()
+    expect(tabs(root)).toEqual(['All 11', 'Joined 9', 'Archived 1'])
+    expect(rows(root)).toHaveLength(11)
+    expect([...root.querySelectorAll('main [data-action="joinChannel"]')].map((button) => button.getAttribute('aria-label'))).toEqual(['Join #apprentices', 'Join #glass-and-light'])
+  })
+
+  test('to join puts it into the list and opens it, and Undo takes it out again', async () => {
+    const { root, router } = await open()
+    await press(row(root, 'glass-and-light').querySelector<HTMLElement>('[data-action="joinChannel"]'))
+    expect(router.currentRoute.value.path).toBe('/c/glass-and-light')
+    expect(root.querySelector('.ui-app-shell__list a[aria-current="page"]')?.textContent).toContain('glass-and-light')
+    expect(root.querySelector('section.talk textarea')).toBeTruthy()
+    await press(labelled(document, 'Undo'))
+    expect(state.seats['glass-and-light']).toBeUndefined()
+  })
+
+  test('J joins, but only on its Button', async () => {
+    const { root, router } = await open()
+    await key('j', document.body)
+    expect(router.currentRoute.value.path).toBe('/channels')
+    await key('j', row(root, 'apprentices').querySelector('[data-action="joinChannel"]')!)
+    expect(router.currentRoute.value.path).toBe('/c/apprentices')
+  })
+})
+
+describe('the search', () => {
+  test('finds a channel by what was said in it, and Down leads to the first', async () => {
+    const { root } = await open()
+    await type(search(root), 'glass')
+    expect(rows(root)).toEqual(['glass-and-light', 'harbour-museum', 'workshop', 'drawings'])
+    expect(tabs(root)).toEqual(['All 4', 'Joined 3', 'Archived 0'])
+    expect(said(row(root, 'harbour-museum'))).toContain('Order the pane for showcase 7')
+    // What was said leads to the message, the name to the channel.
+    expect(row(root, 'glass-and-light').querySelector('a')!.getAttribute('href')).toEndWith('/c/glass-and-light')
+    expect(row(root, 'drawings').querySelector('a')!.getAttribute('href')).toContain('m=')
+    await key('ArrowDown', search(root))
+    expect(document.activeElement).toBe(row(root, 'glass-and-light').querySelector('a'))
+  })
+
+  test('with nothing found the form is open with the name filled in', async () => {
+    const { root, router } = await open('/channels?q=Glazing%20Site')
+    expect(said(root.querySelector('main .ui-empty-state'))).toContain('No channel is called “Glazing Site”')
+    await press(labelled(root, 'Create #glazing-site'))
+    expect(router.currentRoute.value.query['new']).toBe('Glazing Site')
+    expect(document.querySelector<HTMLInputElement>('dialog input[name="channelName"]')!.value).toBe('glazing-site')
+  })
+})
+
+describe('a new channel', () => {
+  const field = (name: string): HTMLInputElement => document.querySelector<HTMLInputElement>(`dialog[open] input[name="${name}"]`)!
+  const submit = async (): Promise<void> => { document.querySelector<HTMLFormElement>('dialog[open] form')!.requestSubmit(); await answered() }
+
+  test('has the name as it will stand, opens, and stands in the list', async () => {
+    const { root, router } = await open('/channels?new=')
+    await type(field('channelName'), 'Kelder Street: Site Crew')
+    expect(field('channelName').value).toBe('kelder-street-site-crew')
+    await type(field('channelPurpose'), 'Who is on site, deliveries, keys')
+    await submit()
+    expect(router.currentRoute.value.path).toBe('/c/kelder-street-site-crew')
+    expect(state.conversations['kelder-street-site-crew']).toMatchObject({ purpose: 'Who is on site, deliveries, keys', private: false, createdBy: state.me })
+    expect(said(root.querySelector('.ui-app-shell__list'))).toContain('kelder-street-site-crew')
+  })
+
+  test('with a name that is taken offers the one that is there, and is not made', async () => {
+    await open('/channels?new=')
+    await type(field('channelName'), 'Kelder Library')
+    expect(said(document.querySelector('dialog[open]'))).toContain('There is a kelder-library already, with 8 people.')
+    expect(labelled(document, 'Open #kelder-library').getAttribute('href')).toEndWith('/c/kelder-library')
+    const before = Object.keys(state.conversations).length
+    await submit()
+    expect(Object.keys(state.conversations)).toHaveLength(before)
+    expect(document.activeElement).toBe(field('channelName'))
+  })
+
+  test('that the server refuses keeps what was typed and says why', async () => {
+    const { router } = await open('/channels?new=night-shift', { show: 'refuse' })
+    await submit()
+    expect(router.currentRoute.value.path).toBe('/channels')
+    expect(field('channelName').value).toBe('night-shift')
+    expect(said(document.querySelector('dialog[open]'))).toContain('Something went wrong on the server.')
+  })
+})
+
+describe('the menu of a channel', () => {
+  test('leaves an open one at once, with Undo; a private one is asked about first', async () => {
+    const { root } = await open()
+    await choose(root, 'safety', 'Leave')
+    expect(state.seats['safety']).toBeUndefined()
+    expect(row(root, 'safety').querySelector('[data-action="joinChannel"]')).toBeTruthy()
+    await press(labelled(document, 'Undo'))
+    expect(state.seats['safety']).toBeTruthy()
+
+    await choose(root, 'quotes', 'Leave')
+    expect(state.seats['quotes']).toBeTruthy()
+    expect(said(document.querySelector('dialog[open]'))).toContain('It is private. To come back you need an invitation.')
+    await press(labelled(document.querySelector('dialog[open]')!, 'Leave channel'))
+    expect(state.seats['quotes']).toBeUndefined()
+    // Nobody who is not in it sees that it exists.
+    expect(rows(root)).not.toContain('quotes')
+  })
+
+  test('archives what one made oneself: it is out of the list and can be opened again', async () => {
+    const { root } = await open()
+    await choose(root, 'kelder-library', 'Archive')
+    expect(rows(root)).not.toContain('kelder-library')
+    expect(tabs(root)).toEqual(['All 10', 'Joined 8', 'Archived 2'])
+    expect(said(root.querySelector('.ui-app-shell__list'))).not.toContain('kelder-library')
+    await press([...root.querySelectorAll<HTMLElement>('main .ui-tabs a, main .ui-tabs button')].at(-1))
+    await choose(root, 'kelder-library', 'Open it again')
+    expect(state.conversations['kelder-library']).not.toHaveProperty('archivedAt', expect.any(String))
+  })
+
+  test('moves it one place, over the heading as well', async () => {
+    const { root } = await open()
+    await choose(root, 'all-hands', 'Move up')
+    expect(listed()).toEqual([['Harbour Museum', ['harbour-museum', 'drawings', 'deliveries', 'all-hands']], ['Channels', ['kelder-library', 'lunch-friday', 'quotes', 'safety', 'workshop']]])
+    await choose(root, 'all-hands', 'Move down')
+    expect(listed()[1]).toEqual(['Channels', ['all-hands', 'kelder-library', 'lunch-friday', 'quotes', 'safety', 'workshop']])
+  })
+
+  test('gives it a heading of its own', async () => {
+    const { root } = await open()
+    await choose(root, 'kelder-library', 'New heading')
+    await type(document.querySelector<HTMLInputElement>('dialog[open] input[name="sectionName"]')!, 'Kelder Street')
+    document.querySelector<HTMLFormElement>('dialog[open] form')!.requestSubmit()
+    await answered()
+    expect(listed().at(-1)).toEqual(['Kelder Street', ['kelder-library']])
+    expect(document.querySelector('dialog[open]')).toBeNull()
+  })
+})
+
+describe('the list beside every view', () => {
+  const entry = (root: Root, id: string): HTMLElement => root.querySelector<HTMLElement>(`.ui-app-shell__list [data-drag-item="${id}"]`)!
+  test('is put in order with the keys: Space, the arrows, Space', async () => {
+    const { root } = await open()
+    const safety = entry(root, 'safety')
+    safety.focus()
+    await key(' ', safety)
+    await key('ArrowUp', safety)
+    // A line shows the place, the entry waits where it was.
+    expect(entry(root, 'quotes').dataset['place']).toBe('before')
+    await key('ArrowUp', safety)
+    await key(' ', safety)
+    expect(listed()[1]).toEqual(['Channels', ['all-hands', 'kelder-library', 'safety', 'lunch-friday', 'quotes', 'workshop']])
+    expect(document.activeElement).toBe(entry(root, 'safety'))
+  })
+  test('has the same menu under the right button, and none on a person', async () => {
+    const { root } = await open('/catch-up')
+    const rightPress = async (element: Element): Promise<MouseEvent> => { const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); element.dispatchEvent(event); await answered(); return event }
+    expect((await rightPress(entry(root, 'drawings'))).defaultPrevented).toBe(true)
+    await press([...root.querySelectorAll<HTMLElement>('.ui-app-shell__list [role^="menuitem"]')].find((item) => said(item).startsWith('Mute')))
+    expect(state.rules[state.me]!.levels['drawings']).toBe('none')
+    expect((await rightPress(root.querySelector('.ui-app-shell__list a[href$="/d/wiebke"]')!)).defaultPrevented).toBe(false)
+  })
+})
+
+test('nothing is loaded yet: rows without words, no numbers; nothing came: a sentence and a way to try again', async () => {
+  const loading = await open('/channels', { show: 'loading' })
+  expect(tabs(loading.root)).toEqual(['All', 'Joined', 'Archived'])
+  expect(rows(loading.root)).toEqual([])
+  const failed = await open('/channels', { show: 'error' })
+  await answered()
+  expect(said(failed.root.querySelector('main'))).toContain('The channels could not be loaded.')
+})

@@ -1,4 +1,6 @@
 // Every word of the application's own. What people write to each other stays as they wrote it (data/).
+import { channels } from './messages/channels'
+
 const en = {
   nav: { catchUp: 'Catch up', chats: 'Chats', channels: 'Channels', conversations: 'Conversations', directs: 'Direct messages' },
   workspace: { switch: 'Workspace: {name}. Change it', waits: 'nothing waits | {n} waits | {n} wait' },
@@ -53,24 +55,7 @@ const en = {
   },
   file: { all: 'Pictures and drawings in {name}', from: 'From', at: 'Sent', size: 'Size', version: 'Version', valid: 'The valid one', replaced: 'Replaced by rev {revision}' },
   closed: { archived: 'This channel is archived. It can be read, not written to.', postOnly: '{name} posts here. You can react and reply in a thread.', notMember: 'Join this channel to write in it.' },
-  channels: {
-    title: 'Channels', create: 'New channel', label: 'Channels of {workspace}', find: 'Find a channel, or a word that was said in one', join: 'Join', joinIt: 'Join {name}', failed: 'The channels could not be loaded.',
-    tabs: { label: 'Which channels', all: 'All', joined: 'Joined', archived: 'Archived' },
-    column: { name: 'Channel', said: 'Last message', found: 'Message', people: 'People', last: 'When', archived: 'Archived' },
-    people: '{n} person | {n} people', silent: 'Nobody has written here yet', more: 'and in {n} more message | and in {n} more messages',
-    named: 'Called or about “{query}”', wasSaid: '“{query}” was said in',
-    none: 'No channel is called “{query}”', noneText: 'Nobody has written it in one either.', noneCreate: 'Create #{name}', noneArchived: 'Nothing is archived here', noneArchivedText: 'A channel that is no longer needed can be archived in its menu. It stays readable.',
-    noneIn: 'Nothing here for “{query}”', noneInText: 'Found in {tabs}.', noneJoined: 'You are in no channel yet', noneJoinedText: 'Join one, and it stands in your list.', showAll: 'Show all channels',
-    form: {
-      name: 'Name', taken: 'There is a {name} already, with {people} people.', takenClosed: 'There is a {name} already.', open: 'Open #{name}', purpose: 'What belongs here', purposeHint: 'It stands beside the name, so that people know what to ask here.',
-      who: 'Who can find it', everybody: 'Everybody at {workspace}', everybodyText: 'It can be read and joined without an invitation.', invited: 'Only who is invited', invitedText: 'Nobody else sees that it exists.',
-      people: 'People', peopleHint: 'They find it in their list. You are in it anyway.', submit: 'Create channel',
-    },
-    wasCreated: '#{name} created', wasJoined: 'You joined {name}', wasLeft: 'You left {name}', wasMuted: '{name} is quiet', wasUnmuted: '{name} is no longer quiet', wasFollowed: 'News of {name} stands in Catch up', wasUnfollowed: 'News of {name} no longer stands in Catch up',
-    wasArchived: '{name} archived', wasReopened: '{name} is open again', wasMoved: '{name} moved to {place}', place: '{section}, place {n} of {total}',
-    mute: 'Mute', follow: 'News in Catch up', up: 'Move up', down: 'Move down', section: 'Heading', newSection: 'New heading', newSectionTitle: 'New heading for {name}', newSectionAction: 'Put it there', sectionName: 'Heading', sectionHint: 'It stands in your list only.',
-    archive: 'Archive', reopen: 'Open it again', leave: 'Leave', leaveTitle: 'Leave #{name}?', leaveText: 'It is private. To come back you need an invitation.', leaveAction: 'Leave channel',
-  },
+  channels: channels.en,
   decision: { amount: 'Amount', left: 'Contingency left', approve: 'Approve', approveAmount: 'Approve {amount}', decline: 'Decline' },
   outcome: { label: 'Outcome', approved: 'Approved: {text}', declined: 'Declined: {text}', by: '{name}, {time}', set: 'Set as outcome', wasSet: 'Outcome: {text}', remove: 'Not the outcome', removed: 'Outcome removed' },
   keys: { list: 'Catch up', next: 'Next conversation', previous: 'Previous conversation', reply: 'Reply', sendDone: 'Send and done', firstNew: 'First new message' },
@@ -152,24 +137,7 @@ const de: typeof en = {
   },
   file: { all: 'Bilder und Zeichnungen in {name}', from: 'Von', at: 'Gesendet', size: 'Größe', version: 'Version', valid: 'Die gültige', replaced: 'Ersetzt durch Rev {revision}' },
   closed: { archived: 'Dieser Kanal ist archiviert. Er lässt sich lesen, nicht beschreiben.', postOnly: 'Hier schreibt {name}. Du kannst reagieren und in einem Thread antworten.', notMember: 'Tritt dem Kanal bei, um darin zu schreiben.' },
-  channels: {
-    title: 'Kanäle', create: 'Neuer Kanal', label: 'Kanäle von {workspace}', find: 'Einen Kanal finden, oder ein Wort, das dort fiel', join: 'Beitreten', joinIt: '{name} beitreten', failed: 'Die Kanäle ließen sich nicht laden.',
-    tabs: { label: 'Welche Kanäle', all: 'Alle', joined: 'Beigetreten', archived: 'Archiviert' },
-    column: { name: 'Kanal', said: 'Letzte Nachricht', found: 'Nachricht', people: 'Personen', last: 'Wann', archived: 'Archiviert' },
-    people: '{n} Person | {n} Personen', silent: 'Hier hat noch niemand geschrieben', more: 'und in {n} weiteren Nachricht | und in {n} weiteren Nachrichten',
-    named: 'Heißt so oder handelt von „{query}“', wasSaid: '„{query}“ fiel in',
-    none: 'Kein Kanal heißt „{query}“', noneText: 'Auch geschrieben hat es niemand in einem.', noneCreate: '#{name} anlegen', noneArchived: 'Hier ist nichts archiviert', noneArchivedText: 'Ein Kanal, den niemand mehr braucht, lässt sich in seinem Menü archivieren. Er bleibt lesbar.',
-    noneIn: 'Hier gibt es nichts zu „{query}“', noneInText: 'Gefunden in {tabs}.', noneJoined: 'Du bist noch in keinem Kanal', noneJoinedText: 'Tritt einem bei, dann steht er in deiner Liste.', showAll: 'Alle Kanäle zeigen',
-    form: {
-      name: 'Name', taken: 'Es gibt {name} schon, mit {people} Personen.', takenClosed: 'Es gibt {name} schon.', open: '#{name} öffnen', purpose: 'Was hierher gehört', purposeHint: 'Es steht neben dem Namen, damit alle wissen, was man hier fragt.',
-      who: 'Wer ihn findet', everybody: 'Alle bei {workspace}', everybodyText: 'Er lässt sich ohne Einladung lesen und betreten.', invited: 'Nur wer eingeladen ist', invitedText: 'Sonst sieht niemand, dass es ihn gibt.',
-      people: 'Personen', peopleHint: 'Sie finden ihn in ihrer Liste. Du bist ohnehin dabei.', submit: 'Kanal anlegen',
-    },
-    wasCreated: '#{name} angelegt', wasJoined: 'Du bist {name} beigetreten', wasLeft: 'Du hast {name} verlassen', wasMuted: '{name} ist still', wasUnmuted: '{name} ist nicht mehr still', wasFollowed: 'Neues aus {name} steht in Aufholen', wasUnfollowed: 'Neues aus {name} steht nicht mehr in Aufholen',
-    wasArchived: '{name} archiviert', wasReopened: '{name} ist wieder offen', wasMoved: '{name} verschoben: {place}', place: '{section}, Platz {n} von {total}',
-    mute: 'Stumm', follow: 'Neues in Aufholen', up: 'Nach oben', down: 'Nach unten', section: 'Überschrift', newSection: 'Neue Überschrift', newSectionTitle: 'Neue Überschrift für {name}', newSectionAction: 'Dorthin stellen', sectionName: 'Überschrift', sectionHint: 'Sie steht nur in deiner Liste.',
-    archive: 'Archivieren', reopen: 'Wieder öffnen', leave: 'Verlassen', leaveTitle: '#{name} verlassen?', leaveText: 'Der Kanal ist privat. Zurück kommst du nur mit einer Einladung.', leaveAction: 'Kanal verlassen',
-  },
+  channels: channels.de,
   decision: { amount: 'Betrag', left: 'Reserve danach', approve: 'Freigeben', approveAmount: '{amount} freigeben', decline: 'Ablehnen' },
   outcome: { label: 'Ergebnis', approved: 'Freigegeben: {text}', declined: 'Abgelehnt: {text}', by: '{name}, {time}', set: 'Als Ergebnis festhalten', wasSet: 'Ergebnis: {text}', remove: 'Doch nicht das Ergebnis', removed: 'Ergebnis entfernt' },
   keys: { list: 'Aufholen', next: 'Nächste Unterhaltung', previous: 'Vorige Unterhaltung', reply: 'Antworten', sendDone: 'Senden und erledigt', firstNew: 'Erste neue Nachricht' },
