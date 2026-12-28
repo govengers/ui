@@ -17,17 +17,19 @@ const usual = ['pcs', '100 pcs', '1,000 pcs', 'pads', 'hours', 'flat']
 export function useLineChoices(invoice: () => Pick<Invoice, 'customer' | 'lines'>) {
   const { t } = useI18n()
   const { unit, quantity, date } = useWords()
-  const abroad = computed(() => customerOf(invoice().customer)?.vatId !== undefined)
+  // An invoice is a new one with every key. What the rows are given is not, or all of them were drawn anew.
+  const customer = computed(() => invoice().customer)
+  const written = computed(() => [...new Set(invoice().lines.map((line) => line.unit))].sort().join('\n'))
+  const abroad = computed(() => customerOf(customer.value)?.vatId !== undefined)
   return {
     /** A pack says so: 4 with "500 pcs" beside it would be read as 4,500. */
-    units: computed(() => [...new Set([...usual, ...invoice().lines.map((line) => line.unit), ...sold.value.map(({ line }) => line.unit)])].map((value) => ({ value, label: /^\d/.test(value) ? `\u00D7 ${unit(value)}` : unit(value) }))),
+    units: computed(() => [...new Set([...usual, ...written.value.split('\n').filter(Boolean), ...sold.value.map(({ line }) => line.unit)])].map((value) => ({ value, label: /^\d/.test(value) ? `\u00D7 ${unit(value)}` : unit(value) }))),
     taxes: computed((): Tax[] => (abroad.value ? (['IGL'] as const) : (['U7', 'U19'] as const)).map((value) => ({ value, label: `${rateOf(value)} %`, rate: rateOf(value) }))),
     /** This customer's things first: they are asked for again. */
     items: computed((): LineOption[] => {
-      const { customer } = invoice()
-      const own = (id: string): boolean => id === customer
+      const own = (id: string): boolean => id === customer.value
       return [...sold.value].sort((a, b) => Number(own(b.customer)) - Number(own(a.customer))).map(({ line, on, customer: buyer }) => ({
-        value: line.text, label: line.text, unit: line.unit, price: line.price, tax: taxFor(customer, line.tax),
+        value: line.text, label: line.text, unit: line.unit, price: line.price, tax: taxFor(customer.value, line.tax),
         note: t('accounting.invoice.soldBefore', { quantity: quantity(line), date: date(on), customer: own(buyer) ? '' : customerOf(buyer)?.name ?? '' }).replace(/, $/, ''),
       }))
     }),
