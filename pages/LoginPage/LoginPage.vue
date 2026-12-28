@@ -135,7 +135,7 @@ const foot = computed(() => [
 }
 /* Under the strip of the brand its edge is the line over the form, also in a look that rules off its sections. */
 @container (max-width: 55.99rem) {
-  .login-page[data-split] .login-page__main { --ui-card-rule: transparent; --ui-card-lead: 0px; }
+  .login-page[data-split] .login-page__main { --ui-card-lead: 0px; }
 }
 @container (min-width: 56rem) {
   .login-page[data-split] .login-page__halves { grid-template: minmax(0, 1fr) / var(--ui-sign-in-columns); }

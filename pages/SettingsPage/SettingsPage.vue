@@ -102,8 +102,6 @@ useAgentAction(updateMe, (params) => connection.value.call(calls.updateMe, {}, p
 .settings-page { container-type: inline-size; }
 .settings-page__body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .settings-page__list { display: none; }
-/* While the parts are tabs, their line is the rule over the part. */
-@container (max-width: 55.99rem) { .settings-page__list + :deep(.ui-card), .settings-page__list + :deep(* .ui-card:first-child) { --ui-card-rule: transparent; } }
 .settings-page__keys { max-width: var(--ui-content-max); }
 
 /* Room for a column of names: the list stays while the part scrolls, and the tabs go. */
@@ -114,7 +112,11 @@ useAgentAction(updateMe, (params) => connection.value.call(calls.updateMe, {}, p
 }
 /* Under the tabs their line is the rule of the first section (Card.vue); the list, hidden here, stands between the two. */
 @container (max-width: 55.99rem) {
-  .settings-page__list + :deep(.ui-card), .settings-page__list + :deep(* .ui-card:first-child:not(.settings-page__list + * :not(:first-child) *)) { --ui-card-rule: transparent; --ui-card-lead: 0px; }
+  .settings-page__list + :deep(.ui-card), .settings-page__list + :deep(* .ui-card:first-child:not(.settings-page__list + * :not(:first-child) *)) {
+    --ui-card-rule: transparent;
+    /* Forced colours draw it all the same: there it keeps its distance. */
+    @media (forced-colors: none) { --ui-card-lead: 0px; }
+  }
 }
 /* A look with the head of the page in the margin has the tabs under the title there, one below the other: that is the list. */
 @container style(--ui-page-head: beside) {
