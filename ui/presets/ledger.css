@@ -68,7 +68,7 @@
   --ui-primary-active: light-dark(#0e3a25, #cfd9b8);
   --ui-on-primary: light-dark(#ffffff, #12261b);
 
-  --ui-raised: light-dark(#f1f6e8, #294737);
+  --ui-raised: light-dark(#f1f6e8, #223c2e);
   --ui-raised-line: light-dark(#7f9a78, #668b72);
 
   /* The inks of a book-keeper: red for what is owed, blue for what is under way, ochre for what falls due. */
