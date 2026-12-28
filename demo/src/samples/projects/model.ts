@@ -1,5 +1,9 @@
 // What Lathwork stores and what its reads answer. One unit runs through the whole application: the
 // working day. An issue is estimated in days, a cycle has a scope in days, a person has days a week.
+import type { DrivePlan } from '../../../../ui/agent/types'
+import type { AgentApproval } from '../../../../ui/blocks/AgentDock/approval'
+import type { ChatMessage } from '../../../../ui/blocks/AgentDock/dock'
+import type { AgentStep } from '../../../../ui/blocks/AgentDock/steps'
 import type { Day } from './days'
 
 export type Team = 'FW' | 'HW' | 'APP'
@@ -141,6 +145,17 @@ export interface Note { id: string; project: string; by: string; at: string; hea
 /** The bell: for information only. What needs an answer is in Today. */
 export interface Notice { id: string; title: string; body: string | null; route: string | null; /** Who did it, a person's id. */ by: string; createdAt: string; readAt: string | null }
 
+/** One line of the talk with the assistant. */
+export interface Message extends ChatMessage {
+  steps?: AgentStep[] | undefined
+  plan?: DrivePlan | undefined
+  approval?: AgentApproval | undefined
+  /** The question an answer is for: asked again it is answered anew. */
+  asked?: string
+  /** What is written after a yes, and who had the issue when it was asked. */
+  gives?: { issue: string; person: string; week: Day; from: string | null } | undefined
+}
+
 export interface Tables {
   people: Person[]
   projects: Project[]
@@ -152,6 +167,7 @@ export interface Tables {
   entries: Entry[]
   notes: Note[]
   notifications: Notice[]
+  conversation: Message[]
 }
 
 export interface ShownEntry extends Entry { byName: string }

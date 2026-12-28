@@ -4,10 +4,10 @@
 import { isApple } from '../../../../ui/shortcuts'
 import type { Story } from '../sample'
 import { messages } from './messages'
+import { german, told } from './told'
 
 type Said = Exclude<keyof typeof messages.en.projects.story, 'goal'>
-const texts = () => messages[document.documentElement.lang.startsWith('de') ? 'de' : 'en'].projects.story
-const say = (key: Said) => (): string => texts()[key].replace('{keys}', isApple() ? '⌘ Z' : texts() === messages.de.projects.story ? 'Strg Z' : 'Ctrl Z')
+const say = (key: Said) => (): string => told(`story.${key}`, { keys: isApple() ? '⌘ Z' : german() ? 'Strg Z' : 'Ctrl Z' })
 /** A finger holds a card before it carries it, and the timeline is a list. */
 const phone = (): boolean => matchMedia('(max-width: 40rem)').matches
 const byHand = (key: 'review' | 'hand' | 'undo') => (): string => say(phone() ? `${key}Phone` : key)()

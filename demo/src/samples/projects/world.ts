@@ -4,6 +4,7 @@
 import { worldOf } from '../../fake/world'
 import type { Shown, Tables } from './model'
 import { seedTables } from './seed'
+import { assistantCalls } from './server/assistant'
 import { issueCalls } from './server/issues'
 import { planCalls } from './server/plan'
 import { reads } from './server/reads'
@@ -17,6 +18,6 @@ export const world = worldOf<Tables, Shown>().define({
   seed: seedTables,
   tables,
   reads,
-  calls: { ...issueCalls, ...planCalls },
+  calls: { ...issueCalls, ...planCalls, ...assistantCalls },
 })
 export const { live, calls } = world

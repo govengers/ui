@@ -18,6 +18,7 @@ import { commandsIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import type { StoryRun } from '../story'
 import { issuesOf, open, to } from './areas'
+import Assistant from './Assistant.vue'
 import { provideDirectory } from './directory'
 import { marks } from './marks'
 import { provideNewIssue } from './newIssue'
@@ -57,6 +58,9 @@ const nav = computed<NavEntry[]>(() => {
 })
 
 const searching = ref(false)
+const assisting = ref(false)
+/** The assistant shows something on the page: it makes room meanwhile. */
+const showing = ref(false)
 const { isOpen: creating, given, open: create } = provideNewIssue()
 
 const groups = computed<PaletteGroup[]>(() => [
@@ -86,6 +90,7 @@ const account = computed<Account>(() => ({ name: me.value?.name ?? '', detail: t
 
 const commands = computed(() => [
   { id: 'new', label: t('projects.frame.newIssue'), icon: 'plus' as const, keys: 'c' as const, action: 'createIssue', run: () => create() },
+  { id: 'assistant', label: t(assisting.value ? 'projects.agent.close' : 'projects.agent.open'), icon: 'bot' as const, run: () => { assisting.value = !assisting.value } },
   ...commandsIn(account.value.menu),
 ])
 useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
@@ -96,15 +101,17 @@ useAgentAction({ name: 'createIssue', page: 'everywhere', description: 'Opens th
 </script>
 
 <template>
-  <AppShell :title="title" :nav="nav" :layout="look.shell" :account="account" remember="lathwork.nav">
+  <AppShell :title="title" :nav="nav" :layout="look.shell" :account="account" :dock-collapsed="showing" remember="lathwork.nav">
     <template #actions>
       <Button variant="ghost" :label="t('projects.frame.search')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
       <Button variant="ghost" :label="t('projects.frame.newIssue')" :aria-keyshortcuts="ariaKeys('c')" @click="create()"><template #icon><Icon name="plus" /></template></Button>
+      <Button variant="ghost" data-agent-open :label="t(assisting ? 'projects.agent.close' : 'projects.agent.open')" :aria-expanded="assisting" @click="assisting = !assisting"><template #icon><Icon name="bot" /></template></Button>
       <!-- News only: what needs an answer is in Today. -->
       <NotificationInbox :target="live.notifications" :count="live.notificationCount" :signs="({ byName }) => ({ by: { name: byName } })" :mark-read="calls.markNotificationRead" :mark-unread="calls.markNotificationUnread" :mark-all-read="calls.markAllNotificationsRead" />
     </template>
     <template #banners><ConnectionBanner /></template>
     <slot />
+    <template v-if="assisting" #dock><Assistant v-model:running="showing" @close="assisting = false" /></template>
   </AppShell>
   <CommandPalette v-model:open="searching" :groups="groups" :commands="commands" :nav="places" :placeholder="t('projects.frame.search')" @select="go" />
   <NewIssue v-model="creating" :given="given" />

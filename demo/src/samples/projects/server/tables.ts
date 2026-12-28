@@ -64,4 +64,6 @@ export const tables = {
   proposals: { fields: { phase: 'string', at: 'time' }, sort: ['at'] } satisfies Definition<'proposals'>,
   cycles: { fields: { number: 'int', state: { type: 'enum', enum: ['done', 'current', 'next'] } }, sort: ['number'] } satisfies Definition<'cycles'>,
   notifications: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'], show: showNotice } satisfies Definition<'notifications'>,
+  /** The talk with the assistant; what it would write stays here. */
+  conversation: { fields: { role: { type: 'enum', enum: ['user', 'agent'] }, text: { type: 'text', search: true }, createdAt: 'time' }, sort: ['createdAt'], item: ({ gives: _, ...message }) => message } satisfies Definition<'conversation'>,
 }

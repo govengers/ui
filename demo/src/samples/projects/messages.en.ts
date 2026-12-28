@@ -207,6 +207,23 @@ export const en = {
     rule: 'Lowest priority first, nothing that has begun or waits. A colleague with room takes it, else it waits a week.',
     apply: 'Apply {n} moves | Apply {n} move | Apply {n} moves', discard: 'Discard', none: 'There is nothing to move: everybody can do what is planned.',
   },
+  agent: {
+    name: 'Assistant', open: 'Open the assistant', close: 'Close the assistant', hint: 'It reads the issues, the plan and the workload, and asks before it changes anything.',
+    ask: { freeze: 'What stands between us and the radio freeze?', move: 'Show me how to move the pre-scan', room: 'Who has room this week?' },
+    did: {
+      phase: 'Read when {phase} ends', phaseNow: 'Reading when {phase} ends', issues: 'Checked what its issues wait for', issuesNow: 'Checking what its issues wait for', open: '{n} open | {n} open',
+      week: 'Added up the week of {name}', weekNow: 'Adding up the week of {name}', of: '{days} of {free}', load: 'Read the workload', loadNow: 'Reading the workload', issue: 'Read {id}', issueNow: 'Reading {id}', plan: 'Looked up the dates', planNow: 'Looking up the dates',
+    },
+    freeze: '{phase} ends {day}, and {n} issues are still open: | {phase} ends {day}, and {n} issue is still open: | {phase} ends {day}, and {n} issues are still open:', freezeNone: 'Nothing. {phase} ends {day}, and all of its issues are done.',
+    doing: 'in progress for {days}', review: 'in review by {name}', todo: 'not begun', waits: 'waits for {other} ({name}, due {day})', waitsPlain: 'waits for {other}',
+    work: 'That is {days} of work for {name}, who has {planned} planned this week and time for {free}.', give: '{id} can go to {name}, who has room for it.', fits: 'That fits into the week.',
+    assign: 'Assign {id} to {name}', person: 'Person', week: 'Week', days: 'Days', thisWeek: 'This week, {span}', gone: '{id} has been changed since. Ask once more.',
+    move: '{phase} is planned for {span}. On the timeline you can pull its bar; in its pane you see what follows before you save. I show you the pane.', moveGoal: 'Move {phase}',
+    later: 'This moves it by a week. Nothing is saved yet.', follows: 'Here it says what that does to the lab.', save: 'Move it saves the new dates, Put it back forgets them. Both can be undone.',
+    room: 'This week {n} people have room: | This week {n} person has room: | This week {n} people have room:', roomLine: '{name}, {days} of {free} free', roomNone: 'Nobody has room this week.', over: '{names} have more than fits. | {names} has more than fits. | {names} have more than fits.', toLoad: 'Open the workload',
+    issue: '{title}. {name}, {days}: {status}.', nobody: 'Nobody', unknown: 'I know no issue {id}.',
+    can: 'I can tell you\n\n- what stands in the way of a phase: “{freeze}”\n- who has room or too much: “{room}”\n- where an issue stands: “FW-214”\n\nand show you how a phase is moved.',
+  },
   story: {
     goal: 'Carry the radio freeze through a day, and still keep the date of the test lab',
     approve: 'Four things wait for you. Leyla’s change comes first: approve it, and it leaves the list.',
