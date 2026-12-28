@@ -102,7 +102,7 @@ texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts
 The parts are Cards, so the look decides whether they are boxes or sections under a rule. From 64rem on the details stand
 beside the rest. Where a look carries the titles of Cards in a margin (`--ui-card-title: beside`) all parts stand under each other
 and their titles in one line. On a phone the order is the same: figures, details, orders, activity, so that the number to call
-is on the first screen. A picture belongs to the details: over them, between a phone and 64rem beside them.
+is on the first screen. A picture belongs to the details: under them on a phone, beside them up to 64rem, over them from there.
 
 ## States
 

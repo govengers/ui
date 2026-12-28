@@ -146,11 +146,9 @@ useAgentAction(deleteCustomer, () => remove())
 <style scoped>
 .record, .details { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-grid-gap); align-items: start; }
 .details__picture { width: 100%; max-width: 24rem; aspect-ratio: 16 / 10; border-radius: var(--ui-radius-card); object-fit: cover; }
-/* Between a phone and two columns the picture stands beside the words, not over half of them. */
-@media (min-width: 40rem) and (max-width: 63.99rem) {
-  .details:has(> .details__picture) { grid-template-columns: minmax(0, 1fr) 17rem; }
-  .details__picture { order: 1; }
-}
+/* On a phone the number to call comes before the picture; from there to two columns the picture stands beside the words, not over half of them. */
+@media (max-width: 63.99rem) { .details__picture { order: 1; } }
+@media (min-width: 40rem) and (max-width: 63.99rem) { .details:has(> .details__picture) { grid-template-columns: minmax(0, 1fr) 17rem; } }
 /* Who they are stands beside the rest, as high as it is: the last row takes what is left. */
 @media (min-width: 64rem) {
   .record { grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem); grid-template-rows: auto auto 1fr; }
