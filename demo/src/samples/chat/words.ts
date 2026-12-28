@@ -2,12 +2,13 @@
 import { useI18n } from 'vue-i18n'
 import { formatDateTime, formatNumber } from '../../../../ui/format'
 import { labelOf } from './derive/search'
-import { firstName } from './derive/text'
+import { minutesOf } from './derive/talks'
+import { firstName, sentencesOf } from './derive/text'
 import { personOf, threadTitle } from './derive/places'
 import type { Entry, Reason } from './derive/catchup'
 import { state } from './state'
 import { dateOf, daysBefore, momentOf } from './time'
-import type { Conversation, FileItem, Id, Moment, Place } from './types'
+import type { Conversation, FileItem, Id, Message, Moment, Place } from './types'
 
 export function useWords() {
   const { t, locale } = useI18n()
@@ -64,6 +65,12 @@ export function useWords() {
     return t(conversation.kind === 'direct' && !first ? 'chat.talk.replyTo' : 'chat.talk.write', { name: where(conversation.id) })
   }
 
+  /** A message as one line of running text, where a list has no room for a table: else the question it asks, its files, how long a talk was. */
+  function line({ text, decision, files, call }: Message): string {
+    const talk = (): string => { const n = minutesOf(call!.seconds); return [t('chat.huddle.was', { n }, n), ...sentencesOf(call!.notes)].join('. ') }
+    return sentencesOf(text).join(' ') || decision?.title || files?.map((id) => state.files[id]?.name).filter(Boolean).join(', ') || (call === undefined ? '' : talk())
+  }
+
   /** Why it waits: "Asks you to approve 1,840.00 EUR by 10:00". */
   function why(reason: Reason): string {
     switch (reason.kind) {
@@ -80,7 +87,7 @@ export function useWords() {
   /** What the entry is about, for a toast: "Showcase 7: side panel cracked in transit". */
   const aboutOf = (entry: Pick<Entry, 'place' | 'item' | 'person'>): string => (entry.item.message !== undefined ? entry.person.name : titleOf(entry.place))
 
-  return { now, clock, day, date, when, at, begin, by, money, size, fromWhen, where, named, who, short, titleOf, readers, why, aboutOf }
+  return { now, clock, day, date, when, at, begin, by, money, size, fromWhen, where, named, who, short, titleOf, readers, line, why, aboutOf }
 }
 export type Words = ReturnType<typeof useWords>
 

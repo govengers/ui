@@ -1,8 +1,8 @@
 // A talk with Seun: it begins beside the conversation, goes on over other views, and leaves how long it was
 // and the notes.
 import { describe, expect, test } from 'bun:test'
-import { settle } from '../../../../../scripts/test/mount'
 import type { Ref } from 'vue'
+import { settle } from '../../../../../scripts/test/mount'
 import type { Showing } from '../../sample'
 import { openSample } from '../../testing'
 import { state } from '../state'
@@ -46,6 +46,9 @@ describe('a huddle', () => {
     await press(root, '.ui-pane-foot [data-action=leaveHuddle]')
     expect(pane(root) === undefined).toBe(true)
     expect(said(root.querySelector('.call'))).toBe('Huddle, 2 minutes, Seun and youPress tour Thursday 16:00.')
+    await router.push('/catch-up')
+    await settle(12)
+    expect(said(root.querySelector('main'))).toContain('You: Huddle, 2 minutes. Press tour Thursday 16:00.')
   })
 
   test('that nobody takes offers a message instead', async () => {

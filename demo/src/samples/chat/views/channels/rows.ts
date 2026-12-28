@@ -7,7 +7,6 @@ import type { TableColumn, TableGroup, TableSort } from '../../../../../../ui/Ta
 import { useTab } from '../../../../../../ui/Tabs/tabs'
 import { findRooms, isIn, roomsOf, type FoundRoom, type Room, type RoomView } from '../../derive/channels'
 import { passageOf } from '../../derive/search'
-import { sentencesOf } from '../../derive/text'
 import { state } from '../../state'
 import type { Message, Moment } from '../../types'
 import { useWords } from '../../words'
@@ -64,8 +63,7 @@ export function useRooms() {
 
   /** What was said, in one line without its marks: the sentence that holds the words, or the beginning. */
   function lineOf(message: Message): string {
-    const line = looked.value === '' ? sentencesOf(message.text).join(' ') : passageOf(message, looked.value)
-    return line || message.decision?.title || state.files[message.files?.[0] ?? '']?.name || (message.call === undefined ? '' : t('chat.list.talking'))
+    return (looked.value !== '' && passageOf(message, looked.value)) || words.line(message)
   }
   const messageOf = (row: Row): Message | undefined => row.said ?? row.last
   const saidBy = (row: Row): string => { const message = messageOf(row); return message === undefined ? '' : t('chat.person.says', { name: words.short(message.from), text: lineOf(message) }) }

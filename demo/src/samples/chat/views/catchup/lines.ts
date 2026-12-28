@@ -4,10 +4,10 @@ import type { IconName } from '../../../../../../ui/Icon/icons'
 import type { ListItem } from '../../../../../../ui/ItemList/items'
 import type { Entry, Following } from '../../derive/catchup'
 import { nameOf } from '../../derive/places'
-import { firstName, sentencesOf } from '../../derive/text'
+import { firstName } from '../../derive/text'
 import { placeIcon } from '../../marks'
 import { state } from '../../state'
-import type { Message, Moment } from '../../types'
+import type { Moment } from '../../types'
 import { useWords } from '../../words'
 
 export interface Row extends ListItem {
@@ -18,9 +18,6 @@ export interface Row extends ListItem {
   face?: string
 }
 
-/** What somebody wrote, as running text: a list has no room for a table. */
-const spoken = ({ text, decision, files }: Message): string => sentencesOf(text).join(' ') || decision?.title || files?.map((id) => state.files[id]?.name).filter(Boolean).join(', ') || ''
-
 export function useLines() {
   const { t } = useI18n()
   const words = useWords()
@@ -28,10 +25,10 @@ export function useLines() {
   function linesOf({ reason, place, message }: Entry): Pick<Row, 'wants' | 'about'> {
     switch (reason.kind) {
       case 'decide': case 'asks': return { wants: words.why(reason), about: words.titleOf(place) }
-      case 'named': return { wants: spoken(message), about: words.titleOf(place) }
-      case 'answered': return { wants: t('chat.person.says', { name: t('chat.person.you'), text: sentencesOf(reason.text).join(' ') }), about: words.why(reason) }
-      case 'decided': return { wants: message.decision?.title ?? spoken(message), about: words.why(reason) }
-      default: return { wants: spoken(message), about: words.why(reason) }
+      case 'named': return { wants: words.line(message), about: words.titleOf(place) }
+      case 'answered': return { wants: t('chat.person.says', { name: t('chat.person.you'), text: words.line(reason.own) }), about: words.why(reason) }
+      case 'decided': return { wants: message.decision?.title ?? words.line(message), about: words.why(reason) }
+      default: return { wants: words.line(message), about: words.why(reason) }
     }
   }
   const ofEntry = (entry: Entry): Row => ({ id: entry.id, title: entry.person.name, face: entry.person.name, end: words.when(entry.message.at), at: entry.message.at, unread: entry.unread > 0, ...linesOf(entry) })
@@ -42,7 +39,7 @@ export function useLines() {
     const icon: IconName = thread ? 'message-square' : placeIcon(state.conversations[place.conversation]!)
     return {
       id, icon, title: thread ? words.titleOf(place) : nameOf(state, place.conversation), end: words.when(message.at), at: message.at, unread: unread > 0,
-      wants: t('chat.person.says', { name: person.app ? person.name : firstName(person), text: spoken(message) }),
+      wants: t('chat.person.says', { name: person.app ? person.name : firstName(person), text: words.line(message) }),
       about: unread === 0 ? t('chat.catchUp.read') : t('chat.catchUp.news', unread),
     }
   }

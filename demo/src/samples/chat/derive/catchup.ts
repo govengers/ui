@@ -11,7 +11,7 @@ export type Reason =
   | { kind: 'direct'; count: number; guest: boolean }
   | { kind: 'returned'; at: Moment }
   | { kind: 'kept'; at: Moment | undefined }
-  | { kind: 'answered'; at: Moment; text: string }
+  | { kind: 'answered'; at: Moment; own: Message }
   | { kind: 'decided'; status: 'approved' | 'declined'; at: Moment }
 
 export interface Entry {
@@ -105,7 +105,7 @@ function whyAt(state: State, messages: readonly Message[]): { message: Message |
   if (decided?.decision?.decidedAt !== undefined && decided.decision.status !== 'open' && decided.decision.decidedAt >= (own?.at ?? '')) return { message: decided, reason: { kind: 'decided', status: decided.decision.status, at: decided.decision.decidedAt } }
   // Answered: the line shows who you answered, not yourself.
   const other = present.filter(({ from }) => from !== state.me).at(-1) ?? present.at(-1)
-  return { message: other, reason: own === undefined ? { kind: 'named' } : { kind: 'answered', at: own.at, text: own.text } }
+  return { message: other, reason: own === undefined ? { kind: 'named' } : { kind: 'answered', at: own.at, own } }
 }
 
 /** Channels and threads you follow that have news and do not wait for you already; the newest first. */
