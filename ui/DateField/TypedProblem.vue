@@ -1,12 +1,14 @@
 <script setup lang="ts">
-// Why what was typed cannot be taken, as Field writes its error.
+// What is said about a typed text: why it cannot be taken, as Field writes its error, and for those who do not
+// see the reading behind the text what it means.
 import Icon from '../Icon/Icon.vue'
 
-defineProps<{ id: string; text: string | undefined }>()
+defineProps<{ id: string; text: string | undefined; heard: string | undefined }>()
 </script>
 
 <template>
   <p v-if="text" :id="`${id}-problem`" class="ui-typed-problem" role="alert"><Icon name="circle-exclamation-point" size="sm" class="ui-typed-problem__sign" />{{ text }}</p>
+  <span class="ui-visually-hidden" role="status">{{ heard }}</span>
 </template>
 
 <style scoped>

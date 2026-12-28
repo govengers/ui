@@ -45,7 +45,7 @@ Do not load:
 |------|------|---------|-------|
 | `modelValue` | `string \| null` | `null` | v-model, `09:30`, 24 hours. `null` while the field is empty or holds no time |
 | `name` | `string` | none | always set it in a form |
-| `step` | `number` | `15` | minutes an arrow key adds or takes, to the next full step |
+| `step` | `number` | `15` | minutes an arrow key adds or takes, to the next full step; above 0 |
 | `placeholder`, `disabled`, `readonly`, `size` | as `Input` | | |
 
 ## Events
@@ -65,9 +65,9 @@ None.
 | Keys | What |
 |------|------|
 | `ArrowUp`, `ArrowDown` | later and earlier by `step`, over midnight too |
-| `PageUp`, `PageDown` | an hour |
+| `PageUp`, `PageDown` | an hour, the minutes stay |
 | `Enter` | takes what was typed, then sends the form |
-| `Escape` | puts back what stood there before |
+| `Escape` | puts back what stood there before the typing or the arrow keys |
 
 ## Texts
 
@@ -83,4 +83,5 @@ Fill it by its `name` with `09:30`: it is taken in every language.
 - `9` is nine in the morning. For the evening it is `21` or `9 pm`.
 - The first press selects the whole time, the next key replaces it. A phone shows its number pad where the clock has 24 hours,
   its keyboard where somebody has to write `pm`.
-- What is no time stays in the field and says so after leaving, as in `DateField`.
+- What is no time stays in the field and says so after leaving, as in `DateField`. An arrow key does not make one of it.
+- It also reads what the language of the page writes itself: `오후 9:30`.

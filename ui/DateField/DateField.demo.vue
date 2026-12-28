@@ -32,9 +32,9 @@ const born = ref<Day | null>('1987-05-04')
 const visit = ref<Day | null>(null)
 const free = (day: Day) => (weekdayOf(day) === 3 ? { label: 'Two technicians free', tone: 'success' as const } : undefined)
 
-// Opened on load, so that a picture shows what is in it.
+// Opened on load, so that one sees what is in it; not while somebody is typing already.
 const due = ref<InstanceType<typeof DateField> | null>(null)
-onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && void due.value?.open(), 300))
+onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && document.activeElement === document.body && void due.value?.open(), 300))
 </script>
 
 <template>
@@ -42,30 +42,30 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && voi
     <h2>The dates of an invoice</h2>
     <div class="pair">
       <Field label="Invoice date" required><DateField v-model="invoice.date" name="invoiceDate" /></Field>
-      <Field label="Due" :hint="time"><DateField ref="due" v-model="invoice.due" name="dueDate" :min="invoice.date ?? undefined" :choices="terms" /></Field>
+      <Field label="Due" :hint="time"><DateField ref="due" v-model="invoice.due" name="dueDate" :min="invoice.date ?? undefined" :after="invoice.date ?? undefined" :choices="terms" /></Field>
     </div>
   </section>
   <section>
-    <h2>In your own words</h2>
+    <h2>A reminder, in your own words</h2>
     <div class="one">
       <Field label="Remind me" hint="Try 1/3, +14, tomorrow or next fri"><DateField v-model="words" name="remindAt" :min="now" /></Field>
     </div>
   </section>
   <section>
-    <h2>A day that is closed, with the reason</h2>
+    <h2>Booking into a month that is still open</h2>
     <form class="one" v-bind="form">
       <Field label="Booking date" :error="errors['bookedOn']" :hint="booked" required><DateField v-model="entry" name="bookedOn" :blocked="closed" /></Field>
       <Button type="submit" variant="primary" data-action="book" :loading="busy">Book it</Button>
     </form>
   </section>
   <section>
-    <h2>A birthday, without the calendar</h2>
+    <h2>A date of birth, only typed</h2>
     <div class="one">
       <Field label="Date of birth"><DateField v-model="born" name="bornOn" :max="now" :calendar="false" autocomplete="bday" /></Field>
     </div>
   </section>
   <section>
-    <h2>What the days have to offer</h2>
+    <h2>A visit, on a day with somebody free</h2>
     <div class="one">
       <Field label="Visit of the technician"><DateField v-model="visit" name="visit" :min="now" :marks="free" week-numbers :first-day="1" /></Field>
     </div>
@@ -75,7 +75,7 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && voi
     <div class="row">
       <DateField v-model="invoice.date" size="sm" aria-label="Small" class="narrow" />
       <DateField v-model="invoice.date" aria-label="Medium" class="narrow" />
-      <DateField v-model="invoice.date" size="lg" aria-label="Large" class="narrow" />
+      <DateField v-model="invoice.date" size="lg" aria-label="Large" class="wider" />
       <DateField :model-value="invoice.date" disabled aria-label="Disabled" class="narrow" />
       <DateField :model-value="invoice.date" readonly aria-label="Read-only" class="narrow" />
     </div>
@@ -91,4 +91,5 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && voi
 .one > .ui-field { width: 100%; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
 .narrow { width: 11rem; }
+.wider { width: 13rem; }
 </style>

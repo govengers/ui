@@ -29,9 +29,9 @@ const emit = defineEmits<{ 'update:modelValue': [time: string | null] }>()
 const { t, locale } = useI18n()
 const attrs = useAttrs()
 const control = useTemplateRef<InstanceType<typeof Input>>('control')
-const { id, text, read, reading, problem, type, commit, put, on } = useTyped({
+const { id, text, read, reading, heard, problem, type, commit, step, enter, on } = useTyped({
   value: () => props.modelValue || null,
-  parse: parseTime,
+  parse: (typed) => parseTime(typed, locale.value),
   write: (time) => formatClock(time, locale.value),
   refuse: (time) => (time === undefined ? t('ui.timeUnknown', { example: formatClock('09:30', locale.value) }) : undefined),
   take: (time) => emit('update:modelValue', time),
@@ -41,16 +41,20 @@ const { id, text, read, reading, problem, type, commit, put, on } = useTyped({
 function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing) return
   if (event.key === 'Escape') return on.escape(event)
-  if (event.key === 'Enter') return commit()
-  const by = { ArrowUp: props.step, ArrowDown: -props.step, PageUp: 60, PageDown: -60 }[event.key]
+  if (event.key === 'Enter') return enter()
+  const full = props.step > 0 ? props.step : 15
+  const by = { ArrowUp: full, ArrowDown: -full, PageUp: 60, PageDown: -60 }[event.key]
   if (by === undefined || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || props.readonly || props.disabled) return
   event.preventDefault()
-  const [hours, minutes] = (read.value ?? '09:00').split(':').map(Number) as [number, number]
-  // To the next full step, round the clock.
-  const at = hours * 60 + minutes
-  const next = read.value === undefined ? at : (by > 0 ? Math.floor(at / by) + 1 : Math.ceil(at / -by) - 1) * Math.abs(by)
-  const minute = (next + 1440) % 1440
-  put(`${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`)
+  step(() => {
+    if (read.value === undefined) return '09:00'
+    const [hours, minutes] = read.value.split(':').map(Number) as [number, number]
+    const at = hours * 60 + minutes
+    // An hour keeps the minutes, a step goes to the next full one; round the clock.
+    const next = event.key.startsWith('Page') ? at + by : (by > 0 ? Math.floor(at / by) + 1 : Math.ceil(at / -by) - 1) * full
+    const minute = (next + 1440) % 1440
+    return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
+  })
 }
 
 /** The number pad of a phone has no colon and no "pm": it is for a clock with 24 hours, where 2115 says it all. */
@@ -81,7 +85,7 @@ defineExpose({ focus: () => control.value?.focus() })
     >
       <template v-if="reading" #suffix><span class="ui-time-field__reading" aria-hidden="true">{{ formatClock(reading, locale) }}</span></template>
     </Input>
-    <TypedProblem :id="id" :text="problem" />
+    <TypedProblem :id="id" :text="problem" :heard="heard && formatClock(heard, locale)" />
   </div>
 </template>
 

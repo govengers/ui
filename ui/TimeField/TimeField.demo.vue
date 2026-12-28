@@ -7,7 +7,13 @@ import { formatSpan } from '../format'
 const from = ref<string | null>('08:15')
 const to = ref<string | null>('16:45')
 const minutes = (time: string | null): number => (time ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) : 0)
-const shift = computed(() => (from.value && to.value ? `${formatSpan(((minutes(to.value) - minutes(from.value) + 1440) % 1440) * 60)}, half an hour of it a break` : 'Two times make a shift'))
+/** Over six hours at work half an hour is a break. */
+const shift = computed(() => {
+  if (!from.value || !to.value) return 'Fill in both times'
+  const there = (minutes(to.value) - minutes(from.value) + 1440) % 1440
+  const pause = there > 360 ? 30 : 0
+  return [`${formatSpan((there - pause) * 60)} worked`, pause ? `${pause} min break` : 'no break', minutes(to.value) < minutes(from.value) && 'ends the next day'].filter(Boolean).join(', ')
+})
 const call = ref<string | null>(null)
 </script>
 
@@ -21,7 +27,7 @@ const call = ref<string | null>(null)
     <p class="said">{{ shift }}</p>
   </section>
   <section>
-    <h2>As people write it</h2>
+    <h2>A call back, as people write it</h2>
     <div class="one"><Field label="Call back at" hint="Try 930, 9.30, 14 or 9 pm"><TimeField v-model="call" name="callAt" :step="5" /></Field></div>
   </section>
   <section>

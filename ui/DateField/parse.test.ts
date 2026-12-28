@@ -1,5 +1,6 @@
 // What people type for a day and a time, in German, English and Swedish order. Today is Monday, 28.12.2026.
 import { describe, expect, test } from 'bun:test'
+import { formatClock, formatDay } from '../dates'
 import { parseDay, parseTime } from './parse'
 
 const today = '2026-12-28'
@@ -73,4 +74,26 @@ describe('parseDay', () => {
 test('parseTime', () => {
   const read = (rows: Record<string, string | undefined>) => table(parseTime, rows)
   read({ '9': '09:00', '09': '09:00', '930': '09:30', '0930': '09:30', '9:30': '09:30', '9.30': '09:30', '9,30': '09:30', '21 Uhr': '21:00', '9h30': '09:30', '9 pm': '21:00', '930p': '21:30', '12 am': '00:00', '12pm': '12:00', '24:00': undefined, '9:75': undefined, '13 pm': undefined, '': undefined, 'nine': undefined })
+})
+
+test('a year of two digits that means this year is this year, also where the limit forbids it', () => {
+  const read = (text: string, more: object = {}) => parseDay(text, { locale: 'en', today: '2026-12-28', ...more })
+  // Tomorrow by mistake in a date of birth: said, not moved by a century.
+  expect(read('12/29/26', { max: '2026-12-28' })).toBe('2026-12-29')
+  expect(read('5/4/87', { max: '2026-12-28' })).toBe('1987-05-04')
+  expect(read('3/1/30', { max: '2026-12-28' })).toBe('1930-03-01')
+})
+
+test('a distance counts from the other end of a span, where there is one', () => {
+  const read = (text: string, more: object = {}) => parseDay(text, { locale: 'en', today: '2026-12-28', ...more })
+  expect(read('+14', { after: '2026-12-01' })).toBe('2026-12-15')
+  expect(read('-7', { before: '2026-12-31' })).toBe('2026-12-24')
+  expect([read('+14'), read('+14', { before: '2026-12-01' }), read('in 14 days', { after: '2026-12-01' })]).toEqual(['2027-01-11', '2027-01-11', '2027-01-11'])
+})
+
+test('what a field writes it can read again, in other alphabets and with their words for the half of the day', () => {
+  for (const locale of ['en', 'de', 'th-TH', 'ar-EG', 'fa-IR', 'ko-KR', 'ja-JP', 'es-MX', 'zh-TW']) {
+    expect([locale, parseDay(formatDay('2026-12-28', locale), { locale, today: '2026-12-28' })]).toEqual([locale, '2026-12-28'])
+    for (const time of ['09:30', '21:30', '00:05', '12:00']) expect([locale, parseTime(formatClock(time, locale), locale)]).toEqual([locale, time])
+  }
 })

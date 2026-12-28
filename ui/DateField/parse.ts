@@ -3,7 +3,7 @@
 //
 // The idea of one table of words per language is from frappe-ui, src/components/DatePicker/naturalDate.ts
 // (https://github.com/frappe/frappe-ui, MIT); the rules and the German table are our own.
-import { dayFrom, dayShape, daysBetween, endOf, isDay, monthNames, plus, startOf, today as now, weekdayNames, weekdayOf, type Day } from '../dates'
+import { dayFrom, dayShape, daysBetween, endOf, formatClock, isDay, monthNames, plus, startOf, today as now, weekdayNames, weekdayOf, type Day } from '../dates'
 import { fold } from '../listbox'
 
 export interface Reading {
@@ -15,7 +15,7 @@ export interface Reading {
   /** Without a year the nearest day between these is meant. */
   min?: Day | undefined
   max?: Day | undefined
-  /** The end of a span whose beginning is known: without a year the first day from here on. */
+  /** The end of a span whose beginning is known: without a year the first day from here on, and "+14" counts from it. */
   after?: Day | undefined
   /** Its beginning, while the end is known: the last day until here. */
   before?: Day | undefined
@@ -74,25 +74,32 @@ function named(text: string, names: readonly string[]): number | undefined {
   return index < 0 ? undefined : index + 1
 }
 
+/** ٢٨ is 28: the figures of every alphabet stand in tens. Without the invisible marks some languages write between them. */
+const latin = (text: string): string => text.replace(/[\u200e\u200f\u061c]/g, '').replace(/\p{Nd}/gu, (figure) => {
+  let zero = figure.codePointAt(0)!
+  while (/\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero--
+  return String((figure.codePointAt(0)! - zero) % 10)
+})
+
 export function parseDay(text: string, { locale, region = locale, today = now(), ...limits }: Reading): Day | undefined {
-  const typed = fold(text).replace(/(\d\.?)(?=\p{L}{3})/gu, '$1 ').replace(/[,\s]+/g, ' ').trim()
+  const typed = fold(latin(text)).replace(/(\d\.?)(?=\p{L}{3})/gu, '$1 ').replace(/[,\s]+/g, ' ').trim()
   if (typed === '') return undefined
   if (isDay(typed)) return typed
-  return said(typed, locale, today) ?? written(typed, locale, region, today, limits)
+  return said(typed, locale, today, limits) ?? written(typed, locale, region, today, limits)
 }
 
 /** In words, or as a distance from today. */
-function said(typed: string, locale: string, today: Day): Day | undefined {
+function said(typed: string, locale: string, today: Day, { after = today, before = today }: Pick<Reading, 'after' | 'before'>): Day | undefined {
   const parts = typed.split(' ')
   for (const table of tables(locale)) {
     if (Object.hasOwn(table.days, typed)) return plus(today, { days: table.days[typed]! })
     if (table.first.includes(typed)) return startOf(today, 'month')
     if (table.last.includes(typed)) return endOf(today, 'month')
 
-    // +14, -2w, + 3 months
+    // +14, -2w, + 3 months: from the other end of a span, where there is one
     const [, sign, amount, letter] = /^([+-]) ?(\d{1,4}) ?([a-z]*)$/.exec(typed) ?? []
     const unit = letter === '' ? 'days' : table.units[letter ?? '']
-    if (sign && unit) return plus(today, { [unit]: Number(`${sign}${amount}`) })
+    if (sign && unit) return plus(sign === '+' ? after : before, { [unit]: Number(`${sign}${amount}`) })
 
     // in 3 days, 3 days ago, vor 3 Tagen
     if (parts.length === 3) {
@@ -139,7 +146,9 @@ function written(typed: string, locale: string, region: string, today: Day, { mi
     const century = here - (here % 100)
     // Four years around, for the 29th of February.
     const years = year === undefined ? Array.from({ length: 9 }, (_, index) => here - 4 + index) : [century - 100, century, century + 100].map((start) => start + Number(year)).filter((each) => each <= here + 20)
-    return nearest(years.flatMap((each) => dayFrom(each, month, day) ?? []))
+    const days = years.flatMap((each) => dayFrom(each, month, day) ?? [])
+    // A year that was written and is about now is meant, also where a limit forbids it: the slip is said, not moved by a century.
+    return (year && days.find((each) => Math.abs(daysBetween(today, each)) < 366)) || nearest(days)
   }
   const inOrder = (order: string, first: string, second: string, year: string | undefined): Day | undefined => {
     const swapped = order === 'mdy'
@@ -182,12 +191,24 @@ function written(typed: string, locale: string, region: string, today: Day, { mi
 }
 
 /** What people type for a time: "9", "930", "9:30", "9.30", "9 pm", "21 Uhr". The answer is 'HH:mm'. */
-export function parseTime(text: string): string | undefined {
-  const typed = fold(text).replace(/\s+/g, '').replace(/uhr$|h$/, '')
+export function parseTime(text: string, locale = 'en'): string | undefined {
+  const typed = fold(latin(text)).replace(/\s+/g, '').replace(/uhr$|h$/, '')
   const [, hours, minutes = '0', half] = /^(\d{1,2})(?:[:.,h]?(\d{2}))?(a|am|a\.m\.|p|pm|p\.m\.)?$/.exec(typed) ?? []
-  if (hours === undefined || Number(minutes) > 59) return undefined
+  if (hours === undefined) return inWords(typed, locale)
+  if (Number(minutes) > 59) return undefined
   let hour = Number(hours)
   if (half && (hour < 1 || hour > 12)) return undefined
   if (half) hour = (hour % 12) + (half.startsWith('p') ? 12 : 0)
   return hour > 23 ? undefined : `${String(hour).padStart(2, '0')}:${minutes.padStart(2, '0')}`
+}
+
+/** "오후 9:30", "9:30 م": with the word the language of the page has for that half of the day, or that part of it. */
+function inWords(typed: string, locale: string): string | undefined {
+  for (let hour = 0; hour < 24; hour++) {
+    const two = String(hour).padStart(2, '0')
+    const word = fold(latin(formatClock(`${two}:00`, locale))).replace(/[\s\d:.]/g, '')
+    const [, hours, minutes = '00'] = word && typed.includes(word) ? /^(\d{1,2})(?:[:.]?([0-5]\d))?$/.exec(typed.replace(word, '')) ?? [] : []
+    if (hours && Number(hours) <= 12 && Number(hours) % 12 === hour % 12) return `${two}:${minutes}`
+  }
+  return undefined
 }

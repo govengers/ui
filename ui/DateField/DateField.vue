@@ -68,7 +68,7 @@ function refuse(day: Day | undefined): string | undefined {
   if (props.max && day > props.max) return `${t('ui.notAfter', { day: formatDay(props.max, region.value) })}.`
   return props.blocked?.(day)
 }
-const { id, text, read, reading, understood, problem, type, commit, put, on } = useTyped({
+const { id, text, read, reading, heard, understood, problem, type, commit, step, enter, choose: take, on } = useTyped({
   value: () => props.modelValue || null,
   parse: (typed) => parseDay(typed, { locale: locale.value, region: region.value, today: today.value, min: props.min, max: props.max, after: props.after, before: props.before }),
   write: (day) => formatDay(day, region.value),
@@ -89,7 +89,7 @@ const pattern = computed(() => {
 function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing) return
   if (event.key === 'Escape') return on.escape(event)
-  if (event.key === 'Enter') return commit()
+  if (event.key === 'Enter') return enter()
   if (event.key === 'ArrowDown' && event.altKey) {
     event.preventDefault()
     commit()
@@ -99,14 +99,16 @@ function onKeydown(event: KeyboardEvent): void {
   if (!by || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || props.readonly || props.disabled) return
   event.preventDefault()
   // From an empty field to today first; over the days that cannot be taken, a year at most.
-  let day = read.value === undefined ? today.value : plus(read.value, by)
-  for (let count = 0; count < 366 && props.blocked?.(day) !== undefined; count++) day = plus(day, { days: Object.values(by)[0]! })
-  if (refuse(day) === undefined) put(day)
+  step(() => {
+    let day = read.value === undefined ? today.value : plus(read.value, by)
+    for (let count = 0; count < 366 && props.blocked?.(day) !== undefined; count++) day = plus(day, { days: Object.values(by)[0]! })
+    return refuse(day) === undefined ? day : undefined
+  })
 }
 
 const shortcuts = computed(() => (props.choices ?? []).filter(({ day }) => refuse(day) === undefined))
 function choose(day: Day): void {
-  put(day)
+  take(day)
   popover.value?.close()
 }
 /** The calendar is made when somebody asks for it first: a table may hold a hundred of these fields. */
@@ -115,6 +117,7 @@ const root = ref<HTMLElement | null>(null)
 /** In a form on a phone the calendar has the edges of the field; under a long field it keeps its size. */
 const fits = ref(false)
 async function open(): Promise<void> {
+  if (!props.calendar || props.readonly || props.disabled) return
   made.value = true
   fits.value = (root.value?.offsetWidth ?? 0) < 400
   await nextTick()
@@ -130,7 +133,7 @@ defineExpose({
 
 <template>
   <div ref="root" class="ui-date-field" :class="attrs['class']" :style="attrs['style'] as string | undefined">
-    <Popover ref="popover" :label="t('ui.chooseDay')" :match-width="fits" @open="month?.focus()">
+    <Popover ref="popover" :label="t('ui.chooseDay')" :match-width="fits" whole @open="month?.focus()">
       <template #trigger="{ expanded }">
         <Input
           ref="control"
@@ -165,7 +168,7 @@ defineExpose({
         </div>
       </div>
     </Popover>
-    <TypedProblem :id="id" :text="problem" />
+    <TypedProblem :id="id" :text="problem" :heard="heard && formatDay(heard, locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })" />
   </div>
 </template>
 
@@ -181,6 +184,8 @@ defineExpose({
 /* Without the button, too, there is a first line for it to leave. */
 .ui-date-field__input :deep(.ui-input__affix)::before { height: var(--_h); content: ""; }
 .ui-date-field__input:has(.ui-date-field__open) :deep(.ui-input__affix) { min-width: var(--_h); }
+/* The sign stands free in its button: no more room before it, which a narrow field needs for the year. */
+.ui-date-field__input:has(.ui-date-field__open):not(:has(.ui-date-field__reading)) :deep(.ui-control__native) { padding-inline-end: 0; }
 @supports (field-sizing: content) {
   .ui-date-field__input:has(.ui-date-field__reading) :deep(.ui-control__native) { flex: 0 1 auto; min-width: 1.5rem; field-sizing: content; }
   .ui-date-field__input:has(.ui-date-field__reading) :deep(.ui-input__affix) { flex: 1; }

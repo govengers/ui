@@ -91,11 +91,12 @@ export function endOf(day: Day, unit: DayUnit, first: Weekday = 1): Day {
 }
 
 const formats = new Map<string, Intl.DateTimeFormat>()
-/** One per language and form: a month on the screen asks for 42, and making one is slow. In UTC, like `utc`: a laptop that travels keeps its days. */
+/** One per language and form: a month on the screen asks for 42, and making one is slow. In UTC, like `utc`: a laptop that travels keeps its days.
+    Gregorian everywhere, as a Day is: in Thailand Intl writes 2569, and nobody could type it back. */
 function format(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const key = `${locale} ${JSON.stringify(options)}`
   let known = formats.get(key)
-  if (!known) formats.set(key, known = new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }))
+  if (!known) formats.set(key, known = new Intl.DateTimeFormat(locale, { ...options, calendar: 'gregory', timeZone: 'UTC' }))
   return known
 }
 const utc = (day: Day): number => Date.parse(`${day}T12:00:00Z`)

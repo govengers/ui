@@ -212,7 +212,104 @@ test('TimeField reads a time and steps to the next full quarter', async () => {
     key(input(view), each)
     await settle(1)
   }
-  expect(view.value.value).toBe('23:45')
+  // An hour keeps the minutes, over midnight, too.
+  expect(view.value.value).toBe('00:30')
   await type(view, '25')
   expect([view.value.value, problem(view)?.replace(/\s/g, ' ')]).toEqual([null, 'This is no time. Write it like 9:30 AM.'])
+})
+
+test('a read-only date, and one without a calendar, opens none by the keyboard either', async () => {
+  for (const props of [{ readonly: true }, { disabled: true }, { calendar: false }]) {
+    const view = open({ modelValue: '2026-12-28', ...props })
+    await settle(1)
+    key(input(view), 'ArrowDown', { altKey: true })
+    await settle(2)
+    expect([view.root.querySelectorAll('.ui-calendar').length, view.sent]).toEqual([0, []])
+  }
+})
+
+test('an emptied field reads nothing: no old day beside it, and an arrow key begins today', async () => {
+  const told: (Day | null)[] = []
+  const view = open({ modelValue: '2027-03-01', onUnderstood: (day: Day | null) => told.push(day) })
+  await settle(1)
+  await type(view, '', false)
+  expect([view.root.querySelectorAll('.ui-date-field__reading').length, told]).toEqual([0, []])
+  key(input(view), 'ArrowUp')
+  await settle(1)
+  expect(view.value.value).toBe('2026-12-28')
+})
+
+test('an arrow key makes no day and no time out of what cannot be read', async () => {
+  for (const [component, text] of [[DateField, '99.99.'], [TimeField, '25']] as const) {
+    const view = open({}, component)
+    await settle(1)
+    await type(view, text, false)
+    key(input(view), 'ArrowDown')
+    await settle(1)
+    expect([input(view).value, view.value.value, problem(view)?.slice(0, 10)]).toEqual([text, null, 'This is no'])
+  }
+})
+
+test('Escape takes back what the arrow keys did, not what was pressed in the calendar', async () => {
+  const view = open({ modelValue: '08:15' }, TimeField)
+  await settle(1)
+  input(view).focus()
+  key(input(view), 'ArrowUp')
+  await settle(1)
+  expect(view.value.value).toBe('08:30')
+  expect(key(input(view), 'Escape').defaultPrevented).toBe(true)
+  await settle(1)
+  expect(view.value.value).toBe('08:15')
+  expect(key(input(view), 'Escape').defaultPrevented).toBe(false)
+  const date = open({ modelValue: '2026-12-28' })
+  await settle(1)
+  input(date).focus()
+  key(input(date), 'ArrowDown', { altKey: true })
+  await settle(2)
+  date.root.querySelector<HTMLButtonElement>('.ui-calendar [data-day="2026-12-30"]')!.click()
+  await settle(1)
+  input(date).focus()
+  expect(key(input(date), 'Escape').defaultPrevented).toBe(false)
+  expect(date.value.value).toBe('2026-12-30')
+})
+
+test('Page keys move a time by an hour and keep its minutes; a step of nothing is a quarter', async () => {
+  const view = open({ modelValue: '08:15', step: 0 }, TimeField)
+  await settle(1)
+  const seen: (string | null)[] = []
+  for (const each of ['PageUp', 'PageDown', 'PageDown', 'ArrowUp']) {
+    key(input(view), each)
+    await settle(1)
+    seen.push(view.value.value)
+  }
+  expect(seen).toEqual(['09:15', '08:15', '07:15', '07:30'])
+})
+
+test('the calendar opens on the chosen day, also after somebody looked at other months', async () => {
+  const view = open({ modelValue: '2026-12-28' })
+  await settle(1)
+  const button = view.root.querySelector('button')!
+  button.click()
+  await settle(2)
+  const title = (): string => view.root.querySelector('.ui-calendar__zoom')!.textContent!.trim()
+  view.root.querySelector<HTMLButtonElement>('[aria-label="Next month"]')!.click()
+  await settle(1)
+  expect(title()).toBe('January 2027')
+  key(view.root.querySelector('.ui-calendar__zoom')!, 'Escape')
+  button.click()
+  await settle(1)
+  button.click()
+  await settle(2)
+  expect(title()).toBe('December 2026')
+})
+
+test('what a short text means is told to those who do not see it, when the typing pauses', async () => {
+  const view = open()
+  await settle(1)
+  await type(view, 'next fri', false)
+  const status = (): string => view.root.querySelector('[role="status"]')!.textContent!
+  expect(status()).toBe('')
+  await Bun.sleep(700)
+  await settle(1)
+  expect(status()).toBe('Friday, January 1, 2027')
 })

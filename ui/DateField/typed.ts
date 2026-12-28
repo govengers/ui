@@ -1,7 +1,7 @@
 // A field somebody types into in their own way, and whose value is written one way: the text while
 // they type, what was read from it, and the reason when it cannot be taken. DateField and TimeField
 // are this with a parser each around an Input.
-import { computed, nextTick, onMounted, provide, ref, useAttrs, watch, type ShallowRef } from 'vue'
+import { computed, nextTick, onMounted, onScopeDispose, provide, ref, useAttrs, watch, type ShallowRef } from 'vue'
 import { fieldId, fieldKey, useField } from '../Field/field'
 import type Input from '../Input/Input.vue'
 
@@ -24,12 +24,22 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
   const left = ref(false)
 
   const text = computed(() => typed.value ?? (value() === null ? '' : write(value()!)))
-  const read = computed(() => (typed.value?.trim() ? parse(typed.value) : value() ?? undefined))
+  const read = computed(() => (typed.value === null ? value() ?? undefined : typed.value.trim() === '' ? undefined : parse(typed.value)))
   const wrong = computed(() => (text.value.trim() === '' ? undefined : refuse(read.value)))
   /** What leaving the field now would take. */
   const understood = computed(() => (typed.value !== null && wrong.value === undefined ? read.value : undefined))
   /** The same, to be seen beside an unfinished text: "next fri" is the 1st of January. */
   const reading = computed(() => (understood.value !== undefined && write(understood.value) !== typed.value?.trim() ? understood.value : undefined))
+
+  /** The same for those who do not see it, when the typing pauses: every letter would be another date. */
+  const heard = ref<string>()
+  let pause: ReturnType<typeof setTimeout> | undefined
+  watch(reading, (now) => {
+    clearTimeout(pause)
+    heard.value = undefined
+    if (now !== undefined) pause = setTimeout(() => (heard.value = now), 500)
+  })
+  onScopeDispose(() => clearTimeout(pause))
 
   const field = useField()
   const element = (): HTMLInputElement | null | undefined => control.value?.input
@@ -57,11 +67,20 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
 
   // Set from outside (a day pressed in the calendar, another record): what was typed is over.
   watch(value, (now) => {
+    if (now !== answer) came = answer = now // Another record, or another field computed it.
     if (now === null && wrong.value !== undefined) return // Our own answer to a text that cannot be taken.
     typed.value = null
     left.value = false
     select()
   }, { flush: 'sync' })
+
+  /** What stood there when somebody came, and what this field said last. */
+  let came = value()
+  let answer = value()
+  function give(next: string | null): void {
+    answer = next
+    if (next !== value()) take(next)
+  }
 
   function type(next: string | number | null): void {
     typed.value = String(next ?? '')
@@ -74,19 +93,31 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
     left.value = wrong.value !== undefined
     if (left.value) typed.value = typed.value.trim()
     else typed.value = null
-    if (taken !== value()) take(taken)
+    give(taken)
     select()
   }
-  /** A value by an arrow key. */
-  function put(next: string): void {
+  function put(next: string | null): void {
     typed.value = null
     left.value = false
-    if (next !== value()) take(next)
+    give(next)
     select()
   }
+  /** A value by an arrow key. Out of "99.99." none makes a date: it stays, and says what is wrong with it. */
+  function step(next: () => string | undefined): void {
+    if (read.value === undefined && text.value.trim() !== '') return commit()
+    const to = next()
+    if (to !== undefined) put(to)
+  }
+  /** Meant, not tried: Enter, and a day pressed in the calendar. Escape does not take it back. */
+  function enter(): void {
+    commit()
+    if (!left.value) came = answer
+  }
+  function choose(next: string): void {
+    put(next)
+    came = next
+  }
 
-  /** What stood there when somebody came. */
-  let came = value()
   const on = {
     focus(): void {
       if (typed.value === null) came = value()
@@ -100,15 +131,14 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
       event.preventDefault()
       input?.focus()
     },
-    /** Escape takes back what was typed; the next one closes the panel or the dialog around the field. */
+    /** Escape takes back what was typed or stepped to; the next one closes the panel or the dialog around the field. */
     escape(event: KeyboardEvent): void {
-      if (event.isComposing || typed.value === null) return
+      if (event.isComposing || (typed.value === null && value() === came)) return
       event.preventDefault()
       event.stopPropagation()
-      typed.value = null
-      left.value = false
-      if (value() !== came) take(came)
-      select()
+      put(came)
+      // Also where the page keeps its value: the next Escape is not ours.
+      void nextTick(() => (came = value()))
     },
   }
 
@@ -128,5 +158,5 @@ export function useTyped({ value, parse, write, refuse, take, control }: Typed) 
     note: ref(''),
     judge: () => undefined,
   })
-  return { id, text, read, reading, understood, problem, type, commit, put, on }
+  return { id, text, read, reading, heard, understood, problem, type, commit, step, enter, choose, on }
 }
