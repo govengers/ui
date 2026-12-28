@@ -74,7 +74,7 @@ test('a name has one ground, however it is typed, and the six are used alike', (
   expect(Math.min(...count.values())).toBeGreaterThan(10)
 })
 
-test('the letters hold 4.5:1 on all six grounds, the sign 3:1 on the grey one, in every look and both themes', () => {
+test('the letters hold 4.5:1 on all six grounds, a sign and a number even in quiet text on the grey one, in every look and both themes', () => {
   const root = join(import.meta.dir, '..')
   const base = readFileSync(join(root, 'tokens.css'), 'utf8')
   const css = readFileSync(join(import.meta.dir, 'Avatar.vue'), 'utf8')
@@ -82,7 +82,7 @@ test('the letters hold 4.5:1 on all six grounds, the sign 3:1 on the grey one, i
   const grey = /\.ui-avatar__disc \{[^}]*background: ([^;]+);/.exec(css)![1]!
   const low: string[] = []
   for (const preset of readdirSync(join(root, 'presets')).filter(file => file.endsWith('.css'))) {
-    const tokens = readTokens(`${base}\n${readFileSync(join(root, 'presets', preset), 'utf8')}`).set('--grey', grey)
+    const tokens = readTokens(`${base}\n${readFileSync(join(root, 'presets', preset), 'utf8')}`).set('--grey', grey.replace('currentColor', 'var(--ui-muted)'))
     for (let n = 1; n <= 6; n++) tokens.set(`--tone-${n}`, tone.replace('--_tone', `--ui-chart-${n}`))
     for (const scheme of ['light', 'dark'] as Scheme[]) {
       const measure = (ink: string, ground: string, least: number, under?: string) => {
@@ -90,7 +90,7 @@ test('the letters hold 4.5:1 on all six grounds, the sign 3:1 on the grey one, i
         if (ratio < least) low.push(`${preset} ${scheme} ${ground} ${ratio.toFixed(2)}`)
       }
       for (let n = 1; n <= 6; n++) measure('--ui-ink', `--tone-${n}`, 4.5)
-      for (const under of ['--ui-bg', '--ui-surface', '--ui-raised']) measure('--ui-ink-2', '--grey', 3, under)
+      for (const under of ['--ui-bg', '--ui-surface', '--ui-raised']) measure('--ui-muted', '--grey', 4.5, under)
     }
   }
   expect(low).toEqual([])

@@ -24,6 +24,7 @@ picture fades in over them, so a slow or a broken one leaves no hole.
 
 ## Use something else when
 
+- Several people in one place: [AvatarGroup](../AvatarGroup/AvatarGroup.md).
 - A symbol for a thing: [Icon](../Icon/Icon.md).
 - Something to press: a [Button](../Button/Button.md) with a `label` around it, for example as the
   trigger of [Menu](../Menu/Menu.md).
@@ -55,7 +56,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `name` | `string` | required | the whole name; initials, ground and accessible name come from it. Blank: a sign on grey |
+| `name` | `string` | required | the whole name; initials, ground and accessible name come from it. Blank: a sign on a tint of the text around it |
 | `src` | `string` | none | the picture; loaded when it comes near the screen. If it fails the initials stay |
 | `alt` | `string` | `name` | the accessible name, where it is another one; both blank: `ui.unknownPerson` |
 | `kind` | `person \| company \| agent` | `person` | round, square, square with the `bot` icon |
@@ -90,4 +91,6 @@ The root is `role="img"` with `aria-label` "<alt>, <status>", e.g. "Ada Lovelace
   bar at the side and on a photo. A shadow or an outline of your own on the disc is cut too.
 - A company's picture is shown whole, on `--ui-paper`; a person's is cropped to the disc. Give people square
   pictures with the face in the middle, twice the size they are shown in.
+- Something of yours lies over its end: set `--ui-avatar-covered` to that width around it, and the initials
+  stand in the middle of what is left (AvatarGroup does).
 - Not a button. An avatar that opens the user menu goes inside a `Button` with a `label`.

@@ -72,8 +72,8 @@ const label = computed(() => [props.alt?.trim() || props.name.trim() || t('ui.un
   width: 100%;
   height: 100%;
   border-radius: var(--ui-radius-pill);
-  background: color-mix(in srgb, var(--ui-ink) 9%, transparent);
-  color: var(--ui-ink-2);
+  /* From the text around it, so that it stands on a dark bar too. */
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 /* Square in every size, also in a look whose corners are half as wide as the small ones. */
 .ui-avatar:not([data-kind="person"]) .ui-avatar__disc { border-radius: min(var(--ui-radius-control), 26%); }
@@ -89,16 +89,19 @@ const label = computed(() => [props.alt?.trim() || props.name.trim() || t('ui.un
 .ui-avatar__disc[data-tone="6"] { --_tone: var(--ui-chart-6); }
 
 .ui-avatar__initials {
+  --ui-icon-md: calc(var(--_size) * 0.56);
   display: grid;
+  place-content: center;
   place-items: center;
   width: 100%;
   height: 100%;
+  /* In the middle of what is seen of the disc: AvatarGroup lays the next one over its end. */
+  padding-inline-end: var(--ui-avatar-covered, 0px);
   border-radius: inherit;
   font-weight: var(--ui-weight-medium);
   line-height: 1;
   user-select: none;
 }
-.ui-avatar__initials svg { width: 56%; height: 56%; }
 
 /* The picture lies over the letters, which go once it is there: it may be see-through. */
 .ui-avatar__image {
