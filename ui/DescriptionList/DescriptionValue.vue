@@ -76,5 +76,9 @@ async function close(focused: boolean): Promise<void> {
 .ui-description__actions { flex: none; display: flex; margin-block: calc((2rem - var(--ui-control-h-sm)) / 2); color: var(--ui-muted); opacity: var(--ui-description-actions, 1); transition: opacity var(--ui-duration-fast) var(--ui-ease); }
 .ui-description__actions:has([data-state="copied"], [data-state="failed"]) { opacity: 1; }
 @media (hover: none) { .ui-description { justify-content: space-between; } }
+/* A finger gets a whole target; the row stays as high as it is. */
+@media (pointer: coarse) {
+  .ui-description__value > a { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
+}
 @media print { .ui-description__actions { display: none; } }
 </style>
