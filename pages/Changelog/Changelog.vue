@@ -1,70 +1,139 @@
 <script setup lang="ts">
-// Changelog recipe (D62): every minor line of the parsed changelog, newest first, one Card per
-// line with its releases, their dates and groups. The running release carries a "Current" badge;
-// every release has an anchor (#v2-4-1) a WhatsNew link or a support answer can point at.
-import { computed } from 'vue'
+// Changelog recipe (D62): what changed in every version, newest first, for whom, and the way to try it.
+// A search and a choice of audience go through all of it; every release and every change has an address
+// (#v2-4-1, #v2-4-1-3) that a colleague or a support answer can point at.
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Badge from '../../ui/Badge/Badge.vue'
-import Card from '../../ui/Card/Card.vue'
+import { useRoute } from 'vue-router'
+import Button from '../../ui/Button/Button.vue'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
+import Input from '../../ui/Input/Input.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
-import { plainVersion, type ChangeGroup, type ReleaseLine } from '../../ui/changelog'
+import Select from '../../ui/Select/Select.vue'
+import { compareVersions, plainVersion, versionLine, type ReleaseLine } from '../../ui/changelog'
 import { formatDate } from '../../ui/format'
+import ReleaseNotes from './ReleaseNotes.vue'
+import { audiencesOf, changesOf, found, noted } from './entries'
 import { messages } from './messages'
 
 const props = defineProps<{
   /** parseChangelogs(files).lines, in a project from src/changelog.ts. */
   releases: readonly ReleaseLine[]
-  /** The running build, import.meta.env.VITE_APP_VERSION: its release gets the "Current" badge. */
+  /** The running build, import.meta.env.VITE_APP_VERSION: its release is the current one, and later ones are not there yet. */
   version?: string | undefined
+  /** The version the person saw last (`2.3` or `2.3.2`): what came after it is marked off as new. */
+  seen?: string | undefined
 }>()
 
+/** So many lines stand open; the older ones come with a press, a search or an address. */
+const open = 3
 const { t, locale } = useI18n({ useScope: 'global', messages })
-const groupLabels: Record<ChangeGroup, string> = { Features: 'ui.groupFeatures', Fixes: 'ui.groupFixes', Changes: 'ui.groupChanges', Security: 'ui.groupSecurity' }
-// `v2.4.1` (git describe) and `2.4.1-rc.1` badge the 2.4.1 release, as WhatsNew and UpdateHint read them.
+const route = useRoute()
+
+const lines = computed(() => noted(props.releases, props.version))
+const query = ref('')
+const audience = ref<string | null>(null)
+const audiences = computed(() => audiencesOf(lines.value).map((name) => ({ value: name, label: name })))
+const searching = computed(() => query.value.trim() !== '' || audience.value !== null)
+const hits = computed(() => found(lines.value, query.value, audience.value ?? undefined))
+const everything = ref(false)
+const shown = computed(() => (searching.value || everything.value ? hits.value : hits.value.slice(0, open)))
+const older = computed(() => lines.value.length - open)
+function clear(): void {
+  query.value = ''
+  audience.value = null
+}
+
 const current = computed(() => plainVersion(props.version))
-const anchor = (version: string): string => `v${version.replaceAll('.', '-')}`
-// Noon local time, so a date-only value never shows as the day before west of UTC.
-const day = (date: string): string => formatDate(`${date}T12:00:00`, locale.value)
+const running = computed(() => {
+  if (!current.value) return undefined
+  const date = lines.value.flatMap(({ releases }) => releases).find(({ version }) => version === current.value)?.date
+  return date ? t('help.changelog.running', { version: current.value, date: formatDate(`${date}T12:00:00`, locale.value) }) : t('help.changelog.runningOnly', { version: current.value })
+})
+/** The last release that is new to the person; nothing while all of them are, or none. */
+const upTo = computed(() => {
+  const seen = plainVersion(props.seen) ?? versionLine(props.seen)
+  if (!seen || searching.value) return undefined
+  const all = lines.value.flatMap(({ releases }) => releases.map(({ version }) => version))
+  // A line that was seen ("2.3") was seen with all its patches.
+  const news = all.filter((version) => compareVersions(seen.split('.').length === 2 ? versionLine(version)! : version, seen) > 0)
+  return news.length < all.length ? news.at(-1) : undefined
+})
+
+// ---- The address names a release or a change: it is brought on the page and into sight ----
+const target = computed(() => route.hash.slice(1))
+async function arrive(id: string): Promise<void> {
+  if (!lines.value.some((line) => id === line.id || id.startsWith(`${line.id}-`))) return
+  if (!document.getElementById(id)) {
+    clear()
+    everything.value = true
+    await nextTick()
+  }
+  document.getElementById(id)?.scrollIntoView({ block: 'start' })
+}
+watch(target, arrive, { flush: 'post' })
+onMounted(() => arrive(target.value))
 </script>
 
 <template>
-  <Page data-page="help.changelog" width="content">
-    <PageHeader :title="t('help.changelog.title')" :subtitle="t('help.changelog.subtitle')" />
-    <EmptyState v-if="releases.length === 0" icon="file" :title="t('help.changelog.empty')" />
-    <div v-else class="changelog">
-      <Card v-for="line in releases" :key="line.line" as="section" :title="`${line.line} - ${line.title}`">
-        <p v-if="line.intro" class="changelog__intro">{{ line.intro }}</p>
-        <article v-for="release in line.releases" :id="anchor(release.version)" :key="release.version" class="changelog__release">
-          <h3 class="changelog__version">
-            <a :href="`#${anchor(release.version)}`">{{ release.version }}</a>
-            <time :datetime="release.date" class="changelog__date">{{ day(release.date) }}</time>
-            <Badge v-if="release.version === current" variant="accent" size="sm">{{ t('help.changelog.current') }}</Badge>
-          </h3>
-          <template v-for="list in release.groups" :key="list.group">
-            <h4 class="changelog__group">{{ t(groupLabels[list.group]) }}</h4>
-            <ul class="changelog__items">
-              <li v-for="(item, index) in list.items" :key="index">{{ item }}</li>
-            </ul>
+  <Page data-page="help.changelog" class="changelog">
+    <PageHeader :title="t('help.changelog.title')" :subtitle="running" />
+    <EmptyState v-if="lines.length === 0" kind="first-use" :title="t('help.changelog.empty')" :description="t('help.changelog.emptyText')" />
+    <div v-else class="changelog__body">
+      <div class="changelog__notes">
+        <div class="changelog__find">
+          <Input v-model="query" type="search" name="changes" class="changelog__search" :aria-label="t('help.changelog.search')" :placeholder="t('help.changelog.search')" />
+          <Select v-if="audiences.length > 0" v-model="audience" name="audience" class="changelog__audience" :aria-label="t('help.changelog.audience')" :options="audiences" :none="t('help.changelog.everybody')" :placeholder="t('help.changelog.everybody')" />
+          <p class="changelog__count" role="status">{{ searching && hits.length > 0 ? t('help.changelog.found', { n: changesOf(hits).length }, changesOf(hits).length) : '' }}</p>
+        </div>
+        <section v-for="line in shown" :id="line.id" :key="line.id" class="changelog__line" :aria-labelledby="`${line.id}-title`">
+          <h2 :id="`${line.id}-title`" class="changelog__title">{{ line.title }} <span class="changelog__number">{{ line.line }}</span></h2>
+          <p v-if="line.intro" class="changelog__intro">{{ line.intro }}</p>
+          <template v-for="release in line.releases" :key="release.id">
+            <ReleaseNotes :release="release" :current="release.version === current" :query="query" :target="target" />
+            <p v-if="release.version === upTo" class="changelog__seen">{{ t('help.changelog.seen') }}</p>
           </template>
-        </article>
-      </Card>
+        </section>
+        <EmptyState v-if="hits.length === 0" class="changelog__nothing" kind="filtered" :query="query.trim() || undefined" :filters="audience ? [audience] : undefined">
+          <template #action><Button @click="clear">{{ t('ui.clearSearch') }}</Button></template>
+        </EmptyState>
+        <Button v-if="!searching && !everything && older > 0" class="changelog__older" @click="everything = true">{{ t('help.changelog.older', { n: older }, older) }}</Button>
+      </div>
+      <nav v-if="lines.length > 1" class="changelog__versions" :aria-label="t('help.changelog.versions')">
+        <RouterLink v-for="{ id, line, title } in lines" :key="id" :to="{ hash: `#${id}` }"><span>{{ line }}</span>{{ title }}</RouterLink>
+      </nav>
     </div>
   </Page>
 </template>
 
 <style scoped>
-.changelog { display: flex; flex-direction: column; gap: var(--ui-space-5); }
-.changelog__intro { color: var(--ui-ink-2); margin-bottom: var(--ui-space-3); }
-.changelog__release { scroll-margin-top: var(--ui-space-8); }
-.changelog__release + .changelog__release { margin-top: var(--ui-space-5); padding-top: var(--ui-space-5); border-top: var(--ui-border-width) solid var(--ui-border); }
-.changelog__version { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-3); font-size: var(--ui-text-md); }
-.changelog__version a { color: inherit; text-decoration: none; }
-@media (hover: hover) {
-  .changelog__version a:hover { text-decoration: underline; }
+.changelog { container-type: inline-size; }
+.changelog__notes { container-type: inline-size; min-width: 0; max-width: var(--ui-content-max); }
+.changelog__find { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); }
+.changelog__search { flex: 4 1 14rem; }
+.changelog__audience { flex: 1 1 11rem; }
+.changelog__count { flex-basis: 100%; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.changelog__count:empty { position: absolute; }
+
+.changelog__line { padding-block-start: var(--ui-space-8); scroll-margin-top: var(--ui-sticky-top); }
+.changelog__title { font-size: var(--ui-text-xl); line-height: var(--ui-leading-tight); text-wrap: balance; }
+.changelog__number { color: var(--ui-muted); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
+.changelog__intro { max-width: var(--ui-measure); margin-block-start: var(--ui-space-2); color: var(--ui-ink-2); line-height: var(--ui-leading); text-wrap: pretty; }
+.changelog__line > :deep(.release:not(:last-child, :has(+ .changelog__seen))) { border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.changelog__line:not(:last-of-type, :has(> .changelog__seen:last-child)) { border-block-end: var(--ui-border-width) solid var(--ui-border); }
+/* In place of the hairline that would stand there. */
+.changelog__seen { display: flex; align-items: center; gap: var(--ui-space-3); color: var(--ui-accent); font-size: var(--ui-text-sm); }
+.changelog__seen::before, .changelog__seen::after { content: ""; flex: 1; border-block-start: var(--ui-border-width) solid currentcolor; }
+.changelog__older, .changelog__nothing { margin-block-start: var(--ui-space-6); }
+
+/* On a wide page the versions stand beside the notes, all of them, also those that are folded. */
+.changelog__versions { display: none; }
+@container (min-width: 64rem) {
+  .changelog__body { display: grid; grid-template-columns: minmax(0, var(--ui-content-max)) minmax(0, 15rem); align-items: start; gap: var(--ui-space-10); }
+  .changelog__versions { position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-page-p)); display: grid; font-size: var(--ui-text-sm); }
+  .changelog__versions a { display: grid; grid-template-columns: 2.5rem 1fr; padding-block: var(--ui-space-1); color: var(--ui-ink-2); text-decoration: none; }
+  .changelog__versions a > span { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
 }
-.changelog__date { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); color: var(--ui-muted); }
-.changelog__group { margin-top: var(--ui-space-3); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-muted); }
-.changelog__items { display: flex; flex-direction: column; gap: var(--ui-space-1); margin: var(--ui-space-1) 0 0; padding-inline-start: var(--ui-space-5); }
+@media (hover: hover) { .changelog__versions a:hover { color: var(--ui-ink); text-decoration: underline; } }
 </style>

@@ -3,7 +3,7 @@
 // engine without latency (D69): the starter world, or an engine of another world given in `engine`.
 import { createApp, h, nextTick, shallowRef, type Component, type ShallowRef } from 'vue'
 import { createI18n } from 'vue-i18n'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { createLivePair, type LivePair } from '../../demo/src/api/runtime'
 import { livePlugin } from '../../demo/src/api/vue'
 import { createFakeEngine, type FakeEngine } from '../../demo/src/fake/engine'
@@ -19,6 +19,8 @@ export interface Mounted {
   /** The provided pair; put a new one in to switch identity. */
   pair: ShallowRef<LivePair>
   pairFor(identity: string): LivePair
+  /** To change the address under the piece. */
+  router: Router
   unmount(): void
 }
 
@@ -63,7 +65,7 @@ export function mount(component: Component, props: () => Record<string, unknown>
   // Vue drops an event of the millisecond in which its listener came, meant for one that is on its way
   // through the page: a test that presses right after mounting would press nothing, now and then.
   Bun.sleepSync(1)
-  return { root, engine, pair, pairFor, unmount }
+  return { root, engine, pair, pairFor, router, unmount }
 }
 
 /** Lets the fake engine answer (its timers run at 0 ms) and Vue render. */
