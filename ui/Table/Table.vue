@@ -129,6 +129,10 @@ const selecting = computed(() => selected.value.length > 0)
 /** Somebody went back into the toolbar, to look for more to tick: it has its place again and the bar stands at the foot, until nothing is ticked. */
 const looking = ref(false)
 const toolbar = useTemplateRef<HTMLElement>('toolbar')
+function lookForMore(): void {
+  looking.value = true
+  toolbar.value?.querySelector<HTMLElement>('input, button')?.focus()
+}
 const matchingToo = computed(() => (ticked.value === 'all' && (props.matching ?? 0) > props.rows.length ? props.matching : undefined))
 // All that match stay chosen from page to page, until one of them is unticked; also when the page comes back with it.
 watch([here, allMatching], ([keys, all]) => {
@@ -198,11 +202,11 @@ watch(() => props.error, (now) => {
 <template>
   <div ref="root" class="ui-table" :data-density="density" :data-frameless="frameless || undefined" :data-selectable="selectable || undefined" :data-opens="opens || undefined" :data-acts="$slots.actions ? '' : undefined" :data-grouped="groupBy !== undefined || undefined"
     :data-tiles="tiles() || undefined" :data-own-box="height !== undefined || undefined" :data-selecting="selecting ? place() : undefined" :style="{ '--_height': height, '--_acts': room, '--_beside': beside }" @keydown.esc="onEscape">
-    <div v-if="$slots.toolbar" ref="toolbar" class="ui-table__toolbar" @focusin="looking ||= selecting"><div class="ui-table__tools"><slot name="toolbar" /></div></div>
+    <div v-if="$slots.toolbar" ref="toolbar" class="ui-table__toolbar" @focusin="looking = selecting"><div class="ui-table__tools"><slot name="toolbar" /></div></div>
     <div ref="top" class="ui-table__top" :data-place="place()">
       <TablePhoneBar v-if="bar() && (rows.length > 0 || loading || selecting) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :when="bar() || 'narrow'" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="(selecting && (place() !== 'foot' || width <= 34)) || undefined" @sort="sort = $event" @all="toggleAll" />
       <Transition name="ui-table-bar">
-        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="rows.length" :matching="allMatching ? undefined : matchingToo" :alone="!phoneBar" :covers="place() === 'top'" @all="toggleAll" @matching="allMatching = true" @clear="clear" @look="toolbar?.querySelector<HTMLElement>('input, button')?.focus()">
+        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="rows.length" :matching="allMatching ? undefined : matchingToo" :alone="!phoneBar" :covers="place() === 'top'" @all="toggleAll" @matching="allMatching = true" @clear="clear" @look="lookForMore">
           <template v-if="$slots.selection" #words><slot name="selection" :selected="selected" :rows="tickedRows" :words /></template>
           <template v-if="$slots.bulk" #default><slot name="bulk" :selected="selected" :all-matching="allMatching" /></template>
         </SelectionBar>

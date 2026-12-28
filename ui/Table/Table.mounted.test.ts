@@ -273,7 +273,7 @@ test('whoever goes back into the toolbar while rows are ticked has it, by key or
 
 test('over a toolbar the bar goes on in words: all that are here, then all that match', async () => {
   const { state, view } = show({ selectable: true, selected: ['a'], matching: 90 }, { toolbar: () => h('input', { name: 'search' }), selection: (({ rows, words }: { rows: Customer[]; words: string }) => `${words}: ${rows.map((each) => each.owed).join('+')}`) as never })
-  const offers = () => [...view.root.querySelectorAll('.ui-selection-bar .ui-button')].map((button) => button.textContent!.trim())
+  const offers = () => [...view.root.querySelectorAll('.ui-selection-bar .ui-button:not(.ui-selection-bar__look)')].map((button) => button.textContent!.trim())
   expect([offers(), view.root.querySelector('.ui-selection-bar__words')!.textContent]).toEqual([['Select all 4', 'Clear'], '1 selected: 120'])
   view.root.querySelector<HTMLButtonElement>('.ui-selection-bar .ui-button')!.click()
   await nextTick()
