@@ -118,7 +118,8 @@ const change = computed(() => linkTo('agents.detail', { id: props.row.agent.id }
 .request { display: flex; flex-direction: column; min-block-size: 0; block-size: 100%; container-type: inline-size; }
 .scroll { flex: 1; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding: var(--ui-space-6) var(--desk-gutter); outline: none; }
 .who { display: flex; align-items: center; gap: var(--ui-space-3); font-size: var(--ui-text-sm); }
-.who > div { display: grid; }
+.who > div { display: grid; flex: 1 1 auto; min-inline-size: 0; }
+@container (max-width: 22rem) { .who > .mark { display: none; } }
 .open { margin-inline-start: auto; }
 /* In the bar where there is room for it, here on a phone. */
 .to-ask { display: none; }

@@ -54,4 +54,5 @@ tfoot > tr > * { border-block-end: 0; font-weight: var(--ui-weight-semibold); }
 .more { color: var(--ui-warning-ink); }
 .more span { display: block; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 @container (max-width: 34rem) { table { font-size: var(--ui-text-sm); } th, td { padding-inline-start: var(--ui-space-2); } }
+@container (max-width: 20rem) { table, thead th, .more span { font-size: var(--ui-text-xs); } th, td { padding-inline-start: var(--ui-space-1); } }
 </style>

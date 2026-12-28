@@ -46,7 +46,7 @@ dd { margin: 0; font-family: var(--ui-font-figures); }
 .last { font-weight: var(--ui-weight-bold); color: var(--ui-ink); }
 dd:has(.last) { color: var(--ui-ink-2); }
 .digits { max-inline-size: 22rem; }
-.digits :deep(input) { font-family: var(--ui-font-mono); inline-size: 6rem; }
+.digits :deep(.ui-input) { max-inline-size: 7rem; font-family: var(--ui-font-figures); }
 figure { margin: 0; }
 figcaption { margin-block-end: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 blockquote { margin: 0; padding: var(--ui-space-5) var(--ui-space-6); max-inline-size: 32rem; background: var(--ui-paper); color: var(--ui-on-paper); border: var(--ui-border-width) solid var(--ui-paper-line); font-size: var(--ui-text-sm); line-height: var(--ui-leading); }
