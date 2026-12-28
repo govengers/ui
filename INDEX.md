@@ -56,7 +56,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - ui/Meter: An amount against its limit as a bar, with what is too much and what a change would do (budget, quota, capacity)
 - ui/ProgressRing: One share of a whole as a ring with its percentage (donut, gauge, quota)
 - ui/ShareBar: One whole divided into its parts to scale, every amount as text, each part a filter if you like (breakdown, part of a whole)
-- ui/Sparkline: Small line without axes that shows the course of one number (mini chart, trend in a tile)
+- ui/Sparkline: The course of one number as a small line or bars without axes, to stand beside it (mini chart, trend in a tile)
 - ui/blocks/StatusTile: One key figure with its unit, change against a period, and state (kpi, stat card, metric, lamp)
 
 ## Overlays

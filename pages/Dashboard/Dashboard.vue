@@ -93,7 +93,7 @@ const statusVariant: Record<OrderStatus, 'neutral' | 'accent' | 'success' | 'war
       <StatusTile :label="t('home.dashboard.tiles.revenue')" :value="perDay.error.value ? '-' : revenue" :loading="perDay.loading.value">
         {{ t('home.dashboard.tiles.revenueNote') }}
         <Sparkline
-          v-if="days.length > 0 && !perDay.error.value" :values="days.map(day => day.revenue)" :tone="2"
+          v-if="days.length > 0 && !perDay.error.value" :values="days.map(day => day.revenue)"
           :label="t('home.dashboard.tiles.revenueCourse', { value: euro(days.at(-1)!.revenue) })"
         />
       </StatusTile>
