@@ -7,6 +7,7 @@ import { join, posix } from 'node:path'
 import { addressOf, home, repository } from '../../demo/src/site/files/prompts'
 import { foundation, type Contract, type Message } from '../contract'
 import type { Look } from '../../demo/src/looks'
+import { stillMissing } from '../not-here'
 import { lookData } from './looks'
 import { isPiece, read, type Collection, type Files } from './collection'
 
@@ -142,7 +143,7 @@ const textsOf = (messages: readonly Message[]): Item['meta']['messages'] => Obje
 export function registryFiles(collection: Collection, items: readonly Item[]): Files {
   const files: Files = new Map()
   const list = items.map(({ name, type, description, categories, meta: { page, intent, livewire } }) => ({ name, type, description, categories, meta: { page, livewire, intent } }))
-  files.set('r/registry.json', `${JSON.stringify({ $schema: 'https://ui.shadcn.com/schema/registry.json', name: 'govengers-ui', homepage: home, meta: { commit: collection.commit, repository }, items: list })}\n`)
+  files.set('r/registry.json', `${JSON.stringify({ $schema: 'https://ui.shadcn.com/schema/registry.json', name: 'govengers-ui', homepage: home, meta: { commit: collection.commit, repository, missing: stillMissing(collection.cards) }, items: list })}\n`)
   for (const each of items) {
     files.set(`r/${each.name}.json`, `${JSON.stringify(each, null, 1)}\n`)
     for (const asset of each.meta.assets ?? []) files.set(asset.address.slice(home.length), readFileSync(join(collection.root, asset.path)))

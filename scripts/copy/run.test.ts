@@ -56,7 +56,7 @@ describe('copy', () => {
     expect(has('src/ui/CopyButton/CopyButton.demo.vue')).toBe(false)
     expect(said).toMatch(/bun add .*vue-i18n@/)
     expect(said).toContain("import CopyButton from '@/ui/CopyButton/CopyButton.vue'")
-    expect(said).toContain('this project is not set up yet')
+    expect(said).toContain('patterns/adding-to-an-app-that-exists.md')
     expect(read('src/ui/INDEX.md')).toContain('| CopyButton |')
   })
 
@@ -91,6 +91,7 @@ describe('copy', () => {
   test('a name that is none, a flag that is none, a dry run', async () => {
     const { copy, has } = project({ 'package.json': '{}' })
     expect(await copy('Dropzone')).toEqual({ code: 1, said: expect.stringContaining('FileUpload') })
+    expect((await copy('Accordion')).said).toContain('take the native <details>')
     expect(await copy('start')).toEqual({ code: 1, said: expect.stringContaining('looks.md') })
     expect((await copy('Badge', '--force')).code).toBe(1)
     expect((await copy('Badge', '--dry')).said).toContain('Badge')

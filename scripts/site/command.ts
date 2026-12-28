@@ -22,7 +22,10 @@ async function get(address) {
 const source = {
   home,
   item: async name => /^[\\w-]+$/.test(name) ? (await get(\`\${home}r/\${name}.json\`))?.json() : undefined,
-  names: async () => (await (await get(\`\${home}r/registry.json\`)).json()).items.map(({ name, description, meta }) => ({ name, description, words: meta.intent })),
+  known: async () => {
+    const { items, meta: { missing } } = await (await get(\`\${home}r/registry.json\`)).json()
+    return { items: items.map(({ name, description, meta }) => ({ name, description, words: meta.intent })), missing }
+  },
   bytes: async address => new Uint8Array(await (await get(address)).arrayBuffer()),
 }
 

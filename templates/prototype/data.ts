@@ -7,23 +7,23 @@
 // More: https://govengers.github.io/ui/patterns/working-without-a-backend.md
 import { worldOf } from './world'
 
-export interface Person { id: string; name: string; email: string }
+export interface User { id: string; name: string; email: string }
 export interface StoredFile { id: string; name: string; size: number; type: string; status: 'ready' | 'scanning'; url: string | null; addedAt: string }
 
-interface Tables { people: Person[]; files: StoredFile[] }
+interface Tables { users: User[]; files: StoredFile[] }
 
 const { call, read, upload, define } = worldOf<Tables>()
 
 export const world = define({
   name: 'app',
-  user: { table: 'people', id: 'person-1' },
-  keep: ['people'],
+  user: { table: 'users', id: 'user-1' },
+  keep: ['users'],
   seed: ({ now }) => {
     const daysAgo = (days: number): string => new Date(now - days * 86_400_000).toISOString()
     return {
-      people: [
-        { id: 'person-1', name: 'Mirela Vuković', email: 'mirela@example.com' },
-        { id: 'person-2', name: 'Bo Lindqvist', email: 'bo@example.com' },
+      users: [
+        { id: 'user-1', name: 'Mirela Vuković', email: 'mirela@example.com' },
+        { id: 'user-2', name: 'Bo Lindqvist', email: 'bo@example.com' },
       ],
       files: [
         { id: 'file-1', name: 'Frame agreement 2026.pdf', size: 284_412, type: 'application/pdf', status: 'ready', url: null, addedAt: daysAgo(6) },
@@ -31,12 +31,12 @@ export const world = define({
     }
   },
   tables: {
-    people: { fields: { name: { type: 'string', search: true }, email: 'string' }, sort: ['name'] },
+    users: { fields: { name: { type: 'string', search: true }, email: 'string' }, sort: ['name'] },
     files: { fields: { name: { type: 'string', search: true }, size: 'int', status: { type: 'enum', enum: ['ready', 'scanning'] }, addedAt: 'time' }, sort: ['-addedAt'] },
   },
   reads: {
     /** Who is signed in. */
-    me: read(({ get, user }) => get('people', user)),
+    me: read(({ get, user }) => get('users', user)),
   },
   calls: {
     deleteFile: call({ removes: 'files', run: ({ remove }, { id }: { id: string }) => void remove('files', id) }),

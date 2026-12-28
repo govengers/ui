@@ -16,7 +16,6 @@ export function projectItems(collection: Collection): Item[] {
   const shapes = {
     prototype: [
       template('prototype/main.ts', 'src/main.ts'), template('prototype/App.vue', 'src/App.vue'), template('prototype/router.ts', 'src/router.ts'), template('prototype/Home.vue', 'src/pages/Home/Home.vue'),
-      template('prototype/api.ts', 'src/api/api.ts'), template('prototype/pair.ts', 'src/api/pair.ts'), template('prototype/data.ts', 'src/mock/data.ts'),
     ],
     livewire: [
       ...['main.ts', 'App.vue', 'session.ts', 'router.ts', 'LoginRoute.vue', 'changelog.ts'].map(file => template(`project/${file}`, `src/${file}`)),
@@ -42,7 +41,10 @@ export function projectItems(collection: Collection): Item[] {
     docsItem(collection),
     item(collection, {
       name: 'mock-server', description: 'A server that runs in the browser: lists, filters, calls and uploads over your own rows', categories: ['project'], page: 'patterns/working-without-a-backend.md',
-      files: [...engine.map(file => ({ path: `demo/src/fake/${file}.ts`, target: `src/mock/${file}.ts` })), ...['runtime.ts', 'vue.ts'].map(file => ({ path: `demo/src/api/${file}`, target: `src/api/${file}` }))],
+      files: [
+        template('prototype/data.ts', 'src/mock/data.ts'), template('prototype/api.ts', 'src/api/api.ts'), template('prototype/pair.ts', 'src/api/pair.ts'),
+        ...engine.map(file => ({ path: `demo/src/fake/${file}.ts`, target: `src/mock/${file}.ts` })), ...['runtime.ts', 'vue.ts'].map(file => ({ path: `demo/src/api/${file}`, target: `src/api/${file}` })),
+      ],
     }),
     shape('prototype', 'An application whose data lives in the browser until it has a server', ['mock-server']),
     shape('livewire', 'An application with sign-in and live data from a govengers/livewire server', []),

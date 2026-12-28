@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { home } from '../demo/src/site/files/prompts'
 import { run, type Source } from './copy/run'
+import { stillMissing } from './not-here'
 import { readCollection } from './site/collection'
 import { projectItems } from './site/project'
 import { registry, type Item } from './site/registry'
@@ -18,7 +19,7 @@ export function checkout(from = root): Source {
   return {
     home,
     item: async name => items.get(name),
-    names: async () => [...items.values()].map(({ name, description, meta }) => ({ name, description, words: meta.intent })),
+    known: async () => ({ items: [...items.values()].map(({ name, description, meta }) => ({ name, description, words: meta.intent })), missing: stillMissing(collection.cards) }),
     bytes: async address => readFileSync(join(from, address.slice(`${home}r/`.length))),
   }
 }

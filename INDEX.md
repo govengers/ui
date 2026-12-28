@@ -128,6 +128,7 @@ brackets, other words for it. The card `<Name>.md` in the folder is the contract
 - pages/SettingsPage*: Settings in tabs, each card with its own Save, and a danger zone (preferences, profile page, notification settings)
 
 ## Patterns
+- patterns/adding-to-an-app-that-exists.md: One piece on one page of an app with its own styles, without setting a whole project up (existing app, add to a project, migrate, main.ts)
 - patterns/adding-the-in-app-agent.md: Giving an application its own agent, on the page and on the server (assistant, chatbot, guide mode, drive mode)
 - patterns/building-a-form.md: Edit and create forms, their errors, and which control for which choice (validation, field errors, inline edit, edit form)
 - patterns/building-a-list-page.md: A list page from top to bottom, with its data flow, states and deleting (search and filter, table of records)

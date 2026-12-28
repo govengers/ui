@@ -14,7 +14,7 @@ Everything stands under https://govengers.github.io/ui/ as plain files:
 |------|-----|
 | `llms.txt` (13 KB) | every piece in one line, and what to take for what is not there |
 | `ui/<Name>.md`, `ui/blocks/<Name>.md`, `pages/<Name>.md` | one piece: when to take it, an example, props, slots, events, gotchas |
-| `patterns/<name>.md` | one task: `building-a-list-page`, `building-a-form`, `showing-live-data`, `working-without-a-backend`, `showing-figures` |
+| `patterns/<name>.md` | one task: `building-a-list-page`, `building-a-form`, `showing-live-data`, `working-without-a-backend`, `adding-to-an-app-that-exists`, `showing-figures` |
 | `looks.md`, `looks/<look>.md` | which look for whom; what goes with one |
 | `apps.md`, `apps/<name>.md` | whole sample applications: the pieces behind every view, the source |
 
@@ -46,11 +46,15 @@ The frame (`src/App.vue`) has the areas in `nav`, the most used first, and the p
 
 ## Add a piece
 
+To an app with its own styles that wants only this one: `patterns/adding-to-an-app-that-exists.md` first, it has the four
+places to change.
+
 1. Find it: `node copy.mjs list <word>` or `llms.txt`. Read its page; check "Use something else when".
 2. `node copy.mjs <Name...>`. What it needs comes along; no need to read those pages unless you call them.
 3. Use it as the example on its page does. Props and slots are those of the page, no others.
 4. It shows live data (`*`): pass the descriptors `live.x`, `calls.y`, `uploads.z` from `@/api/api` as props, never fetch in a
-   page. Missing ones are added in `src/mock/data.ts`; a server has them in the end.
+   page. Missing ones are added in `src/mock/data.ts`; without that folder and without a server, `node copy.mjs mock-server`
+   writes it.
 
 ## Build a page
 

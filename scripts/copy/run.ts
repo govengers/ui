@@ -10,9 +10,15 @@ export interface Source {
   /** The published site, for the addresses that are printed. */
   home: string
   item(name: string): Promise<Item | undefined>
-  /** Every name with the words people say for it. */
-  names(): Promise<{ name: string; description: string; words: string[] }[]>
+  known(): Promise<Known>
   bytes(address: string): Promise<Uint8Array>
+}
+
+export interface Known {
+  /** Every name with the words people say for it. */
+  items: { name: string; description: string; words: string[] }[]
+  /** What there is no piece for, by the words of other collections, and what to take instead. */
+  missing: { words: string[]; use: string }[]
 }
 
 const help = `Copies pieces of govengers/ui into a Vue project.
@@ -156,9 +162,10 @@ function nextSteps({ source, project, items, wanted, start, look, added, as, are
     return steps
   }
   if (added.packages.length > 0) steps.push(`${tool} ${added.packages.join(' ')}`)
-  if (!main.includes('ui/tokens.css')) steps.push(`src/main.ts does not load the styles: this project is not set up yet. node copy.mjs start <look> does it, and leaves what is there`)
+  const bare = !main.includes('ui/tokens.css')
+  if (bare) steps.push(`src/main.ts does not load the styles yet. Only these pieces in an app with its own look: ${source.home}patterns/adding-to-an-app-that-exists.md has the lines. The whole app in one look: node copy.mjs start <look>, which leaves what is there`)
   if (wanted[0] === 'look') return steps
-  if (look && wanted[0] === `look-${look}`) {
+  if (look && wanted[0] === `look-${look}` && !bare) {
     steps.push(`src/main.ts: import './ui/fonts/${look}.css' and, after it, './ui/presets/${look}.css' in place of the look that is there; AppShell takes layout="${items.at(-1)!.meta.fill?.['LAYOUT'] ?? 'bar'}"`)
     return steps
   }
@@ -176,20 +183,24 @@ function nextSteps({ source, project, items, wanted, start, look, added, as, are
 /** What a recipe reads and calls: `live.customers`, `calls.createCustomer`. */
 const needed = (item: Item): string[] => [...new Set(item.files.filter(({ content }) => content.includes("from '@/api/api'")).flatMap(({ content }) => content.replace(/\/\/.*$/gm, '').match(/\b(?:live|calls|uploads|downloads)(?:\.[a-zA-Z]+|\['[\w.]+'\])/g) ?? []))].sort()
 
-/** Names that a word fits, by name first. */
-async function fitting(source: Source, word: string): Promise<{ name: string; description: string }[]> {
+/** What a word fits, by name first: pieces, and what to take where there is none. */
+async function fitting(source: Source, word: string): Promise<string[]> {
   const said = word.toLowerCase()
-  const all = await source.names()
-  const name = all.filter(each => each.name.toLowerCase().includes(said) || said.includes(each.name.toLowerCase()))
-  return [...name, ...all.filter(each => !name.includes(each) && [each.description, ...each.words].some(text => text.toLowerCase().includes(said)))]
+  const { items, missing } = await source.known()
+  const name = items.filter(each => each.name.toLowerCase().includes(said) || said.includes(each.name.toLowerCase()))
+  const like = items.filter(each => !name.includes(each) && [each.description, ...each.words].some(text => text.toLowerCase().includes(said)))
+  return [
+    ...missing.filter(({ words }) => words.some(each => each.replaceAll(' ', '').includes(said.replaceAll(' ', '')))).map(({ words, use }) => `no piece for ${words[0]}, take ${use.replaceAll('`', '')}`),
+    ...[...name, ...like].map(each => `${each.name}: ${each.description}`),
+  ]
 }
 
 async function meant(source: Source, name: string): Promise<string> {
   const near = await fitting(source, name.replace(/^(look|project)-/, ''))
-  return `there is no "${name.replace(/^look-/, 'look ')}"${near.length > 0 ? `; did you mean ${near.slice(0, 4).map(each => each.name).join(', ')}?` : `. node copy.mjs list names all, ${source.home}llms.txt says what to take for what is not here`}`
+  return [`there is no "${name.replace(/^look-/, 'look ')}"`, ...(near.length > 0 ? near.slice(0, 4).map(each => `  ${each}`) : [`  node copy.mjs list names all, ${source.home}llms.txt says what to take for what is not here`])].join('\n')
 }
 
 async function list(source: Source, word: string, print: (line: string) => void): Promise<void> {
-  const found = word === '' ? await source.names() : await fitting(source, word)
-  print(found.length === 0 ? `nothing fits "${word}"` : found.map(each => `${each.name}: ${each.description}`).join('\n'))
+  const found = word === '' ? (await source.known()).items.map(({ name, description }) => `${name}: ${description}`) : await fitting(source, word)
+  print(found.length === 0 ? `nothing fits "${word}"` : found.join('\n'))
 }

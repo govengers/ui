@@ -16,9 +16,8 @@ rows you write yourself. Pages cannot tell the two apart: lists filter, sort, se
 open list at once, a refusal comes back with its field errors. So a product can be built and clicked through before its
 backend exists, and nothing of it is thrown away.
 
-`node copy.mjs start <look>` sets this up. In a project that has none yet, `node copy.mjs mock-server` writes
-`src/mock/` and the two files of `src/api/` that livewire's generator would write; `api.ts`, `pair.ts` and `data.ts`
-are then taken from `r/project-prototype.json`.
+`node copy.mjs start <look>` sets this up. In an app that is there already, `node copy.mjs mock-server` writes the same
+files, and [Adding pieces to an app that exists](adding-to-an-app-that-exists.md) has the lines for `main.ts`.
 
 | File | What | Yours? |
 |------|------|--------|
@@ -29,68 +28,72 @@ are then taken from `r/project-prototype.json`.
 
 ## A kind of record
 
-Four places in `data.ts`. This is all that `ListPage --as supplier,suppliers` asks for:
+Four places in `data.ts`. With this in it, `node copy.mjs ListPage --as client,clients` type-checks and runs as copied;
+for other records, the fields change here and in the copied page:
 
 ```ts
-import { email, nonEmpty, oneOf, type Body } from './rules'
+import { email, nonEmpty, oneOf, optional, stringList, type Body } from './rules'
 import { worldOf, type Filter } from './world'
 
-// 1. The record, and what the pages see of it: with the name behind an id.
-const supplierStates = ['active', 'onHold'] as const
-export type SupplierStatus = (typeof supplierStates)[number]
-interface StoredSupplier { id: string; name: string; email: string; status: SupplierStatus; ownerId: string; spend: number; createdAt: string }
-export interface Supplier extends StoredSupplier { owner: string }
-export type SuppliersFilter = Filter<Supplier>
-const newSupplier = { name: nonEmpty, email, status: oneOf(supplierStates) }
-export type CreateSupplier = Body<typeof newSupplier>
+export interface User { id: string; name: string; email: string }
 
-interface Tables { people: { id: string; name: string }[]; suppliers: StoredSupplier[] }
+// 1. The record as it is stored, and as the pages see it: with what other rows say about it.
+const clientStates = ['active', 'onHold', 'churned'] as const
+export type ClientStatus = (typeof clientStates)[number]
+interface StoredClient { id: string; name: string; email: string; country: string; status: ClientStatus; tags: string[]; owner: string; createdAt: string }
+export interface Client extends StoredClient { revenue: number }
+export type ClientsFilter = Filter<Client>
+const newClient = { name: nonEmpty, email, country: nonEmpty, status: oneOf(clientStates), tags: optional(stringList) }
+export type CreateClient = Body<typeof newClient>
+
+interface Tables { users: User[]; clients: StoredClient[]; invoices: { id: string; clientId: string; net: number }[] }
 // The second type names the tables that show more than they store.
-const { call, read, define } = worldOf<Tables, { suppliers: Supplier }>()
+const { call, read, define } = worldOf<Tables, { clients: Client }>()
 
 export const world = define({
   name: 'app',
-  user: { table: 'people', id: 'person-1' },
-  keep: ['people'],
+  user: { table: 'users', id: 'user-1' },
+  keep: ['users'],
   // 2. The first rows, the same after every reload. Dates count back from `now`.
   seed: ({ now }) => ({
-    people: [{ id: 'person-1', name: 'Mirela Vuković' }],
-    suppliers: [
-      { id: 'supplier-1', name: 'Papierhandel Söllner', email: 'order@soellner.example', status: 'active', ownerId: 'person-1', spend: 18_240.55, createdAt: new Date(now - 90 * 86_400_000).toISOString() },
+    users: [{ id: 'user-1', name: 'Mirela Vuković', email: 'mirela@example.com' }],
+    clients: [
+      { id: 'client-1', name: 'Papierhandel Söllner', email: 'post@soellner.example', country: 'DE', status: 'active', tags: ['partner'], owner: 'user-1', createdAt: new Date(now - 90 * 86_400_000).toISOString() },
     ],
+    invoices: [{ id: 'invoice-1', clientId: 'client-1', net: 18_240.55 }, { id: 'invoice-2', clientId: 'client-1', net: 960 }],
   }),
   tables: {
-    people: { fields: { name: { type: 'string', search: true } }, sort: ['name'] },
+    users: { fields: { name: { type: 'string', search: true }, email: 'string' }, sort: ['name'] },
     // 3. What a list may filter, sort and search by, and how a row gets what it does not store.
-    suppliers: {
-      fields: { name: { type: 'string', search: true }, email: 'string', status: { type: 'enum', enum: supplierStates }, owner: 'string', spend: 'float', createdAt: 'time' },
+    clients: {
+      fields: { name: { type: 'string', search: true }, email: { type: 'string', search: true }, country: 'string', status: { type: 'enum', enum: clientStates }, tags: 'stringArray', owner: 'string', revenue: 'float', createdAt: 'time' },
       sort: ['-createdAt'],
-      show: ({ tables }) => supplier => ({ ...supplier, owner: tables.people.find(person => person.id === supplier.ownerId)?.name ?? '' }),
+      show: ({ tables }) => client => ({ ...client, revenue: tables.invoices.reduce((sum, { clientId, net }) => (clientId === client.id ? sum + net : sum), 0) }),
     },
   },
   reads: {
+    me: read(({ get, user }) => get('users', user)),
     // A sum belongs to the server: a page never adds up a list, it sees one page of it.
-    spend: read(({ tables }) => ({ total: tables.suppliers.reduce((sum, { spend }) => sum + spend, 0) })),
+    billed: read(({ tables }) => ({ net: tables.invoices.reduce((sum, { net }) => sum + net, 0) })),
   },
   // 4. What changes it. The body is checked by its rules; a broken one comes back at its field.
   calls: {
-    createSupplier: call({
-      upserts: 'suppliers', body: newSupplier,
-      run: (context, _: object, body) => {
-        const { id } = context.insert('suppliers', { id: context.id(), ...body, ownerId: context.user, spend: 0, createdAt: context.now() })
-        return context.shown('suppliers', id)
-      },
+    createClient: call({
+      upserts: 'clients', body: newClient,
+      run: (context, _: object, body) => context.shown('clients', context.insert('clients', { id: context.id(), tags: [], ...body, owner: context.user, createdAt: context.now() }).id),
     }),
-    deleteSupplier: call({ removes: 'suppliers', run: (context, { id }: { id: string }) => void context.remove('suppliers', id) }),
+    deleteClient: call({ removes: 'clients', run: (context, { id }: { id: string }) => void context.remove('clients', id) }),
   },
 })
 
 export const { live, calls, uploads, downloads } = world
 ```
 
-Each table gives five reads and a download by itself: `live.suppliers` (the list), `live['suppliers.item']` (one, by
-`{ id }`), `live['suppliers.distinct']` (values with their counts, for facets and tabs), `live['suppliers.facets']` when it
-names `facets`, `live['suppliers.presence']` when it names `presence`, and `downloads.suppliers`.
+`me` belongs to the frame, `users` to every page that shows a person: keep both.
+
+Each table gives five reads and a download by itself: `live.clients` (the list), `live['clients.item']` (one, by
+`{ id }`), `live['clients.distinct']` (values with their counts, for facets and tabs), `live['clients.facets']` when it
+names `facets`, `live['clients.presence']` when it names `presence`, and `downloads.clients`.
 
 - Field types: `string`, `text`, `int`, `float`, `bool`, `time`, `enum` (with its values), `stringArray`. `{ type, search: true }`
   joins the search; `filter: false` and `sort: false` take a field out of them.
