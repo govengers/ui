@@ -195,8 +195,6 @@ function goOn(notice?: Element): void {
 /* On a small one, or with large letters, the notice is taller than the bar, and the Button goes under the words. */
 @container (max-width: 20rem) {
   .ui-connection__place { --_under: min(100 * var(--_banner), var(--_top)); --_past: calc(var(--ui-page-p) - var(--ui-space-1)); height: calc(var(--_top) + var(--_past)); }
-}
-@container (max-width: 17rem) {
   .ui-connection__notice:not([data-small]) { flex-wrap: wrap; row-gap: var(--ui-space-1); padding-inline-start: var(--ui-space-3); }
   .ui-connection__text { flex-basis: 60%; }
   .ui-connection__act { order: 1; }
