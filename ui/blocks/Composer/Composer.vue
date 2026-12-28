@@ -8,13 +8,13 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import type { IconName } from '../../Icon/icons'
-import Menu, { type MenuItem } from '../../Menu/Menu.vue'
+import Menu from '../../Menu/Menu.vue'
 import { formatNumber } from '../../format'
 import { format, type Format, type Replacement } from '../Markdown/editing'
 import ComposerChips from './ComposerChips.vue'
 import ComposerList from './ComposerList.vue'
 import ComposerTools, { type ComposerTool } from './ComposerTools.vue'
-import type { ComposerChip, ComposerMessage, ComposerTrigger } from './composer'
+import type { ComposerChip, ComposerSend, ComposerSendOption, ComposerTrigger } from './composer'
 import { useFiles } from './files'
 import { useSending } from './sending'
 import { useSigns } from './signs'
@@ -23,7 +23,11 @@ const props = withDefaults(defineProps<{
   /** Who reads it: "Message #deliveries", "Reply to Leyla Sandkamp". The field's name and placeholder. */
   label: string
   /** Sends. The text stays until the promise is answered; when it rejects, it stays with the reason. */
-  send: (message: ComposerMessage) => unknown
+  send: ComposerSend
+  /** What holds when Send is pressed and has to stay with the message while it waits: the mode of an agent. It comes back as `message.stamp`. */
+  stamp?: unknown
+  /** A message needs words: a file or a record alone is not sent. */
+  requireText?: boolean | undefined
   /** The name of the call behind `send`, for the agent. */
   action?: string | undefined
   /** The field's `name`. */
@@ -43,7 +47,9 @@ const props = withDefaults(defineProps<{
   /** Buttons and keys for markdown. */
   formats?: readonly Format[] | undefined
   /** Other ways to send, behind an arrow beside Send: "Send and close". */
-  sendOptions?: MenuItem[] | undefined
+  sendOptions?: readonly ComposerSendOption[] | undefined
+  /** On a touch screen the tools stay while nobody writes: one of them says something that counts. */
+  unfolded?: boolean | undefined
   /** Keeps what was written in this browser tab, under this key: the conversation. */
   draftKey?: string | undefined
   /** An existing message is changed: Save and Cancel instead of Send, Escape gives up. */
@@ -75,11 +81,11 @@ const id = useId()
 const form = ref<HTMLElement | null>(null)
 const field = ref<HTMLTextAreaElement | null>(null)
 const picker = ref<HTMLInputElement | null>(null)
-const { open, active, look, close, choose, onListKey } = useSigns(field, () => props.triggers ?? [], replace)
+const { open, active, late, look, close, choose, onListKey } = useSigns(field, () => props.triggers ?? [], replace)
 const { over: dropping, on: drops, picked } = useFiles(form, field, () => props.attach !== undefined && props.attach !== false, (files) => emit('files', files))
 
-const { busy, stopping, failure, waiting, later, over, blank, submit, press, halt, release, reopen } = useSending({
-  text, chips, field, form, send: (message) => props.send(message), stop: () => props.stop, answering: () => props.answering === true, hold: () => props.hold === true,
+const { busy, stopping, failure, waiting, leaving, later, over, blank, submit, press, halt, release, reopen, discard, takeBack } = useSending({
+  text, chips, field, form, send: (message) => props.send(message), stamp: () => props.stamp, wordy: () => props.requireText === true, closed: () => !!props.closed, stop: () => props.stop, answering: () => props.answering === true, hold: () => props.hold === true,
   offline: () => props.offline === true, limit: () => props.limit, place: () => props.draftKey,
 })
 // Sent: a list that was open or is still being looked for belongs to words that are gone.
@@ -179,7 +185,20 @@ onMounted(() => {
 })
 watch(() => props.editing, (now) => { if (now) void nextTick(focus) })
 
-defineExpose({ focus, insert, submit: () => submit(), pick: () => picker.value?.click() })
+/** Those that send go the way of Send; nothing to send, nothing to choose. */
+const ways = computed(() => props.sendOptions?.map(({ send, ...item }) => (send ? { ...item, disabled: item.disabled || blank.value, run: () => void submit(send) } : item)) ?? [])
+/** What it waits for. */
+const when = computed(() => t(props.offline ? 'ui.composerOffline' : props.answering && !props.hold ? 'ui.composerNext' : 'ui.composerHeld'))
+
+defineExpose({
+  focus,
+  insert,
+  /** Sends what stands there, also another way: a time that was picked. Answers whether it was taken. */
+  submit: (by?: ComposerSend) => submit(by),
+  pick: () => picker.value?.click(),
+  /** What waits goes back into the field: it was meant for a conversation that is no longer here. */
+  takeBack,
+})
 </script>
 
 <template>
@@ -187,16 +206,18 @@ defineExpose({ focus, insert, submit: () => submit(), pick: () => picker.value?.
     <slot name="above" />
     <div v-if="closed" class="ui-composer__closed"><p>{{ closed }}</p><slot name="closed" /></div>
     <form
-      v-else ref="form" class="ui-composer__box" :data-state="dropping ? 'over' : failure || over > 0 ? 'failed' : undefined" :data-resting="(resting && blank) || undefined" :data-tools="tools.length > 0 || $slots.tools !== undefined || editing || undefined" novalidate
-      @submit.prevent="submit()" @focusin="onFocus" @focusout="onFocus" @dragenter="drops.dragenter" @dragover="drops.dragover" @dragleave="drops.dragleave" @drop="drops.drop"
+      v-else ref="form" class="ui-composer__box" :data-state="dropping ? 'over' : failure || over > 0 ? 'failed' : undefined" :data-resting="(resting && blank && !unfolded) || undefined" :data-tools="tools.length > 0 || $slots.tools !== undefined || editing || undefined" novalidate
+      @submit.prevent.stop="submit()" @focusin="onFocus" @focusout="onFocus" @dragenter="drops.dragenter" @dragover="drops.dragover" @dragleave="drops.dragleave" @drop="drops.drop"
     >
-      <div v-if="waiting" class="ui-composer__waiting">
-        <Icon name="corner-down-right" size="sm" />
-        <p><span class="ui-composer__when">{{ t(offline ? 'ui.composerOffline' : hold ? 'ui.composerHeld' : 'ui.composerNext') }}</span> {{ waiting.text || waiting.chips.map((chip) => chip.label).join(', ') }}</p>
-        <Button v-if="!offline && (hold || !answering)" size="sm" :loading="busy" @click="release">{{ t('ui.composerSendNow') }}</Button>
-        <Button size="sm" variant="ghost" :label="t('ui.composerReopen')" @click="reopen"><template #icon><Icon name="pencil" /></template></Button>
-        <Button size="sm" variant="ghost" :label="t('ui.composerDiscard')" @click="waiting = undefined; field?.focus()"><template #icon><Icon name="x" /></template></Button>
-      </div>
+      <ul v-if="waiting.length > 0" class="ui-composer__waiting" role="list">
+        <li v-for="(message, index) in waiting" :key="index">
+          <Icon name="corner-down-right" size="sm" />
+          <p><span v-if="index === 0" class="ui-composer__when">{{ when }}</span> {{ message.text || message.chips.map((chip) => chip.label).join(', ') }}</p>
+          <Button v-if="index === 0 && !offline && (hold || !answering)" size="sm" :loading="message === leaving" @click="release">{{ t('ui.composerSendNow') }}</Button>
+          <Button size="sm" variant="ghost" :label="t('ui.composerReopen')" :disabled="message === leaving" @click="reopen(message)"><template #icon><Icon name="pencil" /></template></Button>
+          <Button size="sm" variant="ghost" :label="t('ui.composerDiscard')" :disabled="message === leaving" @click="discard(message)"><template #icon><Icon name="x" /></template></Button>
+        </li>
+      </ul>
       <ComposerChips v-if="chips.length > 0" class="ui-composer__chips" :chips="chips" @remove="chips = chips.filter((chip) => chip.id !== $event)" @retry="emit('retry', $event)" />
       <div class="ui-composer__grow" :data-text="text">
         <textarea
@@ -221,15 +242,15 @@ defineExpose({ focus, insert, submit: () => submit(), pick: () => picker.value?.
           <!-- One button for Send and Stop, in one place. A press leaves the focus in the text, and with it a phone's keyboard open. -->
           <Button
             size="sm" class="ui-composer__button" :variant="!stoppable && blank ? 'ghost' : 'primary'" data-composer-send :data-action="stoppable ? stopAction : action"
-            :label="stoppable ? t('ui.stop') : t('ui.send')" :loading="busy || stopping || later" @mousedown.prevent @click="stoppable ? halt() : press()"
+            :label="stoppable ? t('ui.stop') : t('ui.send')" :loading="busy || stopping || later !== undefined" @mousedown.prevent @click="stoppable ? halt() : press()"
           ><template #icon><Icon :name="stoppable ? 'circle-stop' : 'arrow-up'" /></template></Button>
-          <Menu v-if="sendOptions?.length && !stoppable" :items="sendOptions" :label="t('ui.composerMore')">
+          <Menu v-if="ways.length > 0 && !stoppable" :items="ways" :label="t('ui.composerMore')">
             <template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" :label="t('ui.composerMore')" v-bind="expanded" @click="toggle"><template #icon><Icon name="chevron-down" /></template></Button></template>
           </Menu>
         </template>
       </div>
       <p v-if="dropping" class="ui-composer__drop"><Icon name="paperclip" />{{ t('ui.composerDrop') }}</p>
-      <ComposerList v-if="open" :id="`${id}-list`" :label="open.at.trigger.label" :options="open.options" :active="active" :query="open.at.query" :more="open.more" :anchor="form" @choose="choose" @close="close" />
+      <ComposerList v-if="open" :id="`${id}-list`" :label="open.at.trigger.label" :options="open.options" :active="active" :query="open.at.query" :more="open.more" :late="late" :anchor="form" @choose="choose" @close="close" />
       <input v-if="attach" ref="picker" type="file" hidden multiple :accept="typeof attach === 'string' ? attach : undefined" @change="picked">
     </form>
     <p v-if="failure" :id="`${id}-failure`" class="ui-composer__failure" role="alert"><Icon name="circle-exclamation-point" size="sm" /><span>{{ failure }}</span></p>

@@ -5,9 +5,8 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
-import type { MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
-import type { ComposerMessage } from '../../../../../ui/blocks/Composer/composer'
+import type { ComposerMessage, ComposerSendOption } from '../../../../../ui/blocks/Composer/composer'
 import MessageList from '../../../../../ui/blocks/MessageList/MessageList.vue'
 import { useAct } from '../act'
 import { deliver, editMessage, deleteMessage } from '../commands/write'
@@ -45,7 +44,7 @@ const props = defineProps<{
   /** A search or a link leads to this one. */
   goTo?: Id | undefined
   /** More ways to send, behind the arrow beside Send. */
-  sendOptions?: MenuItem[] | undefined
+  sendOptions?: ComposerSendOption[] | undefined
   /** 1 where the conversation is what the page is about. */
   level?: 1 | 2 | undefined
   /** Letters act on the message that has the focus. Without it they are left to the page. */
@@ -104,7 +103,9 @@ watch(editing, async (id) => {
 })
 async function save({ text }: ComposerMessage): Promise<void> {
   const id = editing.value!
-  if (await act(t('chat.talk.changed'), () => editMessage({ id, text }))) editing.value = undefined
+  // A refusal goes to the field, which keeps the text and says why.
+  await act(t('chat.talk.changed'), () => editMessage({ id, text }), 'throw')
+  editing.value = undefined
 }
 watch(talk.id, () => { editing.value = undefined })
 

@@ -16,10 +16,11 @@
 .ui-composer__box:has(> .ui-composer__grow > .ui-composer__field:focus-visible) { border-color: var(--ui-focus); outline: 2px solid var(--ui-focus); outline-offset: 0; }
 .ui-composer__box[data-state="failed"] { border-color: var(--ui-danger); }
 
-.ui-composer__waiting { grid-area: waiting; display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-1) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
-.ui-composer__waiting > .ui-icon { color: var(--ui-muted); }
+.ui-composer__waiting { grid-area: waiting; max-height: 30dvh; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.ui-composer__waiting > li { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-1) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
+.ui-composer__waiting > li > .ui-icon { color: var(--ui-muted); }
 /* Two lines: on a phone one would hold what it waits for and hardly a word of the message. */
-.ui-composer__waiting > p { flex: 1; display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; line-height: var(--ui-leading-tight); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ui-composer__waiting > li > p { flex: 1; display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; line-height: var(--ui-leading-tight); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ui-composer__when { color: var(--ui-muted); }
 .ui-composer__chips { grid-area: chips; padding: var(--ui-space-2) var(--ui-space-2) 0; }
 

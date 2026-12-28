@@ -53,7 +53,9 @@ Do not load:
 | `v-model` | `string` | `''` | the text |
 | `v-model:chips` | `readonly ComposerChip[]` | `[]` | what goes along with it |
 | `label` | `string` | required | who reads it: "Message Morning round". Its name and what stands in the empty field |
-| `send` | `(message: ComposerMessage) => unknown` | required | `{ text, chips }`, trimmed. Give back a promise: the text goes when it is answered and stays with the reason when it rejects |
+| `send` | `(message: ComposerMessage) => unknown` | required | `{ text, chips, stamp? }`, trimmed. Give back a promise: the text goes when it is answered and stays with the reason when it rejects |
+| `stamp` | `unknown` | - | what holds when Send is pressed, back as `message.stamp`: a question that waits goes out in the mode it was asked in |
+| `requireText` | `boolean` | `false` | a file or a record alone is no message: Send stays quiet until there are words |
 | `action` | `string` | - | the call behind `send`, as `data-action` |
 | `name` | `string` | `'message'` | the field's name |
 | `answering` | `boolean` | `false` | an answer is on its way |
@@ -64,7 +66,8 @@ Do not load:
 | `triggers` | `readonly ComposerTrigger[]` | - | the signs that open a list |
 | `attach` | `boolean \| string` | `false` | files can be picked, pasted and dropped; a text narrows them as `accept` does |
 | `formats` | `readonly Format[]` | - | Buttons that write markdown: `['bold', 'italic', 'link', 'code']` |
-| `sendOptions` | `MenuItem[]` | - | other ways to send, behind an arrow: "Tomorrow at 08:00" |
+| `sendOptions` | `readonly ComposerSendOption[]` | - | other ways to send, behind an arrow: "Tomorrow at 08:00". A MenuItem with `send` in place of `run`: it gets the message as `send` does, and the field is emptied when it was taken. `run` asks something first, then calls `submit(send)` |
+| `unfolded` | `boolean` | `false` | on a touch screen the tools stay while nobody writes: one of them says something that counts |
 | `draftKey` | `string` | - | the conversation: keeps what was written under this key, in this browser tab. Another key is another conversation (Gotchas) |
 | `editing` | `boolean` | `false` | Save and Cancel in place of Send |
 | `limit` | `number` | - | the most characters; the rest is counted from nine tenths on |
@@ -93,7 +96,8 @@ its sign and label, or `insert`, or does something with `run`. `first`: only at 
 | `cancel` | none | Cancel or Escape while `editing` |
 | `last` | none | Up in the empty field: change the last message |
 
-`focus()`, `insert(text)` at the caret, `submit()` and `pick()` (the file dialog) are exposed.
+`focus()`, `insert(text)` at the caret, `submit(send?)`, `pick()` (the file dialog) and `takeBack()` are exposed. `submit` answers whether the message was taken;
+`takeBack` puts what waits back into the field, when the conversation it was meant for is replaced.
 
 ## Slots
 
@@ -129,13 +133,15 @@ The field has the `name` and the `label`, Send and Stop are one Button with the 
 ## Gotchas
 
 - One Composer may stay while conversations change, when each has its `draftKey` and that changes together with `send`. What waits in one goes back into
-  its draft and never out in another; an answer that comes late, or a refusal, counts for the conversation it was sent from. Without a
+  its draft and never out in another, and its chips are there again with it; an answer that comes late, or a refusal, counts for the conversation it was sent from. Without a
   key give it a `:key`.
 - A file that is refused after Send was pressed stops the message and is named; the next press leaves it out.
 - Whoever is meant by a name: let `insert` write a sign the server knows (`@leyla`) and give MarkdownView the names, or put the record into `chips` with `run`.
 - `answering` belongs to the server's state, not to `send`: that is answered when the question has arrived.
 - For half a second after Stop turned back into Send a press sends nothing: it was meant for Stop.
-- After Stop the message that waits goes out. After a failure it stays (`hold`).
-- Chips are not kept with the draft: a file is on its way up in this page only.
+- After Stop the message that waits goes out. After a failure it stays (`hold`). Several that wait keep apart: one goes out after the answer to the one before.
+- Pressed while a file is on its way, Send takes the words and files of that moment. What is typed on is the next message; other words take the press back.
+- While a list of a server still answers the letters before, Enter and Tab neither choose nor send.
+- Chips are not kept with the draft after a reload: a file is on its way up in this page only.
 - On a phone the tools fold away while the field is empty and nobody writes, and scroll sideways when they are too many.
 - It grows to eight lines or 40 % of the screen, then the text scrolls.

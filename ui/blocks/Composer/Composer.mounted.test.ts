@@ -123,7 +123,7 @@ test('while somebody answers one button is Stop, it asks once, and the button th
   clock.mockRestore()
 })
 
-test('a message sent while somebody answers waits, goes out once with the end, and joins one that waits already', async () => {
+test('a message sent while somebody answers waits, and the next one goes out after the answer to the one before', async () => {
   const { view, calls, field, text, change, sent } = await mountComposer({ answering: true, stop: () => undefined })
   await type(field, 'And the hospital?')
   key(field, 'Enter')
@@ -134,8 +134,14 @@ test('a message sent while somebody answers waits, goes out once with the end, a
   expect(text.value).toBe('')
   expect(view.root.querySelector('.ui-composer__waiting')?.textContent).toContain('And the hospital?')
   await change({ answering: false })
-  expect(sent()).toEqual(['And the hospital?\n\nBy Friday.'])
+  expect(sent()).toEqual(['And the hospital?'])
+  await change({ answering: true })
   calls[0]!.accept()
+  await settle()
+  expect(sent()).toEqual(['And the hospital?'])
+  await change({ answering: false })
+  expect(sent()).toEqual(['And the hospital?', 'By Friday.'])
+  calls[1]!.accept()
   await settle()
   expect(view.root.querySelector('.ui-composer__waiting')).toBeNull()
 })
@@ -348,4 +354,137 @@ test('where nobody can write it says why, with the way in beside it', () => {
   const view = mount(Composer as Component, () => ({ label: 'Message', send: () => undefined, closed: 'Join this channel to write in it.' }), { closed: () => h('button', { type: 'button' }, 'Join') })
   expect(view.root.querySelector('textarea')).toBeNull()
   expect(view.root.querySelector('.ui-composer__closed')?.textContent).toBe('Join this channel to write in it.Join')
+})
+
+test('what was attached or waits in one conversation stays there', async () => {
+  const { view, calls, field, text, chips, change } = await mountComposer({ draftKey: 'orders', answering: true, stop: () => undefined })
+  await type(field, 'And the hospital?')
+  key(field, 'Enter')
+  chips.value = [{ id: 'a', label: 'Delivery note.pdf' }]
+  await settle()
+  await change({ draftKey: 'vans', answering: false })
+  expect([calls.length, text.value, chips.value.length]).toEqual([0, '', 0])
+  expect(view.root.querySelector('.ui-composer__waiting')).toBeNull()
+  await change({ draftKey: 'orders' })
+  expect([text.value, chips.value.map(({ id }) => id)]).toEqual(['And the hospital?', ['a']])
+})
+
+test('Send pressed while a file is on its way sends the words of the press, and what is typed on stays', async () => {
+  const { calls, field, text, chips, sent } = await mountComposer()
+  chips.value = [{ id: 'a', label: 'Delivery note.pdf', progress: 0.5 }]
+  await type(field, 'See the note.')
+  key(field, 'Enter')
+  await type(field, 'See the note. And call')
+  chips.value = [...chips.value, { id: 'b', label: 'Van.jpg', progress: 0.1 }]
+  await settle()
+  chips.value = [{ id: 'a', label: 'Delivery note.pdf', progress: 1 }, chips.value[1]!]
+  await settle()
+  expect(sent()).toEqual(['See the note.'])
+  expect(calls[0]!.message.chips.map(({ id }) => id)).toEqual(['a'])
+  calls[0]!.accept()
+  await settle()
+  expect([text.value, chips.value.map(({ id }) => id)]).toEqual(['And call', ['b']])
+})
+
+test('other words than those of the press take it back while a file is on its way', async () => {
+  const { calls, field, chips } = await mountComposer()
+  chips.value = [{ id: 'a', label: 'Delivery note.pdf', progress: 0.5 }]
+  await type(field, 'See the note.')
+  key(field, 'Enter')
+  await type(field, 'Wait')
+  chips.value = [{ id: 'a', label: 'Delivery note.pdf', progress: 1 }]
+  await settle()
+  expect(calls).toHaveLength(0)
+})
+
+test('where nobody can write any more nothing goes out by itself', async () => {
+  const { calls, field, change } = await mountComposer({ answering: true, stop: () => undefined })
+  await type(field, 'And the hospital?')
+  key(field, 'Enter')
+  await change({ closed: 'Mira took over.' })
+  await change({ answering: false })
+  expect(calls).toHaveLength(0)
+})
+
+test('what waited and is on its way can be neither edited nor discarded, and carries what held when it was sent', async () => {
+  const { view, calls, field, text, change } = await mountComposer({ answering: true, stop: () => undefined, stamp: 'plan' })
+  await type(field, 'And the hospital?')
+  key(field, 'Enter')
+  await change({ answering: false, stamp: 'answer' })
+  expect(calls[0]!.message.stamp).toBe('plan')
+  for (const name of ['Edit what waits', 'Discard what waits']) {
+    expect(named(view, name)!.disabled).toBe(true)
+    named(view, name)!.click()
+  }
+  await settle()
+  expect(text.value).toBe('')
+  expect(view.root.querySelector('.ui-composer__waiting')).not.toBeNull()
+})
+
+test('Stop taken in one conversation is not on its way in another', async () => {
+  const { view, change } = await mountComposer({ draftKey: 'orders', answering: true, stop: () => new Promise(() => undefined) })
+  button(view).click()
+  await settle()
+  expect(button(view).getAttribute('aria-busy')).toBe('true')
+  await change({ draftKey: 'vans' })
+  expect(button(view).getAttribute('aria-busy')).not.toBe('true')
+})
+
+test('Enter while the list still answers the letters before neither chooses nor sends', async () => {
+  const answers: ((options: { value: string; label: string }[]) => void)[] = []
+  const people: ComposerTrigger = { sign: '@', label: 'People', options: () => new Promise((resolve) => void answers.push(resolve)) }
+  const { calls, field, text } = await mountComposer({ triggers: [people] })
+  await type(field, '@m')
+  answers[0]!([{ value: 'mira', label: 'Mira Holt' }])
+  await settle()
+  await type(field, '@me')
+  key(field, 'Enter')
+  await settle()
+  expect([calls.length, text.value]).toEqual([0, '@me'])
+  answers[1]!([{ value: 'mehmet', label: 'Mehmet Kaya' }])
+  await settle()
+  key(field, 'Enter')
+  await settle()
+  expect(text.value).toBe('@Mehmet Kaya ')
+})
+
+test('where a message needs words a file alone is not sent', async () => {
+  const { view, calls, field, chips } = await mountComposer({ requireText: true })
+  chips.value = [{ id: 'a', label: 'Order 1042' }]
+  await settle()
+  key(field, 'Enter')
+  expect(button(view).dataset['variant']).not.toBe('primary')
+  expect(calls).toHaveLength(0)
+})
+
+test('another way to send leaves the field as Send does, and a refusal keeps the text', async () => {
+  const taken: string[] = []
+  let refuse = true
+  const send = (message: ComposerMessage) => {
+    if (refuse) return Promise.reject(new Error('The conversation is closed.'))
+    taken.push(message.text)
+    return Promise.resolve()
+  }
+  const { view, calls, field, text } = await mountComposer({ sendOptions: [{ label: 'Send and close', send }] })
+  const item = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((one) => one.textContent?.includes('Send and close'))!
+  named(view, 'More ways to send')!.click()
+  await settle()
+  expect(item().getAttribute('aria-disabled')).toBe('true')
+  await type(field, 'All done.')
+  item().click()
+  await settle()
+  expect(text.value).toBe('All done.')
+  expect(failure(view)).toBeDefined()
+  refuse = false
+  item().click()
+  await settle()
+  expect([taken, text.value, calls.length]).toEqual([['All done.'], '', 0])
+})
+
+test('sending does not submit a form around it', async () => {
+  let submitted = 0
+  const view = mount({ render: () => h('div', { onSubmit: () => { submitted++ } }, h(Composer as Component, { label: 'Message', send: () => undefined, modelValue: 'Hello' })) })
+  await settle()
+  view.root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  expect(submitted).toBe(0)
 })

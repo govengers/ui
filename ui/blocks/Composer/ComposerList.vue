@@ -1,15 +1,15 @@
 <script setup lang="ts">
 // ComposerList: what stands behind a sign in the text (@, #, /). The focus stays in the text field,
 // which names the active option; the panel hangs over the composer, so the words being written stay
-// in sight.
+// in sight, and under it where the page ends above it.
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../../Icon/Icon.vue'
 import { highlight } from '../../listbox'
-import { follow } from '../../place'
+import { follow, screenEdge } from '../../place'
 import type { ComposerOption } from './composer'
 
-const props = defineProps<{ id: string; label: string; options: readonly ComposerOption[]; active: number; query: string; more: number; anchor: HTMLElement | null }>()
+const props = defineProps<{ id: string; label: string; options: readonly ComposerOption[]; active: number; query: string; more: number; /** It still shows what fitted the letters before the last one. */ late: boolean; anchor: HTMLElement | null }>()
 const emit = defineEmits<{ choose: [option: ComposerOption]; close: [] }>()
 
 const { t } = useI18n()
@@ -18,7 +18,10 @@ let leave = () => {}
 onMounted(() => {
   if (!panel.value) return
   panel.value.showPopover()
-  leave = follow(() => props.anchor, panel.value, () => ({ placement: 'top', align: 'start', gap: 6 }), () => emit('close'))
+  // Once: it does not change sides while one types.
+  const above = props.anchor?.getBoundingClientRect().top ?? 0
+  const placement = above > panel.value.offsetHeight + 2 * screenEdge || above > innerHeight / 2 ? 'top' : 'bottom'
+  leave = follow(() => props.anchor, panel.value, () => ({ placement, align: 'start', gap: 6 }), () => emit('close'))
 })
 onBeforeUnmount(() => leave())
 watch(() => props.active, async () => {
@@ -28,7 +31,7 @@ watch(() => props.active, async () => {
 </script>
 
 <template>
-  <ul :id="id" ref="panel" popover="manual" role="listbox" class="ui-composer-list ui-panel" :aria-label="label">
+  <ul :id="id" ref="panel" popover="manual" role="listbox" class="ui-composer-list ui-panel" :aria-label="label" :aria-busy="late || undefined">
     <li v-for="(option, index) in options" :id="`${id}-${index}`" :key="option.value" role="option" class="ui-composer-list__option" :aria-selected="index === active" @mousedown.prevent @click="emit('choose', option)">
       <Icon v-if="option.icon" :name="option.icon" size="sm" />
       <span class="ui-composer-list__label"><template v-for="(run, at) in highlight(option.label, query)" :key="at"><b v-if="run.match">{{ run.text }}</b><template v-else>{{ run.text }}</template></template></span>
@@ -47,6 +50,14 @@ watch(() => props.active, async () => {
 .ui-composer-list__hint { flex: 1; min-width: 0; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-xs); text-align: end; text-overflow: ellipsis; white-space: nowrap; }
 .ui-composer-list__more { padding: var(--ui-space-1) var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .ui-composer-list__option[aria-selected="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
+/* What fits by now is on its way: nothing here can be chosen with the keys. */
+.ui-composer-list[aria-busy="true"] > .ui-composer-list__option[aria-selected="true"] { background: none; color: inherit; }
+/* A phone: what a name stands for is read in full, under it. */
+@media (width < 30rem) {
+  .ui-composer-list__option { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--ui-space-2); }
+  .ui-composer-list__option > .ui-composer-list__label:first-child, .ui-composer-list__label:first-child ~ .ui-composer-list__hint { grid-column: 1 / -1; }
+  .ui-composer-list__hint { grid-column: 2; text-align: start; text-overflow: clip; overflow-wrap: anywhere; white-space: normal; }
+}
 @media (hover: hover) {
   .ui-composer-list__option:hover:not([aria-selected="true"]) { background: var(--ui-surface-2); }
 }

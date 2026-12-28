@@ -35,8 +35,13 @@ function upload(files: File[]) {
   }
 }
 const sent = ref<string[]>([])
-function send({ text, chips }: ComposerMessage) {
-  sent.value = [[text, ...chips.map((chip) => chip.label)].filter(Boolean).join(', '), ...sent.value].slice(0, 3)
+const line = (message: ComposerMessage) => [message.text, ...message.chips.map((chip) => chip.label)].filter(Boolean).join(', ')
+function send(message: ComposerMessage) {
+  sent.value = [`Sent: ${line(message)}`, ...sent.value].slice(0, 3)
+}
+async function plan(message: ComposerMessage) {
+  await answer(600)
+  sent.value = [`Goes out tomorrow at 08:00: ${line(message)}`, ...sent.value].slice(0, 3)
 }
 const channel = ref(false)
 
@@ -49,10 +54,13 @@ async function ask(message: ComposerMessage) {
   await answer(300)
   answering.value = true
   asked.value = message.text
+  how.value = String(message.stamp)
   end = setTimeout(() => { answering.value = false }, 9000)
   timers.add(end)
 }
 const asked = ref('')
+/** How the question on its way was asked: the mode may have changed since. */
+const how = ref('')
 async function halt() {
   await answer(200)
   clearTimeout(end)
@@ -88,18 +96,18 @@ const modeItems = computed(() => [
   <section>
     <h2>A message with files, people and formatting</h2>
     <div class="place">
-      <Composer v-model="text" v-model:chips="chips" label="Message Morning round" :send="send" action="sendMessage" attach :formats="['bold', 'italic', 'link', 'code']" :triggers="triggers" :send-options="[{ label: 'Tomorrow at 08:00', icon: 'clock', run: () => send({ text: `${text} (tomorrow at 08:00)`, chips }) }]" @files="upload">
+      <Composer v-model="text" v-model:chips="chips" label="Message Morning round" :send="send" action="sendMessage" attach :formats="['bold', 'italic', 'link', 'code']" :triggers="triggers" :send-options="[{ label: 'Tomorrow at 08:00', icon: 'clock', send: plan }]" @files="upload">
         <template #below><Checkbox v-model="channel" label="Show it in Drivers, too" /></template>
       </Composer>
-      <ul v-if="sent.length > 0" class="sent" aria-live="polite"><li v-for="line in sent" :key="line">Sent: {{ line }}</li></ul>
+      <ul v-if="sent.length > 0" class="sent" aria-live="polite"><li v-for="each in sent" :key="each">{{ each }}</li></ul>
     </div>
   </section>
 
   <section>
     <h2>To an agent: Stop while it answers, and the next question waits</h2>
     <div class="place narrow">
-      <p class="state" role="status">{{ answering ? `Working on "${asked}"` : asked ? 'Done.' : 'Type / for commands.' }}</p>
-      <Composer v-model="question" v-model:chips="about" label="Ask the order assistant" :send="ask" action="askAgent" :answering="answering" :stop="halt" stop-action="cancelAnswer" :triggers="commands">
+      <p class="state" role="status">{{ answering ? `${how}, working on "${asked}"` : asked ? 'Done.' : 'Type / for commands.' }}</p>
+      <Composer v-model="question" v-model:chips="about" label="Ask the order assistant" :send="ask" :stamp="mode" require-text :unfolded="mode !== 'Answers'" action="askAgent" :answering="answering" :stop="halt" stop-action="cancelAnswer" :triggers="commands">
         <template #tools>
           <Menu :items="modeItems" align="start" label="What the assistant does"><template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" v-bind="expanded" @click="toggle">{{ mode }}<template #trailing><Icon name="chevron-down" /></template></Button></template></Menu>
         </template>

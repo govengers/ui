@@ -6,10 +6,9 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Checkbox from '../../../../../ui/Checkbox/Checkbox.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
-import type { MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Tooltip from '../../../../../ui/Tooltip/Tooltip.vue'
 import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
-import type { ComposerMessage, ComposerTrigger } from '../../../../../ui/blocks/Composer/composer'
+import type { ComposerMessage, ComposerSend, ComposerSendOption, ComposerTrigger } from '../../../../../ui/blocks/Composer/composer'
 import { useNow } from '../../../../../ui/now'
 import { useAct } from '../act'
 import { joinChannel } from '../commands/channels'
@@ -28,7 +27,7 @@ import OffHours from './OffHours.vue'
 import PickTime from './PickTime.vue'
 import ScheduledRows from './ScheduledRows.vue'
 
-const props = defineProps<{ talk: Talk; place: Place; signs: readonly ComposerTrigger[]; /** More ways to send, before "send later". */ sendOptions?: MenuItem[] | undefined }>()
+const props = defineProps<{ talk: Talk; place: Place; signs: readonly ComposerTrigger[]; /** More ways to send, before "send later". */ sendOptions?: ComposerSendOption[] | undefined }>()
 const emit = defineEmits<{ /** Up in the empty field: change the last message. */ last: [] }>()
 
 const { t } = useI18n()
@@ -56,12 +55,13 @@ async function send({ text, chips: sent }: ComposerMessage): Promise<void> {
 const minute = useNow('minute')
 const time = useTemplateRef<InstanceType<typeof PickTime>>('time')
 const empty = computed(() => draft.value.trim() === '' && chips.value.length === 0)
-async function sendAt(at: Moment): Promise<void> {
-  if (await act(t('chat.send.planned', { when: words.at(at) }), () => scheduleMessage({ place: props.place, text: draft.value, files: filesOf(chips.value), at }))) chips.value = []
+const sendAt = (at: Moment): ComposerSend => async ({ text, chips: sent }) => {
+  await act(t('chat.send.planned', { when: words.at(at) }), () => scheduleMessage({ place: props.place, text, files: filesOf(sent), at }), 'throw')
 }
-const options = computed<MenuItem[]>(() => [
+const later = (at: Moment): void => void composer.value?.submit(sendAt(at))
+const options = computed<ComposerSendOption[]>(() => [
   ...(props.sendOptions ?? []),
-  ...laterTimes(momentOf(minute.value)).filter(({ kind }) => kind !== 'in1h').map(({ kind, at }): MenuItem => ({ label: t(`chat.send.${kind}`, { time: words.clock(at) }), icon: 'clock', action: 'scheduleMessage', disabled: empty.value, run: () => void sendAt(at) })),
+  ...laterTimes(momentOf(minute.value)).filter(({ kind }) => kind !== 'in1h').map(({ kind, at }): ComposerSendOption => ({ label: t(`chat.send.${kind}`, { time: words.clock(at) }), icon: 'clock', action: 'scheduleMessage', send: sendAt(at) })),
   { label: t('chat.item.pick'), icon: 'calendar', disabled: empty.value, run: () => time.value?.open() },
 ])
 
@@ -94,11 +94,11 @@ defineExpose({
     :send="send" action="sendMessage" :triggers="signs" attach :autofocus="inThread && talk.messages.value.length < 2" :formats="phone ? [] : ['bold', 'italic', 'link']" :send-options="options" @files="take" @last="emit('last')"
   >
     <template v-if="talk.closed.value === 'notMember'" #closed><Button size="sm" variant="primary" data-action="joinChannel" @click="join">{{ t('chat.channels.join') }}</Button></template>
-    <template #above><OffHours v-if="person" :person="person" :ready="!empty" @send="sendAt" /><ScheduledRows :place="place" @back="draft = $event; composer?.focus()" /></template>
+    <template #above><OffHours v-if="person" :person="person" :ready="!empty" @send="later" /><ScheduledRows :place="place" @back="draft = $event; composer?.focus()" /></template>
     <template #tools><Button size="sm" variant="ghost" class="ask" data-action="requestDecision" @mousedown.prevent @click="asking = true"><template #icon><Icon name="circle-question-mark" /></template><span class="word">{{ t('chat.ask.open') }}</span><Tooltip :text="t('chat.ask.hint')" /></Button></template>
     <template v-if="inThread && channel" #below><Checkbox v-model="inChannel" class="also" size="sm" name="alsoInChannel" :label="t('chat.send.also', { name: `#${channel.name}` })" :description="inChannel ? t('chat.send.alsoRead', memberCount(channel)) : undefined" /></template>
   </Composer>
-  <PickTime ref="time" :title="t('chat.send.pickTitle')" :go="t('chat.send.pickAction')" action="scheduleMessage" @choose="sendAt" />
+  <PickTime ref="time" :title="t('chat.send.pickTitle')" :go="t('chat.send.pickAction')" action="scheduleMessage" @choose="later" />
   <AskDecision v-model="asking" :place="place" :draft="draft" />
 </template>
 

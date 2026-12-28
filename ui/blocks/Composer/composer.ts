@@ -1,6 +1,7 @@
 // The types of the Composer and its text logic: which sign the caret stands behind, and what is on
 // offer there.
 import type { IconName } from '../../Icon/icons'
+import type { MenuItem } from '../../Menu/menu'
 import { matchOptions } from '../../listbox'
 
 /** Something that goes along with the text: a file on its way up, or a record it is about. */
@@ -23,7 +24,14 @@ export interface ComposerChip {
 export interface ComposerMessage {
   text: string
   chips: readonly ComposerChip[]
+  /** What `stamp` was when Send was pressed, also when the message waited since. */
+  stamp?: unknown
 }
+
+export type ComposerSend = (message: ComposerMessage) => unknown
+
+/** Another way to send, behind the arrow. With `send` the message leaves as with Send: once, and out of the field when it was taken. `run` does something else first: a question for the time. */
+export interface ComposerSendOption extends MenuItem { send?: ComposerSend | undefined }
 
 export interface ComposerOption {
   value: string

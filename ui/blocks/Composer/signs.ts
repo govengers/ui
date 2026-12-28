@@ -8,6 +8,8 @@ import { behind, find, type Behind, type ComposerOption, type ComposerTrigger } 
 export function useSigns(field: Ref<HTMLTextAreaElement | null>, triggers: () => readonly ComposerTrigger[], replace: (edit: Replacement) => void) {
   const open = shallowRef<{ at: Behind; options: readonly ComposerOption[]; more: number }>()
   const active = ref(0)
+  /** What stands there answers the letters before the last one. */
+  const late = ref(false)
   let asked = 0
   /** Escape closed the list of this sign: it stays closed until another one is typed. */
   let shut: number | undefined
@@ -17,18 +19,23 @@ export function useSigns(field: Ref<HTMLTextAreaElement | null>, triggers: () =>
     const at = element && element.selectionStart === element.selectionEnd ? behind(element.value, element.selectionStart, triggers()) : undefined
     const question = ++asked
     if (!at) shut = undefined
+    late.value = false
     if (!at || at.start === shut) return void (open.value = undefined)
+    late.value = true
     let found: Awaited<ReturnType<typeof find>> = { options: [], more: 0 }
     try {
       found = await find(at)
     } catch { /* offline: no list, the text stays as typed */ }
-    if (question !== asked || document.activeElement !== element) return
+    if (question !== asked) return
+    late.value = false
+    if (document.activeElement !== element) return
     open.value = found.options.length > 0 ? { at, ...found } : undefined
     active.value = 0
   }
 
   function close(): void {
     asked++
+    late.value = false
     open.value = undefined
   }
 
@@ -49,7 +56,8 @@ export function useSigns(field: Ref<HTMLTextAreaElement | null>, triggers: () =>
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       active.value = moveActive(active.value, list.options.length, event.key) ?? 0
     } else if ((event.key === 'Enter' || event.key === 'Tab') && !event.shiftKey) {
-      choose(list.options[active.value]!)
+      // Nobody has seen what fits by now: the press chooses nothing, and sends nothing either.
+      if (!late.value) choose(list.options[active.value]!)
     } else if (event.key === 'Escape') {
       event.stopPropagation()
       shut = list.at.start
@@ -61,5 +69,5 @@ export function useSigns(field: Ref<HTMLTextAreaElement | null>, triggers: () =>
     return true
   }
 
-  return { open, active, look, close, choose, onListKey }
+  return { open, active, late, look, close, choose, onListKey }
 }
