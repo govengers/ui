@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { aim, entries, group, neighbour, place, rankBetween, rankStep, resolve, sameSpot, standing, step, type Lift } from './board'
+import { aim, entries, group, neighbour, place, rankBetween, rankStep, resolve, sameSpot, settle, standing, step, type Lift } from './board'
 
 interface Task { id: string; status: string; rank: number }
 const task = (id: string, status: string, rank: number): Task => ({ id, status, rank })
@@ -12,6 +12,15 @@ describe('group', () => {
     expect(grouped.get('todo')?.map((item) => item.id)).toEqual(['c', 'a', 'b'])
     expect(grouped.get('done')).toEqual([])
     expect([...grouped.keys()]).toEqual(['todo', 'doing', 'done'])
+  })
+})
+
+describe('settle', () => {
+  test('where the order is the list\'s, a card comes after all that stand before it there', () => {
+    const list = [task('a', 'todo', 0), task('b', 'doing', 1), task('c', 'todo', 2), task('d', 'todo', 3)]
+    const todo = list.filter((item) => item.status === 'todo')
+    expect(settle(todo, list[1]!, 'todo', rankOf)).toEqual({ column: 'todo', index: 1 })
+    expect(settle(todo, list[3]!, 'todo', rankOf)).toEqual({ column: 'todo', index: 2 })
   })
 })
 

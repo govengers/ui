@@ -11,6 +11,7 @@ import BoardCard from './BoardCard.vue'
 import BoardNew from './BoardNew.vue'
 import type { BoardColumn, Entry, Keyed } from './board'
 import type { BoardContext } from './context'
+import type { NewCard } from './newcards'
 import { useChanged } from '../../changed'
 
 const props = defineProps<{
@@ -19,12 +20,16 @@ const props = defineProps<{
   entries: Entry<Item>[]
   /** All that stand here, the ones not drawn and the one just aimed here included. */
   cards: Item[]
+  /** Written, and not answered yet; the newest first. */
+  coming: readonly NewCard[]
   /** So many are behind "Show more". */
   hidden: number
   folded: boolean
   /** A card would land here. */
   aimed: boolean
   loading: boolean
+  /** One column at a time: its name stands above the board, and it cannot be folded. */
+  single: boolean
   /** So many shapes of cards stand here while it loads. */
   shapes: number
   board: BoardContext<Item>
@@ -38,7 +43,7 @@ const slots = defineSlots<{
 
 const { t } = useI18n()
 const id = computed(() => `${props.board.uid}-${props.column.key}`)
-const count = computed(() => props.cards.length)
+const count = computed(() => props.cards.length + props.coming.length)
 const over = computed(() => props.column.limit !== undefined && count.value > props.column.limit)
 const figure = computed(() => (props.column.limit === undefined ? String(count.value) : `${count.value}/${props.column.limit}`))
 const said = computed(() => {
@@ -76,7 +81,7 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
 </script>
 
 <template>
-  <div ref="root" class="ui-board__column" :data-board-column="column.key" :data-folded="folded || undefined" :data-aimed="aimed || undefined">
+  <div ref="root" class="ui-board__column" :data-board-column="column.key" :data-folded="folded || undefined" :data-aimed="aimed || undefined" :data-single="single || undefined">
     <button v-if="folded" type="button" class="ui-board__strip" aria-expanded="false" data-board-fold @click="fold">
       <Icon name="chevrons-right" size="sm" class="ui-board__fold" />
       <span v-if="!loading" class="ui-board__count" :class="{ 'ui-changed': changed }"><span aria-hidden="true">{{ figure }}</span></span>
@@ -85,15 +90,18 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
     </button>
     <template v-else>
       <div class="ui-board__header">
-        <h3 class="ui-board__title">
+        <h3 v-if="single" :id="id" class="ui-visually-hidden">{{ column.label }}</h3>
+        <h3 v-else class="ui-board__title">
           <button type="button" class="ui-board__heading" aria-expanded="true" data-board-fold @click="fold">
-            <span :id="id" class="ui-board__label">{{ column.label }}</span>
-            <span class="ui-board__swap">
-              <template v-if="!loading">
-                <Badge v-if="over" size="sm" variant="warning" aria-hidden="true">{{ figure }}</Badge>
-                <span v-else class="ui-board__count" aria-hidden="true">{{ figure }}</span>
-              </template>
-              <Icon name="chevrons-left" size="sm" class="ui-board__fold" />
+            <span class="ui-board__line">
+              <span :id="id" class="ui-board__label">{{ column.label }}</span>
+              <span class="ui-board__swap">
+                <template v-if="!loading">
+                  <Badge v-if="over" size="sm" variant="warning" aria-hidden="true">{{ figure }}</Badge>
+                  <span v-else class="ui-board__count" aria-hidden="true">{{ figure }}</span>
+                </template>
+                <Icon name="chevrons-left" size="sm" class="ui-board__fold" />
+              </span>
             </span>
             <span v-if="!loading" class="ui-visually-hidden">, {{ said }}</span>
           </button>
@@ -108,7 +116,8 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
           <template v-if="loading">
             <li v-for="n in shapes" :key="n" class="ui-board__shape" aria-hidden="true"><Skeleton :lines="2" /></li>
           </template>
-          <template v-for="entry in entries" v-else :key="entry.kind === 'card' ? entry.item.id : 'gap'">
+          <li v-for="made in coming" :key="`new ${made.id}`" class="ui-board__shape ui-board__coming"><span>{{ made.title }}</span><Icon name="loader-circle" size="sm" busy /></li>
+          <template v-for="entry in loading ? [] : entries" :key="entry.kind === 'card' ? entry.item.id : 'gap'">
             <li v-if="entry.kind === 'placeholder'" class="ui-board__gap" :style="{ height: `${board.drag.lift.value?.size.height ?? 0}px` }" aria-hidden="true" />
             <BoardCard v-else :item="entry.item" :board="board">
               <template v-if="slots.card" #default="scope"><slot name="card" :item="scope.item" :column="column" /></template>

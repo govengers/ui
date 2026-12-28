@@ -16,14 +16,18 @@ interface Options {
   still: () => boolean
   /** The card that was let go last: what hung at the pointer may still be on its way. */
   dropped: () => string | undefined
+  /** A new card in this column takes the place of one that stood there while the server was asked: it does not come in again. */
+  awaited: (column: string) => boolean
 }
 
 /** More than these at once is a new picture, no movement anybody could follow. */
 const most = 50
 
-export function useTravel(root: Ref<HTMLElement | null>, { layout, still, dropped }: Options): void {
+export function useTravel(root: Ref<HTMLElement | null>, { layout, still, dropped, awaited }: Options): void {
   let before: Map<string, Place> | undefined
   const flights = new Map<string, () => void>()
+  /** New ones that took the place of one on its way, and when: that one goes a moment later, and nothing is to be seen of it. */
+  const took = new Map<string, number>()
 
   /** Without the copy at the pointer, which is no `data-drag-item`. */
   const cards = (): HTMLElement[] => [...root.value?.querySelectorAll<HTMLElement>('[data-board-card][data-drag-item]') ?? []]
@@ -68,14 +72,16 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
       // No height: it is in the hand, and a gap stands for it. It neither came nor moved.
       if (to.box.height === 0 || (!to.seen && !from?.seen)) continue
       const hanging = dropped() === id ? root.value!.querySelector<HTMLElement>('[data-drag-ghost]') : null
-      if (!from) came.push(card)
-      else if (from.column !== to.column) {
+      if (!from) {
+        if (awaited(to.column)) took.set(id, performance.now())
+        else came.push(card)
+      } else if (from.column !== to.column) {
         // Let go by hand: the copy at the pointer flies to its place by itself. Sent back meanwhile, it turns round.
         if (from.box.height === 0) continue
         if (!moves) card.classList.add('ui-changed')
         else fly(card, id, hanging?.getBoundingClientRect() ?? from.box, to)
         hanging?.remove()
-      } else if (from.box.height > 0) {
+      } else if (from.box.height > 0 && performance.now() - (took.get(id) ?? -Infinity) > 200) {
         const [x, y] = [from.box.left - to.box.left, from.box.top - to.box.top]
         if (Math.abs(x) > 1 || Math.abs(y) > 1) slides.push({ card, x, y })
       }

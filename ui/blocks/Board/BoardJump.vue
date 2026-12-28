@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import type { BoardColumn } from './board'
 
 const props = defineProps<{
-  lanes: { column: BoardColumn; cards: unknown[]; aimed: boolean }[]
+  lanes: { column: BoardColumn; cards: readonly unknown[]; coming: readonly unknown[]; aimed: boolean }[]
   /** What scrolls. */
   strip: HTMLElement | null
   loading: boolean
@@ -47,8 +47,8 @@ watch(inSight, () => nextTick(() => {
 
 <template>
   <div ref="row" class="ui-board__jump ui-fade-x" role="group" :aria-label="t('ui.columns')">
-    <button v-for="{ column, cards, aimed } in lanes" :key="column.key" type="button" class="ui-board__goal" :data-board-jump="column.key" :data-aimed="aimed || undefined" :aria-current="column.key === inSight || undefined" @click="emit('go', column.key)">
-      {{ column.label }}<span v-if="!loading" class="ui-board__tally" :data-over="(column.limit !== undefined && cards.length > column.limit) || undefined">{{ figure(column, cards.length) }}</span>
+    <button v-for="{ column, cards, coming, aimed } in lanes" :key="column.key" type="button" class="ui-board__goal" :data-board-jump="column.key" :data-aimed="aimed || undefined" :aria-current="column.key === inSight || undefined" @click="emit('go', column.key)">
+      {{ column.label }}<span v-if="!loading" class="ui-board__tally" :data-over="(column.limit !== undefined && cards.length + coming.length > column.limit) || undefined">{{ figure(column, cards.length + coming.length) }}</span>
     </button>
   </div>
 </template>
@@ -59,10 +59,7 @@ watch(inSight, () => nextTick(() => {
   .ui-board__jump { display: flex; }
 }
 .ui-board__goal {
-  display: inline-flex;
   flex: none;
-  align-items: center;
-  gap: var(--ui-space-1);
   min-height: var(--ui-touch-min);
   padding-inline: var(--ui-space-3);
   border: 0;
@@ -75,6 +72,6 @@ watch(inSight, () => nextTick(() => {
 .ui-board__goal[aria-current] { border-block-end-color: var(--ui-accent); color: var(--ui-ink); }
 .ui-board__goal[data-aimed] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-board__goal:focus-visible { outline-offset: -2px; }
-.ui-board__tally { color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
+.ui-board__tally { margin-inline-start: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
 .ui-board__tally[data-over] { color: var(--ui-warning-ink); }
 </style>

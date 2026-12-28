@@ -5,7 +5,7 @@ import { createLivePair, type LiveConnection, type WebSocketLike } from '@/api/r
 import { livePairKey } from '@/api/vue'
 import { createFakeEngine, type FakeEngine } from '@/fake/engine'
 import { Refusal } from '@/fake/query'
-import { finite, nonEmpty, oneOf } from '@/fake/rules'
+import { finite, nonEmpty, oneOf, optional } from '@/fake/rules'
 import { worldOf } from '@/fake/world'
 import { provideUndo } from '../../undo'
 
@@ -35,8 +35,8 @@ const rows: readonly Row[] = [
   [1194, 'Child’s bike, brakes and chain', 'in', 1, 1, null],
   [1195, 'Touring bike, yearly service', 'in', 2.25, 3, null],
   [1196, 'E-bike, battery lock is stuck', 'in', 0.75, 4, null],
-  [1186, 'Racing bike, left shifter broken', 'parts', 1.5, 2, pelle, 'Shifter comes on Thursday'],
-  [1181, 'Folding bike, hinge pin worn', 'parts', 1, 5, emre, 'Maker has not answered'],
+  [1186, 'Racing bike, left shifter broken', 'parts', 1.5, 2, pelle, 'Shifter is on its way'],
+  [1181, 'Folding bike, hinge pin worn', 'parts', 1, -1, emre, 'Maker has not answered'],
   [1187, 'E-bike, motor cuts out uphill', 'stand', 2, 0, jonna],
   [1184, 'Cargo bike, rear brake drags', 'stand', 1.5, 1, emre],
   [1189, 'Trekking bike, chain and cassette', 'stand', 1.25, 1, pelle],
@@ -74,11 +74,11 @@ const { call, define } = worldOf<{ repairs: Repair[] }>()
 const world = (given: readonly Row[]) => define({
   name: 'workshop',
   seed: () => ({ repairs: repairs(given) }),
-  tables: { repairs: { fields: { number: 'string', bike: { type: 'string', search: true }, stage: { type: 'enum', enum: places }, rank: 'float', mechanic: 'string' }, sort: ['rank'], maximum: 500 } },
+  tables: { repairs: { fields: { number: 'string', bike: { type: 'string', search: true }, stage: { type: 'enum', enum: places }, rank: 'float', due: 'time', mechanic: 'string' }, sort: ['rank'], maximum: 500 } },
   calls: {
     moveRepair: call({
       upserts: 'repairs',
-      body: { stage: oneOf(places), rank: finite },
+      body: { stage: oneOf(places), rank: optional(finite) },
       run(context, { id }: { id: string }, { stage, rank }) {
         const repair = context.get('repairs', id)
         if (stage === 'ready' && !repair.ridden) {
@@ -86,7 +86,7 @@ const world = (given: readonly Row[]) => define({
           refusal.body.message = 'Nobody has ridden it since the repair. Take it for a test ride first.'
           throw refusal
         }
-        return context.update('repairs', id, { stage, rank, ridden: repair.ridden || stage === 'ride' })!
+        return context.update('repairs', id, { stage, rank: rank ?? repair.rank, ridden: repair.ridden || stage === 'ride' })!
       },
     }),
     createRepair: call({

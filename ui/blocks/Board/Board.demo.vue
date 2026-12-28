@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import type { LiveConnection } from '@/api/runtime'
 import Board from './Board.vue'
-import type { BoardColumn, CardFacts, Placement } from './board'
+import type { BoardColumn, CardFact, CardFacts, Placement } from './board'
 import { calls, InShop, live, openShop, type Repair, type Stage } from './workshop'
 import Avatar from '../../Avatar/Avatar.vue'
 import Button from '../../Button/Button.vue'
@@ -21,14 +21,17 @@ const columns: BoardColumn[] = [
   { key: 'ready', label: 'Ready to collect', cap: 4 },
 ]
 const titleOf = (repair: Repair) => repair.bike
+/** Where the order is the server's, only the column is told. */
+const passOn = (repair: Repair, { column }: Placement) => ({ parameters: { id: repair.id }, body: { stage: column as Stage } })
 const moveArgs = (repair: Repair, { column, rank }: Placement) => ({ parameters: { id: repair.id }, body: { stage: column as Stage, rank } })
 const hours = (count: number) => `${formatNumber(count, locale.value)} h`
 const work = (repairs: Repair[]) => hours(repairs.reduce((sum, repair) => sum + (repair.hours ?? 0), 0))
 
-/** "today", "tomorrow", "Thu"; late in red. */
-function dueOf(due: string): { text: string; tone?: 'danger' } {
+/** "today", "tomorrow", "Thu", and in red "1 day late". */
+function dueOf(due: string): CardFact {
   const days = Math.round((new Date(due).setHours(12) - new Date().setHours(12)) / 86_400_000)
-  if (Math.abs(days) < 2) return { text: new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(days, 'day'), ...(days < 0 ? { tone: 'danger' } : {}) }
+  if (days < 0) return { text: `${new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(-days)} late`, tone: 'danger' }
+  if (days < 2) return { text: new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(days, 'day') }
   return { text: new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(new Date(due)) }
 }
 const facts = (repair: Repair): CardFacts => ({
@@ -114,14 +117,14 @@ const few = columns.slice(0, 4)
     </InShop>
   </section>
   <section>
-    <h2>Cards of your own, and two columns folded</h2>
+    <h2>Cards of your own, by the day they are promised for, and two columns folded</h2>
     <InShop :shop="compact">
       <Board
-        v-model:folded="folded" :target="live.repairs" :columns="columns" column-field="stage" rank-field="rank" :item-label="titleOf"
-        :move="calls.moveRepair" :move-args="moveArgs" label="Repairs, one line each"
+        v-model:folded="folded" :target="live.repairs" :sort="['due']" :columns="columns" column-field="stage" :item-label="titleOf"
+        :move="calls.moveRepair" :move-args="passOn" label="Repairs, one line each"
       >
         <template #card="{ item }">
-          <p class="line"><span class="bike">{{ item.bike }}</span><Avatar v-if="item.mechanic" :name="item.mechanic" size="sm" /></p>
+          <p class="line"><span class="bike">{{ item.bike }}</span><time v-if="item.due && item.stage !== 'ready'" :datetime="item.due" :class="{ late: dueOf(item.due).tone }">{{ dueOf(item.due).text }}</time><Avatar v-if="item.mechanic" :name="item.mechanic" size="sm" /></p>
         </template>
         <template #empty="{ column }">Nothing in “{{ column.label }}”.</template>
       </Board>
@@ -154,7 +157,9 @@ const few = columns.slice(0, 4)
 .repair dd { margin: 0; }
 .low { --ui-board-h: 30rem; }
 .line { display: flex; align-items: center; gap: var(--ui-space-2); min-height: 1.75rem; }
-.bike { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bike { flex: 1; min-width: 0; }
+.line time { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.line .late { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--ui-space-8); }
 @media (max-width: 48rem) { .beside { grid-template-columns: minmax(0, 1fr); } }
 </style>

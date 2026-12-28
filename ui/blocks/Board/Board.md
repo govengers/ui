@@ -39,7 +39,7 @@ It reads ONE live list for the whole board and works out columns and order from 
 | `board.ts` | always | the types, and what a `Placement` holds |
 | `Board.vue`, `context.ts` | to change it | the read, the lift, the keys, what columns and cards get |
 | `BoardColumn.vue`, `column.css`, `BoardCard.vue`, `card.css`, `BoardNew.vue`, `BoardJump.vue` | to change the look of a part | column, card, the field for a new card, the names above it on a phone |
-| `moves.ts`, `travel.ts` | to change what a move says or how it is seen | server, history and toast; the ways the cards go |
+| `moves.ts`, `travel.ts`, `newcards.ts` | to change what a move says, how it is seen, or what stands there for a new card | server, history and toast; the ways the cards go; places for cards on their way |
 | [`drag`](../../drag.md) | to change how a card is lifted | pointer, finger, keys, focus, the copy at the pointer |
 
 Do not load:
@@ -57,20 +57,21 @@ Do not load:
 | `filter`, `sort` | the read's | - | a new value loads anew, the cards stay until then. Rank first in `sort`, so that a cut list keeps the top cards |
 | `limit` | `number` | `100` | cards loaded at most; when there are more, the board says "Showing 100 of 240 cards" |
 | `columns` | `BoardColumn[]` | required | `{ key, label, limit?, cap? }`. `key` is the value of the column field. `limit` is a warning, nothing is refused. `cap`: so many cards are drawn, the rest stand behind "Show 16 more" |
-| `columnField`, `rankField` | `keyof Item & string` | required | e.g. `stage` and `rank` (a number; ties go by id) |
+| `columnField` | `keyof Item & string` | required | e.g. `stage` |
+| `rankField` | `keyof Item & string` | - | a number, e.g. `rank`; ties go by id. Leave it out where the order is not for people to change (by day, by priority): the cards stand in the order of `sort`, and only their column can be changed |
 | `itemLabel` | `(item) => string` | required | the title of a card, and its name in menus and in what is said |
 | `cardFacts` | `(item) => CardFacts` | - | `{ id?, note?, facts?, person? }` below the title: a number, one line about what holds it up, at most three short facts, who has it. A fact is a string or `{ text, icon?, tone? }` |
 | `cardTo` | `(item) => RouteLocationRaw \| undefined` | - | makes the whole card a link |
 | `current` | `string` | - | the id of the card that is open beside the board |
 | `move` | `MutationTarget<Params, Body, Item>` | required | answers the moved item and upserts into the read's resource |
-| `moveArgs` | `(item, placement) => { parameters, body }` | required | `placement` is `{ column, index, before, after, rank }` |
+| `moveArgs` | `(item, placement) => { parameters, body }` | required | `placement` is `{ column, index, before, after, rank }`; without a `rankField` only `column` says something |
 | `moveError` | `(failure, item) => string \| undefined` | - | why a move was refused, in the words of the application; else the general ones |
-| `create` | `(title, placement) => Promise<unknown>` | - | gives every column a plus. Rejects when it was refused: the text comes back with the reason |
+| `create` | `(title, placement) => Promise<unknown>` | - | gives every column a plus. The card stands there from Enter on, with a ring until this answers. Rejects when it was refused: the text comes back with the reason |
 | `createLabel` | `string` | "New card" | "New repair" |
 | `sum` | `(items, column) => string` | - | a sum in the header: "12.5 h". Of the loaded cards |
 | `cardActions` | `(item) => MenuEntry[]` | - | under the moves in the menu of a card |
 | `label` | `string` | - | the name of the board |
-| `v-model:folded` | `string[]` | `[]` | the keys of the folded columns; keep it where the person's settings live |
+| `v-model:folded` | `string[]` | `[]` | the keys of the folded columns; keep it where the person's settings live. On a phone nothing is folded, and nothing there changes it |
 
 ```vue
 <Board
@@ -116,7 +117,7 @@ Do not load:
 
 By hand: the whole card is the handle. A finger rests on it for 400 ms, so that scrolling never lifts;
 held at the edge the board scrolls on; a card can be dropped on a folded column and on a name above
-the columns. Everything is also in the menu of the card, which the right button and the menu key open on
+the columns. Carried with the keys a folded column opens while the card is in it, and stays open only when it is put down there. Everything is also in the menu of the card, which the right button and the menu key open on
 the card itself.
 
 ## Motion
@@ -124,7 +125,7 @@ the card itself.
 | What | How |
 |------|-----|
 | the others make room and close up | `ui-list-move` |
-| a new card | `ui-list-enter` |
+| a new card | `ui-list-enter`; one's own fades in where it was written, and the one from the server takes its place without moving again |
 | a card that changes its column without a hand: menu, undo, somebody else | flies over in `--ui-duration-slow`, above everything; to a place scrolled out of sight it fades on the way |
 | a card dropped on a column that is cut at the edge | the board goes on until that column is in sight; on a phone it stands at the start then |
 | refused | turns round where it is and flies back |
@@ -151,6 +152,9 @@ to the card. The Button for a new card is `data-action="create"`. Moves and what
 - "Move to" in the menu puts a card on top of the other column, where it is in sight.
 - A lift aims between two cards, not at a number: a card somebody else puts into the column changes nothing
   about where yours lands. A lift not moved yet stays where the list has the card.
+- "Connection lost" and a failed read of a board with cards are said at its lower edge, over the columns: no card moves for it.
+- The handle and the menu of a card come on its upper edge, in the gap above it, and cover no word. With a finger the menu always stands in the
+  corner; the first line of a card slot ends before it.
 - Under the last card of a short column is still that column. More than 48 px above or below the board is
   nowhere, and a drop there puts the card back.
 - A card whose field names none of the `columns` is not shown. Its text cannot be selected.

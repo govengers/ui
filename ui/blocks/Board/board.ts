@@ -56,6 +56,7 @@ export interface Lift {
 
 /** Where a drop lands: the column, the index, its neighbours and a rank between them. */
 export interface Placement extends Target {
+  /** Says nothing on a board without a `rankField`, where the order is the list's. */
   rank: number
 }
 
@@ -122,6 +123,11 @@ export function place<Item extends Keyed>(cards: readonly Item[], id: string, sp
   const above = others[target.index - 1]
   const below = others[target.index]
   return { ...target, rank: rankBetween(above === undefined ? undefined : rankOf(above), below === undefined ? undefined : rankOf(below)) }
+}
+
+/** The spot of a card in a column whose order is not for people to change: after all that come before it. */
+export function settle<Item extends Keyed>(cards: readonly Item[], item: Item, column: string, orderOf: (item: Item) => number): Spot {
+  return { column, index: without(cards, item.id).filter((card) => orderOf(card) < orderOf(item)).length }
 }
 
 export function sameSpot(left: Spot, right: Spot): boolean {

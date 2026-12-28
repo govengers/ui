@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { useLiveConnection } from '../../../demo/src/api/vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { TestResizeObserver } from '../../../scripts/test/resize'
 import Toast from '../../Toast/Toast.vue'
 import { provideUndo } from '../../undo'
 import Board from './Board.vue'
@@ -51,13 +52,13 @@ const focused = () => {
   return `${at} ${element?.matches('[data-board-open]') ? 'title' : element?.matches('[data-board-grip]') ? 'grip' : element?.matches('[data-board-fold]') ? 'name' : element?.matches('textarea') ? 'field' : (element?.getAttribute('aria-label') ?? element?.tagName)}`
 }
 const stageOf = (id: string) => shop.store.tables.repairs.find((repair) => repair.id === id)!.stage
-/** Carries a card with the keys, so many columns to the right. */
+/** Carries a card with the keys, so many columns to the right, or below zero to the left. */
 async function carry(id: string, right: number): Promise<void> {
   grip(id).focus()
   key(grip(id), ' ')
   await nextTick()
-  for (let n = 0; n < right; n++) {
-    key(grip(id), 'ArrowRight')
+  for (let n = 0; n < Math.abs(right); n++) {
+    key(grip(id), right > 0 ? 'ArrowRight' : 'ArrowLeft')
     await nextTick()
   }
   key(grip(id), ' ')
@@ -140,6 +141,84 @@ describe('columns that show less', () => {
     expect(folded.value).toEqual([])
     expect(ids('ready')).toContain('r-1183')
   })
+  test('carried across a folded column, or put back out of it, it is folded again', async () => {
+    await open()
+    folded.value = ['stand']
+    await nextTick()
+    grip('r-1186').focus()
+    key(grip('r-1186'), ' ')
+    await nextTick()
+    key(grip('r-1186'), 'ArrowRight')
+    await nextTick()
+    expect(ids('stand')).toContain('r-1186')
+    key(grip('r-1186'), 'ArrowRight')
+    await nextTick()
+    expect([ids('stand'), ids('ride')]).toEqual([[], ['r-1186', 'r-1183']])
+    key(grip('r-1186'), 'ArrowLeft')
+    await nextTick()
+    key(grip('r-1186'), 'Escape')
+    await settle(1)
+    expect([ids('stand'), folded.value, focused()]).toEqual([[], ['stand'], 'r-1186 grip'])
+  })
+  test('a move taken back into a folded column gives the focus to its strip', async () => {
+    await open()
+    await carry('r-1187', 1)
+    await settle()
+    folded.value = ['stand']
+    await nextTick()
+    grip('r-1187').focus()
+    key(document.body, 'z', { ctrlKey: true })
+    await settle()
+    expect([stageOf('r-1187'), focused()]).toEqual(['stand', 'stand name'])
+  })
+  test('one at a time on a phone: named above, nothing is folded, and going to one leaves the settings alone', async () => {
+    await open()
+    folded.value = ['ready']
+    await nextTick()
+    const board = view.root.querySelector<HTMLElement>('.ui-board')!
+    Object.defineProperty(board, 'clientWidth', { value: 358, configurable: true })
+    TestResizeObserver.last!.report()
+    await nextTick()
+    expect(ids('ready')).toHaveLength(4)
+    expect(view.root.querySelector('[data-board-fold]')).toBeNull()
+    expect(lane('in').querySelector('h3')!.className).toBe('ui-visually-hidden')
+    board.querySelector<HTMLElement>('[data-board-jump="ready"]')!.click()
+    await settle(1)
+    expect(folded.value).toEqual(['ready'])
+  })
+})
+
+describe('in the order of the list', () => {
+  const fixed = { rankField: undefined, sort: ['due'], moveArgs: ({ id }: Repair, { column }: Placement) => ({ parameters: { id }, body: { stage: column } }) }
+  test('a card lands where the list has it, wherever it is let go, and only its column can be changed', async () => {
+    await open(fixed)
+    // One is late, one is due in two days; this one tomorrow.
+    expect(ids('parts')).toEqual(['r-1181', 'r-1186'])
+    await carry('r-1184', -1)
+    await settle()
+    expect(stageOf('r-1184')).toBe('parts')
+    expect(ids('parts')).toEqual(['r-1181', 'r-1184', 'r-1186'])
+    grip('r-1184').focus()
+    key(grip('r-1184'), ' ')
+    await nextTick()
+    key(grip('r-1184'), 'ArrowUp')
+    await nextTick()
+    expect(ids('parts')).toEqual(['r-1181', 'r-1184', 'r-1186'])
+    key(grip('r-1184'), 'Escape')
+    await settle(1)
+    const menu = view.root.querySelector('[data-board-card="r-1184"] [role="menu"]')!
+    expect(menu.textContent).toContain('Test ride')
+    expect(menu.textContent).not.toContain('Move up')
+  })
+})
+
+describe('a lost connection', () => {
+  test('is said below the cards, so that none of them moves', async () => {
+    await open()
+    const said = view.root.querySelector('.ui-board__lost')!
+    expect([said.getAttribute('role'), said.textContent]).toEqual(['status', ''])
+    expect(view.root.querySelector('[data-board-strip]')!.compareDocumentPosition(said) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })
 
 describe('a new card', () => {
@@ -164,6 +243,21 @@ describe('a new card', () => {
     await nextTick()
     expect(lane('parts').querySelector('textarea')).toBeNull()
     expect(focused()).toBe('parts New repair in Waiting for parts')
+  })
+  test('stands there and counts before the server has answered, and two in a row never share a place', async () => {
+    const asked: { title: string; rank: number; answer: () => void }[] = []
+    await open({ create: (title: string, { rank }: Placement) => new Promise<void>((answer) => { asked.push({ title, rank, answer }) }) })
+    button(lane('stand'), 'New repair in On the stand').click()
+    await settle(1)
+    await write('stand', 'Unicycle')
+    await write('stand', 'Tricycle')
+    const waiting = () => [...lane('stand').querySelectorAll('.ui-board__coming')].map((card) => card.textContent)
+    expect(waiting()).toEqual(['Tricycle', 'Unicycle'])
+    expect(heading('stand').textContent).toContain('5/3')
+    expect(asked.map(({ title, rank }) => [title, rank])).toEqual([['Unicycle', 0], ['Tricycle', -1024]])
+    asked[0]!.answer()
+    await settle(1)
+    expect(waiting()).toEqual(['Tricycle'])
   })
   test('refused, the text comes back with the reason', async () => {
     await open({ create: () => Promise.reject(new Error('offline')) })

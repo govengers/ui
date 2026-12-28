@@ -68,6 +68,6 @@ function onFocusout(event: FocusEvent): void {
 </template>
 
 <style scoped>
-.ui-board__new { flex: none; margin-block-end: var(--ui-space-2); font-size: var(--ui-text-sm); }
+.ui-board__new { flex: none; margin-block: var(--ui-space-2) var(--ui-space-1); font-size: var(--ui-text-sm); }
 .ui-board__send { display: flex; gap: var(--ui-space-2); margin-block-start: var(--ui-space-2); }
 </style>
