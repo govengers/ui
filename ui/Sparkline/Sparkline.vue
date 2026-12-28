@@ -35,7 +35,10 @@ const points = computed(() => runs.value.flat())
 const last = computed(() => points.value.at(-1))
 const scale = computed(() => {
   const all = [...points.value.map(point => point.value), ...(props.level === undefined ? [] : [props.level]), ...(props.zero || props.type === 'bar' ? [0] : [])]
-  return props.range ? { low: props.range[0], high: props.range[1] } : { low: Math.min(...all), high: Math.max(...all) }
+  if (!props.range) return { low: Math.min(...all), high: Math.max(...all) }
+  const [low, high] = props.range
+  // Cut off at 100, a bar of 200 would look like ten times one of 110.
+  return props.type === 'bar' ? { low: Math.min(0, low), high: Math.max(0, high) } : { low, high }
 })
 /** From the top. Equal values draw a line through the middle. */
 const down = (value: number): number => {
@@ -53,11 +56,11 @@ const thick = computed(() => 72 / Math.max(1, props.values.length))
 const bars = computed(() => points.value.map((point) => {
   const x = props.values.length > 1 ? (point.index / (props.values.length - 1)) * (100 - thick.value) : 100 - thick.value
   const [end, foot] = [down(point.value), down(0)]
-  // A small count is still seen: 6 hundredths of the height at least, but one that misses the level never reaches it.
+  const height = Math.abs(end - foot)
+  // Its height is its share. A small one has a line at its end, so that it is seen in 24 pixels, but one that does not pass the level gets nothing on top.
   const { level } = props
-  const most = level !== undefined && Math.sign(level) === Math.sign(point.value) && Math.abs(point.value) < Math.abs(level) ? Math.abs(down(level) - foot) - 3 : 6
-  const height = Math.max(Math.min(6, most), Math.abs(end - foot))
-  return { point, x, y: point.value > 0 ? foot - height : foot, height, tone: props.tone ?? (point === last.value ? 'mark' as const : 'quiet' as const) }
+  const small = height < 6 && !(level !== undefined && Math.sign(level) === Math.sign(point.value) && Math.abs(point.value) <= Math.abs(level))
+  return { point, x, y: Math.min(end, foot), end, height, small, tone: props.tone ?? (point === last.value ? 'mark' as const : 'quiet' as const) }
 }))
 /** Where 0 is, when it is asked for or values lie on both sides of it. */
 const ground = computed(() => (props.zero || (scale.value.low < 0 && scale.value.high > 0) ? down(0) : undefined))
@@ -74,7 +77,10 @@ const ground = computed(() => (props.zero || (scale.value.low < 0 && scale.value
           <!-- Nothing on a day is a line on the ground, a day that is missing is not there. -->
           <template v-for="bar in type === 'bar' ? bars : []" :key="bar.point.index">
             <line v-if="bar.point.value === 0" class="ui-sparkline__none" :x1="bar.x" :x2="bar.x + thick" :y1="bar.y" :y2="bar.y" :data-tone="bar.tone" vector-effect="non-scaling-stroke" />
-            <rect v-else :x="bar.x" :y="bar.y" :width="thick" :height="bar.height" :data-tone="bar.tone" />
+            <template v-else>
+              <rect :x="bar.x" :y="bar.y" :width="thick" :height="bar.height" :data-tone="bar.tone" />
+              <line v-if="bar.small" class="ui-sparkline__small" :x1="bar.x" :x2="bar.x + thick" :y1="bar.end" :y2="bar.end" :data-tone="bar.tone" vector-effect="non-scaling-stroke" />
+            </template>
           </template>
           <polyline v-for="(course, run) in type === 'line' ? lines : []" :key="run" :points="course" :data-tone="tone ?? 'quiet'" vector-effect="non-scaling-stroke" />
           <line v-if="level !== undefined" class="ui-sparkline__level" x1="0" x2="100" :y1="down(level)" :y2="down(level)" vector-effect="non-scaling-stroke" />
@@ -102,7 +108,8 @@ const ground = computed(() => (props.zero || (scale.value.low < 0 && scale.value
 .ui-sparkline svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
 .ui-sparkline polyline { fill: none; stroke: currentColor; stroke-width: 0.09375rem; stroke-linejoin: round; stroke-linecap: round; }
 .ui-sparkline rect { fill: currentColor; }
-.ui-sparkline__none { stroke: currentColor; stroke-width: 0.09375rem; }
+.ui-sparkline__none { stroke: currentColor; stroke-width: 0.0625rem; }
+.ui-sparkline__small { stroke: currentColor; stroke-width: 0.15625rem; }
 /* On the line of 0 it has to be thicker than that, or a day that is missing would look the same. */
 .ui-sparkline__zero ~ .ui-sparkline__none { stroke-width: 0.1875rem; }
 /* What is above it and what is below is read from this line. */
@@ -111,7 +118,8 @@ const ground = computed(() => (props.zero || (scale.value.low < 0 && scale.value
 .ui-sparkline__dot { position: absolute; width: 0.25rem; height: 0.25rem; border-radius: var(--ui-radius-pill); background: currentColor; transform: translate(-50%, -50%); }
 .ui-sparkline__dot[data-last] { width: 0.375rem; height: 0.375rem; }
 /* Time runs from left to right on a right-to-left page too. */
-.ui-sparkline__ends { display: flex; justify-content: space-between; gap: var(--ui-space-2); direction: ltr; font-size: var(--ui-text-xs); line-height: var(--ui-leading-tight); color: var(--ui-muted); white-space: nowrap; }
+.ui-sparkline__ends { display: flex; justify-content: space-between; gap: var(--ui-space-2); direction: ltr; font-size: var(--ui-text-xs); line-height: var(--ui-leading-tight); color: var(--ui-muted); }
+.ui-sparkline__ends > span:last-child { text-align: right; }
 @media (forced-colors: active) {
   .ui-sparkline__zero, .ui-sparkline__level { stroke: CanvasText; }
   /* There a Skeleton is an outline: cut to a shape, two corners of it would be left. */

@@ -69,14 +69,17 @@ test('bars stand on 0 and hang from it below, and only the latest has the colour
   expect(view!.root.querySelectorAll('.ui-sparkline__dot')).toHaveLength(0)
 })
 
-test('a small bar is seen, and yet never reaches a target it has missed', () => {
-  draw([1, 100], { type: 'bar' })
-  const heights = () => [...view!.root.querySelectorAll<SVGElement>('rect')].map(bar => Number(bar.getAttribute('height')))
-  expect(heights()).toEqual([6, 100])
-  draw([1, 100], { type: 'bar', level: 5 })
-  expect(heights()).toEqual([2, 100])
-  draw([1, 100], { type: 'bar', level: 1 })
-  expect(heights()).toEqual([6, 100])
+test('a bar is as high as its share, a small one has a line at its end, and none that misses a target is drawn past it', () => {
+  const bars = () => [...view!.root.querySelectorAll<SVGElement>('rect')].map(bar => [Number(bar.getAttribute('height')), bar.nextElementSibling?.classList.contains('ui-sparkline__small') ?? false])
+  draw([1, 5, 100], { type: 'bar' })
+  expect(bars()).toEqual([[1, true], [5, true], [100, false]])
+  draw([1, 3, 5, 100], { type: 'bar', level: 3 })
+  expect(bars()).toEqual([[1, false], [3, false], [5, true], [100, false]])
+})
+
+test('a range never cuts the foot off a bar', () => {
+  draw([100, 200], { type: 'bar', range: [100, 200] })
+  expect([...view!.root.querySelectorAll('rect')].map(bar => bar.getAttribute('height'))).toEqual(['50', '100'])
 })
 
 test('a day with nothing is a line on the ground, a missing day is not there, also when it is the latest', () => {

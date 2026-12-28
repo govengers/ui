@@ -53,10 +53,10 @@ Do not load:
 |------|------|---------|-------|
 | `values` | `(number \| null)[]` | required | oldest first; `null` is a gap |
 | `label` | `string` | required | a whole sentence that says what the eye sees, the way it went and over which time: "Sales fell 41% over twelve weeks, from 12,480 to 7,340 euros". The number beside it alone is not news |
-| `type` | `line \| bar` | `line` | bars stand on 0 and hang from it below; a `0` is a short line on the ground, a `null` is a gap |
+| `type` | `line \| bar` | `line` | bars stand on 0 and hang from it below; a `0` is a thin line on the ground, a small value a thicker one, a `null` is a gap |
 | `size` | `sm \| md` | `md` | `md` is as wide as its container and 2rem high; `sm` is 7rem by 1.5rem, for a cell or a line of text |
 | `ends` | `[string, string]` | none | the time it covers, small under its first and its last value: "1 Dec", "today". Without it only those who hear `label` know it; leave it out where the head of a column says it |
-| `range` | `[number, number]` | its own values | the same scale for all rows of a column, so that their heights compare: from 0 or the lowest to the highest of all rows. What lies outside is cut at the edge |
+| `range` | `[number, number]` | its own values | the same scale for all rows of a column, so that their heights compare: from 0 or the lowest to the highest of all rows. What lies outside is cut at the edge; for bars 0 is always in it |
 | `level` | `number` | none | an average or a target as a dashed line; say it in `label` too |
 | `zero` | `boolean` | `false` | a line stands on 0, which is drawn, instead of on its lowest value |
 | `tone` | `main \| 1..6 \| quiet \| success \| warning \| danger \| neutral` | grey, the latest in `--ui-chart-mark` | one tone for the whole course, when the course itself is the state |
@@ -75,6 +75,6 @@ One `role="img"` named `label`: no tab stop, nothing inside to reach.
 - Without `zero` or `range` a line fills its height whatever the change is: 100 to 101 looks like 0 to 100. The number
   beside it carries the size.
 - Values on both sides of 0 bring the line of 0 by themselves.
-- Equal values draw a line through the middle, one value only the dot at the end, no value nothing at all.
+- Equal values draw a line through the middle, no value nothing at all. One value is the dot at the end, and no course: leave it out until there are two.
 - The number is not in the picture alone: show it as text next to it.
 - Copying it copies `ui/Chart/chart.ts` and `ui/Chart/Chart.tones.css` too.
