@@ -53,8 +53,8 @@ const props = defineProps<{
   brief?: boolean | undefined
   /** It stands next to another conversation: toasts leave it free. */
   beside?: boolean
-  /** Letters act on the message that has the focus. Without it they are left to the page. */
-  letters?: boolean | undefined
+  /** Letters act on the message that has the focus. Without it they are left to the page; `again` where they stand in the overview for the conversation beside it. */
+  letters?: boolean | 'again' | undefined
 }>()
 const emit = defineEmits<{ read: []; unread: [message: Id]; /** Out of the thread, to its first message. */ out: [] }>()
 defineSlots<{ actions?: () => unknown }>()
@@ -130,7 +130,7 @@ const keep = (id: Id) => (each: unknown): void => { if (each) actions.set(id, ea
 if (props.letters) {
   useLetters({
     scope: () => (list.value as { $el?: HTMLElement } | null)?.$el ?? null, message: () => (current.value === undefined ? undefined : state.messages[current.value]), inThread: () => props.place.thread !== undefined,
-    actions: () => actions.get(current.value ?? ''), edit, unread: ({ id }) => emit('unread', id), out: () => emit('out'),
+    actions: () => actions.get(current.value ?? ''), edit, unread: ({ id }) => emit('unread', id), out: () => emit('out'), again: props.letters === 'again',
   })
 }
 defineExpose({

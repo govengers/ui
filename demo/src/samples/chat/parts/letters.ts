@@ -18,9 +18,11 @@ export interface Letters {
   unread: (message: Message) => void
   /** From a thread back to its first message in the channel. */
   out: () => void
+  /** The conversation beside it has the same letters: the overview shows them once. */
+  again?: boolean
 }
 
-export function useLetters({ scope, message, inThread, actions, edit, unread, out }: Letters): void {
+export function useLetters({ scope, message, inThread, actions, edit, unread, out, again = false }: Letters): void {
   const { t } = useI18n()
   /** The first key on a message brings its actions. */
   const withActions = (run: (there: NonNullable<ReturnType<Letters['actions']>>) => void): void => void nextTick(() => { const there = actions(); if (there) run(there) })
@@ -29,12 +31,12 @@ export function useLetters({ scope, message, inThread, actions, edit, unread, ou
     const there = at !== undefined && at.deletedAt === undefined
     return [
       { keys: 'r', label: t('chat.keys.react'), run: () => withActions((there) => there.react()), when: there },
-      ...(inThread()
-        ? [{ keys: 'arrowleft' as const, label: t('chat.keys.out'), run: out }]
-        : [{ keys: ['t', 'arrowright'] as const, label: t('chat.keys.thread'), run: () => withActions((there) => there.openThread()), when: at !== undefined }]),
       { keys: 'e', label: t('chat.keys.edit'), run: () => edit(at!), when: there && at.from === state.me },
       { keys: 'l', label: t('chat.keys.later'), run: () => withActions((there) => there.later()), when: there },
       { keys: 'u', label: t('chat.item.unreadFrom'), run: () => unread(at!), when: there },
     ]
-  }, { scope })
+  }, { scope, listed: !again })
+  useShortcuts(() => t('chat.keys.messages'), () => [inThread()
+    ? { keys: 'arrowleft', label: t('chat.keys.out'), run: out }
+    : { keys: ['t', 'arrowright'], label: t('chat.keys.thread'), run: () => withActions((there) => there.openThread()), when: message() !== undefined }], { scope })
 }

@@ -94,9 +94,12 @@ const more = computed<MenuItem[]>(() => {
   ]
 })
 
+// The list answers these itself while the focus is in it, and lists them; so they do before anything has the focus.
 useShortcuts(() => t('chat.keys.list'), () => [
   { keys: ['j', 'arrowdown'], label: t('chat.keys.next'), run: () => move(1), repeat: true },
   { keys: ['k', 'arrowup'], label: t('chat.keys.previous'), run: () => move(-1), repeat: true },
+], { listed: false })
+useShortcuts(() => t('chat.keys.list'), () => [
   { keys: 'r', label: t('chat.keys.reply'), run: () => talk.value?.write(), when: place.value !== undefined },
   { keys: 'e', label: t('chat.item.done'), run: finish, when: waits.value },
   { keys: 'h', label: t('chat.item.later'), run: () => later.value?.open(), when: waits.value },

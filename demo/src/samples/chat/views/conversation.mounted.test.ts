@@ -2,6 +2,7 @@
 // thread led to stands under its first message, and who may not write is told so.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
+import { shortcuts } from '../../../../../ui/shortcuts'
 import { openSample } from '../../testing'
 import { state } from '../state'
 
@@ -77,4 +78,12 @@ describe('an address', () => {
     expect(root.querySelector('[data-page="chat.direct"]')).toBeTruthy()
     expect(said(root.querySelector('main h1'))).toBe('Seun Adeyi')
   })
+})
+
+test.each(['/catch-up', '/c/workshop/t/w1'])('the overview of the keys says each one once on %s', async (path) => {
+  await open(path)
+  for (const { group, shortcuts: list } of shortcuts.value) expect([group, list.length]).toEqual([group, new Set(list.map(({ label }) => label)).size])
+  // One moves in the list of Catch up with the arrows and J, K: that stands in one place, too.
+  const keys = shortcuts.value.flatMap(({ shortcuts: list }) => list.map(({ keys: one }) => [one].flat()))
+  expect(keys.filter((each) => (each as string[]).includes('j')).length).toBeLessThan(2)
 })
