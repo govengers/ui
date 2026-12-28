@@ -172,9 +172,16 @@ function once(event: KeyboardEvent): void {
 /* Its menu or panel stands open: held down, so that in a list of equal rows one sees whose menu it is. */
 .ui-button:is([data-variant="secondary"], [data-variant="ghost"])[aria-haspopup][aria-expanded="true"] { background: var(--ui-button-press); color: var(--_touched, var(--ui-ink)); }
 @media (forced-colors: active) {
+  /* The one that is meant stays filled in a contrast theme: drawn like the others, "Delete" could not be told from "Cancel". */
+  .ui-button:is([data-variant="primary"], [data-variant="danger"]):is([data-state], :not(:disabled, [aria-disabled])) {
+    --ui-primary: ButtonText; --ui-primary-hover: ButtonText; --ui-primary-active: ButtonText; --ui-on-primary: ButtonFace;
+    --ui-danger-fill: ButtonText; --ui-danger-fill-hover: ButtonText; --ui-danger-fill-active: ButtonText; --ui-on-danger-fill: ButtonFace;
+    --ui-focus: Highlight;
+    forced-color-adjust: none;
+  }
   .ui-button[aria-haspopup][aria-expanded="true"] { border-color: Highlight; }
   /* As the colours of what is on, so that the pointer and a number in it follow. */
-  .ui-button[aria-pressed="true"]:not([data-variant="primary"]) { --ui-current: Highlight; --ui-on-current: HighlightText; --ui-button-on-line: Highlight; forced-color-adjust: none; }
+  .ui-button[aria-pressed="true"]:not([data-variant="primary"]) { --ui-current: Highlight; --ui-on-current: HighlightText; --ui-button-on-line: Highlight; --ui-focus: ButtonText; forced-color-adjust: none; }
 }
 @media (hover: hover) {
   .ui-button[data-variant="primary"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-primary-hover); }
