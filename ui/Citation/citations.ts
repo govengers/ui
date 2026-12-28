@@ -21,9 +21,10 @@ export interface CitationSource {
  * Marks as they are written, brackets around the number of a source, from 1, with the end of the word
  * before them and the full stop behind. The number is set after the stop, as in print: before it the
  * stop floats behind the box. A line may break before a button, whatever character stands beside it, so
- * the word, the stop and the first number are kept together by hand. Before every further one it may break.
+ * the end of the word, the stop and the first number are kept together by hand: a long word in a narrow
+ * column can still break before them. Before every further number it may break.
  */
-const pattern = /([^\s[]{0,24}?)[^\S\n]*(\[\d{1,3}\](?:\s*\[\d{1,3}\])*)([.,;:!?)]*)/g
+const pattern = /([^\s[]{0,6}?)[^\S\n]*(\[\d{1,3}\](?:\s*\[\d{1,3}\])*)([.,;:!?)]*)/g
 /** Numbers in brackets that are something else: code, the words of a link, a mark that is made already. */
 const others = 'code, pre, a, button, [data-citations="off"]'
 

@@ -1,19 +1,34 @@
 <script setup lang="ts">
 // CitationCard: one source: the passage as it stands there, then what it is and where. The passage
 // leads, because it answers the question somebody had when they pressed the number.
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import type { CitationSource } from './citations'
 
-defineProps<{ source: CitationSource; canOpen: boolean }>()
+const props = defineProps<{ source: CitationSource; canOpen: boolean }>()
 const emit = defineEmits<{ open: [] }>()
 const { t } = useI18n()
+
+/** A long passage scrolls, and is a stop of the Tab key then: without one the keys never come to its end. */
+const quote = ref<HTMLElement | null>(null)
+const long = ref(false)
+const measure = (): void => { long.value = quote.value !== null && quote.value.scrollHeight > quote.value.clientHeight + 1 }
+const observer = new ResizeObserver(measure)
+onMounted(() => { if (quote.value) observer.observe(quote.value) })
+watch(quote, (now) => {
+  observer.disconnect()
+  if (now) observer.observe(now)
+})
+watch(() => props.source.quote, () => nextTick(measure))
+onBeforeUnmount(() => observer.disconnect())
 </script>
 
 <template>
-  <div class="ui-citation-card">
-    <blockquote v-if="source.quote" class="ui-citation-card__quote">{{ source.quote }}</blockquote>
+  <!-- Off: a number in brackets in the passage belongs to the passage. -->
+  <div class="ui-citation-card" data-citations="off">
+    <blockquote v-if="source.quote" ref="quote" class="ui-citation-card__quote" :tabindex="long ? 0 : undefined">{{ source.quote }}</blockquote>
     <div class="ui-citation-card__foot">
       <Icon :name="source.icon ?? 'file-text'" size="sm" />
       <p class="ui-citation-card__what">
@@ -29,6 +44,7 @@ const { t } = useI18n()
 <style scoped>
 .ui-citation-card { width: min(22rem, calc(100vw - 2 * var(--ui-space-4))); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); line-height: var(--ui-leading); text-align: start; }
 .ui-citation-card__quote { max-height: 12rem; margin: 0; padding: var(--ui-space-3) var(--ui-space-4); overflow-y: auto; overscroll-behavior: contain; color: var(--ui-ink); white-space: pre-line; overflow-wrap: anywhere; }
+.ui-citation-card__quote:focus-visible { outline-offset: -2px; }
 .ui-citation-card__quote::before { content: open-quote; }
 .ui-citation-card__quote::after { content: close-quote; }
 .ui-citation-card__foot { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4); }

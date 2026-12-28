@@ -13,7 +13,7 @@ test('a number in brackets becomes a button with the name of its source, behind 
   const { root, made } = marked('<p>The limit is 20 minutes [1]. The rest [2][1]</p>')
   expect(made).toBe(3)
   expect([...root.querySelectorAll('button')].map((mark) => [mark.textContent, mark.getAttribute('aria-label'), mark.type])).toEqual([['1', 'Source 1: Handbook', 'button'], ['2', 'Source 2: Incident', 'button'], ['1', 'Source 1: Handbook', 'button']])
-  expect([...root.querySelectorAll('.ui-citation-keep')].map((one) => one.textContent)).toEqual(['minutes.1', 'rest2'])
+  expect([...root.querySelectorAll('.ui-citation-keep')].map((one) => one.textContent)).toEqual(['inutes.1', 'rest2'])
   expect(root.textContent).toBe('The limit is 20 minutes.1 The rest21')
   expect(marked('<p>(see the handbook [1]).</p>').root.textContent).toBe('(see the handbook1).')
 })

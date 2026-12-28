@@ -53,7 +53,8 @@ onMounted(() => {
   draw()
   if (text.value) observer?.observe(text.value, { childList: true, characterData: true, subtree: true })
 })
-watch(() => props.sources, draw, { flush: 'post' })
+// Also one that is added to the same list while the answer is written, or gets another name.
+watch(() => props.sources.map(({ title }) => title), draw, { flush: 'post' })
 onBeforeUnmount(() => {
   observer?.disconnect()
   leave()
@@ -73,7 +74,9 @@ function onFocusout(event: FocusEvent): void {
   const { target } = event
   queueMicrotask(() => { if ((target as Node).isConnected && document.activeElement !== target && !markOf(document.activeElement)) held = undefined })
 }
+let escaped = false
 function onPress(event: PointerEvent): void {
+  escaped = false
   closing = isOpen() ? mark : null
   if (markOf(event.target) !== closing) closing = null
 }
@@ -99,6 +102,9 @@ function onToggle(event: Event): void {
   if ((event as ToggleEvent).newState === 'open' || isOpen()) return
   leave()
   mark?.removeAttribute('aria-expanded')
+  // The browser knows the number that was pressed, which the text may have replaced since.
+  const active = document.activeElement
+  if (escaped && (active === null || active === document.body || panel.value?.contains(active))) mark?.focus({ preventScroll: true })
 }
 /** The card stands at the end of the page's order: Tab leaves it to where the number stands, so the way through the text goes on. */
 function onTab(event: KeyboardEvent): void {
@@ -118,7 +124,7 @@ function open(n: number): void {
 </script>
 
 <template>
-  <div class="ui-citation-text" @pointerdown="onPress" @click="onClick">
+  <div class="ui-citation-text" @pointerdown="onPress" @keydown="escaped = $event.key === 'Escape'" @click="onClick">
     <div ref="text" @focusin="onFocusin" @focusout="onFocusout"><slot /></div>
     <details v-if="list && sources.length > 0" class="ui-citation-text__sources" data-citations="off">
       <summary>{{ t('ui.sources', { n: sources.length }, sources.length) }}<Icon name="chevron-right" size="sm" /></summary>

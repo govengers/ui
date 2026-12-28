@@ -79,8 +79,8 @@ Do not load:
 
 ## Keys
 
-The number is a button. Enter opens the card with the focus on it, Tab goes to Open and then on in
-the text behind the number, Escape and Shift+Tab back to the number.
+The number is a button. Enter opens the card with the focus on it, Tab goes to a passage that is longer than its card, which the
+arrows scroll, to Open, and then on in the text behind the number, Escape and Shift+Tab back to the number.
 
 ## Motion
 
@@ -103,6 +103,6 @@ copied along with the text, and MessageList does not read them out (`data-unspok
 - Marks are made in the page after the renderer has drawn. It has to draw its blocks anew when they change
   (`v-html`), as MarkdownView does; single text nodes a template updates in place are not followed. An open card and the focus stay at
   the number in the same place.
-- Sources may change under the text: a number takes the new name, and is `[2]` again when its source is gone.
+- Sources may change under the text, also one that is pushed into the same list: a number takes the new name, and is `[2]` again when its source is gone.
 - In a text of your own write it right behind the stop, without a space: `came too late.<Citation :n="1" :source="terms" />`.
 - Code, links and what stands under `data-citations="off"` are left alone.

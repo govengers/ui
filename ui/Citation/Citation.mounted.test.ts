@@ -1,8 +1,9 @@
 // CitationText mounted (D69): the marks follow a text that is still being written, one card for all of them.
 import { expect, test } from 'bun:test'
-import { h, ref, type Component } from 'vue'
+import { h, reactive, ref, type Component } from 'vue'
 import { mount, settle } from '../../scripts/test/mount'
 import { isShown, usePopovers } from '../../scripts/test/popover'
+import { TestResizeObserver } from '../../scripts/test/resize'
 import Citation from './Citation.vue'
 import CitationText from './CitationText.vue'
 import type { CitationSource } from './citations'
@@ -134,4 +135,49 @@ test('a Citation of its own inside the text opens its own card only', async () =
   view.root.querySelector<HTMLButtonElement>('p .ui-citation-mark')!.click()
   await settle()
   expect([...view.root.querySelectorAll<HTMLElement>('[popover]')].filter(isShown).map((one) => one.querySelector('blockquote')?.textContent)).toEqual(['By 12:00.'])
+})
+
+test('the passage is word for word: a number in brackets in it stays one, also inside a text with numbers', async () => {
+  const view = mount(CitationText as Component, () => ({ sources }), { default: () => h('p', ['Late [1]', h(Citation as Component, { n: 2, source: { title: 'Price list', quote: 'Grade [1] costs 3 EUR.' } })]) })
+  await settle()
+  expect([...view.root.querySelectorAll('blockquote')].map((one) => [one.textContent, one.querySelector('button')])).toEqual([['Grade [1] costs 3 EUR.', null]])
+})
+
+test('sources that are added to the same list, or renamed in it, reach the text', async () => {
+  const growing = reactive<CitationSource[]>([{ title: 'Handbook' }])
+  const view = mount(CitationText as Component, () => ({ sources: growing }), { default: () => h('p', { innerHTML: 'Cold [1], late [2]' }) })
+  await settle()
+  const names = () => [...view.root.querySelectorAll('.ui-citation-mark')].map((mark) => mark.getAttribute('aria-label'))
+  expect(names()).toEqual(['Source 1: Handbook'])
+  growing.push({ title: 'Terms' })
+  growing[0]!.title = 'Handbook 2027'
+  await settle()
+  expect(names()).toEqual(['Source 1: Handbook 2027', 'Source 2: Terms'])
+})
+
+test('Escape goes back to the number that stands there now, not to the one the text has replaced', async () => {
+  const { html, marks, card } = await mountText('Cold [1]')
+  marks()[0]!.focus()
+  marks()[0]!.click()
+  await settle()
+  expect(document.activeElement).toBe(card)
+  html.value = 'Cold [1], and then some'
+  await settle()
+  card.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  card.hidePopover()
+  await settle()
+  expect(document.activeElement).toBe(marks()[0]!)
+})
+
+test('a passage longer than its card can be scrolled with the keys', async () => {
+  const { marks, card } = await mountText('Cold [1]')
+  Object.defineProperty(HTMLElement.prototype, 'scrollHeight', { value: 400, configurable: true })
+  marks()[0]!.click()
+  await settle()
+  const quote = card.querySelector('blockquote')!
+  expect(quote.hasAttribute('tabindex')).toBe(false)
+  TestResizeObserver.last!.report()
+  await settle()
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight')
+  expect(quote.tabIndex).toBe(0)
 })
