@@ -85,7 +85,7 @@ The root is `role="img"` with `aria-label` "<alt>, <status>", e.g. "Ada Lovelace
   status in words then, for it goes with it.
 - The initials are the first letters of the first and the last word that is a name. Titles, "van" at the front,
   "GmbH & Co. KG" and what stands in brackets do not count; "Weber, Anna" and a mail address work too.
-- The ground says nothing but "the same one again". It is mixed from `--ui-chart-1` to `-6`, so six
+- The ground says nothing but "the same one again", and a look may leave it grey (`--ui-avatar-tint: 0%`, neutral). It is mixed from `--ui-chart-1` to `-6`, so six
   people can share three colours; the letters tell them apart, not the colour.
 - The mark stands in a notch cut out of the disc and needs no ring: it is right on a hovered row, on the
   bar at the side and on a photo. A shadow or an outline of your own on the disc is cut too.

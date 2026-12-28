@@ -169,6 +169,8 @@
   /* Under the pointer, a step toward the ink; and the ground of one the browser filled in. */
   --ui-field-line-hover: color-mix(in srgb, var(--ui-border-strong) 50%, var(--ui-ink));
   --ui-field-autofill: color-mix(in srgb, var(--ui-accent) 9%, var(--ui-field-ground));
+  /* What somebody wrote or chose in a field, as long as it can be changed. */
+  --ui-field-ink: var(--ui-ink);
   /* The ground of the field one is typing in. */
   --ui-field-focus: var(--ui-field-ground);
 
@@ -258,10 +260,13 @@
   --ui-table-bleed: 0px;
   /* The same outside a Card: past the column the table stands in, less than --ui-page-p. */
   --ui-table-out: 0px;
+  /* The lines between those rows go as far as their ground (1), or end where the text ends (0). */
+  --ui-table-rule-out: 1;
   /* The head of a group, solid because rows pass under it. */
   --ui-table-group: var(--ui-surface-2);
   /* The line over the sums at the foot, and the one under them: width, style, colour. */
-  --ui-table-total: var(--ui-border-width) solid var(--ui-border-strong);
+  --ui-table-total-ink: var(--ui-border-strong);
+  --ui-table-total: var(--ui-border-width) solid var(--ui-table-total-ink);
   --ui-table-total-end: 0 none;
   /* The line in front of a column of figures: width, style, colour. */
   --ui-table-figure-rule: 0 none;
@@ -412,6 +417,9 @@
   --ui-radius-card: 10px;
   /* Badge and count. A Badge that asks for a pill is one unless this is 0, a look without round parts. */
   --ui-radius-badge: var(--ui-radius-sm);
+  /* The disc of a person without a picture: a ground, and how much of the colour of the name is in it. */
+  --ui-avatar-ground: var(--ui-surface);
+  --ui-avatar-tint: 24%;
   /* How much of its state's colour a Badge has in its ground, and in a line around it. */
   --ui-badge-tint: 16%;
   --ui-badge-line: 0%;

@@ -38,6 +38,10 @@
   text-overflow: ellipsis;
 }
 
+/* What was written in it, in the ink a look has for that. What can only be read, or not be used now, is not
+   the person's own and stays in the ink of the box. */
+:is(.ui-control__native, input.ui-control, select.ui-control, textarea.ui-control):not(:disabled, [readonly], [data-readonly]) { color: var(--ui-field-ink); }
+
 @media (hover: hover) {
   .ui-control:hover { --_line: var(--ui-field-line-hover); }
 }
@@ -82,7 +86,7 @@
 .ui-control__native:autofill { clip-path: inset(var(--ui-border-width) 0); }
 :is(.ui-control, .ui-control__native):autofill {
   box-shadow: inset 0 0 0 100vmax var(--ui-field-autofill);
-  -webkit-text-fill-color: var(--ui-ink);
+  -webkit-text-fill-color: var(--ui-field-ink);
 }
 
 @media (forced-colors: active) {

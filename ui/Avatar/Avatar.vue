@@ -78,9 +78,9 @@ const label = computed(() => [props.alt?.trim() || props.name.trim() || t('ui.un
 /* Square in every size, also in a look whose corners are half as wide as the small ones. */
 .ui-avatar:not([data-kind="person"]) .ui-avatar__disc { border-radius: min(var(--ui-radius-control), 26%); }
 
-/* Six grounds from the colours of the charts, so they belong to the look; the ink on them is measured
-   in the test. None of them means anything: that is what the accent and the states are for. */
-.ui-avatar__disc[data-tone] { background: color-mix(in srgb, var(--_tone) 24%, var(--ui-surface)); color: var(--ui-ink); }
+/* Six grounds from the colours of the charts, as much of them as the look wants (--ui-avatar-tint); the ink on
+   them is measured in the test. None of them means anything: that is what the accent and the states are for. */
+.ui-avatar__disc[data-tone] { background: color-mix(in srgb, var(--_tone) var(--ui-avatar-tint), var(--ui-avatar-ground)); color: var(--ui-ink); }
 .ui-avatar__disc[data-tone="1"] { --_tone: var(--ui-chart-1); }
 .ui-avatar__disc[data-tone="2"] { --_tone: var(--ui-chart-2); }
 .ui-avatar__disc[data-tone="3"] { --_tone: var(--ui-chart-3); }

@@ -83,6 +83,7 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-field-ground` | in a field that can be filled in |
 | `--ui-field-line-hover` | around a field under the pointer |
 | `--ui-field-autofill` | a field the browser filled in, in place of its blue |
+| `--ui-field-ink` | what somebody wrote or chose in a field; what can only be read there keeps `--ui-ink` |
 | `--ui-field-focus` | the ground of the field one types in |
 | `--ui-divider` | between two rows or two parts of one surface |
 
@@ -157,6 +158,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-page-p`, `--ui-page-max`, `--ui-content-max` | the page's margin, its widest, the widest of a form or a text page |
 | `--ui-page-blocks` | the cards and tables of a page: `apart`, or `touch` as panes with one line between two |
 | `--ui-radius-sm`, `--ui-radius-control`, `--ui-radius-button`, `--ui-radius-card`, `--ui-radius-badge`, `--ui-radius-pill` | by what has the corner. Inside another corner: the outer radius less the distance, `max(0px, calc(...))` |
+| `--ui-avatar-ground`, `--ui-avatar-tint` | the disc of a person without a picture, and the share of a colour from the name in it. 0% in a look without a tint |
 | `--ui-badge-tint`, `--ui-badge-line`, `--ui-badge-warning`, `--ui-on-badge-warning` | the share of its state's colour in the ground of a Badge, and in the line of a stamp; ground and ink of the tone `warning`, which a look may fill |
 | `--ui-border-width` | every line around something |
 | `--ui-shadow-sm` | what lies on the page: a card, the thumb of a switch |
@@ -175,11 +177,12 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-card-box`, `--ui-card-rule`, `--ui-card-lead`, `--ui-card-link` | 1 is a box, 0 a section of the page under a rule in this colour, with this much room under it; one that can be pressed stays a `box` or is a `section` too |
 | `--ui-card-link-line`, `--ui-choice-line` | the line of a card one can press or lift; of an option card or a reaction |
 | `--ui-field-box` | 1 is a box; 0 leaves the line under a field, which then shows its state |
-| `--ui-card-title`, `--ui-card-title-w` | its title `above` the body, or `beside` it in a margin this wide if the body keeps 26rem |
+| `--ui-card-title`, `--ui-card-title-w` | its title `above` the body, or `beside` it in a margin this wide if the body keeps 22rem |
 | `--ui-grid-gap`, `--ui-grid-line` | cards side by side. A gap of 1px and a line colour make panes that touch |
 | `--ui-table-ground`, `--ui-table-stripe`, `--ui-table-frame`, `--ui-table-edge`, `--ui-table-radius`, `--ui-table-rule` | the table: ground, every second row, the box around it, or a strong line above and below it, corner, the line between rows |
 | `--ui-table-head`, `--ui-table-head-card`, `--ui-table-head-scheme`, `--ui-on-table-head`, `--ui-on-table-head-active`, `--ui-table-head-case`, `--ui-table-head-tracking`, `--ui-font-table-head`, `--ui-table-head-weight`, `--ui-table-head-text` | its head, and on a surface (`dark`: also by day), the head of the sorted column, their letters |
-| `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-out`, `--ui-table-group`, `--ui-table-total`, `--ui-table-total-end` | the outer columns to its edge, how far a row's ground reaches past its text in a Card and on the page, a group's head, the lines over and under the sums |
+| `--ui-table-inset`, `--ui-table-bleed`, `--ui-table-out`, `--ui-table-rule-out` | the outer columns to its edge; how far a row's ground reaches past its text in a Card and on the page, and whether the lines go there too (1) or end with the text (0) |
+| `--ui-table-group`, `--ui-table-total`, `--ui-table-total-ink`, `--ui-table-total-end` | a group's head, the line over the sums and its colour, the line under them |
 | `--ui-table-text`, `--ui-table-text-narrow`, `--ui-table-row-min`, `--ui-row-py` | text size of a row, also in a table under 52rem, and its height; its Button is no higher |
 | `--ui-table-figure-rule`, `--ui-table-figure-size` | the line in front of a column of figures (`3px double`), their size to the text (a serif's are small) |
 | `--ui-strip`, `--ui-strip-line`, `--ui-strip-scheme` | a strip at the foot of the screen: ground, line over it, `dark` when it is dark by day too |

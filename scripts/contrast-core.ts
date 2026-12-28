@@ -64,6 +64,7 @@ export const pairs: Pair[] = [
   ...text('--ui-on-primary', '--ui-primary', '--ui-primary-hover', '--ui-primary-active'),
   ...text('--ui-on-accent-soft', '--ui-accent-soft'),
   ...text('--ui-ink', '--ui-field-focus'),
+  ...text('--ui-field-ink', '--ui-surface', '--ui-raised', '--ui-field-focus', '--ui-field-autofill'),
   ...text('--ui-placeholder', '--ui-field-focus'),
   ...mark('--ui-focus', '--ui-field-focus'),
   // The other Buttons: their grounds may be mixed from the ink, and they stand on all of these.
@@ -72,6 +73,8 @@ export const pairs: Pair[] = [
     { fg: '--ui-danger', bg: '--ui-button-ground', min: 4.5, under },
   ]),
   ...mark('--ui-accent', '--ui-surface-2', '--ui-track'),
+  // The filled part of a ProgressBar on the rest of it.
+  { fg: '--ui-info', bg: '--ui-track', min: 2.5 },
 
   // Danger is text; the filled Button has colours of its own and stands out from the page by itself.
   ...text('--ui-danger', '--ui-surface', '--ui-bg', '--ui-raised'),
@@ -102,14 +105,14 @@ export const pairs: Pair[] = [
   ...text('--ui-on-nav', '--ui-nav'),
   ...text('--ui-nav-muted', '--ui-nav'),
   ...text('--ui-on-nav-hover', '--ui-nav-hover'),
-  ...text('--ui-on-nav-current', '--ui-nav-current'),
-  ...text('--ui-on-sidebar-current', '--ui-sidebar-current'),
+  { fg: '--ui-on-nav-current', bg: '--ui-nav-current', min: 4.5, under: '--ui-nav' },
+  { fg: '--ui-on-sidebar-current', bg: '--ui-sidebar-current', min: 4.5, under: '--ui-nav' },
   { fg: '--ui-on-nav-count', bg: '--ui-nav-count', min: 4.5, under: '--ui-nav' },
   { fg: '--ui-nav-count', bg: '--ui-nav', min: 1.08, optional: true },
   ...text('--ui-on-nav-signal', '--ui-nav-signal'),
   ...mark('--ui-nav-focus', '--ui-nav'),
   // The focus ring on the current entry is drawn in that entry's ink.
-  ...mark('--ui-on-nav-current', '--ui-nav-current'),
+  { fg: '--ui-on-nav-current', bg: '--ui-nav-current', min: 3, under: '--ui-nav' },
 
   // Without a ground of its own the current tab stands on the page or its header.
   ...text('--ui-on-tab', '--ui-tab-ground'),
@@ -191,7 +194,9 @@ function parseColor(tokens: Map<string, string>, value: string, scheme: Scheme, 
  * invalid CSS: the browser drops the declaration, so the script refuses it rather than measure it.
  */
 function mixColors(tokens: Map<string, string>, value: string, args: string, scheme: Scheme, depth: number): Rgba {
-  const [first, second] = splitTop(args).map(part => /^(.*?)(?:\s+(\d*\.?\d+)%)?$/s.exec(part.trim())!)
+  // A share may be a token of the look (--ui-avatar-tint).
+  const said = args.replace(/var\((--[\w-]+)\)/g, (whole, name: string) => (/^[\d.]+%$/.test(tokens.get(name) ?? '') ? tokens.get(name)! : whole))
+  const [first, second] = splitTop(said).map(part => /^(.*?)(?:\s+(\d*\.?\d+)%)?$/s.exec(part.trim())!)
   const p1 = first![2] === undefined ? undefined : Number(first![2]) / 100
   const p2 = second![2] === undefined ? undefined : Number(second![2]) / 100
   if ((p1 ?? 0) > 1 || (p2 ?? 0) > 1) throw new Error(`cannot measure "${value}": a percentage over 100% is invalid`)
