@@ -256,8 +256,8 @@
   --ui-banner-lit: 0;
   /* The two tints that matter, by day from a lighter and fuller tone of theirs: thinned over a page, a dark amber
      and a dark red are the same sand colour. */
-  --ui-banner-warning: light-dark(color-mix(in srgb, oklch(from var(--ui-warning) 0.82 0.16 calc(h + 12)) 30%, transparent), color-mix(in srgb, var(--ui-warning) 18%, transparent));
-  --ui-banner-danger: light-dark(color-mix(in srgb, oklch(from var(--ui-danger) 0.66 0.2 h) 20%, transparent), color-mix(in srgb, var(--ui-danger) 18%, transparent));
+  --ui-banner-warning: light-dark(color-mix(in srgb, oklch(from var(--ui-warning) 0.82 0.16 calc(h + 12)) 28%, transparent), color-mix(in srgb, var(--ui-warning) 18%, transparent));
+  --ui-banner-danger: light-dark(color-mix(in srgb, oklch(from var(--ui-danger) 0.66 0.2 h) 18%, transparent), color-mix(in srgb, var(--ui-danger) 18%, transparent));
 
   /* ---- structure: how a Table is drawn (D128). Frame: the box around it; edge: a rule in the ink
      above the header and under the last row, for a table without a box ---- */

@@ -3,7 +3,7 @@ import { onBeforeUnmount, ref } from 'vue'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
 import Field from '../Field/Field.vue'
-import Input from '../Input/Input.vue'
+import MoneyInput from '../MoneyInput/MoneyInput.vue'
 import Banner from './Banner.vue'
 
 const invoices = [
@@ -21,17 +21,17 @@ function tryAgain(): void {
 onBeforeUnmount(() => clearTimeout(timer))
 
 // Refused for a reason that belongs to no field: the limit of the day. What is left of it can be paid.
-const left = 1400
-const amount = ref('4218.60')
+const left = 140000
+const amount = ref<number | null>(421860)
 const over = ref(true)
 const paid = ref('')
-const euro = (value: number) => value.toLocaleString('en', { style: 'currency', currency: 'EUR' })
+const euro = (cents: number) => (cents / 100).toLocaleString('en', { style: 'currency', currency: 'EUR' })
 function pay(): void {
-  over.value = Number(amount.value) > left
-  paid.value = over.value ? '' : `${euro(Number(amount.value))} is on its way to Halvorsen Timber.`
+  over.value = (amount.value ?? 0) > left
+  paid.value = over.value || !amount.value ? '' : `${euro(amount.value)} is on its way to Halvorsen Timber.`
 }
 function payPart(): void {
-  amount.value = String(left)
+  amount.value = left
   pay()
 }
 
@@ -70,7 +70,7 @@ const variants = [
   <section>
     <h2>A payment that was refused, and what is possible</h2>
     <form class="form" @submit.prevent="pay">
-      <Field label="To Halvorsen Timber, in euros"><Input v-model="amount" name="amount" inputmode="decimal" /></Field>
+      <Field label="To Halvorsen Timber"><MoneyInput v-model="amount" name="amount" align="start" /></Field>
       <Banner :open="over" variant="danger" title="The limit for today is reached">
         {{ euro(left) }} are left until midnight. Pay a part now, or the whole invoice tomorrow.
         <template #action><Button size="sm" data-action="payInvoice" @click="payPart">Pay {{ euro(left) }} now</Button></template>
