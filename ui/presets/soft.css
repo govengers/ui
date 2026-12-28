@@ -86,7 +86,7 @@
   --ui-tab-line: 0px;
   --ui-tab-rule: 0px;
   /* By night a step darker than that pill: white is the primary Button there, too, and stands beside them. */
-  --ui-tab-ground: light-dark(#ffffff, #404047);
+  --ui-tab-ground: light-dark(var(--ui-surface), var(--ui-chrome));
   --ui-tab-radius: var(--ui-radius-pill);
   --ui-tab-shadow: var(--ui-shadow-sm);
   --ui-tab-inset: var(--ui-space-1);

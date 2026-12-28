@@ -61,9 +61,13 @@ const states = ['--ui-danger', '--ui-danger-fill', '--ui-danger-fill-hover', '--
 export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: Blend): Derived {
   const base = readTokens(`${tokensCss}\n${baseCss}`)
   const defaults = readTokens(tokensCss)
+  /** What the look sets itself. */
+  const written = readTokens(baseCss)
   const from = (name: string, scheme: Scheme): Oklch => hexToOklch(toHex(resolve(base, name, scheme)))
   /** The look writes the current area on the navigation itself, without a plate. */
   const unplated = base.get('--ui-nav-current') === 'transparent'
+  /** Its current area is a white plate, the sign one knows the look by. It stays white: the brand has the dark parts. */
+  const whitePlate = written.get('--ui-nav-current')?.includes('#') === true && schemes.every(scheme => from('--ui-nav-current', scheme).c < 0.01)
   const { primary, secondary, ink, ground, nav } = brand.colours
   const notes: string[] = []
   const tokens = new Map<string, Record<Scheme, string>>()
@@ -157,7 +161,7 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
     // The sidebar follows the look: dark where it is dark there, or where the brand's header is.
     const lookNav = from('--ui-nav', scheme)
     const darkNav = lookNav.l < 0.45 && !dark ? true : own !== undefined && blend === 'brand'
-    const navGround = !dark && darkNav ? get('--ui-chrome', scheme) : at(lookNav, { h: hue, c: Math.min(lookNav.c, 0.05) * tint })
+    const navGround = !dark && darkNav ? get('--ui-chrome', scheme) : written.get('--ui-nav') === 'var(--ui-bg)' ? get('--ui-bg', scheme) : at(lookNav, { h: hue, c: Math.min(lookNav.c, 0.05) * tint })
     const lightInk = dark || darkNav
     set('--ui-nav', scheme, navGround)
     set('--ui-on-nav', scheme, lightInk ? at({ l: 0.9, c: 0.015, h: hue }, {}) : get('--ui-ink-2', scheme))
@@ -170,7 +174,7 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
       // On a coloured ground the current place is the second brand colour, or the first when it shows there.
       const lookMarks = from('--ui-nav-current', scheme).c > 0.09 || darkNav
       const marker = [secondary === mark ? primary : secondary, mark, primary].find(colour => colour !== undefined && chromatic(colour) && ratio(colour, navGround) >= 1.8)
-      const current = lookMarks && marker ? marker : lookMarks && lightInk ? '#ffffff' : get('--ui-accent-soft', scheme)
+      const current = whitePlate && !lookMarks ? toHex(resolve(base, '--ui-nav-current', scheme)) : lookMarks && marker ? marker : lookMarks && lightInk ? '#ffffff' : get('--ui-accent-soft', scheme)
       set('--ui-nav-current', scheme, current)
       set('--ui-on-nav-current', scheme, current === get('--ui-accent-soft', scheme) ? get('--ui-on-accent-soft', scheme) : textOn(current, deep))
     }
@@ -189,15 +193,14 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
   }
   // Colours the look gives its tables: a stripe takes the brand's hue, the sorted column's mark on a
   // dark header the brand colour that shows there. What names another token follows by itself.
-  const own = readTokens(baseCss)
-  if (own.get('--ui-table-stripe')?.includes('#')) for (const scheme of schemes) set('--ui-table-stripe', scheme, at(from('--ui-table-stripe', scheme), { h: hue, c: Math.min(from('--ui-table-stripe', scheme).c, 0.05) * tint }))
-  if (own.get('--ui-on-table-head-active')?.includes('#')) for (const scheme of schemes) {
+  if (written.get('--ui-table-stripe')?.includes('#')) for (const scheme of schemes) set('--ui-table-stripe', scheme, at(from('--ui-table-stripe', scheme), { h: hue, c: Math.min(from('--ui-table-stripe', scheme).c, 0.05) * tint }))
+  if (written.get('--ui-on-table-head-active')?.includes('#')) for (const scheme of schemes) {
     const mine = [secondary, primary].find(colour => colour !== undefined && chromatic(colour) && ratio(colour, get('--ui-chrome', scheme)) >= 4.5)
     set('--ui-on-table-head-active', scheme, mine ?? '#ffffff')
   }
   // What a person writes has the look's pen, and a face without a picture its grey, in the brand's hue.
-  if (own.get('--ui-field-ink') === 'var(--ui-accent)') for (const scheme of schemes) set('--ui-field-ink', scheme, get('--ui-accent', scheme))
-  if (own.get('--ui-avatar-ground')?.includes('#')) for (const scheme of schemes) set('--ui-avatar-ground', scheme, at(from('--ui-avatar-ground', scheme), { h: hue, c: Math.min(from('--ui-avatar-ground', scheme).c, 0.05) * tint }))
+  if (written.get('--ui-field-ink') === 'var(--ui-accent)') for (const scheme of schemes) set('--ui-field-ink', scheme, get('--ui-accent', scheme))
+  if (written.get('--ui-avatar-ground')?.includes('#')) for (const scheme of schemes) set('--ui-avatar-ground', scheme, at(from('--ui-avatar-ground', scheme), { h: hue, c: Math.min(from('--ui-avatar-ground', scheme).c, 0.05) * tint }))
   repair(tokens, base)
 
   for (const [name, colour] of Object.entries(brand.colours)) {
@@ -206,7 +209,12 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
   }
   if (get('--ui-on-primary', 'light') !== '#ffffff' && button === primary && ratio('#ffffff', primary) < 4.5) notes.push(`White on ${primary} is ${ratio('#ffffff', primary).toFixed(1)}:1, so the primary Button carries dark text (${ratio(get('--ui-on-primary', 'light'), primary).toFixed(1)}:1), even where the brand's own material sets it in white.`)
 
-  return { tokens, plain: shapes(brand, base, new Set([...readTokens(baseCss)].filter(([, value]) => !value.includes('#')).map(([name]) => name)), blend, notes), notes }
+  // How the look draws (its tables, cards, tabs and Buttons, the drawing, how it moves) comes along as written: in the brand's
+  // colours where it names another token, and without the look's own hexes. It wins only where nothing was worked out.
+  const plain = shapes(brand, base, blend, notes)
+  for (const [name, value] of written) if (!tokens.has(name) && !plain.has(name) && !value.replace(/url\("[^"]*"\)/g, '').includes('#')) plain.set(name, value)
+  for (const name of ['--ui-nav-current', '--ui-nav-line']) if (written.get(name) === 'transparent') plain.set(name, 'transparent')
+  return { tokens, plain, notes }
 }
 
 /** Measures every pair the pieces paint and moves the text side of a failing one; throws when a pair cannot be met. */
@@ -239,7 +247,7 @@ function repair(tokens: Derived['tokens'], base: Map<string, string>): void {
 }
 
 /** Radii, lines, shadows and faces. */
-function shapes(brand: Brand, base: Map<string, string>, structure: ReadonlySet<string>, blend: Blend, notes: string[]): Map<string, string> {
+function shapes(brand: Brand, base: Map<string, string>, blend: Blend, notes: string[]): Map<string, string> {
   const out = new Map<string, string>()
   const px = (name: string): number => {
     const value = base.get(name)!
@@ -264,12 +272,6 @@ function shapes(brand: Brand, base: Map<string, string>, structure: ReadonlySet<
   const own = blend === 'accent' || shape.shadow === undefined ? undefined : shadows[shape.shadow]
   for (const [index, size] of ['sm', 'md', 'lg'].entries()) out.set(`--ui-shadow-${size}`, own?.[index] ?? base.get(`--ui-shadow-${size}`)!)
 
-  // How the look draws tables, cards and page headers and how it moves is structure: it comes along as written, in the brand's
-  // colours where it names another token, and without the look's own hexes.
-  const structural = /^--ui-(table|on-table|header|row-py|card-|choice-line|field-box|grid-|nav-(radius|inset|shadow|weight|edge|drop|signal|corner)|on-nav-signal|tab-|on-tab|field-focus|current-line|button-on-line|banner-|avatar-|(font-)?menu|control-h|tiles-w|icon-|font-(figures|control|table-head)|text-(xs|sm|md|lg|control)|weight-(medium|semibold|control)|leading|radius-badge|motion|duration|ease)/
-  for (const [name, value] of base) if (structural.test(name) && structure.has(name)) out.set(name, value)
-  if (base.get('--ui-nav-current') === 'transparent') out.set('--ui-nav-current', 'transparent')
-
   const { display, body } = brand.type ?? {}
   const faces = blend !== 'accent'
   // Where the brand names no face, the look's own stay: its fonts file comes along.
@@ -278,6 +280,7 @@ function shapes(brand: Brand, base: Map<string, string>, structure: ReadonlySet<
   out.set('--ui-font-display', display && faces ? stack(display) : base.get('--ui-font-display')!)
   const weight = display?.weight !== undefined && faces ? Math.min(Math.max(display.weight, 400), 800) : base.get('--ui-weight-display')!
   out.set('--ui-weight-display', String(weight))
+  if (display && faces) out.set('--ui-font-headline', 'var(--ui-font-display)')
   for (const name of ['--ui-tracking-display', '--ui-text-xl', '--ui-text-2xl', '--ui-text-3xl']) out.set(name, base.get(name)!)
   if ((display || body) && !faces) notes.push(`The brand's faces (${[...new Set([display?.family, body?.family].filter(Boolean))].join(', ')}) are not in this blend; "balanced" brings them in.`)
   if (body?.category === 'mono' || body?.category === 'condensed') notes.push(`${body.family} is hard to read in tables and forms; consider it for headings only and a plain sans for text.`)

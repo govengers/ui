@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { looks } from '../../demo/src/looks'
+import { readTokens } from '../contrast-core'
 import { problems, type Brand } from './brand'
 import { run } from './derive'
 import { candidates, draft, face, type Seen } from './measure'
@@ -7,6 +10,7 @@ import { distance, hexToOklch, oklchToHex } from './oklch'
 import { blends, standOff } from './preset'
 
 const sheet = (colours: Brand['colours'], more: Partial<Brand> = {}): string => JSON.stringify({ name: 'test-brand', sources: ['test'], colours, ...more })
+const preset = (look: string): string => readFileSync(join(import.meta.dir, '..', '..', 'ui', 'presets', `${look}.css`), 'utf8')
 /** Colours that break naive derivations: faint, dark, grey, neon, red. */
 const awkward: Record<string, Brand['colours']> = {
   red: { primary: '#e30613' }, yellow: { primary: '#ffed00', ink: '#1a1a1a' }, black: { primary: '#000000' }, blackAndGold: { primary: '#111111', secondary: '#c5a253' },
@@ -62,6 +66,19 @@ describe('brand derivation', () => {
     expect(css).toContain('--ui-table-head: var(--ui-chrome)')
     expect(css).toContain('--ui-tab-ground: var(--ui-nav-current)')
     expect(css).not.toContain('#ffcc00')
+  })
+  test('so does all the rest of its drawing, whatever the look: Buttons, the panel of the sign-in, the letters under a title', () => {
+    for (const look of looks) {
+      const drawn = [...readTokens(preset(look.preset))].filter(([, value]) => !value.replace(/url\("[^"]*"\)/g, '').includes('#')).map(([name]) => name)
+      const { css } = run(sheet(awkward['teal']!), { look: look.preset })
+      expect(drawn.filter(name => !css.includes(`  ${name}: `)), look.preset).toEqual([])
+    }
+  })
+  test('a white plate at the current area stays white, and the navigation has the ground of the page where the look gives it that', () => {
+    const { css } = run(sheet({ ...awkward['teal']!, ground: '#eef4f4' }), { look: 'soft' })
+    expect(light(css, '--ui-nav-current')).toBe('#ffffff')
+    expect(light(css, '--ui-nav')).toBe(light(css, '--ui-bg'))
+    expect(css).toContain('--ui-nav-line: transparent')
   })
   test('a look that writes in the accent keeps doing so in the brand\'s colour: what is typed, and where one stands', () => {
     const { css, design } = run(sheet(awkward['teal']!), { look: 'neutral' })
