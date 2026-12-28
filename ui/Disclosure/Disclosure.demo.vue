@@ -26,12 +26,13 @@ const partly = ref(true)
 const quietly = ref(false)
 const set = computed(() => [reference.value, partly.value && 'in parts', quietly.value && 'no mail'].filter(Boolean).join(', ') || 'nothing set')
 const created = ref('')
-// A server in the page: it knows the reference already, and says so at the field.
+// A server in the page: it knows the reference already, and says so at the field, or beside the button when the field holds another one by then.
+const taken = 'PO-8812 is on shipment 2026-118 already.'
 const { form, busy, done, error, errors } = useSubmit(async () => {
   const sent = { to: to.value, reference: reference.value }
   created.value = ''
   await new Promise(resolve => setTimeout(resolve, 600))
-  if (sent.reference === 'PO-8812') throw Object.assign(new Error('refused'), { status: 422, code: 'invalid', fields: { reference: 'PO-8812 is on shipment 2026-118 already.' } })
+  if (sent.reference === 'PO-8812') throw Object.assign(new Error(taken), { status: 422, code: 'invalid', fields: { reference: taken } })
   created.value = `Shipment 2026-119 goes to ${sent.to}${sent.reference && `, reference ${sent.reference}`}.`
 })
 
