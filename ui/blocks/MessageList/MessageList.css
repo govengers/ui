@@ -31,11 +31,9 @@
 .ui-messages__typing { display: flex; align-items: center; gap: var(--ui-space-2); height: var(--ui-space-8); padding-inline: var(--ui-messages-p); font-size: var(--ui-text-xs); color: var(--ui-muted); }
 .ui-messages__dots { display: inline-flex; gap: 0.2rem; }
 .ui-messages__dots > span { width: 0.3rem; height: 0.3rem; border-radius: var(--ui-radius-pill); background: currentColor; }
-@media (prefers-reduced-motion: no-preference) {
-  .ui-messages__dots > span { animation: ui-messages-dot 1.2s var(--ui-ease) infinite; }
-  .ui-messages__dots > span:nth-child(2) { animation-delay: 0.2s; }
-  .ui-messages__dots > span:nth-child(3) { animation-delay: 0.4s; }
-}
+.ui-messages__dots > span { animation: ui-messages-dot 1.2s var(--ui-ease) infinite; }
+.ui-messages__dots > span:nth-child(2) { animation-delay: 0.2s; }
+.ui-messages__dots > span:nth-child(3) { animation-delay: 0.4s; }
 @keyframes ui-messages-dot { 50% { opacity: 0.25; } }
 
 /* Under the list, on a line that is there only while something waits further down. */

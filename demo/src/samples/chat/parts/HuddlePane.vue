@@ -130,10 +130,8 @@ h3 { width: 100%; margin: 0; font-size: var(--ui-text-sm); font-weight: var(--ui
 .voice { display: inline-flex; align-items: center; gap: 2px; height: var(--ui-icon-sm); color: var(--ui-success); }
 .voice i { width: 0.2rem; height: 100%; border-radius: var(--ui-radius-pill); background: currentColor; scale: 1 0.4; }
 .voice i:nth-child(2) { scale: 1 0.9; }
-@media (prefers-reduced-motion: no-preference) {
-  .voice i { animation: voice 0.9s var(--ui-ease) infinite alternate; }
-  .voice i:nth-child(2) { animation-duration: 0.7s; }
-  .voice i:nth-child(3) { animation-duration: 1.1s; }
-}
+.voice i { animation: voice calc(var(--ui-moves) * 0.9s) var(--ui-ease) infinite alternate; }
+.voice i:nth-child(2) { animation-duration: calc(var(--ui-moves) * 0.7s); }
+.voice i:nth-child(3) { animation-duration: calc(var(--ui-moves) * 1.1s); }
 @keyframes voice { from { scale: 1 0.25; } to { scale: 1 1; } }
 </style>
