@@ -184,7 +184,7 @@ const id = useId()
 
 /* ---- a look without boxes (--ui-card-link: section): the rule says what the edge says elsewhere ---- */
 @container style(--ui-card-link: section) {
-  .ui-card[data-link] { --_box: 0; }
+  .ui-card[data-link] { --_box: 0; border-color: var(--ui-card-rule); }
   .ui-card:has(> .ui-card__link:is(:active, :focus-visible), > .ui-card__header .ui-card__link:is(:active, :focus-visible)) { background: transparent; border-color: var(--ui-accent); outline-offset: var(--ui-space-2); }
   @media (hover: hover) {
     .ui-card:has(> .ui-card__link:hover, > .ui-card__header .ui-card__link:hover) { box-shadow: none; border-color: var(--ui-accent); }
