@@ -92,7 +92,11 @@ function measure(): void {
 const mark = shallowRef<{ x: number; w: number; slide: boolean }>()
 let observer: ResizeObserver | undefined
 let observed: HTMLElement | undefined
-function point(slide: boolean): void {
+/** The tab it stands under. Links in the address bring a new active tab and new items in one go, in either order. */
+let under: string | undefined
+function point(): void {
+  const slide = under !== props.modelValue
+  under = props.modelValue
   const active = activeTab() ?? undefined
   if (active !== observed) {
     if (observed) observer?.unobserve(observed)
@@ -110,8 +114,8 @@ function point(slide: boolean): void {
 }
 const markStyle = computed(() => mark.value && { '--ui-tabs-x': `${mark.value.x}px`, '--ui-tabs-w': `${mark.value.w}px` })
 
-const follow = (): void => { measure(); point(false); if (!moved) reveal(false) }
-watch(() => props.modelValue, () => { moved = false; point(true); reveal(true) }, { flush: 'post' })
+const follow = (): void => { measure(); point(); if (!moved) reveal(false) }
+watch(() => props.modelValue, () => { moved = false; point(); reveal(true) }, { flush: 'post' })
 // The menu came or went, and the strip with it.
 watch(overflows, () => { if (!moved) reveal(false) }, { flush: 'post' })
 watch(() => props.items, follow, { flush: 'post', deep: true })
@@ -123,7 +127,7 @@ watch(strip, (element, _, onCleanup) => {
     onCleanup(() => { observer?.disconnect(); observer = observed = undefined })
   }
   measure()
-  point(false)
+  point()
   reveal(false)
 }, { flush: 'post' })
 

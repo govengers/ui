@@ -143,6 +143,16 @@ test('the mark stands under the active tab at once and slides only for a new one
   await settle()
   expect(mark()).toEqual(['200px', '100px', 'true'])
 
+  // A link in the address brings a new tab and, in the same moment, new items: their addresses.
+  state.items = state.items.map(item => ({ ...item }))
+  state.value = 'a'
+  await settle()
+  expect(mark()).toEqual(['0px', '100px', 'true'])
+  state.items = state.items.map(item => ({ ...item }))
+  state.value = 'c'
+  await settle()
+  expect(mark()).toEqual(['200px', '100px', 'true'])
+
   // Counts that arrive, and a new size, place it without a slide.
   tabWidth = 120
   try {
