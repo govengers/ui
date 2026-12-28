@@ -48,7 +48,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `identity` | `SessionIdentity \| null` | required | `session.identity.value`; `impersonator` set means impersonating |
-| `stop` | `() => Promise<void>` | required | `session.stopImpersonating`. When it fails the bar says that one is still the other person |
+| `stop` | `() => Promise<void>` | required | `session.stopImpersonating`. When it fails the bar says, in place of its sentence, that one is still the other person |
 | `endsAt` | `string \| Date \| undefined` | `identity.impersonationEndsAt` | overrides `/auth/me`'s end; no countdown when neither is known |
 | `readOnly` | `boolean` | `false` | the app's own rule (e.g. `authorization.Real(...)` refusing writes) |
 | `signOut` | `() => unknown` | none | a second way out, offered when `stop` failed: `() => logout(t)` |

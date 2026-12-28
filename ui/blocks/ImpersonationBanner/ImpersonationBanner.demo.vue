@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { looks } from '@/looks'
+import { brandLooks, preset } from '@/presets'
 import AppShell, { type NavItem } from '../../AppShell/AppShell.vue'
-import Button from '../../Button/Button.vue'
 import Page from '../../Page/Page.vue'
 import PageHeader from '../../PageHeader/PageHeader.vue'
 import Table, { type TableColumn } from '../../Table/Table.vue'
+import { formatCurrency } from '../../format'
 import type { SessionIdentity } from '../../session'
 import ImpersonationBanner from './ImpersonationBanner.vue'
 
+const { locale } = useI18n()
 // Jonas helps Marlene with her orders and sees what she sees.
 const jonas: SessionIdentity = { provider: 'password', subject: 'u-1', name: 'Jonas Reiter', active: true, roles: ['admin'] }
 const marlene: SessionIdentity = { provider: 'password', subject: 'u-2', name: 'Marlene Okafor', active: true, roles: [], impersonator: jonas }
@@ -25,21 +29,32 @@ async function refuse(): Promise<void> {
   throw new Error('no answer')
 }
 
+// Pressed once already, so that one sees what it says then.
+const refused = ref<HTMLElement | null>(null)
+onMounted(() => refused.value?.querySelector<HTMLButtonElement>('[data-action="stopImpersonation"]')?.click())
+const start = (): void => { identity.value = { ...marlene, impersonationEndsAt: inMinutes(42) } }
+
 const nav: NavItem[] = [{ label: 'Orders', icon: 'list', to: { query: {} } }, { label: 'Customers', icon: 'users', to: { query: { area: 'customers' } } }]
-const columns: TableColumn[] = [{ key: 'number', label: 'Order' }, { key: 'customer', label: 'Customer' }, { key: 'total', label: 'Total', align: 'end' }]
-const customers = ['Lindqvist Boats', 'Atelier Demir', 'Wrona Metal', 'Kestrel Coffee', 'Haus am See']
-const rows = Array.from({ length: 14 }, (_, index) => ({ number: `2612-${String(148 - index).padStart(4, '0')}`, customer: customers[index % 5], total: `${(index * 137) % 900 + 86},00 €` }))
+/** The layout that goes with the look on screen. */
+const layout = computed(() => [...brandLooks, ...looks].find(look => look.preset === preset.value)?.shell ?? 'bar')
+const columns: TableColumn[] = [{ key: 'number', label: 'Order' }, { key: 'customer', label: 'Customer' }, { key: 'status', label: 'Status' }, { key: 'total', label: 'Total', align: 'end' }]
+const orders = [
+  ['2612-0148', 'Lindqvist Boats', 'Waiting', 1240], ['2612-0147', 'Atelier Demir', 'Waiting', 386.5], ['2612-0146', 'Wrona Metal', 'Packed', 9015.4], ['2612-0145', 'Kestrel Coffee', 'Sent', 742.8],
+  ['2612-0144', 'Haus am See', 'Sent', 128], ['2612-0143', 'Lindqvist Boats', 'Sent', 2310.25], ['2612-0142', 'Wrona Metal', 'Sent', 418], ['2612-0141', 'Hafenkombüse', 'Sent', 96.4],
+  ['2612-0140', 'Kestrel Coffee', 'Sent', 742.8], ['2612-0139', 'Atelier Demir', 'Sent', 1055.75], ['2612-0138', 'Segelschule Nord', 'Sent', 3480], ['2612-0137', 'Haus am See', 'Sent', 214.9],
+] as const
+const rows = computed(() => orders.map(([number, customer, status, total]) => ({ number, customer, status, total: formatCurrency(total, locale.value, 'EUR') })))
 </script>
 
 <template>
   <section>
-    <h2>Helping a colleague in her account: scroll, it stays</h2>
+    <h2>Helping a colleague in her account</h2>
     <div class="frame">
       <div class="screen">
-        <AppShell title="Harlow Supplies" :nav="nav" :account="{ name: identity.name!, menu: [] }">
+        <AppShell title="Harlow Supplies" :nav="nav" :account="{ name: identity.name!, menu: acting ? [] : [{ label: 'Act as Marlene Okafor', icon: 'eye', run: start }] }" :layout="layout">
           <template #banners><ImpersonationBanner :identity="identity" :stop="stop" /></template>
           <Page>
-            <PageHeader title="Orders"><template #actions><Button :disabled="acting" @click="identity = { ...marlene, impersonationEndsAt: inMinutes(42) }">Act as Marlene Okafor</Button></template></PageHeader>
+            <PageHeader title="Orders" :actions="acting ? [] : [{ label: 'Act as Marlene Okafor', run: start }]" />
             <Table :columns="columns" :rows="rows" row-key="number" />
           </Page>
         </AppShell>
@@ -54,8 +69,8 @@ const rows = Array.from({ length: 14 }, (_, index) => ({ number: `2612-${String(
     <h2>The last two minutes in seconds</h2>
     <ImpersonationBanner :identity="marlene" :stop="stop" :ends-at="inMinutes(1.5)" />
   </section>
-  <section>
-    <h2>Stop does not go through: press it</h2>
+  <section ref="refused">
+    <h2>Stop did not go through</h2>
     <ImpersonationBanner :identity="marlene" :stop="refuse" :sign-out="() => undefined" :ends-at="inMinutes(42)" />
   </section>
   <section>

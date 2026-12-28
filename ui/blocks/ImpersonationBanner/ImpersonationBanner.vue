@@ -80,9 +80,10 @@ async function run(): Promise<void> {
         <div class="ui-impersonation-banner__line">
           <Avatar :name="nameOf(identity)" :src="identity.picture" size="sm" aria-hidden="true" />
           <p class="ui-impersonation-banner__text">
-            <strong class="ui-impersonation-banner__who" role="status">{{ over ? t('ui.impersonationEnded', { target: nameOf(identity) }) : t('ui.impersonating', { target: nameOf(identity) }) }}</strong>
-            <span v-if="failed" class="ui-impersonation-banner__failed" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ t('ui.impersonationStopFailed', { target: nameOf(identity) }) }}</span>
-            <span v-else-if="!over" class="ui-impersonation-banner__more">
+            <!-- What went wrong names the person, too: one sentence, not two that say the same. -->
+            <strong v-if="failed" class="ui-impersonation-banner__failed" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ t('ui.impersonationStopFailed', { target: nameOf(identity) }) }}</strong>
+            <strong v-else class="ui-impersonation-banner__who" role="status">{{ over ? t('ui.impersonationEnded', { target: nameOf(identity) }) : t('ui.impersonating', { target: nameOf(identity) }) }}</strong>
+            <span v-if="!over && !failed" class="ui-impersonation-banner__more">
               <!-- A time that counts down is not announced; its end is, above. -->
               <span v-if="left !== undefined" class="ui-impersonation-banner__left" aria-live="off">{{ t('ui.timeLeft', { time }) }}</span>
               <span v-if="readOnly">{{ t('ui.readOnly') }}</span>
@@ -106,7 +107,7 @@ async function run(): Promise<void> {
 .ui-impersonation-banner__who { font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
 .ui-impersonation-banner__more { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); }
 .ui-impersonation-banner__left { font-variant-numeric: tabular-nums lining-nums; }
-.ui-impersonation-banner__failed { display: inline-flex; align-items: center; gap: var(--ui-space-2); font-weight: var(--ui-weight-medium); }
+.ui-impersonation-banner__failed { display: inline-flex; align-items: center; gap: var(--ui-space-2); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
 .ui-impersonation-banner :deep(.ui-button:focus-visible) { outline-color: var(--ui-on-primary); outline-offset: 2px; }
 
 /* Narrow: the name, and under it how long. */

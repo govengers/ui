@@ -86,6 +86,8 @@ test('a Stop that fails says that one is still the other, and offers to sign out
   button().click()
   await settle()
   expect(view.root.querySelector('[role="alert"]')?.textContent).toBe('You are still Bob. Try again, or sign out.')
+  // In place of "Acting as Bob", not beside it.
+  expect(text('who')).toBeUndefined()
   view.root.querySelector<HTMLButtonElement>('[data-action="logout"]')!.click()
   expect(out).toBe(1)
 })
