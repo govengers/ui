@@ -1,6 +1,7 @@
 /*
- * preset: paper. Warm bone surfaces, tight corners (card stock has a 2 mm corner), an ink-teal
- * accent carrying bone text. Shadows fall straight down, as in the other presets.
+ * preset: paper. One sheet of bone paper printed in one ink, teal. Everything lies on the same ground; the head
+ * of a page stands in the margin and stays there; what one may fill in or press is brighter than the sheet.
+ * At night the paper is brown and the ink pale.
  * Tokens only (D6).
  */
 :root {
@@ -9,59 +10,107 @@
   /* The faces are files in ui/fonts/, declared in ui/fonts/paper.css. */
   --ui-font-sans: "Radio Canada", "Radio Canada Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --ui-font-mono: "Drafting Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --ui-weight-display: 700;
+  --ui-tracking-display: -0.01em;
+  --ui-text-2xl: 2rem;
+  --ui-text-3xl: 4rem;
 
-  --ui-bg: light-dark(#efe9df, #15201f);
-  --ui-surface: light-dark(#fbf8f2, #1e2a2b);
-  --ui-surface-2: light-dark(#f2ece2, #344040);
-  --ui-sunk: light-dark(#e6dfd2, #0f1817);
-  --ui-chrome: light-dark(#04556a, #04556a);
-  --ui-on-chrome: light-dark(#fbf8f2, #fbf8f2);
+  /* The sheet, and lighter than it what one writes on and presses. */
+  --ui-bg: light-dark(#eee5d5, #261d16);
+  --ui-surface: light-dark(#faf5ec, #332920);
+  --ui-surface-2: light-dark(#e2d7c2, #43382d);
+  --ui-sunk: light-dark(#e2d7c2, #1c140e);
+  /* A slip laid on it. */
+  --ui-raised: light-dark(#fdfaf4, #3d332a);
+  --ui-raised-line: light-dark(#a9b7ae, #6a5e50);
+  /* The cover: the ink from edge to edge, on the sign-in and in a tooltip. */
+  --ui-chrome: light-dark(#004a5c, #0b4857);
+  --ui-on-chrome: light-dark(#faf5ec, #f3ecdd);
   /* BrandPanel: Herringbone, a cloth and a floor of parquet. */
   --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='80' height='60' fill='none' stroke='black'><path d='M0 20L40 -12M40 -22L80 10M0 40L40 8M40 -2L80 30M0 60L40 28M40 18L80 50M0 80L40 48M40 38L80 70M40 58L80 90'/></svg>") 0 100%;
 
-  --ui-ink: light-dark(#1e2a2e, #ece6da);
-  --ui-ink-2: light-dark(#3a474c, #cdc6ba);
-  --ui-muted: light-dark(#56656b, #a8b1a8);
-  --ui-placeholder: light-dark(#637377, #93a19e);
+  /* Every letter and every line is the one ink, thinner where it matters less. */
+  --ui-ink: light-dark(#003645, #eee7d8);
+  --ui-ink-2: light-dark(#23515f, #d4cdbc);
+  --ui-muted: light-dark(#3e636d, #b2aa99);
+  --ui-placeholder: light-dark(#52727b, #a59d8c);
+  --ui-disabled-ink: light-dark(#8a9c9b, #7b7061);
+  --ui-border: light-dark(#94afab, #5a7070);
+  --ui-border-strong: light-dark(#5b7b82, #948b79);
+  --ui-divider: light-dark(#bac6bd, #4a4f49);
 
-  --ui-border: light-dark(#d9d1c3, #34444a);
-  --ui-border-strong: light-dark(#87847b, #7f9195);
-  --ui-divider: light-dark(#e2dacc, #2b393b);
+  --ui-accent: light-dark(#00596e, #83cfdd);
+  --ui-accent-hover: light-dark(#003f50, #a9e0ea);
+  --ui-accent-active: light-dark(#002a36, #c6ecf3);
+  --ui-on-accent: light-dark(#faf5ec, #10252b);
+  --ui-accent-soft: light-dark(#c3d8d6, #1d4650);
+  --ui-on-accent-soft: light-dark(#003645, #d3edf1);
+  --ui-focus: light-dark(#00596e, #83cfdd);
+  --ui-text-selection: light-dark(color-mix(in srgb, var(--ui-accent) 20%, transparent), color-mix(in srgb, var(--ui-accent) 22%, transparent));
+  --ui-selected: light-dark(#d2dfda, #254147);
 
-  --ui-accent: light-dark(#04556a, #6fb5c5);
-  --ui-accent-hover: light-dark(#033f50, #8ac6d3);
-  --ui-on-accent: light-dark(#fbf8f2, #0f1817);
-  --ui-accent-soft: light-dark(#d5e6ea, #0d3a46);
-  --ui-on-accent-soft: light-dark(#04394a, #cfe6ec);
-  --ui-focus: light-dark(#04556a, #6fb5c5);
-  --ui-selected: light-dark(#d3e4e6, #143f49);
-
-  --ui-raised: light-dark(#fbf8f2, #263435);
-  --ui-raised-line: light-dark(#d3cabb, #48595b);
+  /* The areas stand on the sheet over the one rule of the page. It is thick under the area one is in. */
+  --ui-topbar-h: 4rem;
+  --ui-nav: var(--ui-bg);
+  --ui-nav-line: var(--ui-accent);
+  --ui-nav-current: var(--ui-bg);
+  --ui-on-nav-current: var(--ui-accent);
+  --ui-nav-shadow: inset 0 -4px 0 var(--ui-accent);
+  --ui-tabbar-shadow: inset 0 4px 0 var(--ui-accent);
+  --ui-nav-drop: 0.75rem;
+  --ui-nav-radius: 0px;
+  --ui-nav-weight: 700;
 
   /* In progress is ink blue, apart from the teal of actions; moss and ochre for good and due. */
-  --ui-danger: light-dark(#b23a3f, #f29a9d);
-  --ui-danger-fill: light-dark(#b23a3f, #bf4c50);
-  --ui-success: light-dark(#3f7350, #8fc3a0);
-  --ui-warning: light-dark(#a8700d, #e0b35a);
-  --ui-info: light-dark(#4a62a0, #a9baea);
+  --ui-danger: light-dark(#a92f35, #f5a3a3);
+  --ui-danger-fill: light-dark(#a92f35, #c24f52);
+  --ui-success: light-dark(#3f7350, #8fc79f);
+  --ui-warning: light-dark(#9b6508, #e5b65a);
+  --ui-info: light-dark(#3f51b0, #b3bff5);
 
   /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
-  --ui-chart: light-dark(#04556a, #6fb5c5);
-  --ui-chart-1: light-dark(#04556a, #6fb5c5);
-  --ui-chart-2: light-dark(#843b00, #d68353);
-  --ui-chart-3: light-dark(#668347, #b5ce8d);
-  --ui-chart-4: light-dark(#843251, #d689a2);
-  --ui-chart-5: light-dark(#8e621c, #c9a846);
-  --ui-chart-6: light-dark(#556b9c, #a7c0f5);
+  --ui-chart: light-dark(#00596e, #83cfdd);
+  --ui-chart-quiet: light-dark(#6a888c, #8b9a96);
+  --ui-chart-1: light-dark(#00596e, #83cfdd);
+  --ui-chart-2: light-dark(#843b00, #d98a5b);
+  --ui-chart-3: light-dark(#5f7c40, #b5ce8d);
+  --ui-chart-4: light-dark(#843251, #dc92aa);
+  --ui-chart-5: light-dark(#8e621c, #d0b04f);
+  --ui-chart-6: light-dark(#556b9c, #a9c2f6);
 
+  /* One sheet with a margin. In it stands the head of the page, beside it what the page holds. */
+  --ui-page-max: 76rem;
+  --ui-page-p: clamp(1rem, 2.5vw, 2rem);
+  --ui-header-place: beside;
+  --ui-card-box: 0;
+  --ui-card-rule: transparent;
+  --ui-card-lead: 0px;
+  --ui-card-shadow: none;
+  --ui-grid-gap: var(--ui-space-8);
+
+  /* Lists to read at leisure: the size of the text, room between the lines. */
+  --ui-table-ground: var(--ui-bg);
+  --ui-table-group: var(--ui-bg);
+  --ui-table-frame: 0px;
+  --ui-table-inset: var(--ui-space-3);
+  --ui-table-out: var(--ui-space-3);
+  --ui-table-bleed: var(--ui-space-3);
+  --ui-table-radius: 0px;
+  --ui-table-text: var(--ui-text-md);
+  --ui-table-row-min: 3.25rem;
+  --ui-table-total: 2px solid var(--ui-accent);
+
+  /* Card stock has a corner of a millimetre. */
   --ui-radius-sm: 2px;
   --ui-radius-control: 3px;
-  --ui-radius-card: 3px;
+  --ui-radius-card: 4px;
+  /* A state is stamped on the sheet. */
+  --ui-badge-tint: 6%;
+  --ui-badge-line: 60%;
 
-  --ui-shadow-sm: 0 1px 1px rgb(30 42 46 / 0.08);
-  --ui-shadow-md: 0 2px 6px rgb(30 42 46 / 0.14);
-  --ui-shadow-lg: 0 6px 18px rgb(30 42 46 / 0.22);
+  --ui-shadow-sm: 0 1px 1px rgb(0 40 52 / 0.12);
+  --ui-shadow-md: 0 1px 0 rgb(0 40 52 / 0.12), 0 8px 22px rgb(48 32 8 / 0.18);
+  --ui-shadow-lg: 0 2px 0 rgb(0 40 52 / 0.14), 0 14px 32px rgb(48 32 8 / 0.24);
 
   /* Calm: short ways. */
   --ui-motion: 0.75;

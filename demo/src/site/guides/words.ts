@@ -9,7 +9,7 @@ export interface Words {
 export const words: Record<string, Words> = {
   neutral: { decision: 'No boxes: one white sheet held together by rules and space, its titles in a margin of their own, and blue only where a person writes, presses or stands.', not: { why: 'The product has to be remembered by people who see it once.', take: 'soft' } },
   soft: { decision: 'Large round cards without lines on a grey ground, ink instead of colour, and the current page as a white pill.', not: { why: 'Long tables with many columns are open all day: the round cards cost rows.', take: 'slate' } },
-  paper: { decision: 'One sheet: everything lies on the same warm ground, and teal is the only ink beside black.', not: { why: 'Many states have to be told apart at a glance.', take: 'harbour' } },
+  paper: { decision: 'One warm sheet with a margin: the head of a page stands there and stays while the page scrolls, and teal is the only ink.', not: { why: 'Tables need every column the screen has, or many states have to be told apart at a glance.', take: 'harbour' } },
   slate: { decision: 'Panes that touch with one hairline between them, short rows, figures in the mono face.', not: { why: 'People use it now and then, or on paper: it is dense, and drawn for the dark.', take: 'neutral' } },
   ledger: { decision: 'Ruled paper: lines instead of boxes, square corners, figures and headings in a serif.', not: { why: 'The page lives from pictures and faces, or has to feel quick and playful.', take: 'orchard' } },
   signal: { decision: 'A thick line stands around whatever can be pressed and around nothing else, and yellow says here, or press this.', not: { why: 'People sit in front of it for hours and read text.', take: 'neutral' } },

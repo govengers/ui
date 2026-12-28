@@ -21,7 +21,7 @@ measures it, and copies the instruction for a coding agent.
 |--------|-------|-------------------|--------------------|------------|-----------|
 | `neutral` | Internal tools people read and fill in all day, where nothing else should draw attention. | sidebar | none | Dashboard | ListPage |
 | `soft` | Modern products with a black-and-white base and little colour. | sidebar | none | MosaicDashboard | ListPage |
-| `paper` | Hospitality and services that want warmth without playfulness. | bar | herringbone | Dashboard | ListPage |
+| `paper` | Hospitality, services and documents: warm, calm, one sheet to read at a time. | top | herringbone | FigureDashboard | ListPage |
 | `slate` | Technical products used mostly in dark mode. | bar | signals | WatchDashboard | ListPage |
 | `ledger` | Finance, law and administration: figures first, everything ruled. | top | account book | FigureDashboard | ListPage |
 | `signal` | Workshops, warehouses and events: read from a step away, pressed with gloves on. | tiles | loading bays | MosaicDashboard | ListPage |
@@ -39,12 +39,15 @@ or "press this", never "attention" (that is orange). Its rows are high and its l
 |--------|---------------------------|------|
 | `neutral` | The product has to be remembered by people who see it once. | `soft` |
 | `soft` | Long tables with many columns are open all day: the round cards cost rows. | `slate` |
-| `paper` | Many states have to be told apart at a glance. | `harbour` |
+| `paper` | Tables need every column the screen has, or many states have to be told apart at a glance. | `harbour` |
 | `slate` | People use it now and then, or on paper: it is dense, and drawn for the dark. | `neutral` |
 | `ledger` | The page lives from pictures and faces, or has to feel quick and playful. | `orchard` |
 | `signal` | People sit in front of it for hours and read text. | `neutral` |
 | `harbour` | Nothing on it is ever late or waiting: then the watch has nothing to say. | `ledger` |
 | `orchard` | Long tables all day, money or law: the round shapes take room and weight from the figures. | `ledger` |
+
+`paper` sets the head of a page in the margin, where it stays while the page scrolls. For that the shell is `top`, at
+least 72rem wide and without a dock; else the head stands above the page, as in every look.
 
 ## Choose
 
@@ -67,9 +70,10 @@ What each token is for, and which a preset has to set, stands in [tokens](../ui/
 colours, the sidebar (`--ui-nav*`), the primary Button (`--ui-primary*`), the faces
 (`--ui-font-*`, `--ui-weight-display`), radii (`--ui-radius-button` on its own), line width,
 shadows, chart marks (`--ui-chart`), work in progress (`--ui-info*`), how a Table is drawn
-(`--ui-table-*`: box or rules, header ground, stripes, row height) and the page header (`--ui-header-*`:
-a band, a rule). Where the navigation stands is AppShell's `layout`, set once in `App.vue`. Control heights
-only upwards, as `signal` does; what a finger needs stays (D84).
+(`--ui-table-*`: box or rules, header ground, stripes, row height), whether a Card is a box or a section of the
+page (`--ui-card-box`), whether a Badge is a tint or a stamp (`--ui-badge-*`), and the page header (`--ui-header-*`:
+a band, a rule, or a place in the margin). Where the navigation stands is AppShell's `layout`, set once in
+`App.vue`. Control heights only upwards, as `signal` does; what a finger needs stays (D84).
 
 ## Fonts
 
