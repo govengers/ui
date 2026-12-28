@@ -50,7 +50,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `title` | `string` | required | the application's name, unless the `brand` slot is given |
+| `title` | `string` | required | the application's name, unless the `brand` slot is given; what has no room ends in dots, and where a phone has room for two letters only it is left out |
 | `nav` | `readonly NavEntry[]` | `[]` | areas and groups that fold ([NavList](../NavList/NavList.md)). The first four areas are the phone's tabs: put the most used ones first. Up to five without anything else all are tabs; one alone has none, its records need a way back |
 | `account` | `Account` | - | `{ name, detail?, src?, menu }`: who is signed in. `menu` holds what belongs to the person: profile, theme, language, sign out |
 | `bare` | `boolean` | `false` | no navigation, at no width |

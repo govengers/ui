@@ -56,6 +56,9 @@
 /* Crowded actions keep their Buttons; the title gives way with an ellipsis. */
 /* The end padding is for the last letter: a tracked face is wider than its box and would lose an edge. */
 .ui-app-shell__title { min-width: 0; padding-inline-end: 0.08em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Two letters and dots name nothing: a phone whose letters are set to twice the size shows the title or none of it. */
+.ui-app-shell[data-size="phone"] .ui-app-shell__brand { flex: 1 1 0; container: ui-shell-brand / inline-size; }
+@container ui-shell-brand (max-width: 3.5rem) { .ui-app-shell__title { position: absolute; clip-path: inset(50%); } }
 .ui-app-shell__actions { flex: none; display: flex; align-items: center; gap: var(--ui-space-1); margin-inline-start: auto; }
 /* The icon of the last one, not its box, stands on the page's edge. */
 .ui-app-shell__line > .ui-app-shell__actions:last-child { margin-inline-end: var(--_pull); }
@@ -239,6 +242,8 @@
 .ui-app-shell[data-layout="top"] .ui-app-shell__line { gap: var(--ui-space-6); padding-inline: max(var(--ui-page-p), var(--_start), calc((100% - var(--ui-page-max)) / 2)); }
 /* A page as wide as the screen takes the bar along. */
 .ui-app-shell[data-layout="top"]:has(.ui-page:is([data-width="full"], [data-width="fill"])) .ui-app-shell__line { padding-inline: max(var(--ui-page-p), var(--_start)); }
+/* No areas stand in it on a phone: the name takes the room. */
+.ui-app-shell[data-size="phone"] .ui-app-shell__line { gap: var(--ui-space-2); }
 .ui-app-shell__line > .ui-app-shell__nav { flex: 1; min-width: 0; display: flex; }
 .ui-app-shell[data-layout="top"]:not([data-size="phone"]) .ui-app-shell__brand { flex: none; max-width: 40%; }
 
