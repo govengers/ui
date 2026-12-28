@@ -261,6 +261,26 @@ describe('Board pointer path', () => {
       expect(root.querySelector('.ui-board')?.getAttribute('data-state')).toBeNull()
     }
   })
+
+  test('let go of far beside the board the card stays; near its edge it goes into the last column', async () => {
+    const { root } = await mountBoard()
+    const [id] = cardsIn(root, 'backlog') as [string]
+    const box = (left: number, right: number): DOMRect => ({ left, right, top: 0, bottom: 400, width: right - left, height: 400, x: left, y: 0, toJSON: () => null })
+    root.querySelector<HTMLElement>('[data-board-strip]')!.getBoundingClientRect = () => box(0, 500)
+    for (const [at, column] of [...root.querySelectorAll<HTMLElement>('[data-board-column]')].entries()) column.getBoundingClientRect = () => box(at * 100, (at + 1) * 100)
+    const carry = async (x: number): Promise<void> => {
+      press(grip(root, id), 'pointerdown', 10)
+      press(window, 'pointermove', 30)
+      press(window, 'pointermove', x)
+      await settle(1)
+      press(window, 'pointerup', x)
+      await settle()
+    }
+    await carry(700)
+    expect([cardsIn(root, 'backlog').includes(id), events]).toEqual([true, []])
+    await carry(530)
+    expect(cardsIn(root, 'done')).toContain(id)
+  })
 })
 
 describe('Board menu path', () => {
