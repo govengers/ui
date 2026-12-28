@@ -6,6 +6,7 @@ import { afterEach, jest } from 'bun:test'
 import { join } from 'node:path'
 import { JSDOM } from 'jsdom'
 import { compileScript, parse } from 'vue/compiler-sfc'
+import { pristine } from './pristine'
 import { TestResizeObserver } from './resize'
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://app.example/', pretendToBeVisual: true })
@@ -142,3 +143,15 @@ plugin({
   void [button.style, button.dataset]
   Object.getOwnPropertySymbols(button).filter((key) => Object.getOwnPropertyDescriptor(button, key)!.enumerable).forEach(beside)
 }
+
+// Between two files: the runner reads a file when the one before it is through.
+const putBack = pristine(dom.window as unknown as Window & typeof globalThis)
+plugin({
+  name: 'file by file',
+  setup(build) {
+    build.onLoad({ filter: /\.test\.ts$/ }, async ({ path }) => {
+      putBack()
+      return { contents: await Bun.file(path).text(), loader: 'ts' }
+    })
+  },
+})
