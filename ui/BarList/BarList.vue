@@ -23,6 +23,7 @@ import { RouterLink } from 'vue-router'
 import Button from '../Button/Button.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import { percentText, sharesOf } from '../ShareBar/shares'
+import { useKeptFocus } from '../focus'
 import { formatNumber, formatPercent } from '../format'
 
 const props = withDefaults(defineProps<{
@@ -41,13 +42,15 @@ const props = withDefaults(defineProps<{
   loading?: boolean | undefined
   /** Rows of the placeholder. */
   rows?: number | undefined
-  /** Why the list could not be read; offers to try again. */
+  /** Why the list could not be read; offers to try again. Rows that are there stay. */
   error?: string | undefined
 }>(), { order: 'value', rows: 5 })
 const emit = defineEmits<{ retry: [] }>()
 defineSlots<{ empty?: () => unknown }>()
 
 const { t, locale } = useI18n()
+const root = ref<HTMLElement | null>(null)
+useKeptFocus(root)
 const say = (value: number): string => (props.format ?? (amount => formatNumber(amount, locale.value)))(value)
 const percent = (fraction: number): string => formatPercent(fraction, locale.value)
 
@@ -78,9 +81,8 @@ watch(() => listed.value.map(({ key }) => key), (now, before) => {
 </script>
 
 <template>
-  <div class="ui-bar-list" :aria-busy="loading || undefined">
-    <p v-if="error" class="ui-bar-list__instead" role="status">{{ error }} <Button size="sm" data-action="retry" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
-    <div v-else-if="loading && items.length === 0" class="ui-bar-list__rows">
+  <div ref="root" class="ui-bar-list" :aria-busy="loading || undefined">
+    <div v-if="loading && !error && items.length === 0" class="ui-bar-list__rows">
       <div v-for="row in rows" :key="row" class="ui-bar-list__row">
         <Skeleton class="ui-bar-list__name" :width="`${[6, 9, 7, 5, 8][row % 5]}rem`" />
         <Skeleton class="ui-bar-list__value" width="4rem" />
@@ -104,7 +106,8 @@ watch(() => listed.value.map(({ key }) => key), (now, before) => {
         <span v-if="shares.at(-1)" class="ui-bar-list__share">{{ shares.at(-1) }}</span>
       </li>
     </TransitionGroup>
-    <p v-else class="ui-bar-list__instead"><slot name="empty">{{ t('ui.chartEmpty') }}</slot></p>
+    <p v-else-if="!error" class="ui-bar-list__instead"><slot name="empty">{{ t('ui.chartEmpty') }}</slot></p>
+    <p v-if="error" class="ui-bar-list__instead" role="status">{{ error }} <Button size="sm" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
   </div>
 </template>
 

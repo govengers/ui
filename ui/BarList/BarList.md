@@ -4,7 +4,7 @@ tier: primitive
 group: Figures
 line: The largest first: names, bars, amounts and each one's share of the whole
 intent: [leaderboard, top list, top ten, breakdown by category, bar list, ranking, horizontal bars, largest customers, share of revenue, profit and loss by branch]
-uses: [Button, ShareBar, Skeleton, format]
+uses: [Button, ShareBar, Skeleton, focus, format]
 livewire: false
 status: ready
 laws: [von-restorff-effect, law-of-common-region]
@@ -13,7 +13,7 @@ laws: [von-restorff-effect, law-of-common-region]
 # BarList
 
 A ranking: each row has a name, a bar, the amount and, of a known whole, its share. In a wide place a row is one
-line, in a narrow one the bar goes under it. All amounts stand under each other.
+line, in a narrow one the bar goes under it. Bar and amount stand on the first line of the name. All amounts stand under each other.
 
 ## When to use it
 
@@ -59,9 +59,9 @@ Do not load:
 | `others` | `string` | none | names the last row, `total` less the listed ones: "11 other countries" |
 | `order` | `value \| given` | `value` | `given` for names with an order of their own: age, size, stage |
 | `highlight` | `string` | none | the key of the one it is about; the others turn grey |
-| `loading` | `boolean` | `false` | a placeholder, as long as there are no items; items that are there stay |
+| `loading` | `boolean` | `false` | a placeholder, as long as there are no items; items that are there stay, their bars turn pale after `--ui-loading-delay`; together with `error` Retry is busy |
 | `rows` | `number` | `5` | rows of the placeholder: as many as will come |
-| `error` | `string` | none | why it could not be read, with Retry |
+| `error` | `string` | none | why it could not be read, with Retry; rows that are there stay above it |
 
 ## Events
 
@@ -92,4 +92,4 @@ Retry has `data-action="retry"`.
 - Give `key` when two may have the same name, and wherever values change while it is seen: rows slide by it.
 - The whole row takes the press of its link. No second link or button inside it.
 - 0 has no bar. A bar is never cut to fit: the scale is the largest amount in either direction.
-- Copying it copies `ui/ShareBar/shares.ts` too.
+- Copying it copies `ui/ShareBar/shares.ts` and `ui/focus.ts` too.

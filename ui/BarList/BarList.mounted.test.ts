@@ -1,6 +1,6 @@
 // BarList mounted: sorted, with the shares of a whole, bars that never lie, and a word for nothing.
 import { expect, test } from 'bun:test'
-import { nextTick, type Component } from 'vue'
+import { nextTick, ref, type Component } from 'vue'
 import { mount } from '../../scripts/test/mount'
 import BarList from './BarList.vue'
 
@@ -72,4 +72,24 @@ test('loading holds the place, a failure offers to try again, nothing is said', 
   await nextTick()
   expect(again).toBe(1)
   expect(text(show({}).root)).toBe('No data to show yet')
+})
+
+test('a later read that fails keeps the rows and says so under them; the first one says it alone', () => {
+  const later = show({ items, error: 'Not updated since 08:52.' })
+  expect(later.names()).toEqual(['Lindner', 'Petersen', 'Weber'])
+  expect(text(later.root.querySelector('[role="status"]'))).toBe('Not updated since 08:52. Retry')
+  const first = show({ error: 'The orders could not be read.', loading: true })
+  expect([first.rows().length, first.root.querySelector('.ui-skeleton')]).toEqual([0, null])
+  expect(first.root.querySelector('[data-action="retry"]')!.getAttribute('aria-busy')).toBe('true')
+  expect(text(first.root)).not.toContain('No data')
+})
+
+test('Retry that goes leaves the focus in the list', async () => {
+  const failed = ref(true)
+  const { root } = mount(BarList as Component, () => ({ label: 'Orders by customer', items, error: failed.value ? 'Not updated since 08:52.' : undefined }))
+  root.querySelector<HTMLElement>('[data-action="retry"]')!.focus()
+  failed.value = false
+  await nextTick()
+  await nextTick()
+  expect(document.activeElement).toBe(root.querySelector('.ui-bar-list'))
 })

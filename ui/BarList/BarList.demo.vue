@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Card from '../Card/Card.vue'
@@ -43,7 +43,9 @@ const odd: BarItem[] = [
   { label: 'Autohaus Petersen', value: 0 },
   { label: 'Druckerei Sommer', value: null },
 ]
-const failed = ref(true)
+// The first read works on the second try, the later one too, after a moment.
+const reads = reactive<Record<'first' | 'later', 'failed' | 'trying' | 'done'>>({ first: 'failed', later: 'failed' })
+const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeout(() => { reads[which] = 'done' }, 900) }
 </script>
 
 <template>
@@ -82,7 +84,8 @@ const failed = ref(true)
     <div class="grid">
       <Card title="Orders by customer"><BarList label="Orders by customer" :items="[]" loading /></Card>
       <Card title="Orders by customer"><BarList label="Orders by customer" :items="[]"><template #empty>No orders in January yet</template></BarList></Card>
-      <Card title="Orders by customer"><BarList label="Orders by customer" :items="failed ? [] : odd" :error="failed ? 'The orders could not be read.' : undefined" @retry="failed = false" /></Card>
+      <Card title="Orders by customer"><BarList label="Orders by customer" :items="reads.first === 'done' ? odd : []" :error="reads.first === 'done' ? undefined : 'The orders could not be read.'" :loading="reads.first === 'trying'" @retry="again('first')" /></Card>
+      <Card title="Orders by customer"><BarList label="Orders by customer" :items="odd.slice(1, 4)" :error="reads.later === 'done' ? undefined : 'Not updated since 08:52.'" :loading="reads.later === 'trying'" @retry="again('later')" /></Card>
     </div>
   </section>
 </template>
