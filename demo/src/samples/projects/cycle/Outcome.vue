@@ -31,7 +31,7 @@ const daysIn = (group: string): string => words.days(daysOf(group === 'moved' ? 
 </script>
 
 <template>
-  <Card class="outcome" flush :title="t('projects.cycle.outcome')">
+  <Card flush :title="t('projects.cycle.outcome')">
     <ItemList ref="list" v-model:folded="folded" :model-value="open" :label="t('projects.cycle.outcome')" :groups="groups" :of="of" :follow="false">
       <template #groupEnd="{ group }"><span class="sum">{{ daysIn(group.id) }}</span></template>
     </ItemList>
@@ -39,6 +39,5 @@ const daysIn = (group: string): string => words.days(daysOf(group === 'moved' ? 
 </template>
 
 <style scoped>
-.outcome { --ui-list-p: calc(var(--ui-card-p) * var(--ui-card-box)); --ui-list-ground: color-mix(in srgb, var(--ui-card-ground) calc(var(--ui-card-box) * 100%), var(--ui-bg)); }
 .sum { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

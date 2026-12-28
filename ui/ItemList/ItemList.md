@@ -149,9 +149,10 @@ Rows carry `data-row`, the current one `aria-current`. Put `data-action` on what
   list, and new rows wait.
 - A new row waits while the pointer, a finger or the focus is in the list or it is scrolled down; "2 new" lets them in.
   What the person brought about (`own` of [changed](../changed.md), `useUndo`, `useSubmit`) comes at once.
-- It has no height of its own: put it into something that scrolls. [Panes](../Panes/Panes.md) set `--ui-list-ground` to their
-  ground; without it the heads that stick have the page's. `--ui-list-p` is how far the text of the rows stands from the
-  edge of the list, 0 in a look whose cards are no boxes; `--ui-list-out` is how far their ground then reaches past it.
+- It has no height of its own: put it into something that scrolls. [Panes](../Panes/Panes.md) and a `flush` [Card](../Card/Card.md) set
+  `--ui-list-ground` to their ground; without it the heads that stick have the page's. `--ui-list-p` is how far the text of
+  the rows stands from the edge of the list; in a `flush` Card that is where its title stands, 0 in a look whose cards
+  are no boxes. `--ui-list-out` is how far their ground then reaches past it.
 - With hardly any room, as with large text on a phone, amount, note and action go under the name; no name is cut.
 - One action per row. More of them belong to what stands open.
 - What a pull or an action does away with needs a way back: run it through `change` of [undo](../undo.md).

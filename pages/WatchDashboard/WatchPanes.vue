@@ -74,7 +74,7 @@ const panes = computed<Pane[]>(() => {
 .panes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); align-items: stretch; gap: var(--ui-grid-gap); }
 /* The words of a row stand where the title of a card stands, and a head that stays has the ground of the card, or of the page where a
    card has none. */
-.pane { --ui-list-p: calc(var(--ui-card-p) * var(--ui-card-box)); --ui-list-ground: color-mix(in srgb, var(--ui-card-ground) calc(var(--ui-card-box) * 100%), var(--ui-bg)); min-width: 0; }
+.pane { min-width: 0; }
 .amount { color: var(--ui-muted); }
 /* The rows that will come have a head over them. */
 .pane :deep(.ui-item-list__wait) { padding-block-start: 2.5rem; }

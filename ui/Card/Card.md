@@ -19,7 +19,7 @@ the actions. With `to` the whole card is a link and the Buttons in it still are 
 
 - One topic that has to be told apart from its neighbours on the same page.
 - A thing that is opened by a press anywhere on it (`to`): a project, a machine, a customer.
-- A Table with its own title and sum: `flush` lets it reach the edges.
+- A Table, an ItemList or a Tree with its own title: `flush` lets it reach the edges, and its text begins under the title.
 
 ## Use something else when
 

@@ -119,7 +119,7 @@ useLift(computed(() => outcome.value?.parentElement))
 </script>
 
 <template>
-  <Card class="open" flush :title="title">
+  <Card flush :title="title">
     <p class="wish"><template v-if="wish">{{ wish }}</template><Skeleton v-else :lines="2" /></p>
     <div class="rows">
       <ItemList ref="list" v-model:selected="own" :model-value="open" :label="title" :groups="groups" :of="of" selectable :pulls="pulls" :follow="false" :loading="page === undefined" :loading-rows="8">
@@ -139,7 +139,6 @@ useLift(computed(() => outcome.value?.parentElement))
 </template>
 
 <style scoped>
-.open { --ui-list-p: calc(var(--ui-card-p) * var(--ui-card-box)); --ui-list-ground: color-mix(in srgb, var(--ui-card-ground) calc(var(--ui-card-box) * 100%), var(--ui-bg)); }
 /* Under the title and on its edge, also where a card has no box. */
 .wish { padding: 0 calc(var(--ui-card-p) * var(--ui-card-box)) var(--ui-space-3); color: var(--ui-ink-2); text-wrap: pretty; }
 .sum { color: var(--ui-muted); font-size: var(--ui-text-sm); }
