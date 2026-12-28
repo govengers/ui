@@ -39,7 +39,7 @@ test('the figure adds up twelve weeks, whatever a list page holds, and its link 
   expect(whole![0]).toBe('150 orders')
   expect(whole![1]).toMatch(/^\/orders\?status\.not=draft,cancelled&t=\d{4}-\d\d-\d\d\.\.\d{4}-\d\d-\d\d$/)
   // Days 0 to 6 hold two orders each, the first 66 days a second one.
-  expect(week![0]).toStartWith('The 14 orders of ')
+  expect(week![0]).toStartWith('14 orders of ')
   const values = [...sales.querySelectorAll('tbody tr')].map(row => Number(text(row.querySelector('td')).replace(/\D/g, '')))
   expect(values).toHaveLength(12)
   expect(values.reduce((sum, value) => sum + value, 0)).toBe(1500)
@@ -47,13 +47,13 @@ test('the figure adds up twelve weeks, whatever a list page holds, and its link 
 
 test('a press on a bar offers the orders of its week', async () => {
   await open({ ago: 0 }, { ago: 8 }, { ago: 9 })
-  const week = () => links(card('Orders placed')!).at(-1)!
-  expect(week()[0]).toStartWith('The one order of ')
+  const week = () => links(card('Orders placed')!.querySelector('.ui-chart')!)[0]!
+  expect(week()[0]).toStartWith('One order of ')
   const now = week()[1]
   const row = [...card('Orders placed')!.querySelectorAll<HTMLButtonElement>('tbody button')].at(-2)!
   row.click()
   await settle(2)
-  expect(week()[0]).toStartWith('The 2 orders of ')
+  expect(week()[0]).toStartWith('2 orders of ')
   expect(week()[1]).not.toBe(now)
   const [from, to] = week()[1].split('&t=')[1]!.split('..') as [string, string]
   expect((Date.parse(to) - Date.parse(from)) / 86_400_000).toBe(6)

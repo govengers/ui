@@ -2,7 +2,7 @@
 // Dashboard recipe (D8, showing-live-data): the sheet of the day. What was ordered, with one figure that
 // leads and a bar for each week; what waits for somebody, each line a link to the rows it counts; the
 // newest orders; and what ran in the background. The page reads and leads on, it changes nothing itself.
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useLive, useLiveList } from '@/api/vue'
@@ -18,7 +18,9 @@ import Figure from '../../ui/Figure/Figure.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import Table, { type TableColumn } from '../../ui/Table/Table.vue'
+import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import JobProgress from '../../ui/blocks/JobProgress/JobProgress.vue'
+import { textIn, useAddress } from '../../ui/address'
 import { formatDay, formatDays } from '../../ui/dates'
 import { formatAge, formatCurrency, formatDateTime } from '../../ui/format'
 import { useNow } from '../../ui/now'
@@ -49,10 +51,16 @@ const countOf = (status: OrderStatus): number => steps.data.value?.find(entry =>
 /** Before the first order there is nothing to add up. */
 const fresh = computed(() => steps.data.value?.length === 0 && !steps.error.value)
 
-// ---- what was ordered: a press on a bar offers the orders of its week, the last one to begin with ----
+// ---- what was ordered: a press on a bar chooses its week, the last one to begin with. It stands in the
+// address by a day of it: there after a look at its orders, and still found when the weeks have moved on ----
+const { query, write } = useAddress()
 const weeks = computed(() => sales.data.value?.weeks ?? [])
-const chosen = ref<string | null>(null)
-const week = computed(() => weeks.value.find(each => each.from === chosen.value) ?? weeks.value.at(-1))
+const week = computed(() => {
+  const day = textIn(query.value, 'week')
+  return (day && weeks.value.find(each => each.from <= day && day <= each.to)) || weeks.value.at(-1)
+})
+const choose = (from: string): void => write({ week: from === weeks.value.at(-1)?.from ? undefined : from })
+const weekOf = (key: string): SalesWeek | undefined => weeks.value.find(each => each.from === key)
 const days = (span: Pick<SalesWeek, 'from' | 'to'>): string => formatDays(span, locale.value, 'short')
 /** The very orders that were counted: placed on these days and neither a draft nor cancelled. */
 const ordersOf = (from: string, to: string) => ({ path: '/orders', query: { 'status.not': 'draft,cancelled', 't': `${from}..${to}` } })
@@ -110,14 +118,19 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
                 :compare="sales.data.value && { value: sales.data.value.before, label: t('home.dashboard.sales.before') }" relative
               />
               <p v-if="sales.data.value && weeks.length > 0" class="dashboard__way"><RouterLink :to="ordersOf(weeks[0]!.from, weeks.at(-1)!.to)">{{ t('home.dashboard.sales.orders', sales.data.value.orders) }}</RouterLink></p>
+              <p v-else-if="sales.loading.value" class="dashboard__way"><Skeleton width="5rem" /></p>
             </div>
             <div v-if="!sales.error.value" class="dashboard__weeks">
               <Chart
                 type="bar" size="sm" :label="t('home.dashboard.sales.perWeek')" :by="t('home.dashboard.sales.week')" :loading="sales.loading.value" :format="euro"
                 :picked="week?.from ?? null" :categories="weeks.map(each => ({ key: each.from, label: days(each), short: formatDay(each.from, locale, { day: 'numeric', month: 'short' }) }))"
-                :series="[{ key: 'total', label: t('home.dashboard.sales.title'), values: weeks.map(each => each.total) }]" @update:picked="key => (chosen = key)"
-              />
-              <p v-if="week" class="dashboard__way"><RouterLink v-if="week.orders > 0" :to="ordersOf(week.from, week.to)">{{ t('home.dashboard.sales.ofWeek', { count: week.orders, days: days(week) }, week.orders) }}</RouterLink><template v-else>{{ t('home.dashboard.sales.none', { days: days(week) }) }}</template></p>
+                :series="[{ key: 'total', label: t('home.dashboard.sales.title'), values: weeks.map(each => each.total) }]" @update:picked="choose"
+              >
+                <!-- Beside the value it stands for, so it always is the week that is read. -->
+                <template #reading="{ category }">
+                  <RouterLink v-if="weekOf(category.key)?.orders" class="dashboard__rows" :to="ordersOf(category.key, weekOf(category.key)!.to)">{{ t('home.dashboard.sales.orders', weekOf(category.key)!.orders) }}{{ ' ' }}<span class="ui-visually-hidden">{{ t('home.dashboard.sales.ofWeek', { days: category.label }) }}</span></RouterLink>
+                </template>
+              </Chart>
             </div>
           </div>
         </Card>
@@ -160,7 +173,8 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
 .dashboard__sum { flex: 1 1 13rem; }
 .dashboard__weeks { flex: 999 1 20rem; min-width: 0; }
 .dashboard__way { margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); }
-@media (pointer: coarse) { .dashboard__way > a { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
+/* A finger's height, out of the room around the line and not into it. */
+@media (pointer: coarse) { :is(.dashboard__way > a, .dashboard__rows) { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 
 /* A row holds a Button, so its words stand lower than the title beside it. */
 .dashboard__jobs { display: grid; gap: var(--ui-space-2); margin: calc(-1 * var(--ui-space-3)) 0 0; padding: 0; list-style: none; }

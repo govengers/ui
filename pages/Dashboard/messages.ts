@@ -7,7 +7,7 @@ export const messages = {
         first: {
           title: 'No orders yet',
           text: 'With the first order this page begins to fill: what was ordered per week, what waits for you and the newest orders.',
-          action: 'To the customers',
+          action: 'Open the customers',
         },
         sales: {
           title: 'Orders placed',
@@ -16,8 +16,7 @@ export const messages = {
           orders: 'No orders | One order | {n} orders',
           perWeek: 'Orders placed per week, last 12 weeks',
           week: 'Week',
-          ofWeek: 'The order of {days} | The one order of {days} | The {count} orders of {days}',
-          none: 'No orders in {days}',
+          ofWeek: 'of {days}',
         },
         waiting: {
           title: 'Waiting for you',
@@ -60,8 +59,7 @@ export const messages = {
           orders: 'Keine Bestellungen | Eine Bestellung | {n} Bestellungen',
           perWeek: 'Bestellwert pro Woche, letzte 12 Wochen',
           week: 'Woche',
-          ofWeek: 'Die Bestellung vom {days} | Die eine Bestellung vom {days} | Die {count} Bestellungen vom {days}',
-          none: 'Keine Bestellungen vom {days}',
+          ofWeek: 'vom {days}',
         },
         waiting: {
           title: 'Wartet auf Sie',

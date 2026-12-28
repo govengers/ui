@@ -146,16 +146,33 @@ describe('the start pages', () => {
 
   test('the leading figure of the neutral look opens the list of the orders it counts, and so does the bar beside it', async () => {
     const { root, router, go } = await open('/')
-    for (const which of [0, 1]) {
+    for (const which of ['.dashboard__way a', '.dashboard__rows']) {
       await go('/')
-      const link = root.querySelectorAll<HTMLAnchorElement>('.dashboard__way a')[which]!
-      const count = /\d+/.exec(text(root.querySelectorAll('.dashboard__way')[which]!, 'a'))![0]
+      const link = root.querySelector<HTMLAnchorElement>(which)!
+      const count = /\d+/.exec(text(root, which))![0]
       expect(Number(count)).toBeGreaterThan(5)
       await go(link.getAttribute('href')!)
       expect(router.currentRoute.value.path).toBe('/orders')
       expect(texts(root, '[data-page="orders.list"] nav a')[0]).toBe(`All ${count}`)
       expect(texts(root, 'tbody tr').some((row) => /Draft|Cancelled/.test(row))).toBe(false)
     }
+  })
+
+  test('the week one has chosen is still chosen on the way back from its orders, and the last one leaves no trace in the address', async () => {
+    const { root, router, go } = await open('/')
+    const bars = (): HTMLButtonElement[] => [...root.querySelectorAll<HTMLButtonElement>('.dashboard__weeks tbody button')]
+    const last = text(root, '.dashboard__rows')
+    await press(bars()[3]!)
+    const chosen = text(root, '.dashboard__rows')
+    expect(chosen).not.toBe(last)
+    expect(router.currentRoute.value.query['week']).toMatch(/^\d{4}-\d\d-\d\d$/)
+    const page = router.currentRoute.value.fullPath
+    await go(root.querySelector('.dashboard__rows')!.getAttribute('href')!)
+    await go(page)
+    expect(text(root, '.dashboard__rows')).toBe(chosen)
+    await press(bars().at(-1)!)
+    expect(text(root, '.dashboard__rows')).toBe(last)
+    expect(router.currentRoute.value.query['week']).toBeUndefined()
   })
 
   test('the person in the frame is the one who signed in, and the one of the profile', async () => {

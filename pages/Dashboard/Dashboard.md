@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: "Start page as the sheet of the day: what was ordered, what waits for somebody, the newest orders, jobs"
 intent: [home page, overview, start page, dashboard, what waits, to do list on the start page, recent activity, metrics, chart on a page, landing page after login]
-uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Figure, Icon, Skeleton, Table, JobProgress, dates, format, now, agent]
+uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Figure, Icon, Skeleton, Table, JobProgress, address, dates, format, now, agent]
 livewire: true
 status: ready
 laws: [pareto-principle, goal-gradient-effect, serial-position-effect]
@@ -58,13 +58,15 @@ Do not load:
 | In the background | `useLiveList(live.jobs, { filter })`: waiting, running, or ended within 36 hours | `JobProgress` offers Cancel and Retry |
 
 A week here is seven days in a row and the last one ends today, so all bars hold the same number of days and a
-Monday does not look like a fall. A press on a bar, or an arrow key in the chart, offers the orders of that week.
+Monday does not look like a fall. A press on a bar, or Enter in the chart, chooses its week: over the bars stand its
+value and a link to its orders. The choice is in the address (`?week=2026-11-13`, any day of it), so it is still there on
+the way back; the last week needs no key.
 
 ## States
 
 | State | Shown |
 |-------|-------|
-| loading | the titles and the shapes of what comes, each in its place |
+| loading | the titles and the shapes of what comes, as high as that: nothing below moves when it arrives |
 | failure | one danger Banner with one Retry for every read that failed; in the cards "This could not be loaded", never "nothing" |
 | part of what waits not known | the lines that are known, and one sentence under them |
 | nothing waits | the all-clear `EmptyState`; a line that is worked off goes by itself |
