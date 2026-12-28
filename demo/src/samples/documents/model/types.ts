@@ -1,0 +1,232 @@
+// The rows of the application. Amounts are whole cents, a Day is "2027-01-11" (what is printed on a
+// document), a Moment is an ISO time (when somebody did something). What a page shows of a row
+// (names behind ids, how long it is kept) is added in world/shown.ts.
+
+export type Id = string
+export type Day = string
+export type Moment = string
+export type Cents = number
+
+export interface Person {
+  id: Id
+  name: string
+  role: string
+}
+
+/** A company or person the documents come from or go to; its letterhead is drawn from this (sheets/). */
+export interface Partner {
+  id: Id
+  name: string
+  /** As it is said in a title or a narrow list: "Harkemper". */
+  short: string
+  what: string
+  address: readonly string[]
+  phone?: string
+  email?: string
+  /** The line at the foot of a letter: register, tax number. */
+  register?: string
+  bank?: { name: string; iban: string }
+  /** Our number with them. */
+  customerNumber?: string
+}
+
+export interface Folder {
+  id: Id
+  parent: Id | null
+  name: string
+  /** Only these people may open it. */
+  restrictedTo?: Id[]
+}
+
+export const documentTypes = ['invoice', 'offer', 'contract', 'lease', 'letter', 'bankStatement', 'annualAccounts', 'inspection', 'temperatureLog', 'dataSheet', 'instruction', 'insurance', 'record'] as const
+export type DocumentType = (typeof documentTypes)[number]
+
+export const documentStates = ['reading', 'incoming', 'draft', 'inApproval', 'approved', 'sentBack', 'filed'] as const
+export type DocumentState = (typeof documentStates)[number]
+
+/** What was read from a page, or is known of it. How a value is written: model/fields.ts. */
+export interface Field {
+  key: FieldKey
+  value: string
+  /** The block on the page it was read from (papers/types.ts). */
+  anchor: string | null
+  /** Why a person has to look at it. */
+  unsure?: string
+}
+export type FieldKey = 'supplier' | 'amount' | 'discount' | 'discountUntil' | 'payBy' | 'order' | 'number' | 'period' | 'landlord' | 'rent' | 'rentBefore' | 'term' | 'notice' | 'customer' | 'places' | 'object' | 'inspected' | 'nextInspection' | 'area' | 'valid' | 'insurer' | 'premium' | 'sender' | 'year'
+
+export interface DocumentRow {
+  id: Id
+  title: string
+  /** null until somebody or the recognition has said what it is. */
+  type: DocumentType | null
+  state: DocumentState
+  /** null: still on the desk. */
+  folder: Id | null
+  partner: Id | null
+  /** The day on the document, not the day it came. */
+  date: Day | null
+  /** Gross. */
+  amount: Cents | null
+  fields: Field[]
+  tags: string[]
+  owner: Id
+  /** The current version. */
+  version: number
+  source: 'mail' | 'scan' | 'upload' | 'created'
+  arrivedAt: Moment
+  /** Where the paper original stands. */
+  paperCopy: string | null
+  /** Contracts: the period of retention begins with this. */
+  endsOn: Day | null
+  /** "Keep longer" of the retention view: overrules the class. */
+  keepLonger: { until: Day; reason: string; by: Id } | null
+  hold: { reason: string; by: Id; at: Moment } | null
+  duplicateOf: Id | null
+  /** Where the recognition would put it. */
+  suggestedFolder: Id | null
+  trashedAt: Moment | null
+}
+
+export interface Version {
+  id: Id
+  document: Id
+  number: number
+  by: Id
+  at: Moment
+  /** Bytes. */
+  size: number
+  note: string
+  /** What stands on it: a key of papers/, or the sheets themselves for a document the application made. */
+  paper: string | null
+  /** A file somebody dropped in: it is shown as it is. */
+  file?: { name: string; type: string; url: string }
+}
+
+export interface Decision {
+  by: Id
+  at: Moment
+  answer: 'approved' | 'sentBack'
+  comment?: string
+}
+export interface Step {
+  people: Id[]
+  /** One of them is enough, or all of them. */
+  rule: 'one' | 'all'
+  decisions: Decision[]
+  handedFrom?: { person: Id; reason: string; at: Moment }
+}
+export interface Route {
+  id: Id
+  document: Id
+  version: number
+  askedBy: Id
+  at: Moment
+  due: Day
+  message: string
+  steps: Step[]
+  state: 'open' | 'sentBack' | 'done' | 'withdrawn'
+  /** Since when it waits for whom it waits. */
+  since: Moment
+  finishedAt: Moment | null
+  remindedAt: Moment | null
+}
+
+export interface Note {
+  id: Id
+  document: Id
+  version: number
+  page: number
+  /** The block it points at. */
+  block: string
+  by: Id
+  at: Moment
+  text: string
+  resolvedAt: Moment | null
+}
+
+export interface Share {
+  id: Id
+  token: string
+  title: string
+  documents: { id: Id; version: number }[]
+  forWhom: string
+  by: Id
+  at: Moment
+  ends: Day
+  password: string | null
+  download: boolean
+  note: string
+  revokedAt: Moment | null
+  visits: { at: Moment; pages: number }[]
+}
+
+export interface SavedSearch {
+  id: Id
+  name: string
+  query: string
+  where: SearchWhere
+  notify: boolean
+}
+/** What a search asks besides its words. */
+export interface SearchWhere {
+  types?: DocumentType[]
+  partner?: Id
+  folder?: Id
+  tag?: string
+  states?: DocumentState[]
+  /** Gross, at least. */
+  amountFrom?: Cents
+  from?: Day
+  to?: Day
+  /** Contracts that end before this day. */
+  endsBefore?: Day
+}
+
+/** What somebody did, beyond what the other rows already say (world/history.ts puts both together). */
+export interface Activity {
+  id: Id
+  document: Id
+  by: Id
+  at: Moment
+  what: ActivityKind
+  from?: string
+  to?: string
+}
+export type ActivityKind = 'filed' | 'moved' | 'tagged' | 'changed' | 'trashed' | 'restored' | 'held' | 'released' | 'keptLonger' | 'versionRestored' | 'withdrew' | 'reminded' | 'asked'
+
+export interface Notification {
+  id: Id
+  title: string
+  body: string | null
+  route: string | null
+  createdAt: Moment
+  readAt: Moment | null
+}
+
+/** The destruction that is running, one row while it does. */
+export interface Destruction {
+  id: Id
+  documents: Id[]
+  done: number
+  status: 'running' | 'stopped' | 'completed'
+  /** The record it leaves. */
+  record: Id | null
+  startedAt: Moment
+}
+
+/** Every table of the world. */
+export interface Tables {
+  people: Person[]
+  partners: Partner[]
+  folders: Folder[]
+  documents: DocumentRow[]
+  versions: Version[]
+  routes: Route[]
+  notes: Note[]
+  shares: Share[]
+  searches: SavedSearch[]
+  activity: Activity[]
+  notifications: Notification[]
+  destructions: Destruction[]
+}

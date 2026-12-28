@@ -1,0 +1,35 @@
+// The fields of a document: how a value is written, and which ones a type asks for when it is filed.
+import type { DocumentType, Field, FieldKey } from './types'
+
+/** money: whole cents. day: "2027-01-11". document: the id of another document. */
+export type FieldKind = 'text' | 'money' | 'day' | 'document'
+const kinds: Partial<Record<FieldKey, FieldKind>> = {
+  amount: 'money', discount: 'money', rent: 'money', rentBefore: 'money', premium: 'money',
+  discountUntil: 'day', payBy: 'day', term: 'day', inspected: 'day', nextInspection: 'day', valid: 'day',
+  order: 'document',
+}
+export const fieldKind = (key: FieldKey): FieldKind => kinds[key] ?? 'text'
+
+/** What the filing form asks beside type, sender, date, folder and tags. */
+export const askedFields: Partial<Record<DocumentType, readonly FieldKey[]>> = {
+  invoice: ['amount', 'number', 'payBy'],
+  offer: ['amount', 'number', 'valid'],
+  contract: ['places', 'term'],
+  lease: ['rent', 'term', 'notice'],
+  inspection: ['object', 'inspected', 'nextInspection'],
+  insurance: ['premium', 'term'],
+}
+
+export const field = (key: FieldKey, value: string | number, anchor: string | null = null, unsure?: string): Field => ({ key, value: String(value), anchor, ...(unsure === undefined ? {} : { unsure }) })
+export const valueOf = (fields: readonly Field[], key: FieldKey): string | undefined => fields.find((candidate) => candidate.key === key)?.value
+/** The fields with these values in place of the old ones; an empty value takes a field out. */
+export function withValues(fields: readonly Field[], values: Partial<Record<FieldKey, string>>): Field[] {
+  const kept = fields.flatMap((old) => {
+    const value = values[old.key]
+    if (value === undefined) return [old]
+    const { unsure: _, ...rest } = old
+    return value === '' ? [] : [{ ...rest, value }]
+  })
+  const added = Object.entries(values).filter(([key, value]) => value !== '' && !fields.some((old) => old.key === key))
+  return [...kept, ...added.map(([key, value]) => field(key as FieldKey, value))]
+}

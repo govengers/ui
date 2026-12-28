@@ -1,0 +1,35 @@
+// Who outside sees what, the saved searches, a note on the lease, and what the bell shows.
+import { at } from '../model/time'
+import type { Activity, Id, Note, Notification, SavedSearch, Share } from '../model/types'
+
+/** `find` answers the id of the document with this paper. */
+export function shares(find: (paper: string) => Id): Share[] {
+  const share = (given: Pick<Share, 'id' | 'title' | 'documents' | 'forWhom' | 'by' | 'ends'> & Partial<Share>): Share => ({ token: `${given.id}-k7wq2m`, at: at('2027-01-04 09:00'), password: null, download: true, note: '', revokedAt: null, visits: [], ...given })
+  return [
+    share({ id: 'logs-ostertor', title: 'Temperature logs Ostertor, December', documents: [{ id: find('log:ostertor-2026-12'), version: 1 }], forWhom: 'Brunnhuber Eiskrem, quality', by: 'leyla', at: at('2027-01-04 13:40'), ends: '2027-01-13', visits: [{ at: at('2027-01-05 10:11'), pages: 1 }, { at: at('2027-01-12 08:12'), pages: 1 }] }),
+    share({ id: 'accounts-2025', title: 'Annual accounts 2025', documents: [{ id: find('accounts:2025'), version: 1 }], forWhom: 'Dr. Pauline Hartig, tax adviser', by: 'ines', at: at('2027-01-04 16:25'), ends: '2027-01-31', password: 'Fischmarkt-22', download: false, visits: [{ at: at('2027-01-05 08:47'), pages: 2 }, { at: at('2027-01-07 14:02'), pages: 1 }, { at: at('2027-01-08 09:30'), pages: 2 }] }),
+    share({ id: 'inspections-nordhafen', title: 'Inspection reports Nordhafen', documents: ['A1:2024-03-12', 'B2:2025-01-10', 'S1:2025-09-02', 'A1:2026-03-10'].map((key) => ({ id: find(`inspection:${key}`), version: 1 })), forWhom: 'Prüfbüro Eckwardt', by: 'henrik', at: at('2026-11-27 11:05'), ends: '2027-02-26', visits: [{ at: at('2026-12-17 15:36'), pages: 4 }] }),
+    share({ id: 'lighting-hall-2', title: 'Lighting plan hall 2', documents: [{ id: find('lighting-offer'), version: 1 }], forWhom: 'Lohrmann & Sohn', by: 'leyla', at: at('2026-12-30 08:20'), ends: '2027-01-29' }),
+    share({ id: 'lease-v3', title: 'Lease Ostertor cold hall', documents: [{ id: 'DOC-0412', version: 3 }], forWhom: 'Kanzlei Osterkamp, lawyer of the landlord', by: 'ines', at: at('2026-12-10 10:15'), ends: '2027-01-11', visits: [{ at: at('2026-12-11 09:02'), pages: 3 }, { at: at('2027-01-06 17:44'), pages: 3 }] }),
+  ]
+}
+export const searches: SavedSearch[] = [
+  { id: 'leases-ending', name: 'Leases ending before 2028', query: '', where: { types: ['lease'], endsBefore: '2028-01-01' }, notify: false },
+  { id: 'large-waiting', name: 'Invoices over 10,000 waiting', query: '', where: { types: ['invoice'], states: ['inApproval', 'sentBack'], amountFrom: 1_000_000 }, notify: true },
+  { id: 'inspections-due', name: 'Inspections due this year', query: 'next inspection 2027', where: { types: ['inspection'] }, notify: false },
+  { id: 'letters-tessmer', name: 'Letters from Tessmer', query: '', where: { types: ['letter'], partner: 'tessmer' }, notify: false },
+]
+export const notes: Note[] = [
+  { id: 'note-1', document: 'DOC-0412', version: 4, page: 1, block: '4.1', by: 'henrik', at: at('2027-01-11 08:33'), text: 'Six months is short. Moving 2,000 pallets takes us four.', resolvedAt: null },
+  { id: 'note-2', document: 'DOC-0412', version: 3, page: 2, block: '7.1', by: 'marta', at: at('2026-12-09 17:10'), text: 'Ask whether they plan solar modules.', resolvedAt: at('2027-01-07 16:25') },
+]
+export const activity: Activity[] = [
+  { id: 'activity-1', document: 'DOC-0412', by: 'ines', at: at('2026-11-18 14:40'), what: 'tagged', to: 'Original on paper' },
+]
+export const notifications = (find: (paper: string) => Id): Notification[] => [
+  { id: 'notification-1', title: 'Henrik Aldag approved the lease Ostertor', body: 'Roof work only with our consent, that is in now.', route: '/desk?item=DOC-0412', createdAt: at('2027-01-11 08:35'), readAt: null },
+  { id: 'notification-2', title: 'Brunnhuber Eiskrem opened the temperature logs of December', body: null, route: null, createdAt: at('2027-01-12 08:12'), readAt: null },
+  { id: 'notification-3', title: 'The storage agreement Delwick is overdue since yesterday', body: 'It waits for Henrik Aldag.', route: `/documents/${find('storage:delwick-2027')}`, createdAt: at('2027-01-12 07:00'), readAt: at('2027-01-12 09:06') },
+]
+/** What a document can be tagged with; a person may add to it. */
+export const tagNames = ['Refrigeration', 'Energy', 'Forklifts', 'Ammonia', 'Audit 2026', 'Original on paper', 'Claim 2020'] as const
