@@ -23,10 +23,10 @@ const { days, lowestSure, lowestHoped, horizon } = props.payments
 
 const euro = (value: number): string => money(Math.round(value * 100))
 const categories = computed(() => days.value.map((day) => ({ key: day.date, label: date(day.date), short: shortDate(day.date) })))
-const series = computed(() => [
+const series = computed(() => (reading.value === 'loading' ? [] : [
   ...(counted.value ? [{ key: 'withInvoices', label: t('accounting.pay.cash.withInvoices'), values: days.value.map((day) => day.withInvoices / 100), tone: 1 as const, dashed: true, below: 'danger' as const }] : []),
   { key: 'committed', label: t('accounting.pay.cash.committed'), values: days.value.map((day) => day.committed / 100), tone: counted.value ? 'quiet' as const : 1 as const, below: 'danger' as const },
-])
+]))
 /** The one sentence the picture leaves to do something about. */
 const warning = computed(() => {
   const [sure, hoped] = [lowestSure.value, lowestHoped.value]

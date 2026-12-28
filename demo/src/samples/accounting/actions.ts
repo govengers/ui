@@ -42,6 +42,27 @@ export const vatActions = {
   correctReturn: { name: 'correctReturn', description: 'Files the return of a month again after an entry of it was reversed. Ask first.', params: { month: 'yyyy-mm' }, page: 'vat.return', mutating: true },
 } satisfies Record<string, AgentAction>
 
+const bill = 'The id of a bill, b14'
+
+export const billActions = {
+  approveBill: { name: 'approveBill', description: 'Approves a bill as it was read, with what the visitor has corrected so far: it is posted and waits to be paid.', params: { bill }, page: 'bills.check', mutating: true },
+  returnBill: { name: 'returnBill', description: 'Gives a bill back to Jonas with a question.', params: { bill, question: 'One sentence' }, page: 'bills.check', mutating: true },
+  takeBackBill: { name: 'takeBackBill', description: 'Takes a bill back from Jonas, to check it oneself.', params: { bill }, page: 'bills.check', mutating: true },
+  discardBill: { name: 'discardBill', description: 'Takes a document out of the list: a second copy, or something that is no bill.', params: { bill }, page: 'bills.check', mutating: true },
+  isAnotherBill: { name: 'isAnotherBill', description: 'Says that a bill that looks like a second copy is one of its own.', params: { bill }, page: 'bills.check', mutating: true },
+  placeReceipt: { name: 'placeReceipt', description: 'Places a receipt with the bank line that paid it.', params: { receipt: 'The id of a receipt, r5' }, page: 'bills.check', mutating: true },
+} satisfies Record<string, AgentAction>
+
+export const payActions = {
+  setPayDate: { name: 'setPayDate', description: 'Sets the day on which an approved bill is paid. Banks pay on working days.', params: { bill, day: 'yyyy-mm-dd, today or later' }, page: 'bills.pay', mutating: true },
+  orderPayments: { name: 'orderPayments', description: 'Tells the bank to pay approved bills on their days. Money leaves: ask first.', params: { bills: 'Ids of approved bills, separated by commas' }, page: 'bills.pay', mutating: true },
+  cancelOrder: { name: 'cancelOrder', description: 'Cancels an ordered payment, as long as it has not left the account.', params: { bill }, page: 'bills.pay', mutating: true },
+} satisfies Record<string, AgentAction>
+
+export const billListActions = {
+  reopenBill: { name: 'reopenBill', description: 'Takes an approval back: the entry goes and the bill waits to be checked again. Not once it is ordered.', params: { bill }, page: 'bills.all', mutating: true },
+} satisfies Record<string, AgentAction>
+
 export const undo: AgentAction = { name: 'undo', description: 'Takes the last change back.', page: 'strazze', mutating: true }
 
-export const actions: readonly AgentAction[] = [...Object.values(bankActions), ...Object.values(invoiceActions), ...Object.values(entryActions), ...Object.values(vatActions), undo]
+export const actions: readonly AgentAction[] = [...Object.values(bankActions), ...Object.values(invoiceActions), ...Object.values(billActions), ...Object.values(payActions), ...Object.values(billListActions), ...Object.values(entryActions), ...Object.values(vatActions), undo]

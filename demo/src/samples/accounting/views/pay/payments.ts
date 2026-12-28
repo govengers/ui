@@ -7,7 +7,7 @@ import { useAddress } from '../../parts/address'
 import { useWords } from '../../parts/words'
 import { lowest, type CashDay, type Movement } from '../../rules/cash'
 import { sum } from '../../rules/money'
-import { books, today } from '../../state/books'
+import { atReset, books, today } from '../../state/books'
 import { cashWith, direct, horizon } from '../../state/cash'
 import { paymentOf, supplierOf, toPay } from '../../state/derived'
 
@@ -15,8 +15,9 @@ export interface Row { id: string; supplier: string; number: string; due: string
 
 /** Every bill goes out unless somebody took its tick away: a bill that is approved later is ticked, too. */
 const left = ref<readonly string[]>([])
-/** Whether invoices are counted on the day they are due: somebody's own judgement, kept while the page is open. */
+/** Whether invoices are counted on the day they are due: somebody's own judgement, kept from visit to visit. */
 export const counted = ref(true)
+atReset(() => { left.value = []; counted.value = true })
 
 export function usePayments() {
   const { t } = useI18n()

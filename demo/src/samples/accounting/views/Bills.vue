@@ -8,7 +8,6 @@ import Button from '../../../../../ui/Button/Button.vue'
 import JobProgress from '../../../../../ui/blocks/JobProgress/JobProgress.vue'
 import PagePaper from '../../../../../ui/blocks/PageViewer/PagePaper.vue'
 import { useMarkLink } from '../../../../../ui/blocks/PageViewer/pages'
-import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Field from '../../../../../ui/Field/Field.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import ItemList from '../../../../../ui/ItemList/ItemList.vue'
@@ -20,6 +19,7 @@ import type { PaneName } from '../../../../../ui/Panes/panes'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import Textarea from '../../../../../ui/Textarea/Textarea.vue'
+import { offerBillActs } from '../acts/agent'
 import { useBillActs } from '../acts/bills'
 import { lineOfReceipt, originalOf, type BillChange } from '../commands/bills'
 import DocumentPaper from '../parts/papers/DocumentPaper.vue'
@@ -33,10 +33,11 @@ import { reading } from '../state/start'
 import AllChecked from './bills/AllChecked.vue'
 import BillsHead from './bills/BillsHead.vue'
 import CopyDesk from './bills/CopyDesk.vue'
-import { useDesk } from './bills/desk'
+import { typed, useDesk } from './bills/desk'
 import DocumentForm from './bills/DocumentForm.vue'
 import DocumentPages from './bills/DocumentPages.vue'
 import MonthDue from './bills/MonthDue.vue'
+import NoBills from './bills/NoBills.vue'
 import { running } from './bills/upload'
 import PaneForm from './bank/PaneForm.vue'
 
@@ -44,6 +45,7 @@ const { t } = useI18n()
 const router = useRouter()
 const { about, came, time, say } = useWords()
 const acts = useBillActs()
+offerBillActs(typed)
 const { at, groups, current, dealWith: onDesk } = useDesk()
 
 const loading = computed(() => reading.value === 'loading')
@@ -51,6 +53,7 @@ const nothing = computed(() => Object.keys(books.bills).length === 0 && Object.k
 /** A link to a document that was checked meanwhile leads to it among all the others. */
 onMounted(() => { if (at.id !== '' && books.bills[at.id]?.stage === 'approved') void router.replace({ name: 'bills.all', query: { id: at.id } }) })
 
+const page = useTemplateRef<InstanceType<typeof BillsHead>>('page')
 const pane = ref<PaneName>(at.id === '' ? 'list' : 'main')
 const link = useMarkLink()
 const form = ref<InstanceType<typeof DocumentForm> | null>(null)
@@ -109,9 +112,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
 <template>
   <Page width="fill" data-page="bills.check">
     <BillsHead ref="page" view="bills" />
-    <div v-if="nothing && !loading && !running" class="alone">
-      <EmptyState kind="first-use" :title="t('accounting.bills.none.title')" :description="t('accounting.bills.none.text')"><template #action><Button variant="primary" @click="($refs.page as InstanceType<typeof BillsHead>).open()">{{ t('accounting.bills.upload.open') }}</Button></template></EmptyState>
-    </div>
+    <div v-if="nothing && !loading && !running" class="alone"><NoBills @upload="page?.open()" /></div>
     <div v-else-if="!loading && !running && groups.every(({ items }) => items.length === 0)" class="alone"><AllChecked ref="cleared" /></div>
     <Panes v-else v-model="pane" class="desk" covers="opened" remember="strazze.bills" :list="{ label: t('accounting.bills.list.label'), size: 20, min: 15, max: 28, folds: true }" :main="{ label: current ? senderOf(current) : t('accounting.bills.title'), of: current?.id, bare: true, min: 26 }">
       <template #list="{ room }">
@@ -129,17 +130,18 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
         </ItemList>
       </template>
       <template #main="{ room }">
-        <PaneHead v-if="current && row" ref="head" :title="senderOf(current)" :subtitle="current.kind === 'bill' && room !== 'narrow' ? `${about(row)}, ${came(current.row)}` : about(row)">
-          <template v-if="bill && !original && !loading" #actions><Button variant="ghost" :label="t('accounting.bills.discard')" data-action="discardBill" @click="discard()"><template #icon><Icon name="trash-2" /></template></Button></template>
+        <PaneHead v-if="loading" :title="t('accounting.bills.title')"><template #title><Skeleton width="12rem" /></template><template #subtitle><Skeleton width="16rem" /></template></PaneHead>
+        <PaneHead v-else-if="current && row" ref="head" :title="senderOf(current)" :subtitle="current.kind === 'bill' && room !== 'narrow' ? `${about(row)}, ${came(current.row)}` : about(row)">
+          <template v-if="bill && !original" #actions><Button variant="ghost" :label="t('accounting.bills.discard')" data-action="discardBill" @click="discard()"><template #icon><Icon name="trash-2" /></template></Button></template>
         </PaneHead>
-        <div v-if="loading" class="work"><div class="paper"><Skeleton shape="rect" height="100%" /></div><div class="side"><Skeleton :lines="8" /></div></div>
-        <div v-else-if="current && row" class="work" :data-tall="tall || undefined">
+        <div v-if="current && row" class="work" :data-tall="tall || undefined">
           <DocumentPages class="paper" :document="current" :link="link">
             <template #tools><Button class="taller" size="sm" variant="ghost" :label="t(`accounting.bills.paper.${tall ? 'shorter' : 'taller'}`)" @click="tall = !tall"><template #icon><Icon :name="tall ? 'chevron-up' : 'chevron-down'" /></template></Button></template>
           </DocumentPages>
           <div class="side">
             <div class="content">
-              <CopyDesk v-if="original && bill" :bill="bill" :original="original" />
+              <Skeleton v-if="loading" :lines="9" />
+              <CopyDesk v-else-if="original && bill" :bill="bill" :original="original" />
               <PaneForm v-else-if="mode === 'return'" ref="asking" :title="t('accounting.bills.returning.title')" :submit-label="t('accounting.bills.returning.send')" action="returnBill" :send="giveBack" @back="mode = 'check'">
                 <Field :label="t('accounting.bills.returning.what')"><Textarea v-model="question" name="question" :rows="4" autofocus /></Field>
               </PaneForm>
@@ -162,7 +164,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
 
 <style scoped>
 .alone { padding-block: var(--ui-space-6); }
-.reading { display: grid; justify-items: start; gap: var(--ui-space-2); padding-block-end: var(--ui-space-4); font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
+.reading { display: grid; justify-items: start; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-page-p) var(--ui-space-4); font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
 .reading p { margin: 0; }
 .reading > :first-child { justify-self: stretch; }
 .look { color: var(--ui-warning-ink); }

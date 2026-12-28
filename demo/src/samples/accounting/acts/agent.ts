@@ -1,7 +1,8 @@
 // The declared actions of a view, bound to what its buttons do, for as long as the view is open. A
 // refusal reaches the agent as the same sentence the visitor would read.
 import { useAgentAction } from '../../../../../ui/agent/registry'
-import { bankActions, entryActions, invoiceActions, vatActions } from '../actions'
+import { bankActions, billActions, billListActions, entryActions, invoiceActions, payActions, vatActions } from '../actions'
+import type { BillChange } from '../commands/bills'
 import { useAccountOptions } from '../parts/accounts'
 import { owedTo, partsOf, type Part } from '../rules/parts'
 import type { Entry, Line, Person } from '../rules/types'
@@ -10,6 +11,7 @@ import { accountOf } from '../state/derived'
 import { filing } from '../state/filing'
 import { useActs } from './acts'
 import { useBankActs } from './bank'
+import { useBillActs } from './bills'
 import { useCustomerActs } from './customers'
 import { askedBy, useEntryActs } from './entries'
 import { useInvoiceActs } from './invoices'
@@ -69,4 +71,32 @@ export function offerVatActs(): void {
   useAgentAction(vatActions.fileReturn, ({ month }) => orFail(fileReturn(String(month))))
   useAgentAction(vatActions.correctReturn, ({ month }) => orFail(correctReturn(String(month))))
   offerEntryActs()
+}
+
+/** `typed` is what the visitor has corrected in a document and not approved yet. */
+export function offerBillActs(typed: Readonly<Record<string, BillChange>>): void {
+  const acts = useBillActs()
+  const { worded } = useActs()
+  const idOf = ({ bill }: Given): string => worded(() => need('bills', String(bill))).id
+  useAgentAction(billActions.approveBill, (given) => acts.approveBill(idOf(given), typed[idOf(given)]))
+  useAgentAction(billActions.returnBill, (given) => acts.returnBill(idOf(given), String(given['question'] ?? '')))
+  useAgentAction(billActions.takeBackBill, (given) => acts.takeBackBill(idOf(given)))
+  useAgentAction(billActions.discardBill, (given) => acts.discardBill(idOf(given)))
+  useAgentAction(billActions.isAnotherBill, (given) => acts.isAnotherBill(idOf(given)))
+  useAgentAction(billActions.placeReceipt, ({ receipt }) => acts.placeReceipt(worded(() => need('receipts', String(receipt))).id))
+}
+
+export function offerPayActs(): void {
+  const acts = useBillActs()
+  const { worded } = useActs()
+  const idOf = (bill: unknown): string => worded(() => need('bills', String(bill).trim())).id
+  useAgentAction(payActions.setPayDate, ({ bill, day }) => acts.setPayDate(idOf(bill), String(day)))
+  useAgentAction(payActions.orderPayments, ({ bills }) => acts.orderPayments(String(bills ?? '').split(',').filter((id) => id.trim() !== '').map(idOf)))
+  useAgentAction(payActions.cancelOrder, ({ bill }) => acts.cancelOrders([idOf(bill)]))
+}
+
+export function offerBillListActs(): void {
+  const { reopenBill } = useBillActs()
+  const { worded } = useActs()
+  useAgentAction(billListActions.reopenBill, ({ bill }) => reopenBill(worded(() => need('bills', String(bill))).id))
 }

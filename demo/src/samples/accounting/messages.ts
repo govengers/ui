@@ -11,6 +11,6 @@ import { reports } from './messages/reports'
 import { vat } from './messages/vat'
 
 export const messages = {
-  en: { accounting: { ...frame.en, bank: bank.en, invoices: invoices.en, invoice: invoice.en, customer: customer.en, entry: entry.en, reports: reports.en, vat: vat.en, bills: billTexts.en } },
-  de: { accounting: { ...frame.de, bank: bank.de, invoices: invoices.de, invoice: invoice.de, customer: customer.de, entry: entry.de, reports: reports.de, vat: vat.de, bills: billTexts.de } },
+  en: { accounting: { ...frame.en, bank: bank.en, invoices: invoices.en, invoice: invoice.en, customer: customer.en, entry: entry.en, reports: reports.en, vat: vat.en, bills: billTexts.en, pay: payTexts.en } },
+  de: { accounting: { ...frame.de, bank: bank.de, invoices: invoices.de, invoice: invoice.de, customer: customer.de, entry: entry.de, reports: reports.de, vat: vat.de, bills: billTexts.de, pay: payTexts.de } },
 }

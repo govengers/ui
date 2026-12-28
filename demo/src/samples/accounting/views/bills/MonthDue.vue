@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import PaneHead from '../../../../../../ui/Panes/PaneHead.vue'
+import Skeleton from '../../../../../../ui/Skeleton/Skeleton.vue'
 import { useWords } from '../../parts/words'
 import { addMonths, monthOf } from '../../rules/money'
 import { vatDueOf } from '../../rules/vat'
@@ -12,6 +13,7 @@ import { linkTo } from '../../routes'
 import { books, today } from '../../state/books'
 import { missingIn } from '../../state/derived'
 import { waitingDocuments } from '../../state/documents'
+import { reading } from '../../state/start'
 
 const { t } = useI18n()
 const { month: nameOf, due } = useWords()
@@ -30,7 +32,7 @@ const next = computed((): { text: string; to?: RouteLocationRaw | undefined } =>
 
 <template>
   <PaneHead :title="title">
-    <template #subtitle><RouterLink v-if="next.to" class="on" :to="next.to">{{ next.text }}</RouterLink><template v-else>{{ next.text }}</template></template>
+    <template #subtitle><Skeleton v-if="reading === 'loading'" width="11rem" /><RouterLink v-else-if="next.to" class="on" :to="next.to">{{ next.text }}</RouterLink><template v-else>{{ next.text }}</template></template>
   </PaneHead>
 </template>
 

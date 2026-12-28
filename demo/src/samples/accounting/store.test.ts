@@ -9,12 +9,13 @@ import * as invoices from './commands/invoices'
 import * as vat from './commands/vat'
 import { lowest } from './rules/cash'
 import { sum } from './rules/money'
-import { startRows } from './rules/opening'
+import { emptyRows, startRows } from './rules/opening'
 import { resultOf } from './rules/result'
 import { splitOfR3 } from './seed'
 import { books, Refused, reset, type Back } from './state/books'
-import { cashWith } from './state/cash'
+import { cashWith, direct } from './state/cash'
 import * as is from './state/derived'
+import { lookAt, waitingDocuments } from './state/documents'
 import { proposalOf, reasonOf } from './state/reason'
 
 let restore = (): void => {}
@@ -261,6 +262,50 @@ test('a bill: checked, corrected, sent back, copied, discarded', () => {
   bills.receiveBill('b99')()
   for (const back of done.reverse()) back()
   expect(snapshot()).toEqual(start)
+})
+
+test('an approval can be taken back until money is on its way, and what Jonas had comes back', () => {
+  const start = snapshot()
+  const done = [bills.reopenBill('b12')]
+  expect([is.billState(books.bills['b12']!), books.entries['e-b12'], is.toPay.value.length]).toEqual(['check', undefined, 3])
+  done.push(bills.approveBill('b12'), bills.orderPayments(['b12']))
+  expect(reason(() => bills.reopenBill('b12'))).toEqual(['orderedAlready', { number: '1101' }])
+  // The rent stands on the statement already, placed or not.
+  expect(reason(() => bills.reopenBill('b13'))).toEqual(['leftAlready', { number: 'M-12/26' }])
+  expect(reason(() => bills.reopenBill('b07'))).toEqual(['paidMeanwhile', { number: 'L-20388' }])
+  done.push(bills.cancelOrders(['b12']), bills.returnBill('b16', 'When do they want the money?'), bills.takeBackBill('b16'), bills.isAnotherBill('b15'))
+  expect([books.bills['b16']!.stage, is.notesOn('bills', 'b16'), books.bills['b15']!.duplicateOf]).toEqual(['check', [], undefined])
+  for (const back of done.reverse()) back()
+  expect(snapshot()).toEqual(start)
+})
+
+test('what a document needs a look for is read from the books', () => {
+  const look = (id: string) => lookAt(books.bills[id]!)
+  expect([look('b11'), look('b12')]).toEqual([undefined, undefined])
+  expect(look('b14')).toEqual({ key: 'price', named: { unit: 'tin', before: 3860, now: 4270, percent: 11, more: 4920, number: 'L-20388', date: '2026-11-18' } })
+  expect([look('b15'), look('b16')]).toEqual([{ key: 'copy', named: { number: 'L-20417' } }, { key: 'noDue', named: { days: 14 } }])
+  expect(waitingDocuments.value.map(({ id }) => id)).toEqual(['b11', 'r5', 'b14', 'b15', 'b16'])
+  bills.receiveBill('b98')
+  bills.receiveBill('b99')
+  expect(look('b99')).toEqual({ key: 'copy', named: { number: '7731-12' } })
+})
+
+test('a bill of a month that was filed is posted today, and no bank pays on a weekend', () => {
+  story()
+  bills.approveBill('b16', { date: '2026-11-30' })
+  expect([books.bills['b16']!.date, books.entries['e-b16']!.date, is.figuresOf('2026-11')['83']]).toEqual(['2026-11-30', '2026-12-08', 227033])
+  expect(reason(() => bills.setPayDate('b16', '2026-12-19'))).toEqual(['noBankingDay', { date: '2026-12-19' }])
+  expect(reason(() => bills.setPayDate('b16', '2026-12-07'))).toEqual(['past', {}])
+  expect([is.bankingDay('2026-12-13'), is.bankingDay('2026-12-27'), is.bankingDay('2027-01-01')]).toEqual(['2026-12-11', '2026-12-24', '2026-12-31'])
+})
+
+test('the VAT of a month nobody has filed counts in the forecast with what the books say so far', () => {
+  const vatOf = (): unknown => direct.value.find(({ of }) => of === 'vat:2026-11')
+  expect(vatOf()).toEqual({ date: '2026-12-10', of: 'vat:2026-11', amount: -264170 })
+  bills.approveBill('b11')
+  expect(vatOf()).toEqual({ date: '2026-12-10', of: 'vat:2026-11', amount: -(264170 - 34998) })
+  reset(emptyRows())
+  expect(vatOf()).toBeUndefined()
 })
 
 test('payments: the discount as long as it holds, ordered, back from the bank as clear lines', () => {

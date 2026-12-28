@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Which bills go out, and is there still enough on the account when wages are due? All of them are
 // ticked to begin with; a tick or another day redraws the account beside them.
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -11,6 +11,7 @@ import Figure from '../../../../../ui/Figure/Figure.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
+import { offerPayActs } from '../acts/agent'
 import { useBillActs } from '../acts/bills'
 import { onStatement } from '../commands/bills'
 import ReadFailed from '../parts/ReadFailed.vue'
@@ -23,6 +24,7 @@ import { waitingDocuments } from '../state/documents'
 import { reading } from '../state/start'
 import BillDrawer from './bills/BillDrawer.vue'
 import BillsHead from './bills/BillsHead.vue'
+import NoBills from './bills/NoBills.vue'
 import PayDay from './bills/PayDay.vue'
 import CashAhead from './pay/CashAhead.vue'
 import OrderDialog from './pay/OrderDialog.vue'
@@ -31,14 +33,17 @@ import { counted, usePayments, type Row } from './pay/payments'
 const { t } = useI18n()
 const { money, date, shortDate, due } = useWords()
 const { cancelOrders } = useBillActs()
+offerPayActs()
 const pay = usePayments()
 const { at, sort, rows, chosen, payments, total, lowestSure, lowestHoped, nameOf, why, direct } = pay
 
+const page = useTemplateRef<InstanceType<typeof BillsHead>>('page')
 const loading = computed(() => reading.value === 'loading')
+const nothing = computed(() => !loading.value && Object.keys(books.bills).length === 0)
 const columns = computed((): TableColumn[] => [
   { key: 'supplier', label: t('accounting.pay.column.supplier'), sortable: true },
   { key: 'number', label: t('accounting.pay.column.number'), figures: true, from: 50, hideOnPhone: true },
-  { key: 'due', label: t('accounting.pay.column.due'), sortable: true, width: '6.5rem' },
+  { key: 'due', label: t('accounting.pay.column.due'), sortable: true, width: '7rem' },
   ...(rows.value.some(({ discount }) => discount) ? [{ key: 'discount', label: t('accounting.pay.column.discount'), from: 44 }] : []),
   { key: 'on', label: t('accounting.pay.column.payOn'), sortable: true, edit: true, width: '9rem', hideOnPhone: true },
   { key: 'amount', label: t('accounting.pay.column.amount'), sortable: 'desc', align: 'end', width: '6rem' },
@@ -74,14 +79,15 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
 
 <template>
   <Page data-page="bills.pay">
-    <BillsHead view="bills.pay" />
+    <BillsHead ref="page" view="bills.pay" />
     <ReadFailed />
-    <div class="room"><div class="desk">
-      <Figure class="low" size="lg" :label="t('accounting.pay.cash.lowest')" :value="low / 100" :format="(value) => money(Math.round(value * 100))" :note="why(lowest)" :loading="loading" :data-short="low < 0 || undefined" />
+    <NoBills v-if="nothing" @upload="page?.open()" />
+    <div v-else class="room"><div class="desk">
+      <Figure class="low" size="lg" :label="t('accounting.pay.cash.lowest')" :value="low / 100" :format="(value) => money(Math.round(value * 100))" :note="loading ? undefined : why(lowest)" :loading="loading" :data-short="low < 0 || undefined" />
       <div class="bills">
         <EmptyState v-if="!loading && rows.length === 0" kind="all-clear" :title="t('accounting.pay.none.title')" :description="none"><template v-if="waitingDocuments.length > 0" #action><Button :to="linkTo('bills')">{{ t('accounting.pay.none.toCheck') }}</Button></template></EmptyState>
         <Table
-          v-else v-model:sort="sort" :selected="chosen" :columns="columns" :rows="rows" row-key="id" selectable :row-attrs="({ id }) => ({ class: chosen.includes(id) ? 'goes' : 'stays' })" :loading="loading" :loading-rows="5" :caption="t('accounting.pay.caption')"
+          v-else v-model:sort="sort" :selected="loading ? [] : chosen" :columns="columns" :rows="loading ? [] : rows" row-key="id" selectable :row-attrs="({ id }) => ({ class: chosen.includes(id) ? 'goes' : 'stays' })" :loading="loading" :loading-rows="5" :caption="t('accounting.pay.caption')"
           @update:selected="tick" @row-click="at.id = $event.id"
         >
           <template #toolbar><span class="hint" :data-done="payments.length > 0 || undefined">{{ t('accounting.pay.hint') }}</span></template>
@@ -94,7 +100,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
           <template v-if="payments.length > 0" #total-amount>{{ money(total) }}</template>
         </Table>
 
-        <section v-if="ordered.length > 0">
+        <section v-if="!loading && ordered.length > 0">
           <header><h2 ref="orderedHead" tabindex="-1">{{ t('accounting.pay.ordered.title') }}</h2><Button v-if="ordered.length > 1" size="sm" variant="ghost" data-action="cancelOrder" @click="cancelOrders(ordered.map(({ id }) => id))">{{ t('accounting.pay.ordered.cancelAll') }}</Button></header>
           <p class="note">{{ t('accounting.pay.ordered.note') }}</p>
           <Table :columns="plain" :rows="ordered" row-key="id" :phone-bar="false" :caption="t('accounting.pay.ordered.title')" @row-click="at.id = $event.id">
@@ -104,17 +110,16 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
             <template #actions="{ row }"><Button size="sm" variant="ghost" data-action="cancelOrder" @click="cancelOrders([row.id])">{{ t('accounting.pay.ordered.cancel') }}</Button></template>
           </Table>
         </section>
-
-        <section v-if="!loading && byItself.length > 0">
-          <header><h2>{{ t('accounting.pay.direct.title') }}</h2></header>
-          <Table :columns="[{ key: 'what', label: t('accounting.pay.column.what') }, { key: 'on', label: t('accounting.pay.column.day'), figures: true, width: '8rem' }, { key: 'amount', label: t('accounting.pay.column.amount'), align: 'end', width: '7rem' }]" :rows="byItself" row-key="id" :phone-bar="false" density="compact" :caption="t('accounting.pay.direct.title')">
-            <template #cell-what="{ row }"><RouterLink v-if="row.to" :to="row.to">{{ row.what }}</RouterLink><template v-else>{{ row.what }}</template></template>
-            <template #cell-on="{ row }">{{ date(row.on) }}</template>
-            <template #cell-amount="{ row }">{{ money(row.amount) }}</template>
-          </Table>
-        </section>
       </div>
       <CashAhead class="ahead" :payments="pay" />
+      <section v-if="!loading && byItself.length > 0" class="direct">
+        <header><h2>{{ t('accounting.pay.direct.title') }}</h2></header>
+        <Table :columns="[{ key: 'what', label: t('accounting.pay.column.what') }, { key: 'on', label: t('accounting.pay.column.day'), figures: true, width: '8rem' }, { key: 'amount', label: t('accounting.pay.column.amount'), align: 'end', width: '7rem' }]" :rows="byItself" row-key="id" :phone-bar="false" density="compact" :caption="t('accounting.pay.direct.title')">
+          <template #cell-what="{ row }"><RouterLink v-if="row.to" :to="row.to">{{ row.what }}</RouterLink><template v-else>{{ row.what }}</template></template>
+          <template #cell-on="{ row }">{{ date(row.on) }}</template>
+          <template #cell-amount="{ row }">{{ money(row.amount) }}</template>
+        </Table>
+      </section>
     </div></div>
     <OrderDialog ref="dialog" @ordered="afterOrder" />
     <BillDrawer v-model="at.id" :ids="rows.map(({ id }) => id)" />
@@ -146,7 +151,8 @@ section header { display: flex; align-items: center; justify-content: space-betw
 h2 { margin: 0; font-size: var(--ui-text-lg); }
 h2:focus-visible { outline: none; }
 @container (min-width: 64rem) {
-  .desk { grid-template: "bills low" auto "bills ahead" 1fr / minmax(0, 1fr) 24rem; column-gap: var(--ui-space-8); }
+  .desk { grid-template: "bills low" auto "bills ahead" auto "direct ahead" 1fr / minmax(0, 1fr) 24rem; column-gap: var(--ui-space-8); }
+  .direct { grid-area: direct; align-content: start; }
   .low { grid-area: low; }
   .bills { grid-area: bills; }
   .ahead { grid-area: ahead; align-self: start; }

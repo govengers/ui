@@ -92,7 +92,7 @@ export function receiveBill(id = freshId('b')): Back {
   const net = 20300
   const first = Object.values(books.bills).find(({ supplier, no }) => supplier === 'energie' && no === '7731-12')
   const bill: Bill = {
-    id, supplier: 'energie', no: '7731-12', date: today(), due: addDays(today(), 14), net, vat: percentOf(net, 19), account: supplierOf('energie')!.account, tax: 'V19', text: 'Electricity, December instalment',
+    id, supplier: 'energie', no: '7731-12', date: today(), due: addDays(today(), 14), net, vat: percentOf(net, 19), account: supplierOf('energie')!.account, tax: 'V19', text: 'Electricity, December',
     stage: 'check', via: 'debit', ...(first ? { duplicateOf: first.id } : {}),
     lines: [{ text: 'Abschlag Strom, Dezember 2026', qty: 1, unit: 'month', price: net }], reading: { from: 'upload', arrived: today() },
   }

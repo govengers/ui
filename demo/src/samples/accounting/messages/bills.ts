@@ -1,8 +1,8 @@
 // The Bills views: the documents to check, all of them, and what about a document needs a look.
 import { bills, receipts } from '../seed'
 
-/** What a document is about. In English it stands in the row; who types one in decides its words. */
-const about = Object.fromEntries([...bills, ...receipts].map(({ id, text }) => [id, text]))
+/** What a document is about. In English it stands in the row; `upload` is what the sample makes of any file. */
+const about: Record<string, string> = { ...Object.fromEntries([...bills, ...receipts].map(({ id, text }) => [id, text])), upload: 'Electricity, December' }
 
 const en = {
   title: 'Bills',
@@ -77,7 +77,7 @@ const de: typeof en = {
     b01: 'Werkstattmiete November', b02: 'Ungestrichen 120 g, 18 Pakete', b03: 'Buchpapier 90 g, creme, 1,2 t', b04: 'Layoutsoftware, 5 Plätze, November', b05: 'Fadenheften, 1.200 Bücher',
     b06: 'Internet und Telefon, November', b07: 'Farbe Schwarz und Cyan, 10 Dosen', b08: '23 Fahrten, 01.11. bis 20.11.', b09: 'Strom, Abschlag November', b10: 'Laufende Buchführung, Oktober',
     b11: 'Feinkarton, 12 Pakete', b12: 'Klebebinden, 1.000 Bücher', b13: 'Werkstattmiete Dezember', b14: 'Farbe Magenta und Weiß, 12 Dosen', b15: 'Farbe Magenta und Weiß, 12 Dosen', b16: '19 Fahrten, 21.11. bis 04.12.',
-    r1: 'Briefmarken', r2: 'Diesel, Lieferwagen', r3: 'Briefmarken und Archivkartons', r4: 'Bahn Kiel - Hamburg und zurück', r5: 'Diesel, Lieferwagen',
+    r1: 'Briefmarken', r2: 'Diesel, Lieferwagen', r3: 'Briefmarken und Archivkartons', r4: 'Bahn Kiel - Hamburg und zurück', r5: 'Diesel, Lieferwagen', upload: 'Strom, Dezember',
   },
   unit: { pack: 'je Paket', tin: 'je Dose', tonne: 'je Tonne', book: 'je Stück', seat: 'je Platz', hour: 'je Stunde', month: 'im Monat', trip: 'je Fahrt', flat: 'pauschal' },
   came: { mail: 'per Mail am {date}', scan: 'gescannt am {date}', upload: 'heute hochgeladen', none: 'vom {date}' },

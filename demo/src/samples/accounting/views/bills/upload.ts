@@ -9,7 +9,7 @@ import { toast } from '../../../../../../ui/Toast/toast'
 import { useActs } from '../../acts/acts'
 import { receiveBill } from '../../commands/bills'
 import { useWords } from '../../parts/words'
-import { freshId } from '../../state/books'
+import { atReset, freshId } from '../../state/books'
 import { documentOf, grossOf, senderOf } from '../../state/documents'
 import { useSample } from '../../../sample'
 
@@ -18,6 +18,7 @@ export interface Reading extends JobLike { name: string }
 /** The one that runs, or the last one that failed. It goes on while the visitor looks at another view. */
 export const running = shallowRef<Reading>()
 const queue: string[] = []
+atReset(() => { running.value = undefined; queue.length = 0 })
 const steps = ['store', 'read', 'supplier'] as const
 const each = 650
 /** What a bill comes as: paper photographed or scanned, a PDF, an e-invoice. */

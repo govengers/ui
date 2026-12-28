@@ -56,7 +56,10 @@ export function useWords() {
   const account = (no: string): string => `${no} ${accountName(no)}`
   const person = (id: Person): string => t(`accounting.people.${id}`)
   /** What a bill or a slip is about: "Cotton board, 12 packs". */
-  const about = ({ id, text }: { id: string; text: string }): string => (te(`accounting.bills.about.${id}`) ? t(`accounting.bills.about.${id}`) : text)
+  const about = ({ id, text, reading }: Pick<Bill, 'id' | 'text' | 'reading'>): string => {
+    const key = `accounting.bills.about.${reading?.from === 'upload' ? 'upload' : id}`
+    return te(key) ? t(key) : text
+  }
   /** How a bill came in: "by mail on 03.12.2026", and `short` "by mail, 03.12.". */
   const came = ({ date: day, reading }: Pick<Bill, 'date' | 'reading'>, short = false): string => {
     const arrived = reading?.arrived ?? day

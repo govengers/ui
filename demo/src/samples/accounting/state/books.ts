@@ -106,8 +106,13 @@ export function together(commands: readonly (() => Back)[]): Back {
   return all
 }
 
+const forgets: (() => void)[] = []
+/** What a view keeps beside the books, a half-typed form or ticks, ends with them: `atReset(() => { ticks.value = [] })`. */
+export const atReset = (forget: () => void): void => { forgets.push(forget) }
+
 /** Puts these rows into the books and nothing else: the start, and every start over. */
 export function reset(rows: Rows): void {
+  for (const forget of forgets) forget()
   for (const name of names) {
     for (const id of Object.keys(tables[name])) delete tables[name][id]
     for (const row of (rows as unknown as Record<Table, { id: string }[] | undefined>)[name] ?? []) tables[name][row.id] = row

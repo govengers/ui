@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Every bill there is, to find one again: whose, which number, what became of it. A row opens it beside
 // the list. The search, the order and the open one stand in the address: ?q=lorenz&sort=gross&id=b07.
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
@@ -9,6 +9,7 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import Input from '../../../../../ui/Input/Input.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import Table, { type TableColumn, type TableSort } from '../../../../../ui/Table/Table.vue'
+import { offerBillListActs } from '../acts/agent'
 import { billMarks } from '../marks'
 import { useAddress } from '../parts/address'
 import ReadFailed from '../parts/ReadFailed.vue'
@@ -18,13 +19,16 @@ import { billRows, supplierOf, type BillState } from '../state/derived'
 import { reading } from '../state/start'
 import BillDrawer from './bills/BillDrawer.vue'
 import BillsHead from './bills/BillsHead.vue'
+import NoBills from './bills/NoBills.vue'
 
 interface Row { id: string; supplier: string; about: string; number: string; date: string; due: string; state: BillState; late: boolean; gross: number; debit: boolean }
 
 const { t } = useI18n()
 const { money, date, due, about } = useWords()
+offerBillListActs()
 const at = useAddress('bills.all', { q: '', sort: '-date', id: '' })
 
+const page = useTemplateRef<InstanceType<typeof BillsHead>>('page')
 const loading = computed(() => reading.value === 'loading')
 const sort = computed({
   get: (): TableSort => ({ key: at.sort.replace(/^-/, ''), direction: at.sort.startsWith('-') ? 'desc' : 'asc' }),
@@ -55,12 +59,12 @@ const columns = computed((): TableColumn[] => [
 
 <template>
   <Page data-page="bills.all">
-    <BillsHead ref="head" view="bills.all" />
+    <BillsHead ref="page" view="bills.all" />
     <ReadFailed />
-    <EmptyState v-if="!loading && all.length === 0" kind="first-use" :title="t('accounting.bills.none.title')" :description="t('accounting.bills.none.text')"><template #action><Button variant="primary" @click="($refs.head as InstanceType<typeof BillsHead>).open()">{{ t('accounting.bills.upload.open') }}</Button></template></EmptyState>
+    <NoBills v-if="!loading && all.length === 0" @upload="page?.open()" />
     <template v-else>
       <Input v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.bills.all.search')" :placeholder="t('accounting.bills.all.search')"><template #prefix><Icon name="search" /></template></Input>
-      <Table v-model:sort="sort" :columns="columns" :rows="rows" row-key="id" :loading="loading" :loading-rows="12" :caption="t('accounting.bills.all.caption')" @row-click="at.id = $event.id">
+      <Table v-model:sort="sort" :columns="columns" :rows="loading ? [] : rows" row-key="id" :loading="loading" :loading-rows="12" :caption="t('accounting.bills.all.caption')" @row-click="at.id = $event.id">
         <template #cell-date="{ row }">{{ date(row.date) }}</template>
         <template #cell-state="{ row }"><span :data-state="row.late ? 'late' : row.state">{{ row.late ? due(row.due) : t(row.debit ? 'accounting.bills.all.debit' : billMarks[row.state].word) }}</span></template>
         <template #cell-gross="{ row }">{{ money(row.gross) }}</template>

@@ -7,6 +7,7 @@ import type { BillChange } from '../../commands/bills'
 import { useAddress } from '../../parts/address'
 import { useWords } from '../../parts/words'
 import { monthOf } from '../../rules/money'
+import { atReset } from '../../state/books'
 import { bankingDay, daysLate } from '../../state/derived'
 import { documentOf, grossOf, lookAt, returnedBills, senderOf, waitingDocuments, type Document } from '../../state/documents'
 
@@ -14,6 +15,7 @@ export interface Row extends ListItem { document: Document; look: string }
 
 /** What somebody typed and has not approved yet, by document: going on to the next one loses nothing. */
 export const typed = reactive<Record<string, BillChange>>({})
+atReset(() => { for (const id of Object.keys(typed)) delete typed[id] })
 
 export function useDesk() {
   const { t } = useI18n()
@@ -60,7 +62,7 @@ export function useDesk() {
     try {
       const went = await act()
       if (went && !waits.value.has(id)) {
-        done.value = id
+        done.add(id)
         at.id = next ?? ''
       }
       return went
@@ -69,9 +71,12 @@ export function useDesk() {
     }
   }
   // Taken back, the document is up again: that is what one wants to see then.
-  const done = ref<string>()
+  const done = new Set<string>()
   watch(waits, (now, before) => {
-    if (done.value !== undefined && now.has(done.value) && !before.has(done.value)) at.id = done.value
+    const back = [...now].find((id) => done.has(id) && !before.has(id))
+    if (back === undefined) return
+    done.delete(back)
+    at.id = back
   })
 
   return { at, groups, current, dealWith, rowOf }
