@@ -212,6 +212,9 @@
   --ui-info-soft: light-dark(color-mix(in srgb, var(--ui-info) 12%, var(--ui-surface)), color-mix(in srgb, var(--ui-info) 20%, var(--ui-surface)));
   --ui-on-info-soft: color-mix(in srgb, var(--ui-info) 56%, var(--ui-ink));
 
+  /* Under the tint of a Banner: nothing, so it is mixed into the page or the card it lies on. */
+  --ui-banner-ground: transparent;
+
   /* ---- structure: how a Table is drawn (D128). Frame: the box around it; edge: a rule in the ink
      above the header and under the last row, for a table without a box ---- */
   --ui-table-ground: var(--ui-surface);

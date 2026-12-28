@@ -94,7 +94,6 @@ From the page upwards. Text on any of them is an ink token.
 | `--ui-accent-soft`, `--ui-on-accent-soft` | a tint that says "this belongs to what you chose": a Badge, a drop target |
 | `--ui-focus` | the focus ring |
 | `--ui-primary`, `--ui-primary-hover`, `--ui-primary-active`, `--ui-on-primary` | the one primary Button of a page. The accent, unless the look gives it a colour of its own |
-
 | `--ui-button-ground`, `--ui-button-line`, `--ui-button-hover`, `--ui-button-press` | every other Button: its ground and line at rest, its ground under the pointer and pressed (the last two also for a ghost Button). A look without lines mixes them from the ink with transparency, so that they show on the page, on a card and in a dialog |
 
 ## States
@@ -108,6 +107,7 @@ Each state has the same parts. A state is never colour alone: a word or an icon 
 | `--ui-danger-soft`, `--ui-success-soft`, `--ui-warning-soft`, `--ui-info-soft` | a tinted ground |
 | `--ui-on-danger-soft`, `--ui-on-success-soft`, `--ui-on-warning-soft`, `--ui-on-info-soft` | text on that ground |
 | `--ui-danger-fill`, `--ui-danger-fill-hover`, `--ui-danger-fill-active`, `--ui-on-danger-fill` | the filled Delete button and a count that needs somebody |
+| `--ui-banner-ground` | under the tint of a Banner: nothing, so that it is mixed into the page or the card it lies on. A look on a grey page puts the card's colour there and the tint stays clear |
 
 `info` is work in progress. It is apart from the accent, so that "running" never looks like "chosen". The inks and
 softs are mixed from the mark; a look sets the mark and is done.

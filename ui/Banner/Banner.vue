@@ -113,7 +113,7 @@ function dismiss(): void {
   /* Seen in forced colours only, where the ground is not. */
   border: var(--ui-border-width) solid transparent;
   border-radius: var(--ui-radius-control);
-  background: var(--_ground);
+  background: linear-gradient(var(--_ground), var(--_ground)) var(--ui-banner-ground);
   color: var(--ui-ink);
 }
 /* It can stick over the page, which must not show through. */
