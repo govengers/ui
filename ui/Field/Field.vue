@@ -204,7 +204,9 @@ onBeforeUnmount(() => clearTimeout(pause))
 .ui-field__label { grid-row: 1; display: block; padding: 0; margin-block-end: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
 /* Muted, not red: a form with six fields to fill in is nothing bad yet. The star stays with the last word of a long label. */
 .ui-field__mark { margin-inline-start: var(--ui-space-1); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
-.ui-field__optional { display: inline-block; margin-inline-start: var(--ui-space-2); }
+/* The gap is at the end of the name: on a line of its own the word stands at the edge. */
+.ui-field__label > :has(+ .ui-field__optional) { margin-inline-end: var(--ui-space-2); }
+.ui-field__optional { display: inline-block; margin-inline-start: 0; }
 /* What can be pressed is 1.5rem high; what is more than the line comes out of the gap above. */
 .ui-field__aside { grid-row: 1; grid-column: 2; align-self: end; margin-block: calc(1lh - 1.5rem) var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); text-align: end; }
 .ui-field__aside > :slotted(:is(a, button)) { display: inline-flex; align-items: flex-end; min-height: 1.5rem; text-align: inherit; }
