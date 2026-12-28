@@ -14,13 +14,14 @@ import { useAddress } from '../../../../ui/address'
 import LoadGrid from '../../../../ui/blocks/LoadGrid/LoadGrid.vue'
 import type { LoadItem, LoadMove, LoadPeriod, LoadRow } from '../../../../ui/blocks/LoadGrid/load'
 import { goOnAt } from '../../../../ui/focus'
-import { to } from './areas'
+import { issuesOf, to } from './areas'
 import { useCommands } from './commands'
 import { addDays, fridayOf, mondayOf } from './days'
 import { useDirectory } from './directory'
 import { useHand } from './hand'
 import Mark from './Mark.vue'
 import { teams, type Issue } from './model'
+import { useStanding } from './parts/standing'
 import Who from './parts/Who.vue'
 import { useRoom } from './room'
 import { withChanges, type Move } from './rules/load'
@@ -60,11 +61,12 @@ const rows = computed(() => (load.value?.rows ?? makers(people.value).filter((ea
   away: Object.fromEntries(cells.filter(({ free }) => free === 0).map(({ week }) => [week, t('projects.workload.isAway')])),
 })))
 const drawnAs = { doing: 'running', review: 'running', done: 'done' } as Record<Issue['status'], LoadItem['state']>
+const { shortOf } = useStanding()
 const items = computed(() => [...issues.value.values()].map((issue): LoadItem => {
-  const waits = issue.blocked ? issue.blockedBy.filter((id) => issues.value.get(id)?.status !== 'done') : []
+  const waits = issue.waitsFor.length > 0 ? shortOf(issue) : undefined
   return {
     id: issue.id, label: `${issue.id} ${issue.title}`, text: issue.id, number: issue.id.split('-')[1], amount: issue.estimate ?? 0, row: issue.assignee, period: issue.week, state: drawnAs[issue.status],
-    problem: waits.length > 0 ? t('projects.workload.waits', { others: waits.join(', ') }) : undefined, note: issue.project === null ? undefined : projectOf(issue.project),
+    problem: waits?.text, icon: waits?.icon, note: issue.project === null ? undefined : projectOf(issue.project),
   }
 }))
 
@@ -118,8 +120,7 @@ const actions = computed((): PageAction[] => {
 })
 
 const openIssue = ({ id }: LoadItem): void => { void router.push(to('issue', { params: { id } })!) }
-/** All open issues of somebody, also those behind the three weeks. */
-const openPerson = ({ id }: LoadRow): void => { void router.push(to('issues', { query: { tab: 'open', assignee: id } })!) }
+const openPerson = ({ id }: LoadRow): void => { void router.push(issuesOf(id)!) }
 </script>
 
 <template>

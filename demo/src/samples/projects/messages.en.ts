@@ -22,7 +22,7 @@ export const en = {
   },
   frame: {
     search: 'Search issues, projects and people', newIssue: 'New issue', issues: 'Issues', projects: 'Projects', people: 'People',
-    light: 'Light theme', dark: 'Dark theme', shortcuts: 'Keyboard shortcuts', company: 'Lindgrat Regeltechnik',
+    light: 'Light theme', dark: 'Dark theme', look: 'Look', shortcuts: 'Keyboard shortcuts', company: 'Lindgrat Regeltechnik',
   },
 
   marks: {
@@ -71,13 +71,13 @@ export const en = {
 
   // What the toast says after a command.
   did: {
-    created: '"{title}" is created', deleted: '{id} is deleted', deletedMany: '{n} issues are deleted | {n} issue is deleted | {n} issues are deleted', changed: '{id} is changed | {id} is changed | {id} are changed', commented: 'Your comment is on {id}',
-    status: '{id} is now "{to}" | {id} is now "{to}" | {id} are now "{to}"', inReview: '{id} is in review | {id} is in review | {id} are in review', done: '{id} is done | {id} is done | {id} are done', assigned: '{id} goes to {name} | {id} goes to {name} | {id} go to {name}', unassigned: '{id} has nobody now | {id} has nobody now | {id} have nobody now',
+    created: '“{title}” is created', deleted: '{id} is deleted', deletedMany: '{n} issues are deleted | {n} issue is deleted | {n} issues are deleted', changed: '{id} is changed | {id} is changed | {id} are changed', commented: 'Your comment is on {id}',
+    status: '{id} is now “{to}” | {id} is now “{to}” | {id} are now “{to}”', inReview: '{id} is in review | {id} is in review | {id} are in review', done: '{id} is done | {id} is done | {id} are done', assigned: '{id} goes to {name} | {id} goes to {name} | {id} go to {name}', unassigned: '{id} has nobody now | {id} has nobody now | {id} have nobody now',
     toCycle: '{id} moved to cycle {number}', toBacklog: '{id} moved to the backlog', estimated: '{id}: {days}', priority: '{id}: priority {to}', due: '{id} is due {day} | {id} is due {day} | {id} are due {day}', noDue: '{id} has no due date now | {id} has no due date now | {id} have no due date now',
     project: '{id} belongs to {name} | {id} belongs to {name} | {id} belong to {name}', noProject: '{id} belongs to no project now | {id} belongs to no project now | {id} belong to no project now', taskDone: 'Ticked: {text}', taskOpen: 'Open again: {text}',
     approved: '{id} is approved', sentBack: '{id} goes back to {name}', accepted: '{id} goes to {name}, cycle {number}', declined: '{id} is declined',
     datesMoved: '{phase} moves to {dates}', datesKept: '{phase} keeps its dates',
-    phaseMoved: '{phase} is now {dates}', linked: '{phase} starts after {other}', waits: '{phase} waits for {other} now', unlinked: '{phase} no longer waits for {other}', signed: 'You signed "{gate}"', noted: 'Your note is on {project}',
+    phaseMoved: '{phase} is now {dates}', linked: '{phase} starts after {other}', waits: '{phase} waits for {other} now', unlinked: '{phase} no longer waits for {other}', signed: 'You signed “{gate}”', noted: 'Your note is on {project}',
     phaseCreated: '{phase} is in the plan of {project}', phaseRenamed: 'It is called {phase} now', phaseDone: '{phase} is done', phaseOpen: '{phase} is not done yet', phaseDeleted: '{phase} is out of the plan',
     planned: '{id} goes to {name}', plannedWeek: '{id} is planned {week}', plannedBoth: '{id} goes to {name} {week}', unplanned: '{id} is in the backlog again', balanced: '{n} issues moved | {n} issue moved | {n} issues moved', closed: 'Cycle {number} is closed',
   },
@@ -89,13 +89,13 @@ export const en = {
     notInReview: '{issue} is not in review any more.',
     notInTriage: '{issue} was taken in already.',
     answered: 'This change of dates was answered already.',
-    phaseDone: 'The phase "{phase}" is done and keeps its dates.',
-    phaseBooked: 'The phase "{phase}" is booked and does not move along.',
-    phaseCircle: 'The phase "{other}" already comes after "{phase}".',
-    gateNotReady: 'Not everything is true yet for "{gate}".',
-    notASigner: 'The gate "{gate}" is signed by others.',
-    gateSigned: 'Everybody has signed "{gate}". Its day stands.',
-    afterGate: '"{gate}" is a gate. A phase starts after another phase.',
+    phaseDone: 'The phase “{phase}” is done and keeps its dates.',
+    phaseBooked: 'The phase “{phase}” is booked and does not move along.',
+    phaseCircle: 'The phase “{other}” already comes after “{phase}”.',
+    gateNotReady: 'Not everything is true yet for “{gate}”.',
+    notASigner: 'The gate “{gate}” is signed by others.',
+    gateSigned: 'Everybody has signed “{gate}”. Its day stands.',
+    afterGate: '“{gate}” is a gate. A phase starts after another phase.',
     cycleClosed: 'Cycle {cycle} is closed.',
   },
   // Behind a name in the history: "Tomasz Wieczorek moved it from To do to In progress".
@@ -105,8 +105,8 @@ export const en = {
     estimate: 'estimated {days}', estimateNone: 'removed the estimate', priority: 'set the priority to {to}',
     cycle: 'moved it from {from} to {to}', cycleInto: 'added it to {to}', noCycle: 'the backlog', week: 'planned it for the week of {day}', weekNone: 'took it out of the week',
     project: 'put it into {name}', projectNone: 'took it out of its project', due: 'set the due date to {day}', dueNone: 'removed the due date',
-    title: 'renamed it, it was "{from}"', text: 'changed the description', labels: 'changed the labels', waits: 'marked it as blocked by {issue}', unlinked: 'removed the link to {issue}',
-    taskDone: 'ticked "{text}"', taskOpen: 'opened "{text}" again',
+    title: 'renamed it, it was “{from}”', text: 'changed the description', labels: 'changed the labels', waits: 'marked it as blocked by {issue}', unlinked: 'removed the link to {issue}',
+    taskDone: 'ticked “{text}”', taskOpen: 'opened “{text}” again',
   },
 
   today: {
@@ -125,11 +125,11 @@ export const en = {
     free: '{name}, {days} free', full: '{name}, nothing free', away: '{name}, away',
     answerSend: 'Send answer', answerMissing: 'Write the answer first.',
     datesTitle: '{phase}: {after} instead of {before}', now: 'Now', asked: 'Asked for',
-    slackDays: '{n} working days | {n} working day | {n} working days', slackNone: 'none', slack: 'Room before "{phase}": {before}, then {after}.',
-    conflict: '"{phase}" would begin {days} too early.', moves: '{names} moves along. | {names} moves along. | {names} move along.', otherwise: 'Nothing else moves.',
+    slackDays: '{n} working days | {n} working day | {n} working days', slackNone: 'none', slack: 'Room before “{phase}”: {before}, then {after}.',
+    conflict: '“{phase}” would begin {days} too early.', moves: '{names} moves along. | {names} moves along. | {names} move along.', otherwise: 'Nothing else moves.',
   },
   issue: {
-    open: 'Open full page', done: '{done} of {all} done', rolled: 'moved from cycle {number}', noText: 'No description yet.', write: 'Write one', edit: 'Edit', save: 'Save', cancel: 'Cancel', plan: 'Plan',
+    open: 'Open full page', done: '{done} of {all} done', rolled: 'moved from cycle {number}', noText: 'No description yet.', write: 'Write one', edit: 'Edit', save: 'Save', cancel: 'Cancel', plan: 'Plan', planOf: 'Plan of {id}',
     history: 'History', comment: 'Write a comment',
     waitsFor: 'Waits for', waitsForNone: 'Nothing. It can go on.', holdsUp: 'Holds up', addLink: 'Add an issue it waits for', findIssue: 'Find an issue', removeLink: 'It no longer waits for {id}',
     takeIn: 'Take it in', start: 'Start', review: 'Ask for review', approve: 'Approve', reopen: 'Reopen', stillWaits: '{id} waits for {others}.', startAnyway: 'Start anyway',
@@ -189,7 +189,7 @@ export const en = {
     newTitle: 'New phase', create: 'Add phase', project: 'Project', nothing: 'Nothing', nameMissing: 'Give it a name.', dayMissing: 'Choose a day.', backwards: 'The last day has to come after the first one.',
   },
   gate: {
-    needs: 'What must be true first', signers: 'Signed by', day: 'Day', notYet: 'not yet', sign: 'Sign "{gate}"', open: 'Open',
+    needs: 'What must be true first', signers: 'Signed by', day: 'Day', notYet: 'not yet', sign: 'Sign “{gate}”', open: 'Open',
     waits: 'It can be signed once {n} more things are true. | It can be signed once one more thing is true. | It can be signed once {n} more things are true.', others: 'Your signature is not asked for here.', yours: 'You have signed it.', signed: 'All have signed it. Its day stands.',
     phaseUntil: '{phase}, until {day}',
   },
@@ -199,7 +199,7 @@ export const en = {
     offTrack: 'Mark {project} as off track', shortNote: '{last} ends {days} too late for {phase}.',
   },
   workload: {
-    title: 'Workload', grid: 'Work of everybody by week', person: 'Person', unit: 'd', thisWeek: 'This week', nextWeek: 'Next week', isAway: 'Away', waits: 'Waits for {others}',
+    title: 'Workload', grid: 'Work of everybody by week', person: 'Person', unit: 'd', thisWeek: 'This week', nextWeek: 'Next week', isAway: 'Away',
     over: '{names} has more {week} than fits | {names} have more {week} than fits', many: '{n} people have more {week} than fits',
     away: '{names} is away {week} and has {days} planned | {names} are away {week} and have {days} planned',
     nothing: 'Nothing is planned yet', fits: 'Everybody can do what is planned', fitsNow: 'This week everybody can do what is planned.', fitsLater: 'After that everybody can do what is planned.', free: 'Free: {now} this week, {next} next week.',

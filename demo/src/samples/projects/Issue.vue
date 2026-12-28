@@ -40,7 +40,10 @@ const { data: record, error, retry } = useLive(live.issue, () => ({ id: props.id
 
 const issue = computed(() => (record.value?.issue.id === props.id ? record.value.issue : undefined))
 const gone = computed(() => (error.value as { status?: number } | null | undefined)?.status === 404)
-const wide = useRoom(useTemplateRef<HTMLElement>('page'), 52)
+const page = useTemplateRef<HTMLElement>('page')
+const wide = useRoom(page, 52)
+/** A phone has no room for the fields of the plan over the text. */
+const roomy = useRoom(page, 30)
 
 const talk = provideTalk()
 watch(() => props.id, () => { talk.editing = null })
@@ -68,7 +71,7 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
             <IssueHistory :entries="record.entries" :limit="20" />
             <IssueComment :record="record" />
           </template>
-          <IssueBrief v-else :record="record" :limit="20" stays />
+          <IssueBrief v-else :record="record" :limit="20" stays :folds="!roomy" />
         </template>
         <Skeleton v-else :lines="8" aria-busy="true" />
       </Card>

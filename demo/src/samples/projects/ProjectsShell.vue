@@ -16,7 +16,7 @@ import { useAgentAction } from '../../../../ui/agent/registry'
 import { ariaKeys, useShortcuts, type Keys } from '../../../../ui/shortcuts'
 import { commandsIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
-import { open, to } from './areas'
+import { issuesOf, open, to } from './areas'
 import { provideDirectory } from './directory'
 import { marks } from './marks'
 import { provideNewIssue } from './newIssue'
@@ -30,7 +30,7 @@ defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { look, theme, shortcutsOpen, engine } = useSample<Tables, Shown>()
+const { look, looks, wear, theme, shortcutsOpen, engine } = useSample<Tables, Shown>()
 
 const directory = provideDirectory()
 const { me, projects } = directory
@@ -39,32 +39,33 @@ const today = useLive(live.today)
 const counts = useLive(live.issueCounts)
 const cycle = computed(() => counts.data.value?.cycles.current ?? undefined)
 
+/** The areas, for the navigation and for the search. */
+const places = computed(() => open.map(({ name, icon, key }) => ({
+  icon, id: name, keys: `g ${key}` as Keys, to: to(name, name === 'cycle' && cycle.value !== undefined ? { params: { number: cycle.value } } : {})!,
+  label: name === 'cycle' && cycle.value !== undefined ? `${t('projects.nav.cycle')} ${cycle.value}` : t(`projects.nav.${name}`),
+  count: name === 'today' ? today.data.value?.requests.length : undefined,
+  ...(name === 'cycle' ? { match: '/cycles' } : {}),
+})))
 const nav = computed<NavEntry[]>(() => {
-  const entries: NavEntry[] = open.map(({ name, icon }) => ({
-    icon, id: name, to: to(name, name === 'cycle' && cycle.value !== undefined ? { params: { number: cycle.value } } : {})!,
-    label: name === 'cycle' && cycle.value !== undefined ? `${t('projects.nav.cycle')} ${cycle.value}` : t(`projects.nav.${name}`),
-    count: name === 'today' ? today.data.value?.requests.length : undefined,
-    ...(name === 'cycle' ? { match: '/cycles' } : {}),
-  }))
   const items = projects.value.flatMap((project) => {
     const address = to('timeline', { query: { project: project.id } })
     const { icon, word, tone } = marks.health[project.health]
     return address === undefined ? [] : [{ label: project.name, id: project.id, to: address, ...(project.health === 'onTrack' ? {} : { mark: { icon, label: t(word), tone: tone === 'danger' ? 'danger' as const : 'warning' as const } }) }]
   })
-  return items.length === 0 ? entries : [...entries, { label: t('projects.nav.projects'), icon: 'layers', items }]
+  return items.length === 0 ? places.value : [...places.value, { label: t('projects.nav.projects'), icon: 'layers', items }]
 })
 
 const searching = ref(false)
 const { isOpen: creating, given, open: create } = provideNewIssue()
 
 const groups = computed<PaletteGroup[]>(() => [
-  ...(to('issue') ? [searchGroup({ key: 'issue', label: t('projects.frame.issues'), target: live.issues, limit: 6, result: ({ id, title, status }) => ({ id, label: `${id} ${title}`, hint: t(marks.status[status].word) }) })] : []),
+  ...(to('issue') ? [searchGroup({ key: 'issue', label: t('projects.frame.issues'), target: live.issues, limit: 6, result: ({ id, title, status, projectName, assigneeName }) => ({ id, label: `${id} ${title}`, detail: t(marks.status[status].word), icon: marks.status[status].icon, also: [projectName, assigneeName] }) })] : []),
   ...(to('timeline') ? [searchGroup({ key: 'timeline', label: t('projects.frame.projects'), target: live.projects, result: ({ id, name, leadName }) => ({ id, label: name, hint: leadName }) })] : []),
   ...(to('issues') ? [searchGroup({ key: 'issues', label: t('projects.frame.people'), target: live.people, result: ({ id, name, role }) => ({ id, label: name, hint: role }) })] : []),
 ])
 /** A group is named after the view its picks open. */
 function go({ group, id }: { group: string; id: string }): void {
-  const address = group === 'issue' ? to('issue', { params: { id } }) : group === 'timeline' ? to('timeline', { query: { project: id } }) : to('issues', { query: { layout: 'list', assignee: id } })
+  const address = group === 'issue' ? to('issue', { params: { id } }) : group === 'timeline' ? to('timeline', { query: { project: id } }) : issuesOf(id)
   if (address) void router.push(address)
 }
 
@@ -73,9 +74,11 @@ watch(() => route.name === 'issues' || route.params['id'] === 'FW-214', (looks) 
 
 const system = matchMedia('(prefers-color-scheme: dark)')
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
+const named = (preset: string): string => preset.charAt(0).toUpperCase() + preset.slice(1)
 const account = computed<Account>(() => ({ name: me.value?.name ?? '', detail: t('projects.frame.company'), menu: [
   { label: t(dark.value ? 'projects.frame.light' : 'projects.frame.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
   { label: locale.value === 'de' ? 'English' : 'Deutsch', icon: 'globe', run: () => { locale.value = locale.value === 'de' ? 'en' : 'de' } },
+  { label: t('projects.frame.look'), icon: 'layout-grid', detail: named(look.value.preset), items: [{ single: true, items: looks.map(({ preset }) => ({ label: named(preset), checked: preset === look.value.preset, action: `wear-${preset}`, run: () => wear(preset) })) }] },
   { label: t('projects.frame.shortcuts'), icon: 'command', run: () => { shortcutsOpen.value = true } },
 ] }))
 
@@ -101,6 +104,6 @@ useAgentAction({ name: 'createIssue', page: 'everywhere', description: 'Opens th
     <template #banners><ConnectionBanner /></template>
     <slot />
   </AppShell>
-  <CommandPalette v-model:open="searching" :groups="groups" :commands="commands" :nav="nav" :placeholder="t('projects.frame.search')" @select="go" />
+  <CommandPalette v-model:open="searching" :groups="groups" :commands="commands" :nav="places" :placeholder="t('projects.frame.search')" @select="go" />
   <NewIssue v-model="creating" :given="given" />
 </template>

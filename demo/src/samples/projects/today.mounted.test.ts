@@ -57,7 +57,7 @@ describe('what waits', () => {
     expect(issue('FW-209').status).toBe('done')
     expect([chosen(root), waiting(root), said(root.querySelector('main h1'))]).toEqual(['dates:p1', '3', 'Three things wait for you'])
 
-    expect(said(pane(root).querySelector('figcaption'))).toBe('Room before "Test lab": 5 working days, then none. Nothing else moves.')
+    expect(said(pane(root).querySelector('figcaption'))).toBe('Room before “Test lab”: 5 working days, then none. Nothing else moves.')
     await press(act(root, 'Accept the dates'))
     expect(tables.phases.find(({ id }) => id === tables.proposals[0]!.phase)).toMatchObject({ start: '2027-03-01', end: '2027-03-05' })
     expect([chosen(root), waiting(root)]).toEqual(['report:FW-228', '2'])
@@ -185,7 +185,7 @@ describe('the own work', () => {
     expect(said(pane(root).querySelector('.count'))).toBe('2 of 4 done')
     await press(pane(root).querySelectorAll<HTMLElement>('input[type="checkbox"]')[2])
     expect(said(pane(root).querySelector('.count'))).toBe('3 of 4 done')
-    expect(said([...pane(root).querySelectorAll('.history [data-entry]')].at(-1))).toContain('Ines Kallweit ticked "100 dips on three boards without a loss"')
+    expect(said([...pane(root).querySelectorAll('.history [data-entry]')].at(-1))).toContain('Ines Kallweit ticked “100 dips on three boards without a loss”')
   })
 })
 

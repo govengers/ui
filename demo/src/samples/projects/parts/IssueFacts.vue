@@ -7,7 +7,7 @@ import type { Issue } from '../model'
 import { useWords } from '../words'
 import Who from './Who.vue'
 
-type Fact = 'id' | 'status' | 'assignee'
+type Fact = 'id' | 'status' | 'assignee' | 'cycle' | 'project'
 const props = defineProps<{ issue: Issue; without?: readonly Fact[] | undefined }>()
 const { t } = useI18n()
 const words = useWords()
@@ -22,8 +22,8 @@ const urgent = computed(() => props.issue.due !== null && props.issue.finished =
     <li v-if="issue.priority !== 'none'"><Mark kind="priority" :value="issue.priority" /></li>
     <li v-if="shows('assignee') && issue.assignee"><Who :id="issue.assignee" named /></li>
     <li v-if="issue.estimate !== null">{{ words.days(issue.estimate) }}</li>
-    <li v-if="issue.cycle !== null">{{ t('projects.fields.cycle') }} {{ issue.cycle }}</li>
-    <li v-if="issue.projectName">{{ issue.projectName }}</li>
+    <li v-if="shows('cycle') && issue.cycle !== null">{{ t('projects.fields.cycle') }} {{ issue.cycle }}</li>
+    <li v-if="shows('project') && issue.projectName">{{ issue.projectName }}</li>
     <li v-if="issue.due" :data-urgent="urgent || undefined">{{ t('projects.today.due', { day: words.day(issue.due) }) }}</li>
   </ul>
 </template>

@@ -38,7 +38,7 @@ useShortcuts(() => t('projects.nav.today'), () => (step.value ? [{ keys: 'mod+en
 
 <template>
   <Pane :title="record.issue.title" :issue="record.issue.id">
-    <template #facts><IssueFacts :issue="record.issue" /></template>
+    <template #facts><IssueFacts :issue="record.issue" :without="record.issue.assignee === me?.id ? ['assignee'] : []" /></template>
     <ul v-if="record.waits.length > 0" class="waits">
       <li v-for="other in record.waits" :key="other.id">
         <Icon name="ban" size="sm" />

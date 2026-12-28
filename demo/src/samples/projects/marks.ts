@@ -24,7 +24,8 @@ export const marks = {
     cancelled: mark('x', 'quiet', 'cancelled'),
   } satisfies Record<Status, Mark>,
   priority: {
-    urgent: mark('triangle-exclamation-point', 'danger', 'urgent'),
+    // The triangle stands for a project at risk.
+    urgent: mark('flag', 'danger', 'urgent'),
     high: mark('signal-high', 'plain', 'high'),
     medium: mark('signal-medium', 'quiet', 'medium'),
     low: mark('signal-low', 'quiet', 'low'),
