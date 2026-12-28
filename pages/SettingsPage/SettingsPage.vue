@@ -12,6 +12,7 @@ import Avatar from '../../ui/Avatar/Avatar.vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
 import Card from '../../ui/Card/Card.vue'
+import Combobox from '../../ui/Combobox/Combobox.vue'
 import Dialog from '../../ui/Dialog/Dialog.vue'
 import Field from '../../ui/Field/Field.vue'
 import Input from '../../ui/Input/Input.vue'
@@ -58,7 +59,7 @@ const general = useLiveForm({
     companyName: settings.companyName, supportEmail: settings.supportEmail, timezone: settings.timezone, language: settings.language,
   }),
 })
-const timezones = [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])].map(zone => ({ value: zone, label: zone }))
+const timezones = [...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')])].map(zone => ({ value: zone, label: zone.replaceAll('_', ' ') }))
 // Each language named in itself, so a user finds theirs whatever the current language is.
 const languages = ['en', 'de'].map(code => ({ value: code, label: new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code }))
 
@@ -147,8 +148,8 @@ useAgentAction(deleteWorkspace, () => { confirming.value = true })
         <Field :label="t('settings.general.supportEmail')" :hint="t('settings.general.supportEmailHint')" :error="errors.supportEmail" required>
           <Input v-model="fields.supportEmail" type="email" name="supportEmail" />
         </Field>
-        <Field :label="t('settings.general.timezone')" :error="errors.timezone">
-          <Select v-model="fields.timezone" name="timezone" :options="timezones" />
+        <Field :label="t('settings.general.timezone')" :error="errors.timezone" required>
+          <Combobox v-model="fields.timezone" name="timezone" :options="timezones" />
         </Field>
         <Field :label="t('settings.general.language')" :hint="t('settings.general.languageHint')" :error="errors.language">
           <Select v-model="fields.language" name="language" :options="languages" />
