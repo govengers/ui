@@ -57,7 +57,9 @@ function stretch(text: string, at: number, mark: string): { from: number; to: nu
   const end = text.indexOf('\n', at)
   const line = text.slice(start, end < 0 ? text.length : end)
   const m = mark.replace(/\*/g, '\\*')
-  for (const match of line.matchAll(new RegExp(`${m}(?=\\S)(.+?)${m}`, 'g'))) {
+  // As the parser reads it: `_` marks whole words, so `invoice_line_id` has nothing in it to take away.
+  const [open, close] = mark === '_' ? ['(?<![\\p{L}\\p{N}_])', '(?![\\p{L}\\p{N}_])'] : ['', '']
+  for (const match of line.matchAll(new RegExp(`${open}${m}(?=\\S)(.+?)(?<=\\S)${m}${close}`, 'gu'))) {
     const from = start + match.index
     const to = from + match[0].length
     if (at >= from && at <= to) return { from, to }
@@ -75,8 +77,8 @@ function wrap(text: string, start: number, end: number, mark: string): Replaceme
     return { from: within.from, to: within.to, insert, start: shifted(start), end: shifted(end) }
   }
   if (start === end) {
-    const before = /[\p{L}\p{N}]+$/u.exec(text.slice(0, start))?.[0].length ?? 0
-    const after = /^[\p{L}\p{N}]+/u.exec(text.slice(end))?.[0].length ?? 0
+    const before = /[\p{L}\p{N}_]+$/u.exec(text.slice(0, start))?.[0].length ?? 0
+    const after = /^[\p{L}\p{N}_]+/u.exec(text.slice(end))?.[0].length ?? 0
     // Between two words, or at the end of one, the person is about to type something new.
     if (before > 0 && after > 0) return { from: start - before, to: end + after, insert: mark + text.slice(start - before, end + after) + mark, start: start + n, end: start + n }
   }

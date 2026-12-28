@@ -90,7 +90,11 @@
 
 .ui-markdown :deep(:is(.ui-markdown__table, pre):focus-visible) { outline-offset: -2px; }
 
-.ui-markdown :deep(img[role="button"]) { cursor: zoom-in; }
+/* The button around a picture that opens: with its sign where nobody can hover, and as soon as somebody does. */
+.ui-markdown :deep(.ui-markdown__open) { position: relative; display: inline-block; max-width: 100%; padding: 0; border: 0; border-radius: var(--ui-radius-control); background: none; vertical-align: top; cursor: zoom-in; }
+.ui-markdown :deep(.ui-markdown__open > img) { display: block; }
+.ui-markdown :deep(.ui-markdown__open > svg) { position: absolute; inset-block-start: var(--ui-space-2); inset-inline-end: var(--ui-space-2); box-sizing: border-box; width: var(--ui-space-8); height: var(--ui-space-8); margin: 0; padding: var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-control); background: var(--ui-raised); color: var(--ui-ink); transition: opacity var(--ui-duration-fast) var(--ui-ease); }
+@media (hover: hover) { .ui-markdown :deep(.ui-markdown__open:not(:hover, :focus-visible) > svg) { opacity: 0; } }
 .ui-markdown :deep(img) { max-height: 32rem; width: auto; height: auto; border-radius: var(--ui-radius-control); }
 /* From a host that is not allowed: its words, and where it would have come from. */
 .ui-markdown :deep(.ui-markdown__blocked) { color: var(--ui-muted); }

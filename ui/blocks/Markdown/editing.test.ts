@@ -16,6 +16,8 @@ describe('format', () => {
     expect(run('a {word} b', 'bold')).toBe('a **{word}** b')
     expect(run('a **{word}** b', 'bold')).toBe('a {word} b')
     expect(run('a {} b', 'italic')).toBe('a _{}_ b')
+    // The underscores of a name mark nothing: they are not taken away, and it is marked as a whole.
+    expect(run('see invoice_li{}ne_id', 'italic')).toBe('see _invoice_li{}ne_id_')
     expect(run('x {y} z', 'code')).toBe('x `{y}` z')
   })
 

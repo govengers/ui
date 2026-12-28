@@ -61,10 +61,10 @@ and `tasks.ts`; `bun add marked dompurify`.
 |------|------|---------|-------|
 | `source` | `string` | required | the markdown; a prop, never a slot |
 | `headingLevel` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | `3` | the level the highest heading of the text takes, one under the heading it stands under; its size stays |
-| `names` | `Record<string, string>` | none | who is meant by an `@`: `{ ada: 'Ada Winterfeld' }`; an `@` that is not in it stays as it is |
-| `streaming` | `boolean` | `false` | the text is still being written: what is open at its end is closed, half a link shows its words, a table waits for the line under its head. No mark flashes by |
+| `names` | `Record<string, string>` | none | who is meant by an `@`: `{ ada: 'Ada Winterfeld' }`; an `@` that is not in it stays as it is, and one inside a word (`git@ada:archive`) means nobody |
+| `streaming` | `boolean` | `false` | the text is still being written: what is open at its end is closed, half a link shows its words, a table comes row by row, each once it is whole, and a command can be copied once its last line is there. No mark flashes by; the root says `aria-busy` |
 | `editable` | `boolean` | `false` | its tasks can be ticked |
-| `enlarge` | `boolean` | `false` | its pictures are buttons, but not one that is a link |
+| `enlarge` | `boolean` | `false` | each picture stands in a button that opens it, with its sign in the corner on touch and under the pointer; not one that is a link |
 
 | Event | Payload | When |
 |-------|---------|------|
@@ -84,7 +84,7 @@ raster `data:image/` URLs (no SVG): markdown someone else wrote (a user, an agen
 hostile page) cannot make the reader's browser call a foreign host. Other images show their words and
 the host. A storage or CDN host is named in `MarkdownView.vue`:
 `createMarkdownRenderer(window, { imageHosts: ['https://files.example'] })`. A link to another origin has a
-mark, its host as the title, and `target="_blank" rel="noopener noreferrer nofollow"`; when its words name
+mark, its host as the title, whatever title its author gave it, and `target="_blank" rel="noopener noreferrer nofollow"`; when its words name
 another address than it leads to, the real host stands behind it.
 
 ## MarkdownEditor
@@ -94,7 +94,7 @@ another address than it leads to, the real host stands behind it.
 | `v-model` | `string` | `''` | the markdown |
 | `name` | `string` | required | the textarea's name (D23) |
 | `rows` | `number` | `6`, `sm` 2 | starting height; it grows with the text, up to 60 % of the screen |
-| `size` | `sm \| md` | `md` | `sm`: for a reply; the tools, the preview and `actions` in one row under the text |
+| `size` | `sm \| md` | `md` | `sm`: for a reply; bold, italic, link, code and list, the preview and `actions` in one row under the text, which fits a phone. The rest is typed as markdown |
 | `placeholder` | `string` | none | |
 | `disabled` | `boolean` | `false` | |
 | `limit` | `number` | none | most characters: counted in the Field, nothing is cut off |
@@ -127,14 +127,15 @@ box; inside a `Field` the label and hint reach the textarea.
 | Tab, Shift+Tab | in a list one level deeper, under the item above, or back; where there is nothing to do they leave the field |
 | Ctrl or Cmd+Enter | sends: `submit` |
 | Alt+F10 | to the tools; there the arrows, Home and End walk, Escape goes back to the text |
-| Arrow Up, Arrow Down, Enter, Tab, Escape | with suggestions open: choose, take, close |
+| Arrow Up, Arrow Down, Enter, Tab, Escape | with suggestions open: choose, take, close. With Ctrl, Cmd, Alt or Shift they are the keys above |
 
 Ctrl or Cmd+K is left to the command palette. The tools are one stop of the Tab key, after the text.
 
 ## Motion
 
 Nothing moves when a text changes or grows, only the end of it is drawn again. The list of people grows out
-of the `@`; the mark under Write and Preview slides, and the box keeps its height.
+of the `@`; the mark under Write and Preview slides, and the box is as high as before; only pictures in the preview make it higher,
+up to 60 % of the screen, and then it scrolls.
 
 ## With livewire
 
@@ -142,7 +143,8 @@ of the `@`; the mark under Write and Preview slides, and the box keeps its heigh
 `FileUpload`, one image after the other. Without `upload`, or with a function, it needs no pair. The foot names it, says how far it is and can cancel it; when it is
 there it stands on a line of its own where it was put in, however much was written meanwhile. Once `upload`
 is set every file drop is the editor's: files of another type are named in the foot, never opened by the
-browser in the tab, which would lose the text. Mentions are the page's: a `connection.query` on its users
+browser in the tab, which would lose the text. What was refused stays named until it is closed or the next file
+comes; what was lost on the way stays with a Retry, however much is typed: the text would go out without it. Mentions are the page's: a `connection.query` on its users
 read, a filter of a cached list.
 
 ## Agent
@@ -153,10 +155,12 @@ The textarea is the field named by `name`; the tools are a `toolbar` of named bu
 
 ## Gotchas
 
-- A paste: cells out of a spreadsheet or a web page become a table with figures on the right; an address
+- A paste: cells out of a spreadsheet or a web page become a table with figures on the right, a cell over several rows
+  said in each of them; an address
   over selected words becomes a link; images are uploaded; everything else stays plain text.
-- A column whose cells are all numbers or amounts stands on the right without `--:`. Only cells over 28
-  characters wrap; a table that is too wide scrolls, and takes the focus then.
+- A column whose cells are all numbers or amounts stands on the right without `--:`. A column wraps once its head or
+  one of its cells is over 28 characters, and is then at least that wide; a table that is too wide scrolls, and takes
+  the focus then.
 - Edits go through `document.execCommand('insertText')` so Ctrl+Z undoes them; where the
   browser refuses, the edit is applied without undo history. An image that arrives while the person is
   somewhere else is put in without it, too.

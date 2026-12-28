@@ -29,13 +29,15 @@
 
 .ui-markdown-editor__text {
   margin: 0;
+  /* Prose, not a value: a look that colours what is typed into a form would make a link of it. */
+  color: var(--ui-ink);
   min-height: calc(var(--ui-textarea-rows) * 1lh + 2 * var(--ui-space-3));
   max-height: 60dvh;
   resize: none;
   field-sizing: content;
   scrollbar-gutter: auto;
 }
-.ui-markdown-editor__preview { align-self: stretch; }
+.ui-markdown-editor__preview { align-self: stretch; max-height: 60dvh; overflow-y: auto; overscroll-behavior: contain; }
 .ui-markdown-editor__empty { color: var(--ui-muted); }
 
 .ui-markdown-editor[data-size="sm"] > :is(.ui-markdown-editor__text, .ui-markdown-editor__preview) { padding-block: var(--ui-space-2); }
@@ -43,7 +45,9 @@
 
 .ui-markdown-editor__hint { margin: 0; }
 @media (pointer: coarse), (hover: none) { .ui-markdown-editor__foot:not(:has(.ui-markdown-editor__picture, .ui-markdown-editor__problems > *)) { display: none; } }
-.ui-markdown-editor__problems { color: var(--ui-danger); }
+.ui-markdown-editor__problems { flex: 1 1 100%; color: var(--ui-danger); }
+.ui-markdown-editor__problem { display: flex; align-items: center; gap: var(--ui-space-1); }
+.ui-markdown-editor__problem > p { min-width: 0; margin: 0 auto 0 0; overflow-wrap: anywhere; }
 .ui-markdown-editor__problems:empty { display: none; }
 .ui-markdown-editor__picture { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; max-width: 100%; }
 .ui-markdown-editor__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-ink); }

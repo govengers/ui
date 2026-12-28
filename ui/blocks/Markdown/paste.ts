@@ -6,8 +6,22 @@ export function rowsOf(html: string): string[][] {
   if (!/<table[\s>]/i.test(html)) return []
   // Parsed apart from the page: nothing in it runs or loads.
   const table = new DOMParser().parseFromString(html, 'text/html').querySelector('table')
-  const rows = [...table?.rows ?? []].map((row) => [...row.cells].flatMap((cell) => [cell.textContent ?? '', ...Array<string>(Math.max(0, cell.colSpan - 1)).fill('')]))
-  return useful(rows)
+  return useful(gridOf([...table?.rows ?? []]))
+}
+
+/** Every cell in its column. A cell over several rows is said in each of them, or an amount would stand under another heading; over several columns once. */
+function gridOf(rows: readonly HTMLTableRowElement[]): string[][] {
+  const grid: string[][] = rows.map(() => [])
+  rows.forEach((row, y) => {
+    let x = 0
+    for (const cell of row.cells) {
+      while (grid[y]![x] !== undefined) x += 1
+      const down = cell.rowSpan === 0 ? rows.length - y : Math.min(cell.rowSpan, rows.length - y)
+      for (let below = 0; below < down; below += 1) for (let along = 0; along < cell.colSpan; along += 1) grid[y + below]![x + along] = along === 0 ? cell.textContent ?? '' : ''
+      x += cell.colSpan
+    }
+  })
+  return grid.map((row) => Array.from(row, (cell) => cell ?? ''))
 }
 
 /** The same out of text with tabs, as long as every line has as many. */

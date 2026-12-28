@@ -27,7 +27,7 @@ The van comes on **Tuesday at 07:30**. @leila has the keys, the plan of the shel
 | Room | Boxes | Weight |
 |------|------:|-------:|
 | Reading room | 34 | 612 kg |
-| Map cabinet | 9 | 148.5 kg |
+| Map cabinet | 9 | 1,148 kg |
 | Cellar | 71 | 1,420 kg |`)
 const names = { leila: 'Leila Farhat', tom: 'Tom Wessels' }
 
@@ -36,7 +36,7 @@ const report = `The sill of the north window is soft over a length of 40 cm. The
 
 ![Rotten wood under the sill, opened with a chisel](${sill})
 
-New oak is in since Thursday; the sash gets its second coat on the bench.
+The new oak went in on Thursday; the sash gets its second coat on the bench.
 
 ![The sash on the bench with a new lower rail](${bench})`
 const shown = ref<string>()

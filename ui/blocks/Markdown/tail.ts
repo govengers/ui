@@ -64,28 +64,31 @@ type Open = { mark: string; count: number }[]
 const last = (stack: Open, mark: string): number => stack.map((entry) => entry.mark).lastIndexOf(mark)
 const marks = (stack: Open): string => [...stack].reverse().map(({ mark, count }) => mark.repeat(count)).join('')
 
-/** The rows of a table are cells once the line under its head is complete; until then they wait. */
-function withoutHead(tail: string): string {
-  const rows = /(?:^|\n)((?:[ \t>]*\|[^\n]*(?:\n|$))+)$/.exec(tail)
-  if (!rows || /^[^\n]*\n[ \t>]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*\n/.test(rows[1]!)) return tail
-  return tail.slice(0, tail.length - rows[1]!.length)
+/** A table comes row by row, each once it is whole: `1,` is no amount. Head and line wait for the first row, or they would say that there is none. */
+function wholeRows(tail: string): string {
+  const table = /(?:^|\n)((?:[ \t>]*\|[^\n]*(?:\n|$))+)$/.exec(tail)?.[1]
+  if (table === undefined) return tail
+  const whole = table.slice(0, table.lastIndexOf('\n') + 1)
+  const reads = /^[^\n]*\n[ \t>]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*\n[^\n]+\n/.test(whole)
+  return tail.slice(0, tail.length - table.length) + (reads ? whole : '')
 }
+
+/** The end of the text stands in a code block that is not closed yet. */
+export const unfinishedCode = (source: string): boolean => lastBlock(source).fence !== undefined
 
 export function closeTail(source: string): string {
   const { from, fence } = lastBlock(source)
   // The parser closes a code block by itself; half its last line would stand in it as code.
   if (fence !== undefined) return source.replace(new RegExp(`\n[ \t]*\\${fence[0]}{1,${fence.length - 1}}$`), '')
-  let tail = withoutHead(source.slice(from).replace(begun, '').replace(kind, ''))
+  let tail = wholeRows(source.slice(from).replace(begun, '').replace(kind, ''))
     // Half a link shows its words, half a picture nothing.
     .replace(/!(?:\[[^\]\n]*(?:\](?:\([^)\n]*)?)?)?$/, '')
     .replace(/\[([^\]\n]*)(?:\](?:\([^)\n]*)?)?$/, '$1')
     .replace(/(?<!\\)\\$/, '')
-  // A mark spans no further than its item, its heading, its cell.
-  const line = tail.lastIndexOf('\n') + 1
+  // A mark spans no further than its item or its heading.
   const inner = /^[\s>]*(?:(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?|#{1,6}\s+|\|)/
   let start = 0
   for (const match of tail.matchAll(/^.*$/gm)) if (inner.test(match[0])) start = match.index + inner.exec(match[0])![0].length
-  if (tail.slice(line).trimStart().startsWith('|')) start = Math.max(start, tail.lastIndexOf('|') + 1)
   const { close, loose } = open(tail.slice(start))
   if (loose !== undefined) tail = tail.slice(0, start + loose)
   const end = tail.trimEnd()

@@ -3,7 +3,7 @@
 // over the text and, on a narrow box, under it, near the thumb. Pictures are pasted, dropped or picked
 // and go through the pair's Client.upload or a function; a table or an address in the clipboard becomes markdown.
 // The text logic is editing.ts and paste.ts, the pictures are pictures.ts, the @ is mentions.ts.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { UploadTarget } from '@/api/runtime'
 import { useLivePair } from '@/api/vue'
@@ -30,7 +30,7 @@ const props = withDefaults(defineProps<{
   name: string
   /** The height it starts with, in lines; it grows with the text. */
   rows?: number | undefined
-  /** `sm`: for a reply under something. The text on top, the tools and `actions` in one row under it. */
+  /** `sm`: for a reply under something. The text on top, five tools and `actions` in one row under it. */
   size?: 'sm' | 'md' | undefined
   placeholder?: string | undefined
   disabled?: boolean | undefined
@@ -70,7 +70,13 @@ const preview = ref(false)
 const area = ref<HTMLTextAreaElement | null>(null)
 const tools = ref<InstanceType<typeof MarkdownTools> | null>(null)
 const picker = ref<HTMLInputElement | null>(null)
-const problems = ref<string[]>([])
+/** What did not go in: refused at once, or lost on the way and then with its file. They stay until somebody has dealt with them. */
+const problems = shallowRef<readonly { text: string; file?: File }[]>([])
+const tell = (text: string, file?: File): void => { problems.value = [...problems.value, { text, ...(file ? { file } : {}) }] }
+const settle = (problem: { text: string }): void => {
+  problems.value = problems.value.filter((each) => each !== problem)
+  area.value?.focus()
+}
 const checkLimit = useLimit(area, () => props.limit)
 const lines = computed(() => props.rows ?? (props.size === 'sm' ? 2 : 6))
 
@@ -114,8 +120,6 @@ const allNames = computed(() => ({ ...known, ...props.names }))
 
 function onInput(event: Event): void {
   checkLimit()
-  // Read by now: what was refused belongs to the paste before.
-  problems.value = []
   model.value = (event.target as HTMLTextAreaElement).value
   void updateMentions()
 }
@@ -123,7 +127,8 @@ function onInput(event: Event): void {
 /** The keys of the open list; true when it took the key. */
 function inMentions(event: KeyboardEvent): boolean {
   const count = suggestions.value.length
-  if (count === 0) return false
+  // With a modifier a key is somebody else's: Ctrl with Enter sends, Shift with Tab goes back.
+  if (count === 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') chosen.value = moveActive(chosen.value, count, event.key) ?? 0
   else if (event.key === 'Enter' || event.key === 'Tab') choose(suggestions.value[chosen.value]!)
   else if (event.key === 'Escape') {
@@ -176,19 +181,24 @@ const { list: pictures, add, cancel } = usePictures({
       replace({ ...edit, start: start!, end: end! })
     }
   },
-  failed: (name) => problems.value.push(t('ui.uploadFailed', { name })),
+  failed: (file) => tell(t('ui.uploadFailed', { name: file.name }), file),
   pending: (count) => emit('uploading', count),
 })
 
 /** Uploads the files of an accepted image type; the others are named in the problems. */
 function addImages(files: readonly File[]): void {
   if (files.length === 0 || !takesImages.value) return
-  problems.value = []
+  // What was refused has been read by now; what was lost on the way is still missing.
+  problems.value = problems.value.filter(({ file }) => file !== undefined)
   for (const file of files) {
-    if (!imageTypes.value.includes(file.type)) problems.value.push(t('ui.notAnImage', { name: file.name }))
-    else if (props.maxSize !== undefined && file.size > props.maxSize) problems.value.push(t('ui.fileTooLarge', { name: file.name, max: formatBytes(props.maxSize, locale.value) }))
+    if (!imageTypes.value.includes(file.type)) tell(t('ui.notAnImage', { name: file.name }))
+    else if (props.maxSize !== undefined && file.size > props.maxSize) tell(t('ui.fileTooLarge', { name: file.name, max: formatBytes(props.maxSize, locale.value) }))
     else add(file, area.value?.selectionEnd ?? model.value.length)
   }
+}
+function again(problem: { text: string; file?: File }): void {
+  settle(problem)
+  addImages([problem.file!])
 }
 
 function onPaste(event: ClipboardEvent): void {
@@ -228,7 +238,7 @@ function onPick(): void {
   if (picker.value) picker.value.value = ''
 }
 
-// Preview: as high as the text was, so nothing under the box moves.
+// Preview: never lower than the text was, so nothing under the box jumps up; with pictures it grows as far as the text may.
 const height = ref(0)
 watch(preview, async (on) => {
   if (on) height.value = area.value?.offsetHeight ?? 0
@@ -285,7 +295,7 @@ export type { MentionOption } from './mentions'
       <p v-else class="ui-markdown-editor__empty">{{ t('ui.nothingToPreview') }}</p>
     </div>
     <MarkdownTools
-      ref="tools" class="ui-markdown-editor__tools" :inert="size === 'md' && preview" :active="active" :disabled="disabled" :pictures="takesImages" :preview="size === 'sm' ? preview : undefined"
+      ref="tools" class="ui-markdown-editor__tools" :inert="size === 'md' && preview" :active="active" :disabled="disabled" :pictures="takesImages" :preview="size === 'sm' ? preview : undefined" :few="size === 'sm'"
       @format="applyFormat" @picture="picker?.click()" @preview="preview = !preview" @leave="area?.focus()"
     />
     <input v-if="takesImages" ref="picker" type="file" hidden multiple :accept="imageTypes.join(',')" @change="onPick">
@@ -296,8 +306,14 @@ export type { MentionOption } from './mentions'
         <span role="status">{{ picture.percent === undefined ? t('ui.uploading') : t('ui.uploadPercent', { n: picture.percent }) }}</span>
         <Button size="sm" variant="ghost" :label="t('ui.cancelUpload', { name: picture.name })" @click="cancel(picture.key)"><template #icon><Icon name="x" /></template></Button>
       </span>
-      <div class="ui-markdown-editor__problems" role="alert"><p v-for="problem in problems" :key="problem">{{ problem }}</p></div>
-      <p v-if="pictures.length === 0 && problems.length === 0" class="ui-markdown-editor__hint">{{ t('ui.pasteImages') }}</p>
+      <div class="ui-markdown-editor__problems" role="alert">
+        <div v-for="problem in problems" :key="problem.text" class="ui-markdown-editor__problem">
+          <p>{{ problem.text }}</p>
+          <Button v-if="problem.file" size="sm" variant="ghost" @click="again(problem)">{{ t('ui.retry') }}</Button>
+          <Button size="sm" variant="ghost" :label="t('ui.close')" @click="settle(problem)"><template #icon><Icon name="x" /></template></Button>
+        </div>
+      </div>
+      <p v-if="pictures.length === 0 && problems.length === 0 && !preview" class="ui-markdown-editor__hint">{{ t('ui.pasteImages') }}</p>
     </div>
     <div v-if="over" class="ui-markdown-editor__over">{{ t('ui.dropImages') }}</div>
     <MarkdownMentions v-if="suggestions.length > 0" :id="`${uid}-mentions`" :options="suggestions" :active="chosen" :anchor="() => onScreen(area!, mentionPlace)" @choose="choose" @close="closeMentions" />

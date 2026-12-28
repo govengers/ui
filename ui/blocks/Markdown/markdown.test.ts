@@ -98,7 +98,20 @@ describe('what a reader sees', () => {
   test('an @ becomes a name only for people who are known', () => {
     const names = { ada: 'Ada <b>' }
     expect(render('@ada and @bob, a@ada', { names })).toContain('<span class="ui-markdown__mention">@Ada &lt;b&gt;</span> and @bob')
-    expect(render('@constructor', { names })).toBe('<p>@constructor</p>\n')
+    expect(render('@constructor', { names })).toBe('<p>@constructor</p>')
+    expect(render('git@ada:archive (@ada) **@ada** `@ada`', { names }).match(/ui-markdown__mention/g)).toHaveLength(2)
+    expect(render('git@ada:archive', { names })).toContain('git@ada:archive')
+  })
+
+  test('a link says where it goes before what its author calls it', () => {
+    expect(render('[Plan](https://other.example/x "Latest")')).toContain('title="other.example"')
+    expect(render('[Plan](/x "Latest")')).toContain('title="Latest"')
+  })
+
+  test('half a command cannot be copied, the ones above it can', () => {
+    const copies = (source: string, streaming: boolean) => render(source, { streaming }).match(/ui-markdown__copy/g)?.length ?? 0
+    const code = '```\na\n```\n\n```sql\ndelete from bookings'
+    expect([copies(code, true), copies(code, false), copies(`${code}\n\`\`\``, true)]).toEqual([1, 2, 2])
   })
 
   test('a text that grows leaves the blocks above as they are', () => {

@@ -241,11 +241,14 @@ test('a comment box without uploads stands in an app without livewire, and a fun
   drop(area(root), [new File(['x'], 'sill.png', { type: 'image/png' })])
   await settle(6)
   expect(value.value).toBe('![sill.png](/files/sill.png)')
-  // What was refused is read by the time somebody types on.
   drop(area(root), [new File(['x'], 'plan.dwg', { type: 'image/vnd.dwg' })])
   await settle(1)
   expect(root.querySelector('[role="alert"]')?.textContent).toContain('plan.dwg')
+  // Typing on does not take it away: the text goes out without the file, and somebody has to know.
   area(root).dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  expect(root.querySelector('[role="alert"]')?.textContent).toContain('plan.dwg')
+  root.querySelector<HTMLElement>('[role="alert"] button')!.click()
   await settle(1)
   expect(root.querySelector('[role="alert"]')?.textContent).toBe('')
   app.unmount()
@@ -265,12 +268,66 @@ test('quote puts what somebody wrote under the text, the caret below it', async 
 test('the pictures of a text are buttons where somebody opens them, not those in a link', async () => {
   const asked: [string, MarkdownPicture[]][] = []
   const { root } = mount(MarkdownView, () => ({ source: '![The sill](/a.png)\n\n[![Logo](/b.png)](/home)\n\n![](/c.png)', enlarge: true, onPicture: (id: string, all: MarkdownPicture[]) => asked.push([id, all]) }))
-  const buttons = [...root.querySelectorAll<HTMLElement>('img[role="button"]')]
-  expect(buttons.map((picture) => [picture.getAttribute('aria-label'), picture.tabIndex])).toEqual([['Open the picture: The sill', 0], ['Open the picture', 0]])
-  expect(key(buttons[1]!, 'Enter').defaultPrevented).toBe(true)
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>('button:has(img)')]
+  expect(buttons.map((button) => [button.type, button.getAttribute('aria-label')])).toEqual([['button', 'Open the picture: The sill'], ['button', 'Open the picture']])
+  buttons[1]!.click()
   buttons[0]!.click()
   expect(asked.map(([id]) => id)).toEqual([buttons[1]!.dataset['lightbox']!, buttons[0]!.dataset['lightbox']!])
   expect(asked[0]![1].map(({ name, alt }) => [name, alt])).toEqual([['The sill', 'The sill'], ['c.png', '']])
   const quiet = mount(MarkdownView, () => ({ source: '![The sill](/a.png)' }))
-  expect(quiet.root.querySelector('img[role], img[tabindex]')).toBeNull()
+  expect(quiet.root.querySelector('button')).toBeNull()
+})
+
+test('several pictures stand behind each other where they were put in, in a text the page keeps', async () => {
+  const value = ref('first\n\nsecond part of it')
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: value.value, 'onUpdate:modelValue': (next: string) => (value.value = next), upload: async (file: File) => { await new Promise((resolve) => setTimeout(resolve, 5)); return `/${file.name}` } }))
+  area(root).setSelectionRange(5, 5)
+  drop(area(root), ['a.png', 'b.png', 'c.png'].map((name) => new File(['x'], name, { type: 'image/png' })))
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  await settle(2)
+  expect(value.value.replace(/\n+/g, '|')).toBe('first|![a.png](/a.png)|![b.png](/b.png)|![c.png](/c.png)|second part of it')
+})
+
+test('a picture that was lost on the way stays named while somebody types, and Retry sends it again', async () => {
+  let fails = true
+  const value = ref('')
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', modelValue: value.value, 'onUpdate:modelValue': (next: string) => (value.value = next), upload: async (file: File) => { if (fails) throw new Error('offline'); return `/${file.name}` } }))
+  drop(area(root), [new File(['x'], 'sill.png', { type: 'image/png' })])
+  await settle(4)
+  area(root).dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(1)
+  expect(root.querySelector('[role="alert"]')?.textContent).toContain('Could not upload sill.png.')
+  fails = false
+  ;[...root.querySelectorAll<HTMLElement>('[role="alert"] button')].find((button) => button.textContent?.trim() === 'Retry')!.click()
+  await settle(6)
+  expect([value.value, root.querySelector('[role="alert"]')?.textContent]).toEqual(['![sill.png](/sill.png)', ''])
+})
+
+test('a slow list of people never offers who does not fit; Ctrl with Enter sends past an open one', async () => {
+  let sent = 0
+  const people = [{ value: 'leila', label: 'Leila Farhat' }, { value: 'tom', label: 'Tom Wessels' }]
+  const { root } = mount(MarkdownEditor, () => ({ name: 'c', onSubmit: () => (sent += 1), mentions: async (query: string) => { await new Promise((resolve) => setTimeout(resolve, query === '' ? 0 : 60)); return people.filter(({ value }) => value.includes(query)) } }))
+  const field = area(root)
+  field.focus()
+  const write = async (text: string): Promise<void> => { field.value = text; field.setSelectionRange(text.length, text.length); field.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((resolve) => setTimeout(resolve, 5)); await settle(2) }
+  await write('@')
+  expect(root.querySelectorAll('[role="option"]')).toHaveLength(2)
+  key(field, 'Enter', { ctrlKey: true })
+  expect([sent, field.value]).toEqual([1, '@'])
+  await write('@tom')
+  key(field, 'Enter')
+  await settle(2)
+  expect(field.value).toBe('@tom ')
+})
+
+test('a tick that the server writes later leaves the focus on its box', async () => {
+  const source = ref('Do:\n\n- [ ] one\n- [ ] two')
+  const { root } = mount(MarkdownView, () => ({ source: source.value, editable: true }))
+  const boxes = () => [...root.querySelectorAll<HTMLInputElement>('input')]
+  boxes()[1]!.focus()
+  boxes()[1]!.click()
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  source.value = 'Do:\n\n- [ ] one\n- [x] two'
+  await settle(2)
+  expect([boxes().indexOf(document.activeElement as HTMLInputElement), boxes()[1]!.checked]).toEqual([1, true])
 })

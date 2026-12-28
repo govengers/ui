@@ -38,6 +38,10 @@ export function useMentions({ field, find, put }: MentionsOptions) {
       options.value = []
       return
     }
+    // Until the answer is there only who fits what is typed now can be taken: Enter is meant for the last letter, too.
+    const typed = mention.query.toLocaleLowerCase()
+    options.value = options.value.filter(({ value, label }) => `${value} ${label}`.toLocaleLowerCase().includes(typed))
+    active.value = 0
     let found: MentionOption[]
     try {
       found = await ask(mention.query)

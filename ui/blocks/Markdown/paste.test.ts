@@ -15,6 +15,9 @@ test('cells out of a spreadsheet become a markdown table, figures to the right',
 })
 
 test('cells over several columns keep the others in their place, short rows are filled up', () => {
+  // A client over two invoices: the second amount stays under its heading.
+  expect(rowsOf('<table><tr><td>Client</td><td>Invoice</td><td>Amount</td></tr><tr><td rowspan="2">Ostwind</td><td>2611-0087</td><td>1,240.00</td></tr><tr><td>2611-0102</td><td>912.40</td></tr></table>'))
+    .toEqual([['Client', 'Invoice', 'Amount'], ['Ostwind', '2611-0087', '1,240.00'], ['Ostwind', '2611-0102', '912.40']])
   expect(rowsOf('<table><tr><td colspan="2">Hall</td><td>kg</td></tr><tr><td>a</td><td>b</td></tr></table>')).toEqual([['Hall', '', 'kg'], ['a', 'b', '']])
 })
 

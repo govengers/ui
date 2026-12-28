@@ -33,7 +33,7 @@ const { t } = useI18n()
 const root = ref<HTMLElement | null>(null)
 const notes = computed(() => ({ note: t('ui.noteNote'), tip: t('ui.noteTip'), important: t('ui.noteImportant'), warning: t('ui.noteWarning'), caution: t('ui.noteCaution') }))
 const blocks = computed(() => render.blocks(props.source, { headingLevel: props.headingLevel, names: props.names, streaming: props.streaming, notes: notes.value }))
-const { copies, onClick, onKeydown } = useFinish(root, {
+const { copies, onClick } = useFinish(root, {
   blocks: () => blocks.value,
   editable: () => props.editable === true,
   task: (index, done) => emit('task', index, done),
@@ -52,7 +52,7 @@ export type { MarkdownPicture } from './finish'
 </script>
 
 <template>
-  <div ref="root" class="ui-markdown" @click="onClick" @keydown="onKeydown">
+  <div ref="root" class="ui-markdown" :aria-busy="streaming || undefined" @click="onClick">
     <div v-for="(html, index) in blocks" :key="index" class="ui-markdown__block" v-html="html" />
     <Teleport v-for="{ key, place, code } in copies" :key="key" :to="place"><CopyButton :value="code" :label="t('ui.copyCode')" icon-only /></Teleport>
   </div>

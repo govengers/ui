@@ -24,6 +24,7 @@ test('what is drawn as a box is what is ticked, however odd the text', () => {
   const odd = [
     text, '- - [ ] in a list\n- [ ] after', 'Text\n\n    - [ ] an example\n\n- [ ] one', '> - [ ] quoted\n>   - [x] deeper\n\n- [ ] out', '<div>\n- [ ] raw\n</div>\n\n- [ ] one',
     '- [ ] `[x]` and [x]\n- [ ] [ ]\n- [x] two', '- [ ]\n- [ ] b', '* [ ] a\n+ [X] b\n1) [ ] c', '- a\n\n  [ ] no\n- [ ] yes', '~~~\n- [ ] a\n```\n- [ ] b\n~~~\n- [ ] c', '- [ ] a\r\n- [x] b\r\n',
+    '> [!TIP]\n> 2. [ ] Review\n\n- [ ] Ship', '> [!NOTE]\n> - [ ] in a note\n> - [x] too\n\n- [ ] after',
     Array.from({ length: 70 }, (_, at) => `- [${at % 3 ? ' ' : 'x'}] task ${at}`).join('\n'),
   ]
   for (const source of odd) {

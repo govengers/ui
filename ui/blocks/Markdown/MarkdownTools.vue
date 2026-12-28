@@ -17,6 +17,8 @@ const props = defineProps<{
   pictures?: boolean | undefined
   /** In the small editor the preview is a button here; undefined: it has a tab of its own. */
   preview?: boolean | undefined
+  /** The five a reply needs, so that they all fit on a phone. */
+  few?: boolean | undefined
 }>()
 const emit = defineEmits<{ format: [kind: Format]; picture: []; preview: []; leave: [] }>()
 
@@ -41,7 +43,8 @@ const formats: { name: Format; icon: IconName; label: string; key?: string }[] =
   { name: 'numbers', icon: 'list-ordered', label: 'ui.numberedList' },
   { name: 'tasks', icon: 'list-checks', label: 'ui.taskList' },
 ]
-const marks = computed((): Tool[] => (props.preview ? [] : formats.map((tool) => ({ ...tool, ...(tool.name === 'link' ? {} : { pressed: props.active.has(tool.name) }), act: () => emit('format', tool.name) }))))
+const inReply: readonly Format[] = ['bold', 'italic', 'link', 'code', 'bullets']
+const marks = computed((): Tool[] => (props.preview ? [] : formats.filter(({ name }) => !props.few || inReply.includes(name)).map((tool) => ({ ...tool, ...(tool.name === 'link' ? {} : { pressed: props.active.has(tool.name) }), act: () => emit('format', tool.name) }))))
 const others = computed((): Tool[] => [
   ...(props.pictures && !props.preview ? [{ name: 'picture' as const, icon: 'image' as const, label: 'ui.insertImage', act: () => emit('picture') }] : []),
   ...(props.preview === undefined ? [] : [{ name: 'preview' as const, icon: 'eye' as const, label: 'ui.preview', pressed: props.preview, act: () => emit('preview') }]),

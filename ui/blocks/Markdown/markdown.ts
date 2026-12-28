@@ -5,7 +5,7 @@
 import createPurifier, { type WindowLike } from 'dompurify'
 import { Marked, type Token, type Tokens } from 'marked'
 import { icons } from '../../Icon/icons'
-import { closeTail } from './tail'
+import { closeTail, unfinishedCode } from './tail'
 import { reading } from './tasks'
 
 const escapes: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
@@ -72,7 +72,7 @@ function foreignHost(href: string, origin: string): string | undefined {
   }
 }
 
-const icon = (name: keyof typeof icons): string => `<svg class="ui-markdown__icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`
+export const icon = (name: keyof typeof icons): string => `<svg class="ui-markdown__icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`
 
 /** What character references stand for: marked hands them on as they were written, the browser reads them. */
 function createDecoder(document: Document): (text: string) => string {
@@ -96,23 +96,19 @@ function createParser(origin: string, options: MarkdownRendererOptions, decode: 
   const plain = (tokens: readonly Token[] | undefined): string => (tokens ?? []).map((token) => ('tokens' in token && token.tokens ? plain(token.tokens) : 'text' in token ? decode(String(token.text)) : '')).join('')
   let text: MarkdownText = {}
   let shift = 0
+  /** An @ at the beginning of a word: `git@tom:archive` is an address and means nobody. */
+  const mentions = (html: string): string => (text.names === undefined ? html : html.replace(/(^|[^\p{L}\p{N}._@/-])@([\p{L}\p{N}._-]*[\p{L}\p{N}])/gu, (all, before: string, name: string) =>
+    (Object.hasOwn(text.names!, name) ? `${before}<span class="ui-markdown__mention">@${escapeHtml(text.names![name]!)}</span>` : all)))
   // A dedicated instance: the module singleton can answer a Promise once an async extension is
   // registered anywhere in the app, and v-html then shows "[object Promise]".
   const parser = new Marked(reading)
   parser.use({
-    extensions: [{
-      name: 'mention',
-      level: 'inline',
-      start: (source) => (text.names ? source.search(/@/) : -1),
-      tokenizer(source) {
-        const match = text.names && /^@([\p{L}\p{N}._-]*[\p{L}\p{N}])/u.exec(source)
-        const name = match && Object.hasOwn(text.names!, match[1]!) ? text.names![match[1]!] : undefined
-        return name === undefined ? undefined : { type: 'mention', raw: match![0], text: name }
-      },
-      renderer: (token) => `<span class="ui-markdown__mention">@${escapeHtml(String(token['text']))}</span>`,
-    }],
     renderer: {
       html: ({ text }) => escapeHtml(text),
+      text(token) {
+        if ('tokens' in token && token.tokens) return this.parser.parseInline(token.tokens)
+        return mentions('escaped' in token && token.escaped ? token.text : escapeHtml(token.text))
+      },
       heading({ tokens, depth }) {
         const level = Math.min(6, Math.max(1, depth + shift))
         return `<h${level} data-rank="${depth + shift - (text.headingLevel ?? 3) + 1}">${this.parser.parseInline(tokens)}</h${level}>\n`
@@ -124,7 +120,8 @@ function createParser(origin: string, options: MarkdownRendererOptions, decode: 
         // A text that names another address than the link has says where it really goes.
         const claims = /^(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,})(?:[/?#]|$)/i.exec(words.trim())?.[1]
         const real = host && claims && !same(claims, host) ? ` <span class="ui-markdown__host">(${escapeHtml(host)})</span>` : ''
-        const said = title ? decode(title) : host
+        // Where it goes comes before what its author says about it.
+        const said = host || (title ? decode(title) : undefined)
         return `<a href="${escapeHtml(href)}"${said ? ` title="${escapeHtml(said)}"` : ''}>${inner}${host ? icon('external-link') : ''}</a>${real}`
       },
       image({ href: written, title, text }) {
@@ -134,10 +131,13 @@ function createParser(origin: string, options: MarkdownRendererOptions, decode: 
         return `<span class="ui-markdown__blocked">${icon('image')}${escapeHtml(words)}${host ? ` (${escapeHtml(host)})` : ''}</span>`
       },
       blockquote({ tokens, text: words }) {
-        const [mark, name] = /^\s*\[!(\w+)\][ \t]*(?:\n|$)/.exec(words) ?? []
+        const name = /^\s*\[!(\w+)\][ \t]*(?:\n|$)/.exec(words)?.[1]
         const kind = noteKinds.find((each) => each === name?.toLowerCase())
-        if (mark === undefined || kind === undefined) return `<blockquote>${this.parser.parse(tokens)}</blockquote>\n`
-        const inner = this.parser.parse(parser.lexer(words.slice(mark.length)))
+        const [lead, ...rest] = tokens as [Tokens.Paragraph, ...Token[]]
+        if (kind === undefined || lead.type !== 'paragraph') return `<blockquote>${this.parser.parse(tokens)}</blockquote>\n`
+        // Read as it stands, without its first line: read anew, `2. [ ]` under it would become a task that `setTask` does not know.
+        const line = lead.tokens.findIndex(({ type }) => type === 'br')
+        const inner = `${line < 0 ? '' : `<p>${this.parser.parseInline(lead.tokens.slice(line + 1))}</p>\n`}${this.parser.parse(rest)}`
         return `<div class="ui-markdown__note" data-kind="${kind}">${icon(noteSigns[kind])}<div><p class="ui-markdown__note-name">${escapeHtml(text.notes?.[kind] ?? kind)}</p>${inner}</div></div>\n`
       },
       code({ text: code, lang }) {
@@ -169,7 +169,10 @@ function createParser(origin: string, options: MarkdownRendererOptions, decode: 
     let highest = 7
     parser.walkTokens(tokens, (token) => { if (token.type === 'heading') highest = Math.min(highest, (token as Tokens.Heading).depth) })
     shift = highest === 7 ? 0 : (wanted.headingLevel ?? 3) - highest
-    return tokens.filter((token) => token.type !== 'space' && token.type !== 'def').map((token) => parser.parser([token]))
+    const blocks = tokens.filter((token) => token.type !== 'space' && token.type !== 'def').map((token) => parser.parser([token]).trim())
+    // Half a command is not one to copy: its button comes with its last line.
+    if (wanted.streaming && unfinishedCode(source)) blocks.push(blocks.pop()!.replace(/<span class="ui-markdown__copy"><\/span>(?![^]*ui-markdown__copy)/, ''))
+    return blocks
   }
 }
 

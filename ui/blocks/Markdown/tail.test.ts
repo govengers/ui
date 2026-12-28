@@ -61,13 +61,13 @@ test('a line that is only a mark so far waits: it would be a heading, an empty d
   })
 })
 
-test('a table waits until the line under its head is complete; then a cell closes its own marks', () => {
+test('a table comes row by row, each once it is whole, and its head with the first of them', () => {
   all({
     'Here:\n\n| a | b |': 'Here:\n\n',
     'Here:\n\n| a | b |\n|---|--': 'Here:\n\n',
     'Here:\n| a | b |\n|---|--': 'Here:\n',
-    'Here:\n\n| a | b |\n|---|---|\n| c': 'Here:\n\n| a | b |\n|---|---|\n| c',
-    '| a | b |\n|---|---|\n| **c** | **d': '| a | b |\n|---|---|\n| **c** | **d**',
+    'Here:\n\n| a | b |\n|---|---|\n| c | 1,': 'Here:\n\n',
+    'Here:\n\n| a | b |\n|---|---|\n| c | 1,240 |\n| d | 9': 'Here:\n\n| a | b |\n|---|---|\n| c | 1,240 |\n',
   })
 })
 
