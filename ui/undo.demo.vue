@@ -9,7 +9,6 @@ import Switch from './Switch/Switch.vue'
 import Toast from './Toast/Toast.vue'
 import { useChanged } from './changed'
 import { formatCurrency, formatDate } from './format'
-import { ariaKeys } from './shortcuts'
 import { provideUndo, together } from './undo'
 
 const { t, locale } = useI18n()
@@ -40,9 +39,11 @@ async function save(receipt: Receipt, archived: boolean) {
 const { change, undo, redo, undoable, redoable } = provideUndo()
 function archive(...these: Receipt[]) {
   chosen.value = chosen.value.filter((id) => !these.some((receipt) => receipt.id === id))
+  const what = these.length === 1 ? these[0]!.shop : `${these.length} receipts`
   return change({
-    text: these.length === 1 ? `${these[0]!.shop} archived` : `${these.length} receipts archived`,
-    undone: these.length === 1 ? `${these[0]!.shop} is back in the list` : `${these.length} receipts are back in the list`,
+    text: `${what} archived`,
+    undone: `${what} ${these.length === 1 ? 'is' : 'are'} back in the list`,
+    failed: `${what} could not be archived`,
     ...together(these, (receipt) => save(receipt, true), (receipt) => save(receipt, false)),
   })
 }
@@ -55,9 +56,10 @@ function archive(...these: Receipt[]) {
       <Button data-action="archiveReceipts" :disabled="chosen.length === 0" @click="archive(...open.filter((receipt) => chosen.includes(receipt.id)))">
         <template #icon><Icon name="archive" /></template>{{ chosen.length > 1 ? `Archive ${chosen.length} receipts` : 'Archive' }}
       </Button>
+      <Switch v-model="down" class="server" label="The server is down" />
       <span class="history">
-        <Button variant="ghost" :label="undoable ? t('ui.undoOf', { change: undoable }) : t('ui.undo')" :disabled="!undoable" :aria-keyshortcuts="ariaKeys('mod+z')" @click="undo"><template #icon><Icon name="undo-2" /></template></Button>
-        <Button variant="ghost" :label="redoable ? t('ui.redoOf', { change: redoable }) : t('ui.redo')" :disabled="!redoable" :aria-keyshortcuts="ariaKeys('mod+shift+z')" @click="redo"><template #icon><Icon name="redo-2" /></template></Button>
+        <Button variant="ghost" :label="undoable ? t('ui.undoOf', { change: undoable }) : t('ui.undo')" keys="mod+z" :disabled="!undoable" @click="undo"><template #icon><Icon name="undo-2" /></template></Button>
+        <Button variant="ghost" :label="redoable ? t('ui.redoOf', { change: redoable }) : t('ui.redo')" keys="mod+shift+z" :disabled="!redoable" @click="redo"><template #icon><Icon name="redo-2" /></template></Button>
       </span>
     </div>
     <TransitionGroup tag="ul" name="ui-list" class="receipts">
@@ -70,18 +72,14 @@ function archive(...these: Receipt[]) {
     </TransitionGroup>
     <p class="total"><span>{{ open.length === 1 ? '1 receipt' : `${open.length} receipts` }}</span><strong><span :class="{ 'ui-changed': changed }">{{ formatCurrency(total, locale, 'EUR') }}</span></strong></p>
     <p class="muted keys"><Kbd keys="mod+z" /> takes back, <Kbd keys="mod+shift+z" /> does again. Several at once are one step.</p>
-  </section>
-  <section>
-    <h2>When the server does not answer</h2>
-    <Switch v-model="down" label="The server is down" />
     <Toast />
   </section>
 </template>
 
 <style scoped>
 .tools, .receipts, .total { max-width: 46rem; }
-.tools { display: flex; justify-content: space-between; margin-block-end: var(--ui-space-2); }
-.history { display: inline-flex; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); margin-block-end: var(--ui-space-2); }
+.history { display: inline-flex; margin-inline-start: auto; }
 .receipts { position: relative; margin: 0; padding: 0; list-style: none; border-block: var(--ui-border-width) solid var(--ui-divider); }
 .receipt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--ui-space-3); width: 100%; padding-block: var(--ui-space-2); }
 .receipt + .receipt { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
@@ -89,4 +87,5 @@ function archive(...these: Receipt[]) {
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .total { display: flex; justify-content: space-between; margin-block: var(--ui-space-3); }
 @media (hover: none) { .keys { display: none; } }
+@media (max-width: 40rem) { .server { order: 1; flex-basis: 100%; } }
 </style>

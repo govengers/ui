@@ -183,6 +183,26 @@ describe('a press means what stood there when it was pressed', () => {
     await settle(2)
     expect([archived.value, calls.includes('back slow'), history.undoable.value]).toEqual([[], false, 'slow'])
   })
+  test('the last thing done is meant, also when one before it still takes its time; its answer changes neither that nor the offer', async () => {
+    const { history, put, calls, archived, offer } = app()
+    const { went, answer } = slow(history, calls)
+    await put('R-2')
+    answer()
+    await went
+    expect(offer().map(([message]) => message)).toEqual(['R-2 archived'])
+    await history.undo()
+    expect([archived.value, calls.includes('back slow'), history.undoable.value]).toEqual([[], false, 'slow'])
+    await history.undo()
+    expect(calls.at(-1)).toBe('back slow')
+  })
+  test('taken back and done again in one go: the second key waits for the first', async () => {
+    const { put, calls, archived, press } = app()
+    await put('R-1')
+    key(document.body, 'z', { ctrlKey: true })
+    expect(key(document.body, 'Z', { ctrlKey: true, shiftKey: true }).defaultPrevented).toBe(true)
+    await press('F9')
+    expect([archived.value, calls]).toEqual([['R-1'], ['archive R-1', 'restore R-1', 'archive R-1']])
+  })
   test('done again and then taken back, pressed one after the other at once', async () => {
     const { history, put, calls } = app()
     await put('R-1')
@@ -256,6 +276,25 @@ describe('many at once', () => {
     await history.redo()
     expect(archived.value).toEqual(['R-1', 'R-2'])
   })
+  test('of which only a part stands: taken back it is over, and not done again as a whole', async () => {
+    const { history, archive, restore, archived, offer } = app()
+    const act = (id: string) => (id === 'R-2' ? Promise.reject(refusal('R-2 is locked.')) : archive(id))
+    let stuck = true
+    const takeBack = (id: string) => (id === 'R-3' && stuck ? Promise.reject(refusal('Not now.')) : restore(id))
+    expect(await history.change({ text: '3 receipts archived', ...together(['R-1', 'R-2', 'R-3'], act, takeBack) })).toBe(false)
+    expect([archived.value, history.undoable.value]).toEqual([['R-3'], 'Only 1 of 3 done: “3 receipts archived”'])
+    stuck = false
+    await history.undo()
+    expect([archived.value, history.undoable.value, history.redoable.value]).toEqual([[], undefined, undefined])
+    expect(offer()).toEqual([['Undone. Nothing is left of “3 receipts archived”', undefined, 'neutral', 10_000]])
+  })
+  test('one that is refused on the way back does not hold up the others', async () => {
+    const { history, archive, restore, archived, offer } = app()
+    await history.change({ text: '3 receipts archived', ...together(['R-1', 'R-2', 'R-3'], archive, (id) => (id === 'R-2' ? Promise.reject(refusal('R-2 is booked.')) : restore(id))) })
+    await history.undo()
+    expect([archived.value, history.undoable.value]).toEqual([['R-2'], undefined])
+    expect(offer()).toEqual([['Only 2 of 3 undone: “3 receipts archived” R-2 is booked.', undefined, 'danger', Infinity]])
+  })
   test('go on where the way back stopped', async () => {
     const { history, archive, restore, archived } = app()
     let fail = true
@@ -281,6 +320,11 @@ describe('when it fails', () => {
     toasts[0]!.action!.run()
     await settle(2)
     expect([archived.value, history.undoable.value]).toEqual([['R-1'], 'R-1 archived'])
+  })
+  test('says it in words of its own', async () => {
+    const { history, offer } = app()
+    await history.change({ text: 'R-1 archived', failed: 'R-1 could not be archived', do: () => Promise.reject(refusal('It is locked.')), undo: () => undefined })
+    expect(offer()[0]![0]).toBe('R-1 could not be archived It is locked.')
   })
   test('whose text comes with the answer says only the reason when there is none', async () => {
     const { history, offer } = app()
@@ -349,6 +393,18 @@ describe('the keys', () => {
     await press('z')
     expect(archived.value).toEqual([])
   })
+  test('in the same dialog, opened again for another record, nothing of the time before', async () => {
+    const { history, archived, put, press, open, view } = app()
+    open.value = true
+    await settle(2)
+    await put('R-1')
+    open.value = false
+    await settle(2)
+    open.value = true
+    await settle(2)
+    await press('z', {}, view.root.querySelector('dialog')!)
+    expect([archived.value, history.undoable.value]).toEqual([['R-1'], undefined])
+  })
 })
 
 test('the way back takes what the way there answered, or it does not compile', async () => {
@@ -377,6 +433,20 @@ test('what was on its way when it was cleared stays out of the new history', asy
   arrive()
   expect(await late).toBe(true)
   expect([archived.value, history.undoable.value, toasts.length]).toEqual([['R-1'], undefined, 0])
+})
+
+test('what fails after it was cleared is said, and not offered again; nobody waits for it', async () => {
+  const { history, put, archived, offer } = app()
+  let refuse!: (failure: Error) => void
+  const late = history.change({ text: 'late', do: () => new Promise((_, reject) => (refuse = reject)), undo: () => undefined })
+  void history.undo()
+  history.clear()
+  await put('R-1')
+  await history.undo()
+  expect(archived.value).toEqual([])
+  refuse(new NetworkError('gone'))
+  expect(await late).toBe(false)
+  expect(offer().map(([message, action]) => [message, action])).toEqual([['Not done: “late” The server did not answer. Check the connection and try again.', undefined]])
 })
 
 test('goes with its application: no offer, no keys, nothing said later', async () => {
