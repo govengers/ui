@@ -50,8 +50,8 @@ export interface Field {
   value: string
   /** The block on the page it was read from (papers/types.ts). */
   anchor: string | null
-  /** Why a person has to look at it. */
-  unsure?: string
+  /** Why a person has to look at it: the print is hard to read there. */
+  unsure?: 'faint'
 }
 export type FieldKey = 'supplier' | 'amount' | 'discount' | 'discountUntil' | 'payBy' | 'order' | 'number' | 'period' | 'landlord' | 'rent' | 'rentBefore' | 'term' | 'notice' | 'customer' | 'places' | 'object' | 'inspected' | 'nextInspection' | 'area' | 'valid' | 'insurer' | 'premium' | 'sender' | 'year'
 

@@ -27,9 +27,9 @@ export const activity: Activity[] = [
   { id: 'activity-1', document: 'DOC-0412', by: 'ines', at: at('2026-11-18 14:40'), what: 'tagged', to: 'Original on paper' },
 ]
 export const notifications = (find: (paper: string) => Id): Notification[] => [
-  { id: 'notification-1', title: 'Henrik Aldag approved the lease Ostertor', body: 'Roof work only with our consent, that is in now.', route: '/desk?item=DOC-0412', createdAt: at('2027-01-11 08:35'), readAt: null },
+  { id: 'notification-1', title: 'Henrik Aldag approved the lease Ostertor', body: 'Roof work only with our consent, that is in now.', route: '/desk?doc=DOC-0412', createdAt: at('2027-01-11 08:35'), readAt: null },
   { id: 'notification-2', title: 'Brunnhuber Eiskrem opened the temperature logs of December', body: null, route: null, createdAt: at('2027-01-12 08:12'), readAt: null },
-  { id: 'notification-3', title: 'The storage agreement Delwick is overdue since yesterday', body: 'It waits for Henrik Aldag.', route: `/documents/${find('storage:delwick-2027')}`, createdAt: at('2027-01-12 07:00'), readAt: at('2027-01-12 09:06') },
+  { id: 'notification-3', title: 'The storage agreement Delwick is overdue since yesterday', body: 'It waits for Henrik Aldag.', route: null, createdAt: at('2027-01-12 07:00'), readAt: at('2027-01-12 09:06') },
 ]
 /** What a document can be tagged with; a person may add to it. */
 export const tagNames = ['Refrigeration', 'Energy', 'Forklifts', 'Ammonia', 'Audit 2026', 'Original on paper', 'Claim 2020'] as const

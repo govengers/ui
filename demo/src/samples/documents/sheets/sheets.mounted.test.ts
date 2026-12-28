@@ -30,6 +30,6 @@ test.each([
 
 test('a mark follows the block it is told', () => {
   const [sheet] = sheetsOf('overhaul')
-  const { root } = mount(Sheet, () => ({ sheet, marked: 'line-4' }))
+  const { root } = mount(Sheet, () => ({ sheet, marked: ['line-4'] }))
   expect([...root.querySelectorAll('[data-marked]')].map((element) => element.getAttribute('data-block'))).toEqual(['line-4'])
 })

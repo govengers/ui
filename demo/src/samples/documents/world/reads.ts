@@ -10,7 +10,7 @@ import { changesBetween, type Change } from '../rules/compare'
 import { classOf, isDue, keepUntil, nextDue, retentionClasses } from '../rules/retention'
 import { hasWords, matches, passagesOf, wordsOf, type Passage } from '../rules/search'
 import { historyOf, type HistoryEntry } from './history'
-import { showDocument, showRoute, today, visible, type Context, type Shown, type ShownDocument, type ShownRoute, type ShownShare } from './shown'
+import { customersOf, showDocument, showRoute, today, visible, type Context, type Shown, type ShownDocument, type ShownRoute, type ShownShare } from './shown'
 
 const { read } = worldOf<Tables, Shown>()
 
@@ -28,6 +28,8 @@ export interface DeskData {
   items: DeskItem[]
   /** Who has the most open approvals beside the person: what an empty desk can point at. */
   next: { person: Person; count: number } | null
+  /** The companies that rent places: their contracts have a folder of their own. */
+  customers: Id[]
 }
 /** To approve first, by date; then the post in the order it came. */
 export function deskRows({ tables, user }: Context): { approve: Route[]; file: Id[] } {
@@ -88,7 +90,7 @@ export const reads = {
     const open = new Map<Id, number>()
     for (const each of tables.routes.filter(isOpen)) for (const person of waitingFor(each)) if (person !== user) open.set(person, (open.get(person) ?? 0) + 1)
     const [next] = [...open].sort(([, one], [, other]) => other - one)
-    return { items: [...approve.map((asked) => item(asked.document, asked)), ...file.map((id) => item(id, null))], next: next === undefined ? null : { person: personOf(next[0]), count: next[1] } }
+    return { items: [...approve.map((asked) => item(asked.document, asked)), ...file.map((id) => item(id, null))], next: next === undefined ? null : { person: personOf(next[0]), count: next[1] }, customers: customersOf(tables) }
   }),
   folders: read(({ tables, user }): FolderRow[] => {
     const own = new Map<Id, number>()

@@ -110,6 +110,8 @@ export function showShare({ tables, clock }: Context): (share: Share) => ShownSh
   })
 }
 
+export const customersOf = ({ documents }: Readonly<Tables>): Id[] => [...new Set(documents.filter(({ folder, partner }) => folder === 'contracts-customers' && partner !== null).map(({ partner }) => partner!))]
+
 /** Documents a person can see: not in the trash, in a folder that is open to them, or on the desk. */
 export function visible(context: Context): ShownDocument[] {
   const { tables, user } = context

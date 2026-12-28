@@ -1,0 +1,55 @@
+# Aktenried: the archive of a cold storage company
+
+683 documents that open as drawn pages, a desk that decides what waits, and the rules a paper archive
+runs by. `index.ts` puts it together; this page says where a new view finds what it needs.
+
+## Where things live
+
+| Folder | What | A view asks it for |
+|--------|------|--------------------|
+| `model/` | the rows as types, people, companies, folders, the fields of a document, days | `types.ts`, `askedFields`, `pathText`, `partnerOf`, `me` |
+| `papers/` | what is printed, as data | `sheetsOf(paper)`: the pages; `textOf(paper)`: their blocks with page and id |
+| `seed/` | the 683 documents, routes, shares, searches | nothing: it is the server's |
+| `rules/` | keeping, approving, comparing, checking, finding; pure functions | `whyKept`, `changesBetween`, `passagesOf`, `stepsOfInvoice` |
+| `world/` | the server: tables, reads, calls, uploads, refusals | `live.<read>`, `calls.<name>`, `uploads.uploadDocument`, the types of what they answer |
+| `sheets/` | one component for each kind of page, each sender with its own letterhead | `Sheet.vue`: one page at any width, `marked`, `pointed` |
+| `parts/` | what several views share | below |
+| `messages/` | one file for each view, English and German side by side | `messages/index.ts` lists them |
+| `desk/` | the first view, and the pattern for the others | |
+
+## State and commands
+
+- **Reading.** `useLive(live.desk)`, `useLive(live.document, () => ({ id }))`, `useLiveList(live.documents, ...)`.
+  Whatever is computed (counts, what is due, whose turn it is) is computed by the read in `world/reads.ts` and
+  arrives again after every change. A view adds up nothing.
+- **Changing.** `useCommand().run({ text, call, params, body })`: sends one call, says what happened in a toast with
+  Undo, and turns a refusal into its sentence. Inside a form: `onFailure: 'throw'` and `useSubmit` around it.
+- **Refusals.** The reasons are in `world/refuse.ts`, their sentences in `messages/refused.ts`. A new reason
+  does not compile without both languages.
+- **What is open is in the address**: `desk/address.ts` reads and writes it. `look`, `theme`, `density`, `show`, `story`,
+  `still` and `bare` belong to the bar.
+- **States.** `?show=loading|empty|error|slow|refuse` is answered by the server for every view.
+
+## Shared parts
+
+| Part | What |
+|------|------|
+| `words.ts`, `useWords()` | money, days, "yesterday, 15:42", "Due Friday", people ("You"), the value of a field. No view formats by itself |
+| `marks.ts` | one icon, tone and word for each state, step and type |
+| `parts/PagePane.vue` | the pages of a document with zoom, page keys and text; shows what `place.ts` points at |
+| `parts/place.ts` | `providePlace()` in the view, `usePlace()` in what stands beside the page: `point(block)`, `show(block)` |
+| `parts/PageThumb.vue` | the first page in small, for rows and previews |
+| `parts/OtherDocument.vue` | another document in a panel; with `against` two side by side |
+| `parts/RoutePeople.vue` | who has decided, whose turn it is, who comes next |
+| `parts/panes.ts`, `useRoom(box)` | `wide`, `medium` or `narrow`, by the width of the box and never of the window |
+| `parts/useUpload.ts` | choosing and dropping files |
+| `shell/covered.ts` | true while something fills a phone: the areas at the bottom make room |
+
+## A new view
+
+1. `messages/<view>.ts`, and its line in `messages/index.ts`.
+2. `<view>/<View>View.vue` with one `Page` as its root and a `data-page`.
+3. A route in `index.ts`, and the entry in `navigation` when it is an area. Until then nothing links to it: a test
+   checks that every notification leads to a view that exists.
+4. `<view>/<view>.mounted.test.ts`: `openSample('documents', '/<path>')` from `../../testing`. Rules and calls alone are
+   quicker with `openArchive()` from `testing.ts`.

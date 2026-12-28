@@ -5,16 +5,14 @@ import { plusDays } from '../../model/time'
 import { withValues } from '../../model/fields'
 import { mayOpen, pathText } from '../../model/folders'
 import { recognise, usualFolder } from '../../rules/recognise'
-import { stepsOf } from '../../rules/approval'
+import { stepsOfInvoice } from '../../rules/approval'
 import { refuse } from '../refuse'
-import { today, type Context } from '../shown'
+import { customersOf, today } from '../shown'
 import { aDay, call, newDocument, upload } from './shared'
 
 const documentType = { problem: (value: unknown) => ((documentTypes as readonly unknown[]).includes(value) ? undefined : 'must be one of the document types') } as { problem(value: unknown): string | undefined; readonly type?: DocumentType }
 /** Reading a file takes a moment. */
 const readingTime = 1500
-
-export const customersOf = ({ tables }: Context): string[] => [...new Set(tables.documents.filter(({ folder, partner }) => folder === 'contracts-customers' && partner !== null).map(({ partner }) => partner!))]
 
 export const postCalls = {
   /** Files a document from the desk with what the form says; an invoice begins its route. */
@@ -34,8 +32,7 @@ export const postCalls = {
       }
       context.update('documents', id, patch)
       context.insert('activity', { id: context.id(), document: id, by: context.user, at: context.now(), what: 'filed', to: pathText(context.tables.folders, folder) })
-      // Accounting looks first, then administration; from 10,000 EUR also the management.
-      if (asked) context.insert('routes', { id: context.id(), document: id, version: document.version, askedBy: context.user, at: context.now(), due: plusDays(today(context), 10), message: '', steps: stepsOf(['jonas', 'ines', ...((amount ?? 0) >= 1_000_000 ? ['marta'] : [])]), state: 'open', since: context.now(), finishedAt: null, remindedAt: null })
+      if (asked) context.insert('routes', { id: context.id(), document: id, version: document.version, askedBy: context.user, at: context.now(), due: plusDays(today(context), 10), message: '', steps: stepsOfInvoice(amount ?? 0), state: 'open', since: context.now(), finishedAt: null, remindedAt: null })
       return { document: id, folder, path: pathText(context.tables.folders, folder) }
     },
   }),
@@ -53,7 +50,7 @@ export const postUploads = {
       if (folder !== undefined && !mayOpen(context.tables.folders, folder, context.user)) refuse('locked', { folder: context.get('folders', folder).name })
       const row = newDocument(context, { title: known.title, source: 'upload', state: folder === undefined ? 'reading' : 'draft', folder: folder ?? null, ...(folder === undefined ? {} : { type: known.type, partner: known.partner, date: known.date ?? today(context) }) }, { size: file.size, file: { name: file.name, type: file.type, url: file.url } })
       if (folder === undefined) context.after(readingTime, () => {
-        context.update('documents', row.id, { state: 'incoming', type: known.type, partner: known.partner, date: known.date, suggestedFolder: usualFolder(known.type, known.partner, known.date, customersOf(context)) })
+        context.update('documents', row.id, { state: 'incoming', type: known.type, partner: known.partner, date: known.date, suggestedFolder: usualFolder(known.type, known.partner, known.date, customersOf(context.tables)) })
       })
       return { id: row.id, title: row.title }
     },

@@ -41,7 +41,7 @@ export const desk = (): Given[] => [
   { id: 'DOC-1191', title: 'Photo of a letter', paper: 'letter-photo:charges:tessmer:2026-12-29', state: 'incoming', date: null, source: 'scan', arrivedAt: at('2027-01-12 08:31') },
   {
     id: 'DOC-1192', title: 'Receiver B2, inspection January 2027', paper: 'inspection:B2:2027-01-08', type: 'inspection', state: 'incoming', partner: 'eckwardt', date: '2027-01-08', source: 'scan', tags: ['Ammonia'], arrivedAt: at('2027-01-12 08:32'), suggestedFolder: 'nordhafen',
-    fields: [field('object', 'Receiver B2', 'object'), field('inspected', '2027-01-08', 'inspected'), field('nextInspection', nextInspection('2027-01-08'), 'next', 'Read as 2029, the scan is faint. Please check.')],
+    fields: [field('object', 'Receiver B2', 'object'), field('inspected', '2027-01-08', 'inspected'), field('nextInspection', nextInspection('2027-01-08'), 'next', 'faint')],
   },
   { id: 'DOC-1193', title: 'Forklift lease January 2027', paper: 'forklift-scan:2027-01', type: 'invoice', state: 'incoming', partner: 'quandel', date: '2027-01-04', amount: grossOf('forklift-scan:2027-01'), source: 'scan', arrivedAt: at('2027-01-12 08:34'), suggestedFolder: 'invoices-2027', duplicateOf: 'DOC-1186', fields: readFrom('forklift-scan:2027-01', 'quandel', '2027-01-29') },
 ]

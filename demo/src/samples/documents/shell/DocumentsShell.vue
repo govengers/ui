@@ -1,0 +1,76 @@
+<script setup lang="ts">
+// The shell of the archive: search over everything, news, whoever is signed in and what belongs to
+// them.
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { useLive } from '@/api/vue'
+import type { Account } from '../../../../../ui/AppShell/AppShell.vue'
+import Button from '../../../../../ui/Button/Button.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
+import CommandPalette from '../../../../../ui/blocks/CommandPalette/CommandPalette.vue'
+import ConnectionBanner from '../../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
+import NotificationInbox from '../../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
+import { ariaKeys } from '../../../../../ui/shortcuts'
+import { useSample, type SampleNavItem } from '../../sample'
+import SampleShell from '../../SampleShell.vue'
+import { me, personOf } from '../model/people'
+import type { Id } from '../model/types'
+import OtherDocument from '../parts/OtherDocument.vue'
+import PageThumb from '../parts/PageThumb.vue'
+import { useWords } from '../words'
+import { calls, live } from '../world'
+import BrandMark from './BrandMark.vue'
+import { covered } from './covered'
+import { documentGroup, hitOf, onDesk } from './search'
+
+const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
+const { t, locale } = useI18n()
+const router = useRouter()
+const words = useWords()
+const { theme, shortcutsOpen } = useSample()
+
+const waiting = useLive(live.counts)
+const counts = computed(() => ({ desk: waiting.data.value?.desk }))
+
+const searching = ref(false)
+const groups = computed(() => [documentGroup(t('documents.shell.documents'), words.value)])
+const reading = ref(false)
+const chosen = ref<{ id: Id; title: string; marked: string[] }>()
+function go({ id, label }: { id: Id; label: string }): void {
+  const hit = hitOf(id)
+  if (hit !== undefined && onDesk(hit)) return void router.push({ name: 'desk', query: { doc: id } })
+  chosen.value = { id, title: label, marked: hit?.passages.map(({ block }) => block) ?? [] }
+  reading.value = true
+}
+
+const system = matchMedia('(prefers-color-scheme: dark)')
+const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
+const { name } = personOf(me)
+const account = computed<Account>(() => ({ name, detail: props.title, menu: [
+  { label: t(dark.value ? 'documents.shell.light' : 'documents.shell.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
+  { label: t('documents.shell.language'), icon: 'globe', run: () => { locale.value = locale.value === 'de' ? 'en' : 'de' } },
+  { label: t('documents.shell.shortcuts'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
+] }))
+</script>
+
+<template>
+  <SampleShell title="Aktenried" :nav="nav" :counts="counts" :account="account" :tabs="!covered">
+    <template #brand><span class="brand"><BrandMark />Aktenried</span></template>
+    <template #actions>
+      <Button variant="ghost" :label="t('documents.shell.search')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
+      <NotificationInbox :target="live.notifications" :count="live.unread" :mark-read="calls.markNotificationRead" :mark-all-read="calls.markAllNotificationsRead" />
+    </template>
+    <template #banners><ConnectionBanner /></template>
+    <slot />
+  </SampleShell>
+  <CommandPalette v-model:open="searching" :groups="groups" :placeholder="t('documents.shell.search')" @select="go">
+    <template #preview="{ pick }"><PageThumb v-if="hitOf(pick?.id)" class="preview" :document="hitOf(pick!.id)!.document" /></template>
+  </CommandPalette>
+  <OtherDocument v-if="chosen" v-model="reading" :id="chosen.id" :key="chosen.id" :title="chosen.title" :marked="chosen.marked" />
+</template>
+
+<style scoped>
+.brand { display: inline-flex; align-items: center; gap: var(--ui-space-2); font-family: var(--ui-font-display); font-size: var(--ui-text-lg); font-weight: 700; }
+.preview { inline-size: 100%; }
+</style>

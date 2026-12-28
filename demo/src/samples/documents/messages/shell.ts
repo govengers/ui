@@ -1,0 +1,15 @@
+// The frame: areas, search, whoever is signed in.
+export const shell = {
+  en: {
+    nav: { desk: 'Desk' },
+    search: 'Search all documents',
+    documents: 'Documents',
+    dark: 'Dark theme', light: 'Light theme', language: 'Deutsch', shortcuts: 'Keyboard shortcuts',
+  },
+  de: {
+    nav: { desk: 'Eingang' },
+    search: 'Alle Dokumente durchsuchen',
+    documents: 'Dokumente',
+    dark: 'Dunkle Farben', light: 'Helle Farben', language: 'English', shortcuts: 'Tastenkürzel',
+  },
+}

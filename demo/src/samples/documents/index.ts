@@ -1,0 +1,24 @@
+// Aktenried, the archive of a cold storage company. Data in model/, papers/ and seed/, rules in rules/,
+// the server in world/, the drawn pages in sheets/, what several views share in parts/, one folder for
+// each view. README.md says where a view finds what it needs.
+import type { Sample } from '../sample'
+import { company } from './model/people'
+import { messages } from './messages'
+import DocumentsShell from './shell/DocumentsShell.vue'
+import { archive } from './world'
+
+const sample: Sample = {
+  company: company.name,
+  // A view stands here once it is built: the six areas are Desk, Library, Search, Approvals, Retention, Sharing.
+  navigation: (t) => [
+    { name: 'desk', label: t('documents.shell.nav.desk'), icon: 'inbox' },
+  ],
+  routes: [
+    { path: '/', redirect: { name: 'desk' } },
+    { path: '/desk', name: 'desk', component: () => import('./desk/DeskView.vue'), meta: { title: 'documents.shell.nav.desk' } },
+  ],
+  messages,
+  world: archive,
+  shell: DocumentsShell,
+}
+export default sample

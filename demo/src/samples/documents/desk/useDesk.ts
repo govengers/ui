@@ -1,0 +1,95 @@
+// The state of the desk: what waits, what of it is open, what comes next when it is dealt with. What
+// is open is in the address (address.ts); the rows come from the server.
+import { computed, nextTick, onScopeDispose, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useLive, type LiveRead } from '@/api/vue'
+import type { Id } from '../model/types'
+import { live, type DeskData, type DeskItem } from '../world'
+import { addressOf, docOf, halfOf, type Half } from './address'
+
+export interface Desk {
+  read: LiveRead<DeskData>
+  /** Everything that waits. */
+  all: ComputedRef<DeskItem[]>
+  half: ComputedRef<Half>
+  /** Of the half on screen. */
+  items: ComputedRef<DeskItem[]>
+  current: ShallowRef<DeskItem | undefined>
+  /** From 1; 0 when nothing is open. */
+  position: ComputedRef<number>
+  /** What is open was dealt with by somebody else, while it was read. */
+  gone: Ref<boolean>
+  open(id: Id | undefined): void
+  /** Goes on by one, or back; stops at both ends. */
+  step(by: 1 | -1): void
+  /** It left the desk through this person: the next one opens. */
+  decided(id: Id): void
+  /** It is back: it opens again. */
+  undone(id: Id): void
+}
+
+/** `alone`: the pile and a document do not stand side by side, so nothing opens by itself. */
+export function useDesk(alone: () => boolean, arrived: () => void): Desk {
+  const route = useRoute()
+  const router = useRouter()
+  const read = useLive(live.desk)
+  /** Decided here; the server's rows follow a moment later. */
+  const left = ref(new Set<Id>())
+  const all = computed(() => (read.data.value?.items ?? []).filter(({ document }) => !left.value.has(document.id)))
+  const half = computed(() => halfOf(route))
+  const items = computed(() => (half.value === 'all' ? all.value : all.value.filter(({ task }) => task === half.value)))
+  const current = shallowRef<DeskItem>()
+  const gone = ref(false)
+  /** Where the open one stood, for the one that takes its place; the other half begins at its top. */
+  let place = 0
+  watch(half, () => { place = 0 }, { flush: 'sync' })
+
+  const at = (id: Id | undefined): number => items.value.findIndex(({ document }) => document.id === id)
+  const position = computed(() => at(current.value?.document.id) + 1)
+  let here = true
+  onScopeDispose(() => { here = false })
+  /** An undo may come from another page: then nothing here opens. */
+  function open(id: Id | undefined): void {
+    if (here) void router.replace(addressOf(route, { doc: id }))
+  }
+
+  watch([items, () => docOf(route), alone], ([rows, wanted], before) => {
+    if (!here || route.name !== 'desk' || read.data.value === undefined) return
+    const found = rows.find(({ document }) => document.id === wanted)
+    if (found !== undefined) {
+      gone.value = false
+      place = rows.indexOf(found)
+      current.value = found
+      return
+    }
+    // Somebody else took it away while it was being read: it stays until the person goes on.
+    if (wanted !== undefined && wanted === current.value?.document.id && !left.value.has(wanted) && before[1] === wanted && all.value.every(({ document }) => document.id !== wanted)) {
+      gone.value = true
+      return
+    }
+    gone.value = false
+    const next = alone() && wanted === undefined ? undefined : rows[Math.min(place, rows.length - 1)]
+    current.value = next
+    if (next !== undefined) place = rows.indexOf(next)
+  }, { immediate: true })
+
+  return {
+    read, all, half, items, current, position, gone, open,
+    step(by) {
+      const next = items.value[position.value === 0 ? place : position.value - 1 + by]
+      if (next !== undefined) open(next.document.id)
+    },
+    decided(id) {
+      const rows = items.value
+      const index = rows.findIndex(({ document }) => document.id === id)
+      const next = rows[index + 1] ?? rows[index - 1]
+      left.value = new Set([...left.value, id])
+      open(next?.document.id)
+      void nextTick(arrived)
+    },
+    undone(id) {
+      left.value = new Set([...left.value].filter((each) => each !== id))
+      open(id)
+    },
+  }
+}

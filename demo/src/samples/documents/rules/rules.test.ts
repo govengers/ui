@@ -42,7 +42,7 @@ describe('comparing versions', () => {
   test('the instruction has a new assembly point and a new number', () => expect(item('DOC-0988').changes!.list.map(({ heading, after }) => `${heading}: ${after.slice(0, 18)}`)).toEqual(['When the alarm sounds: car park at gate 2', 'Technician on duty: +49 4931 80447-99']))
   test('the same text has no changes, one word is one word', () => {
     expect(changesBetween('instruction:power', 'instruction:power')).toEqual([])
-    expect(differing('until 31 March 2030.', 'until 31 March 2032.')).toEqual({ before: '2030', after: '2032' })
+    expect(differing('until 31 March 2030.', 'until 31 March 2032.')).toEqual({ before: '2030', after: '2032', lead: '31 March', tail: '' })
   })
 })
 

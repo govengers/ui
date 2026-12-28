@@ -1,0 +1,80 @@
+// How the application writes what it knows, in the language on screen: money, days, how long ago,
+// people, the value of a field. Every view takes its words from here.
+import { computed, type ComputedRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { formatCurrency, formatDate, formatTime } from '../../../../ui/format'
+import { useNow } from '../../../../ui/now'
+import { fieldKind } from './model/fields'
+import { partners } from './model/partners'
+import { me } from './model/people'
+import { dayOf, daysBetween } from './model/time'
+import type { Cents, Day, Field, Id, Moment, Person } from './model/types'
+
+export interface Words {
+  money(cents: Cents): string
+  /** As it stands in a field: "12,454.78". */
+  moneyInField(cents: Cents): string
+  day(day: Day): string
+  /** "Friday" within a week, else "Jan 29", with the year when it is another one. */
+  soon(day: Day): string
+  /** "yesterday, 15:42" */
+  since(moment: Moment): string
+  due(day: Day): string
+  late(day: Day): boolean
+  /** The signed-in person is "You". */
+  person(person: Pick<Person, 'id' | 'name'>): string
+  /** "Henrik Aldag, you and Marta Wieczorek", inside a sentence. */
+  people(people: readonly Pick<Person, 'id' | 'name'>[]): string
+  /** A value as people write it: a company's name for its id, a title for a document's. */
+  value(field: Field, names?: Record<Id, string>): string
+}
+
+export function useWords(): ComputedRef<Words> {
+  const { t, locale } = useI18n()
+  const now = useNow('minute')
+  return computed(() => {
+    const lang = locale.value
+    const today = dayOf(now.value.getTime())
+    const noon = (day: Day): Date => new Date(`${day}T12:00`)
+    const relative = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' })
+    const word = (key: string, named: Record<string, unknown> = {}, plural = 1): string => t(`documents.words.${key}`, named, plural)
+    const words: Words = {
+      money: (cents) => formatCurrency(cents / 100, lang, 'EUR'),
+      moneyInField: (cents) => new Intl.NumberFormat(lang, { minimumFractionDigits: 2 }).format(cents / 100),
+      day: (day) => formatDate(noon(day), lang),
+      soon(day) {
+        const away = daysBetween(today, day)
+        if (away > 0 && away < 7) return new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(noon(day))
+        return new Intl.DateTimeFormat(lang, { month: 'short', day: 'numeric', ...(day.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) }).format(noon(day))
+      },
+      since(moment) {
+        const day = dayOf(moment)
+        const away = daysBetween(today, day)
+        return word('at', { day: away > -2 ? relative.format(away, 'day') : words.soon(day), time: formatTime(moment, lang).replace(/\s/g, '\u00a0') })
+      },
+      due(day) {
+        const away = daysBetween(today, day)
+        if (away < 0) return word('due.late', { n: -away }, -away)
+        return away === 0 ? word('due.today') : away === 1 ? word('due.tomorrow') : word('due.on', { day: words.soon(day) })
+      },
+      late: (day) => day < today,
+      person: ({ id, name }) => (id === me ? word('you') : name),
+      people: (people) => new Intl.ListFormat(lang, { type: 'conjunction' }).format(people.map(({ id, name }) => (id === me ? word('youToo') : name))),
+      value({ key, value }, names = {}) {
+        const kind = fieldKind(key)
+        if (kind === 'money') return words.money(Number(value))
+        if (kind === 'day') return words.day(value)
+        if (kind === 'document') return names[value] ?? value
+        return partners.find(({ id }) => id === value)?.name ?? value
+      },
+    }
+    return words
+  })
+}
+
+/** Cents of an amount as people type it, in both notations: "12,454.78", "12.454,78", "935". Undefined when it is none. */
+export function centsOf(text: string): Cents | undefined {
+  const plain = text.replace(/[\s€]|EUR/g, '')
+  const match = /^(\d{1,3}(?:[.,]\d{3})*|\d+)(?:[.,](\d{1,2}))?$/.exec(plain)
+  return match ? Number(match[1]!.replace(/[.,]/g, '')) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : undefined
+}

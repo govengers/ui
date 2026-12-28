@@ -36,6 +36,9 @@
 .sheet__page tr[data-marked] { box-shadow: none; }
 .sheet__page tr[data-marked] > td:first-child { box-shadow: calc(-2 * var(--mm)) 0 0 var(--ui-paper-mark); }
 .sheet__page tr[data-marked] > td:last-child { box-shadow: calc(2 * var(--mm)) 0 0 var(--ui-paper-mark); }
+/* The one somebody points at has a line round it as well: it is found without telling two yellows apart. */
+.sheet__page [data-marked="now"] { outline: calc(1.1 * var(--pt)) solid color-mix(in srgb, var(--ui-paper-mark) 40%, var(--ui-on-paper)); outline-offset: calc(1 * var(--mm)); }
+.sheet__page tr[data-marked="now"] { outline-offset: calc(.4 * var(--mm)); }
 
 /* A scan lies a little askew on grey glass; a photo shows the table and the light of the room. */
 .sheet[data-wear="scan"] { background: #e3e1db; }

@@ -1,6 +1,6 @@
 // A route: people in steps, one or all of a step have to agree, then the next step begins. Sent back
 // it waits for whoever asked. Every function answers a new route and changes nothing.
-import type { Decision, Id, Moment, Route, Step } from '../model/types'
+import type { Cents, Decision, Id, Moment, Route, Step } from '../model/types'
 
 const agreed = ({ rule, people, decisions }: Step): boolean => {
   const approvals = decisions.filter(({ answer }) => answer === 'approved').length
@@ -35,3 +35,8 @@ export function handOver(route: Route, from: Id, to: Id, reason: string, at: Mom
 }
 export const isOpen = ({ state }: Pick<Route, 'state'>): boolean => state === 'open' || state === 'sentBack'
 export const stepsOf = (people: readonly Id[]): Step[] => people.map((person) => ({ people: [person], rule: 'one', decisions: [] }))
+
+/** From this amount on the management decides as well. */
+export const managementFrom: Cents = 1_000_000
+/** Every invoice: accounting looks first, then administration. */
+export const stepsOfInvoice = (amount: Cents): Step[] => stepsOf(['jonas', 'ines', ...(amount >= managementFrom ? ['marta'] : [])])
