@@ -43,4 +43,7 @@ test('back to the list as it was left, on the page of the record', () => {
   expect(backTo('customers', '/customers', 'd')).toBe('/customers')
   // Opened from elsewhere: the list as it was.
   expect(backTo('customers', '/customers', 'z')).toBe('/customers?page=2')
+  // A question in the search, and the place on the page.
+  keepWay('customers', way({ address: '/customers?search=who?&page=2#north' }))
+  expect(backTo('customers', '/customers', 'c')).toBe('/customers?search=who%3F&page=2#north')
 })

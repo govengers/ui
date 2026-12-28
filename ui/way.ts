@@ -66,7 +66,9 @@ export function joined(way: Way, side: 'before' | 'after', read: readonly string
 export function backTo(list: string, usual: string, id?: string): string {
   const way = wayOf(list)
   if (!way) return usual
-  const [path = usual, search = ''] = way.address.split('?')
+  const [address = '', hash] = way.address.split(/#(.*)/s)
+  // At the first question mark: a search may hold others.
+  const [path = '', search = ''] = address.split(/\?(.*)/s)
   const query = new URLSearchParams(search)
   const at = id === undefined ? -1 : way.ids.indexOf(id)
   if (at >= 0 && way.size > 0) {
@@ -76,5 +78,5 @@ export function backTo(list: string, usual: string, id?: string): string {
     if (query.has('item')) query.set('item', id!)
   }
   const text = query.toString()
-  return text === '' ? path : `${path}?${text}`
+  return `${path}${text === '' ? '' : `?${text}`}${hash === undefined ? '' : `#${hash}`}`
 }
