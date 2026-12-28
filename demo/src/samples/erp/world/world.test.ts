@@ -118,7 +118,7 @@ describe('what a change does to the others', () => {
     expect((await read<ShortageDetail>('shortage', { item: 'AC-650' })).orders.reduce((total, order) => total + order.total, 0)).toBe(40_353)
 
     const { body } = await call('applyFixes', { item: 'AC-650', fixes: [{ key: 'transfer' }, { key: 'express' }, { key: 'later' }] })
-    expect(body.effect).toEqual({ onTime: ['SO-4121', 'SO-4125', 'SO-4127', 'SO-4130'], late: [], covered: ['AC-650'], short: [] })
+    expect(body.effect).toEqual({ onTime: ['SO-4121', 'SO-4125', 'SO-4127', 'SO-4130'], late: [], covered: ['AC-650'], short: [], runsOut: [] })
     expect(await read<Overview>('overview')).toMatchObject({ late: { orders: 1, total: 5980 }, holdUps: 3 })
     expect((await read<ShortageRow[]>('shortages')).map((each) => each.item)).not.toContain('AC-650')
     const { purchases, transfers, production } = engine.store.tables

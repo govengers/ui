@@ -1,0 +1,69 @@
+// The way from a button to the server and back: runs a call, says what it did and what that did to
+// the promises, offers Undo, and turns a refusal into the sentence that belongs to it.
+import { useI18n } from 'vue-i18n'
+import { useLiveConnection } from '@/api/vue'
+import { useUndo } from '../../../../ui/undo'
+import { useWords, type Facts } from './words'
+import { calls, live } from './world'
+import type { Done } from './world/calls'
+
+type Name = Exclude<keyof typeof calls, 'undo' | 'markNoticeRead' | 'markAllNoticesRead'>
+
+export interface Send {
+  /** The record it is about; calls without one take none. */
+  id?: string
+  body?: object
+  /** Facts for the message that the answer does not have, and how many, for its plural. */
+  facts?: Facts
+  count?: number
+  /** `throw` for a dialog that says it at its button. */
+  onFailure?: 'toast' | 'throw'
+}
+
+/** `const send = useCommands(); await send('approvePurchase', { id })`: true when it went through. */
+export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
+  const { t } = useI18n()
+  const { change } = useUndo()
+  const words = useWords()
+  const connection = useLiveConnection()
+
+  /** The server refuses with a reason and its facts; everything else stays what it is. */
+  function readable(failure: unknown): unknown {
+    const { reason, ...facts } = (failure as { fields?: Record<string, string> } | null)?.fields ?? {}
+    return reason === undefined ? failure : Object.assign(new Error(words.value.say(`erp.refused.${reason}`, facts)), { status: 409 })
+  }
+
+  async function message(name: Name, { id, facts, count }: Send, { done, effect }: Done): Promise<string> {
+    const { say, list } = words.value
+    const sentences = [say(`erp.done.${name}`, { order: id ?? '', ...done[0]?.data, ...facts }, count)]
+    if (effect.onTime.length > 0) {
+      const { late } = await connection.value.query(live.overview, {})
+      sentences.push(late.orders === 0 ? t('erp.done.allOnTime') : say('erp.done.onTime', { orders: list(effect.onTime) }, effect.onTime.length))
+    }
+    if (effect.late.length > 0) sentences.push(say('erp.done.late', { orders: list(effect.late) }, effect.late.length))
+    if (effect.runsOut.length > 0) sentences.push(say('erp.done.short', { items: list(effect.runsOut) }, effect.runsOut.length))
+    return sentences.join(' ')
+  }
+
+  return (name, given = {}) => {
+    let text = ''
+    const run = connection.value.call.bind(connection.value) as unknown as (call: unknown, parameters: object, body: unknown) => Promise<Done & { undo: string }>
+    return change({
+      // Read once the call has answered: what follows from it is the news.
+      get text() {
+        return text
+      },
+      async do() {
+        try {
+          const answer = await run(calls[name], given.id === undefined ? {} : { id: given.id }, given.body)
+          text = await message(name, given, answer)
+          return answer
+        } catch (failure) {
+          throw readable(failure)
+        }
+      },
+      undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }),
+      onFailure: given.onFailure,
+    })
+  }
+}

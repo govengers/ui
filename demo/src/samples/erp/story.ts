@@ -1,0 +1,18 @@
+// The guided minute (specification, part 6), as far as there are views for it: from five late orders
+// to none. Each builder of a further view adds its steps here.
+import type { Story } from '../sample'
+import { messages } from './messages'
+
+const told = (key: keyof typeof messages.en.erp.story) => (): string => messages[document.documentElement.lang === 'de' ? 'de' : 'en'].erp.story[key]
+
+export const story: Story = {
+  goal: messages.en.erp.story.goal,
+  steps: [
+    { path: '/', target: { selector: '[data-page="shortages"] .ui-page-header' }, say: told('open'), look: true },
+    { target: { selector: '[data-story="pick"]' }, say: told('pick') },
+    { target: { selector: '[data-page="shortages"] [data-action="applyFixes"]' }, say: told('apply') },
+    { target: { selector: '[data-part="CS-125"]' }, say: told('castor') },
+    { target: { selector: '[data-page="shortages"] [data-action="bookReceipt"]' }, say: told('bookIn') },
+    { target: { selector: '[data-page="shortages"] .ui-page-header' }, say: told('end'), look: true },
+  ],
+}

@@ -1,7 +1,7 @@
 // The commands as calls: dates in, dates out, the command's changes written into the tables. Every
 // answer names what was done (for the message about it) and what that did to the promises; the undo
 // token comes from the engine, which notes each row that a call touches.
-import { customers, items, suppliers } from '../data/catalogue'
+import { customers, itemOf, items, suppliers } from '../data/catalogue'
 import { ops, type Entry, type Tables } from '../data/model'
 import * as buying from '../commands/buying'
 import * as floor from '../commands/floor'
@@ -22,7 +22,8 @@ export interface Shown { sales: SalesRow; production: ProductionRow; purchases: 
 export type Context = ContextOf<Tables, Shown>
 const { call } = worldOf<Tables, Shown>()
 
-export interface Done { done: { kind: string; data: Entry['data'] }[]; effect: Effect }
+/** `runsOut`: the names of the parts that are short because of it. */
+export interface Done { done: { kind: string; data: Entry['data'] }[]; effect: Effect & { runsOut: string[] } }
 
 /** Runs a command against the tables and writes what it answers; a refusal says its reason and the facts of it. */
 function carryOut(context: Context, command: () => Draft): Done {
@@ -39,7 +40,8 @@ function carryOut(context: Context, command: () => Draft): Done {
       else if ('remove' in change) context.remove(change.table, change.remove)
       else context.update(change.table, change.id, change.set as never)
     }
-    return { done, effect: effectOf(before, plan(context.tables)) }
+    const effect = effectOf(before, plan(context.tables))
+    return { done, effect: { ...effect, runsOut: effect.short.map((item) => itemOf(item).name) } }
   } catch (error) {
     if (!(error instanceof Refused)) throw error
     throw new Refusal('conflict', { reason: error.reason, ...Object.fromEntries(Object.entries(spoken(error.data, visitCalendar())).map(([key, value]) => [key, String(value)])) })

@@ -32,7 +32,7 @@ function later(state: State, cover: Coverage): Fix[] {
   const last = candidates.at(-1)
   if (last === undefined) return []
   const { order, demand: { op, need }, by } = last
-  return [{ key: 'later', day: need + by, cost: 0, data: { order: order.id, op, by }, changes: () => shift(order, op, need + by) }]
+  return [{ key: 'later', day: need + by, cost: 0, data: { order: order.id, op, by, stock: order.order === undefined ? 1 : 0 }, changes: () => shift(order, op, need + by) }]
 }
 
 /** The operation goes to that day, the ones after it at least a day after each other. */

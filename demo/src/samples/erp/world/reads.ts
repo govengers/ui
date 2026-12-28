@@ -39,7 +39,8 @@ export function shortageRows({ tables }: Context): ShortageRow[] {
   return shortages(tables, plan(tables)).map((each) => ({ ...each, name: itemOf(each.item).name, unit: itemOf(each.item).unit, day: dateOf(each.day), act: each.act === undefined ? null : { what: each.act.what, by: dateOf(each.act.by) } }))
 }
 
-export interface ShownFix { key: FixKind; data: Record<string, string | number>; day: string; cost: number; /** Customer orders that are on time again with this fix alone. */ alone: number }
+export interface ShownFix { key: FixKind; data: Record<string, string | number>; day: string; cost: number; /** Customer orders that are on time again with this fix alone. */ alone: number; /** What it asks too much of: the price of moving work. */ overload: Overload[] }
+export interface Overload { op: string; day: string; hours: number; capacity: number }
 export interface HeldUp { id: string; customer: string; total: number; promised: string; ships: string; late: number; /** With the ticked fixes. */ then: { ships: string; late: number } }
 export interface ShortageDetail {
   item: string; name: string; unit: string; safety: number; shortage: ShortageRow | null
@@ -51,7 +52,7 @@ export interface ShortageDetail {
   moves: { source: string; quantity: number }[][]
   fixes: ShownFix[]; cheapest: FixKind[]
   /** With the ticked fixes; null while none is. */
-  draft: { balance: number[]; cost: number; short: number; late: number; lateTotal: number; /** Work centres this mix asks too much of: the price of it. */ overload: { op: string; day: string; hours: number; capacity: number }[] } | null
+  draft: { balance: number[]; cost: number; short: number; late: number; lateTotal: number; overload: Overload[] } | null
   orders: HeldUp[]
 }
 export function shortageDetail({ tables }: Context, { item, fixes = '' }: { item: string; fixes?: string }): ShortageDetail {
@@ -70,19 +71,23 @@ export function shortageDetail({ tables }: Context, { item, fixes = '' }: { item
   const orders = held.map((each): HeldUp => ({ id: each.order.id, customer: tables.customers.find(({ id }) => id === each.order.customer)?.name ?? '', total: each.total, promised: dateOf(each.order.promised ?? 0), ships: dateOf(each.ship!), late: each.late, then: then(each) }))
   const shortage = shortageOf(tables, now, item)
   const cause = shortage === undefined ? undefined : causeOf(tables, cover)
-  const over = (load: typeof now.load) => load.filter((cell) => cell.hours > cell.capacity)
-  const known = new Set(over(now.load).map((cell) => `${cell.op} ${cell.day} ${cell.hours}`))
+  const full = (load: typeof now.load): typeof now.load => load.filter((cell) => cell.hours > cell.capacity)
+  const known = new Set(full(now.load).map((cell) => `${cell.op} ${cell.day} ${cell.hours}`))
+  const overload = (then: typeof now): Overload[] => full(then.load).filter((cell) => !known.has(`${cell.op} ${cell.day} ${cell.hours}`)).map((cell) => ({ op: cell.op, day: dateOf(cell.day), hours: cell.hours, capacity: cell.capacity }))
   return {
     item, name, unit, safety, whereabouts: whereabouts(tables, cover), days: days.map(dateOf), balance: cover.balance, orders,
     cause: cause === undefined ? null : { kind: cause.kind, data: spoken({ ...cause, item }, visitCalendar()) },
     shortage: shortage === undefined ? null : shortageRows({ tables }).find((each) => each.item === item) ?? null,
     moves: days.map((day) => [...cover.supplies.filter((supply) => supply.day === day).map(({ source, quantity }) => ({ source, quantity })), ...cover.demands.filter((demand) => demand.need === day).map(({ order, quantity }) => ({ source: order, quantity: -quantity }))]),
-    fixes: offered.map((fix) => ({ key: fix.key, data: spoken({ ...fix.data, item }, visitCalendar()), day: dateOf(fix.day), cost: fix.cost, alone: held.length - lateFor(plan(withFixes(tables, [fix]).state), item).length })),
+    fixes: offered.map((fix) => {
+      const then = plan(withFixes(tables, [fix]).state)
+      return { key: fix.key, data: spoken({ ...fix.data, item }, visitCalendar()), day: dateOf(fix.day), cost: fix.cost, alone: held.length - lateFor(then, item).length, overload: overload(then) }
+    }),
     cheapest: offered.length > 0 ? cheapest(tables, item, offered) : [],
     draft: after === undefined ? null : {
       balance: after.coverage.find((each) => each.item === item)!.balance, cost: sum(picks, (fix) => fix.cost), short: after.coverage.find((each) => each.item === item)!.short,
       late: orders.filter((each) => each.then.late > 0).length, lateTotal: sum(orders.filter((each) => each.then.late > 0), (each) => each.total),
-      overload: over(after.load).filter((cell) => !known.has(`${cell.op} ${cell.day} ${cell.hours}`)).map((cell) => ({ op: cell.op, day: dateOf(cell.day), hours: cell.hours, capacity: cell.capacity })),
+      overload: overload(after),
     },
   }
 }

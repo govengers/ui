@@ -1,0 +1,61 @@
+// The facts of a record as people here read them: "26 Jan", "40 pcs", "EUR 186.00", "Assembly".
+// say() fills a message with them; every sentence of the application that has a figure goes through it.
+import { computed, type ComputedRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { formatCurrency, formatNumber, formatTime } from '../../../../ui/format'
+import { ops, type Op, type Unit } from './data/model'
+
+export type Facts = Readonly<Record<string, string | number | undefined>>
+export interface Words {
+  /** "26 Jan": the year is this one everywhere, so nobody has to read it. */
+  day: (date: string) => string
+  /** "Tue 26 Jan". */
+  weekday: (date: string) => string
+  time: (moment: string) => string
+  money: (amount: number) => string
+  /** "96 m", "40 pcs". */
+  quantity: (amount: number, unit: string) => string
+  /** "SO-4121, SO-4125 and SO-4127". */
+  list: (words: readonly string[]) => string
+  /** One fact by its name, ready to read. */
+  fact: (name: string, value: string | number | undefined, unit?: string | number) => string
+  /** A message with the facts in it, ready to read; `count` picks the plural and fills {n}. */
+  say: (key: string, facts?: Facts, count?: number) => string
+}
+
+const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value)
+const isOp = (value: unknown): value is Op => ops.includes(value as Op)
+const moneyKeys = new Set(['amount', 'total', 'cost', 'freight', 'more'])
+const countKeys = new Set(['quantity', 'rest', 'least', 'before'])
+
+export function useWords(): ComputedRef<Words> {
+  const { t, locale } = useI18n()
+  return computed(() => {
+    // The works are in Germany: in English, too, the day comes before the month.
+    const dates = locale.value === 'en' ? 'en-GB' : locale.value
+    const format = (options: Intl.DateTimeFormatOptions) => (date: string) => new Intl.DateTimeFormat(dates, options).format(new Date(date))
+    const words: Words = {
+      day: format({ day: 'numeric', month: 'short' }),
+      weekday: format({ weekday: 'short', day: 'numeric', month: 'short' }),
+      time: (moment) => formatTime(moment, dates),
+      money: (amount) => formatCurrency(amount, locale.value, 'EUR'),
+      quantity: (amount, unit) => t(`erp.unit.${unit as Unit}`, { n: formatNumber(amount, locale.value) }),
+      list: (all) => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(all),
+      fact(name, value, unit) {
+        if (value === undefined) return ''
+        if (name === 'since') return words.time(String(value))
+        if (isDate(value)) return words.day(value)
+        if (isOp(value)) return t(`erp.op.${value}`)
+        if (moneyKeys.has(name) && typeof value === 'number') return words.money(value)
+        // What a server refuses with comes as text, figures too.
+        if (countKeys.has(name) && value !== '' && Number.isFinite(Number(value))) return words.quantity(Number(value), typeof unit === 'string' ? unit : 'pcs')
+        return typeof value === 'number' ? formatNumber(value, locale.value) : value
+      },
+      say(key, facts = {}, count) {
+        const ready = Object.fromEntries(Object.entries(facts).map(([name, value]) => [name, words.fact(name, value, facts['unit'])]))
+        return count === undefined ? t(key, ready) : t(key, { ...ready, n: formatNumber(count, locale.value) }, count)
+      },
+    }
+    return words
+  })
+}
