@@ -20,7 +20,7 @@ in a strip of 5rem as in half a screen.
 
 - The half beside a sign-in on a wide screen, and as `shape="band"` a strip over the form on a phone.
 - `shape="band"` across a page, for the one thing everybody has to know: closed over the holidays, a new site.
-- `plain`: the ground of the one figure that leads a dashboard.
+- `plain`: the ground of the one figure or list that leads a page.
 
 ## Use something else when
 
@@ -66,7 +66,7 @@ Do not load:
 | Slot | Props | Purpose |
 |------|-------|---------|
 | `logo` | none | in place of `name`: the variant made for a dark ground |
-| `default` | none | between the sentence and the note: a `Figure`, a `Chart` with `ground="chrome"` |
+| `default` | none | between the sentence and the note: a `Figure`, an `ItemList`, a `Chart` with `ground="chrome"` |
 
 ## The drawing
 
@@ -95,7 +95,9 @@ Text in reading order: name, sentence, slot, note. The drawing is hidden and a p
 
 - It fills its parent: give the parent a height, or there is no room for the drawing. What does not fit, the drawing
   gives up first, then the panel grows. Wider than twice its height it is a `band`, or the words take all there is.
-- Inside it `--ui-ink`, `--ui-muted` and `--ui-focus` are those of its ground, so a Figure reads well. What brings a
-  ground of its own (a Card, a secondary Button) does not belong on it.
+- What stands on it takes the dark half of every token, in both themes, and lays its grounds over the chrome: a Figure,
+  an [ItemList](../ItemList/ItemList.md), a Button read well. A Card brings a ground of its own and does not belong on it.
+- Something that reaches to its edge, like a list whose rows have a ground, takes back `--ui-brand-p`, its padding:
+  `margin-inline: calc(-1 * var(--ui-brand-p)); --ui-list-p: var(--ui-brand-p)`.
 - One sentence. Three selling points and a quotation are a home page.
 - No `#` in the tile: it ends the address. Colours are not needed, it is a mask.

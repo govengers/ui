@@ -61,7 +61,27 @@ div.ui-brand-panel__art { container-type: size; }
 .ui-brand-panel__drawing { display: none; height: 100%; background: var(--ui-brand-mark); mask: var(--ui-brand-pattern); }
 @container (min-height: 3rem) { .ui-brand-panel__drawing { display: block; } }
 
-.ui-brand-panel__words { display: flex; flex-direction: column; gap: var(--ui-space-3); min-width: 0; padding: clamp(var(--ui-space-5), 7cqi, var(--ui-space-10)); }
+.ui-brand-panel__words {
+  /* The chrome is dark in both themes, so what stands on it takes the dark half of every token, and what it
+     lays under a row or a Button is mixed with this ground. */
+  color-scheme: dark;
+  --ui-surface: color-mix(in srgb, var(--ui-on-chrome) 10%, transparent);
+  --ui-surface-2: color-mix(in srgb, var(--ui-on-chrome) 14%, transparent);
+  --ui-surface-3: color-mix(in srgb, var(--ui-on-chrome) 22%, transparent);
+  --ui-button-ground: var(--ui-surface);
+  --ui-button-hover: var(--ui-surface-2);
+  --ui-button-press: var(--ui-surface-3);
+  --ui-divider: color-mix(in srgb, var(--ui-on-chrome) 22%, transparent);
+  --ui-table-rule: var(--ui-divider);
+  --ui-border-strong: color-mix(in srgb, var(--ui-on-chrome) 56%, transparent);
+  /* Its distance from the edge, for what wants to reach there: a list whose rows have a ground. */
+  --ui-brand-p: clamp(var(--ui-space-5), 7cqi, var(--ui-space-10));
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  min-width: 0;
+  padding: var(--ui-brand-p);
+}
 .ui-brand-panel__name { font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); }
 .ui-brand-panel__line { max-width: max(17ch, 70cqi); font-size: clamp(var(--ui-text-xl), 9cqi, var(--ui-text-3xl)); line-height: 1.05; text-wrap: balance; overflow-wrap: anywhere; }
 .ui-brand-panel__note { margin-block-start: var(--ui-space-3); max-width: 45ch; font-size: var(--ui-text-sm); color: var(--ui-muted); text-wrap: balance; }
