@@ -98,6 +98,9 @@ a.ui-breadcrumb__level { color: var(--ui-muted); text-decoration: none; border-r
   .ui-breadcrumb__more { min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); }
 }
 
+/* One level alone is a way back, at any width. */
+.ui-breadcrumb__crumb[data-parent]:only-child .ui-breadcrumb__back { display: block; margin-inline: -0.25rem var(--ui-space-1); }
+
 /* No room for a path: the way back to the level above. */
 @container (max-width: 24rem) {
   .ui-breadcrumb__crumb:not([data-parent]):not(:only-child) { display: none; }
