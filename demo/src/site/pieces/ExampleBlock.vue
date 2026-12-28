@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One example: what it shows, the thing itself, its code. A page gets a document of its own, because it
-// answers to the width of the screen; anything else stands here and follows the look of the site.
+// answers to the width of the screen, and so does what answers to keys from anywhere; anything else
+// stands here and follows the look of the site.
 import { computed, defineAsyncComponent, onBeforeUnmount, onErrorCaptured, onMounted, ref, shallowRef } from 'vue'
 import CodeView from './CodeView.vue'
 import PieceStage from './PieceStage.vue'
@@ -10,7 +11,7 @@ import { whenNear } from './queue'
 import type { Entry, LiveExample } from './types'
 
 const props = defineProps<{ entry: Entry; example: LiveExample; index: number; anchor: string }>()
-const framed = computed(() => props.entry.tier === 'page' || props.entry.alone)
+const framed = computed(() => props.entry.tier === 'page' || props.example.alone)
 
 const led = provideOwnRouter(`/${props.entry.path}`)
 

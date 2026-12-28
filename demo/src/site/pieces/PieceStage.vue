@@ -68,15 +68,24 @@ function hear(event: MessageEvent<FromStage>): void {
 }
 watch(state, tell, { deep: true })
 watch(() => [props.entry.path, props.example], () => { run.value = 0 })
-onMounted(() => { window.addEventListener('message', hear); system.addEventListener('change', follow) })
-onBeforeUnmount(() => { window.removeEventListener('message', hear); system.removeEventListener('change', follow) })
 
-const widths = [{ value: 'full', label: 'Full' }, { value: '768', label: '768', title: 'A tablet, 768 pixels' }, { value: '390', label: '390', title: 'A phone, 390 pixels' }] as const
+/** A tablet is offered where there is more room than it takes; narrower, the full width is that of a tablet. */
+const stage = ref<HTMLElement>()
+const roomy = ref(true)
+const sizes = new ResizeObserver(([entry]) => {
+  if (!entry) return
+  roomy.value = entry.contentRect.width >= 800
+  if (!roomy.value && width.value === '768') width.value = 'full'
+})
+const widths = computed(() => [{ value: 'full', label: 'Full' }, ...(roomy.value ? [{ value: '768', label: '768' }] as const : []), { value: '390', label: '390' }] as const)
+onMounted(() => { window.addEventListener('message', hear); system.addEventListener('change', follow); sizes.observe(stage.value!) })
+onBeforeUnmount(() => { window.removeEventListener('message', hear); system.removeEventListener('change', follow); sizes.disconnect() })
+
 const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(preset) }))
 </script>
 
 <template>
-  <div class="stage">
+  <div ref="stage" class="stage">
     <div class="bar" role="toolbar" aria-label="How it is shown">
       <SegmentedControl v-model="width" class="widths" size="sm" label="Width" :options="widths" />
       <Select v-model="chosen" class="look" size="sm" name="stage-look" aria-label="Look" :options="options" />
@@ -112,7 +121,6 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
 .frame[data-ready] { opacity: 1; }
 /* The two lines beside it are not part of its 390 pixels. */
 .floor[data-narrow] .frame { box-sizing: content-box; border-inline: var(--ui-border-width) solid var(--ui-border); }
-@container (max-width: 50rem) { .widths :deep(label:nth-of-type(2)) { display: none; } }
 @media (max-width: 48rem) {
   .widths { display: none; }
   .look { flex: 1 1 8rem; }

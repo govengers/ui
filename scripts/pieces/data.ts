@@ -38,7 +38,11 @@ export interface Attribute { name: string; text: string; html: Html; value?: str
 /** The element of the first example whose props the controls change, with the code before and behind it. */
 export interface Target { tag: string; before: Html; attributes: Attribute[]; empty: boolean; after: Html; indent: string; lines: boolean }
 
-export interface PageExample { title: string; template: Html; script: Html; style: Html; lines: number; demoOnly: boolean }
+export interface PageExample {
+  title: string; template: Html; script: Html; style: Html; lines: number; demoOnly: boolean
+  /** It answers to keys from anywhere, or lies over the page: it gets a document of its own. */
+  alone: boolean
+}
 export interface PageProp { name: string; of?: string; type: string; kind: Contract['props'][number]['kind']; values?: string[]; required: boolean; default?: string; meaning: Html }
 export interface CopyStep { name: string; path: string; files: { path: string; bytes: number }[] }
 
@@ -94,7 +98,7 @@ export function collect(root: string, base = '/'): Collection {
   const paths = new Set(all.map(({ path }) => path))
   const entry = (contract: Contract): Entry => ({
     name: contract.name, path: addressOf(contract.path), group: contract.group, tier: contract.tier, line: contract.line, intent: contract.intent, livewire: contract.livewire,
-    preview: contract.examples.length > 0, wide: wide.has(contract.name), alone: alone(contract), opens: opens(contract), ...behind(contract),
+    preview: contract.examples.length > 0, wide: wide.has(contract.name), alone: alone(root, contract, contract.examples[0]), opens: opens(contract), ...behind(contract),
   })
   const of = (path: string): Contract => {
     const contract = contracts.get(path)
@@ -127,8 +131,24 @@ function wideOnes(root: string, contracts: readonly Contract[]): Set<string> {
   return out
 }
 
-/** What listens to keys or lies over the page as soon as it is there. */
-const alone = ({ name, uses }: Contract): boolean => ['Spotlight', 'AgentCursor', 'Tour', 'Lightbox', 'CommandPalette', 'WhatsNew', 'shortcuts', 'undo'].includes(name) || uses.includes('shortcuts') || uses.includes('Spotlight')
+/**
+ * Whether code answers to keys pressed anywhere on the page. Two examples beside each other would both
+ * hear them; with a `scope` only the one that holds the focus does.
+ */
+export function listens(code: string): boolean {
+  return code.split('useShortcuts(').slice(1).some(rest => {
+    let depth = 1
+    let end = 0
+    while (end < rest.length && depth > 0) { depth += '([{'.includes(rest[end]!) ? 1 : ')]}'.includes(rest[end]!) ? -1 : 0; end += 1 }
+    return !/\bscope:/.test(rest.slice(0, end))
+  })
+}
+
+/** What acts on the whole document as soon as it is there, whichever example shows it. */
+const always = (root: string, { name, uses, files }: Contract): boolean =>
+  ['Spotlight', 'AgentCursor', 'Tour', 'Lightbox', 'CommandPalette', 'WhatsNew', 'shortcuts', 'undo'].includes(name) || uses.includes('Spotlight')
+  || files.some(file => /\.(vue|ts)$/.test(file) && listens(readFileSync(join(root, file), 'utf8')))
+const alone = (root: string, contract: Contract, example: Example | undefined): boolean => always(root, contract) || listens(example?.script ?? '')
 
 const opens = ({ name, uses, group }: Contract): boolean => group === 'Overlays' || ['Popover', 'Menu', 'place', 'modal', 'Combobox', 'Dialog', 'Sheet'].some(each => uses.includes(each) && name !== 'Tooltip')
 
@@ -161,7 +181,7 @@ function page(root: string, base: string, contract: Contract, contracts: readonl
       .filter(([title, text]) => !shown.has(title) && text !== '' && !(keys.length > 0 && /^Keys\b/.test(title)) && !(title === 'Messages' && onlyNames(text)))
       .map(([title, text]) => ({ title: withoutDecisions(title), html: block(text) })),
     ...(contract.events.length === 0 && says(contract.sections['Events']) ? { noEvents: block(contract.sections['Events']!) } : {}),
-    examples: contract.examples.map(shownExample),
+    examples: contract.examples.map(example => ({ ...shownExample(example), alone: alone(root, contract, example) })),
     ...(target ? { target } : {}),
     copy: contract.order.map(name => byName.get(name)!).map(({ name, path, files }) => ({ name, path: addressOf(path), files: files.map(file => ({ path: file, bytes: statSync(join(root, file)).size })) })),
     packages: [...new Set(contract.order.flatMap(name => byName.get(name)!.packages))].sort(),
@@ -200,7 +220,7 @@ function reasonOf(text: string): string {
   return cut ? cut[1]! : text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\.$/, '')
 }
 
-function shownExample(example: Example): PageExample {
+function shownExample(example: Example): Omit<PageExample, 'alone'> {
   const whole = source(example)
   const start = whole.indexOf('<template>\n') + '<template>\n'.length
   const end = whole.indexOf('\n</template>', start)

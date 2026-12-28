@@ -20,8 +20,9 @@ built (`scripts/pieces/`). Nothing about a piece is written here a second time.
   the first button with `aria-haspopup`, else the first button of the first section (`behind` in `scripts/pieces/data.ts`).
 - **Something wide** gets two columns and the full stage. It is known by `container-type: inline-size` in its CSS, by
   its tier (pages) or by its name in the short list `known` in the same file.
-- **Something that acts on the whole document** as it starts (keys, a tour) stands in the list `alone` there and gets a
-  document of its own.
+- **Something that acts on the whole document** as it starts (a tour, a layer over the page) stands in the list
+  `always` there and gets a document of its own; so does an example that calls `useShortcuts` without a `scope`,
+  or two of them would hear one key. The other examples of the piece stand in the page.
 
 ## How it works
 

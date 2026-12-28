@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 import { parse } from 'vue/compiler-sfc'
-import { collect, leading, overrides } from './data'
+import { collect, leading, listens, overrides } from './data'
 import { highlight } from './highlight'
 import { addressOf, prose, withoutDecisions } from './prose'
 
@@ -69,6 +69,14 @@ describe('the page of a piece', () => {
     expect(first).toContain("from '@/site/pieces/overrides'")
     expect(first).toContain(`from '${root}/ui/Button/Button.vue'`)
     expect(all.example('ui/Button', 1)).not.toContain(overrides)
+  })
+  test('only an example that answers to keys from anywhere, or lies over the page, gets a document of its own', () => {
+    expect(listens("useShortcuts('Invoices', [{ keys: 'd', label: 'Dense rows', run: () => { dense.value = true } }])")).toBe(true)
+    expect(listens("useShortcuts('Text', tools.map(({ name }) => ({ run: () => turn(name) })), { scope: toolbar })\nconst dense = ref(false)")).toBe(false)
+    // Ten examples of a Button stood in ten frames with ten toolbars, because it can draw the key of a shortcut.
+    expect(button.examples.filter(({ alone }) => alone)).toEqual([])
+    expect(all.piece('ui/Menu').examples.filter(({ alone }) => alone).length).toBe(1)
+    expect(all.piece('ui/Spotlight').examples.every(({ alone }) => alone)).toBe(true)
   })
   test('every example can be read as a component', () => {
     const broken = all.entries.flatMap(({ path }) => Array.from({ length: all.counts.get(path)! }, (_, index) => all.example(path, index)).filter(code => parse(code).errors.length > 0).map(() => path))

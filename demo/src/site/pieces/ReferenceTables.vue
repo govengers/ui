@@ -11,6 +11,9 @@ const components = computed(() => {
   const names = [...new Set(props.piece.props.map(({ of }) => of))]
   return names.map(of => ({ of, rows: props.piece.props.filter(prop => prop.of === of) }))
 })
+/** Most slots hand nothing over: then the column stays away. */
+const gives = computed(() => props.piece.slots.some(({ scope }) => handed(scope)))
+const handed = (scope: string): boolean => scope !== '' && scope !== 'none'
 /** `'sm' | 'md'` reads better in parts that may wrap. */
 const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.split('|').map(part => part.trim()))
 </script>
@@ -27,7 +30,7 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
             <tr v-for="prop in rows" :id="`prop-${prop.name}`" :key="prop.name">
               <th scope="row"><code>{{ prop.name }}</code></th>
               <td class="type"><template v-for="(part, index) in parts(prop.type)" :key="part"><span v-if="index > 0" class="or" aria-hidden="true">|</span><code>{{ part }}</code></template></td>
-              <td><span v-if="prop.required" class="needed">required</span><code v-else-if="prop.default">{{ prop.default }}</code></td>
+              <td class="usual"><span v-if="prop.required" class="needed">required</span><code v-else-if="prop.default">{{ prop.default }}</code></td>
               <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
               <td class="words" v-html="prop.meaning" />
             </tr>
@@ -56,11 +59,11 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
     <h2 id="slots">Slots</h2>
     <div class="scroll" tabindex="0" role="region" aria-label="Slots">
       <table class="site-words">
-        <thead><tr><th scope="col">Slot</th><th scope="col">Gives</th><th scope="col">What goes in</th></tr></thead>
+        <thead><tr><th scope="col">Slot</th><th v-if="gives" scope="col">Gives</th><th scope="col">What goes in</th></tr></thead>
         <tbody>
           <tr v-for="slot in piece.slots" :key="slot.name">
             <th scope="row"><code>{{ slot.name }}</code></th>
-            <td class="type"><code v-if="slot.scope">{{ slot.scope }}</code></td>
+            <td v-if="gives" class="type"><code v-if="handed(slot.scope)">{{ slot.scope }}</code></td>
             <td class="words" v-html="slot.content" />
           </tr>
         </tbody>
@@ -97,13 +100,16 @@ tbody th code { font-weight: inherit; }
 .words { min-width: 16rem; color: var(--ui-ink-2); text-wrap: pretty; }
 tr:target { background: var(--ui-selected); }
 @media (max-width: 48rem) {
-  /* On a phone a row is a block: name and type in one line, the words under them. */
+  /* On a phone a row is a block: name, type and what is true without it in one line, the words under them. */
   thead { display: none; }
   table, tbody { display: block; }
-  tr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-1) var(--ui-space-3); padding-block: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
-  :is(th, td) { padding: 0; border: 0; }
-  td:empty { display: none; }
-  .words { grid-column: 1 / -1; min-width: 0; }
-  .type { max-width: none; }
+  tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-1) var(--ui-space-3); padding-block: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+  :is(th, td) { min-width: 0; max-width: 100%; padding: 0; border: 0; }
+  /* Six keys that do the same take two lines. */
+  tbody th { white-space: normal; overflow-wrap: anywhere; }
+  .type:not(:has(code)), .usual:not(:has(*)) { display: none; }
+  .usual:has(code)::before { content: "without it "; color: var(--ui-muted); }
+  .type { max-width: 100%; }
+  .words { flex: 1 0 100%; }
 }
 </style>
