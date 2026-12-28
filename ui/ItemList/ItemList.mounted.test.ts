@@ -334,3 +334,70 @@ test('nothing, not yet, and why not', async () => {
   await nextTick()
   expect(root.textContent).toContain('No results')
 })
+
+test('as soon as the held key is let go, or another one is pressed, the page knows the row that is marked', async () => {
+  const { now, press } = list()
+  await settle()
+  press('a').focus()
+  key(press('a'), 'ArrowDown', { repeat: true }); await settle()
+  key(press('b'), 'ArrowDown', { repeat: true }); await settle()
+  expect(now.current).toBe('a')
+  window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown' }))
+  expect(now.current).toBe('c')
+  key(press('c'), 'ArrowUp', { repeat: true }); await settle()
+  expect(now.current).toBe('c')
+  key(press('b'), 'Enter')
+  expect(now.current).toBe('b')
+})
+
+test('a row the page takes out of its own list hands on the mark, too, and not to a row in a folded group', async () => {
+  const { now, list: exposed } = list({ current: 'b', folded: ['two'], groups: [{ id: 'one', label: 'One', items: ['a', 'b', 'c'].map((id) => item(id)) }, { id: 'two', label: 'Two', folds: true, items: [item('d')] }, { id: 'three', label: 'Three', items: [item('e')] }] })
+  await settle()
+  ;(now.groups[0]!.items as ListItem[]).splice(1, 1); await settle()
+  expect(now.current).toBe('c')
+  ;(now.groups[0]!.items as ListItem[]).splice(0, 1); await settle()
+  expect(exposed().next()).toBe('e')
+})
+
+test('a new row waits while a finger is on the list, and a moment longer', async () => {
+  const { now, press, ids } = list({ current: null })
+  await settle()
+  const touch = (target: EventTarget, type: string) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, isPrimary: true, pointerType: 'touch' }))
+  touch(press('b'), 'pointerdown')
+  now.groups = [{ ...now.groups[0]!, items: [item('n'), ...now.groups[0]!.items] }, now.groups[1]!]; await settle()
+  expect(ids()).not.toContain('n')
+  touch(window, 'pointerup'); await settle()
+  expect(ids()).not.toContain('n')
+  await new Promise((resolve) => setTimeout(resolve, 320)); await settle()
+  expect(ids()[0]).toBe('n')
+})
+
+test('a quick flick does nothing before its word was seen, and a pull that is refused says why and can be tried again', async () => {
+  let at = 1000
+  let refuse = true
+  const send = (target: EventTarget, type: string, x: number, after = 100): void => {
+    at += after
+    const event = new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: 20 })
+    Object.defineProperty(event, 'timeStamp', { value: at })
+    target.dispatchEvent(event)
+  }
+  const { root, now, press } = list({ more: { pulls: ({ id }: ListItem) => ({ right: { label: 'Done', icon: 'check', run: async () => { if (refuse) throw Object.assign(new Error(), { status: 503 }); now.done.push(id) } } }) } })
+  await settle()
+  for (const each of root.querySelectorAll('.ui-item')) Object.defineProperty(each, 'offsetWidth', { value: 300 })
+  send(press('b'), 'pointerdown', 100); send(window, 'pointermove', 130, 20); send(window, 'pointermove', 160, 20); send(window, 'pointerup', 160, 20); await settle()
+  expect([now.done, root.querySelector('.ui-item-list__stale')]).toEqual([[], null])
+  send(press('b'), 'pointerdown', 100); send(window, 'pointermove', 180); send(window, 'pointermove', 260); send(window, 'pointerup', 260); await settle(4)
+  const why = () => root.querySelector<HTMLElement>('.ui-item-list__stale')
+  expect(why()!.textContent).toContain('Done, Row b')
+  refuse = false
+  click([...why()!.querySelectorAll('button')].find((each) => each.textContent === 'Retry')!); await settle(3)
+  expect([now.done, why()]).toEqual([['b'], null])
+})
+
+test('the bar says what is ticked and not to be seen', async () => {
+  const { root, now } = list({ selected: ['a', 'd'], more: { selectable: true } })
+  await settle()
+  expect(root.querySelector('.ui-item-list__words')!.textContent).toBe('2 selected')
+  now.groups = [now.groups[0]!]; await settle()
+  expect(root.querySelector('.ui-item-list__words')!.textContent).toBe('2 selected, 1 not shown')
+})

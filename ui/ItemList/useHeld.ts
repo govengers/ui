@@ -1,5 +1,5 @@
-// New rows wait while somebody is in the list: the pointer is over it, the focus is in it, or it is
-// scrolled down. They would push away the row that is about to be pressed. What the person brought about
+// New rows wait while somebody is in the list: the pointer is over it, a finger is on it, the focus is in it,
+// or it is scrolled down. They would push away the row that is about to be pressed. What the person brought about
 // (own of ui/changed.ts: an Undo, a message sent) does not wait.
 import { computed, onBeforeUnmount, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { isOwn } from '../changed'
@@ -48,6 +48,18 @@ export function useHeld<Item extends ListItem>(root: Readonly<Ref<HTMLElement | 
 
   const enter = (event: PointerEvent): void => { if (event.pointerType !== 'touch') over.value = true }
   const leave = (): void => { over.value = false }
+  // A finger is there while it is down, and a moment longer: the click comes after it.
+  let lifts: ReturnType<typeof setTimeout> | undefined
+  const touch = (event: PointerEvent): void => {
+    if (event.pointerType !== 'touch') return
+    clearTimeout(lifts)
+    over.value = true
+  }
+  const lift = (event: PointerEvent): void => {
+    if (event.pointerType !== 'touch' || !over.value) return
+    clearTimeout(lifts)
+    lifts = setTimeout(leave, 300)
+  }
   const focusin = (): void => { focused.value = true }
   const focusout = (event: FocusEvent): void => { focused.value = root.value?.contains(event.relatedTarget as Node | null) ?? false }
   const scroll = (): void => {
@@ -58,14 +70,22 @@ export function useHeld<Item extends ListItem>(root: Readonly<Ref<HTMLElement | 
   onMounted(() => {
     const box = root.value!
     box.addEventListener('pointerenter', enter)
-    box.addEventListener('pointerleave', leave)
+    box.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') leave() })
+    box.addEventListener('pointerdown', touch)
+    window.addEventListener('pointerup', lift)
+    window.addEventListener('pointercancel', lift)
     box.addEventListener('focusin', focusin)
     box.addEventListener('focusout', focusout)
     const found = scrollerOf(box)
     scroller = found === (document.scrollingElement ?? document.documentElement) ? document : found
     scroller.addEventListener('scroll', scroll, { passive: true })
   })
-  onBeforeUnmount(() => scroller?.removeEventListener('scroll', scroll))
+  onBeforeUnmount(() => {
+    clearTimeout(lifts)
+    scroller?.removeEventListener('scroll', scroll)
+    window.removeEventListener('pointerup', lift)
+    window.removeEventListener('pointercancel', lift)
+  })
 
   return { shown, waiting: computed(() => [...held.value]), release }
 }

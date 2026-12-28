@@ -55,8 +55,8 @@
 [dir="rtl"] .ui-item-list__fold[aria-expanded="false"] > .ui-item-list__chevron { rotate: 180deg; }
 .ui-item-list__quiet { padding: 0 var(--_pad) var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 
-/* ---- "2 new" hangs at the end of the first line; it takes no room, so no row moves when it comes ---- */
-.ui-item-list__new { position: sticky; top: var(--ui-sticky-top); z-index: 3; display: flex; justify-content: flex-end; height: 0; padding-inline-end: calc(var(--_pad) - var(--ui-space-2)); }
+/* ---- "2 new" hangs in the first line, before what stands at its end; it takes no room, so no row moves when it comes ---- */
+.ui-item-list__new { position: sticky; top: var(--ui-sticky-top); z-index: 3; display: flex; justify-content: flex-end; height: 0; padding-inline-end: max(calc(var(--_pad) - var(--ui-space-2)), calc(var(--_beside) + var(--ui-space-2))); }
 .ui-item-list__new > * { flex: none; margin-block-start: calc((var(--_head) - var(--ui-control-h-sm)) / 2); box-shadow: var(--ui-shadow-sm); }
 .ui-item-list-new-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out), translate var(--ui-duration-move) var(--ui-ease-out); }
 .ui-item-list-new-leave-active { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
@@ -75,20 +75,18 @@
 /* As high as the rows that will come. */
 .ui-item-list__wait :deep(.ui-skeleton__row) { min-height: calc(2 * var(--ui-row-py) + var(--ui-leading) * (var(--_text) + var(--ui-text-sm)) + var(--ui-space-1) / 2); }
 .ui-item-list__none { display: grid; justify-items: start; gap: var(--ui-space-3); padding: var(--ui-space-5) var(--_pad); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
-.ui-item-list__stale { position: sticky; bottom: var(--ui-sticky-bottom); z-index: 2; display: flex; align-items: center; gap: var(--ui-space-2); margin-block-start: var(--ui-space-3); padding: var(--ui-space-2) var(--_pad); background: var(--ui-danger-soft); color: var(--ui-ink); font-size: var(--ui-text-sm); }
+/* What lies over the rows at the lower edge, one under the other: why something did not work, and the bar. */
+.ui-item-list__foot { position: sticky; bottom: var(--ui-sticky-bottom); z-index: 2; margin-block-start: auto; }
+.ui-item-list__stale { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--_pad); background: var(--ui-danger-soft); color: var(--ui-ink); font-size: var(--ui-text-sm); }
 .ui-item-list__stale > .ui-icon { flex: none; color: var(--ui-danger); }
-.ui-item-list__stale > p { flex: 1; }
+.ui-item-list__stale > p { flex: 1; min-width: 0; }
 
 /* ---- what can be done with the ticked rows: at the lower edge, no row moves ---- */
 .ui-item-list__bar {
-  position: sticky;
-  bottom: var(--ui-sticky-bottom);
-  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ui-space-1) var(--ui-space-2);
-  margin-block-start: auto;
   margin-inline: calc(-1 * var(--_beyond));
   padding: var(--ui-space-2) calc(var(--_pad) + var(--_beyond) - var(--ui-space-2)) var(--ui-space-2) calc(var(--_pad) + var(--_beyond));
   border-block-start: var(--ui-border-width) solid var(--ui-raised-line);

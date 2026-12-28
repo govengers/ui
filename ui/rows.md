@@ -58,6 +58,7 @@ useRows(root, { ids: () => groups.value.flatMap(({ id, items }) => [`head:${id}`
 | Function | What |
 |----------|------|
 | `reveal(row, glide?)` | scrolls the box around a row until the row is seen whole, clear of its `scroll-margin`; the page stays. `glide` for the eye to follow, never for a key |
+| `useMark(current, foreign?)` | the marked row, `{ marked, mark(id, held) }`: ahead of the model while a key is held, and the model follows when the key is let go, another one is pressed, or after 150 ms. `foreign(id)` when the page marked another one itself |
 | `park(row, on)` | takes the controls in a row out of Tab's way, and with `on` puts them back: in the row Tab goes to |
 | `scrollerOf(element)` | the box that scrolls it, or the page |
 | `follows(before, now)` | whether at least half of the longer list is in both: less than that is another list |

@@ -4,7 +4,7 @@ tier: primitive
 group: Lists
 line: Rows of two lines to work through by key, one of them open beside the list
 intent: [item list, inbox, queue, master list, message list, mail list, to-do, worklist, triage, list beside details, two-line rows, J and K, conversation list, swipe rows]
-uses: [Button, Checkbox, Icon, Skeleton, changed, focus, rows, selection, shortcuts, swipe]
+uses: [Button, Checkbox, Icon, Skeleton, changed, focus, rows, selection, shortcuts, submit, swipe]
 livewire: false
 status: ready
 laws: [fittss-law, law-of-common-region, millers-law, doherty-threshold]
@@ -63,7 +63,7 @@ Do not load:
 | `loading`, `loadingRows` | boolean, number | `false`, 6 | rows that are there stay |
 | `error` | string | - | why it could not be read. Rows that are there stay, with the sentence under them |
 | `rowAttrs` | (item) => attributes | - | on the row: what `useDrag` binds |
-| `pulls` | (item) => `{ right, left }` | - | what a finger does that pulls the row aside, each `{ label, icon, tone, run }`: right for done with it, left for later. One word each. The same must be found in `action` or in what the row opens |
+| `pulls` | (item) => `{ right, left }` | - | what a finger does that pulls the row aside, each `{ label, icon, tone, run }`: right for done with it, left for later. One word each. Nothing happens before that word could be read, however quick the flick was. Return the promise of the call: when it is refused, the list says why and offers it again. The same must be found in `action` or in what the row opens |
 | `level` | 2, 3 or 4 | 3 | of the groups' headings |
 
 | `ListItem` | Notes |
@@ -130,7 +130,8 @@ const approve = (id: string) => { list.value?.next(); own(() => send(id)) }
 | Ctrl or Cmd with A, or with a press | ticks all, ticks one |
 | Escape | clears the ticks |
 
-While a key is held the mark goes along and `v-model` follows when it comes to rest.
+While a key is held the mark goes along, and `v-model` follows when it comes to rest, when the key is let go and before
+any other key or press does something: that is always about the marked row.
 
 ## Motion
 
@@ -146,12 +147,15 @@ Rows carry `data-row`, the current one `aria-current`. Put `data-action` on what
 
 - Give `of` the search and the tab. Without it a list whose rows changed by less than half looks like the same
   list, and new rows wait.
-- A new row waits while the pointer or the focus is in the list or it is scrolled down; "2 new" lets them in.
+- A new row waits while the pointer, a finger or the focus is in the list or it is scrolled down; "2 new" lets them in.
   What the person brought about (`own` of [changed](../changed.md), `useUndo`, `useSubmit`) comes at once.
 - It has no height of its own: put it into something that scrolls. [Panes](../Panes/Panes.md) set `--ui-list-ground` to their
   ground; without it the heads that stick have the page's. `--ui-list-p` is how far the text of the rows stands from the
   edge of the list, 0 in a look whose cards are no boxes; `--ui-list-out` is how far their ground then reaches past it.
 - With hardly any room, as with large text on a phone, amount, note and action go under the name; no name is cut.
 - One action per row. More of them belong to what stands open.
+- What a pull or an action does away with needs a way back: run it through `change` of [undo](../undo.md).
+- The bar counts what is ticked and not in sight, under another search or in a folded group: "5 selected, 2 not
+  shown". What `bulk` does is done with those, too. When that must not be, take them out of `v-model:selected`.
 - Hundreds of rows are fine; thousands want a search or pages first.
 - `follow` with a request per row: the model waits 150 ms while a key is held, a tap on a key asks at once.

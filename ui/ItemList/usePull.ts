@@ -1,20 +1,26 @@
 // A finger pulls a row aside: to be done with it, or to keep it for later. The row goes with the finger,
 // and one sign for the whole list lies under it and says what will happen. What was done takes the row
 // out of the list; one that is still there afterwards comes back.
-import { nextTick, ref, type Ref } from 'vue'
+import { nextTick, ref, shallowRef, type Ref, type ShallowRef } from 'vue'
 import { swipe, type Way } from '../swipe'
 import type { ItemPull, ItemPulls } from './items'
 
 type Side = keyof ItemPulls
 export interface Pulled { side: Side; pull: ItemPull; far: boolean; top: number; height: number }
+/** What a pull was meant to do and did not. */
+export interface Refused { id: string; pull: ItemPull; failure: unknown }
 
 export function usePull(root: Readonly<Ref<HTMLElement | null>>, pullsOf: (id: string) => ItemPulls | undefined): {
   /** What lies under the row that is pulled, and where. */
   pulled: Ref<Pulled | undefined>
   /** For `pointerdown` in the list. */
   begin: (event: PointerEvent) => void
+  /** The last one that did not go through; `again` tries it once more. */
+  refused: ShallowRef<Refused | undefined>
+  again: () => Promise<void>
 } {
   const pulled = ref<Pulled>()
+  const refused = shallowRef<Refused>()
   const mirrored = (): boolean => getComputedStyle(root.value!).direction === 'rtl'
   const turned = (way: Way): Side => ((way === 'left') === mirrored() ? 'right' : 'left')
 
@@ -31,12 +37,24 @@ export function usePull(root: Readonly<Ref<HTMLElement | null>>, pullsOf: (id: s
   async function act(row: HTMLElement, side: Side, pull: ItemPull): Promise<void> {
     row.dataset['pulled'] = side
     try {
-      await pull.run()
+      await run(row.dataset['row']!, pull)
     } finally {
       await nextTick()
       delete row.dataset['pulled']
       void settle(row)
     }
+  }
+
+  async function run(id: string, pull: ItemPull): Promise<void> {
+    refused.value = undefined
+    try {
+      await pull.run()
+    } catch (failure) {
+      refused.value = { id, pull, failure }
+    }
+  }
+  async function again(): Promise<void> {
+    if (refused.value) await run(refused.value.id, refused.value.pull)
   }
 
   function begin(event: PointerEvent): void {
@@ -53,5 +71,5 @@ export function usePull(root: Readonly<Ref<HTMLElement | null>>, pullsOf: (id: s
       pulled.value = { side, pull: pulls[side]!, far, top: row.offsetTop, height: row.offsetHeight }
     })
   }
-  return { pulled, begin }
+  return { pulled, begin, refused, again }
 }

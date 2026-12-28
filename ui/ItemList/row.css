@@ -11,8 +11,8 @@
   border-radius: var(--ui-item-radius);
   color: var(--ui-ink);
   font-size: var(--ui-text-sm);
-  /* Keys bring a row clear of the head that sticks over it. */
-  scroll-margin-block: calc(var(--ui-sticky-top) + var(--_head)) var(--ui-space-2);
+  /* Keys bring a row clear of what sticks over it, above and below. */
+  scroll-margin-block: calc(var(--ui-sticky-top) + var(--_head)) calc(var(--ui-sticky-bottom) + var(--_foot) + var(--ui-space-2));
   /* It says by its ground that it is pressed; the flash of the browser would stay over what slides in. */
   -webkit-tap-highlight-color: transparent;
 }

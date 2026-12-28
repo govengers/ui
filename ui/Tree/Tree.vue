@@ -13,7 +13,7 @@ import Icon from '../Icon/Icon.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import { useDrag } from '../drag'
 import { typeAhead } from '../listbox'
-import { reveal, scrollerOf, useRows, viewOf } from '../rows'
+import { reveal, scrollerOf, useMark, useRows, viewOf } from '../rows'
 import TreeName from './TreeName.vue'
 import TreeRow from './TreeRow.vue'
 import { heirOf, rowsOf, wayTo, type NodeRow, type PlainRow, type Row, type TreeColumn, type TreeNode } from './tree'
@@ -128,15 +128,7 @@ watch(rows, (now) => {
 }, { immediate: true, flush: 'post' })
 
 // ---- The current one, and the one that Tab goes to ----
-/** Ahead of the model while a key is held: what stands beside the tree waits for the rest. */
-const marked = ref(current.value)
-let rests: ReturnType<typeof setTimeout> | undefined
-function mark(id: string, held = false): void {
-  marked.value = id
-  clearTimeout(rests)
-  if (held) rests = setTimeout(() => { current.value = id }, 150)
-  else current.value = id
-}
+const { marked, mark } = useMark(current, (id) => { if (id != null) show(id) })
 const visited = ref<string>()
 const stop = computed(() => [visited.value, marked.value, holder.value].find((key) => key != null && stops.value.some((row) => row.key === key)) ?? stops.value[0]?.key)
 const chooses = (row: NodeRow<Node>): boolean => props.press === 'choose' || !row.opens
@@ -157,11 +149,6 @@ function show(id: string): void {
     if (row) reveal(row)
   })
 }
-watch(current, (id) => {
-  const mine = id === marked.value
-  marked.value = id
-  if (id != null && !mine) show(id)
-})
 // Whoever comes by a link sees the one it is about, also when what is in the tree comes later.
 onMounted(() => {
   const arrive = watch(() => current.value != null && wayTo(props.nodes, current.value) !== undefined, (there) => {
@@ -170,7 +157,7 @@ onMounted(() => {
     void nextTick(() => arrive())
   }, { immediate: true })
 })
-onBeforeUnmount(() => { clearTimeout(rests); clearTimeout(opens); clearTimeout(forgets) })
+onBeforeUnmount(() => { clearTimeout(opens); clearTimeout(forgets) })
 
 // ---- What is gone hands on the mark and the focus ----
 /** A copy: the page may take one out of its list instead of giving a new one. */
@@ -196,8 +183,7 @@ watch(rows, (now, was) => {
   }
   if (marked.value != null && !wayTo(props.nodes, marked.value) && wayTo(old, marked.value)) {
     const heir = next(marked.value)
-    if (heir !== undefined) mark(heir)
-    else { marked.value = null; current.value = null }
+    mark(heir ?? null)
   }
   if (key === undefined || here(key)) return
   const row = was.find((each) => each.key === key)

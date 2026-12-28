@@ -12,11 +12,12 @@ import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import { rememberFocus } from '../focus'
-import { reveal, useRows } from '../rows'
+import { reveal, useMark, useRows } from '../rows'
 import { useSelection } from '../selection'
 import { useShortcuts, type Shortcut } from '../shortcuts'
 import ItemRow from './ItemRow.vue'
 import { heirOf, type ItemGroup, type ItemPulls, type ListItem } from './items'
+import { errorText } from '../submit'
 import { useHeld } from './useHeld'
 import { usePull } from './usePull'
 
@@ -81,17 +82,7 @@ function fold(group: ItemGroup<Item>): void {
 }
 
 // ---- The current one, and the one that Tab goes to ----
-/** Ahead of the model while a key is held: the mark goes with every row, what stands beside it waits for the rest. */
-const marked = ref(current.value)
-let rests: ReturnType<typeof setTimeout> | undefined
-watch(current, (now) => { marked.value = now })
-onBeforeUnmount(() => clearTimeout(rests))
-function mark(id: string, held = false): void {
-  marked.value = id
-  clearTimeout(rests)
-  if (held) rests = setTimeout(() => { current.value = id }, 150)
-  else current.value = id
-}
+const { marked, mark } = useMark(current)
 const visited = ref<string>()
 const stop = computed(() => [visited.value, marked.value].find((id) => id != null && open.value.some((item) => item.id === id)) ?? open.value[0]?.id)
 
@@ -114,9 +105,11 @@ function focusRow(id: string | undefined, nth?: number): void {
 }
 /** Puts the focus on a row, by default the current one. */
 const focus = (id = stop.value): void => focusRow(id)
+/** In sight, not in a folded group. */
+const isOpen = (id: string): boolean => open.value.some((item) => item.id === id)
 /** The current one is done with: marks the next in its group and takes the focus along. Call it before the row is moved. */
 function next(): string | undefined {
-  const to = marked.value == null ? open.value[0]?.id : heirOf(marked.value, shown.value, () => true)
+  const to = marked.value == null ? open.value[0]?.id : heirOf(marked.value, shown.value, isOpen)
   const place = placeOf(document.activeElement)
   if (to !== undefined) mark(to)
   if (to !== undefined && place) void nextTick(() => focusRow(to, place.nth))
@@ -134,7 +127,12 @@ watch(current, (id) => { if (!placeOf(document.activeElement)) show(id) }, { flu
 
 // ---- A row that is gone hands on what it had ----
 let list = props.of
-watch(shown, (_, before) => {
+/** A copy: the page may take one out of its list instead of giving a new one. */
+const shape = (): { items: { id: string }[] }[] => shown.value.map(({ items }) => ({ items: items.map(({ id }) => ({ id })) }))
+let had = shape()
+watch([shown, order], () => {
+  const before = had
+  had = shape()
   const now = new Set(order.value)
   const another = !Object.is(list, props.of)
   list = props.of
@@ -147,9 +145,8 @@ watch(shown, (_, before) => {
   void nextTick(async () => {
     // The page may have chosen another one itself.
     if (gone !== undefined && (current.value ?? null) === gone) {
-      const heir = heirOf(gone, before, (id) => now.has(id))
-      if (heir !== undefined) mark(heir)
-      else { marked.value = null; current.value = null }
+      const heir = heirOf(gone, before, isOpen)
+      mark(heir ?? null)
       await nextTick()
     }
     // The focus went with the row, or with what stood open beside it.
@@ -164,6 +161,8 @@ watch(shown, (_, before) => {
 const selection = useSelection(selected, () => open.value.map(({ id }) => id))
 const ticking = computed(() => props.selectable === true && selected.value.length > 0)
 const has = (id: string): boolean => selection.chosen.value.has(id)
+/** Ticked, and not to be seen: under another search, in a folded group. What is done with them is done with these, too. */
+const away = computed(() => { const here = new Set(open.value.map(({ id }) => id)); return selected.value.filter((id) => !here.has(id)).length })
 /** The row that was pressed since the last tick: a range begins there. */
 let pressed: string | undefined
 function tick(id: string, range: boolean): void {
@@ -180,7 +179,45 @@ function clear(): void {
 }
 
 // ---- Pulled aside by a finger ----
-const { pulled, begin } = usePull(root, (id) => { const item = open.value.find((each) => each.id === id); return item && props.pulls?.(item) })
+const { pulled, begin, refused, again } = usePull(root, (id) => { const item = open.value.find((each) => each.id === id); return item && props.pulls?.(item) })
+
+/** "Not done: It runs, Kelder Street 14. The server does not answer." */
+const why = computed(() => {
+  if (!refused.value) return ''
+  const { id, pull, failure } = refused.value
+  const title = all.value.flatMap(({ items }) => items).find((item) => item.id === id)?.title
+  return t('ui.changeFailed', { change: [pull.label, title].filter(Boolean).join(', '), reason: errorText(failure, t) })
+})
+
+// ---- What lies over the rows at the lower edge ----
+const foot = useTemplateRef<HTMLElement>('foot')
+/** How high it is: no key may bring a row under it. */
+const covered = ref(0)
+let sizes: ResizeObserver | undefined
+onMounted(() => {
+  sizes = new ResizeObserver(() => {
+    const more = foot.value!.offsetHeight > covered.value
+    covered.value = foot.value!.offsetHeight
+    // It came up over the row somebody is at with the keys.
+    const row = document.activeElement?.matches(':focus-visible') ? placeOf(document.activeElement) : undefined
+    if (more && row) void nextTick(() => show(row.id))
+  })
+  sizes.observe(foot.value!)
+})
+onBeforeUnmount(() => sizes?.disconnect())
+
+/** "2 new" hangs beside what stands at the end of the line under it, a time or an amount, not over it. In px from the edge. */
+const beside = ref(0)
+watch(() => waiting.value.length, () => {
+  const box = root.value
+  if (!box) return
+  const { left, right, width } = box.getBoundingClientRect()
+  const rtl = getComputedStyle(box).direction === 'rtl'
+  const ends = [...box.querySelectorAll(box.querySelector('.ui-item-list__head') ? '.ui-item-list__head > :not(.ui-item-list__name)' : '.ui-item__end')].slice(0, 20)
+  const far = Math.max(0, ...ends.map((end) => end.getBoundingClientRect()).filter((end) => end.width > 0).map((end) => (rtl ? end.right - left : right - end.left)))
+  // Where hardly any room is left the names go before the figures.
+  beside.value = far > width / 2 ? 0 : far
+}, { flush: 'post' })
 
 // ---- Presses and keys ----
 function press(item: Item, event: MouseEvent): void {
@@ -261,7 +298,7 @@ async function letIn(): Promise<void> {
 </script>
 
 <template>
-  <div ref="root" class="ui-item-list" role="group" :aria-label="label" :aria-busy="loading || undefined" :data-ticking="ticking || undefined" :data-selectable="selectable || undefined" :data-acts="$slots.action !== undefined || undefined" :data-pulls="pulls !== undefined || undefined" @keydown="onKeydown" @mousedown.capture="onSecond" @click.capture="onSecond" @pointerdown="pulls && begin($event)" @focusin="onFocusin">
+  <div ref="root" class="ui-item-list" role="group" :aria-label="label" :aria-busy="loading || undefined" :data-ticking="ticking || undefined" :data-selectable="selectable || undefined" :data-acts="$slots.action !== undefined || undefined" :data-pulls="pulls !== undefined || undefined" :style="{ '--_foot': `${covered}px`, '--_beside': `${beside}px` }" @keydown="onKeydown" @mousedown.capture="onSecond" @click.capture="onSecond" @pointerdown="pulls && begin($event)" @focusin="onFocusin">
     <div class="ui-item-list__new" role="status"><Transition name="ui-item-list-new"><Button v-if="waiting.length > 0" size="sm" @click="letIn"><template #icon><Icon name="arrow-up" size="sm" /></template>{{ t('ui.itemsNew', { n: number(waiting.length) }, waiting.length) }}</Button></Transition></div>
 
     <Skeleton v-if="loading && nothing && !error" class="ui-item-list__wait" shape="row" lead="none" :count="loadingRows" />
@@ -294,14 +331,17 @@ async function letIn(): Promise<void> {
     </section>
 
     <div v-if="pulled" class="ui-item-list__pull" :data-side="pulled.side" :data-far="pulled.far" :data-tone="pulled.pull.tone ?? (pulled.side === 'right' ? 'primary' : 'neutral')" :style="{ top: `${pulled.top}px`, height: `${pulled.height}px` }" aria-hidden="true"><Icon :name="pulled.pull.icon" /><span>{{ pulled.pull.label }}</span></div>
-    <div v-if="error && !nothing" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ error }}</p><Button v-if="onRetry" size="sm" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button></div>
-    <Transition name="ui-item-list-bar">
-      <div v-if="ticking" class="ui-item-list__bar" role="group" :aria-label="t('ui.selection')">
-        <span class="ui-item-list__words" aria-live="polite">{{ t('ui.selectedCount', { n: number(selected.length) }) }}</span>
-        <slot name="bulk" :selected="selected" />
-        <Button variant="ghost" size="sm" :label="t('ui.itemUntick')" @click="clear"><template #icon><Icon name="x" size="sm" /></template></Button>
-      </div>
-    </Transition>
+    <div ref="foot" class="ui-item-list__foot">
+      <div v-if="refused" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ why }}</p><Button size="sm" @click="again">{{ t('ui.retry') }}</Button><Button variant="ghost" size="sm" :label="t('ui.close')" @click="refused = undefined"><template #icon><Icon name="x" size="sm" /></template></Button></div>
+      <div v-if="error && !nothing" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ error }}</p><Button v-if="onRetry" size="sm" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button></div>
+      <Transition name="ui-item-list-bar">
+        <div v-if="ticking" class="ui-item-list__bar" role="group" :aria-label="t('ui.selection')">
+          <span class="ui-item-list__words" aria-live="polite">{{ away > 0 ? t('ui.selectedAway', { n: number(selected.length), away: number(away) }) : t('ui.selectedCount', { n: number(selected.length) }) }}</span>
+          <slot name="bulk" :selected="selected" />
+          <Button variant="ghost" size="sm" :label="t('ui.itemUntick')" @click="clear"><template #icon><Icon name="x" size="sm" /></template></Button>
+        </div>
+      </Transition>
+    </div>
   </div>
 </template>
 

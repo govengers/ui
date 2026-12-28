@@ -2,7 +2,7 @@
 // it is on the screen, also when something came or went above it. The other rows slide to their new
 // places, one that is gone fades where it stood, a new one comes in, and one that changes its group
 // travels there. Only what can be seen is moved, so a list of 500 costs what one of 20 does.
-import { onScopeDispose, watch, type Ref } from 'vue'
+import { onScopeDispose, ref, watch, type Ref } from 'vue'
 
 export interface RowsOptions {
   /** The rows in their order, the heads of groups among them. Each has its id in `data-row`. */
@@ -72,6 +72,53 @@ export function park(row: HTMLElement | null | undefined, on: boolean): void {
       control.tabIndex = -1
     }
   }
+}
+
+/** How long a held key rests on a row before the page hears of it, in ms. */
+const pause = 150
+
+/**
+ * The marked row of a list. While a key is held the mark goes with every row, and the page, which may ask a server for each,
+ * hears of the one where it comes to rest. As soon as the key is let go, or another one or a pointer is pressed, it hears at
+ * once: nobody does something to a row that is not the marked one. `foreign`: the page marked another one itself.
+ */
+export function useMark(current: Ref<string | null | undefined>, foreign?: (id: string | null | undefined) => void): { marked: Ref<string | null | undefined>; mark: (id: string | null, held?: boolean) => void } {
+  const marked = ref(current.value)
+  let rests: ReturnType<typeof setTimeout> | undefined
+  /** What the page heard last: that it comes back from there is no news, the mark may be further by then. */
+  let said = current.value
+  const tell = (id: string | null | undefined): void => {
+    said = id
+    current.value = id
+  }
+  const forget = (): void => {
+    clearTimeout(rests)
+    rests = undefined
+    for (const [type, listener] of ends) window.removeEventListener(type, listener, true)
+  }
+  const settle = (): void => {
+    if (rests === undefined) return
+    forget()
+    tell(marked.value)
+  }
+  const ends: [string, (event: Event) => void][] = [['keyup', settle], ['pointerdown', settle], ['keydown', (event) => { if (!(event as KeyboardEvent).repeat) settle() }]]
+  watch(current, (now) => {
+    const echo = rests !== undefined && now === said
+    said = now
+    if (now === marked.value || echo) return
+    forget()
+    marked.value = now
+    foreign?.(now)
+  })
+  onScopeDispose(forget)
+  function mark(id: string | null, held = false): void {
+    forget()
+    marked.value = id
+    if (!held) return tell(id)
+    rests = setTimeout(settle, pause)
+    for (const [type, listener] of ends) window.addEventListener(type, listener, true)
+  }
+  return { marked, mark }
 }
 
 /** Whether a new list follows from the one before it: at least half of the longer one is in both. */

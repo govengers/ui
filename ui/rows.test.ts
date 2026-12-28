@@ -3,7 +3,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
 import { mount } from '../scripts/test/mount'
-import { follows, reveal, travellers, useRows } from './rows'
+import { follows, reveal, travellers, useMark, useRows } from './rows'
 
 const letters = [...'abcdefghij']
 
@@ -102,4 +102,29 @@ test('a row below or above the box is scrolled in, just as far as needed', () =>
   expect(box.scrollTop).toBe(100)
   reveal(row('a'))
   expect(box.scrollTop).toBe(0)
+})
+
+test('the mark is ahead of the model while a key is held; the model has it before anything else is pressed, and what the page answers does not pull it back', async () => {
+  const current = ref<string | null | undefined>('a')
+  const foreign: unknown[] = []
+  let to: ReturnType<typeof useMark> | undefined
+  mount(defineComponent({ setup() { to = useMark(current, (id) => foreign.push(id)); return () => null } }))
+  const { marked, mark } = to!
+  const pair = () => [marked.value, current.value]
+  mark('b', true)
+  expect(pair()).toEqual(['b', 'a'])
+  window.dispatchEvent(new PointerEvent('pointerdown'))
+  expect(pair()).toEqual(['b', 'b'])
+  mark('c', true); await nextTick()
+  expect(pair()).toEqual(['c', 'b'])
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', repeat: true }))
+  expect(pair()).toEqual(['c', 'b'])
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x' }))
+  expect(pair()).toEqual(['c', 'c'])
+  mark('d', true)
+  current.value = 'z'; await nextTick()
+  expect([pair(), foreign]).toEqual([['z', 'z'], ['z']])
+  mark('e', true)
+  await new Promise((resolve) => setTimeout(resolve, 180))
+  expect(pair()).toEqual(['e', 'e'])
 })
