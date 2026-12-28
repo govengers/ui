@@ -179,14 +179,15 @@ const id = useId()
   .ui-card[data-flush]:not([data-link]) > .ui-card__header + .ui-card__main { margin-block-start: calc((var(--ui-text-md) - var(--ui-text-xs)) * 0.75); }
 }
 
-/* ---- the whole card is a link: the title's link reaches over it, controls lie above that ---- */
+/* ---- the whole card is a link: the title's link reaches over it, what is drawn in it too (a course, a Meter), controls lie above that ---- */
+.ui-card[data-link] { isolation: isolate; }
 .ui-card__link { color: inherit; text-decoration-line: none; text-decoration-color: var(--ui-border-strong); }
-.ui-card__link::after { content: ""; position: absolute; inset: 0; }
+.ui-card__link::after { content: ""; position: absolute; z-index: 1; inset: 0; }
 /* It opens: said at rest, where the end of the line is free, also to a finger that cannot hover. */
 .ui-card__way { flex: none; margin-block: calc((var(--ui-leading-tight) * var(--ui-text-lg) - var(--ui-icon-sm)) / 2) 0; margin-inline-end: calc(-0.25 * var(--ui-icon-sm)); color: var(--ui-muted); }
 [dir="rtl"] .ui-card__way { scale: -1 1; }
 /* No weight, so a control that places itself keeps its place. */
-:where(.ui-card[data-link]) :deep(:where(a:not(.ui-card__link), button, input, select, textarea, summary, label, [tabindex])) { position: relative; z-index: 1; }
+:where(.ui-card[data-link]) :deep(:where(a:not(.ui-card__link), button, input, select, textarea, summary, label, [tabindex])) { position: relative; z-index: 2; }
 .ui-card[data-link] { transition: box-shadow var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease), background-color var(--ui-duration-fast) var(--ui-ease); }
 /* It stays put under the pointer: a card that moves away from it flickers at its edge (D122). */
 @media (hover: hover) {
@@ -197,7 +198,9 @@ const id = useId()
 .ui-card:has(> .ui-card__link:active, > .ui-card__header .ui-card__link:active) { transition: none; background: var(--ui-surface-2); }
 /* Inside the edge: where cards touch, the neighbour would lie over a ring around this one. */
 .ui-card__link:focus-visible { outline: none; }
-.ui-card:has(> .ui-card__link:focus-visible, > .ui-card__header .ui-card__link:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ui-card:has(> .ui-card__link:focus-visible, > .ui-card__header .ui-card__link:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: calc(-2px - var(--_line)); }
+/* Beside the edge, not on it, and the edge takes the band of the look: where both have the colour of ink, a ring on it is not seen. */
+.ui-card__link:focus-visible::after { box-shadow: var(--ui-focus-band); }
 
 /* ---- a look without boxes (--ui-card-link: section): the rule says what the edge says elsewhere ---- */
 @container style(--ui-card-link: section) {
