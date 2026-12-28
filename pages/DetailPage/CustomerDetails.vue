@@ -20,10 +20,11 @@ const editing = defineModel<boolean>('editing', { default: false })
 const { t, locale } = useI18n({ useScope: 'global' })
 
 const facts = computed((): Description[] => {
-  const { contact, email, street, postalCode, city, country, owner, tags, note } = props.customer ?? {}
+  const { contact, phone, email, street, postalCode, city, country, owner, tags, note } = props.customer ?? {}
   const address = [street, [postalCode, city].filter(Boolean).join(' '), country && formatCountry(country, locale.value)].filter(Boolean).join('\n')
   return [
     { key: 'contact', label: t('customers.detail.details.contact'), value: contact },
+    { key: 'phone', label: t('customers.detail.details.phone'), value: phone, empty: t('customers.detail.details.noPhone'), href: phone && `tel:${phone.replace(/[^+\d]/g, '')}`, copy: Boolean(phone) },
     { key: 'email', label: t('customers.detail.details.email'), value: email, href: `mailto:${email}`, copy: true },
     { key: 'address', label: t('customers.detail.details.address'), value: props.customer && address, copy: `${props.customer?.name}\n${address}` },
     { key: 'owner', label: t('customers.detail.details.owner'), value: owner && (props.users.find(({ id }) => id === owner)?.name ?? owner) },

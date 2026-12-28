@@ -31,7 +31,7 @@ const state = useLiveForm({
   target: live['customers.item'],
   params: () => ({ id: props.id }),
   call: calls.updateCustomer,
-  pick: ({ name, contact, email, street, postalCode, city, country, owner, tags, note }: Customer): UpdateCustomer => ({ name, contact, email, street, postalCode, city, country, owner, tags, note }),
+  pick: ({ name, contact, phone, email, street, postalCode, city, country, owner, tags, note }: Customer): UpdateCustomer => ({ name, contact, phone, email, street, postalCode, city, country, owner, tags, note }),
   by: ({ changedBy }) => changedBy,
 })
 const { fields, errors } = state
@@ -61,6 +61,7 @@ onMounted(() => {
   <form ref="element" class="form" @submit.prevent="save" @focusout="state.form.onFocusout">
     <Field :label="t('customers.detail.details.name')" :error="errors['name']" required><Input v-model="fields.name" name="name" autocomplete="off" /></Field>
     <Field :label="t('customers.detail.details.contact')" :error="errors['contact']"><Input v-model="fields.contact" name="contact" autocomplete="off" /></Field>
+    <Field :label="t('customers.detail.details.phone')" :error="errors['phone']"><Input v-model="fields.phone" type="tel" name="phone" autocomplete="off" /></Field>
     <Field :label="t('customers.detail.details.email')" :error="errors['email']" required><Input v-model="fields.email" type="email" name="email" autocomplete="off" /></Field>
     <Field :label="t('customers.detail.details.street')" :error="errors['street']"><Input v-model="fields.street" name="street" autocomplete="off" /></Field>
     <FormRow split="7rem 1fr">

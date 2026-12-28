@@ -23,7 +23,8 @@ export const messages = {
         },
         figures: {
           waiting: 'To be paid, net', noneWaiting: 'Nothing is due', waitingOrders: 'One order, in time | {n} orders, in time', late: 'One order, {days} late | {n} orders, the oldest {days} late',
-          revenue: 'Revenue, net', recent: '{amount} of it in the last 90 days', none: 'No order was paid yet', chart: 'Revenue per month', average: 'Per month', month: 'Month',
+          revenue: 'Revenue, net', recent: '{amount} in the last 90 days', none: 'No order was paid yet',
+          course: 'Revenue per month from {from} to {to}: they paid for something in {n} of {of} months, the most in {best} with {amount}',
         },
         orders: {
           title: 'Orders', all: 'All {n} orders', before: '{n} earlier order | {n} earlier orders', empty: 'No orders yet', number: 'Order', placed: 'Placed', state: 'Status', total: 'Net total', late: 'Late',
@@ -34,7 +35,7 @@ export const messages = {
           total: 'Net total', create: 'Create draft', created: 'Draft {number} is there', open: 'Open', nothing: 'Say how many of at least one article.',
         },
         details: {
-          title: 'Details', edit: 'Edit', name: 'Company', contact: 'Contact', email: 'Email', address: 'Address', street: 'Street', postalCode: 'Postal code', city: 'City', country: 'Country',
+          title: 'Details', edit: 'Edit', name: 'Company', contact: 'Contact', phone: 'Phone', noPhone: 'No number yet', email: 'Email', address: 'Address', street: 'Street', postalCode: 'Postal code', city: 'City', country: 'Country',
           owner: 'Owner', tags: 'Tags', note: 'Note', noteHint: 'What everybody has to know before they call.', saved: 'Saved',
         },
         history: {
@@ -68,7 +69,8 @@ export const messages = {
         },
         figures: {
           waiting: 'Offen, netto', noneWaiting: 'Nichts ist fällig', waitingOrders: 'Eine Bestellung, in der Frist | {n} Bestellungen, in der Frist', late: 'Eine Bestellung, {days} überfällig | {n} Bestellungen, die älteste {days} überfällig',
-          revenue: 'Umsatz, netto', recent: '{amount} davon in den letzten 90 Tagen', none: 'Noch keine Bestellung wurde bezahlt', chart: 'Umsatz pro Monat', average: 'Pro Monat', month: 'Monat',
+          revenue: 'Umsatz, netto', recent: '{amount} in den letzten 90 Tagen', none: 'Noch keine Bestellung wurde bezahlt',
+          course: 'Umsatz pro Monat von {from} bis {to}: bezahlt wurde in {n} von {of} Monaten, am meisten im {best} mit {amount}',
         },
         orders: {
           title: 'Bestellungen', all: 'Alle {n} Bestellungen', before: '{n} frühere Bestellung | {n} frühere Bestellungen', empty: 'Noch keine Bestellungen', number: 'Bestellung', placed: 'Bestellt am', state: 'Status', total: 'Netto', late: 'Überfällig',
@@ -79,7 +81,7 @@ export const messages = {
           total: 'Netto', create: 'Entwurf anlegen', created: 'Entwurf {number} ist angelegt', open: 'Öffnen', nothing: 'Gib von mindestens einem Artikel an, wie viele.',
         },
         details: {
-          title: 'Stammdaten', edit: 'Bearbeiten', name: 'Firma', contact: 'Kontakt', email: 'E-Mail', address: 'Adresse', street: 'Straße', postalCode: 'Postleitzahl', city: 'Ort', country: 'Land',
+          title: 'Stammdaten', edit: 'Bearbeiten', name: 'Firma', contact: 'Kontakt', phone: 'Telefon', noPhone: 'Noch keine Nummer', email: 'E-Mail', address: 'Adresse', street: 'Straße', postalCode: 'Postleitzahl', city: 'Ort', country: 'Land',
           owner: 'Betreuer', tags: 'Tags', note: 'Notiz', noteHint: 'Was jeder wissen muss, bevor er anruft.', saved: 'Gespeichert',
         },
         history: {

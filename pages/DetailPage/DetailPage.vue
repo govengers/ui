@@ -126,12 +126,12 @@ useAgentAction(deleteCustomer, () => remove())
       <div class="record" data-panes>
         <!-- Before the first order there are none: two zeros would lead the page. -->
         <CustomerFigures v-if="!customer || customer.lastOrderAt" :id="id" />
-        <CustomerOrders :id="id" />
         <div class="details">
           <Skeleton v-if="pictures && !customer" shape="rect" class="details__picture" height="auto" />
           <img v-else-if="pictures && customer?.picture && customer.picture !== broken" :key="customer.picture" class="details__picture" :src="customer.picture" alt="" @error="broken = customer.picture">
           <CustomerDetails v-model:editing="editing" :customer="customer" :users="users.items.value" :noted="customer?.status === 'onHold'" />
         </div>
+        <CustomerOrders :id="id" />
         <CustomerHistory :id="id" :users="users.items.value" />
       </div>
     </template>

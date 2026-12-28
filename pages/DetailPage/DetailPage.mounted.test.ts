@@ -149,6 +149,35 @@ test('nobody who has not ordered yet is led by two zeros; the first order that i
   expect(view.root.querySelector('.figures')).not.toBeNull()
 })
 
+test('what is owed leads to the one order it is about, and to all that wait where there are several', async () => {
+  const view = await open('/customers/cus-009')
+  const owing = () => view.root.querySelector<HTMLAnchorElement>('.figures a')
+  const waiting = view.engine.store.tables.orders.filter((order) => order.customerId === 'cus-009' && order.status === 'open')
+  expect(waiting).toHaveLength(1)
+  expect([owing()!.textContent, owing()!.getAttribute('href'), 'late' in owing()!.dataset]).toEqual([expect.stringMatching(/^One order, \d+ days late$/), `/orders/${waiting[0]!.id}`, true])
+  const draft = await view.connection.call(calls.createOrder, {}, { customerId: 'cus-009', lines: [{ article: waiting[0]!.lines[0]!.article, quantity: 2 }] })
+  await view.connection.call(calls.confirmOrder, { id: draft.id }, undefined)
+  await until(() => owing()!.getAttribute('href') === '/orders?customerId=cus-009&tab=open')
+  expect([owing()!.textContent, owing()!.getAttribute('href')]).toEqual([expect.stringMatching(/^2 orders, the oldest \d+ days late$/), '/orders?customerId=cus-009&tab=open'])
+  await view.connection.call(calls.payOrders, {}, { ids: [waiting[0]!.id, draft.id] })
+  await until(() => owing() === null)
+  expect([owing(), view.root.querySelector('.figures')!.textContent]).toEqual([null, expect.stringContaining('Nothing is due')])
+})
+
+test('the number to call: a link that calls, said where nobody has asked for it, and a field of the form', async () => {
+  const view = await open('/customers/cus-009')
+  const call = () => view.root.querySelector<HTMLAnchorElement>('.details a[href^="tel:"]')
+  const { phone } = view.customer('cus-009')!
+  expect([call()!.textContent!.trim(), call()!.getAttribute('href')]).toEqual([phone, `tel:${phone.replaceAll(' ', '')}`])
+  // It comes before the orders: on a phone it is on the first screen.
+  expect(call()!.compareDocumentPosition(view.root.querySelector('.orders')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  await press(view.button('Edit'))
+  await type(view.field('phone'), '')
+  view.root.querySelector('.details form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+  await until(() => view.field('phone') === null)
+  expect([view.customer('cus-009')!.phone, call(), view.root.querySelector('.details')!.textContent]).toEqual(['', null, expect.stringContaining('No number yet')])
+})
+
 test('a note goes to the top of the activity', async () => {
   const view = await open('/customers/cus-006')
   await type(view.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]'), 'Called back.')

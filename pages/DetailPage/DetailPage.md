@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: One record: what counts first, what belongs to it, one next step
 intent: [record page, customer page, inline edit, detail page, entity page, view and edit, related records, not found page, activity and notes, next and previous record, status with a reason, repeat an order]
-uses: [Page, PageHeader, ActionBar, Avatar, Badge, Banner, Button, Card, Chart, DescriptionList, Dialog, EmptyState, Field, Figure, Icon, Input, NumberField, Select, Sheet, Skeleton, Table, Textarea, Toast, TokenField, agent, format, shortcuts, steady, submit, undo, way, Activity, DetailForm, LiveForm, RecordNav]
+uses: [Page, PageHeader, ActionBar, Avatar, Badge, Banner, Button, Card, DescriptionList, Dialog, EmptyState, Field, Figure, Icon, Input, NumberField, Select, Sheet, Skeleton, Sparkline, Table, Textarea, Toast, TokenField, agent, format, shortcuts, steady, submit, undo, way, Activity, DetailForm, LiveForm, RecordNav]
 livewire: true
 status: ready
 laws: [chunking, pareto-principle, selective-attention, doherty-threshold]
@@ -13,7 +13,7 @@ laws: [chunking, pareto-principle, selective-attention, doherty-threshold]
 # DetailPage
 
 One record (D33), written for a customer one is about to call: the name, the status (a Badge when it is not as usual), what they owe and
-what they are worth, then their orders, who they are, and what colleagues wrote down. One Button goes on from here, by the
+what they are worth, whom to call, their orders, and what colleagues wrote down. One Button goes on from here, by the
 status: "New order", "Take off hold", "Reactivate". What is rarer or cannot be taken back is in the menu.
 
 ## When to use it
@@ -34,7 +34,7 @@ status: "New order", "Take off hold", "Reactivate". What is rarer or cannot be t
 | `DetailPage.vue`, `messages.ts`, `actions.ts` | to use it: skim; to change it: read | the order of the parts, the next step, the menu |
 | the file of one part (below) | when that part changes | each reads for itself and stands alone |
 | the cards of `PageHeader`, `RecordNav`, `LiveForm`, `Activity`, `undo`, `way` | when their props show up here | what the composed pieces do |
-| the cards of `Page`, `ActionBar`, `Avatar`, `Badge`, `Banner`, `Button`, `Card`, `Chart`, `DescriptionList`, `Dialog`, `EmptyState`, `Field`, `Figure`, `Icon`, `Input`, `NumberField`, `Select`, `Sheet`, `Skeleton`, `Table`, `Textarea`, `Toast`, `TokenField`, `agent`, `format`, `shortcuts`, `steady`, `submit`, `DetailForm` | only when something about them is unclear | the same |
+| the cards of `Page`, `ActionBar`, `Avatar`, `Badge`, `Banner`, `Button`, `Card`, `DescriptionList`, `Dialog`, `EmptyState`, `Field`, `Figure`, `Icon`, `Input`, `NumberField`, `Select`, `Sheet`, `Skeleton`, `Sparkline`, `Table`, `Textarea`, `Toast`, `TokenField`, `agent`, `format`, `shortcuts`, `steady`, `submit`, `DetailForm` | only when something about them is unclear | the same |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 
 Do not load:
@@ -49,7 +49,7 @@ Do not load:
 | File | What | What it asks the server |
 |------|------|--------------------------|
 | `DetailPage.vue` | the head, the next step, the menu, the parts in their order | `customers.item`, `users`, `ordersSum`, `updateCustomer`, `deleteCustomer`, `undo` |
-| `CustomerFigures.vue` | the two figures, and the months beside them, the running one marked | `customerFigures` |
+| `CustomerFigures.vue` | the two figures; what is owed leads to the order it is about, or to all that wait; the revenue has its course beside it | `customerFigures` |
 | `CustomerOrders.vue` | the five newest orders, what the earlier ones come to, and the sum of all, which leads to them | `orders`, `ordersSum` |
 | `CustomerDetails.vue`, `CustomerForm.vue` | who they are, to read and to copy; the form in the same place | `updateCustomer` |
 | `CustomerHistory.vue` | what colleagues wrote down and changed, and the field for the next note | `customerHistory`, `addCustomerNote`, `undo` |
@@ -63,7 +63,8 @@ Do not load:
 `node copy.mjs DetailPage --as invoice,invoices` writes it to `src/pages/Invoices/` with `customer` renamed everywhere. Beside a list page its
 texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts`. What is left is a customer's:
 
-1. The two figures: what somebody wants to know before they do anything. More than two are a dashboard. No read for them on your
+1. The two figures: what somebody wants to know before they do anything. More than two are a dashboard, and so are an axis and a table
+   of the months: the bars only say whether they still order. No read for them on your
    server: take the part out before you invent numbers, or lead with two values of the record itself.
 2. The next step: one per status, the act most of those who open the page came for. Without a status it is always the same one.
 3. The related list: its read, its filter (`customerId eq id`), the columns, and the link with the same filter. The list behind it has to
@@ -99,8 +100,8 @@ texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts
 
 The parts are Cards, so the look decides whether they are boxes or sections under a rule. From 64rem on the details stand
 beside the rest. Where a look carries the titles of Cards in a margin (`--ui-card-title: beside`) all parts stand under each other
-and their titles in one line. On a phone the order is the same: figures, orders, details, activity. A picture belongs to the
-details: over them, between a phone and 64rem beside them.
+and their titles in one line. On a phone the order is the same: figures, details, orders, activity, so that the number to call
+is on the first screen. A picture belongs to the details: over them, between a phone and 64rem beside them.
 
 ## States
 
