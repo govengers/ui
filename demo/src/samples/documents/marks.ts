@@ -5,7 +5,7 @@ import type { DocumentState, DocumentType } from './model/types'
 
 export interface Mark {
   icon: IconName
-  tone: 'neutral' | 'accent' | 'success' | 'warning' | 'danger'
+  tone: 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger'
   /** The key of its word in messages/words.ts. */
   word: string
 }
@@ -15,7 +15,7 @@ export const stateMarks: Record<DocumentState, Mark> = {
   reading: mark('loader-circle', 'neutral', 'state.reading'),
   incoming: mark('inbox', 'accent', 'state.incoming'),
   draft: mark('pencil', 'neutral', 'state.draft'),
-  inApproval: mark('clock', 'accent', 'state.inApproval'),
+  inApproval: mark('clock', 'info', 'state.inApproval'),
   approved: mark('check', 'neutral', 'state.approved'),
   sentBack: mark('reply', 'warning', 'state.sentBack'),
   filed: mark('folder', 'neutral', 'state.filed'),
