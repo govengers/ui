@@ -65,7 +65,9 @@ async function close(focused: boolean): Promise<void> {
 
 <style scoped>
 .ui-description { display: flex; align-items: flex-start; gap: var(--ui-space-2); min-height: 2rem; color: var(--ui-ink); }
+/* A phone number and an IBAN keep the order of their groups in a page that is read from right to left. */
 .ui-description__value { min-width: 0; margin-block: calc((2rem - 1lh) / 2); overflow-wrap: anywhere; white-space: pre-line; }
+.ui-description__value, .ui-description__value > a { unicode-bidi: plaintext; }
 /* What is no text stands in the middle of the row and may fill it. */
 .ui-description__value[data-own] { flex: 1; margin-block: 0; min-height: 2rem; display: flex; align-items: center; }
 .ui-description__value[data-own] > :slotted(*) { max-width: 100%; }
