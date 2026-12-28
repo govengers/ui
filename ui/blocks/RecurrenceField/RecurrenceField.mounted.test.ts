@@ -1,11 +1,13 @@
 // RecurrenceField mounted: what a change makes of the rule, what a rhythm remembers, days and times that
 // are missing, the first day an interval counts from, and the dates under it. Monday, 28.12.2026, 10:30.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { h, ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { mount, settle } from '../../../scripts/test/mount'
 import { setClock } from '../../now'
 import { ruleFor, type Recurrence } from './recurrence'
 import RecurrenceField from './RecurrenceField.vue'
+import WeekdayToggles from './WeekdayToggles.vue'
 
 beforeEach(() => setClock(() => new Date(2026, 11, 28, 10, 30).getTime()))
 afterEach(() => setClock())
@@ -13,7 +15,7 @@ const drawn = async (): Promise<void> => { await settle(); await Bun.sleep(2) }
 
 async function field(start: Recurrence, props: Record<string, unknown> = {}) {
   const rule = ref(start)
-  const { root } = mount(() => h('form', [h(RecurrenceField, { ...props, modelValue: rule.value, 'onUpdate:modelValue': (next: Recurrence) => (rule.value = next) })]))
+  const { root } = mount(() => h('form', [h(RecurrenceField, { ...props, modelValue: rule.value, 'onUpdate:modelValue': (next: Recurrence) => (rule.value = next) }, () => h('output', 'in all'))]))
   await drawn()
   const control = <T extends HTMLElement = HTMLInputElement>(name: string) => root.querySelector<T>(`[name="${name}"]`)!
   const set = async (name: string, value: string): Promise<void> => {
@@ -195,12 +197,12 @@ test('a first day that is needed and was emptied is asked for, not replaced', as
 test('without a time nothing is promised where times are asked for', async () => {
   const { root, set, sentence } = await field(weekdays)
   await set('time-1', '')
-  expect([sentence(), root.querySelector('.ui-recurrence__open')!.textContent!.trim()]).toEqual([undefined, 'The next dates stand here as soon as nothing is missing above.'])
+  expect([sentence(), root.querySelector('.ui-recurrence__open')!.textContent!.trim(), root.querySelector('output') === null]).toEqual([undefined, 'The next dates appear here once nothing is missing.', true])
 })
 
 test('two times on one day are one line, and the last date of all is told', async () => {
   const { dates } = await field({ every: 'week', interval: 2, days: [2, 5], times: ['06:30', '19:00'], from: '2026-12-28', count: 20 }, { span: true })
-  expect(dates()).toEqual(['Tuesday, Dec 29 6:30 AM, 7:00 PM tomorrow', 'Friday, Jan 1, 2027 6:30 AM, 7:00 PM in 4 days', 'Tuesday, Jan 12, 2027 6:30 AM, 7:00 PM', 'Friday, Feb 26, 2027 7:00 PM the last of 20'])
+  expect(dates()).toEqual(['Tuesday, Dec 29 6:30 AM, 7:00 PM tomorrow', 'Friday, Jan 1, 2027 6:30 AM, 7:00 PM in 4 days', 'Tuesday, Jan 12, 2027 6:30 AM, 7:00 PM', 'Friday, Feb 26, 2027 6:30 AM, 7:00 PM the last of 20'])
 })
 
 test('a day of a month is chosen once, and February has no 30th', async () => {
@@ -225,4 +227,67 @@ test('the clock of the place it runs in says what is over, and which clock it is
   const hour = Number(there.find(({ type }) => type === 'hour')!.value)
   expect(root.textContent).toContain('Japan')
   expect(dates()[0]!.endsWith(hour >= 12 ? 'tomorrow' : 'today')).toBe(true)
+})
+
+test('the first day of a rule outlives a change of its time', async () => {
+  const { rule, set } = await field({ ...weekdays, from: '2027-01-04' })
+  await set('time-1', '9:45')
+  expect(rule.value).toEqual({ ...weekdays, times: ['09:45'], from: '2027-01-04' })
+})
+
+test('one this field set itself, to count from, goes with the counting', async () => {
+  const { rule, set } = await field({ every: 'week', days: [2], times: ['09:30'] })
+  await set('interval', '2')
+  expect(rule.value.from).toBe('2026-12-28')
+  await set('interval', '1')
+  expect(rule.value.from).toBeUndefined()
+})
+
+test('the day the weeks of a rule begin on is not the one of the reader', async () => {
+  // Without a word it is Monday; English would begin on Sunday.
+  const start: Recurrence = { every: 'week', interval: 2, days: [1, 7], times: ['06:30', '19:00'], from: '2026-12-28' }
+  const { root, rule, set } = await field(start)
+  expect(root.querySelector<HTMLInputElement>('[name="days"]')!.value).toBe('1')
+  await set('time-2', '19:15')
+  expect(rule.value).toEqual({ ...start, times: ['06:30', '19:15'] })
+})
+
+test('who looks at another end finds the first one again', async () => {
+  const { rule, choose } = await field({ every: 'month', interval: 3, days: [1], times: [], from: '2027-01-01', count: 8 }, { times: false, span: true })
+  await choose('ends', 'On a day')
+  expect([rule.value.count, rule.value.until]).toEqual([undefined, '2028-01-01'])
+  await choose('ends', 'After a number')
+  expect([rule.value.count, rule.value.until]).toEqual([8, undefined])
+})
+
+test('a first day after the last one is held back until they fit', async () => {
+  const start: Recurrence = { every: 'month', days: [15, 30], times: [], from: '2027-01-01', until: '2027-12-31' }
+  const { root, rule, set, sentence, control } = await field(start, { times: false, span: true })
+  await set('from', '01/01/2028')
+  expect([rule.value, sentence(), root.querySelector('output'), control('until').validity.valid]).toEqual([start, undefined, null, false])
+  await set('until', '12/31/2028')
+  expect([rule.value.from, rule.value.until]).toEqual(['2028-01-01', '2028-12-31'])
+})
+
+test('a first day that cannot be read does not begin the rule today', async () => {
+  const { rule, set, sentence } = await field({ ...weekdays, from: '2027-01-04' })
+  await set('from', '99.99.')
+  expect([rule.value.from, sentence()]).toEqual(['2027-01-04', undefined])
+})
+
+test('the last day shows all its times', async () => {
+  const { dates } = await field({ every: 'week', days: [2, 5], times: ['06:30', '19:00'], from: '2026-12-28', count: 8 }, { span: true })
+  expect(dates().at(-1)).toBe('Friday, Jan 8, 2027 6:30 AM, 7:00 PM the last of 8')
+})
+
+test('a day chosen after the language changed makes the form whole again', async () => {
+  const days = ref<number[]>([])
+  let language!: { value: string }
+  const { root } = mount(defineComponent(() => { language = useI18n().locale; return () => h('form', [h(WeekdayToggles, { modelValue: days.value, 'onUpdate:modelValue': (next: number[]) => { days.value = next } })]) }))
+  await drawn()
+  language.value = 'de'
+  await drawn()
+  days.value = [1]
+  await drawn()
+  expect(root.querySelector('form')!.checkValidity()).toBe(true)
 })

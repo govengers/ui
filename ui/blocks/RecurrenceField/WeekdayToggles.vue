@@ -26,9 +26,10 @@ function toggle(value: number, on: boolean): void {
   emit('update:modelValue', [...props.modelValue.filter((day) => day !== value), ...(on ? [value] : [])].sort())
 }
 // A form with no day at all is not sent; the Field around it says why.
-const tell = (): void => root.value?.querySelector('input')?.setCustomValidity(props.modelValue.length === 0 ? t('ui.ruleNoDay') : '')
+// It is the first day that carries it, and another day is the first one in another language.
+const tell = (): void => root.value?.querySelectorAll('input').forEach((input, index) => input.setCustomValidity(index === 0 && props.modelValue.length === 0 ? t('ui.ruleNoDay') : ''))
 onMounted(tell)
-watch(() => props.modelValue.length, tell, { flush: 'post' })
+watch([() => props.modelValue.length, days], tell, { flush: 'post' })
 </script>
 
 <template>

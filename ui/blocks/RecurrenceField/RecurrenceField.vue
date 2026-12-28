@@ -46,40 +46,51 @@ const interval = computed(() => rule.value.interval ?? 1)
 
 /** What this field said last: another rule from outside begins anew. */
 let mine: string | undefined
-/** A first or last day that is needed and is not there, or cannot be taken. The rule keeps the one it had until there is
-    another: without its end it would go on for ever. Nothing is promised, and the form is not sent. */
-const missing = ref({ from: false, until: false })
+const root = ref<HTMLElement | null>(null)
+/** A first or last day the rule cannot have: missing, not to be read, or the last one before the first. The rule keeps the
+    days it had until both fit: without its end it would go on for ever. Nothing is promised, and the form is not sent. */
+const draft = ref<{ from?: Day | null; until?: Day | null; unread?: boolean }>({})
+/** The first day is ours, today, to count from; it goes when nothing is counted any more. */
+let ours = false
 /** "week" was chosen for Monday to Friday, or a day was pressed: the days are chosen one by one. */
 const single = ref(false)
 watch(rule, (next) => {
   if (JSON.stringify(next) === mine) return
-  missing.value = { from: false, until: false }
-  single.value = false
+  draft.value = {}
+  ours = single.value = false
 })
 
 /** A new rule, without what it does not say. */
 function put(change: Partial<Recurrence>): void {
   const next = { ...rule.value, ...change }
   if ((next.interval ?? 1) <= 1) delete next.interval
-  // Which day its weeks begin on decides what "every second week" means, and stays with the rule in another language.
+  // Which day its weeks begin on decides what "every second week" means. It is said when that begins to matter, and stays
+  // with the rule in another language: one that says nothing means Monday.
   if (next.every !== 'week' || !next.interval) delete next.firstDay
-  else next.firstDay ??= props.firstDay ?? firstWeekday(locale.value)
+  else if (!apart.value) next.firstDay = props.firstDay ?? firstWeekday(locale.value)
   if (next.firstDay === 1) delete next.firstDay
   // Every second week: of which week it counts has to be known. The same for "12 times".
-  if (!next.from && (next.interval || next.count)) next.from = today.value
-  else if (!props.span && !next.interval && !next.count) delete next.from
+  if (!next.from && (next.interval || next.count)) [next.from, ours] = [today.value, true]
+  else if (ours && !props.span && !next.interval && !next.count) [next.from, ours] = [undefined, false]
   const clean = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined)) as unknown as Recurrence
   mine = JSON.stringify(clean)
   emit('update:modelValue', clean)
 }
 function putDay(side: 'from' | 'until', day: Day | null): void {
-  missing.value[side] = day === null && (side === 'until' || counts.value)
-  if (!missing.value[side]) put({ [side]: day ?? undefined })
+  const unread = day === null && root.value?.querySelector<HTMLInputElement>(`[name="${side}"]`)?.validity.valid === false
+  draft.value = { ...draft.value, [side]: day, ...(side === 'from' ? { unread } : {}) }
+  if (side === 'from') ours = false
+  if (wrong.value) return
+  const both = { from: from.value ?? undefined, until: until.value ?? undefined }
+  draft.value = {}
+  put(both)
 }
 
 // ---- every so many of what ----
 const weekdays = 'weekday'
 const unit = computed(() => (interval.value === 1 && !single.value && isWeekdays(rule.value) ? weekdays : rule.value.every))
+/** Weeks at a distance: only then it matters where one begins. */
+const apart = computed(() => rule.value.every === 'week' && interval.value > 1)
 const names = { day: 'ui.ruleDays', week: 'ui.ruleWeeks', month: 'ui.ruleMonths', year: 'ui.ruleYears' } as const
 const choices = computed(() => props.units.flatMap((each) => [
   ...(each === 'week' ? [{ value: weekdays, label: t('ui.ruleWeekdays') }] : []),
@@ -107,21 +118,26 @@ const short = computed(() => rule.value.every === 'month' && rule.value.days.som
 // ---- from when, until when ----
 /** They are counted from a first day. */
 const counts = computed(() => interval.value > 1 || rule.value.count !== undefined)
-/** Twelve to begin with: a year of months. */
-const often = computed(() => rule.value.count ?? 12)
-const ends = computed(() => (rule.value.until || missing.value.until ? 'day' : rule.value.count !== undefined ? 'count' : 'never'))
+const from = computed(() => (draft.value.from !== undefined ? draft.value.from : rule.value.from ?? null))
+const until = computed(() => (draft.value.until !== undefined ? draft.value.until : rule.value.until ?? null))
+const ends = computed(() => (rule.value.until || draft.value.until !== undefined ? 'day' : rule.value.count !== undefined ? 'count' : 'never'))
+const wrong = computed(() => draft.value.unread || (counts.value && !from.value) || (ends.value === 'day' && (!until.value || (from.value !== null && until.value < from.value))))
 const endings = computed(() => [{ value: 'never', label: t('ui.never') }, { value: 'day', label: t('ui.ruleEndsDay') }, { value: 'count', label: t('ui.ruleEndsCount') }])
+/** The end there was before another one was looked at. Twelve times to begin with, a year of months; or a year. */
+let ended: { until?: Day | undefined; count?: number | undefined } = {}
 function end(value: string | number | null): void {
-  missing.value.until = false
-  put({ until: value === 'day' ? plus(rule.value.from ?? today.value, { years: 1 }) : undefined, count: value === 'count' ? often.value : undefined })
+  ended = { until: rule.value.until ?? ended.until, count: rule.value.count ?? ended.count }
+  const first = from.value ?? today.value
+  delete draft.value.until
+  put({ until: value === 'day' ? (ended.until && ended.until >= first ? ended.until : plus(first, { years: 1 })) : undefined, count: value === 'count' ? ended.count ?? 12 : undefined })
 }
 
 /** Nothing is missing: only then it is said when that will be. */
-const ready = computed(() => isComplete(rule.value) && !(props.times && rule.value.times.length === 0) && !missing.value.from && !missing.value.until)
+const ready = computed(() => isComplete(rule.value) && !(props.times && rule.value.times.length === 0) && !wrong.value)
 </script>
 
 <template>
-  <div class="ui-recurrence" :style="{ '--_lines': next + 1 }">
+  <div ref="root" class="ui-recurrence" :style="{ '--_lines': next + 1 }">
     <Field :label="t('ui.ruleEvery')" group row>
       <div class="ui-recurrence__every">
         <NumberField v-if="unit !== weekdays" :model-value="interval" name="interval" :aria-label="t('ui.ruleInterval')" :min="1" :max="99" :buttons="false" align="start" block :disabled="disabled" @update:model-value="$event && put({ interval: $event })" />
@@ -129,7 +145,7 @@ const ready = computed(() => isComplete(rule.value) && !(props.times && rule.val
       </div>
     </Field>
     <Field v-if="rule.every === 'week' && unit !== weekdays" :label="t('ui.ruleOn')" group row :error="rule.days.length === 0 ? t('ui.ruleNoDay') : undefined">
-      <WeekdayToggles :model-value="(rule.days as number[])" name="days" :first-day="firstDay" :disabled="disabled" @update:model-value="putDays" />
+      <WeekdayToggles :model-value="(rule.days as number[])" name="days" :first-day="apart ? rule.firstDay ?? 1 : firstDay" :disabled="disabled" @update:model-value="putDays" />
     </Field>
     <Field v-else-if="rule.every === 'month' || rule.every === 'year'" :label="t('ui.ruleOn')" group row>
       <MonthDays :model-value="rule.days" :month="rule.every === 'year' ? rule.month ?? 1 : undefined" :disabled="disabled" @update:model-value="put({ days: $event as RuleDay[] })" @update:month="put({ month: $event })" />
@@ -139,19 +155,20 @@ const ready = computed(() => isComplete(rule.value) && !(props.times && rule.val
       <RuleTimes :model-value="rule.times" :disabled="disabled" @update:model-value="put({ times: $event })" />
       <p v-if="clock" class="ui-recurrence__hint">{{ clock }}</p>
     </Field>
-    <Field v-if="span || rule.from" :label="t(interval > 1 && !span ? 'ui.ruleCountsFrom' : 'ui.ruleStarts')" row :required="counts">
-      <DateField :model-value="missing.from ? null : rule.from ?? null" name="from" class="ui-recurrence__day" :disabled="disabled" @update:model-value="putDay('from', $event)" />
+    <Field v-if="span || rule.from || draft.from !== undefined" :label="t(interval > 1 && !span ? 'ui.ruleCountsFrom' : 'ui.ruleStarts')" row :required="counts">
+      <DateField :model-value="from" name="from" class="ui-recurrence__day" :disabled="disabled" @update:model-value="putDay('from', $event)" />
     </Field>
     <Field v-if="span" :label="t('ui.ruleEnds')" group row>
       <div class="ui-recurrence__end">
         <Select :model-value="ends" :options="endings" name="ends" :aria-label="t('ui.ruleEnds')" :disabled="disabled" @update:model-value="end" />
         <!-- A Field of its own: what is wrong with the day is not wrong with the choice before it. -->
-        <Field v-if="ends === 'day'" :label="t('ui.ruleLastOne')" hide-label required class="ui-recurrence__day"><DateField :model-value="missing.until ? null : rule.until ?? null" name="until" :min="rule.from ?? today" :after="rule.from ?? today" :disabled="disabled" @update:model-value="putDay('until', $event)" /></Field>
+        <Field v-if="ends === 'day'" :label="t('ui.ruleLastOne')" hide-label required class="ui-recurrence__day"><DateField :model-value="until" name="until" :min="from ?? today" :after="from ?? today" :disabled="disabled" @update:model-value="putDay('until', $event)" /></Field>
         <NumberField v-else-if="ends === 'count'" :model-value="rule.count ?? null" name="count" :aria-label="t('ui.ruleHowOften')" :min="1" :max="999" :unit="t('ui.ruleTimesUnit')" :disabled="disabled" @update:model-value="$event && put({ count: $event })" />
       </div>
     </Field>
     <RuleDates v-if="ready" class="ui-recurrence__dates" :rule="rule" :count="next" :off="off" :zone="zone" />
     <p v-else class="ui-recurrence__dates ui-recurrence__open">{{ t('ui.ruleOpen') }}</p>
+    <slot v-if="ready" />
   </div>
 </template>
 

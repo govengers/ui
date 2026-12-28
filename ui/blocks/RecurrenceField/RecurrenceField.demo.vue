@@ -4,14 +4,16 @@ import { useI18n } from 'vue-i18n'
 import Badge from '../../Badge/Badge.vue'
 import { formatClock, formatDay, plus, startOf, today } from '../../dates'
 import { formatCurrency } from '../../format'
+import { useNow } from '../../now'
 import Switch from '../../Switch/Switch.vue'
-import { allDates, nextDates, type Recurrence } from './recurrence'
+import { allDates, clockIn, nextDates, type Recurrence } from './recurrence'
 import RecurrenceField from './RecurrenceField.vue'
 import RuleDates from './RuleDates.vue'
 import { recurrenceText } from './words'
 
 const { t, locale } = useI18n()
 const now = today()
+const clock = useNow()
 
 const matcher = ref<Recurrence>({ every: 'week', days: [1, 2, 3, 4, 5], times: ['09:30'] })
 const on = ref(true)
@@ -19,7 +21,12 @@ const invoice = ref<Recurrence>({ every: 'month', interval: 3, days: [1], times:
 const each = 1840
 const amount = (sum: number): string => formatCurrency(sum, locale.value, 'EUR')
 /** What the contract is about, from its first invoice to its last one; one without an end has no sum. */
-const total = computed(() => allDates(invoice.value, now)?.length)
+const total = computed(() => {
+  const count = allDates(invoice.value, now)?.length
+  if (count === 0) return 'No invoice falls between these two days.'
+  if (count !== undefined) return `${count} invoices of ${amount(each)}, ${amount(count * each)} for the whole contract.`
+  return invoice.value.until || invoice.value.count ? `More than a thousand invoices of ${amount(each)}.` : `An invoice of ${amount(each)} each time, until somebody ends the contract.`
+})
 const count = ref<Recurrence>({ every: 'year', month: 12, days: [31], times: [] })
 const watering = ref<Recurrence>({ every: 'week', interval: 2, days: [2, 5], times: ['06:30', '19:00'], from: now })
 
@@ -31,8 +38,8 @@ const others: { name: string; rule: Recurrence; off?: boolean }[] = [
   { name: 'Guest reviews', rule: { every: 'week', days: [5], times: ['16:00'] }, off: true },
 ]
 function soon(rule: Recurrence): string {
-  const [next] = nextDates(rule, { day: now, time: '18:00' }, 1)
-  return next ? `${formatDay(next.day, locale.value, { weekday: 'short', day: 'numeric', month: 'short' })}, ${formatClock(next.time!, locale.value)}` : ''
+  const [next] = nextDates(rule, clockIn(clock.value), 1)
+  return next ? `${formatDay(next.day, locale.value, { weekday: 'short', day: 'numeric', month: 'short', ...(next.day.slice(0, 4) === now.slice(0, 4) ? {} : { year: 'numeric' }) })}, ${formatClock(next.time!, locale.value)}` : ''
 }
 </script>
 
@@ -44,8 +51,9 @@ function soon(rule: Recurrence): string {
   </section>
   <section>
     <h2>A maintenance contract, billed every three months</h2>
-    <RecurrenceField v-model="invoice" :times="false" span :units="['week', 'month', 'year']" :next="4" />
-    <p>{{ total ? `${total} invoices of ${amount(each)}, ${amount(total * each)} for the whole contract.` : `An invoice of ${amount(each)} each time, until somebody ends the contract.` }}</p>
+    <RecurrenceField v-model="invoice" :times="false" span :units="['week', 'month', 'year']" :next="4">
+      <p>{{ total }}</p>
+    </RecurrenceField>
   </section>
   <section>
     <h2>Stock count, once a year</h2>
@@ -56,7 +64,7 @@ function soon(rule: Recurrence): string {
     <RecurrenceField v-model="watering" />
   </section>
   <section>
-    <h2>What runs when, only to be read</h2>
+    <h2>What runs when</h2>
     <ul class="plans">
       <li v-for="{ name, rule, off } in others" :key="name" :data-off="off"><strong>{{ name }}</strong><span class="rule">{{ recurrenceText(rule, t, locale, { today: now }) }}</span><Badge v-if="off">Off</Badge><span v-else class="when">{{ soon(rule) }}</span></li>
     </ul>

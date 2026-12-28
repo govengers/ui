@@ -78,12 +78,14 @@ Do not load:
 ## Events
 
 `update:modelValue` with a new rule at every change; what it does not say is not in it. A form with no day, without a time where
-`times` are asked for, or without a first or last day that is needed is not sent. While such a day is missing or cannot be taken, no
-rule is emitted, so nothing goes on for ever because of a slip.
+`times` are asked for, or without a first or last day that is needed is not sent. While such a day is missing, cannot be read or lies
+beyond the other one, no first or last day is emitted: the rule outside keeps the ones it had, so nothing goes on for ever because of a slip.
 
 ## Slots
 
-None.
+| Slot | Props | Content |
+|------|-------|---------|
+| default | | what follows from the rule: a sum, a last invoice. It stands under the dates, and only while nothing is missing: the rule outside is still the one before |
 
 ## Keys
 
@@ -108,9 +110,11 @@ The fields are named `interval`, `every`, `days` (checkboxes with 1 to 7), `day-
 
 - "Every weekday" has no days and no distance to choose; "week" has them, and begins with the days there were.
 - 31 is the last day of every month. The 29th and the 30th fall on the last day of a month that is shorter; the field says so.
-- An interval of 2 or more, and a number of times, need a first day to count from: the field sets `from` to today when there is none.
-- Weeks at a distance begin on `firstDay`, which the field writes into the rule where it is not Monday: every second week, Sunday and
-  Monday are together in America and eight days apart in Germany. Give it to the server (WKST in RFC 5545).
+- An interval of 2 or more, and a number of times, need a first day to count from: the field sets `from` to today when there is none,
+  and takes that one away again when nothing is counted. A first day that was given stays until somebody empties it.
+- Weeks at a distance begin on `firstDay`, which the field writes into the rule when it gets its distance, where it is not Monday: every
+  second week, Sunday and Monday are together in America and eight days apart in Germany. A rule without it means Monday, also when an
+  American changes its time; the weekdays then stand in the order of the rule. Give it to the server (WKST in RFC 5545).
 - Times are what the clock on the wall shows. The server decides in which time zone, and what happens at 02:30 in the night in which
   that time does not exist; store the zone beside the rule and give it as `zone`.
 - An `until` before the first day is said at the field, also when `from` was changed after it. The same time twice is one time; the

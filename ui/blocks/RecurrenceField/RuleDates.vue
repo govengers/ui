@@ -38,7 +38,7 @@ const dates = computed(() => {
   const days = new Map<Day, string[]>()
   for (const { day, time } of nextDates(props.rule, here.value, props.count * Math.max(1, props.rule.times.length))) days.set(day, [...days.get(day) ?? [], ...(time ? [time] : [])])
   const next = [...days].slice(0, props.count)
-  if (end && next.length > 0 && end.day > next.at(-1)![0]) next.push([end.day, end.time ? [end.time] : []])
+  if (end && next.length > 0 && end.day > next.at(-1)![0]) next.push([end.day, all.value!.flatMap(({ day, time }) => (day === end.day && time ? [time] : []))])
   return next.map(([day, times], index) => {
     const last = day === end?.day
     return { day, apart: index === props.count, name: name(day), times: new Intl.ListFormat(locale.value, { type: 'unit', style: 'short' }).format(times.map((time) => formatClock(time, locale.value))), near: last ? t('ui.ruleEnd', { n: all.value!.length }, props.rule.from ? all.value!.length : 0) : near(day) }
