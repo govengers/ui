@@ -45,7 +45,8 @@ th { font-weight: var(--ui-weight-normal); text-align: start; }
 th, td { padding: var(--ui-space-3) 0; vertical-align: baseline; }
 th + *, td + * { padding-inline-start: var(--ui-space-4); }
 .end { text-align: end; white-space: nowrap; }
-td.end { font-family: var(--ui-font-figures, inherit); }
+td.end { font-family: var(--ui-font-figures); }
+tbody td.end, tfoot tr:not(.gross) > td.end { font-size: var(--ui-table-figure-size); }
 thead th { padding-block: 0 var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-border-strong); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 tbody tr { border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .detail { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
@@ -53,7 +54,10 @@ tbody tr { border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 tfoot th { color: var(--ui-muted); text-align: end; }
 tfoot :is(th, td) { padding-block: var(--ui-space-1); }
 tfoot tr:first-child > * { padding-block-start: var(--ui-space-4); }
-.gross > * { padding-block: var(--ui-space-3) 0; color: var(--ui-ink); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); }
+/* The sum is ruled off the way the look rules off its tables. */
+.gross > * { padding-block: var(--ui-space-2); color: var(--ui-ink); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); }
+.gross > :is(th, .end) { border-block-start: var(--ui-table-total); border-block-end: var(--ui-table-total-end); }
+tfoot tr:nth-last-child(2) > * { padding-block-end: var(--ui-space-3); }
 @container (max-width: 30rem) {
   .price { display: none; }
   .detail { display: block; margin: 0; }
