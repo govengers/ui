@@ -61,9 +61,9 @@ const filter = computed(() => ({ ...searched.value, ...(view.value === all ? {} 
 const size = 100
 const list = useLiveList(of.list, { filter: filter.value, sort: of.sort, limit: size })
 const { items, error, loading, stale, retry } = list
-/** The last failure, until a read went through: while "Try again" is on its way the rows are still those of the search before. */
+/** The last failure, until new rows came: `retry` clears `error` at once, and the rows are still the old ones. */
 const failure = shallowRef(error.value)
-watch([error, stale], ([now, old]) => { if (now || !old) failure.value = now })
+watch([error, stale, items], ([now, old, rows], [, , before]) => { if (now || (!old && rows !== before)) failure.value = now })
 const total = computed(() => list.total.value ?? 0)
 list.page.value = pageAsked.value
 watch(filter, value => (list.filter.value = value))

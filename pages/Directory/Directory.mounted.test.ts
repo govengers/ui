@@ -160,6 +160,22 @@ test('while it is tried again, the rows of the search before still say that they
   expect(again().getAttribute('aria-busy')).toBe('true')
 })
 
+test('a list that was read and then refused: the notice stands until new rows came', async () => {
+  const { root, engine } = await open()
+  const notice = () => root.querySelector('.ui-banner__fold:not([inert])')
+  engine.show('error')
+  engine.store.insert('customers', { ...engine.store.tables.customers[0]!, id: 'cus-new', name: 'Zeltplatz' })
+  await settle(8)
+  expect(notice()).not.toBeNull()
+  engine.show('normal')
+  ;[...root.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent!.includes('Retry'))!.click()
+  await nextTick()
+  await nextTick()
+  expect(notice()).not.toBeNull()
+  await settle(8)
+  expect(notice()).toBeNull()
+})
+
 test('more than a hundred come in pages, and the page stands in the address', async () => {
   const view = await open()
   const [first] = view.engine.store.tables.customers
