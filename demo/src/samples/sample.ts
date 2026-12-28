@@ -73,6 +73,8 @@ export interface StoryStep {
   path?: string
   /** Only looks: Next goes on. Without it the step waits for a press on the target; Go presses it. */
   look?: boolean
+  /** Asks for nothing: the target comes by itself, the answer of a colleague, and then the story goes on. */
+  wait?: boolean
   /** For a field: what Go writes into it. The step waits for a change of the field. */
   value?: string
   /** Sets the clock when the step begins, in local time. Forward only. */

@@ -19,7 +19,7 @@ const Tour = computed(() => (props.story.steps.some((each) => each.clock !== und
 
 /** The person did what the step asks: seen before the application acts on it, gone on after. */
 function heard(event: Event): void {
-  if (step.value === undefined || step.value.look || Tour.value) return
+  if (step.value === undefined || step.value.look || step.value.wait || Tour.value) return
   const field = step.value.value !== undefined
   if (field !== (event.type === 'change')) return
   const did = step.value
@@ -35,11 +35,17 @@ onBeforeUnmount(() => {
   document.removeEventListener('click', heard, true)
   document.removeEventListener('change', heard, true)
 })
-watch(() => props.run.done.value, (done) => { if (done) toast({ message: t('sample.storyDone') }) })
+const praise = (): void => void toast({ message: t('sample.storyDone') })
+watch(() => props.run.done.value, (done) => { if (done) praise() })
+/** The Tour came to its end. */
+function finish(): void {
+  props.run.stop()
+  praise()
+}
 </script>
 
 <template>
-  <component :is="Tour" v-if="Tour && step" :plan="planOf(story)" acts @done="run.stop()" @close="run.stop()" />
+  <component :is="Tour" v-if="Tour && step" :plan="planOf(story)" acts @done="finish" @close="run.stop()" />
   <Spotlight
     v-else
     :target="step?.target ?? null"
@@ -47,7 +53,7 @@ watch(() => props.run.done.value, (done) => { if (done) toast({ message: t('samp
     :step="step?.number"
     :total="step?.total"
     :next-label="label"
-    can-next
+    :can-next="!step?.wait || run.lost.value"
     @next="run.lost.value ? run.next() : run.go()"
     @close="run.stop()"
   />

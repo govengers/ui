@@ -47,13 +47,16 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
     }
     if (step.clock !== undefined) clock.set(Math.max(new Date(step.clock).getTime(), clock.now()))
     if (step.path !== undefined && step.path !== router.currentRoute.value.fullPath) await router.push(step.path)
+    const { say, ...rest } = step
+    const show = (): void => void (current.value = { ...rest, text: typeof say === 'string' ? say : say(), number: index + 1, total: story.steps.length })
+    if (step.wait) show()
     // What the step before caused is on its way: the bubble waits for its target.
     const until = performance.now() + patience
     while (resolveTarget(step.target)?.isConnected !== true && performance.now() < until) await pause(50)
     if (mine !== turn) return
     lost.value = resolveTarget(step.target) === null
-    const { say, ...rest } = step
-    current.value = { ...rest, text: typeof say === 'string' ? say : say(), number: index + 1, total: story.steps.length }
+    if (step.wait && !lost.value) return enter(index + 1)
+    show()
   }
   const next = (): Promise<void> => (current.value === undefined ? Promise.resolve() : enter(current.value.number))
 
@@ -66,7 +69,7 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
     },
     async go() {
       const step = current.value
-      if (step === undefined) return
+      if (step === undefined || step.wait) return
       const target = step.look ? null : resolveTarget(step.target)
       if (target !== null) act(target, step.value)
       // The runner hears the click or the change like the person's own and goes on; a step that only looks goes on here.
@@ -97,7 +100,7 @@ export function planOf(story: Story): DrivePlan {
       const say = typeof step.say === 'string' ? step.say : step.say()
       return [
         ...(step.path === undefined ? [] : [{ kind: 'navigate' as const, path: step.path }]),
-        step.look ? { kind: 'spotlight' as const, target: step.target, say } : step.value === undefined ? { kind: 'click' as const, target: step.target, say } : { kind: 'fill' as const, target: step.target, value: step.value, say },
+        step.wait ? { kind: 'wait' as const, target: step.target, say } : step.look ? { kind: 'spotlight' as const, target: step.target, say } : step.value === undefined ? { kind: 'click' as const, target: step.target, say } : { kind: 'fill' as const, target: step.target, value: step.value, say },
       ]
     }),
   }
