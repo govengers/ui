@@ -79,8 +79,10 @@ const figure = computed(() => {
         <Badge v-if="state && !error" plain dot :variant="state.tone">{{ state.label }}</Badge>
         <Icon v-if="to" name="chevron-right" size="sm" class="ui-status-tile__way" />
       </div>
-      <Button v-if="error" size="sm" class="ui-status-tile__retry" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button>
+      <Button v-if="error" size="sm" class="ui-status-tile__retry" data-action="retry" :aria-label="`${t('ui.retry')}: ${label}`" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button>
       <div v-if="slots.default" class="ui-status-tile__below"><slot /></div>
+      <!-- A read that fails later is said, not only shown. -->
+      <span class="ui-visually-hidden" role="status">{{ error && `${label}: ${error}` }}</span>
     </div>
   </Card>
 </template>

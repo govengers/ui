@@ -62,8 +62,10 @@ const id = useId()
   min-width: 0;
   /* A box, or in some looks a section under a rule (--ui-card-box). */
   --_box: var(--ui-card-box);
-  --_inset: calc(var(--ui-card-p) * var(--_box));
-  --_lead: calc(var(--ui-card-lead) + (var(--ui-card-p) - var(--ui-card-lead)) * var(--_box));
+  /* What the line of a card one can press takes more than that of the others: its text stands where theirs stands. */
+  --_more: 0px;
+  --_inset: calc((var(--ui-card-p) - var(--_more)) * var(--_box));
+  --_lead: calc(var(--ui-card-lead) + (var(--ui-card-p) - var(--ui-card-lead) - var(--_more)) * var(--_box));
   background: color-mix(in srgb, var(--ui-card-ground) calc(var(--_box) * 100%), transparent);
   --_line: var(--ui-card-line-w);
   border: calc(var(--_line) * var(--_box)) solid var(--ui-card-line);
@@ -82,7 +84,7 @@ const id = useId()
   --ui-table-out: var(--ui-table-bleed);
 }
 .ui-card[data-flush] { --ui-table-inset: var(--_inset); --ui-table-out: 0px; }
-.ui-card[data-link] { --_box: 1; --_line: var(--ui-border-width); border-color: var(--ui-card-link-line); }
+.ui-card[data-link] { --_box: 1; --_line: var(--ui-border-width); --_more: calc(var(--ui-border-width) - var(--ui-card-line-w)); border-color: var(--ui-card-link-line); }
 /* The line under the tabs of a page is the rule of the first section after it, however deep that stands, and the
    room under it is the page's: the section begins where everything else beside it begins. */
 :global(.ui-page-header:has(> .ui-page-header__tabs) + .ui-card), :global(.ui-page-header:has(> .ui-page-header__tabs) + * .ui-card:first-child:not(.ui-page-header + * :not(:first-child) *)) {

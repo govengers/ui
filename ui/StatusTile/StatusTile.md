@@ -92,7 +92,7 @@ for a moment, as in Figure. Under the pointer the arrow takes the colour of the 
 ## Agent
 
 Text in reading order: name, number, comparison, state. With `to` one link named `label` lies over the tile; a Button
-in the slot stays a Button. Retry has `data-action="retry"`.
+in the slot stays a Button. Retry has `data-action="retry"` and is named "Retry: <label>"; a failure is said once in a live region.
 
 ## Gotchas
 

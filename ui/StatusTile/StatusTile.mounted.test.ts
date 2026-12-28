@@ -32,12 +32,15 @@ test('a failed read says so and offers to try again; the last number stays with 
   let again = 0
   const onRetry = () => { again += 1 }
   const root = show({ value: null, error: 'The orders could not be read.', state: { tone: 'danger', label: 'Late' }, onRetry })
-  expect(text(root)).toBe('OrdersThe orders could not be read.Retry')
+  expect(text(root)).toBe('OrdersThe orders could not be read.RetryOrders: The orders could not be read.')
+  // Said by name: five tiles may fail at once.
+  expect(text(root.querySelector('.ui-status-tile__body > [role="status"]'))).toBe('Orders: The orders could not be read.')
+  expect(root.querySelector('[data-action="retry"]')!.getAttribute('aria-label')).toBe('Retry: Orders')
   await new Promise(done => setTimeout(done, 5))
   root.querySelector<HTMLElement>('[data-action="retry"]')!.click()
   await nextTick()
   expect(again).toBe(1)
-  expect(text(show({ error: 'Not updated since 08:52.', compare: { value: 196, label: 'in November' } }))).toBe('Orders214Not updated since 08:52.Retry')
+  expect(text(show({ error: 'Not updated since 08:52.', compare: { value: 196, label: 'in November' } }))).toBe('Orders214Not updated since 08:52.RetryOrders: Not updated since 08:52.')
 })
 
 test('while loading the line of the comparison and the course keep their places', () => {
@@ -49,9 +52,9 @@ test('while loading the line of the comparison and the course keep their places'
 
 test('a number that is there stays while it is read again', () => {
   const root = show({ loading: true, error: 'Not updated since 08:52.' })
-  expect(text(root)).toBe('Orders214Not updated since 08:52.Retry')
+  expect(text(root)).toBe('Orders214Not updated since 08:52.RetryOrders: Not updated since 08:52.')
   expect(root.querySelector('[data-action="retry"]')!.getAttribute('aria-busy')).toBe('true')
-  expect(text(show({ value: null, loading: true, error: 'The orders could not be read.' }))).toBe('OrdersThe orders could not be read.Retry')
+  expect(text(show({ value: null, loading: true, error: 'The orders could not be read.' }))).toBe('OrdersThe orders could not be read.RetryOrders: The orders could not be read.')
 })
 
 test('Retry that goes hands the focus to the link of its tile, else to the tile', async () => {
