@@ -84,13 +84,15 @@ function folded(checks: readonly Check[], all: boolean): string {
 /** A plan says how far it is; before something final one asks whether one can go on. */
 const count = computed(() => {
   if (props.loading) return t('ui.checksLoading')
-  const { done, total, blocking } = stand.value
+  const { done, total, blocking, warnings } = stand.value
   if (onlySkipped.value) return folded(props.checks, true)
   if (props.plan) return t('ui.doneOf', { done, total })
-  return blocking.length > 0 ? t('ui.checksLeft', { n: blocking.length }, blocking.length) : t('ui.checksReady')
+  if (blocking.length > 0) return t('ui.checksLeft', { n: blocking.length }, blocking.length)
+  // A warning lets everybody through, but is no reason to say that all is well.
+  return warnings > 0 ? t('ui.checksWarnings', { n: warnings }, warnings) : t('ui.checksReady')
 })
 /** After it, and never part of what holds one up. */
-const besides = computed(() => (props.loading || props.plan || stand.value.warnings === 0 ? '' : `, ${t('ui.checksWarnings', { n: stand.value.warnings }, stand.value.warnings)}`))
+const besides = computed(() => (props.loading || props.plan || stand.value.warnings === 0 || stand.value.blocking.length === 0 ? '' : `, ${t('ui.checksWarnings', { n: stand.value.warnings }, stand.value.warnings)}`))
 /** All was well when it came: the folded line says so already. */
 const quiet = computed(() => (props.loading ? props.plan : failed.value || props.checks.length === 0 || (!props.compact && groups.value.length === 1 && groups.value[0]!.shown.length === 0)))
 const inTheWay = computed(() => props.loading || failed.value || stand.value.blocking.length > 0)

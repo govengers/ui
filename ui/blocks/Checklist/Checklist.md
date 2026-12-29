@@ -13,7 +13,7 @@ laws: [goal-gradient-effect, zeigarnik-effect, von-restorff-effect]
 # Checklist
 
 Checks with their state as a shape and in words, why, and the Button that settles each. Beside the title it says
-whether one can go on: "2 still open, 1 warning", or "Nothing in the way". What was fine when the list came is one line,
+whether one can go on: "2 still open, 1 warning", "1 warning" alone when nothing else is left, or "Nothing in the way". What was fine when the list came is one line,
 "3 checks passed", that opens; a long list goes in groups, and a group that is fine is one line, too. With `plan` it is the plan of somebody at
 work: every step in its order, and with `compact` one line, "Run the checkout tests, 4 of 7 done".
 

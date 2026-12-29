@@ -72,7 +72,7 @@ test('toFirst takes the person to what stands in the way, and asks for the box a
   expect(root.querySelector('[data-check="straps"] [role="alert"]')).toBeNull()
   expect(await toFirst()).toBe(false)
   // The warning is still there, and one may go on.
-  expect(text(root.querySelector('.ui-checklist__count'))).toBe('Nothing in the way, 1 warning')
+  expect(text(root.querySelector('.ui-checklist__count'))).toBe('1 warning')
 })
 
 // On a phone the "Undo" of the page before lay over the box one was sent to.
