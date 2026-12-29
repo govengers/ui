@@ -68,7 +68,7 @@ test('in German it asks for the same, with the same figures', async () => {
   const all = steps.map(({ text }) => text).join(' ')
   expect(steps).toHaveLength(10)
   expect(all).toContain('60 von 67 Tagen')
-  expect(all).toMatch(/Strg Z|⌘ Z/)
+  expect(all).toMatch(/Strg\sZ|⌘\sZ/)
   expect(steps.at(-2)!.heading).toBe('Test lab am 8. März: 5 Arbeitstage zu wenig')
   expect(all).not.toMatch(/[{}]|\b(?:the|and|move|drag)\b/i)
 }, 30_000)

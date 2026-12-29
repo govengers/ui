@@ -7,7 +7,9 @@ import { messages } from './messages'
 import { german, told } from './told'
 
 type Said = Exclude<keyof typeof messages.en.projects.story, 'goal'>
-const say = (key: Said) => (): string => told(`story.${key}`, { keys: isApple() ? '⌘ Z' : german() ? 'Strg Z' : 'Ctrl Z' })
+/** The number of an issue stays on one line: a word joiner behind its hyphen. */
+const whole = (text: string): string => text.replace(/([A-Z]-)(?=\d)/g, '$1\u2060')
+const say = (key: Said) => (): string => whole(told(`story.${key}`, { keys: isApple() ? '⌘\u00a0Z' : german() ? 'Strg\u00a0Z' : 'Ctrl\u00a0Z' }))
 /** A finger holds a card before it carries it, and the timeline is a list. */
 const phone = (): boolean => matchMedia('(max-width: 40rem)').matches
 const byHand = (key: 'review' | 'hand' | 'undo') => (): string => say(phone() ? `${key}Phone` : key)()
