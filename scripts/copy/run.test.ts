@@ -40,6 +40,15 @@ describe('copy', () => {
     expect((await copy('start', 'ledger', '--name', 'Strazze')).said).toContain('nothing, all of it was there')
   })
 
+  test('without a name it says where the product still has none', async () => {
+    const { copy, read } = project()
+    const { said } = await copy('start', 'ledger')
+    const [, files = ''] = /"New product" until you write its name into (.+)/.exec(said) ?? []
+    expect(files.split(', ')).toEqual(expect.arrayContaining(['index.html', 'src/App.vue', 'src/router.ts']))
+    for (const file of files.split(', ')) expect(read(file)).toContain('New product')
+    expect((await project().copy('start', 'ledger', '--name', 'Strazze')).said).not.toContain('New product')
+  })
+
   test('a name with signs of its own stays one: an apostrophe, a quote, an ampersand', async () => {
     const name = 'O\'Brien & "Sons" <1920> `$1`'
     const { copy, read } = project()

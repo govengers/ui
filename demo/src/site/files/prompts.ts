@@ -61,7 +61,7 @@ export function applicationPrompt(sample: { id: string; name: string; job: strin
     '',
     `1. Ask me what this product is called, who uses it and what differs from the sample.`,
     `2. Read ${home}apps/${sample.id}.md: its views, the pieces behind each, its data and where the source stands.`,
-    `3. ${copyWith(`start ${sample.look} --name "<the product's name>"`)} in the project's folder, unless it uses govengers/ui already (src/ui/INDEX.md is there). An app that keeps its own frame and styles: ${home}patterns/adding-to-an-app-that-exists.md instead.`,
+    `3. ${copyWith(`start ${sample.look} --name "<the product's name>"`)} in the project's folder, unless it uses govengers/ui already (src/ui/INDEX.md is there): then keep the look it has. An app that keeps its own frame and styles: ${home}patterns/adding-to-an-app-that-exists.md instead.`,
     `4. Build one view after the other, the start view first. Take the recipe or the pieces the page names; read the source of a view only when you build one like it. ${home}.well-known/agent-skills/govengers-ui/SKILL.md says how a page is built.`,
   ].join('\n')
 }

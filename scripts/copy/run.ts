@@ -116,16 +116,19 @@ export async function run(given: readonly string[], source: Source, print: (line
   const as = (text: string): string => (many ? renamed(text, one!, many) : text)
   const added = complete(project, items, from, as)
   project.close()
-  report({ source, project, from, items, wanted, start, look, added, as, area: many && capital(many) }, print)
+  report({ source, project, from, items, wanted, start, look, named: Boolean(flags.get('--name')), added, as, area: many && capital(many) }, print)
   return 0
 }
 
 /** What only makes sense together, as `start` writes it; a look has a command of its own. */
 const partOfStart = /^project(-|$)/
 
+/** What the product is called until somebody says it. */
+const nameless = 'New product'
+
 /** The placeholders of the templates: the look and what goes with it, the product, the day. */
 function filling(items: readonly Item[], look: string, name: string): (text: string, path: string) => string {
-  const values: Record<string, string> = { ...items.find(item => item.meta.fill)?.meta.fill, LOOK: look, NAME: name || 'New product', SLUG: slug(name), DATE: new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), COMMIT: items[0]!.meta.commit }
+  const values: Record<string, string> = { ...items.find(item => item.meta.fill)?.meta.fill, LOOK: look, NAME: name || nameless, SLUG: slug(name), DATE: new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }), COMMIT: items[0]!.meta.commit }
   return (text, path) => text.replace(/%([A-Z]+)%/g, (whole, key: string) => values[key] === undefined ? whole : written(values[key], path))
 }
 
@@ -220,7 +223,7 @@ function complete(project: Project, items: readonly Item[], from: ReadonlyMap<st
   return { tokens: tokens.added, texts: texts.added, unplaced: texts.unplaced ? wanted : {}, packages: [...new Set(items.flatMap(item => item.dependencies))].filter(name => !installed.has(name.replace(/(.)@.*$/, '$1'))) }
 }
 
-interface Outcome { source: Source; project: Project; from: ReadonlyMap<string, Item>; items: Item[]; wanted: string[]; start: boolean; look: string; added: Added; as: (text: string) => string; area: string | undefined }
+interface Outcome { source: Source; project: Project; from: ReadonlyMap<string, Item>; items: Item[]; wanted: string[]; start: boolean; look: string; /** With `--name`. */ named: boolean; added: Added; as: (text: string) => string; area: string | undefined }
 
 function report(outcome: Outcome, print: (line: string) => void): void {
   const { project, from: origin, items, start, added } = outcome
@@ -238,7 +241,7 @@ function report(outcome: Outcome, print: (line: string) => void): void {
 }
 
 function nextSteps(outcome: Outcome): string[] {
-  const { source, project, items, wanted, start, look, added, as } = outcome
+  const { source, project, items, wanted, start, look, named, added, as } = outcome
   const steps: string[] = []
   const tool = project.has('pnpm-lock.yaml') ? 'pnpm add' : project.has('yarn.lock') ? 'yarn add' : project.has('package-lock.json') ? 'npm install' : 'bun add'
   const main = project.read('src/main.ts') ?? ''
@@ -249,6 +252,8 @@ function nextSteps(outcome: Outcome): string[] {
     if (wanted.includes('project-livewire')) steps.push('src/api/ first: the generator of govengers/livewire writes api.ts, types.ts, filters.ts, runtime.ts and vue.ts from your server. The frame names live.notifications, live.notificationCount, calls.markNotificationRead, calls.markAllNotificationsRead and calls.createFeedback: take the piece out of src/App.vue whose reads your server has not. No server that can do this yet: node copy.mjs start <look> into another, empty folder, for here src/LoginRoute.vue and src/session.ts would stay behind')
     if (wanted.includes('project-livewire')) steps.push('The server runs on http://localhost:8080, or say where: BACKEND_URL=http://localhost:9000 bun run dev. It answers /auth/, /api/ with the socket at /api/v1/socket, and /version for UpdateHint')
     steps.push('bun install', 'bun run dev, open it, then bun run check and bun run lint: both are clean in a fresh project')
+    const called = named ? [] : project.written.filter(path => project.read(path)?.includes(nameless))
+    if (called.length > 0) steps.push(`The product is called "${nameless}" until you write its name into ${called.join(', ')}`)
     steps.push('DESIGN.md is the contract of the look: fill in the lines in <angle brackets>')
     steps.push(`Pages: node copy.mjs ListPage --as invoice,invoices copies a recipe for your records${wanted.includes('project-prototype') ? `. The data stands in src/mock/data.ts, ${source.home}patterns/working-without-a-backend.md` : ''}`)
     return steps
