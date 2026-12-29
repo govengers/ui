@@ -1,0 +1,118 @@
+/* A long name breaks where it must, or it would leave the card. */
+.ui-chart { container-type: inline-size; min-width: 0; font-size: var(--ui-text-xs); color: var(--ui-muted); overflow-wrap: anywhere; }
+/* On the chrome ground every ink is the chrome's own, for the pieces inside too. Where it is dark
+   in both themes, the marks take the dark half of their colours. */
+.ui-chart[data-ground="chrome"] {
+  color-scheme: var(--ui-chrome-scheme);
+  --ui-surface: var(--ui-chrome);
+  --ui-surface-2: color-mix(in srgb, var(--ui-on-chrome) 12%, var(--ui-chrome));
+  --ui-chart: var(--ui-on-chrome);
+  --ui-chart-quiet: color-mix(in srgb, var(--ui-on-chrome) 58%, var(--ui-chrome));
+  --ui-chart-grid: color-mix(in srgb, var(--ui-on-chrome) 20%, var(--ui-chrome));
+  --ui-border-strong: color-mix(in srgb, var(--ui-on-chrome) 58%, var(--ui-chrome));
+  --ui-ink: var(--ui-on-chrome);
+  --ui-ink-2: var(--ui-on-chrome);
+  --ui-muted: var(--ui-on-chrome);
+  --ui-accent: var(--ui-on-chrome);
+  --ui-focus: var(--ui-on-chrome);
+}
+
+.ui-chart__reading { min-height: 1.5rem; margin-bottom: var(--ui-space-2); color: var(--ui-ink-2); }
+
+/* ---- the frame: values, plot, names at the end; the categories under the plot ---- */
+.ui-chart__frame { --ui-chart-plot-h: var(--ui-chart-h, 12rem); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; padding-top: 0.75lh; direction: ltr; }
+.ui-chart[data-size="sm"] .ui-chart__frame { --ui-chart-plot-h: var(--ui-chart-h, 6.5rem); }
+.ui-chart[data-size="figure"] .ui-chart__frame { --ui-chart-plot-h: var(--ui-chart-h, clamp(12rem, 30cqi, 20rem)); }
+/* Room for a value over the highest bar. */
+.ui-chart[data-values] .ui-chart__frame { padding-top: 1.5lh; }
+.ui-chart__frame[data-marks] { padding-top: 1.75lh; }
+/* Labels without a height, spread evenly: each is centred on its line and the widest sets the column. */
+.ui-chart__y { display: flex; flex-direction: column-reverse; justify-content: space-between; text-align: end; white-space: nowrap; }
+.ui-chart__y span { display: flex; align-items: center; justify-content: flex-end; height: 0; padding-inline-end: var(--ui-space-3); }
+
+.ui-chart__plot { container-type: inline-size; position: relative; grid-column: 2; height: var(--ui-chart-plot-h); }
+/* The slider lies over the marks and is seen only by its ring: its thumb is as wide as the band of a category, so
+   the browser takes a press to the same one as Chart does. */
+.ui-chart__slider { appearance: none; position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: none; touch-action: pan-y; cursor: crosshair; }
+.ui-chart__slider::-webkit-slider-runnable-track { height: 100%; }
+.ui-chart__slider::-webkit-slider-thumb { appearance: none; width: var(--ui-chart-thumb); height: 100%; background: none; }
+.ui-chart__slider::-moz-range-track { height: 100%; background: none; }
+.ui-chart__slider::-moz-range-thumb { width: var(--ui-chart-thumb); height: 100%; border: 0; border-radius: 0; background: none; }
+.ui-chart[data-pick] .ui-chart__slider { cursor: pointer; }
+/* A tap gives the plot the focus so that the reading stays; the ring is for keys. */
+.ui-chart__slider[data-touched] { outline: none; }
+.ui-chart__slider:focus-visible:not([data-touched]) { outline-offset: var(--ui-space-1); border-radius: 1px; }
+.ui-chart__grid { position: absolute; inset-inline: 0; border-top: 1px solid var(--ui-chart-grid); transform: translateY(50%); }
+.ui-chart__grid[data-zero] { border-color: var(--ui-border-strong); }
+.ui-chart__cursor { position: absolute; inset-block: 0; border-left: 1px solid var(--ui-ink-2); transform: translateX(-50%); }
+/* The pale band alone is hard to find with the keys: it stands on a line in ink. */
+.ui-chart__cursor[data-band] { border: 0; border-block-end: 2px solid var(--ui-ink-2); background: var(--ui-surface-2); }
+.ui-chart__at { position: absolute; inset-inline: 0; border-top: 1px dashed var(--ui-ink-2); transform: translateY(50%); }
+
+/* "Today": a line through the plot with its name on top. */
+.ui-chart__moment { position: absolute; inset-block: calc(-1lh - var(--ui-space-1)) 0; border-left: 1px solid var(--ui-ink-2); }
+.ui-chart__moment span { position: absolute; top: 0; inset-inline-start: var(--ui-space-2); color: var(--ui-ink); font-weight: var(--ui-weight-medium); line-height: 1; white-space: nowrap; }
+.ui-chart__moment[data-side="before"] span { inset-inline: auto var(--ui-space-2); }
+
+/* The distance between two series: a measure with its two ends, its words beside it on the ground of the card, or of the page
+   where a card has none. */
+.ui-chart__gap { position: absolute; width: var(--ui-space-2); border: 1px solid var(--ui-ink); border-inline-start: 0; transform: translateX(-50%); pointer-events: none; }
+.ui-chart__gap span { position: absolute; top: var(--ui-space-1); inset-inline-start: calc(100% + var(--ui-space-1)); padding-inline: var(--ui-space-1); background: color-mix(in srgb, var(--ui-surface) calc(var(--ui-card-box) * 100%), var(--ui-bg)); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); white-space: nowrap; }
+.ui-chart__gap[data-side="before"] span { inset-inline: auto calc(100% + var(--ui-space-1)); text-align: end; }
+/* With the height for it the words take two lines, and less of what stands beside them. */
+.ui-chart__gap[data-tall] span { width: min-content; min-width: 4rem; white-space: normal; overflow-wrap: normal; text-wrap: balance; line-height: var(--ui-leading-tight); }
+
+/* While the window goes on, what leaves and what comes is cut at the edges of the plot. */
+.ui-chart__plot[data-moving] { clip-path: inset(-2rem 0); }
+.ui-chart__marks[data-fresh] { animation: ui-chart-fresh var(--ui-duration-fast) var(--ui-ease-out) backwards; }
+@keyframes ui-chart-fresh { from { opacity: 0; } }
+
+.ui-chart__ends { position: relative; grid-column: 3; display: grid; margin-inline-start: var(--ui-space-4); color: var(--ui-ink-2); }
+.ui-chart__end { position: relative; grid-area: 1 / 1; display: flex; align-items: baseline; gap: var(--ui-space-1); height: 1lh; white-space: nowrap; transform: translateY(-50%); }
+.ui-chart__end b { margin-inline-start: auto; padding-inline-start: var(--ui-space-2); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); text-align: end; }
+
+.ui-chart__x { position: relative; grid-column: 2; height: 1lh; margin-top: var(--ui-space-2); }
+.ui-chart__x span { position: absolute; display: none; white-space: nowrap; transform: translateX(-50%); }
+/* The last one ends where the plot ends. Under the names at the lines there is room for it to stand on its middle. */
+.ui-chart__x span[data-last=""] { transform: translateX(-100%); }
+.ui-chart__x span[data-picked] { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+@container (max-width: 19.99rem) { .ui-chart__x [data-at~="xs"] { display: block; } }
+@container (min-width: 20rem) and (max-width: 29.99rem) { .ui-chart__x [data-at~="sm"] { display: block; } }
+@container (min-width: 30rem) and (max-width: 41.99rem) { .ui-chart__x [data-at~="md"] { display: block; } }
+@container (min-width: 42rem) and (max-width: 63.99rem) { .ui-chart__x [data-at~="lg"] { display: block; } }
+@container (min-width: 64rem) { .ui-chart__x [data-at~="xl"] { display: block; } }
+
+.ui-chart__under { grid-column: 2; min-width: 0; margin-block-start: var(--ui-space-3); }
+
+/* The names stand at the lines where there is room, else in the list above the plot. */
+@container (max-width: 29.99rem) { .ui-chart__ends { display: none; } .ui-chart__x span[data-last] { transform: translateX(-100%); } }
+
+.ui-chart[data-size="figure"] .ui-chart__reading { margin-bottom: var(--ui-space-5); }
+/* As high as the headline, its line and the way to the rows will be: what stands beside and below keeps its place. */
+.ui-chart[data-size="figure"] .ui-chart__awaited { height: 0.75em; margin-block: 0.15em 0.35em; font-size: clamp(var(--ui-text-2xl), 9cqi, var(--ui-text-3xl)); }
+.ui-chart__beside { height: 1lh; font-size: var(--ui-text-sm); }
+
+/* ---- without data ---- */
+.ui-chart__instead { grid-column: 1 / -1; }
+.ui-chart__none { display: grid; place-content: center; justify-items: center; gap: var(--ui-space-3); height: var(--ui-chart-plot-h); font-size: var(--ui-text-sm); text-align: center; }
+/* The shape of what comes: a row of bars, or the ground under a line. */
+.ui-chart__instead.ui-skeleton { border-radius: 0; clip-path: polygon(0 58%, 14% 44%, 28% 52%, 42% 30%, 57% 40%, 71% 22%, 86% 34%, 100% 16%, 100% 100%, 0 100%); }
+.ui-chart__instead.ui-skeleton[data-type="bar"] { clip-path: polygon(2% 100%, 2% 55%, 10% 55%, 10% 100%, 14.5% 100%, 14.5% 38%, 22.5% 38%, 22.5% 100%, 27% 100%, 27% 48%, 35% 48%, 35% 100%, 39.5% 100%, 39.5% 24%, 47.5% 24%, 47.5% 100%, 52% 100%, 52% 42%, 60% 42%, 60% 100%, 64.5% 100%, 64.5% 30%, 72.5% 30%, 72.5% 100%, 77% 100%, 77% 60%, 85% 60%, 85% 100%, 89.5% 100%, 89.5% 34%, 97.5% 34%, 97.5% 100%); }
+
+.ui-chart__foot { display: flex; flex-wrap: wrap; align-items: start; gap: 0 var(--ui-space-4); min-height: var(--ui-control-h-sm); margin-top: var(--ui-space-1); }
+/* Closed, the table is one line, and what failed goes under it where both do not fit. Open, it has the whole width. */
+.ui-chart__foot > :first-child { flex: 1; min-width: max-content; }
+.ui-chart__foot > [open] { flex-basis: 100%; min-width: 0; }
+.ui-chart__failed { color: var(--ui-danger); }
+
+@media (forced-colors: active) {
+  .ui-chart__grid { border-color: GrayText; }
+  /* GrayText is also what a comparison is drawn in. */
+  .ui-chart__grid:not([data-zero]) { opacity: 0.4; }
+  .ui-chart__cursor[data-band] { outline: 1px solid CanvasText; }
+  /* There a Skeleton is an outline: cut to a shape, two corners of it would be left. */
+  .ui-chart .ui-chart__instead.ui-skeleton { clip-path: none; }
+}
+@media print {
+  .ui-chart__cursor { display: none; }
+}

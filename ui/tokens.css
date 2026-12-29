@@ -2,9 +2,11 @@
  * govengers/ui tokens. The single source of truth for every visual constant.
  * Components read the semantic layer only (D6). A preset overrides semantic tokens and nothing
  * else: if a preset needs something a token cannot express, the token is added here first.
+ * What each token is for, group by group: ui/tokens.md.
  *
  * Colour tokens use light-dark(): the first value is the light theme, the second the dark one.
  * The theme follows the system unless <html data-theme="light|dark"> says otherwise (D37).
+ * A build must leave it to the browser: `build.cssTarget` as in templates/project/vite.config.ts.
  */
 
 :root {
@@ -31,47 +33,165 @@
   --ui-blue-100: #dbeafe;
   --ui-blue-300: #93c5fd;
   --ui-blue-900: #1e3a8a;
-  --ui-red-600: #dc2626;
-  --ui-red-500: #ef4444;
-  --ui-red-100: #fee2e2;
-  --ui-red-900: #7f1d1d;
+  --ui-red-600: #c81e1e;
   --ui-green-600: #16a34a;
   --ui-green-500: #22c55e;
-  --ui-green-100: #dcfce7;
-  --ui-green-900: #14532d;
   --ui-amber-600: #d97706;
   --ui-amber-500: #f59e0b;
-  --ui-amber-100: #fef3c7;
-  --ui-amber-900: #78350f;
 
-  /* ---- semantic: surfaces ---- */
+  /* ---- semantic: surfaces ----
+     Mixes with `transparent` lie on whatever is under them; contrast.ts lays them on each ground. */
   --ui-bg: light-dark(var(--ui-gray-50), var(--ui-gray-950));
   --ui-surface: light-dark(var(--ui-gray-0), var(--ui-gray-900));
   --ui-surface-2: light-dark(var(--ui-gray-100), var(--ui-gray-800));
   /* The pressed ground of secondary and ghost Buttons: a step past --ui-surface-2, toward the ink (D104). */
   --ui-surface-3: color-mix(in srgb, var(--ui-surface-2) 92%, var(--ui-ink));
   --ui-sunk: light-dark(var(--ui-gray-100), var(--ui-gray-950));
+  /* What floats over the page: Popover, Menu, lists of choices, Dialog, Sheet, Toast. In dark themes
+     it is lighter than --ui-surface, because a shadow does not show there. */
+  --ui-raised: light-dark(var(--ui-gray-0), #212125);
+  --ui-raised-line: light-dark(var(--ui-gray-200), #47474f);
+  /* The head of a Dialog and of a Sheet: on that ground, or a band of its own, `dark` when it is dark by day too. What
+     stands on it then takes its night colours. */
+  --ui-modal-head: transparent;
+  --ui-modal-head-scheme: inherit;
+  /* Chosen rows, options and items: quiet, under 1.35:1 to the surface, and in hue apart from the
+     --ui-surface-2 of a hovered one. */
+  --ui-selected: light-dark(color-mix(in srgb, var(--ui-accent) 13%, var(--ui-surface)), color-mix(in srgb, var(--ui-accent) 15%, var(--ui-surface)));
+  --ui-on-selected: var(--ui-ink);
+  /* The same where it lies on the page itself: a row of the list beside what is open, a card among cards. */
+  --ui-selected-page: var(--ui-selected);
+  /* The one that is on among a few in one control: a segment, the page one is on, a weekday, a Button that is
+     pressed; its number, and the line around it. Quiet like a chosen row, unless a look lets it speak. */
+  --ui-current: var(--ui-selected);
+  --ui-on-current: var(--ui-on-selected);
+  --ui-on-current-count: var(--ui-muted);
+  --ui-current-line: var(--ui-accent);
+  /* The unfilled part of a bar, a ring, a meter, a slider. */
+  --ui-track: color-mix(in srgb, var(--ui-ink) 12%, transparent);
+  /* A printed page: light in both themes. The mark is a highlighted passage or field. */
+  --ui-paper: #ffffff;
+  --ui-on-paper: #1a1a1e;
+  --ui-paper-line: #d6d6db;
+  --ui-paper-mark: #ffe9a3;
+  /* Under text somebody selects (::selection), which is then in the ink: one opaque pair, also in the dark parts of the shell and on a
+     Button. The caret and accent-color use --ui-accent. */
+  --ui-text-selection: color-mix(in srgb, var(--ui-accent) 26%, var(--ui-surface));
   --ui-chrome: light-dark(var(--ui-gray-900), var(--ui-gray-900));
+  /* `dark` when the chrome is dark by day too: what stands on it then takes its night colours. `inherit` for a pale one. */
+  --ui-chrome-scheme: dark;
+  /* The top bar of a page without navigation, as the sign-in is one. */
+  --ui-bare: var(--ui-chrome);
+  --ui-on-bare: var(--ui-on-chrome);
   --ui-on-chrome: light-dark(var(--ui-gray-50), var(--ui-gray-50));
+  /* The drawing on a BrandPanel: a tile as the layers of `mask` (image, position / size, repeat), and
+     what it is painted with. `none`: the words stand at half the height of the ground. */
+  --ui-brand-pattern: none;
+  --ui-brand-mark: color-mix(in srgb, var(--ui-on-chrome) 50%, var(--ui-chrome));
+  /* Picture and words of a BrandPanel: `one` ground, or two tiles `apart`, as far from each other as from the edge of the screen. */
+  --ui-brand-parts: one;
+  /* How small the drawing may get, where it has less than 28rem of height: 1 cuts it off, less is for a drawing with
+     whole things in it, which are nothing when they are cut. */
+  --ui-brand-small: 1;
+  /* The sidebar and the phone bar: the surface, unless a preset gives them a ground of their own (D125). */
+  --ui-nav: var(--ui-surface);
+  --ui-on-nav: var(--ui-ink-2);
+  --ui-nav-muted: var(--ui-muted);
+  --ui-nav-hover: var(--ui-surface-2);
+  --ui-on-nav-hover: var(--ui-ink);
+  --ui-nav-current: var(--ui-accent-soft);
+  --ui-on-nav-current: var(--ui-on-accent-soft);
+  --ui-nav-line: var(--ui-divider);
+  --ui-nav-focus: var(--ui-focus);
+  /* `dark` when it is dark by day too: a mark with a colour of its own on it (who is there) takes its night colour. */
+  --ui-nav-scheme: inherit;
+  /* The shape of an entry, its distance to the edge of the nav, and what the current one adds. */
+  --ui-nav-radius: var(--ui-radius-control);
+  --ui-nav-inset: var(--ui-space-3);
+  --ui-nav-shadow: none;
+  /* The same in the tabs of a phone, where the page lies above. */
+  --ui-tabbar-shadow: var(--ui-nav-shadow);
+  /* The current one in a column at the side, where nothing runs under the areas. */
+  --ui-sidebar-current: var(--ui-nav-current);
+  --ui-on-sidebar-current: var(--ui-on-nav-current);
+  --ui-sidebar-shadow: var(--ui-nav-shadow);
+  /* The icon of an area in a column of names: `inline-flex`, or `none` for a look that sets the names alone. Under it, on
+     the folded rail and in the tabs of a phone, a name keeps its icon. */
+  --ui-sidebar-icon: inline-flex;
+  /* How far the mark of the current area goes past its entry toward the page: to the end in a column, down in
+     the top bar, up in the tabs of a phone. Up to the edge it is a tab cut out of the bar, open to the page. */
+  --ui-nav-drop: 0px;
+  /* The number at the bell in that bar: what waits for the person has to stand out from its ground (3:1). */
+  --ui-nav-signal: var(--ui-accent);
+  --ui-on-nav-signal: var(--ui-on-accent);
+  /* The line between the navigation and the page. */
+  --ui-nav-edge: var(--ui-border-width);
+  /* The line under a top bar on the chrome, for a look whose chrome is not dark enough to end by itself. */
+  --ui-chrome-edge: 0px;
+  --ui-nav-weight: var(--ui-weight-medium);
+  --ui-nav-count: var(--ui-surface-2);
+  --ui-on-nav-count: var(--ui-muted);
+  /* The corners of the page where it meets the bar over it, the column beside it and the tabs of a phone
+     under it: with a radius the page is a sheet that lies on the ground of the navigation. */
+  --ui-nav-corner: 0px;
   --ui-scrim: light-dark(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.65));
-  --ui-skeleton: light-dark(var(--ui-gray-200), var(--ui-gray-800));
-  --ui-skeleton-shine: light-dark(var(--ui-gray-100), var(--ui-gray-700));
+  /* Mixed from the ink of the place the placeholder stands in: seen in a dark navigation too. */
+  --ui-skeleton: color-mix(in srgb, currentColor 15%, transparent);
+
+  /* ---- semantic: cards. Panes that touch set the gap to 1px and let the line colour show in it ---- */
+  --ui-card-ground: var(--ui-surface);
+  --ui-card-line: var(--ui-border);
+  /* 0 where cards have no line: what is ruled from edge to edge in them reaches the edge. */
+  --ui-card-line-w: var(--ui-border-width);
+  /* The line of a card that is a link as a whole. */
+  --ui-card-link-line: var(--ui-card-line);
+  /* Around one of several that can be chosen: the card of a RadioGroup, a reaction. */
+  --ui-choice-line: var(--ui-border);
+  /* The same around the one that is chosen. */
+  --ui-choice-on: var(--ui-accent);
+  --ui-card-shadow: var(--ui-shadow-sm);
+  --ui-card-p: var(--ui-space-5);
+  /* A card is a box (1) or a section of the page under a rule (0): no ground, no sides, its words on the
+     edge of the page. */
+  --ui-card-box: 1;
+  --ui-card-rule: var(--ui-ink);
+  /* The room between that rule and the title; 0px where a look draws none, then sections hang from one line. */
+  --ui-card-lead: var(--ui-card-p);
+  /* One that can be pressed stays a `box`, or is such a `section` too, whose rule takes the accent under the pointer. */
+  --ui-card-link: box;
+  /* Its title: above the body, or `beside` it in a margin this wide, where there is room. */
+  --ui-card-title: above;
+  --ui-card-title-w: 11rem;
+  --ui-grid-gap: var(--ui-space-4);
+  --ui-grid-line: transparent;
 
   /* ---- semantic: ink ---- */
-  /* Ink tokens are solid per theme, never alpha tiers: contrast.ts can only measure a solid value (P7). */
+  /* Ink tokens are solid per theme, never alpha tiers: text keeps its contrast on every ground (P7). */
   --ui-ink: light-dark(var(--ui-gray-900), var(--ui-gray-50));
   --ui-ink-2: light-dark(var(--ui-gray-700), var(--ui-gray-300));
   --ui-muted: light-dark(var(--ui-gray-600), var(--ui-gray-400));
   --ui-placeholder: light-dark(var(--ui-gray-500), #8f8f98);
-  --ui-disabled-ink: light-dark(var(--ui-gray-400), var(--ui-gray-600));
+  /* Toward the raised ground, the lightest a look has at night: what is shut in a menu there can still be read. */
+  --ui-disabled-ink: color-mix(in srgb, var(--ui-muted) 70%, var(--ui-raised));
 
   /* ---- semantic: lines (border-strong is the 3:1 boundary of inputs and buttons, measured on bg, surface and surface-2) ---- */
   --ui-border: light-dark(var(--ui-gray-200), var(--ui-gray-700));
   --ui-border-strong: light-dark(#8a8a93, #72727b);
   --ui-divider: light-dark(var(--ui-gray-200), var(--ui-gray-800));
+  /* A field is a box (1) or a line to write on (0): how much of its line stands at the other three sides. */
+  --ui-field-box: 1;
+  /* A field at rest: a look may sink it into its pane. */
+  --ui-field-ground: var(--ui-surface);
+  /* Under the pointer, a step toward the ink; and the ground of one the browser filled in. */
+  --ui-field-line-hover: color-mix(in srgb, var(--ui-border-strong) 50%, var(--ui-ink));
+  --ui-field-autofill: color-mix(in srgb, var(--ui-accent) 9%, var(--ui-field-ground));
+  /* What somebody wrote or chose in a field, as long as it can be changed. */
+  --ui-field-ink: var(--ui-ink);
+  /* The ground of the field one is typing in. */
+  --ui-field-focus: var(--ui-field-ground);
 
   /* ---- semantic: accent (buttons, links, state, focus; never a region fill, D36) ---- */
-  --ui-accent: light-dark(var(--ui-blue-500), var(--ui-blue-400));
+  --ui-accent: light-dark(var(--ui-blue-500), #4f8ff7);
   --ui-accent-hover: light-dark(var(--ui-blue-600), var(--ui-blue-300));
   /* Pressed: a step past hover, toward the ink, so a preset needs no edit (D104). */
   --ui-accent-active: color-mix(in srgb, var(--ui-accent-hover) 85%, var(--ui-ink));
@@ -79,46 +199,251 @@
   --ui-accent-soft: light-dark(var(--ui-blue-100), var(--ui-blue-900));
   --ui-on-accent-soft: light-dark(var(--ui-blue-900), var(--ui-blue-100));
   --ui-focus: light-dark(var(--ui-blue-500), var(--ui-blue-400));
+  /* Between the focus ring and a Button, a tick box or a Switch, as a box-shadow: for a look in which these have the
+     line of the ring at rest already. */
+  --ui-focus-band: none;
 
-  /* ---- semantic: states ---- */
-  --ui-danger: light-dark(var(--ui-red-600), var(--ui-red-500));
-  --ui-danger-hover: light-dark(#b91c1c, #f87171);
-  --ui-danger-active: color-mix(in srgb, var(--ui-danger-hover) 85%, var(--ui-ink));
-  --ui-on-danger: light-dark(var(--ui-gray-0), var(--ui-gray-950));
-  --ui-danger-soft: light-dark(var(--ui-red-100), var(--ui-red-900));
-  --ui-on-danger-soft: light-dark(var(--ui-red-900), var(--ui-red-100));
+  /* ---- semantic: the primary Button; the accent unless a preset gives it a colour of its own ---- */
+  --ui-primary: var(--ui-accent);
+  --ui-primary-hover: var(--ui-accent-hover);
+  --ui-primary-active: var(--ui-accent-active);
+  --ui-on-primary: var(--ui-on-accent);
+  /* Words one can press: a link, the quiet Button at the end of a row. The accent, unless what is chosen
+     and what is pressed are two colours. */
+  --ui-link: var(--ui-accent);
+  --ui-link-hover: var(--ui-accent-hover);
+  /* A name, a figure or a word of a sentence that leads somewhere: the first cell of a row, "5 are new in January". In
+     the ink around it, unless a look writes whatever can be pressed in one colour. */
+  --ui-link-name: currentcolor;
+
+  /* ---- semantic: the other Buttons, at rest, under the pointer and pressed. A look without lines makes the line
+     transparent and mixes the grounds from the ink: they are seen on the page, on a card and in a dialog ---- */
+  --ui-button-ground: var(--ui-surface);
+  --ui-button-line: var(--ui-border-strong);
+  --ui-button-hover: var(--ui-surface-2);
+  --ui-button-press: var(--ui-surface-3);
+  /* The words of a Button without a ground and a line: a look may write them in the colour of its links. */
+  --ui-button-word: var(--ui-ink-2);
+  --ui-button-word-hover: var(--ui-ink);
+  /* Around one that is on: mixed from its ground and its words, so that both are one hue. */
+  --ui-button-on-line: color-mix(in srgb, var(--ui-on-current) 75%, var(--ui-current));
+
+  /* ---- semantic: states ----
+     The colour itself is a mark (3:1: a dot, an icon, a bar). Text takes the -ink (4.5:1), a tinted
+     ground the -soft with its --ui-on-<state>-soft. Both are mixed from the mark, the soft into the
+     surface, so a preset sets the mark and is done; it may set the others too.
+     Danger is text and mark in one (4.5:1); the filled Button has colours of its own, so that it
+     stays red in dark themes, where red text has to be pale. */
+  --ui-danger: light-dark(var(--ui-red-600), #f87171);
+  --ui-danger-fill: light-dark(#cf2424, #d32f2f);
+  --ui-danger-fill-hover: color-mix(in srgb, var(--ui-danger-fill) 87%, #000000);
+  --ui-danger-fill-active: color-mix(in srgb, var(--ui-danger-fill) 74%, #000000);
+  --ui-on-danger-fill: #ffffff;
+  --ui-danger-soft: light-dark(color-mix(in srgb, var(--ui-danger) 12%, var(--ui-surface)), color-mix(in srgb, var(--ui-danger) 18%, var(--ui-surface)));
+  --ui-on-danger-soft: color-mix(in srgb, var(--ui-danger) 58%, var(--ui-ink));
+
   --ui-success: light-dark(var(--ui-green-600), var(--ui-green-500));
-  --ui-success-soft: light-dark(var(--ui-green-100), var(--ui-green-900));
-  --ui-on-success-soft: light-dark(var(--ui-green-900), var(--ui-green-100));
+  --ui-success-ink: color-mix(in srgb, var(--ui-success) 72%, var(--ui-ink));
+  --ui-success-soft: light-dark(color-mix(in srgb, var(--ui-success) 15%, var(--ui-surface)), color-mix(in srgb, var(--ui-success) 18%, var(--ui-surface)));
+  --ui-on-success-soft: color-mix(in srgb, var(--ui-success) 50%, var(--ui-ink));
+
   --ui-warning: light-dark(var(--ui-amber-600), var(--ui-amber-500));
-  --ui-warning-soft: light-dark(var(--ui-amber-100), var(--ui-amber-900));
-  --ui-on-warning-soft: light-dark(var(--ui-amber-900), var(--ui-amber-100));
+  --ui-warning-ink: color-mix(in srgb, var(--ui-warning) 72%, var(--ui-ink));
+  --ui-warning-soft: light-dark(color-mix(in srgb, var(--ui-warning) 18%, var(--ui-surface)), color-mix(in srgb, var(--ui-warning) 18%, var(--ui-surface)));
+  --ui-on-warning-soft: color-mix(in srgb, var(--ui-warning) 48%, var(--ui-ink));
+
+  /* Work in progress ("open", "running"): apart from the accent, which also marks selection and
+     the primary action, so a state never reads as one (D128). */
+  --ui-info: light-dark(var(--ui-blue-500), #60a5fa);
+  --ui-info-ink: color-mix(in srgb, var(--ui-info) 84%, var(--ui-ink));
+  --ui-info-soft: light-dark(color-mix(in srgb, var(--ui-info) 12%, var(--ui-surface)), color-mix(in srgb, var(--ui-info) 20%, var(--ui-surface)));
+  --ui-on-info-soft: color-mix(in srgb, var(--ui-info) 56%, var(--ui-ink));
+
+  /* Under the tint of a Banner: nothing, so it is mixed into the page or the card it lies on. `dark` when it is a
+     dark board by day too: what stands on it then takes its night colours. */
+  --ui-banner-ground: transparent;
+  --ui-banner-scheme: inherit;
+  /* 1 when the state is a lamp on that board: its sign and its title are lit in the colour, the ground has no tint. */
+  --ui-banner-lit: 0;
+  /* The two tints that matter, from a fuller tone of theirs, by day a lighter one and by night a darker one: thinned
+     over a page, the tones of the words are the same sand colour, or the same olive on a green page at night. */
+  --ui-banner-warning: color-mix(in srgb, var(--ui-warning) 18%, transparent);
+  --ui-banner-danger: color-mix(in srgb, var(--ui-danger) 16%, transparent);
+
+  /* ---- structure: how a Table is drawn (D128). Frame: the box around it; edge: a rule in the ink
+     above the header and under the last row, for a table without a box ---- */
+  --ui-table-ground: var(--ui-surface);
+  --ui-table-stripe: var(--ui-table-ground);
+  --ui-table-frame: var(--ui-border-width);
+  --ui-table-edge: 0px;
+  --ui-table-radius: var(--ui-radius-card);
+  --ui-table-head: var(--ui-table-ground);
+  /* The same on a surface (a Card, a pane, a Dialog), whose ground the names of the columns do not leave. */
+  --ui-table-head-card: var(--ui-table-head);
+  --ui-on-table-head: var(--ui-muted);
+  --ui-on-table-head-active: var(--ui-ink);
+  /* `dark` when the head is dark by day too: the box that ticks all rows then takes its night colours. */
+  --ui-table-head-scheme: inherit;
+  --ui-table-head-case: none;
+  --ui-table-head-tracking: normal;
+  /* The letters of the names of the columns. */
+  --ui-font-table-head: var(--ui-font-sans);
+  --ui-table-head-weight: var(--ui-weight-medium);
+  --ui-table-head-text: var(--ui-text-xs);
+  /* The line between two rows. */
+  --ui-table-rule: var(--ui-divider);
+  /* How far the text of the first and the last column stands from the edge of the table. */
+  --ui-table-inset: var(--ui-space-3);
+  /* In a Card the text of a table stands on the card's own edge. A look with stripes lets their ground reach
+     this much further, or it would end at the letters; less than --ui-card-p. */
+  --ui-table-bleed: 0px;
+  /* The same outside a Card: past the column the table stands in, less than --ui-page-p. */
+  --ui-table-out: 0px;
+  /* The lines between those rows go as far as their ground (1), or end where the text ends (0). */
+  --ui-table-rule-out: 1;
+  /* The head of a group, solid because rows pass under it. */
+  --ui-table-group: var(--ui-surface-2);
+  /* The line over the sums at the foot, and the one under them: width, style, colour. */
+  --ui-table-total-ink: var(--ui-border-strong);
+  --ui-table-total: var(--ui-border-width) solid var(--ui-table-total-ink);
+  --ui-table-total-end: 0 none;
+  /* The line in front of the figures, where a run of such columns begins, and the one between two of them:
+     width, style, colour. */
+  --ui-table-figure-rule: 0 none;
+  --ui-table-figure-part: var(--ui-table-figure-rule);
+  /* Their size to the text beside them: a serif sets small figures. */
+  --ui-table-figure-size: 1em;
+  --ui-table-text: var(--ui-text-sm);
+  /* The same in a table narrower than 52rem, where large letters may cost the last column. */
+  --ui-table-text-narrow: var(--ui-table-text);
+  /* The least row height with a mouse; touch screens keep --ui-touch-min. */
+  --ui-table-row-min: var(--ui-touch-min);
+
+  /* ---- structure: a strip at the foot of the screen (the last 24 hours of WatchDashboard, the small print of LoginPage): its
+     ground, the line over it, and `dark` when that ground is dark by day too: all that stands on it then takes its night colours ---- */
+  --ui-strip: var(--ui-bg);
+  --ui-strip-line: var(--ui-border);
+  --ui-strip-scheme: inherit;
+
+  /* How the brand and the sign-in beside it share the width (LoginPage). */
+  --ui-sign-in-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+  /* ---- structure: rows beside what they open (ItemList, Tree). Two shapes: from edge to edge with a rule
+     between two rows (inset 0), or a plate with corners at a distance from the edges and no rule ---- */
+  --ui-item-inset: 0px;
+  --ui-item-radius: 0px;
+  --ui-item-rule: var(--ui-border-width);
+
+  /* ---- structure: how high an entry of a Menu is ---- */
+  --ui-menu-h: var(--ui-control-h-sm);
+  /* Its letters: text, or those of a Button. */
+  --ui-font-menu: var(--ui-font-sans);
+  --ui-menu-weight: var(--ui-weight-normal);
+  --ui-menu-text: var(--ui-text-sm);
+
+  /* ---- structure: how far a Sheet, a dock and the panel of a sign-in stand from the edges of the screen. With a distance it is a card
+     with corners of its own ---- */
+  --ui-sheet-inset: 0px;
+
+  /* ---- structure: the current one of Tabs: a line under it and one under all of them, or a plate behind it with
+     words and a number of its own. A look with a plate sets as reach what a tab has around its words, and the hang
+     to 0: the box of the first tab and not its word stands on the edge of the text ---- */
+  --ui-tab-line: max(2px, calc(2 * var(--ui-border-width)));
+  --ui-tab-rule: var(--ui-border-width);
+  --ui-tab-ground: transparent;
+  /* Under the pointer: another ground than that of a plate, or one tab too many looks chosen. */
+  --ui-tab-hover: var(--ui-surface-2);
+  --ui-on-tab: var(--ui-ink);
+  --ui-on-tab-count: var(--ui-accent);
+  --ui-tab-radius: 0px;
+  --ui-tab-shadow: none;
+  --ui-tab-inset: 0px;
+  --ui-tab-p: var(--ui-space-3);
+  --ui-tab-reach: 0px;
+  --ui-tab-hang: 1;
+
+  /* ---- structure: a SegmentedControl: `frame`, a line around all of them, or `trough`, a groove with the plate of the
+     current tab in it, for a look that has such a plate ---- */
+  --ui-segments: frame;
+
+  /* ---- structure: the PageHeader (D128). A band from edge to edge takes a pad, a bleed
+     of 100vmax and a lift of --ui-page-p, which takes it up to the top of the page ---- */
+  --ui-header-ground: var(--ui-bg);
+  --ui-header-pad: 0px;
+  --ui-header-lift: 0px;
+  --ui-header-bleed: 0px;
+  --ui-header-rule: 0px;
+  /* Where it stands: `above` what is on the page, or `beside` it in a margin this wide, where it stays while the
+     page scrolls. AppShell grants it where it has the room, else the head stands above. */
+  --ui-header-place: above;
+  --ui-header-w: 17rem;
+  /* The title of a page where the page is as narrow as a phone. */
+  --ui-title-narrow: var(--ui-text-xl);
+  /* The line under a page's title. As large as the title the two read as one sentence, the second half muted. */
+  --ui-subtitle-text: var(--ui-text-md);
+  --ui-subtitle-weight: var(--ui-weight-normal);
+  --ui-subtitle-leading: var(--ui-leading);
+
+  /* ---- semantic: chart marks (one series; the 3:1 of non-text on surface and bg) ---- */
+  --ui-chart: light-dark(var(--ui-blue-500), #4f8ff7);
+  /* What steps back for it: the other bars beside the one that counts, the year before as a thin
+     line. Grey, 3:1, and plainly apart from --ui-chart. */
+  --ui-chart-quiet: var(--ui-border-strong);
+  /* The one that counts while the others step back: today among the days, the month one looks at. */
+  --ui-chart-mark: var(--ui-chart);
+
+  /* ---- semantic: chart marks, never text (D115) ---- */
+  /* Six slots, taken in order, never cycled, tied to the thing they show. 3:1 on bg and surface in
+     every preset. 1 to 3 are told apart by colour alone, as are 4 to 6; across the two halves some
+     pairs are not (2 and 4), so Chart dashes the lines of 4 to 6. */
+  --ui-chart-1: light-dark(#2a6fd6, #338ced);
+  --ui-chart-2: light-dark(#c2570c, #e76624);
+  --ui-chart-3: light-dark(#0b8a6f, #00a888);
+  --ui-chart-4: light-dark(#a36a00, #d28e05);
+  --ui-chart-5: light-dark(#c43d7c, #e24d8b);
+  --ui-chart-6: light-dark(#6a4ce2, #9887ef);
+  --ui-chart-grid: var(--ui-divider);
 
   /* ---- states of controls ---- */
   --ui-disabled-opacity: 0.55;
 
   /* ---- typography ---- */
   --ui-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Figures in tables; a technical look sets the mono. */
+  --ui-font-figures: var(--ui-font-sans);
   --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* Headings and headline figures (h1 to h4, .ui-display): the text face unless a preset sets another. */
+  --ui-font-display: var(--ui-font-sans);
+  /* The figure one reads first: of a tile, a chart, a ring. */
+  --ui-font-headline: var(--ui-font-display);
+  --ui-weight-display: var(--ui-weight-semibold);
+  --ui-tracking-display: normal;
+  /* What can be pressed and has a name: a Button, a tab, a segment, an area of the navigation. The size
+     is that of the middle control, and the one of the small. */
+  --ui-font-control: var(--ui-font-sans);
+  --ui-weight-control: var(--ui-weight-medium);
+  --ui-text-control: var(--ui-text-sm);
+  --ui-text-control-sm: var(--ui-text-xs);
   /* The steps are hand-tuned, not a ratio. What each one is for:
      xs   metadata: timestamps, counts, file sizes, keyboard keys, hints under a control
      sm   secondary text: small controls, table cells, notes, messages, badges, captions
      md   body text, the size of the page (compact density sets 15px)
      lg   titles of cards, dialogs, sheets and drawers; large controls
      xl   page titles on phones, the sign-in title, markdown h1
-     2xl  page titles, the value of a status tile */
+     2xl  page titles, the value of a status tile
+     3xl  the one headline figure of a page, the sentence on a BrandPanel */
   --ui-text-xs: 0.75rem;
   --ui-text-sm: 0.875rem;
   --ui-text-md: 1rem;
   --ui-text-lg: 1.125rem;
   --ui-text-xl: 1.375rem;
   --ui-text-2xl: 1.75rem;
+  --ui-text-3xl: 3rem;
   --ui-leading: 1.5;
   --ui-leading-tight: 1.25;
   --ui-weight-normal: 400;
   --ui-weight-medium: 500;
   --ui-weight-semibold: 600;
-  --ui-tracking-caps: 0.04em;
   /* About 70 characters of running text in a system font, under the 80 of WCAG 2.2 SC 1.4.8. */
   --ui-measure: 65ch;
 
@@ -139,22 +464,51 @@
      counting the parent's border width, so the two curves stay concentric. */
   --ui-radius-sm: 4px;
   --ui-radius-control: 6px;
+  --ui-radius-button: var(--ui-radius-control);
   --ui-radius-card: 10px;
+  /* Badge and count. A Badge that asks for a pill is one unless this is 0, a look without round parts. */
+  --ui-radius-badge: var(--ui-radius-sm);
+  /* The disc of a person without a picture: a ground, and how much of the colour of the name is in it. */
+  --ui-avatar-ground: var(--ui-surface);
+  --ui-avatar-tint: 24%;
+  /* How much of its state's colour a Badge has in its ground, and in a line around it. */
+  --ui-badge-tint: 16%;
+  --ui-badge-line: 0%;
+  /* The Badge of the tone `warning`: a look may fill it, so that what waits for somebody is seen first. The one of
+     `danger`: a red that is pale enough to be read as text is too pale for a sign. */
+  --ui-badge-warning: color-mix(in srgb, var(--ui-warning) var(--ui-badge-tint), transparent);
+  --ui-on-badge-warning: var(--ui-on-warning-soft);
+  --ui-badge-danger: color-mix(in srgb, var(--ui-danger) var(--ui-badge-tint), transparent);
+  /* The one of `accent`, what is chosen or new: filled in a look whose accent is its ink, where the soft one is a grey like `neutral`, or a green like that of `success`. */
+  --ui-badge-accent: var(--ui-accent-soft);
+  --ui-on-badge-accent: var(--ui-on-accent-soft);
+  /* The words of every state on a full ground (tint 100%), which holds none of --ui-on-<state>-soft. No value: they stay. */
+  --ui-on-badge: initial;
   --ui-radius-pill: 999px;
   --ui-border-width: 1px;
 
+  /* ---- icons: one family, one stroke. sm stands in small text, md in controls, lg alone ---- */
+  --ui-icon-sm: 1rem;
+  --ui-icon-md: 1.25rem;
+  --ui-icon-lg: 1.5rem;
+  --ui-icon-stroke: 1.75;
+
   /* ---- controls and density (D38: data-density="compact" tightens these) ---- */
-  --ui-control-h: 2.5rem;
-  --ui-control-h-sm: 2rem;
-  --ui-control-h-lg: 3rem;
+  /* The outer height, border included: fields and Buttons in one row are equally high. */
+  --ui-control-h: max(2.5rem, var(--ui-touch-floor));
+  --ui-control-h-sm: max(2rem, var(--ui-touch-floor));
+  --ui-control-h-lg: max(3rem, var(--ui-touch-floor));
   --ui-control-px: var(--ui-space-3);
   --ui-touch-min: 44px;
+  /* That size on a touch screen, nothing with a mouse. Every height of a control is a max() with it, in a preset too. */
+  --ui-touch-floor: 0px;
   /* The least font size of the text in Input, Select and Textarea: 1rem on touch screens (D84). */
   --ui-field-text-min: 0px;
   --ui-row-py: var(--ui-space-3);
-  --ui-card-p: var(--ui-space-5);
   --ui-page-p: var(--ui-space-6);
   --ui-page-max: 80rem;
+  /* The cards and tables of a page stand `apart`, or they `touch`: panes from edge to edge, one line between two. */
+  --ui-page-blocks: apart;
   --ui-content-max: 48rem;
 
   /* ---- elevation ---- */
@@ -165,17 +519,48 @@
          the Board drag ghost).
      No piece casts another shadow; a ring or hairline drawn with box-shadow is not elevation. */
   --ui-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
+  /* md and lg also stand in lists behind a line: a look without one writes `0 0 0 transparent`, never `none`. */
   --ui-shadow-md: 0 4px 12px rgb(0 0 0 / 0.10);
   --ui-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.18);
 
-  /* ---- motion ---- */
-  /* duration-fast: feedback and exits. duration: entrances of panels, dialogs and toasts.
-     Nothing above 400ms in product UI (NN/g, "Animation duration"). loading-delay: how long a
-     placeholder or a spinner waits before it shows, so a fast answer shows nothing. */
+  /* ---- motion: how things move, the shared classes are in ui/motion.css ----
+     When to move and when not: patterns/showing-a-change.md. Nothing above 400ms in product UI
+     (NN/g, "Animation duration"), but the tint of .ui-changed, which moves nothing and which nobody waits for.
+     --ui-motion is the amplitude of the whole look: 1 travels the full way, 0 only fades. Every
+     distance and scale below is multiplied with it, so reduced motion (base.css) sets one number and
+     keeps the fades. Set it on <html> only: the other tokens are computed there. */
+  --ui-motion: 1;
+  /* 0 or 1: does anything travel at all? */
+  --ui-moves: min(1, calc(var(--ui-motion) * 1000));
+
+  /* Feedback, and everything that leaves. */
   --ui-duration-fast: 120ms;
+  /* What arrives: a panel, a dialog, a toast, a row in its new place. */
   --ui-duration: 200ms;
+  /* What crosses much of the screen: a Sheet, a bar that grows to a new value. */
+  --ui-duration-slow: 320ms;
+  /* A pure change of place. Never 0: Vue takes its move class off on transitionend. */
+  --ui-duration-move: max(0.01ms, calc(var(--ui-moves) * var(--ui-duration)));
+  /* With --ui-ease-spring only. */
+  --ui-duration-spring: 250ms;
+  /* Between the parts of a group that comes in once, six steps at most. */
+  --ui-stagger: calc(var(--ui-moves) * 30ms);
+  /* How long a placeholder or a spinner waits before it shows, so a fast answer shows nothing. */
   --ui-loading-delay: 400ms;
+
+  /* ease: starts and ends on the screen (rows, the tab line). ease-out: arrives or leaves (panels,
+     dialogs, toasts); it is readable in its second frame. ease-spring: a part you can grab lands
+     (a switch, a dropped card), 3.8 % too far; a damped spring, stiffness 900, ratio 0.72. */
   --ui-ease: cubic-bezier(0.2, 0, 0, 1);
+  --ui-ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ui-ease-spring: linear(0, 0.006 1.5%, 0.026 3.2%, 0.064 5.2%, 0.113 7.2%, 0.217 10.8%, 0.57 21.5%, 0.67 25%, 0.752 28.2%, 0.817 31.2%, 0.877 34.5%, 0.924 37.8%, 0.962 41%, 0.994 44.8%, 1.016 48.8%, 1.031 53%, 1.038 57.8%, 1.036 66.2%, 1);
+
+  /* sm: a digit, a label. travel: a dialog, a toast, a new row. lg: a step or a record from its side. */
+  --ui-travel-sm: calc(var(--ui-motion) * 0.25rem);
+  --ui-travel: calc(var(--ui-motion) * 0.5rem);
+  --ui-travel-lg: calc(var(--ui-motion) * 1.5rem);
+  /* Where a panel that grows out of its trigger starts: 0.96. */
+  --ui-scale-in: calc(1 - var(--ui-motion) * 0.04);
 
   /* ---- layers ---- */
   --ui-z-sticky: 10;
@@ -186,42 +571,64 @@
 
   /* ---- layout ---- */
   --ui-sidebar-w: 16rem;
-  --ui-sidebar-rail-w: 4rem;
+  /* Tablets: the names stand under the icons, so it is as wide as a longer word at 12px. */
+  --ui-sidebar-rail-w: 5.5rem;
+  /* AppShell layout="tiles": the column of tiles. */
+  --ui-tiles-w: 7.5rem;
   --ui-topbar-h: 3.5rem;
   --ui-dock-w: 24rem;
   /* Where a sticky header stops: 0 outside a shell; AppShell sets the top bar's height. */
   --ui-sticky-top: 0px;
+  /* The bar that holds the title of a page once it has scrolled away (PageHeader). */
+  --ui-pagebar-h: 3rem;
   /* The phone bar's height (AppShell under 48rem), in rem so it grows with the text. */
   --ui-tabbar-h: 3.375rem;
   /* Where a sticky footer stops: 0 outside a shell; AppShell sets the phone bar's height on phones. */
   --ui-sticky-bottom: 0px;
+  /* What a page of yours has at the bottom above that and toasts have to clear (a composer): set it on
+     <html>. Toast clears a floating ActionBar and the shell's dock by itself. */
+  --ui-toast-lift: 0px;
+  /* What they leave free on the right, where the answer of the reader stands in the last pane, and the most they
+     take: with both a page puts them over its list. */
+  --ui-toast-dock: 0px;
+  --ui-toast-w: 24rem;
   --ui-tooltip-w: 16rem;
+}
+
+/* Firefox before 128 and Safari before 18 know no colour made from the parts of another, or count its hue in degrees:
+   a value they cannot read would leave the Banner without its ground. */
+@supports (color: oklch(from red 0.8 0.1 calc(h + 1))) {
+  :root {
+    --ui-banner-warning: light-dark(color-mix(in srgb, oklch(from var(--ui-warning) 0.82 0.16 calc(h + 12)) 28%, transparent), color-mix(in srgb, oklch(from var(--ui-warning) 0.75 0.14 h) 20%, transparent));
+    --ui-banner-danger: light-dark(color-mix(in srgb, oklch(from var(--ui-danger) 0.66 0.2 h) 18%, transparent), color-mix(in srgb, oklch(from var(--ui-danger) 0.6 0.2 h) 28%, transparent));
+  }
 }
 
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
+/* Paper is light, whatever the screen was. */
+@media print { :root, :root[data-theme] { color-scheme: light; } }
 
 :root[data-density="compact"] {
-  --ui-control-h: 2rem;
-  --ui-control-h-sm: 1.75rem;
-  --ui-control-h-lg: 2.5rem;
-  --ui-row-py: var(--ui-space-2);
+  --ui-control-h: max(2rem, var(--ui-touch-floor));
+  --ui-control-h-sm: max(1.75rem, var(--ui-touch-floor));
+  --ui-control-h-lg: max(2.5rem, var(--ui-touch-floor));
+  /* A row of one line is as high as the least height and never higher, as in the looks that are dense at rest. */
+  --ui-row-py: 0.375rem;
+  --ui-table-row-min: 2.25rem;
   --ui-card-p: var(--ui-space-4);
+  /* Boxes may stand close. Sections without one have only the room between them to keep two columns apart. */
+  --ui-grid-gap: calc(var(--ui-space-3) + (1 - var(--ui-card-box)) * var(--ui-space-4));
   --ui-page-p: var(--ui-space-4);
   --ui-text-md: 0.9375rem;
 }
 
+/* A phone gives its width to the content. */
+@media (max-width: 48rem) {
+  :root { --ui-page-p: var(--ui-space-4); }
+}
+
 /* Touch screens: every control size in every density reaches the 44px target (D9, D49, D84). */
 @media (pointer: coarse) {
-  :root {
-    --ui-control-h: max(2.5rem, var(--ui-touch-min));
-    --ui-control-h-sm: max(2rem, var(--ui-touch-min));
-    --ui-control-h-lg: max(3rem, var(--ui-touch-min));
-    --ui-field-text-min: 1rem;
-  }
-  :root[data-density="compact"] {
-    --ui-control-h: max(2rem, var(--ui-touch-min));
-    --ui-control-h-sm: max(1.75rem, var(--ui-touch-min));
-    --ui-control-h-lg: max(2.5rem, var(--ui-touch-min));
-  }
+  :root { --ui-touch-floor: var(--ui-touch-min); --ui-field-text-min: max(1rem, 16px); }
 }

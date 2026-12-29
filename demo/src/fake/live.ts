@@ -6,8 +6,10 @@ import { shallowRef } from 'vue'
 import { createLivePair } from '../api/runtime'
 import { livePlugin } from '../api/vue'
 import { createFakeEngine } from './engine'
+import { starter } from './starter'
 
-export const engine = createFakeEngine()
+// Without a clock of its own the world lives in the real time: "2 hours ago" means something on screen.
+export const engine = createFakeEngine(starter)
 
 export const pair = shallowRef(createLivePair({
   identity: () => 'demo:ada',

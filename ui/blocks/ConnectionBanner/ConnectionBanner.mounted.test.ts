@@ -1,0 +1,306 @@
+// ConnectionBanner mounted: a short drop is not worth a word; then the true cause and what still
+// works, for a while on the ground of a warning, then quietly, and a word when it is over.
+import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
+import { defineComponent, h, reactive, type Component } from 'vue'
+import type { LiveConnection, LiveStatus } from '@/api/runtime'
+import { mount, pass, type Mounted } from '../../../scripts/test/mount'
+import { setClock } from '../../now'
+import ConnectionBanner from './ConnectionBanner.vue'
+
+let view: Mounted | undefined
+let listeners: Set<(status: LiveStatus) => void>
+let connection: { status: LiveStatus; onStatus: (listener: (status: LiveStatus) => void) => () => void }
+beforeEach(() => {
+  jest.useFakeTimers()
+  listeners = new Set()
+  connection = { status: 'open', onStatus(listener) { listeners.add(listener); return () => { listeners.delete(listener) } } }
+  setClock(() => new Date(2026, 11, 28, 14, 32).getTime())
+})
+afterEach(() => {
+  view?.unmount()
+  window.dispatchEvent(new Event('online'))
+  jest.useRealTimers()
+  setClock()
+})
+
+/** The clock stands still here, so the frames a transition waits for (16 ms in setup.ts) are moved on by hand. */
+const drawn = (): Promise<void> => pass(64)
+async function show(props: Record<string, unknown> = {}) {
+  const given = reactive<Record<string, unknown>>({ ...props })
+  view = mount(ConnectionBanner as Component, () => ({ connection: connection as unknown as LiveConnection, ...given }))
+  await drawn()
+  return given
+}
+async function become(status: LiveStatus): Promise<void> {
+  connection.status = status
+  for (const listener of listeners) listener(status)
+  await drawn()
+}
+const after = (ms: number): Promise<void> => pass(ms + 64)
+// The time is held together by spaces that do not break.
+const plain = (text: string | null | undefined): string | undefined => text?.replaceAll('\u00a0', ' ')
+const said = () => plain(view!.root.querySelector('[role="status"], [role="alert"]')!.textContent)
+const notice = () => view!.root.querySelector<HTMLElement>('.ui-connection__notice')
+const button = () => view!.root.querySelector<HTMLButtonElement>('[data-action="reconnect"]')
+
+test('open, idle and connecting for the first time say nothing', async () => {
+  connection.status = 'connecting'
+  await show()
+  await after(5000)
+  await become('open')
+  await become('idle')
+  await after(5000)
+  expect([said(), notice()]).toEqual(['', null])
+})
+
+test('a first connection that does not come in ten seconds is said, too', async () => {
+  connection.status = 'connecting'
+  await show()
+  await after(9000)
+  expect(said()).toBe('')
+  await after(3000)
+  expect(said()).toBe('The server does not answer. Saving has to wait.')
+  await become('open')
+  expect(said()).toBe('Connected again')
+})
+
+test('reception that comes and goes is one outage: the wait does not begin anew with each cause', async () => {
+  await show()
+  await become('reconnecting')
+  for (const event of ['offline', 'online', 'offline']) {
+    await after(400)
+    window.dispatchEvent(new Event(event))
+    await drawn()
+  }
+  await after(400)
+  expect(said()).toStartWith('Offline since 2:32 PM.')
+})
+
+test('a try without an answer has failed after ten seconds', async () => {
+  await show({ reconnect: () => new Promise(() => undefined) })
+  await become('reconnecting')
+  await after(1600)
+  button()!.click()
+  await drawn()
+  expect(button()!.getAttribute('aria-busy')).toBe('true')
+  await after(10_100)
+  expect([button()!.getAttribute('aria-busy'), plain(notice()?.querySelector('strong')?.textContent)]).toEqual([null, 'Still no answer since 2:32 PM'])
+})
+
+test('a short drop says nothing, neither while it lasts nor when it is over', async () => {
+  await show()
+  await become('reconnecting')
+  await after(1200)
+  expect(notice()).toBeNull()
+  await become('open')
+  await after(3000)
+  expect([said(), notice()]).toEqual(['', null])
+})
+
+test('no answer from the server: since when, and what has to wait', async () => {
+  await show()
+  await become('connecting')
+  await after(1600)
+  expect(said()).toBe('No answer since 2:32 PM. Saving has to wait.')
+  expect(button()).toBeNull()
+})
+
+test('no network is another cause than no answer, and it follows without a new wait', async () => {
+  await show()
+  await become('reconnecting')
+  await after(1600)
+  window.dispatchEvent(new Event('offline'))
+  await drawn()
+  expect(said()).toStartWith('Offline since 2:32 PM.')
+  window.dispatchEvent(new Event('online'))
+  await drawn()
+  expect(said()).toStartWith('No answer since 2:32 PM.')
+})
+
+test('after a while it is quiet, and still says since when and what has to wait', async () => {
+  await show()
+  await become('reconnecting')
+  await after(1600)
+  const before = notice()
+  const turns = (): boolean => notice()?.querySelector('.ui-icon[data-busy]') !== null
+  expect([before?.dataset['tone'], turns()]).toEqual(['warning', true])
+  await after(8100)
+  // The same line in the same place, without its colour, and nothing in it goes round.
+  expect([notice() === before, turns(), notice()?.dataset['tone'], plain(notice()?.textContent)?.trim()]).toEqual([true, false, undefined, 'No answer since 2:32 PM Saving has to wait.'])
+})
+
+test('it has nothing to close and nothing to open: it lies on nothing', async () => {
+  await show()
+  await become('reconnecting')
+  await after(1600)
+  expect(notice()!.querySelector('button')).toBeNull()
+  await after(8100)
+  expect(view!.root.querySelector('button')).toBeNull()
+})
+
+test('another cause changes the words, not the line, and is loud again', async () => {
+  await show()
+  await become('reconnecting')
+  await after(9700)
+  const line = notice()
+  expect(line?.dataset['tone']).toBeUndefined()
+  window.dispatchEvent(new Event('offline'))
+  await drawn()
+  expect([notice() === line, line?.dataset['tone'], plain(line?.querySelector('strong')?.textContent)]).toEqual([true, 'warning', 'Offline since 2:32 PM'])
+  window.dispatchEvent(new Event('online'))
+  await drawn()
+  await become('open')
+  expect([notice() === line, line?.dataset['tone'], line?.textContent?.trim()]).toEqual([true, 'success', 'Connected again'])
+})
+
+test('when it is over it says so for a moment', async () => {
+  await show()
+  await become('reconnecting')
+  await after(1600)
+  await become('open')
+  expect(said()).toBe('Connected again')
+  await after(2600)
+  expect(said()).toBe('')
+})
+
+test('an ended session and an old page ask for the person and stay', async () => {
+  const given = await show({ reconnect: async () => undefined })
+  await become('ended')
+  await after(1600)
+  await after(20_000)
+  expect(notice()?.dataset['tone']).toBe('warning')
+  expect([view!.root.querySelector('[role="alert"]')?.textContent, button()?.textContent?.trim()]).toEqual(['You are signed out. Sign in to go on.', 'Sign in'])
+  await become('open')
+  given['outdated'] = true
+  await drawn()
+  await after(1600)
+  expect([view!.root.querySelector('[role="alert"]')?.textContent, button()?.textContent?.trim()]).toEqual(['This page is out of date. Reload to go on.', 'Reload'])
+})
+
+test('a network that is back without a connection over it is not "Connected again"', async () => {
+  connection.status = 'idle'
+  await show()
+  window.dispatchEvent(new Event('offline'))
+  await drawn()
+  await after(1600)
+  expect(said()).toStartWith('Offline since 2:32 PM.')
+  window.dispatchEvent(new Event('online'))
+  await drawn()
+  expect([said(), notice()?.textContent?.trim()]).toEqual(['Online again', 'Online again'])
+  // Nor is one that was open all the time, and nothing was asked over it.
+  await become('open')
+  await after(3000)
+  window.dispatchEvent(new Event('offline'))
+  await drawn()
+  await after(1600)
+  window.dispatchEvent(new Event('online'))
+  await drawn()
+  expect(said()).toBe('Online again')
+})
+
+test('while somebody is signed in, an ended connection is one that is being replaced', async () => {
+  const given = await show({ signedIn: true, reconnect: async () => undefined })
+  await become('ended')
+  await after(1600)
+  expect([said()?.slice(0, 15), view!.root.querySelector('[role="alert"]')]).toEqual(['No answer since', null])
+  given['signedIn'] = false
+  await drawn()
+  expect(said()).toBe('You are signed out. Sign in to go on.')
+})
+
+test('a late answer to one try says nothing about the next cause', async () => {
+  let refuse = (): void => undefined
+  await show({ reconnect: () => new Promise((_, reject) => { refuse = () => reject(new Error('late')) }) })
+  await become('reconnecting')
+  await after(1600)
+  button()!.click()
+  await drawn()
+  expect(button()!.getAttribute('aria-busy')).toBe('true')
+  await become('ended')
+  await drawn()
+  expect([button()!.textContent?.trim(), button()!.getAttribute('aria-busy')]).toEqual(['Sign in', null])
+  refuse()
+  await drawn()
+  expect(view!.root.querySelector('.ui-connection__failed')).toBeNull()
+})
+
+test('a try that fails is said in place of the title, beside the words of the application', async () => {
+  await show({ force: 'offline', still: 'Counting goes on.', reconnect: async () => { throw new Error('no answer') } })
+  expect(notice()?.querySelector('.ui-connection__text > span')?.textContent).toBe('Counting goes on.')
+  button()!.click()
+  await pass(256)
+  expect([...notice()!.querySelectorAll('.ui-connection__text > span')].map(part => part.textContent)).toEqual(['Counting goes on.'])
+  expect(plain(notice()!.querySelector('strong')?.textContent)).toBe('Still offline since 2:32 PM')
+  expect([...view!.root.querySelectorAll('[role="status"]')].map(part => plain(part.textContent))).toEqual(['Offline since 2:32 PM. Counting goes on.', 'Still offline since 2:32 PM.'])
+})
+
+test('a try that fails makes a line that was quiet loud again', async () => {
+  await show({ reconnect: async () => { throw new Error('no answer') } })
+  await become('reconnecting')
+  await after(9700)
+  expect(notice()?.dataset['tone']).toBeUndefined()
+  button()!.click()
+  await pass(256)
+  expect([notice()?.dataset['tone'], plain(notice()?.querySelector('strong')?.textContent)]).toEqual(['warning', 'Still no answer since 2:32 PM'])
+  await after(8100)
+  expect(notice()?.dataset['tone']).toBeUndefined()
+})
+
+test('each cause has a time of its own', async () => {
+  let time = new Date(2026, 11, 28, 14, 32).getTime()
+  setClock(() => time)
+  await show()
+  await become('reconnecting')
+  await after(1600)
+  time += 8 * 60_000
+  setClock(() => time)
+  window.dispatchEvent(new Event('offline'))
+  await drawn()
+  expect(said()).toStartWith('Offline since 2:40 PM.')
+  time += 5 * 60_000
+  setClock(() => time)
+  window.dispatchEvent(new Event('online'))
+  await drawn()
+  expect(said()).toStartWith('No answer since 2:32 PM.')
+})
+
+test('a page that is out of date says so also while its connection is being replaced', async () => {
+  await show({ signedIn: true, outdated: true })
+  await become('ended')
+  await after(1600)
+  expect(said()).toBe('This page is out of date. Reload to go on.')
+})
+
+test('a loss of yesterday says the day: the time alone would be one of today', async () => {
+  await show()
+  await become('reconnecting')
+  await after(1600)
+  expect(said()).toStartWith('No answer since 2:32 PM.')
+  setClock(() => new Date(2026, 11, 29, 8, 5).getTime())
+  await after(60_000)
+  expect(said()).toStartWith('No answer since Mon 2:32 PM.')
+})
+
+test('when it is over the keyboard goes back to where it was before', async () => {
+  view = mount(defineComponent(() => () => h('div', { class: 'ui-app-shell' }, [h(ConnectionBanner as Component, { connection, reconnect: () => undefined }), h('main', { tabindex: -1 }, h('input', { id: 'count' }))])))
+  await drawn()
+  await become('reconnecting')
+  await after(1600)
+  const field = view.root.querySelector<HTMLElement>('#count')!
+  field.focus()
+  button()!.focus()
+  await become('open')
+  await drawn()
+  expect(document.activeElement === field).toBe(true)
+})
+
+test('when it is over the keyboard that was in it goes on in the page', async () => {
+  view = mount(defineComponent(() => () => h('div', { class: 'ui-app-shell' }, [h(ConnectionBanner as Component, { connection, reconnect: () => undefined }), h('main', { tabindex: -1 }, 'Orders')])))
+  await drawn()
+  await become('ended')
+  await after(1600)
+  button()!.focus()
+  await become('open')
+  await drawn()
+  expect([said(), document.activeElement?.tagName]).toEqual(['Connected again', 'MAIN'])
+})

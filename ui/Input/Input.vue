@@ -1,132 +1,178 @@
 <script setup lang="ts">
-// Input: the one text-like input. Native types only (D9); a password gets a reveal toggle.
-// Takes id, describedby, invalid and required from a surrounding Field. Attributes (aria-label,
-// data-action, autofocus) land on the <input>, class and style on the wrapper.
-import { computed, ref, useAttrs } from 'vue'
+// Input: the one text-like input. Native types only (D9); a password gets a reveal button, a search
+// its icon and a button that clears it. Takes id, describedby, invalid and required from a surrounding
+// Field. Attributes (aria-label, data-action, autofocus) land on the <input>, class and style on the box.
+import { computed, nextTick, onMounted, onScopeDispose, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
-import { useField } from '../Field/field'
+import { fieldId, useControl, useReset, useTextRules } from '../Field/field'
+import { afterPress } from '../Field/validity'
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{
-  modelValue?: string | number | null | undefined
-  type?: 'text' | 'email' | 'password' | 'number' | 'search' | 'url' | 'tel' | 'date' | 'time' | 'datetime-local' | undefined
+  modelValue?: string | null | undefined
+  type?: 'text' | 'email' | 'password' | 'search' | 'url' | 'tel' | undefined
   name?: string | undefined
   placeholder?: string | undefined
   disabled?: boolean | undefined
   readonly?: boolean | undefined
   size?: 'sm' | 'md' | 'lg' | undefined
+  /** `end`: figures that stand under each other. */
+  align?: 'start' | 'end' | undefined
   autocomplete?: string | undefined
-  min?: number | string | undefined
-  max?: number | string | undefined
-  step?: number | string | undefined
+  /** Most characters: counted in the Field, nothing is cut off. */
+  limit?: number | undefined
+  /** A button that empties it; a search has one anyway. */
+  clearable?: boolean | undefined
+  /** What was typed is being looked up or checked. */
+  loading?: boolean | undefined
 }>(), { type: 'text', size: 'md', modelValue: '' })
 
-const attrs = useAttrs()
-const controlAttrs = computed(() => Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style')))
-
-const emit = defineEmits<{ 'update:modelValue': [value: string | number | null] }>()
+const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+defineSlots<{ prefix?(): unknown; suffix?(): unknown }>()
 
 const { t } = useI18n()
-const field = useField()
+const input = ref<HTMLInputElement | null>(null)
+const id = fieldId()
+// "Amount, EUR": what stands beside the text belongs to it for somebody who hears it; a button there
+// speaks for itself.
+const beside = ref<string[]>([])
+onMounted(() => {
+  const affixes = [...input.value!.parentElement!.querySelectorAll(':scope > .ui-input__affix[id]')]
+  beside.value = affixes.filter((affix) => !affix.querySelector('button, a, select') && affix.textContent?.trim()).map((affix) => affix.id)
+})
+const { field, native, box, name: called } = useControl(() => beside.value)
+const checkText = useTextRules(input, () => props.limit, () => props.type === 'password')
+useReset(() => input.value?.form, () => { if (input.value) input.value.value = props.modelValue ?? '' })
+
 const revealed = ref(false)
 const actualType = computed(() => (props.type === 'password' && revealed.value ? 'text' : props.type))
-const input = ref<HTMLInputElement | null>(null)
+const clears = computed(() => (props.clearable || props.type === 'search') && Boolean(props.modelValue) && !props.disabled && !props.readonly)
 
-function onInput(event: Event) {
-  const element = event.target as HTMLInputElement
-  if (props.type === 'number') {
-    emit('update:modelValue', element.value === '' ? null : element.valueAsNumber)
-  } else {
-    emit('update:modelValue', element.value)
-  }
+function onInput(): void {
+  checkText()
+  emit('update:modelValue', input.value!.value)
+}
+/** Deleted the way a person does it, so that undo brings the text back; the browser says it with an input event. */
+function clear(): void {
+  const control = input.value!
+  control.focus()
+  control.select()
+  document.execCommand?.('delete')
+  if (control.value !== '') emit('update:modelValue', '')
 }
 
-defineExpose({ focus: () => input.value?.focus() })
+/** A password nobody can read is refused, and nobody sees why. Every key and press knows it; what a password manager sends is neither. */
+function lookAtCaps(event: KeyboardEvent | PointerEvent): void {
+  if (props.type === 'password' && field) field.note.value = event.getModifierState?.('CapsLock') ? t('ui.capsLock') : ''
+}
+function forgetCaps(): void {
+  if (props.type === 'password' && field) afterPress(() => (field.note.value = ''))
+}
+
+// Sent as a password, not as text: browsers offer to remember only the first, and keep the second in lists.
+let form: HTMLFormElement | null = null
+const hide = (): void => void (revealed.value = false)
+watch(revealed, (shown) => {
+  form?.removeEventListener('submit', hide, true)
+  form = shown ? input.value?.form ?? null : null
+  form?.addEventListener('submit', hide, true)
+})
+onScopeDispose(() => form?.removeEventListener('submit', hide, true))
+
+/** A press on the icon, the unit or the empty space means the field; the focus never leaves it for that. */
+function press(event: PointerEvent): void {
+  if (event.target === input.value || props.disabled) return
+  if (!(event.target as Element).closest('button, a, input, select')) void nextTick(() => input.value?.focus())
+}
+/** mousedown moves the focus, pointerdown does not. */
+function keep(event: MouseEvent): void {
+  if (event.target !== input.value && !(event.target as Element).closest('a, input, select')) event.preventDefault()
+}
+
+defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.select(), input })
 </script>
 
 <template>
-  <div class="ui-input" :class="attrs['class']" :style="attrs['style'] as string | undefined" :data-size="size" :data-invalid="field?.invalid.value || undefined">
-    <span v-if="$slots.prefix" class="ui-input__affix"><slot name="prefix" /></span>
+  <div class="ui-input ui-control" v-bind="box" :data-size="size" :data-align="align" @pointerdown="press" @mousedown="keep">
+    <span v-if="$slots.prefix || type === 'search'" :id="`${id}-prefix`" class="ui-input__affix"><slot name="prefix"><Icon name="search" /></slot></span>
     <input
       ref="input"
-      v-bind="controlAttrs"
-      class="ui-input__control"
-      :id="field?.id"
+      v-bind="native"
+      class="ui-control__native"
       :type="actualType"
       :name="name"
       :value="modelValue ?? ''"
       :placeholder="placeholder"
       :disabled="disabled"
       :readonly="readonly"
-      :required="field?.required.value || Boolean(attrs['required']) || undefined"
-      :aria-invalid="field?.invalid.value || undefined"
-      :aria-describedby="field?.describedBy.value"
       :autocomplete="autocomplete"
-      :min="min"
-      :max="max"
-      :step="step"
       @input="onInput"
+      @keydown="lookAtCaps"
+      @keyup="lookAtCaps"
+      @pointerdown="lookAtCaps"
+      @blur="forgetCaps"
     >
-    <button
-      v-if="type === 'password'"
-      type="button"
-      class="ui-input__reveal"
-      :aria-label="revealed ? t('ui.hidePassword') : t('ui.showPassword')"
-      :aria-pressed="revealed"
-      @click="revealed = !revealed"
-    >
+    <Transition name="ui-input-part">
+      <span v-if="loading" class="ui-input__affix ui-input__busy"><Icon name="loader-circle" busy :label="t('ui.loading')" /></span>
+    </Transition>
+    <Transition name="ui-input-part">
+      <button v-if="clears" type="button" class="ui-input__button" tabindex="-1" :aria-label="type === 'search' ? t('ui.clearSearch') : t('ui.clearOf', { field: called })" @click="clear">
+        <Icon name="x" size="sm" />
+      </button>
+    </Transition>
+    <span v-if="$slots.suffix" :id="`${id}-suffix`" class="ui-input__affix"><slot name="suffix" /></span>
+    <button v-if="type === 'password'" type="button" class="ui-input__button" :disabled="disabled" :aria-label="revealed ? t('ui.hidePassword') : t('ui.showPassword')" @click="revealed = !revealed">
       <Icon :name="revealed ? 'eye-off' : 'eye'" />
     </button>
-    <span v-else-if="$slots.suffix" class="ui-input__affix"><slot name="suffix" /></span>
   </div>
 </template>
 
 <style scoped>
-.ui-input {
-  display: flex;
-  align-items: center;
-  min-height: var(--ui-control-h);
-  background: var(--ui-surface);
-  border: var(--ui-border-width) solid var(--ui-border-strong);
-  border-radius: var(--ui-radius-control);
-  color: var(--ui-ink);
-  transition: border-color var(--ui-duration-fast) var(--ui-ease);
-}
-.ui-input[data-size="sm"] { min-height: var(--ui-control-h-sm); font-size: var(--ui-text-sm); }
-.ui-input[data-size="lg"] { min-height: var(--ui-control-h-lg); font-size: var(--ui-text-lg); }
-.ui-input:focus-within { border-color: var(--ui-focus); outline: 2px solid var(--ui-focus); outline-offset: 1px; }
-/* :user-invalid: a native constraint failed after the user left the field or submitted (D95). */
-.ui-input[data-invalid], .ui-input:has(.ui-input__control:user-invalid) { border-color: var(--ui-danger); }
-.ui-input:has(.ui-input__control:disabled) { background: var(--ui-sunk); color: var(--ui-disabled-ink); cursor: not-allowed; }
+.ui-input { position: relative; display: flex; align-items: center; cursor: text; }
+.ui-input:has(> .ui-control__native:disabled) { cursor: not-allowed; }
+.ui-input[data-align="end"] .ui-control__native { text-align: end; }
 
-.ui-input__control {
-  flex: 1;
-  min-width: 0;
-  padding: 0 var(--ui-control-px);
-  background: none;
-  border: 0;
-  outline: 0;
-  min-height: inherit;
-  /* At least 1rem on touch screens, or the phone zooms the page on focus (D84). */
-  font-size: max(var(--ui-field-text-min), 1em);
-}
-.ui-input__control:disabled { cursor: not-allowed; }
-.ui-input__affix { display: inline-flex; align-items: center; padding: 0 var(--ui-space-3); color: var(--ui-muted); }
-.ui-input__affix + .ui-input__control { padding-left: 0; }
-.ui-input__reveal {
+.ui-input__affix { display: inline-flex; align-items: center; padding-inline: var(--ui-control-px); color: var(--ui-muted); white-space: nowrap; user-select: none; unicode-bidi: plaintext; }
+/* The marks step back with the value. */
+.ui-input:has(> .ui-control__native:disabled) .ui-input__affix > svg { color: var(--ui-disabled-ink); }
+.ui-input__affix + .ui-control__native { padding-inline-start: 0; }
+.ui-input__affix:has(+ .ui-control__native) { padding-inline-end: var(--ui-space-1); }
+.ui-input__affix:has(> svg):has(+ .ui-control__native) { padding-inline-end: var(--ui-space-2); }
+.ui-control__native:has(~ .ui-input__affix) { padding-inline-end: var(--ui-space-2); }
+.ui-control__native ~ .ui-input__affix { padding-inline-start: 0; }
+.ui-input[data-size="sm"] { --ui-icon-md: var(--ui-icon-sm); }
+
+/* As high as the box with its border, and at least as wide: a full target on touch screens. */
+.ui-input__button {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
+  align-self: stretch;
   min-width: var(--ui-control-h);
-  min-height: inherit;
+  margin: calc(-1 * var(--ui-border-width));
+  margin-inline-start: 0;
+  padding: 0;
   background: none;
   border: 0;
-  color: var(--ui-muted);
   border-radius: var(--ui-radius-control);
+  color: var(--ui-muted);
 }
+.ui-input[data-size="sm"] .ui-input__button { min-width: var(--ui-control-h-sm); }
+.ui-input__button:focus-visible { outline-offset: calc(-3 * var(--ui-border-width)); }
+.ui-input__button:active { color: var(--ui-ink); }
+.ui-input__button:disabled { color: var(--ui-disabled-ink); cursor: not-allowed; }
 @media (hover: hover) {
-  .ui-input__reveal:hover { color: var(--ui-ink); }
+  .ui-input__button:hover:not(:disabled) { color: var(--ui-ink); }
 }
+
+.ui-input-part-enter-active, .ui-input-part-leave-active { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-input-part-enter-from, .ui-input-part-leave-to { opacity: 0; }
+/* A fast answer shows nothing. */
+.ui-input__busy.ui-input-part-enter-active { transition-delay: var(--ui-loading-delay); }
+
+/* The browser's own X goes, ours stands there. */
+.ui-control__native::-webkit-search-cancel-button { display: none; }
 </style>

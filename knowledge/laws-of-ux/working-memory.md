@@ -2,7 +2,6 @@
 name: Working Memory
 category: heuristic
 summary: Short-term memory is small and fades within seconds; keep what the task needs on screen
-applies: [DetailDrawer, FacetFilter, ListPage, ColumnsPicker, Tabs]
 ---
 
 # Working Memory
@@ -16,8 +15,8 @@ recall, so the screen should do the remembering.
 
 ## In this collection
 
-- DetailDrawer opens a record over the list, shows "3 of 25" and steps with the arrow keys: the
-  list and the position never leave the screen.
+- DetailDrawer opens a record beside the list, marks its row and shows "3 of 90": the list and the
+  position never leave the screen.
 - Every active facet is a visible chip ("Status is active, on hold, or 2 more"), and the Filters
   button shows a count.
 - The whole list state lives in the URL (ListPage): reload, back and a shared link restore it.

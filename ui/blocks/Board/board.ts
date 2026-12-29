@@ -1,13 +1,63 @@
 // The model of Board: grouping one live list into columns, ordering by rank, the lift a pointer
 // or keyboard move carries, where a drop lands, and the rank sent to the move mutation. No DOM.
+import { withGap } from '../../drag'
+import type { IconName } from '../../Icon/icons'
 
 export interface BoardColumn {
   /** The value of the item's column field, e.g. a status. */
   key: string
   label: string
-  /** A work-in-progress limit: the header shows count/limit and warns above it. */
+  /** The most cards that should stand here: the header shows count/limit and warns above it. Nothing is refused. */
   limit?: number | undefined
+  /** So many more cards stand here than the read of the board brings, because its filter leaves them out: they count against `limit`. */
+  hidden?: number | undefined
+  /** So many cards are drawn at first, the rest behind "Show 16 more": for a column that only grows, like Done. */
+  cap?: number | undefined
+  /** `false`: no new card begins here, for a column like Done. It gets no plus. */
+  create?: false | undefined
 }
+
+/** A short fact in the last line of a card: "1.5 h", or with a sign and a tone where someone must see it. */
+export interface CardFact {
+  text: string
+  icon?: IconName | undefined
+  tone?: 'warning' | 'danger' | undefined
+}
+
+/** What the built-in card says below its title. Everything is optional; an empty line is not drawn. */
+export interface CardFacts {
+  /** The number people call it by: "R-1184". */
+  id?: string | undefined
+  /** One line about what holds it up or must be known. */
+  note?: CardFact | string | undefined
+  /** At most three. */
+  facts?: readonly (CardFact | string | undefined)[] | undefined
+  /** Who has it. */
+  person?: { name: string; src?: string | undefined } | string | undefined
+}
+
+/** With a limit all that stand in the column count, also those a filter hides: whoever looks at the cards of one person sees that it is full. */
+const countedIn = (count: number, { limit, hidden = 0 }: BoardColumn): number => (limit === undefined ? count : count + hidden)
+/** Where a column stands to its limit: at it nothing more should come, above it something should go. */
+export function fill(count: number, column: BoardColumn): 'over' | 'full' | undefined {
+  const free = column.limit === undefined ? 1 : column.limit - countedIn(count, column)
+  return free < 0 ? 'over' : free === 0 ? 'full' : undefined
+}
+
+/** The count of a column as it is shown: "4", "4/3", and "4+" while not all cards of the board are loaded. */
+export const tally = (count: number, column: BoardColumn, partial: boolean): string => `${countedIn(count, column)}${partial ? '+' : ''}${column.limit === undefined ? '' : `/${column.limit}`}`
+
+/** The same in words, for `t`: a screen reader gets no "4+/3". */
+export function counted(t: (key: string, named: object, n: number) => string, shown: number, column: BoardColumn, partial: boolean): string {
+  const [n, { limit }] = [countedIn(shown, column), column]
+  const count = t(partial ? 'ui.cardCountLeast' : 'ui.cardCount', { n }, n)
+  if (limit === undefined) return count
+  if (partial) return `${count}, ${t('ui.cardLimit', { limit }, limit)}`
+  return t(n > limit ? 'ui.cardCountOver' : n === limit ? 'ui.cardCountFull' : 'ui.cardCountLimit', { n, limit }, n)
+}
+
+/** A text in parts, every second one the number of a card, such as FW-214: they are not torn apart at their hyphen. A long one is, or it would leave the card. */
+export const numbersApart = (text: string): string[] => text.split(/(?<![\p{L}\d-])((?=[\p{L}\d-]{3,16}(?![\p{L}\d-]))(?:[\p{L}\d]+-)+\d+)/u)
 
 export interface Spot {
   column: string
@@ -29,12 +79,11 @@ export interface Lift {
   to: Target
   /** pointer: the card follows the pointer and a placeholder marks the spot; keyboard: the card itself moves. */
   mode: 'pointer' | 'keyboard'
-  /** Not moved yet: the target is wherever the list has the card, so a push leaves it a cancel. */
-  home?: boolean
 }
 
 /** Where a drop lands: the column, the index, its neighbours and a rank between them. */
 export interface Placement extends Target {
+  /** Says nothing on a board without a `rankField`, where the order is the list's. */
   rank: number
 }
 
@@ -94,17 +143,37 @@ export function resolve<Item extends Keyed>(cards: readonly Item[], id: string, 
   return aim(cards, id, { column: target.column, index })
 }
 
-/** Where dropping card `id` at `spot` lands, computed from the target column's cards. */
-export function place<Item extends Keyed>(cards: readonly Item[], id: string, spot: Spot, rankOf: (item: Item) => number): Placement {
+/**
+ * Where dropping card `id` at `spot` lands, computed from the target column's cards. `end`: the highest rank that is
+ * loaded, where not all cards are. What is not loaded stands behind it, so nothing put at the end goes further.
+ */
+export function place<Item extends Keyed>(cards: readonly Item[], id: string, spot: Spot, rankOf: (item: Item) => number, end?: number): Placement {
   const target = aim(cards, id, spot)
   const others = without(cards, id)
   const above = others[target.index - 1]
   const below = others[target.index]
-  return { ...target, rank: rankBetween(above === undefined ? undefined : rankOf(above), below === undefined ? undefined : rankOf(below)) }
+  const over = above === undefined ? undefined : rankOf(above)
+  // Behind the last one that is loaded there may be one right after it: as close as can be.
+  const behind = end === undefined || over === undefined ? end : Math.max(end, over + 2)
+  return { ...target, rank: rankBetween(over, below === undefined ? behind : rankOf(below)) }
+}
+
+/** The spot of a card in a column whose order is not for people to change: after all that come before it. */
+export function settle<Item extends Keyed>(cards: readonly Item[], item: Item, column: string, orderOf: (item: Item) => number): Spot {
+  return { column, index: without(cards, item.id).filter((card) => orderOf(card) < orderOf(item)).length }
 }
 
 export function sameSpot(left: Spot, right: Spot): boolean {
   return left.column === right.column && left.index === right.index
+}
+
+/** The columns' cards with the lifted one where it is aimed: what the counts and sums in the headers say meanwhile. */
+export function standing<Item extends Keyed>(grouped: ReadonlyMap<string, Item[]>, lift: Lift | null, lifted: Item | undefined): ReadonlyMap<string, Item[]> {
+  if (!lift || !lifted) return grouped
+  return new Map([...grouped].map(([key, cards]) => {
+    const others = without(cards, lift.id)
+    return [key, key === lift.to.column ? [...others, lifted] : others]
+  }))
 }
 
 /** The spot a key moves a lifted card to; undefined for a key that does not move it. */
@@ -127,11 +196,24 @@ export function step(columns: readonly string[], counts: ReadonlyMap<string, num
   }
 }
 
-/** The index a pointer at `y` points to: the number of cards whose middle is above it. */
-export function indexAt(middles: readonly number[], y: number): number {
-  let index = 0
-  while (index < middles.length && (middles[index] as number) < y) index++
-  return index
+/** Where an arrow goes from one card to another: up and down in the column, across to the nearest column that has cards, at the same height. */
+export function neighbour(columns: readonly (readonly string[])[], id: string, key: string): string | undefined {
+  const at = columns.findIndex((ids) => ids.includes(id))
+  const ids = columns[at]
+  if (!ids) return undefined
+  const index = ids.indexOf(id)
+  switch (key) {
+    case 'ArrowUp': return ids[index - 1]
+    case 'ArrowDown': return ids[index + 1]
+    case 'Home': return ids[0]
+    case 'End': return ids.at(-1)
+    case 'ArrowLeft':
+    case 'ArrowRight': {
+      const beside = (key === 'ArrowLeft' ? columns.slice(0, at).reverse() : columns.slice(at + 1)).find((other) => other.length > 0)
+      return beside?.[Math.min(index, beside.length - 1)]
+    }
+    default: return undefined
+  }
 }
 
 /**
@@ -140,23 +222,6 @@ export function indexAt(middles: readonly number[], y: number): number {
  * hidden where the list has it (`origin`), so the element the pointer went down on stays mounted.
  */
 export function entries<Item extends Keyed>(cards: readonly Item[], column: string, lift: Lift | null, lifted: Item | undefined): Entry<Item>[] {
-  if (lift === null || lifted === undefined) return cards.map((item) => ({ kind: 'card', item, origin: false }))
-  const pointer = lift.mode === 'pointer'
-  const out: Entry<Item>[] = cards.filter((item) => pointer || item.id !== lift.id).map((item) => ({ kind: 'card', item, origin: item.id === lift.id }))
-  if (lift.to.column === column) {
-    out.splice(cardPosition(out, lift.to.index), 0, pointer ? { kind: 'placeholder' } : { kind: 'card', item: lifted, origin: false })
-  }
-  return out
-}
-
-/** The array position before the `index`-th card entry (placeholders and the origin do not count). */
-function cardPosition<Item>(list: readonly Entry<Item>[], index: number): number {
-  let seen = 0
-  for (let position = 0; position < list.length; position++) {
-    const entry = list[position] as Entry<Item>
-    if (entry.kind !== 'card' || entry.origin) continue
-    if (seen === index) return position
-    seen++
-  }
-  return list.length
+  const drawn = lift && lifted ? withGap(cards, { ids: [lift.id], by: lift.mode }, lift.to.column === column ? lift.to.index : undefined, [lifted]) : withGap(cards, null, undefined, [])
+  return drawn.map((entry) => (entry.kind === 'gap' ? { kind: 'placeholder' } : { kind: 'card', item: entry.item, origin: entry.hidden }))
 }

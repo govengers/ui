@@ -1,10 +1,31 @@
 import { describe, expect, test } from 'bun:test'
-import { aim, entries, group, indexAt, place, rankBetween, rankStep, resolve, sameSpot, step, type Lift } from './board'
+import { aim, entries, group, neighbour, numbersApart, place, rankBetween, rankStep, resolve, sameSpot, settle, standing, step, type Lift, counted, fill, tally } from './board'
 
 interface Task { id: string; status: string; rank: number }
 const task = (id: string, status: string, rank: number): Task => ({ id, status, rank })
 const columns = [{ key: 'todo', label: 'To do' }, { key: 'doing', label: 'Doing' }, { key: 'done', label: 'Done' }]
 const rankOf = (item: Task) => item.rank
+
+describe('numbersApart', () => {
+  test('keeps a number in one piece, but none that is wider than a card', () => {
+    expect(numbersApart('Waits for FW-214, a two-day job')).toEqual(['Waits for ', 'FW-214', ', a two-day job'])
+    const long = `See ${'AB12-'.repeat(8)}77 first`
+    expect(numbersApart(long)).toEqual([long])
+  })
+})
+
+describe('the count of a column', () => {
+  const say = (key: string, named: object): string => `${key} ${JSON.stringify(named)}`
+  test('with a limit says all that stand there, also what a filter hides, and at the limit that it is full', () => {
+    const column = { key: 'review', label: 'In review', limit: 3, hidden: 2 }
+    expect([tally(2, column, false), fill(2, column), fill(1, column), fill(0, column)]).toEqual(['4/3', 'over', 'full', undefined])
+    expect([2, 1, 0].map((count) => counted(say, count, column, false))).toEqual(['ui.cardCountOver {"n":4,"limit":3}', 'ui.cardCountFull {"n":3,"limit":3}', 'ui.cardCountLimit {"n":2,"limit":3}'])
+  })
+  test('without one it says what is seen', () => {
+    const column = { key: 'todo', label: 'To do', hidden: 2 }
+    expect([tally(2, column, false), fill(2, column)]).toEqual(['2', undefined])
+  })
+})
 
 describe('group', () => {
   test('sorts by rank, ties by id, drops unknown columns, keeps empty ones', () => {
@@ -12,6 +33,15 @@ describe('group', () => {
     expect(grouped.get('todo')?.map((item) => item.id)).toEqual(['c', 'a', 'b'])
     expect(grouped.get('done')).toEqual([])
     expect([...grouped.keys()]).toEqual(['todo', 'doing', 'done'])
+  })
+})
+
+describe('settle', () => {
+  test('where the order is the list\'s, a card comes after all that stand before it there', () => {
+    const list = [task('a', 'todo', 0), task('b', 'doing', 1), task('c', 'todo', 2), task('d', 'todo', 3)]
+    const todo = list.filter((item) => item.status === 'todo')
+    expect(settle(todo, list[1]!, 'todo', rankOf)).toEqual({ column: 'todo', index: 1 })
+    expect(settle(todo, list[3]!, 'todo', rankOf)).toEqual({ column: 'todo', index: 2 })
   })
 })
 
@@ -30,6 +60,11 @@ describe('rankBetween and place', () => {
   test('to the end and to the top', () => {
     expect(place(todo, 'x', { column: 'todo', index: 3 }, rankOf)).toMatchObject({ before: 'c', after: undefined, rank: 3 + rankStep })
     expect(place(todo, 'x', { column: 'todo', index: 0 }, rankOf)).toMatchObject({ before: undefined, after: 'a', rank: 1 - rankStep })
+  })
+  test('behind the last card that is loaded it stays before all that are not', () => {
+    const at = (index: number, end: number, cards = todo) => place(cards, 'x', { column: 'todo', index }, rankOf, end).rank
+    // Cards that are not loaded have a rank of 10 or more, or of 3 or more.
+    expect([at(3, 10), at(3, 3), at(1, 10), at(0, 10, [])]).toEqual([6.5, 4, 1.5, 10 - rankStep])
   })
   test('clamps an index past the end', () => {
     expect(place(todo, 'a', { column: 'todo', index: 9 }, rankOf).index).toBe(2)
@@ -77,13 +112,6 @@ describe('step', () => {
   })
 })
 
-test('indexAt counts the middles above the pointer', () => {
-  expect(indexAt([10, 30, 50], 5)).toBe(0)
-  expect(indexAt([10, 30, 50], 31)).toBe(2)
-  expect(indexAt([10, 30, 50], 99)).toBe(3)
-  expect(indexAt([], 99)).toBe(0)
-})
-
 describe('entries', () => {
   const cards = [task('a', 'todo', 1), task('b', 'todo', 2), task('c', 'todo', 3)]
   const shape = (list: ReturnType<typeof entries<Task>>) => list.map((entry) => (entry.kind === 'placeholder' ? '_' : entry.origin ? `(${entry.item.id})` : entry.item.id)).join('')
@@ -102,5 +130,28 @@ describe('entries', () => {
     expect(shape(entries(cards, 'todo', lift('pointer', 'todo', 0), cards[1]))).toBe('_a(b)c')
     expect(shape(entries(cards, 'todo', lift('pointer', 'doing', 0), cards[1]))).toBe('a(b)c')
     expect(shape(entries([], 'doing', lift('pointer', 'doing', 0), cards[1]))).toBe('_')
+  })
+})
+
+describe('neighbour', () => {
+  const drawn = [['a', 'b', 'c'], [], ['x'], ['y', 'z']]
+  test('up and down in the column, across past an empty one to the same height or the last card', () => {
+    expect(neighbour(drawn, 'a', 'ArrowDown')).toBe('b')
+    expect(neighbour(drawn, 'c', 'ArrowDown')).toBeUndefined()
+    expect(neighbour(drawn, 'c', 'ArrowRight')).toBe('x')
+    expect(neighbour(drawn, 'z', 'ArrowLeft')).toBe('x')
+    expect(neighbour(drawn, 'z', 'ArrowRight')).toBeUndefined()
+    expect(neighbour(drawn, 'b', 'End')).toBe('c')
+    expect(neighbour(drawn, 'b', 'Enter')).toBeUndefined()
+  })
+})
+
+describe('standing', () => {
+  test('the lifted card counts where it is aimed, not where it was', () => {
+    const grouped = group([task('a', 'todo', 1), task('b', 'todo', 2), task('c', 'doing', 1)], columns, (item) => item.status, rankOf)
+    const lifted = grouped.get('todo')![0]!
+    const now = standing(grouped, { id: 'a', to: { column: 'doing', index: 0, before: undefined, after: 'c' }, mode: 'pointer' }, lifted)
+    expect([...now].map(([key, cards]) => [key, cards.length])).toEqual([['todo', 1], ['doing', 2], ['done', 0]])
+    expect(standing(grouped, null, undefined)).toBe(grouped)
   })
 })

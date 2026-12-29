@@ -1,0 +1,388 @@
+/* The frame of AppShell.vue. The form comes from two attributes: data-size (phone, rail, wide: its own
+   width, size.ts) and data-layout. Top bar, column and tabs stick, the page scrolls between them. */
+
+/* What sticks, told to whatever sticks inside the page; on <html> too when the shell is the page, for
+   its scroll padding (base.css). The top bar, and a banner that stays, measured by size.ts. */
+.ui-app-shell, :global(:root:has(.ui-app-shell[data-whole])) { --ui-sticky-top: calc(var(--ui-topbar-h) + env(safe-area-inset-top, 0px) + var(--ui-shell-banner, 0px)); }
+.ui-app-shell[data-layout="sidebar"][data-size="wide"], :global(:root:has(.ui-app-shell[data-whole][data-layout="sidebar"][data-size="wide"])) { --ui-sticky-top: var(--ui-shell-banner, 0px); }
+/* ActionBar, a toast and the dock's strip stand on the tabs, and on the line at the foot of the page where there is one: what is
+   said of the connection (`data-foot`), measured by size.ts. */
+.ui-app-shell, :global(:root:has(.ui-app-shell[data-whole])) { --ui-shell-tabs: 0px; --ui-sticky-bottom: calc(var(--ui-shell-tabs) + var(--ui-shell-foot, 0px)); }
+.ui-app-shell:has(> .ui-app-shell__tabs), :global(:root:has(.ui-app-shell[data-whole] > .ui-app-shell__tabs)) { --ui-shell-tabs: calc(var(--ui-tabbar-h) + env(safe-area-inset-bottom, 0px)); }
+
+.ui-app-shell {
+  /* 100dvh, unless a frame around it (a preview) sets another height. */
+  --_h: var(--ui-shell-h, 100dvh);
+  --_bar: calc(var(--ui-topbar-h) + env(safe-area-inset-top, 0px));
+  --_start: env(safe-area-inset-left, 0px);
+  /* One left edge for brand, icons, headings and the person, whatever the inset of the entries. */
+  --_edge: max(min(var(--ui-space-5), var(--ui-page-p)), calc(var(--ui-nav-inset) + var(--ui-space-3)));
+  display: grid;
+  grid-template: var(--_bar) minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  grid-template-areas: "top top top" "side body dock";
+  min-height: var(--_h);
+  /* The dock comes from outside the edge with the focus in it already: a browser scrolls to it there, and the whole
+     application would jump aside and slide back. Clip, not hidden: that box could still be scrolled, and nothing would stick. */
+  overflow-x: clip;
+}
+.ui-app-shell[data-layout="sidebar"][data-size="wide"] { --_bar: 0px; grid-template: minmax(0, 1fr) / auto minmax(0, 1fr) auto; grid-template-areas: "side body dock"; }
+.ui-app-shell[data-size="phone"] { grid-template: var(--_bar) minmax(0, 1fr) auto / minmax(0, 1fr); grid-template-areas: "top" "body" "tabs"; --ui-page-p: var(--ui-space-4); --_edge: var(--ui-page-p); }
+/* On phones the bar with the page's title takes the place of the top bar instead of more height; it
+   gives way while the keyboard is up there. */
+.ui-app-shell[data-size="phone"]:not([data-bare]) { --ui-pagebar-top: 0px; --ui-pagebar-h: var(--_bar); --ui-pagebar-safe: env(safe-area-inset-top, 0px); --ui-pagebar-z: calc(var(--ui-z-sticky) + 3); }
+.ui-app-shell[data-size="phone"]:has(.ui-app-shell__top :focus-visible) :deep(.ui-page-bar[data-shown] > .ui-page-bar__line) { visibility: hidden; transition: none; }
+
+.ui-app-shell__skip { position: absolute; inset-inline-start: var(--ui-space-2); top: -100%; z-index: var(--ui-z-overlay); padding: var(--ui-space-2) var(--ui-space-3); border-radius: var(--ui-radius-control); background: var(--ui-surface); color: var(--ui-ink); }
+.ui-app-shell__skip:focus { top: var(--ui-space-2); }
+@media (pointer: coarse) { .ui-app-shell__skip { display: flex; align-items: center; min-height: var(--ui-touch-min); } }
+
+/* ---- the top bar: on the chrome in `bar` and `tiles`, on the ground of the navigation in the others ---- */
+.ui-app-shell__frame { display: contents; }
+.ui-app-shell__top {
+  --_on: var(--ui-on-chrome);
+  --ui-inbox-count: var(--ui-nav-signal);
+  --ui-inbox-on-count: var(--ui-on-nav-signal);
+  --ui-nav-list-hover: color-mix(in srgb, var(--ui-on-chrome) 16%, var(--ui-chrome));
+  --ui-nav-list-on-hover: var(--ui-on-chrome);
+  /* From the edge of an icon Button to its icon. */
+  --_pull: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2);
+  grid-area: top;
+  position: sticky;
+  top: 0;
+  /* Over whatever sticks below it, a table's head or a page's tools: its corners stand on them. */
+  z-index: calc(var(--ui-z-sticky) + 2);
+  display: flex;
+  padding-block-start: env(safe-area-inset-top, 0px);
+  background: var(--ui-chrome);
+  color: var(--ui-on-chrome);
+}
+.ui-app-shell__line { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--ui-space-4); padding-inline: max(var(--_edge), var(--_start)) var(--ui-page-p); }
+.ui-app-shell__brand { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; font-size: var(--ui-text-lg); }
+/* Crowded actions keep their Buttons; the title gives way with an ellipsis. */
+/* The end padding is for the last letter: a tracked face is wider than its box and would lose an edge. */
+.ui-app-shell__title { min-width: 0; padding-inline-end: 0.08em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Two letters and dots name nothing: a phone whose letters are set to twice the size shows the title or none of it. */
+.ui-app-shell[data-size="phone"] .ui-app-shell__brand { flex: 1 1 0; container: ui-shell-brand / inline-size; }
+@container ui-shell-brand (max-width: 3.5rem) { .ui-app-shell__title { position: absolute; clip-path: inset(50%); } }
+/* A brand of the application's own ends where its room does, and not under the Buttons. A ring around it stays whole. */
+.ui-app-shell[data-size="phone"] .ui-app-shell__brand { clip-path: inset(calc(-1 * var(--ui-space-2)) calc(-1 * var(--ui-space-1))); }
+.ui-app-shell__actions { flex: none; display: flex; align-items: center; gap: var(--ui-space-1); margin-inline-start: auto; }
+/* With letters of twice the size five of them are wider than a phone: the air around the icons goes, down to a finger's width. */
+.ui-app-shell[data-size="phone"] .ui-app-shell__actions { gap: min(var(--ui-space-1), 1vw); }
+.ui-app-shell[data-size="phone"] .ui-app-shell__actions :deep(.ui-button[data-icon-only]) { min-width: min(var(--_h), max(var(--ui-touch-min), 14vw)); }
+/* The icon of the last one, not its box, stands on the page's edge. */
+.ui-app-shell__line > .ui-app-shell__actions:last-child { margin-inline-end: var(--_pull); }
+.ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top { --_on: var(--ui-on-nav); --ui-nav-list-hover: var(--ui-nav-hover); --ui-nav-list-on-hover: var(--ui-on-nav-hover); background: var(--ui-nav); color: var(--ui-on-nav); }
+.ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__brand { color: var(--ui-on-nav-hover); }
+.ui-app-shell[data-bare] .ui-app-shell__top { --_on: var(--ui-on-bare); background: var(--ui-bare); color: var(--ui-on-bare); }
+.ui-app-shell__top::after { content: ""; position: absolute; inset: auto 0 0; border-block-end: var(--ui-chrome-edge) solid var(--ui-nav-line); pointer-events: none; }
+.ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top::after { border-block-end-width: var(--ui-nav-edge); }
+
+/* Ghost Buttons on a ground of the frame take its ink at rest (D102). A panel that only lives in the
+   slot's DOM sits on a surface and gets its own back. A ring is drawn against the ground. */
+.ui-app-shell__top, .ui-app-shell__side { --ui-button-ghost-ink: var(--_on); }
+/* So does the mark of who is there at an Avatar: on a ground that is dark by day it has its night colour. */
+.ui-app-shell__top { --ui-avatar-scheme: var(--ui-chrome-scheme); }
+.ui-app-shell__side, .ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top { --ui-avatar-scheme: var(--ui-nav-scheme); }
+.ui-app-shell :is(.ui-app-shell__top, .ui-app-shell__side, .ui-app-shell__tabs) :deep(:is([popover], dialog)) {
+  --ui-button-ghost-ink: initial;
+  --ui-avatar-scheme: initial;
+  --ui-nav-list-ink: initial;
+  --ui-nav-list-strong: initial;
+  --ui-nav-list-muted: initial;
+  --ui-nav-list-hover: initial;
+  --ui-nav-list-on-hover: initial;
+  --ui-nav-list-current: initial;
+  --ui-nav-list-on-current: initial;
+  --ui-nav-list-shadow: initial;
+  --ui-nav-list-count: initial;
+  --ui-nav-list-on-count: initial;
+  --ui-nav-list-focus: initial;
+  --ui-nav-list-line: initial;
+  --ui-nav-list-ground: initial;
+  --ui-nav-list-sign: initial;
+  --ui-nav-list-pad: initial;
+  --ui-nav-list-mark-w: initial;
+  --ui-nav-list-mark-h: initial;
+  --ui-nav-list-mark-x: initial;
+  --ui-nav-list-mark-y: initial;
+  --ui-nav-list-mark-end: initial;
+  --ui-muted: var(--ui-page-muted);
+}
+.ui-app-shell { --ui-page-muted: var(--ui-muted); }
+/* Under the pointer and pressed a ghost Button keeps that ink on a tint of it: the ground of the page would flash on a dark bar. */
+.ui-app-shell :is(.ui-app-shell__top, .ui-app-shell__side) :deep(.ui-button[data-variant="ghost"]:where(:not([popover] *, dialog *))) { --_touched: var(--_on); --ui-button-hover: color-mix(in srgb, var(--_on) 10%, transparent); --ui-button-press: color-mix(in srgb, var(--_on) 15%, transparent); }
+.ui-app-shell__actions :deep(.ui-button[data-variant="ghost"]:where(:not([popover] *, dialog *))) { transition: none; }
+.ui-app-shell__top :deep(:focus-visible:where(:not([popover] *, dialog *, .ui-nav-entry))) { outline-color: var(--_on); }
+
+/* ---- the navigation: every part of it on one ground, in one set of inks ---- */
+.ui-app-shell__side, .ui-app-shell__tabs, .ui-app-shell__top > .ui-app-shell__line > .ui-app-shell__nav {
+  --ui-nav-list-ink: var(--ui-on-nav);
+  --ui-nav-list-strong: var(--ui-on-nav-hover);
+  --ui-nav-list-muted: var(--ui-nav-muted);
+  --ui-nav-list-hover: var(--ui-nav-hover);
+  --ui-nav-list-on-hover: var(--ui-on-nav-hover);
+  --ui-nav-list-current: var(--ui-nav-current);
+  --ui-nav-list-on-current: var(--ui-on-nav-current);
+  --ui-nav-list-shadow: var(--ui-nav-shadow);
+  --ui-nav-list-count: var(--ui-nav-count);
+  --ui-nav-list-on-count: var(--ui-on-nav-count);
+  --ui-nav-list-focus: var(--ui-nav-focus);
+  --ui-nav-list-line: var(--ui-nav-line);
+  --ui-nav-list-ground: var(--ui-nav);
+  --ui-nav-list-sign: currentColor;
+}
+.ui-app-shell__side {
+  --_on: var(--ui-on-nav);
+  --ui-muted: var(--ui-nav-muted);
+  /* Its own scroll box: nothing in it sits below the top bar. */
+  --ui-sticky-top: 0px;
+  --_nav-in: var(--ui-nav-inset);
+  --ui-nav-list-pad: calc(var(--_edge) - var(--ui-nav-inset));
+  --ui-nav-list-current: var(--ui-sidebar-current);
+  --ui-nav-list-on-current: var(--ui-on-sidebar-current);
+  --ui-nav-list-shadow: var(--ui-sidebar-shadow);
+  --ui-nav-list-icon: var(--ui-sidebar-icon);
+  grid-area: side;
+  position: sticky;
+  top: var(--_bar);
+  /* Its knob reaches over the page's margin, its corners stand on whatever sticks there. */
+  z-index: calc(var(--ui-z-sticky) + 1);
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--ui-sidebar-w) + var(--_start));
+  height: calc(var(--_h) - var(--_bar));
+  padding-inline-start: var(--_start);
+  background: var(--ui-nav);
+  color: var(--ui-on-nav);
+  border-inline-end: var(--ui-nav-edge) solid var(--ui-nav-line);
+}
+.ui-app-shell__side :deep(:focus-visible:where(:not([popover] *, dialog *, .ui-nav-entry))) { outline-color: var(--ui-nav-focus); }
+/* The page lies beside the column: the mark goes up to it, over the inset at the most, and has no corners there. */
+.ui-app-shell__side .ui-app-shell__nav, .ui-app-shell__list {
+  --_nav-out: min(var(--ui-nav-drop), var(--_nav-in));
+  --ui-nav-list-mark-w: calc(100% + var(--_nav-out));
+  --ui-nav-list-mark-x: 0px;
+  --ui-nav-list-mark-end: max(0px, calc(var(--ui-nav-radius) - var(--ui-nav-drop)));
+}
+[dir="rtl"] .ui-app-shell__side .ui-app-shell__nav, [dir="rtl"] .ui-app-shell__list { --ui-nav-list-mark-x: calc(-1 * var(--_nav-out)); }
+/* The areas and the application's list scroll as one, the person stays. The line above the foot shows
+   only while something is under it: a strip of the ground at the end of the content covers it. On the
+   rail the areas are the box that scrolls. */
+.ui-app-shell__scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-5);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: color-mix(in srgb, var(--_on) 70%, transparent) transparent;
+  padding: var(--ui-space-3) var(--ui-nav-inset);
+  scroll-padding-block: var(--ui-space-4);
+}
+/* Not --ui-nav-line: a look may do without that one, and an entry cut off without a line looks broken. */
+.ui-app-shell__side :is(.ui-app-shell__scroll, .ui-app-shell__nav) {
+  --_cut: color-mix(in srgb, var(--_on) 30%, transparent);
+  background:
+    linear-gradient(var(--ui-nav), var(--ui-nav)) bottom / 100% 1px no-repeat local,
+    linear-gradient(var(--_cut), var(--_cut)) bottom / 100% 1px no-repeat scroll;
+}
+.ui-app-shell__foot { flex: none; display: flex; flex-direction: column; gap: var(--ui-space-1); padding: var(--ui-space-2) var(--ui-nav-inset); padding-block-end: calc(var(--ui-space-2) + env(safe-area-inset-bottom, 0px)); }
+.ui-app-shell__side .ui-app-shell__nav-footer { padding-inline: calc(var(--_edge) - var(--ui-nav-inset)); }
+.ui-app-shell__nav-footer { color: var(--ui-on-nav); font-size: var(--ui-text-sm); }
+
+/* The person folds the column at its edge, on the line of the first area. The knob shows under a
+   pointer in the column and with the focus; where nothing can hover it stands there. */
+.ui-app-shell__fold {
+  position: absolute;
+  inset-block-start: calc(var(--ui-space-3) + (var(--ui-control-h) - 1.5rem) / 2);
+  inset-inline-end: -0.75rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: var(--ui-border-width) solid var(--ui-raised-line);
+  border-radius: var(--ui-radius-pill);
+  background: var(--ui-raised);
+  box-shadow: var(--ui-shadow-sm);
+  color: var(--ui-ink-2);
+  transition: opacity var(--ui-duration-fast) var(--ui-ease-out);
+}
+.ui-app-shell__side .ui-app-shell__fold:focus-visible { outline-color: var(--ui-focus); }
+@media (hover: hover) {
+  .ui-app-shell__fold { opacity: 0; }
+  .ui-app-shell__fold:hover { background: var(--ui-surface-2); color: var(--ui-ink); }
+  .ui-app-shell[data-layout="sidebar"] > .ui-app-shell__frame:hover .ui-app-shell__fold, .ui-app-shell__side:hover > .ui-app-shell__fold, .ui-app-shell__fold:focus-visible { opacity: 1; }
+}
+@media (pointer: coarse) { .ui-app-shell__fold::after { content: ""; position: absolute; inset: calc((1.5rem - var(--ui-touch-min)) / 2); } }
+
+/* sidebar: brand and actions are the head of the column. What does not fit beside the brand takes a row under it. */
+.ui-app-shell[data-layout="sidebar"][data-size="wide"] > .ui-app-shell__frame {
+  grid-area: side;
+  position: sticky;
+  top: 0;
+  z-index: calc(var(--ui-z-sticky) + 1);
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--ui-sidebar-w) + var(--_start));
+  height: var(--_h);
+  background: var(--ui-nav);
+  border-inline-end: var(--ui-nav-edge) solid var(--ui-nav-line);
+}
+.ui-app-shell[data-layout="sidebar"][data-size="wide"] {
+  /* Under the column beside it, whose knob reaches up into it. */
+  .ui-app-shell__top { position: static; z-index: auto; flex: none; }
+  .ui-app-shell__top::after { display: none; }
+  .ui-app-shell__line { flex-wrap: wrap; gap: 0 var(--ui-space-2); min-height: var(--ui-topbar-h); padding-block: var(--ui-space-2); padding-inline-end: var(--_edge); }
+  /* A name and two icons have one line in 16rem: it is as large as the text, and the icons stand close. */
+  .ui-app-shell__brand { flex: 1 1 auto; font-size: var(--ui-text-md); }
+  .ui-app-shell__actions { gap: 0; margin-inline: var(--_pull); }
+  /* A new version comes by itself (UpdateHint) and may not push the areas down: it is a sign here, and the name gives way to it. */
+  .ui-app-shell__line:has(.ui-update-hint__button) > .ui-app-shell__brand { flex-basis: 5rem; }
+  .ui-app-shell__actions :deep(.ui-update-hint__button) { padding: 0; }
+  .ui-app-shell__actions :deep(.ui-update-hint__button .ui-button__label) { display: none; }
+  .ui-app-shell__side { position: relative; top: auto; flex: 1; min-height: 0; width: auto; height: auto; border: 0; }
+  .ui-app-shell__scroll { padding-block-start: var(--ui-space-2); }
+  /* In the joint between the head and the first area, or it would lie over that area's opening to the page (--ui-nav-drop). */
+  .ui-app-shell__fold { inset-block-start: calc(var(--ui-space-2) - 1.5rem); }
+}
+
+/* Without grounds the line is all that parts the navigation from the page: there it is never 0. */
+@media (forced-colors: active) { .ui-app-shell { --ui-nav-edge: var(--ui-border-width); } }
+
+/* top: brand, areas and person in one bar, on the edges of the page's column at every width. */
+.ui-app-shell[data-layout="top"] .ui-app-shell__line { gap: var(--ui-space-6); padding-inline: max(var(--ui-page-p), var(--_start), calc((100% - var(--ui-page-max)) / 2)); }
+/* A page as wide as the screen takes the bar along; with `wide` it stands there on every page. */
+.ui-app-shell[data-layout="top"]:is([data-wide-bar], :has(.ui-page:is([data-width="full"], [data-width="fill"]))) .ui-app-shell__line { padding-inline: max(var(--ui-page-p), var(--_start)); }
+/* No areas stand in it on a phone: the name takes the room. */
+.ui-app-shell[data-size="phone"] .ui-app-shell__line { gap: var(--ui-space-2); }
+.ui-app-shell__line > .ui-app-shell__nav { flex: 1; min-width: 0; display: flex; }
+.ui-app-shell[data-layout="top"]:not([data-size="phone"]) .ui-app-shell__brand { flex: none; max-width: 40%; }
+
+/* rail and tiles: names under icons. The application's list stands beside them as a column of its own. */
+.ui-app-shell[data-size="rail"] .ui-app-shell__side { --_col: var(--ui-sidebar-rail-w); }
+.ui-app-shell[data-layout="tiles"] .ui-app-shell__side { --_col: var(--ui-tiles-w); }
+.ui-app-shell:is([data-size="rail"], [data-layout="tiles"]):not([data-layout="top"]) {
+  .ui-app-shell__side { display: grid; grid-template: minmax(0, 1fr) auto / var(--_col); width: auto; }
+  .ui-app-shell__side:has(.ui-app-shell__list:not([hidden])) { grid-template-columns: var(--_col) var(--ui-sidebar-w); }
+  .ui-app-shell__scroll { display: contents; }
+  .ui-app-shell__nav, .ui-app-shell__list { overflow: auto; overscroll-behavior: contain; padding: var(--ui-space-2); }
+  .ui-app-shell__nav { --_nav-in: min(var(--ui-nav-inset), var(--ui-space-1)); --ui-nav-list-pad: 0px; padding-inline: var(--_nav-in); }
+  .ui-app-shell__list { grid-area: 1 / 2 / 3; padding: var(--ui-space-3) var(--ui-nav-inset); border-inline-start: var(--ui-border-width) solid var(--ui-nav-line); }
+  .ui-app-shell__foot { align-items: center; padding-inline: var(--ui-space-1); text-align: center; }
+  .ui-app-shell__nav-footer { padding: 0; font-size: var(--ui-text-xs); }
+}
+/* top with a list: only the list stands at the side. */
+.ui-app-shell[data-layout="top"] .ui-app-shell__side { width: calc(var(--ui-sidebar-w) + var(--_start)); }
+
+.ui-app-shell :is(.ui-app-shell__side, .ui-app-shell__list)[hidden] { display: none; }
+
+.ui-app-shell__body { grid-area: body; display: flex; flex-direction: column; min-width: 0; }
+/* Its banners are parts of the body: one that stays (data-stays) then sticks as long as the page is. */
+.ui-app-shell__banners { display: contents; }
+.ui-app-shell__banners > :deep([data-stays]) { position: sticky; top: var(--_bar); z-index: var(--ui-z-sticky); }
+/* Under a dock that covers the page: a banner that stays is above it, and it ends over the line at the foot. Every other one is out of sight, for the keyboard too. */
+.ui-app-shell[data-covered] .ui-app-shell__banners > :deep([data-sticks]) { z-index: calc(var(--ui-z-drawer) + 1); }
+.ui-app-shell[data-covered] .ui-app-shell__banners > :deep(:not([data-stays], [data-sticks])) { visibility: hidden; }
+/* A PageHeader's band ends at the page's edges, under neither the navigation nor the dock. */
+.ui-app-shell__main { flex: 1; min-width: 0; overflow-x: clip; outline: none; }
+/* Without areas there is no edge to stand on: a narrow page stands in the middle. */
+.ui-app-shell[data-bare] .ui-app-shell__main > :deep(.ui-page[data-width="content"]) { max-width: calc(var(--ui-content-max) + 2 * var(--ui-page-p)); padding-inline-end: var(--ui-page-p); }
+/* A look may wish the head of a page in the margin (--ui-header-place). It stands there where the shell has the room: areas
+   in the bar, no list, no dock, 78rem. Page and PageHeader read what comes of it. */
+.ui-app-shell { --ui-page-head: above; }
+.ui-app-shell[data-margin] { --ui-page-head: var(--ui-header-place); }
+/* Page width="fill": the panes scroll, not the page. */
+.ui-app-shell:has(.ui-page[data-width="fill"]) { height: var(--_h); }
+.ui-app-shell:has(.ui-page[data-width="fill"]) .ui-app-shell__main { display: flex; flex-direction: column; min-height: 0; }
+
+/* ---- the dock: the page makes room at once, the dock slides in over that room ---- */
+.ui-app-shell__dock > :deep(*) { --ui-sticky-top: 0px; --ui-sticky-bottom: 0px; }
+.ui-app-shell__dock { grid-area: dock; position: sticky; top: var(--_bar); width: var(--ui-dock-w); height: calc(var(--_h) - var(--_bar)); border-inline-start: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-surface); }
+/* In a look whose panels stand off the edges of the screen it is a card beside the page. */
+.ui-app-shell:not([data-dock-over]) .ui-app-shell__dock { top: calc(var(--_bar) + var(--ui-sheet-inset)); height: calc(var(--_h) - var(--_bar) - 2 * var(--ui-sheet-inset)); margin-block: var(--ui-sheet-inset); margin-inline-end: var(--ui-sheet-inset); border-radius: min(var(--ui-radius-card), 9 * var(--ui-sheet-inset)); & > :deep(*) { border-radius: inherit; } }
+/* On a tablet it takes less than half, so that the page beside it still is as wide as a phone. */
+.ui-app-shell:not([data-dock-over]):has(> .ui-app-shell__dock:not(.ui-app-shell-dock-leave-active)) { grid-template-columns: auto minmax(0, 1fr) minmax(0, min(45%, var(--ui-dock-w) + var(--ui-sheet-inset))); }
+.ui-app-shell:not([data-dock-over]) .ui-app-shell__dock:not(.ui-app-shell-dock-leave-active) { width: auto; }
+.ui-app-shell[data-dock-over] .ui-app-shell__dock { position: fixed; inset: var(--_bar) 0 0 auto; width: min(var(--ui-dock-w), 100%); height: auto; z-index: var(--ui-z-drawer); box-shadow: var(--ui-shadow-lg); }
+[dir="rtl"] .ui-app-shell[data-dock-over] .ui-app-shell__dock { inset: var(--_bar) auto 0 0; }
+.ui-app-shell[data-size="phone"] .ui-app-shell__dock { inset: var(--_bar) 0 var(--ui-shell-foot, 0px); width: auto; border: 0; }
+.ui-app-shell[data-dock-collapsed][data-dock-over] .ui-app-shell__dock { inset-block: auto var(--ui-sticky-bottom); height: var(--ui-control-h-lg); overflow: hidden; }
+.ui-app-shell-dock-enter-active { transition: translate var(--ui-duration-slow) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
+.ui-app-shell-dock-leave-active { transition: translate var(--ui-duration) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
+/* Its column is gone at once: it leaves over the page that already took the room. */
+.ui-app-shell:not([data-dock-over]) .ui-app-shell-dock-leave-active { position: fixed; inset-inline-end: 0; }
+.ui-app-shell-dock-enter-from, .ui-app-shell-dock-leave-to { translate: calc(var(--ui-moves) * 100%) 0; opacity: var(--ui-moves); }
+[dir="rtl"] .ui-app-shell-dock-enter-from, [dir="rtl"] .ui-app-shell-dock-leave-to { translate: calc(var(--ui-moves) * -100%) 0; }
+
+/* The page's own corners (--ui-nav-corner), drawn by the parts of the frame in their ground: they stay where
+   the frame stays, and what scrolls by goes under them. A column draws the two beside it, and the bar over
+   both then only the one at the far end. */
+.ui-app-shell__frame::before, .ui-app-shell__side::before, .ui-app-shell__top::before, .ui-app-shell__tabs::before {
+  --_r: var(--ui-nav-corner);
+  --_paint: transparent calc(var(--_r) - 0.03rem), var(--_ground, var(--ui-nav)) var(--_r);
+  position: absolute;
+  pointer-events: none;
+}
+.ui-app-shell__top::before {
+  content: "";
+  inset: 100% 0 auto;
+  height: var(--_r);
+  background:
+    radial-gradient(circle at 100% 100%, var(--_paint)) left / var(--_r) var(--_r) no-repeat,
+    radial-gradient(circle at 0 100%, var(--_paint)) right / var(--_r) var(--_r) no-repeat;
+}
+.ui-app-shell__side::before, .ui-app-shell[data-layout="sidebar"][data-size="wide"] > .ui-app-shell__frame::before {
+  content: "";
+  inset-block: 0;
+  inset-inline-start: 100%;
+  width: var(--_r);
+  background:
+    radial-gradient(circle at 100% 100%, var(--_paint)) top / var(--_r) var(--_r) no-repeat,
+    radial-gradient(circle at 100% 0, var(--_paint)) bottom / var(--_r) var(--_r) no-repeat;
+}
+[dir="rtl"] .ui-app-shell__side::before, [dir="rtl"] .ui-app-shell__frame::before { scale: -1 1; }
+.ui-app-shell__tabs::before {
+  content: "";
+  inset: auto 0 100%;
+  height: var(--_r);
+  background:
+    radial-gradient(circle at 100% 0, var(--_paint)) left / var(--_r) var(--_r) no-repeat,
+    radial-gradient(circle at 0 0, var(--_paint)) right / var(--_r) var(--_r) no-repeat;
+}
+.ui-app-shell__frame:has(> .ui-app-shell__side) > .ui-app-shell__top::before { background: radial-gradient(circle at 0 100%, var(--_paint)) right / var(--_r) var(--_r) no-repeat; }
+[dir="rtl"] .ui-app-shell__frame:has(> .ui-app-shell__side) > .ui-app-shell__top::before { background: radial-gradient(circle at 100% 100%, var(--_paint)) left / var(--_r) var(--_r) no-repeat; }
+/* Head and areas are one column there, and the column draws them. */
+.ui-app-shell[data-layout="sidebar"][data-size="wide"] > .ui-app-shell__frame > :is(.ui-app-shell__top, .ui-app-shell__side)::before { content: none; }
+.ui-app-shell:is([data-layout="bar"], [data-layout="tiles"]) > .ui-app-shell__frame > .ui-app-shell__top { --_ground: var(--ui-chrome); }
+.ui-app-shell[data-bare] > .ui-app-shell__frame > .ui-app-shell__top { --_ground: var(--ui-bare); }
+@media (forced-colors: active) { :is(.ui-app-shell__frame, .ui-app-shell__side, .ui-app-shell__top, .ui-app-shell__tabs)::before { display: none; } }
+
+/* ---- the phone's tabs ---- */
+.ui-app-shell__tabs {
+  grid-area: tabs;
+  position: sticky;
+  bottom: 0;
+  z-index: calc(var(--ui-z-sticky) + 2);
+  height: calc(var(--ui-tabbar-h) + env(safe-area-inset-bottom, 0px));
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) var(--_start);
+  background: var(--ui-nav);
+  border-block-start: var(--ui-nav-edge) solid var(--ui-nav-line);
+  --ui-nav-list-shadow: var(--ui-tabbar-shadow);
+}
+.ui-app-shell__tabs :deep(.ui-shell-tabs) { height: 100%; }
+.ui-app-shell-tabs-enter-active, .ui-app-shell-tabs-leave-active { transition: translate var(--ui-duration) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
+.ui-app-shell-tabs-leave-active { position: fixed; inset: auto 0 0; }
+.ui-app-shell-tabs-enter-from, .ui-app-shell-tabs-leave-to { translate: 0 calc(var(--ui-moves) * 100%); opacity: var(--ui-moves); }
+
+/* ---- on paper stands the page, without the frame around it ---- */
+@media print {
+  .ui-app-shell { display: block; min-height: 0; }
+  /* As strong as the strongest rule that lays the frame out as a column, or that column is a sheet of its own. */
+  .ui-app-shell[data-layout][data-size] > :not(.ui-app-shell__body) { display: none; }
+  /* The head of a page beside it would take a third of the sheet, and of every sheet after it. */
+  .ui-app-shell[data-margin] { --ui-page-head: above; }
+}

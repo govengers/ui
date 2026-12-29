@@ -1,0 +1,89 @@
+/* The table of Lanes. Narrow, a row is two lines: the name and its menu, the dates and where they lie. */
+.ui-lanes-table { overflow: auto; background: var(--ui-table-ground); border: var(--ui-table-frame) solid var(--ui-border); border-block-width: max(var(--ui-table-frame), var(--ui-table-edge)); border-radius: var(--ui-table-radius); }
+table { inline-size: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--ui-table-text); }
+th, td { padding: var(--ui-row-py) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); font-weight: var(--ui-weight-normal); text-align: start; vertical-align: baseline; }
+[data-align="end"] { text-align: end; }
+tbody:last-child > tr:last-child > * { border-block-end: 0; }
+thead { position: sticky; z-index: 1; inset-block-start: 0; }
+thead th { block-size: var(--ui-touch-min); background: var(--ui-table-head); color: var(--ui-on-table-head); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); vertical-align: middle; white-space: nowrap; --ui-button-ghost-ink: var(--ui-on-table-head); }
+tbody th { padding-inline-start: calc(var(--ui-space-3) + var(--level, 0) * var(--ui-space-5)); }
+td[data-wrong] { color: var(--ui-danger); }
+.ui-lanes-table__row > th { font-weight: var(--ui-weight-semibold); }
+.ui-lanes-table__row > * { padding-block-start: var(--ui-space-3); }
+.ui-lanes-table__name { display: flex; align-items: baseline; }
+.ui-lanes-table__name > .ui-lanes-table__open { flex: 1; min-inline-size: 0; }
+.ui-lanes-table__fold, .ui-lanes-table__open { display: inline-flex; align-items: baseline; gap: var(--ui-space-1); max-inline-size: 100%; padding: 0; background: none; border: 0; color: inherit; font-weight: inherit; text-align: start; }
+.ui-lanes-table__fold:has(+ .ui-lanes-table__open) { align-self: center; vertical-align: middle; }
+/* The words give the line, not the icon before them. */
+:is(.ui-lanes-table__fold, .ui-lanes-table__open) > :deep(svg) { align-self: center; }
+.ui-lanes-table__fold > :deep(svg) { flex: none; margin-inline-start: calc(-1 * var(--ui-space-1)); color: var(--ui-muted); transition: rotate calc(var(--ui-moves) * var(--ui-duration-fast)) var(--ui-ease); }
+.ui-lanes-table__fold[aria-expanded="true"] > :deep(svg) { rotate: 90deg; }
+.ui-lanes-table__open > :deep(svg) { flex: none; color: var(--ui-muted); }
+@media (hover: hover) {
+  .ui-lanes-table__item:hover > * { background: var(--ui-surface-2); }
+  button.ui-lanes-table__open:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+}
+.ui-lanes-table__quiet { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+/* The scale of the lines under the dates. */
+.ui-lanes-table__range > span { margin-inline-end: var(--ui-space-3); }
+.ui-lanes-table__wrong { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-danger); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+.ui-lanes-table__notes { display: block; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-lanes-table__notes[data-wrong] { color: var(--ui-danger); }
+.ui-lanes-table__over { display: flex; align-items: center; gap: var(--ui-space-1); font-weight: var(--ui-weight-medium); }
+.ui-lanes-table__item[data-selected] > *, .ui-lanes-table__row[data-selected] > * { background: var(--ui-selected); color: var(--ui-on-selected); }
+/* As on the bars: without colour, and still to be read. */
+:is(.ui-lanes-table__item, .ui-lanes-table__row)[data-back] :is(th, td, button, span) { color: var(--ui-muted); }
+.ui-lanes-table__track > i[data-back] { opacity: 0.4; }
+.ui-lanes-table__end { inline-size: 1%; padding-block: 0; text-align: end; vertical-align: middle; }
+.ui-lanes-table__length { white-space: nowrap; }
+/* Where it lies in the whole time, to scale. */
+.ui-lanes-table__track { position: relative; display: block; block-size: 0.375rem; margin-block-start: var(--ui-space-1); background: var(--ui-track); border-radius: var(--ui-radius-pill); }
+.ui-lanes-table__track > i { position: absolute; inset-block: 0; inset-inline-start: var(--from); inline-size: max(var(--long), 0.25rem); background: var(--ui-ink-2); border-radius: inherit; }
+.ui-lanes-table__track > i[data-state="done"] { background: var(--ui-border-strong); }
+.ui-lanes-table__track > i[data-state="running"] { background: var(--ui-info); }
+.ui-lanes-table__track > i:is([data-state="waiting"], [data-state="paused"]) { background: var(--ui-warning); }
+.ui-lanes-table__track > i:is([data-state="failed"], [data-wrong]) { background: var(--ui-danger); }
+.ui-lanes-table__track > i[data-mark] { inline-size: 0.625rem; block-size: 0.625rem; inset-block-start: -0.125rem; margin-inline-start: -0.3125rem; border-radius: 1px; rotate: 45deg; }
+.ui-lanes-table__track > b { position: absolute; inset-block: -0.1875rem; inline-size: 2px; background: var(--ui-ink); }
+
+[data-narrow]:not([data-scrolls]) { overflow: visible; background: none; border: 0; }
+[data-narrow][data-scrolls] { overscroll-behavior: contain; padding-inline: var(--ui-space-3); }
+[data-narrow] :is(table, tbody, tr, th, td) { display: block; }
+[data-narrow] thead { display: flex; align-items: center; justify-content: space-between; }
+[data-narrow]:not([data-scrolls]) thead { position: static; }
+[data-narrow][data-scrolls] thead { background: var(--ui-table-ground); }
+[data-narrow] thead tr { display: contents; }
+[data-narrow] thead th { display: flex; align-items: center; inline-size: auto; min-inline-size: 0; white-space: normal; background: none; border: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); --ui-button-ghost-ink: var(--ui-ink-2); }
+[data-narrow] thead th:not(:last-child, .ui-lanes-table__range), [data-narrow] .ui-lanes-table__range > span { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+[data-narrow] tbody { padding-block: var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-border); }
+[data-narrow] :is(th, td) { padding: 0; border: 0; }
+[data-narrow] .ui-lanes-table__row { display: flex; align-items: baseline; gap: var(--ui-space-3); }
+[data-narrow] .ui-lanes-table__row > th { flex: 1; font-size: var(--ui-text-md); }
+/* A step that was done several times: under its name and its cost, as wide as the lines of the others. */
+[data-narrow] .ui-lanes-table__row:has(> .ui-lanes-table__when) { flex-wrap: wrap; row-gap: 0; }
+[data-narrow] .ui-lanes-table__row > .ui-lanes-table__when { order: 1; flex: 0 0 calc(100% - var(--ui-touch-min) - var(--ui-space-3)); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+[data-narrow] .ui-lanes-table__item { display: grid; grid-template-columns: max-content minmax(0, 1fr) var(--ui-touch-min); column-gap: var(--ui-space-3); padding-block: var(--ui-space-3) var(--ui-space-1); }
+[data-narrow] .ui-lanes-table__item:first-child { padding-block-start: 0; }
+[data-narrow] .ui-lanes-table__also { float: inline-end; margin-inline-start: var(--ui-space-3); color: var(--ui-muted); }
+[data-narrow] .ui-lanes-table__track { clear: both; }
+[data-narrow] .ui-lanes-table__item > td[data-label] { grid-column: 2; margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-align: start; }
+[data-narrow] .ui-lanes-table__item > td[data-label]::before { content: attr(data-label) " "; color: var(--ui-muted); }
+/* The figures of one line beside each other. */
+[data-narrow] .ui-lanes-table__item > .ui-lanes-table__state + td[data-label] { grid-column: 1; }
+[data-narrow] .ui-lanes-table__item > th { grid-column: 1 / 3; }
+/* One figure alone needs no name to be told apart: at the end of the first line, as in the row of a step that was done several times. */
+[data-narrow] .ui-lanes-table__item:has(> [data-figure]:not(:empty)) { grid-template-columns: minmax(0, 1fr) max-content var(--ui-touch-min); }
+[data-narrow] .ui-lanes-table__item:has(> [data-figure]:not(:empty)) > th { grid-column: 1; align-self: baseline; }
+[data-narrow] .ui-lanes-table__item > .ui-lanes-table__state + td[data-figure] { grid-column: 2; grid-row: 1; align-self: baseline; margin: 0; color: inherit; font-size: inherit; text-align: end; }
+[data-narrow] .ui-lanes-table__item > .ui-lanes-table__state + td[data-figure]:has(+ .ui-lanes-table__end:empty) { grid-column-end: 4; }
+[data-narrow] .ui-lanes-table__item > td[data-figure]::before { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+[data-narrow] .ui-lanes-table__item > .ui-lanes-table__when { grid-column: 1 / 3; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+[data-narrow] .ui-lanes-table__item > .ui-lanes-table__end { grid-column: 3; grid-row: 1 / span 2; align-self: center; inline-size: auto; }
+[data-narrow] tbody > tr > :is(.ui-lanes-table__length, .ui-lanes-table__state, td:empty) { display: none; }
+@media (hover: hover) { [data-narrow] .ui-lanes-table__item:hover > * { background: none; } }
+
+/* A finger gets its 44 px, and the lines stay as close as they are. */
+@media (pointer: coarse) {
+  :is(button.ui-lanes-table__open, .ui-lanes-table__fold) { position: relative; align-items: center; min-inline-size: var(--ui-touch-min); min-block-size: var(--ui-touch-min); margin-block: calc((1.5rem - var(--ui-touch-min)) / 2); }
+  .ui-lanes-table__fold:has(+ .ui-lanes-table__open) { z-index: 1; justify-content: center; margin-inline: calc((1rem - var(--ui-touch-min)) / 2); }
+}

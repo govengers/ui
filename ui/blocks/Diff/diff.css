@@ -1,0 +1,113 @@
+.ui-diff { position: relative; min-width: 0; }
+.ui-diff:focus { outline: none; }
+.ui-diff__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); min-height: var(--ui-control-h); margin-block-end: var(--ui-space-3); }
+.ui-diff__title { min-width: 0; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); overflow-wrap: anywhere; }
+.ui-diff[data-kind="lines"] .ui-diff__title { font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); letter-spacing: normal; }
+.ui-diff__counts { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
+.ui-diff__added { color: var(--ui-success-ink); }
+.ui-diff__removed { color: var(--ui-danger); }
+.ui-diff__tools { display: flex; align-items: center; gap: var(--ui-space-4); margin-inline-start: auto; }
+
+.ui-diff__waiting { display: grid; align-items: start; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--_between, var(--ui-space-8)); padding-block-start: var(--ui-space-4); }
+
+.ui-diff__body[data-listed] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem); gap: var(--ui-space-8); align-items: start; }
+.ui-diff__text { min-width: 0; }
+.ui-diff[data-kind="lines"] .ui-diff__text:has(> .ui-diff__rows:not(.ui-diff__waiting)) { overflow: hidden; background: var(--ui-surface); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); }
+
+.ui-diff__labels { padding-block-end: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-diff__to { margin-inline: var(--ui-space-2); }
+.ui-diff__labels + .ui-empty-state { margin-block-start: var(--ui-space-6); }
+.ui-diff__labels[data-split] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--ui-space-8); }
+.ui-diff[data-kind="lines"] .ui-diff__labels { column-gap: 0; padding: var(--ui-space-2) var(--ui-space-3); }
+.ui-diff[data-kind="lines"] .ui-diff__labels[data-split] { padding-inline: 0; }
+.ui-diff[data-kind="lines"] .ui-diff__labels[data-split] > span { padding-inline: var(--ui-space-3); }
+
+/* The one that is looked at: a frame, because the words in it have colours of their own. It reaches out
+   to both sides, so that the text in it stands where it stood. What is in sight already does not move;
+   the rest comes in as far as the margin says. */
+.ui-diff__change { position: relative; scroll-margin-block: 20dvh; }
+.ui-diff__change::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--ui-space-2));
+  border: 2px solid var(--ui-accent);
+  border-radius: var(--ui-radius-control);
+  opacity: 0;
+  /* Over the ground of a clause that came or went. */
+  z-index: 1;
+  pointer-events: none;
+  transition: opacity var(--ui-duration) var(--ui-ease);
+}
+.ui-diff__change[data-current]::before { opacity: 1; }
+/* In one text the frame ends where the lines end. */
+.ui-diff[data-kind="text"] > .ui-diff__body > .ui-diff__text:not([data-split]) > .ui-diff__rows > .ui-diff__change { max-width: var(--ui-measure); }
+.ui-diff[data-kind="lines"] .ui-diff__change::before { inset: -1px 0; border-radius: 0; }
+.ui-diff[data-kind="text"] .ui-diff__change + .ui-diff__change { margin-block-start: var(--ui-space-2); }
+
+.ui-diff__fold { display: block; width: 100%; min-height: var(--ui-control-h-sm); padding: 0 var(--ui-space-3); border: 0; border-block: var(--ui-border-width) solid var(--ui-divider); background: var(--ui-surface-2); color: var(--ui-muted); font-size: var(--ui-text-xs); text-align: center; }
+@media (hover: hover) { .ui-diff__fold:hover { color: var(--ui-ink); background: var(--ui-surface-3); } }
+.ui-diff__fold:focus-visible { outline-offset: -2px; }
+.ui-diff[data-kind="text"] .ui-diff__fold { border-radius: var(--ui-radius-control); border: 0; }
+
+.ui-diff__body[data-listed] > .ui-diff__list:has(> .ui-skeleton) { padding-block-start: var(--ui-space-4); }
+.ui-diff__list { position: sticky; inset-block-start: calc(max(0px, var(--ui-sticky-top)) + var(--ui-space-3)); display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--ui-space-3); max-block-size: calc(100dvh - max(0px, var(--ui-sticky-top)) - max(0px, var(--ui-sticky-bottom)) - 2 * var(--ui-space-3)); }
+/* Of many changes the list scrolls, and the way to the next one stays under it. */
+.ui-diff__list > :deep(.ui-diff-list) { overflow-y: auto; overscroll-behavior: contain; }
+.ui-diff__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); padding-inline: var(--ui-space-3); }
+.ui-diff__seen { color: var(--ui-muted); font-size: var(--ui-text-xs); white-space: nowrap; }
+
+/* Within reach of the thumb: the lower edge of the text, from side to side, so that no words stand beside it. */
+.ui-diff__bar { position: sticky; inset-block-end: max(0px, var(--ui-sticky-bottom)); z-index: var(--ui-z-sticky); margin: var(--ui-space-4) calc(-1 * var(--ui-space-2)) 0; padding: var(--ui-space-2) max(var(--ui-space-2), env(safe-area-inset-right)) max(var(--ui-space-2), env(safe-area-inset-bottom)) max(var(--ui-space-2), env(safe-area-inset-left)); border-block-start: var(--ui-border-width) solid var(--ui-raised-line); background: var(--ui-raised); }
+/* What gets the focus in the rows, and what opens under one to be written in, comes to rest clear of it. */
+.ui-diff__text:has(+ .ui-diff__bar) { --_clear: calc(var(--ui-control-h-sm) + 2 * var(--ui-space-2)); }
+.ui-diff__text > .ui-diff__rows :deep(:is(a, button, input, select, textarea):not([popover] *)),
+.ui-diff__text :is(.ui-diff__rows, .ui-diff__change) > :deep(:not(.ui-diff__change, .ui-diff-line)) { scroll-margin-block-end: var(--_clear, 0px); }
+.ui-diff__bar > :deep(.ui-diff-steps) { justify-content: space-between; max-width: var(--ui-measure); }
+
+/* A head with nothing in it but the two layouts goes into the line of the labels, over the list. */
+@media not print {
+  .ui-diff__head[data-alone]:has(+ .ui-diff__body[data-listed]) { position: absolute; inset-block-start: 0; inset-inline-end: 0; margin: 0; }
+  .ui-diff__head[data-alone] + .ui-diff__body[data-listed] > .ui-diff__text > .ui-diff__labels { align-items: center; min-height: calc(var(--ui-control-h) + var(--ui-space-2)); }
+  .ui-diff__head[data-alone] + .ui-diff__body[data-listed] > .ui-diff__text > .ui-diff__labels:not([data-split]) { display: flex; }
+  .ui-diff__head[data-alone] + .ui-diff__body[data-listed] > .ui-diff__list { margin-block-start: calc(var(--ui-control-h) + var(--ui-space-2)); }
+}
+
+/* Printed pages. Each side has a sheet of its own behind it, so that a clause and its other wording stay
+   on one line; one text is one sheet. White by night, too, so what lies on it has the colours of the day. */
+.ui-diff[data-paper] .ui-diff__text { --_edge: var(--ui-space-5); --_gutter: var(--ui-space-4); --_between: calc(2 * var(--_edge) + var(--_gutter)); }
+.ui-diff[data-paper] > [data-listed] > .ui-diff__text { --_edge: var(--ui-space-8); }
+.ui-diff[data-paper] .ui-diff__text[data-narrow] { --_edge: var(--ui-space-4); }
+.ui-diff[data-paper] .ui-diff__labels { border: 0; column-gap: var(--_gutter); }
+.ui-diff[data-paper] .ui-diff__labels:not([data-split]) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
+/* Which page is which stays over them while they go past: on the ground they lie on, that of the page. */
+@media not print {
+  .ui-diff[data-paper] .ui-diff__labels[data-split] { position: sticky; inset-block-start: max(0px, var(--ui-sticky-top)); z-index: 1; min-height: calc(var(--ui-control-h) + 2 * var(--ui-space-2)); margin-block-start: calc(-1 * var(--ui-space-2)); padding-block-start: var(--ui-space-2); background: var(--ui-bg); }
+}
+.ui-diff[data-paper] .ui-diff__rows {
+  --ui-ink: var(--ui-on-paper);
+  --ui-muted: color-mix(in srgb, var(--ui-on-paper) 70%, var(--ui-paper));
+  position: relative;
+  isolation: isolate;
+  color-scheme: light;
+  padding: var(--ui-space-5) var(--_edge) var(--ui-space-8);
+  color: var(--ui-on-paper);
+  /* Not set: that of the page. */
+  font-family: var(--ui-font-diff, var(--ui-font-sans));
+}
+.ui-diff[data-paper] .ui-diff__text:not([data-split]) > .ui-diff__rows { max-width: calc(var(--ui-measure) + 2 * var(--_edge)); }
+/* One sheet lies in the middle of its room, with its labels: neither the list nor the choice of the layout moves when somebody changes to it. */
+.ui-diff[data-paper] > [data-listed] > .ui-diff__text:not([data-split]) { justify-self: center; }
+.ui-diff[data-paper] .ui-diff__waiting { min-height: 60dvh; padding-block-start: var(--ui-space-10); }
+.ui-diff[data-paper] .ui-diff__rows::before, .ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ui-paper); border: 1px solid var(--ui-paper-line); }
+.ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::before { inset-inline-end: calc(50% + var(--_gutter) / 2); }
+.ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::after { inset-inline-start: calc(50% + var(--_gutter) / 2); }
+
+/* On paper nobody goes to the next change: the list of them comes first, then the texts have the width. */
+@media print {
+  .ui-diff__tools, .ui-diff__bar, .ui-diff__foot { display: none; }
+  .ui-diff__body[data-listed] { display: flex; flex-direction: column-reverse; align-items: stretch; }
+  .ui-diff__list { position: static; max-block-size: none; }
+  .ui-diff-line { break-inside: avoid; }
+  .ui-diff-line:has([data-heading]) { break-after: avoid; }
+  .ui-diff__rows { print-color-adjust: exact; }
+}

@@ -2,7 +2,6 @@
 name: Selective Attention
 category: cognitive-bias
 summary: People notice what serves their goal and filter out the rest, ad-like notices included
-applies: [Banner, ConnectionBanner, Toast, StatusTile, SearchTable, UpdateHint, NotificationInbox]
 ---
 
 # Selective Attention
@@ -18,12 +17,12 @@ louder styling.
 ## In this collection
 
 - Banners appear only when something is wrong or special: ConnectionBanner shows nothing while
-  the socket is open and speaks only while it reconnects or after it ended (D34).
+  the socket is open or away for a moment, says the cause on the ground of a warning and is a quiet line after that (D34, D203).
 - Banner has four variants (`info`, `warning`, `danger`, `success`) and they are the only notice
   styles; `danger` announces as `role="alert"`.
 - No decorative accent fills (D36): colour never competes with the content.
-- Live changes are marked: StatusTile shows the change against the previous period with an
-  arrow and a tone; a stale list says so in a muted line (SearchTable).
+- Live changes are marked: StatusTile says the difference to the period before in words, and
+  has a word for its state only when something is not as it should be; a stale list says so in a muted line (SearchTable).
 - A toast reports the result of an action, not validation (`ui/Toast/Toast.md`); field errors
   appear at the field the user is looking at.
 

@@ -1,0 +1,44 @@
+/*
+ * What every printed page shares. A page is measured in its own points and millimetres: --pt and
+ * --mm are parts of its width, so the same page is a thumbnail, the page in the pane and the page at
+ * 200 percent, sharp in all of them, and a letter on it is as large as on paper.
+ */
+.sheet { container-type: inline-size; position: relative; inline-size: 100%; aspect-ratio: 210 / 297; overflow: hidden; background: var(--ui-paper); color: var(--ui-on-paper); }
+.sheet__page {
+  --pt: calc(100cqi / 595.28);
+  --mm: calc(100cqi / 210);
+  position: absolute; inset: 0; background: var(--ui-paper); display: flex; flex-direction: column;
+  font-family: var(--sheet-face); font-size: calc(var(--sheet-size, 10) * var(--pt)); line-height: 1.4; font-variant-numeric: tabular-nums lining-nums; font-weight: 400; letter-spacing: normal; text-align: start;
+}
+:where(.sheet__page) p { margin: 0; }
+:where(.sheet__page) h2, :where(.sheet__page) h3 { margin: 0; font-family: inherit; font-weight: 700; line-height: 1.25; text-wrap: wrap; letter-spacing: normal; }
+:where(.sheet__page) table { inline-size: 100%; border-collapse: collapse; }
+:where(.sheet__page) th { font-weight: 600; text-align: start; }
+:where(.sheet__page) td, :where(.sheet__page) th { padding: calc(1.2 * var(--mm)) calc(2 * var(--mm)) calc(1.2 * var(--mm)) 0; vertical-align: top; }
+:where(.sheet__page) :is(td, th):last-child { padding-inline-end: 0; }
+:where(.sheet__page) .num { text-align: end; white-space: nowrap; }
+:where(.sheet__page) .small { font-size: calc(7.6 * var(--pt)); line-height: 1.35; }
+:where(.sheet__page) .ink { color: var(--sheet-ink); }
+
+/* Where a German letter has its things: the address in the window of the envelope, the facts right of it. */
+:where(.sheet__page) .body { padding: 0 calc(20 * var(--mm)) 0 calc(25 * var(--mm)); }
+:where(.sheet__page) .window { display: flex; justify-content: space-between; align-items: flex-start; gap: calc(8 * var(--mm)); min-block-size: calc(45 * var(--mm)); }
+:where(.sheet__page) .facts { display: grid; grid-template-columns: auto auto; gap: calc(.8 * var(--mm)) calc(4 * var(--mm)); margin: 0; font-size: calc(8.6 * var(--pt)); }
+:where(.sheet__page) .facts > div { display: contents; }
+:where(.sheet__page) .facts dt { color: color-mix(in srgb, var(--ui-on-paper) 68%, var(--ui-paper)); }
+:where(.sheet__page) .facts dd { margin: 0; }
+
+/* Where the letter is folded and where it is punched. */
+:where(.sheet__page) .fold { position: absolute; inset-inline-start: calc(4 * var(--mm)); inline-size: calc(4 * var(--mm)); border-block-start: calc(.4 * var(--pt)) solid color-mix(in srgb, var(--ui-on-paper) 45%, var(--ui-paper)); }
+
+/* In small: the place a word was found at, a value was read from. */
+.sheet__page [data-marked] { background: var(--ui-paper-mark); box-shadow: 0 0 0 calc(1 * var(--mm)) var(--ui-paper-mark); border-radius: calc(.4 * var(--mm)); }
+.sheet__page tr[data-marked] { box-shadow: none; }
+.sheet__page tr[data-marked] > td:first-child { box-shadow: calc(-2 * var(--mm)) 0 0 var(--ui-paper-mark); }
+.sheet__page tr[data-marked] > td:last-child { box-shadow: calc(2 * var(--mm)) 0 0 var(--ui-paper-mark); }
+
+/* A scan lies a little askew on grey glass; a photo shows the table and the light of the room. */
+.sheet[data-wear="scan"] { background: #e3e1db; }
+.sheet[data-wear="scan"] .sheet__page { inset: calc(.3 * 1cqi) calc(.5 * 1cqi); rotate: .4deg; background: #fdfcf9; filter: contrast(.94); }
+.sheet[data-wear="photo"] { background: linear-gradient(160deg, #6f5f50, #4a3f36 70%); }
+.sheet[data-wear="photo"] .sheet__page { scale: .9; rotate: -1.8deg; background: linear-gradient(105deg, #f6f1e4, #fbf8f0 45%, #ddd6c6); box-shadow: 0 1.2cqi 3cqi rgb(0 0 0 / .45); }

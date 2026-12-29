@@ -1,8 +1,8 @@
 // useLeaveGuard mounted (D69, D96): a dirty form asks before another path and holds the unload
 // prompt; a clean form, a query-only change, a saved form and an unmounted guard stay silent.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
-import { useRouter, type Router } from 'vue-router'
+import { defineComponent, h, nextTick, provide, ref, type Ref } from 'vue'
+import { routerKey, useRouter, type Router } from 'vue-router'
 import { calls, live, type Customer, type UpdateCustomer } from '../../../demo/src/fake/api'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { useLeaveGuard } from './leaveGuard'
@@ -74,6 +74,14 @@ test('the unload prompt is there at once when mounted dirty and goes with the ed
   dirty.value = true
   await nextTick()
   expect(unloadAsks()).toBe(true)
+})
+
+test('an application without a router still asks before the page is closed', async () => {
+  const Guarded = defineComponent({ setup: () => { useLeaveGuard(ref(true)); return () => null } })
+  view = mount(defineComponent({ setup: () => { provide(routerKey, null as never); return () => h(Guarded) } }))
+  expect(unloadAsks()).toBe(true)
+  view.unmount()
+  expect(unloadAsks()).toBe(false)
 })
 
 test('after unmount neither the guard nor the unload prompt is left', async () => {

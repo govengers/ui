@@ -5,14 +5,13 @@
 // these descriptors as props (D5).
 
 import * as runtime from '../api/runtime'
-import type { ApiKey, Currency, Customer, CustomerFacets, CustomerStatus, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Notification, Order, OrderStatus, Settings, Task, TaskStatus, User, UserRole } from './data'
+import type { ApiKey, Currency, Customer, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, CustomersSum, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Needs, Notification, Order, OrderStatus, OrdersMonthSoFar, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueYear, Sales, Settings, Task, TaskStatus, User, UserRole } from './data'
 
-export type { ApiKey, Currency, Customer, CustomerFacets, CustomerStatus, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Notification, Order, OrderStatus, Settings, Task, TaskStatus, User, UserRole } from './data'
-export { fields } from './data'
+export type { ApiKey, Currency, Customer, CustomerChange, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, CustomersSum, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Need, NeedGroup, Needs, Notification, Order, OrderLine, OrderStatus, OrdersMonthSoFar, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueMonth, RevenueYear, Sales, SalesWeek, Settings, Task, TaskStatus, User, UserRole } from './data'
 
 // The generic list and filter types live in the runtime; filters.ts re-exports them (livewire D78).
 export type { FilterDocument, FilterNode, ListQuery, SearchableFilterDocument, SortTerm, TimeValue } from '../api/runtime'
-import type { FilterDocument, ListQuery, SearchableFilterDocument, SortTerm, TimeValue } from '../api/runtime'
+import type { ListQuery, SearchableFilterDocument, SortTerm, TimeValue } from '../api/runtime'
 
 type TextCondition<Field extends string> =
   | { field: Field; op: 'eq' | 'ne' | 'contains' | 'startsWith'; value: string }
@@ -26,6 +25,7 @@ type NumberCondition<Field extends string> =
   | { field: Field; op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte'; value: number }
   | { field: Field; op: 'in' | 'notIn'; value: readonly number[] }
   | { field: Field; op: 'isNull'; value: boolean }
+type FlagCondition<Field extends string> = { field: Field; op: 'eq' | 'ne' | 'isNull'; value: boolean }
 type TimeCondition<Field extends string> =
   | { field: Field; op: 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte'; value: TimeValue }
   | { field: Field; op: 'in' | 'notIn'; value: readonly TimeValue[] }
@@ -36,23 +36,26 @@ type TagsCondition<Field extends string> =
   | { field: Field; op: 'isEmpty'; value: boolean }
 
 export type CustomersCondition =
-  | TextCondition<'id' | 'name' | 'email' | 'country' | 'owner'>
+  | TextCondition<'id' | 'name' | 'email' | 'contact' | 'city' | 'country' | 'owner'>
   | EnumCondition<'status', CustomerStatus>
   | TagsCondition<'tags'>
-  | NumberCondition<'revenue'>
-  | TimeCondition<'createdAt'>
+  | NumberCondition<'revenue' | 'waiting'>
+  | FlagCondition<'late'>
+  | TimeCondition<'createdAt' | 'lastOrderAt' | 'activeAt'>
 export type CustomersFilter = SearchableFilterDocument<CustomersCondition>
-export type CustomersSortTerm = SortTerm<'id' | 'name' | 'email' | 'status' | 'country' | 'revenue' | 'createdAt' | 'owner'>
-export type CustomersDistinctField = 'id' | 'name' | 'email' | 'status' | 'country' | 'revenue' | 'createdAt' | 'owner'
+export type CustomersSortTerm = SortTerm<'id' | 'name' | 'email' | 'contact' | 'city' | 'status' | 'country' | 'revenue' | 'waiting' | 'late' | 'lastOrderAt' | 'activeAt' | 'createdAt' | 'owner'>
+export type CustomersDistinctField = 'id' | 'name' | 'email' | 'city' | 'status' | 'country' | 'revenue' | 'createdAt' | 'owner'
 
 export type OrdersCondition =
-  | TextCondition<'id' | 'customerId' | 'number'>
+  | TextCondition<'id' | 'customerId' | 'customerName' | 'number' | 'country'>
   | EnumCondition<'status', OrderStatus>
   | EnumCondition<'currency', Currency>
+  | FlagCondition<'late' | 'held'>
   | NumberCondition<'total'>
-  | TimeCondition<'createdAt'>
+  | TimeCondition<'createdAt' | 'dueAt' | 'paidAt' | 'shippedAt'>
 export type OrdersFilter = SearchableFilterDocument<OrdersCondition>
-export type OrdersSortTerm = SortTerm<'id' | 'number' | 'status' | 'total' | 'currency' | 'createdAt'>
+export type OrdersSortTerm = SortTerm<'id' | 'number' | 'customerName' | 'country' | 'status' | 'total' | 'currency' | 'late' | 'createdAt' | 'dueAt' | 'paidAt' | 'shippedAt'>
+export type OrdersDistinctField = 'id' | 'customerId' | 'customerName' | 'number' | 'country' | 'status' | 'late'
 
 export type UsersCondition = TextCondition<'id' | 'name' | 'email'> | EnumCondition<'role', UserRole>
 export type UsersFilter = SearchableFilterDocument<UsersCondition>
@@ -122,6 +125,8 @@ export type NotificationsListQuery = ListQuery<NotificationsFilter, Notification
 /** The signed-in user's unread notifications, counted by the server (an object read beside the list). */
 export interface NotificationCount {
   unread: number
+  /** Those that wait for this user's answer, read or not. */
+  needsYou: number
 }
 
 export interface ItemParameters {
@@ -134,6 +139,24 @@ export interface CustomersDistinctQuery {
   field: CustomersDistinctField
 }
 
+export interface OrdersDistinctQuery {
+  filter?: OrdersFilter
+  filterId?: string
+  field: OrdersDistinctField
+}
+
+/** The filter of the list the sums stand under. */
+export interface CustomersSumQuery {
+  filter?: CustomersFilter
+  filterId?: string
+}
+
+/** The filter of the list the sum stands under. */
+export interface OrdersSumQuery {
+  filter?: OrdersFilter
+  filterId?: string
+}
+
 /** The parameters of a presence read: the record, by its id (D37). */
 export interface PresenceParameters {
   key: string
@@ -142,6 +165,17 @@ export interface PresenceParameters {
 export interface CustomerFacetsParameters {
   filter?: CustomersFilter
   filterId?: string
+}
+
+/** A page of a customer's history, the newest first; `total` is how much there is of it. */
+export interface CustomerHistoryQuery extends ItemParameters {
+  limit?: string
+}
+
+/** `owner: 'me'`: only what waits for the reader. `limit`: so many of each group, 25 without it. */
+export interface NeedsQuery {
+  owner?: 'me'
+  limit?: number
 }
 
 /** The billing details: only the finance team may read them, so the demo always answers 403 forbidden. */
@@ -156,9 +190,23 @@ export const reads = {
   'customers.item': runtime.liveRead<ItemParameters, Customer>({ target: 'customers.item', path: '/customers/{id}', pathParameters: ['id'], list: false }),
   'customers.distinct': runtime.liveRead<CustomersDistinctQuery, runtime.DistinctValue[]>({ target: 'customers.distinct', path: '/customers/distinct', pathParameters: [], list: false }),
   'customers.presence': runtime.liveRead<PresenceParameters, runtime.ListResponse<runtime.PresenceItem>>({ target: 'customers.presence', path: '/customers/presence', pathParameters: [], list: true }),
-  customerFacets: runtime.liveRead<CustomerFacetsParameters, CustomerFacets>({ target: 'customerFacets', path: '/customers/facets', pathParameters: [], list: false }),
+  customerFacets: runtime.liveRead<CustomerFacetsParameters, CustomerFacets>({ target: 'customers.facets', path: '/customers/facets', pathParameters: [], list: false }),
+  customerFigures: runtime.liveRead<ItemParameters, CustomerFigures>({ target: 'customerFigures', path: '/customers/{id}/figures', pathParameters: ['id'], list: false }),
+  customerHistory: runtime.liveRead<CustomerHistoryQuery, { items: CustomerEvent[]; total: number }>({ target: 'customerHistory', path: '/customers/{id}/history', pathParameters: ['id'], list: false }),
+  articles: runtime.liveRead<runtime.NoParameters, PriceListItem[]>({ target: 'articles', path: '/articles', pathParameters: [], list: false }),
   orders: runtime.liveRead<OrdersListQuery, runtime.ListResponse<Order>>({ target: 'orders', path: '/orders', pathParameters: [], list: true }),
   'orders.item': runtime.liveRead<ItemParameters, Order>({ target: 'orders.item', path: '/orders/{id}', pathParameters: ['id'], list: false }),
+  'orders.distinct': runtime.liveRead<OrdersDistinctQuery, runtime.DistinctValue[]>({ target: 'orders.distinct', path: '/orders/distinct', pathParameters: [], list: false }),
+  ordersPerMonth: runtime.liveRead<runtime.NoParameters, OrdersMonthSoFar[]>({ target: 'ordersPerMonth', path: '/orders/per-month', pathParameters: [], list: false }),
+  ordersWaiting: runtime.liveRead<runtime.NoParameters, OrdersWaiting>({ target: 'ordersWaiting', path: '/orders/waiting', pathParameters: [], list: false }),
+  customersSum: runtime.liveRead<CustomersSumQuery, CustomersSum>({ target: 'customersSum', path: '/customers/sum', pathParameters: [], list: false }),
+  ordersSum: runtime.liveRead<OrdersSumQuery, OrdersSum>({ target: 'ordersSum', path: '/orders/sum', pathParameters: [], list: false }),
+  revenueYear: runtime.liveRead<runtime.NoParameters, RevenueYear>({ target: 'revenueYear', path: '/revenue/year', pathParameters: [], list: false }),
+  revenueByCustomer: runtime.liveRead<{ limit?: number }, RevenueByCustomer>({ target: 'revenueByCustomer', path: '/revenue/by-customer', pathParameters: [], list: false }),
+  needs: runtime.liveRead<NeedsQuery, Needs>({ target: 'needs', path: '/needs', pathParameters: [], list: false }),
+  lastDay: runtime.liveRead<runtime.NoParameters, DayEvent[]>({ target: 'lastDay', path: '/last-day', pathParameters: [], list: false }),
+  sales: runtime.liveRead<runtime.NoParameters, Sales>({ target: 'sales', path: '/orders/sales', pathParameters: [], list: false }),
+  me: runtime.liveRead<runtime.NoParameters, User>({ target: 'me', path: '/me', pathParameters: [], list: false }),
   users: runtime.liveRead<UsersListQuery, runtime.ListResponse<User>>({ target: 'users', path: '/users', pathParameters: [], list: true }),
   'users.item': runtime.liveRead<ItemParameters, User>({ target: 'users.item', path: '/users/{id}', pathParameters: ['id'], list: false }),
   jobs: runtime.liveRead<JobsListQuery, runtime.ListResponse<Job>>({ target: 'jobs', path: '/jobs', pathParameters: [], list: true }),
@@ -181,23 +229,43 @@ export interface CreateCustomer {
   id?: string
   name: string
   email: string
+  contact?: string
+  phone?: string
+  street?: string
+  postalCode?: string
+  city?: string
+  country?: string
   status?: CustomerStatus
   tags?: string[]
-  country?: string
-  revenue?: number
+  note?: string
+  /** With a status that is not active: why. */
+  reason?: string
   owner?: string
+  /** The address of a picture of their place; null for none. */
+  picture?: string | null
 }
 export type UpdateCustomer = Partial<Omit<CreateCustomer, 'id'>>
 
 export interface CreateOrder {
   id?: string
   customerId: string
-  total: number
-  currency?: Currency
-  status?: OrderStatus
+  /** The article number and how many; name, price and VAT come from the price list. */
+  lines: { article: string; quantity: number }[]
+}
+
+/** The orders a bulk step moves on: all of them, or none when one is not at that step any more (409). */
+export interface OrderIDs {
+  ids: string[]
+}
+
+/** What a call that changed rows answers beside its own: hand it to `undo` to take the change back. */
+export interface Undo {
+  undo: string
 }
 
 export type UpdateSettings = Partial<Omit<Settings, 'id'>>
+/** What people change about themselves; the address and the role are not among it. */
+export type UpdateMe = Partial<Omit<User, 'id' | 'email' | 'role'>>
 
 export interface StartJob {
   kind: string
@@ -219,6 +287,13 @@ export interface SendMessage {
   id?: string
   text: string
   mode?: AgentMode
+  /** What the question is about: the ids of the chips that went along. */
+  about?: readonly string[]
+}
+
+/** The user's answer to the writes an agent message waits for: only the answer, never the values (D111). */
+export interface DecideWrites {
+  confirm: boolean
 }
 
 export interface CreateTask {
@@ -241,6 +316,7 @@ export interface CreateFeedback {
   environment: object | null
   entries: object[]
   screenshot: string | null
+  about?: string | undefined
 }
 
 export interface FeedbackReceipt {
@@ -251,10 +327,19 @@ export interface FeedbackReceipt {
 /** Every mutation, for LiveConnection.call (the socket, with its optimistic effect, D36) and Client.call. */
 export const calls = {
   createCustomer: runtime.mutation<runtime.NoParameters, CreateCustomer, Customer>({ name: 'createCustomer', method: 'POST', path: '/customers', pathParameters: [], body: true, content: true, effect: { kind: 'upserts', target: 'customers' }, clientID: 7 }),
-  updateCustomer: runtime.mutation<ItemParameters, UpdateCustomer, Customer>({ name: 'updateCustomer', method: 'PATCH', path: '/customers/{id}', pathParameters: ['id'], body: true, content: true, effect: { kind: 'upserts', target: 'customers' } }),
+  updateCustomer: runtime.mutation<ItemParameters, UpdateCustomer, Customer & Undo>({ name: 'updateCustomer', method: 'PATCH', path: '/customers/{id}', pathParameters: ['id'], body: true, content: true, effect: { kind: 'upserts', target: 'customers' } }),
   deleteCustomer: runtime.mutation<ItemParameters, undefined, void>({ name: 'deleteCustomer', method: 'DELETE', path: '/customers/{id}', pathParameters: ['id'], body: false, content: false, effect: { kind: 'removes', target: 'customers' } }),
-  createOrder: runtime.mutation<runtime.NoParameters, CreateOrder, Order>({ name: 'createOrder', method: 'POST', path: '/orders', pathParameters: [], body: true, content: true, effect: { kind: 'upserts', target: 'orders' }, clientID: 7 }),
+  addCustomerNote: runtime.mutation<ItemParameters, { text: string }, Undo>({ name: 'addCustomerNote', method: 'POST', path: '/customers/{id}/notes', pathParameters: ['id'], body: true, content: true }),
+  createOrder: runtime.mutation<runtime.NoParameters, CreateOrder, Order>({ name: 'createOrder', method: 'POST', path: '/orders', pathParameters: [], body: true, content: true, effect: { kind: 'upserts', target: 'orders', omit: ['lines'] }, clientID: 7 }),
+  confirmOrder: runtime.mutation<ItemParameters, undefined, Order & Undo>({ name: 'confirmOrder', method: 'POST', path: '/orders/{id}/confirm', pathParameters: ['id'], body: false, content: true, effect: { kind: 'upserts', target: 'orders', omit: ['lines'] } }),
+  payOrders: runtime.mutation<runtime.NoParameters, OrderIDs, { orders: number } & Undo>({ name: 'payOrders', method: 'POST', path: '/orders/pay', pathParameters: [], body: true, content: true }),
+  shipOrders: runtime.mutation<runtime.NoParameters, OrderIDs, { orders: number } & Undo>({ name: 'shipOrders', method: 'POST', path: '/orders/ship', pathParameters: [], body: true, content: true }),
+  cancelOrder: runtime.mutation<ItemParameters, { reason: string }, Order & Undo>({ name: 'cancelOrder', method: 'POST', path: '/orders/{id}/cancel', pathParameters: ['id'], body: true, content: true, effect: { kind: 'upserts', target: 'orders', omit: ['lines'] } }),
+  // Every call that changed rows answers with an `undo` token; this takes the change back and answers the redo's.
+  undo: runtime.mutation<runtime.NoParameters, Undo, Undo>({ name: 'undo', method: 'POST', path: '/undo', pathParameters: [], body: true, content: true }),
   updateSettings: runtime.mutation<runtime.NoParameters, UpdateSettings, Settings>({ name: 'updateSettings', method: 'PATCH', path: '/settings', pathParameters: [], body: true, content: true }),
+  updateMe: runtime.mutation<runtime.NoParameters, UpdateMe, User>({ name: 'updateMe', method: 'PATCH', path: '/me', pathParameters: [], body: true, content: true }),
+  deleteWorkspace: runtime.mutation<runtime.NoParameters, undefined, void>({ name: 'deleteWorkspace', method: 'DELETE', path: '/workspace', pathParameters: [], body: false, content: false }),
   startJob: runtime.mutation<runtime.NoParameters, StartJob, Job>({ name: 'startJob', method: 'POST', path: '/jobs', pathParameters: [], body: true, content: true, effect: { kind: 'upserts', target: 'jobs' } }),
   // As govengers/jobs' livewireadapter declares them: the job's view answers, upserted into the list.
   cancelJob: runtime.mutation<ItemParameters, undefined, Job>({ name: 'cancelJob', method: 'POST', path: '/jobs/{id}/cancel', pathParameters: ['id'], body: false, content: true, effect: { kind: 'upserts', target: 'jobs' } }),
@@ -263,9 +348,11 @@ export const calls = {
   createApiKey: runtime.mutation<runtime.NoParameters, CreateApiKey, CreatedApiKey>({ name: 'createApiKey', method: 'POST', path: '/api-keys', pathParameters: [], body: true, content: true }),
   revokeApiKey: runtime.mutation<ItemParameters, undefined, void>({ name: 'revokeApiKey', method: 'DELETE', path: '/api-keys/{id}', pathParameters: ['id'], body: false, content: false, effect: { kind: 'removes', target: 'apiKeys' } }),
   sendMessage: runtime.mutation<runtime.NoParameters, SendMessage, Message>({ name: 'sendMessage', method: 'POST', path: '/conversation', pathParameters: [], body: true, content: true, effect: { kind: 'upserts', target: 'conversation' }, clientID: 7 }),
+  decideWrites: runtime.mutation<ItemParameters, DecideWrites, void>({ name: 'decideWrites', method: 'POST', path: '/conversation/{id}/decision', pathParameters: ['id'], body: true, content: false }),
   createTask: runtime.mutation<runtime.NoParameters, CreateTask, Task>({ name: 'createTask', method: 'POST', path: '/tasks', pathParameters: [], body: true, content: true, effect: { kind: 'upserts', target: 'tasks' }, clientID: 7 }),
   moveTask: runtime.mutation<ItemParameters, MoveTask, Task>({ name: 'moveTask', method: 'PATCH', path: '/tasks/{id}/move', pathParameters: ['id'], body: true, content: true, effect: { kind: 'upserts', target: 'tasks' } }),
   markNotificationRead: runtime.mutation<ItemParameters, undefined, Notification>({ name: 'markNotificationRead', method: 'POST', path: '/notifications/{id}/read', pathParameters: ['id'], body: false, content: true, effect: { kind: 'upserts', target: 'notifications' } }),
+  markNotificationUnread: runtime.mutation<ItemParameters, undefined, Notification>({ name: 'markNotificationUnread', method: 'DELETE', path: '/notifications/{id}/read', pathParameters: ['id'], body: false, content: true, effect: { kind: 'upserts', target: 'notifications' } }),
   createFeedback: runtime.mutation<runtime.NoParameters, CreateFeedback, FeedbackReceipt>({ name: 'createFeedback', method: 'POST', path: '/feedback', pathParameters: [], body: true, content: true }),
   markAllNotificationsRead: runtime.mutation<runtime.NoParameters, undefined, NotificationCount>({ name: 'markAllNotificationsRead', method: 'POST', path: '/notifications/read', pathParameters: [], body: false, content: true }),
 } as const
@@ -290,9 +377,17 @@ export interface CustomersExportQuery {
   format?: 'csv'
 }
 
+export interface OrdersExportQuery {
+  filter?: OrdersFilter
+  filterId?: string
+  sort?: readonly OrdersSortTerm[]
+  format?: 'csv'
+}
+
 /** Every export (D35), REST only. */
 export const downloads = {
   customers: runtime.exportTarget<CustomersExportQuery>({ target: 'customers', path: '/customers/export' }),
+  orders: runtime.exportTarget<OrdersExportQuery>({ target: 'orders', path: '/orders/export' }),
 } as const
 
 /** GET /api/v1/customers (socket target 'customers'). */
@@ -315,7 +410,7 @@ export function getCustomersPresence(client: runtime.Client, parameters: Presenc
   return client.read(reads['customers.presence'], parameters, options)
 }
 
-/** GET /api/v1/customers/facets (socket target 'customerFacets'). */
+/** GET /api/v1/customers/facets (socket target 'customers.facets'). */
 export function getCustomerFacets(client: runtime.Client, parameters: CustomerFacetsParameters = {}, options?: runtime.RequestOptions): Promise<CustomerFacets> {
   return client.read(reads.customerFacets, parameters, options)
 }
@@ -323,6 +418,46 @@ export function getCustomerFacets(client: runtime.Client, parameters: CustomerFa
 /** GET /api/v1/orders (socket target 'orders'). */
 export function getOrders(client: runtime.Client, parameters: OrdersListQuery = {}, options?: runtime.RequestOptions): Promise<runtime.ListResponse<Order>> {
   return client.read(reads.orders, parameters, options)
+}
+
+/** GET /api/v1/orders/per-month (socket target 'ordersPerMonth'). */
+export function getOrdersPerMonth(client: runtime.Client, options?: runtime.RequestOptions): Promise<OrdersMonthSoFar[]> {
+  return client.read(reads.ordersPerMonth, {}, options)
+}
+
+/** GET /api/v1/orders/waiting (socket target 'ordersWaiting'). */
+export function getOrdersWaiting(client: runtime.Client, options?: runtime.RequestOptions): Promise<OrdersWaiting> {
+  return client.read(reads.ordersWaiting, {}, options)
+}
+
+/** GET /api/v1/orders/sales (socket target 'sales'). */
+export function getSales(client: runtime.Client, options?: runtime.RequestOptions): Promise<Sales> {
+  return client.read(reads.sales, {}, options)
+}
+
+/** GET /api/v1/customers/sum (socket target 'customersSum'). */
+export function getCustomersSum(client: runtime.Client, parameters: CustomersSumQuery = {}, options?: runtime.RequestOptions): Promise<CustomersSum> {
+  return client.read(reads.customersSum, parameters, options)
+}
+
+/** GET /api/v1/orders/sum (socket target 'ordersSum'). */
+export function getOrdersSum(client: runtime.Client, parameters: OrdersSumQuery = {}, options?: runtime.RequestOptions): Promise<OrdersSum> {
+  return client.read(reads.ordersSum, parameters, options)
+}
+
+/** GET /api/v1/revenue/year (socket target 'revenueYear'). */
+export function getRevenueYear(client: runtime.Client, options?: runtime.RequestOptions): Promise<RevenueYear> {
+  return client.read(reads.revenueYear, {}, options)
+}
+
+/** GET /api/v1/revenue/by-customer (socket target 'revenueByCustomer'). */
+export function getRevenueByCustomer(client: runtime.Client, parameters: { limit?: number } = {}, options?: runtime.RequestOptions): Promise<RevenueByCustomer> {
+  return client.read(reads.revenueByCustomer, parameters, options)
+}
+
+/** GET /api/v1/me (socket target 'me'): the signed-in user. */
+export function getMe(client: runtime.Client, options?: runtime.RequestOptions): Promise<User> {
+  return client.read(reads.me, {}, options)
 }
 
 /** GET /api/v1/orders/{id} (socket target 'orders.item'). */
@@ -375,6 +510,16 @@ export function getSettings(client: runtime.Client, options?: runtime.RequestOpt
   return client.read(reads.settings, {}, options)
 }
 
+/** GET /api/v1/needs (socket target 'needs'). */
+export function getNeeds(client: runtime.Client, parameters: NeedsQuery = {}, options?: runtime.RequestOptions): Promise<Needs> {
+  return client.read(reads.needs, parameters, options)
+}
+
+/** GET /api/v1/last-day (socket target 'lastDay'). */
+export function getLastDay(client: runtime.Client, options?: runtime.RequestOptions): Promise<DayEvent[]> {
+  return client.read(reads.lastDay, {}, options)
+}
+
 /** GET /api/v1/billing (socket target 'billing'): always 403 forbidden in the demo. */
 export function getBilling(client: runtime.Client, options?: runtime.RequestOptions): Promise<Billing> {
   return client.read(reads.billing, {}, options)
@@ -386,7 +531,7 @@ export function createCustomer(client: runtime.Client, body: CreateCustomer, opt
 }
 
 /** PATCH /api/v1/customers/{id}, answering 200. */
-export function updateCustomer(client: runtime.Client, parameters: ItemParameters, body: UpdateCustomer, options?: runtime.CallOptions): Promise<Customer> {
+export function updateCustomer(client: runtime.Client, parameters: ItemParameters, body: UpdateCustomer, options?: runtime.CallOptions): Promise<Customer & Undo> {
   return client.call(calls.updateCustomer, parameters, body, options)
 }
 

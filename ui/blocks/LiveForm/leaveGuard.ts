@@ -1,18 +1,21 @@
 // useLeaveGuard: asks before unsaved edits are lost (D96). While `dirty`, a navigation to another
-// path asks through window.confirm and a page unload gets the browser's own prompt; a query-only
-// navigation (a tab, a filter) never asks. It lives as long as the calling component's scope.
+// path asks, in the page where something there can (`question`, DetailForm's Dialog), else through
+// window.confirm; a page unload gets the browser's own prompt. A query-only navigation (a tab, a
+// filter) never asks. It lives as long as the calling component's scope.
 import { getCurrentInstance, inject, onScopeDispose, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { routerKey } from 'vue-router'
 
-export function useLeaveGuard(dirty: Ref<boolean>): void {
-  // A bare effect scope (a model test) or an app without a router has nothing to guard.
+/** Asks the person; true when they want to leave. */
+export type LeaveQuestion = () => Promise<boolean>
+
+export function useLeaveGuard(dirty: Readonly<Ref<boolean>>, question?: Readonly<Ref<LeaveQuestion | undefined>>): void {
+  // A bare effect scope (a model test) has nothing to guard.
   if (getCurrentInstance() === null) return
-  const router = inject(routerKey, null)
-  if (router === null) return
   const { t } = useI18n()
 
-  const removeGuard = router.beforeEach((to, from) => to.path === from.path || !dirty.value || window.confirm(t('ui.leaveUnsaved')))
+  // An app without a router is only left with the page.
+  const removeGuard = inject(routerKey, null)?.beforeEach((to, from) => to.path === from.path || !dirty.value || (question?.value ? question.value() : window.confirm(t('ui.leaveUnsaved'))))
   // MDN, beforeunload: preventDefault asks; returnValue for the browsers that still need it.
   const onUnload = (event: BeforeUnloadEvent): void => {
     event.preventDefault()
@@ -24,7 +27,7 @@ export function useLeaveGuard(dirty: Ref<boolean>): void {
   }, { immediate: true })
 
   onScopeDispose(() => {
-    removeGuard()
+    removeGuard?.()
     window.removeEventListener('beforeunload', onUnload)
   })
 }

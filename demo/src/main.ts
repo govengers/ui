@@ -1,27 +1,26 @@
-import { createApp } from 'vue'
-import { createI18n } from 'vue-i18n'
-import { createRouter, createWebHistory } from 'vue-router'
 import '../../ui/tokens.css'
 import '../../ui/base.css'
-import { messages } from '../../ui/messages'
-import App from './App.vue'
-import DemoPage from './DemoPage.vue'
-import Home from './Home.vue'
-import './presets'
-import { plugin as live } from './fake/live'
-import { installFeedbackBuffer } from '../../ui/blocks/FeedbackCapture/feedback'
+import '../../ui/motion.css'
+import './look-change.css'
+import { looks } from './looks'
+import { place, presets } from './presets'
+import { overview, sampleOf, samples } from './samples'
+import { moved } from './samples/address'
 
-// First, so FeedbackCapture's report holds the console lines and failed requests of every demo.
-installFeedbackBuffer()
+// Four kinds of documents from one entry: the site with a page per piece, one demo alone (?bare=1), a
+// sample application, and the bar around a sample, which shows the application in a frame. Each loads
+// only its own code.
+const base = import.meta.env.BASE_URL
+const entry = sampleOf(place.id)
+// A slash too many is a slip of the hand; the router would take what follows two of them for a host.
+const tidy = location.pathname.replace(/\/{2,}/g, '/')
+const newPlace = moved(place, samples, [...presets, ...looks.map(look => look.preset)])
 
-const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
-    { path: '/', component: Home },
-    { path: '/:group(.+)/:name', component: DemoPage, props: true },
-  ],
-})
-
-const i18n = createI18n({ legacy: false, locale: 'en', fallbackLocale: 'en', messages })
-
-createApp(App).use(router).use(i18n).use(live).mount('#app')
+if (tidy !== location.pathname) location.replace(`${tidy}${location.search}${location.hash}`)
+else if (newPlace !== undefined) location.replace(`${base}${newPlace}`)
+else if (place.kind === 'site' && place.settings.bare === '1') void import('./site/pieces/stage').then(({ start }) => start())
+else if (place.kind === 'site') void import('./site/start').then(({ start }) => start())
+// No sample of this name: the list of all of them.
+else if (entry === undefined) location.replace(`${base}${overview}`)
+else if (place.kind === 'sample') void import('./samples/start').then(({ start }) => start(entry, place))
+else void import('./samples/frame').then(({ start }) => start(entry, place))

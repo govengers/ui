@@ -1,73 +1,84 @@
 <script setup lang="ts">
 import { watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Avatar from '../../Avatar/Avatar.vue'
 import Button from '../../Button/Button.vue'
 import Field from '../../Field/Field.vue'
 import Input from '../../Input/Input.vue'
+import Switch from '../../Switch/Switch.vue'
+import Textarea from '../../Textarea/Textarea.vue'
+import { formatTime } from '../../format'
+import { errorText } from '../../submit'
+import LiveChanges from './LiveChanges.vue'
 import { useLiveForm } from './liveForm'
-import { calls, live, type Customer, type UpdateCustomer } from '@/fake/api'
+import { calls, live, type Customer, type UpdateCustomer, type UpdateMe, type User } from '@/fake/api'
 import { engine } from '@/fake/live'
 
-const customer = engine.store.tables.customers[0] as Customer
-// The scripted edit below is not the visitor's: no leave guard here (the DetailPage demo shows it).
-const { fields, item, errors, touched, conflicts, saving, save, reset, settle } = useLiveForm({
-  target: live['customers.item'],
-  params: { id: customer.id },
-  call: calls.updateCustomer,
-  pick: (record: Customer): UpdateCustomer => ({ name: record.name, email: record.email, country: record.country }),
-  leaveGuard: false,
-})
+const { t, locale } = useI18n()
 
-/** A refused field's error clears once the user leaves it with another value (settle). */
-function leave(event: FocusEvent): void {
-  const { name } = event.target as Partial<HTMLInputElement>
-  if (name) settle(name)
+// Two people have the same customer open: each has a form of their own over one record.
+const id = 'cus-001'
+const pick = ({ contact, email, note }: Customer): UpdateCustomer => ({ contact, email, note })
+// The demo changes things by itself: no question before leaving (the DetailPage demo shows it).
+const open = (other: string) => useLiveForm({ target: live['customers.item'], params: { id }, call: calls.updateCustomer, pick, by: () => other, leaveGuard: false })
+/** Ada is typing when Mirela saves another person for the same field, and an address Ada has not touched. */
+function meanwhile(ada: ReturnType<typeof open>): ReturnType<typeof open> {
+  let there = false
+  watch(ada.item, (loaded) => {
+    if (!loaded || there) return
+    there = true
+    ada.fields.contact = 'Wiebke Wessels-Brandt'
+    setTimeout(() => engine.store.update('customers', id, { contact: 'Henrik Wessels', email: 'kueche@hotelkranichhof.example' }), 600)
+  }, { immediate: true })
+  return ada
 }
+const desks = [{ name: 'Ada Winterfeld', state: meanwhile(open('Mirela Popescu')) }, { name: 'Mirela Popescu', state: open('Ada Winterfeld') }]
 
-/** Someone else edits the record: an untouched field refills, a touched one keeps its text. */
-function changeOnServer(): void {
-  const current = engine.store.tables.customers.find((record) => record.id === customer.id)
-  engine.store.update('customers', customer.id, { name: `${current?.name ?? ''} (edited elsewhere)`, country: current?.country === 'FR' ? 'DE' : 'FR' })
-}
-
-// The scripted visit: the user edits the name, then someone else changes name and country.
-const stop = watch(item, (loaded) => {
-  if (loaded === undefined) return
-  stop()
-  fields.name = `${loaded.name} GmbH`
-  changeOnServer()
+const digest = useLiveForm({
+  target: live.me, params: {}, call: calls.updateMe, leaveGuard: false,
+  pick: ({ mailWeekly }: User): UpdateMe => ({ mailWeekly }),
 })
+async function toggle(on: boolean): Promise<void> {
+  digest.fields.mailWeekly = on
+  if (await digest.save()) return
+  const why = digest.saveError.value
+  digest.reset()
+  throw why
+}
 </script>
 
 <template>
-  <section class="narrow">
-    <h2>A plain Field stack over useLiveForm</h2>
-    <form class="stack" @submit.prevent="save()" @focusout="leave">
-      <Field label="Name" :error="errors.name" :hint="conflicts.includes('name') ? 'Changed elsewhere since you started editing.' : undefined">
-        <Input v-model="fields.name" name="name" />
-      </Field>
-      <Field label="Email" :error="errors.email">
-        <Input v-model="fields.email" type="email" name="email" />
-      </Field>
-      <Field label="Country" :error="errors.country">
-        <Input v-model="fields.country" name="country" />
-      </Field>
-      <div class="row">
-        <Button type="submit" variant="primary" data-action="updateCustomer" :loading="saving">Save</Button>
-        <Button @click="reset">Reset</Button>
-        <Button variant="ghost" @click="changeOnServer">Change on the server</Button>
-      </div>
-    </form>
-    <dl class="state">
-      <dt>touched</dt><dd data-state="touched">{{ touched.join(', ') || 'none' }}</dd>
-      <dt>conflicts</dt><dd data-state="conflicts">{{ conflicts.join(', ') || 'none' }}</dd>
-    </dl>
+  <section>
+    <h2>Two people change the same customer</h2>
+    <div class="desks">
+      <form v-for="{ name, state } in desks" :key="name" v-bind="state.form" class="desk" :aria-label="name">
+        <p class="who"><Avatar :name="name" size="sm" aria-hidden="true" />{{ name }}</p>
+        <Field label="Contact person" :error="state.errors['contact']"><Input v-model="state.fields.contact" name="contact" /></Field>
+        <Field label="Email for orders" :error="state.errors['email']" required><Input v-model="state.fields.email" type="email" name="email" /></Field>
+        <Field label="Note for the team" :error="state.errors['note']" optional><Textarea v-model="state.fields.note" name="note" :rows="2" /></Field>
+        <LiveChanges :form="state" />
+        <div class="foot">
+          <Button type="submit" :variant="state.dirty.value ? 'primary' : 'secondary'" data-action="updateCustomer" :loading="state.saving.value">Save</Button>
+          <Button v-if="state.dirty.value" variant="ghost" :disabled="state.saving.value" @click="state.reset()">Discard</Button>
+          <p v-if="state.saveError.value" class="failed" role="alert">{{ errorText(state.saveError.value, t) }}</p>
+          <p v-else-if="state.savedAt.value" role="status">Saved at {{ formatTime(state.savedAt.value, locale) }}</p>
+        </div>
+      </form>
+    </div>
+  </section>
+  <section>
+    <h2>A setting that is saved as it is switched</h2>
+    <div class="one">
+      <Switch :model-value="digest.fields.mailWeekly ?? false" name="mailWeekly" data-action="updateMe" label="Weekly digest" description="On Mondays: new customers, late payments, what was shipped." :save="toggle" />
+    </div>
   </section>
 </template>
 
 <style scoped>
-.narrow { max-width: 32rem; }
-.stack { display: flex; flex-direction: column; gap: var(--ui-space-4); }
-.row { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
-.state { display: grid; grid-template-columns: auto 1fr; gap: var(--ui-space-1) var(--ui-space-4); margin-top: var(--ui-space-4); font-size: var(--ui-text-sm); }
-.state dt { color: var(--ui-muted); }
+.desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--ui-space-6) var(--ui-space-10); width: 60rem; max-width: 100%; }
+.desk { display: flex; flex-direction: column; gap: var(--ui-space-4); }
+.who { display: flex; align-items: center; gap: var(--ui-space-2); padding-block-end: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); font-weight: var(--ui-weight-semibold); }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.failed { color: var(--ui-danger); }
+.one { max-width: 32rem; }
 </style>

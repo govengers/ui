@@ -1,11 +1,13 @@
 // Board mounted (D69): focus, lift ends, announcements and live state that only show with the
 // component. Pointer drag geometry and auto-scroll need a real browser and stay with the probes.
 import { afterEach, describe, expect, test } from 'bun:test'
-import { nextTick, ref } from 'vue'
+import { nextTick, ref, shallowRef } from 'vue'
 import { calls, live, type Task, type TasksFilter } from '../../../demo/src/fake/api'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import Board from './Board.vue'
+import { toasts } from '../../Toast/toast'
 import type { BoardColumn, Placement } from './board'
+import { useMoves } from './moves'
 
 const columns: BoardColumn[] = [
   { key: 'backlog', label: 'Backlog' },
@@ -45,6 +47,14 @@ async function mountBoard(): Promise<Mounted> {
 const cardsIn = (root: HTMLElement, column: string): string[] =>
   [...root.querySelectorAll(`[data-board-column="${column}"] [data-board-card]`)].map((card) => (card as HTMLElement).dataset['boardCard'] ?? '')
 const grip = (root: HTMLElement, id: string): HTMLElement => root.querySelector(`[data-board-card="${id}"] [data-board-grip]`) as HTMLElement
+/** An item of a card's menu; the items are made when the pointer comes to the card. */
+async function menuItem(root: HTMLElement, id: string, text: string): Promise<HTMLElement> {
+  root.querySelector(`[data-board-card="${id}"]`)!.dispatchEvent(new PointerEvent('pointerenter'))
+  await nextTick()
+  // Vue drops an event as old as the listener, to the millisecond.
+  await new Promise((done) => setTimeout(done, 3))
+  return [...root.querySelectorAll<HTMLElement>(`[data-board-card="${id}"] [role="menu"] button`)].find((button) => button.textContent?.includes(text))!
+}
 const live_ = (root: HTMLElement): string => root.querySelector('[aria-live]')?.textContent ?? ''
 
 /** Runs a push and counts the moves of a node holding focus, blurring it first as Chrome does (jsdom keeps the focus). */
@@ -244,12 +254,32 @@ describe('Board pointer path', () => {
       press(grip(root, id), 'pointerdown', 0)
       press(window, 'pointermove', 10)
       await settle(1)
-      expect(document.querySelector('.ui-board__ghost')).not.toBeNull()
+      expect(document.querySelector('[data-drag-ghost]')).not.toBeNull()
       expect(grip(root, id).getAttribute('aria-pressed')).toBe('true')
       press(window, 'pointercancel', 10)
       await settle(1)
       expect(root.querySelector('.ui-board')?.getAttribute('data-state')).toBeNull()
     }
+  })
+
+  test('let go of far beside the board the card stays; near its edge it goes into the last column', async () => {
+    const { root } = await mountBoard()
+    const [id] = cardsIn(root, 'backlog') as [string]
+    const box = (left: number, right: number): DOMRect => ({ left, right, top: 0, bottom: 400, width: right - left, height: 400, x: left, y: 0, toJSON: () => null })
+    root.querySelector<HTMLElement>('[data-board-strip]')!.getBoundingClientRect = () => box(0, 500)
+    for (const [at, column] of [...root.querySelectorAll<HTMLElement>('[data-board-column]')].entries()) column.getBoundingClientRect = () => box(at * 100, (at + 1) * 100)
+    const carry = async (x: number): Promise<void> => {
+      press(grip(root, id), 'pointerdown', 10)
+      press(window, 'pointermove', 30)
+      press(window, 'pointermove', x)
+      await settle(1)
+      press(window, 'pointerup', x)
+      await settle()
+    }
+    await carry(700)
+    expect([cardsIn(root, 'backlog').includes(id), events]).toEqual([true, []])
+    await carry(530)
+    expect(cardsIn(root, 'done')).toContain(id)
   })
 })
 
@@ -257,8 +287,7 @@ describe('Board menu path', () => {
   test('Move to <column> keeps focus on the moved card', async () => {
     const { root } = await mountBoard()
     const id = cardsIn(root, 'backlog')[0]!
-    const item = [...root.querySelectorAll(`[data-board-card="${id}"] [role="menu"] button`)].find((button) => button.textContent?.includes('Review')) as HTMLElement
-    item.click()
+    ;(await menuItem(root, id, 'Review')).click()
     await settle()
     expect(cardsIn(root, 'review')).toContain(id)
     expect(document.activeElement).toBe(grip(root, id))
@@ -267,13 +296,12 @@ describe('Board menu path', () => {
   test('the answer of a move never pulls focus out of the card menu the user reopened meanwhile', async () => {
     const { root } = await mountBoard()
     const id = cardsIn(root, 'backlog')[0]!
-    const moveTo = (column: string): HTMLElement => [...root.querySelectorAll(`[data-board-card="${id}"] [role="menu"] button`)].find((button) => button.textContent?.includes(column)) as HTMLElement
-    moveTo('Review').click()
+    ;(await menuItem(root, id, 'Review')).click()
     await nextTick()
     expect(cardsIn(root, 'review')).toContain(id)
     // Before the call answered: the user opens the same card's menu again and walks to an item.
     // jsdom hides a closed popover (display none, not focusable) and has no :popover-open: show it inline.
-    const item = moveTo('To do')
+    const item = await menuItem(root, id, 'To do')
     item.closest<HTMLElement>('[popover]')!.style.display = 'block'
     item.focus()
     expect(document.activeElement).toBe(item)
@@ -284,8 +312,7 @@ describe('Board menu path', () => {
   test('after the move settled, a push of another change never takes focus back', async () => {
     const { root, engine } = await mountBoard()
     const [id, other] = cardsIn(root, 'backlog') as [string, string]
-    const item = [...root.querySelectorAll(`[data-board-card="${id}"] [role="menu"] button`)].find((button) => button.textContent?.includes('Review')) as HTMLElement
-    item.click()
+    ;(await menuItem(root, id, 'Review')).click()
     await settle()
     expect(document.activeElement).toBe(grip(root, id))
     // A click on blank page: focus goes to the body. Then another user renames a card, twice.
@@ -355,5 +382,50 @@ describe('Board live state', () => {
     await settle()
     expect(live_(mounted.root)).toBe('')
     expect(events).toEqual([])
+  })
+})
+
+describe('A card that is moved twice', () => {
+  type Card = { id: string }
+  const at = (column: string): Placement => ({ column, index: 0, rank: 0 }) as unknown as Placement
+  /** `useMoves` with a server that answers when the test says so. */
+  function moving(): { move: (from: string, to: string) => Promise<string>; answers: ((failure?: Error) => void)[]; refused: unknown[] } {
+    const answers: ((failure?: Error) => void)[] = []
+    const refused: unknown[] = []
+    let moves!: ReturnType<typeof useMoves<Card, object, object>>
+    const call = (): Promise<void> => new Promise((done, fail) => answers.push((failure) => (failure ? fail(failure) : done())))
+    board = mount({
+      setup() {
+        moves = useMoves<Card, object, object>({
+          connection: shallowRef({ call }) as never, status: ref('open') as never, target: () => ({}) as never, args: () => ({ parameters: {}, body: {} }),
+          placed: (item) => item, standsAt: () => undefined, placeIn: () => '', nameOf: ({ id }) => id, columnName: (key) => key, where: () => '', reason: () => undefined, again: () => undefined,
+          holdFocus: () => () => undefined, moved: () => undefined, refused: (failure) => refused.push(failure),
+        })
+        return () => null
+      },
+    })
+    return { answers, refused, move: (from, to) => moves.move({ id: 'Print' }, at(from), at(to)).then(() => 'went', () => 'refused') }
+  }
+
+  test('a refusal of the first move that comes last says nothing and offers no old place', async () => {
+    const { move, answers, refused } = moving()
+    const first = move('todo', 'doing')
+    const second = move('doing', 'done')
+    answers[1]!()
+    expect(await second).toBe('went')
+    answers[0]!(new Error('too late'))
+    expect(await first).toBe('refused')
+    expect([refused.length, toasts.length]).toEqual([0, 0])
+  })
+  test('what was said of a refused move goes when the card is moved again', async () => {
+    const { move, answers } = moving()
+    const first = move('todo', 'doing')
+    answers[0]!(new Error('no'))
+    await first
+    expect(toasts.length).toBe(1)
+    const second = move('todo', 'done')
+    expect(toasts.length).toBe(0)
+    answers[1]!()
+    await second
   })
 })

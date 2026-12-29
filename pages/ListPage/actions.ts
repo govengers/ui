@@ -10,6 +10,14 @@ export const createCustomer: AgentAction = {
   mutating: true,
 }
 
+export const updateCustomer: AgentAction = {
+  name: 'updateCustomer',
+  description: 'Changes one customer; send the id and only the fields that change. Hands a customer over to a colleague with owner.',
+  params: { id: 'The customer id', name: 'Company name', contact: 'Who to ask for', email: 'Contact email', country: 'ISO 3166 country code, e.g. DE', status: 'active, onHold or churned', owner: 'The id of the colleague' },
+  page: 'customers.list',
+  mutating: true,
+}
+
 export const deleteCustomer: AgentAction = {
   name: 'deleteCustomer',
   description: 'Deletes one customer for good. Use only when the user asks to delete a named customer.',
@@ -18,4 +26,4 @@ export const deleteCustomer: AgentAction = {
   mutating: true,
 }
 
-export const actions: AgentAction[] = [createCustomer, deleteCustomer]
+export const actions: AgentAction[] = [createCustomer, updateCustomer, deleteCustomer]

@@ -5,17 +5,17 @@ import Changelog from './Changelog.vue'
 
 <template>
   <section id="changelog">
-    <h2>The demo's changelog, running 2.4.1</h2>
-    <div class="frame"><Changelog :releases="releases" version="2.4.1" /></div>
+    <h2>After an update from 2.3 to 2.4.1</h2>
+    <div class="frame"><Changelog :releases="releases" version="2.4.1" seen="2.3" /></div>
   </section>
   <section>
-    <h2>Empty</h2>
-    <div class="frame"><Changelog :releases="[]" /></div>
+    <h2>Before the first notes</h2>
+    <div class="frame"><Changelog :releases="[]" version="1.0.0" /></div>
   </section>
 </template>
 
 <style scoped>
-/* DemoPage spaces every demo <section>; a Card rendered as a section inside the page must not get that margin. */
+/* DemoPage spaces every demo <section>; the ones inside the page keep their own room. */
 .frame :deep(section) { margin-bottom: 0; }
-.frame { background: var(--ui-bg); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); }
+.frame { background: var(--ui-bg); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
 </style>

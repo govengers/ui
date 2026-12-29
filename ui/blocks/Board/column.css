@@ -1,0 +1,107 @@
+/* A column of the Board: a lane on a ground mixed from the ink, so that it shows on every page. In the
+   dark a card is hardly lighter than the page, and its lane has to stay below it. */
+.ui-board__column {
+  position: relative;
+  display: flex;
+  flex: 1 0 var(--ui-board-column, 13.5rem);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--ui-space-2);
+  border-radius: var(--ui-radius-card);
+  background: light-dark(color-mix(in srgb, var(--ui-ink) 5%, transparent), color-mix(in srgb, var(--ui-ink) 2.5%, transparent));
+  scroll-snap-align: start;
+  transition: background-color var(--ui-duration-fast) var(--ui-ease);
+}
+.ui-board__column[data-aimed] { background: var(--ui-selected); }
+/* The card in the hand cannot go here: what stands here steps back behind the reason. */
+.ui-board__column[data-barred] > .ui-board__scroll { opacity: 0.45; }
+.ui-board__bar { display: flex; flex: none; gap: var(--ui-space-1); padding: var(--ui-space-1) calc(var(--ui-space-3) + var(--ui-border-width)) 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); line-height: 1.4; }
+.ui-board__bar > :first-child { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+
+.ui-board__header { display: flex; flex: none; align-items: flex-start; gap: var(--ui-space-1); min-height: var(--ui-control-h-sm); container: ui-board-header / inline-size; }
+/* In a narrow column the sum has a line of its own, in every one of them: so all cards begin at one height, and no name is cut for it. */
+.ui-board__says { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--ui-space-1); min-width: 0; min-height: var(--ui-control-h-sm); }
+@container ui-board-header (max-width: 15rem) {
+  .ui-board__title + .ui-board__sum { flex-basis: 100%; padding-inline-start: calc(var(--ui-space-3) + var(--ui-border-width)); }
+}
+.ui-board__column[data-single] .ui-board__sum { padding-inline: calc(var(--ui-space-3) + var(--ui-border-width)) 0; line-height: var(--ui-control-h-sm); }
+.ui-board__title { min-width: 0; max-width: 100%; font-family: inherit; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
+.ui-board__heading, .ui-board__strip { border: 0; border-radius: var(--ui-radius-sm); background: none; color: inherit; font-weight: inherit; text-align: start; }
+/* Its words begin where the words of the cards do. */
+.ui-board__heading {
+  display: block;
+  max-width: 100%;
+  min-height: var(--ui-control-h-sm);
+  padding: 0;
+  padding-inline-start: calc(var(--ui-space-3) + var(--ui-border-width));
+}
+.ui-board__line { display: flex; align-items: baseline; gap: var(--ui-space-1); }
+.ui-board__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-board__count, .ui-board__sum { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
+/* "2 h" stays "2 h" on a page that reads from right to left. It ends where the words of the cards end. */
+.ui-board__sum { unicode-bidi: plaintext; }
+.ui-board__says:last-child > .ui-board__sum { padding-inline-end: calc(var(--ui-space-3) + var(--ui-border-width)); }
+/* The arrow takes the place of the count while the pointer or the focus is there: the name keeps its room. A count at its limit or above it stays, the arrow stands beside it. */
+.ui-board__swap { min-width: var(--ui-icon-sm); display: grid; flex: none; align-items: baseline; justify-items: start; }
+.ui-board__swap > * { grid-area: 1 / 1; }
+.ui-board__swap > .ui-badge + .ui-board__fold { grid-column: 2; }
+.ui-board__swap > .ui-board__fold { align-self: center; color: var(--ui-muted); opacity: 0; }
+.ui-board__heading:focus-visible { outline-offset: -2px; }
+.ui-board__heading:focus-visible .ui-board__fold { opacity: 1; }
+.ui-board__heading:focus-visible .ui-board__swap > .ui-board__count { opacity: 0; }
+@media (hover: hover) {
+  .ui-board__heading:hover .ui-board__fold { opacity: 1; }
+  .ui-board__heading:hover .ui-board__swap > .ui-board__count { opacity: 0; }
+  .ui-board__strip:hover { background: color-mix(in srgb, var(--ui-ink) 6%, transparent); }
+}
+
+/* Room at the sides, so that nothing cuts the ring of a focused card, and above for the buttons of the first one. */
+.ui-board__scroll { min-height: 0; margin: 0 calc(-1 * var(--ui-space-1)) calc(-1 * var(--ui-space-1)); padding: var(--ui-space-3) var(--ui-space-1) var(--ui-space-1); overflow-y: auto; overscroll-behavior-y: auto; scroll-padding-block: var(--ui-space-2); }
+.ui-board__cards { position: relative; display: flex; flex-direction: column; gap: var(--ui-space-2); min-height: 4rem; margin: 0; padding: 0; list-style: none; }
+.ui-board__gap { flex: none; border-radius: var(--ui-radius-control); background: color-mix(in srgb, var(--ui-ink) 8%, transparent); }
+.ui-board__empty { padding: var(--ui-space-2) calc(var(--ui-space-3) + var(--ui-border-width)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-board__more { flex: none; margin-block-start: var(--ui-space-2); }
+.ui-board__shape { padding: var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-card-line); border-radius: var(--ui-radius-control); background: var(--ui-card-ground); font-size: var(--ui-text-sm); }
+/* While it loads: about as high as a card, and it comes together with what is in it. */
+.ui-board__blank { min-height: 5rem; transition: opacity var(--ui-duration) var(--ui-ease-out) var(--ui-loading-delay); }
+@starting-style { .ui-board__blank { opacity: 0; } }
+/* Refused: it waits for what the person says, and nothing of it is lost. */
+.ui-board__refused { display: grid; gap: var(--ui-space-2); border-color: var(--ui-danger); font-weight: var(--ui-weight-medium); line-height: 1.4; overflow-wrap: anywhere; }
+.ui-board__why { display: flex; gap: var(--ui-space-1); color: var(--ui-danger); font-weight: var(--ui-weight-normal); }
+.ui-board__why > :first-child { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+.ui-board__code { white-space: nowrap; }
+.ui-board__refused > form { margin-block: 0; }
+.ui-board__refused > div { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
+/* Written and on its way to the server: it has its place already. The ring comes where that takes a moment. */
+.ui-board__coming { display: flex; justify-content: space-between; gap: var(--ui-space-2); color: var(--ui-muted); font-weight: var(--ui-weight-medium); line-height: 1.4; overflow-wrap: anywhere; transition: opacity var(--ui-duration) var(--ui-ease-out); }
+.ui-board__coming > :last-child { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); transition: opacity 0s var(--ui-loading-delay); }
+/* As high as the card that takes its place: a title over the room of its number (`__name` and `__foot` in card.css), and there the ring. */
+.ui-board__coming[data-numbered] { flex-direction: column; gap: 0; text-wrap: balance; }
+.ui-board__coming[data-numbered] > :last-child { --_rest: calc((1.75rem - var(--ui-icon-sm)) / 2); align-self: flex-end; margin-block: calc(var(--ui-space-2) + var(--_rest)) var(--_rest); }
+@starting-style { .ui-board__coming, .ui-board__coming > :last-child { opacity: 0; } }
+
+/* Folded: name and count stand upright in a strip that opens when it is pressed. */
+.ui-board__column[data-folded] { flex: 0 0 auto; padding: 0; }
+.ui-board__strip { display: flex; flex: 1; flex-direction: column; align-items: center; gap: var(--ui-space-2); width: 2.75rem; padding-block: var(--ui-space-3); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); border-radius: inherit; }
+.ui-board__strip .ui-board__label { writing-mode: vertical-rl; }
+.ui-board__strip .ui-board__fold { color: var(--ui-muted); }
+
+@media (pointer: coarse) {
+  .ui-board__heading { min-height: var(--ui-touch-min); }
+  /* The menu in the corner of a card makes a title of one line as high (`__room`). */
+  .ui-board__coming[data-numbered] > :first-child { min-height: calc(var(--ui-touch-min) - var(--ui-space-3) - var(--ui-space-2)); }
+}
+/* A finger does not hover: the arrow stands beside the count. */
+@media (hover: none) {
+  .ui-board__swap > .ui-board__fold { grid-column: 2; margin-inline-start: var(--ui-space-1); opacity: 1; }
+  .ui-board__heading:focus-visible .ui-board__swap > .ui-board__count { opacity: 1; }
+}
+/* The row above the columns counts already. */
+@container ui-board (max-width: 38rem) {
+  .ui-board__swap > :not(.ui-board__fold) { display: none; }
+}
+/* A lane has no frame there: the cards have one each. Only the one a card would land in gets it. */
+@media (forced-colors: active) {
+  .ui-board__column[data-aimed], .ui-board__gap { outline: 2px solid Highlight; outline-offset: -2px; }
+}

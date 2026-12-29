@@ -1,58 +1,43 @@
+// workflow: a way out is no step after the others, and what was passed over is not called done.
 import { describe, expect, test } from 'bun:test'
 import { mutation } from '@/api/runtime'
-import { runTransition, standings, type TransitionFlow, type WorkflowTransition } from './workflow'
+import { blocked, sentBack, trackOf, type WorkflowEntry, type WorkflowState } from './workflow'
 
-const states = ['draft', 'open', 'paid', 'shipped', 'cancelled'].map((key) => ({ key, label: key }))
-const call = mutation<{ id: string }, { status: string }, unknown>({ name: 'updateOrder', method: 'PATCH', path: '/orders/{id}', pathParameters: ['id'], body: true, content: true })
-const pay: WorkflowTransition = { to: 'paid', label: 'Mark as paid', call }
-const cancel: WorkflowTransition = { to: 'cancelled', label: 'Cancel', call, danger: true, confirm: 'Cancel the order?' }
-const fresh = (): TransitionFlow => ({ asking: undefined, saving: undefined, error: undefined })
+const states: WorkflowState[] = [...['draft', 'open', 'paid', 'shipped'].map((key) => ({ key, label: key })), { key: 'cancelled', label: 'cancelled', tone: 'danger', exit: true }]
+const track = (current: string, ...passed: string[]) => trackOf(states, current, passed.map((state): WorkflowEntry => ({ state, at: '' }))).map(({ key, state }) => `${key} ${state}`)
 
-describe('standings', () => {
-  test('without history: before current is done', () => {
-    expect(standings(states, 'paid')).toEqual(['done', 'done', 'current', 'upcoming', 'upcoming'])
-    expect(standings(states, 'unknown')).toEqual(['upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming'])
+describe('trackOf', () => {
+  test('before the current one is done; a way out is not shown while it is not taken', () => {
+    expect(track('paid')).toEqual(['draft done', 'open done', 'paid current', 'shipped upcoming'])
   })
 
-  test('with history: done is what the record passed, so a side exit skips the rest', () => {
-    const history = [{ state: 'draft', at: '' }, { state: 'open', at: '' }, { state: 'cancelled', at: '' }]
-    expect(standings(states, 'cancelled', history)).toEqual(['done', 'done', 'upcoming', 'upcoming', 'current'])
+  test('once taken it ends the track, after what the record had', () => {
+    expect(track('cancelled', 'draft', 'open', 'cancelled')).toEqual(['draft done', 'open done', 'cancelled current'])
+    expect(track('cancelled')).toEqual(['cancelled current'])
+    expect(trackOf(states, 'cancelled').at(-1)?.tone).toBe('danger')
+  })
+
+  test('a state nobody listed stands under its own key, never as the first one', () => {
+    expect(track('on_hold')).toEqual(['on_hold current'])
+    expect(track('on_hold', 'draft', 'on_hold')).toEqual(['draft done', 'on_hold current'])
+    expect(track('')).toEqual(['draft upcoming', 'open upcoming', 'paid upcoming', 'shipped upcoming'])
+  })
+
+  test('with a history: a state it never had was skipped, one it was sent back from lies ahead again', () => {
+    expect(track('paid', 'draft', 'paid')).toEqual(['draft done', 'open skipped', 'paid current', 'shipped upcoming'])
+    expect(track('draft', 'draft', 'open', 'draft')).toEqual(['draft current', 'open upcoming', 'paid upcoming', 'shipped upcoming'])
   })
 })
 
-describe('runTransition', () => {
-  test('without confirm it calls at once', async () => {
-    const flow = fresh()
-    const calls: string[] = []
-    expect(await runTransition(flow, pay, false, async (transition) => calls.push(transition.to))).toBe(true)
-    expect(calls).toEqual(['paid'])
-    expect(flow).toEqual(fresh())
-  })
+test('blocked: somebody else does it, or something is missing', () => {
+  const call = mutation<{ id: string }, { status: string }, unknown>({ name: 'updateOrder', method: 'PATCH', path: '/orders/{id}', pathParameters: ['id'], body: true, content: true })
+  expect(blocked({ to: 'paid', label: 'Mark as paid', call })).toBe(false)
+  expect(blocked({ to: 'paid', label: 'Mark as paid', call, why: 'It has no number yet.' })).toBe(true)
+  expect(blocked({ to: 'paid', label: 'Mark as paid', who: 'Accounting' })).toBe(true)
+})
 
-  test('with confirm it asks first, then calls and closes on success', async () => {
-    const flow = fresh()
-    const calls: string[] = []
-    const run = async (transition: WorkflowTransition) => calls.push(transition.to)
-    expect(await runTransition(flow, cancel, false, run)).toBe(false)
-    expect(flow.asking).toBe(cancel)
-    expect(calls).toEqual([])
-    expect(await runTransition(flow, cancel, true, run)).toBe(true)
-    expect(calls).toEqual(['cancelled'])
-    expect(flow.asking).toBeUndefined()
-  })
-
-  test('a failed call keeps the dialog open with the message', async () => {
-    const flow = fresh()
-    flow.asking = cancel
-    expect(await runTransition(flow, cancel, true, async () => { throw new Error('The order was paid meanwhile') })).toBe(false)
-    expect(flow).toEqual({ asking: cancel, saving: undefined, error: 'The order was paid meanwhile' })
-  })
-
-  test('nothing runs while a call is saving', async () => {
-    const flow = fresh()
-    flow.saving = 'paid'
-    let called = false
-    expect(await runTransition(flow, pay, false, async () => { called = true })).toBe(false)
-    expect(called).toBe(false)
-  })
+test('sentBack: only the last entry, and only when it went back on the way', () => {
+  const history = (...passed: string[]): WorkflowEntry[] => passed.map((state) => ({ state, at: '' }))
+  expect(sentBack(states, history('draft', 'open', 'draft'))?.state).toBe('draft')
+  for (const passed of [history('draft', 'open'), history('draft', 'open', 'draft', 'open'), history('open', 'cancelled'), history('cancelled', 'draft'), history('draft'), []]) expect(sentBack(states, passed)).toBeUndefined()
 })

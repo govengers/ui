@@ -1,0 +1,99 @@
+/* A card of the Board: a surface on the ground of its column, no box in a box. */
+.ui-board__card {
+  position: relative;
+  padding: var(--ui-space-3);
+  border: var(--ui-border-width) solid var(--ui-card-link-line);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-card-ground);
+  color: var(--ui-ink);
+  font-size: var(--ui-text-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* On its way it has the transition of motion.css. */
+.ui-board__card:not(.ui-list-move, .ui-list-enter-active) { transition: border-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-board__card::after { content: ""; display: block; clear: both; }
+/* The one that hangs at the pointer keeps its element: a finger's events end with the one they began on. */
+.ui-board__card[data-lifted="pointer"] { display: none; }
+.ui-board__card[data-marked] { border-color: var(--ui-border-strong); }
+/* In the hand of the keys: another line than that of the focus, which stands on every card one passes. */
+.ui-board__card[data-lifted="keyboard"] { outline: 2px dashed var(--ui-focus); outline-offset: 2px; background: var(--ui-selected-page); color: var(--ui-on-selected); box-shadow: var(--ui-shadow-md); }
+.ui-board__card[data-current] { border-color: var(--ui-accent); background: var(--ui-selected-page); color: var(--ui-on-selected); }
+
+/* A name of two lines never leaves one short word in the second. */
+.ui-board__name { font-weight: var(--ui-weight-medium); text-wrap: balance; }
+/* The rest is said where the card leads; one that leads nowhere says all of it here. */
+.ui-board__name:has(> .ui-board__open) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.ui-board__open { color: inherit; text-decoration: none; outline: none; }
+/* The whole card is the link. */
+.ui-board__open::after { content: ""; position: absolute; inset: calc(-1 * var(--ui-border-width)); border-radius: inherit; }
+.ui-board__card:has(.ui-board__open:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+
+.ui-board__note { display: flex; align-items: flex-start; gap: var(--ui-space-1); margin-block-start: var(--ui-space-1); color: var(--ui-muted); text-wrap: pretty; }
+.ui-board__note > :deep(svg) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+.ui-board__code { white-space: nowrap; }
+.ui-board__foot { display: flex; align-items: center; gap: var(--ui-space-1); min-height: 1.75rem; margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.ui-board__facts { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); min-width: 0; }
+.ui-board__fact { display: inline-flex; align-items: baseline; gap: var(--ui-space-1); unicode-bidi: plaintext; }
+/* Its word stands on the line of the others: a sign in front of it would lend it its lower edge. */
+.ui-board__fact > :deep(svg) { align-self: center; }
+[data-tone="warning"] { color: var(--ui-warning-ink); }
+[data-tone="danger"] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+.ui-board__urgent { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
+
+/* On the upper edge, reaching up into the gap: no word of the card is ever under them. They come with the pointer or the focus. */
+.ui-board__tools {
+  --ui-control-h-sm: 1.5rem;
+  position: absolute;
+  inset-block-start: calc(-1 * var(--ui-space-3));
+  inset-inline-end: var(--ui-space-2);
+  z-index: 1;
+  display: flex;
+  border: 1px solid var(--ui-raised-line);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-raised);
+  opacity: 0;
+  /* Not seen they take no press: the seam belongs to the card that is there. */
+  pointer-events: none;
+}
+.ui-board__card:has(:focus-visible) .ui-board__tools, .ui-board__tools:has([aria-expanded="true"]) { opacity: 1; pointer-events: auto; }
+/* By hand the whole card is the handle; the grip is for the keyboard. */
+.ui-board__grip {
+  display: grid;
+  place-items: center;
+  width: var(--ui-control-h-sm);
+  height: var(--ui-control-h-sm);
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--ui-muted);
+  cursor: grab;
+}
+.ui-board__tools :focus-visible { outline-offset: -2px; }
+.ui-board__grip[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
+.ui-board__card:not(:has(:focus-visible)) .ui-board__grip { position: absolute; opacity: 0; pointer-events: none; }
+@media (hover: hover) {
+  .ui-board__card:hover { border-color: var(--ui-border-strong); }
+  .ui-board__open:hover { text-decoration: underline; text-underline-offset: .2em; }
+  .ui-board__card:hover .ui-board__tools { opacity: 1; pointer-events: auto; }
+  .ui-board__grip:hover { background: var(--ui-surface-2); color: var(--ui-ink); }
+}
+/* A screen that also takes a finger: nothing hovers there before the press. */
+@media (hover: hover) and (any-pointer: coarse) { .ui-board__tools { opacity: 1; pointer-events: auto; } }
+/* With a finger the menu stands there, and the first lines go around it. */
+.ui-board__room { display: none; }
+@media (pointer: coarse) {
+  .ui-board__tools { --ui-control-h-sm: var(--ui-touch-min); inset-block-start: 0; inset-inline-end: 0; border-color: transparent; background: none; opacity: 1; pointer-events: auto; }
+  .ui-board__card:has(:focus-visible) .ui-board__tools { background: inherit; }
+  .ui-board__room { display: block; float: inline-end; width: calc(var(--ui-touch-min) - var(--ui-space-2)); height: calc(var(--ui-touch-min) - var(--ui-space-3)); }
+  /* Under a name of one line it begins below that room, not beside it: the face stands at the edge on every card. */
+  .ui-board__foot { clear: inline-end; }
+}
+@media (forced-colors: active) {
+  .ui-board__card[data-lifted="keyboard"] { outline-color: Highlight; }
+  .ui-board__card[data-current] { border-color: Highlight; outline: 2px solid Highlight; }
+}

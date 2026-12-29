@@ -1,0 +1,66 @@
+.ui-chart-marks { position: absolute; inset: 0; isolation: isolate; }
+
+/* ---- bars ---- */
+.ui-chart-marks__band { position: absolute; inset-block: 0; transform: translateX(-50%); }
+.ui-chart-marks__lanes { position: absolute; inset-block: 0; left: 50%; display: flex; gap: 2px; width: min(72%, var(--ui-chart-lanes) * 2.25rem); transform: translateX(-50%); }
+.ui-chart-marks__lane { position: relative; flex: 1; min-width: 0; }
+/* The least height keeps a small count visible; the gap to the bar under it is cut out of the bar itself. */
+.ui-chart-marks__bar { --_r: min(var(--ui-radius-sm), var(--ui-space-1)); position: absolute; inset-inline: 0; min-height: 0.1875rem; border: 0 solid transparent; background: currentColor; background-clip: padding-box; }
+.ui-chart-marks__bar:not([data-foot]) { border-bottom-width: 2px; }
+.ui-chart-marks__bar[data-under]:not([data-foot]) { border-bottom-width: 0; border-top-width: 2px; }
+/* Round where the value ends, square where it stands on the line. */
+.ui-chart-marks__bar[data-end] { border-radius: var(--_r) var(--_r) 0 0; }
+.ui-chart-marks__bar[data-end][data-under] { border-radius: 0 0 var(--_r) var(--_r); }
+.ui-chart-marks__band[data-mark] [data-tone="main"] { color: var(--ui-chart-mark); }
+.ui-chart-marks__band[data-quiet] [data-tone="main"] { color: var(--ui-chart-quiet); }
+.ui-chart-marks__band[data-quiet] [data-tone]:not([data-tone="main"]) { color: color-mix(in srgb, currentColor 45%, var(--ui-surface)); }
+
+/* What stood here without the draft: a little wider than the bar, so it shows around a taller one. */
+.ui-chart-marks__outline { position: absolute; inset-inline: -0.1875rem; border: 1px solid var(--ui-ink-2); border-bottom: 0; }
+.ui-chart-marks__outline[data-under] { border-bottom: 1px solid var(--ui-ink-2); border-top: 0; }
+
+/* A part of the stack is not known: more would stand here, nobody can say how much. */
+.ui-chart-marks__open { position: absolute; inset-inline: 0; height: 0.625rem; margin-block-end: 2px; border: 1px dashed var(--ui-ink-2); border-bottom: 0; }
+
+/* Shown when the widest text fits its band; else only the highest, the lowest below zero and the last. Without a script: the
+   room left over, times a lot, is either nothing or more than any text needs. */
+.ui-chart-marks__value { position: absolute; padding-bottom: var(--ui-space-1); max-width: max(0px, (100cqi / var(--ui-chart-count) - var(--ui-chart-chars) * 0.6em - 0.25rem) * 999); overflow: clip; color: var(--ui-ink); font-weight: var(--ui-weight-medium); white-space: nowrap; transform: translateX(-50%); }
+.ui-chart-marks__value[data-under] { padding-block: var(--ui-space-1) 0; transform: translate(-50%, 100%); }
+.ui-chart-marks__value[data-key], .ui-chart-marks__value[data-read] { max-width: none; }
+/* On the band of the bar being read, in its colour, over the text of a neighbour it may touch. */
+.ui-chart-marks__value[data-read] { z-index: 1; background: var(--ui-surface-2); }
+
+/* ---- lines ---- */
+.ui-chart-marks__line { position: absolute; left: 0; width: 100%; max-width: none; overflow: hidden; }
+.ui-chart-marks__line[data-whole] { overflow: visible; }
+/* As pale as it can be: the thin grey of a comparison lies over it and keeps its 3:1 there, in every look. */
+.ui-chart-marks__line polygon { fill: currentColor; fill-opacity: 0.07; }
+.ui-chart-marks__line polyline { fill: none; stroke: currentColor; stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; }
+.ui-chart-marks__line[data-compare] polyline { stroke-width: 0.09375rem; }
+.ui-chart-marks__line[data-dashed] polyline { stroke-dasharray: 6 5; stroke-linecap: butt; }
+/* A ring in the card's colour keeps a dot apart from a line it sits on. */
+.ui-chart-marks__dot { position: absolute; box-sizing: content-box; width: var(--ui-space-2); height: var(--ui-space-2); border: 2px solid var(--ui-surface); border-radius: var(--ui-radius-pill); background: currentColor; background-clip: padding-box; transform: translate(-50%, 50%); }
+.ui-chart-marks__dot[data-tone="quiet"] { width: var(--ui-space-1); height: var(--ui-space-1); }
+
+/* ---- one series is followed: the others turn into the thin grey of what something is held against, and it lies over them ---- */
+.ui-chart-marks :is(.ui-chart-marks__bar, .ui-chart-marks__line, .ui-chart-marks__dot) { transition: color var(--ui-duration-fast) var(--ui-ease); }
+.ui-chart-marks [data-back] { color: var(--ui-chart-quiet); }
+.ui-chart-marks__line[data-back] polyline { stroke-width: 1px; }
+.ui-chart-marks__dot[data-back] { width: var(--ui-space-1); height: var(--ui-space-1); }
+.ui-chart-marks__line[data-followed], .ui-chart-marks__dot { z-index: 1; }
+.ui-chart-marks__line[data-followed] polyline { stroke-width: 0.1875rem; }
+
+/* A refresh takes the colour out of the marks and leaves their strength, so the old numbers are still read. Never the text, and only when it takes a while (D116). */
+.ui-chart-marks { transition: filter var(--ui-duration-fast) var(--ui-ease); }
+.ui-chart-marks[data-waiting] { filter: grayscale(1); }
+.ui-chart-marks[data-waiting] [data-tone]:is([data-tone="main"], [data-tone="mark"]) { color: var(--ui-chart-quiet); }
+.ui-chart-marks[data-waiting], .ui-chart-marks[data-waiting] [data-tone] { transition-delay: var(--ui-loading-delay); }
+
+@media (forced-colors: active) {
+  .ui-chart-marks__outline { border-color: CanvasText; }
+  .ui-chart-marks__dot { border-color: Canvas; }
+  .ui-chart-marks__line[data-tone="3"] polyline { stroke-dasharray: 2 4; stroke-linecap: butt; }
+  .ui-chart-marks__line[data-tone="5"] polyline { stroke-dasharray: 10 3 2 3; }
+  .ui-chart-marks__line[data-tone="6"] polyline { stroke-dasharray: 14 4; }
+  .ui-chart-marks__bar { border-color: Canvas; background: var(--_fill); outline: var(--_edge) solid currentColor; outline-offset: calc(-1 * var(--_edge)); }
+}

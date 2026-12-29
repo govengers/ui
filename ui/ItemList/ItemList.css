@@ -1,0 +1,105 @@
+/* The frame of ItemList.vue: the heads of the groups, what waits above them, the bar for ticked rows. */
+
+.ui-item-list {
+  /* The text of a row stands on the text line of the page or the pane around it. */
+  --_pad: var(--ui-list-p, var(--ui-page-p));
+  /* Without a box around the list the ground of a row and of the bar may reach past the text; lines and heads end with it. */
+  --_beyond: var(--ui-list-out, 0px);
+  --_ground: var(--ui-list-ground, var(--ui-surface));
+  --_head: 2.5rem;
+  --_text: var(--ui-text-sm);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* How much room a row has; where the place around it is as wide as what is in it, it asks for this much. */
+  container: ui-item-list / inline-size;
+  contain-intrinsic-inline-size: 20rem;
+}
+.ui-item-list__rows { margin: 0; padding: 0; list-style: none; }
+/* The actions of all rows share a column, so that the figures before them stand under each other. */
+.ui-item-list[data-acts] .ui-item-list__rows { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.ui-item-list[data-acts][data-selectable] .ui-item-list__rows { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* No line over the first row where nothing stands above it. */
+.ui-item-list__rows:first-child { --_first: 0px; }
+/* Its room is inside, so that a head that sticks pushes the one before it away. */
+.ui-item-list__group { padding-block-end: var(--ui-space-3); }
+.ui-item-list__group:last-of-type { padding-block-end: 0; }
+
+/* ---- the head of a group stays while its rows pass under it ---- */
+.ui-item-list__head {
+  position: sticky;
+  top: var(--ui-sticky-top);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-2);
+  min-height: var(--_head);
+  padding-inline: var(--_pad);
+  background: var(--_ground);
+}
+/* The line over its first row is its own as well: it stays when that row has gone under it. */
+.ui-item-list__head:has(+ .ui-item-list__rows > .ui-item:first-child:not([data-current], [data-ticked])) { box-shadow: 0 var(--ui-item-rule) var(--ui-table-rule); }
+/* Without rules, and over a coloured row, it has one only while it sticks, where the browser can tell. */
+@supports (container-type: scroll-state) {
+  .ui-item-list__head { container-type: scroll-state; }
+  @container scroll-state(stuck: top) { .ui-item-list__name::after { content: ""; position: absolute; inset: 100% 0 auto; border-block-start: var(--ui-border-width) solid var(--ui-table-rule); } }
+}
+.ui-item-list__name { min-width: 0; display: flex; align-items: center; gap: var(--ui-space-2); font-family: var(--ui-font-sans); font-size: var(--_text); font-weight: var(--ui-weight-semibold); letter-spacing: normal; }
+.ui-item-list__count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.ui-item-list__fold { display: flex; align-items: center; gap: var(--ui-space-1); min-height: var(--ui-control-h-sm); margin-inline-start: calc(-1 * var(--ui-space-1)); padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; font-weight: inherit; }
+.ui-item-list__chevron { transition: rotate var(--ui-duration-fast) var(--ui-ease); }
+.ui-item-list__fold[aria-expanded="true"] > .ui-item-list__chevron { rotate: 90deg; }
+.ui-item-list__quiet { padding: 0 var(--_pad) var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+
+/* ---- "2 new" hangs in the first line, before what stands at its end; it takes no room, so no row moves when it comes ---- */
+.ui-item-list__new { position: sticky; top: var(--ui-sticky-top); z-index: 3; display: flex; justify-content: flex-end; height: 0; padding-inline-end: max(calc(var(--_pad) - var(--ui-space-2)), calc(var(--_beside) + var(--ui-space-2))); }
+.ui-item-list__new > * { flex: none; margin-block-start: calc((var(--_head) - var(--ui-control-h-sm)) / 2); box-shadow: var(--ui-shadow-sm); }
+.ui-item-list-new-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out), translate var(--ui-duration-move) var(--ui-ease-out); }
+.ui-item-list-new-leave-active { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-item-list-new-enter-from { opacity: 0; translate: 0 calc(-1 * var(--ui-travel)); }
+.ui-item-list-new-leave-to { opacity: 0; }
+
+/* ---- what a pull does lies under the row that is pulled: a quiet sign and its word, far enough their colour ---- */
+.ui-item-list__pull { position: absolute; z-index: -1; inset-inline: calc(var(--ui-item-inset) - var(--_beyond)); display: flex; align-items: center; gap: var(--ui-space-2); padding-inline: var(--ui-space-4); border-radius: var(--ui-item-radius); background: var(--ui-surface-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); transition: background-color var(--ui-duration-fast) var(--ui-ease), color var(--ui-duration-fast) var(--ui-ease); }
+.ui-item-list__pull[data-side="left"] { flex-direction: row-reverse; }
+.ui-item-list__pull > .ui-icon { scale: calc(1 - var(--ui-motion) * 0.2); transition: scale var(--ui-duration) var(--ui-ease-out); }
+.ui-item-list__pull[data-far="true"] { &[data-tone="primary"] { background: var(--ui-primary); color: var(--ui-on-primary); } &[data-tone="danger"] { background: var(--ui-danger-fill); color: var(--ui-on-danger-fill); } &[data-tone="neutral"] { background: var(--ui-muted); color: var(--ui-surface); } & > .ui-icon { scale: 1; } }
+
+/* ---- nothing, not yet, not any more ---- */
+.ui-item-list__wait { padding-inline: var(--_pad); }
+/* As high as the rows that will come. */
+.ui-item-list__wait :deep(.ui-skeleton__row) { min-height: calc(2 * var(--ui-row-py) + var(--ui-leading) * (var(--_text) + var(--ui-text-sm)) + var(--ui-space-1) / 2); }
+/* What will stand before the words, a sign, a day, a face of size sm: no shape says more than its place. */
+.ui-item-list__wait :deep(.ui-skeleton__lead) { width: 1.75rem; }
+.ui-item-list__none { display: grid; justify-items: start; gap: var(--ui-space-3); padding: var(--ui-space-5) var(--_pad); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+/* What lies over the rows at the lower edge, one under the other: why something did not work, and the bar. */
+.ui-item-list__foot { position: sticky; bottom: var(--ui-sticky-bottom); z-index: 2; margin-block-start: auto; }
+.ui-item-list__stale { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-2) var(--_pad); background: var(--ui-danger-soft); color: var(--ui-ink); font-size: var(--ui-text-sm); }
+.ui-item-list__stale > .ui-icon { flex: none; color: var(--ui-danger); }
+.ui-item-list__stale > p { flex: 1; min-width: 0; }
+
+/* ---- what can be done with the ticked rows: at the lower edge, no row moves ---- */
+.ui-item-list__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ui-space-1) var(--ui-space-2);
+  margin-inline: calc(-1 * var(--_beyond));
+  padding: var(--ui-space-2) calc(var(--_pad) + var(--_beyond));
+  border-block-start: var(--ui-border-width) solid var(--ui-raised-line);
+  background: var(--ui-raised);
+  font-size: var(--ui-text-sm);
+}
+.ui-item-list__lead { flex: 1; display: flex; align-items: center; gap: var(--ui-space-1); }
+.ui-item-list__words { font-weight: var(--ui-weight-medium); white-space: nowrap; }
+.ui-item-list-bar-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out), translate var(--ui-duration-move) var(--ui-ease-out); }
+/* It takes no room any more, so what stands under the list moves once, with its rows. */
+.ui-item-list-bar-leave-active { position: absolute; inset: auto 0 0; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-item-list-bar-enter-from { opacity: 0; translate: 0 var(--ui-travel); }
+.ui-item-list-bar-leave-to { opacity: 0; }
+
+@media (pointer: coarse) { .ui-item-list { --_head: var(--ui-touch-min); --_text: var(--ui-text-md); } }
+@media (forced-colors: active) { .ui-item-list__pull[data-far="true"][data-tone] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }

@@ -131,6 +131,25 @@ function chunk(): { resolve: () => void; reject: () => void } {
 
 const shown = (): [string, string | undefined][] => [...toasts.values()].map((item) => [item.message, item.action?.label])
 
+test('the sign-in page opened while the server did not answer who it is: it leads on as soon as somebody is there', async () => {
+  identity.value = null
+  await router.push('/other')
+  expect([router.currentRoute.value.name, router.currentRoute.value.query['redirect']]).toEqual(['auth.login', '/other'])
+  identity.value = { provider: 'password', subject: 'u-1' }
+  await flush()
+  expect(router.currentRoute.value.path).toBe('/')
+})
+
+test('a reload finds the place: it is noted before the page goes, beside what vue-router keeps there', async () => {
+  await router.push('/other')
+  const kept = window.history.state as Record<string, unknown>
+  const [x, y] = [window.scrollX, window.scrollY]
+  Object.assign(window, { scrollX: 0, scrollY: 480 })
+  window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  Object.assign(window, { scrollX: x, scrollY: y })
+  expect(window.history.state).toEqual({ ...kept, scroll: { left: 0, top: 480 } })
+})
+
 describe('starter sign-out', () => {
   test('a leave guard that says no keeps the page and the session', async () => {
     guard((to) => to.name !== 'auth.loggedOut')
@@ -331,6 +350,32 @@ describe('starter sign-out', () => {
     identity.value = { provider: 'password', subject: 'ada' }
     await flush()
     expect([router.currentRoute.value.name, state.value, calls]).toEqual(['home', 'idle', ['logout']])
+  })
+})
+
+// Rows come after the navigation, and on the first load the whole page does: the address with a hash waits for them.
+describe('starter scroll', () => {
+  test('a hash is reached once what it names is on the page, and not after a reader went elsewhere', async () => {
+    const scrolled = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+    const late = document.createElement('p')
+    late.id = 'late'
+    const frames = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 80))
+    undo.push(() => scrolled.mockRestore(), () => late.remove())
+    await router.push('/other#late')
+    await frames()
+    expect(scrolled).not.toHaveBeenCalled()
+    document.body.append(late)
+    await frames()
+    expect(scrolled).toHaveBeenCalledTimes(1)
+    late.remove()
+    await router.push('/other#later')
+    await router.push('/')
+    await frames()
+    scrolled.mockClear()
+    late.id = 'later'
+    document.body.append(late)
+    await frames()
+    expect(scrolled).not.toHaveBeenCalled()
   })
 })
 

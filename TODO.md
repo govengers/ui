@@ -1,72 +1,51 @@
 # TODO
 
-Defects and ideas seen on the way, one line each with a date. Fixed items are removed.
+What nobody has tried yet, the faults that are known, and ideas: one line each, with the day it was seen. Whoever settles one takes its line out.
 
-- 02.11.2026 demo: the demo app does not dogfood AppShell and AgentDock for its own chrome (D14 does not require it); switch when the dock is stable.
-- 02.11.2026 fake engine: no `updateOrder`, no `deleteFile`; the WorkflowStatus and FileUpload demos work around it.
-- 02.11.2026 messages: `ui.step` and `ui.stepOf` carry the same text; keep one.
-- 16.11.2026 ui-lint: UL-003 flags `font-family: var(--ui-font-mono)`; the rule should accept the font tokens.
-- 16.11.2026 Textarea: exposes only focus(); MarkdownEditor reaches the element through `$el`. Expose the element.
-- 16.11.2026 Board: auto-scroll only while the pointer moves near an edge; columns taller than the screen do not scroll during a drag.
-- 16.11.2026 demo runtime: vendored from livewire main e8a0e0b (D73, D83); re-copy from the next livewire tag.
-- 18.11.2026 FacetFilter: chip parts are under 44 px wide on touch: the is / is not toggle 18.5 px, the remove button 30 px, a short value 32.4 px (touch probe `known`).
-- 18.11.2026 AgentDock: the composer is a one-row Textarea, 42 px tall on touch (touch probe `known`).
-- 18.11.2026 LoginForm: text links in the `footer` slot are 21 px tall on touch, the slot gives them no target size; LoginPage's forgot link too (touch probe `known`).
-- 18.11.2026 LoginPage: the imprint link in the page footer is 24 px tall on touch (touch probe `known`).
-- 18.11.2026 Changelog: the version permalink in a release heading is 40.6 by 20 px on touch (touch probe `known`).
-- 18.11.2026 Table: a sort button is as wide as its header text (37 px for "Name"); on a touch screen wider than 48rem it is under 44 px. The probe does not see it at 390 px, where the header is clipped in card mode.
-- 18.11.2026 JobProgress: the bar (`--ui-accent`) on its track (`--ui-border`) is 2.84:1 in neutral dark, under the 3:1 of WCAG 2.2 SC 1.4.11; `exemptPairs` in `scripts/contrast.ts` waives it until it is fixed.
-- 18.11.2026 Pagination: its own `<select class="ui-pagination__select">` keeps 14 px text on touch in both densities, so a phone zooms the page on focus; D84 floors only Input, Select and Textarea.
-- 18.11.2026 LoginPage: the comment "ui-lint reads the template up to the first nested </template>" is stale; ui-lint reads the root template to its last closing tag at column 0, so the `#brand` template need not follow the Page.
-- 18.11.2026 knowledge/laws-of-ux: `applies` of `paradox-of-the-active-user.md` and `law-of-proximity.md` does not list Tooltip, whose card names both laws; that of `hicks-law.md`, `fittss-law.md` and `jakobs-law.md` does not name RadioGroup.
-- 18.11.2026 knowledge/laws-of-ux: `millers-law.md` line 19 and `serial-position-effect.md` line 18 say AppShell shows "the first five" nav items as phone tabs; since D92 up to five, else the first four and More.
-- 18.11.2026 knowledge/laws-of-ux: `peak-end-rule.md` line 20 says a danger toast stays 8 s instead of 5 s; since D93 a danger toast or one with an action stays until closed.
-- 18.11.2026 Tooltip (owner): every tooltip waits the full `tooltipDelay`, also right after its neighbour showed, so reading a toolbar or the AppShell rail costs half a second per icon; a show within about 300 ms of the last hide could skip the delay.
-- 18.11.2026 Button (owner): under reduced motion a covered loading Button shows a still ring; the alternative is a slow opacity pulse instead of the turn.
-- 18.11.2026 ApiKeyCreate: once a key is created the form with the focused name field or Create is replaced by the secret view and the focus falls to the page inside the modal dialog; focus the secret's Copy button when `secret` is set.
-- 18.11.2026 WorkflowStatus: the transition Buttons are keyed by `transition.to`; a transition that changes the state renders another set, so the pressed Button goes and the focus falls to the page; focus the state line or the first new transition after a successful run.
-- 18.11.2026 forms: LoginForm `submit`, LoginPage `submitChange`, ApiKeyCreate `submit`, ListPage `create`, DetailForm `submit` and the LiveForm demo run again on a `requestSubmit()` or a dispatched `submit` while busy (Button stops presses only); a first line `if (<busy ref>) return` in each.
-- 18.11.2026 Sheet, Dialog, DetailDrawer: a held Enter on the opener (a row for DetailDrawer) reaches the panel's X and closes it, and the next repeat opens it again; drop key repeats inside an open panel for the press that opened it, as AppShell's More does (then More's own key guard can go).
-- 18.11.2026 Sheet, Dialog: the second click of a double click on an opener lands in the panel that just opened; ignore clicks with `detail` 2 or more for the press that opened it, as AppShell's More does (then More's click guard can go).
-- 18.11.2026 Sheet: `flex-direction: column` is set only under `[open]`, so during the slide out its parts fall into a row; its backdrop fade is not cut under reduced motion (`base.css` does not reach `::backdrop`).
-- 18.11.2026 Dialog: an inline preview carries `closedby="any"`, so Escape in a persistent modal on the same page closes an open inline preview (the base does the same).
-- 18.11.2026 AppShell (owner): a nav item's count shows in the sidebar only; the rail and the phone bar keep it for screen readers but show none; a badge on the icon is a design decision.
-- 18.11.2026 test harness: the popover stubs never open a panel and jsdom hides a closed `[popover]`, so nothing inside a Popover or Menu takes focus in a mounted test; `Menu.mounted.test.ts` shows the panel by inline style.
-- 18.11.2026 Select: the card's Agent section says attributes land on the wrapper; they land on the `<select>`, only `class` and `style` on the wrapper.
-- 18.11.2026 Checkbox: a single box cannot be natively required (attributes land on the `<label>`, Field's `required` is skipped); and a parent that refuses the update leaves the box toggled, because `:checked` is bound one way (RadioGroup puts the DOM back).
-- 18.11.2026 SettingsPage demo: shows no Profile tab, so the theme radios are in no screenshot and outside the touch probe.
-- 18.11.2026 SearchTable demo: the loading section shows 25 placeholder rows (the default page size); give it `:page-size="5"`.
-- 18.11.2026 screenshots: the Dashboard and JobProgress demos render live text that differs between two renders a minute apart, so a pixel compare flags them without a change.
-- 18.11.2026 SearchTable (owner): the direction button is named by its state ("Ascending", "Descending") without `aria-pressed`; the action as the name (two `ui.*` keys) or one fixed name with `aria-pressed`.
-- 18.11.2026 SearchTable: on a phone a first run (any empty list) stands under the sort row, a disabled Select all and a sort select with nothing to act on; no sort row while the total is 0 and nothing loads.
-- 18.11.2026 SearchTable, Table: a live change that removes the focused row drops the focus to the body; the list could keep it at the row's place.
-- 18.11.2026 ListPage, SearchTable: a link with `page` and a facet, `t` or `search` opens on page 1 (the filter kit reads the URL after SearchTable took the page); ListPage could seed `clauses` and `range` from the URL before SearchTable mounts and SearchTable read `fromUrl.search` into its first query.
-- 18.11.2026 SearchTable, ListPage, SettingsPage: they replace the route with `{ query }` only, which drops an existing hash.
-- 18.11.2026 Pagination (owner): the page group wraps in pairs near 320 px (in the demonstrator at 360 too); drop First and Last or a short page text ("2 / 5", a `ui.*` key) under a container width.
-- 18.11.2026 ListPage (owner): 332 lines, over the one-screen budget of P2; the honest cut (create dialog and delete confirm as sibling files) changes what a project copies.
-- 18.11.2026 AgentDock: the `role="log"` region announces a streaming message push by push; `aria-busy` on the streaming message would hold it until complete (needs a screen reader to confirm).
-- 18.11.2026 AgentDock: 219 lines, over the one-screen budget of P2.
-- 18.11.2026 FileUpload: 250 lines, over the about 200 of stage 02; the row could be a sibling component. A failed upload without an answer (offline) shows no reason; a `ui.*` key such as "No answer from the server" would say why. A replacement that finishes while the user removes the old file by hand calls `remove` twice, and the second shows "not found" (on the base too).
-- 18.11.2026 FileUpload demo: no section shows a failed upload with Retry or the percent sent (the fake engine reports no progress), so neither is in a screenshot.
-- 18.11.2026 ApiKeyManager demo: mounts no Toast host, so the Copied toast does not show in the demo.
-- 18.11.2026 fake engine: the upload route keeps no Idempotency-Key, so the demo stores a file twice when the answer of a try was lost and the retry sends the same key.
-- 18.11.2026 Input: Vue mirrors the value into the `value` attribute, so ApiKeyCreate's secret sits in `input[name="secret"]`'s attribute while it is shown (on the base too).
-- 18.11.2026 starter `main.ts`: a hash on the first load is never reached (the app mounts after the first navigation); a hash target in rows that arrive after an in-app navigation is not reached either.
-- 18.11.2026 starter `router.ts`: a reload lands where the history entry was when it was last left (vue-router 5.4.0), not where the reader is (4.5.1).
-- 18.11.2026 review-ui workbook: the stage list in `workbooks/review-ui/CONTEXT.md` names the items of `03-contract-and-laws` without its Words item.
-- 18.11.2026 Board: a refused move is said only in the visually hidden live region (`ui.moveFailed`); a sighted user sees the card jump back without a word, and neither the card nor the demo shows `move-error`.
-- 18.11.2026 FacetFilter: the chip's full text is a native `title`, which a browser shows on mouse hover only.
-- 18.11.2026 contrast: neutral dark `--ui-danger` text on the hover ground `--ui-surface-2` measures 3.96:1 and `--ui-accent` 4.05:1 (a danger Menu item, a link in a hovered row); colour and ground are set in different rules, so the declared-pair scan cannot see it.
-- 18.11.2026 contrast: disabled field text (`--ui-disabled-ink` on `--ui-sunk`) is 1.9 to 2.6:1, outside SC 1.4.3 and still hard to read; `Card.demo.vue` paints `--ui-muted` on `--ui-sunk` at 4.2:1 in paper light (demo only).
-- 18.11.2026 demo: `demo/src/App.vue` (the demonstrator's own chrome) has a bare `:hover` and `100vh`; the lint does not run there.
-- 18.11.2026 Popover, Spotlight, Toast: they size against `100vw`, which includes the scrollbar.
-- 18.11.2026 just ci: does not run `screenshots.ts --check`; the CI workflow does.
-- 18.11.2026 presets: one that sets `--ui-control-h` would undercut the coarse block of D84; nothing checks presets for it.
-- 18.11.2026 maintain-collection workbook: `stages/01-place` says tokens are never removed; D86 removed one on evidence ("never removed without a decision").
-- 19.11.2026 Toast: on a phone inside AppShell the toasts sit over the bottom bar; they could stand on `--ui-sticky-bottom`.
-- 19.11.2026 AppShell: a field focused by the browser or by script can land under the sticky top bar or, without an ActionBar, under the phone bar (WCAG 2.2 SC 2.4.11); only a sticky ActionBar sets the page's scroll padding. Measured: Shift+Tab puts a 44 px field wholly under the 56 px top bar at 390 and 1440 px (112 px of bar at 200 percent text); on a shell page without an ActionBar a field focused by script sits at 800..844 under the phone bar at 790..844.
-- 19.11.2026 AppShell: `--ui-sticky-bottom` sits on the root while any shell that is not `bare` and has tabs is in the document, also one shown in a frame, so the page's own sticky ActionBar then stands 54 px high (the demonstrator's AppShell and AgentDock pages, which have no such bar). Moving the token onto the shell would need the shell to compute the page's scroll padding, which repeats ActionBar's height formula; one shell per page never meets it.
-- 19.11.2026 Toast: the hover pause follows `(hover: hover)`, the primary pointer's capability read once: on a laptop with a touch screen a tap leaves `:hover` on the host and the countdown stands until the pointer moves; on a touch-first tablet with a mouse, resting on a toast does not pause it. Pausing on `pointerenter` and `pointerleave` whose `pointerType` is not `touch` would follow the pointer actually used (read, not measured: the browser probes emulate one pointer only).
-- 19.11.2026 presets: paper and slate set no `--ui-danger-hover`, so their danger Button hovers to neutral's red (`#b91c1c` light, `#f87171` dark) and the pressed ground mixes from it; in paper dark the hover lowers on-danger text from 6.12 to 5.32:1.
-- 19.11.2026 Button (owner): Chromium on Android paints its own tap highlight over a pressed Button. Measured on the top bar's ghost Button: with D104's pressed colour under it 3.42 to 4.80:1, with no pressed colour 3.29 to 5.71:1 (the highlight over the chrome). `-webkit-tap-highlight-color: transparent` on Button would leave the pressed colour as the one feedback.
-- 19.11.2026 screenshots (owner): 53 of the 124 committed pictures differ from a fresh render of the same tree on the same machine (10 by at most 2 of 255, about 12 in small boxes of live text, 24 across the frame by up to 241 of 255, 7 with another height); `Icon.light.png` is from 02.11.2026 and shows the demonstrator's top bar across the page and 57 of the 71 icons. It predates the pass: a render that equals the base keeps its committed file, and `screenshots.ts --check` tests presence only. A before and after compares two fresh renders, never a committed file; one commit with a full fresh render would end it.
+## Not tried yet
+
+- 29.12.2026 Safari on a Mac or an iPhone, and Firefox, Chrome and Edge on Windows. Every demo and sample was opened in the Linux builds of Chromium, WebKit and Firefox. The contrast themes of Windows were emulated in Chromium.
+- 29.12.2026 A real phone: its keyboard over Dialog, Sheet and Composer, the safe areas, dragging and SwipeRow with a finger. Touch was emulated, the swipe in Chromium only.
+- 18.11.2026 A screen reader. Names, roles and live regions were read in the DOM. Worth hearing first: AgentDock (one polite region, D109), Combobox, Table, Chart, Lanes, a drag by keys on Board.
+- 29.12.2026 Paper. The print styles were looked at as PDF files from Chromium, on no printer and from no other browser.
+- 23.12.2026 What a script cannot type: an IME (Combobox, Composer), a password manager (LoginForm), a paste from a real spreadsheet (LineItems), a file dragged from the desktop (FileUpload).
+- 29.12.2026 Arabic and Hebrew. Pages from right to left were looked at with English and German words.
+- 29.12.2026 A real livewire server. Demos, samples and new projects run on the one in the browser, the sign-in of `templates/project` ran against a stand-in.
+- 29.12.2026 `npx skills add` and shadcn's CLI on the published files, and the scripts that need a browser (`look`, `touch-probe`, `brand-read`) on Linux and Windows.
+
+## Known faults
+
+- 23.12.2026 Table in WebKit: once rows have slid, a row that comes in above the screen pushes the one being read down by its height (D118), and a page that was reloaded scrolled a little jumps to its top as the rows take the place of the placeholders. Chromium and Firefox hold both.
+- 29.12.2026 A part with `dir="ltr"` in a page from right to left can be drawn wrongly: a Switch that is on loses its thumb. About 40 files ask for `[dir="rtl"]` on any ancestor; one inherited sign in `ui/base.css` could answer for all.
+- 29.12.2026 LiveForm: of two people who save in the same moment the later one wins, and nobody is asked. It needs a revision in the call, which livewire does not have.
+- 29.12.2026 `ui/changed.ts`: what somebody else changes while a call of one's own runs, 10 s at most, is tinted as one's own. livewire does not say whose change a push is.
+- 29.12.2026 With reduced motion what a `TransitionGroup` moves still stands at its old place for one frame, because `--ui-duration-move` is 0.01 ms and not nothing: folding the column of AppShell shows the rows of a table beside their heads for that frame.
+- 29.12.2026 AgentDock on a phone: the conversation comes in with nothing in it, its messages stand there only when the panel is almost at its place, about 130 ms later.
+- 29.12.2026 Lathwork, Issues: when the issue beside the board is closed, its place is empty for about 70 ms before the columns take it. The list is laid out only when the record has left; laid out under the fading record, the words of both stand over each other for three frames.
+- 29.12.2026 ApprovalRoute: what a page has under the list goes up in one frame when a line of it goes, while the people in it slide there. `v-within` (`ui/rows.ts`) could take it along.
+- 29.12.2026 Board: a card one has just written takes the place of the one that waited for the server, and what is under it, then still a few px from its place, begins its way anew: about 350 ms in all.
+- 29.12.2026 Lanes, LoadGrid and RecurrenceField go by the width of the screen and not of their own box, so in a narrow pane on a wide screen they keep their wide form. D156 names the others.
+- 29.12.2026 AppShell makes `navList` and `navFooter` anew when a window passes from phone to tablet width: text typed into a field there is lost.
+- 29.12.2026 `useSubmit` and Field: what is found on sending reaches a Field only where the page hands it `errors`. A page that forgets one says nothing at that field. A Field could take it by itself, with a way for `clear()` to take it back.
+- 29.12.2026 LoadGrid: a short thing has no number where neither its neighbours nor the free strip has room to give, and those of all of them do not fit behind the line either. A press on the sum of the cell lists it by name.
+- 29.12.2026 A `<TransitionGroup name="ui-list">` at the foot of a page: when the page gets shorter for another reason all its rows slide, for Vue compares their places in the window. `v-within` (`ui/rows.ts`) ends that, and lets what stands under the list go with its rows; BarList and Activity could take it.
+- 29.12.2026 Table without a toolbar, or on a phone: the bar of the ticked rows stands under the rows and keeps its room until it has faded, so what stands under the table jumps up by its height after a payment, as it jumps down at the first tick. In ItemList the bar gives up its room at once and the list takes what is below along (`roomOf`).
+- 29.12.2026 NavList: each change of the page makes its `<TransitionGroup>` ask for the style of an entry, and the browser lays out the whole new page for that before it is drawn: about 100 ms on a busy machine in slate. Only a list whose entries changed would have to ask.
+- 29.12.2026 Chart: at 320 px some dates under the plot stand under 5 px apart in slate and orchard, and in orchard two of them touch. From 360 px on they do not.
+- 29.12.2026 Toast on a phone: one that stays covers the last controls of a page without a bar at its foot, unless they say `data-toasts-above`. The host could give the page that much room.
+- 29.12.2026 Table, FilterBar and Board make every browser report "ResizeObserver loop completed with undelivered notifications" when the window changes its width. Nothing is drawn wrongly, but a tool that collects errors shows it.
+- 29.12.2026 "Make it yours" in Signal: a colour as dark as its black board leaves of the main button there only the words. They can be read, so no check fails; none of them measures the ground of a Button against what it lies on.
+- 18.11.2026 The example text in a disabled field is hard to read in the light looks (`--ui-disabled-ink` on `--ui-sunk`, 2.3 to 3.1:1). WCAG asks nothing of it, and a value in such a field has 4.5:1.
+- 29.12.2026 The pipeline sees no layout: jsdom has none. A page that is too wide, cut text and small targets are found by `just look` and `just touch-probe`, which somebody has to run.
+- 29.12.2026 The order page of the starter application on a phone: while an order loads, the head keeps no room for its buttons, and what is under them drops 52 px when they come. Which buttons there are depends on the status, which nobody knows yet; the customer's page keeps that room.
+- 29.12.2026 Lathwork, Issues: each tab makes the board or the list anew (`:key`), so it stands empty for about 130 ms at every press. Both read their issues themselves; what they show would have to follow the rows and not the tab, as `of` of SearchTable does it for a table.
+- 29.12.2026 The starter application on a phone: the sentence over the tabs of Orders has two lines on All and one on Unpaid, so the tabs move up under the finger that pressed one.
+
+## Ideas
+
+- 29.12.2026 Saved views: the filters, order and columns of a list under a name. Today a bookmark of the address keeps the filters and the order.
+- 29.12.2026 FileUpload that goes on where it was cut off. Today a closed tab loses what is on its way, and the browser asks first.
+- 23.12.2026 AgentCursor could ask before a `fill` in a field that saves on change. It never does (D27), and the card tells a plan to `pause` there.
+- 29.12.2026 The site in German. The pieces and the samples speak it.
+- 29.12.2026 Shorter files: 50 have more than 300 lines, texts, styles, demos and tests not counted. The longest are `ui/drag.ts` (867), `Lanes.vue` (644) and `Board.vue` (598).
+- 29.12.2026 `just look` takes still pictures. Three more commands would find what it cannot: one that films a press frame by frame, one that walks the tour of every sample in every look, one that holds each control and compares the pictures.

@@ -1,0 +1,59 @@
+/* One box: modes and tools over the text; in a narrow box, and in the small one, the tools under it. */
+.ui-markdown-editor {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+  container: markdown-editor / inline-size;
+}
+.ui-markdown-editor > * { min-width: 0; }
+/* The strip has a line of its own; here the text's upper line is it. */
+.ui-markdown-editor > .ui-markdown-editor__modes { grid-area: 1 / 1; align-self: end; padding-inline: var(--ui-space-3) var(--ui-space-1); box-shadow: none; }
+.ui-markdown-editor__tools { grid-area: 1 / 2; padding: var(--ui-space-1); }
+/* In the preview there is nothing to format; the row keeps its place, so nothing moves. */
+.ui-markdown-editor__tools[inert] { visibility: hidden; }
+.ui-markdown-editor__text, .ui-markdown-editor__preview { grid-area: 2 / 1 / auto / span 2; padding: var(--ui-space-3) var(--ui-control-px); }
+.ui-markdown-editor__foot { grid-area: 4 / 1 / auto / span 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-3); min-height: var(--ui-control-h-sm); padding: 0 var(--ui-control-px); font-size: var(--ui-text-xs); color: var(--ui-muted); }
+.ui-markdown-editor__actions { grid-area: 4 / 2; display: flex; gap: var(--ui-space-2); padding: var(--ui-space-2); }
+
+.ui-markdown-editor[data-size="sm"] > .ui-markdown-editor__tools { grid-area: 3 / 1; }
+.ui-markdown-editor[data-size="sm"] > .ui-markdown-editor__actions { grid-area: 3 / 2; }
+.ui-markdown-editor[data-size="md"]:has(> .ui-markdown-editor__actions) > .ui-markdown-editor__foot { grid-column-end: auto; }
+@container markdown-editor (width < 34rem) {
+  .ui-markdown-editor > .ui-markdown-editor__modes { grid-column: 1 / span 2; }
+  .ui-markdown-editor[data-size="md"] > .ui-markdown-editor__tools { grid-area: 3 / 1 / auto / span 2; }
+}
+
+.ui-markdown-editor[data-size="md"] > :is(.ui-markdown-editor__text, .ui-markdown-editor__preview) { border-block-start: var(--ui-border-width) solid var(--ui-divider); border-radius: 0; }
+
+.ui-markdown-editor__text {
+  margin: 0;
+  /* Prose, not a value: a look that colours what is typed into a form would make a link of it. */
+  --ui-field-ink: var(--ui-ink);
+  min-height: calc(var(--ui-textarea-rows) * 1lh + 2 * var(--ui-space-3));
+  max-height: 60dvh;
+  resize: none;
+  field-sizing: content;
+  scrollbar-gutter: auto;
+}
+.ui-markdown-editor__preview { align-self: stretch; max-height: 60dvh; overflow-y: auto; overscroll-behavior: contain; }
+.ui-markdown-editor__empty { color: var(--ui-muted); }
+
+.ui-markdown-editor[data-size="sm"] > :is(.ui-markdown-editor__text, .ui-markdown-editor__preview) { padding-block: var(--ui-space-2); }
+.ui-markdown-editor[data-size="sm"] > .ui-markdown-editor__text { min-height: calc(var(--ui-textarea-rows) * 1lh + 2 * var(--ui-space-2)); }
+
+.ui-markdown-editor__hint { margin: 0; }
+@media (pointer: coarse), (hover: none) { .ui-markdown-editor__foot:not(:has(.ui-markdown-editor__picture, .ui-markdown-editor__problems > *)) { display: none; } }
+.ui-markdown-editor__problems { flex: 1 1 100%; color: var(--ui-danger); }
+.ui-markdown-editor__problem { display: flex; align-items: center; gap: var(--ui-space-1); }
+.ui-markdown-editor__problem > p { min-width: 0; margin: 0 auto 0 0; overflow-wrap: anywhere; }
+.ui-markdown-editor__problems:empty { display: none; }
+.ui-markdown-editor__picture { display: flex; align-items: center; gap: var(--ui-space-2); min-width: 0; max-width: 100%; }
+.ui-markdown-editor__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-ink); }
+
+/* A file is over the box. */
+.ui-markdown-editor[data-over] { border-color: var(--ui-accent); }
+.ui-markdown-editor__over { position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; background: var(--ui-selected); color: var(--ui-on-selected); font-weight: var(--ui-weight-medium); pointer-events: none; }
+
+.ui-markdown-editor[data-disabled] { background-color: var(--ui-surface-2); border-color: var(--ui-divider); color: var(--ui-muted); }

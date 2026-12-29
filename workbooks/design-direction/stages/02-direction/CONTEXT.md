@@ -4,7 +4,7 @@
 The brief block.
 
 ## Process
-1. Read `knowledge/laws-of-ux/README.md`; open the laws the brief touches (a dense expert tool:
+1. Read `knowledge/laws-of-ux/README.md` (in a project `docs/ui/knowledge/laws-of-ux/README.md`); open the laws the brief touches (a dense expert tool:
    Hick, Miller, Fitts, Doherty; a consumer-facing form: Aesthetic-Usability, Jakob, Peak-End,
    Zeigarnik; a phone on a shop floor: Fitts, Selective Attention, Von Restorff).
 2. Write the direction in at most eight sentences: density, rhythm, how state is shown (edge,

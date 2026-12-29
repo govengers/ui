@@ -1,0 +1,65 @@
+.ui-composer { display: flex; flex-direction: column; gap: var(--ui-space-1); min-width: 0; container: ui-composer / inline-size; }
+.ui-composer__closed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2) var(--ui-space-4); padding: var(--ui-space-3) var(--ui-space-4); border-radius: var(--ui-radius-control); background: var(--ui-surface-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+
+.ui-composer__box {
+  position: relative;
+  display: grid;
+  grid-template: "waiting waiting" auto "chips chips" auto "field send" auto / minmax(0, 1fr) auto;
+  align-items: end;
+  border: var(--ui-border-width) solid var(--ui-border-strong);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-surface);
+  transition: border-color var(--ui-duration-fast) var(--ui-ease);
+}
+.ui-composer__box[data-tools] { grid-template: "waiting waiting" auto "chips chips" auto "field field" auto "tools send" auto / minmax(0, 1fr) auto; }
+/* One ring for the box, its Buttons keep their own. */
+.ui-composer__box:has(> .ui-composer__grow > .ui-composer__field:focus-visible) { border-color: var(--ui-focus); outline: 2px solid var(--ui-focus); outline-offset: 0; }
+.ui-composer__box[data-state="failed"] { border-color: var(--ui-danger); }
+
+.ui-composer__waiting { grid-area: waiting; max-height: 30dvh; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.ui-composer__waiting > li { display: flex; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-1) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
+.ui-composer__waiting > li > .ui-icon { color: var(--ui-muted); }
+/* Two lines: on a phone one would hold what it waits for and hardly a word of the message. */
+.ui-composer__waiting > li > p { flex: 1; display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; line-height: var(--ui-leading-tight); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ui-composer__when { color: var(--ui-muted); }
+.ui-composer__chips { grid-area: chips; padding: var(--ui-space-2) var(--ui-space-2) 0; }
+
+/* The field is as high as its lines: a copy of the text beneath it makes the room, in every engine. */
+.ui-composer__grow { grid-area: field; display: grid; min-width: 0; }
+.ui-composer__grow > .ui-composer__field, .ui-composer__grow::after {
+  grid-area: 1 / 1;
+  min-width: 0;
+  max-height: min(calc(8lh + 2 * var(--ui-space-2)), 40dvh);
+  /* One line and the Button beside it are equally high, with the same margin all round. */
+  padding: max(var(--ui-space-1), calc((var(--ui-control-h-sm) + 2 * var(--ui-space-1) - 1lh) / 2)) var(--ui-space-3);
+  font-size: max(var(--ui-field-text-min), var(--ui-composer-text, var(--ui-text-md)));
+  line-height: var(--ui-leading);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ui-composer__grow::after { content: attr(data-text) " "; visibility: hidden; overflow: hidden; }
+/* The ring is the box's. */
+.ui-composer__field { display: block; width: 100%; margin: 0; border: 0; outline: none; background: none; color: var(--ui-field-ink); resize: none; overflow: hidden auto; overscroll-behavior: contain; }
+/* The empty field has one line: a long name in it is cut, there is no half of a second line. */
+.ui-composer__field::placeholder { overflow: hidden; white-space: nowrap; }
+
+.ui-composer__tools { grid-area: tools; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1); min-width: 0; padding: 0 var(--ui-space-1) var(--ui-space-1); }
+.ui-composer__send { grid-area: send; display: flex; align-items: center; gap: var(--ui-space-1); padding: 0 var(--ui-space-1) var(--ui-space-1); }
+/* Stop is a full square, alone: with the ring of the icon it is a target at this size. */
+.ui-composer__button :deep(.ui-icon > circle) { display: none; }
+.ui-composer__button :deep(.ui-icon > rect) { fill: currentColor; transform-origin: center; scale: 1.8; }
+.ui-composer__left { padding-inline: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+
+.ui-composer__box[data-state="over"] { border-color: var(--ui-accent); }
+.ui-composer__drop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: var(--ui-space-2); border-radius: inherit; background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); pointer-events: none; }
+
+.ui-composer__failure, .ui-composer__note { display: flex; gap: var(--ui-space-1); font-size: var(--ui-text-sm); }
+.ui-composer__failure { color: var(--ui-danger); }
+.ui-composer__failure > .ui-icon { margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
+.ui-composer__note { color: var(--ui-muted); }
+
+/* A phone: one line until somebody writes, then the tools come under it. */
+@media (pointer: coarse) {
+  .ui-composer__box[data-tools][data-resting] { grid-template: "waiting waiting" auto "chips chips" auto "field send" auto / minmax(0, 1fr) auto; }
+  .ui-composer__box[data-tools][data-resting] > .ui-composer__tools { display: none; }
+}

@@ -10,7 +10,7 @@ The table from `01-collect`.
    `maintain-collection` run, not a grooming edit: queue it in `TODO.md`.
 2. Seen-once judgement calls go to `journal/deferred.md` (`target | finding | first seen | reports`).
 3. Findings that are defects in a piece's code go to `TODO.md` with the report name.
-4. After card edits: `bun scripts/index.ts`; after stage edits: re-read the workbook's
+4. After card edits, in the collection: `just index`; after stage edits: re-read the workbook's
    `CONTEXT.md` for consistency of the stage list; keep every stage under 80 lines.
 
 ## Output

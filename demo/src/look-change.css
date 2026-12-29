@@ -1,0 +1,5 @@
+/* A new look fades over the old one as a whole. An application in a frame changes in its own
+   document and fades there, at the same time: here it is shown as it is. A press while it fades: fade.ts. */
+::view-transition-group(*), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--ui-duration-slow); animation-timing-function: var(--ui-ease); }
+::view-transition-old(application) { display: none; }
+::view-transition-new(application) { animation: none; }

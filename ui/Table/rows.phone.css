@@ -1,0 +1,123 @@
+/* A row in two lines, where the box is too narrow for columns: the name and the figure across from it, the
+   rest muted under them. No column names, except beside a second figure, which says nothing alone, and
+   over a field. Scoped to TableRows.vue and to TableCells.vue. */
+@container (max-width: 34rem) {
+  tbody, tfoot { display: block; }
+  /* Under a large corner the first name keeps clear of it, and the last one, too. */
+  tbody:first-of-type:not(:has(> .ui-table__group:first-child)) { padding-block-start: max(0px, calc(0.5 * var(--ui-table-radius) - var(--ui-space-2))); }
+  tbody:last-of-type:not(:has(~ tfoot)) { padding-block-end: max(0px, calc(0.5 * var(--ui-table-radius) - var(--ui-space-2))); }
+  tr { display: flex; }
+  .ui-table__row, .ui-table__waiting, .ui-table__foot > tr {
+    position: relative;
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: baseline;
+    gap: 0.125rem var(--ui-space-3);
+    min-height: 4rem;
+    padding-block: var(--ui-space-2);
+    padding-inline: calc(var(--_select) + var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-4)) var(--ui-table-inset);
+    border-block-end: var(--ui-border-width) solid var(--ui-table-rule);
+  }
+  :is(.ui-table__row, .ui-table__waiting):not(:has(> [data-phone="detail"])) { min-height: 3rem; }
+  .ui-table__rows > :last-child, tbody:not(.ui-table__rows) > :last-child { border-block-end: 0; }
+  /* Rows that have some; what a group can do stands in its head alone. */
+  .ui-table[data-acts] .ui-table__row, .ui-table[data-acts] .ui-table__waiting, .ui-table[data-acts] .ui-table__foot > tr { padding-inline-end: var(--_acts, calc(var(--ui-touch-min) + var(--ui-space-2))); }
+  /* The end of the first line. */
+  .ui-table__row::after, .ui-table__waiting::after, .ui-table__foot > tr::after { content: ""; order: 3; flex-basis: 100%; }
+
+  .ui-table__cell.ui-table__cell, .ui-table__name.ui-table__name { height: auto; min-width: 0; padding: 0; border: 0; }
+  /* With large text the figure goes to a line of its own, at the same edge. */
+  .ui-table__cell[data-phone="title"], .ui-table__foot .ui-table__name { order: 1; flex: 1 1 6rem; white-space: normal; overflow-wrap: anywhere; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+  :is([data-grouped] .ui-table__row, .ui-table__row[data-level]) > .ui-table__cell:is([data-phone="title"], [data-phone="figure"]) { font-weight: var(--ui-weight-normal); }
+  .ui-table__cell[data-phone="figure"] { order: 2; flex: none; max-width: 100%; margin-inline-start: auto; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); text-align: end; }
+  .ui-table__foot .ui-table__cell[data-phone="figure"] { font-weight: var(--ui-weight-semibold); }
+  .ui-table__cell[data-phone="figure"][data-unit]::after { content: " " attr(data-unit); color: var(--ui-muted); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+  .ui-table__cell[data-phone="figure"][data-unit] > .ui-table__text { display: inline; }
+  /* A text grows up to its own width and is cut, so short ones stand whole. What a slot drew stays in one
+     piece: where it has no room beside the others it goes to the next line. */
+  .ui-table__cell[data-phone="detail"] { order: 4; flex: 0 1 auto; max-width: 100%; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-align: start; white-space: normal; }
+  .ui-table__cell[data-phone="detail"]:has(> .ui-table__text) { flex: 1 1 5.5rem; max-width: max-content; }
+  /* A figure that ends the line stands at its end: they are compared down the list. */
+  .ui-table__cell[data-phone="detail"][data-align="end"]:not(:has(~ [data-phone="detail"])) { margin-inline-start: auto; }
+  /* `wrap` holds here, too: whole, on as many lines as it takes, and what has no room beside it goes under it. */
+  .ui-table__cell[data-phone="detail"][data-wrap]:has(> .ui-table__text) { flex: 0 1 auto; max-width: 100%; }
+  .ui-table__cell[data-phone="detail"][data-wrap] > .ui-table__text { white-space: normal; overflow-wrap: anywhere; text-wrap: pretty; }
+  /* No column, no edge that the words of a Badge could keep: its ground stays in the line. */
+  .ui-table__cell[data-phone="detail"] > :deep(.ui-badge[data-hang]) { margin-inline-start: 0; }
+  .ui-table__cell[data-phone="none"], .ui-table__cell[data-phone="detail"]:empty { display: none; }
+  /* No pointer rests on a name here to ask for the rest of it, so it is not cut. */
+  .ui-table__cell[data-phone="title"] .ui-table__text { display: block; -webkit-line-clamp: none; line-clamp: none; white-space: normal; text-wrap: balance; }
+  .ui-table__row[data-state="selected"] .ui-table__cell[data-phone="detail"] { color: inherit; }
+
+  /* For a screen reader each value still has the name of its column. */
+  .ui-table__cell:is([data-phone="detail"], [data-phone="figure"])::before { content: attr(data-label) " "; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ui-table__cell[data-phone="detail"]:is([data-align="end"], [data-edit])::before { position: static; width: auto; height: auto; clip-path: none; font-family: var(--ui-font-sans); }
+  .ui-table__cell[data-phone="detail"][data-align="end"] .ui-table__text { display: inline; }
+  /* The name of a figure and the figure are one. */
+  .ui-table__cell[data-phone="detail"][data-align="end"]:not([data-edit]) { flex: none; white-space: nowrap; }
+  /* The ring of a value that can be pressed has room at its sides. */
+  .ui-table__cell[data-phone="detail"]:not([data-edit]):has(button) { display: flex; align-self: center; align-items: center; overflow: clip; overflow-clip-margin: var(--ui-space-3); }
+  /* A finger needs its 44 px, and what stands in the next line begins under them, or a press on one value
+     opens the other. The first of them reach up into the line of the name, which is no control of its own
+     there. With a pointer a value takes no more than its line. */
+  @media (pointer: coarse) {
+    .ui-table__row:has(> .ui-table__cell[data-phone="detail"]:not([data-edit]) button) { --_reach: calc((var(--ui-touch-min) - var(--ui-text-sm) * var(--ui-leading)) / 2); padding-block: var(--ui-space-3) var(--ui-space-1); }
+    .ui-table__row:has(> .ui-table__cell[data-phone="detail"]:not([data-edit]) button) > .ui-table__cell[data-phone="title"] { margin-block-end: calc(-1 * var(--_reach)); }
+    .ui-table__row:has(> .ui-table__cell[data-phone="detail"]:not([data-edit]) button) > .ui-table__cell[data-phone="detail"]:not([data-edit]) { align-self: center; }
+    .ui-table__cell[data-phone="detail"]:not([data-edit]):has(button) { min-height: var(--ui-touch-min); }
+  }
+
+  /* Fields stand under the two lines: a text with its name over it, a figure across from its name when it
+     is the only one. */
+  .ui-table__row:has(> [data-phone="detail"][data-edit])::before { content: ""; order: 5; flex-basis: 100%; }
+  .ui-table__cell[data-phone="detail"][data-edit] { order: 6; flex: 2 1 11rem; max-width: none; margin-block-start: var(--ui-space-1); padding: 0; overflow: visible; }
+  .ui-table__cell[data-phone="detail"][data-edit]::before { display: block; margin-block-end: var(--ui-space-1); font-size: var(--ui-text-xs); }
+  .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { flex: 1 1 6rem; }
+  .ui-table__cell[data-phone="detail"][data-edit][data-align="end"]::before { text-align: end; }
+  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { --_field: 0 1 8rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; flex-basis: 100%; }
+  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"]::before { flex: 1 0 auto; margin: 0; font-size: inherit; text-align: start; }
+  .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] > :deep(*) { flex: var(--_field, initial); }
+
+  .ui-table__row > .ui-table__select, .ui-table__row > .ui-table__opener, .ui-table__row > .ui-table__actions,
+  .ui-table__waiting > .ui-table__select, .ui-table__waiting > .ui-table__opener, .ui-table__waiting > .ui-table__actions { position: absolute; inset-block: 0; display: flex; align-items: center; height: auto; padding: 0; border: 0; }
+  .ui-table__row > .ui-table__select { inset-inline-start: 0; }
+  .ui-table__row > .ui-table__opener { inset-inline-start: var(--_select); }
+  .ui-table__row > .ui-table__actions { inset-inline-end: 0; justify-content: center; padding-inline: var(--ui-space-2) var(--ui-space-1); width: auto; min-width: calc(var(--ui-touch-min) + var(--ui-space-2)); }
+  .ui-table__row > .ui-table__actions:has(> :is([data-variant="primary"], [data-variant="secondary"])) { padding-inline-end: var(--ui-table-inset); }
+  .ui-table__open { min-height: var(--ui-touch-min); }
+
+  .ui-table__group { top: calc(var(--_top) + var(--_under)); flex-wrap: wrap; align-items: center; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); column-gap: var(--ui-space-3); min-height: var(--ui-touch-min); padding-inline-end: var(--ui-table-inset); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
+  .ui-table__group > * { border: 0; }
+  .ui-table__group > .ui-table__name { flex: 1 1 8rem; }
+  /* Its name stands where theirs do. The count and the chevron go on behind its last word, also in a second line. */
+  .ui-table__fold { display: block; padding-block: var(--ui-space-2); padding-inline-start: var(--_name); white-space: nowrap; }
+  .ui-table__label { display: inline; white-space: normal; overflow-wrap: anywhere; }
+  .ui-table__count { margin-inline: var(--ui-space-1) var(--ui-space-2); }
+  .ui-table__label, .ui-table__count { unicode-bidi: isolate; }
+  .ui-table__fold > .ui-table__chevron { display: inline-block; vertical-align: -0.125em; }
+  /* What can be done stands there now. */
+  .ui-table[data-selecting] .ui-table__foot { position: static; }
+  .ui-table__group > .ui-table__select { flex: none; margin-inline-end: calc(-1 * var(--ui-space-3)); }
+  .ui-table__group > .ui-table__cell[data-phone="figure"] { font-size: inherit; font-weight: inherit; }
+  /* Its other sums stand in a second line with the names of their columns, as they do at the foot, under its own name. */
+  .ui-table__group:has(> .ui-table__cell[data-phone="detail"]:not(:empty))::after { content: ""; order: 3; flex-basis: 100%; }
+  .ui-table__group:has(> .ui-table__cell[data-phone="detail"]:not(:empty))::before { content: ""; order: 4; width: max(0px, var(--_select) + var(--_name) - var(--ui-space-3)); }
+  .ui-table__group > .ui-table__cell[data-phone="detail"] { order: 5; margin-block-end: var(--ui-space-2); }
+  /* What is done with all of it ends where the row does: the row has the inset already. */
+  .ui-table__group > .ui-table__actions { width: auto; height: auto; padding-inline-end: 0; margin-inline-end: calc(-1 * var(--ui-space-2)); }
+  /* A Button for a finger is as high as the row: one with a line of its own does not lie on that of the row. */
+  .ui-table__group > .ui-table__actions:has(> :is([data-variant="primary"], [data-variant="secondary"])) { margin-inline-end: 0; padding-block: var(--ui-space-1); }
+  .ui-table__foot > tr { min-height: 3rem; border-block-start: var(--ui-table-total); border-block-end: var(--ui-table-total-end); }
+  .ui-table__foot > tr > :is(.ui-table__select, .ui-table__opener, .ui-table__actions) { display: none; }
+
+  @container style(--ui-table-rule-out: 0) {
+    tr { --_from: var(--_bleed); --_to: var(--_bleed); border-image: linear-gradient(90deg, transparent var(--_from), var(--_rule) 0 calc(100% - var(--_to)), transparent 0) 1 0; }
+    @media (forced-colors: active) { tr { border-image-source: none; } }
+  }
+  .ui-table__row[data-open]:has(+ .ui-table__inside) { border-block-end-color: transparent; border-image-source: none; }
+  .ui-table__inside > td { flex: 1; min-width: 0; padding-inline: var(--ui-table-inset); }
+  .ui-table[data-opens]:not([data-selectable]) .ui-table__inside > td { padding-inline-start: calc(var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-4)); }
+  .ui-table__none > td { flex: 1; }
+  .ui-table__cell[data-phone="title"] .ui-table__bone.ui-table__bone { width: 55%; }
+  .ui-table__cell[data-phone="detail"] .ui-table__bone.ui-table__bone { width: 5rem; margin: 0; }
+}

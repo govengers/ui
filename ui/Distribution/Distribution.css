@@ -1,0 +1,152 @@
+.ui-distribution { container: ui-distribution / inline-size; width: 100%; min-width: 0; font-size: var(--ui-text-xs); line-height: var(--ui-leading); color: var(--ui-muted); }
+
+/* Rows: the words of the lines, the bars, the axis, its name (narrow), what is open. The bins take the
+   last four and hand them on to every column. */
+.ui-distribution__frame { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: calc(var(--lines) * 2lh) auto auto auto auto; column-gap: var(--ui-space-4); }
+.ui-distribution__bins { grid-column: 2; grid-row: 2 / 6; display: grid; grid-template-columns: repeat(var(--bins), minmax(0, 1fr)); grid-template-rows: subgrid; column-gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ui-distribution__column { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; min-width: 0; }
+.ui-distribution__bin { grid-row: 1 / 3; display: grid; grid-template-rows: subgrid; margin: 0; padding: 0; border: 0; border-radius: min(var(--ui-radius-control), var(--ui-space-2)); background: none; color: inherit; font-size: inherit; line-height: inherit; text-align: center; }
+
+.ui-distribution__head { grid-column: 1; align-self: start; white-space: nowrap; }
+.ui-distribution__head[data-of="bars"] { grid-row: 2; align-self: end; padding-block-end: var(--ui-space-1); }
+.ui-distribution__head[data-of="axis"] { grid-row: 3; padding-block-start: var(--ui-space-1); }
+.ui-distribution__head[data-of="open"] { grid-row: 5; margin-block-start: var(--ui-space-2); padding-block-start: 0.1875rem; }
+
+/* The bar is as high as the room and stands lower in it by what it is short of: only that moves. */
+.ui-distribution__room { position: relative; height: var(--high); margin-block-start: 1.75lh; border-block-end: 1px solid var(--ui-border-strong); clip-path: inset(-2lh -100vw 0); }
+.ui-distribution__room[data-unknown] { border-block-end-style: dashed; }
+.ui-distribution__bar { position: absolute; inset: 0; translate: 0 calc(100% - var(--up)); border-radius: min(var(--ui-radius-sm), var(--ui-space-1)) min(var(--ui-radius-sm), var(--ui-space-1)) 0 0; background: var(--ui-chart); transition: translate calc(var(--ui-moves) * var(--ui-duration-slow)) var(--ui-ease), background-color var(--ui-duration-fast) var(--ui-ease); }
+.ui-distribution__bar[data-none] { background: none; }
+.ui-distribution__count { position: absolute; inset-inline: 0; inset-block-end: calc(100% + 2px); padding-block-end: 1px; text-align: center; font-size: clamp(var(--ui-text-xs), 100cqi / var(--bins) / var(--widest) / 0.6, var(--ui-text-sm)); font-weight: var(--ui-weight-semibold); color: var(--ui-ink); }
+/* A line that would run through the number moves it aside by what is missing, and never out of its own column. */
+.ui-distribution__count[data-line] { --_room: calc(var(--chars) * 0.3em + 0.375rem); --_sign: 1; }
+[dir="rtl"] .ui-distribution__count[data-line] { --_sign: -1; }
+.ui-distribution__count[data-line="after"] { transform: translateX(calc(var(--_sign) * clamp(-50%, (var(--line) - 0.5) * 100% - var(--_room), 0px))); }
+.ui-distribution__count[data-line="before"] { transform: translateX(calc(var(--_sign) * clamp(0px, var(--_room) - (0.5 - var(--line)) * 100%, 50%))); }
+.ui-distribution__bar[data-none] .ui-distribution__count { font-weight: var(--ui-weight-normal); color: var(--ui-muted); }
+.ui-distribution__tick > :last-child { display: none; }
+.ui-distribution__tick { padding-block: var(--ui-space-1); color: var(--ui-ink-2); overflow-wrap: anywhere; }
+
+button.ui-distribution__bin:focus-visible { outline-offset: 1px; }
+@media (hover: hover) { button.ui-distribution__bin:hover .ui-distribution__bar:not([data-none]) { background: color-mix(in srgb, var(--ui-chart) 80%, transparent); } }
+/* The ring also around a bar of nothing. */
+button.ui-distribution__bin[aria-pressed="true"] { background: var(--ui-selected); }
+button.ui-distribution__bin[aria-pressed="true"]:not(:focus-visible) { outline: 2px solid var(--ui-accent); }
+/* One is chosen: it keeps the colour, as in a Chart. In a :where, so that the pointer still wins over it. */
+:where(.ui-distribution__bins:has([aria-pressed="true"])) .ui-distribution__bin:not([aria-pressed="true"]) .ui-distribution__bar:not([data-none]) { background: var(--ui-chart-quiet); }
+.ui-distribution__bin[aria-pressed="true"] .ui-distribution__bar:not([data-none]) { background: var(--ui-chart-mark); }
+/* The bars pale while they are read again; their number can still be read. */
+.ui-distribution[data-state="refreshing"] .ui-distribution__bar:not([data-none]) { background: color-mix(in srgb, var(--ui-chart) 45%, transparent); transition: background-color var(--ui-duration) var(--ui-ease) var(--ui-loading-delay); }
+
+/* The words stand on top of their line, each in a row of its own. Near the end they move back by what
+   is missing, so they never leave the axis; the lines are placed in percent of this box. */
+.ui-distribution__marks { container-type: inline-size; grid-column: 2; grid-row: 1 / 3; position: relative; z-index: 1; margin: 0; padding: 0; list-style: none; color: var(--ui-ink-2); pointer-events: none; }
+/* As wide as its line: the words are moved back into the plot, and the box they had would still widen the page. */
+.ui-distribution__mark { position: absolute; inset-block: calc(var(--row) * 2lh) 0; inset-inline-start: calc(var(--at) * 1cqi); inline-size: 0; }
+.ui-distribution__mark::before { content: ""; position: absolute; inset-block: 1.75lh 0; inset-inline-start: -1px; width: 1px; background: var(--ui-ink-2); }
+/* Between two bars there is a gap for it. Through a bar it makes its own. */
+.ui-distribution__mark[data-through]::before { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-surface) calc(var(--ui-card-box) * 100%), var(--ui-bg)); }
+.ui-distribution__mark span { display: block; width: max-content; font-size: var(--ui-text-sm); transform: translateX(min(0px, 100cqi - var(--at) * 1cqi - 100%)); }
+[dir="rtl"] .ui-distribution__mark span { transform: translateX(max(0px, 100% - 100cqi + var(--at) * 1cqi)); }
+
+.ui-distribution__open { position: relative; grid-row: 4; display: grid; align-content: start; margin: var(--ui-space-2) 0 0; padding: 0; list-style: none; }
+.ui-distribution__open:empty { margin: 0; }
+.ui-distribution__item { width: 100%; min-width: 0; text-align: center; }
+.ui-distribution__item > * { display: inline-block; max-width: 100%; padding: 0.1875rem var(--ui-space-1); overflow-wrap: anywhere; color: var(--ui-ink-2); }
+.ui-distribution__more { border: 0; background: none; font-size: inherit; line-height: inherit; text-decoration: underline; }
+/* A ring is on its way like the others were, a full dot takes longer than nearly all of them. */
+.ui-distribution__item > :not(button)::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.375rem; border: 2px solid var(--ui-border-strong); border-radius: var(--ui-radius-pill); }
+.ui-distribution__item[data-late] > * { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+.ui-distribution__item[data-late] > *::before { border-color: var(--ui-warning); background: var(--ui-warning); }
+@media (hover: hover) { .ui-distribution__item > :is(a, button):not(:hover) { text-decoration-color: var(--ui-border-strong); } }
+/* What was finished goes up into its bar. */
+.ui-distribution-leave-active { position: absolute; transition: opacity var(--ui-duration) var(--ui-ease-out), translate var(--ui-duration) var(--ui-ease-out); }
+.ui-distribution-leave-to { opacity: 0; translate: 0 calc(-1 * var(--ui-travel-lg)); }
+.ui-distribution-move { transition: transform var(--ui-duration-move) var(--ui-ease); }
+.ui-distribution-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out); }
+.ui-distribution-enter-from { opacity: 0; }
+
+.ui-distribution__note { margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); }
+/* Named below the axis: beside each other, with the same signs. */
+.ui-distribution__apart { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); }
+.ui-distribution__apart .ui-distribution__item { width: auto; }
+.ui-distribution__failed { margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); color: var(--ui-danger); }
+.ui-distribution__waiting { display: flex; align-items: flex-end; gap: 2px; height: var(--high); }
+.ui-distribution__waiting > * { flex: 1; height: var(--up); }
+.ui-distribution__waiting .ui-skeleton[data-shape] { border-radius: min(var(--ui-radius-sm), var(--ui-space-1)) min(var(--ui-radius-sm), var(--ui-space-1)) 0 0; }
+.ui-distribution__instead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-text-sm); }
+
+/* Ten bins on a tablet or on paper: a name keeps its line, for one that is cut names nothing. */
+@container ui-distribution (max-width: 52rem) {
+  .ui-distribution__item > * { padding-inline: 0; }
+  .ui-distribution__item > :not(button)::before { width: 0.375rem; height: 0.375rem; margin-inline-end: 0.25rem; }
+}
+/* Narrow: the names stand over what they name, which leaves the bins the whole width. */
+@media screen { @container ui-distribution (max-width: 44rem) {
+  .ui-distribution__frame { grid-template-columns: minmax(0, 1fr); }
+  .ui-distribution__bins, .ui-distribution__marks, .ui-distribution__head { grid-column: 1; }
+  .ui-distribution__head[data-of="bars"] { display: none; }
+  .ui-distribution__head[data-of="axis"] { grid-row: 4; padding: 0; }
+} }
+/* Narrow, and there is something to press or to read at each bar, or no room for the counts: the bars lie. A row each, with its whole name
+   before it and what is open at its end; the lines stand between the rows. Not on paper, where the names have room. */
+@media screen { @container ui-distribution (max-width: 44rem) {
+  .ui-distribution[data-lies] {
+    .ui-distribution__frame { --_row: 1.75rem; grid-template-columns: fit-content(8rem) minmax(0, 1fr) auto; grid-template-rows: auto repeat(var(--rows), auto); }
+    :is(.ui-distribution__frame, .ui-distribution__bins, .ui-distribution__column, .ui-distribution__bin) { column-gap: var(--ui-space-3); }
+    .ui-distribution__head { display: block; grid-row: 1; align-self: end; margin: 0; padding: 0 0 var(--ui-space-1); white-space: normal; }
+    .ui-distribution__head[data-of="bars"] { grid-column: 2; }
+    .ui-distribution__head[data-of="open"] { grid-column: 3; }
+    .ui-distribution__bins, .ui-distribution__marks { grid-column: 1 / -1; grid-row: 2 / -1; display: grid; grid-template-columns: subgrid; grid-template-rows: subgrid; }
+    /* Between two rows there is one for the lines, before the first one, too. */
+    .ui-distribution__column { grid-column: 1 / -1; grid-row: calc(var(--nth) * 2); grid-template-columns: subgrid; grid-template-rows: auto; }
+    .ui-distribution__bin { grid-column: 1 / 3; grid-row: 1; grid-template-columns: subgrid; grid-template-rows: auto; align-items: center; align-self: start; min-height: var(--_row); text-align: start; }
+    .ui-distribution__tick { grid-area: 1 / 1; font-size: var(--ui-text-sm); }
+    .ui-distribution__tick > :first-child { display: none; }
+    .ui-distribution__tick > :last-child { display: inline; }
+
+    .ui-distribution__room { grid-area: 1 / 2; height: var(--ui-space-5); margin: 0; margin-inline-end: calc(var(--widest) * 0.55rem + 0.5rem); border: 0; clip-path: inset(0 -100vw 0 0); }
+    .ui-distribution__room[data-unknown] { border-block-end: 1px dashed var(--ui-border-strong); }
+    .ui-distribution__bar { translate: calc(var(--up) - 100%) 0; border-radius: 0; }
+    .ui-distribution__count { inset-block: 0; inset-inline: calc(100% + 0.375rem) auto; padding: 0; font-size: var(--ui-text-sm); line-height: var(--ui-space-5); transform: none; }
+
+    .ui-distribution__open { grid-area: 1 / 3; margin: 0; }
+    .ui-distribution__item { text-align: start; }
+    /* The number at the end belongs to its bar: a press on it is one on the bar. */
+    &[data-counts] .ui-distribution__bin { grid-column: 1 / -1; }
+    &[data-counts] .ui-distribution__open { pointer-events: none; }
+    .ui-distribution__item > * { padding-block: calc((var(--_row) - 1lh) / 2); font-size: var(--ui-text-sm); }
+
+    .ui-distribution__marks { container-type: normal; }
+    .ui-distribution__mark { position: static; inline-size: auto; grid-area: calc(var(--after) * 2 + 1) / 1 / auto / -1; display: flex; align-items: center; gap: var(--ui-space-2); padding-block: calc(var(--below) * 2lh + var(--ui-space-1)) var(--ui-space-1); }
+    .ui-distribution__mark::before { position: static; flex: 1; order: 1; width: auto; height: 1px; box-shadow: none; }
+    .ui-distribution__mark::before { min-width: var(--ui-space-6); }
+    .ui-distribution__mark span { width: auto; transform: none; }
+
+    .ui-distribution__waiting { flex-direction: column; align-items: stretch; gap: var(--ui-space-2); height: auto; }
+    .ui-distribution__waiting > * { flex: none; width: var(--up); height: var(--ui-space-5); }
+    .ui-distribution__waiting .ui-skeleton[data-shape] { border-radius: 0; }
+  }
+  [dir="rtl"] .ui-distribution[data-lies] {
+    .ui-distribution__room { clip-path: inset(0 0 0 -100vw); }
+    .ui-distribution__bar { translate: calc(100% - var(--up)) 0; }
+  }
+  @media (pointer: coarse) {
+    .ui-distribution[data-lies] .ui-distribution__frame:has(a, button.ui-distribution__bin) { --_row: var(--ui-touch-min); }
+    .ui-distribution[data-lies] .ui-distribution__more { padding-block: calc((var(--ui-touch-min) - 1lh) / 2); }
+  }
+} }
+@media (pointer: coarse) { .ui-distribution__item > :is(a, button) { min-width: var(--ui-touch-min); padding-block: calc((var(--ui-touch-min) - 1lh) / 2); } }
+
+@media print {
+  .ui-distribution__bar, .ui-distribution__mark, .ui-distribution__item > * { print-color-adjust: exact; }
+  .ui-distribution__frame { break-inside: avoid; }
+}
+@media (forced-colors: active) {
+  .ui-distribution__bar:not([data-none]) { forced-color-adjust: none; background: CanvasText; }
+  .ui-distribution__count { color: CanvasText; }
+  button.ui-distribution__bin[aria-pressed="true"] .ui-distribution__bar:not([data-none]) { background: Highlight; }
+  button.ui-distribution__bin[aria-pressed="true"]:not(:focus-visible) { outline-color: Highlight; }
+  .ui-distribution__mark::before { forced-color-adjust: none; background: CanvasText; outline: 1px solid Canvas; }
+  .ui-distribution__item[data-late] > *::before { forced-color-adjust: none; border-color: CanvasText; background: CanvasText; }
+}

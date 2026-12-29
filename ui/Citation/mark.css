@@ -1,0 +1,22 @@
+/* The mark in the text. Not scoped: citations.ts makes it in text that no component drew. It takes no height from its line: the words beside it would sit lower than those of the next cell. */
+.ui-citation-mark { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 1.45em; height: 1.45em; margin: -0.3em 0.1em -0.3em 0.25em; padding: 0 0.3em; border: var(--ui-border-width) solid transparent; border-radius: var(--ui-radius-sm); background: color-mix(in srgb, var(--ui-ink) 9%, transparent); color: var(--ui-ink-2); font-size: max(0.75em, var(--ui-text-xs)); font-weight: var(--ui-weight-medium); line-height: 1; text-decoration: none; vertical-align: 0.15em; user-select: none; transition: background-color var(--ui-duration-fast) var(--ui-ease); }
+/* 24 px to hit: larger than it looks, up to its neighbour. */
+.ui-citation-mark::before { content: ""; position: absolute; inset: -0.25rem -0.22rem; }
+.ui-citation-mark[aria-expanded="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
+/* The ground goes in a contrast theme, the border stays: without a box the number is a word of the sentence. */
+@media (forced-colors: active) {
+  .ui-citation-mark[aria-expanded="true"] { border-color: Highlight; }
+}
+.ui-citation-keep { white-space: nowrap; }
+@media (hover: hover) {
+  .ui-citation-mark:hover { background: var(--ui-selected); color: var(--ui-on-selected); }
+}
+@media (pointer: coarse) {
+  /* A finger is wider than a number; the line stays as high as it is. */
+  .ui-citation-mark { min-width: 1.9em; }
+  :is(.ui-citation-mark, .ui-citation-keep) + .ui-citation-mark, .ui-citation-mark + .ui-citation-keep > .ui-citation-mark { margin-inline-start: 0.75rem; }
+  .ui-citation-mark::before { inset: -0.85rem -0.65rem; }
+  /* Between two of them each has half the way: a finger beside the first never opens the second. */
+  :is(.ui-citation-mark, .ui-citation-keep) + .ui-citation-mark::before, .ui-citation-mark + .ui-citation-keep > .ui-citation-mark::before { inset-inline-start: -0.375rem; }
+  .ui-citation-mark:has(+ :is(.ui-citation-mark, .ui-citation-keep))::before, .ui-citation-keep:has(+ .ui-citation-mark) > .ui-citation-mark::before { inset-inline-end: -0.375rem; }
+}

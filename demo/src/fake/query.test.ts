@@ -50,6 +50,12 @@ describe('query', () => {
     expect(refusalOf(() => parseFilter(fields, { where: { field: 'status', op: 'eq', value: 'gone' } }, now)).body.fields).toEqual({ 'where.value': '"gone" is not one of [open done]' })
     expect(refusalOf(() => parseFilter(fields, { where: { field: 'size', op: 'in', value: [] } }, now)).body.fields).toEqual({ 'where.value': 'the list must not be empty' })
     expect(refusalOf(() => parseFilter(fields, { sort: 'x' }, now)).body.fields).toEqual({ sort: 'unknown key "sort"' })
+    // Counted in bytes, as the real server does: 600 letters with a mark are 1200.
+    expect(refusalOf(() => parseFilter(fields, { where: { field: 'name', op: 'eq', value: 'ä'.repeat(600) } }, now)).body.fields).toEqual({ 'where.value': 'the string is longer than 1024 bytes' })
+    // A time without its zone is another one on every machine, and the 30th of February is none.
+    for (const value of ['2026-11-02T11:00:00', '2026-02-30T11:00:00Z', '2026-02-30', 'Nov 2, 2026']) expect(refusalOf(() => parseFilter(fields, { where: { field: 'at', op: 'gte', value } }, now)).body.fields).toEqual({ 'where.value': `"${value}" is no day and no RFC 3339 time` })
+    expect(matching({ where: { field: 'at', op: 'gte', value: '2026-11-02T12:00:00.000+01:00' } })).toEqual(['c'])
+    expect(matching({ where: { field: 'at', op: 'gte', value: '2026-11-01' } })).toEqual(['a', 'c'])
   })
 
   test('withoutField drops a field from the top and from and, nothing else', () => {
@@ -73,6 +79,9 @@ describe('query', () => {
     const cursor = { ...options, cursor: true, defaultSort: ['-size'] }
     const first = listPage(rows, { limit: '1' }, undefined, cursor, now)
     const rest = listPage(rows, { limit: '5', after: first.next as string }, undefined, cursor, now)
+    // 10:00 at +02:00 comes before 09:00 in UTC, whatever the texts say.
+    const zones = [{ id: 'later', at: '2026-01-01T09:00:00Z' }, { id: 'first', at: '2026-01-01T10:00:00+02:00' }]
+    expect(listPage(zones, { sort: 'at' }, undefined, options, now).items.map((row) => row.id)).toEqual(['first', 'later'])
     expect([...first.items, ...rest.items].map((row) => row.id)).toEqual(['b', 'a', 'c']) // a row without a value sorts last either way
     expect(rest.next).toBeUndefined()
   })

@@ -1,7 +1,9 @@
 ---
 name: session
 tier: block
-intent: [session, login, logout, current user, who am i, sign out, identity change, livewire pair, impersonate, dev login, redirect after login]
+group: Accounts
+line: Who is signed in, with login, logout, impersonation and the live pair
+intent: [current user, who am i, sign out, session, login, logout, identity change, livewire pair, impersonate, dev login, redirect after login]
 uses: []
 livewire: true
 status: ready
@@ -19,6 +21,16 @@ the other. Changes the app did not make (another tab, an impersonation auth ende
 `check()`, which runs by itself when the tab becomes visible and every minute while
 impersonating. A single file, `ui/session.ts`, with `safeRedirect` for the return path.
 
+## When to use it
+
+- Once per application that uses govengers/auth. Every change of identity goes through it.
+- The whole flow with routes and guard: [Login and session](../patterns/login-and-session.md).
+
+## Use something else when
+
+- The card or the screen people sign in with: [LoginForm](blocks/LoginForm/LoginForm.md),
+  [LoginPage](../pages/LoginPage/LoginPage.md).
+
 ## Load
 
 | Read | When | Why |
@@ -35,6 +47,26 @@ Do not load:
 | `session.test.ts` | the test is not copied and not needed to use it |
 | other pieces | one piece per need |
 
+It needs a server with govengers/auth: the requests go to `/auth/` directly, not through `@/api/api`, and the server that runs in the browser does not
+answer them. `node copy.mjs start <look> --livewire` writes `src/session.ts` and the routes with it.
+
+In such a project keep that file and change its `providers` and addresses: `src/router.ts` imports both from it. For an application with a router
+of its own:
+
+```ts
+// src/session.ts
+import { createLivePair } from '@/api/runtime'
+import { createSession } from '@/ui/session'
+
+export const session = createSession({
+  createPair: (key, onUnauthorized) => createLivePair({
+    identity: () => key,
+    client: { baseURL: '/api/v1', onUnauthorized },
+    connection: { url: () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/v1/socket`, onUnauthorized },
+  }),
+})
+```
+
 ## API
 
 | Export | What |
@@ -48,7 +80,7 @@ Do not load:
 Options: `createPair(key, onUnauthorized)` (required: builds the pair, passes `onUnauthorized`
 to both the client and the connection), `providers` (redirect logins), `paths` (`me`,
 `password`, `impersonation`, `dev` prefixes, govengers/auth defaults), `onSignedOut` (route to
-the login page), `fetch` and `navigate` (tests). A redirect provider's `name` is the identity's
+the login page), `patience` (how long one call may take, in ms, instead of the 10 s for a read and the 30 s for a change), `fetch` and `navigate` (tests). A redirect provider's `name` is the identity's
 `provider` after its login: the OIDC provider's `Name` (`company` for `/auth/oidc/company`),
 `github` for GitHub; a wrong name logs out through the password route instead.
 
@@ -69,11 +101,15 @@ the login page), `fetch` and `navigate` (tests). A redirect provider's `name` is
 ## With livewire
 
 The session owns the pair: `livePlugin(session.pair)` and every composable follow it. A 401 from
-the client or a 4401 close of the current pair resumes; when that (or `check()`) leaves nobody
-where someone was signed in, `onSignedOut` runs once. An earlier pair's callback is ignored, and
+the client or a 4401 close of the current pair resumes. When that, a `check()` or a change (an impersonation
+that is ended after the session was) leaves nobody where someone was signed in, `onSignedOut` runs once;
+after `logout()` it does not, there the application knows. An earlier pair's callback is ignored, and
 so is the anonymous pair's (nobody cannot be signed out; resuming would only rebuild it). When
 `/auth/me` is unreadable the pair stays ended and the session retries with backoff (1 s doubling
-to 30 s) until it reads an answer; a change refused by its own route keeps that refusal as its
+to 30 s) until it reads an answer; no answer within 10 s, read to its end, counts as unreadable. A login, a logout or an
+impersonation without an answer within 30 s fails (`TimeoutError`), and whoever the session belongs to then is read. A `check()` without
+an answer is made again in the same way, while the pair serves on. Several at once are one, and a login or a logout does
+not wait for them: it reads who it is itself; a change refused by its own route keeps that refusal as its
 error even when the read after it fails too.
 
 ## Gotchas

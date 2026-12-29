@@ -1,0 +1,21 @@
+/* A line across, with the day on it. While somebody scrolls the day comes along at the top, and goes when they read. */
+.ui-messages__day { position: relative; padding-block-start: var(--ui-space-3); }
+.ui-messages__day::before { content: ""; position: absolute; inset: calc(var(--ui-space-3) + 0.75rem) var(--ui-messages-p) auto; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.ui-messages__date { position: relative; display: flex; justify-content: center; height: 1.5rem; }
+.ui-messages__date > * { padding-inline: var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-divider); border-radius: var(--ui-radius-badge); background: var(--ui-surface); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); line-height: calc(1.5rem - 2 * var(--ui-border-width)); color: var(--ui-ink-2); }
+.ui-messages__date--passing { position: sticky; inset-block-start: var(--ui-space-2); z-index: 1; opacity: 0; transition: opacity var(--ui-duration-move) var(--ui-ease); pointer-events: none; }
+/* Its own line lies over the one that stays. The pull is on that one: with it at its end the label would reach into the next day, over that one's. */
+.ui-messages__date--passing + .ui-messages__date { margin-block-start: -1.5rem; }
+.ui-messages__date--passing > * { box-shadow: var(--ui-shadow-sm); }
+.ui-messages__box[data-moving] .ui-messages__date--passing { opacity: 1; }
+.ui-messages__day[data-plain] { padding: 0; }
+.ui-messages__day[data-plain]::before, .ui-messages__day[data-plain] > .ui-messages__date { display: none; }
+
+/* The day begins with the new ones: one line says both, where the three words have room on it. A long date has none on a phone (MessageDays.vue). */
+@container ui-messages (width >= 24rem) {
+  .ui-messages__day[data-new]:not([data-plain])::before { border-color: var(--ui-accent); }
+  .ui-messages__day[data-new]:not([data-plain]) > :deep(.ui-messages__news) { position: relative; justify-content: space-between; height: 1.5rem; margin-block: -1.5rem calc((var(--ui-touch-min) - 1.5rem) / 2); /* What a finger presses is higher than the line. */ }
+  .ui-messages__day[data-new]:not([data-plain]) > :deep(.ui-messages__news::after) { display: none; }
+  .ui-messages__day[data-new]:not([data-plain]) > :deep(.ui-messages__news > *) { background: var(--ui-surface); }
+  .ui-messages__day[data-new]:not([data-plain]) > :deep(.ui-messages__news > :first-child) { padding-inline-end: var(--ui-space-3); }
+}

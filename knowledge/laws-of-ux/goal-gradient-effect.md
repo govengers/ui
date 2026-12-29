@@ -2,7 +2,6 @@
 name: Goal-Gradient Effect
 category: heuristic
 summary: People speed up as the finish comes into view, so show how close it is
-applies: [Stepper, JobProgress, FileUpload, Spotlight, DetailDrawer]
 ---
 
 # Goal-Gradient Effect
@@ -21,7 +20,7 @@ into a countdown, and people push harder the closer the end looks.
 - Spotlight's bubble says "Step x of n" while guide mode walks a plan (D25).
 - JobProgress shows a progress bar while a job runs and "Open result" when it succeeded (D29);
   FileUpload shows a progress bar per file.
-- DetailDrawer's header shows the position in the list ("3 of 25") while the user works through
+- DetailDrawer's head shows the position in the whole list ("3 of 90") while the user works through
   records one by one.
 
 ## Review questions

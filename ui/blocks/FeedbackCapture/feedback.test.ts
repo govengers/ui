@@ -128,6 +128,7 @@ describe('installFeedbackBuffer', () => {
     const original = host.console.error
     const buffer = installFeedbackBuffer({ host, now: clock })
     listeners.get('error')?.({ message: 'x is undefined', filename: 'app.js', lineno: 3 } as never)
+    listeners.get('error')?.({ message: 'ResizeObserver loop completed with undelivered notifications.' } as never)
     listeners.get('unhandledrejection')?.({ reason: { secret: 's' } } as never)
     expect(buffer.entries().map((entry) => entry.kind === 'console' && entry.text)).toEqual(['x is undefined at app.js:3', 'Unhandled rejection: {"secret":"[redacted]"}'])
     buffer.uninstall()
@@ -156,7 +157,7 @@ describe('report', () => {
     expect(Object.isFrozen(bug.entries[0])).toBe(true)
     const idea = buildReport({ type: 'idea', text: 'More', severity: 'high' }, snapshot, { technical: false, screenshot: true })
     expect(idea).toMatchObject({ severity: null, environment: null, entries: [], screenshot: 'data:image/png;base64,AAAA' })
-    expect(previewText(idea)).toContain('"screenshot": "[image, 1 KB, shown below]"')
+    expect(previewText(idea)).toContain('"screenshot": "[image, 1 KB, shown above]"')
   })
 })
 

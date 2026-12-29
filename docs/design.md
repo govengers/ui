@@ -757,3 +757,991 @@ switchable style presets.
   Measured in a project's document pages with the socket held back 1.5 s, together with skeletons
   in the page bodies: the cumulative layout shift of the editor went from 0.32 to 0. A title that
   wraps on a phone still moves the header; its length is unknown before the data (D97).
+
+- **D108 The pause is decided by the element that gets the click.** The cursor reads the control it
+  is about to click, not the form of the plan's target: inside a `data-action` D52's rule applies to
+  that action's name; a control without one that submits a form pauses, and `unattended` cannot lift
+  that, since there is no name to list; any other click runs. Before, only a `{ action }` target was
+  checked, so `{ selector: '[data-action=deleteCustomer]' }` clicked without a pause and D27's
+  promise hung on how a model, which may have read hostile content, named its target. A `click` or
+  `fill` on anything inside `data-agent-ui` fails the plan: a plan can neither send in the user's
+  name nor press Go or an approval; it may still point there. Not covered: a mutating control with
+  no `data-action` that is no submit, which nothing on the page tells apart. Amends D52.
+
+- **D109 The dock shows markdown, says why a run failed, and speaks once.** Agent text renders through
+  `MarkdownView` (D66, D70), so every copy of the dock brings `marked` and `dompurify`; a user's text
+  stays as typed. A plain press on a same-origin link emits `navigate`, so an answer cites a record as
+  an ordinary link to its page; presses with a modifier, foreign, `download` and `/api/` links stay the
+  browser's. A link in a bubble keeps the bubble's ink and its underline: the accent misses 4.5:1
+  there (TODO.md, 4.05:1 in neutral dark). An answer that streams without a word yet shows the
+  Thinking line and no bubble. A message with an `error` shows it under what was written and, with a
+  `retry` call, a Retry on the newest message that sends the message's id; it never sends the
+  question again, which would add a second user turn. The log is `aria-live="off"`, one hidden polite
+  region says Thinking and then the finished answer as rendered text, once; the history is never
+  said. Before, the log was a live region whose text grew with every push. Whether VoiceOver and NVDA
+  read it as meant is not verified. Amends D25, D98.
+
+- **D110 The agent's work and a plan's steps read as one list of sentences.** `stepsOf` gives the dock
+  the steps of a message, each a sentence with a status (waiting, running, done, failed, declined) and
+  a short detail; the server writes them, never tool names or arguments. It is an accessor like
+  `planOf`, not a field of `ChatMessage`: an app's message type may have its own `steps`. They stand
+  in a closed `<details>` above the answer whose line names the running step, in place of Thinking, so
+  one status shows; it opens by itself when a step fails, unless the user pressed it. A plan shows its
+  goal and its spoken steps the same way before "Do it", which until now took the pointer without a
+  word about what would happen, and the cursor's progress marks them. The announcer (D109) says each
+  new running step. No timers and no argument panels. Amends D25, D109.
+
+- **D111 A write the agent waits for is approved in the thread, by its exact values.** `approvalOf` gives
+  the dock the writes of a message (an imperative title, label and value pairs, `danger`), and one
+  `decide` call with the message's id and `{ confirm }` answers all of them. The card shows every value,
+  wrapped and never as JSON; nothing is folded away while it waits. No optimistic change: the push moves
+  the status, and until then the pressed button stays busy. It takes no focus when it appears, has no
+  keyboard shortcut, no countdown and no "always allow"; after a press the focus goes to the line that
+  says the decision. Approve carries the call's name as `data-action`, Decline none, so the name points
+  at one control, and a drive plan can press neither (D108). The server stores the calls, ends the run
+  and runs the stored values once on approval. Whether a project's agent waits for approval is the
+  project's decision; the pattern recommends it, with the unattended list of `DESIGN.md` (D27) as the
+  exception. Before, drive mode paused on every mutating button while the same write asked for in chat
+  had nowhere to ask. Amends D26.
+
+- **D112 An empty thread says what the agent is for.** A dock whose thread is read and empty shows one
+  line (`ui.agentEmpty`: ask, or let me show you where things are) and up to three `suggestions` of the
+  page as wrapping secondary Buttons; it was blank, and nothing said that the agent can point at
+  controls. A press sends the question at once in the current mode, so a suggestion is never a wish that
+  changes data; the draft stays and the focus goes to the composer, since the button goes with the
+  empty thread. While the thread loads or could not be read none of it shows. No heading, no icons.
+
+- **D113 A list driven from a text field shares one module, and its listbox owns options only.**
+  `ui/listbox.ts` holds the keys (`moveActive`, which skips disabled options), the match of typed
+  text (`fold`, `matchOptions`: every typed word, no accents, no fuzzy match) and the marked words
+  (`highlight`). CommandPalette and MarkdownEditor each had their own arrow logic; Combobox (D114)
+  would have been the third. The element is a `role="listbox"`, and its input `aria-expanded`, only
+  while there is an option (WAI-ARIA 1.2: a listbox owns options and groups of options). "No
+  results" and a failure are said by one hidden `role="status"` outside it that is always in the
+  page; loading is shown, not said. In CommandPalette the "No results" status sat inside the listbox, a failed
+  search was said nowhere and `aria-expanded` was always true; a palette whose only answer is a
+  failed group no longer also claims "No results".
+
+- **D114 One choice out of many is a Combobox of our own.** `Combobox` chooses one listed value from
+  `options` or from the page's `search(text, signal)`; no free text, no multiple choice, no "create".
+  `Select` cannot search or ask the server, and a `<datalist>` cannot tie a label to an id or show
+  loading and a failure; it stays right for a free value with suggestions. The native-first rule (D9)
+  still sends short lists to `RadioGroup` and `Select`; the table is in
+  `patterns/building-a-form.md`. Focus stays in the input, which points at the active option (WAI-ARIA
+  APG, Combobox pattern). It opens on a click, typing and the arrows, never on focus, so tabbing
+  through a form opens nothing. A click that opens it selects the label: in Chromium a letter typed
+  after a click on "Germany" gave "Germanyf" and no result. The list has `tabindex="-1"`: Chromium
+  made the scrolling list a tab stop, and Tab ended on the page's body with the panel closed.
+  Leaving never keeps text that is not a value: an emptied field is `null`, a text equal to exactly
+  one label is that option, the rest goes back. The panel is a manual popover on `place.ts`, not
+  `Popover`, whose light dismiss closes on a click in the field. Its side is chosen by the tallest the
+  panel has been since it opened: in Chromium, with the field 110 px above the bottom of a 600 px high
+  viewport, a list of 50 rows filtered to one and back stays above it.
+
+- **D115 Six chart colours, taken in order and tied to the thing they show.** `--ui-chart-1` to
+  `-6` colour marks, never text; `--ui-chart-grid` is the divider. They are the same in every
+  preset and reach 3:1 on `--ui-surface` and `--ui-bg` (3.56:1 is the lowest, slot 3 on paper's
+  light page). Rules: the slots in order, never cycled; a slot belongs to its entity, so a filter
+  that hides a series leaves the others their colours; a seventh series is summed into "Other";
+  data that is a status takes the status tones instead, which reach 3:1 on `--ui-surface` only, so
+  a chart sits on a Card. Measured with a colour-vision simulation (distance in OKLab times 100,
+  for protan and deutan vision): neighbours in the order stand at least 10.5 apart, and so do all
+  pairs among 1 to 3 and among 4 to 6 (at least 11.7), but across the halves 2 and 4 stand 1.5
+  apart in light and 3 and 5 0.4 in dark. Neighbours are what a stack puts side by side; lines
+  cross, so Chart dashes the lines of tones 4 to 6 by itself. The dash follows the tone, not the
+  count of lines, because a filter must not change it. Tritan vision, much rarer, gets as low as
+  3.9 between 1 and 3: names, the reading and the table carry that, as they do for everyone.
+
+- **D116 A chart is one slider to read, and a table.** Chart draws lines or stacked bars from HTML
+  and one stretched svg; every position is a percentage, so nothing is measured, nothing redraws on
+  a resize and the text keeps its size (these percentages join the lengths of Skeleton as inline
+  style). The plot is one tab stop with `role="slider"`: its value is the category being read, its
+  `aria-valuetext` the category with every value. Arrow keys, the mouse and a finger move it, a drag
+  up or down still scrolls the page. The reading is remembered by the category's key, so a push that
+  moves the window does not move it; a category that leaves the window leaves the reading at that
+  end. Categories run left to right in every script. The bar being read stands in a frame, not on a
+  ground: success and warning bars measure 2.71 to 3:1 on light `--ui-surface-2`. The same numbers
+  stand below in a table inside a native `<details>`, because a screen reader on a touch screen may
+  not move a slider. Rejected: a tab stop per column (30 stops for a month) and `role="img"` around
+  controls, which hides them from assistive technology. The scale starts at 0, a missing value is a
+  gap, a value between two gaps a dot. While data refreshes the marks dim and the text does not. No
+  draw-in, no second axis, no pie. Sparkline shares the arithmetic and the tones and is the
+  opposite: one `role="img"` with a sentence, no hover, no tab stop. `just touch-probe` now measures
+  `summary` and `[role=slider]` too.
+
+- **D117 The server aggregates, the browser never sums a list.** The Dashboard recipe added up one
+  page of at most 100 orders and said so in a comment; a project that copies it shows a wrong
+  revenue from the 101st order on. The recipe now reads `ordersPerDay`, one live object read with a
+  row per calendar day (days without an order included, oldest first), and its tile, Sparkline and
+  chart share it. The window is 30 calendar days with today, before it was 30 times 24 hours back
+  from now. `patterns/showing-figures.md` says which figure takes which piece. The fake engine's
+  seeded rows now end at the page load instead of on 02.11.2026: since December "the last 30 days"
+  held only what the demo's ticker added.
+
+- **D118 The rows of a live table show where they went.** When the list changes and stays the same
+  list, Table slides its rows to their new places and fades a new one in, over `--ui-duration`. The
+  same list means: at least half of the longer one was kept and neither is over 50 rows (`moves.ts`);
+  a first load, another page and a filter that brings other rows swap at once. A removed row leaves
+  the DOM in the same tick, with no ghost of it to press or read out, and the others close the gap. A
+  selection that starts or ends moves no row, alone or together with a change of the rows, and
+  neither does another number of columns: both shift the table at once. For a swap Vue's transition
+  work is off (`:css`): its leave lays the page out once per removed row, and replacing 500 rows took
+  156 to 173 ms in Chromium and 1.5 s in Firefox on a busy machine, without it 22 to 56 ms. Table's
+  scroll box hides its vertical overflow, because a row that slides up starts below the shorter box.
+  Measured per frame in Chromium 159, Firefox 159 and WebKit 27.2, as a table and as cards: an
+  insert, a delete and a new order run in 162 to 247 ms and the page never widens; under reduced
+  motion every row stands at its place in the first frame. A change that starts above the screen
+  swaps at once: all three engines then scroll along and the row being read stays put. In WebKit a
+  table whose rows have slid once loses that (46 px, one row; not in card mode, not from the fade),
+  cause unknown. Why: rows change by a push from the server, and one that jumps makes the reader lose
+  the row or press the wrong one. Amends D32.
+
+- **D119 The line under the active tab is one line that slides.** It was a border on every tab,
+  transparent but for the active one; now it is one pseudo-element of the strip, placed by the
+  measured `offsetLeft` and `offsetWidth` of the active tab. It slides over `--ui-duration` when
+  `modelValue` changes and stands at once on the first render, for new items and for a new size, so
+  counts that arrive do not make it wander. No active tab, or a strip that is not shown yet, has no
+  line, and the next one does not slide in from the old place. It is a border, because forced colours
+  drop backgrounds: seen in black under forced colours, and under the tab in a scrolled strip at 390 px
+  in both writing directions (Chromium, Firefox). A second press half way turns it round where it is.
+
+- **D120 Dialog and Sheet leave faster than they come.** In over `--ui-duration`, out over
+  `--ui-duration-fast`, the step the token comment names for exits, through one custom property per
+  piece that every duration of the panel and its backdrop reads. Chromium shows the exit; Firefox 159
+  and WebKit 27.2 close at once, Sheet as well as Dialog. Measured in Chromium: gone 145 to 148 ms
+  after the press, frames around the 120 ms included; reopened while closing it turns round where it
+  is. Sheet keeps its column while it leaves (its parts fell into a row), and `base.css` cuts the
+  transition of `::backdrop` under reduced motion for every piece, so Dialog's own rule is gone: a
+  project that copies one of the two copies that rule along. A caller keeps what the panel shows for
+  `--ui-duration-fast` after the close. Amends D94.
+
+- **D121 A new step comes from the side it lies on.** After Continue the step's content travels in
+  from the end side by `--ui-space-4` with a fade, after Back from the start side, over
+  `--ui-duration`; mirrored under `dir="rtl"`. The attribute and not `:dir()`: Vite's build rewrites
+  that to `:lang()` with a list of languages, so a built page with `dir="rtl"` and `lang="en"` was
+  not mirrored; `ui-lint` fails it now (UL-015, amends D89). The old content is gone at once and the
+  slot keeps its element, so typed text and the focus on the panel stay. While it runs the panel
+  clips sideways: without the clip a stepper in a box without padding widens it by 16 px, with it by
+  0 (Chromium, Firefox, WebKit). The panel and not the form, whose sticky ActionBar reaches past its
+  edges on a phone. The rules of D86, D93, D94, D104 and D118 to D121 on what moves, for how long and
+  what never does stand in one place, `patterns/showing-a-change.md`. Amends D33.
+
+- **D122 What takes the pointer does not move itself on hover.** An interactive Card rose by
+  0.125rem while hovered, which took its lower edge away from under the pointer: with the pointer
+  half a pixel inside that edge and trembling sideways by 1 px for a second, Chromium counted 47
+  `pointerenter` events on the card; in its middle, and at the edge without the rise, 1. The card
+  keeps the stronger border and shadow and stays put, and StatusTile with `to` inherits it. A part
+  inside the hovered element may still move (an arrow in a link). Extends D104 from the
+  press to hover.
+
+- **D123 A copy answers on its own button.** CopyButton is the one way to copy a value. The outcome
+  stands where the press was, a check and "Copied" for 2 s or an alert and "Copy failed" until the
+  next press, and a status region beside the button says it to assistive technology, also inside a
+  modal dialog. A press empties that region first, and the empty text renders even where the browser
+  has no clipboard and refuses at once, so a second failure is said again. The name stays the label
+  in every state. The three texts share one grid cell, so the button has the width of the widest in
+  every state (measured in Chromium: the same box at rest and copied in both sizes); that is why
+  the short failure text is short in both languages. A press gives the write a number, and a write
+  that settles after a newer press, another value or the unmount says and emits nothing. No toast, which would answer one press twice and far from it, and
+  no `execCommand` fallback, which is deprecated: the value stays selectable beside the button. The
+  API key dialog drops its own timer, counter and toast for it. Amends D60.
+
+- **D124 Three more mechanical rules, and a copy brings its tokens.** `UL-008`: a `var(--ui-x)`
+  without a fallback that no file under the linted directories declares or names; CSS drops such a
+  declaration without a word, so a current piece in a project with older tokens lost its pressed
+  ground or its loading delay while every check said clean. It reads `tokens.css`, `base.css` and the
+  presets too, and is off where no `tokens.css` is linted. `UL-009`: a hovered, focused, pressed,
+  selected or current element changes no font weight, font size, letter spacing, padding, margin or
+  border width, because its neighbours move with it, and a hovered one does not move itself (D122).
+  Its parts and pseudo-elements may; a rule with `clip` or `clip-path` is a skip link that appears,
+  and so is one that turns absolute, fixed or static, whose box may change. `UL-014`: a transition
+  does not name `all`, and motion takes its time from a token; delay properties, infinite
+  animations and times up to 1 ms (the reduced-motion cut) pass, and so does an `animation-duration`
+  that stands alone in a style block with an infinite animation (a slower spinner). Run over the
+  copies in other projects on one machine, the three found the old Card rise, bold selected tabs
+  and rows, a misspelt weight token and literal times, and nothing that was in order.
+  `copy-piece` stage 02 now brings over every token the copied files read and the project lacks. A
+  target project gets the rules with its next copy of `ui-lint.ts`. Amends D47, D89.
+
+- **D125 What a look may change.** Presets that only swapped colours left every project with the same
+  silhouette. New tokens, each defaulting to what was there, so neutral, paper and slate look as
+  before: `--ui-primary*` and `--ui-radius-button` (the primary Button apart from the accent),
+  `--ui-nav*` (sidebar and phone bar on a ground of their own), `--ui-font-display`,
+  `--ui-weight-display`, `--ui-tracking-display` (h1 to h4 and `.ui-display`), `--ui-text-3xl`,
+  `--ui-chart`. Amends D36: a preset may give the primary Button and the current nav item a colour
+  that is not the accent; the accent stays for links, state and focus. Amends D7: five more presets
+  ship, `soft` (adapted from UI Stacks, MIT), `ledger`, `signal`, `harbour`, `orchard`.
+
+- **D126 A look is a preset with its recipes.** `patterns/choosing-a-look.md` pairs each preset with a
+  BrandPanel pattern, a start page and a list; `demo/src/looks.ts` feeds the same pairs to the demo's
+  Looks page and a test keeps the two in step. Start pages differ in composition, not only in
+  colour: `Dashboard` (equal tiles), `FigureDashboard` (one number, no cards), `MosaicDashboard`
+  (unlike tiles with one lead). `Directory` is the list for records known by name. LoginPage gets an
+  `aside` slot instead of a second login recipe (P2, one way per job). One project still has one
+  look (P3). Charts are drawn by hand (`TrendChart`, `BarList`, `ProgressRing`): no dependency (D3).
+
+- **D127 A brand is blended, not copied.** `scripts/brand/` turns a brand sheet (`brand.json`: colours
+  by role, faces, shape) into a preset and a `DESIGN.md`. The closest shipped look keeps the
+  structure (lightness of each ground, distance of text, which parts are dark), the brand gives hue,
+  marks, faces and shape; three blends say how much (`accent`, `balanced`, `brand`). The primary
+  Button carries the brand colour exactly and its text adapts; links use the second brand colour when
+  only that one is readable; a red brand's Button turns near-black, or every action would look like
+  Delete, unless `redPrimary` says otherwise; reds never tint large grounds. The result is refused
+  unless every pair of `contrast.ts` passes in both themes (P7). `extract.ts` drafts the sheet from
+  computed styles; an agent looks, a human confirms (`workbooks/derive-brand/`). `brands/` is ignored
+  by git (D82). Presets stay the only place a brand appears: no component knows one (P4).
+
+- **D128 Looks differ in structure.** A design review found eight colourings of one skeleton. AppShell
+  gets `layout` (`bar`, `sidebar`, `top`, `tiles`), a prop because it is chosen once per application;
+  how a Table is drawn (`--ui-table-*`: box or rules, header ground, stripes, text, least row height)
+  and the PageHeader's band and rule (`--ui-header-*`) are tokens, so a preset carries them (P4) and a
+  derived brand inherits them from its look. Defaults draw what was there. `--ui-info*` separates
+  "in progress" from the accent, which also marks selection: Badge `accent` and Banner `info` read it.
+  `ledger`, `signal`, `harbour` and `orchard` use all of it. Tablets and phones keep one layout. The
+  demo shows every look as a whole application at `/app/<preset>/`, which the Looks page uses as
+  live thumbnails, and seeds its rows up to today (tests keep the fixed date).
+
+## The makeover (29.12.2026)
+
+### Looks, motion and paper
+
+- **D129 A piece picks a token by what it means, never by the colour that fits.** `--ui-surface-2`
+  is the ground under the pointer, `--ui-selected` a chosen row, `--ui-current` what is on inside a
+  control, `--ui-accent` the mark of what is on, `--ui-link` a word one can press, `--ui-primary`
+  the one main Button, `--ui-info` work in progress, `--ui-raised` whatever floats over the page.
+  Several of them hold one colour by default, and a look parts them: `orchard` presses in plum and
+  marks a choice in green. Danger is two tokens, `--ui-danger` for text and marks and
+  `--ui-danger-fill` for the filled Button, because a red that can be read on a dark ground is too
+  pale to fill one; `--ui-danger-hover` and `--ui-danger-active` are gone. `ui/tokens.md` says what
+  each token is for, and `scripts/tokens.test.ts` fails when one is missing there. Amends D36, D104.
+
+- **D130 A look brings its own states and chart colours, and no control too low for a finger.** A
+  preset is one `:root` block; `just contrast` refuses a token under a density or a media query,
+  because the look would then be another one than the measured one. It also refuses a preset without
+  one of the tokens in `required` of `scripts/contrast-core.ts`: the raised ground, the marks of the
+  states, the chart colours. `scripts/contrast.test.ts` keeps neighbouring chart slots, 1 to 3 and 4
+  to 6 at least 0.1 apart in OKLab, also for red-green blind eyes. A look that wants lower controls
+  writes `max(<height>, var(--ui-touch-floor))`, so they are low for a mouse alone. The floor is 44
+  px and not a rem, so it stays when somebody makes the text smaller. No look sets `--ui-touch-*` or
+  `--ui-field-text-min` (`scripts/tokens.test.ts`). Amends D84, D115.
+
+- **D131 A part that is dark by day says so.** The top bar, the navigation, a banner or the head of
+  a table may be dark on a light page. The preset then sets `--ui-<part>-scheme: dark`, and what
+  stands on the part takes its colours of the night by itself. This needs a browser that reads
+  `light-dark()`. Vite's default targets take the function apart into values that are settled once
+  on `<html>`, and the text on such a part becomes dark on dark, only in the built page.
+  `build.cssTarget` therefore names Chrome and Edge 123, Firefox 125 and Safari 17.5, here and in
+  the template of a project; a project with a build of its own needs the same line
+  (`patterns/adding-to-an-app-that-exists.md`). `scripts/build.test.ts` reads what the build makes
+  of the tokens. Amends D125.
+
+- **D132 Two looks differ in where things stand, not only in colour.** `just look-distance` opens
+  six screens of the starter application in each look, all in one typeface, and fails when less than
+  34 % of what is drawn stands at another place or in another size. A high number says "not the
+  same", not "good", and the run is local. Structure comes from tokens that name a form
+  (`--ui-card-box`, `--ui-page-blocks`, `--ui-header-place`, `--ui-segments`), which the pieces read
+  with `@container style()`; no piece knows the name of a look. Where the markup differs, the page
+  recipe takes a prop (`arrange`, `pictures`), and `demo/src/looks.ts` says which look passes it.
+  Two looks may share a recipe, never the arrangement of the start page. A preset derived from a
+  brand takes over what its look sets, except hex colours and what the brand decides
+  (`scripts/brand/preset.ts`). Amends D126, D127, D128.
+
+- **D133 One number says how far a look moves.** Distances and scales are multiples of
+  `--ui-motion`: 1 is the usual way, the looks set 0.5 to 1.25, and `ui/base.css` sets 0 for reduced
+  motion. Then nothing travels, and fades keep their time, so that a panel does not jump into the
+  page. A person can choose in the application, `data-motion="reduced"` or `"full"` on `<html>`, the
+  only element where the number may be set, because the other tokens of motion are computed there.
+  The shared movements are classes in `ui/motion.css`; a piece uses them and writes no second
+  transition beside them. `--ui-duration-slow` is back, 320 ms for what crosses the screen, a Sheet
+  or a Dialog on a phone. Dialog and Sheet leave with their movement in every browser, because
+  `ui/modal.ts` closes the element only when the movement has ended. A new step comes in by
+  `--ui-travel-lg`. Amends D86, D94, D120, D121.
+
+- **D134 Every look ships its own letters.** `ui/fonts/<look>.css` declares the faces, the files lie
+  beside it with their licence, all under the SIL Open Font License, and the preset names the
+  families, so it stays tokens only. The order of import is `tokens.css`, `base.css`, `motion.css`,
+  `fonts/<look>.css`, `presets/<look>.css`. A new face gets `font-display: swap` and its Latin file
+  last, because both files hold the space and the later rule wins. A face for running text also gets
+  a local fallback as wide as itself, so that the text keeps its place when the file arrives.
+  Combining marks without places for them are cut out of the Latin file; with them the browser
+  builds a letter such as "ś" from two signs. `scripts/fonts.test.ts` checks files, licences, order
+  and names, and `patterns/choosing-a-look.md` has the steps. Amends D7.
+
+- **D135 Icons have Lucide's own names, and one meaning has one icon.** `ui/Icon/icons.ts` is a
+  choice from Lucide 1.96.0; `ui/Icon/LICENSE` is copied along. `ui/Icon/names.ts` says what each
+  icon stands for, and a test keeps drawings, meanings and card in step, so a new icon comes with a
+  meaning that no other one has. Former names still draw (`aliases`), so older copies keep working;
+  a test refuses them in this repository. The size comes from `--ui-icon-sm`, `--ui-icon-md` and
+  `--ui-icon-lg` (16, 20 and 24 px unless a look sets others) and no longer from the font size,
+  which gave many sizes on one page. A part with small text sets `--ui-icon-md: var(--ui-icon-sm)`.
+  Nobody sets a stroke by hand: the line goes from 1.75 px at 24 px to 1.46 px at 16 px, because one
+  width fills the gaps of a small cog and one that shrinks with the icon looks pale. Amends D43.
+
+- **D136 On paper stands the page alone, and each piece sees to its own part.** People hand on an
+  invoice as a PDF, and the browser printed the application around it. AppShell now prints its page
+  and nothing of the frame. A piece hides in an `@media print` block of its own what can only be
+  pressed and keeps what can be read, so a page writes print rules for its own layout only. The rule
+  has to be as strong as the one for the screen, or that one wins. Paper is light whatever the theme
+  was (`ui/tokens.css`). A printed list names its search and its filters, Panes print every pane
+  whole, and PageViewer with `main` prints the document instead of the page. No row of a Table is
+  torn between two sheets, the names of the columns stand on every sheet, and the sum stands once at
+  the end, because a sum under half of its rows is a wrong one. `scripts/tokens.test.ts` checks the
+  main cases.
+
+### Controls, forms and what opens
+
+- **D137 What several pieces do alike is a module, `ui/<name>.ts` with a card.** `place` puts a
+  panel beside its anchor and keeps it on the screen, `modal` opens every `<dialog>` and holds the
+  only `showModal()`, `focus` finds the next place when the focused element goes, `submit` sends a
+  call once and words its failure, `drag` lifts and drops, `now` is the one clock, `listbox` has the
+  keys of a list. A control takes its box and its states from `useControl` and `field.css` in
+  `ui/Field/`, a typed number comes from `useTypedAmount` (`ui/amount.ts`), an open list from
+  `useOptions` (`ui/OptionList/`); Dialog and Sheet share `ui/Dialog/DialogFrame.vue`. A new piece
+  takes these. The module knows the behaviour, the piece says what is particular to it: `drag` knows
+  fingers and keys, Board says what a place is. The cards stand in the group Modules of `INDEX.md`.
+  Extends D51, D113.
+
+- **D138 The native element does the work, only the drawing is ours.** Checkbox, RadioGroup and
+  Slider are native inputs drawn by us, Chart is read through an `<input type="range">`, Dialog and
+  Sheet are a `<dialog>`. The platform then brings keys, touch, the form and the screen reader. We
+  build a control only where the platform has none that does the job: a choice with a search
+  (Combobox), several values (TokenField), a day, a time or an amount that is typed (D139). The open
+  list of Select is drawn for a mouse alone. Phones, and browsers that cannot style it, show the
+  list of the system, one line for each option without icons, so an icon never carries the choice
+  alone. A page writes no bare `<input>` but the hidden one for a file, because it would miss the
+  height for a finger and the words for what is wrong. Amends D9.
+
+- **D139 Days, times and numbers are typed as text.** DateField, TimeField, NumberField and
+  MoneyInput read what people write ("28.12.", "9 pm", "1.234,50", "45+44.25") and write it out in
+  the language of the page. `<input type="date">` and `type="number"` follow the language of the
+  browser instead, and the wheel of a mouse changes a number unseen. `Input` therefore takes text,
+  email, password, search, url and tel only. A day is the text `yyyy-MM-dd` and a time `HH:mm`,
+  never a `Date`, which is another day further west; a moment stays an ISO string or a `Date`. Money
+  is a whole number of the smallest unit of its currency. `ui/dates.ts` counts with days and
+  `ui/amount.ts` reads amounts, also for a field of your own. The X in a field and minus and plus in
+  NumberField are no stops of the Tab key, because a key does the same. Amends D9, D20.
+
+- **D140 The Field says what is wrong with a control, and not while somebody types.** The browser
+  does the checking, and `ui/Field/validity.ts` holds the words and the moment for `Field`,
+  `useSubmit` and `useLiveForm`: when the form is sent, and when somebody leaves a field they
+  changed. A rule about a text that only the piece or the page knows goes through `useRefusal`
+  (`ui/Field/field.ts`). The browser keeps one sentence for each control, so a direct
+  `setCustomValidity` would overwrite another rule. An `error` from the page says something and does
+  not hold the form back, because only the server knows whether the value is right by now. Outside a
+  Field a wrong control has just a red line, so a control in a table row gets a Field with
+  `hide-label`, too. A Field around several controls that answer one question carries `group`
+  (`UL-023`). Amends D95.
+
+- **D141 The model decides what a control shows, and no entry is guessed, cut or lost.** A value
+  that the options do not hold is shown as itself, never as the first option; `selected` gives it a
+  label. A control goes back to its model when the page keeps the old value, and when its form is
+  reset. A text that cannot be read or found stays as it was typed, and the form is not sent.
+  Meanwhile the model is `null` (DateField, TimeField, NumberField, MoneyInput) or keeps its last
+  good value (Combobox, TokenField). A half typed name in a Combobox gave way to the customer chosen
+  before, and the order went there. `limit` on Input and Textarea counts and refuses, because
+  `maxlength` cuts a pasted text without a word. `create` lets a Combobox make an entry that is
+  missing, and several values are a TokenField. Amends D114.
+
+- **D142 What is off says why.** The pieces have a place for the reason: `reason` on Button and
+  SplitButton, `hint` on an entry of Menu, `note` on an option of a list, `description` on Checkbox,
+  RadioGroup and Switch, and `blocked` of Calendar, DateField and TimeField answers with the
+  sentence and not with `true`. Tabs has none: leave out a tab that nobody can open. A Button with a
+  `reason` stays in the tab order and shows it on hover, on focus and on a press, by a finger, too
+  (`press="show"` of Tooltip). The arrow keys of a Menu reach an entry that is off. In Checkbox,
+  RadioGroup and Switch the box fades and the words do not, because the reason has to be readable.
+  Off is only what the person cannot bring about here; a submit is never off because a field is
+  wrong (D96). Amends D90, D91.
+
+- **D143 A press acts once, and the last press counts.** The rest of a press does nothing to what
+  came into its place. Button drops the repeats of a held Enter, `swallowRest` (`ui/modal.ts`) the
+  second half of a double click on something that opened or closed, and `useSteady` (`ui/steady.ts`)
+  every press in the 500 ms after one action took the place of another. Of several presses or
+  searches the newest counts, however late an older answer comes (Switch, `useOptions`, CopyButton).
+  An answer about a record or an opening that is gone changes nothing (`useLiveForm`, `useModal`).
+  Enter and Tab before the answer of a search wait for it, so what a key does does not depend on the
+  speed of the server. A dialog takes no press while it fades out. Amends D91, D94, D120.
+
+- **D144 The answer to a press stands where the press was.** `useSubmit` (`ui/submit.ts`) gives the
+  Button `loading` and then `done`: a tick in place of the words for 1.5 s, with the same width and
+  the focus where it was. A refusal is a sentence from `errorText`, at its field, else beside the
+  button, above the actions of a Dialog or Sheet (`error`), or under the Switch (`save`). A toast is
+  for work that ends elsewhere and for a change with a way back. The fields of a form on a page stay
+  open while it saves, and what is typed meanwhile is the next change. The body of a Dialog or Sheet
+  is `inert` while it is `busy`, because it closes with the answer and the text would be lost.
+  CopyButton shows the same tick for 2 s at the width of its own label; only its refusal, which is
+  always in words, may be wider. Amends D91, D123.
+
+- **D145 A lost answer claims nothing, and no wait is endless.** A call whose answer is lost may
+  have arrived. So the sentence says that the server did not answer, not that the call failed, and a
+  second try must not make a second order. `useSubmit` hands its call a function `once(content,
+  make)`: the same content sent again gets the same Idempotency-Key, and changed content a new one.
+  A form that creates something uses it (`NewOrder.vue`, `NewCustomer.vue`). Many calls behind one
+  press are one step (`together` in `ui/undo.ts`): all happen or none. A wait has an end, after
+  which the piece goes on without the answer: a read of the session is asked again after 10 s, a
+  sign-in gives up after 30 s (`ui/session.ts`), and 10 s after its call a Switch shows what the
+  page says, not what was pressed. Where a long wait is right, as for an upload or an answer of the
+  agent, the person can stop it.
+
+- **D146 What can be taken back asks nothing, and what cannot asks in the page.** A change with a
+  way back runs at once through `change({ text, do, undo })` of `ui/undo.ts`, which offers Undo in a
+  toast for 10 s and on Ctrl or Cmd and Z. A question that comes every time is not read. Where the
+  server answers a token, `undo` hands that back, because only the server knows what the call did.
+  Discard in a DetailForm has its Undo in the bar. Before something final `useConfirm`
+  (`ui/Dialog/confirm.ts`) names the act and the object, waits for the call and shows why it was
+  refused; afterwards the history is cleared, so that no older undo asks for a row that is gone.
+  Typed text is not lost without a question: a Dialog or Sheet asks in the place of its actions, and
+  leaving a page asks in `LeaveDialog` with "Save and leave". `window.confirm` is only the fallback
+  of `useLeaveGuard`. Amends D96.
+
+- **D147 What an application has once stands in its root.** The Toast host, `provideUndo()` and
+  ShortcutSheet belong there, as in `demo/src/samples/SampleRoot.vue`. A page calls `toast()`,
+  `useUndo()` and `useShortcuts()` and sets up no second one, because two histories would answer the
+  same key. Undo is offered in one toast at a time: three of them would take back in the wrong
+  order. The history keeps the last fifty steps and belongs to one person; `clear()` empties it when
+  another one signs in. Ctrl or Cmd and Z in a field stays the browser's as long as the field has
+  something to take back. A page that also has to work without such a root, as WatchDashboard does,
+  brings a history only when it finds none.
+
+- **D148 A shortcut belongs to what is open and in reach.** Every shortcut is registered in
+  `ui/shortcuts.ts`, and ShortcutSheet lists those, so what is shown is what works. Nothing answers
+  in a dialog that is closed or on its way out, under an open modal dialog, in a part that is
+  `inert`, or when the element named in `scope` or `within` is not on the page. A single letter does
+  nothing behind an open panel or while somebody types. A key counts by the letter it writes; its
+  place on the keyboard counts only where a layout writes no Latin letter. Two registrations of one
+  key are allowed: the inner scope wins, then the later one. Single letters can be turned off in the
+  list (WCAG 2.2, 2.1.4). A Button that has a key says so with `aria-keyshortcuts`, but not for a
+  pair such as "g o", which the attribute cannot express.
+
+- **D149 Nothing moves under a hand, and only a press sets a mark travelling.** An open panel keeps
+  the side it took (`ui/place.ts`), a Dialog keeps its upper edge and grows downwards
+  (`ui/Dialog/place.ts`), a line under a field waits until the press has landed (`afterPress`,
+  `ui/Field/validity.ts`), and a name between two arrows keeps the room of the longest one
+  (PeriodPicker). The mark of a choice travels for the person who pressed: RadioGroup,
+  SegmentedControl, Tabs, the months of Calendar. What an arrow key changes, and what a push
+  changes, stands there at once, because the eye follows the focus and nobody waits for the other.
+  Under a press the words of Button, Tabs and NavList go down by 1 px together with the colour, and
+  under reduced motion not at all; the box stays, so the click is not lost at its edge (`UL-017`).
+  Amends D104, D119.
+
+- **D150 What opens takes the focus by one rule and stays at its trigger.** `firstStop`
+  (`ui/focus.ts`) gives the focus in Dialog, Sheet and Popover to the first control that is not the
+  X. Where that is a text field on a touch screen, the box itself takes it, because the keyboard
+  would cover what just opened; `autofocus` overrules both. A panel that fits on neither side lies
+  over its trigger where both sides have less than 16rem; a list under a field that somebody types
+  in never does. A Popover does not turn into a Sheet on a phone, because Menu and every filter
+  stand on it and would bring Sheet along. The piece takes a Sheet itself where the content is long:
+  RangePicker, NotificationInbox, and a list with a search or more than 7 options, for which
+  `useSheet` decides while it is closed. The code that places a panel is `ui/place.ts` now. Amends
+  D51, D90.
+
+- **D151 What goes away hands the focus on.** Without it the browser puts the focus on the body, and
+  the next Tab begins at the top of the page. `ui/focus.ts` has a function for each case:
+  `rememberFocus` for a row or a chip that is deleted, `useKeptFocus` for a control that goes inside
+  a piece, such as Retry, and `handFocusOn` for a notice that takes itself away. The focus goes to
+  what stands in the place now, else to the same control of the neighbour, never to a control for
+  something else, where the next Enter would do what nobody meant. On a touch screen it passes over
+  text fields, whose keyboard would cover the page. Only what a person opened takes the focus; a
+  card, a pane or a dock that appears by itself does not.
+
+- **D152 Loud is the exception, and a state looks the same wherever it stands.** In a list the usual
+  case is plain text, and only what somebody has to see gets a ground: `plain` on Badge, or no Badge
+  at all. "Active" on nearly every row says nothing. The tones mean the same everywhere: `warning`
+  waits for a person, `danger` is late or wrong, `info` is in progress. An application keeps icon,
+  tone and word of each state in one table, as the `marks.ts` of the samples, and no view has a list
+  of its own. What destroys is `danger-quiet` where it stands on the page, and the filled `danger`
+  stands in the Dialog or the card that asks. Red means wrong or destroying, so the star of a
+  required Field is muted: six red stars on a fresh form look like six errors. A Toast without a
+  tone has no mark. Extends D128, which parted `info` from the accent.
+
+- **D153 The newest toast is always seen, and what waits is counted.** Three toasts with Undo hid
+  everything that came after them. `ui/Toast/toast.ts` shows the newest, then errors, then the
+  others, newer ones first: three on a screen, two on a phone, fewer where they would take more than
+  60 % of its height. The rest keeps its time and stands as a number above them. A toast that is
+  busy, warns, fails or has an action stays until it is closed, unless it is given a `duration`; any
+  other stays 70 ms for each character, 5 s at least. Work that goes on has a `key`, and its end
+  speaks in the same toast; the same words twice are one toast with a count. The host moves into the
+  open modal dialog, because the page around one is inert, so every modal opens through `useModal`.
+  A page with something of its own at the bottom sets `--ui-toast-lift` on `<html>`. Amends D93.
+
+- **D154 What the application says unasked moves nothing and takes no focus.** UpdateHint is a
+  Button in the top bar and not a bar over the page, which pushed the work down for the least urgent
+  message; only a build that the server no longer serves gets a banner (`outdated` of
+  ConnectionBanner). WhatsNew is a panel in the lower corner and not a dialog, which one Enter of
+  somebody typing closed for good. Where the application says which notification waits for an answer
+  (`needsYou`), the bell counts those and shows other news as a dot. Before a reload UpdateHint asks
+  the page by `beforeunload`, as the browser does, so every form with a leave guard and every
+  running upload answers for itself. ImpersonationBanner stays, but it is no warning: acting as
+  somebody else is a mode, in the primary colour, and `data-stays` keeps it on the screen. Amends
+  D59, D62, D63, D64.
+
+- **D155 The palette finds everything that has a name, and starts nothing by accident.**
+  CommandPalette takes the kinds of records (`groups`), the same `nav` as AppShell, the
+  application's `commands`, and by itself what the open page has bound for the agent, called what
+  the Button for it says. `otherwise` offers what to do with a text that nothing matches. A result
+  is a link with a `to` where it can be one, so it also opens in a new tab. The list is replaced
+  once for each text, when all groups have answered or after 250 ms if some have, and what comes
+  later stands below, so that no result slides away under the finger. A command that is `mutating`
+  is first only when its whole name was typed, and one with `danger` asks for a second Enter,
+  because whoever looks for a person has quickly typed the beginning of a command. Amends D68.
+
+### Lists, records, figures and the agent
+
+- **D156 A piece goes by the width of its own box, not of the screen.** It chooses its form with a
+  container query or a ResizeObserver, in rem, and `ui/fit.ts` counts what a row has room for. So
+  the same list is right in a drawer, beside an open record, in a frame and with text at twice its
+  size. AppShell does it, too (`ui/AppShell/size.ts`). What has no room goes behind "More", into a
+  second line, or away as a whole. Only what lies over the page asks the screen: Dialog, Sheet,
+  Toast, the panels of the pickers. Still by the screen today are the rows of Field, DetailForm and
+  RecurrenceField, the name column of Lanes and LoadGrid, ActionBar, and the grids of Dashboard,
+  DetailPage, Directory and WatchDashboard. Whoever works on one of these takes it over. Amends D92.
+
+- **D157 The shell folds what has no room, and a form begins where its list began.** AppShell has
+  tabs up to 48rem of its own width: three to five of at least 4rem each, the last one More when
+  areas are left over. In `bar` and `sidebar` the names stand under icons up to 64rem; above that
+  there is a column, which a person can fold. What belongs to the person, such as theme, language
+  and sign-out, is in `account` and not a row of icons in the bar. PageHeader takes `actions` as
+  data, because a menu can only fold what it knows: the primary one folds last, one with `danger` is
+  always in the menu. Its `loading` may name the part that is still on its way. A `content` page
+  begins at the same edge as a `page` and is narrower at its end alone, so that nothing jumps from a
+  list to its form; only in a bare shell it stands in the middle (`ui/Page/Page.vue`). Amends D92,
+  D107, D128.
+
+- **D158 A failed read takes nothing away and is never called empty.** What was read stays while it
+  is read again, and when that fails. The reason stands beside it with a Retry that is busy, not
+  gone, while it tries (`useFailure`, `ui/failure.ts`). There is no Retry where asking again changes
+  nothing: `not_found`, `forbidden`. Placeholders are for the first read alone, and a result fades
+  in only over a placeholder that somebody saw. Where nothing is there, `kind` of EmptyState says
+  why: first-use, all-clear, filtered, no-access, failed or not-found. "No orders yet" after a
+  failed read is a wrong statement about the data. Amends D97.
+
+- **D159 What somebody typed belongs to its record.** The router keeps a page when only the record
+  changes, and a pane shows one record after the other. A piece that keeps what somebody wrote,
+  chose or read is therefore told whose it is: `record` of DescriptionList, `draftKey` of Composer,
+  `placeKey` of MessageList, `conversationId` of AgentDock, `of` of ItemList, LineItems and a pane
+  of Panes. Others get a `:key` with the id: DecisionCard, WorkflowStatus, ValuePicker, FileUpload,
+  Figure. Nothing typed for one record is sent for another, and a draft in DescriptionList or
+  Composer is there again on the way back. A new piece with a field or a mark of its own needs such
+  a prop, or its card asks for the `:key`.
+
+- **D160 What others add waits while somebody reads.** ItemList and Activity with the newest first
+  keep new rows behind "2 new" while the pointer or the focus is in the list or it is scrolled down,
+  NotificationInbox as long as it is open. MessageList keeps the line that is being read in its
+  place. What the person did comes in at once: `useSubmit`, `useUndo` and `useDrag` run a call
+  inside `own()` (`ui/changed.ts`), and ItemList asks `isOwn()`. Table and Board hold nothing back;
+  there the rows slide (D118). A bar or a notice takes a place that is there already, so that it
+  moves no row.
+
+- **D161 One value saves itself, several have a Save.** A value changed where it stands (`edit` in
+  DescriptionList, ValuePicker, a Switch with `save`) is saved with the choice or when the field is
+  left, and a refusal is said there. Values that belong together are a form with one Save (LiveForm,
+  DetailForm). A page never has one Save for all of it (`patterns/building-a-settings-page.md`). The
+  Button that goes on is never off because something is missing: Stepper asks `check` and `run` of a
+  step and opens the step of a refused field, and a delete that wants the name typed answers at the
+  field. `canContinue` and `blocked` of Stepper are gone. Amends D33, D96.
+
+- **D162 A list stands in its address.** Search, filters, order, page, period, tab and the open
+  record are read from and written to the query by one module, `useAddress` in `ui/address.ts`. Two
+  pieces that wrote by themselves in one tick lost one of the changes. The usual value is left out.
+  Opening a record is a step in the history; a filter, an order and going on to the next record
+  replace it, or five ticks would be five times Back. The page of a record leads back to the list as
+  it was left and on to its neighbours (`ui/way.ts`, RecordNav). What only the person prefers, such
+  as columns, widths and the folded navigation, stays in localStorage. Saved views are left out on
+  purpose: tabs and the address cover "send me this list", and shared ones need a table and rights
+  on the server. Amends D32.
+
+- **D163 A narrow row takes two lines, and a record opens beside its list.** Below 34rem of its own
+  width Table shows the name left, the figure right and the rest muted under them; it does not turn
+  into cards, and a matrix keeps its columns (`narrow="columns"`). The bar for ticked rows
+  (`ui/Table/SelectionBar.vue`) lies in the place of the toolbar, on a phone or without a toolbar at
+  the lower edge, so that ticking moves no row. DetailDrawer with the slot `list` puts the record
+  beside the list from 56rem on; below that it lies over the list. Panes is for work that goes on in
+  both at once, such as a mailbox; at a medium width its side pane takes the place of the list. The
+  head of a table always sticks, `stickyHeader` is gone. Amends D32, D88, D97.
+
+- **D164 What is moved by hand goes through one module, and a limit only warns.** `useDrag` in
+  `ui/drag.ts` serves Board, Tree, LineItems, LoadGrid, Lanes and ColumnsPicker: the mouse after 4
+  px, a finger after resting 400 ms or at once on a grip, the keys with Space. Each move can also be
+  made from a menu or a dialog (WCAG 2.2, 2.5.7). The thing stands at its new place at once and goes
+  back with the reason when it is refused. Undo belongs to the application, which calls
+  `provideUndo()`. Too much is shown and allowed (`limit` of a Board column, a load over capacity, a
+  broken link in Lanes), because a plan is wrong for a while as somebody works on it; only `refuse`
+  or the server says no, and `bars` of Board says why a card may not go there. A component for
+  sortable lists is left out: `ui/drag.demo.vue` shows one. Amends D67.
+
+- **D165 Long lists are drawn whole.** Nothing is virtualised, because find in page, marking text
+  over several rows, printing and the place of the reader would break. The cards say how far that
+  carries, measured in Chromium: Table about 500 rows, MessageList 1,000 messages in 199 ms with a
+  development build, Tree 1,000 rows in 160 ms, Board 60 frames per second with 200 cards, CellGrid
+  500 cells at most. Beyond that a list has pages. What keeps it fast: a row that did not change is
+  not drawn again (`v-memo`), the rows of a table with more than 50 do not slide
+  (`ui/Table/moves.ts`), and from 200 rows on the controls of a Tree row are made when it is seen.
+  The one exception is Lanes: from 40 rows on it leaves out the bars of rows more than 600 px out of
+  sight (`ui/blocks/Lanes/far.ts`).
+
+- **D166 Not known is said, and no number is rounded into another one.** A figure takes `null` and
+  says "Not known yet" (`ui.notKnown`) or why (`missing`). 0 is drawn as 0, the unknown is dashed or
+  a gap. A sum that lacks a part is not filled up: Chart says "Incomplete", ShareBar and BarList say
+  it is not known, LineItems says how many lines count nothing. Percentages are rounded together so
+  that they make 100, and near the ends they read "<1%", ">99%" and ">100%"
+  (`ui/ShareBar/shares.ts`). BarList shows shares only of a `total` that the page passes, because
+  the listed rows are often not all of them. The number always stands as text; the drawing repeats
+  it and is hidden from a screen reader or named with the same values.
+
+- **D167 There is one chart, and it is read above the plot.** Chart draws lines, areas, steps and
+  bars, above and below zero. TrendChart is gone, because two pieces drew the same thing. A
+  comparison is `compare` of a series and always grey (`--ui-chart-quiet`). The values that are read
+  stand above the plot, at rest the latest ones, because a tip over the plot covered most of it on a
+  phone. The plot is a native `<input type="range">`, which brings keys, touch and screen readers; a
+  `div` with `role="slider"` gave none of that to a finger. 0 is on the scale except with `fit`. The
+  table with the same numbers stands in a Disclosure. Beside a single number stands a grey Sparkline
+  with only its latest value in colour. There is still no second axis, no pie and no chart library.
+  Amends D115, D116, D126.
+
+- **D168 The agent works inside the open dialog, and the press on the page is the yes.** Ring,
+  pointer and line are a manual popover that moves into the open modal dialog (`ui/agent/layer.ts`),
+  because a dialog makes everything outside it inert whatever its z-index. Targets are looked for
+  there first. Before a change AgentCursor stops at the real button and says what it does, and the
+  person presses that button; there is no second one for it. Only what no key can press, such as a
+  row, is answered in the line. A step counts as done only when something happened
+  (`ui/agent/refusal.ts`). Tour shows and AgentCursor does, from one plan, and both work without a
+  chat. A plan written by hand is allowed for the first use of a page and for a demonstration.
+  Amends D25, D28, D52, D108.
+
+- **D169 In the dock a question goes to the top, and its answer grows below it.** The text stands
+  still while it is read, and the list no longer follows its end. Stop stands where Send was while
+  the agent answers, and the field stays open: what is sent with Enter meanwhile waits and goes out
+  after the answer, but not after one that failed or asks for a yes. The steps of an answer stand in
+  a Disclosure, which opens by itself when one fails, unless the person closed it. What the agent
+  may do with a question is `modes`, in words beside the field. In a request for approval both
+  Buttons carry the name of the call in `data-action`; a drive plan still can press neither, because
+  everything inside `data-agent-ui` is out of its reach (D108). Amends D98, D110, D111.
+
+- **D170 A yes belongs to what was on the screen.** Between reading and pressing, a colleague or a
+  push may change the record. The press then approves something nobody read. So an answer carries
+  what it was given for, and the server refuses it with that reason when it is no longer so. The
+  samples do this: an approval in `demo/src/samples/documents/` sends the version that was read
+  (`newerVersion`), the confirmation of an order in `erp` the days that were offered (`offerGone`)
+  and a count the stock it began from (`booksMoved`), the desk in `agents` the payments of the
+  request (`otherLines`). DecisionCard takes no press for half a second after one of its `values`
+  has changed (`ui/steady.ts`). An amount in the words of a Button comes from the same field as the
+  one in the card, or the two could differ.
+
+- **D171 After a decision the next one opens, and a second press decides nothing.** Where people
+  answer one thing after the other, the next record takes the place of the answered one. The focus
+  goes to its title or its row, never to the button that decides: the second half of a double click
+  or a second Enter must not approve what nobody has read. Panes moves the focus by itself when the
+  record named in `of` changes, and for 400 ms does nothing with the second half of a double press.
+  A key may approve what a colleague asks for, as A does in the samples erp and documents, never
+  what an agent asks for: the desk in `demo/src/samples/agents/desk/` has none, as the dock has none
+  (D111). No sample has an "approve all" for requests, on purpose.
+
+### The collection, the site and the sample applications
+
+- **D172 The card is data, and tests hold it against the code.** For a piece `just index` fails
+  without `line` (at most 110 characters), `group`, "When to use it", "Use something else when" and
+  "Load", on an alternative that links no card, and on a law without a note in
+  `knowledge/laws-of-ux/`. `scripts/contract.test.ts` fails when the card lacks a prop, event or
+  slot of the code or names one that is gone, and when `uses` lacks a piece the code imports.
+  `readContract` in `scripts/contract.ts` is the one reader: the site, the published files and `just
+  needs <Name>` come from it. `INDEX.md` is one read of at most 20 KB; its end says what the
+  collection does not have and what to take instead (`scripts/not-here.ts`). The laws of a piece
+  stand on the card only. Where the code puts a message key together (`ui.${...}`), the card lists
+  the keys under "Texts". Amends D10, D22, D54.
+
+- **D173 `ui-lint` refuses the marks of a generated page and what slips away under a press.** New
+  are `UL-018` capitals by CSS and letter spacing above 0, `UL-019` a coloured stripe at the side of
+  a box, `UL-021` `backdrop-filter` and gradient text, `UL-022` a curve written out instead of
+  `--ui-ease*`, `UL-016` travel without `--ui-motion`, `UL-017` a pressed element that moves.
+  `UL-011` lets a page go without PageHeader when a comment gives the reason, `<!-- No PageHeader:
+  why -->`. Tests hold three silent faults. A name registered with `@property` belongs to one file,
+  because it holds for the whole document (`scripts/tokens.test.ts`). A scoped selector does not end
+  in `:is()` or `:where()` behind a class of another component, or Vue puts the scope there
+  (`scripts/scoped.test.ts`). What is put into a slot that a component lacks vanishes
+  (`scripts/slots.test.ts`). Amends D12, D89.
+
+- **D174 The suite has no time budget, and no test waits by a guess.** `just test` and the CI run
+  the suite the same way, in four workers (`--parallel=4 --no-isolate`); only the CI gives a test a
+  second try. It takes one to three minutes; while working one runs a folder, `bun test ui/Table`.
+  The budgets of two seconds are given up, and so is the run in one process that looked for tests
+  that depend on each other: `scripts/test/pristine.ts` puts back what a file changed on the
+  document and the global object before the next one is read. A test that waits for something real
+  uses `until()` of `scripts/test/mount.ts`, never a guess in milliseconds. `just test-hours` runs
+  everything on New Year's night, on a leap day and when the clocks change; it is for a change to
+  dates. There is no Playwright axe pass; mounted tests ask for names, roles and focus. Amends D16,
+  D69, D103.
+
+- **D175 What is copied has to run in a project that is not ours.** `just template-check` starts a
+  project in both shapes and copies every piece into one, page recipes apart. It checks them, and
+  the examples on their cards that need no server, under the settings of Vite's own templates, too;
+  `tsconfig.json` therefore turns on `noUnusedLocals`, `noUnusedParameters`,
+  `noFallthroughCasesInSwitch` and `erasableSyntaxOnly`. The server in the browser belongs to the
+  copy: eight files of `demo/src/fake/`, listed in `scripts/site/project.ts`, become `src/mock/` and
+  import nothing that stays behind. Decision numbers are taken out of comments on the way
+  (`withoutNumbers`), because nobody can look them up there, so a comment gives the reason in words.
+  An application with styles of its own gets `pieces-base.css`, the rules of `base.css` inside
+  `@scope`. Amends D50, D61.
+
+- **D176 One command copies, and it never overwrites.** `just copy` here and the published
+  `copy.mjs` are the same modules (`scripts/copy/`). The command brings a piece with all it uses,
+  adds missing tokens and `ui.*` texts, renames a list, a detail page or a directory for other
+  records (`--as invoice,invoices`) and prints what is left to do. `src/ui/copied.json` keeps a
+  checksum of each copy: `--update` replaces only what nobody changed. `start <look>` sets a project
+  up and lays `<file>.new` beside a file that is there. It has two shapes, data in the browser or,
+  with `--livewire`, sign-in and a server; both have the same names in `src/api/`, so no page
+  changes when the server comes. `ui-start --quick` and `--full` are gone, and three of the seven
+  skills go into a project. What a project gets is changed in `scripts/site/project.ts`, not in a
+  workbook. Amends D1, D11, D13, D19, D55.
+
+- **D177 The card, the demo and the code are the only sources of what is published.** The site and
+  its files for agents are built from them (`scripts/pieces/`, `scripts/site/`), so a wrong sentence
+  there is corrected on the card. Each `<section>` with an `<h2>` in a `<Name>.demo.vue` is compiled
+  as a component of its own and shares no state with the others, so it can be pasted; the first one
+  is the piece's picture and stage. `scripts/site.ts` writes every address as an HTML file with a
+  Markdown twin. The build fails on a dead link, an incomplete copy order, a token that no file
+  knows and a file over its budget (`scripts/site/check.ts`: 18 KB for `llms.txt` and for a piece),
+  so that an agent reads a page in one go. Before that a page loses its example and `llms.txt` its
+  longer lines, without a word: near the budget, look at what is left out. Amends D14.
+
+- **D178 A rule that two places need is one module that runs in both.** `demo/src/first.ts` decides
+  look, theme, density and motion, in the head of the built page and again in the script.
+  `scripts/contrast-core.ts` measures for `just contrast`, for a look derived from a brand (D127)
+  and for the page of the site where somebody tries a colour. `scripts/examples.ts` cuts the demos
+  into examples, for the site and for the published files. That sets limits: `first` imports
+  nothing, because `demo/plugins/head.ts` writes its source into the page, and `contrast-core.ts`
+  touches no file and no process. Two readings of one rule differ sooner or later, and then a page
+  flashes in another look, or the site offers a colour that the gate refuses. A rule that has to run
+  in a further place is moved into such a module, not written again.
+
+- **D179 A run report is written only when something was wrong.** Every workbook run still ends with
+  one line in `journal/<yyyy-mm>.md`. A report in `journal/runs/` is added only when an instruction
+  or a card was wrong or missing, a gate failed for an unclear reason, a question had to be asked or
+  a detour was taken; it has only the sections that say something
+  (`workbooks/_shared/learn/CONTEXT.md`). Before, every run wrote a report, and most of them said
+  that nothing had happened. `groom` still compiles the reports. Amends D53.
+
+- **D180 A picture on the site is the running piece, and it leaves the page around it alone.**
+  Gallery, search and looks show live components and applications. Screenshots would be one file for
+  each piece, look and theme and wrong after every change; the committed ones (D15) are for agents.
+  What must have a width of its own runs in a frame, which loads once and hears of changes by
+  message (`demo/src/samples/bridge.ts`, `demo/src/site/pieces/stage-frame.ts`). A frame that is
+  sent to another address adds a step to Back, so it gets a new `:key` instead. Nothing in a picture
+  takes the focus or scrolls the page (`demo/src/site/pieces/quiet.ts`), and a demo has a router of
+  its own (`own-router.ts` beside it), so a link in it does not leave the page.
+
+- **D181 A sample application is a world on the mock server, in a document of its own.** `define()`
+  in `demo/src/fake/world.ts` takes tables, reads, calls and uploads and derives the descriptors the
+  pieces expect; a project without a backend gets the same engine. A state that many views compute
+  from at once, or that a simulation moves on, may live in a store of the sample instead
+  (accounting, chat, agents). A figure with rows behind it is computed from them and stored nowhere,
+  and a count that stands in the navigation, on the page and in a toast comes from one function or
+  one read, because nobody believes an example whose sums disagree. The site shows a sample in an
+  iframe: media queries, `dvh` and modal dialogs do not answer to the width of a `div`. "Start over"
+  loads the document anew instead of resetting state by hand. Steps for a new one:
+  `demo/src/samples/README.md`. Amends D50, D128.
+
+- **D182 A sample begins at one fixed moment and lives on a clock of its own.** `now` in
+  `demo/src/samples/index.ts` is the moment every visit begins at. `installClock` makes it the
+  `Date` of the page, so each piece counts from it; it only runs forward, since Vue drops an event
+  that is older than its listener. What others do later is planned with `clock.after`, never with
+  `setTimeout`: a jump of the story brings it along, and `?still=1` holds it back for pictures. A
+  pause in somebody's typing stays an ordinary timer. Moving all dates to the day of the visit was
+  rejected: "due today", the weekdays, the figures of the story and every picture would differ from
+  visit to visit. A sentence of a story takes its figures from the running state, or
+  `story.mounted.test.ts` compares it with the page. The demos of the pieces keep the real time.
+  Amends D117, D128.
+
+- **D183 What a person does in a sample can be taken back, and a test takes it back.** A command
+  answers with its way back, which `ui/undo.ts` offers. It puts back the rows it touched and never
+  the whole state, so what a colleague did meanwhile stays. Each of the six applications has a test
+  that runs commands in a row, undoes them in reverse and compares with the start; in a state of
+  many tables this is the only way to notice a forgotten one. A world of the mock server answers an
+  undo token by itself (`demo/src/fake/store.ts`; erp, documents, projects); a store of its own
+  answers with the function (accounting, chat, agents). What nobody can take back is asked in a
+  dialog and then calls `clear()` of the history (`final` in accounting, `runForGood` in documents).
+
+- **D184 The data holds a reason and its facts, the view makes the sentence.** A command refuses
+  with a code and the facts it is about, such as `noRoom` with the place and the quantity that still
+  fits, and never with a text. The sentence stands in the messages of the application under
+  `<app>.refused.<reason>`. The one place that sends commands makes it and hands it on as the
+  message of the error, which `errorText` of `ui/submit.ts` quotes in a toast, a form and a banner
+  alike. The notifications of accounting and documents and the histories of erp, documents and
+  projects are kept the same way. The sentence then follows the language of the reader, and a test
+  can name the reason. What a person wrote stays as it was written. English in the samples is
+  British (`locales` in `demo/src/samples/sample.ts`), so that dates and first days of the week fit
+  the companies they show.
+
+- **D185 Eight keys of an address belong to the site, and an application never sees them.** `look`,
+  `theme`, `density`, `width`, `show`, `story`, `still` and `bare` (`reserved` in
+  `demo/src/samples/address.ts`) are taken out before a router reads the address and put back on
+  every link, so a sample must not use these names in its own query. The pages of the site leave the
+  first three alone in the same way. What an address says wins over what this browser chose before
+  and is not remembered; only a press by a person is. A press replaces the address and adds no step
+  for Back. `/app/<id>/` names a sample application, each in a look of its own (`samples.test.ts`).
+  The old address of a look, `/app/<look>/`, leads to the starter application in that look. Amends
+  D128.
+
+- **D186 Left out on purpose.** No PDF engine: it would be a heavy dependency in every copy of
+  PageViewer, so the server makes pictures of the pages, or a project puts its own library into the
+  `page` slot. No six boxes for a one-time code: paste, autofill and Backspace would have to be
+  rebuilt, so LoginForm draws dashes under one input. No read-only Checkbox, RadioGroup or Switch:
+  what nobody can change here is a line in a DescriptionList. No room kept for an error line: many
+  empty lines in a long form cost more than one move. No SplitButton that remembers the last way: it
+  would change what a practised hand does without looking. No time left on an upload: the bytes are
+  known, the line is not. No toolbar in Textarea: that is Composer or MarkdownEditor.
+
+- **D187 What else is different today from what an older decision says.** Tabs with a `count` is
+  what was `CountedTabs` (D32, D34). FacetFilter also narrows by a span of time and by an amount,
+  beside the values with their counts (D31). Dialog, Sheet, NumberField and Combobox have a size
+  `xl` besides the three of D44. The demo has one `<link>` for the preset at a time, whatever the
+  number of looks (D45). Release notes are read by `ui/releases.ts` (D62). The list of targets known
+  to be too small in `scripts/touch-probe.ts` is empty (D87). Dashboard reads `live.sales`, twelve
+  weeks added up by the server (D117); that a browser never sums a page of a list still holds. There
+  is no D105: it was withdrawn in the round that wrote it, and the number stays unused. Amends D31,
+  D32, D34, D44, D45, D62, D87, D117.
+
+- **D188 No pictures of the pieces in the repository.** `screenshots/` held two for each demo and
+  is gone, and with it `just screenshots` and the step of the pipeline that asked for them. A
+  picture was only checked for being there, so most were older than the piece they showed, and a
+  reader could not tell. New ones for 133 demos in one look of eight would have cost about 17 MB in
+  every clone at each change of a token. The site shows every piece as it is today, in all looks,
+  and `just look` makes the picture somebody wants, in the look, width and theme asked for.
+  `scripts/demo-browser.ts` is what was shared of the old script. The README has one picture of the
+  samples. Amends D15, D16, D46.
+
+### Found in the last round
+
+- **D189 Beside its list an opened record is no step in the history.** D162 counts every opening as
+  a step. That holds for DetailDrawer, where nothing was open before, and for a phone, where the
+  record covers the list and Back has to lead to it. In Panes with room for both, something always
+  stands beside the list. There a choice replaces the address, or whoever has looked through twenty
+  rows presses Back twenty times to leave the page. The page reads `room` of Panes: where it is
+  `narrow`, only one pane fits and going from the list to a record is a `push`, else a `replace`.
+  `demo/src/samples/erp/useBeside.ts` does it for any list of records. Amends D162.
+
+- **D190 Where a record stands now is asked in one place.** Search, toasts, notifications and links
+  in a text all lead to records, and a record moves: in the sample `accounting` a bill is on the
+  desk while it is checked, afterwards among all the others. So an application has one function that
+  answers with the address, and a view does not put one together itself. Otherwise a toast or a
+  search result leads to a list that the record has left. Under `demo/src/samples/` see `placeOf` in
+  `accounting/parts/places.ts`, `recordRoute` in `erp/records.ts` and `addressOf` in
+  `chat/places.ts`. Extends D162.
+
+- **D191 What can be seen already is not told again.** `toast()` shows whatever it is given, so the
+  application checks first whether the news stands on the screen. In the sample `agents` a request
+  that arrives is a toast on other views, but on the desk and on its own run it is only said to a
+  screen reader; the toast goes when somebody has decided. In `chat` a message that is in sight
+  brings no toast. What the person has just caused is no news to them either. The two places to read
+  are `demo/src/samples/agents/news.ts` and `demo/src/samples/chat/notices.ts`. Extends D154.
+
+- **D192 What is on its way is kept for each record, not for the page.** One `busy` for a whole list
+  turns every Button in it, or it swallows the press on the next row without a word. A page with a
+  step in each row holds the ids that run, `const running = reactive(new Set<string>())`. The Button
+  of that row gets `loading`, a second press on it does nothing, and the other rows go on.
+  `pages/WatchDashboard/needs.ts` does this, and `ui/ItemList/usePull.ts` for a row that is pulled
+  aside. `useSubmit` has one `busy` because a form is one thing. Extends D143.
+
+- **D193 What is leaving takes no press.** A row, a bar or a toast that fades is still on the page,
+  for about 120 ms, and its Buttons still work: a second press on the bar of the ticked rows
+  recorded a payment twice. Whoever gives something a way out therefore sets `inert` on it in
+  `@before-leave` of `Transition` or `TransitionGroup`, as the bar of Table, Toast, Panes, Activity,
+  NotificationInbox, ApiKeyManager and FileUpload do. This also keeps the keys and a screen reader
+  out. A script that looks for the rows of a list leaves out those with `inert`, or it gives the
+  focus to one that is about to vanish. Extends D143.
+
+- **D194 What folds is a Disclosure, not a bare `<details>`.** A bare one opens in one frame beside
+  pieces that grow, and its row needs a ground and a ring of its own. Disclosure is a `<details>`
+  too, so find in page and the agent work as before. The table under a Chart, the changes in
+  Activity, the sources under a text in Citation and the steps of an answer in AgentDock use it.
+  Checklist keeps a `<details>` of its own, because its column of signs would have to move behind
+  the arrow. The lines of a report in FeedbackCapture still have one, too. Extends D138.
+
+- **D195 The ring goes by the last key where `:focus-visible` does not.** For a control that
+  somebody tabs to, `:focus-visible` is right. It is not where a piece moves the focus itself:
+  Safari gives no ring to a radio that an arrow key went to, and gives one to a picture that was
+  opened with the mouse, and a menu opened by pointer would have a frame around all of it. Such a
+  piece notes whether a key or the pointer was used last and draws the ring by that: `data-keys` in
+  RadioGroup, SegmentedControl and Spotlight, `data-ring` in Lightbox, `data-unringed` in Menu. A
+  script asks `focusVisible()` in `ui/Tooltip/tooltip.ts`. Extends D9.
+
+- **D196 What a piece says on itself reaches every piece inside it.** Two names leaked. A private
+  custom property such as `--_rule` is inherited, so the lines of a Table changed their colour
+  inside a piece that used the same name. A mark such as `data-wide`, asked for as
+  `[data-wide] .part`, is also found on an ancestor: a mark on AppShell put the ticks of a Table
+  into the wrong line on a phone. So a piece gives every private property it reads a value on its
+  own root (`scripts/tokens.test.ts` holds that for the lines of Table), and a selector names the
+  element it means, `.ui-table__box[data-wide]`. What holds whole pages gets a mark of its own name,
+  `data-wide-bar`. Extends D173.
+
+- **D197 The built stylesheet can say less than the source.** Vite's minifier writes
+  `border-image: none` as `border-image:`, which a browser drops, so the line that should end goes
+  on. This shows only in the built page. Write the long form, `border-image-source: none`.
+  `scripts/site.ts` stops our build when a property in it has no value (`emptied` in
+  `scripts/site/check.ts`). A project that copies a piece has no such check, so the piece itself has
+  to survive the minifier. `light-dark()` (D131) and `:dir()` (D121) are the other two cases that
+  were found. A fault that nobody sees under `just demo` is looked for with `just site`. Extends
+  D131.
+
+- **D198 Paper gets what a ground says, and nothing that is still moving.** Browsers leave out the
+  grounds of a page when they print. Where the ground is the statement, as in the filled part of a
+  bar, a tick or a Switch, the piece sets `print-color-adjust: exact`; a ground that only decorates
+  stays away. A page is laid out anew for paper and printed at the first moment of its animations,
+  so whatever fades in left an empty place; `ui/base.css` turns all animations off there. What is
+  one thing, such as a tile or a card of Directory, gets `break-inside: avoid`. The head of a page
+  stands over it in every look, because in the margin it narrows every sheet. Amends D136.
+
+- **D199 Colours that have to be told apart are measured against each other.** Contrast with the
+  ground says nothing about two colours side by side. So a test holds their distance in OKLab in
+  every look and theme: a chosen row from a hovered one (0.03), the open row from the page (0.035),
+  the bar that counts from the quiet ones (0.1), a Badge for good from one in the accent (0.035).
+  Where a look cannot part two of them, one is drawn in another way: `ledger` has two greens, so its
+  accent Badge is filled (`--ui-badge-accent`). A look derived from a brand gets another `--ui-info`
+  when that is within 35 degrees of the accent's hue, or running would look like chosen. Extends
+  D127, D130.
+
+- **D200 A test plays what jsdom leaves out.** jsdom lays nothing out, moves no radio by an arrow
+  key and fires no `focusout` when the element with the focus is taken off the page. Chrome does
+  that in the middle of Vue's update, which can draw the piece a second time before `onUpdated`, and
+  what `onBeforeUpdate` has remembered must survive it (`MessageRow.vue`). The tests of Board and
+  MessageList send the event themselves. `usePopovers()` in `scripts/test/popover.ts` plays the
+  popover; as in a browser, closed and opened in one go is a single `toggle` event. A green suite
+  says nothing about widths, overlaps and small targets: `just look` and `just touch-probe` do.
+  Extends D69, D174.
+
+- **D201 The history of `main` is part of what is published.** An older copy has no entry in
+  `src/ui/copied.json`, only the commit in its first line. `--update` compares it with the file as
+  that commit had it, read from the checkout or from GitHub, and replaces it when nobody has changed
+  it. There is no list of checksums beside that. So `main` is never rewritten, and a copy is made
+  from a commit that has been pushed. Where a commit cannot be read, every such copy from it counts
+  as changed, and the new version is laid beside it as `.new`. When GitHub does not answer, the
+  command stops before it writes, because that says nothing about the commit. Amends D176.
+
+- **D202 What else has changed since D188.** `demo/src/api/runtime.ts` and `vue.ts` are the files of
+  livewire's release v1.2.0 with one line on top, so the wait for a release in D73 and D83 is over.
+  An upgrade copies both again and edits neither. The pipeline runs the checks, the tests and the
+  build side by side, the tests in four parts on four machines (`--shard`) with four workers each,
+  and the site goes out only when all three have passed. So the command that runs the tests stands
+  in two files, `justfile` and `.github/workflows/ci.yml`, and a change to it goes into both. Amends
+  D73, D83, D174.
+
+- **D203 What is said of a lost connection has a line of its own at the foot of the page.**
+  ConnectionBanner hung over the page so that nothing moved, and looked for a place where it covered
+  nothing: in the widest gap of the top bar, beside the title, between the heads of panes, under
+  them. Every repair helped the view it was made for. Measured in all views of the samples, in eight
+  looks, it still lay on something in three places at 1280 pixels and in more than a hundred at 390,
+  and its small sign lay on Search and New issue for as long as the connection was gone. No place is
+  free on every page, so the page makes one. The line stands at the end of the column of the page,
+  over the tabs of a phone, and the page is as much shorter. AppShell measures it (`data-foot`,
+  `--ui-shell-foot`) and counts it into `--ui-sticky-bottom`; a pane or a dock that covers the tabs
+  ends above it. At the top it would push the page down under the finger each time a train goes into
+  a tunnel. At the foot what one reads keeps its place, and only what stands on the lower edge goes
+  up by the 32 pixels of the line. It covers nothing, so it has no X and no small sign: for eight
+  seconds it stands on the ground of a warning, then it is quiet and still says since when. Amends
+  D34.
+
+- **D204 Whatever is held down shows it, by one rule.** `ui/base.css` lays a shade of its own ink over
+  the ground of every button and `summary` while a finger or the mouse holds it, and switches off
+  the browser's blue box, which stayed over the sheet the press had opened. A link keeps that box, in
+  the ink of the look, because it leads away. A piece that shows it in its own way sets `background` in
+  its `:active` rule, and `background: none` when a part inside shows it (Switch, Tabs, AvatarGroup).
+  A rule that gives a button its ground at rest and is stronger than one class writes
+  `background-color`, or it takes the shade away. Extends D104.

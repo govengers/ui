@@ -1,0 +1,143 @@
+/*
+ * preset: orchard. A fruit stall on a Saturday: a plum awning over a warm page, big round cards with pictures and
+ * faces, a rounded face for headings. Two colours with one meaning each: plum is what you press, leaf is
+ * what you chose. For people who come by a few times a week, not all day.
+ * Tokens only (D6).
+ */
+:root {
+  --ui-preset: "orchard";
+
+  /* The faces are files in ui/fonts/, declared in ui/fonts/orchard.css. */
+  --ui-font-sans: "Figtree", "Figtree Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ui-font-display: "M PLUS Rounded 1c", "M PLUS Rounded 1c Fallback", ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", Quicksand, Nunito, sans-serif;
+  --ui-font-mono: "M PLUS 1 Code", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --ui-weight-display: 700;
+  --ui-text-xl: 1.5rem;
+  --ui-text-2xl: 2.25rem;
+  --ui-text-3xl: 4rem;
+
+  /* Warm greys, not pink ones: the plum belongs to the awning and to the one action. */
+  --ui-bg: light-dark(#f8f3ea, #1d1619);
+  --ui-surface: light-dark(#ffffff, #2a2125);
+  --ui-surface-2: light-dark(#f3ece1, #3b3035);
+  --ui-sunk: light-dark(#efe6d8, #150f12);
+  --ui-raised: light-dark(#ffffff, #352a2f);
+  /* By night a menu, the row it is for and the table are three close browns: its edge has to tell them apart. */
+  --ui-raised-line: light-dark(#e2d6c6, #8d7a80);
+
+  --ui-ink: light-dark(#2c1a24, #f7ede4);
+  --ui-ink-2: light-dark(#51404a, #e6dad3);
+  --ui-muted: light-dark(#6b5a62, #b9a8a6);
+  --ui-placeholder: light-dark(#75646c, #a89896);
+
+  --ui-border: light-dark(#e6dccd, #463a3f);
+  --ui-border-strong: light-dark(#8f7a82, #8f7c82);
+  --ui-divider: light-dark(#eee5d8, #3b3035);
+
+  /* The awning: the same plum by day and by night, with a leaf on the area one is in. */
+  --ui-chrome: light-dark(#64194a, #641c4b);
+  --ui-on-chrome: light-dark(#fbeef2, #fbeef2);
+  /* BrandPanel: A planting plan: crowns old and young, two places free. */
+  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='280' height='224' fill='none' stroke='black'><g stroke-width='1.25'><circle cx='28' cy='28' r='20' fill='black' fill-opacity='.45'/><circle cx='84' cy='28' r='22'/><circle cx='140' cy='28' r='17'/><circle cx='196' cy='28' r='21'/><circle cx='252' cy='28' r='12'/><circle cx='28' cy='84' r='22'/><circle cx='84' cy='84' r='13'/><circle cx='140' cy='84' r='21' fill='black' fill-opacity='.45'/><circle cx='252' cy='84' r='19'/><circle cx='28' cy='140' r='16'/><circle cx='84' cy='140' r='21'/><circle cx='140' cy='140' r='22'/><circle cx='196' cy='140' r='18'/><circle cx='252' cy='140' r='22' fill='black' fill-opacity='.45'/><circle cx='28' cy='196' r='21'/><circle cx='140' cy='196' r='12'/><circle cx='196' cy='196' r='22'/><circle cx='252' cy='196' r='17'/></g><path stroke-width='4' stroke-linecap='round' d='M84 28h0M140 28h0M196 28h0M252 28h0M28 84h0M84 84h0M252 84h0M28 140h0M84 140h0M140 140h0M196 140h0M28 196h0M140 196h0M196 196h0M252 196h0'/></svg>") 0 100%;
+  --ui-brand-mark: light-dark(#b87f9f, #b87f9f);
+  --ui-brand-small: 0.8;
+  --ui-nav: var(--ui-chrome);
+  --ui-on-nav: light-dark(#f4dfe7, #f4dfe7);
+  --ui-nav-muted: light-dark(#dfb9ca, #dfb9ca);
+  --ui-nav-hover: light-dark(#7e2c61, #7e2f62);
+  --ui-on-nav-hover: light-dark(#ffffff, #ffffff);
+  --ui-nav-current: light-dark(#cde59a, #bcd985);
+  --ui-on-nav-current: light-dark(#22330c, #1c2b09);
+  --ui-nav-line: var(--ui-nav);
+  --ui-nav-scheme: dark;
+  --ui-nav-focus: light-dark(#cde59a, #bcd985);
+  --ui-nav-radius: var(--ui-radius-pill);
+  --ui-nav-weight: var(--ui-weight-semibold);
+  --ui-nav-count: light-dark(#fbeef2, #fbeef2);
+  --ui-on-nav-count: light-dark(#64194a, #641c4b);
+  /* A number is nothing one has chosen: at the bell it has the colours it has at an area. */
+  --ui-nav-signal: var(--ui-nav-count);
+  --ui-on-nav-signal: var(--ui-on-nav-count);
+  --ui-nav-corner: 1.75rem;
+
+  /* Leaf: a tick, a switch that is on, the tab one is in, a chosen row. */
+  --ui-accent: light-dark(#44761b, #b3d47a);
+  --ui-accent-hover: light-dark(#365f14, #c9e39c);
+  --ui-accent-active: light-dark(#294b0d, #97bb5f);
+  --ui-on-accent: light-dark(#ffffff, #1c2b09);
+  --ui-accent-soft: light-dark(#e0eec8, #3a4a22);
+  --ui-on-accent-soft: light-dark(#35560f, #d5eab0);
+  --ui-selected: light-dark(#e6f1d1, #363823);
+  --ui-text-selection: light-dark(#d5e8b0, #414e27);
+
+  /* Plum: the one thing to press. */
+  --ui-primary: light-dark(#8a2562, #b8487f);
+  --ui-primary-hover: light-dark(#6f1b4e, #a43d70);
+  --ui-primary-active: light-dark(#57143c, #8f3260);
+  --ui-on-primary: light-dark(#ffffff, #ffffff);
+  /* And so are the words one can press. */
+  --ui-link: light-dark(#8a2562, #f0a6c6);
+  --ui-link-hover: light-dark(#6f1b4e, #f8cadd);
+  --ui-focus: light-dark(#8a2562, #f0a6c6);
+
+  /* Cherry, pine, apricot, blueberry: none of them the plum of an action or the leaf of a choice. */
+  --ui-danger: light-dark(#bb2a1c, #ff9c8c);
+  --ui-danger-fill: light-dark(#bb2a1c, #c9402f);
+  --ui-success: light-dark(#0f7d62, #63c9a8);
+  --ui-warning: light-dark(#b8640c, #f2b356);
+  --ui-info: light-dark(#4663bf, #a3b8f7);
+
+  /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
+  --ui-chart: light-dark(#b04b80, #e08db3);
+  /* The one that counts is as dark by day, and as light by night, as it takes beside the grey of the others. */
+  --ui-chart-mark: light-dark(#8a2562, #f5b8d2);
+  --ui-chart-1: light-dark(#a53a75, #f3a6cb);
+  --ui-chart-2: light-dark(#497c25, #8fc062);
+  --ui-chart-3: light-dark(#603200, #bf761f);
+  --ui-chart-4: light-dark(#7154bd, #af9bf1);
+  --ui-chart-5: light-dark(#037c7c, #7ad7d6);
+  --ui-chart-6: light-dark(#b24230, #f6857d);
+
+  --ui-radius-sm: 10px;
+  --ui-radius-control: 16px;
+  --ui-radius-button: var(--ui-radius-pill);
+  --ui-radius-badge: var(--ui-radius-pill);
+  --ui-radius-card: 28px;
+  --ui-card-p: var(--ui-space-6);
+  --ui-grid-gap: var(--ui-space-5);
+  --ui-topbar-h: 4.5rem;
+  --ui-tabbar-h: 4rem;
+  --ui-sheet-inset: var(--ui-space-3);
+  --ui-item-inset: var(--ui-space-2);
+  --ui-item-radius: var(--ui-radius-control);
+  --ui-item-rule: 0px;
+
+  /* A card is a crate: one edge under it, no blur. */
+  --ui-shadow-sm: 0 1px 2px light-dark(rgb(44 26 36 / 0.16), rgb(0 0 0 / 0.3));
+  --ui-shadow-md: 0 6px 18px light-dark(rgb(44 26 36 / 0.16), rgb(0 0 0 / 0.4));
+  --ui-shadow-lg: 0 16px 44px light-dark(rgb(44 26 36 / 0.28), rgb(0 0 0 / 0.55));
+  --ui-card-shadow: 0 3px 0 var(--ui-border);
+
+  /* What is chosen wears a leaf, a tab as much as an area: a plate, no line. */
+  --ui-tab-line: 0px;
+  --ui-tab-rule: 0px;
+  --ui-tab-ground: light-dark(#cfe6a2, #4a5f2b);
+  --ui-on-tab: light-dark(#294409, #dcefba);
+  --ui-on-tab-count: var(--ui-on-tab);
+  --ui-tab-radius: var(--ui-radius-pill);
+  --ui-tab-reach: var(--ui-tab-p);
+  --ui-tab-hang: 0;
+
+  /* Rows have room and no lines but one between two of them. */
+  --ui-table-inset: var(--ui-space-6);
+  --ui-table-text: var(--ui-text-md);
+  --ui-table-row-min: 3.5rem;
+
+  /* Friendly: longer ways, and the spring shows. */
+  --ui-motion: 1.25;
+  --ui-duration-fast: 140ms;
+  --ui-duration: 240ms;
+  --ui-duration-slow: 360ms;
+  --ui-duration-spring: 320ms;
+  --ui-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

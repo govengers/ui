@@ -23,6 +23,16 @@ export interface ApiKeyScope {
   description?: string | undefined
 }
 
+/** What the create call takes. */
+export interface NewApiKey {
+  name: string
+  scopes: string[]
+  expiresAt: string | null
+}
+
+/** What it answers: the secret, and the row as the server made it, which may have a shorter life or fewer rights than asked for. */
+export type CreatedApiKey = { secret: string } & Partial<Pick<ApiKeyRow, 'id' | 'scopes' | 'expiresAt'>>
+
 export type ApiKeyState = 'active' | 'expiring' | 'expired'
 
 const day = 86_400_000
@@ -40,24 +50,21 @@ export function expiresAtFor(days: number, now: number): string | null {
   return days === 0 ? null : new Date(now + days * day).toISOString()
 }
 
-/** Newest first; the list is read whole, so the order is the block's. */
-export function newestFirst<Key extends Pick<ApiKeyRow, 'createdAt'>>(keys: readonly Key[]): Key[] {
-  return [...keys].sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+/** The choice nearest to the life the old key had, to make another like it; never only for one that never ended. */
+export function daysLike(key: Pick<ApiKeyRow, 'createdAt' | 'expiresAt'>, choices: readonly number[]): number | undefined {
+  if (key.expiresAt === null) return choices.find((days) => days === 0)
+  const span = (Date.parse(key.expiresAt) - Date.parse(key.createdAt)) / day
+  return choices.filter((days) => days > 0).sort((one, other) => Math.abs(one - span) - Math.abs(other - span))[0]
 }
 
-/**
- * Counts the create dialog's attempts: `begin` marks one, `forget` (close, another identity)
- * makes every earlier one stale, so a create answering late cannot bring a forgotten secret back.
- */
-export function attempts(): { begin(): () => boolean; forget(): void } {
-  let current = 0
-  return {
-    begin: () => {
-      const mine = current
-      return () => mine === current
-    },
-    forget: () => { current += 1 },
-  }
+/** What needs somebody first: expiring keys, the next to end on top; then the living, newest first; then the expired. */
+export function inOrder<Key extends Pick<ApiKeyRow, 'createdAt' | 'expiresAt'>>(keys: readonly Key[], now: number): Key[] {
+  const rank = { expiring: 0, active: 1, expired: 2 }
+  return [...keys].sort((left, right) => {
+    const [one, other] = [keyState(left, now), keyState(right, now)]
+    if (one !== other) return rank[one] - rank[other]
+    return one === 'expiring' ? Date.parse(left.expiresAt!) - Date.parse(right.expiresAt!) : Date.parse(right.createdAt) - Date.parse(left.createdAt)
+  })
 }
 
 /**
@@ -68,4 +75,9 @@ export function forgetWhenGone(connection: ComputedRef<LiveConnection>, forget: 
   const status = useLiveStatus(connection)
   watch(connection, forget)
   watch(status, (now) => { if (now === 'ended') forget() })
+}
+
+/** The key in words where its name is not enough: two may have one name, after a replacement for example. */
+export function nameOf(key: Pick<ApiKeyRow, 'id' | 'name' | 'prefix'>, all: readonly Pick<ApiKeyRow, 'id' | 'name'>[]): string {
+  return all.some(({ id, name }) => id !== key.id && name === key.name) ? `${key.name}, ${key.prefix}…` : key.name
 }

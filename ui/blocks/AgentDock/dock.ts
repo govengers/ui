@@ -1,7 +1,10 @@
-// The dock's logic without Vue: the thread order, when the agent is "thinking" or answering, when
-// the log follows the stream, and the stops of a guide plan with the page each one lives on.
-import type { DrivePlan, DriveStep } from '../../agent/types'
+// The dock's logic without Vue: the order of the thread, when the agent owes an answer or is writing
+// one, and the row MessageList draws for a message.
+import type { CitationSource } from '../../Citation/citations'
+import type { IconName } from '../../Icon/icons'
+import type { ListMessage } from '../MessageList/rows'
 
+/** What the agent does with a question: it answers, shows where, or does it on the page. */
 export type AgentMode = 'chat' | 'guide' | 'drive'
 
 /** The fields the dock reads from a conversation row (D26); a generated Message type has them. */
@@ -12,6 +15,19 @@ export interface ChatMessage {
   createdAt: string
   /** True while the agent still writes this message (its text grows with each push). */
   streaming?: boolean | undefined
+  /** When it was over: with it the work line says how long the agent took. */
+  endedAt?: string | undefined
+  /** Why the run failed, in words for the user; `''` counts as none. */
+  error?: string | undefined
+  /** The person stopped it: what stands there is not all of it. */
+  stopped?: boolean | undefined
+}
+
+/** Something that went along with a question: the record that was open, a file. A chip of the Composer is one. */
+export interface AgentAbout {
+  id: string
+  label: string
+  icon?: IconName | undefined
 }
 
 /** The thread oldest first, whatever order the read answers in. */
@@ -19,47 +35,59 @@ export function thread<Message extends ChatMessage>(messages: readonly Message[]
   return [...messages].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
 }
 
-/** The agent owes an answer while the newest message is the user's. */
+/** What came after the last question of the person. */
+export function sinceQuestion<Message extends ChatMessage>(messages: readonly Message[]): Message[] {
+  return messages.slice(messages.map((message) => message.role).lastIndexOf('user') + 1)
+}
+
+/** Text the user can see; a run that has started and not written yet has none. */
+export function written(message: ChatMessage): boolean {
+  return message.text.trim() !== ''
+}
+
+export function failed(message: ChatMessage | undefined): boolean {
+  return message?.error !== undefined && message.error !== ''
+}
+
+/** Half an answer: it failed or was stopped, and does not look like a whole one. */
+export function partial(message: ChatMessage): boolean {
+  return failed(message) || (message.stopped === true && written(message))
+}
+
+/** An answer to take along: its text, and what the numbers in it stand for. */
+export function copyOf(message: ChatMessage, sources: readonly CitationSource[] | undefined): string {
+  const list = (sources ?? []).flatMap(({ title, place, href }, index) => {
+    const mark = `[${index + 1}]`
+    const address = href && URL.canParse(href, document.baseURI) ? new URL(href, document.baseURI).href : href
+    return message.text.includes(mark) ? [`${mark} ${[title, place, address].filter(Boolean).join(', ')}`] : []
+  })
+  return [message.text, list.join('\n')].filter(Boolean).join('\n\n')
+}
+
+/** The agent owes an answer while the newest message is the user's or an answer without a word yet, unless the run failed. */
 export function thinking(messages: readonly ChatMessage[]): boolean {
-  return messages.at(-1)?.role === 'user'
+  const newest = messages.at(-1)
+  if (newest === undefined || failed(newest)) return false
+  return newest.role === 'user' || (newest.streaming === true && !written(newest))
+}
+
+/** The message is still being written; a failed one is over, whatever `streaming` says. */
+export function streams(message: ChatMessage | undefined): boolean {
+  return message?.streaming === true && !failed(message)
 }
 
 /** The agent is answering: it owes one (thinking) or its newest message still streams. */
 export function answering(messages: readonly ChatMessage[]): boolean {
-  return thinking(messages) || messages.at(-1)?.streaming === true
+  return thinking(messages) || streams(messages.at(-1))
 }
 
-/** The reader is at the bottom of the log: at most `slack` (about one line) above it, so new text may follow. */
-export function nearBottom(scrollTop: number, scrollHeight: number, clientHeight: number, slack: number): boolean {
-  return scrollHeight - clientHeight - scrollTop <= slack
-}
+export interface Turn<Message> extends ListMessage { message: Message }
 
-/**
- * The log still follows after a scroll from `previousTop`: on the way down within `line` (about one
- * line of text) of the bottom; on the way up never, so any scroll up, even 1 px, escapes at once.
- * A log whose box changed size is kept at its bottom by follow.ts's ResizeObserver, not here.
- */
-export function following(previousTop: number, scrollTop: number, scrollHeight: number, clientHeight: number, line: number): boolean {
-  return scrollTop >= previousTop && nearBottom(scrollTop, scrollHeight, clientHeight, line)
-}
+const turns = new WeakMap<object, Turn<ChatMessage>>()
 
-/** Milliseconds after Stop turned back into Send in which a click on that button sends nothing: the
- * second click of a double click on Stop, or a press meant for Stop as the answer ends by itself. */
-export const switchGuard = 500
-
-export interface GuideStop {
-  step: Exclude<DriveStep, { kind: 'navigate' }>
-  /** The route the step lives on: the last navigate before it. */
-  path: string | undefined
-}
-
-/** A guide plan as the user walks it: navigate steps are not stops, they move with Next and Back. */
-export function guideStops(plan: DrivePlan): GuideStop[] {
-  let path: string | undefined
-  const stops: GuideStop[] = []
-  for (const step of plan.steps) {
-    if (step.kind === 'navigate') path = step.path
-    else stops.push({ step, path })
-  }
-  return stops
+/** A message as MessageList reads it. The same message is the same row, so that a push draws only what it changed. */
+export function turnOf<Message extends ChatMessage>(message: Message): Turn<Message> {
+  let turn = turns.get(message)
+  if (!turn) turns.set(message, turn = { id: message.id, from: message.role, at: message.createdAt, text: message.text, streaming: streams(message), broken: partial(message), message })
+  return turn as Turn<Message>
 }

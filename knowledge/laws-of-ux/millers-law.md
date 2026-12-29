@@ -2,7 +2,6 @@
 name: Miller's Law
 category: heuristic
 summary: Working memory holds only a handful of items; structure content instead of capping it
-applies: [AppShell, ColumnsPicker, Dashboard, SettingsPage, Field]
 ---
 
 # Miller's Law
@@ -16,9 +15,9 @@ long unstructured list in their head, so group it and keep what is needed visibl
 
 ## In this collection
 
-- AppShell shows the first five nav items as bottom tabs on phones; the order of `nav` is a
-  priority decision (`ui/AppShell/AppShell.md`).
-- ColumnsPicker starts from `defaultColumns`, five in `pages/ListPage/customers.list.ts`; more
+- AppShell shows up to five areas as the phone's tabs, with more the first four and More; the order of
+  `nav` is a priority decision (`ui/AppShell/AppShell.md`).
+- ColumnsPicker starts from the columns that are not `optional`, five in `pages/ListPage/customers.list.ts`; more
   columns are opt-in.
 - The Dashboard recipe opens with four StatusTiles, not a wall of numbers.
 - SettingsPage splits settings into tabs and one Card per concern; Field `group` bundles related

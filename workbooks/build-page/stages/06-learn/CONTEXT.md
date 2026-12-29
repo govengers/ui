@@ -1,8 +1,7 @@
 # Stage 06: learn
 
-Run `workbooks/_shared/learn/CONTEXT.md`.
-
-Workbook-specific prompts for the report:
-- Which block prop, slot or event did the page need that the card did not document?
-- Did the recipe need an exception? Why did no recipe fit; is that a missing recipe or a wrong page?
-- Which law's review question changed the page? Which law was consulted and changed nothing?
+Run `_shared/learn/CONTEXT.md`, beside this workbook: in a project `docs/ui/workbooks/_shared/learn/CONTEXT.md`, with the report in its
+`docs/ui/journal/`. Worth a report from this workbook:
+- "When copying" on the recipe missed a place, or the renamed copy did not type-check
+- a prop, slot or event was needed that the card did not say
+- no recipe and no application had the shape: which page was it

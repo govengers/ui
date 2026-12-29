@@ -1,0 +1,111 @@
+/* The look of MarkdownView. Its HTML comes from a renderer, so everything under the root is :deep. */
+.ui-markdown { --_code: color-mix(in srgb, var(--ui-ink) 6%, transparent); min-width: 0; overflow-wrap: anywhere; line-height: var(--ui-leading); }
+.ui-markdown > * + * { margin-block-start: var(--ui-space-3); }
+.ui-markdown > :has(> :is(h1, h2, h3, h4, h5, h6)):not(:first-child) { margin-block-start: var(--ui-space-6); }
+.ui-markdown > :has(> :is(h1, h2, h3, h4, h5, h6)) + * { margin-block-start: var(--ui-space-2); }
+
+.ui-markdown :deep(:is(p, ul, ol, blockquote)) { margin: 0; max-width: var(--ui-measure); text-wrap: pretty; }
+/* A picture inside its paragraph takes the full width: a screenshot is not squeezed to the measure. */
+.ui-markdown :deep(p:has(img)) { max-width: none; }
+
+.ui-markdown :deep(:is(h1, h2, h3, h4, h5, h6)) { max-width: var(--ui-measure); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
+.ui-markdown :deep([data-rank="1"]) { font-size: var(--ui-text-xl); }
+.ui-markdown :deep([data-rank="2"]) { font-size: var(--ui-text-lg); }
+
+.ui-markdown :deep(:is(ul, ol)) { padding-inline-start: var(--ui-space-6); }
+.ui-markdown :deep(li + li) { margin-block-start: var(--ui-space-1); }
+.ui-markdown :deep(li > * + :is(p, ul, ol, div, blockquote)), .ui-markdown :deep(li > :is(ul, ol)) { margin-block-start: var(--ui-space-1); }
+/* A step with code or a table in it needs air around that, and before the next step. */
+.ui-markdown :deep(li > :is(.ui-markdown__code, .ui-markdown__table, .ui-markdown__note)) { margin-block-start: var(--ui-space-2); }
+.ui-markdown :deep(li:has(> :is(.ui-markdown__code, .ui-markdown__table, .ui-markdown__note)) + li) { margin-block-start: var(--ui-space-4); }
+.ui-markdown :deep(li::marker) { color: var(--ui-muted); }
+
+/* A task: the box in the place of the dot, drawn as the Checkbox is. */
+.ui-markdown :deep(.ui-markdown__task) { position: relative; list-style: none; }
+.ui-markdown :deep(.ui-markdown__task input) {
+  position: absolute;
+  inset-block-start: calc((1lh - var(--ui-space-4)) / 2);
+  inset-inline-start: calc(-1 * var(--ui-space-6));
+  width: var(--ui-space-4);
+  height: var(--ui-space-4);
+  margin: 0;
+  appearance: none;
+  background: var(--ui-surface);
+  border: var(--ui-border-width) solid var(--ui-border-strong);
+  border-radius: min(var(--ui-radius-sm), calc(var(--ui-space-4) * 0.25));
+  print-color-adjust: exact;
+}
+.ui-markdown :deep(.ui-markdown__task input:checked) { background: var(--ui-accent); border-color: var(--ui-accent); }
+.ui-markdown :deep(.ui-markdown__task input:checked::before) { content: ""; position: absolute; inset: 0; background: var(--ui-on-accent); clip-path: polygon(14% 52%, 26% 40%, 42% 56%, 74% 22%, 86% 34%, 42% 80%); }
+.ui-markdown :deep(.ui-markdown__task input:enabled) { cursor: pointer; }
+/* What a finger meets is larger than the box. */
+.ui-markdown :deep(.ui-markdown__task input:enabled::after) { content: ""; position: absolute; inset: calc((var(--ui-space-4) - var(--ui-control-h-sm)) / 2 - var(--ui-border-width)); }
+/* The next task is as far away as a finger is wide. */
+@media (pointer: coarse) { .ui-markdown :deep(.ui-markdown__task:has(> input:enabled, > p > input:enabled)) { min-height: var(--ui-touch-min); } }
+@media (hover: hover) { .ui-markdown :deep(.ui-markdown__task input:enabled:hover) { border-color: var(--ui-field-line-hover); } }
+/* Where colours are given, ground and tick would both be the page's. */
+@media (forced-colors: active) {
+  .ui-markdown :deep(.ui-markdown__task input:checked) { forced-color-adjust: none; background: CanvasText; border-color: CanvasText; }
+  .ui-markdown :deep(.ui-markdown__task input:checked::before) { background: Canvas; }
+}
+.ui-markdown :deep(.ui-markdown__task[data-done]) { color: var(--ui-muted); }
+
+.ui-markdown :deep(a:not([href])) { color: inherit; }
+.ui-markdown :deep(.ui-markdown__icon) { display: inline-block; width: 0.8em; height: 0.8em; margin-inline-start: 0.2em; vertical-align: -0.05em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui-markdown :deep(.ui-markdown__away) { white-space: nowrap; -webkit-user-select: none; user-select: none; }
+.ui-markdown :deep(.ui-markdown__host) { color: var(--ui-muted); }
+.ui-markdown :deep(.ui-markdown__mention) { font-weight: var(--ui-weight-medium); white-space: nowrap; }
+
+.ui-markdown :deep(:not(pre) > code) { padding: 0.1em 0.3em; border-radius: var(--ui-radius-sm); background: var(--_code); }
+/* Code runs from left to right in every language. The line around it is seen in forced colours only. */
+.ui-markdown :deep(:is(pre, code)) { direction: ltr; unicode-bidi: isolate; --_fade-to: right; }
+.ui-markdown :deep(.ui-markdown__code) { max-width: 100%; border: var(--ui-border-width) solid transparent; border-radius: var(--ui-radius-control); background: var(--_code); }
+.ui-markdown :deep(.ui-markdown__code-head) { display: flex; align-items: center; justify-content: space-between; min-height: var(--ui-control-h-sm); padding-inline-start: var(--ui-space-4); font-size: var(--ui-text-xs); color: var(--ui-muted); }
+.ui-markdown :deep(pre) { margin: 0; padding: 0 var(--ui-space-4) var(--ui-space-3); overflow-x: auto; overflow-wrap: normal; border-radius: inherit; tab-size: 2; }
+.ui-markdown :deep(pre code) { font-size: 1em; }
+
+.ui-markdown :deep(blockquote) { padding-inline-start: var(--ui-space-4); border-inline-start: var(--ui-border-width) solid var(--ui-border-strong); color: var(--ui-ink-2); }
+.ui-markdown :deep(blockquote > * + *) { margin-block-start: var(--ui-space-2); }
+
+/* `> [!WARNING]`: a sign, a word and a quiet ground; the ground has a colour only where something is at stake. */
+.ui-markdown :deep(.ui-markdown__note) { --_sign: var(--ui-ink-2); display: flex; gap: var(--ui-space-3); max-width: var(--ui-measure); padding: var(--ui-space-3) var(--ui-space-4); border: var(--ui-border-width) solid transparent; border-radius: var(--ui-radius-control); background: var(--_ground, var(--_code)); }
+.ui-markdown :deep(.ui-markdown__note[data-kind="important"]) { --_sign: var(--ui-info-ink); --_ground: color-mix(in srgb, var(--ui-info) 14%, transparent); }
+.ui-markdown :deep(.ui-markdown__note[data-kind="warning"]) { --_sign: var(--ui-warning-ink); --_ground: color-mix(in srgb, var(--ui-warning) 18%, transparent); }
+.ui-markdown :deep(.ui-markdown__note[data-kind="caution"]) { --_sign: var(--ui-danger); --_ground: color-mix(in srgb, var(--ui-danger) 14%, transparent); }
+.ui-markdown :deep(.ui-markdown__note > svg) { flex: none; width: var(--ui-icon-md); height: var(--ui-icon-md); margin: calc((1lh - var(--ui-icon-md)) / 2) 0 0; color: var(--_sign); }
+.ui-markdown :deep(.ui-markdown__note > div) { flex: 1; min-width: 0; }
+.ui-markdown :deep(.ui-markdown__note > div > * + *) { margin-block-start: var(--ui-space-1); }
+.ui-markdown :deep(.ui-markdown__note-name) { font-weight: var(--ui-weight-semibold); }
+
+/* Rows with a line under them, as in Table; a word is never broken, what is too wide scrolls in here. */
+.ui-markdown :deep(.ui-markdown__table) { container: ui-markdown-table / inline-size; max-width: 100%; overflow-x: auto; }
+.ui-markdown :deep(table) { border-collapse: collapse; font-size: var(--ui-text-sm); overflow-wrap: normal; }
+.ui-markdown :deep(:is(th, td)) { padding-block: var(--ui-space-2); padding-inline: 0 var(--ui-space-4); border-block-end: var(--ui-border-width) solid var(--ui-divider); text-align: start; vertical-align: top; white-space: nowrap; }
+.ui-markdown :deep(:is(th, td):last-child) { padding-inline-end: 0; }
+.ui-markdown :deep(:is(th, td)[data-long]) { min-width: 28ch; white-space: normal; }
+.ui-markdown :deep(:is(th, td)[align="right"]) { text-align: end; padding-inline: var(--ui-space-4) var(--ui-space-4); }
+.ui-markdown :deep(:is(th, td)[align="right"]:last-child) { padding-inline-end: 0; }
+.ui-markdown :deep(:is(th, td)[align="center"]) { text-align: center; }
+/* In a pane, a chat or on a phone a table fits rather than it has air: closer columns, and words take a second line before
+   an amount leaves the picture. A date, a number and a name to press stay on one. */
+@container ui-markdown-table (max-width: 30rem) {
+  .ui-markdown :deep(:is(th, td):not(:last-child)) { padding-inline: 0 var(--ui-space-3); }
+  .ui-markdown :deep(:is(th, td)[align="right"]:last-child) { padding-inline-start: 0; }
+  .ui-markdown :deep(:is(th, td)[data-words]:not(:has(> a:only-child))) { white-space: normal; }
+  .ui-markdown :deep(:is(th, td)[data-long]) { min-width: 7rem; overflow-wrap: anywhere; }
+}
+.ui-markdown :deep(th) { color: var(--ui-muted); font-weight: var(--ui-weight-medium); }
+.ui-markdown :deep(tbody tr:last-child > td) { border-block-end: 0; }
+
+.ui-markdown :deep(:is(.ui-markdown__table, pre):focus-visible) { outline-offset: -2px; }
+
+/* The button around a picture that opens: with its sign where nobody can hover, and as soon as somebody does. */
+.ui-markdown :deep(.ui-markdown__open) { position: relative; display: inline-block; max-width: 100%; padding: 0; border: 0; border-radius: var(--ui-radius-control); background: none; vertical-align: top; cursor: zoom-in; }
+.ui-markdown :deep(.ui-markdown__open > img) { display: block; }
+.ui-markdown :deep(.ui-markdown__open > svg) { position: absolute; inset-block-start: var(--ui-space-2); inset-inline-end: var(--ui-space-2); box-sizing: border-box; width: var(--ui-space-8); height: var(--ui-space-8); margin: 0; padding: var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-control); background: var(--ui-raised); color: var(--ui-ink); transition: opacity var(--ui-duration-fast) var(--ui-ease); }
+@media (hover: hover) { .ui-markdown :deep(.ui-markdown__open:not(:hover, :focus-visible) > svg) { opacity: 0; } }
+.ui-markdown :deep(img) { max-height: 32rem; width: auto; height: auto; border-radius: var(--ui-radius-control); }
+/* From a host that is not allowed: its words, and where it would have come from. */
+.ui-markdown :deep(.ui-markdown__blocked) { color: var(--ui-muted); }
+.ui-markdown :deep(.ui-markdown__blocked > svg) { margin-inline: 0 0.4em; width: 1em; height: 1em; vertical-align: -0.15em; }
+.ui-markdown :deep(hr) { margin: var(--ui-space-3) 0; border: 0; border-block-start: var(--ui-border-width) solid var(--ui-divider); }

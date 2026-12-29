@@ -1,34 +1,41 @@
-// The demo's in-browser fake livewire backend (D14): a `fetch` for the REST routes and a
-// WebSocket class for the socket, both speaking livewire's wire protocol over the seeded tables
-// of data.ts, so the vendored runtime.ts and vue.ts run unchanged. A frame's path through this
-// file: ServerSocket.send waits `latency`, handle() answers it with read() or call(); a call
-// changes a table through the store, which schedules publish(); publish() re-runs every
-// subscription of every socket and pushes a diff (lists) or a replace (objects) where the answer
-// changed. REST requests take the same read() and call() through the routes of api.ts.
+// The demo's in-browser fake livewire backend (D14): a `fetch` for the REST routes and a WebSocket
+// class for the socket, both speaking livewire's wire protocol over the tables of a world
+// (world.ts), so the vendored runtime.ts and vue.ts, and every piece on them, run unchanged on any
+// world. This file answers reads and calls; socket.ts carries them over frames and pushes what
+// changed, rest.ts over requests, store.ts holds the rows and what an undo needs, clock.ts the time.
 
-import { uuidv7, type DistinctValue, type FilterItem, type ListChange, type ListResponse, type PresenceItem, type PushFrame, type RequestFrame, type ResponseFrame, type WebSocketLike } from '../api/runtime'
-import { calls, downloads, reads, uploads } from './api'
-import { createRandom, fields, seedTables, type Customer, type ListTable, type Tables, type User } from './data'
-import { createHandlers, objectBody, type Answer } from './handlers'
-import { Refusal, canonical, distinctValues, listPage, parseFilter, select, type Row } from './query'
+import { uuidv7, type DistinctValue, type FilterItem, type ListResponse, type PresenceItem, type WebSocketLike } from '../api/runtime'
+import { createClock, wait, type Clock } from './clock'
+import { Refusal, canonical, distinctValues, listPage, notFound, parseFilter, select, withoutField, type Row } from './query'
+import { createFetch } from './rest'
+import { checked } from './rules'
+import { createSockets } from './socket'
+import { createStore } from './store'
+import type { Context, Store, TableDefinition, World } from './world'
 
-export interface FakeEngineOptions {
+/**
+ * What a visitor may ask to see (`?show=`): reads that never answer, a workspace with nothing in
+ * it, reads that fail, answers that take 2.5 seconds, a lost connection, changes that are refused.
+ */
+export type Showing = 'normal' | 'loading' | 'empty' | 'error' | 'slow' | 'offline' | 'refuse'
+
+export interface EngineOptions {
+  /** The time the world lives in; the real time without one. */
+  clock?: Clock
   /** How long a request takes in ms (default 150), so loading states show; jobs and uploads step in multiples of it. */
   latency?: number
   /** The seed of the data and of the random changes (default 1). */
   seed?: number
 }
 
-type RowOf<Table extends keyof Tables> = Tables[Table][number]
+/** A call's answer: its status and the body, none for 204. */
+export interface Answer {
+  status: number
+  payload?: unknown
+}
 
-/** The tables behind the fake, for the demo and the scripted agent; every change is pushed to the subscribers. */
-export interface FakeStore {
-  /** The rows as they are now; change them only through the functions below. */
-  readonly tables: Readonly<Tables>
-  insert<Table extends keyof Tables>(table: Table, row: RowOf<Table>): RowOf<Table>
-  update<Table extends keyof Tables>(table: Table, id: string, patch: Partial<RowOf<Table>>): RowOf<Table> | undefined
-  remove(table: keyof Tables, id: string): boolean
-  /** One random, realistic change: a revenue moves, an order advances, an order arrives, a customer changes status. */
+export interface EngineStore<Tables> extends Store<Tables> {
+  /** One random, plausible change by somebody else, as the world defines it. */
   tick(): void
   /** Evicts every unnamed stored filter, as the server's cap may (D54): a read naming one answers 404 and the runtime sends it inline. */
   forgetFilters(): void
@@ -36,125 +43,140 @@ export interface FakeStore {
   dropSockets(): void
 }
 
-export interface FakeEngine {
+export interface FakeEngine<Tables = any, Shown = any> {
   /** Pass as ClientOptions.fetch. */
   fetch: typeof fetch
   /** Pass as LiveOptions.WebSocket. */
   WebSocket: new (url: string) => WebSocketLike
-  store: FakeStore
+  store: EngineStore<Tables>
+  /** What the world's handlers get, for a script that changes the world from outside. */
+  context: Context<Tables, Shown>
+  /** Runs `work` as one step and answers its undo token, for a script that wants to take it back. */
+  step(work: () => void): string | undefined
+  /** Who is signed in from now on; make a new pair afterwards, as after every login. */
+  signIn(user: string): void
+  /** Forces a state on every view; `empty` and `normal` put the tables back to their start. */
+  show(state: Showing): void
+  readonly showing: Showing
+  /** The tables, the clock and every plan back to the start. */
+  reset(): void
 }
 
-interface Subscription {
-  id: string
-  target: string
-  /** The parameters every re-run reads with: a filterId is resolved to its document once, as the real engine does. */
-  parameters: Record<string, string>
-  list: boolean
-  sequence: number
-  /** The payload last pushed, which the next re-run is diffed against. */
-  last: unknown
+/** What the transports ask of the engine. */
+export interface Server {
+  readonly latency: number
+  readonly showing: Showing
+  /** One more with every reset: what was sent before it is not done in the world that began since. */
+  readonly age: number
+  /** The answer to a read by its socket target. */
+  read(target: string, parameters: Record<string, string>): unknown
+  /** Runs a call; a key seen before gets its first answer again without running it (D16). */
+  call(name: string, parameters: Record<string, string>, body: unknown, key: string | undefined): Answer
+  receive(name: string, parameters: Record<string, string>, body: unknown, contentType: string | null, key: string | undefined): Promise<Answer>
+  /** Every row of a table under the filter and sort, for an export; without what is there for the search alone. */
+  exported(table: string, parameters: Record<string, string>): { columns: string[]; rows: Row[] }
+  filterOf(table: string, parameters: Record<string, string>): unknown
+  /** The table a target lists or counts, when a stored filter may name it (D13). */
+  filterable(target: string): string | undefined
+  filters: Map<string, FilterItem>
+  saveFilter(body: unknown): FilterItem
+  recordOf(table: string | undefined, id: string | undefined): string
+  display(): string
+  /** Who joined a record ("customers:<id>"), by socket id (D37). */
+  presences: Map<string, Map<string, PresenceItem>>
+  world: World
 }
 
-interface Route {
-  method: string
-  path: string
-  run(parameters: Record<string, string>, request: RequestInit, headers: Headers): Response | Promise<Response>
-}
+const maximumUpload = 10 * 1024 * 1024
 
-/** The list tables' default sort and paging mode (D38: orders page by cursor). */
-const resources: Record<ListTable, { defaultSort: readonly string[]; cursor: boolean }> = {
-  customers: { defaultSort: ['name'], cursor: false },
-  orders: { defaultSort: ['-createdAt'], cursor: true },
-  users: { defaultSort: ['name'], cursor: false },
-  jobs: { defaultSort: ['-createdAt'], cursor: false },
-  files: { defaultSort: ['-createdAt'], cursor: false },
-  conversation: { defaultSort: ['createdAt'], cursor: false },
-  tasks: { defaultSort: ['position'], cursor: false },
-  apiKeys: { defaultSort: ['-createdAt'], cursor: false },
-  notifications: { defaultSort: ['-createdAt'], cursor: false },
-}
-
-const listTargets = new Set(Object.values(reads).filter((target) => target.list).map((target) => target.target))
-/** The demo's baseURL ends in this path; a REST route is matched on what follows it. */
-const basePath = '/api/v1'
-
-export function createFakeEngine(options: FakeEngineOptions = {}): FakeEngine {
-  const latency = options.latency ?? 150
-  const tables = seedTables(options.seed ?? 1)
-  const random = createRandom((options.seed ?? 1) + 1)
-  const actingUser = tables.users[0] as User // the demo identity demo:ada
+export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>, options: EngineOptions = {}): FakeEngine<Tables, Shown> {
+  const clock = options.clock ?? createClock()
+  const base = options.latency ?? 150
+  let showing: Showing = 'normal'
+  let user = world.user?.id ?? ''
+  let random = createRandom((options.seed ?? 1) + 1)
   const filters = new Map<string, FilterItem>()
   const idempotency = new Map<string, Answer>()
-  const sockets = new Set<ServerSocket>()
-  /** Who joined a record ("customers:<id>"), by socket id (D37). */
+  /** The uploads that are on their way, by the same keys. */
+  const arriving = new Map<string, Promise<Answer>>()
+  /** One more with every reset. */
+  let age = 0
   const presences = new Map<string, Map<string, PresenceItem>>()
-  let publishScheduled = false
-  let lastID = 0
 
-  // The store: every change schedules one publish, so changes in one task push together.
+  const seeded = (): Record<string, Row[]> => {
+    const rows = world.seed({ now: clock.now(), random: createRandom(options.seed ?? 1) }) as unknown as Record<string, Row[]>
+    if (showing !== 'empty') return rows
+    const keep: readonly string[] = world.keep ?? []
+    return Object.fromEntries(Object.entries(rows).map(([name, all]) => [name, keep.includes(name) ? all : []]))
+  }
+  const store = createStore(seeded(), () => sockets.changed())
+  const definitions = world.tables as Record<string, TableDefinition<any, any, any> | undefined>
+  const fieldsFor = (table: string) => world.fields[table] ?? []
 
-  function rowsOf(table: keyof Tables): Row[] {
-    return tables[table] as Row[]
+  const context = {
+    tables: store.tables,
+    insert: store.insert, update: store.update, remove: store.remove,
+    get: (table: string, id: string | undefined) => store.tables[table]?.find((row) => row.id === id) ?? notFound(),
+    rows,
+    matching,
+    shown: (table: string, id: string | undefined) => rows(table).find((row) => row.id === id) ?? notFound(),
+    get user() {
+      return user
+    },
+    clock,
+    now: () => new Date(clock.now()).toISOString(),
+    id: () => uuidv7(),
+    random: () => random(),
+    after: (milliseconds: number, run: () => void) => {
+      const done = store.plan(() => cancel())
+      const cancel = clock.after(milliseconds, () => {
+        done()
+        run()
+      })
+    },
+    get latency() {
+      return latency()
+    },
+  } as unknown as Context<Tables, Shown>
+
+  function latency(): number {
+    return showing === 'slow' ? Math.max(base, 2500) : base
   }
 
-  function insert<Table extends keyof Tables>(table: Table, row: RowOf<Table>): RowOf<Table> {
-    rowsOf(table).push(row)
-    changed()
-    return row
+  /** A table's rows as the reads show them: computed from the tables as they are now, never stored. */
+  function rows(table: string): Row[] {
+    const show = definitions[table]?.show?.(context as never) as ((row: Row) => Row) | undefined
+    const own = definitions[table]?.own?.(context as never) as ((row: Row) => boolean) | undefined
+    const all = store.tables[table] ?? notFound()
+    const stored = own === undefined ? all : all.filter(own)
+    return show === undefined ? stored : stored.map(show)
   }
 
-  /** Replaces the row with a patched copy: the payload a subscription pushed last keeps the old one to diff against. */
-  function update<Table extends keyof Tables>(table: Table, id: string, patch: Partial<RowOf<Table>>): RowOf<Table> | undefined {
-    const rows = rowsOf(table)
-    const index = rows.findIndex((row) => row.id === id)
-    if (index < 0) return undefined
-    const next = { ...rows[index], ...patch } as unknown as RowOf<Table>
-    rows[index] = next
-    changed()
-    return next
-  }
+  // Reads: a table's name with a kind after a dot (livewire D46), or a read the world declares.
 
-  function remove(table: keyof Tables, id: string): boolean {
-    const rows = rowsOf(table)
-    const index = rows.findIndex((row) => row.id === id)
-    if (index < 0) return false
-    rows.splice(index, 1)
-    changed()
-    return true
-  }
-
-  const handlers = createHandlers({ tables, insert, update, remove, random, latency })
-
-  // Reads: the target's name, then its kind after a dot (livewire D46).
-
-  function read(target: string | undefined, parameters: Record<string, string>): unknown {
-    const [name = '', kind = ''] = (target ?? '').split('.')
-    if (kind === '' && name === 'settings') return tables.settings[0]
-    if (kind === '' && name === 'billing') throw new Refusal('forbidden')
-    if (kind === '' && name === 'notificationCount') return { unread: tables.notifications.filter((notification) => notification.readAt === null).length }
-    if (kind === '' && name === 'customerFacets') return handlers.customerFacets(filterOf('customers', parameters))
-    if (!isListTable(name)) throw new Refusal('not_found')
-    const rows: readonly Row[] = tables[name]
-    if (kind === '') {
-      const page = listPage(rows, parameters, filterOf(name, parameters), { fields: fields[name], ...resources[name] }, Date.now())
-      // govengers/jobs leaves the result out of the list's items: the item read carries it.
-      return name === 'jobs' ? { ...page, items: page.items.map((job) => ({ ...job, result: null })) } : page
-    }
-    if (kind === 'item') return rows.find((row) => row.id === parameters['id']) ?? notFound()
-    if (kind === 'distinct') return distinct(name, rows, parameters)
-    if (kind === 'presence') return presenceOf(recordOf(name, parameters['key']), parameters['key'] ?? '')
-    throw new Refusal('not_found')
+  function read(target: string, parameters: Record<string, string>): unknown {
+    if (showing === 'error') throw new Refusal('internal')
+    const own = world.handlers.reads[target]
+    if (own !== undefined) return own(context as never, parameters as never)
+    const [name = '', kind = ''] = target.split('.')
+    const table = definitions[name]
+    if (table === undefined || world.live[target] === undefined) throw new Refusal('not_found')
+    if (kind === 'item') return rows(name).find((row) => row.id === parameters['id']) ?? notFound()
+    if (kind === 'distinct') return distinct(name, parameters)
+    if (kind === 'facets') return facets(name, table.facets ?? [], parameters)
+    if (kind === 'presence') return presence(name, parameters['key'])
+    const page = listPage(rows(name), parameters, filterOf(name, parameters), { fields: fieldsFor(name), defaultSort: table.sort, cursor: table.cursor ?? false, maximum: table.maximum ?? 100 }, clock.now())
+    return table.item === undefined ? page : { ...page, items: page.items.map((row) => table.item?.(row as never)) }
   }
 
   /** The filter document a read names inline or by filterId; an unknown or evicted filterId is 404 (D54). */
-  function filterOf(table: ListTable, parameters: Record<string, string>): unknown {
-    const filterId = parameters['filterId']
-    const inline = parameters['filter']
+  function filterOf(table: string, parameters: Record<string, string>): unknown {
+    const { filterId, filter: inline } = parameters
     if (filterId !== undefined && filterId !== '') {
       if (inline !== undefined) throw new Refusal('invalid_request', { filter: 'filter and filterId exclude each other' })
       const stored = filters.get(filterId)
       if (stored === undefined || stored.resource !== table) throw new Refusal('not_found')
-      stored.lastUsedAt = new Date().toISOString()
+      stored.lastUsedAt = context.now()
       return stored.filter
     }
     if (inline === undefined || inline === '') return undefined
@@ -165,359 +187,237 @@ export function createFakeEngine(options: FakeEngineOptions = {}): FakeEngine {
     }
   }
 
+  /** A read hands on the filter as the text it got; one that a handler has written itself is there already. */
+  function matching(table: string, parameters: Omit<Record<string, string>, 'filter'> & { filter?: unknown }): Row[] {
+    const { filter } = parameters
+    const document = typeof filter === 'object' && filter !== null ? filter : filterOf(table, parameters as Record<string, string>)
+    return rows(table).filter(parseFilter(fieldsFor(table), document, clock.now()))
+  }
+
+  /** What a handler answers. One that is async has changed nothing yet when its step is over, and nothing after it could be taken back. */
+  function atOnce<Result>(name: string, result: Result): Result {
+    if (typeof (result as { then?: unknown } | null | undefined)?.then === 'function') throw new TypeError(`fake engine: "${name}" answers a promise; a handler does its work at once, and what comes later with context.after()`)
+    return result
+  }
+
   /** The distinct read (livewire D15): one filterable scalar field under the filter, most frequent value first. */
-  function distinct(table: ListTable, rows: readonly Row[], parameters: Record<string, string>): DistinctValue[] {
+  function distinct(table: string, parameters: Record<string, string>): DistinctValue[] {
     const name = parameters['field']
     if (name === undefined || name === '') throw new Refusal('invalid_request', { field: 'required' })
-    const meta = fields[table].find((candidate) => candidate.name === name)
+    const meta = fieldsFor(table).find((candidate) => candidate.name === name)
     if (meta === undefined || !meta.filter || meta.type === 'stringArray') throw new Refusal('invalid_request', { field: 'must be a filterable scalar field' })
-    const matches = parseFilter(fields[table], filterOf(table, parameters), Date.now())
-    return distinctValues(rows.filter(matches), name).slice(0, 1000)
+    return distinctValues(matching(table, parameters), name).slice(0, 1000)
   }
 
-  /** The record a presence read, join or leave names (D37): only customers have presence here. */
-  function recordOf(declaration: string | undefined, key: string | undefined): string {
-    if (declaration !== 'customers') throw new Refusal('not_found')
-    if (key === undefined || key === '') throw new Refusal('invalid_request', { key: 'required, once' })
-    if (!tables.customers.some((customer) => customer.id === key)) throw new Refusal('not_found')
-    return `customers:${key}`
+  /**
+   * The facets of a table (D31): every value of each facet field in a fixed order, zero counts
+   * included, each counted under the filter without that field's own clauses, so a count shows
+   * what ticking the value would yield.
+   */
+  function facets(table: string, names: readonly string[], parameters: Record<string, string>): Record<string, DistinctValue[]> {
+    const document = filterOf(table, parameters)
+    const meta = fieldsFor(table)
+    parseFilter(meta, document, clock.now()) // a bad document is refused as a whole, not per facet
+    const all = rows(table) as (Row & Record<string, unknown>)[]
+    const valuesOf = (row: Row & Record<string, unknown>, name: string): unknown[] => {
+      const value = row[name]
+      return Array.isArray(value) ? value : value === null || value === undefined ? [] : [value]
+    }
+    return Object.fromEntries(names.map((name) => {
+      const counted = all.filter(parseFilter(meta, withoutField(document, name), clock.now())).flatMap((row) => valuesOf(row, name))
+      const values = meta.find((field) => field.name === name)?.enum
+        ?? [...new Set(all.flatMap((row) => valuesOf(row, name)))].sort((left, right) => String(left).localeCompare(String(right), 'en'))
+      return [name, values.map((value) => ({ value, count: counted.filter((other) => other === value).length }))]
+    }))
   }
 
-  /** Who is on a record: the sockets that joined it, after zero to two fake colleagues, always the same ones per record. */
-  function presenceOf(record: string, key: string): ListResponse<PresenceItem> {
-    const hash = [...key].reduce((sum, char) => sum + char.charCodeAt(0), 0)
-    const colleagues = tables.users.slice(1).filter((_, index) => (hash + index) % 3 === 0).slice(0, hash % 3)
-    const items: PresenceItem[] = colleagues.map((user) => ({ id: `colleague-${user.id}`, display: user.name, state: null }))
-    items.push(...(presences.get(record)?.values() ?? []))
+  /** The record a presence read, join or leave names (D37). */
+  function recordOf(table: string | undefined, id: string | undefined): string {
+    if (table === undefined || definitions[table]?.presence === undefined) throw new Refusal('not_found')
+    if (id === undefined || id === '') throw new Refusal('invalid_request', { key: 'required, once' })
+    if (!store.tables[table]?.some((row) => row.id === id)) throw new Refusal('not_found')
+    return `${table}:${id}`
+  }
+
+  /** Who is on a record: the colleagues the world names, then the sockets that joined it. */
+  function presence(table: string, id: string | undefined): ListResponse<PresenceItem> {
+    const joined = presences.get(recordOf(table, id))?.values() ?? []
+    const colleagues = definitions[table]?.presence?.(context as never, id ?? '') ?? []
+    const items: PresenceItem[] = [...colleagues.map(({ id: colleague, display: name }) => ({ id: `colleague-${colleague}`, display: name, state: null })), ...joined]
     return { limit: items.length, offset: 0, total: items.length, items }
   }
 
-  // Calls: the handlers of handlers.ts, answered once per Idempotency-Key (D16).
+  function display(): string {
+    const person = world.user && store.tables[world.user.table]?.find((row) => row.id === user)
+    return (person as { name?: string } | undefined)?.name ?? user
+  }
 
-  /** Runs a mutation; a key seen before answers its recorded answer without running it again. */
-  function call(name: string | undefined, parameters: Record<string, string>, body: unknown, key: string | undefined): Answer {
-    const mutation = name !== undefined && Object.hasOwn(handlers.mutations, name) ? handlers.mutations[name] : undefined
-    if (mutation === undefined) throw new Refusal('not_found')
+  // Calls: one step each, so a refused one leaves nothing behind and an answered one can be undone.
+
+  function call(name: string, parameters: Record<string, string>, body: unknown, key: string | undefined): Answer {
+    if (showing === 'refuse') throw new Refusal('internal')
     const recorded = key === undefined ? undefined : idempotency.get(key)
     if (recorded !== undefined) return recorded
-    const answer = mutation(parameters, body)
+    const { result: payload, token } = store.step(() => atOnce(name, run(name, parameters, body)))
+    const answer: Answer = token !== undefined
+      ? { status: 200, payload: { ...(payload as object | undefined), undo: token } }
+      : payload === undefined ? { status: 204 } : { status: 200, payload }
     if (key !== undefined) idempotency.set(key, answer)
     return answer
+  }
+
+  function run(name: string, parameters: Record<string, string>, body: unknown): unknown {
+    if (name === 'undo') {
+      const token = (body as { undo?: unknown } | undefined)?.undo
+      if (typeof token !== 'string') throw new Refusal('invalid_request', { undo: 'required' })
+      if (!store.revert(token)) throw new Refusal('conflict')
+      return undefined
+    }
+    const definition = Object.hasOwn(world.handlers.calls, name) ? world.handlers.calls[name] : undefined
+    if (definition === undefined) throw new Refusal('not_found')
+    return definition.run(context, parameters, (definition.body === undefined ? body : checked(body, definition.body)) as never)
+  }
+
+  /**
+   * An upload (D17), REST only. The body "arrives" for a while (the client's onProgress counts it,
+   * livewire D79), then the handler stores the file, which is pushed before the answer reaches the
+   * client, as on a real server.
+   */
+  function receive(name: string, parameters: Record<string, string>, body: unknown, contentType: string | null, key: string | undefined): Promise<Answer> {
+    if (key === undefined) return take(name, parameters, body, contentType)
+    const recorded = idempotency.get(key)
+    // Refused also here, as every change is while that is on show.
+    if (recorded !== undefined && showing !== 'refuse') return Promise.resolve(recorded)
+    const same = arriving.get(key)
+    if (same !== undefined) return same
+    const mine = age
+    const going = take(name, parameters, body, contentType).then((answer) => {
+      if (mine === age) idempotency.set(key, answer)
+      return answer
+    }).finally(() => { if (arriving.get(key) === going) arriving.delete(key) })
+    arriving.set(key, going)
+    return going
+  }
+
+  async function take(name: string, parameters: Record<string, string>, body: unknown, contentType: string | null): Promise<Answer> {
+    const definition = world.handlers.uploads[name]
+    if (definition === undefined) throw new Refusal('not_found')
+    if (showing === 'refuse') throw new Refusal('internal')
+    const part = body instanceof FormData ? body.get('file') : body
+    if (!(part instanceof Blob)) throw new Refusal('invalid_request', body instanceof FormData ? { file: 'required' } : { body: 'must be a file' })
+    const type = body instanceof FormData ? part.type : (contentType ?? part.type)
+    const maximum = definition.maximum ?? maximumUpload
+    if (!definition.contentTypes.includes(type)) throw new Refusal('invalid_request', { file: `must be one of ${definition.contentTypes.join(', ')}` })
+    if (part.size > maximum) throw new Refusal('invalid_request', { file: `at most ${maximum} bytes` })
+    const file = { name: parameters['name'] ?? (part instanceof File ? part.name : 'file'), size: part.size, type, url: URL.createObjectURL(part) }
+    const mine = age
+    await wait(latency() * 6)
+    try {
+      if (mine !== age) throw new Refusal('not_found') // the world it was sent to is gone
+      const { result, token } = store.step(() => atOnce(name, definition.run(context, parameters, file)))
+      await wait(latency())
+      if (mine !== age) throw new Refusal('not_found') // and so is the row
+      return { status: 201, payload: { ...(result as object), ...(token === undefined ? {} : { undo: token }) } }
+    } catch (refusal) {
+      URL.revokeObjectURL(file.url)
+      throw refusal
+    }
+  }
+
+  function exported(table: string, parameters: Record<string, string>): { columns: string[]; rows: Row[] } {
+    if (showing === 'error') throw new Refusal('internal')
+    const fields = fieldsFor(table)
+    return { columns: fields.filter((field) => field.filter || field.sort).map((field) => field.name), rows: select(rows(table), fields, filterOf(table, parameters), parameters['sort'], definitions[table]?.sort ?? [], clock.now()) }
   }
 
   // Stored filters (livewire D13): an unnamed one is deduplicated by its canonical document.
 
   function saveFilter(body: unknown): FilterItem {
-    const request = objectBody(body)
-    const resource = request['resource']
-    if (typeof resource !== 'string' || !isListTable(resource)) throw new Refusal('invalid_request', { resource: 'is not a filterable target' })
-    if (request['filter'] === undefined) throw new Refusal('invalid_request', { filter: 'required' })
-    parseFilter(fields[resource], request['filter'], Date.now())
-    const name = typeof request['name'] === 'string' && request['name'] !== '' ? request['name'] : undefined
-    const now = new Date().toISOString()
+    if (typeof body !== 'object' || body === null) throw new Refusal('invalid_request', { body: 'must be an object' })
+    const { resource, filter, name: given, context: about } = body as Record<string, unknown>
+    if (typeof resource !== 'string' || definitions[resource] === undefined) throw new Refusal('invalid_request', { resource: 'is not a filterable target' })
+    if (filter === undefined) throw new Refusal('invalid_request', { filter: 'required' })
+    parseFilter(fieldsFor(resource), filter, clock.now())
+    const name = typeof given === 'string' && given !== '' ? given : undefined
+    const now = context.now()
     if (name === undefined) {
-      for (const stored of filters.values()) {
-        if (stored.name === undefined && stored.resource === resource && canonical(stored.filter) === canonical(request['filter'])) {
-          stored.lastUsedAt = now
-          return stored
-        }
-      }
+      const known = [...filters.values()].find((stored) => stored.name === undefined && stored.resource === resource && canonical(stored.filter) === canonical(filter))
+      if (known !== undefined) return Object.assign(known, { lastUsedAt: now })
     }
-    const stored: FilterItem = { id: uuidv7(), resource, filter: request['filter'], createdAt: now, lastUsedAt: now }
+    const stored: FilterItem = { id: uuidv7(), resource, filter, createdAt: now, lastUsedAt: now }
     if (name !== undefined) stored.name = name
-    if (typeof request['context'] === 'string' && request['context'] !== '') stored.context = request['context']
+    if (typeof about === 'string' && about !== '') stored.context = about
     filters.set(stored.id, stored)
     return stored
   }
 
-  // The socket: one instance per LiveConnection socket, frames answered after `latency`.
-
-  class ServerSocket implements WebSocketLike {
-    readyState = 0
-    onopen: ((event: unknown) => void) | null = null
-    onmessage: ((event: { data: unknown }) => void) | null = null
-    onclose: ((event: { code: number; reason: string }) => void) | null = null
-    onerror: ((event: unknown) => void) | null = null
-    readonly id = `socket-${++lastID}`
-    readonly subscriptions = new Map<string, Subscription>()
-    readonly records = new Set<string>()
-
-    constructor(readonly url: string) {
-      sockets.add(this)
-      setTimeout(() => {
-        if (this.readyState !== 0) return
-        this.readyState = 1
-        this.onopen?.({})
-      }, latency)
-    }
-
-    send(data: string): void {
-      const frame = JSON.parse(data) as RequestFrame
-      setTimeout(() => this.handle(frame), latency)
-    }
-
-    /** Ends the socket: its subscriptions end and its presences leave, as on the server. */
-    close(code = 1000, reason = ''): void {
-      if (this.readyState === 3) return
-      this.readyState = 3
-      sockets.delete(this)
-      this.subscriptions.clear()
-      for (const record of this.records) presences.get(record)?.delete(this.id)
-      if (this.records.size > 0) changed()
-      setTimeout(() => this.onclose?.({ code, reason }), 0)
-    }
-
-    emit(frame: ResponseFrame | PushFrame): void {
-      if (this.readyState === 1) this.onmessage?.({ data: JSON.stringify(frame) })
-    }
-
-    private answer(id: string, answer: Answer): void {
-      const frame: ResponseFrame = { id, ok: true, status: answer.status }
-      if (answer.payload !== undefined) frame.payload = answer.payload
-      this.emit(frame)
-    }
-
-    private handle(frame: RequestFrame): void {
-      if (this.readyState !== 1) return
-      const parameters = frame.params ?? {}
-      try {
-        switch (frame.op) {
-          case 'ping':
-            this.answer(frame.id, { status: 200 })
-            break
-          case 'query':
-            this.answer(frame.id, { status: 200, payload: read(frame.target, parameters) })
-            break
-          case 'subscribe':
-            this.subscribe(frame.id, frame.target ?? '', parameters)
-            break
-          case 'unsubscribe':
-            if (!this.subscriptions.delete(frame.target ?? '')) notFound()
-            this.answer(frame.id, { status: 200 })
-            break
-          case 'call':
-            this.answer(frame.id, call(frame.target, parameters, frame.body, frame.idempotencyKey))
-            break
-          case 'join': {
-            const record = recordOf(frame.target, parameters['key'])
-            const present = presences.get(record) ?? new Map<string, PresenceItem>()
-            present.set(this.id, { id: this.id, display: actingUser.name, state: frame.body ?? null })
-            presences.set(record, present)
-            this.records.add(record)
-            changed()
-            this.answer(frame.id, { status: 200 })
-            break
-          }
-          case 'leave': {
-            const record = recordOf(frame.target, parameters['key'])
-            presences.get(record)?.delete(this.id)
-            this.records.delete(record)
-            changed()
-            this.answer(frame.id, { status: 200 })
-            break
-          }
-          default:
-            throw new Refusal('invalid_request', { op: 'is not an operation of the fake socket' })
-        }
-      } catch (error) {
-        const refusal = asRefusal(error)
-        this.emit({ id: frame.id, ok: false, status: refusal.status, error: refusal.body })
-      }
-    }
-
-    /** Answers the subscription id (and the filterId an inline filter was stored as, D13), then the first push. */
-    private subscribe(id: string, target: string, parameters: Record<string, string>): void {
-      const payload = read(target, parameters)
+  const server: Server = {
+    get latency() {
+      return latency()
+    },
+    get showing() {
+      return showing
+    },
+    get age() {
+      return age
+    },
+    read, call, receive, exported, filterOf, filters, saveFilter, recordOf, display, presences, world: world as World,
+    filterable(target) {
       const [name = '', kind = ''] = target.split('.')
-      const filterable = isListTable(name) && (kind === '' || kind === 'distinct')
-      let rerun = parameters
-      let filterId: string | undefined
-      if (filterable && parameters['filterId'] !== undefined) {
-        rerun = { ...parameters, filter: JSON.stringify(filterOf(name, parameters)) }
-        delete rerun['filterId']
-      } else if (filterable && parameters['filter'] !== undefined) {
-        filterId = saveFilter({ resource: name, filter: JSON.parse(parameters['filter']) }).id
-      }
-      const subscription: Subscription = { id: `sub-${++lastID}`, target, parameters: rerun, list: listTargets.has(target), sequence: 1, last: payload }
-      this.subscriptions.set(subscription.id, subscription)
-      const response: ResponseFrame = { id, ok: true, status: 200, subscription: subscription.id }
-      if (filterId !== undefined) response.filterId = filterId
-      this.emit(response)
-      this.emit({ sub: subscription.id, seq: 1, kind: subscription.list ? 'snapshot' : 'replace', payload })
-    }
-  }
-
-  // Publishing: every subscription re-runs after a change; only a changed answer is pushed.
-
-  function changed(): void {
-    if (publishScheduled) return
-    publishScheduled = true
-    setTimeout(publish, 0)
-  }
-
-  function publish(): void {
-    publishScheduled = false
-    for (const socket of sockets) {
-      for (const subscription of [...socket.subscriptions.values()]) {
-        const push = rerun(subscription)
-        if (push === undefined) continue
-        if (push.kind === 'error') socket.subscriptions.delete(subscription.id)
-        socket.emit(push)
-      }
-    }
-  }
-
-  /** ponytail: re-runs every subscription on every change; index by table if a demo ever has hundreds. */
-  function rerun(subscription: Subscription): PushFrame | undefined {
-    let payload: unknown
-    try {
-      payload = read(subscription.target, subscription.parameters)
-    } catch (error) {
-      // A refusal ends the subscription with an error push (a deleted item, a revoked read).
-      return { sub: subscription.id, seq: ++subscription.sequence, kind: 'error', payload: asRefusal(error).body }
-    }
-    const change = subscription.list
-      ? diffLists(subscription.last as ListResponse<Row>, payload as ListResponse<Row>)
-      : JSON.stringify(payload) === JSON.stringify(subscription.last) ? undefined : payload
-    if (change === undefined) return undefined
-    subscription.last = payload
-    return { sub: subscription.id, seq: ++subscription.sequence, kind: subscription.list ? 'diff' : 'replace', payload: change }
-  }
-
-  // REST: the routes of api.ts, literal paths before paths with placeholders.
-
-  const routes: Route[] = [
-    ...Object.values(reads).map((target): Route => ({ method: 'GET', path: target.path, run: (parameters) => json(200, read(target.target, parameters)) })),
-    ...Object.values(calls).map((mutation): Route => ({
-      method: mutation.method,
-      path: mutation.path,
-      run: (parameters, request, headers) => {
-        const answer = call(mutation.name, parameters, bodyOf(request), headers.get('Idempotency-Key') ?? undefined)
-        return json(answer.status, answer.payload)
-      },
-    })),
-    {
-      method: 'POST', path: uploads.uploadFile.path, run: async (parameters, request, headers) => {
-        const answer = await handlers.receiveUpload(parameters, request.body, headers.get('Content-Type'))
-        return json(answer.status, answer.payload)
-      },
+      return definitions[name] !== undefined && ['', 'distinct', 'facets'].includes(kind) ? name : undefined
     },
-    { method: 'GET', path: downloads.customers.path, run: (parameters) => exportCustomers(parameters) },
-    { method: 'POST', path: '/filters', run: (_, request) => json(201, saveFilter(bodyOf(request))) },
-    {
-      method: 'GET', path: '/filters', run: (parameters) => {
-        const resource = parameters['resource']
-        const items = [...filters.values()].filter((stored) => stored.name !== undefined && (resource === undefined || stored.resource === resource))
-        return json(200, { limit: items.length, offset: 0, total: items.length, items })
-      },
-    },
-    { method: 'DELETE', path: '/filters/{id}', run: (parameters) => (filters.delete(parameters['id'] ?? '') ? json(204, undefined) : notFound()) },
-  ]
-  routes.sort((left, right) => left.path.split('{').length - right.path.split('{').length)
+  }
+  const sockets = createSockets(server)
 
-  async function fakeFetch(input: string | URL | Request, init: RequestInit = {}): Promise<Response> {
-    const url = new URL(input instanceof Request ? input.url : String(input), 'http://fake')
-    const method = (init.method ?? 'GET').toUpperCase()
-    const base = url.pathname.indexOf(basePath)
-    const path = base < 0 ? url.pathname : url.pathname.slice(base + basePath.length)
-    await new Promise((resolve) => setTimeout(resolve, latency))
-    init.signal?.throwIfAborted() // an aborted request rejects with its reason, as fetch does
-    try {
-      for (const route of routes) {
-        const pathParameters = route.method === method ? matchPath(route.path, path) : undefined
-        if (pathParameters === undefined) continue
-        return await route.run({ ...Object.fromEntries(url.searchParams), ...pathParameters }, init, new Headers(init.headers))
-      }
-      return notFound()
-    } catch (error) {
-      const refusal = asRefusal(error)
-      return json(refusal.status, refusal.body)
-    }
+  function reset(): void {
+    age += 1
+    clock.reset()
+    random = createRandom((options.seed ?? 1) + 1)
+    idempotency.clear()
+    arriving.clear()
+    store.replace(seeded())
+    world.start?.(context)
   }
 
-  /** The customer export (D35): every row under the filter and sort as CSV. */
-  function exportCustomers(parameters: Record<string, string>): Response {
-    if (parameters['format'] !== undefined && parameters['format'] !== 'csv') throw new Refusal('invalid_request', { format: 'must be csv' })
-    const rows = select(tables.customers, fields.customers, filterOf('customers', parameters), parameters['sort'], resources.customers.defaultSort, Date.now())
-    const columns = fields.customers.map((meta) => meta.name as keyof Customer)
-    const cell = (value: unknown): string => {
-      const text = Array.isArray(value) ? value.join(' ') : String(value ?? '')
-      return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
-    }
-    const lines = [columns.join(','), ...rows.map((row) => columns.map((column) => cell(row[column])).join(','))]
-    return new Response(`${lines.join('\n')}\n`, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="customers.csv"' } })
-  }
-
-  for (const job of tables.jobs) handlers.runJob(job.id) // a seeded running job keeps moving
+  world.start?.(context)
 
   return {
-    fetch: fakeFetch as typeof fetch,
-    WebSocket: ServerSocket,
+    fetch: createFetch(server),
+    WebSocket: sockets.WebSocket,
+    context, reset,
     store: {
-      tables, insert, update, remove, tick: handlers.tick,
+      tables: store.tables as unknown as Tables,
+      insert: store.insert, update: store.update, remove: store.remove,
+      tick: () => world.tick?.(context),
       forgetFilters: () => {
         for (const [id, stored] of filters) if (stored.name === undefined) filters.delete(id)
       },
-      dropSockets: () => {
-        for (const socket of [...sockets]) socket.close(1006, 'network lost')
-      },
+      dropSockets: () => sockets.drop(),
+    } as unknown as EngineStore<Tables>,
+    step: (work) => store.step(work).token,
+    signIn(id) {
+      context.get(world.user?.table as never, id)
+      user = id
+    },
+    get showing() {
+      return showing
+    },
+    show(state) {
+      const emptied = showing === 'empty' || state === 'empty'
+      showing = state
+      if (emptied) reset()
+      if (state === 'offline') sockets.drop()
     },
   }
 }
 
-function isListTable(name: string): name is ListTable {
-  return Object.hasOwn(resources, name)
-}
-
-function notFound(): never {
-  throw new Refusal('not_found')
-}
-
-/** A refusal as it is; anything else is a bug of the fake, answered 500 like the real engine and logged. */
-function asRefusal(error: unknown): Refusal {
-  if (error instanceof Refusal) return error
-  console.error('fake engine:', error)
-  return new Refusal('internal')
-}
-
-/** The changes from one list answer to the next (the wire's diff); undefined when nothing changed. */
-function diffLists(before: ListResponse<Row>, after: ListResponse<Row>): ListChange<Row> | undefined {
-  const previous = new Map(before.items.map((item) => [item.id, JSON.stringify(item)]))
-  const ids = new Set(after.items.map((item) => item.id))
-  const change: ListChange<Row> = {
-    upserts: after.items.filter((item) => previous.get(item.id) !== JSON.stringify(item)),
-    removes: before.items.map((item) => item.id).filter((id) => !ids.has(id)),
+/** A seeded PRNG (mulberry32): the same seed gives the same numbers in [0, 1). */
+export function createRandom(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let mixed = Math.imul(state ^ (state >>> 15), state | 1)
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61)
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296
   }
-  const order = after.items.map((item) => item.id)
-  if (order.join('\n') !== before.items.map((item) => item.id).join('\n')) change.order = order
-  if (after.total !== before.total) change.total = after.total
-  const unchanged = change.upserts.length === 0 && change.removes.length === 0 && change.order === undefined && change.total === undefined
-  return unchanged ? undefined : change
-}
-
-function json(status: number, payload: unknown): Response {
-  if (payload === undefined) return new Response(null, { status })
-  return new Response(JSON.stringify(payload), { status, headers: { 'Content-Type': 'application/json' } })
-}
-
-function bodyOf(request: RequestInit): unknown {
-  if (typeof request.body !== 'string') return undefined
-  try {
-    return JSON.parse(request.body)
-  } catch {
-    throw new Refusal('invalid_request', { body: 'is not valid JSON' })
-  }
-}
-
-function matchPath(pattern: string, path: string): Record<string, string> | undefined {
-  const expected = pattern.split('/')
-  const actual = path.split('/')
-  if (expected.length !== actual.length) return undefined
-  const parameters: Record<string, string> = {}
-  for (const [index, part] of expected.entries()) {
-    const value = actual[index] ?? ''
-    if (part.startsWith('{')) parameters[part.slice(1, -1)] = decodeURIComponent(value)
-    else if (part !== value) return undefined
-  }
-  return parameters
 }

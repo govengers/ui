@@ -1,0 +1,141 @@
+/*
+ * preset: ledger. An account book: green paper between covers of bottle-green cloth, everything ruled.
+ * One rule for all of it: what can be pressed has a box, what can be written on is a line, the rest
+ * stands between rules. Figures are serif and stand behind a double line, a sum over another one.
+ * Tokens only (D6).
+ */
+:root {
+  --ui-preset: "ledger";
+
+  /* The faces are files in ui/fonts/, declared in ui/fonts/ledger.css, and there the sans takes its figures
+     from the serif: one hand writes every number in the book. */
+  --ui-font-sans: "Epunda Sans", "Epunda Sans Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ui-font-display: "Ancizar Serif", "Ancizar Serif Fallback", "Iowan Old Style", "Palatino Linotype", Palatino, "Bitstream Charter", Charter, Georgia, serif;
+  --ui-font-mono: "Sometype Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --ui-font-figures: var(--ui-font-display);
+
+  /* The paper, and lighter than it what is written on. At night the paper is the green of a desk lamp's
+     shade and the ink its light: never black, never mint. */
+  --ui-bg: light-dark(#e5eeda, #152c20);
+  --ui-surface: light-dark(#fafcf4, #193224);
+  --ui-surface-2: light-dark(#d9e2cd, #305040);
+  --ui-sunk: light-dark(#d3dfc4, #0f2118);
+
+  /* The cover. The bar is cut open at the current area: its tab is the page itself. */
+  --ui-chrome: light-dark(#17402b, #265c41);
+  --ui-on-chrome: light-dark(#f3f7e9, #f1f4e2);
+  /* BrandPanel: a page of an account book. It hangs from its lower right corner, so that a column of money is
+     never cut, and every column ends there in its last sum. */
+  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='720' height='1120' fill='none' stroke='black'><path stroke-opacity='.45' stroke-width='720' stroke-dasharray='1 27' d='M360 1120V0'/><path d='M216.5 0V1120M220.5 0V1120M320.5 0V1120M576.5 0V1120M580.5 0V1120M680.5 0V1120'/><path stroke-width='1.5' d='M220 419H320M220 447H320M220 451H320M220 671H320M220 699H320M220 703H320M220 951H320M220 979H320M220 983H320M220 1087H320M220 1115H320M220 1119H320M580 279H680M580 307H680M580 311H680M580 559H680M580 587H680M580 591H680M580 811H680M580 839H680M580 843H680M580 1087H680M580 1115H680M580 1119H680'/></svg>") 100% 100%;
+  --ui-nav: var(--ui-chrome);
+  --ui-on-nav: light-dark(#d9e8d2, #dbe6cf);
+  --ui-nav-muted: light-dark(#a9c4a8, #bccfb3);
+  --ui-nav-hover: light-dark(#265a3f, #33704f);
+  --ui-on-nav-hover: light-dark(#ffffff, #ffffff);
+  --ui-nav-current: var(--ui-bg);
+  --ui-on-nav-current: var(--ui-ink);
+  --ui-nav-line: transparent;
+  --ui-nav-edge: 0px;
+  --ui-nav-scheme: dark;
+  --ui-nav-focus: var(--ui-on-chrome);
+  --ui-nav-drop: var(--ui-nav-inset);
+  --ui-nav-weight: var(--ui-weight-semibold);
+  --ui-nav-count: light-dark(#33694c, #3f7d5c);
+  --ui-on-nav-count: light-dark(#ffffff, #ffffff);
+  --ui-nav-signal: light-dark(#f3f7e9, #f1f4e2);
+  --ui-on-nav-signal: light-dark(#12261b, #12261b);
+
+  --ui-ink: light-dark(#12261b, #eff2df);
+  --ui-ink-2: light-dark(#2b4235, #d0dbc3);
+  --ui-muted: light-dark(#485e4e, #b1c3aa);
+  --ui-placeholder: light-dark(#596c5d, #a4b69f);
+
+  --ui-border: light-dark(#93ab8a, #52745e);
+  --ui-border-strong: light-dark(#587260, #83a187);
+  --ui-divider: light-dark(#bccdac, #345844);
+
+  --ui-accent: light-dark(#1b6140, #aed39a);
+  --ui-accent-hover: light-dark(#134a30, #c0e0ad);
+  --ui-on-accent: light-dark(#ffffff, #0f2017);
+  --ui-accent-soft: light-dark(#c6dfbf, #326542);
+  --ui-on-accent-soft: light-dark(#134a30, #dcedd0);
+  --ui-text-selection: light-dark(color-mix(in srgb, var(--ui-accent) 26%, var(--ui-surface)), color-mix(in srgb, var(--ui-accent) 13%, var(--ui-surface)));
+  --ui-focus: light-dark(#1b6140, #aed39a);
+  --ui-selected: light-dark(#cbe3b3, #1a492d);
+  /* At night the one Button is a slip of paper on the desk. */
+  --ui-primary: light-dark(#1b6140, #e7edd3);
+  --ui-primary-hover: light-dark(#134a30, #fbfdf1);
+  --ui-primary-active: light-dark(#0e3a25, #cfd9b8);
+  --ui-on-primary: light-dark(#ffffff, #12261b);
+
+  --ui-raised: light-dark(#f1f6e8, #223c2e);
+  --ui-raised-line: light-dark(#7f9a78, #668b72);
+
+  /* The inks of a book-keeper: red for what is owed, blue for what is under way, ochre for what falls due. */
+  --ui-danger: light-dark(#a1281f, #f8aca2);
+  --ui-danger-fill: light-dark(#a1281f, #c65046);
+  --ui-success: light-dark(#38804f, #8fd19a);
+  --ui-warning: light-dark(#96600a, #e3b45c);
+  --ui-info: light-dark(#2f5597, #aac0f2);
+
+  /* A person is two letters on a scrap of the paper: a colour from the name would be one more ink. */
+  --ui-avatar-ground: light-dark(#c9d7ba, #47705a);
+  --ui-avatar-tint: 0%;
+  /* The accent is a green, as what is good is: what is new or chosen is the one filled Badge. */
+  --ui-badge-accent: var(--ui-accent);
+  --ui-on-badge-accent: var(--ui-on-accent);
+
+  /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
+  --ui-chart: light-dark(#1b6140, #aed39a);
+  --ui-chart-quiet: light-dark(#6b8471, #809e84);
+  --ui-chart-1: light-dark(#1b6140, #aed39a);
+  --ui-chart-2: light-dark(#c06a40, #d0805c);
+  --ui-chart-3: light-dark(#3f64a4, #93b3ea);
+  --ui-chart-4: light-dark(#7d5f12, #d6a83a);
+  --ui-chart-5: light-dark(#822c47, #e08fa4);
+  --ui-chart-6: light-dark(#4c7b7c, #aadcde);
+
+  --ui-text-lg: 1.1875rem;
+  --ui-text-2xl: 2.125rem;
+  /* On a phone, too, the title is larger than the sections under it. */
+  --ui-title-narrow: 1.625rem;
+  --ui-text-3xl: 4rem;
+
+  /* Paper is cut with a ruler. */
+  --ui-radius-sm: 0px;
+  --ui-radius-control: 0px;
+  --ui-radius-card: 0px;
+
+  --ui-shadow-sm: none;
+  --ui-shadow-md: 0 3px 0 rgb(18 38 27 / 0.16);
+  --ui-shadow-lg: 0 10px 28px rgb(10 24 16 / 0.34);
+  --ui-scrim: light-dark(rgb(16 38 26 / 0.52), rgb(4 14 9 / 0.68));
+
+  /* A line to write on, and sections of the page under a rule. */
+  --ui-field-box: 0;
+  --ui-card-box: 0;
+  --ui-card-p: var(--ui-space-4);
+  --ui-grid-gap: var(--ui-space-8);
+
+  /* Ruled on the paper itself, close. A double line parts the words from the figures, a thin one the columns
+     of these. */
+  --ui-table-ground: var(--ui-bg);
+  --ui-table-frame: 0px;
+  --ui-table-edge: 2px;
+  --ui-table-group: var(--ui-bg);
+  --ui-table-figure-rule: 3px double var(--ui-border);
+  --ui-table-figure-part: var(--ui-border-width) solid var(--ui-divider);
+  --ui-table-figure-size: 1.09em;
+  /* A sum is ruled off: one line above, two below. */
+  --ui-table-total: 1px solid var(--ui-ink);
+  --ui-table-total-end: 3px double var(--ui-ink);
+  --ui-table-row-min: 2.25rem;
+  --ui-row-py: 0.375rem;
+
+  /* Ruled paper does not swing. */
+  --ui-motion: 0.5;
+  --ui-duration-fast: 80ms;
+  --ui-duration: 140ms;
+  --ui-duration-slow: 220ms;
+  --ui-ease-spring: var(--ui-ease-out);
+}

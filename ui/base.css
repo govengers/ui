@@ -1,6 +1,6 @@
 /*
  * govengers/ui base styles: the few global rules every component relies on. Import after
- * tokens.css. Everything else is scoped to a component.
+ * tokens.css and before motion.css. Everything else is scoped to a component.
  */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -10,8 +10,23 @@ html {
   font-size: 100%;
   line-height: var(--ui-leading);
   -webkit-text-size-adjust: 100%;
-  font-variant-numeric: tabular-nums;
+  text-size-adjust: 100%;
+  /* Both: some faces start with old-style figures, which drop below the line in a column. A rule
+     that sets tabular-nums again has to name lining-nums too, or it switches them off. */
+  font-variant-numeric: tabular-nums lining-nums;
+  /* What the browser draws by itself belongs to the look too. All of these are inherited. */
+  caret-color: var(--ui-accent);
+  accent-color: var(--ui-accent);
+  scrollbar-color: var(--ui-border-strong) transparent;
+  /* After a tap the browser lays a blue box where the finger was, over the sheet that comes up there. A button answers
+     by its ground instead (below). */
+  -webkit-tap-highlight-color: transparent;
+  /* A focused field or a jump target never ends up under what sticks to the page's edges. */
+  scroll-padding-block: calc(max(0px, var(--ui-sticky-top)) + var(--ui-pagebar, 0px) + var(--ui-space-3)) calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-space-3));
 }
+
+/* Thin bars inside the page; the page itself keeps the system's, a bigger target. Not inherited. */
+:where(body *) { scrollbar-width: thin; }
 
 body {
   margin: 0;
@@ -21,11 +36,17 @@ body {
 }
 
 h1, h2, h3, h4, p { margin: 0; }
-h1, h2, h3, h4 { line-height: var(--ui-leading-tight); font-weight: var(--ui-weight-semibold); text-wrap: balance; }
+h1, h2, h3, h4 { line-height: var(--ui-leading-tight); text-wrap: balance; }
+h1, h2, h3, h4, .ui-display { font-family: var(--ui-font-display); font-weight: var(--ui-weight-display); letter-spacing: min(0px, max(var(--ui-tracking-display), 1.4375rem - 1em)); }
 
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-a { color: var(--ui-accent); text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+a { color: var(--ui-link); text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+/* Whatever a finger or the mouse holds down shows it at once: a shade of its own ink over its ground. A piece that
+   says it in its own way sets `background` in its `:active` rule, the more specific one: none, if a part inside says it. */
+:is(button, summary):active:not(:disabled, [aria-disabled="true"]) { background-image: linear-gradient(var(--_held), var(--_held)); --_held: color-mix(in srgb, currentColor 12%, transparent); }
+/* A link leads away and nothing comes up over it: it keeps the browser's box, in the ink of the look. */
+a { -webkit-tap-highlight-color: color-mix(in srgb, var(--ui-ink) 12%, transparent); }
 code, pre, kbd { font-family: var(--ui-font-mono); font-size: 0.9em; }
 img, svg { display: block; max-width: 100%; }
 
@@ -34,24 +55,62 @@ img, svg { display: block; max-width: 100%; }
   outline-offset: 2px;
 }
 
+::selection { background-color: var(--ui-text-selection); color: var(--ui-ink); }
 ::placeholder { color: var(--ui-placeholder); opacity: 1; }
 
 [hidden] { display: none !important; }
 
+/* A box that scrolls fades on the side where it goes on, so that a list which ends at a whole row does
+   not look complete: .ui-fade-y at both ends, .ui-fade-end at its foot only (something in it sticks to
+   its head), .ui-fade-x at both ends of a row. The ground has to belong to the box around it, for this
+   one fades with all it has. Without scroll timelines the edge is plain. The scrolling is the clock, but a
+   duration has to stand there: a minifier writes a missing one as 0s, and then the head fades at rest, too. */
+@property --_fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --_fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll(self)) {
+  /* What gets the focus is scrolled clear of the fade. */
+  .ui-fade-end { scroll-padding-block-end: 2.25rem; --_fade-to: bottom; animation: ui-fade-end 1ms linear both; animation-timeline: scroll(self block); animation-range: calc(100% - 2rem) 100%; }
+  .ui-fade-y { scroll-padding-block: 2.25rem; --_fade-to: bottom; animation: ui-fade-start 1ms linear both, ui-fade-end 1ms linear both; animation-timeline: scroll(self block); animation-range: 0 2rem, calc(100% - 2rem) 100%; }
+  .ui-fade-x { scroll-padding-inline: 2.25rem; --_fade-to: right; animation: ui-fade-start 1ms linear both, ui-fade-end 1ms linear both; animation-timeline: scroll(self inline); animation-range: 0 2rem, calc(100% - 2rem) 100%; }
+  [dir="rtl"] .ui-fade-x { --_fade-to: left; }
+  :is(.ui-fade-end, .ui-fade-y, .ui-fade-x) { mask-image: linear-gradient(to var(--_fade-to), transparent, black var(--_fade-start), black calc(100% - var(--_fade-end)), transparent); }
+}
+@keyframes ui-fade-start { to { --_fade-start: 2rem; } }
+@keyframes ui-fade-end { from { --_fade-end: 2rem; } }
+
+/* For screen readers only. Important, because a component's scoped rule is more specific than one
+   class and would bring its position, padding or band back as a stray mark on the page. */
 .ui-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
 }
 
+/*
+ * Reduced motion: the amplitude goes to 0, so nothing travels or grows, and what faded still fades
+ * (ui/motion.css, tokens.css). A loop runs once; a spinner needs a still icon and a text beside it.
+ * <html data-motion="reduced"> is the same as a person's own setting inside the application, and
+ * data-motion="full" overrules the system's.
+ */
+:root[data-motion="reduced"] { --ui-motion: 0; scroll-behavior: auto !important; }
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after { animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  :root:not([data-motion="full"]) { --ui-motion: 0; scroll-behavior: auto !important; }
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after { animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
+
+/* Paper shows one moment. The browser lays the page out anew for it, and what fades in from then on is printed
+   at its start: as an empty place. */
+@media print { :root *, :root *::before, :root *::after { animation: none !important; } }

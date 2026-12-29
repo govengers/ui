@@ -43,6 +43,11 @@ function reply(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
+/** What the session does by itself after a timer: nobody calls it here, or the test would do its work. */
+async function quiet(): Promise<void> {
+  for (let round = 0; round < 20; round++) await Promise.resolve()
+}
+
 describe('session', () => {
   test('resume serves whoever /auth/me answers', async () => {
     const { session, signIn, log } = fixture({})
@@ -256,14 +261,18 @@ describe('session', () => {
       const box = fixture({})
       box.signIn({ ...bob, impersonator: ada })
       await box.session.resume()
+      const reads = () => box.log.filter((entry) => entry === 'GET /auth/me').length
+      const before = reads()
       box.signIn(ada)
-      jest.advanceTimersByTime(60_000)
-      await box.session.check() // waits for the poll queued before it
-      expect(box.session.pair.value.identity).toBe('password:u-1')
-      const reads = box.log.filter((entry) => entry === 'GET /auth/me').length
-      jest.advanceTimersByTime(120_000) // no impersonation: no poll
-      await box.session.check()
-      expect(box.log.filter((entry) => entry === 'GET /auth/me').length).toBe(reads + 1)
+      jest.advanceTimersByTime(59_999)
+      await quiet()
+      expect(reads()).toBe(before)
+      jest.advanceTimersByTime(1)
+      await quiet()
+      expect([reads(), box.session.pair.value.identity]).toEqual([before + 1, 'password:u-1'])
+      jest.advanceTimersByTime(180_000) // no impersonation: no poll
+      await quiet()
+      expect(reads()).toBe(before + 1)
     } finally {
       jest.useRealTimers()
     }
@@ -289,13 +298,24 @@ describe('session', () => {
       await box.session.resume()
       box.meAnswers(503)
       box.pairs.at(-1)!.unauthorized()
-      await box.session.check().catch(() => undefined) // the 4401's resume failed: the pair is ended
+      await quiet()
+      const reads = () => box.log.filter((entry) => entry === 'GET /auth/me').length
+      const before = reads()
       expect(box.pairs.at(-1)?.ended).toBe(true)
+      // After 1 s, then after 2 more.
+      for (const [wait, asked] of [[999, 0], [1, 1], [1999, 1], [1, 2]] as const) {
+        jest.advanceTimersByTime(wait)
+        await quiet()
+        expect([wait, reads() - before]).toEqual([wait, asked])
+      }
       box.meAnswers(200)
       box.signIn(null)
-      jest.advanceTimersByTime(30_000)
-      await box.session.check()
+      jest.advanceTimersByTime(4000)
+      await quiet()
       expect(box.pairs.at(-1)?.ended).toBe(false)
+      jest.advanceTimersByTime(60_000)
+      await quiet()
+      expect(reads() - before).toBe(3)
       expect(box.session.identity.value).toBeNull()
       expect(signedOut).toBe(1)
     } finally {
@@ -303,10 +323,140 @@ describe('session', () => {
     }
   })
 
+  test('a look at the session that is not answered is made again; the pair serves on until somebody else is there', async () => {
+    jest.useFakeTimers()
+    try {
+      const box = fixture({})
+      box.signIn(ada)
+      await box.session.resume()
+      box.meAnswers(503)
+      box.signIn(bob) // in another tab
+      await expect(box.session.check()).rejects.toMatchObject({ status: 503 })
+      expect(box.pairs.at(-1)).toMatchObject({ key: 'password:u-1', ended: false })
+      box.meAnswers(200)
+      jest.advanceTimersByTime(1000)
+      await quiet()
+      expect(box.pairs.at(-1)).toMatchObject({ key: 'password:u-2', ended: false })
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  test('a server that never answers who it is holds nobody up for more than ten seconds', async () => {
+    jest.useFakeTimers()
+    try {
+      const { session } = fixture({}, { fetch: ((_, init) => new Promise((_resolve, reject) => { init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason as Error)) })) as typeof globalThis.fetch })
+      const began = session.resume().then(() => 'read', (error: Error) => error.name)
+      await quiet()
+      jest.advanceTimersByTime(10_000)
+      expect(await began).toBe('TimeoutError')
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  test('nor one whose answer begins and never ends', async () => {
+    jest.useFakeTimers()
+    try {
+      const { session } = fixture({}, { fetch: (() => Promise.resolve({ ok: true, status: 200, json: () => new Promise(() => undefined) })) as unknown as typeof globalThis.fetch })
+      const began = session.resume().then(() => 'read', (error: Error) => error.name)
+      await quiet()
+      jest.advanceTimersByTime(10_000)
+      expect(await began).toBe('TimeoutError')
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  test('a login that is never answered fails after half a minute, and what was asked for behind it goes on', async () => {
+    jest.useFakeTimers()
+    try {
+      const { session } = fixture({}, { fetch: ((path: string) => (path.endsWith('/login') ? new Promise(() => undefined) : Promise.resolve(reply(200, bob)))) as unknown as typeof globalThis.fetch })
+      const login = session.login({ identifier: 'bob', password: 'x' }).then(() => 'in', (error: Error) => error.name)
+      const check = session.check()
+      await quiet()
+      jest.advanceTimersByTime(29_000)
+      await quiet()
+      expect(session.identity.value).toBeNull()
+      jest.advanceTimersByTime(1_000)
+      expect(await login).toBe('TimeoutError')
+      await check
+      expect(session.identity.value).toMatchObject({ subject: bob.subject })
+    } finally {
+      jest.useRealTimers()
+    }
+  })
+
+  test('a sign-out asked for while a dev user signs in ends the session of that one', async () => {
+    const box = fixture({
+      'POST /auth/dev/login': () => { box.signIn({ ...bob, provider: 'dev_login' }); return reply(200, bob) },
+      'POST /auth/dev/logout': () => { box.signIn(null); return reply(204) },
+    })
+    await Promise.all([box.session.devLogin('u-2'), box.session.logout()])
+    expect(box.log).toContain('POST /auth/dev/logout')
+    expect(box.session.identity.value).toBeNull()
+  })
+
   test('identityKey', () => {
     expect(identityKey(null)).toBe('')
     expect(identityKey({ ...bob, impersonator: ada })).toBe('password:u-1>password:u-2')
   })
+})
+
+test('a change without an answer ends after a while, and the way out behind it is open', async () => {
+  const never = (init: RequestInit | undefined) => new Promise<Response>((_, reject) => init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason as Error)))
+  const { session, signIn, log } = fixture({ 'DELETE /auth/impersonation': never, 'POST /auth/password/logout': () => reply(204) }, { patience: 20 })
+  signIn({ ...bob, impersonator: ada })
+  await session.resume()
+  const stop = session.stopImpersonating()
+  const out = session.logout()
+  expect(await stop.catch((error: Error) => error.name)).toBe('TimeoutError')
+  await out
+  expect(log).toContain('POST /auth/password/logout')
+})
+
+test('a change that finds nobody signed in any more says so; the sign-out is the only one that was meant to', async () => {
+  let ended = 0
+  const { session, signIn } = fixture({ 'DELETE /auth/impersonation': () => reply(401, { code: 'unauthenticated' }), 'POST /auth/password/logout': () => { signIn(null); return reply(204) } }, { onSignedOut: () => { ended += 1 } })
+  signIn({ ...bob, impersonator: ada })
+  await session.resume()
+  signIn(null)
+  expect(await session.stopImpersonating().catch((error: AuthError) => error.status)).toBe(401)
+  expect([session.identity.value, ended]).toEqual([null, 1])
+  signIn(ada)
+  await session.resume()
+  await session.logout()
+  expect([session.identity.value, ended]).toEqual([null, 1])
+})
+
+test('a sign-out does not wait for a look at the session, and several looks at once are one', async () => {
+  let hangs = false
+  const log: string[] = []
+  const { session, signIn } = fixture({}, {
+    fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      log.push(`${init?.method ?? 'GET'} ${String(input)}`)
+      if (hangs && String(input) === '/auth/me') return new Promise<Response>(() => undefined)
+      if (String(input) === '/auth/password/logout') { hangs = false; return reply(204) }
+      return log.some((entry) => entry.startsWith('POST')) ? reply(401) : reply(200, ada)
+    }) as typeof globalThis.fetch,
+  })
+  signIn(ada)
+  await session.resume()
+  log.length = 0
+  hangs = true
+  // The way back to the window: both events, and a call that was refused at the same time.
+  const looks = [session.check(), session.check(), session.check()]
+  await quiet()
+  expect(log).toEqual(['GET /auth/me'])
+  await session.logout()
+  await Promise.all(looks)
+  expect(log).toEqual(['GET /auth/me', 'POST /auth/password/logout', 'GET /auth/me'])
+  expect(session.identity.value).toBeNull()
+})
+
+test('the list of the development users is not waited for without an end', async () => {
+  const { session } = fixture({ 'GET /auth/dev/users': () => new Promise<Response>(() => undefined) }, { patience: 20 })
+  expect(await session.devUsers().catch((error: Error) => error.name)).toBe('TimeoutError')
 })
 
 describe('safeRedirect', () => {

@@ -1,160 +1,278 @@
+<script lang="ts">
+export type { LoginAnswer, LoginCredentials, LoginProvider } from './login'
+</script>
+
 <script setup lang="ts">
-// LoginForm: user name or email and password, redirect providers (OIDC, GitHub) as buttons, and
-// the TOTP step, outside livewire (a pair belongs to an identity, which only exists after the
-// login). The page passes `login` (session.login wrapped with the navigation, D57); a thrown
-// error with a known govengers/auth `code` shows as its sentence, any other as its message.
-import { computed, nextTick, ref } from 'vue'
+// LoginForm: the redirect providers (OIDC, GitHub) first, then user name or email and password, then the
+// code of the second factor as a step of its own. Outside livewire: a pair belongs to an identity, which
+// only exists after the login. The page passes `login` (session.login wrapped with the navigation, D57).
+// What is wrong with the password stands in the line under it, whose room is there from the start, beside
+// the way out; the rest stands under the button. So no answer moves anything away from the pointer.
+import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
 import Card from '../../Card/Card.vue'
 import Field from '../../Field/Field.vue'
+import Icon from '../../Icon/Icon.vue'
 import Input from '../../Input/Input.vue'
-
-export interface LoginCredentials {
-  identifier: string
-  password: string
-  /** The second step: the TOTP code, or a backup code when `backupCode` is true. */
-  code?: string
-  backupCode?: boolean
-}
-
-/** What a login answers: the second step govengers/auth asks for, if any (`totp`: a code; `totp_setup`: enrol first). */
-export interface LoginAnswer {
-  challenge?: 'totp' | 'totp_setup' | undefined
-}
-
-/** A login that leaves the page; `href` already carries the sanitised return path. */
-export interface LoginProvider {
-  name: string
-  label: string
-  href: string
-}
+import { useSubmit } from '../../submit'
+import LoginCode from './LoginCode.vue'
+import { isAboutAccount, lastProvider, refusalOf, rememberProvider, sentence, type LoginAnswer, type LoginCredentials, type LoginProvider } from './login'
 
 const props = withDefaults(defineProps<{
   login: (credentials: LoginCredentials) => Promise<LoginAnswer | void>
   title?: string | undefined
+  /** Why somebody stands here: "You were signed out after 8 hours." */
+  notice?: string | undefined
   providers?: readonly LoginProvider[] | undefined
-  /** `sso`: the providers first, the password form behind a link. */
+  /** `sso`: only the providers, the password form behind a Button. */
   layout?: 'password' | 'sso' | undefined
+  /** Where "Forgot password?" leads: an address, or a route as an object. Without it there is no such link. */
+  forgot?: RouteLocationRaw | undefined
+  /** Stands in the fields already: the name of the last visit, the account of a sample. */
+  initial?: Partial<Pick<LoginCredentials, 'identifier' | 'password'>> | undefined
+  /** The focus goes to the first empty field: for a page that is only this form. Not on a touch screen. */
+  autofocus?: boolean | undefined
 }>(), { providers: () => [], layout: 'password' })
 
-defineSlots<{
+const slots = defineSlots<{
   /** Above the title: the application's logo. */
   logo?(): unknown
-  /** Under the form: links (forgot password, sign up). */
+  /** The mark of a provider, in place of its `icon`. */
+  'provider-icon'?(scope: { provider: LoginProvider }): unknown
+  /** Under the form: links (create an account). */
   footer?(): unknown
 }>()
 
-// The govengers/auth codes a user can act on; any other refusal shows its message.
-const reasons: Record<string, string> = {
-  invalid_credentials: 'ui.wrongCredentials',
-  invalid_totp_code: 'ui.wrongCode',
-  no_pending_login: 'ui.loginExpired',
-}
-
 const { t } = useI18n()
-const identifier = ref('')
-const password = ref('')
+const id = useId()
+const identifier = ref(props.initial?.identifier ?? '')
+const password = ref(props.initial?.password ?? '')
 const code = ref('')
-const backupCode = ref(false)
+const backup = ref(false)
 const step = ref<'credentials' | 'code'>('credentials')
-const passwordShown = ref(props.layout === 'password' || props.providers.length === 0)
-const loading = ref(false)
-const error = ref<string>()
-const codeInput = ref<InstanceType<typeof Input>>()
-const codeLabel = computed(() => (backupCode.value ? t('ui.backupCode') : t('ui.verificationCode')))
+const digits = ref(6)
+/** Which way the step on the screen came; the first one stands there. */
+const turn = ref<'next' | 'back'>()
+/** Asked for with the Button, or somebody is typing in it already when the providers come. */
+const revealed = ref(false)
+const passwordShown = computed(() => revealed.value || props.layout === 'password' || props.providers.length === 0)
+watch(passwordShown, (still) => { if (!still && formElement.value?.contains(document.activeElement)) revealed.value = true }, { flush: 'sync' })
+const formElement = useTemplateRef<HTMLFormElement>('formElement')
+const identifierInput = useTemplateRef<InstanceType<typeof Input>>('identifierInput')
+const passwordInput = useTemplateRef<InstanceType<typeof Input>>('passwordInput')
+const codeStep = useTemplateRef<InstanceType<typeof LoginCode>>('codeStep')
 
-async function submit(): Promise<void> {
-  loading.value = true
-  error.value = undefined
+const { form, busy, done, error, errors, clear } = useSubmit(async () => {
+  // Some password managers write into the field without telling anybody.
+  identifier.value = (identifierInput.value?.input?.value ?? identifier.value).trim()
+  password.value = passwordInput.value?.input?.value ?? password.value
+  const credentials: LoginCredentials = { identifier: identifier.value, password: password.value }
+  if (step.value === 'code') Object.assign(credentials, { code: code.value, backupCode: backup.value })
+  let answer: LoginAnswer | void
   try {
-    const credentials: LoginCredentials = { identifier: identifier.value, password: password.value }
-    if (step.value === 'code') Object.assign(credentials, { code: code.value, backupCode: backupCode.value })
-    const answer = await props.login(credentials)
-    if (answer?.challenge === 'totp' && step.value === 'credentials') {
-      step.value = 'code'
-      await nextTick()
-      codeInput.value?.focus()
-    }
-    // Enrolment is the app's screen; its `login` navigates there, this is the fallback sentence.
-    if (answer?.challenge === 'totp_setup') error.value = t('ui.totpSetupRequired')
+    answer = await props.login(credentials)
   } catch (failure) {
-    const reason = typeof failure === 'object' && failure !== null && 'code' in failure ? reasons[String(failure.code)] : undefined
-    error.value = reason !== undefined ? t(reason) : failure instanceof Error ? failure.message : String(failure)
-    if (step.value === 'code' && reason === 'ui.loginExpired') step.value = 'credentials'
-  } finally {
-    loading.value = false
+    // Another name stands there by now: what is wrong with the last one is not said of this one.
+    if (step.value === 'credentials' && identifier.value.trim() !== credentials.identifier && isAboutAccount(failure)) throw new DOMException('not asked any more', 'AbortError')
+    if (step.value === 'code' && (failure as { code?: unknown } | null)?.code === 'no_pending_login') await go('credentials')
+    throw refusalOf(failure, t, credentials.backupCode)
   }
+  if (answer?.challenge === 'totp' && step.value === 'credentials') {
+    // The code is for who was sent, whatever was typed while the answer was on its way.
+    identifier.value = credentials.identifier
+    password.value = credentials.password
+    digits.value = answer.digits ?? 6
+    return go('code')
+  }
+  // Enrolment is the app's screen; its `login` navigates there, this is the fallback sentence.
+  if (answer?.challenge === 'totp_setup') throw sentence(t('ui.totpSetupRequired'))
+  rememberProvider(null)
+  through.value = true
+})
+/** Signed in: the tick on the Button is for that, not for a password that leads on to the code. */
+const through = ref(false)
+
+async function go(next: 'credentials' | 'code'): Promise<void> {
+  turn.value = next === 'code' ? 'next' : 'back'
+  step.value = next
+  code.value = ''
+  backup.value = false
+  if (next === 'code') return
+  // Back means somebody else, or from the start: the password of the last try is no use to either.
+  password.value = ''
+  await nextTick()
+  identifierInput.value?.focus()
+  identifierInput.value?.select()
+}
+function back(): void {
+  forget()
+  void go('credentials')
+}
+function switchCode(): void {
+  forget()
+  code.value = ''
+  backup.value = !backup.value
 }
 
-async function switchCode(): Promise<void> {
-  backupCode.value = !backupCode.value
-  code.value = ''
-  await nextTick()
-  codeInput.value?.focus()
+// A refusal stays in its place until the next answer is there, also when something else is typed meanwhile:
+// gone and back again it would move the Button twice. What was refused is selected, so that typing replaces it.
+const nothing = { identifier: '', password: '', code: '', form: '' }
+const refusal = shallowRef(nothing)
+const shown = computed(() => {
+  const found = !busy.value && (Object.keys(errors).length > 0 || error.value !== '')
+  return found ? { ...nothing, ...errors, form: error.value } : refusal.value
+})
+/** The same sentence a second time changes nothing on the page: it is read out once more. */
+const again = ref('')
+watch(busy, (runs) => {
+  if (runs) return void (again.value = '')
+  const before = refusal.value
+  refusal.value = { ...nothing, ...errors, form: error.value }
+  const { password: wrong, code: refused, form: other } = refusal.value
+  if (JSON.stringify(before) === JSON.stringify(refusal.value)) again.value = wrong || refused || other
+  if (wrong || refused) setTimeout(() => (passwordInput.value ?? codeStep.value)?.select())
+})
+// Found before anything was sent: the last answer is no longer the news.
+watch(() => Object.keys(errors).length, (count) => { if (count > 0 && !busy.value) refusal.value = nothing }, { flush: 'sync' })
+function forget(): void {
+  clear()
+  refusal.value = nothing
 }
+// What was said, "locked" or "wrong", was about somebody else.
+watch(identifier, () => { if (!busy.value && refusal.value !== nothing) forget() }, { flush: 'sync' })
+
+// ---- The way out to a provider takes a moment: the pressed one says so, the others wait, and so does the password. One way in at a time ----
+const leaving = ref<string>()
+const last = ref(lastProvider())
+const settle = (): void => void (leaving.value = undefined)
+let patience: ReturnType<typeof setTimeout> | undefined
+function leave(provider: LoginProvider, event: MouseEvent): void {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey) return
+  leaving.value = provider.name
+  rememberProvider(provider.name)
+  clearTimeout(patience)
+  // Stopped, or it never answered: the way is open again.
+  patience = setTimeout(settle, 10_000)
+}
+// Back from the provider the page may come out of the browser's memory as it was left.
+onMounted(() => window.addEventListener('pageshow', settle))
+onScopeDispose(() => {
+  clearTimeout(patience)
+  window.removeEventListener('pageshow', settle)
+})
+
+/** The next page asks for the address: it gets what was typed here, in the state of the visit and not in the address of the page. */
+const forgotten = computed<RouteLocationRaw>(() => (typeof props.forgot === 'object' ? { ...props.forgot, state: { identifier: identifier.value.trim() } } : props.forgot ?? ''))
+
+async function showPassword(): Promise<void> {
+  revealed.value = true
+  await nextTick()
+  identifierInput.value?.focus()
+}
+onMounted(() => {
+  // Somebody is already somewhere else on the page, or a keyboard would come up over the card.
+  if (!props.autofocus || document.activeElement !== document.body || matchMedia('(pointer: coarse)').matches) return
+  const first = identifierInput.value?.input
+  ;(first?.value ? passwordInput.value?.input : first)?.focus({ preventScroll: true })
+})
+const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : props.title ?? t('ui.signIn')))
 </script>
 
 <template>
-  <Card class="ui-login-form" as="section">
+  <Card class="ui-login-form" as="section" :aria-labelledby="id">
     <template #header>
-      <div class="ui-login-form__head">
-        <slot name="logo" />
-        <h2 class="ui-login-form__title">{{ title ?? t('ui.signIn') }}</h2>
-      </div>
+      <div v-if="slots.logo" class="ui-login-form__logo"><slot name="logo" /></div>
+      <h2 :id="id" class="ui-login-form__title">{{ heading }}</h2>
+      <p v-if="notice && step === 'credentials'" class="ui-login-form__notice">{{ notice }}</p>
     </template>
-    <div class="ui-login-form__body">
-      <Banner v-if="error" variant="danger">{{ error }}</Banner>
-      <div v-if="step === 'credentials' && providers.length > 0" class="ui-login-form__providers" :data-layout="layout">
-        <Button
-          v-for="provider in providers"
-          :key="provider.name"
-          block
-          :variant="layout === 'sso' ? 'primary' : 'secondary'"
-          :href="provider.href"
-          data-action="loginSso"
-          :data-provider="provider.name"
-        >{{ t('ui.signInWith', { provider: provider.label }) }}</Button>
-        <p v-if="passwordShown" class="ui-login-form__or">{{ t('ui.orSignInWith') }}</p>
-        <Button v-else variant="ghost" block @click="passwordShown = true">{{ t('ui.usePassword') }}</Button>
+    <div class="ui-login-form__way ui-turns">
+      <div :key="step" class="ui-login-form__step ui-turn" :data-turn="turn">
+        <div v-if="step === 'credentials' && providers.length > 0" class="ui-login-form__providers">
+          <Button
+            v-for="(provider, at) in providers"
+            :key="provider.name"
+            block
+            :variant="at === 0 && !passwordShown ? 'primary' : 'secondary'"
+            :href="provider.href"
+            :loading="leaving === provider.name"
+            :disabled="busy || (leaving !== undefined && leaving !== provider.name)"
+            data-action="loginSso"
+            :data-provider="provider.name"
+            @click="leave(provider, $event)"
+          >
+            <template v-if="slots['provider-icon'] || provider.icon" #icon><slot name="provider-icon" :provider="provider"><Icon v-if="provider.icon" :name="provider.icon" /></slot></template>
+            {{ t('ui.signInWith', { provider: provider.label }) }}
+            <template v-if="last === provider.name && (providers.length > 1 || passwordShown)" #trailing><span class="ui-login-form__last">{{ t('ui.loginLast') }}</span></template>
+          </Button>
+          <Button v-if="!passwordShown" variant="ghost" block @click="showPassword">{{ t('ui.usePassword') }}</Button>
+          <p v-else class="ui-login-form__or">{{ t('ui.orSignInWith') }}</p>
+        </div>
+        <!-- post: what is typed never ends up in the address, also when no script runs. -->
+        <form v-if="passwordShown" ref="formElement" class="ui-login-form__form" method="post" v-bind="form">
+          <template v-if="step === 'credentials'">
+            <!-- Whoever is signed in is the one whose name stands there: it waits with the Button. -->
+            <Field :label="t('ui.identifier')" :error="shown.identifier">
+              <Input ref="identifierInput" v-model="identifier" name="identifier" required autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" :readonly="busy" />
+            </Field>
+            <Field class="ui-login-form__password" :label="t('ui.password')" :error="shown.password">
+              <Input ref="passwordInput" v-model="password" type="password" name="password" required autocomplete="current-password" enterkeyhint="go" :readonly="busy" />
+              <template v-if="forgot" #aside>
+                <a v-if="typeof forgot === 'string'" :href="forgot">{{ t('ui.loginForgot') }}</a>
+                <RouterLink v-else :to="forgotten">{{ t('ui.loginForgot') }}</RouterLink>
+              </template>
+            </Field>
+          </template>
+          <LoginCode v-else ref="codeStep" v-model="code" v-model:backup="backup" :identifier="identifier" :digits="digits" :busy="busy" :error="shown.code" @back="back" @complete="formElement?.requestSubmit()" />
+          <Button type="submit" variant="primary" block data-action="login" :loading="busy" :disabled="leaving !== undefined" :done="done && through">{{ t('ui.signIn') }}</Button>
+          <Button v-if="step === 'code'" variant="ghost" block :disabled="busy" @click="switchCode">{{ backup ? t('ui.useAuthenticator') : t('ui.useBackupCode') }}</Button>
+          <Banner v-if="shown.form" variant="danger">{{ shown.form }}</Banner>
+          <p class="ui-visually-hidden" role="status">{{ again }}</p>
+        </form>
+        <div v-if="slots.footer && step === 'credentials'" class="ui-login-form__footer"><slot name="footer" /></div>
       </div>
-      <form v-if="passwordShown || step === 'code'" class="ui-login-form__form" @submit.prevent="submit">
-        <template v-if="step === 'credentials'">
-          <Field :label="t('ui.identifier')" required>
-            <Input v-model="identifier" name="identifier" autocomplete="username" autocapitalize="none" spellcheck="false" />
-          </Field>
-          <Field :label="t('ui.password')" required>
-            <Input v-model="password" type="password" name="password" autocomplete="current-password" />
-          </Field>
-        </template>
-        <template v-else>
-          <Field :label="codeLabel" :hint="backupCode ? t('ui.backupCodeHint') : t('ui.verificationCodeHint')" required>
-            <Input
-              ref="codeInput"
-              v-model="code"
-              name="code"
-              :inputmode="backupCode ? 'text' : 'numeric'"
-              :autocomplete="backupCode ? 'off' : 'one-time-code'"
-              :pattern="backupCode ? undefined : '[0-9]{6,8}'"
-              :maxlength="backupCode ? 64 : 8"
-            />
-          </Field>
-          <Button variant="ghost" size="sm" @click="switchCode">{{ backupCode ? t('ui.useAuthenticator') : t('ui.useBackupCode') }}</Button>
-        </template>
-        <Button type="submit" variant="primary" block data-action="login" :loading="loading">{{ t('ui.signIn') }}</Button>
-      </form>
-      <div v-if="$slots.footer" class="ui-login-form__footer"><slot name="footer" /></div>
     </div>
   </Card>
 </template>
 
 <style scoped>
-.ui-login-form { width: 100%; max-width: 26rem; }
-.ui-login-form__head { display: flex; flex-direction: column; gap: var(--ui-space-4); }
+/* A width of its own, so that it does not shrink to its words where the parent does not stretch it. */
+.ui-login-form { width: 26rem; max-width: 100%; }
+.ui-login-form__logo { margin-block-end: var(--ui-space-5); }
 .ui-login-form__title { font-size: var(--ui-text-xl); }
-.ui-login-form__body, .ui-login-form__form, .ui-login-form__providers { display: flex; flex-direction: column; gap: var(--ui-space-4); }
-.ui-login-form__providers { gap: var(--ui-space-2); }
-.ui-login-form__or { text-align: center; color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.ui-login-form__footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ui-space-2); font-size: var(--ui-text-sm); }
+.ui-login-form__notice { margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); line-height: var(--ui-leading); text-wrap: pretty; }
+/* A step comes in from its side: inside the card. With room for the ring around what is as wide as the step. */
+.ui-login-form__way { margin-inline: calc(-1 * var(--ui-space-1)); padding-inline: var(--ui-space-1); }
+.ui-login-form__step { container: ui-login-step / inline-size; margin-block-start: var(--ui-space-2); }
+.ui-login-form__step, .ui-login-form__form { display: flex; flex-direction: column; gap: var(--ui-space-4); }
+.ui-login-form__form { position: relative; }
+.ui-login-form__providers { display: flex; flex-direction: column; gap: var(--ui-space-2); }
+/* The name of a company is read whole, in large type too. */
+.ui-login-form__providers :deep(.ui-button__label) { overflow-wrap: anywhere; }
+.ui-login-form__last { font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
+.ui-login-form__or { display: flex; align-items: center; gap: var(--ui-space-3); margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-login-form__or::before, .ui-login-form__or::after { content: ""; flex: 1; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.ui-login-form__footer { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-4); font-size: var(--ui-text-sm); }
+/* The line under the password: what was wrong with it, or Caps Lock, and at its end the way out. Two lines of a
+   refusal find their room where a link and the gap above the button stand anyway. */
+.ui-login-form__password { --_line: calc(var(--ui-text-sm) * var(--ui-leading)); grid-template-rows: auto auto minmax(calc(2 * var(--_line) + var(--ui-space-1)), auto); margin-block-end: calc(-1 * var(--ui-space-2)); }
+.ui-login-form__password:not(:has(.ui-field__aside)) { grid-template-rows: auto auto minmax(calc(var(--_line) + var(--ui-space-1)), auto); }
+.ui-login-form__password :deep(.ui-field__aside) { grid-area: 3 / 2; align-self: start; margin-block: var(--ui-space-1) 0; }
+/* On the line of what was wrong, whose height the link does not have. */
+.ui-login-form__password :deep(.ui-field__aside > *) { align-items: flex-start; }
+.ui-login-form__password :deep(:is(.ui-field__error, .ui-field__note)) { grid-area: 3 / 1; }
+.ui-login-form__password :deep(.ui-field__error ~ .ui-field__note) { grid-row: 4; }
+/* Large type on a small screen: the words get the room of the sign, and "Forgot password?" a line of its own. */
+@container ui-login-step (max-width: 15rem) {
+  .ui-login-form__providers :deep(.ui-button > svg:first-child) { display: none; }
+  .ui-login-form__password :deep(.ui-field__aside) { grid-area: 6 / 1 / auto / -1; justify-self: start; }
+  .ui-login-form__password.ui-login-form__password { --_line: calc(var(--ui-text-sm) * var(--ui-leading)); grid-template-rows: none; margin-block-end: 0; }
+}
+@media (pointer: coarse) {
+  /* A finger's height, taken out of the room around it. */
+  .ui-login-form__footer { margin-block: calc((1lh - var(--ui-touch-min)) / 2); }
+  .ui-login-form__footer > :slotted(:is(a, button)) { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); }
+}
 </style>

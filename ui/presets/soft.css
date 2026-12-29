@@ -1,0 +1,176 @@
+/*
+ * preset: soft. Black and white: one block of ink, big round white cards without a line or a shadow on a
+ * plain grey ground, pills, and a sentence for a headline. Buttons, ticks and links are ink too, so the
+ * first colour on a page is always a message: late, paid, running, somebody's face. The one shadow at
+ * rest lies under the white pill that says where you are.
+ * Tokens only (D6).
+ */
+:root {
+  --ui-preset: "soft";
+
+  /* The faces are files in ui/fonts/, declared in ui/fonts/soft.css. */
+  --ui-font-sans: "SUSE", "SUSE Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ui-font-mono: "Red Hat Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* In the dark the block of ink is the lightest thing on the page, not a hole in it. */
+  --ui-bg: light-dark(#e9e9eb, #111113);
+  --ui-surface: light-dark(#ffffff, #242427);
+  --ui-surface-2: light-dark(#f3f3f4, #2f2f33);
+  /* Pressed and open, seen on the grey page too. */
+  --ui-surface-3: light-dark(#d5d5da, #3f3f43);
+  --ui-sunk: light-dark(#dfdfe2, #0e0e10);
+  --ui-chrome: light-dark(#17171a, #404047);
+  --ui-on-chrome: light-dark(#ffffff, #f6f6f7);
+  --ui-bare: var(--ui-bg);
+  --ui-on-bare: var(--ui-ink);
+  /* The start page from far away: big and small tiles, close together, one of them lit. */
+  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='480' height='480'><g opacity='.16'><rect x='6' y='6' width='148' height='148' rx='22'/><rect x='326' y='86' width='148' height='148' rx='22'/><rect x='246' y='246' width='148' height='68' rx='22'/><rect x='6' y='406' width='148' height='68' rx='22'/><rect x='406' y='406' width='68' height='68' rx='34'/></g><g opacity='.1'><rect x='166' y='6' width='68' height='68' rx='22'/><rect x='406' y='6' width='68' height='68' rx='34'/><rect x='246' y='86' width='68' height='148' rx='22'/><rect x='86' y='166' width='148' height='68' rx='22'/><rect x='6' y='246' width='68' height='148' rx='22'/><rect x='406' y='246' width='68' height='68' rx='22'/><rect x='246' y='326' width='68' height='68' rx='34'/><rect x='246' y='406' width='148' height='68' rx='22'/></g><g opacity='.22'><rect x='246' y='6' width='148' height='68' rx='22'/><rect x='6' y='166' width='68' height='68' rx='22'/><rect x='166' y='406' width='68' height='68' rx='22'/></g><g opacity='.95'><rect x='166' y='86' width='68' height='68' rx='34'/></g><g opacity='.26'><rect x='86' y='246' width='148' height='148' rx='22'/></g><g opacity='.24'><rect x='326' y='326' width='148' height='68' rx='22'/></g></svg>") 0 100%;
+  --ui-brand-parts: apart;
+  --ui-brand-small: 0.5;
+
+  --ui-ink: light-dark(#17171a, #f3f3f5);
+  --ui-ink-2: light-dark(#3a3a40, #d4d4d9);
+  --ui-muted: light-dark(#5a5a61, #b4b4bc);
+  --ui-placeholder: light-dark(#66666d, #97979f);
+
+  --ui-border: light-dark(#dcdce0, #38383d);
+  --ui-border-strong: light-dark(#7c7c84, #84848d);
+  /* Seen on the grey page as on a white card. */
+  --ui-divider: light-dark(#d6d6da, #37373c);
+
+  --ui-accent: light-dark(#17171a, #f3f3f5);
+  --ui-accent-hover: light-dark(#3a3a40, #ffffff);
+  --ui-accent-active: light-dark(#000000, #d4d4d9);
+  --ui-on-accent: light-dark(#ffffff, #141416);
+  --ui-accent-soft: light-dark(#d4d4d8, #3b3b41);
+  --ui-on-accent-soft: light-dark(#17171a, #f3f3f5);
+  --ui-focus: light-dark(#17171a, #f3f3f5);
+  /* On a white card and on the grey page. */
+  --ui-selected: light-dark(#dedee3, #39393f);
+  /* On the page itself grey on grey said "locked". White is where one is, as in the navigation and in the tabs. */
+  --ui-selected-page: light-dark(var(--ui-surface), var(--ui-selected));
+
+  --ui-primary: light-dark(#17171a, #f3f3f5);
+  --ui-primary-hover: light-dark(#3a3a40, #ffffff);
+  --ui-primary-active: light-dark(#000000, #d4d4d9);
+  --ui-on-primary: light-dark(#ffffff, #141416);
+
+  /* What is on is ink, like a tick and a Switch: a weekday, a page, a pressed Button. */
+  --ui-current: var(--ui-primary);
+  --ui-on-current: var(--ui-on-primary);
+  --ui-on-current-count: var(--ui-on-primary);
+  --ui-button-on-line: transparent;
+
+  /* Grey pills without a line. By night, and in the block of ink, which is night by day too, it takes more of the ink to
+     be seen: beside the white one of the primary Button a fainter pill read as one that is not available. */
+  --ui-button-ground: light-dark(color-mix(in srgb, var(--ui-ink) 8%, transparent), color-mix(in srgb, var(--ui-ink) 14%, transparent));
+  --ui-button-line: transparent;
+  --ui-button-hover: light-dark(color-mix(in srgb, var(--ui-ink) 13%, transparent), color-mix(in srgb, var(--ui-ink) 22%, transparent));
+  --ui-button-press: light-dark(color-mix(in srgb, var(--ui-ink) 20%, transparent), color-mix(in srgb, var(--ui-ink) 28%, transparent));
+
+  --ui-text-selection: color-mix(in srgb, var(--ui-ink) 20%, var(--ui-surface));
+
+  --ui-raised: light-dark(#ffffff, #2a2a2e);
+  --ui-raised-line: light-dark(#dcdce0, #66666e);
+
+  /* The navigation lies on the page itself; the page one is on is a white pill. By night it is a grey one, as the tabs have
+     it: white is the Button to press there, and a white pill for where one is already drew the eye first on every page. */
+  --ui-nav: var(--ui-bg);
+  --ui-on-nav: var(--ui-ink-2);
+  --ui-nav-muted: var(--ui-muted);
+  --ui-nav-hover: light-dark(#dededf, #232327);
+  --ui-nav-current: light-dark(#ffffff, #555559);
+  --ui-on-nav-current: light-dark(#17171a, #f6f6f7);
+  --ui-nav-line: transparent;
+  --ui-nav-radius: var(--ui-radius-pill);
+  --ui-nav-shadow: var(--ui-shadow-sm);
+  --ui-nav-weight: var(--ui-weight-semibold);
+  --ui-nav-count: light-dark(#d8d8db, #38383d);
+  --ui-on-nav-count: var(--ui-ink);
+
+  --ui-tab-line: 0px;
+  --ui-tab-rule: 0px;
+  --ui-tab-ground: var(--ui-nav-current);
+  /* Darker than the page, as in the navigation: a paler plate beside the white one was hardly another one. */
+  --ui-tab-hover: light-dark(#dededf, #232327);
+  --ui-tab-radius: var(--ui-radius-pill);
+  /* With a hairline: in a Card or a Sheet the white plate lies on white. */
+  --ui-tab-shadow: inset 0 0 0 var(--ui-border-width) var(--ui-divider), var(--ui-shadow-sm);
+  --ui-tab-inset: var(--ui-space-1);
+  --ui-tab-p: var(--ui-space-4);
+  --ui-tab-reach: var(--ui-tab-p);
+  --ui-tab-hang: 0;
+  --ui-segments: trough;
+
+  /* The only colours there are. */
+  --ui-danger: light-dark(#b0242b, #fb9a9a);
+  --ui-danger-fill: light-dark(#c22a31, #cf4146);
+  --ui-success: light-dark(#0f8f4a, #6fd89d);
+  --ui-warning: light-dark(#b96f00, #f0b232);
+  --ui-info: light-dark(#1a64e6, #82adfd);
+  --ui-banner-ground: var(--ui-surface);
+
+  /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
+  --ui-chart: light-dark(#17171a, #f3f3f5);
+  --ui-chart-1: light-dark(#17171a, #f3f3f5);
+  --ui-chart-2: light-dark(#2862d7, #7daafd);
+  --ui-chart-3: light-dark(#b0470a, #f5895f);
+  --ui-chart-4: light-dark(#1f8f7d, #79d2c1);
+  --ui-chart-5: light-dark(#8a2f86, #d274a3);
+  --ui-chart-6: light-dark(#7d5e00, #cda447);
+
+  --ui-text-lg: 1.25rem;
+  --ui-text-xl: 1.5rem;
+  --ui-text-2xl: 1.875rem;
+  --ui-text-3xl: 3.25rem;
+  --ui-tracking-display: -0.01em;
+
+  /* What there is to say stands under the title as a sentence, in grey and two steps smaller: the title leads, and on a phone it takes two lines at the most. */
+  --ui-subtitle-text: var(--ui-text-lg);
+  --ui-subtitle-weight: var(--ui-weight-medium);
+  --ui-subtitle-leading: var(--ui-leading-tight);
+
+  --ui-radius-sm: 8px;
+  /* Half a field: one round end for fields and Buttons, soft corners for what is higher. */
+  --ui-radius-control: 20px;
+  --ui-radius-button: var(--ui-radius-pill);
+  --ui-radius-card: 28px;
+  /* The accent is the ink here, so what is new or chosen is the one filled Badge. */
+  --ui-badge-accent: var(--ui-accent);
+  --ui-on-badge-accent: var(--ui-on-accent);
+  --ui-radius-badge: var(--ui-radius-pill);
+  /* Room for the round end. */
+  --ui-control-px: var(--ui-space-4);
+
+  --ui-card-line: transparent;
+  --ui-card-shadow: none;
+  /* Less at the side of a phone, where a field needs the room more. */
+  --ui-card-p: clamp(var(--ui-space-4), 5vw, var(--ui-space-6));
+  /* As much between two tiles as around all of them. */
+  --ui-grid-gap: var(--ui-page-p);
+
+  --ui-table-frame: 0px;
+  --ui-table-inset: var(--ui-card-p);
+  --ui-table-row-min: 3rem;
+  /* A hair: over six columns the eye needs something to run along, and the card stays one white area. */
+  --ui-table-rule: light-dark(#eaeaed, #303035);
+  /* The sum is ruled off as quietly as the head. */
+  --ui-table-total-ink: var(--ui-divider);
+
+  --ui-sheet-inset: var(--ui-space-3);
+  --ui-sign-in-columns: minmax(0, 5fr) minmax(0, 4fr);
+  --ui-item-inset: var(--ui-space-2);
+  --ui-item-radius: var(--ui-radius-control);
+  --ui-item-rule: 0px;
+
+  --ui-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.10), 0 2px 8px rgb(0 0 0 / 0.06);
+  --ui-shadow-md: 0 2px 4px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.14);
+  --ui-shadow-lg: 0 4px 8px rgb(0 0 0 / 0.06), 0 24px 64px rgb(0 0 0 / 0.24);
+
+  /* A soft landing: quick at first, long at the end. */
+  --ui-duration-fast: 120ms;
+  --ui-duration: 220ms;
+  --ui-duration-slow: 360ms;
+  --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ui-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

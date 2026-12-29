@@ -1,0 +1,95 @@
+/* One node of a Tree. From edge to edge or a plate with corners, as the look says (--ui-item-inset). */
+.ui-tree-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  /* A long name goes on under itself; everything else stands in its first line. */
+  align-items: start;
+  --_h: var(--ui-control-h-sm);
+  line-height: var(--ui-leading-tight);
+  min-height: var(--_h);
+  margin-inline: var(--ui-item-inset);
+  padding-inline-end: calc(var(--_pad) - var(--ui-item-inset));
+  border-radius: var(--ui-item-radius);
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  scroll-margin-block: calc(var(--ui-sticky-top) + 2.5rem) var(--ui-space-2);
+}
+.ui-tree-row[role="row"] { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.ui-tree-row:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ui-tree-row[data-naming] { z-index: 2; cursor: default; }
+.ui-tree-row[data-travels] { z-index: 1; background: var(--_ground); }
+
+.ui-tree-row__main { min-width: 0; display: flex; align-items: start; gap: var(--ui-space-2); padding-inline-start: calc(var(--_start) + var(--_level) * var(--_step)); }
+.ui-tree-row__fold { position: relative; flex: none; width: var(--_fold); height: var(--_h); margin-inline-end: calc(-1 * var(--ui-space-1)); display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; color: var(--ui-muted); cursor: inherit; }
+/* As wide as a pointer hits without aiming; the sign and the names stay where they are. */
+.ui-tree-row__fold:is(button)::after { content: ""; position: absolute; inset-block: 0; inset-inline: calc((var(--_fold) - var(--ui-space-6)) / 2); }
+.ui-tree-row__fold > .ui-icon { transition: rotate var(--ui-duration-fast) var(--ui-ease); }
+.ui-tree-row[aria-expanded="true"] .ui-tree-row__fold > .ui-icon { rotate: 90deg; }
+.ui-tree-row__lead, .ui-tree-row__lock { height: var(--_h); }
+:is(.ui-tree-row__label, .ui-tree-row__count, .ui-tree-row__cell) { padding-block: calc((var(--_h) - 1lh) / 2); }
+.ui-tree-row__label { min-width: 0; overflow-wrap: anywhere; color: inherit; text-decoration: none; }
+.ui-tree-row__count { flex: none; margin-inline-start: auto; color: var(--ui-muted); }
+.ui-tree-row__lock { position: relative; flex: none; display: grid; place-items: center; color: var(--ui-muted); }
+
+.ui-tree-row__cells { display: contents; }
+.ui-tree-row__cell { min-width: 0; padding-inline-start: var(--ui-space-5); color: var(--ui-ink-2); }
+/* With columns those that hold others are sums, and a sum leads what it consists of; the ones at the top most of all. */
+.ui-tree-row[data-sum] :is(.ui-tree-row__label, .ui-tree-row__cell) { font-weight: var(--ui-weight-medium); color: inherit; }
+.ui-tree-row[data-sum="top"] :is(.ui-tree-row__label, .ui-tree-row__cell) { font-weight: var(--ui-weight-semibold); }
+.ui-tree-row__cell[data-align="end"] { font-family: var(--ui-font-figures); text-align: end; white-space: nowrap; }
+
+/* Its own controls come with the pointer or the focus; a finger has them always. */
+.ui-tree-row__end { grid-column: -2; display: flex; align-items: center; height: var(--_h); margin-inline: var(--ui-space-2) calc(-1 * var(--ui-space-2)); cursor: default; }
+/* Room for a Menu, where they come later. */
+.ui-tree-row__end:empty { min-width: var(--ui-control-h); pointer-events: none; }
+@media (hover: hover) and (pointer: fine) {
+  .ui-tree-row__end { opacity: 0; }
+  .ui-tree-row:is(:hover, :focus-within, [data-current]) > .ui-tree-row__end, .ui-tree-row__end:has([aria-expanded="true"]) { opacity: 1; }
+  /* Without columns they come in the place of the count, so that the names have the room and the counts stand at the edge. */
+  @container (min-width: 16.01rem) {
+    .ui-tree-row:not([role="row"]):has(> .ui-tree-row__end) .ui-tree-row__count { min-width: var(--ui-control-h-sm); text-align: end; }
+    .ui-tree-row:not([role="row"]) > .ui-tree-row__end { position: absolute; inset-block: 2px auto; inset-inline-end: calc(var(--_pad) - var(--ui-item-inset)); height: calc(var(--_h) - var(--ui-space-1)); margin-inline-start: 0; }
+    .ui-tree-row:not([role="row"]):is(:hover, :focus-within, :has(> .ui-tree-row__end [aria-expanded="true"])):has(> .ui-tree-row__end:not(:empty)) .ui-tree-row__count { visibility: hidden; }
+    .ui-tree-row:not([role="row"])[data-current]:not(:hover, :focus-within) > .ui-tree-row__end:not(:has([aria-expanded="true"])) { opacity: 0; }
+  }
+}
+
+/* ---- chosen, aimed at, lifted ---- */
+.ui-tree-row[data-holds] { background: color-mix(in srgb, var(--ui-selected) 45%, var(--_ground)); }
+@media (hover: hover) { .ui-tree-row:not([data-current], [data-naming]):hover { background: var(--ui-surface-2); } .ui-tree-row__fold:hover { color: var(--ui-ink); } }
+.ui-tree-row:not([data-current]):active { background: var(--ui-surface-3); }
+.ui-tree-row[data-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
+.ui-tree-row[data-current] :is(.ui-tree-row__fold, .ui-tree-row__lead, .ui-tree-row__count, .ui-tree-row__lock, .ui-tree-row__cell) { color: inherit; }
+.ui-tree-row[data-target] { outline: 2px solid var(--ui-accent); outline-offset: -2px; background: color-mix(in srgb, var(--ui-selected) 70%, var(--_ground)); }
+.ui-tree-row[data-lifted] > * { opacity: var(--ui-disabled-opacity); }
+
+/* ---- narrow: the columns before the last go under the name ---- */
+@container (max-width: 30rem) {
+  .ui-tree-row__cells { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-3); padding-inline-start: calc(var(--_start) + var(--_level) * var(--_step) + var(--_fold) + var(--ui-space-1)); }
+  .ui-tree-row__cells > .ui-tree-row__cell { padding: 0; color: var(--ui-muted); }
+  .ui-tree-row__cells > .ui-tree-row__cell:not(:empty) { margin-block-start: calc(-1 * var(--ui-space-1)); padding-block-end: var(--ui-space-2); }
+  .ui-tree-row__cell[data-last] { grid-column: 2; grid-row: 1; }
+}
+/* ---- hardly any room, as with large text on a phone: the name gets it. Signs go, the count and the sum stand under
+   the name, and only the row one is at has its controls, on a line of their own ---- */
+@container (max-width: 16rem) {
+  .ui-tree-row__main { flex-wrap: wrap; row-gap: 0; }
+  .ui-tree-row__label { flex: 1 1 0; }
+  .ui-tree-row__lead { display: none; }
+  .ui-tree-row__count { flex-basis: 100%; margin-inline-start: calc(var(--_fold) + var(--ui-space-1)); padding-block: 0 var(--ui-space-2); }
+  .ui-tree-row__cell[data-last] { grid-column: 1 / -1; grid-row: 3; padding-block: 0 var(--ui-space-2); padding-inline-start: calc(var(--_start) + var(--_level) * var(--_step) + var(--_fold) + var(--ui-space-1)); text-align: start; }
+  .ui-tree-row__end { display: none; grid-column: 1 / -1; grid-row: 4; margin-inline: 0; padding-inline-start: calc(var(--_start) + var(--_level) * var(--_step) + var(--_fold) + var(--ui-space-1) + (var(--ui-icon-md) - var(--ui-control-h)) / 2); }
+  .ui-tree-row:is([data-current], :focus, :focus-within) > .ui-tree-row__end:not(:empty) { display: flex; }
+}
+@media (pointer: coarse) {
+  .ui-tree-row { --_h: var(--ui-touch-min); }
+  /* A finger's width, out into the edge and over to the name; the names stay where they are. */
+  .ui-tree-row__fold:is(button)::after { inset-inline: calc((var(--_fold) - var(--ui-touch-min)) / 2); }
+}
+@media (forced-colors: active) {
+  .ui-tree-row[data-current] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .ui-tree-row[data-current]:focus-visible { outline-color: HighlightText; outline-offset: calc(-1 * var(--ui-space-1)); }
+}

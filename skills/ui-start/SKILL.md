@@ -1,15 +1,12 @@
 ---
 name: ui-start
-description: Set up govengers/ui in a Vue 3 project before the first page - tokens, shell, DESIGN.md, ui-lint, the project-side workbooks, knowledge and skills. Use at project start, when a project has no DESIGN.md, or on "set up the UI", "start the frontend", "ui-start". Args - `--quick` (defaults, one step) or `--full` (brief, direction, custom preset).
+description: Set a Vue 3 project up with govengers/ui before its first page, in one of eight looks or in a brand's own, with frame, letters, texts, design contract, lint, workbooks and skills. Use at the start of a project, when a project has no DESIGN.md, or on "set up the UI", "start the frontend", "ui-start".
 ---
 
 # ui-start
 
-Entry point for the `start-project` workbook (ICM). Do not improvise the procedure here.
+The way in to the `start-project` workbook.
 
-1. Locate the collection: `$GOVENGERS_UI`, else `~/github.com/govengers/ui`, else
-   `git clone --depth 1 https://github.com/govengers/ui` into a temporary directory.
-2. Read `<source>/CLAUDE.md` (the rules), then `<source>/workbooks/start-project/CONTEXT.md`.
-3. Run its stages in order from `01-preflight`, loading only what each stage names. Full mode
-   runs `<source>/workbooks/design-direction/` between stages 02 and 03.
-4. The run is not done before stage `06-learn` has written its report.
+1. A checkout of govengers/ui (`$GOVENGERS_UI`, `~/github.com/govengers/ui`) has it at `workbooks/start-project/CONTEXT.md`. Without one, clone it, or
+   follow "Set a project up" in https://govengers.github.io/ui/.well-known/agent-skills/govengers-ui/SKILL.md: the same command does the work.
+2. Its stages in order from `01-preflight`, reading only what each names.

@@ -1,7 +1,7 @@
 # Run reports
 
-One file per workbook run, written by the mandatory `learn` stage (`workbooks/_shared/learn/CONTEXT.md`).
-Consumed by the `groom` workbook, which compiles them into workbook, card, knowledge and skill
+One file for each workbook run in which something was wrong or missing, written by its last stage
+(`workbooks/_shared/learn/CONTEXT.md`); a run without such a thing leaves its line in the journal only. Consumed by the `groom` workbook, which compiles them into workbook, card, knowledge and skill
 changes and then sets `groomed: <date>` in the header. Never delete reports.
 
 File name: `<yyyy-mm-dd>-<workbook>-<slug>.md`. Template:
@@ -9,12 +9,14 @@ File name: `<yyyy-mm-dd>-<workbook>-<slug>.md`. Template:
 ```markdown
 ---
 date: dd.MM.yyyy
-workbook: start-project | design-direction | copy-piece | build-page | review-ui | maintain-collection | none
+workbook: start-project | design-direction | derive-brand | copy-piece | build-page | review-ui | maintain-collection | none
 project: <repo or "govengers/ui">
 outcome: done | partial | aborted | handed-over
 duration: <approx, e.g. 25 min>
 groomed: no
 ---
+
+Only the sections that have something:
 
 ## Task
 <one line>

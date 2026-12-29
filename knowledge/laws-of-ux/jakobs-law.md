@@ -2,7 +2,6 @@
 name: Jakob's Law
 category: heuristic
 summary: Users bring expectations from every other app they use; meet them instead of retraining them
-applies: [Dialog, Select, Input, RangePicker, ListPage, WhatsNew, Changelog]
 ---
 
 # Jakob's Law
@@ -16,8 +15,8 @@ training longer. Familiar patterns let them think about the work, not the interf
 
 ## In this collection
 
-- Native first (P5, D9): `<dialog>`, `popover`, a native `<select>` without a custom listbox,
-  native date and number inputs; their behaviour is the one users already know.
+- Native first (P5, D138): `<dialog>`, `popover`, a native `<select>`, checkbox and range; their
+  behaviour is the one users already know, and a phone shows its own picker.
 - The ListPage recipe is the list kit of an earlier admin console made generic (D32) and
   FacetFilter follows that console's filter (D31): the users of our applications already work with them.
 - RangePicker copies the Grafana time picker operations people know.

@@ -1,9 +1,9 @@
-// The app's routes and the sign-in guard (ui-start step 4, D48, D56). Goes to src/router.ts.
+// The app's routes and the sign-in guard.
 // Route meta `page`, `title`, `intent` feed app-map.json (scripts/app-map.ts imports `routes`), so
 // this module must load without a DOM: components are lazy imports, the router is made in
 // createAppRouter. `public: true` routes need no identity.
 import { shallowRef, watch } from 'vue'
-import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, type LocationQueryValue, type RouteRecordRaw, type Router, type RouterScrollBehavior } from 'vue-router'
+import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, type LocationQueryValue, type RouteLocationNormalized, type RouteRecordRaw, type Router, type RouterScrollBehavior } from 'vue-router'
 import { providers, session } from './session'
 import { safeRedirect } from './ui/session'
 import { toast } from './ui/Toast/toast'
@@ -19,6 +19,8 @@ declare module 'vue-router' {
 }
 
 type Redirect = LocationQueryValue | LocationQueryValue[] | undefined
+
+type Landing = Awaited<ReturnType<RouterScrollBehavior>>
 
 let router: Router | undefined
 
@@ -47,9 +49,11 @@ export async function devLogin(id: string, redirect: Redirect): Promise<void> {
 }
 
 /**
- * LoginPage's props for the way back in `redirect`; LoginRoute.vue binds them. govengers/auth has
- * no change-password route: once the app has its own call, add `change` here and a
- * `changePassword` route (LoginPage card).
+ * LoginPage's props for the way back in `redirect`; LoginRoute.vue binds them. "Forgot password?" and
+ * "Imprint" show once `forgot` and `imprint` say here where they lead; give `forgot` the way back, too
+ * (`{ name: 'auth.forgot', query: { redirect } }`), and that screen its `loginRoute`. govengers/auth has no
+ * change-password route: once the app has its own call, add `change` here and a `changePassword`
+ * route (LoginPage card).
  */
 export const loginProps = (redirect: Redirect) => ({
   login: (credentials: LoginCredentials) => login(credentials, redirect),
@@ -90,33 +94,42 @@ function topbarHeight(): number {
 }
 
 /**
+ * Rows arrive after the navigation, on a first load the page itself does: waits until the place is there, at most 1 s.
+ * A newer navigation or a reader who scrolled meanwhile ends the wait without a scroll.
+ */
+function onceThere(to: RouteLocationNormalized, there: () => boolean, place: () => Landing): Promise<Landing> {
+  const startY = window.scrollY
+  const until = performance.now() + 1000
+  return new Promise((resolve) => {
+    const check = (now: number): void => {
+      if (router?.currentRoute.value !== to || window.scrollY !== startY) resolve(false)
+      else if (there() || now >= until) resolve(place())
+      else requestAnimationFrame(check)
+    }
+    check(performance.now())
+  })
+}
+
+/**
  * Back and forward return to the saved position, a hash lands below the sticky top bar, a change
  * of the query alone (a filter, a tab, a page number) stays where it is, anything else starts at
  * the top. Touches the DOM only when called, so app-map.ts can still import this module.
  */
 const scrollBehavior: RouterScrollBehavior = (to, from, saved) => {
-  if (saved) {
-    // Live rows arrive after the navigation: a page still too short would clamp the position, so wait (at most 1 s).
-    // A newer navigation or a reader who scrolled meanwhile ends the wait without a scroll.
-    const startY = window.scrollY
-    const until = performance.now() + 1000
-    return new Promise((resolve) => {
-      const check = (now: number): void => {
-        if (router?.currentRoute.value !== to || window.scrollY !== startY) resolve(false)
-        else if (document.documentElement.scrollHeight >= saved.top + window.innerHeight || now >= until) resolve(saved)
-        else requestAnimationFrame(check)
-      }
-      check(performance.now())
-    })
-  }
+  // A page still too short would clamp the position.
+  if (saved) return onceThere(to, () => document.documentElement.scrollHeight >= saved.top + window.innerHeight, () => saved)
   if (to.path === from.path && (to.hash === from.hash || to.hash === '')) return false
-  if (to.hash) return { el: to.hash, top: topbarHeight() }
+  if (to.hash) return onceThere(to, () => document.getElementById(to.hash.slice(1)) !== null, () => ({ el: to.hash, top: topbarHeight() }))
   return { top: 0 }
 }
 
 /** The router with the guard: a route that is not public needs an identity, else the login page with the way back. */
 export function createAppRouter(): Router {
   router = createRouter({ history: createWebHistory(), routes, scrollBehavior })
+  // vue-router notes the place as the page goes (pagehide), which Chrome and Firefox drop on a reload: it is noted before that, too.
+  window.addEventListener('beforeunload', () => {
+    if (history.state) history.replaceState({ ...history.state, scroll: { left: window.scrollX, top: window.scrollY } }, '')
+  })
   router.beforeEach((to) => {
     // Signed in and not signing out: the signed-out screen would not be true.
     if (to.name === 'auth.loggedOut' && session.identity.value !== null && signOutState.value === 'idle') return { name: 'home' }
@@ -126,7 +139,11 @@ export function createAppRouter(): Router {
   // The signed-out screen with somebody signed in and no sign-out running (another tab signed in,
   // or the way back after a refused logout was refused too): home.
   watch([session.identity, signOutState], ([now, state]) => {
-    if (now !== null && state === 'idle' && router?.currentRoute.value.name === 'auth.loggedOut') void router.replace({ name: 'home' })
+    if (now === null || state !== 'idle') return
+    const { name, query } = router!.currentRoute.value
+    if (name === 'auth.loggedOut') void router!.replace({ name: 'home' })
+    // Somebody is signed in after all: the server had not answered when the page opened, or it was in another tab.
+    if (name === 'auth.login') void router!.replace(safeRedirect(query['redirect']))
   })
   return router
 }

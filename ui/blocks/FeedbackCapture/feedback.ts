@@ -148,8 +148,11 @@ export function installFeedbackBuffer(options: FeedbackBufferOptions = {}): Feed
     }
   }
 
-  const onError = (event: { message?: string; error?: unknown; filename?: string; lineno?: number }): void =>
+  const onError = (event: { message?: string; error?: unknown; filename?: string; lineno?: number }): void => {
+    // A layout that took one frame more: browsers call it an error, nothing went wrong.
+    if (event.message?.startsWith('ResizeObserver loop')) return
     record('uncaught', [event.error ?? `${event.message ?? 'error'}${event.filename ? ` at ${event.filename}:${event.lineno ?? 0}` : ''}`])
+  }
   const onRejection = (event: { reason?: unknown }): void => record('uncaught', ['Unhandled rejection:', event.reason])
   host.addEventListener?.('error', onError)
   host.addEventListener?.('unhandledrejection', onRejection)
@@ -225,6 +228,8 @@ export interface FeedbackReport {
   entries: FeedbackEntry[]
   /** A data URL, null without one. */
   screenshot: string | null
+  /** What it is about, from the place that opened it: an error and its number. Only there when it was given. */
+  about?: string | undefined
 }
 
 /** What the dialog froze when it opened. */
@@ -255,24 +260,26 @@ function deepFreeze<Value>(value: Value): Value {
   return value
 }
 
-/** The report from the form and the frozen snapshot; frozen itself, so what is previewed is what is sent. */
+/** The report from the form and the frozen snapshot; frozen itself, so what is shown is what is sent. `left`: entries that stay here, by their place, and -1 for the page and the browser. */
 export function buildReport(
   form: { type: FeedbackType; text: string; severity: FeedbackSeverity },
   snapshot: FeedbackSnapshot,
-  include: { technical: boolean; screenshot: boolean },
+  include: { technical: boolean; screenshot: boolean; left?: ReadonlySet<number> | undefined },
+  about?: string | undefined,
 ): FeedbackReport {
   return deepFreeze({
     type: form.type,
     text: form.text.trim(),
     severity: form.type === 'bug' ? form.severity : null,
-    environment: include.technical ? structuredClone(snapshot.environment) : null,
-    entries: include.technical ? structuredClone(snapshot.entries) : [],
+    environment: include.technical && !include.left?.has(-1) ? structuredClone(snapshot.environment) : null,
+    entries: include.technical ? structuredClone(snapshot.entries.filter((_, index) => !include.left?.has(index))) : [],
     screenshot: include.screenshot ? snapshot.screenshot : null,
+    ...(about ? { about } : {}),
   })
 }
 
-/** The report as the preview prints it: the screenshot as a size note, it shows as an image below. */
+/** The report as the preview prints it: the screenshot as its size, it stands as a picture above. */
 export function previewText(report: FeedbackReport): string {
-  const screenshot = report.screenshot === null ? null : `[image, ${Math.ceil(report.screenshot.length / 1024)} KB, shown below]`
+  const screenshot = report.screenshot === null ? null : `[image, ${Math.ceil(report.screenshot.length / 1024)} KB, shown above]`
   return JSON.stringify({ ...report, screenshot }, null, 2)
 }

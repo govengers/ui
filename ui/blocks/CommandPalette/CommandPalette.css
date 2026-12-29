@@ -1,0 +1,104 @@
+/* CommandPalette's place and its parts. No motion anywhere: it is opened by a shortcut, many times a day. */
+.ui-command-palette {
+  /* The list may grow and shrink, the window stands still. A page may set --ui-palette-h. */
+  width: calc(100% - 2 * var(--ui-space-4));
+  max-width: 40rem;
+  height: min(var(--ui-palette-h, 28rem), calc(100dvh - var(--ui-keyboard, 0px) - 2 * var(--ui-space-8)));
+  max-height: none;
+  margin: max(var(--ui-space-8), 12dvh) auto auto;
+  padding: 0;
+  overflow: hidden;
+  border: var(--ui-border-width) solid var(--ui-raised-line);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-raised);
+  /* From the ink, as in a Dialog: a raised ground can have the very grey of the page's own rules. */
+  --ui-divider: color-mix(in srgb, var(--ui-ink) 16%, transparent);
+  color: var(--ui-ink);
+  box-shadow: var(--ui-shadow-lg);
+  /* Not under [open] alone: a display on the closed one would overrule the browser's display: none. */
+  /* A row of the list is always in sight, whatever is said below it: where there is no room for that it scrolls. */
+  grid-template: auto minmax(var(--ui-touch-min), 1fr) minmax(0, auto) auto / minmax(0, 1fr);
+}
+.ui-command-palette[open] { display: grid; }
+.ui-command-palette[data-inline] { position: static; margin: 0; }
+.ui-command-palette::backdrop { background: var(--ui-scrim); }
+
+.ui-command-palette__search { display: flex; align-items: center; gap: var(--ui-space-3); padding-inline: var(--ui-space-4); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.ui-command-palette__icon { flex: none; color: var(--ui-muted); }
+.ui-command-palette__back { flex-shrink: 1; min-width: 0; margin-inline-start: calc(-1 * var(--ui-space-2)); }
+.ui-command-palette__input { flex: 1; min-width: 7rem; height: calc(var(--ui-control-h-lg) + var(--ui-space-1)); padding: 0; border: 0; background: none; color: var(--ui-field-ink); font-size: var(--ui-text-lg); }
+/* A long one says that it goes on. */
+.ui-command-palette__input:placeholder-shown { text-overflow: ellipsis; }
+/* The only field, and it always has the focus; the marked row is where the eye has to go, and has the line of the focus. */
+.ui-command-palette__input:focus-visible { outline: none; }
+/* While none is marked the line is here. */
+.ui-command-palette__search:has(> .ui-command-palette__input:focus-visible:not([aria-activedescendant])) { border-block-end-color: var(--ui-focus); box-shadow: inset 0 calc(-1 * var(--ui-border-width)) var(--ui-focus); }
+.ui-command-palette__cancel { display: none; }
+.ui-command-palette__cancel, .ui-command-palette__clear { margin-inline-end: calc(-1 * var(--ui-space-2)); }
+
+.ui-command-palette__list { container: palette-list / inline-size; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--ui-space-2); scroll-padding-block: var(--ui-space-8) var(--ui-space-6); }
+/* The columns of the rows: a sign, the name, what tells it apart, what is set or its keys. */
+.ui-command-palette__rows, .ui-command-palette__group { display: grid; grid-template-columns: fit-content(60%) minmax(0, 1fr) fit-content(40%); column-gap: var(--ui-space-3); }
+.ui-command-palette__rows[data-icons] { grid-template-columns: auto fit-content(60%) minmax(0, 1fr) fit-content(40%); }
+.ui-command-palette__rows > .ui-command-palette__group { grid-column: 1 / -1; grid-template-columns: subgrid; }
+@container palette-list (max-width: 32rem) {
+  .ui-command-palette__rows, .ui-command-palette__rows > .ui-command-palette__group { display: block; }
+}
+.ui-command-palette__group + .ui-command-palette__group { margin-block-start: var(--ui-space-2); }
+.ui-command-palette__heading { grid-column: 1 / -1; padding: var(--ui-space-2) calc(var(--ui-space-2) + var(--ui-border-width)) var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); }
+.ui-command-palette__nothing { padding: var(--ui-space-4) calc(var(--ui-space-2) + var(--ui-border-width)); }
+.ui-command-palette__state { min-height: 0; padding-inline: var(--ui-space-2); overflow-y: auto; }
+.ui-command-palette__state > :last-child { margin-block-end: var(--ui-space-1); }
+.ui-command-palette__line { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); padding-inline: calc(var(--ui-space-2) + var(--ui-border-width)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-command-palette__line[data-failed] { color: var(--ui-ink); }
+.ui-command-palette__line[data-failed] > :first-child { color: var(--ui-danger); }
+.ui-command-palette__line > .ui-button { margin-inline-start: auto; }
+.ui-command-palette__line:not([data-failed]) { animation: ui-command-palette-wait var(--ui-duration-fast) var(--ui-ease-out) backwards; }
+@keyframes ui-command-palette-wait { from { opacity: 0; } }
+
+.ui-command-palette__keys { grid-row: 4; display: flex; align-items: center; gap: var(--ui-space-4); padding: var(--ui-space-2) var(--ui-space-4); border-block-start: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-xs); }
+.ui-command-palette__keys > span { display: inline-flex; align-items: center; gap: var(--ui-space-1); }
+.ui-command-palette__keys :deep(.ui-kbd + .ui-kbd) { margin-inline-end: var(--ui-space-1); }
+.ui-command-palette__keys [data-off] { opacity: var(--ui-disabled-opacity); }
+.ui-command-palette__leave { margin-inline-start: auto; }
+.ui-command-palette__preview { display: none; }
+
+/* What is marked, beside the list. */
+@media (min-width: 48.01rem) and (min-height: 30.01rem) {
+  .ui-command-palette[data-preview] { max-width: 60rem; height: min(var(--ui-palette-h, 36rem), calc(100dvh - var(--ui-keyboard, 0px) - 2 * var(--ui-space-8))); margin-block-start: max(var(--ui-space-8), 8dvh); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ui-command-palette[data-inline] { margin-block-start: 0; }
+  .ui-command-palette[data-preview] :is(.ui-command-palette__search, .ui-command-palette__keys) { grid-column: 1 / -1; }
+  .ui-command-palette__preview { display: block; grid-area: 2 / 2 / span 2; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
+  .ui-command-palette__preview:has(> :empty) { border-color: transparent; }
+  /* No row that could be looked at: what is said instead has all of the width. With rows both halves stand from the start, or the first one that is marked would move the others. */
+  .ui-command-palette:not(:has([role="option"])):has(> .ui-command-palette__preview > :empty) > :is(.ui-command-palette__list, .ui-command-palette__state) { grid-column: 1 / -1; }
+  .ui-command-palette:not(:has([role="option"])) > .ui-command-palette__preview:has(> :empty) { display: none; }
+  /* Nothing to offer: its field alone, not an empty window. The first letter opens it, below what is typed. */
+  .ui-command-palette[data-bare] { height: auto; }
+}
+.ui-command-palette[data-bare] > :not(.ui-command-palette__search, .ui-visually-hidden) { display: none; }
+
+/* A phone, held either way, gives it the whole screen, down to the keyboard; there are no keys to tell of, and Cancel leads out. */
+@media (max-width: 48rem), (max-height: 30rem) {
+  .ui-command-palette:not([data-inline]) {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: calc(100dvh - var(--ui-keyboard, 0px));
+    margin: 0;
+    padding-block: env(safe-area-inset-top) max(0px, calc(env(safe-area-inset-bottom) - var(--ui-keyboard, 0px)));
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+@media (max-width: 48rem), (max-height: 30rem), (pointer: coarse) {
+  .ui-command-palette__cancel { display: inline-flex; }
+}
+/* Beside typed words, their cross and Cancel the name of the level would be a letter; its arrow stays, and says it. */
+@media (max-width: 24rem) {
+  .ui-command-palette__search:has(> .ui-command-palette__clear) > .ui-command-palette__back :deep(.ui-button__label) { display: none; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .ui-command-palette__keys { display: none; }
+}

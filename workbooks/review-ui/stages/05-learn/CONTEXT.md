@@ -1,8 +1,7 @@
 # Stage 05: learn
 
-Run `workbooks/_shared/learn/CONTEXT.md`.
-
-Workbook-specific prompts for the report:
-- Which finding needed a rule or a law that no file states? (candidate for `ui-lint`, a card gotcha or a law note)
-- Which law's review questions were too vague to decide a finding?
-- Did `ui-lint` miss something a human would have flagged on sight?
+Run `_shared/learn/CONTEXT.md`, beside this workbook: in a project `docs/ui/workbooks/_shared/learn/CONTEXT.md`, with the report in its
+`docs/ui/journal/`. Worth a report from this workbook:
+- something looked wrong at first sight and no item of the checklist has it
+- an item was too vague to decide a finding
+- the same finding for the third time: the lint should say it, or the recipe should not allow it

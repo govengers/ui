@@ -1,15 +1,11 @@
 ---
 name: ui-page
-description: Build a new page in a project set up with govengers/ui - pick the recipe (ListPage, DetailPage, SettingsPage, LoginPage, Dashboard) or write the exception, copy what is missing, compose blocks with the entity config, wire livewire through props, the four states, data-page and data-action, actions.ts, messages.ts, the route, then look at it light, dark and at phone width. Use on "add a page", "build the customers list", "create the settings screen", "new screen for X", "ui-page".
+description: Build a page in a project set up with govengers/ui, from a recipe (list, directory, detail, settings, sign-in, three kinds of start page) or after a view of a sample application, with its data, texts, route, states and what an agent finds on it, then look at it. Use on "add a page", "build the customers list", "create the settings screen", "new screen for X", "ui-page".
 ---
 
 # ui-page
 
-Entry point for the `build-page` workbook (ICM). Do not improvise the procedure here.
+The way in to the `build-page` workbook.
 
-1. `docs/ui/workbooks/build-page/CONTEXT.md` in the project (copied by `ui-start`); without it,
-   `<source>/workbooks/build-page/CONTEXT.md`.
-2. Read the project's `DESIGN.md` and `src/ui/INDEX.md` first, as stage `01-recipe` says; then run
-   the stages in order, loading only what each names (the recipe card, the blocks' cards, the
-   laws the recipe names).
-3. The run is not done before `06-learn` has written its report.
+1. The workbook: `docs/ui/workbooks/build-page/CONTEXT.md` in the project. Not there: the project is not set up; `ui-start` comes first.
+2. Its stages in order from `01-shape`, reading only what each names. The records come before the page, looking at it before saying it is done.

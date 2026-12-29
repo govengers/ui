@@ -1,250 +1,305 @@
 <script setup lang="ts">
-// CommandPalette: the Cmd/Ctrl+K dialog. Empty, it offers the recent picks and the quick actions
-// of the agent action registry; typing searches every group (one livewire query each, newest
-// answer wins) and filters the actions. One keydown handler on the dialog runs the keyboard.
-import { computed, onMounted, onScopeDispose, ref, shallowRef, useId, watch } from 'vue'
+// CommandPalette: the dialog behind Cmd or Ctrl and K. Empty, it offers what was opened last and the
+// commands; a typed text finds records (search.ts) and commands (palette.ts), in the order of rows.ts.
+// It stands there in its first frame and never moves: it is opened many times a day. One handler on the
+// dialog runs the keyboard, opening and closing is ui/modal.ts.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useLiveConnection, useLivePair, useLiveStatus } from '@/api/vue'
+import { useRouter } from 'vue-router'
+import { useLiveConnection, useLiveStatus } from '@/api/vue'
+import Button from '../../Button/Button.vue'
+import EmptyState from '../../EmptyState/EmptyState.vue'
 import Icon from '../../Icon/Icon.vue'
-import type { IconName } from '../../Icon/icons'
-import { boundActions, type BoundAction } from '../../agent/registry'
-import { addRecent, defaultStorage, highlight, humanize, matchActions, moveActive, readRecent, recentKey, removeRecent, writeRecent, type PaletteGroup, type PaletteResult, type RecentPick } from './palette'
+import Kbd from '../../Kbd/Kbd.vue'
+import { boundActions } from '../../agent/registry'
+import { controlsIn } from '../../focus'
+import { moveActive } from '../../listbox'
+import { useModal } from '../../modal'
+import { useShortcuts, type Chord } from '../../shortcuts'
+import PaletteOption from './PaletteOption.vue'
+import { closeness, pageCommands, placesOf, type PaletteCommand, type PaletteGroup, type PaletteNav, type RecentPick } from './palette'
+import { useRecent } from './recent'
+import { askOf, isAhead, isSafe, listOf, rowOf, type PaletteRow, type PaletteSection } from './rows'
+import { usePaletteSearch } from './search'
 
 const props = withDefaults(defineProps<{
-  groups: PaletteGroup[]
-  /** The key that opens it with Cmd or Ctrl; empty for none. */
-  hotkey?: string | undefined
+  /** The kinds of records it searches, in their order. */
+  groups?: readonly PaletteGroup[] | undefined
+  /** Things to do, and places that are in no navigation; what the open page bound with `useAgentAction` comes by itself, in the words of its button there. */
+  commands?: readonly PaletteCommand[] | undefined
+  /** The areas of the application, the same list as AppShell's: they stand first, under "Go to". */
+  nav?: readonly PaletteNav[] | undefined
+  /** What to do with a text nothing matches: "Create customer ...". */
+  otherwise?: ((text: string) => readonly PaletteCommand[]) | undefined
+  /** The keys that open and close it; empty for none. */
+  hotkey?: Chord | '' | undefined
   /** The localStorage key prefix of the recent picks, the pair's identity is appended; empty keeps none. */
   storageKey?: string | undefined
+  /** What can be found here, in the field: "Search customers and orders". */
   placeholder?: string | undefined
-  /** Shown in the page flow without showModal(): no backdrop, no focus trap. Docs and previews only. */
+  /** What the field holds when it opens: a search that something on the page already began. */
+  initialText?: string | undefined
+  /** Open in the page flow, no modal: docs and previews only. */
   inline?: boolean | undefined
-}>(), { hotkey: 'k', storageKey: 'ui.palette.recent' })
+}>(), { groups: () => [], commands: () => [], nav: () => [], hotkey: 'mod+k', storageKey: 'ui.palette.recent' })
 
 const emit = defineEmits<{ select: [pick: RecentPick] }>()
+defineSlots<{
+  /** Beside the list, from 48rem: what the marked row is. `pick` is a record, `command` something to do; both are undefined while nothing is marked. */
+  preview?: (scope: { pick: RecentPick | undefined; command: PaletteCommand | undefined }) => unknown
+  /** In place of the icon: the face of a person. */
+  mark?: (scope: { pick: RecentPick }) => unknown
+}>()
 const open = defineModel<boolean>('open', { default: false })
 
-interface Option {
-  id: string
-  icon: IconName
-  label: string
-  hint: string | undefined
-  /** The action's livewire call name, as data-action (D23). */
-  action?: string | undefined
-  /** A mutating action: never the default option, Enter runs it only after an arrow chose it. */
-  mutating?: boolean | undefined
-  run: () => void
-}
-interface Section {
-  key: string
-  label: string
-  options: Option[]
-  state: 'ready' | 'loading' | 'failed'
-}
-
 const { t } = useI18n()
+const router = useRouter()
 const uid = useId()
-const connection = useLiveConnection()
-const pair = useLivePair()
-const status = useLiveStatus()
 const dialog = ref<HTMLDialogElement | null>(null)
 const input = ref<HTMLInputElement | null>(null)
+const list = ref<HTMLElement | null>(null)
+const preview = ref<HTMLElement | null>(null)
+const { bind, close } = useModal(dialog, open, { inline: () => props.inline })
+useShortcuts(() => t('ui.shortcutsEverywhere'), () => (props.hotkey ? [{ keys: props.hotkey, label: t('ui.paletteOpen'), run: () => (open.value = !open.value), inFields: true }] : []))
+
 const text = ref('')
-/** The active option's id, kept by id so an answer arriving above it does not move it under the user. */
-const activeId = ref<string>()
-const storage = defaultStorage()
-// An ended connection (logout, 4401) has no identity to show picks of.
-const storageKey = computed(() => (status.value === 'ended' ? '' : recentKey(props.storageKey ?? '', pair.value.identity)))
-const recent = ref<RecentPick[]>([])
-watch(storageKey, (key) => (recent.value = key ? readRecent(storage, key) : []), { immediate: true })
-// The runtime removes an ended identity's snapshots (livewire D66); its recent picks go with
-// them. Each pair is followed until the palette unmounts, also after a newer pair replaced it.
-const stops: Array<() => void> = []
-watch(pair, (current) => {
-  const key = recentKey(props.storageKey ?? '', current.identity)
-  if (key) stops.push(current.connection.onStatus((changed) => changed === 'ended' && removeRecent(storage, key)))
-}, { immediate: true })
-const found = shallowRef<Record<string, { state: Section['state']; results: PaletteResult[] }>>({})
+/** Enter came before the answer: it opens what the answer brings. */
+let pressed = false
+const typed = computed(() => text.value.trim())
+/** The way down to the choices that are shown; empty on top. */
+const path = shallowRef<readonly PaletteCommand[]>([])
+const level = computed(() => path.value.at(-1))
+/** What stood in the field on every level above. */
+let above: string[] = []
+const connection = useLiveConnection()
+const { recent, remember } = useRecent(() => props.storageKey ?? '')
+const search = usePaletteSearch(() => typed.value, () => (level.value ? [] : props.groups), connection)
+const { answered, waiting, slow } = search
+// The end of the connection or a new pair (logout, account switch): nothing typed or found for the old identity stays.
+const status = useLiveStatus()
+watch([connection, () => status.value === 'ended'], begin, { flush: 'sync' })
+// Closed, it answers nothing any more: neither a search nor the Enter that waited for it leads anywhere.
+watch(open, (now) => {
+  if (now || props.inline) return
+  pressed = false
+  search.reset()
+}, { flush: 'sync' })
 
-// Searches: 150 ms after the last key, every group at once; a newer text aborts the older reads.
-let debounce: ReturnType<typeof setTimeout> | undefined
-let controller: AbortController | undefined
-watch(text, (value) => {
-  clearTimeout(debounce)
-  controller?.abort()
-  activeId.value = undefined
-  if (value.trim() === '') {
-    found.value = {}
-    return
-  }
-  found.value = Object.fromEntries(props.groups.map((group) => [group.key, { state: 'loading' as const, results: found.value[group.key]?.results ?? [] }]))
-  debounce = setTimeout(() => search(value.trim()), 150)
+// What the page can do is read off its buttons whenever it opens.
+const commands = computed(() => [...placesOf(props.nav, t('ui.paletteGoTo')), ...props.commands, ...(open.value || props.inline ? pageCommands(boundActions(), props.commands) : [])])
+const offer = computed(() => listOf({
+  typed: typed.value, answered: answered.value, groups: props.groups, found: search.found.value, recent: recent.value, commands: commands.value, level: level.value,
+  words: { recent: t('ui.recent'), commands: t('ui.paletteCommands'), all: (n) => t('ui.paletteAll', { n }), part: (n, total) => t('ui.positionOf', { n, total }) },
+}))
+const settled = computed(() => !waiting.value && search.open.value.length === 0 && search.failed.value.length === 0)
+const nothing = computed(() => answered.value !== '' && offer.value.sections.length === 0 && settled.value)
+/** What the page can do with a text that finds nothing. */
+const instead = computed(() => (nothing.value && !level.value ? (props.otherwise?.(answered.value) ?? []).map(rowOf) : []))
+const sections = computed<PaletteSection[]>(() => (instead.value.length > 0 ? [{ key: 'otherwise', rows: instead.value }] : offer.value.sections))
+const rows = computed(() => sections.value.flatMap((section) => section.rows))
+const icons = computed(() => rows.value.some(({ icon }) => icon !== undefined))
+/** Nothing to offer before a word is typed: then it is its field alone. It opens with the first letter and stays open. */
+const began = ref(false)
+watch(typed, (now) => { if (now !== '') began.value = true }, { flush: 'sync' })
+const bare = computed(() => !began.value && rows.value.length === 0)
+const named = (keys: readonly string[]): string => props.groups.filter(({ key }) => keys.includes(key)).map(({ label }) => label).join(', ')
+const late = computed(() => named(slow.value ? props.groups.map(({ key }) => key) : search.open.value))
+const failed = computed(() => named(search.failed.value))
+/** Said outside the listbox, which may own options and groups only. */
+const spoken = computed(() => {
+  // What the second Enter would do, and to what: the row itself was read before.
+  if (asking.value !== undefined && marked.value) return `${marked.value.label}. ${t(askOf(marked.value))}`
+  if (slow.value) return t('ui.paletteLate', { what: late.value })
+  if (waiting.value || answered.value === '') return ''
+  // All of it in one sentence after the other: what is there, who is still searching, and who could not.
+  // The way to all of them is no result.
+  const results = rows.value.length - offer.value.sections.filter(({ key, rows: own }) => own.at(-1)?.id === `${key}/all`).length
+  return [
+    nothing.value ? t('ui.emptyQuery', { query: answered.value }) : results > 0 && t('ui.resultCount', { n: results }, results),
+    late.value && t('ui.paletteLate', { what: late.value }),
+    failed.value && t('ui.paletteFailed', { what: failed.value }),
+  ].filter(Boolean).join('. ')
 })
 
-// The end of the connection or a new pair (logout, 4401, account switch): nothing typed or
-// found for the old identity stays, and no search of it answers.
-watch([connection, () => status.value === 'ended'], () => {
-  clearTimeout(debounce)
-  controller?.abort()
+// ---- the marked row ----
+// Kept by its id. What the person marked stays while it is there, and when it goes nothing is marked: the next Enter may already
+// be on its way. Without a choice it is the first one Enter may open, or ask about.
+const chosen = ref<string>()
+const active = computed(() => {
+  if (chosen.value !== undefined) return rows.value.findIndex(({ id }) => id === chosen.value)
+  const first = instead.value.find(isSafe) ?? instead.value[0] ?? offer.value.first
+  // What changes data is meant only where nothing else can come any more.
+  return first && (isSafe(first) || settled.value) ? rows.value.indexOf(first) : -1
+})
+const marked = computed(() => rows.value[active.value])
+/** The row that asked for a second Enter. */
+const asking = ref<string>()
+/** So long a press is still the rest of the one that asked: the second tap of two, a bouncing key. In ms. */
+const settles = 500
+let justAsked: ReturnType<typeof setTimeout> | undefined
+/** Nobody has answered by then: whoever comes back to the screen is asked anew. In ms. */
+const patience = 10_000
+let forgotten: ReturnType<typeof setTimeout> | undefined
+watch(text, () => { chosen.value = asking.value = undefined; pressed = false }, { flush: 'sync' })
+// Another one is marked, or the same command is about something else now: that was not what the question was about.
+watch(marked, (row, was) => { if (row?.id !== asking.value || (row?.id === was?.id && row?.label !== was?.label)) asking.value = undefined })
+// The first answers may be empty: then it waits for the slow ones. A row chosen by hand is opened when it is still there, and no other.
+watch([waiting, rows, search.open], () => {
+  if (waiting.value || !pressed) return
+  const row = marked.value
+  const found = row !== undefined && (chosen.value === undefined || (chosen.value === row.id && isSafe(row)))
+  if (found || search.open.value.length === 0) pressed = false
+  if (found) run(row)
+})
+// Another list begins at its top, with the row in sight that Enter opens: chosen by hand, or named in full further down.
+// Only for the one who types in it: the page around a palette that stands in it does not move by itself.
+watch([answered, level], () => {
+  if (list.value) list.value.scrollTop = 0
+  if (active.value >= 0 && document.activeElement === input.value) reveal(active.value)
+}, { flush: 'post' })
+const verb = computed(() => t(asking.value !== undefined ? 'ui.confirm' : marked.value?.command?.run ? 'ui.paletteRun' : 'ui.paletteGo'))
+
+function run(row: PaletteRow): void {
+  const { pick, command, to } = row
+  if (command?.items) return down(command)
+  // Marked by nobody, and its name typed in part: "sen" for Sensburg finds "Send reminders", and Enter meant the other.
+  const asks = command?.danger || (command?.mutating && chosen.value === undefined && closeness(row.label, typed.value) < 5)
+  if (asks && asking.value !== row.id) {
+    asking.value = row.id
+    clearTimeout(justAsked)
+    justAsked = setTimeout(() => { justAsked = undefined }, settles)
+    clearTimeout(forgotten)
+    forgotten = setTimeout(() => { asking.value = undefined }, patience)
+    return
+  }
+  if (asks && justAsked !== undefined) return
+  asking.value = undefined
+  if (pick) remember(pick)
+  open.value = false
+  if (pick) return emit('select', pick)
+  // The palette is gone and the focus back before a command opens something of its own.
+  void nextTick(() => (to ?? command?.to ? router.push((to ?? command?.to)!) : command?.run?.()))
+}
+
+/** The address of a row that leads somewhere; one that was kept from before may name a page that is gone. */
+function hrefOf({ to, pick, command }: PaletteRow): string | undefined {
+  const goal = to ?? pick?.to ?? command?.to
+  try {
+    return goal === undefined ? undefined : router?.resolve(goal).href
+  } catch {
+    return undefined
+  }
+}
+/** With Ctrl, Cmd or Shift a link is the browser's: another tab, and the list stays for the next one. */
+function onPress(event: MouseEvent, row: PaletteRow): void {
+  if ((event.ctrlKey || event.metaKey || event.shiftKey) && hrefOf(row) !== undefined) return
+  event.preventDefault()
+  chosen.value = row.id
+  run(row)
+}
+
+function down(command: PaletteCommand): void {
+  path.value = [...path.value, command]
+  above.push(text.value)
   text.value = ''
-  found.value = {}
-})
-
-function search(query: string): void {
-  const current = new AbortController()
-  controller = current
-  for (const group of props.groups) {
-    group.search(connection.value, query, current.signal).then(
-      (results) => settle(group.key, current, { state: 'ready', results }),
-      () => settle(group.key, current, { state: 'failed', results: [] }),
-    )
-  }
+  search.reset()
+  const now = command.items?.find(({ checked }) => checked)
+  chosen.value = now && `command:${now.id}`
+  input.value?.focus()
+}
+function up(): void {
+  const from = level.value
+  path.value = path.value.slice(0, -1)
+  search.reset()
+  text.value = above.pop() ?? ''
+  chosen.value = from && `command:${from.id}`
+  input.value?.focus()
+}
+function begin(): void {
+  path.value = []
+  above = []
+  text.value = ''
+  search.reset()
+  chosen.value = asking.value = undefined
+}
+function clear(): void {
+  text.value = ''
+  input.value?.focus()
+}
+function again(): void {
+  search.retry()
+  input.value?.focus()
 }
 
-function settle(key: string, from: AbortController, entry: { state: Section['state']; results: PaletteResult[] }): void {
-  if (from !== controller || from.signal.aborted) return
-  found.value = { ...found.value, [key]: entry }
+function start(): void {
+  began.value = false
+  begin()
+  text.value = props.initialText ?? ''
 }
+watch(open, (now) => { if (now) start() })
+// After the modal: the field is focused in it, and what it began with is replaced by the next letter.
+watch(open, (now) => { if (now && !props.inline) { input.value?.focus(); input.value?.select() } }, { flush: 'post' })
+onMounted(() => { if (props.inline || open.value) start() })
+onBeforeUnmount(() => { clearTimeout(justAsked); clearTimeout(forgotten) })
 
-function pick(group: string, result: PaletteResult): void {
-  const entry: RecentPick = { group, ...result }
-  // Only under a key: the watch on the key is what drops the picks at the end or for a new identity.
-  if (storageKey.value) {
-    recent.value = addRecent(recent.value, entry)
-    writeRecent(storage, storageKey.value, recent.value)
-  }
-  close()
-  emit('select', entry)
-}
+// Another one is read from its beginning.
+watch(() => marked.value?.id, () => { if (preview.value) preview.value.scrollTop = 0 }, { flush: 'post' })
 
-function runAction(action: BoundAction): void {
-  close()
-  void action.run({})
-}
-
-const actionOptions = computed<Option[]>(() => matchActions(boundActions(), text.value).slice(0, 8).map((action) => ({
-  id: `action:${action.name}`, icon: 'zap', label: humanize(action.name), hint: action.description, action: action.name, mutating: action.mutating, run: () => runAction(action),
-})))
-
-const sections = computed<Section[]>(() => {
-  const empty = text.value.trim() === ''
-  const groupLabel = (key: string): string => props.groups.find((group) => group.key === key)?.label ?? key
-  const out: Section[] = []
-  if (empty && recent.value.length > 0) {
-    out.push({ key: 'recent', label: t('ui.recent'), state: 'ready', options: recent.value.map((entry) => ({
-      id: `recent:${entry.group}:${entry.id}`, icon: 'history', label: entry.label, hint: entry.hint ?? groupLabel(entry.group), run: () => pick(entry.group, entry),
-    })) })
-  }
-  // Typed text: the results first, so Enter opens the top hit rather than running an action.
-  if (!empty) {
-    for (const group of props.groups) {
-      const entry = found.value[group.key] ?? { state: 'loading' as const, results: [] }
-      out.push({ key: group.key, label: group.label, state: entry.state, options: entry.results.map((result) => ({
-        id: `${group.key}:${result.id}`, icon: 'arrow-right', label: result.label, hint: result.hint, run: () => pick(group.key, result),
-      })) })
-    }
-  }
-  if (actionOptions.value.length > 0) out.push({ key: 'actions', label: t('ui.quickActions'), state: 'ready', options: actionOptions.value })
-  return out
-})
-const options = computed(() => sections.value.flatMap((section) => section.options))
 const optionId = (index: number): string => `${uid}-option-${index}`
-const indexOf = (option: Option): number => options.value.indexOf(option)
-const active = computed(() => options.value.findIndex((option) => option.id === activeId.value))
-const searching = computed(() => sections.value.some((section) => section.state === 'loading'))
-const nothing = computed(() => text.value.trim() !== '' && options.value.length === 0 && !searching.value)
-// Typing (or a paste) makes the first option active once no group above it, nor its own, still
-// searches: an answer above could push it down, and Enter would run an action instead of opening
-// a result. Later groups cannot move it, so one slow group does not keep Enter dead. A mutating
-// action is never the default: Enter on a text no result matches must not change data.
-const settledFirst = computed(() => {
-  for (const section of sections.value) {
-    if (section.state === 'loading') return undefined
-    const first = section.options.find((option) => option.mutating !== true)
-    if (first !== undefined) return first.id
-  }
-  return undefined
-})
-watch([options, settledFirst], () => {
-  if (text.value.trim() === '' || active.value >= 0) return
-  activeId.value = settledFirst.value
-})
+const indexOf = (row: PaletteRow): number => rows.value.indexOf(row)
+const reveal = (index: number): void => document.getElementById(optionId(index))?.scrollIntoView({ block: 'nearest' })
 
-// One handler on the dialog: arrows, Home, End and Enter; Escape is the dialog's own cancel.
+/** Tab goes round in it: from its last Button a browser leaves the page, and what is typed next goes nowhere. */
+function onTab(event: KeyboardEvent): void {
+  if (props.inline || !dialog.value) return
+  const stops = controlsIn(dialog.value).filter(({ tabIndex }) => tabIndex >= 0)
+  const at = stops.indexOf(document.activeElement as HTMLElement)
+  event.preventDefault()
+  stops.at((at + (event.shiftKey ? -1 : 1)) % stops.length)?.focus()
+}
+/** A press on a row or beside the controls leaves the focus where it is: in the field. */
+function onMousedown(event: MouseEvent): void {
+  if (!(event.target as Element).closest('input, button:not([role="option"])')) event.preventDefault()
+}
+
+// Arrows, Home, End, Enter and Backspace, and Escape inside a level; else Escape is the dialog's own.
 function onKeydown(event: KeyboardEvent): void {
-  if (event.isComposing) return
+  if (event.isComposing || event.keyCode === 229) return
+  if (event.key === 'Tab') return onTab(event)
+  // A Button in it (Cancel, Try again) keeps its own keys.
+  if (event.target !== input.value && ['Enter', 'Backspace'].includes(event.key)) return
   if (event.key === 'Enter') {
-    event.preventDefault()
-    event.stopPropagation()
-    options.value[active.value]?.run()
-    return
+    if (!event.repeat) {
+      // The rows of the text before, or none yet while somebody still searches: it waits for the answer.
+      if (waiting.value ? isAhead(marked.value, typed.value) : !marked.value && search.open.value.length > 0) pressed = true
+      else if (marked.value) run(marked.value)
+    }
+  } else if (event.key === 'Escape' && asking.value !== undefined) asking.value = undefined
+  else if (level.value && (event.key === 'Escape' || (event.key === 'Backspace' && text.value === '' && !event.repeat))) up()
+  else {
+    if ((event.key === 'Home' || event.key === 'End') && text.value !== '') return
+    const next = moveActive(active.value, rows.value.length, event.key)
+    if (next === undefined) return
+    // From a Button back into the list: Enter means the marked row again.
+    if (event.target !== input.value) input.value?.focus()
+    chosen.value = rows.value[next]?.id
+    pressed = false
+    reveal(next)
   }
-  const next = moveActive(active.value, options.value.length, event.key)
-  if (next === undefined || ((event.key === 'Home' || event.key === 'End') && text.value !== '')) return
   event.preventDefault()
   event.stopPropagation()
-  activeId.value = options.value[next]?.id
-  document.getElementById(optionId(next))?.scrollIntoView({ block: 'nearest' })
 }
-
-function close(): void {
-  input.value?.blur()
-  open.value = false
-}
-
-function sync(value: boolean): void {
-  const element = dialog.value
-  if (props.inline) return
-  if (value && element && !element.open) {
-    text.value = ''
-    activeId.value = undefined
-    element.showModal()
-    input.value?.focus()
-  } else if (!value && element?.open) {
-    element.close()
-  }
-}
-watch(open, sync, { flush: 'post' })
-onMounted(() => sync(open.value))
-
-function onGlobalKey(event: KeyboardEvent): void {
-  if (!props.hotkey || event.isComposing || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey)) return
-  if (event.key.toLowerCase() !== props.hotkey.toLowerCase()) return
-  event.preventDefault()
-  open.value = !open.value
-}
-window.addEventListener('keydown', onGlobalKey)
-onScopeDispose(() => {
-  for (const stop of stops) stop()
-  window.removeEventListener('keydown', onGlobalKey)
-  clearTimeout(debounce)
-  controller?.abort()
-})
-
-// A backdrop click closes only when the press started on the backdrop too (not a drag out of the input).
-let pressedBackdrop = false
-function onPointerdown(event: PointerEvent): void {
-  pressedBackdrop = event.target === dialog.value
-}
-function onBackdropClick(event: MouseEvent): void {
-  if (!props.inline && pressedBackdrop && event.target === dialog.value) close()
+/** A finger that begins to scroll marks nothing, nor does a mouse that rests over rows that are about to go. */
+function onPointermove(event: PointerEvent, row: PaletteRow): void {
+  if (event.pointerType !== 'touch' && !waiting.value) chosen.value = row.id
 }
 </script>
 
 <template>
-  <dialog
-    ref="dialog"
-    class="ui-command-palette"
-    :open="inline || undefined"
-    :data-inline="inline || undefined"
-    :aria-label="t('ui.commandPalette')"
-    @close="open = false"
-    @keydown="onKeydown"
-    @pointerdown="onPointerdown"
-    @click="onBackdropClick"
-  >
+  <dialog ref="dialog" class="ui-command-palette" v-bind="bind" :data-inline="inline || undefined" :data-preview="$slots.preview ? '' : undefined" :data-bare="bare || undefined" :aria-label="t('ui.commandPalette')" @keydown="onKeydown" @mousedown="onMousedown">
     <div class="ui-command-palette__search">
-      <Icon name="search" class="ui-command-palette__icon" />
+      <Button v-if="level" variant="ghost" size="sm" class="ui-command-palette__back" :label="`${t('ui.paletteBack')}, ${level.label}`" @click="up"><template #icon><Icon name="arrow-left" /></template>{{ level.label }}</Button>
+      <Icon v-else :name="slow ? 'loader-circle' : 'search'" :busy="slow" class="ui-command-palette__icon" />
       <input
         ref="input"
         v-model="text"
@@ -253,106 +308,49 @@ function onBackdropClick(event: MouseEvent): void {
         name="palette"
         role="combobox"
         autocomplete="off"
+        autocapitalize="off"
         spellcheck="false"
+        enterkeyhint="go"
+        :autofocus="!inline"
         aria-autocomplete="list"
-        aria-expanded="true"
-        :aria-controls="`${uid}-list`"
+        :aria-expanded="rows.length > 0"
+        :aria-controls="rows.length > 0 ? `${uid}-list` : undefined"
         :aria-activedescendant="active >= 0 ? optionId(active) : undefined"
-        :aria-label="t('ui.commandPalette')"
-        :placeholder="placeholder ?? t('ui.paletteSearch')"
+        :aria-label="level?.label ?? t('ui.commandPalette')"
+        :placeholder="level ? t('ui.paletteChoose') : placeholder ?? t('ui.paletteSearch')"
       >
-      <kbd class="ui-command-palette__kbd">Esc</kbd>
+      <Button v-if="text !== ''" variant="ghost" size="sm" class="ui-command-palette__clear" :label="t('ui.clearSearch')" @click="clear"><template #icon><Icon name="x" /></template></Button>
+      <Button v-if="!inline" variant="ghost" size="sm" class="ui-command-palette__cancel" @click="close">{{ t('ui.cancel') }}</Button>
     </div>
-    <div :id="`${uid}-list`" class="ui-command-palette__list" role="listbox" :aria-label="t('ui.results')">
-      <div v-for="section in sections" :key="section.key" role="group" class="ui-command-palette__group" :aria-labelledby="`${uid}-${section.key}`">
-        <div :id="`${uid}-${section.key}`" role="presentation" class="ui-command-palette__heading">
-          {{ section.label }}
-          <Icon v-if="section.state === 'loading'" name="loader" size="sm" class="ui-command-palette__spinner" />
-          <span v-else-if="section.state === 'failed'" class="ui-command-palette__failed">{{ t('ui.searchFailed') }}</span>
-        </div>
-        <div
-          v-for="option in section.options"
-          :id="optionId(indexOf(option))"
-          :key="option.id"
-          role="option"
-          class="ui-command-palette__option"
-          :aria-selected="indexOf(option) === active"
-          :data-action="option.action"
-          @pointermove="activeId = option.id"
-          @mousedown.prevent
-          @click="option.run()"
-        >
-          <Icon :name="option.icon" size="sm" class="ui-command-palette__option-icon" />
-          <span class="ui-command-palette__label"><template v-for="(run, index) in highlight(option.label, text)" :key="index"><mark v-if="run.match" class="ui-command-palette__match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template></span>
-          <span v-if="option.hint" class="ui-command-palette__hint">{{ option.hint }}</span>
+    <!-- tabindex: browsers make a scrolling box a tab stop, and this one has no name. -->
+    <div ref="list" class="ui-command-palette__list ui-fade-end" tabindex="-1">
+      <EmptyState v-if="nothing" class="ui-command-palette__nothing" kind="filtered" :query="answered">
+        <template v-if="instead.length === 0" #action><Button size="sm" @click="clear">{{ t('ui.clearSearch') }}</Button></template>
+      </EmptyState>
+      <!-- A listbox only while it owns an option. -->
+      <div v-if="rows.length > 0" :id="`${uid}-list`" role="listbox" class="ui-command-palette__rows" :aria-label="t('ui.results')" :data-icons="icons || $slots.mark ? '' : undefined">
+        <div v-for="section in sections" :key="section.key" role="group" class="ui-command-palette__group" :aria-labelledby="section.label ? `${uid}-${section.key}` : undefined">
+          <div v-if="section.label" :id="`${uid}-${section.key}`" role="presentation" class="ui-command-palette__heading">{{ section.label }}</div>
+          <PaletteOption v-for="row in section.rows" :id="optionId(indexOf(row))" :key="row.id" :row="row" :text="row.command ? typed : answered" :active="indexOf(row) === active" :asking="asking === row.id" :href="hrefOf(row)" @pointermove="onPointermove($event, row)" @click="onPress($event, row)">
+            <template v-if="$slots.mark && row.pick" #mark><slot name="mark" :pick="row.pick" /></template>
+          </PaletteOption>
         </div>
       </div>
-      <div v-if="nothing" class="ui-command-palette__nothing" role="status">
-        <p>{{ t('ui.noResults') }}</p>
-        <p class="ui-command-palette__nothing-hint">{{ t('ui.paletteNoResultsHint') }}</p>
-      </div>
-      <p v-else-if="options.length === 0 && text.trim() === ''" class="ui-command-palette__nothing">{{ t('ui.paletteEmpty') }}</p>
     </div>
-    <p class="ui-command-palette__footer">{{ t('ui.paletteKeys') }}</p>
+    <!-- Outside of what scrolls, or a kind of record that could not be searched would be missed. -->
+    <div class="ui-command-palette__state">
+      <p v-if="late" class="ui-command-palette__line"><Icon name="loader-circle" size="sm" busy />{{ t('ui.paletteLate', { what: late }) }}</p>
+      <p v-if="failed" class="ui-command-palette__line" data-failed><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('ui.paletteFailed', { what: failed }) }}</span><Button size="sm" @click="again">{{ t('ui.retry') }}</Button></p>
+    </div>
+    <!-- Seen beside the list, not read: the option says the same in words. -->
+    <div v-if="$slots.preview" ref="preview" class="ui-command-palette__preview" tabindex="-1" aria-hidden="true"><div inert><slot name="preview" :pick="marked?.pick" :command="marked?.command" /></div></div>
+    <p class="ui-visually-hidden" role="status">{{ spoken }}</p>
+    <div class="ui-command-palette__keys" aria-hidden="true">
+      <span><Kbd keys="arrowup" /><Kbd keys="arrowdown" />{{ t('ui.paletteMove') }}</span>
+      <span :data-off="!marked || undefined"><Kbd keys="enter" />{{ verb }}</span>
+      <span class="ui-command-palette__leave"><Kbd keys="escape" />{{ t(asking !== undefined ? 'ui.cancel' : level ? 'ui.paletteBack' : 'ui.close') }}</span>
+    </div>
   </dialog>
 </template>
 
-<style scoped>
-.ui-command-palette {
-  width: calc(100% - 2 * var(--ui-space-4));
-  max-width: 40rem;
-  max-height: min(32rem, calc(100dvh - 2 * var(--ui-space-8)));
-  margin: 12dvh auto auto;
-  padding: 0;
-  border: var(--ui-border-width) solid var(--ui-border);
-  border-radius: var(--ui-radius-card);
-  background: var(--ui-surface);
-  color: var(--ui-ink);
-  box-shadow: var(--ui-shadow-lg);
-}
-.ui-command-palette[open] { display: flex; flex-direction: column; }
-.ui-command-palette[data-inline] { position: static; margin: 0; }
-.ui-command-palette::backdrop { background: var(--ui-scrim); }
-.ui-command-palette__search { display: flex; align-items: center; gap: var(--ui-space-3); padding: 0 var(--ui-space-4); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
-.ui-command-palette__icon { flex: none; color: var(--ui-muted); }
-.ui-command-palette__input { flex: 1; min-width: 0; height: var(--ui-control-h-lg); padding: 0; border: 0; background: none; font-size: var(--ui-text-lg); }
-.ui-command-palette__input:focus-visible { outline: none; }
-.ui-command-palette__kbd, .ui-command-palette__footer { color: var(--ui-muted); font-size: var(--ui-text-xs); }
-.ui-command-palette__kbd { padding: 0 var(--ui-space-1); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-sm); }
-.ui-command-palette__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--ui-space-2); }
-.ui-command-palette__group + .ui-command-palette__group { margin-block-start: var(--ui-space-2); }
-.ui-command-palette__heading {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-2);
-  padding: var(--ui-space-1) var(--ui-space-2);
-  color: var(--ui-muted);
-  font-size: var(--ui-text-xs);
-  font-weight: var(--ui-weight-semibold);
-  letter-spacing: var(--ui-tracking-caps);
-  text-transform: uppercase;
-}
-.ui-command-palette__failed { color: var(--ui-danger); text-transform: none; letter-spacing: normal; font-weight: var(--ui-weight-normal); }
-.ui-command-palette__option {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-3);
-  min-height: var(--ui-control-h);
-  padding: 0 var(--ui-space-2);
-  border-radius: var(--ui-radius-sm);
-  cursor: pointer;
-}
-.ui-command-palette__option[aria-selected="true"] { background: var(--ui-accent-soft); color: var(--ui-on-accent-soft); }
-.ui-command-palette__option-icon { flex: none; color: var(--ui-muted); }
-.ui-command-palette__label { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ui-command-palette__match { background: none; color: inherit; font-weight: var(--ui-weight-semibold); }
-.ui-command-palette__hint { flex: 1; min-width: 0; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); text-overflow: ellipsis; white-space: nowrap; }
-.ui-command-palette__option[aria-selected="true"] :is(.ui-command-palette__hint, .ui-command-palette__option-icon) { color: inherit; }
-.ui-command-palette__nothing { padding: var(--ui-space-6) var(--ui-space-2); color: var(--ui-muted); text-align: center; }
-.ui-command-palette__nothing-hint { margin-block-start: var(--ui-space-1); font-size: var(--ui-text-sm); }
-.ui-command-palette__footer { padding: var(--ui-space-2) var(--ui-space-4); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-@media (prefers-reduced-motion: no-preference) {
-  .ui-command-palette__spinner { animation: ui-command-palette-spin 1s linear infinite; }
-}
-@keyframes ui-command-palette-spin { to { transform: rotate(360deg); } }
-</style>
+<style scoped src="./CommandPalette.css"></style>

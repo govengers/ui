@@ -1,41 +1,48 @@
 <script setup lang="ts">
-// ListPage recipe (D32): every customer with counted tabs, search, facet filter, created range,
-// columns, sort, paging, selection with bulk actions, a row menu, the detail drawer and the create
-// dialog. The per-entity parts live in customers.list.ts; this file composes the blocks.
-import { computed, nextTick, reactive, ref, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
+// ListPage recipe (D32): every customer with counted views, search, filters, columns, order and pages, a
+// preview beside the list where there is room, ticked rows with what can be done to them, and a new one. The
+// per-entity parts live in customers.list.ts; this file composes the blocks.
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
-import { ApiError } from '@/api/runtime'
-import { useLive, useLiveConnection, useLiveList, useLivePair } from '@/api/vue'
-// In a project: import { calls, downloads, live, type CreateCustomer, type CustomersFilter, type CustomerStatus } from '@/api/api'
-import { calls, downloads, live, type CreateCustomer, type CustomersFilter, type CustomerStatus } from '@/fake/api'
+import { useRoute, useRouter } from 'vue-router'
+import { useLive, useLiveConnection, useLiveList, useLivePair, useLiveStatus } from '@/api/vue'
+// In a project: import { calls, downloads, live, type CreateCustomer, type Customer, type CustomersFilter, type CustomerStatus } from '@/api/api'
+import { calls, downloads, live, type CreateCustomer, type Customer, type CustomersFilter, type CustomerStatus } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
-import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
-import Dialog from '../../ui/Dialog/Dialog.vue'
-import EmptyState from '../../ui/EmptyState/EmptyState.vue'
-import Field from '../../ui/Field/Field.vue'
+import { useConfirm } from '../../ui/Dialog/confirm'
 import Icon from '../../ui/Icon/Icon.vue'
-import Input from '../../ui/Input/Input.vue'
+import Menu from '../../ui/Menu/Menu.vue'
 import Page from '../../ui/Page/Page.vue'
-import PageHeader from '../../ui/PageHeader/PageHeader.vue'
-import Select from '../../ui/Select/Select.vue'
+import PageHeader, { type PageAction } from '../../ui/PageHeader/PageHeader.vue'
+import DescriptionList from '../../ui/DescriptionList/DescriptionList.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
-import Tabs from '../../ui/Tabs/Tabs.vue'
 import type { TableKey } from '../../ui/Table/Table.vue'
+import { stopOf } from '../../ui/Table/useRowFocus'
+import Tabs from '../../ui/Tabs/Tabs.vue'
 import { toast } from '../../ui/Toast/toast'
 import { useAgentAction } from '../../ui/agent/registry'
+import { useColumns } from '../../ui/blocks/ColumnsPicker/columns'
 import ColumnsPicker from '../../ui/blocks/ColumnsPicker/ColumnsPicker.vue'
 import DetailDrawer from '../../ui/blocks/DetailDrawer/DetailDrawer.vue'
 import FacetFilter from '../../ui/blocks/FacetFilter/FacetFilter.vue'
-import { toFilterDocument, withQuery, type FacetClause, type FilterDocument } from '../../ui/blocks/FacetFilter/facets'
-import RangePicker from '../../ui/blocks/RangePicker/RangePicker.vue'
-import { anyTime, isAnyTime, rangeToConditions, type TimeRange } from '../../ui/blocks/RangePicker/range'
+import { toFilterDocument, type FacetClause, type FilterDocument } from '../../ui/blocks/FacetFilter/facets'
+import { calendarRange, rangeToConditions } from '../../ui/blocks/RangePicker/range'
+import { sortTerms, stateOf } from '../../ui/blocks/SearchTable/searchTable'
 import SearchTable from '../../ui/blocks/SearchTable/SearchTable.vue'
-import { formatCurrency, formatDate } from '../../ui/format'
-import { createCustomer, deleteCustomer } from './actions'
-import { bulkActions, columns, defaultColumns, defaultSort, detailRoute, facets, rowActions, statuses, statusKeys, statusTone, tabs, type Names } from './customers.list'
+import type { Walk } from '../../ui/blocks/SearchTable/useWalk'
+import { dayOf } from '../../ui/dates'
+import { formatAge, formatCountry, formatCurrency, formatDate, formatDateTime, formatNumber } from '../../ui/format'
+import { useNow } from '../../ui/now'
+import { useShortcuts } from '../../ui/shortcuts'
+import { errorText } from '../../ui/submit'
+import { together, useUndo } from '../../ui/undo'
+import { createCustomer, deleteCustomer, updateCustomer } from './actions'
+import { columns, defaultSort, detailRoute, facets, facts, figures, hasDetail, rowActions, statusKeys, statusTone, tabs, type Names } from './customers.list'
+import FirstCustomer from './FirstCustomer.vue'
 import { messages } from './messages'
+import NewCustomer from './NewCustomer.vue'
+import { useTicks } from './ticks'
 
 // Global scope merges the folder's messages into the app's, so one t resolves page and ui.* keys.
 const { t, locale } = useI18n({ useScope: 'global', messages })
@@ -43,290 +50,265 @@ const route = useRoute()
 const router = useRouter()
 const connection = useLiveConnection()
 const pair = useLivePair()
+const now = useNow()
+const status = useLiveStatus()
 
-// Names for owner ids and country codes: the facets, the cells and the drawer show these.
+// Ids, codes, amounts and times in the words of the reader: the filters, the cells and the preview show these.
 const users = useLiveList(live.users)
-const regions = computed(() => new Intl.DisplayNames([locale.value], { type: 'region' }))
 const names: Names = {
   owner: id => users.items.value.find(user => user.id === id)?.name ?? id,
-  country: code => regions.value.of(code) ?? code,
+  country: code => formatCountry(code, locale.value),
+  money: value => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 }),
+  exact: value => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }),
+  owed: value => formatCurrency(value, locale.value, 'EUR'),
+  age: at => formatAge(at, locale.value, now.value),
+  day: at => formatDate(at, locale.value),
 }
-const columnList = computed(() => columns(t))
-const visible = ref([...defaultColumns])
-const shown = computed(() => columnList.value.filter(column => visible.value.includes(column.key)))
-const facetList = facets(t, names)
-const statusOptions = computed(() => statuses.map(value => ({ value, label: t(statusKeys[value]) })))
-
-// The filter: tab and created range are the base, the facet clauses go on top, SearchTable adds the search.
-const clauses = ref<FacetClause[]>([])
-const range = ref<TimeRange>({ ...anyTime })
-const search = ref('')
+const figuresOf = figures(t, names)
+const factsOf = facts(t, names)
 const tabList = computed(() => tabs(t))
 const tab = computed(() => tabList.value.find(item => item.value === route.query['tab']) ?? tabList.value[0]!)
+// In a view of one status the column would say its name in every row.
+const columnChoice = useColumns(() => columns(t).filter(({ key }) => key !== 'status' || !tab.value.status), { storageKey: 'customers.list.columns' })
+const facetList = computed(() => facets(t, names))
+
+// The filter: the view is the base, the filters go on top, SearchTable adds the search.
+const clauses = ref<FacetClause[]>([])
+const search = ref('')
 const where = (conditions: unknown[]): FilterDocument => (conditions.length > 0 ? { where: { and: conditions } } : {})
-const ranged = computed(() => rangeToConditions('createdAt', range.value))
-const base = computed(() => where([...ranged.value, ...(tab.value.status ? [{ field: 'status', op: 'eq', value: tab.value.status }] : [])]))
-const filter = computed(() => toFilterDocument(clauses.value, { base: base.value, facets: facetList }) as CustomersFilter)
-const narrowed = computed(() => search.value.trim() !== '' || clauses.value.length > 0 || !isAnyTime(range.value))
-// SearchTable's total under the whole filter: an empty page past the end is no first run.
-const listTotal = ref<number | null>(null)
-// While the list still shows the query before (`stale`), the empty state keeps its case: it never
-// claims a first run for a query not read yet (right after Clear filters, total and rows are the old).
-let shownCase: 'narrowed' | 'firstRun' | 'none' = 'none'
-function emptyCase(stale: boolean): typeof shownCase {
-  if (!stale) shownCase = narrowed.value ? 'narrowed' : tab.value === tabList.value[0] && listTotal.value === 0 ? 'firstRun' : 'none'
-  return shownCase
-}
+const view = computed(() => (tab.value.status ? [{ field: 'status', op: 'eq', value: tab.value.status }] : []))
+const base = computed(() => where(view.value))
+const filter = computed(() => toFilterDocument(clauses.value, { base: base.value, facets: facetList.value }) as CustomersFilter)
+/** What the filters and the search leave of these. */
+const searched = (conditions: unknown[]) => toFilterDocument(clauses.value, { base: where(conditions), search: search.value, facets: facetList.value }) as CustomersFilter
 
-// Each block writes the URL from the route as it is, so three model changes in one tick would let the
-// last writer restore the others. The page writes only the keys of the two blocks that follow the URL,
-// in one awaited write; their models then match the route and write nothing. The search goes last:
-// SearchTable is the only writer left, of its own keys (search, page). `t` is RangePicker's key.
-const list = useTemplateRef<ComponentPublicInstance & { clearSearch(): void }>('list')
-// One run at a time: a second press would cancel the first navigation and let a block write back.
-let clearing = false
-async function clearFilters(): Promise<void> {
-  if (clearing) return
-  clearing = true
-  try {
-    // The button leaves with the empty state; focus goes to the filter button, not the body.
-    list.value?.$el.querySelector('[data-action="filter"]')?.focus()
-    const { t: _, ...query } = withQuery(route.query, [], facetList)
-    const failure = await router.replace({ path: route.path, hash: route.hash, query })
-    // Refused by a guard or superseded: the URL kept its keys, so the models keep theirs. A duplicated
-    // navigation (only a search was set) goes on.
-    if (isNavigationFailure(failure, NavigationFailureType.aborted | NavigationFailureType.cancelled)) return
-    clauses.value = []
-    range.value = { ...anyTime }
-    list.value?.clearSearch() // also drops a text still in SearchTable's debounce
-  } finally {
-    clearing = false
-  }
-}
+const ticked = (keys: readonly TableKey[]): CustomersFilter => ({ where: { field: 'id', op: 'in', value: keys.map(String) } })
 
-// The tab counts: one distinct read on status under everything but the tab.
-const counts = useLive(live['customers.distinct'], () => ({
-  field: 'status' as const,
-  filter: toFilterDocument(clauses.value, { base: where(ranged.value), search: search.value, facets: facetList }) as CustomersFilter,
-}))
+// The counts of the views: one distinct read on status under everything but the view.
+const counts = useLive(live['customers.distinct'], () => ({ field: 'status' as const, filter: searched([]) }))
 const countOf = (status: CustomerStatus | undefined): number | undefined =>
-  counts.data.value?.filter(entry => status === undefined || entry.value === status).reduce((sum, entry) => sum + entry.count, 0)
-const tabItems = computed(() => tabList.value.map((item) => {
-  const count = countOf(item.status)
-  return { value: item.value, label: item.label, to: { query: { ...route.query, tab: item.status } }, ...(count === undefined ? {} : { count }) }
-}))
-const total = computed(() => countOf(tab.value.status))
+  counts.error.value ? undefined : counts.data.value?.filter(entry => status === undefined || entry.value === status).reduce((sum, entry) => sum + entry.count, 0)
+/** What is worth knowing about all of them, whatever the view leaves: the sentence under the title. */
+const today = computed(() => dayOf(now.value))
+const sinceTheFirst = (): CustomersFilter => where(rangeToConditions('createdAt', calendarRange('thisMonth', today.value))) as CustomersFilter
+// The month goes on while the page stands open, for the count as for its name. Counted by the server: into a list of them the
+// runtime puts for a moment whoever was changed here, and one that is handed over is no new one.
+const fresh = useLive(live.customersSum, () => ({ filter: sinceTheFirst() }))
+const added = computed(() => fresh.data.value?.customers)
+const sentence = computed(() => (added.value === undefined ? undefined : t('customers.list.fresh', { month: formatDateTime(now.value, locale.value, { month: 'long' }) }, added.value)))
+/** Before the first customer there is nothing to search, to filter or to take away: known once the read has answered for no filter at all. */
+const firstUse = ref(false)
+watch([counts.data, counts.stale], () => {
+  if (!counts.stale.value) firstUse.value = counts.data.value?.length === 0 && clauses.value.length === 0 && search.value === ''
+}, { flush: 'post' })
+const tabItems = computed(() => tabList.value.map(({ value, label, status }) => ({ value, label, count: countOf(status), to: { query: { ...route.query, tab: status, page: undefined, item: undefined } } })))
 
+// ---- the rows on screen, and the one shown beside them ----
+const list = useTemplateRef<ComponentPublicInstance & { walk: Walk<Customer>; /** The rows are still those of the filter before. */ old: boolean }>('list')
+const listElement = (): HTMLElement | undefined => list.value?.$el
+const customers = shallowRef<Customer[]>([])
+const ids = computed(() => customers.value.map(row => row.id))
+// It came back: what was refused with it is asked for again, or the numbers would stay away.
+watch(customers, () => { for (const read of [counts, fresh, sums]) if (read.error.value) read.retry() })
+const open = ref<TableKey | null>(null)
+const save = (id: string, key: string, value: string) => connection.value.call(calls.updateCustomer, { id }, { [key]: value })
+/** Every row that was on screen: a ticked one may be on another page by now. */
+const known = new Map<string, Customer>()
+const selected = useTicks(known)
+
+// The server adds up what is in the list, on its later pages too; while some are ticked, those: the foot is about what one is choosing.
+const summed = computed(() => (selected.value.length > 0 ? ticked(selected.value) : searched(view.value)))
+const sums = useLive(live.customersSum, () => ({ filter: summed.value }))
+/** What the sum that came last was asked for. */
+const summedFor = ref('')
+watch(sums.data, () => { summedFor.value = JSON.stringify(summed.value) }, { flush: 'sync', immediate: true })
+/** Never of others than it says: after another filter or tick the one before stands there with its own words, until its own has come and the rows with it. Without a connection none comes, and there is none. */
+const foot = computed<{ sum: NonNullable<typeof sums.data.value>; ticked: number } | undefined>((before) => {
+  if (sums.error.value) return undefined
+  if (sums.data.value && summedFor.value === JSON.stringify(summed.value) && !list.value?.old) return { sum: sums.data.value, ticked: selected.value.length }
+  return status.value === 'open' ? before : undefined
+})
+const owing = computed(() => columnChoice.shown.value.some(({ key }) => key === 'waiting'))
+/** What the foot adds up. In two lines the figures have no heads: there (`alone`) it names the one across from it. */
+function footText(alone = false): string {
+  const n = foot.value?.ticked ?? selected.value.length
+  if (!foot.value && status.value !== 'open') return t('customers.list.totalUnknown')
+  if (n > 0) return t('customers.list.totalTicked', { n }, n)
+  // With all of them on one page the sum is that of the rows over it, and the pager says how many.
+  const all = foot.value?.sum.customers ?? 0
+  if (alone ? all > 0 : all > customers.value.length) return t(alone ? 'customers.list.waitingOf' : 'customers.list.total', { n: formatNumber(all, locale.value) }, all)
+  return t('customers.list.net', { what: t(alone ? 'customers.list.fields.waiting' : 'ui.tableTotal') })
+}
+
+type ExportQuery = Parameters<NonNullable<typeof downloads.customers.types>>[0]
 const exporting = ref(false)
-async function exportCsv(scope: FilterDocument): Promise<void> {
+async function exportCsv(scope: CustomersFilter): Promise<void> {
   exporting.value = true
+  // In the order one has put the list in: the largest debt is the first line of the file, too.
+  const sort = sortTerms(stateOf(route.query, { sort: defaultSort, size: 0 }).sort)
   try {
-    const { blob } = await pair.value.client.download(downloads.customers, { filter: scope as CustomersFilter, format: 'csv' })
+    const { blob } = await pair.value.client.download(downloads.customers, { filter: scope, sort, format: 'csv' } as ExportQuery)
     const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'customers.csv' })
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href))
   } catch (failure) {
-    toast({ message: t('customers.list.exportFailed', { message: (failure as Error).message }), variant: 'danger' })
+    toast({ message: t('customers.list.exportFailed'), detail: errorText(failure, t), variant: 'danger' })
   } finally {
     exporting.value = false
   }
 }
 
-const open = ref<TableKey | null>(null)
-const ids = ref<TableKey[]>([])
-const selected = ref<TableKey[]>([])
+// To another owner: that can be taken back, so nobody is asked. The server takes back what this change did, not what
+// a colleague has done with the record since.
+const { change } = useUndo()
+async function handOver(keys: readonly TableKey[], owner: string): Promise<void> {
+  const rows = keys.map(key => known.get(String(key))).filter(row => row !== undefined && row.owner !== owner) as Customer[]
+  const give = ({ id }: Customer, idempotencyKey: string) => connection.value.call(calls.updateCustomer, { id }, { owner }, { idempotencyKey })
+  // Who was ticked while it was on its way stays ticked.
+  if (rows.length === 0 || await change({ text: t('customers.list.handedOver', { n: rows.length, owner: names.owner(owner) }, rows.length), ...together(rows, give, (_, { undo }) => connection.value.call(calls.undo, {}, { undo })) })) selected.value = selected.value.filter(key => !keys.includes(key))
+}
 
-// Delete, one row or the selection, behind a danger confirm (the delete is final). The push removes
-// the rows. `doomed` outlives the close, so the dialog keeps its title and count while it leaves.
-const doomed = ref<{ ids: string[]; name?: string }>({ ids: [] })
-const confirming = ref(false)
-const deleting = ref(false)
-const deleteTitle = computed(() => (doomed.value.name !== undefined
-  ? t('customers.list.deleteOne', { name: doomed.value.name })
-  : t('customers.list.deleteMany', { n: doomed.value.ids.length }, doomed.value.ids.length)))
-function askDelete(target: { ids: string[]; name?: string }): void {
-  doomed.value = target
-  confirming.value = true
+// Deleting is final: the question names what goes, and what of many was refused can be tried again.
+const confirm = useConfirm()
+/** Ticked on several pages they do not all stand there any more: who goes is said by name, of many the first five. */
+const named = (rows: readonly { name?: string | undefined }[]): string => {
+  const first = rows.slice(0, rows.length > 6 ? 5 : 6).map(({ name }) => name ?? '')
+  return rows.length > first.length ? t('ui.namesMore', { names: first.join(', '), n: formatNumber(rows.length - first.length, locale.value) }) : new Intl.ListFormat(locale.value).format(first)
 }
-async function confirmDelete(): Promise<void> {
-  // A second press while the call runs, or on the confirm of a dialog that is leaving, deletes nothing.
-  if (deleting.value || !confirming.value) return
-  const gone = doomed.value.ids
-  // Taken before the call: the push may remove the rows before the call answers.
-  const shown = ids.value.map(String)
-  const at = Math.max(shown.findIndex(id => gone.includes(id)), 0)
-  const after = nearest(shown.filter(id => !gone.includes(id)), at)
-  deleting.value = true
-  try {
-    await Promise.all(gone.map(id => connection.value.call(calls.deleteCustomer, { id }, undefined)))
-    selected.value = selected.value.filter(key => !gone.includes(String(key)))
-    if (gone.includes(String(open.value))) open.value = null
-    toast({ message: t('customers.list.deleted', { n: gone.length }, gone.length), variant: 'success' })
-    confirming.value = false
-    await nextTick()
-    refocus = { gone, after, at, opener: document.activeElement }
-    placeFocus()
-  } catch (failure) {
-    toast({ message: (failure as Error).message, variant: 'danger' })
-  } finally {
-    deleting.value = false
-  }
+async function remove(rows: readonly { id: string; name?: string | undefined }[]): Promise<void> {
+  const left = shallowRef(rows)
+  const n = rows.length
+  const at = Math.max(0, ids.value.findIndex(id => rows.some(row => row.id === id)))
+  // Where some of them were refused, the dialog goes on with those that are left. Where none was, it goes with the words it has.
+  const gone = await confirm({
+    get title() { return left.value.length === 1 ? t('customers.list.deleteOne', { name: left.value[0]?.name ?? '' }) : t('customers.list.deleteMany', { n: left.value.length }) },
+    get text() { return [left.value.length < n && t('customers.list.deletedSome', { n: n - left.value.length, all: n }), left.value.length > 1 && t('customers.list.deleteNames', { names: named(left.value) }), t('customers.list.deleteText', left.value.length)].filter(Boolean).join(' ') },
+    get action() { return t('customers.list.deleteAction', { n: left.value.length }, left.value.length) },
+    danger: true, call: 'deleteCustomer',
+    run: async () => {
+      const answers = await Promise.allSettled(left.value.map(({ id }) => connection.value.call(calls.deleteCustomer, { id }, undefined)))
+      const rest = left.value.filter((_, index) => answers[index]?.status === 'rejected')
+      // Those that are gone are ticked no longer, on whichever page they stood.
+      const done = new Set<TableKey>(rows.filter(row => !rest.includes(row)).map(({ id }) => id))
+      selected.value = selected.value.filter(key => !done.has(key))
+      const refused = answers.find(answer => answer.status === 'rejected')
+      if (!refused) return
+      left.value = rest
+      throw refused.reason
+    },
+  })
+  if (!gone) return
+  toast({ message: n === 1 ? t('customers.list.deletedOne', { name: rows[0]?.name ?? '' }) : t('customers.list.deletedMany', { n }), variant: 'success' })
+  // The bar over the rows has gone with them, and with it the button that was pressed: on to the row in their place.
+  await nextTick()
+  const stops = [...(listElement()?.querySelectorAll('[data-key]') ?? [])].map(stopOf)
+  if (!document.activeElement?.closest('[data-key]')) stops[Math.min(at, stops.length - 1)]?.focus()
 }
-/** What takes the place `at` of the first deleted row: the item there, else the last; none in an empty list. */
-const nearest = <Item>(items: Item[], at: number): Item | undefined => items[Math.min(at, items.length - 1)]
-// The dialog gives the focus back to its opener (a row's menu, the bulk bar), which the push removes,
-// before or after the call answers. Once the deleted rows are gone: the successor by id, else (a live
-// change took it too) the row now at that place, else the list; never once the user moved the focus.
-let refocus: { gone: string[]; after: string | undefined; at: number; opener: Element | null } | undefined
-watch(ids, () => placeFocus(), { flush: 'post' })
-function placeFocus(): void {
-  const wanted = refocus
-  if (!wanted || ids.value.some(id => wanted.gone.includes(String(id)))) return
-  refocus = undefined
-  if (document.activeElement !== wanted.opener && document.activeElement !== document.body) return
-  const root = list.value?.$el as HTMLElement | undefined
-  const rows = [...(root?.querySelectorAll<HTMLElement>('.ui-table__row') ?? [])]
-  const target = rows[ids.value.map(String).indexOf(wanted.after ?? '')] ?? nearest(rows, wanted.at) ?? root
-  target?.focus()
-}
-const rowMenu = rowActions(t, { open: row => (open.value = row.id), remove: row => askDelete({ ids: [row.id], name: row.name }) })
-const bulk = bulkActions(t, {
-  export: keys => exportCsv({ where: { field: 'id', op: 'in', value: keys.map(String) } }),
-  remove: keys => askDelete({ ids: keys.map(String) }),
-})
+const rowMenu = rowActions(t, { remove: row => void remove([row]) })
 
-// Create: the server validates, ApiError.fields land at the Fields; the push renders the new row.
-const blank = (): CreateCustomer => ({ name: '', email: '', status: 'active', country: '' })
+// A new one: the list ends up on its row. Where a filter or another page keeps it out, the toast leads to it.
 const creating = ref(false)
-const draft = reactive(blank())
-const createErrors = ref<Readonly<Record<string, string>>>({})
-const saving = ref(false)
-const createButton = useTemplateRef<ComponentPublicInstance>('createButton')
-async function create(): Promise<void> {
-  saving.value = true
-  createErrors.value = {}
-  try {
-    const customer = await connection.value.call(calls.createCustomer, {}, { ...draft })
-    toast({ message: t('customers.list.created', { name: customer.name }), variant: 'success' })
-    Object.assign(draft, blank())
-    creating.value = false
-    // The dialog gives focus back to its opener, which leaves with the first-run empty state.
-    await nextTick()
-    createButton.value?.$el.focus()
-  } catch (failure) {
-    if (failure instanceof ApiError && Object.keys(failure.fields).length > 0) createErrors.value = failure.fields
-    else toast({ message: (failure as Error).message, variant: 'danger' })
-  } finally {
-    saving.value = false
+async function showCreated({ id, name }: Customer): Promise<void> {
+  const shown = open.value
+  // livewire shows it at once in every list, also where the filter does not let it stay: the server knows.
+  const { items } = await connection.value.query(live.customers, { filter: searched([...view.value, { field: 'id', op: 'eq', value: id }]), limit: 1 }).catch(() => ({ items: [] }))
+  // It comes with the push, first at the end and then in its place: there it has to stand for a moment.
+  for (let wait = 0, at = -1, still = 0; items.length > 0 && wait < 20 && still < 3; wait++) {
+    await new Promise(done => setTimeout(done, 50))
+    still = at === (at = ids.value.indexOf(id)) && at >= 0 ? still + 1 : 0
   }
+  const there = items.length > 0 && ids.value.includes(id)
+  // Whoever has gone on to another customer meanwhile stays there.
+  const here = there && open.value === shown
+  if (here && open.value !== null) open.value = id
+  await nextTick()
+  const row = here && listElement()?.querySelector(`[data-key="${id}"]`)
+  if (row) {
+    row.scrollIntoView({ block: 'nearest' })
+    // Its link, or the row itself where a customer has no page of its own.
+    stopOf(row)?.focus({ preventScroll: true })
+  }
+  toast({ message: t('customers.list.created', { name }), variant: 'success', ...(!here && { action: { label: t('customers.list.actions.open'), run: () => { if (hasDetail) void router.push(detailRoute(id)); else open.value = id } } }) })
 }
 
+/** Ticked or not, the page exports all of them, and says how many. */
+const inView = computed(() => countOf(tab.value.status) ?? 0)
+const headerActions = computed((): PageAction[] => [
+  { label: t('customers.list.create'), icon: 'plus', primary: true, action: 'createCustomer', run: () => { creating.value = true } },
+  { label: t('customers.list.export', { n: formatNumber(inView.value, locale.value) }, inView.value), icon: 'download', folded: true, loading: exporting.value, run: () => void exportCsv(searched(view.value)) },
+])
+useShortcuts(() => t('customers.list.title'), () => [
+  { keys: '/', label: t('customers.list.searchLabel'), run: () => listElement()?.querySelector<HTMLElement>('input[type="search"]')?.focus() },
+  { keys: 'c', label: t('customers.list.create'), run: () => { creating.value = true } },
+])
 useAgentAction(createCustomer, params => connection.value.call(calls.createCustomer, {}, params as unknown as CreateCustomer))
+useAgentAction(updateCustomer, ({ id, ...fields }) => connection.value.call(calls.updateCustomer, { id: String(id) }, fields))
 useAgentAction(deleteCustomer, params => connection.value.call(calls.deleteCustomer, { id: String(params['id']) }, undefined))
+
+function onRows(rows: Customer[]): void {
+  customers.value = rows
+  for (const row of rows) known.set(row.id, row)
+}
 </script>
 
 <template>
   <Page data-page="customers.list">
-    <PageHeader :title="t('customers.list.title')" :subtitle="total === undefined ? undefined : t('customers.list.subtitle', { n: total }, total)">
-      <template #actions>
-        <Button variant="ghost" :loading="exporting" @click="exportCsv(toFilterDocument(clauses, { base, search, facets: facetList }))">
-          <template #icon><Icon name="download" /></template>{{ t('customers.list.export') }}
-        </Button>
-        <Button ref="createButton" variant="primary" data-action="createCustomer" @click="creating = true">
-          <template #icon><Icon name="plus" /></template>{{ t('customers.list.create') }}
-        </Button>
-      </template>
-      <template #tabs><Tabs :items="tabItems" :model-value="tab.value" :label="t('customers.list.title')" /></template>
+    <PageHeader :title="t('customers.list.title')" :subtitle="firstUse ? undefined : sentence" :actions="firstUse ? [] : headerActions">
+      <template v-if="fresh.loading.value" #subtitle><Skeleton width="min(16rem, 100%)" /></template>
+      <template v-else-if="added" #subtitle><RouterLink :to="{ query: { createdAt: 'thisMonth' } }">{{ sentence }}</RouterLink></template>
+      <template v-if="!firstUse" #tabs><Tabs :items="tabItems" :model-value="tab.value" :label="t('customers.list.title')" /></template>
     </PageHeader>
 
-    <!-- tabindex -1, a group named like the page: the list takes the focus when a delete leaves no row. -->
-    <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" :filter="filter" :columns="shown" row-key="id"
-      :default-sort="defaultSort" :row-actions="rowMenu" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')"
-      searchable selectable sync-query tabindex="-1" role="group" :aria-label="t('customers.list.title')" @row-click="(row) => (open = row.id)" @rows="(rows) => (ids = rows.map((row) => row.id))"
-      @total="(value) => (listTotal = value)">
-      <template #toolbar>
-        <FacetFilter v-model="clauses" :facets="facetList" :distinct="live['customers.distinct']" :base-filter="base" :search="search" sync-query />
-        <RangePicker v-model="range" sync-query />
-        <ColumnsPicker v-model="visible" :columns="columnList" storage-key="customers.list.columns" />
-      </template>
-      <template #cell-status="{ row }"><Badge :variant="statusTone[row.status]" dot>{{ t(statusKeys[row.status]) }}</Badge></template>
-      <template #cell-country="{ row }">{{ names.country(row.country) }}</template>
-      <template #cell-owner="{ row }">{{ names.owner(row.owner) }}</template>
-      <template #cell-revenue="{ row }">{{ formatCurrency(row.revenue, locale, 'EUR') }}</template>
-      <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, locale) }}</template>
-      <template #bulk="{ selected: keys }">
-        <Button v-for="item in bulk" :key="item.label" size="sm" :variant="item.danger ? 'danger' : 'secondary'" :data-action="item.action" @click="item.run(keys)">
-          <template #icon><Icon :name="item.icon" /></template>{{ item.label }}
-        </Button>
-      </template>
-      <template #empty="{ stale }">
-        <EmptyState v-if="emptyCase(stale) === 'narrowed'" :title="t('customers.list.empty')">
-          <template #action><Button @click="clearFilters">{{ t('ui.clearFilters') }}</Button></template>
-        </EmptyState>
-        <EmptyState v-else-if="emptyCase(stale) === 'firstRun'" icon="users" :title="t('customers.list.emptyFirst')" :description="t('customers.list.emptyFirstHint')">
-          <template #action>
-            <Button variant="primary" data-action="createCustomer" @click="creating = true">
-              <template #icon><Icon name="plus" /></template>{{ t('customers.list.create') }}
-            </Button>
+    <FirstCustomer v-if="firstUse" @create="creating = true" />
+    <DetailDrawer v-else v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['customers.item']" :title="customer => customer.name" :figures="figuresOf" :to="hasDetail ? id => detailRoute(String(id)) : undefined" sync-query>
+      <template #list="{ beside, stands }">
+        <!-- Beside the list a press on a row shows it there, one step from all that its menu has: the names get the room of the
+             menus. Where there is no room for that, a press leads to the customer. -->
+        <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" way="customers" :filter="filter" :columns="columnChoice.shown.value" :order-by="columnChoice.all.value" row-key="id" :default-sort="defaultSort"
+          :open="beside || open !== null || !hasDetail ? open : undefined" :row-to="hasDetail ? row => detailRoute(row.id) : undefined" :row-actions="stands ? undefined : rowMenu" :noun="n => t('customers.list.noun', n)" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')" :empty-title="t('customers.list.emptyView')"
+          searchable selectable sync-query @update:open="id => (open = id ?? null)" @rows="onRows">
+          <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['customers.distinct']" :base-filter="base" :search="search" sync-query /></template>
+          <template #tools><ColumnsPicker :choice="columnChoice" /></template>
+          <template #cell-status="{ row }"><span v-if="row.status === 'active'" class="ui-visually-hidden">{{ t(statusKeys.active) }}</span><Badge v-else :variant="statusTone[row.status]" :plain="!statusTone[row.status]">{{ t(statusKeys[row.status]) }}</Badge></template>
+          <template #cell-country="{ row }">{{ names.country(row.country) }}</template>
+          <template #cell-owner="{ row }">{{ names.owner(row.owner) }}</template>
+          <template #cell-activeAt="{ row }"><template v-if="row.lastOrderAt">{{ names.age(row.lastOrderAt) }}</template><span v-else class="none">{{ t('customers.list.noOrder', { age: names.age(row.activeAt) }) }}</span></template>
+          <!-- Nothing to pay is an empty cell: a text without letters, for with no text at all the table would write 0. -->
+          <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t(row.overdue < row.waiting ? 'customers.list.partlyLate' : 'customers.list.late') }}</span>{{ names.owed(row.waiting) }}<span class="narrow unit">{{ t('customers.list.toPay') }}</span></span><template v-else>{{ '' }}</template></template>
+          <template #cell-revenue="{ row }">{{ names.owed(row.revenue) }}</template>
+          <template #cell-createdAt="{ row }">{{ names.day(row.createdAt) }}</template>
+          <template #total-name><span :class="{ wide: owing }">{{ footText() }}</span><span v-if="owing" class="narrow">{{ footText(true) }}</span></template>
+          <template #total-waiting>{{ foot ? names.owed(foot.sum.waiting) : '' }}</template>
+          <template #total-revenue>{{ foot ? names.owed(foot.sum.revenue) : '' }}</template>
+          <template #bulk="{ selected: keys }">
+            <Menu :items="users.items.value.map(user => ({ label: user.name, action: 'updateCustomer', run: () => void handOver(keys, user.id) }))">
+              <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" @click="toggle"><template #icon><Icon name="user" /></template>{{ t('customers.list.actions.handOver') }}</Button></template>
+            </Menu>
+            <Button size="sm" :loading="exporting" @click="exportCsv(ticked(keys))"><template #icon><Icon name="download" /></template>{{ t('customers.list.exportSelected') }}</Button>
+            <Button size="sm" variant="danger-quiet" data-action="deleteCustomer" @click="remove(keys.map(key => ({ id: String(key), name: known.get(String(key))?.name })))"><template #icon><Icon name="trash" /></template>{{ t('customers.list.actions.delete') }}</Button>
           </template>
-        </EmptyState>
-        <EmptyState v-else :title="t('customers.list.empty')" />
+        </SearchTable>
       </template>
-    </SearchTable>
-
-    <DetailDrawer v-model="open" :ids="ids" :target="live['customers.item']" :title="t('customers.list.drawerTitle')" sync-query>
-      <template #default="{ item, loading, error }">
-        <Banner v-if="error" variant="danger">{{ error.message }}</Banner>
-        <Skeleton v-else-if="loading" :lines="6" />
-        <dl v-else-if="item" class="summary">
-          <dt>{{ t('customers.list.fields.name') }}</dt><dd>{{ item.name }}</dd>
-          <dt>{{ t('customers.list.fields.email') }}</dt><dd>{{ item.email }}</dd>
-          <dt>{{ t('customers.list.fields.status') }}</dt><dd><Badge :variant="statusTone[item.status]" dot>{{ t(statusKeys[item.status]) }}</Badge></dd>
-          <dt>{{ t('customers.list.fields.country') }}</dt><dd>{{ names.country(item.country) }}</dd>
-          <dt>{{ t('customers.list.fields.owner') }}</dt><dd>{{ names.owner(item.owner) }}</dd>
-          <dt>{{ t('customers.list.fields.revenue') }}</dt><dd>{{ formatCurrency(item.revenue, locale, 'EUR') }}</dd>
-          <dt>{{ t('customers.list.fields.createdAt') }}</dt><dd>{{ formatDate(item.createdAt, locale) }}</dd>
-        </dl>
-      </template>
-      <template #actions>
-        <Button v-if="open !== null" variant="primary" :to="detailRoute(String(open))">{{ t('customers.list.actions.open') }}</Button>
-      </template>
+      <template #status="{ item }"><Badge v-if="item.status !== 'active'" :variant="statusTone[item.status]">{{ t(statusKeys[item.status]) }}</Badge></template>
+      <template #default="{ item }"><DescriptionList :items="factsOf(item)" :record="item.id" :of="item.name" :columns="1" :save="(key, value) => save(item.id, key, value)" /></template>
     </DetailDrawer>
 
-    <Dialog v-model="creating" :title="t('customers.list.create')">
-      <form id="customer-create" class="form" @submit.prevent="create">
-        <Field :label="t('customers.list.fields.name')" :error="createErrors['name']" required>
-          <Input v-model="draft.name" name="name" autocomplete="organization" />
-        </Field>
-        <Field :label="t('customers.list.fields.email')" :error="createErrors['email']" required>
-          <Input v-model="draft.email" type="email" name="email" autocomplete="email" />
-        </Field>
-        <Field :label="t('customers.list.fields.status')" :error="createErrors['status']">
-          <Select v-model="draft.status" name="status" :options="statusOptions" />
-        </Field>
-        <Field :label="t('customers.list.fields.country')" :error="createErrors['country']" required>
-          <Input v-model="draft.country" name="country" autocomplete="country" />
-        </Field>
-      </form>
-      <template #actions>
-        <Button @click="creating = false">{{ t('ui.cancel') }}</Button>
-        <Button type="submit" form="customer-create" variant="primary" data-action="createCustomer" :loading="saving">{{ t('customers.list.createSubmit') }}</Button>
-      </template>
-    </Dialog>
-
-    <Dialog v-model="confirming" variant="danger" size="sm" :title="deleteTitle" :description="t('customers.list.deleteDescription')" :persistent="deleting">
-      <template #actions>
-        <Button :disabled="deleting" @click="confirming = false">{{ t('ui.cancel') }}</Button>
-        <Button variant="danger" data-action="deleteCustomer" :loading="deleting" @click="confirmDelete">
-          {{ t('customers.list.actions.deleteN', { n: doomed.ids.length }, doomed.ids.length) }}
-        </Button>
-      </template>
-    </Dialog>
+    <NewCustomer v-model="creating" @created="showCreated" />
   </Page>
 </template>
 
 <style scoped>
-.form { display: grid; gap: var(--ui-space-4); }
-.summary { display: grid; grid-template-columns: max-content 1fr; gap: var(--ui-space-3) var(--ui-space-6); }
-.summary dd { margin: 0; }
+/* What is as usual says nothing (`status`) or steps back, so that what somebody has to see is found without reading the column. */
+.none { color: var(--ui-muted); }
+.narrow { display: none; }
+.waiting { display: inline-flex; align-items: baseline; gap: 0.5ch; }
+/* In two lines the sum follows its name. */
+@container (max-width: 34rem) {
+  .wide { display: none; }
+  .narrow { display: inline; }
+  /* The name of the figure stands behind it, for the column has no head there. */
+  .unit { color: var(--ui-muted); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+}
+.late { font-family: var(--ui-font-sans); font-size: var(--ui-table-text); color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+@container (max-width: 34rem) { .late { font-size: inherit; } }
 </style>

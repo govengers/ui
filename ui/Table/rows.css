@@ -1,0 +1,195 @@
+/* The rows of a Table as a table. Scoped to TableRows.vue and to TableCells.vue. */
+.ui-table__cell, .ui-table__name, .ui-table__select, .ui-table__opener, .ui-table__actions {
+  height: var(--ui-table-row-min);
+  padding: var(--ui-row-py) var(--ui-space-3);
+  border-block-end: var(--ui-border-width) solid var(--_rule);
+  text-align: start;
+  vertical-align: middle;
+}
+.ui-table__rows > :last-child > *, tbody:not(.ui-table__rows) > :last-child > * { border-block-end: 0; }
+/* A date or a badge breaks nowhere; `wrap` lets it. */
+.ui-table__cell:not([data-wrap]) { white-space: nowrap; }
+.ui-table__cell:last-child { padding-inline-end: var(--ui-table-inset); }
+.ui-table__cell:is([data-align="end"], [data-figures]) { font-family: var(--ui-font-figures); font-size: var(--ui-table-figure-size); }
+.ui-table__cell[data-align="end"] { text-align: end; }
+@container (min-width: 34.01rem) {
+  .ui-table__cell[data-align="end"]:not([data-day]) { border-inline-start: var(--ui-table-figure-rule); }
+  .ui-table__cell[data-align="end"]:not([data-day]) + .ui-table__cell[data-align="end"]:not([data-day]) { border-inline-start: var(--ui-table-figure-part); }
+}
+.ui-table__cell[data-first] { padding-inline-start: calc(var(--_name) + var(--_level, 0) * var(--ui-space-5)); }
+/* One name leads: that of the row, under a group that of the group, and over the rows inside a row that of the
+   row: what they cost is in its figure already. */
+.ui-table__cell[data-phone="title"] { font-weight: var(--ui-weight-medium); }
+:is([data-grouped] .ui-table__row, .ui-table__row[data-level]) > .ui-table__cell[data-phone="title"] { font-weight: var(--ui-weight-normal); }
+.ui-table__row[data-level]:not([aria-current]) > .ui-table__cell[data-align="end"] { color: var(--ui-muted); }
+
+.ui-table__select { width: var(--_select); padding: 0; user-select: none; }
+/* The whole cell is the target, and the box stands where the text of a first column would begin. It makes no row higher. */
+.ui-table__select .ui-table__check { align-items: center; justify-content: center; width: var(--ui-touch-min); min-height: max(var(--ui-table-row-min) - var(--ui-border-width), var(--ui-touch-floor)); margin-inline: var(--_shift) 0; padding-block: 0; }
+.ui-table__select:has(> .ui-table__check) { cursor: pointer; }
+.ui-table__opener { width: var(--_open); padding: 0; }
+.ui-table__actions { width: 1%; padding-block: 0; padding-inline: 0 calc(var(--ui-table-inset) - var(--ui-space-2)); text-align: end; white-space: nowrap; --_usual: var(--ui-control-h); --_low: min(var(--ui-control-h), max(var(--ui-table-row-min) - var(--ui-border-width), var(--ui-touch-floor))); }
+/* One with a ground or a line stands on the edge of the figures; one without is a word or a sign, and its room lies outside of it. */
+.ui-table__actions:has(> :is([data-variant="primary"], [data-variant="secondary"])) { padding-inline-end: var(--ui-table-inset); }
+/* Its Button is no higher than the row without its line: a dense look keeps its rows, also when the menus go and come. What it opens has the usual size. */
+.ui-table__actions > * { --ui-control-h: var(--_low); }
+/* The row under the pointer has the ground a Button takes there: this one goes a step further, on any ground. */
+.ui-table__actions > * { --ui-button-hover: color-mix(in srgb, var(--ui-ink) 10%, transparent); --ui-button-press: color-mix(in srgb, var(--ui-ink) 18%, transparent); }
+.ui-table__actions :deep(:is([popover], dialog)) { --ui-control-h: var(--_usual); }
+
+.ui-table__text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (min-width: 34.01rem) {
+  /* A figure ends where the text after it begins: twice the room between them, or the two read as one. */
+  .ui-table__cell[data-align="end"] + .ui-table__cell:not([data-align="end"]) { padding-inline-start: var(--ui-space-6); }
+  .ui-table__cell[data-align="end"] + .ui-table__cell[data-edit]:not([data-align="end"]) { padding-inline-start: var(--ui-space-3); }
+  /* One line per text: it gives way when the columns lack the room, down to about 16 letters. */
+  .ui-table__cell:not([data-align="end"]) .ui-table__text[data-long] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; min-width: 15ch; white-space: normal; word-break: break-all; }
+  .ui-table__cell[data-wrap] .ui-table__text[data-long] { display: block; white-space: normal; word-break: normal; overflow-wrap: break-word; text-wrap: pretty; }
+}
+[data-held] .ui-table__cell .ui-table__text { min-width: 0; }
+/* Somebody made its column narrower than the shortest of them. */
+[data-held] .ui-table__cell[data-wrap] .ui-table__text { white-space: normal; overflow-wrap: anywhere; }
+/* On a phone the names of a matrix leave its figures more room and stand whole, on two lines or three: nothing there shows the rest of a cut one. */
+.ui-table[data-columns="narrow"] .ui-table__row > [data-first] .ui-table__text { display: block; max-width: 7rem; white-space: normal; word-break: normal; overflow-wrap: break-word; }
+.ui-table[data-columns="narrow"] .ui-table__row > [data-first] .ui-table__text[data-long] { min-width: 6.5rem; }
+.ui-table__link { display: block; border-radius: var(--ui-radius-sm); color: var(--ui-link-name); text-decoration: none; }
+
+/* A field stands with its text on the edge of the column. */
+.ui-table__cell[data-edit] { padding-block: var(--ui-space-1); padding-inline: 0 var(--ui-space-2); }
+.ui-table__cell[data-edit][data-align="end"] { padding-inline: var(--ui-space-2) 0; }
+.ui-table__cell[data-edit][data-align="end"] :deep(input) { text-align: end; }
+
+/* What gets the focus comes to rest clear of what sticks above and below it: rows, and all that can be pressed or typed in in them; so does what a Field finds wrong. */
+.ui-table__row, .ui-table__cell :deep(:is(a, button, input, select, textarea, .ui-field__error)), .ui-table__select :deep(input), .ui-table__open, .ui-table__fold, .ui-table__actions :deep(button), .ui-table__inside :deep(a), .ui-table__inside :deep(button), .ui-table__inside :deep(input), .ui-table__inside :deep(select), .ui-table__inside :deep(textarea) { scroll-margin-block: calc(var(--_top) + var(--_under) + var(--_stack, 1) * var(--_head)) calc(var(--_bottom) + var(--_head) + var(--_bar)); }
+[data-grouped] :is(.ui-table__row, .ui-table__inside) { --_stack: 2; }
+/* A list that opens from one of them scrolls in itself. */
+.ui-table__cell :deep([popover] *), .ui-table__actions :deep([popover] *), .ui-table__inside :deep([popover] *) { scroll-margin-block: 0; }
+
+/* ---- Rows: one ground for the whole row, which its sticking cells take over ---- */
+.ui-table__waiting { background: var(--ui-table-ground); }
+.ui-table__row { --_ground: var(--ui-table-ground); background: var(--_ground); }
+.ui-table__row[data-even] { --_ground: var(--ui-table-stripe); }
+.ui-table__row[data-pressable] { cursor: pointer; }
+.ui-table__row[data-state="selected"], .ui-table__row[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
+/* While rows are ticked their ground says which ones, before one deletes them: the open one keeps the line around it and no more. */
+.ui-table__rows:has(> [data-state="selected"]) > .ui-table__row[aria-current]:not([data-state="selected"]) { background: var(--_ground); color: inherit; }
+/* Its menu is open: the row it is for stays marked, also for a finger and the keyboard. */
+.ui-table__rows > .ui-table__row:not([data-state="selected"], [aria-current]):has(> .ui-table__actions [aria-expanded="true"]) { background: var(--ui-surface-2); }
+@media (hover: hover) {
+  .ui-table__rows > .ui-table__row:not([data-state="selected"], [aria-current]):hover { background: var(--ui-surface-2); }
+  /* A chosen one has a line: a ground dark enough to be seen on that of a chosen row takes the contrast from muted and red words. */
+  .ui-table__rows > .ui-table__row[data-state="selected"]:not([aria-current], :focus-visible):hover { outline: var(--ui-border-width) solid var(--ui-border-strong); outline-offset: calc(-1 * var(--ui-border-width)); }
+  .ui-table__row:hover .ui-table__link { text-decoration: underline; }
+}
+/* Its menu is open: the row keeps the ground of the one under the pointer while the pointer or the finger is in the menu, and has a
+   line around it, because the pointer may come over another one. */
+.ui-table__rows > .ui-table__row:has(> .ui-table__actions [aria-expanded="true"]) { outline: var(--ui-border-width) solid var(--ui-border-strong); outline-offset: calc(-1 * var(--ui-border-width)); }
+.ui-table__rows > .ui-table__row:not([data-state="selected"], [aria-current]):has(> .ui-table__actions [aria-expanded="true"]) { background: var(--ui-surface-2); }
+/* The row in the pane beside the list. Its ground alone is hardly another one than that of a row under the pointer or of a ticked one:
+   at night the two have the same lightness in some looks. On a phone nothing stands beside it, and nothing hovers.
+   With the ring around it or its name that is the mark. */
+.ui-table__rows[data-selectable] > .ui-table__row[aria-current]:not(:focus-visible, :has(.ui-table__link:focus-visible)) { outline: var(--ui-border-width) solid var(--ui-current-line); outline-offset: calc(-1 * var(--ui-border-width)); }
+@container (min-width: 34.01rem) { .ui-table__rows > .ui-table__row[aria-current]:not(:focus-visible, :has(.ui-table__link:focus-visible)) { outline: var(--ui-border-width) solid var(--ui-current-line); outline-offset: calc(-1 * var(--ui-border-width)); } }
+/* A row has its ring inside, where no neighbour covers it; a name has it around its letters, in the room of the cell. */
+.ui-table__row:focus-visible, .ui-table__link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ui-table__link:focus-visible { outline-offset: 2px; }
+
+/* ---- What opens ---- */
+.ui-table__open, .ui-table__fold { display: flex; align-items: center; padding: 0; background: none; border: 0; border-radius: var(--ui-radius-control); color: inherit; }
+.ui-table__open { position: relative; z-index: 1; flex: none; justify-content: center; width: var(--_opener, var(--ui-space-8)); min-height: max(var(--ui-touch-floor), min(var(--ui-table-row-min), var(--ui-control-h))); margin-inline-start: calc(var(--_open) - var(--ui-space-8) + var(--_level, 0) * var(--ui-space-5)); }
+/* Wider than its column, which it must not widen: the names of the rows stand under the name of their group, the chevrons, too. */
+@media (pointer: coarse) { .ui-table__open { justify-content: flex-start; margin-inline: calc(var(--_open) - 2.5rem + var(--_level, 0) * var(--ui-space-5)) calc(2.5rem - var(--_opener)); padding-inline-start: var(--ui-space-3); } }
+.ui-table__chevron { flex: none; color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
+[data-open] > * > * > .ui-table__chevron { rotate: 90deg; }
+@media (hover: hover) { .ui-table__open:hover { background: var(--ui-surface-3); } }
+.ui-table__inside > td { padding-block: var(--ui-space-2) var(--ui-space-5); padding-inline: calc(var(--_select) + var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-5)) var(--ui-table-inset); background: var(--ui-table-ground); border-block-end: var(--ui-border-width) solid var(--_rule); }
+/* It stays in sight while the columns pass by over it. */
+:where(.ui-table__box)[data-wide] .ui-table__within { --_in: calc(var(--_select) + var(--_open) + var(--_name)); position: sticky; inset-inline-start: var(--_in); width: calc(var(--_room) - var(--_in) - var(--ui-table-inset)); }
+.ui-table__row[data-open]:has(+ .ui-table__inside) { --_rule: transparent; }
+.ui-table__inside > td { animation: ui-table-open var(--ui-duration) var(--ui-ease-out) backwards; }
+@keyframes ui-table-open { from { opacity: 0; } }
+
+/* ---- Groups: the head of one stays under the head of the table until the next one comes ---- */
+/* A row may have a line of its own colour: `--ui-table-rule` on it. */
+:where(.ui-table__row, .ui-table__inside) { --_rule: var(--ui-table-rule); }
+/* The line that rules off a sum ends the rows of the one before. */
+.ui-table__row:has(+ .ui-table__group), .ui-table__inside:has(+ .ui-table__group) { --_rule: var(--ui-table-total-ink); }
+.ui-table__group { position: sticky; top: calc(var(--_top) + var(--_under) + var(--_head)); z-index: 2; background: var(--ui-table-group); }
+.ui-table__group > * { padding-block: 0; background: var(--ui-table-group); font-weight: var(--ui-weight-semibold); }
+.ui-table__group > .ui-table__name { padding-inline-start: 0; }
+/* Its width is the columns': a long name is cut and makes none of them wider. */
+.ui-table__fold { contain: inline-size; gap: var(--ui-space-3); width: 100%; min-height: max(var(--ui-table-row-min), var(--ui-touch-floor)); padding-inline-start: var(--_fold); font-weight: inherit; text-align: start; }
+.ui-table__fold:focus-visible { outline-offset: -2px; }
+.ui-table__fold > .ui-table__chevron { order: -1; }
+.ui-table__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-table[data-columns="narrow"] .ui-table__label { white-space: normal; overflow-wrap: break-word; }
+.ui-table__count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+
+/* ---- The sums ---- */
+.ui-table__foot { position: sticky; bottom: var(--_bottom); z-index: 3; }
+/* What can be done with the ticked rows stands there now. */
+.ui-table[data-selecting="foot"]:not([data-own-box]) .ui-table__foot { position: static; }
+/* Of a few rows it stands at their end only: at the edge of the window it would lie over the one line that is in sight. */
+.ui-table__table:not(:has(> tbody > :nth-child(8))) > .ui-table__foot { position: static; }
+/* In a low window (a phone on its side, large text) it would leave the rows no room between the head and itself. */
+@media (max-height: 30rem) { .ui-table__foot { position: static; } }
+.ui-table__foot > tr { background: var(--ui-table-ground); }
+.ui-table__foot > tr > * { background: inherit; border-block-start: var(--ui-table-total); border-block-end: var(--ui-table-total-end); font-weight: var(--ui-weight-semibold); }
+.ui-table__foot .ui-table__name { padding-inline-start: var(--_name); }
+
+/* ---- Lines that end where the text ends, while the ground of a row reaches past it. As an image of the border: a
+   line has no other way to be shorter than its cell. Their colour is the one the border has ---- */
+@container style(--ui-table-rule-out: 0) {
+  tr > :first-child { --_from: var(--_bleed); }
+  tr > :last-child { --_to: var(--_bleed); }
+  tr > :is(:first-child, :last-child) { border-image: linear-gradient(var(--_way), transparent var(--_from), var(--_rule) 0 calc(100% - var(--_to)), transparent 0) 1 0; }
+  .ui-table__foot > tr { --_rule: var(--ui-table-total-ink); }
+  [dir="rtl"] tr { --_way: -90deg; }
+  @media (forced-colors: active) { tr > :is(:first-child, :last-child) { border-image-source: none; } }
+}
+
+/* ---- Names stay while the other columns pass by. Whatever holds the table may be called wide, too. ---- */
+:where(.ui-table__box)[data-wide] :is(.ui-table__row, .ui-table__group, .ui-table__foot > tr) > .ui-table__select, :where(.ui-table__box)[data-wide] :is(.ui-table__row, .ui-table__foot > tr) > .ui-table__opener, :where(.ui-table__box)[data-wide] .ui-table__row > [data-first], :where(.ui-table__box)[data-wide] .ui-table__name { position: sticky; inset-inline-start: 0; z-index: 1; background: inherit; }
+:where(.ui-table__box)[data-wide] :is(.ui-table__row, .ui-table__foot > tr) > .ui-table__opener { inset-inline-start: var(--_select); }
+:where(.ui-table__box)[data-wide] .ui-table__row > [data-first], :where(.ui-table__box)[data-wide] .ui-table__foot .ui-table__name { inset-inline-start: calc(var(--_select) + var(--_open)); }
+:where(.ui-table__box)[data-wide] .ui-table__group > .ui-table__name { inset-inline-start: var(--_select); }
+:where(.ui-table__box)[data-scrolled] .ui-table__row > [data-first], :where(.ui-table__box)[data-scrolled] .ui-table__name { border-inline-end: var(--ui-border-width) solid var(--ui-border); }
+/* Half a figure reads as another one: what goes under the names fades before it is cut. */
+:where(.ui-table__box)[data-scrolled] .ui-table__row > [data-first]::after, :where(.ui-table__box)[data-scrolled] .ui-table__name::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(100% + var(--ui-border-width)); width: var(--ui-space-6); background: inherit; mask-image: linear-gradient(var(--_way, 90deg), black 25%, transparent); pointer-events: none; }
+[dir="rtl"] .ui-table__row > [data-first]::after, [dir="rtl"] .ui-table__name::after { --_way: -90deg; }
+/* A sticking cell lies over the ring of its row, so it draws its part of it. */
+:where(.ui-table__box)[data-wide] .ui-table__row:focus-visible > .ui-table__select, :where(.ui-table__box)[data-wide] .ui-table__row:focus-visible > .ui-table__opener, :where(.ui-table__box)[data-wide] .ui-table__row:focus-visible > [data-first] { box-shadow: inset 0 2px var(--ui-focus), inset 0 -2px var(--ui-focus); }
+
+/* ---- Instead of rows ---- */
+.ui-table__bone { width: 60%; }
+tr:nth-child(3n + 2) > .ui-table__cell .ui-table__bone { width: 45%; }
+tr:nth-child(3n) > .ui-table__cell .ui-table__bone { width: 75%; }
+tr > .ui-table__cell[data-align="end"] .ui-table__bone { width: var(--ui-space-16); margin-inline-start: auto; }
+.ui-table__waiting, .ui-table__waiting > * { animation: ui-table-lines 0s var(--ui-loading-delay) backwards; }
+/* A line that ends with the text is an image, which has no use for the colour. */
+@keyframes ui-table-lines { from { border-color: transparent; border-image-source: none; } }
+.ui-table__none > td { padding: var(--ui-space-5) var(--ui-table-inset); color: var(--ui-muted); text-align: start; }
+.ui-table__failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); color: var(--ui-ink); }
+.ui-table__failed > p { display: flex; gap: var(--ui-space-2); }
+.ui-table__failed > p > .ui-icon { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-danger); }
+
+@media (forced-colors: active) {
+  .ui-table__row:is([data-state="selected"], [aria-current]) { outline: 2px solid Highlight; outline-offset: -2px; }
+  /* Among ticked rows the one with the focus: another line than theirs. */
+  .ui-table__rows > .ui-table__row:focus-visible { outline: 0.1875rem dashed CanvasText; outline-offset: -0.1875rem; }
+}
+/* On paper nothing can be ticked or opened, and no text can be asked for the rest of it. */
+@media print {
+  .ui-table__group, .ui-table__foot { position: static; }
+  /* The two lines of a row stand on one sheet, and the name of a group on that of its first row. */
+  .ui-table__row { break-inside: avoid; }
+  .ui-table__group { break-after: avoid; }
+  /* A browser puts a tfoot under every sheet, and a sum under half of its rows is a wrong one. By its
+     element, so that two lines to a row (rows.phone.css) keep their own way. */
+  tfoot { display: table-row-group; break-before: avoid; }
+  /* Two lines to a row and tiles place them with rules of their own, which come later: over the name, where its room is gone. */
+  .ui-table__select, .ui-table__opener, .ui-table__actions, .ui-table__chevron { display: none !important; }
+  .ui-table__row .ui-table__cell .ui-table__text.ui-table__text { display: block; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
+  /* Short ones, a number or a date, stay in one line. */
+  .ui-table__row .ui-table__cell .ui-table__text.ui-table__text[data-long] { white-space: normal; word-break: normal; overflow-wrap: break-word; }
+}

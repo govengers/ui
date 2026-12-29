@@ -1,8 +1,10 @@
 ---
 name: SettingsPage
 tier: page
-intent: [settings page, preferences, configuration page, profile page, account page, notification settings, delete workspace, danger zone, theme setting, language setting]
-uses: [Page, PageHeader, Tabs, Card, Field, Input, Select, RadioGroup, Switch, Button, Avatar, Banner, Skeleton, Dialog, Toast, DetailForm, LiveForm, FileUpload, theme, agent]
+group: Pages
+line: Settings in parts, each saved for itself
+intent: [preferences, profile page, notification settings, settings page, configuration page, account page, delete workspace, danger zone, theme setting, language setting, appearance, email preferences]
+uses: [Page, PageHeader, NavList, Tabs, Card, Field, Input, Select, Combobox, RadioGroup, SegmentedControl, Switch, Button, Avatar, EmptyState, Skeleton, Disclosure, Dialog, Toast, DetailForm, LiveForm, ApiKeyManager, theme, format, now, submit, listbox, agent]
 livewire: true
 status: ready
 laws: [chunking, law-of-common-region, millers-law, pareto-principle, serial-position-effect, von-restorff-effect]
@@ -10,19 +12,29 @@ laws: [chunking, law-of-common-region, millers-law, pareto-principle, serial-pos
 
 # SettingsPage
 
-The settings of a workspace in four tabs on `?tab=`: General, Profile, Notifications, Danger
-zone. Every Card is its own form with its own save, never one Save for the page
-(building-a-settings-page). Width `content`, the dangerous card last and red only on its button.
+The settings of a workspace and of the person in it, in five parts on `?tab=`: company, profile,
+appearance, emails and API keys. The title of a part says for whom it counts ("For everybody who works
+here", "Only on this device"). What a choice does is seen while it is made: the name of the
+company in the email a customer gets, the theme on the page itself, the picture in the shell.
+
+## When to use it
+
+- The workspace, a profile, how the application looks, who gets which email, keys, and what deletes it all.
+- How to split settings and when a Save is needed: [Building a settings page](../../patterns/building-a-settings-page.md).
+
+## Use something else when
+
+- One business record: [DetailPage](../DetailPage/DetailPage.md).
+- One form on another page: [DetailForm](../../ui/blocks/DetailForm/DetailForm.md).
 
 ## Load
 
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `SettingsPage.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
-| the cards of `Page`, `PageHeader`, `Tabs`, `Card`, `Field`, `Input`, `Select`, `RadioGroup`, `Switch`, `Button`, `Avatar`, `Banner`, `Skeleton`, `Dialog`, `Toast`, `DetailForm`, `LiveForm`, `FileUpload`, `theme`, `agent` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
-| the cards of its blocks, `patterns/` guide named below, the laws in `laws` | when composing | shape, reasons, review questions |
+| `SettingsPage.vue`, `actions.ts`, `messages.ts` | always, when you copy it | the parts, what an agent may do, every word |
+| `CompanySettings.vue`, `MailPreview.vue`, `ProfileSettings.vue`, `PictureField.vue`, `AppearanceSettings.vue`, `ThemePicture.vue`, `MailSettings.vue`, `DeleteWorkspace.vue`, `choices.ts` | the part you change | one part, one file |
+| the cards of `DetailForm`, `LiveForm`, `ApiKeyManager`, `theme` | when their props show up here | saving, conflicts, keys, the theme |
 
 Do not load:
 
@@ -31,85 +43,81 @@ Do not load:
 | `SettingsPage.demo.vue`, `*.test.ts` | demo and tests are not copied and not needed to use it |
 | other pieces | one piece per need |
 
-
 ## What it shows
 
-| Tab | Cards | Data path |
-|-----|-------|-----------|
-| General | `DetailForm` "Workspace": company name, support email, time zone, default language | `useLiveForm(live.settings, calls.updateSettings, pick)`: Save sends only the touched fields |
-| Profile | "Profile": `Avatar`, `FileUpload` for the picture, name and email read only; "Appearance": theme (`RadioGroup`, three options) and language (`Select`) | `useLive(live['users.item'], { id })`, `uploads.uploadFile`, `useTheme()`, the vue-i18n `locale` |
-| Notifications | two `Switch`es that save on change and toast "Saved" | a second `useLiveForm` on `live.settings` with its own `pick`; a refusal resets the switch |
-| Danger zone | the explanation and a danger Button; a danger `Dialog` whose Delete refuses until the name matches: a wrong name gets a field error and the focus back in the name | the name is `companyName` of the General form's record |
+| `?tab=` | What stands there | How it is saved |
+|---------|-------------------|-----------------|
+| `company` (also an unknown value) | name, support email, time zone with the time there now, language of emails; beside it (on a narrow page in a Disclosure before Save) the confirmation of the newest order as the customer reads it, a made up one that says so while there is no order, and a Retry where the order did not come, with what the field one is in, or was in last, changes marked; last the way to delete the workspace, with its customers and orders as files before, for an administrator; others read who can do it | one Save for the form, only what was changed is sent |
+| `profile` | picture, name, and the address one signs in with | the picture at once, the name with a Save |
+| `appearance` | language, look (when `looks` is given), theme, density, motion | nothing to save: each choice is worn at once and kept on this device |
+| `mails` | one Switch per event, with when the email comes | each switch by its press; a refusal puts it back and says why |
+| `keys` | `ApiKeyManager` with the scopes in words | the block's own |
+
+A part with unsaved changes carries a mark in the tabs and the list; its edits survive a look at another
+part, and leaving the page asks first.
 
 ## Props
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `tab` | `general \| profile \| notifications \| danger \| undefined` | `?tab=` | pins the tab; leave it unset in the router so the URL decides |
+| `tab` | `company \| profile \| appearance \| mails \| keys` | `?tab=` | pins the part; leave it out in the router, so that the address decides |
+| `sections` | `list \| tabs` | `list` | `list`: the parts stand in a column beside their content from 56rem of the page on, for a shell whose navigation is in the bar. `tabs`: always above it, for a shell that has a column already. In a look with the head of the page in the margin (`--ui-header-place`) the tabs stand there as a list, whatever is asked for; where the blocks of a page touch (`--ui-page-blocks`) they are tabs, and their line is the edge of the panes |
+| `looks` | `readonly { value: string; label: string }[]` | - | the looks a person may choose from; without it, or with one, there is no such choice |
+| `look` | `string` | - | the chosen one, with `v-model:look` |
 
-## Tabs
+## Events
 
-The routed form of `Tabs`: every tab is a link to `{ query: { tab } }`, so the back button and a
-deep link (`/settings?tab=notifications`) work, and the agent's `navigate` reaches a tab. The
-active tab is derived from `route.query.tab`; an unknown value shows General.
+| Event | Payload | When |
+|-------|---------|------|
+| `update:look` | `string` | a look was chosen; the application puts it on |
+| `deleted` | - | the workspace is gone; sign out or lead to another one. Nobody is asked about unsaved edits any more |
+
+## Slots
+
+| Slot | What |
+|------|------|
+| `look` | the picture of a look in its choice, with `{ look }`; without it the choice shows names. Where there is room four stand in a row |
 
 ## Agent
 
-`data-page="settings.general"` for every tab (one route, one page). Actions in `actions.ts`:
+`data-page="settings.general"` for every part (one route, one page). Actions in `actions.ts`:
 
 | Action | Bound to | Notes |
 |--------|----------|-------|
-| `updateSettings` | the General Save button and both Switches | `run` calls `calls.updateSettings` with the params |
-| `deleteWorkspace` | the Danger zone button and the dialog's Delete | `run` only opens the confirmation; the user types the name and confirms |
+| `updateSettings` | the Save of the company | runs `calls.updateSettings` with the fields given |
+| `updateMe` | the Save of the profile, the picture, each Switch | runs `calls.updateMe` with the fields given |
+| `deleteWorkspace` | the button and the dialog's Delete | only asks; the person types the name and confirms. Whoever may not do it has neither, and the call is refused with the sentence that says who can |
 
-Field names equal the setting names (`companyName`, `supportEmail`, `timezone`, `language`,
-`notifyByEmail`, `weeklyDigest`); the profile's are `avatar`, `name`, `email`, `theme`, `locale`;
-the confirmation's is `workspaceName`. `theme` names three radios: a plan picks one with
-`{ selector: '[name="theme"][value="dark"]' }` (RadioGroup card).
-
-## Messages
-
-`messages.ts` holds every page string under `settings.*` in `en` and `de`. The page mounts them
-with `useI18n({ useScope: 'global', messages })`: vue-i18n merges them into the global messages,
-so one `t` resolves the page's keys and the `ui.*` keys (`ui.cancel`, `ui.retry`,
-`ui.loadFailed`) and follows the app's locale. This is the convention of every page recipe.
+Field names equal the names the server knows (`companyName`, `supportEmail`, `timezone`, `language`,
+`name`, `mailOrders`, ...); on the device alone are `look`, `theme`, `density`, `motion`, `locale`.
 
 ## When copying
 
-1. `ui-copy SettingsPage` lands it in `src/pages/SettingsPage/`; rename the folder to the area
-   (`src/pages/Settings/`).
-2. Rewrite the descriptor line: `@/fake/api` becomes `@/api/api` (the comment above it says so).
-3. Resolve every `// REPLACE:`: the user id from the session, the picture saved on the user, the
-   `deleteWorkspace` call.
-4. Route: `{ path: '/settings', name: 'settings', component: SettingsPage, meta: { page: 'settings.general', title: 'Settings', intent: 'Change workspace settings, your profile and notifications' } }`.
-5. Change the `pick`s and Fields to the project's settings; each Card saves only what it picks.
-
-## Gaps against the demo API
-
-- No `updateUser` call: name and email are read only, and an uploaded picture is not set on
-  the user. A project with the call replaces the profile Fields with a `DetailForm` over
-  `useLiveForm(live['users.item'], { id }, calls.updateUser)`.
-- No `deleteWorkspace` call: the dialog's Delete closes and toasts once the name matches.
-- `Settings` has no currency field, so General has none.
-- The Profile language changes the vue-i18n `locale` for this tab only; a project persists it on
-  the user, like the theme through `useTheme({ persist })`.
+1. `node copy.mjs SettingsPage` writes it to `src/pages/SettingsPage/`.
+2. A part you do not have: delete its file, its line in `parts` and its tag in `SettingsPage.vue`.
+3. Resolve every `// REPLACE:`: the scopes of a key, the events somebody gets an email for, who may delete the
+   workspace, what it holds (the sentence that says what is deleted counts it), the words of the previewed email
+   and the example in it.
+4. The fields of a form are in its `pick` and in its part; add one to both, with a `Field row`.
+5. Keep language, theme, density and motion for the person: `useTheme({ persist })` in the shell, the locale
+   next to it.
+6. Route: `{ path: '/settings', name: 'settings', component: () => import('./pages/SettingsPage/SettingsPage.vue'), meta: { page: 'settings.general', title: 'Settings', intent: 'Change the company, your profile, how it looks and which emails you get' } }`.
 
 ## Gotchas
 
-- Two `useLiveForm`s over one record are fine: each saves only its own `pick`, and a push
-  refills the other's untouched fields.
-- The toast host is mounted once in the app shell; the page only calls `toast()`.
-- `Intl.supportedValuesOf('timeZone')` lacks `UTC` in Chrome; the page adds it.
-- `FileUpload` with `max-files="1"` counts the finished upload, so a second picture needs a
-  reload until the project wires `remove`.
-- `useTheme()` applies the theme through a watcher made by its first caller. Call it once in the
-  shell (`App.vue`) so that caller never unmounts; if this page is the first, a theme chosen
-  after leaving and coming back is not applied.
-- Delete refuses until the name matches and is never disabled (D95): a disabled button says
-  nothing about why and cannot take focus. A click with another name shows
-  `settings.danger.mismatch` under the field and focuses it; typing or closing clears it. Enter in
-  the name field does what the click does (the dialog holds no form, so there is no implicit
-  submit); an Enter that commits an input method's text does nothing.
-- The Danger zone button and the dialog's Delete both carry `data-action="deleteWorkspace"`.
-  `resolveTarget` searches an open modal dialog first, so a plan's first click opens the dialog
-  and its second lands on the dialog's Delete; drive mode pauses on both (mutating).
+- The two forms live in the page and not in their parts: a part that is not shown is not mounted, and its
+  edits would go with it.
+- The last choice of a picture counts: an upload that arrives after it, also from before a look at another part, changes nothing.
+  One that is dropped while another is on its way goes next, also after this part was left. A file that is no picture leaves the one on its way alone.
+  What is refused after somebody has gone on says so in a toast.
+- A Switch that is refused after its part was left says so in a toast.
+- The preview speaks the language and the time zone of the emails, not those of the page: that is what is
+  being chosen. Where the page speaks the same language, its country counts, too (`en-GB`: the day before the month). It wears the colours of the page: a white sheet in a dark theme would be the brightest thing on it.
+- `useTheme()` is one state for the whole application, whoever calls it. A choice made here is worn by the
+  shell in the same moment.
+- `Intl.supportedValuesOf('timeZone')` lacks `UTC` in Chrome; `choices.ts` adds it, and puts the zone of
+  this computer first.
+- Delete is never disabled (D95): a wrong name says so under the field. While it runs Back waits.
+- The counts in the danger text are live reads with `limit: 1`; until all are here the text says
+  "everything" and not a number that is wrong. What there is none of is not named, and there is no file of it.
+- The title of a part names whom it counts for and not the part: the tab over it has said that already.

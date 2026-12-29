@@ -1,24 +1,20 @@
 # Stage 01: resolve
 
 ## Input
-Piece names, or a need in the human's words ("I need a file upload").
+Names of pieces, or a need in the human's words ("I need a file upload").
 
 ## Process
-1. Source checkout as in `start-project` 01 (`$GOVENGERS_UI`, `~/github.com/govengers/ui`, or a
-   shallow clone); record the commit.
-2. A need instead of a name: find it in `<source>/INDEX.md` "By intent"; propose the piece, do
-   not copy a second candidate "just in case".
-3. For each name read its card; take `uses`; repeat until closed. Order the closure: modules
-   (`format`, `theme`, `agent`), primitives, layout, blocks, pages.
-4. For each piece in the closure check the project (`src/ui/<Name>/`, `src/ui/blocks/<Name>/`,
-   `src/pages/<Name>/`, `src/ui/<name>.ts`) and read its header line: same commit = skip; older =
-   upgrade candidate (stage 02 step 4); absent = copy.
+1. A need instead of a name: `copy list <word>`. It knows the words people say, and what to take for a piece that does not exist.
+   Nothing fits: read the finder once; never invent a piece.
+2. Read the card. "Use something else when" decides between neighbours. Propose one piece, not a second one to be safe.
+3. `src/ui/INDEX.md` says whether the project has it and from which commit. It is there: nothing to copy, but
+   `copy <Name> --dry` prints what is left to do to use it; go to stage 03 with that. Only when the human asks for the newer version, or a newer piece needs it, is it brought up to date.
+4. A whole new page is `build-page`, not this workbook.
 
 ## Output
 ```
-source: <path> @ <commit>
-closure (in order): <Name (copy|skip @ commit|upgrade from commit)> ...
-livewire needed: <yes|no>
+pieces: <Name...>   there already: <Name @ commit...|none>
+live data: <yes|no>
 ```
 
 ## Completion

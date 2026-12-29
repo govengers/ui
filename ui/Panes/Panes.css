@@ -1,0 +1,134 @@
+/* Panes.vue. Where a pane stands is an attribute; going from one to another is a transition between two
+   of them, so it can be turned round on its way. Only transform moves: a column has its new width at once. */
+
+.ui-panes {
+  /* Room for two lines of text, however low the controls are. */
+  --ui-pane-head-h: max(var(--ui-control-h) + 2 * var(--ui-space-2), 3.25rem);
+  /* A pane is no page: where the look gives a page wide margins, a list would lose a quarter of its width. */
+  --_p: min(var(--ui-page-p), var(--ui-space-6));
+  --_dir: 1;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  grid-template: minmax(0, 1fr) / var(--_list) minmax(0, 1fr) var(--_side);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--ui-surface);
+}
+:global([dir="rtl"] .ui-panes) { --_dir: -1; }
+.ui-panes[data-dragging] { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+
+.ui-panes > :deep(:where(.ui-pane)) { --ui-page-p: var(--_p); }
+.ui-panes > :deep(.ui-pane) {
+  --_pane-ground: var(--ui-surface);
+  --_pane-p: var(--ui-page-p);
+  --_pane-title: var(--ui-text-md);
+  /* A PageHeader that scrolls with the main pane on a phone stands on the pane's ground, not on the page's. */
+  --ui-header-ground: var(--_pane-ground);
+  /* What sticks in it stops under its head. */
+  --ui-sticky-top: 0px;
+  --ui-sticky-bottom: 0px;
+  box-sizing: border-box;
+  position: relative;
+  /* The head of a table that sticks in it lies under a pane that lies over it. */
+  isolation: isolate;
+  grid-row: 1;
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: var(--_pane-ground);
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border-strong) transparent;
+  container: ui-pane / inline-size;
+}
+.ui-panes :deep(.ui-pane__inner:has(> .ui-pane-head)) { --ui-sticky-top: var(--ui-pane-head-h); }
+/* What gets the focus, or is scrolled to, comes to stand between the head and the foot, not behind them. */
+.ui-panes > :deep(.ui-pane:has(> .ui-pane__inner > .ui-pane-head)) { scroll-padding-block-start: calc(var(--ui-pane-head-h) + var(--ui-space-3)); }
+.ui-panes > :deep(.ui-pane:has(> .ui-pane__inner > .ui-pane-foot)) { scroll-padding-block-end: calc(var(--ui-control-h) + 3 * var(--ui-space-3)); }
+.ui-panes > :deep(.ui-pane:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ui-panes :deep(.ui-pane__inner) { box-sizing: border-box; display: flex; flex-direction: column; min-height: 100%; padding: var(--_pane-p); }
+.ui-panes > :deep(:is(.ui-pane[data-pane="list"], .ui-pane[data-bare])) { --_pane-p: 0px; --ui-table-inset: var(--ui-page-p); --ui-table-out: 0px; }
+.ui-panes > :deep(.ui-pane[data-bare]) { overflow: hidden; }
+.ui-panes > :deep(.ui-pane[data-bare] > .ui-pane__inner) { height: 100%; }
+/* The list lies a step lower than what is open from it. */
+.ui-panes > :deep(.ui-pane[data-pane="list"]) { --_pane-ground: var(--ui-bg); --ui-list-ground: var(--ui-bg); --ui-selected: var(--ui-selected-page); grid-column: 1; }
+/* A Table goes to the edges of a pane, its text stands on the margin. Where a look lets tables lie on the ground of the
+   page, they lie on the ground of the pane here. */
+.ui-panes > :deep(.ui-pane:not([data-pane="list"])) { --ui-table-head: var(--ui-table-head-card); --ui-table-inset: var(--_p); --ui-table-out: var(--_p); }
+@container style(--ui-table-ground: var(--ui-bg)) { .ui-panes > :deep(.ui-pane:not([data-pane="list"])) { --ui-table-ground: var(--_pane-ground); } }
+@container style(--ui-table-stripe: var(--ui-bg)) { .ui-panes > :deep(.ui-pane:not([data-pane="list"])) { --ui-table-stripe: var(--_pane-ground); } }
+@container style(--ui-table-head-card: var(--ui-bg)) { .ui-panes > :deep(.ui-pane:not([data-pane="list"])) { --ui-table-head: var(--_pane-ground); } }
+.ui-panes > :deep(.ui-pane[data-pane="main"]) { --_pane-title: var(--ui-text-lg); }
+.ui-panes > :deep(.ui-pane[data-pane="side"]) { grid-column: 3; }
+
+/* ---- side by side ---- */
+.ui-panes > :deep(.ui-pane[data-pane="list"][data-place="beside"]) { border-inline-end: var(--ui-border-width) solid var(--ui-divider); }
+.ui-panes > :deep(.ui-pane[data-pane="side"][data-place="beside"]) { border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
+
+/* ---- over the main one, and out of sight beyond its own edge ---- */
+.ui-panes > :deep(.ui-pane:is([data-place="over"], [data-place="away"])) { --_way: 1; position: absolute; z-index: 4; inset-block: 0; inset-inline-end: 0; grid-column: 1 / -1; width: min(var(--_own-side), 100% - var(--ui-space-12)); }
+.ui-panes > :deep(.ui-pane[data-pane="list"]:is([data-place="over"], [data-place="away"])) { --_way: -1; inset-inline: 0 auto; width: min(var(--_own-list), 100% - var(--ui-space-12)); }
+.ui-panes > :deep(.ui-pane[data-place="over"]) { --_pane-ground: var(--ui-raised); --ui-list-ground: var(--ui-raised); box-shadow: 0 0 0 var(--ui-border-width) var(--ui-raised-line), var(--ui-shadow-lg); }
+.ui-panes > :deep(.ui-pane[data-place="away"]) { translate: calc(var(--ui-moves) * var(--_dir) * var(--_way) * 100%) 0; }
+
+/* ---- one at a time: the next one slides over the one before it, which goes a little with it ---- */
+.ui-panes[data-room="narrow"] { grid-template-columns: minmax(0, 1fr); }
+.ui-panes[data-room="narrow"] > :deep(.ui-pane) { grid-column: 1; box-shadow: var(--ui-shadow-lg); }
+.ui-panes > :deep(.ui-pane[data-place="before"]) { translate: calc(var(--ui-moves) * var(--_dir) * -25%) 0; }
+.ui-panes > :deep(.ui-pane[data-place="after"]) { translate: calc(var(--ui-moves) * var(--_dir) * 100%) 0; }
+
+/* Out of sight it keeps its size and how far it is scrolled. Where nothing travels it fades. */
+.ui-panes > :deep(.ui-pane:is([data-place="before"], [data-place="after"], [data-place="away"])) { --_stays: var(--ui-duration-slow); visibility: hidden; opacity: var(--ui-moves); }
+/* Seen, and ready for the focus, from the first moment of its way in; to the last one of its way out. */
+.ui-panes[data-moves] > :deep(.ui-pane) { transition: translate var(--ui-duration-slow) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out), visibility 0s var(--_stays, 0s); }
+
+/* ---- closed: how it was lies over what the page shows in it meanwhile (stays.ts), and nothing in that begins anew ---- */
+.ui-panes > :deep(.ui-pane > .ui-pane__was) { position: absolute; z-index: calc(var(--ui-z-sticky) + 3); inset-inline-start: 0; overflow: hidden; background: var(--_pane-ground); }
+.ui-panes > :deep(.ui-pane[data-bare] > .ui-pane__was > .ui-pane__inner) { height: 100%; }
+.ui-panes > :deep(.ui-pane > .ui-pane__was *) { animation: none; }
+
+/* ---- the side one comes and goes with its slot ---- */
+.ui-panes > :deep(.ui-pane-leave-active) { position: absolute; z-index: 4; inset-block: 0; inset-inline-end: 0; grid-column: 1 / -1; }
+.ui-panes[data-moves] > :deep(:is(.ui-pane-enter-from, .ui-pane-leave-to)) { translate: calc(var(--ui-moves) * var(--_dir) * 100%) 0; opacity: var(--ui-moves); }
+
+/* ---- in a page that is as high as the screen: from edge to edge, under a line below its head ---- */
+:global(.ui-page[data-width="fill"] > .ui-panes) { width: auto; height: auto; margin-inline: calc(-1 * var(--ui-page-p)); margin-block-end: calc(-1 * var(--ui-page-p)); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+:global(.ui-page[data-width="fill"] > .ui-panes:first-child) { margin-block-start: calc(-1 * var(--ui-page-p)); border-block-start: 0; }
+/* Under a title its text stands on the line of the title. */
+:global(.ui-page[data-width="fill"] > .ui-page-header + .ui-panes) { --_p: var(--ui-page-p); margin-block-start: calc(-1 * var(--ui-header-lift)); }
+/* Where tabs stand on a line, that is the line: it reaches both edges, too. Two of them, one a little under the other, belong to nothing. */
+@container not style(--ui-tab-rule: 0px) {
+  :global(.ui-page[data-width="fill"] > .ui-page-header:has(> .ui-page-header__tabs) + .ui-panes) { margin-block-start: calc(-1 * var(--ui-page-p)); border-block-start: 0; }
+  :global(.ui-page[data-width="fill"] > .ui-page-header:has(+ .ui-panes) > .ui-page-header__tabs) { margin-inline: calc(-1 * var(--ui-page-p)); }
+  :global(.ui-page[data-width="fill"] > .ui-page-header:has(+ .ui-panes) > .ui-page-header__tabs > .ui-tabs-row) { padding-inline: var(--ui-page-p); }
+}
+
+/* ---- on a phone: over the whole screen, wherever it stands, the bars of the shell, too (its top one is + 2), and down to the line that says the connection is lost (+ 4); what it came from stays where it was ---- */
+:is(.ui-panes, #_)[data-covers] { position: fixed; inset: 0 0 var(--ui-shell-foot, 0px); z-index: calc(var(--ui-z-sticky) + 3); width: auto; height: auto; margin: 0; border: 0; background: none; }
+.ui-panes[data-covers] > :deep(.ui-pane) { border-block-start: env(safe-area-inset-top, 0px) solid var(--_pane-ground); }
+.ui-panes[data-covers~="opened"] > :deep(.ui-pane:first-child) { margin-block: var(--_top) var(--_bottom); border-block-start: var(--_line) solid var(--ui-divider); box-shadow: none; translate: none; }
+/* Once it has come in nobody gets to what is under it. A dialog of the page is over it. */
+:global(.ui-app-shell:has(.ui-panes[data-covers~="in"]) :is(.ui-app-shell__top, .ui-app-shell__tabs)), :global(.ui-page > :not(.ui-panes, dialog):has(~ .ui-panes[data-covers~="in"])), :global(.ui-panes[data-covers~="in"] ~ :not(.ui-panes, dialog)) { visibility: hidden; transition: visibility 0s var(--ui-duration-slow); }
+
+/* Large text on a phone: its head goes with it. */
+@container ui-pane (width < 14rem) { .ui-panes :deep(.ui-pane__inner) { --ui-sticky-top: 0px; } }
+
+/* On paper each pane that is on the screen is as long as what stands in it; on a phone that is the one people read. */
+@media print {
+  .ui-panes, :is(.ui-panes, #_)[data-covers] { position: static; height: auto; overflow: visible; }
+  /* The page has no margin of its own there. */
+  :global(.ui-page[data-width="fill"] > .ui-panes.ui-panes) { margin-inline: 0; margin-block-end: 0; }
+  :global(.ui-page[data-width="fill"] > .ui-panes.ui-panes:first-child) { margin-block-start: 0; }
+  /* The widths are those of the screen: on a sheet they would leave nothing to what is open. */
+  .ui-panes { grid-template-columns: min(var(--_list), 36%) minmax(0, 1fr) min(var(--_side), 36%); }
+  .ui-panes[data-room="narrow"], .ui-panes[data-covers] { display: block; }
+  .ui-panes > :deep(.ui-pane.ui-pane) { position: static; overflow: visible; translate: none; box-shadow: none; }
+  .ui-panes > :deep(.ui-pane:is([data-place="before"], [data-place="after"], [data-place="away"])) { display: none; }
+  .ui-panes > :deep(.ui-pane.ui-pane > .ui-pane__inner) { height: auto; min-height: 0; }
+}
+
+@media (forced-colors: active) { .ui-panes > :deep(.ui-pane[data-place="over"]) { outline: 2px solid CanvasText; } }

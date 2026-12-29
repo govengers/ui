@@ -2,7 +2,6 @@
 name: Hick's Law
 category: heuristic
 summary: Decision time grows with the number and complexity of choices, so cut and order them
-applies: [PageHeader, Button, Menu, FacetFilter, WorkflowStatus, RangePicker]
 ---
 
 # Hick's Law

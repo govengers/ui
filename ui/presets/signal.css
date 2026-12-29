@@ -1,0 +1,207 @@
+/*
+ * preset: signal. A hall, read from a step away: concrete, white plates, black heads, one yellow.
+ * Four rules: a line of 2 px stands around what can be pressed and nothing else; that is lettered like a
+ * sign, in condensed 700; yellow says "here" or "press this"; a state is a sign, solid in its colour, and
+ * what the application says stands on a black board. At night the ground is asphalt, never black.
+ */
+:root {
+  --ui-preset: "signal";
+
+  --ui-font-sans: "DINish", "DINish Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ui-font-display: "DINish Condensed", "DINish Condensed Fallback", "Avenir Next Condensed", Bahnschrift, "Arial Narrow", "Roboto Condensed", "Liberation Sans Narrow", sans-serif;
+  --ui-font-mono: "M PLUS 1 Code", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* A DIN face looks a size smaller than it is, so every step is one larger. */
+  --ui-weight-display: 700;
+  --ui-text-xs: 0.8125rem;
+  --ui-text-sm: 0.9375rem;
+  --ui-text-md: 1.0625rem;
+  --ui-text-lg: 1.375rem;
+  --ui-text-xl: 1.75rem;
+  --ui-text-2xl: 2.75rem;
+  --ui-text-3xl: 5rem;
+  --ui-leading: 1.45;
+  --ui-leading-tight: 1.15;
+  --ui-weight-medium: 600;
+  --ui-weight-semibold: 700;
+  --ui-font-control: var(--ui-font-display);
+  --ui-weight-control: 700;
+  --ui-text-control: 1.125rem;
+  --ui-text-control-sm: 1rem;
+
+  /* Concrete, and on it white plates without a line. */
+  --ui-bg: light-dark(#d8dbda, #25282a);
+  --ui-surface: light-dark(#ffffff, #323639);
+  --ui-surface-2: light-dark(#e8ebea, #44494d);
+  /* Darker than the concrete, or a pressed Button without a plate and the one of an open menu are not seen. */
+  --ui-surface-3: light-dark(#c0c5c4, #52575b);
+  --ui-sunk: light-dark(#c9cdcc, #1b1d1e);
+  --ui-raised: light-dark(#ffffff, #3b4043);
+  /* The strong line is that of a Button: what was opened has a grey one. */
+  --ui-raised-line: light-dark(#858c8f, #8d9599);
+  /* A head is black: that of a table, and that of what was opened over the page. */
+  --ui-modal-head: var(--ui-chrome);
+  --ui-modal-head-scheme: dark;
+  /* In the shade: many rows can be chosen. */
+  --ui-selected: light-dark(#ffe683, #554600);
+  /* One of a few is "here": as full as the current area. */
+  --ui-current: var(--ui-primary);
+  --ui-on-current: var(--ui-on-primary);
+  --ui-on-current-count: var(--ui-on-primary);
+  --ui-current-line: var(--ui-border-strong);
+  --ui-button-on-line: var(--ui-border-strong);
+  --ui-text-selection: light-dark(color-mix(in srgb, #f2b200 80%, var(--ui-surface)), color-mix(in srgb, #ffcc00 20%, var(--ui-surface)));
+
+  --ui-ink: light-dark(#141414, #f7f8f8);
+  --ui-ink-2: light-dark(#2f3436, #dde1e2);
+  --ui-muted: light-dark(#4a5053, #bcc3c6);
+  --ui-placeholder: light-dark(#52585b, #b4bbbe);
+
+  /* Black paint by day, white at night, on what can be pressed. Every other line is grey. */
+  --ui-border-strong: light-dark(#141414, #e4e8e9);
+  --ui-choice-line: var(--ui-border-strong);
+  --ui-choice-on: light-dark(var(--ui-ink), var(--ui-primary));
+  --ui-border: light-dark(#a4abaa, #646b70);
+  --ui-field-line-hover: light-dark(#5a6063, #ffffff);
+  /* At night a yellow ground is brown: there a black one in a yellow line. */
+  --ui-field-focus: light-dark(color-mix(in srgb, var(--ui-primary) 18%, var(--ui-surface)), #0f1011);
+  --ui-divider: light-dark(#ccd1d0, #4e5458);
+  --ui-border-width: 2px;
+
+  /* What is on is ink: a tick, a switch, a link. */
+  --ui-accent: light-dark(#141414, #d0d5d7);
+  --ui-accent-hover: light-dark(#474d50, #e6eaeb);
+  --ui-accent-active: light-dark(#5c6366, #ffffff);
+  --ui-on-accent: light-dark(#ffffff, #141414);
+  --ui-accent-soft: var(--ui-selected);
+  --ui-on-accent-soft: light-dark(#141414, #ffe683);
+  /* The black ring by day is the line a Button has anyway: a yellow band inside it says which. */
+  --ui-focus: light-dark(#141414, #ffcc00);
+  --ui-focus-band: 0 0 0 2px light-dark(var(--ui-primary), transparent);
+
+  /* A number is no place and nothing to press, so it is white, at the bell as at an area. */
+  --ui-nav-signal: var(--ui-nav-count);
+  --ui-on-nav-signal: var(--ui-on-nav-count);
+
+  --ui-primary: light-dark(#ffcc00, #ffcc00);
+  --ui-primary-hover: light-dark(#f0b800, #ffdb4d);
+  --ui-primary-active: light-dark(#d9a400, #ffe683);
+  --ui-on-primary: light-dark(#141414, #141414);
+
+  /* The black parts: the bar, the tiles, the lead block, the heads of tables. */
+  --ui-chrome: light-dark(#141414, #0f1011);
+  --ui-on-chrome: light-dark(#ffffff, #f7f8f8);
+  /* BrandPanel: loading bays behind the marking one does not step over. As many bays as there is room for; wall and
+     marking go on. No numbers over them: beside a form they read as steps. */
+  --ui-brand-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='62'><path stroke='black' stroke-width='48' stroke-dasharray='24' transform='skewX(-45)' d='M14 38h192'/><path d='M0 0h48v6h-48z'/></svg>") 0 100% repeat-x, url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='23' height='720'><path fill-opacity='.3' d='M11 0h2v256h-2z'/><path fill-opacity='.7' d='M0 256h23v6h-23z'/></svg>") 0 100% repeat-x, linear-gradient(black, black) 0 0 / calc(40px + round(down, 100% - 40px, 184px)) 100% no-repeat intersect, url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1656' height='720'><g fill='none' stroke='black'><path stroke-opacity='.18' stroke-width='258' stroke-dasharray='132 52' d='M66 501h1590'/><path stroke-opacity='.4' stroke-width='2' stroke-dasharray='126 58' d='M69 404h1587M69 436h1587M69 468h1587M69 500h1587M69 532h1587M69 564h1587M69 596h1587M69 628h1587'/><path stroke-opacity='.7' stroke-width='258' stroke-dasharray='6 126 6 46' d='M63 501h1593'/><path stroke-opacity='.7' stroke-width='6' stroke-dasharray='126 58' d='M69 375h1587'/><path stroke-width='64' stroke-dasharray='10 144 10 20' d='M50 598h1606'/></g></svg>") 0 100% repeat-x;
+  --ui-brand-small: 0.12;
+  --ui-nav: var(--ui-chrome);
+  --ui-on-nav: var(--ui-on-chrome);
+  --ui-nav-muted: light-dark(#b4babc, #b4babc);
+  --ui-nav-hover: light-dark(#34393b, #34393b);
+  --ui-on-nav-hover: light-dark(#ffffff, #ffffff);
+  --ui-nav-current: var(--ui-primary);
+  --ui-on-nav-current: var(--ui-on-primary);
+  --ui-nav-line: var(--ui-chrome);
+  --ui-nav-scheme: dark;
+  --ui-nav-focus: light-dark(#ffffff, #ffffff);
+  --ui-nav-count: light-dark(#ffffff, #ffffff);
+  --ui-on-nav-count: light-dark(#141414, #141414);
+  /* The current area is a slab from edge to edge. */
+  --ui-nav-edge: 0px;
+  --ui-nav-inset: 0px;
+  --ui-nav-radius: 0px;
+  --ui-nav-weight: 700;
+  --ui-tiles-w: 8rem;
+
+  /* The colours of safety signs. Yellow is "here" and "press", so what is due is orange. */
+  --ui-danger: light-dark(#b8111b, #ffa194);
+  --ui-danger-fill: light-dark(#b8111b, #ff6455);
+  --ui-danger-fill-hover: light-dark(#9a0c15, #ff8175);
+  --ui-danger-fill-active: light-dark(#7e0910, #ff9d93);
+  --ui-on-danger-fill: light-dark(#ffffff, #141414);
+  --ui-on-danger-soft: color-mix(in srgb, var(--ui-danger) 48%, var(--ui-ink));
+  --ui-success: light-dark(#1d7a46, #6fd8a3);
+  --ui-warning: light-dark(#c84e00, #ffa040);
+  --ui-info: light-dark(#0a5ca8, #8fc8fb);
+
+  /* Neighbours, all of 1 to 3 and all of 4 to 6 stay apart for colour-blind eyes. */
+  --ui-chart: light-dark(#141414, #f7f8f8);
+  --ui-chart-quiet: light-dark(#747b7f, #90979b);
+  --ui-chart-1: light-dark(#141414, #f7f8f8);
+  --ui-chart-2: light-dark(#2368b8, #79b8f7);
+  --ui-chart-3: light-dark(#8c3800, #f7925a);
+  --ui-chart-4: light-dark(#23855f, #9af5cf);
+  --ui-chart-5: light-dark(#a63aa7, #cc5aa0);
+  --ui-chart-6: light-dark(#50575b, #aeb6ba);
+
+  /* A plate has square corners, a push button has a trace of a round one. */
+  --ui-radius-sm: 2px;
+  --ui-radius-control: 3px;
+  --ui-radius-card: 0px;
+  --ui-radius-badge: 0px;
+  --ui-shadow-sm: none;
+  /* None, but as one: it also stands in lists of shadows, where the word "none" takes the others along. */
+  --ui-shadow-md: 0 0 0 transparent;
+  --ui-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
+  --ui-icon-sm: 1.125rem;
+  --ui-icon-stroke: 2.25;
+  --ui-control-h: max(3rem, var(--ui-touch-floor));
+  --ui-control-h-lg: max(3.5rem, var(--ui-touch-floor));
+  --ui-control-h-sm: max(2.5rem, var(--ui-touch-floor));
+
+  --ui-card-line: transparent;
+  --ui-card-line-w: 0px;
+  --ui-card-link-line: var(--ui-border-strong);
+  --ui-card-p: min(var(--ui-space-6), 5vw);
+
+  --ui-menu-h: var(--ui-control-h);
+  --ui-font-menu: var(--ui-font-control);
+  --ui-menu-weight: var(--ui-weight-control);
+  --ui-menu-text: var(--ui-text-control);
+
+  /* A board as over a motorway: the sign on it is lit in the colour of the state. */
+  --ui-banner-ground: var(--ui-chrome);
+  --ui-banner-scheme: dark;
+  --ui-banner-lit: 1;
+  --ui-badge-tint: 100%;
+  --ui-badge-danger: var(--ui-danger-fill);
+  --ui-on-badge: var(--ui-on-danger-fill);
+  --ui-avatar-ground: color-mix(in srgb, var(--ui-muted) 38%, var(--ui-surface));
+  --ui-avatar-tint: 0%;
+
+  /* A tab is the head of what stands under it, black as that of a table. In yellow it was the third one beside the area
+     and the Button, and the eye had to choose. */
+  --ui-tab-ground: var(--ui-chrome);
+  --ui-on-tab: var(--ui-on-chrome);
+  --ui-on-tab-count: var(--ui-on-chrome);
+  --ui-tab-reach: var(--ui-space-3);
+  --ui-tab-hang: 0;
+
+  /* Rows to hit with a glove, under a solid black head. */
+  --ui-table-frame: 0px;
+  --ui-table-head: var(--ui-chrome);
+  --ui-table-head-scheme: dark;
+  /* The column that gives the order is the white one; yellow is kept for the area and the Button. */
+  --ui-on-table-head: color-mix(in srgb, var(--ui-on-chrome) 78%, var(--ui-chrome));
+  --ui-on-table-head-active: var(--ui-on-chrome);
+  --ui-font-table-head: var(--ui-font-display);
+  --ui-table-head-weight: 700;
+  --ui-table-head-text: 1.0625rem;
+  --ui-table-text: var(--ui-text-md);
+  --ui-table-row-min: 3.25rem;
+  --ui-table-inset: var(--ui-space-4);
+  --ui-table-bleed: var(--ui-card-p);
+  --ui-table-total: 4px solid var(--ui-ink);
+  --ui-header-ground: var(--ui-surface);
+  --ui-header-pad: var(--ui-space-5);
+  --ui-header-lift: var(--ui-page-p);
+  --ui-header-bleed: 100vmax;
+
+  /* Machines are on or off. */
+  --ui-motion: 0.5;
+  --ui-duration-fast: 80ms;
+  --ui-duration: 120ms;
+  --ui-duration-slow: 200ms;
+  --ui-ease-spring: var(--ui-ease-out);
+}

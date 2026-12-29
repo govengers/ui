@@ -1,16 +1,21 @@
 // Button mounted (D69, D91): a loading Button keeps its focus and swallows every click, so a second
 // press, Enter in a field of its form (the browser's synthetic click on the submit button) and a
 // scripted click fire nothing; a disabled link does not navigate; an icon-only Button shows its
-// label through Tooltip. Spinner timing, width and the accessibility tree are browser checks.
-import { afterEach, expect, jest, test } from 'bun:test'
-import { defineComponent, h, nextTick, ref, type Component } from 'vue'
+// label through Tooltip, a disabled one its reason, also when it is pressed. Timing, width and the accessibility tree are
+// browser checks.
+import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
+import { defineComponent, h, nextTick, reactive, ref, type Component } from 'vue'
 import type { Router } from 'vue-router'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import Icon from '../Icon/Icon.vue'
+import { singleKeys } from '../shortcuts'
+import { forget } from '../Tooltip/tooltip'
 import Button from './Button.vue'
 import ButtonDemo from './Button.demo.vue'
 
 let view: Mounted | undefined
+// The key another test pressed last would keep the tooltip away.
+beforeEach(forget)
 afterEach(() => {
   view?.unmount()
   view = undefined
@@ -138,6 +143,19 @@ test('the hold survives a window switch, ends when disabled turns false and come
   expect([button.disabled, button.getAttribute('aria-disabled')]).toEqual([true, null])
 })
 
+test('a reason that goes while the Button stays off does not take the focus with it', async () => {
+  const reason = ref<string | undefined>('November is filed.')
+  view = mount(defineComponent(() => () => h(Button, { disabled: true, reason: reason.value }, { default: () => 'Issue' })))
+  const button = view.root.querySelector('button')!
+  button.focus()
+  reason.value = undefined
+  await flush()
+  expect([focused(), button.disabled, button.getAttribute('aria-disabled')]).toEqual(['button', false, 'true'])
+  button.blur()
+  await flush()
+  expect(button.disabled).toBe(true)
+})
+
 test('a press in the task that ends the hold does nothing: the guard does not wait for the render', async () => {
   for (const leave of ['blur', 'field'] as const) {
     const { loading, counts, button, field } = form({ loading: true, disabled: true })
@@ -207,15 +225,87 @@ test('a middle click on a loading or disabled link is swallowed, in both link fo
   }
 })
 
-test('the spinner joins the content while loading: the icon and the label stay, they are the name', async () => {
-  const loading = ref(false)
-  view = mount(Button as Component, () => ({ loading: loading.value }), { icon: () => h(Icon, { name: 'download' }), default: () => 'Export' })
+test('the mark joins the content while loading and when done: the icon and the label stay, they are the name', async () => {
+  const state = ref<{ loading?: boolean; done?: boolean }>({})
+  view = mount(Button as Component, () => state.value, { icon: () => h(Icon, { name: 'download' }), default: () => 'Export' })
   const button = view.root.querySelector('button')!
-  expect(button.querySelector('.ui-button__spinner')).toBeNull()
-  loading.value = true
+  /** The marks once the leaving one is gone (two frames, more on a busy machine). */
+  const marks = async (): Promise<(string | undefined)[]> => {
+    await settle()
+    for (let frame = 0; frame < 100 && button.querySelector('.ui-swap-leave-active'); frame++) await new Promise(resolve => setTimeout(resolve, 10))
+    return [...button.querySelectorAll<HTMLElement>('.ui-button__mark')].map(mark => mark.dataset['mark'])
+  }
+  expect(await marks()).toEqual([])
+  state.value = { loading: true }
+  expect(await marks()).toEqual(['loading'])
+  expect([...button.children].slice(0, 2).map(child => child.getAttribute('class'))).toEqual(['ui-icon', 'ui-button__label'])
+  expect([button.textContent, [...button.querySelectorAll('.ui-button__mark svg')].map(icon => icon.getAttribute('aria-hidden'))]).toEqual(['Export', ['true', 'true']])
+  state.value = { done: true }
+  expect(await marks()).toEqual(['done'])
+  expect([button.dataset['state'], button.getAttribute('aria-busy'), button.getAttribute('aria-disabled')]).toEqual(['done', null, null])
+  expect(button.querySelector('.ui-button__mark [role="img"]')?.getAttribute('aria-label')).toBe('Done')
+  state.value = {}
+  expect(await marks()).toEqual([])
+})
+
+test('a Button that says why it is disabled stays in the tab order, is described by the reason, shows it on focus and does nothing', async () => {
+  const props = ref<Record<string, unknown>>({ disabled: true, reason: 'November is filed.' })
+  let presses = 0
+  view = mount(Button as Component, () => ({ ...props.value, onClick: () => { presses += 1 } }), { default: () => 'Issue invoice' })
+  const button = view.root.querySelector('button')!
+  expect([button.disabled, button.getAttribute('aria-disabled')]).toEqual([false, 'true'])
+  expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toBe('November is filed.')
+  expect((await click(button)).defaultPrevented).toBe(true)
+  expect(presses).toBe(0)
+  button.focus()
   await flush()
-  expect([...button.children].map(child => child.getAttribute('class'))).toEqual(['ui-icon', 'ui-button__label', 'ui-icon ui-button__spinner'])
-  expect([button.textContent, button.querySelector('.ui-button__spinner')?.getAttribute('aria-hidden')]).toEqual(['Export', 'true'])
+  expect(button.querySelector('[role="tooltip"]')?.textContent).toBe('November is filed.')
+  props.value = { reason: 'November is filed.' }
+  await flush()
+  expect([button.getAttribute('aria-disabled'), button.getAttribute('aria-describedby'), button.querySelector('[role="tooltip"]')]).toEqual([null, null, null])
+  await click(button)
+  expect(presses).toBe(1)
+})
+
+test('pressed while it is disabled it answers with the reason, by mouse and by finger, and not with silence', async () => {
+  view = mount(Button as Component, () => ({ disabled: true, reason: 'November is filed.' }), { default: () => 'Issue invoice' })
+  const button = view.root.querySelector('button')!
+  const press = (type: string, pointerType: string) => button.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType }))
+  const said = () => button.querySelector('[role="tooltip"]')?.textContent
+  for (const by of ['mouse', 'touch']) {
+    press('pointerdown', by)
+    press('pointerup', by)
+    await click(button)
+    await flush()
+    expect([by, said()]).toEqual([by, 'November is filed.'])
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await settle(1)
+  }
+})
+
+test('`keys` are told to assistive technology and drawn behind the words, or in the tooltip of an icon', async () => {
+  const words = ref(true)
+  view = mount(defineComponent(() => () => words.value ? h(Button, { keys: 'mod+b' }, { default: () => 'Bold' }) : h(Button, { keys: 'mod+b', label: 'Bold' }, { icon: () => h(Icon, { name: 'letter-b' }) })))
+  const button = () => view!.root.querySelector('button')!
+  const caps = (inside: Element | null | undefined) => [...(inside?.querySelectorAll('kbd') ?? [])].map(cap => cap.textContent)
+  expect([button().getAttribute('aria-keyshortcuts'), caps(button()), button().querySelector('.ui-kbd')?.getAttribute('aria-hidden')]).toEqual(['Control+B', ['Ctrl', 'B'], 'true'])
+  words.value = false
+  await flush()
+  expect([button().getAttribute('aria-keyshortcuts'), caps(button())]).toEqual(['Control+B', []])
+  button().focus()
+  await flush()
+  expect(caps(button().querySelector('[role="tooltip"]'))).toEqual(['Ctrl', 'B'])
+})
+
+test('without words it is icon-only, with them it is not; an icon after the words stands after them', async () => {
+  const icon = () => h(Icon, { name: 'external-link' })
+  view = mount(Button as Component, () => ({ label: 'Open' }), { icon })
+  expect(view.root.querySelector('button')!.dataset['iconOnly']).toBe('true')
+  view.unmount()
+  view = mount(Button as Component, () => ({}), { default: () => 'Terms', trailing: icon })
+  const button = view.root.querySelector('button')!
+  expect(button.dataset['iconOnly']).toBeUndefined()
+  expect([...button.children].map(child => child.getAttribute('class'))).toEqual(['ui-button__label', 'ui-icon'])
 })
 
 test('an icon-only Button shows its label as a tooltip on keyboard focus, hidden from assistive technology; a Button with text has none', async () => {
@@ -240,29 +330,89 @@ test('an icon-only Button shows its label as a tooltip on keyboard focus, hidden
 test('the content is hidden by opacity, which forced colours keep; a colour they would override', async () => {
   // Styles are not compiled here (D69): the rule is read as text, the forced-colours render is a browser check.
   const source = await Bun.file(new URL('./Button.vue', import.meta.url)).text()
-  const cover = /@keyframes ui-button-cover \{([^}]*)\}/.exec(source)?.[1] ?? ''
-  expect([cover.includes('opacity: 0'), /color\s*:/.test(cover)]).toEqual([true, false])
+  const cover = /\.ui-button\[data-state\] > [^{]*\{([^}]*)\}/.exec(source)?.[1] ?? ''
+  expect([/(^|[;\s])opacity:\s*0\s*(;|$)/.test(cover), /color\s*:/.test(cover)]).toEqual([true, false])
 })
 
-test('the demo form counts one submit while it loads, also through requestSubmit(), which passes no button', async () => {
-  jest.useFakeTimers()
+test('the demo form does not start again while it runs, also through requestSubmit(), which passes no button, and shows the tick for a moment', async () => {
   view = mount(ButtonDemo as Component)
+  jest.useFakeTimers()
   const form = view.root.querySelector('form')!
+  const button = form.querySelector('button')!
+  const said = () => [form.querySelector('[role="status"]')?.textContent, button.dataset['state']]
   form.requestSubmit()
   await flush()
+  // One request is one timer: a second start would be another.
+  const running = jest.getTimerCount()
   form.requestSubmit()
   await flush()
-  expect(view.root.querySelector('output')?.textContent).toBe('Submits: 1')
+  expect(said()).toEqual(['', 'loading'])
+  expect(jest.getTimerCount()).toBe(running)
+  jest.advanceTimersByTime(1200)
+  await flush()
+  expect(said()).toEqual(['The driver has it.', 'done'])
   jest.advanceTimersByTime(1500)
   await flush()
+  expect(said()).toEqual(['The driver has it.', undefined])
   form.requestSubmit()
   await flush()
-  expect(view.root.querySelector('output')?.textContent).toBe('Submits: 2')
+  expect(said()).toEqual(['', 'loading'])
 })
 
 test('a focused disabled Button is not dimmed as a whole, so its focus ring keeps full strength', async () => {
   // As the cover keyframe: the rules are read as text, the ring's contrast is a browser check.
   const source = await Bun.file(new URL('./Button.vue', import.meta.url)).text()
-  const held = '.ui-button[aria-disabled]:focus-visible:not([data-state="loading"])'
+  const held = '.ui-button[aria-disabled]:focus-visible:not([data-state])'
   expect([source.includes(`${held} { opacity: 1; }`), /\[data-variant="primary"\]\[aria-disabled\]:focus-visible[^{]*\{ background: color-mix\(/.test(source)]).toEqual([true, true])
+})
+
+test('a held Enter presses once: its repeats are taken from whatever Button has the focus by then', async () => {
+  const { button } = form()
+  const press = (repeat: boolean) => {
+    const event = new KeyboardEvent('keydown', { key: 'Enter', repeat, bubbles: true, cancelable: true })
+    button.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  await clock()
+  expect([press(false), press(true)]).toEqual([false, true])
+})
+
+test('a line of the page about it stays with it, the reason stands behind', async () => {
+  const reason = ref<string | undefined>('November is filed.')
+  view = mount(defineComponent(() => () => h(Button, { 'aria-describedby': 'about', disabled: true, reason: reason.value }, { default: () => 'Issue' })))
+  const button = view.root.querySelector('button')!
+  const [first, second] = button.getAttribute('aria-describedby')!.split(' ')
+  expect([first, document.getElementById(second!)?.textContent]).toEqual(['about', 'November is filed.'])
+  reason.value = undefined
+  await flush()
+  expect(button.getAttribute('aria-describedby')).toBe('about')
+})
+
+test('a single letter is no shortcut of it while the person has those turned off', async () => {
+  view = mount(defineComponent(() => () => [h(Button, { keys: 'm' }, { default: () => 'Mine' }), h(Button, { keys: 'mod+s' }, { default: () => 'Save' })]))
+  const told = () => [...view!.root.querySelectorAll('button')].map((button) => button.hasAttribute('aria-keyshortcuts'))
+  expect(told()).toEqual([true, true])
+  singleKeys.value = false
+  await flush()
+  expect(told()).toEqual([false, true])
+  singleKeys.value = true
+})
+
+test('pressed again while the tick stands there, its ring does not wait', async () => {
+  const state = reactive({ loading: true, done: false })
+  view = mount(defineComponent(() => () => h(Button, { ...state }, { default: () => 'Save' })))
+  const again = () => view!.root.querySelector('[data-mark="loading"]')?.hasAttribute('data-again')
+  expect(again()).toBe(false)
+  Object.assign(state, { loading: false, done: true })
+  await flush()
+  Object.assign(state, { loading: true, done: false })
+  await flush()
+  expect(again()).toBe(true)
+})
+
+test('two keys after each other are the description of an icon, for `aria-keyshortcuts` cannot say them', async () => {
+  view = mount(defineComponent(() => () => h(Button, { keys: 'g i', label: 'Inbox' }, { icon: () => h(Icon, { name: 'letter-b' }) })))
+  const root = view.root.querySelector('button')!
+  const described = document.getElementById(root.getAttribute('aria-describedby') ?? '')
+  expect([root.getAttribute('aria-label'), root.getAttribute('aria-keyshortcuts'), described?.textContent?.replace(/\s+/g, ' ').trim()]).toEqual(['Inbox', null, 'G then I'])
 })

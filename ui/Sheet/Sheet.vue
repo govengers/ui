@@ -1,193 +1,118 @@
 <script setup lang="ts">
-// Sheet: a side panel on desktop, a bottom sheet on phones. The native <dialog> with showModal()
-// (D9) like Dialog: focus trap, Escape, top layer and focus return come from the platform. It
-// slides in by CSS (@starting-style); `inline` shows it in the page flow.
-import { onMounted, ref, useId, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
-import Button from '../Button/Button.vue'
-import Icon from '../Icon/Icon.vue'
+// Sheet: a panel from an edge on the native <dialog> (D9), on phones always from the bottom. How it
+// opens, stays and leaves is ui/modal.ts; its parts are Dialog's DialogFrame.vue and the pull of a finger
+// Dialog's pull.ts. This file is its size, its place and its props.
+import { computed, mergeProps, ref, useId } from 'vue'
+import DialogFrame from '../Dialog/DialogFrame.vue'
+import { usePanel, type PanelProps } from '../Dialog/panel'
+import { usePull } from '../Dialog/pull'
+import { usePhone } from '../media'
 
-const props = withDefaults(defineProps<{
-  /** Open state. */
-  modelValue?: boolean | undefined
-  /** The accessible name; shown as the heading unless the header slot replaces it. */
-  title: string
-  /** Desktop only; phones always get a bottom sheet. */
-  side?: 'right' | 'left' | undefined
-  /** A CSS length; desktop only. */
-  width?: string | undefined
-  /** No X button; Escape and a backdrop click do nothing. The actions are the only way out. */
-  persistent?: boolean | undefined
-  /** Open in the page flow without showModal(): no backdrop, no focus trap. Docs and previews only. */
-  inline?: boolean | undefined
-}>(), { side: 'right', width: '28rem' })
+const props = withDefaults(defineProps<PanelProps & {
+  size?: 'sm' | 'md' | 'lg' | 'xl' | undefined
+  /** The edge it comes from on a wide screen. */
+  side?: 'right' | 'left' | 'bottom' | undefined
+}>(), { size: 'md', side: 'right', dirty: undefined })
 
-const emit = defineEmits<{ 'update:modelValue': [open: boolean]; close: [] }>()
+/** Open state. */
+const open = defineModel<boolean>({ default: false })
+const emit = defineEmits<{ close: [] }>()
+defineSlots<{ default?: () => unknown; header?: () => unknown; actions?: (props: { close: () => void }) => unknown }>()
 
-const { t } = useI18n()
 const id = useId()
 const sheet = ref<HTMLDialogElement | null>(null)
-// A backdrop click only counts when the press started on the backdrop too (not a drag out of a field).
-let pressedBackdrop = false
+const { bind, frame, close, asking, discard } = usePanel(sheet, open, props, () => emit('close'))
 
-function sync(open: boolean) {
-  const element = sheet.value
-  if (!element || props.inline) return
-  if (open && !element.open) element.showModal()
-  else if (!open && element.open) element.close()
-}
-watch(() => props.modelValue, sync)
-onMounted(() => sync(props.modelValue))
-
-function close() {
-  sheet.value?.close()
-}
-
-function onClose() {
-  if (props.modelValue) emit('update:modelValue', false)
-  emit('close')
-}
-
-// Escape. closedby="none" stops it natively where supported; this covers the rest.
-function onCancel(event: Event) {
-  if (props.persistent) event.preventDefault()
-}
-
-function onPointerdown(event: PointerEvent) {
-  pressedBackdrop = event.target === sheet.value
-}
-
-// The sheet has no padding, so a click whose target is the <dialog> itself hit the backdrop.
-// closedby="any" does this natively where supported; this covers the rest.
-function onClick(event: MouseEvent) {
-  if (!props.persistent && pressedBackdrop && event.target === sheet.value) close()
-}
+const phone = usePhone()
+const edge = computed(() => (phone.value ? 'bottom' : props.side))
+const pulls = computed(() => !props.inline && !props.persistent)
+const pull = usePull(sheet, () => (!pulls.value || props.busy ? undefined : edge.value === 'bottom' ? 'down' : edge.value), close)
 </script>
 
 <template>
   <dialog
     ref="sheet"
     class="ui-sheet"
-    :data-side="side"
+    :data-side="edge"
+    :data-size="size"
     :data-inline="inline || undefined"
-    :open="inline || undefined"
-    :style="{ '--ui-sheet-w': width }"
-    :closedby="persistent ? 'none' : 'any'"
     :aria-labelledby="$slots.header ? undefined : `${id}-title`"
     :aria-label="$slots.header ? title : undefined"
-    @close="onClose"
-    @cancel="onCancel"
-    @pointerdown="onPointerdown"
-    @click="onClick"
+    :aria-describedby="description ? `${id}-description` : undefined"
+    v-bind="mergeProps(bind, pull)"
   >
-    <header class="ui-sheet__header">
-      <div class="ui-sheet__heading">
-        <slot name="header"><h2 :id="`${id}-title`" class="ui-sheet__title">{{ title }}</h2></slot>
-      </div>
-      <Button v-if="!persistent" variant="ghost" :label="t('ui.close')" @click="close">
-        <template #icon><Icon name="x" /></template>
-      </Button>
-    </header>
-    <div class="ui-sheet__body"><slot /></div>
-    <footer v-if="$slots.actions" class="ui-sheet__actions"><slot name="actions" /></footer>
+    <DialogFrame v-bind="frame" :id="id" v-model:asking="asking" :pull="pulls" @close="close" @discard="discard">
+      <template v-if="$slots.header" #header><slot name="header" /></template>
+      <template v-if="$slots.default" #default><slot /></template>
+      <template v-if="$slots.actions" #actions><slot name="actions" :close="close" /></template>
+    </DialogFrame>
   </dialog>
 </template>
 
 <style scoped>
+/* How it slides in, its ground and reduced motion: .ui-sheet in ui/motion.css. */
 .ui-sheet {
-  /* --ui-sheet-w comes from the width prop; --ui-sheet-from is where the slide starts and ends. */
-  --ui-sheet-from: 100% 0;
+  --_w: 28rem;
+  /* A look may let it stand free of the edge, as a card with corners and a line all around. */
+  --_in: var(--ui-sheet-inset);
+  --_line: min(var(--ui-border-width), var(--_in) * 1000);
   position: fixed;
-  inset: 0 0 0 auto;
-  width: min(var(--ui-sheet-w), 100%);
+  width: min(var(--_w), 100% - 2 * var(--_in));
   max-width: none;
-  height: 100dvh;
+  height: auto;
   max-height: none;
   margin: 0;
   padding: 0;
-  border: 0;
-  border-inline-start: var(--ui-border-width) solid var(--ui-border);
-  background: var(--ui-surface);
+  border: var(--_line) solid var(--ui-raised-line);
+  border-radius: min(var(--ui-radius-card), var(--_in) * 1000);
+  background: var(--ui-raised);
+  /* A table in it lies on its ground, not on a box in the colour of the page. */
+  --ui-table-ground: var(--ui-raised);
+  --ui-table-stripe: color-mix(in srgb, var(--ui-ink) 5%, var(--ui-raised));
+  --ui-table-head: var(--ui-table-head-card);
+  /* From the ink: a raised ground can have the very grey of the page's own rules. */
+  --ui-divider: color-mix(in srgb, var(--ui-ink) 16%, transparent);
+  --ui-table-rule: var(--ui-divider);
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
-  translate: var(--ui-sheet-from);
-  transition:
-    translate var(--ui-duration) var(--ui-ease),
-    display var(--ui-duration) allow-discrete,
-    overlay var(--ui-duration) allow-discrete;
-}
-.ui-sheet[data-side="left"] {
-  --ui-sheet-from: -100% 0;
-  inset: 0 auto 0 0;
-  border-inline-start: 0;
-  border-inline-end: var(--ui-border-width) solid var(--ui-border);
+  /* Mostly it is the body that scrolls: DialogFrame.vue. */
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* It holds the focus itself where no control should: its edge says so well enough. */
+  outline: none;
+  /* Not under [open]: during the exit open is gone while allow-discrete keeps display: flex. */
+  flex-direction: column;
 }
 /* Only when open: a display value on the closed dialog would override the UA's display: none. */
-.ui-sheet[open] { display: flex; flex-direction: column; translate: 0 0; }
-.ui-sheet::backdrop {
-  background: var(--ui-scrim);
-  opacity: 0;
-  transition:
-    opacity var(--ui-duration) var(--ui-ease),
-    display var(--ui-duration) allow-discrete,
-    overlay var(--ui-duration) allow-discrete;
+.ui-sheet[open] { display: flex; }
+.ui-sheet[data-size="sm"] { --_w: 20rem; }
+.ui-sheet[data-size="lg"] { --_w: 40rem; }
+.ui-sheet[data-size="xl"] { --_w: 56rem; }
+/* What it holds has headings of its own. */
+.ui-sheet:is([data-size="lg"], [data-size="xl"]) { --ui-dialog-title: var(--ui-text-xl); }
+
+.ui-sheet[data-side="right"] { inset: var(--_in) var(--_in) calc(var(--_in) + var(--ui-keyboard, 0px)) auto; padding-right: env(safe-area-inset-right, 0px); border-left-width: var(--ui-border-width); }
+.ui-sheet[data-side="left"] { inset: var(--_in) auto calc(var(--_in) + var(--ui-keyboard, 0px)) var(--_in); padding-left: env(safe-area-inset-left, 0px); border-right-width: var(--ui-border-width); }
+.ui-sheet[data-side="bottom"] {
+  --_in: 0px;
+  inset: auto 0 var(--ui-keyboard, 0px);
+  max-height: min(90dvh, calc(100dvh - var(--ui-keyboard, 0px) - var(--ui-space-4)));
+  margin-inline: auto;
+  border-width: var(--ui-border-width) var(--ui-border-width) 0;
+  border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
 }
-.ui-sheet[open]::backdrop { opacity: 1; }
-/* After the [open] rules: starting styles win by order, not by specificity. An inline preview sits
-   in the page and does not slide: its start off to the side would widen the page meanwhile. */
-@starting-style {
-  .ui-sheet[open]:not([data-inline]) { translate: var(--ui-sheet-from); }
-  .ui-sheet[open]::backdrop { opacity: 0; }
+/* Phones: as wide as the screen. */
+@media (max-width: 48rem) {
+  .ui-sheet:not([data-inline]) { width: 100%; border-inline: 0; }
 }
 .ui-sheet[data-inline] {
   position: static;
-  height: auto;
-  border: var(--ui-border-width) solid var(--ui-border);
+  width: min(var(--_w), 100%);
+  margin: 0;
+  border-width: var(--ui-border-width);
   border-radius: var(--ui-radius-card);
-  box-shadow: var(--ui-shadow-md);
+  box-shadow: none;
 }
-
-.ui-sheet__header {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-3);
-  min-height: var(--ui-topbar-h);
-  padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-2) var(--ui-card-p);
-  border-block-end: var(--ui-border-width) solid var(--ui-divider);
-}
-.ui-sheet__heading { flex: 1; min-width: 0; }
-.ui-sheet__title { font-size: var(--ui-text-lg); }
-.ui-sheet__body {
-  /* Its own scroll box: a sticky header or footer in it sits flush with its edges, not at the
-     shell's bars and not at its padding. */
-  --ui-sticky-top: calc(-1 * var(--ui-card-p));
-  --ui-sticky-bottom: calc(-1 * var(--ui-card-p));
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: var(--ui-card-p);
-}
-.ui-sheet__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--ui-space-2);
-  padding: var(--ui-space-3) var(--ui-card-p);
-  border-block-start: var(--ui-border-width) solid var(--ui-divider);
-}
-
-/* Phones: a bottom sheet, full width, up to 90% of the screen high; side and width do not apply. */
-@media (max-width: 48rem) {
-  .ui-sheet[data-side]:not([data-inline]) {
-    --ui-sheet-from: 0 100%;
-    inset: auto 0 0;
-    width: 100%;
-    height: auto;
-    max-height: 90dvh;
-    border: 0;
-    border-block-start: var(--ui-border-width) solid var(--ui-border);
-    border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
-  }
-}
+/* Only a look whose tables have a second ground has one here. */
+@container style(--ui-table-stripe: var(--ui-table-ground)) { .ui-sheet { --ui-table-stripe: var(--ui-table-ground); } }
 </style>

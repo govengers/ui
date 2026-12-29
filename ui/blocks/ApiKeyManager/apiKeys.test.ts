@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { computed, effectScope, nextTick, shallowRef } from 'vue'
 import type { LiveConnection, LiveStatus } from '@/api/runtime'
-import { attempts, expiresAtFor, forgetWhenGone, keyState, newestFirst } from './apiKeys'
+import { daysLike, expiresAtFor, forgetWhenGone, inOrder, keyState, nameOf } from './apiKeys'
 
 /** The status half of a LiveConnection: `onStatus` calls with the status now and on every change. */
 function fakeConnection(): { connection: LiveConnection; end(): void } {
@@ -34,19 +34,28 @@ describe('apiKeys', () => {
     expect(expiresAtFor(30, now)).toBe('2026-12-16T12:00:00.000Z')
   })
 
-  test('newestFirst keeps the input', () => {
-    const keys = [{ createdAt: '2026-01-01T00:00:00Z' }, { createdAt: '2026-03-01T00:00:00Z' }]
-    expect(newestFirst(keys).map((key) => key.createdAt)).toEqual(['2026-03-01T00:00:00Z', '2026-01-01T00:00:00Z'])
-    expect(keys[0]?.createdAt).toBe('2026-01-01T00:00:00Z')
+  test.each([
+    [30, 30],
+    [87, 90],
+    [400, 365],
+    [null, 0],
+  ])('daysLike: a life of %p days gets the choice %p', (span, choice) => {
+    expect(daysLike({ createdAt: inDays(0), expiresAt: span === null ? null : inDays(span) }, [90, 30, 365, 0])).toBe(choice)
   })
 
-  test('attempts: a create answering after forget is stale', () => {
-    const tries = attempts()
-    const early = tries.begin()
-    expect(early()).toBe(true)
-    tries.forget() // the dialog closed or the identity changed while the create ran
-    expect(early()).toBe(false)
-    expect(tries.begin()()).toBe(true)
+  test('inOrder: expiring first, the next to end on top; the living newest first; the expired last; the input stays', () => {
+    const key = (id: string, createdAt: string, expiresAt: string | null) => ({ id, createdAt, expiresAt })
+    const keys = [key('dead', inDays(-1), inDays(-1)), key('old', inDays(-90), null), key('soon', inDays(-9), inDays(5)), key('new', inDays(-2), inDays(30)), key('sooner', inDays(-99), inDays(1))]
+    expect(inOrder(keys, now).map((each) => each.id)).toEqual(['sooner', 'soon', 'new', 'old', 'dead'])
+    expect(keys[0]?.id).toBe('dead')
+    // Moments, not texts: 09:00 in Berlin is before 08:00 in London.
+    const zones = [key('london', inDays(-1), '2026-11-18T08:00:00Z'), key('berlin', inDays(-1), '2026-11-18T09:00:00+02:00')]
+    expect(inOrder(zones, now).map((each) => each.id)).toEqual(['berlin', 'london'])
+  })
+
+  test('nameOf: the start of the key only where another one has the same name', () => {
+    const [old, next, other] = [{ id: '1', name: 'Label printer', prefix: 'demo_1' }, { id: '2', name: 'Label printer', prefix: 'demo_2' }, { id: '3', name: 'Web shop', prefix: 'demo_3' }]
+    expect([old, next, other].map((key) => nameOf(key, [old, next, other]))).toEqual(['Label printer, demo_1…', 'Label printer, demo_2…', 'Web shop'])
   })
 
   test('forgetWhenGone: another connection and the end of the current one forget', async () => {

@@ -2,7 +2,6 @@
 name: Von Restorff Effect
 category: cognitive-bias
 summary: The one item that differs from its neighbours is the one people notice and remember
-applies: [Button, Badge, PageHeader, SettingsPage, theme]
 ---
 
 # Von Restorff Effect

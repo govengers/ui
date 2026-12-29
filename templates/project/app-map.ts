@@ -1,6 +1,6 @@
-// Generates src/app-map.json (D24, D48) from the router's route meta and every
-// src/pages/**/actions.ts. Run with `bun scripts/app-map.ts`; the server embeds the file and
-// hands it to the agent as its navigation and action vocabulary.
+// Generates src/app-map.json from the router's route meta and every actions.ts below src/pages/ (a
+// second page in a folder has <Page>.actions.ts). Run with `bun run app-map`; the server embeds the
+// file and hands it to the agent as its navigation and action vocabulary.
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AgentAction, AgentPage, AppMap } from '../src/ui/agent/types'
@@ -17,7 +17,7 @@ const pages: AgentPage[] = routes
     path: route.path,
   }))
 
-const actionModules = new Bun.Glob('src/pages/**/actions.ts').scanSync(root)
+const actionModules = new Bun.Glob('src/pages/**/{actions,*.actions}.ts').scanSync(root)
 const actions: AgentAction[] = []
 for (const file of actionModules) {
   const module = await import(join(root, file)) as { actions: AgentAction[] }

@@ -1,0 +1,5 @@
+/* What every line of a Tree has, a node or not: its depth, the hairlines that say what it is in, its sign. */
+.ui-tree-row__guides { position: absolute; inset-block: 0; inset-inline-start: var(--_start); pointer-events: none; }
+/* Under the middle of the chevron of the one it stands for. */
+.ui-tree-row__guides > i { position: absolute; inset-block: 0; inset-inline-start: calc(var(--_n) * var(--_step) + var(--_fold) / 2); border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
+.ui-tree-row__lead { flex: none; display: grid; place-items: center; min-width: var(--ui-icon-md); color: var(--ui-muted); }

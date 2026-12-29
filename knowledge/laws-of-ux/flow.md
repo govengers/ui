@@ -2,7 +2,6 @@
 name: Flow
 category: heuristic
 summary: Deep focus lasts while the tool answers fast, keeps out of the way and leaves the user in charge
-applies: [Dialog, Menu, DetailDrawer, DetailForm, SearchTable, AgentCursor]
 ---
 
 # Flow
@@ -19,8 +18,8 @@ focus and fast feedback keep them going; a task that is too fiddly or too opaque
 
 - Escape closes Dialog, Sheet, Popover and Menu, and focus returns to the opener; the platform
   does it (P5, D9).
-- DetailDrawer steps through the rows on screen with ArrowLeft and ArrowRight; Enter on a
-  SearchTable row opens it.
+- DetailDrawer goes through the whole list with J and K, or along with the arrow keys in the list; Enter
+  on a SearchTable row opens it.
 - DetailForm submits with Enter through a real `<form>`, then gives focus back or moves it to the
   first refused field.
 - Menu moves with the arrow keys; FacetFilter's cascade moves with the arrows inside and between

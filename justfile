@@ -6,8 +6,9 @@ default:
 install:
     bun install
 
-# Everything CI runs, the tests as CI runs them (one process, fixed order).
-ci: check index-check contrast lint template-check test-ci build
+# Everything CI runs, the build with the address of the published site.
+ci: check index-check contrast lint template-check test
+    DEMO_BASE=/ui/ bun run build
 
 # Type-check every component, page, script and the demo.
 check:
@@ -33,25 +34,56 @@ lint:
 template-check:
     bun scripts/template-check.ts
 
-# The edit loop, under 2 s: four workers with the harness's reset after every test (D103; Bun 1.4.4 or later).
+# All tests in four workers, one to three minutes; the pipeline splits them over four runners. What one file changes in the document is put back
+# before the next one (scripts/test/pristine.ts). While you work, name the folder: bun test ui/Table.
 test:
-    bun test --parallel=4 --no-isolate scripts ui pages demo/src
+    bun test --parallel=4 --no-isolate --timeout=30000 scripts ui pages demo/src
 
-# The tests as the remote CI runs them: one process, fixed order, about 3.6 s (D103).
-test-ci:
-    bun test scripts ui pages demo/src
+# The same on New Year's night, on a leap day and when the clocks change (scripts/test/clock.ts): for a change to dates.
+test-hours:
+    for moment in 2027-01-01T00:07 2028-02-29T23:52 2027-03-28T01:58 2027-10-31T02:30; do TZ=Europe/Berlin TEST_NOW=$moment bun test --parallel=4 --no-isolate --timeout=30000 scripts ui pages demo/src || exit 1; done
 
 # The demonstrator on http://localhost:5173
 demo:
     bun run demo
 
+# The published site into demo/dist: the pages, then the files for agents (scripts/site.ts checks them).
 build:
     bun run build
 
-# Render every component, block and page in the default preset, light and dark, into screenshots/.
-screenshots:
-    bun run screenshots
+# The site as it is published, addresses and answers like GitHub Pages, on http://127.0.0.1:4173/ui/: just site 4180 for another port.
+site port="4173":
+    DEMO_BASE=/ui/ SITE_URL=http://127.0.0.1:{{ port }}/ui/ bun run build
+    bun scripts/site/serve.ts {{ port }}
+
+# Copy pieces from this checkout into a project, or start one: just copy ListPage --as invoice,invoices --to ../app, just copy start ledger --to ../app. Without a name it says all.
+copy *args:
+    @bun scripts/copy.ts {{ args }}
 
 # List every control of every demo under 44 by 44 px on a touch screen, both densities (D87). Local, not in CI.
 touch-probe *args:
     bun scripts/touch-probe.ts {{args}}
+
+# Read a website into brands/<name>/ (a draft sheet, screenshots): just brand-read acme https://acme.example. Local, uses Chrome.
+brand-read name +urls:
+    bun scripts/brand/extract.ts {{name}} {{urls}}
+
+# Blend brands/<name>/brand.json with a look: preset, DESIGN.md. just brand acme --look=ledger --blend=brand
+brand name *args:
+    bun scripts/brand/derive.ts brands/{{name}}/brand.json {{args}}
+
+# What a project needs for a piece: the pieces in the order to copy them, files, packages, messages, tokens: just needs SearchTable.
+needs *names:
+    @bun scripts/needs.ts {{ names }}
+
+# Pictures of demo pages, with what a picture hides in one line each: just look ui/Button --widths=1280,390 --themes=light,dark --looks=neutral,ledger. Without a page it lists its flags.
+look *args:
+    @bun scripts/look.ts {{ args }}
+
+# How much the looks differ in structure, not only in colour: just look-distance neutral ledger. Without looks every pair.
+look-distance *args:
+    @bun scripts/look-distance.ts {{ args }}
+
+# The browser of look, look-distance and touch-probe in a container, with the same fonts everywhere: eval "$(just browser)", then just browser stop. macOS on Apple silicon only.
+browser *args:
+    @bun scripts/browser.ts {{ args }}

@@ -1,6 +1,5 @@
-// The fake engine's list queries, as livewire's query package answers them (D12, D14, D38 of
-// livewire): a filter document (and, or, not, conditions per field type, search, relative
-// times) turned into a predicate, the sort with `id` as the last tie-breaker, limit and offset
+// The fake engine's list queries, as livewire's query package answers them (livewire D12, D14,
+// D38): a filter document (and, or, not, conditions per field type, search, relative times) turned into a predicate, the sort with `id` as the last tie-breaker, limit and offset
 // clamped to the maximum, and opaque cursors for keyset pages. Refusals carry livewire's codes,
 // messages and field paths ("where.and[1].op"). engine.ts calls these for every list read.
 
@@ -38,13 +37,25 @@ export class Refusal extends Error {
   readonly status: number
   readonly body: ErrorBody
 
-  constructor(code: ErrorCode, fields?: Record<string, string>) {
-    const body: ErrorBody = { code, message: messages[code] ?? code }
+  /** `message`: a sentence for a person, where the code alone would leave them guessing. */
+  constructor(code: ErrorCode, fields?: Record<string, string>, message?: string) {
+    const body: ErrorBody = { code, message: message ?? messages[code] ?? code }
     if (fields !== undefined) body.fields = fields
     super(body.message)
     this.status = code === 'forbidden' ? 403 : code === 'not_found' ? 404 : code === 'conflict' ? 409 : code === 'internal' ? 500 : 400
     this.body = body
   }
+}
+
+export function notFound(): never {
+  throw new Refusal('not_found')
+}
+
+/** A refusal as it is; anything else is a bug of the fake, answered 500 like the real engine and logged. */
+export function asRefusal(error: unknown): Refusal {
+  if (error instanceof Refusal) return error
+  console.error('fake engine:', error)
+  return new Refusal('internal')
 }
 
 const operators: Record<FieldType, readonly string[]> = {
@@ -208,7 +219,7 @@ function decodeFlag(raw: unknown, op: string, path: string): boolean {
 
 function decodeString(raw: unknown, path: string): string {
   if (typeof raw !== 'string') throw filterError(path, 'must be a string')
-  if (raw.length > 1024) throw filterError(path, 'the string is longer than 1024 bytes')
+  if (new TextEncoder().encode(raw).length > 1024) throw filterError(path, 'the string is longer than 1024 bytes')
   return raw
 }
 
@@ -221,7 +232,7 @@ function decodeList<Item>(raw: unknown, path: string, decode: (item: unknown, pa
 
 const units: Record<string, number> = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000, w: 604_800_000 }
 
-/** A value of the field's type; a time becomes milliseconds, an RFC 3339 string or { relative: "-7d" } from now. */
+/** A value of the field's type; a time becomes milliseconds: an RFC 3339 string, a day alone (its midnight in UTC, for the columns of a sample that hold days), or { relative: "-7d" } from now. */
 function decodeScalar(meta: FieldMeta, raw: unknown, path: string, now: number): Value {
   switch (meta.type) {
     case 'int':
@@ -240,8 +251,10 @@ function decodeScalar(meta: FieldMeta, raw: unknown, path: string, now: number):
     }
     case 'time': {
       if (typeof raw === 'string') {
-        const instant = Date.parse(raw)
-        if (Number.isNaN(instant)) throw filterError(path, `"${raw}" is not an RFC 3339 time`)
+        const [, year, month, day] = /^(\d{4})-(\d\d)-(\d\d)(?:[Tt]\d\d:\d\d:\d\d(?:\.\d+)?(?:[Zz]|[+-]\d\d:\d\d))?$/.exec(raw)?.map(Number) ?? []
+        // The 30th of February is another day in some browsers, and none in the others.
+        const instant = day === undefined || day > new Date(Date.UTC(year!, month!, 0)).getUTCDate() ? NaN : Date.parse(raw)
+        if (Number.isNaN(instant)) throw filterError(path, `"${raw}" is no day and no RFC 3339 time`)
         return instant
       }
       const relative = isObject(raw) ? raw['relative'] : undefined
@@ -295,6 +308,8 @@ function strip(node: unknown, name: string): unknown {
 interface SortTerm {
   field: string
   descending: boolean
+  /** Compared as moments: one time may be written in two zones. */
+  time: boolean
 }
 
 function parseSort(fields: readonly FieldMeta[], raw: string | undefined, defaultSort: readonly string[]): SortTerm[] {
@@ -302,12 +317,13 @@ function parseSort(fields: readonly FieldMeta[], raw: string | undefined, defaul
   const seen = new Set<string>()
   return parts.map((part, index) => {
     const name = part.trim().replace(/^-/, '')
-    if (!fields.some((candidate) => candidate.name === name && candidate.sort)) {
+    const meta = fields.find((candidate) => candidate.name === name && candidate.sort)
+    if (!meta) {
       throw new Refusal('invalid_sort', { [`sort[${index}]`]: `unknown or unsortable field "${name}"` })
     }
     if (seen.has(name)) throw new Refusal('invalid_sort', { [`sort[${index}]`]: `field "${name}" appears twice` })
     seen.add(name)
-    return { field: name, descending: part.trim().startsWith('-') }
+    return { field: name, descending: part.trim().startsWith('-'), time: meta.type === 'time' }
   })
 }
 
@@ -321,7 +337,7 @@ function comparator(sort: readonly SortTerm[]): (left: Row, right: Row) => numbe
         if (a == null && b == null) continue
         return a == null ? 1 : -1
       }
-      const order = compareValues(a, b)
+      const order = term.time ? Date.parse(String(a)) - Date.parse(String(b)) : compareValues(a, b)
       if (order !== 0) return term.descending ? -order : order
     }
     return compareValues(left.id, right.id)
@@ -370,12 +386,14 @@ export interface ListOptions {
   defaultSort: readonly string[]
   /** Whether the resource pages by cursor (D38): `after` is accepted and `next` answered. */
   cursor: boolean
+  /** The most rows a page holds, whatever the request asks for (livewire's MaximumLimit). */
+  maximum?: number
 }
 
 /** The livewire ListResponse of a list read: limit and offset clamped, the total under the filter, a next cursor in cursor mode. */
 export function listPage<Item extends Row>(rows: readonly Item[], parameters: Record<string, string>, document: unknown, options: ListOptions, now: number): ListResponse<Item> {
   const matching = select(rows, options.fields, document, parameters['sort'], options.defaultSort, now)
-  const limit = Math.min(parseCount(parameters['limit'], 'limit', 100), 100)
+  const limit = Math.min(parseCount(parameters['limit'], 'limit', options.maximum ?? 100), options.maximum ?? 100)
   const offset = parseCount(parameters['offset'], 'offset', 0)
   const terms = parseSort(options.fields, parameters['sort'], options.defaultSort)
   const sort = terms.map((term) => (term.descending ? `-${term.field}` : term.field)).join(',')

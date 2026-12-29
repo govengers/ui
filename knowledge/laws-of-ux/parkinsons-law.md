@@ -2,7 +2,6 @@
 name: Parkinson's Law
 category: principle
 summary: Work fills the time it is given, so let the tool cut tasks down to what users expect
-applies: [LoginForm, RangePicker, ColumnsPicker, SearchTable, DetailForm]
 ---
 
 # Parkinson's Law
@@ -23,8 +22,8 @@ into, and finishing sooner than expected is what users notice.
   page and search in the URL, so a list opens the way the user left it.
 - DetailForm saves only the touched fields and gives focus back after the save: changing one
   value is one edit and one Save.
-- For the team building the app: `ui-start --quick` writes the design contract from defaults in
-  one step (D19).
+- For the team building the app: `just copy start <look>` sets a project up with its look, its first
+  page and its design contract in one step (D176).
 
 ## Review questions
 

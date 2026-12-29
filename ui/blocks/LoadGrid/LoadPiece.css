@@ -1,0 +1,134 @@
+/* A thing: hollow while it lies ahead, in the colour of work in progress while it runs, filled when it is
+   done. The same as a bar of Lanes. */
+.ui-load__piece {
+  --_ground: var(--ui-surface);
+  --_line: var(--ui-border-strong);
+  --_ink: var(--ui-ink);
+  --_high: 1.5rem;
+  position: relative;
+  display: flex;
+  inline-size: 100%;
+  block-size: var(--_high);
+  padding: 0;
+  overflow: hidden;
+  background: var(--_ground);
+  border: var(--ui-border-width) solid var(--_line);
+  border-radius: min(var(--ui-radius-control), 0.375rem);
+  color: var(--_ink);
+  font-size: var(--ui-text-xs);
+  font-weight: var(--ui-weight-medium);
+  line-height: 1;
+  text-align: start;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: opacity var(--ui-duration-fast) var(--ui-ease), background-color var(--ui-duration-fast) var(--ui-ease);
+}
+.ui-load__piece[data-state="done"] { --_ground: color-mix(in srgb, var(--ui-ink) 16%, var(--ui-surface)); --_line: color-mix(in srgb, var(--ui-ink) 34%, var(--ui-surface)); }
+.ui-load__piece[data-state="running"] { --_ground: var(--ui-info-soft); --_line: var(--ui-info); --_ink: var(--ui-on-info-soft); }
+.ui-load__piece[data-over] { --_line: var(--ui-danger); }
+.ui-load__piece[data-movable] { cursor: grab; }
+@media (hover: hover) {
+  button.ui-load__piece:hover { --_ground: color-mix(in srgb, var(--ui-ink) 7%, var(--ui-surface)); }
+  .ui-load__piece[data-state="done"]:hover { --_ground: color-mix(in srgb, var(--ui-ink) 24%, var(--ui-surface)); }
+  .ui-load__piece[data-state="running"]:hover { --_ground: color-mix(in srgb, var(--ui-info) 12%, var(--ui-info-soft)); }
+}
+.ui-load__piece:is([aria-pressed="true"], [aria-expanded="true"]) { --_line: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+.ui-load__piece:focus-visible { z-index: 1; outline-offset: 1px; }
+.ui-load__piece[data-back] { opacity: 0.32; }
+
+/* So much of its end is too much: hatched, so that it is told without the colour. */
+.ui-load__piece[data-over]::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: calc(var(--over) * 100%); background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ui-danger) 55%, transparent) 0 2px, var(--ui-danger-soft) 2px 0.375rem); }
+
+/* It ends before the hatching, or begins with it: the line of the capacity runs through no word. */
+.ui-load__text { container: ui-load-text / inline-size; position: relative; z-index: 2; flex: 1; min-inline-size: 0; block-size: 100%; line-height: calc(var(--_high) - 2 * var(--ui-border-width)); }
+.ui-load__piece[data-over] > .ui-load__text { flex: none; inline-size: calc((1 - var(--over)) * 100%); }
+.ui-load__piece[data-over="text"] > .ui-load__text { inline-size: calc(var(--over) * 100%); margin-inline-start: calc((1 - var(--over)) * 100%); }
+/* Short, a number stands there whole or not at all, it wraps out of sight: half a number says the wrong one. */
+.ui-load__words { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-1); block-size: 100%; padding-inline-start: calc(var(--ui-space-2) - var(--ui-border-width)); overflow: hidden; }
+.ui-load__words::before { content: ""; inline-size: 0; block-size: 100%; margin-inline-end: calc(-1 * var(--ui-space-1)); }
+.ui-load__words > * { flex: none; }
+.ui-load__words > :deep(svg) { align-self: center; block-size: 100%; visibility: visible; }
+.ui-load__words > span { padding-inline-end: var(--ui-space-1); white-space: nowrap; unicode-bidi: plaintext; }
+.ui-load__long, .ui-load__number { display: none; }
+/* A short thing gives its margins to its number: with them "APP-139" is wider than a day on a phone, and would stand nowhere. */
+@container ui-load-text (inline-size < 4.5rem) {
+  .ui-load__words { justify-content: center; padding-inline-start: 0; }
+  .ui-load__words > span { padding-inline-end: 0; }
+}
+@container ui-load-text (inline-size < 3.5rem) {
+  .ui-load__number { display: block; }
+  .ui-load__number + .ui-load__short { display: none; }
+}
+/* The line runs through no number: where one would stand under it, it stands past it. `--free`: the share of the strip
+   up to the line; the 2px are the gap after the thing, which `cqi` leaves out. The last factor is a switch: no way on while the number fits before the line. */
+.ui-load__piece[data-behind] { --_free: calc(var(--free) / var(--size) * (100cqi + 2px)); --_past: max(0px, min(var(--_free) + var(--ui-space-1), (var(--letters) * 1ch + var(--ui-space-1) - var(--_free)) * 999)); }
+/* Too short for its number it has none, or, where nothing comes after it, it stands behind it. Asked on the inner
+   container and inherited from there: Chrome does not ask the outer one again for what lies inside the inner one. */
+.ui-load__behind { visibility: hidden; position: absolute; inset-block: 0; inset-inline-start: calc(100% + var(--ui-space-1) + var(--_past)); color: var(--ui-ink-2); line-height: calc(var(--_high) - 2 * var(--ui-border-width)); white-space: nowrap; text-shadow: 0 0 2px var(--ui-table-ground), 0 0 2px var(--ui-table-ground); }
+@container ui-load-place (inline-size < 1.5rem) {
+  .ui-load__piece[data-behind="s"] { overflow: visible; }
+  .ui-load__piece[data-behind="s"] > .ui-load__text { visibility: hidden; }
+  .ui-load__piece[data-behind="s"] > .ui-load__behind { visibility: visible; }
+}
+@container ui-load-place (inline-size < 3.375rem) {
+  .ui-load__piece[data-behind="m"] { overflow: visible; }
+  .ui-load__piece[data-behind="m"] > .ui-load__text { visibility: hidden; }
+  .ui-load__piece[data-behind="m"] > .ui-load__behind { visibility: visible; }
+}
+.ui-load__piece[data-bare] > .ui-load__text { visibility: hidden; }
+/* Longer, its name stands there, as much of it as there is room for. */
+@container ui-load-text (inline-size >= 4.5rem) {
+  .ui-load__words { flex-wrap: nowrap; }
+  .ui-load__short { display: none; }
+  .ui-load__long { display: block; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+}
+/* A mark before it takes the room of the name: the number stands whole, or not. */
+@container ui-load-text (4.5rem <= inline-size < 6.5rem) {
+  .ui-load__words:has(> svg) { flex-wrap: wrap; }
+  .ui-load__words:has(> svg) > .ui-load__short { display: block; }
+  .ui-load__words:has(> svg) > .ui-load__long { display: none; }
+}
+@container ui-load-text (inline-size < 5rem) {
+  .ui-load__words:has(> svg) > .ui-load__number { display: block; }
+  .ui-load__words:has(> svg) > .ui-load__number + .ui-load__short { display: none; }
+}
+/* On the hatching a word and a mark need a ground. */
+.ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words { gap: 0; padding-inline: var(--ui-space-1); }
+.ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words::before { margin-inline-end: 0; }
+.ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words > :is(span, :deep(svg)) { padding-inline: calc(var(--ui-space-1) / 2); background: linear-gradient(var(--_ground), var(--_ground)) center / 100% 1.25em no-repeat; }
+@container ui-load-text (inline-size < 4.5rem) {
+  .ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words:not(:has(> svg)) { padding-inline: 0; }
+}
+@container ui-load-text (inline-size < 2.25rem) {
+  .ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words:not(:has(> svg)), .ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words:not(:has(> svg)) > span { padding-inline: 0; }
+}
+
+/* With its whole name, where nothing is to scale. */
+.ui-load__piece[data-whole] { --_high: 2rem; inline-size: auto; max-inline-size: 100%; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+.ui-load__piece[data-whole] > .ui-load__text { container-type: normal; }
+.ui-load__piece[data-whole] .ui-load__words { flex-wrap: nowrap; }
+.ui-load__piece[data-whole] .ui-load__long { display: block; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.ui-load__amount { flex: none; unicode-bidi: plaintext; align-self: center; padding-inline: var(--ui-space-2); color: var(--ui-muted); font-family: var(--ui-font-figures); }
+
+/* ---- On its way ---- */
+.ui-load__piece[data-comes] { --_ground: var(--ui-accent-soft); --_line: var(--ui-accent); --_ink: var(--ui-on-accent-soft); }
+.ui-load__piece[data-way] { --_line: var(--ui-border-strong); background: none; border-style: dashed; color: var(--ui-muted); }
+.ui-load__piece[data-way="went"]::after { content: none; }
+.ui-load__piece[data-way="comes"] { --_line: var(--ui-accent); --_ground: var(--ui-accent-soft); background: var(--_ground); border-style: solid; color: var(--ui-on-accent-soft); }
+.ui-load__piece[data-way="comes"][data-refused] { --_line: var(--ui-danger); --_ground: var(--ui-surface); background: none; border-style: dashed; color: var(--ui-danger); }
+.ui-load__piece[data-lifted="keyboard"] { --_line: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent), var(--ui-shadow-md); }
+.ui-load__piece[data-lifted="keyboard"][data-refused] { --_line: var(--ui-danger); border-style: dashed; box-shadow: none; }
+/* What hangs at the pointer went from here: the thing itself stays as its old place, or a finger would lose it. */
+.ui-load__piece[data-lifted="pointer"] { --_line: var(--ui-border-strong); background: none; border-style: dashed; box-shadow: none; color: var(--ui-muted); }
+.ui-load__piece[data-lifted="pointer"]::after { content: none; }
+@media (pointer: coarse) {
+  .ui-load__piece, .ui-load__piece[data-whole] { --_high: var(--ui-touch-min); }
+}
+@media (forced-colors: active) {
+  .ui-load__piece { forced-color-adjust: none; background: Canvas; border-color: CanvasText; color: CanvasText; }
+  .ui-load__piece[data-state="done"] { background: GrayText; color: Canvas; }
+  .ui-load__piece[data-state="running"] { border-inline-start-width: 0.25rem; }
+  .ui-load__amount { color: inherit; }
+  .ui-load__piece[data-over]::after { background: repeating-linear-gradient(-45deg, CanvasText 0 2px, Canvas 2px 0.375rem); }
+  .ui-load__piece:is([aria-pressed="true"], [data-lifted], [data-way="comes"], [data-comes]) { border-color: Highlight; outline: 1px solid Highlight; outline-offset: -0.1875rem; }
+}

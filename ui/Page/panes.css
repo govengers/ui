@@ -1,0 +1,126 @@
+/* In a look whose blocks touch (--ui-page-blocks: touch) the cards, tables and forms of a Page are panes: over the
+   margin to both edges, with one line between two of them. Titles, tools and words stay on the edge of the text.
+   The line is a ring around each, so that two neighbours draw the same one. Not scoped: it is about the
+   children, whichever piece they are. */
+@container style(--ui-page-blocks: touch) {
+  .ui-page {
+    --_pane-ring: 0 0 0 var(--ui-border-width) var(--ui-border);
+    --_pane-below: 0 var(--ui-border-width) var(--ui-border), var(--ui-border-width) 0 var(--ui-border), calc(-1 * var(--ui-border-width)) 0 var(--ui-border);
+  }
+
+  /* The panes lie in the frame: where a page ends, the frame comes out below it instead of more of the same ground. */
+  .ui-app-shell__main:has(> .ui-page) { background: var(--ui-nav); }
+  .ui-app-shell__main > .ui-page { background: var(--ui-bg); box-shadow: 0 var(--ui-border-width) var(--ui-nav-line); }
+  /* What arrives are the panes. If the whole page did, the frame would shine through it. */
+  .ui-app-shell__main > .ui-page[data-arrives] { animation: none; & > * { animation: ui-pane-arrive var(--ui-duration-fast) var(--ui-ease-out) backwards; } }
+  @keyframes ui-pane-arrive { from { opacity: 0.5; } }
+
+  /* A pane, or a row of them: a box that holds cards and nothing else, a list of cards, or one that says so. */
+  .ui-page > :is(.ui-card, .ui-detail-form, [data-panes], :has(> li > .ui-card), :has(> .ui-card):not(:has(> :not(.ui-card, .ui-detail-form, section)))) {
+    margin-inline: calc(-1 * var(--ui-page-p));
+    border-color: transparent;
+    border-radius: 0;
+    box-shadow: var(--_pane-ring);
+    /* The ring is its line. The one of the card would push the text off the edge the title stands on; without colours of its own it is the only one. */
+    @media not (forced-colors: active) { --ui-card-line-w: 0px; }
+
+    /* Nothing of the page stands below the last pane; a closed Dialog may come after it. */
+    &:not(:has(~ :not(dialog, [popover], [hidden]))) { margin-block-end: calc(-1 * var(--ui-page-p)); }
+    /* A page without a header begins with its first pane. */
+    &:first-child { margin-block-start: calc(-1 * var(--ui-page-p)); }
+    & + & { margin-block-start: calc(var(--ui-border-width) - var(--ui-page-p)); }
+    /* The line under the tabs is the upper one of the pane they belong to. */
+    .ui-page-header:has(> .ui-page-header__tabs) + & { margin-block-start: calc(-1 * var(--ui-page-p)); box-shadow: var(--_pane-below); }
+
+    /* A row: one line between two of them. Another row may stand in it. */
+    &:not(.ui-card, .ui-detail-form), & [data-panes] {
+      gap: var(--ui-border-width);
+      align-items: stretch;
+
+      /* A pane is a box, also where the cards of this place are sections under a rule. */
+      & > :is(.ui-card, .ui-detail-form, section, li), & > :not(.ui-detail-form) > .ui-card { --ui-card-box: 1; border-color: transparent; border-radius: 0; box-shadow: var(--_pane-ring); }
+      /* A column of cards in it; the last one goes down to the end of the row, so no line ends in the air. */
+      & > section:has(> .ui-card) { display: flex; flex-direction: column; align-items: stretch; gap: var(--ui-border-width); & > .ui-card:last-child { flex: 1 0 auto; } }
+    }
+
+    /* A form that is a pane: its card and its bar are parts of it. */
+    &.ui-detail-form, &:not(.ui-card) > .ui-detail-form, & [data-panes] > .ui-detail-form {
+      & > .ui-card.ui-card { border-color: transparent; border-radius: 0; box-shadow: none; }
+      & > .ui-action-bar { margin-inline: 0; }
+    }
+  }
+
+  /* In a box that says so anything is a pane. On its own, for the rule above has :has() in it (UL-024), and with its weight. */
+  .ui-page.ui-page > [data-panes], .ui-page.ui-page > :is(.ui-card, .ui-detail-form, [data-panes]) [data-panes] {
+    & > * {
+      --ui-card-box: 1; border-color: transparent; border-radius: 0; box-shadow: var(--_pane-ring);
+      /* What is neither a card nor holds any has no room of its own. */
+      &:not(.ui-card, .ui-brand-panel, .ui-detail-form, :has(> .ui-card, > .ui-brand-panel, > [data-panes])) { padding: var(--ui-card-p); }
+    }
+    & > :has(> .ui-card):not(li, .ui-detail-form, [data-panes]) { display: flex; flex-direction: column; align-items: stretch; gap: var(--ui-border-width); & > .ui-card:last-child { flex: 1 0 auto; } }
+  }
+
+  /* A table reaches the edges with its lines and grounds, its first and last text stand on the edge of the page's. */
+  .ui-page > .ui-table, .ui-page > .ui-search-table > .ui-table { margin-inline: calc(-1 * var(--ui-page-p)); }
+  .ui-page > .ui-table, .ui-page > .ui-search-table > .ui-table, .ui-page > .ui-detail-drawer > .ui-detail-drawer__list > .ui-table, .ui-page > .ui-detail-drawer > .ui-detail-drawer__list > .ui-search-table > .ui-table {
+    --ui-table-frame: 0px;
+    --ui-table-radius: 0px;
+    --ui-table-inset: var(--ui-page-p);
+
+    & > .ui-table__toolbar { padding-inline: var(--ui-page-p); }
+    &:not([data-frameless]) > .ui-table__box { box-shadow: var(--_pane-ring); }
+  }
+  /* Under the last row nothing of the page follows, unless there are pages to turn. */
+  .ui-page > :is(.ui-table, .ui-search-table:has(> .ui-table:last-child), .ui-detail-drawer:has(> .ui-detail-drawer__list)):not(:has(~ :not(dialog))) { margin-block-end: calc(-1 * var(--ui-page-p)); }
+  /* A list and the record beside it: two panes, the record as high as the screen. */
+  .ui-page > .ui-detail-drawer:has(> .ui-detail-drawer__list) {
+    margin-inline: calc(-1 * var(--ui-page-p));
+    border-block-start: var(--ui-border-width) solid var(--ui-border);
+
+    &[data-list] { column-gap: 0; }
+    .ui-page-header:has(> .ui-page-header__tabs) + & { margin-block-start: calc(-1 * var(--ui-page-p)); border-block-start: 0; }
+    & > .ui-detail-drawer__list { --_tools: var(--ui-page-p); align-self: stretch; padding-block-start: var(--ui-page-p); }
+    /* A list that is a table and nothing over it begins with the line of its head: one line there, not two with a strip between them. */
+    &:has(> .ui-detail-drawer__list > .ui-table:first-child > .ui-table__top:first-child > [role="status"]:only-child) { border-block-start: 0; & > .ui-detail-drawer__list { padding-block-start: 0; } }
+    & > .ui-detail-drawer__list > .ui-search-table > .ui-pagination { padding-inline: var(--ui-page-p); }
+    &:has(> .ui-detail-beside) > .ui-detail-drawer__list { border-inline-end: var(--ui-border-width) solid var(--ui-border); }
+    & > .ui-detail-beside {
+      --_top: var(--ui-sticky-top);
+      max-height: calc(100dvh - var(--_top) - var(--ui-sticky-bottom));
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    /* Panes where a table would stand: as wide as the list, from its first line on. */
+    & > .ui-detail-drawer__list:has([data-panes]) {
+      --_tools: 0px;
+      padding-block-start: 0;
+
+      & [data-panes] { gap: var(--ui-border-width); align-items: stretch; }
+      & [data-panes] > .ui-card {
+        --ui-card-box: 1;
+        border-color: transparent;
+        border-radius: 0;
+        box-shadow: var(--_pane-ring);
+        @media not (forced-colors: active) { --ui-card-line-w: 0px; }
+      }
+    }
+  }
+  /* Tabs, a search, a bar over the table. What is no table, a map or cards, keeps the room under it that it has on a page;
+     the edge beside it is the margin. */
+  .ui-page.ui-page > .ui-detail-drawer > .ui-detail-drawer__list > :not(.ui-table, .ui-search-table) { max-width: calc(100% - 2 * var(--_tools)); margin-inline: var(--_tools); padding: 0 0 var(--ui-page-p); }
+  /* A page that stands as high as the screen: the record ends where the list ends. */
+  .ui-page[data-width="fill"] > .ui-detail-drawer:has(> .ui-detail-drawer__list) > .ui-detail-beside {
+    align-self: stretch;
+    max-height: 100%;
+
+    /* What sticks stops at the padding of what scrolls, here the page; the pane goes on to its edge. */
+    & .ui-dialog__foot { inset-block-end: calc(-1 * var(--ui-page-p)); }
+  }
+
+  .ui-page > .ui-page-header > .ui-page-header__tabs {
+    margin-inline: calc(-1 * var(--ui-page-p));
+
+    & > .ui-tabs-row { padding-inline: var(--ui-page-p); }
+  }
+}

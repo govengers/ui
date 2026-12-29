@@ -28,44 +28,31 @@ export function composeFilter(filter: unknown, search: string): unknown {
   return Object.keys(composed).length === 0 ? undefined : composed
 }
 
-export interface QueryState {
+export interface ListState {
   sort: TableSort | null
   page: number
   search: string
+  /** Rows per page. */
+  size: number
 }
 
-type RouteQuery = Record<string, unknown>
+const count = (text: unknown): number | undefined => (typeof text === 'string' && /^[1-9]\d{0,8}$/.test(text) ? Number(text) : undefined)
 
-/** The state a URL carries under `sort`, `page` and `search`; what it lacks stays undefined. */
-export function readQuery(query: RouteQuery): Partial<QueryState> {
-  const state: Partial<QueryState> = {}
-  const sort = parseSort(query['sort'])
-  if (sort !== null) state.sort = sort
-  const page = Number(query['page'])
-  if (Number.isInteger(page) && page > 1) state.page = page
-  if (typeof query['search'] === 'string' && query['search'] !== '') state.search = query['search']
-  return state
+/** The state an address carries under `sort`, `page`, `search` and `size`; what it lacks is as the list begins. */
+export function stateOf(query: Readonly<Record<string, unknown>>, usual: Pick<ListState, 'sort' | 'size'>): ListState {
+  const { search } = query
+  return { sort: parseSort(query['sort']) ?? usual.sort, page: count(query['page']) ?? 1, search: typeof search === 'string' ? search : '', size: count(query['size']) ?? usual.size }
 }
 
-/**
- * The query with the state written into `sort`, `page` and `search`, keeping every other key;
- * defaults (the default sort, page 1, no search) leave the key out. Null when nothing changed,
- * so the caller replaces the route only on a change.
- */
-export function writeQuery(query: RouteQuery, state: QueryState, defaultSort: TableSort | null): RouteQuery | null {
+/** The state as a patch for the address: what is as the list begins takes its key out. */
+export function patchOf(state: ListState, usual: Pick<ListState, 'sort' | 'size'>): Record<'sort' | 'page' | 'search' | 'size', string | undefined> {
   const term = sortTerms(state.sort)?.[0]
-  const wanted: Record<string, string | undefined> = {
-    sort: term === sortTerms(defaultSort)?.[0] ? undefined : term,
+  return {
+    sort: term === sortTerms(usual.sort)?.[0] ? undefined : term,
     page: state.page > 1 ? String(state.page) : undefined,
-    search: state.search.trim() === '' ? undefined : state.search.trim(),
+    search: state.search.trim() || undefined,
+    size: state.size === usual.size ? undefined : String(state.size),
   }
-  if (Object.entries(wanted).every(([key, value]) => query[key] === value)) return null
-  const next: RouteQuery = { ...query }
-  for (const [key, value] of Object.entries(wanted)) {
-    if (value === undefined) delete next[key]
-    else next[key] = value
-  }
-  return next
 }
 
 export interface CursorWindow<Item> {
@@ -85,6 +72,20 @@ export function cursorWindow<Item>(items: Item[], index: number, size: number, h
     hasPrevious: index > 0,
     hasNext: start + size < items.length || hasMore,
   }
+}
+
+/**
+ * How many rows the server gives to a page: fewer than were asked for where its `MaximumLimit` is lower. `pages` is what
+ * the runtime counts with that number, which leaves a few candidates; the rows of the page decide between them.
+ * undefined where they do not, and then what was known before holds.
+ */
+export function givenSize({ size, total, pages, page, shown }: { size: number; total: number; pages: number; page: number; shown: number }): number | undefined {
+  if (shown >= size || pages <= 1) return size
+  const [least, most] = [Math.ceil(total / pages), Math.ceil(total / (pages - 1)) - 1]
+  if (least === most) return least
+  // A page that is not the last is full; the last one starts behind the full ones.
+  const full = page < pages ? [shown] : page === pages ? [(total - shown) / (page - 1), shown] : []
+  return [...full, size].find((each) => Number.isInteger(each) && each >= least && each <= most)
 }
 
 /** Whether stepping past window `index` needs the next tile: the next window is not fully loaded. */

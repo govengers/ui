@@ -3,11 +3,11 @@
 // names the exceptions the criterion allows, `known` the targets that were too small when the probe
 // was written, with their measured size. The run fails on any other offender, on a known target
 // that shrank below its recorded size, and, over every demo, on an entry that matches nothing.
-// Local only, like the screenshots (D46, D69). `--only=<Name>` probes one demo, `--all` lists the
+// Local only, like every look in a browser (D46, D69). `--only=<Name>` probes one demo, `--all` lists the
 // known and exempt targets too.
 
 import type { Page } from '@playwright/test'
-import { demoCards, launchBrowser, route, withDemoServer } from './screenshots'
+import { demoCards, drawnDemo, launchBrowser, route, withDemoServer } from './demo-browser'
 
 type Density = 'comfortable' | 'compact'
 /** Width and height in CSS px. */
@@ -17,32 +17,27 @@ export interface Exempt { route?: string | undefined; selector: string; why: str
 /** `size` is the measured box; `compact` where the compact density measures otherwise. */
 export interface Known { route: string; selector: string; size: Size; compact?: Size | undefined; why: string }
 
-/** The exceptions of WCAG 2.2 SC 2.5.5 (a link in a sentence) and boxes that take no pointer action. */
+/** The exceptions of WCAG 2.2 SC 2.5.5 (a link in a sentence, a size that is the information) and boxes that take no pointer action. */
 export const exempt: Exempt[] = [
   { selector: '.ui-markdown p a', why: 'inline: a link in a sentence of rendered markdown' },
-  { selector: '.ui-markdown li > input[type="checkbox"]:disabled', why: 'not a target: the task box of rendered markdown is disabled, it takes no pointer action' },
   { selector: '.ui-empty-state__description a', why: 'inline: a link in the sentence of the description' },
+  { route: '/ui/HoverCard', selector: '.text a', why: 'inline: names in a sentence that are links' },
   { selector: '.ui-checkbox__label a', why: 'inline: a link in the sentence of a checkbox label' },
+  { route: '/pages/Changelog', selector: 'a.change__lead', why: 'its ::after is 44 px high and takes the finger; the probe measures the box' },
+  { selector: 'a.ui-table__link', why: 'the whole row opens the same address; the probe measures the name in it' },
+  { selector: '.ui-citation-mark', why: 'inline: a number behind a sentence; an area around it takes the finger, too' },
+  { selector: 'button.ui-reactions__mark', why: 'its ::before is 44 px high and takes the finger; the probe measures the box' },
+  { selector: 'button.ui-value-picker__value:not([data-outline])', why: 'its ::before is 44 px high and takes the finger; the probe measures the box' },
+  { selector: '.ui-token-field__input', why: 'as wide as what is typed; the whole field around it takes the finger and hands it the focus' },
+  { route: '/ui/blocks/LoadGrid', selector: '.ui-load__place > .ui-load__piece', why: 'essential: as wide as the work it stands for, that is what the strip says; 44 high' },
 ]
 
-/** Too small when the probe was written (18.11.2026) and not fixed yet; each piece has a line in TODO.md. */
+/** Too small and not fixed yet, with a line in TODO.md each. None at the moment. */
 // The sizes hold for the system font of the machine that measured them; on another operating system
 // or font they are measured again, never lowered to make a run pass.
-export const known: Known[] = [
-  { route: '/ui/blocks/FacetFilter', selector: '.ui-facet-filter__op[aria-pressed="false"]', size: [18.5, 44], why: 'the is / is not toggle of a chip is as wide as its word' },
-  { route: '/ui/blocks/FacetFilter', selector: '.ui-facet-filter__op[aria-pressed="true"]', size: [44.2, 36], why: 'the pressed toggle of a chip is shorter than the chip' },
-  { route: '/ui/blocks/FacetFilter', selector: '.ui-facet-filter__remove', size: [30, 44], why: 'the remove button of a chip is an icon button 30 px wide' },
-  { route: '/ui/blocks/FacetFilter', selector: '.ui-facet-filter__values', size: [32.4, 44], why: 'the values button of a chip is as wide as a short value' },
-  { route: '/pages/ListPage', selector: '.ui-facet-filter__op', size: [18.5, 44], why: 'FacetFilter, as above' },
-  { route: '/pages/ListPage', selector: '.ui-facet-filter__remove', size: [30, 44], why: 'FacetFilter, as above' },
-  { route: '/ui/blocks/AgentDock', selector: '.ui-agent-dock__composer .ui-textarea', size: [255, 42], compact: [271, 42], why: 'the composer is a one-row Textarea' },
-  { route: '/ui/blocks/LoginForm', selector: '.ui-login-form__footer a', size: [115.2, 21], why: 'text links in the footer slot get no target size from LoginForm' },
-  { route: '/pages/LoginPage', selector: '.ui-login-form__footer a', size: [115.2, 21], why: 'LoginForm footer, as above' },
-  { route: '/pages/LoginPage', selector: '.login-page__footer a', size: [51, 24], compact: [48.2, 22.5], why: 'the imprint link in the page footer is a text link' },
-  { route: '/pages/Changelog', selector: '.changelog__version a', size: [40.6, 20], compact: [38.3, 18.8], why: 'the version permalink in a release heading is a text link' },
-]
+export const known: Known[] = []
 
-const targets = 'button, a[href], input:not([type=hidden]), select, textarea, [role=tab], [role=menuitem], label:has(input)'
+const targets = 'button, a[href], input:not([type=hidden]), select, textarea, [role=tab], [role^=menuitem], [role=option], [role=treeitem], [role=switch], [role=slider], summary, label:has(input)'
 const densities: Density[] = ['comfortable', 'compact']
 /** WCAG 2.2 SC 2.5.5 in CSS px, and how far a known target may measure under its record (layout rounding). */
 const floor = 44
@@ -86,12 +81,13 @@ export function judge(found: Offender[], lists: { known: Known[]; exempt: Exempt
   }
 }
 
-/** The visible targets in the demo whose box, and for an input whose label's box, is under 44 by 44. */
+/** The visible targets in the demo, and in what it hangs over the page (a tour, a toast: teleported to the body), whose box, and for an input whose label's box, is under 44 by 44. */
 function offenders(page: Page, path: string, density: Density): Promise<Offender[]> {
   const entries = (list: { route?: string | undefined; selector: string }[]) =>
     list.flatMap((entry, index) => (entry.route === undefined || entry.route === path ? [{ index, selector: entry.selector }] : []))
   return page.evaluate(({ targets, floor, exempt, known, path, density }) => {
-    const fits = (box: DOMRect) => box.width + 0.01 >= floor && box.height + 0.01 >= floor
+    // The browser lays out in steps of a 64th of a pixel: 43.98 is 44.
+    const fits = (box: { width: number; height: number }) => box.width + 0.05 >= floor && box.height + 0.05 >= floor
     const describe = (element: Element) => {
       const classes = [...element.classList].filter(name => name.startsWith('ui-')).map(name => `.${name}`).join('')
       const name = element.getAttribute('aria-label') ?? element.getAttribute('name') ?? element.textContent?.trim().slice(0, 24) ?? ''
@@ -112,14 +108,17 @@ function offenders(page: Page, path: string, density: Density): Promise<Offender
       return false
     }
     const out: Offender[] = []
-    for (const element of document.querySelectorAll(`article.demo :is(${targets})`)) {
+    for (const element of document.querySelectorAll(`article.demo :is(${targets}), body > :not(#app):not(script) :is(${targets}), body > :is(${targets})`)) {
       // The demonstrator's own heading and card link are not part of the piece.
-      if (element.closest('article.demo > header')) continue
+      if (element.closest('article.demo > :is(header, h1)')) continue
       if (!element.checkVisibility({ checkVisibilityCSS: true })) continue
       const box = element.getBoundingClientRect()
       if (box.width === 0 || box.height === 0 || unseen(element, box)) continue
       // A tap on a label reaches its own input only; a link or button inside the label is its own target.
       const label = element instanceof HTMLInputElement ? element.closest('label') : null
+      // The link of a card, its ::after laid over the whole card: that is what a finger meets.
+      const over = getComputedStyle(element, '::after')
+      if (over.content !== 'none' && over.position === 'absolute' && over.pointerEvents !== 'none' && fits({ width: parseFloat(over.width), height: parseFloat(over.height) })) continue
       if (fits(box) || (label?.control === element && fits(label.getBoundingClientRect()))) continue
       out.push({
         route: path,
@@ -140,14 +139,15 @@ if (import.meta.main) {
   const everyDemo = !process.argv.some(argument => argument.startsWith('--only='))
   const found = await withDemoServer(async base => {
     const browser = await launchBrowser()
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
-    const page = await context.newPage()
     const all: Offender[] = []
     try {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+      const page = await context.newPage()
       for (const card of cards) {
         const path = route(card)
-        await page.goto(`${base}${path}`, { waitUntil: 'networkidle' })
-        await page.locator('article.demo').waitFor()
+        await page.goto(`${base}${path}?bare=1`, { waitUntil: 'networkidle' })
+        await page.locator(drawnDemo).first().waitFor()
+        await page.evaluate(() => document.fonts.ready.then(() => undefined))
         if (!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) throw new Error('the context does not match (pointer: coarse); the probe would measure the fine-pointer sizes')
         for (const density of densities) {
           await page.evaluate(value => {

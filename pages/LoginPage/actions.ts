@@ -18,12 +18,20 @@ export const loginSso: AgentAction = {
   mutating: true,
 }
 
+export const requestPasswordReset: AgentAction = {
+  name: 'requestPasswordReset',
+  description: 'Sends a link that sets a new password to an email address.',
+  params: { email: 'The address of the account' },
+  page: 'auth.forgotPassword',
+  mutating: true,
+}
+
 export const changePassword: AgentAction = {
   name: 'changePassword',
   description: 'Changes the signed-in user\'s password; needs the current one.',
-  params: { currentPassword: 'The current password', newPassword: 'The new password', confirmPassword: 'The new password again' },
+  params: { currentPassword: 'The current password', newPassword: 'The new password' },
   page: 'auth.changePassword',
   mutating: true,
 }
 
-export const actions: AgentAction[] = [login, loginSso, changePassword]
+export const actions: AgentAction[] = [login, loginSso, requestPasswordReset, changePassword]
