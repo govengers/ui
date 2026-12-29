@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // Around every page of the site: the way past the bar, the bar, the page, the foot, the search, the
 // list of the keys with the switch that turns single letters and signs off.
-import { defineAsyncComponent, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import Kbd from '../../../../ui/Kbd/Kbd.vue'
 import { ariaKeys, useShortcuts } from '../../../../ui/shortcuts'
 import { toasts } from '../../../../ui/Toast/toast'
+import { repository } from '../files/prompts'
 import SearchHost from '../search/SearchHost.vue'
 import { foundations } from './areas'
 import { useReach } from './reach'
@@ -14,6 +15,9 @@ import SiteHeader from './SiteHeader.vue'
 
 const { t } = useI18n()
 const reach = useReach()
+const route = useRoute()
+/** There is no server that could keep what people say: an issue that already knows the page it is about. */
+const feedback = computed(() => `${repository}/issues/new?${new URLSearchParams({ title: `${route.path.split('/').at(-1) || 'Start page'}: `, body: `\n\nPage: ${location.origin}${import.meta.env.BASE_URL.replace(/\/$/, '')}${route.fullPath}` })}`)
 const ShortcutSheet = defineAsyncComponent(() => import('../../../../ui/ShortcutSheet/ShortcutSheet.vue'))
 /** What an example says after an action, "Archived, Undo": the host comes with the first of it, and an example that brings its own speaks itself. */
 const Toast = defineAsyncComponent(() => import('../../../../ui/Toast/Toast.vue'))
@@ -36,7 +40,7 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => (keys.value === undefined 
     <nav aria-label="More">
       <RouterLink v-if="reach(foundations.to)" :to="foundations.to">{{ foundations.label }}</RouterLink>
       <a href="https://github.com/govengers/ui">Source on GitHub</a>
-      <a href="https://github.com/govengers/ui/issues">Report an issue</a>
+      <a :href="feedback">Send feedback</a>
       <button type="button" class="keys" aria-haspopup="dialog" :aria-keyshortcuts="ariaKeys('?')" @click="show">Keyboard shortcuts <Kbd keys="?" hint /></button>
     </nav>
   </footer>

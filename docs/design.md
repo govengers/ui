@@ -1765,3 +1765,22 @@ switchable style presets.
   build on another machine were all green. A rule about paths now begins at the root of the repository,
   and `scripts/opens.ts` opens a page of every kind and every sample of the built site in the pipeline,
   before the upload. `just opens` does it here.
+
+- **D209 A developer speaks their feedback, and an agent works it off.** Typing "the second button from the left on the invoices page"
+  takes longer than the repair. `Commentary` records the voice and, on one clock, where the pointer rests and what is
+  pressed, so "this button" is a button with a name, a call and the file of its component. It belongs to the tab and not
+  to a page: a page that is loaded anew goes on with it, each second is kept in the browser. The dev server takes it into
+  `.feedback/`, which git ignores by a file of its own, has it written down and lays the words beside what was done:
+  one text, `commentary.md`, that an agent reads from top to bottom. No service of ours, no database, no upload: without
+  a dev server the browser saves one file. The words come from ElevenLabs' Scribe through OpenRouter: of ten models that were
+  tried with German speech full of English words of the interface it made no mistake, took a second for seventeen, and its words lie
+  within a tenth of a second; Whisper heard another word for "Button". A server of one's own takes its place by a
+  variable. What becomes of it is the work of an agent, `workbooks/work-through-feedback/`: quick fixes are cut large and done
+  at once, larger tasks are those that need a decision, data, a right or a concept. The script writes no tasks itself: a model
+  without the code would guess what is quick.
+
+- **D210 What nobody has said is production.** One build runs everywhere, so a tool for developers cannot be decided when it is
+  built. `ui/stage.ts` asks once: Vite serves it, or the server wrote `<meta name="stage" content="dev">` into the page, else it is
+  production. The commentary is there on development systems; in production nowhere, or for administrators where the project says so
+  in `src/feedback.ts`. It is loaded behind that question, so customers do not even download it. On the site of the collection it is
+  there with `just demo`, and on the published one after `?commentary` in the address.
