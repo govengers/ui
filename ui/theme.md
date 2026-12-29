@@ -4,7 +4,7 @@ tier: primitive
 group: Modules
 line: Light, dark or the system's theme, density and motion, chosen by a person and remembered
 intent: [dark mode, theme toggle, color scheme, light mode, density, compact mode, reduce motion, appearance settings, display preferences]
-uses: []
+uses: [media]
 livewire: false
 status: ready
 laws: [aesthetic-usability-effect, cognitive-bias, von-restorff-effect]
