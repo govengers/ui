@@ -233,7 +233,7 @@ export const en = {
     work: 'That is {days} of work for {name}, who has {planned} planned this week and time for {free}.', workMore: '{days} are for {name}, who has {planned} planned this week and time for {free}.', workOpen: '{days} have nobody yet.', give: '{id} can go to {name}, who has room for it.', fits: 'That fits into the week.',
     assign: 'Assign {id} to {name}', person: 'Person', week: 'Week', days: 'Days', thisWeek: 'This week, {span}', gone: '{id} has been changed since. Ask once more.',
     move: '{phase} is planned for {span}. On the timeline you can pull its bar; in its pane you see what follows before you save. I show you the pane.', moveGoal: 'Move {phase}',
-    later: 'This moves it by a week. Nothing is saved yet.', follows: 'Here it says what that does to the lab.', save: 'Move it saves the new dates, Put it back forgets them. Both can be undone.',
+    later: 'This moves it by a week. Nothing is saved yet.', follows: 'Here it says what that does to the lab.', save: 'Move it saves the new dates, Put it back forgets them.',
     room: 'This week {n} people have room: | This week {n} person has room: | This week {n} people have room:', roomLine: '{name}, {days} of {free} free', roomNone: 'Nobody has room this week.', over: '{names} have more than fits. | {names} has more than fits. | {names} have more than fits.', toLoad: 'Open the workload',
     issue: '{title}. {name}, {days}: {status}.', nobody: 'Nobody', unknown: 'I know no issue {id}.',
     can: 'I can tell you\n\n- what stands in the way of a phase: “{freeze}”\n- who has room or too much: “{room}”\n- where an issue stands: “FW-214”\n\nand show you how a phase is moved.',

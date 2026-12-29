@@ -77,7 +77,8 @@ function moveReply(context: Context): Reply {
         { kind: 'navigate', path: `/timeline?phase=${id}` },
         { kind: 'click', target: { action: 'later' }, say: say('later') },
         { kind: 'spotlight', target: { selector: '[data-page="timeline"] :is(.headline, .margin)' }, say: say('follows') },
-        { kind: 'spotlight', target: { action: 'movePhase' }, say: say('save') },
+        // It is done when it is saved: the cursor asks at the button, and what is pressed there is the answer.
+        { kind: 'click', target: { action: 'movePhase' }, say: say('save') },
       ],
     },
   }

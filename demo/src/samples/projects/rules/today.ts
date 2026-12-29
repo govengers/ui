@@ -1,7 +1,7 @@
 // What waits for one person: a review, a change of dates, a report to take in, a question. The one
 // that waits longest stands first. It is worked out from the issues, never stored: an answer
 // anywhere takes the request away here.
-import type { Entry, Issue, IssueRow, Person, Proposal } from '../model'
+import type { Entry, Issue, IssueRow, Person, Phase, Proposal } from '../model'
 import { isOpen } from './issues'
 import { leads } from './people'
 
@@ -64,10 +64,14 @@ export function asksOf({ issue, entries, person }: { issue: Issue | IssueRow; en
   return asks
 }
 
-export function requestsFor({ person, issues, entries, proposals }: { person: Person; issues: readonly (Issue | IssueRow)[]; entries: readonly Entry[]; proposals: readonly Proposal[] }): Request[] {
+/** Other dates somebody still waits for: nobody has answered, and the phase does not stand on them by now, moved there on the timeline. */
+export const stillAsked = (proposals: readonly Proposal[], phases: readonly Phase[]): Proposal[] =>
+  proposals.filter(({ answer, phase, start, end }) => answer === undefined && !phases.some((each) => each.id === phase && each.start === start && each.end === end))
+
+export function requestsFor({ person, issues, entries, proposals, phases }: { person: Person; issues: readonly (Issue | IssueRow)[]; entries: readonly Entry[]; proposals: readonly Proposal[]; phases: readonly Phase[] }): Request[] {
   const byIssue = new Map<string, Entry[]>()
   for (const entry of entries) byIssue.set(entry.issue, [...(byIssue.get(entry.issue) ?? []), entry])
-  const requests: Request[] = proposals.filter((proposal) => proposal.to === person.id && proposal.answer === undefined).map((proposal) => ({ id: `dates:${proposal.id}`, kind: 'dates', by: proposal.by, at: proposal.at, proposal: proposal.id, phase: proposal.phase }))
+  const requests: Request[] = stillAsked(proposals, phases).filter(({ to }) => to === person.id).map((proposal) => ({ id: `dates:${proposal.id}`, kind: 'dates', by: proposal.by, at: proposal.at, proposal: proposal.id, phase: proposal.phase }))
   for (const issue of issues.filter(isOpen)) {
     // Reports wait for whoever leads the team; with its answer a question in it is answered, too.
     const asks = asksOf({ issue, entries: byIssue.get(issue.id) ?? [], person }).filter(({ kind }) => kind !== 'report' || leads[issue.team] === person.id)

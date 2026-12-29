@@ -195,6 +195,17 @@ test('the name of a person leads to all that is open for them', async () => {
   expect(router.currentRoute.value).toMatchObject({ path: '/issues', query: { tab: 'open', assignee: 'leyla' } })
 })
 
+test('while the figures are on their way the people stand where they stay', async () => {
+  const page = await openSample<Tables, Shown>('projects', '/issues')
+  const rows = (): (string | undefined)[] => [...page.root.querySelectorAll<HTMLElement>('tr[data-load-row]')].map((row) => row.dataset['loadRow'])
+  const answer = await unanswered(page.engine, () => page.go('/workload'))
+  const [busy, before] = [page.root.querySelector('.ui-load')?.getAttribute('aria-busy'), rows()]
+  answer()
+  await settle(12)
+  expect([busy, page.root.querySelector('.ui-load')?.hasAttribute('aria-busy'), before]).toEqual(['true', false, rows()])
+  expect(before).toHaveLength(10)
+})
+
 test('one team has its own heading; nothing planned yet has a way on; a failure can be tried again', async () => {
   const team = await open('?team=APP')
   expect(heading(team.root)).toEqual(['Priya has more this week than fits', 'After that nobody has more than fits.'])

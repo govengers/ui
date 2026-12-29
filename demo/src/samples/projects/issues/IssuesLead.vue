@@ -17,13 +17,15 @@ const view = useIssuesView()
 const reported = computed(() => { const reports = view.counts?.triage ?? 0; return reports === 0 ? t('projects.board.reportedNone') : t('projects.board.reported', { number: inWords(reports) }, reports) })
 const says = computed(() => {
   const { room, backlog, open } = props.lead
-  const reports = view.counts?.triage ?? 0
+  const none = open.days + open.blank === 0
+  const opened = none && (view.counts?.triage ?? 0) > 0 ? reported.value : summed(open, 'open')
   switch (view.tab) {
     case 'current': return view.counts?.current === 0 ? t('projects.nav.issues') : t('projects.board.clear')
     case 'next': return room === null ? t('projects.nav.issues') : room === 0 ? t('projects.board.roomNone', { number: props.next }) : t(room > 0 ? 'projects.board.room' : 'projects.board.roomOver', { days: words.days(Math.abs(room)), number: props.next })
-    case 'backlog': return summed(backlog, 'backlog')
+    // Where no work is open at all, none is in a cycle either.
+    case 'backlog': return none ? opened : summed(backlog, 'backlog')
     case 'triage': return reported.value
-    case 'open': return open.days + open.blank === 0 && reports > 0 ? reported.value : summed(open, 'open')
+    case 'open': return opened
   }
   return ''
 })

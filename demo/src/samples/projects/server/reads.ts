@@ -9,7 +9,7 @@ import { mostRoom, suggest, workload, type Move, type Workload } from '../rules/
 import { reportFlow, type FlowReport } from '../rules/pace'
 import { teamLed } from '../rules/people'
 import { conflictsIn, planOf, type Conflict } from '../rules/push'
-import { requestsFor, type Request } from '../rules/today'
+import { requestsFor, stillAsked, type Request } from '../rules/today'
 import { today, type Context } from './change'
 import { consequences, type ProposalRead } from './dates'
 import { isMet } from './plan'
@@ -88,7 +88,7 @@ export const reads = {
     const issues = context.rows('issues')
     const cycle = context.tables.cycles.find((each) => each.state === 'current')
     const team = teamLed(person.id) ?? null
-    const requests = requestsFor({ person, issues, entries: context.rows('entries'), proposals: context.tables.proposals })
+    const requests = requestsFor({ person, issues, entries: context.rows('entries'), proposals: context.tables.proposals, phases: context.tables.phases })
     // What is in review is with somebody else.
     const work = issues.filter((issue) => issue.assignee === person.id && isOpen(issue) && issue.status !== 'review' && cycle !== undefined && issue.cycle === cycle.number).sort((left, right) => urgency(left) - urgency(right) || left.position - right.position)
     const blocked = issues.filter((issue) => issue.blocked && isOpen(issue) && issue.cycle === cycle?.number && (team === null ? issue.assignee === person.id : issue.team === team)).sort((left, right) => urgency(left) - urgency(right))
@@ -178,7 +178,7 @@ export const reads = {
           return { ...gate, needs, ready: needs.every(({ met }) => met) }
         }),
       })),
-      conflicts: conflictsIn(planOf(context.tables, today(context))), asked: proposals.filter(({ answer }) => answer === undefined),
+      conflicts: conflictsIn(planOf(context.tables, today(context))), asked: stillAsked(proposals, phases),
     }
   }),
   flow: read((context, { team }: { team?: string | undefined }): FlowReport => reportFlow(

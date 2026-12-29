@@ -6,8 +6,6 @@ import { useI18n } from 'vue-i18n'
 import { useLiveList } from '@/api/vue'
 import Board from '../../../../../ui/blocks/Board/Board.vue'
 import type { BoardColumn, CardFacts, Placement } from '../../../../../ui/blocks/Board/board'
-import Button from '../../../../../ui/Button/Button.vue'
-import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import type { MenuEntry } from '../../../../../ui/Menu/menu'
 import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
@@ -22,6 +20,7 @@ import { calls, live } from '../world'
 import IssuesBar from './IssuesBar.vue'
 import { useIssueKeys } from './keys'
 import { useNewHere } from './newHere'
+import NoIssues from './NoIssues.vue'
 import { useOnScreen } from './onScreen'
 import { useIssuesView } from './view'
 
@@ -86,12 +85,7 @@ const actionsOf = (issue: Issue): MenuEntry[] => [
       :move="calls.moveIssue" :move-args="({ id }, { column, rank }) => ({ parameters: { id }, body: { status: column as Issue['status'], position: rank } })" :take-back="takeBack" :bars="barOf" :move-error="explain"
       :create="create" :create-label="t('projects.frame.newIssue')">
       <template #empty="{ column }">{{ t(column.hidden ? 'projects.board.noneMatch' : `projects.board.none.${column.key}`) }}</template>
-      <template #none>
-        <EmptyState v-if="view.narrowed" :query="view.search" :filters="view.narrowedBy"><template #action><Button @click="view.clear()">{{ t('ui.clearFilters') }}</Button></template></EmptyState>
-        <EmptyState v-else kind="first-use" :title="t('projects.board.empty.cycle', { number: view.cycle })" :description="t('projects.board.emptyText.cycle')">
-          <template #action><Button variant="primary" @click="view.tab = 'backlog'">{{ t('projects.board.toBacklog') }}</Button></template>
-        </EmptyState>
-      </template>
+      <template #none><NoIssues /></template>
     </Board>
   </div>
 </template>

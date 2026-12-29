@@ -17,7 +17,7 @@ export function mockAppearance(own: Partial<Names> = {}): void {
     choose: () => undefined, resetAt: () => undefined, settingsFor: () => ({}), dressFor: () => undefined,
     dressOf: () => ({ look: 'neutral', theme: 'light', density: 'comfortable' }), ...own,
   }
-  mock.module(join(import.meta.dir, '..', 'presets.ts'), () => ({ ...worn, preset: ref('neutral'), brandLooks: [] }))
+  mock.module(join(import.meta.dir, '..', 'presets.ts'), () => ({ ...worn, preset: ref('neutral'), brandLooks: [], stored: () => null }))
   mock.module(join(import.meta.dir, 'appearance.ts'), () => names)
   mock.module(join(import.meta.dir, 'screen.ts'), () => ({ phone: ref(false), small: ref(false), narrow: ref(false) }))
 }

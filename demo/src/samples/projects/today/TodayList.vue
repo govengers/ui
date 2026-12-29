@@ -7,6 +7,7 @@ import ItemList, { type ItemGroup, type ListItem } from '../../../../../ui/ItemL
 import { useDirectory } from '../directory'
 import { useTalk } from '../issue/talk'
 import Mark from '../Mark.vue'
+import type { Issue } from '../model'
 import Said from '../parts/Said.vue'
 import Who from '../parts/Who.vue'
 import { effortOf } from '../rules/issues'
@@ -26,14 +27,13 @@ type Row = ListItem & { of: Item }
 const phaseOf = (request: Request) => (request.kind === 'dates' ? props.today?.dates[request.proposal] : undefined)
 /** Begun and not sent, it is seen from the other entries, too. */
 const isBegun = (item: Item): boolean => item.key !== current.value && talk.of(aboutOf(item)).word.trim() !== ''
-/** "Waits for HW-88 from Matteo", and at the end of the line until when. */
-function waiting({ id }: { id: string }): Pick<Row, 'end' | 'text' | 'note'> {
+/** "Waits for HW-88 from Matteo", and at the end of the line its own day, as everywhere: when the other one is due stands in the pane. */
+function waiting({ id, due }: Pick<Issue, 'id' | 'due'>): Pick<Row, 'end' | 'text' | 'note'> {
   const others = props.today?.records[id]?.waits ?? []
-  const due = others.map((other) => other.due).filter((day) => day !== null).sort().at(-1)
   return {
     end: id,
     text: t('projects.today.waitsFor', { others: new Intl.ListFormat(locale.value).format(others.map((other) => (other.assignee === null ? other.id : t('projects.today.from', { issue: other.id, name: firstNameOf(other.assignee) })))) }),
-    ...(due === undefined ? {} : { note: t('projects.today.due', { day: words.day(due) }) }),
+    ...(due === null ? {} : { note: t('projects.today.due', { day: words.day(due) }) }),
   }
 }
 function rowOf(item: Item): Row {

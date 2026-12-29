@@ -2,6 +2,7 @@
 // last undo leaves the date of the test lab as it was. That it finds its targets is held in ../samples.test.ts.
 import { expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
+import { controlOf } from '../../../../ui/agent/control'
 import { havingRead, openSample } from '../testing'
 import type { Shown, Tables } from './model'
 import { story } from './story'
@@ -62,6 +63,41 @@ test('every figure of the story is the one on the page, and what was done stands
   context.wear('slate')
   await settle(4)
   expect([load('tomasz'), said(root.querySelector('main h1'))]).toEqual(['4 of 4', 'Leyla is away next week and has 2 days planned'])
+}, 30_000)
+
+test('what was put in the wrong place by hand is brought back, and then where the step says', async () => {
+  const { story, root, engine, context } = await openSample<Tables, Shown>('projects', '/')
+  const issue = (id: string) => engine.context.tables.issues.find((each) => each.id === id)!
+  const go = async (): Promise<void> => {
+    const { number, wait } = story!.current.value!
+    await settle(8)
+    havingRead()
+    await story!.go()
+    for (let turn = 0; turn < 600 && story!.current.value?.number === number; turn++) {
+      if (wait) context.clock.set(context.clock.now() + 1000)
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    await settle(8)
+  }
+  const carry = async (selector: string, ...keys: string[]): Promise<void> => {
+    controlOf(root.querySelector<HTMLElement>(selector)!).focus()
+    for (const key of [' ', ...keys, ' ']) {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      await settle(4)
+    }
+    await settle(12)
+  }
+  await story!.start()
+  await go()
+  await go()
+  await carry('[data-board-card="FW-214"]', 'ArrowRight', 'ArrowRight')
+  expect([story!.current.value!.number, issue('FW-214').status]).toEqual([3, 'done'])
+  await go()
+  expect([story!.current.value!.number, issue('FW-214').status]).toEqual([4, 'review'])
+  await carry('button[data-load-item="FW-219"]', 'ArrowDown')
+  expect(issue('FW-219').assignee).toBe('leyla')
+  await go()
+  expect([story!.current.value!.number, issue('FW-219').assignee]).toEqual([5, 'jonas'])
 }, 30_000)
 
 test('in German it asks for the same, with the same figures', async () => {

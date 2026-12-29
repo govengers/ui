@@ -55,7 +55,7 @@ describe('what waits', () => {
     expect(said(pane(root).querySelector('.asked'))).toContain('the schedule came back 40 seconds after')
     expect(rows(root, 'work')).toEqual(['work:FW-212', 'work:FW-217', 'work:FW-218'])
     expect(said(root.querySelector('.sum'))).toBe('3 days')
-    expect(rows(root, 'blocked').map((id) => said(row(root, id)))).toEqual(['Radio drops off the mesh after a brown-outFW-214Waits for HW-88 from Matteodue today', 'Freeze the radio parameter tableFW-221Waits for FW-214 from Tomaszdue tomorrow'])
+    expect(rows(root, 'blocked').map((id) => said(row(root, id)))).toEqual(['Radio drops off the mesh after a brown-outFW-214Waits for HW-88 from Matteodue tomorrow', 'Freeze the radio parameter tableFW-221Waits for FW-214 from Tomaszdue Friday'])
   })
 
   test('is done with four answers at the same place, each followed by the next one', async () => {

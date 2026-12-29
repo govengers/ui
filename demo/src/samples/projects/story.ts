@@ -15,6 +15,7 @@ const phone = (): boolean => matchMedia('(max-width: 40rem)').matches
 const byHand = (key: 'review' | 'hand' | 'undo') => (): string => say(phone() ? `${key}Phone` : key)()
 
 const card = '[data-board-card="FW-214"]'
+const fault = 'button[data-load-item="FW-219"]'
 const headline = '[data-page="timeline"] .headline'
 /** A row has left its page. While the page loads it has no rows at all, and nothing has been done yet. */
 const without = (page: string, row: string): string => `[data-page="${page}"]:has([data-row]):not(:has([data-row="${row}"]))`
@@ -26,8 +27,8 @@ export const story: Story = {
     { path: '/?item=review:FW-209', target: { action: 'approveReview' }, say: say('approve'), until: { selector: without('today', 'review:FW-209') } },
     // Until the heading names what is in the way next.
     { path: '/issues', target: { selector: '[data-page="issues"] h1 a[href*="FW-214"]' }, say: say('antenna'), wait: true },
-    { target: { selector: card }, say: byHand('review'), keys: ['Space', 'ArrowRight', 'Space'], until: { selector: `[data-board-column="review"] ${card}` } },
-    { path: '/workload', target: { selector: 'button[data-load-item="FW-219"]' }, say: byHand('hand'), keys: ['Space', 'ArrowDown', 'ArrowDown', 'Space'], until: { selector: '[data-load-row="jonas"][data-load-period="2027-02-08"] [data-load-item="FW-219"]' } },
+    { target: { selector: card }, say: byHand('review'), from: { selector: `[data-board-column="doing"] ${card}` }, keys: ['Space', 'ArrowRight', 'Space'], until: { selector: `[data-board-column="review"] ${card}` } },
+    { path: '/workload', target: { selector: fault }, say: byHand('hand'), from: { selector: `[data-load-row="tomasz"][data-load-period="2027-02-08"] ${fault}` }, keys: ['Space', 'ArrowDown', 'ArrowDown', 'Space'], until: { selector: '[data-load-row="jonas"][data-load-period="2027-02-08"] [data-load-item="FW-219"]' } },
     { path: '/cycles/29', target: { selector: '[data-page="cycle"] [data-row="APP-138"] input' }, value: 'true', say: say('tick') },
     // The address holds what is ticked: whatever else was, the figures that are said are those of this one.
     { path: '/cycles/29?out=APP-138', target: { selector: '[data-page="cycle"] h1' }, say: say('forecast'), look: true },

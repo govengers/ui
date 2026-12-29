@@ -118,7 +118,7 @@ export function createStory(story: Story, { router, clock, patience = 6000, tour
       const step = current.value
       if (step === undefined || step.wait) return
       const target = step.look ? null : resolveTarget(step.target)
-      if (step.until && step.keys && target !== null) return void await strike(target, step.keys, step.until)
+      if (step.until && step.keys && target !== null) return void await strike(target, step.keys, step.until, undefined, undefined, step.from)
       if (target !== null) act(target, step.value)
       // The runner hears the click or the change like the person's own and goes on; a step that only looks goes on here.
       if (target === null) await next()
@@ -150,10 +150,10 @@ export function planOf(story: Story, steps: readonly StoryStep[] = stepsOf(story
   }
 }
 
-function stepOf({ target, say: words, wait, look, until, keys, value }: StoryStep): DriveStep {
+function stepOf({ target, say: words, wait, look, until, keys, from, value }: StoryStep): DriveStep {
   const say = typeof words === 'string' ? words : words()
   if (wait) return { kind: 'wait', target, say }
   if (look) return { kind: 'spotlight', target, say }
-  if (until && keys) return { kind: 'keys', target, keys, until, say }
+  if (until && keys) return { kind: 'keys', target, keys, until, ...(from ? { from } : {}), say }
   return value === undefined ? { kind: 'click', target, say, ...(until ? { until } : {}) } : { kind: 'fill', target, value, say }
 }

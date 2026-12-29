@@ -42,6 +42,17 @@ async function entryOf(root: ParentNode, id: string, words: string): Promise<HTM
 const menu = async (root: ParentNode, id: string, words: string): Promise<void> => press(await entryOf(root, id, words))
 const option = (words: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((each) => said(each).includes(words))!
 
+test('with no issue at all each tab offers the first one, never the way to a backlog that is empty, too', async () => {
+  const main = (root: ParentNode): HTMLElement => root.querySelector('main')!
+  for (const [path, heading] of [['/issues', 'Issues'], ['/issues?tab=backlog', 'Nothing is open'], ['/issues?tab=open', 'Nothing is open'], ['/issues?view=list', 'Issues']] as const) {
+    const { root } = await open(path, { show: 'empty' })
+    expect([path, said(root.querySelector('main h1')), button('Open the backlog', main(root)), said(root.querySelector('main .ui-empty-state [data-action="createIssue"]'))]).toEqual([path, heading, undefined as never, 'New issue'])
+  }
+  const app = await open('/issues', { show: 'empty' })
+  await press(app.root.querySelector<HTMLElement>('main .ui-empty-state [data-action="createIssue"]'))
+  expect(document.querySelector<HTMLSelectElement>('dialog[open] select[name="cycle"]')?.value).toBe('29')
+})
+
 describe('the board', () => {
   test('leads with the issue most others wait for, and says on a card what holds it up', async () => {
     const { root } = await open('/issues')

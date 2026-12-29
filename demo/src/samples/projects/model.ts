@@ -26,6 +26,8 @@ export interface Person {
   /** Working days a week that are free for planned work. */
   capacity: number
   away?: { from: Day; to: Day; why: string }
+  /** The place in the plan: by team, who leads it first. A list to choose from goes by name. */
+  position: number
 }
 
 export interface Project { id: string; name: string; lead: string; health: Health; goal: string; /** Its place in lists and on the timeline. */ position: number }

@@ -71,7 +71,7 @@ test('it says who has room, where an issue stands, shows a way through the page,
   expect(plain((await ask(desk, 'Who has room this week?')).text)).toBe('This week 2 people have room:\n\n- Jonas Riedmüller, 2 of 4 days free\n- Carla Meixner, 0.5 of 2.5 days free\n\nTomasz and Priya have more than fits. [Open the workload](/workload)')
   expect(plain((await ask(desk, 'what about fw-219')).text)).toBe('[FW-219](/issues/FW-219) Keep the last 20 faults across a reset. Tomasz Wieczorek, 2 days: not begun.')
   expect((await ask(desk, 'FW-999?')).text).toBe('I know no issue FW-999.')
-  expect((await ask(desk, 'Show me how to move the pre-scan')).plan!.steps.map(({ kind }) => kind)).toEqual(['navigate', 'click', 'spotlight', 'spotlight'])
+  expect((await ask(desk, 'Show me how to move the pre-scan')).plan!.steps.map((step) => [step.kind, 'target' in step ? step.target : ''])).toEqual([['navigate', ''], ['click', { action: 'later' }], ['spotlight', expect.anything()], ['click', { action: 'movePhase' }]])
   expect((await ask(desk, 'Good morning')).text).toStartWith('I can tell you')
 })
 

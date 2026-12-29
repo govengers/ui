@@ -9,7 +9,6 @@ import ColumnsPicker from '../../../../../ui/blocks/ColumnsPicker/ColumnsPicker.
 import { useColumns, type ColumnOption } from '../../../../../ui/blocks/ColumnsPicker/columns'
 import { sortTerms } from '../../../../../ui/blocks/SearchTable/searchTable'
 import Button from '../../../../../ui/Button/Button.vue'
-import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu from '../../../../../ui/Menu/Menu.vue'
 import type { MenuEntry } from '../../../../../ui/Menu/menu'
@@ -32,6 +31,7 @@ import IssueSigns from './IssueSigns.vue'
 import { useIssueKeys } from './keys'
 import NewRow from './NewRow.vue'
 import { newTitle } from './newHere'
+import NoIssues from './NoIssues.vue'
 import { useOnScreen } from './onScreen'
 import { useIssuesView } from './view'
 
@@ -203,12 +203,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
       <template #cell-reported="{ row }">{{ row.reported ? words.Moment(row.reported) : '' }}</template>
       <template #cell-started="{ row }">{{ row.started ? words.day(row.started) : '' }}</template>
 
-      <template #empty>
-        <EmptyState v-if="view.narrowed" :query="view.search" :filters="view.narrowedBy"><template #action><Button @click="view.clear()">{{ t('ui.clearFilters') }}</Button></template></EmptyState>
-        <EmptyState v-else kind="first-use" :title="view.cycle === null ? t(`projects.board.empty.${view.tab}`) : t('projects.board.empty.cycle', { number: view.cycle })" :description="t(`projects.board.emptyText.${view.cycle === null ? view.tab : 'cycle'}`)">
-          <template v-if="view.cycle !== null" #action><Button variant="primary" @click="view.tab = 'backlog'">{{ t('projects.board.toBacklog') }}</Button></template>
-        </EmptyState>
-      </template>
+      <template #empty><NoIssues /></template>
     </Table>
     <drag.Words />
   </div>

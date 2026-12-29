@@ -2,7 +2,7 @@
 // when. A fictional company; the moment of the seed is Wednesday 10.02.2027, 09:12.
 import type { Cycle, Gate, Person, Phase, Project, Proposal } from '../model'
 
-export const people: Person[] = [
+const company: Omit<Person, 'position'>[] = [
   { id: 'ines', name: 'Ines Kallweit', role: 'Firmware lead', team: 'FW', capacity: 3 },
   { id: 'tomasz', name: 'Tomasz Wieczorek', role: 'Radio firmware', team: 'FW', capacity: 4 },
   { id: 'leyla', name: 'Leyla Aydın', role: 'Firmware', team: 'FW', capacity: 4, away: { from: '2027-02-15', to: '2027-02-19', why: 'Vacation' } },
@@ -16,6 +16,7 @@ export const people: Person[] = [
   { id: 'ruth', name: 'Ruth Zellmer', role: 'Quality and approvals', team: null, capacity: 0 },
   { id: 'anselm', name: 'Anselm Brandt', role: 'Product', team: null, capacity: 0 },
 ]
+export const people: Person[] = company.map((person, position) => ({ ...person, position }))
 
 export const projects: Omit<Project, 'position'>[] = [
   { id: 'fw10', name: 'Firmware 1.0', lead: 'ines', health: 'atRisk', goal: 'A signed release that heats, sleeps and updates without a visit.' },

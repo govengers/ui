@@ -42,6 +42,8 @@ wait()
 type Wish = Omit<Asked, 'kind'>
 /** What was asked for before the application could hear it: the bar shows it, and it is said as soon as somebody listens. */
 const early = shallowRef<Wish>({})
+/** Whoever takes the tour goes on in the application: the keys it speaks of are pressed there. */
+let toTour = false
 function ask(change: Wish, fresh = false): void {
   if (waiting.value) return void (early.value = { ...early.value, ...change })
   if (fresh) wait()
@@ -70,7 +72,7 @@ const sized = ref(width.value !== 'full')
 const chosenWidth = computed({ get: () => width.value, set: (value) => { width.value = value; sized.value = true; address() } })
 const stop = hear<Told>('told', () => frame.value?.contentWindow, (message) => {
   // The first word of a fresh document: whoever pressed nothing since is in the application, its keys work at once.
-  if (waiting.value && [document.body, stage.value].includes(document.activeElement as HTMLElement)) void nextTick(() => frame.value?.contentWindow?.focus())
+  if (waiting.value && (toTour || [document.body, stage.value].includes(document.activeElement as HTMLElement))) void nextTick(() => frame.value?.contentWindow?.focus())
   told.value = message
   waiting.value = failed.value = false
   clearTimeout(patience)
@@ -79,6 +81,8 @@ const stop = hear<Told>('told', () => frame.value?.contentWindow, (message) => {
   address()
   const wish = early.value
   early.value = {}
+  // Asked for before the application stood there, the tour begins in the next document.
+  toTour = wish.story === 'start'
   if (Object.keys(wish).length === 0) return
   const { story: _story, startOver: _startOver, path: _path, tokens: _tokens, ...settings } = wish
   told.value = { ...message, ...settings }
@@ -145,8 +149,9 @@ const options = ref(false)
 const story = computed(() => told.value?.story ?? 'none')
 function toggleStory(): void {
   options.value = false
-  if (story.value === 'running') ask({ story: 'stop' })
-  else ask({ story: 'start' }, true)
+  toTour = story.value !== 'running'
+  if (toTour) ask({ story: 'start' }, true)
+  else ask({ story: 'stop' })
 }
 function startOver(): void {
   options.value = false

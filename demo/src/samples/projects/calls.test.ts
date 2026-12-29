@@ -32,6 +32,18 @@ describe('the answers to what waits in Today', () => {
     expect(waiting(desk)).toEqual(['review', 'report', 'question'])
     expect((await desk.send('decideProposal', 'p1', { accept: true })).refused).toMatchObject({ reason: 'answered' })
   })
+  test('moved to the dates that were asked for, on the timeline, the phase needs no answer any more; taken back it does again', async () => {
+    const desk = openDesk()
+    const asked = () => [waiting(desk).includes('dates'), desk.read('plan').asked.length]
+    expect(asked()).toEqual([true, 1])
+    const elsewhere = await desk.send('movePhase', 'ce-scan', { start: '2027-03-01', end: '2027-03-12' })
+    expect(asked()).toEqual([true, 1])
+    await desk.undo(elsewhere.undo)
+    const { undo } = await desk.send('movePhase', 'ce-scan', { start: '2027-03-01', end: '2027-03-05' })
+    expect(asked()).toEqual([false, 0])
+    await desk.undo(undo)
+    expect(asked()).toEqual([true, 1])
+  })
   test('taking in a report plans it, declining needs a reason and cancels it', async () => {
     const desk = openDesk()
     await desk.send('acceptIssue', 'FW-228', { assignee: 'jonas', estimate: 1, cycle: 30, priority: 'medium' })
