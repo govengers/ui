@@ -34,7 +34,7 @@ test('the offer, the decision and the contingency agree', () => {
   expect(sum(standard)).toBe(standardPrice!)
   const { decision } = state.messages['r8']!
   expect(decision!.amount).toBe(expressPrice!)
-  expect(amounts(decision!.values.at(-1)!.value)[0]).toBe(standardPrice!)
+  expect(amounts(decision!.values.at(-1)!.value).slice(0, 2)).toEqual([standardPrice!, expressPrice! - standardPrice!])
   expect(amounts(text('r5'))).toEqual([contingencyLeft(state, 'harbour-museum'), leftAfter(state, decision!)!])
   expect([contingencyLeft(state, 'harbour-museum'), leftAfter(state, decision!)!]).toEqual([258_463, 74_463])
 })
