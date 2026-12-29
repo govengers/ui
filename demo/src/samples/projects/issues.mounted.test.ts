@@ -42,6 +42,9 @@ describe('the board', () => {
     expect(said(card(root, 'FW-214'))).toContain('In progress for 10 days, waits for HW-88')
     expect(said(card(root, 'HW-88'))).toContain('In progress for 6 days, FW-214 and HW-91 wait for it')
     expect(said(card(root, 'FW-209'))).toContain('Waits for your review')
+    // Its day says more than that it is High.
+    expect(said(card(root, 'HW-88'))).toContain('Due today')
+    expect(said(card(root, 'HW-88'))).not.toContain('High')
     // Most say nothing more than what they are.
     expect(card(root, 'FW-218').querySelector('.ui-board__note')).toBeNull()
   })

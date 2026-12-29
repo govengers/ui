@@ -43,8 +43,8 @@ const factsOf = (issue: Issue): CardFacts => ({
   id: issue.id, note: standingOf(issue), person: issue.assigneeName ?? undefined,
   facts: [
     issue.estimate === null ? undefined : words.days(issue.estimate),
-    // The usual priority says nothing.
-    issue.priority === 'urgent' || issue.priority === 'high' ? { text: t(marks.priority[issue.priority].word), icon: marks.priority[issue.priority].icon, ...(issue.priority === 'urgent' ? { tone: 'danger' as const } : {}) } : undefined,
+    // The usual priority says nothing, and beside its day neither does High.
+    issue.priority === 'urgent' || (issue.priority === 'high' && !issue.signs.includes('due')) ? { text: t(marks.priority[issue.priority].word), icon: marks.priority[issue.priority].icon, ...(issue.priority === 'urgent' ? { tone: 'danger' as const } : {}) } : undefined,
     issue.signs.includes('due') ? { text: t('projects.board.dueFact', { day: words.day(issue.due!) }), tone: 'warning' as const } : undefined,
   ],
 })
