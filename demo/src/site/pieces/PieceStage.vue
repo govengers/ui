@@ -106,6 +106,7 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
         <Button size="sm" variant="ghost" label="Open alone in a new tab" :href="alone" target="_blank"><template #icon><Icon name="external-link" /></template></Button>
       </div>
     </div>
+    <p v-if="speaks && own.german" class="note">What {{ entry.name }} itself says is in German. The words of the example are those of an application, and stay.</p>
     <div class="floor" :data-narrow="width !== 'full' || undefined">
       <iframe ref="frame" class="frame" :src="first" :title="title" :data-ready="ready || undefined" :style="{ width: width === 'full' ? '100%' : `${width}px`, height: `${height}px` }" />
     </div>
@@ -115,6 +116,7 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
 <style scoped>
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-border); }
 .look { width: 8.5rem; }
+.note { padding: var(--ui-space-2) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-border); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .toggles, .end { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
 .end { margin-inline-start: auto; }
 .toggle[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
@@ -130,6 +132,7 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
   .look { flex: 1 1 8rem; }
   .toggles { order: 1; flex: 1 1 100%; flex-wrap: nowrap; min-width: 0; overflow-x: auto; margin-inline-start: calc(-1 * var(--ui-space-2)); }
   /* A little closer, so that all five are there at 390 pixels. */
-  .toggles > * { flex: none; padding-inline: var(--ui-space-2); }
+  .toggles { gap: 0; }
+  .bar .toggles > .toggle { flex: none; padding-inline: var(--ui-space-2); }
 }
 </style>
