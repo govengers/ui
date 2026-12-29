@@ -124,6 +124,22 @@ describe('the other requests', () => {
     expect(get(both, 'runs', 'R-2410').state).toBe('working')
     expect(get(wait(both, 30), 'runs', 'R-2410')).toMatchObject({ state: 'done', results: 27 })
   })
+  test('a no to the last question leaves what the run has done, whichever of the two is answered first', () => {
+    const no = (state: State, at: number): State => run(state, 'decideRequest', { request: 'A-318', answer: 'decline', reason: 'notTheirs' }, opening + at * second).state
+    const yes = wait(run(start, 'decideRequest', { request: 'A-317', answer: 'approve' }).state, 30)
+    const over = get(no(yes, 31), 'runs', 'R-2410')
+    expect(over).toMatchObject({ state: 'done', line: '26 matched and released, the old account stays', results: 26 })
+    expect(over.plan.every((step) => step.state === 'done')).toBe(true)
+    expect(get(wait(run(no(start, 0), 'decideRequest', { request: 'A-317', answer: 'approve' }).state, 30), 'runs', 'R-2410')).toMatchObject({ state: 'done', results: 26 })
+  })
+  test('the trailer that stays holds up no other: the quay hears of all twelve', () => {
+    const { state } = run(start, 'decideRequest', { request: 'A-321', answer: 'decline', reason: 'tooLate' })
+    expect(get(state, 'requests', 'A-321').state).toBe('declined')
+    expect(get(state, 'runs', 'R-2417').state).toBe('working')
+    const over = wait(state, 30)
+    expect(get(over, 'runs', 'R-2417')).toMatchObject({ state: 'done', line: '11 complete, TN 4471 stays on the quay', results: 11 })
+    expect(over.steps.filter((step) => step.run === 'R-2417').at(-1)!.done).toBe('Told the quay that TN 4471 stays here')
+  })
   test('a no needs a reason and ends the run', () => {
     expect(refused(start, 'decideRequest', { request: 'A-320', answer: 'decline' })).toMatchObject({ key: 'agents.refused.reason' })
     const { state } = run(start, 'decideRequest', { request: 'A-320', answer: 'decline', reason: 'later' })

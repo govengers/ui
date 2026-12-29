@@ -315,7 +315,8 @@ describe('refunds and invoices that take another way', () => {
     const stuck = after(60, act(act(start, 'setRefundLine', { request: 'A-322', line: '58213', pay: true }, 0), 'decideRequest', { request: 'A-322', answer: 'approve' }, 0))
     const refusal = stuck.requests.find((request) => request.run === 'R-2418' && request.state === 'pending')!
     const ended = act(stuck, 'decideRequest', { request: refusal.id, answer: 'decline', reason: 'I check the list first' }, 61)
-    expect(get(ended, 'runs', 'R-2418')).toMatchObject({ state: 'declined', results: 6 })
+    // Six are paid, so it is not declined.
+    expect(get(ended, 'runs', 'R-2418')).toMatchObject({ state: 'stopped', line: 'Stopped, the other refunds were not paid', results: 6 })
     expect(costsOf(ended, opening).agents.find(({ agent }) => agent.id === 'refunds')!.results).toBe(68)
   })
 

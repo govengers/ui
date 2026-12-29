@@ -4,7 +4,7 @@ import type { Id, Moment, Request, RequestState, Run, State } from '../model'
 import { plan, wake } from '../play/plan'
 import { invoiced, isPending, openLines, optionOf, still, waitingOf } from '../rules/desk'
 import { kept, sumOf } from '../rules/fares'
-import { lastStep, planTo, turn, you } from '../rules/runs'
+import { finish, lastStep, planTo, turn, you } from '../rules/runs'
 import { find, get, set } from '../rules/tables'
 import { second } from '../rules/time'
 import { count, euros, refunds, titleOf } from '../rules/words'
@@ -74,17 +74,28 @@ const decline: Answering = (state, request, { reason = '' }, at) => {
   const settled = settle(state, request, 'declined', 'decline', at, reason)
   const logged = log(settled, at, `Declined: ${request.short.replace('{n} ', '')}`, { run: request.run })
   if (request.body.kind === 'question' && isHeld(request.body)) return done(countAsked(stopHere(logged, request, at), request, 'declined'), 'declined', { title: request.short })
-  const left = waitingOf(logged, request.run)
-  const letter = logged.cues.find((cue) => cue.run === request.run && cue.given['wait'] !== undefined)
-  const line = request.body.kind === 'question' && request.body.stopped !== undefined ? 'Stopped, the other refunds were not paid' : declinedLine[request.body.kind]
+  const { body, run } = request
+  const said = (next: State): Outcome => done(countAsked(next, request, 'declined'), 'declined', { title: request.short.replace('{n} ', '') })
+  // One trailer stays, the others are to go: the quay loads only what it has heard of.
+  if (body.kind === 'scan') return said(goOn(logged, request, at, `${body.trailer} stays here, tells the quay in 10 seconds`, { doing: 'Reporting to the quay', done: `Told the quay that ${body.trailer} stays here`, step: 'Report to the quay', seconds: 3, line: `${body.fine} complete, ${body.trailer} stays on the quay` }))
+  const left = waitingOf(logged, run)
+  const letter = logged.cues.find((cue) => cue.run === run && cue.given['wait'] !== undefined)
+  // Payments that had stopped at one line: what is paid is paid, the others are not.
+  const isStop = body.kind === 'question' && body.stopped !== undefined
+  const line = isStop ? 'Stopped, the other refunds were not paid' : declinedLine[body.kind]
   // Another question of this run, a yes that is being carried out, or a letter it has written, goes on without this one.
-  const soon = logged.cues.find((cue) => cue.run === request.run && cue.given['soon'] !== undefined)
-  const next = left > 0 ? turn(logged, request.run, 'yours', still(line, left), at) : soon !== undefined ? turn(logged, request.run, 'working', String(soon.given['soon']), at) : letter !== undefined ? turn(logged, request.run, 'waiting', String(letter.given['wait']), at) : turn(logged, request.run, 'declined', line, at)
-  return done(countAsked(next, request, 'declined'), 'declined', { title: request.short.replace('{n} ', '') })
+  const soon = logged.cues.find((cue) => cue.run === run && cue.given['soon'] !== undefined)
+  if (left > 0) return said(turn(logged, run, 'yours', still(line, left), at))
+  if (soon !== undefined) return said(turn(logged, run, 'working', String(soon.given['soon']), at))
+  if (letter !== undefined) return said(turn(logged, run, 'waiting', String(letter.given['wait']), at))
+  if (isStop) return said(turn(logged, run, 'stopped', line, at))
+  // What it has brought before stays, whichever of its questions got the no: only a run that has nothing ends with it.
+  const { results } = get(logged, 'runs', run)
+  return said(results > 0 ? finish(logged, run, `${results} matched and released, ${line.replace('Declined, ', '')}`, at) : turn(logged, run, 'declined', line, at))
 }
-const declinedLine: Record<Request['body']['kind'], string> = {
+const declinedLine: Record<Exclude<Request['body']['kind'], 'scan'>, string> = {
   payments: 'Declined, nothing was paid', difference: 'Declined, the invoice stays open', account: 'Declined, the old account stays', question: 'No answer, the sailing stays as planned',
-  review: 'Declined, nothing was merged', scan: 'No declaration, the trailer stays on the quay', restart: 'Not restarted, it goes on watching server 2', send: 'Declined, nothing was sent',
+  review: 'Declined, nothing was merged', restart: 'Not restarted, it goes on watching server 2', send: 'Declined, nothing was sent',
 }
 
 interface Then {
