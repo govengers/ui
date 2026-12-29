@@ -1,6 +1,8 @@
 // The search over everything: what is found, by which words, and that it leads to where the record
 // stands, in both languages.
 import { expect, test } from 'bun:test'
+import { approveBill } from './commands/bills'
+import { books } from './state/books'
 import { all, key, open, press, type, words } from './testing'
 
 const rows = (): HTMLElement[] => all(document, '.ui-command-palette [role="option"]')
@@ -42,6 +44,30 @@ test('two bills of one supplier are told apart: the one that waits comes first a
   expect(labels().slice(0, 2)).toEqual(['Papierkontor Eider GmbH261254, to check, Cotton board, 12 packs2,191.98', 'Papierkontor Eider GmbH261187, Uncoated 120 g, 18 packs1,504.76'])
   await find('zwieback')
   expect(labels()[0]).toContain('Café Zwieback, overdue')
+})
+
+test('an amount is found without its comma, a second copy says of what, and a pick says how it stands now', async () => {
+  await open('/')
+  await find('2191.98')
+  expect(labels().some((label) => label.includes('Papierkontor Eider GmbH'))).toBe(true)
+  await find('L-20417')
+  expect(labels().filter((label) => label.includes('Farbwerk')).map((label) => label.includes('second copy of L-20417')).sort()).toEqual([false, true])
+  await find('261254')
+  await choose('Papierkontor')
+  approveBill('b11')
+  await find('')
+  expect(labels()[0]).toStartWith('Papierkontor Eider GmbH')
+  expect(labels()[0]).not.toContain('to check')
+})
+
+test('the beginning of a word does not start what changes something, and while the books are read nothing in them is found', async () => {
+  await open('/')
+  await find('ren')
+  await key('Enter')
+  expect(books.connections['bank']!.until).toBe('2026-12-14')
+  await open('/', { show: 'loading' })
+  await find('eider')
+  expect(labels().some((label) => label.includes('Papierkontor'))).toBe(false)
 })
 
 test('what can be done stands there under the words of the buttons, and only when it can be done', async () => {

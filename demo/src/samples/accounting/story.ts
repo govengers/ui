@@ -7,8 +7,10 @@ import { storyTexts } from './messages/story'
 import { sum } from './rules/money'
 import { billGross } from './rules/posting'
 import { vatDueOf } from './rules/vat'
-import { books } from './state/books'
-import { bank, clear, customerOf, figuresOf, openOf, toPlace } from './state/derived'
+import { lowest } from './rules/cash'
+import { books, isFiled } from './state/books'
+import { cashWith } from './state/cash'
+import { bank, clear, customerOf, figuresOf, openOf, paymentOf, toPay, toPlace } from './state/derived'
 
 const month = '2026-11'
 type Key = keyof typeof storyTexts.en
@@ -26,8 +28,7 @@ const say = (key: Key, named: () => Named = () => ({})) => (): string => {
   const values = named()
   return storyTexts[lang()][key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ''))
 }
-/** One thing at a time, or so narrow that the list and what is open need not stand side by side in every look. */
-const phone = (): boolean => matchMedia('(max-width: 42rem)').matches
+/** So narrow that the list and what is open need not stand side by side in every look. */
 const small = (): boolean => matchMedia('(max-width: 75rem)').matches
 const unknown = (): Named => ({ amount: money(books.lines['t29']!.amount), party: books.lines['t29']!.party })
 const at = (selector: string): StoryStep['target'] => ({ selector })
@@ -49,6 +50,12 @@ const restAfter = (id: string): number => {
   return first === undefined ? 0 : openOf(first) - (placed ? 0 : first.amount)
 }
 
+/** What follows from it: the day the tax goes out, and how low the account gets with every bill paid. */
+const end = (): Named => {
+  const low = lowest(cashWith(toPay.value.map(({ row }) => { const { on, amount } = paymentOf(row); return { date: on, of: row.id, amount: -amount } })), 'withInvoices')!
+  return { due: due(), date: date(vatDueOf(month)), low: money(low.withInvoices), day: date(low.date) }
+}
+
 export const story: Story = {
   goal: storyTexts.en.goal,
   steps: [
@@ -66,12 +73,13 @@ export const story: Story = {
     { path: '/?line=t29', target: opened, say: say('answered', () => ({ rest: money(restAfter('t29')) })) },
     { path: '/', target: at('[data-page="bank.lines"] .next a[href*="/vat"]'), say: say('agree', () => ({ statement: money(bank.value.statement) })) },
     { target: at('[data-page="vat.return"] [data-check="bills"] a'), say: say('return', () => ({ due: due() })) },
-    { target: at('[data-page="bills.check"] [data-action="approveBill"]'), say: say('bill', () => ({ gross: money(billGross(bill())), vat: money(bill().vat) })) },
+    // The button approves whatever is open: only while that is the bill the sentence is about.
+    { target: at('[data-page="bills.check"]:has([data-row="b11"][data-current]) [data-action="approveBill"]'), say: say('bill', () => ({ gross: money(billGross(bill())), vat: money(bill().vat) })) },
     { path: `/vat/${month}`, target: at('[data-page="vat.return"] .lead'), look: true, say: say('back', () => ({ vat: money(bill().vat), due: due() })) },
     { target: at('[data-page="vat.return"] [data-check="mine"] input'), say: say('sure') },
     { target: at('[data-page="vat.return"] [data-opens="fileReturn"]'), say: say('file') },
     { target: at('dialog[open] [data-action="fileReturn"]'), say: say('yes') },
     { target: at('[data-page="vat.return"] .receipt'), look: true, say: say('receipt') },
-    { path: '/bills/pay', target: at('[data-page="bills.pay"] .direct'), look: true, say: () => say(phone() ? 'endPhone' : 'end', () => ({ due: due(), date: date(vatDueOf(month)) }))() },
+    { path: '/bills/pay', target: at(`[data-page="bills.pay"] .direct [data-key="vat:${month}"]`), look: true, say: () => say(isFiled(month) ? 'end' : 'endOpen', end)() },
   ],
 }

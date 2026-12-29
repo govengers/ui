@@ -54,7 +54,8 @@ const counts = computed(() => (reading.value === 'loading' ? {} : { bank: toPlac
 
 const searching = ref(false)
 const entries = useEntries()
-const groups = computed(() => searchGroups({ ...words, title: entries.title, t }))
+/** While the books are read there is nothing in them to find, only places to go to. */
+const groups = computed(() => (reading.value === 'loading' ? [] : searchGroups({ ...words, title: entries.title, t })))
 const commands = useCommands()
 const doings = computed((): PaletteCommand[] => {
   const last = history.undoable.value

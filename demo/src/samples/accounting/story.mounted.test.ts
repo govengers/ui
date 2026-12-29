@@ -18,7 +18,7 @@ test('every sentence stands in both languages, names the same figures, and none 
     const figures = (text: string): string[] => [...text.matchAll(/\{\w+\}/g)].map(([each]) => each).sort()
     expect([name, figures(german)]).toEqual([name, figures(english)])
   }
-  // The goal is no step, and the last one has other words on a phone.
+  // The goal is no step, and the end has other words when nothing was filed.
   expect(story.steps).toHaveLength(Object.keys(storyTexts.en).length - 2)
 })
 
@@ -56,8 +56,8 @@ describe('the minute', () => {
       '2,620.31 to pay, and one bill of November is not in it yet. Open it.',
       'This was read from the paper: 2,191.98, of which 349.98 is VAT. Approve it.',
       'Those 349.98 are taken off: 2,270.33 to pay. Each line of the form opens to the entries behind it.',
-      'The question from Ines may stay open, the return says so. This tick only a person can set.',
-      'The 2,270.33 go out by themselves on 10.12.2026, and the chart says what is left until wages are due. The rest is yours to try.',
+      'The question from Ines may stay open: if the answer changes a figure, the return is corrected. The tick says that somebody has looked at the figures.',
+      'The tax office takes the 2,270.33 on 10.12.2026. With every bill paid the account is lowest on 04.01.2027: 2,167.87, if customers pay on time. The rest is yours to try.',
     ])
     expect(books.periods['2026-11']).toMatchObject({ state: 'filed', ticket: 'demo-2026-11-0001' })
     // It ends on the page that shows what follows from it.

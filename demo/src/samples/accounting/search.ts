@@ -5,6 +5,7 @@ import type { PaletteGroup, PaletteResult } from '../../../../ui/blocks/CommandP
 import type { IconName } from '../../../../ui/Icon/icons'
 import { inSentence } from '../../../../ui/format'
 import { fold } from '../../../../ui/listbox'
+import { originalOf } from './commands/bills'
 import { areaIcons, billMarks, invoiceMarks, type Mark } from './marks'
 import { placeOf } from './parts/places'
 import type { useEntries } from './parts/entries'
@@ -16,9 +17,12 @@ import { books } from './state/books'
 import { accountOf, billRows, customerOf, entries, inbox, invoiceRows, openInvoicesOf, supplierOf } from './state/derived'
 import { grossOf, senderOf } from './state/documents'
 
-/** Every typed word occurs somewhere, accents and case aside: "uber" finds "Übersee". */
+/** An amount as people type it: 2191.98 for 2,191.98. */
+const ungrouped = (text: string): string => text.replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1')
+/** Every typed word occurs somewhere, accents, case and the marks between thousands aside: "uber" finds "Übersee". */
 export const holds = (text: string, ...in_: (string | undefined)[]): boolean => {
-  const all = fold(in_.filter(Boolean).join(' '))
+  const said = fold(in_.filter(Boolean).join(' '))
+  const all = `${said} ${ungrouped(said)}`
   return fold(text).split(/\s+/).every((word) => all.includes(word))
 }
 const most = 5
@@ -38,7 +42,7 @@ const kinds: Readonly<Record<string, Kind>> = {
     icon: areaIcons.bills, to: placeOf.bills, all: (q) => linkTo('bills.all', {}, { q }),
     // With the receipts that still lie in the list. Later they are entries.
     find: (text, words) => [
-      ...billRows.value.map(({ row, state }) => ({ document: { kind: 'bill' as const, id: row.id, row }, no: row.no, state })),
+      ...billRows.value.map(({ row, state }) => ({ document: { kind: 'bill' as const, id: row.id, row }, no: originalOf(row) ? words.t('accounting.search.copyOf', { number: row.no }) : row.no, state })),
       ...inbox.value.map((row) => ({ document: { kind: 'receipt' as const, id: row.id, row }, no: undefined, state: 'check' as const })),
     ].sort((a, b) => Number(a.state === 'paid') - Number(b.state === 'paid'))
       .map(({ document, no, state }) => ({ id: document.id, label: senderOf(document), hint: [no, state !== 'paid' && waits(billMarks[state], words), document.row.text].filter(Boolean).join(', '), detail: words.money(grossOf(document)) }))
@@ -81,7 +85,7 @@ const nearest = (text: string, results: readonly PaletteResult[]): PaletteResult
   return [...results.filter(begins), ...results.filter((result) => !begins(result))]
 }
 export const searchGroups = (words: Speech): PaletteGroup[] => Object.entries(kinds).map(([key, { icon, find, all }]) => ({
-  key, icon, label: words.t(`accounting.search.${key}`), all,
+  key, icon, label: words.t(`accounting.search.${key}`), all, now: (id) => find('', words).find((result) => result.id === id),
   search: (_connection, text) => {
     const found = nearest(text, find(text, words))
     return { results: found.slice(0, most), total: found.length }

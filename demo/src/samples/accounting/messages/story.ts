@@ -15,12 +15,12 @@ const en = {
   return: '{due} to pay, and one bill of November is not in it yet. Open it.',
   bill: 'This was read from the paper: {gross}, of which {vat} is VAT. Approve it.',
   back: 'Those {vat} are taken off: {due} to pay. Each line of the form opens to the entries behind it.',
-  sure: 'The question from Ines may stay open, the return says so. This tick only a person can set.',
+  sure: 'The question from Ines may stay open: if the answer changes a figure, the return is corrected. The tick says that somebody has looked at the figures.',
   file: 'File it. This is a sample: nothing leaves your browser.',
   yes: 'It asks once, because nobody can take a filed return back.',
   receipt: 'Filed, with a ticket to prove it. From now on nothing in November can be changed, only reversed.',
-  end: 'The {due} go out by themselves on {date}, and the chart says what is left until wages are due. The rest is yours to try.',
-  endPhone: 'The {due} go out by themselves on {date}. What is left until wages are due stands further up. The rest is yours to try.',
+  end: 'The tax office takes the {due} on {date}. With every bill paid the account is lowest on {day}: {low}, if customers pay on time. The rest is yours to try.',
+  endOpen: 'November is not filed yet. These {due} are what the books say so far, due on {date}. With every bill paid the account is lowest on {day}: {low}, if customers pay on time.',
 }
 
 const de: typeof en = {
@@ -39,12 +39,12 @@ const de: typeof en = {
   return: '{due} sind zu zahlen, und ein Beleg aus dem November fehlt darin noch. Öffne ihn.',
   bill: 'So wurde der Beleg gelesen: {gross}, davon {vat} Umsatzsteuer. Gib ihn frei.',
   back: 'Die {vat} sind abgezogen: {due} sind zu zahlen. Jede Zeile des Vordrucks öffnet die Buchungen dahinter.',
-  sure: 'Die Frage von Ines darf offen bleiben, die Voranmeldung sagt es dazu. Diesen Haken kann nur ein Mensch setzen.',
+  sure: 'Die Frage von Ines darf offen bleiben: Ändert die Antwort eine Zahl, wird die Voranmeldung berichtigt. Der Haken sagt, dass jemand die Zahlen angesehen hat.',
   file: 'Übermittle sie. Das ist ein Beispiel: nichts verlässt deinen Browser.',
   yes: 'Hier wird einmal gefragt, denn eine übermittelte Voranmeldung nimmt niemand zurück.',
   receipt: 'Übermittelt, mit Transferticket. Ab jetzt lässt sich im November nichts mehr ändern, nur noch stornieren.',
-  end: 'Die {due} werden am {date} von selbst abgebucht, und der Verlauf zeigt, was bis zu den Löhnen bleibt. Der Rest gehört dir.',
-  endPhone: 'Die {due} werden am {date} von selbst abgebucht. Was bis zu den Löhnen bleibt, steht weiter oben. Der Rest gehört dir.',
+  end: 'Das Finanzamt bucht die {due} am {date} ab. Sind alle Belege bezahlt, steht das Konto am {day} am tiefsten: {low}, wenn die Kunden pünktlich zahlen. Der Rest gehört dir.',
+  endOpen: 'Der November ist noch nicht übermittelt. Die {due} sind der Stand der Bücher, fällig am {date}. Sind alle Belege bezahlt, steht das Konto am {day} am tiefsten: {low}, wenn die Kunden pünktlich zahlen.',
 }
 
 export const storyTexts = { en, de }

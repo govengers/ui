@@ -9,7 +9,7 @@ const en = {
     open: 'Search',
     placeholder: 'Name, number or amount',
     lines: 'Bank lines', invoices: 'Invoices', bills: 'Bills', customers: 'Customers', suppliers: 'Suppliers', entries: 'Receipts and other entries', accounts: 'Accounts',
-    toPlace: 'to place', draft: 'Draft', owes: '{amount} open',
+    toPlace: 'to place', copyOf: 'second copy of {number}', draft: 'Draft', owes: '{amount} open',
     remind: 'Send reminders', file: 'File the VAT return for {month}',
     /** Other words somebody types for a command. */
     words: { invoice: 'write an invoice, create', upload: 'scan, receipt, bill', remind: 'overdue, letter', pay: 'pay, bills, transfer', file: 'tax, submit' },
@@ -122,7 +122,7 @@ const de: typeof en = {
     open: 'Suchen',
     placeholder: 'Name, Nummer oder Betrag',
     lines: 'Bankumsätze', invoices: 'Rechnungen', bills: 'Belege', customers: 'Kunden', suppliers: 'Lieferanten', entries: 'Kassenbelege und andere Buchungen', accounts: 'Konten',
-    toPlace: 'zuzuordnen', draft: 'Entwurf', owes: '{amount} offen',
+    toPlace: 'zuzuordnen', copyOf: 'zweites Exemplar von {number}', draft: 'Entwurf', owes: '{amount} offen',
     remind: 'Mahnungen senden', file: 'USt-Voranmeldung für {month} übermitteln',
     words: { invoice: 'Rechnung schreiben, anlegen', upload: 'scannen, Kassenbeleg, Eingangsrechnung', remind: 'überfällig, mahnen', pay: 'bezahlen, überweisen', file: 'Steuer, abgeben' },
   },

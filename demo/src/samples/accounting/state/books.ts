@@ -72,7 +72,7 @@ export interface Writer {
   drop(table: Table, id: string): void
 }
 
-interface Step { table: Table; id: string; before: unknown }
+interface Step { table: Table; id: string; before: unknown; /** The language it stood there in. */ told: typeof told }
 
 /** Refuses what is no whole number of cents: an agent may send "500,00". */
 export function mustBeCents(...amounts: number[]): void {
@@ -89,18 +89,19 @@ function set(table: Table, id: string, row: unknown): void {
   if (table === 'entries' && row !== undefined) mustBeMoney(row as Entry)
   if (table === 'entries') for (const entry of [tables.entries[id], row] as (Entry | undefined)[]) if (entry) { mustBeOpen(entry.date); mustNotTravel(entry) }
   if (row === undefined) delete tables[table][id]
-  else tables[table][id] = told(row)
+  else tables[table][id] = row
 }
 
-/** What stands in the books is told in the language of the page (state/language.ts), also what Undo brings back. */
+/** What the sample brings along is told in the language of the page (state/language.ts), also when Undo brings it back into the other one. What a visitor writes stays as it is, whatever the words. */
 let told = (row: unknown): unknown => row
+export const inPageLanguage = <Kind>(row: Kind): Kind => told(row) as Kind
 export function tell(how: (row: unknown) => unknown): void {
   told = how
   for (const name of names) for (const [id, row] of Object.entries(tables[name])) if (told(row) !== row) tables[name][id] = told(row)
 }
 
 function takeBack(steps: Step[]): void {
-  for (let step = steps.pop(); step !== undefined; step = steps.pop()) set(step.table, step.id, step.before)
+  for (let step = steps.pop(); step !== undefined; step = steps.pop()) set(step.table, step.id, step.told === told || step.before === undefined ? step.before : told(step.before))
 }
 
 /** All or nothing: when `run` is refused half way, what it wrote is taken back. */
@@ -109,7 +110,7 @@ export function write(run: (to: Writer) => void): Back {
   const put = (table: Table, id: string, row: unknown): void => {
     const before = tables[table][id]
     set(table, id, row)
-    steps.push({ table, id, before })
+    steps.push({ table, id, before, told })
   }
   try {
     run({

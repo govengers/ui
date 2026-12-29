@@ -1,6 +1,6 @@
 // What can be done with a bill or a slip: check it, send it back, pay it.
 import { accountOf, billState, isBankingDay, notesOn, paymentOf, supplierOf, unpaid } from '../state/derived'
-import { books, freshId, isFiled, mustBeCents, need, Refused, stamp, today, together, write, type Back } from '../state/books'
+import { books, freshId, inPageLanguage, isFiled, mustBeCents, need, Refused, stamp, today, together, write, type Back } from '../state/books'
 import { addDays, daysBetween, monthOf, percentOf } from '../rules/money'
 import { discountFrom, postBill, rateOf } from '../rules/posting'
 import type { Bill, BillField, Receipt } from '../rules/types'
@@ -102,7 +102,7 @@ export function receiveBill(id = freshId('b')): Back {
     stage: 'check', via: 'debit', ...(first ? { duplicateOf: first.id } : {}),
     lines: [{ text: 'Abschlag Strom, Dezember 2026', qty: 1, unit: 'month', price: net }], reading: { from: 'upload', arrived: today() },
   }
-  return write((to) => to.put('bills', bill))
+  return write((to) => to.put('bills', inPageLanguage(bill)))
 }
 
 /** The bank line a slip in the inbox belongs to. */

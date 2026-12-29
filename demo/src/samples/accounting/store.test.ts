@@ -432,6 +432,20 @@ test('the books speak the language of the page, also what is taken back in the o
   expect(texts()).toEqual(['Flyers A6', 'Cotton board, 12 packs', 'Stamps and archive boxes'])
 })
 
+test('what the visitor writes stays, also where the sample has the same words in the other language', () => {
+  speak('de')
+  try {
+    invoices.saveDraft({ ...books.invoices['draft-1']!, lines: [{ ...books.invoices['draft-1']!.lines[0]!, text: 'Flyers A6' }] })
+    expect(books.invoices['draft-1']!.lines[0]!.text).toBe('Flyers A6')
+    invoices.saveDraft({ ...books.invoices['draft-1']!, lines: [] })()
+    expect(books.invoices['draft-1']!.lines[0]!.text).toBe('Flyers A6')
+    bills.receiveBill('new')
+    expect(books.bills['new']!.text).toBe('Strom, Dezember')
+  } finally {
+    speak('en')
+  }
+})
+
 test('every text of the seed has its German', () => {
   const said = [...Object.values(books.invoices).flatMap(({ lines }) => lines), ...Object.values(books.bills), ...Object.values(books.receipts)].map(({ text }) => text)
   expect(said.filter((text) => !(text in inGerman))).toEqual([])

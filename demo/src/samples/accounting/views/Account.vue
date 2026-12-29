@@ -32,6 +32,7 @@ import { useWords } from '../parts/words'
 import { accountsIn, accountSheet, trialBalance, type SheetRow } from '../rules/ledger'
 import { addDays, monthOf, sum } from '../rules/money'
 import { linkTo } from '../routes'
+import { holds } from '../search'
 import { accounts } from '../seed'
 import { books } from '../state/books'
 import { accountOf, entries } from '../state/derived'
@@ -85,7 +86,7 @@ const wanted = computed(() => at.q.trim().toLowerCase())
 /** With a dozen entries the eye is faster than a search. */
 const searchable = computed(() => wanted.value !== '' || sheet.value.rows.length > 12)
 const found = computed(() => sheet.value.rows.filter(({ entry, against, debit, credit }) =>
-  wanted.value === '' || [title(entry), source(entry), ...against.map(account), ...[debit, credit].filter(Boolean).map((amount) => money(amount)), date(entry.date)].join(' ').toLowerCase().includes(wanted.value)))
+  wanted.value === '' || holds(wanted.value, title(entry), source(entry), ...against.map(account), ...[debit, credit].filter(Boolean).map((amount) => money(amount)), date(entry.date))))
 const rows = computed((): Row[] => (loading.value || sheet.value.rows.length === 0 ? [] : [
   ...(wanted.value === '' ? [{ id: 'opening-balance', against: [], balance: sheet.value.opening }] : []),
   ...found.value.map(({ entry, ...row }) => ({ id: entry.id, entry, ...row })),
