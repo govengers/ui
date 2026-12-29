@@ -6,6 +6,8 @@ in one product and a loud workshop screen in the next.
 
 **[See it](https://govengers.github.io/ui/)**: seven sample applications that work, eight looks, every piece with its props and examples.
 
+[![Six of the sample applications, each in its own look: accounting, team chat, an agent fleet, project management, document management, ERP](docs/applications.webp)](https://govengers.github.io/ui/apps)
+
 ## Use it
 
 You need [Bun](https://bun.sh); the copy command itself runs on Node as well. A new project, in an empty folder:
