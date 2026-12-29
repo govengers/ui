@@ -28,7 +28,7 @@ const isFigure = (cell: string): boolean => /^[\u2212-]?\d[\d.,]*$/.test(cell)
         <tbody><tr v-for="row in part.rows" :key="row.id" :data-mark="row.id"><td v-for="(cell, column) in row.cells" :key="column" :class="{ figure: isFigure(cell) }">{{ cell }}</td></tr></tbody>
       </table>
     </div>
-    <component :is="part.heading ? 'h3' : 'p'" v-else lang="en" :data-mark="part.id">{{ part.text }}</component>
+    <component :is="part.heading ? 'h3' : 'p'" v-else lang="en" :data-mark="part.id"><template v-if="part.label"><span class="label">{{ part.label }}</span> {{ part.text.slice(part.label.length + 1) }}</template><template v-else>{{ part.text }}</template></component>
   </template>
 </template>
 
@@ -39,4 +39,7 @@ th, td { padding: var(--ui-space-1) var(--ui-space-3) var(--ui-space-1) 0; borde
 th { color: var(--ui-ink-2); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); vertical-align: bottom; }
 .figure { font-variant-numeric: tabular-nums; text-align: end; }
 :is(th, td):last-child { padding-inline-end: 0; }
+.label { display: block; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+/* Seven columns of a temperature log fit on a phone. */
+@container (max-width: 30rem) { :is(th, td):not(:last-child) { padding-inline-end: var(--ui-space-2); } table { inline-size: 100%; } th { hyphens: auto; } }
 </style>

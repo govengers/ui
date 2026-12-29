@@ -30,6 +30,10 @@ export interface Reasons {
   shareEnded: { title: string }
   endsPast: Record<never, string>
   noEnd: Record<never, string>
+  /** More time is never less. */
+  endsSooner: { day: Day }
+  /** To read only, and there is no page to read. */
+  onlyFile: { document: string }
 }
 export function refuse<Reason extends keyof Reasons>(reason: Reason, about: Reasons[Reason]): never {
   throw new Refusal('conflict', { reason, ...about })

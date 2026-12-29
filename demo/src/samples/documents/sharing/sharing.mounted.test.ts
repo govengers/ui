@@ -21,8 +21,8 @@ describe('the links', () => {
   test('the one that ends first stands on top, and it says how much can be seen', async () => {
     const { root, go } = await openView('/sharing')
     expect(names(root)).toEqual(['Brunnhuber Eiskrem, quality', 'Lohrmann & Sohn', 'Dr. Pauline Hartig, tax adviser', 'Prüfbüro Eckwardt'])
-    // Under each what they see, and what keeps it from others where something does.
-    expect(rows(root).map((each) => text(each.querySelector('.words')))).toEqual(['Brunnhuber Eiskrem, qualityTemperature logs Ostertor, December', 'Lohrmann & SohnLighting plan hall 2', 'Dr. Pauline Hartig, tax adviserAnnual accounts 2025Password, to read only', 'Prüfbüro EckwardtInspection reports Nordhafen, 4 documents'])
+    // Under each what they see, and what keeps it from others where something does, and when it was opened where that has no column.
+    expect(rows(root).map((each) => text(each.querySelector('.words')))).toEqual(['Brunnhuber Eiskrem, qualityTemperature logs Ostertor, DecemberOpened today, 08:12', 'Lohrmann & SohnOffer lighting hall 2, with planNobody has opened it yet', 'Dr. Pauline Hartig, tax adviserAnnual accounts 2025Password, to read onlyOpened 8 Jan, 09:30', 'Prüfbüro EckwardtInspection reports Nordhafen, 4 documentsOpened 17 Dec 2026'])
     // Four are seen at once: neither a field to look for one nor a line that counts them again.
     expect(root.querySelector('input[type="search"], .ui-pagination')).toBeNull()
     expect(text(root.querySelector('.ui-page-header'))).toContain('7 documents can be seen from outside. One link ends tomorrow: Brunnhuber Eiskrem, quality.')
@@ -51,28 +51,55 @@ describe('the links', () => {
     await press(button('What changed', record(root)))
     expect(router.currentRoute.value.fullPath).toBe('/documents/DOC-0412/compare?from=3&to=4')
   })
+  test('more time is never less: it counts from the day the link ends now, and a day before that is refused', async () => {
+    const { root, engine } = await openView('/sharing?item=inspections-nordhafen')
+    await press(button('Give more time', record(root)))
+    await submit('dialog[open] form')
+    expect(engine.context.shown('shares', 'inspections-nordhafen').ends).toBe('2027-03-28')
+    const less = await engine.fetch('/api/v1/calls/extendShareLink?id=inspections-nordhafen', { method: 'POST', body: JSON.stringify({ ends: '2027-02-11' }) })
+    expect(less.ok).toBe(false)
+    expect(engine.context.shown('shares', 'inspections-nordhafen').ends).toBe('2027-03-28')
+  })
   test('more time, from the keyboard', async () => {
     const { root, engine } = await openView('/sharing?item=logs-ostertor')
     await key('l')
     expect(text(dialog())).toContain('More time for Brunnhuber Eiskrem, quality')
     await submit('dialog[open] form')
-    expect(said()).toContain('ends on 11 Feb 2027')
-    expect(engine.context.shown('shares', 'logs-ostertor').ends).toBe('2027-02-11')
+    expect(said()).toContain('ends on 12 Feb 2027')
+    expect(engine.context.shown('shares', 'logs-ostertor').ends).toBe('2027-02-12')
     expect(names(root).indexOf('Brunnhuber Eiskrem, quality')).toBe(2)
   })
-  test('an ended one is shared again: the dialog knows what and for whom, and ends with a new link', async () => {
+  test('an ended one is shared again with what they saw and what was agreed, and ends with a new link', async () => {
     const { root, engine } = await openView('/sharing?tab=ended&item=lease-v3')
+    engine.context.update('shares', 'lease-v3', { password: 'Palette-333', download: false })
+    await key('Shift')
     await press(button('Share again', record(root)))
     expect(text(dialog())).toContain('Share Lease Ostertor cold hall')
     expect(dialog().querySelector<HTMLInputElement>('[name="forWhom"]')!.value).toBe('Kanzlei Osterkamp, lawyer of the landlord')
+    // There is a newer version, still in approval: the one they know is chosen, the other is offered.
+    expect([...dialog().querySelectorAll('.ui-radio-group label')].map(text)).toEqual(['As they saw it, version 3', 'The current one, version 4It is still in approval.'])
     await submit('dialog[open] form')
     const made = engine.context.rows('shares').at(-1)!
-    expect(made).toMatchObject({ active: true, documents: [{ id: 'DOC-0412', version: 4 }], ends: '2027-02-11', password: null })
+    expect(made).toMatchObject({ active: true, documents: [{ id: 'DOC-0412', version: 3 }], ends: '2027-02-11', password: 'Palette-333', download: false })
     expect(text(dialog())).toContain('The link is ready')
     expect(dialog().querySelector<HTMLInputElement>('[name="link"]')!.value).toEndWith(`/s/${made.token}`)
     expect(text(document.activeElement)).toBe('Copy the link')
     await press(button('Done', dialog()))
     expect(text(record(root))).toContain('Nobody has opened it yet')
+  })
+  test('a file without a page cannot be shared to read only, for it could only be saved', async () => {
+    const { engine } = await openView('/sharing')
+    const { id, version } = engine.context.get('documents', 'DOC-0412')
+    engine.context.update('versions', `${id}/${version}`, { paper: null, file: { name: 'lease.docx', type: 'application/msword', url: 'blob:x' } })
+    const share = (download: boolean): Promise<Response> => engine.fetch('/api/v1/calls/createShareLink', { method: 'POST', body: JSON.stringify({ documents: [id], forWhom: 'Osterkamp', ends: '2027-02-11', download }) })
+    expect((await share(false)).ok).toBe(false)
+    expect((await share(true)).ok).toBe(true)
+  })
+  test('nothing was ever shared: one sentence and one way, no empty table', async () => {
+    const { root } = await openView('/sharing', { show: 'empty' })
+    expect(root.querySelector('table, [role="tablist"], .ui-tabs')).toBeNull()
+    expect(text(root)).toContain('Nobody outside can see our papers')
+    expect([...root.querySelectorAll('main button')].filter((each) => text(each) === 'New link')).toHaveLength(1)
   })
 })
 
@@ -115,7 +142,8 @@ describe('the page behind a link', () => {
   })
   test('several documents: one lies open, the address knows which', async () => {
     const { root, router, engine } = await openView('/s/m8tgh4r2qxv7ep')
-    expect(engine.context.shown('shares', 'inspections-nordhafen').visits.at(-1)).toMatchObject({ pages: 4 })
+    // That it was opened is all there is to say: not by whom, and not what they read.
+    expect(Object.keys(engine.context.shown('shares', 'inspections-nordhafen').visits.at(-1)!)).toEqual(['at'])
     await press([...root.querySelectorAll<HTMLElement>('nav button')].find((each) => text(each).includes('Pump separator S1')))
     expect(router.currentRoute.value.query['document']).toBeTruthy()
     expect(text(root.querySelector('nav [aria-current]'))).toContain('Pump separator S1')
@@ -169,7 +197,21 @@ describe('a link that was made in another tab', () => {
     other.postMessage({ opened: 'new-link' })
     await moment()
     expect(engine.context.shown('shares', 'new')).toMatchObject({ opened: 1 })
-    expect(engine.context.rows('notifications').at(-1)!.title).toBe('Lohrmann & Sohn opened Plan for the electrician')
+    expect(engine.context.rows('notifications').at(-1)!.title).toBe('The link for Lohrmann & Sohn was opened')
+    other.close()
+  })
+  test('ends there when it is ended here', async () => {
+    alone(false)
+    const { engine, root } = await openView('/sharing?item=logs-ostertor')
+    const { token } = engine.context.get('shares', 'logs-ostertor')
+    const [other, heard] = [new Channel('aktenried'), [] as { share?: { revokedAt: string | null } }[]]
+    other.onmessage = ({ data }) => void heard.push(data)
+    other.postMessage({ ask: token })
+    await moment()
+    expect(heard.at(-1)!.share!.revokedAt).toBeNull()
+    await press(button('End now', record(root)))
+    await moment()
+    expect(heard.at(-1)!.share!.revokedAt).not.toBeNull()
     other.close()
   })
   test('is asked for by the page behind it', async () => {

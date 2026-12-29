@@ -13,7 +13,7 @@ import type { Note, Version } from '../model/types'
 
 /** Where on the page a note is put, and at which block. */
 type NotePlace = Pick<Note, 'page' | 'x' | 'y' | 'block'>
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   title: string
   version?: (Pick<Version, 'id' | 'paper' | 'size'> & { file?: Version['file'] | null }) | undefined
   marks?: readonly PageMark[] | undefined
@@ -30,7 +30,9 @@ const props = defineProps<{
   /** The block they were found in. */
   from?: string | undefined
   thumbnails?: 'auto' | 'menu' | undefined
-}>()
+  /** Whoever reads it may have the file, too: not behind a link that is to read only. */
+  keep?: boolean | undefined
+}>(), { keep: true })
 const placing = defineModel<boolean>('placing', { default: false })
 const query = defineModel<string>('query', { default: '' })
 const page = defineModel<number>('page', { default: 1 })
@@ -74,7 +76,7 @@ function place({ page, x, y }: { page: number; x: number; y: number }): void {
   </div>
   <PageViewer
     v-else ref="viewer" v-model:placing="placing" v-model:query="query" v-model:page="page" v-model:as-text="asText" :title="t('documents.parts.pages', { title })" :doc="version?.id" :pages="loading ? 1 : pages" :marks="marks" :link="link" :main="main" :loading="loading" :found="found" :from="from" :thumbnails="thumbnails"
-    :searchable="sheets.length > 0 && !unread && !slim" :file="file ? { name: file.name, type: file.type, size: version!.size, href: file.url } : undefined" @mark="(id) => emit('mark', id)" @place="place"
+    :searchable="sheets.length > 0 && !unread && !slim" :file="file ? { name: file.name, type: file.type, size: version!.size, ...(keep ? { href: file.url } : {}) } : undefined" @mark="(id) => emit('mark', id)" @place="place"
   >
     <template v-if="slots.start" #start><slot name="start" /></template>
     <template v-if="slots.lead" #lead><slot name="lead" /></template>

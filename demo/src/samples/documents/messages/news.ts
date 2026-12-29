@@ -6,13 +6,13 @@ type Texts = Record<NewsKind, { title: string; body?: string }>
 export const news = {
   en: {
     approved: { title: '{by} approved {title}', body: '{said}' },
-    opened: { title: '{by} opened {title}' },
+    opened: { title: 'The link for {by} was opened', body: '{title}' },
     overdue: { title: '{title} is overdue', body: 'It waits for {person}.' },
     found: { title: 'New in “{search}”', body: '{title}' },
   } satisfies Texts as Texts,
   de: {
     approved: { title: '{by} hat {title} freigegeben', body: '{said}' },
-    opened: { title: '{by} hat {title} geöffnet' },
+    opened: { title: 'Der Link für {by} wurde geöffnet', body: '{title}' },
     overdue: { title: '{title} ist überfällig', body: 'Wartet auf {person}.' },
     found: { title: 'Neu in „{search}“', body: '{title}' },
   } satisfies Texts as Texts,

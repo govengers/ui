@@ -24,7 +24,7 @@ const { form, busy, error } = useSubmit(async () => {
   <form v-bind="form" class="door">
     <h1>{{ t('documents.sharing.guest.locked', { person, company }) }}</h1>
     <div ref="field">
-      <Field :label="t('documents.sharing.guest.password')" :error="wrong === 0 ? undefined : wrong < 3 ? t('documents.sharing.guest.wrong') : t('documents.sharing.guest.wrongAgain', { person })" required>
+      <Field :label="t('documents.sharing.guest.password')" :hint="t('documents.sharing.guest.ask', { person })" :error="wrong === 0 ? undefined : wrong < 3 ? t('documents.sharing.guest.wrong') : t('documents.sharing.guest.wrongAgain', { person })" required>
         <Input v-model="password" type="password" name="password" autocomplete="off" autofocus />
       </Field>
     </div>

@@ -23,6 +23,8 @@ export const refused = {
     shareEnded: 'The link to {title} has ended.',
     endsPast: 'The day has to lie in the future.',
     noEnd: 'A link needs a day on which it ends.',
+    endsSooner: 'It is open until {day} already. More time ends after that.',
+    onlyFile: '{document} has no page here, only its file: whoever is to read it has to be able to save it.',
   } satisfies Sentences,
   de: {
     decided: '{document} ist schon entschieden.',
@@ -43,5 +45,7 @@ export const refused = {
     shareEnded: 'Der Link zu {title} ist abgelaufen.',
     endsPast: 'Der Tag muss in der Zukunft liegen.',
     noEnd: 'Ein Link braucht einen Tag, an dem er endet.',
+    endsSooner: 'Er gilt schon bis {day}. Mehr Zeit endet danach.',
+    onlyFile: '{document} hat hier keine Seite, nur die Datei: Wer es lesen soll, muss es speichern dürfen.',
   } satisfies Sentences,
 }

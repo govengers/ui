@@ -31,7 +31,7 @@ test('the bell speaks the language of whoever reads it', async () => {
   const { engine } = await openView('/desk', { locale: 'de' })
   const [approved, opened, overdue] = ['notification-1', 'notification-2', 'notification-3'].map((id) => engine.context.shown('notifications', id))
   expect(approved).toMatchObject({ title: 'Henrik Aldag hat Lease Ostertor cold hall freigegeben', body: 'Roof work only with our consent, that is in now.' })
-  expect(opened).toMatchObject({ title: 'Brunnhuber Eiskrem hat Temperature logs Ostertor, December geöffnet', body: null })
+  expect(opened).toMatchObject({ title: 'Der Link für Brunnhuber Eiskrem wurde geöffnet', body: 'Temperature logs Ostertor, December' })
   expect(overdue).toMatchObject({ title: 'Storage agreement 2027 (Delwick) ist überfällig', body: 'Wartet auf Henrik Aldag.' })
 })
 

@@ -34,7 +34,7 @@ const facts = computed((): Description[] => {
     ...(note ? [fact('note', note)] : []),
   ]
 })
-const visits = computed(() => props.share.visits.map(({ at, pages }) => ({ id: at, at, what: t('documents.sharing.looked', { n: pages }, pages) })))
+const visits = computed(() => props.share.visits.map(({ at }) => ({ id: at, at, what: t('documents.sharing.looked') })))
 const old = computed(() => props.share.outdated)
 </script>
 
@@ -62,6 +62,7 @@ const old = computed(() => props.share.outdated)
       <h3>{{ t('documents.sharing.visits') }}</h3>
       <Activity v-if="visits.length > 0" :entries="visits" order="newest" :limit="5" :label="t('documents.sharing.visits')" />
       <p v-else>{{ t('documents.sharing.noVisits') }}</p>
+      <p v-if="visits.length > 0" class="unknown">{{ t('documents.sharing.unknown') }}</p>
     </section>
   </div>
 </template>
@@ -76,4 +77,5 @@ ul { display: grid; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: n
 a { display: block; padding-block: var(--ui-space-2); border-radius: var(--ui-radius-control); color: inherit; text-decoration: none; }
 @media (hover: hover) { a:hover { text-decoration: underline; } }
 p { margin: 0; color: var(--ui-ink-2); }
+.unknown { margin-block-start: var(--ui-space-3); font-size: var(--ui-text-sm); }
 </style>

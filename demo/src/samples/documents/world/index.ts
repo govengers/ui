@@ -48,7 +48,7 @@ export const archive = worldOf<Tables, Shown>().define({
     context.after(lohrmannOpens, () => {
       const plan = context.rows('shares').find(({ id }) => id === 'lighting-hall-2')
       if (plan?.active !== true || plan.opened > 0) return
-      context.update('shares', plan.id, { visits: [{ at: context.now(), pages: 1 }] })
+      context.update('shares', plan.id, { visits: [{ at: context.now() }] })
       tell(context, { by: { name: plan.forWhom, kind: 'company' }, what: 'opened', about: { title: plan.title }, route: `/sharing?item=${plan.id}` })
     })
     const renewal = context.tables.routes.find(({ document }) => context.tables.documents.find(({ id }) => id === document)?.title === 'Insurance renewal 2027')

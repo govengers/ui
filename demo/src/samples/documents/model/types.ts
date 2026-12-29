@@ -171,7 +171,8 @@ export interface Share {
   download: boolean
   note: string
   revokedAt: Moment | null
-  visits: { at: Moment; pages: number }[]
+  /** When it was opened; by whom nobody can know. */
+  visits: { at: Moment }[]
 }
 
 export interface SavedSearch {

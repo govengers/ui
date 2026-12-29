@@ -49,7 +49,7 @@ export function historyOf({ tables }: Context, document: DocumentRow): HistoryEn
   }
   for (const share of tables.shares.filter(({ documents }) => documents.some((shared) => shared.id === id))) {
     entries.push({ id: `${share.id}-shared`, at: share.at, by: name(share.by), what: 'shared', to: share.forWhom })
-    for (const [index, visit] of share.visits.entries()) entries.push({ id: `${share.id}-${index}`, at: visit.at, by: share.forWhom, what: 'opened' })
+    for (const [index, visit] of share.visits.entries()) entries.push({ id: `${share.id}-${index}`, at: visit.at, by: '', what: 'opened', to: share.forWhom })
   }
   const kept = tables.activity.filter((each) => each.document === id)
   if (document.hold !== null && !kept.some(({ what, at }) => what === 'held' && at === document.hold!.at)) entries.push({ id: `${id}-held`, at: document.hold.at, by: name(document.hold.by), what: 'held', said: document.hold.reason })

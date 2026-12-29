@@ -1,10 +1,11 @@
 // Whoever makes a link tries it: pasted into another tab it has to open. That tab begins with an archive
 // of its own, as on the first moment, so it asks the tabs of this browser what they know of the link, and
 // tells them that it was opened. With a real server there is nothing of this.
-import { onScopeDispose, ref, type Ref } from 'vue'
+import { onScopeDispose, ref, watch, type Ref } from 'vue'
+import { useLiveList } from '@/api/vue'
 import { useSample } from '../../sample'
 import type { DocumentRow, Share, Tables, Version } from '../model/types'
-import type { Shown } from '../world'
+import { live, type Shown } from '../world'
 import { visit } from '../world/calls/sharing'
 import { tell } from '../world/news'
 
@@ -25,19 +26,26 @@ function open(hear: (told: Told) => void): (told: Told) => void {
 export function answerOtherTabs(): void {
   const { context } = useSample<Tables, Shown>().engine
   const { tables } = context
+  /** The links that lie open in another tab. */
+  const elsewhere = new Set<string>()
+  function answer(asked: string): void {
+    const share = tables.shares.find(({ token }) => token === asked)
+    if (share === undefined) return
+    elsewhere.add(asked)
+    const shared = (id: string): boolean => share.documents.some((each) => each.id === id)
+    say({ share, documents: tables.documents.filter(({ id }) => shared(id)), versions: tables.versions.filter(({ document }) => shared(document)) })
+  }
   const say = open((told) => {
-    if ('ask' in told) {
-      const share = tables.shares.find(({ token }) => token === told.ask)
-      if (share === undefined) return
-      const shared = (id: string): boolean => share.documents.some((each) => each.id === id)
-      say({ share, documents: tables.documents.filter(({ id }) => shared(id)), versions: tables.versions.filter(({ document }) => shared(document)) })
-    } else if ('opened' in told) {
+    if ('ask' in told) answer(told.ask)
+    else if ('opened' in told) {
       const share = tables.shares.find(({ token }) => token === told.opened)
       if (share === undefined) return
       visit(context, share.id)
       tell(context, { by: { name: share.forWhom, kind: 'company' }, what: 'opened', about: { title: share.title }, route: `/sharing?item=${share.id}` })
     }
   })
+  // One that ends, or lasts longer, does so where it lies open, too.
+  watch(useLiveList(live.shares, { limit: 100 }).items, () => { for (const token of elsewhere) answer(token) })
 }
 
 /** The page of somebody outside: `asked` is true once the other tabs had their time to answer. */
@@ -48,7 +56,7 @@ export function askOtherTabs(token: string): { asked: Ref<boolean>; opened: () =
     for (const row of rows) context.update(table, row.id, row as never) ?? context.insert(table, row as never)
   }
   const say = open((told) => {
-    if (!('share' in told) || told.share.token !== token || asked.value) return
+    if (!('share' in told) || told.share.token !== token) return
     put('documents', told.documents)
     put('versions', told.versions)
     put('shares', [told.share])

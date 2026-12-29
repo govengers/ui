@@ -48,19 +48,25 @@ const subtitle = computed(() => {
   if (documents === 0) return undefined
   return [t('documents.sharing.seen', { n: documents }, documents), next && soon(next.ends) ? t('documents.sharing.soon', { who: next.forWhom, day: words.value.near(next.ends) }) : ''].filter(Boolean).join(' ')
 })
+/** One of them ends so soon that what can be done about it stands beside the day. */
+const pressing = computed(() => head.data.value?.next != null && soon(head.data.value.next.ends))
+/** Nothing was ever shared: there is nothing to choose between and nothing in a table. */
+const never = computed(() => head.data.value?.active === 0 && head.data.value.ended === 0)
 const filter = computed(() => ({ where: { and: [{ field: 'active', op: 'eq', value: kind.value === 'active' }] } }) as never)
 const columns = computed((): TableColumn[] => {
   const label = (key: string): string => t(`documents.sharing.column.${key}`)
   return [
     { key: 'forWhom', label: label('who') },
-    { key: 'lastOpened', label: label('last'), width: '10rem', sortable: 'desc', kind: 'date', from: 50 },
-    kind.value === 'active' ? { key: 'ends', label: label('ends'), width: '7.5rem', sortable: true, kind: 'date', phone: 'figure' } : { key: 'endedOn', label: label('ended'), width: '9rem', sortable: 'desc', kind: 'date', phone: 'figure' },
+    { key: 'lastOpened', label: label('last'), width: '10rem', sortable: 'desc', kind: 'date', from: 40 },
+    kind.value === 'active' ? { key: 'ends', label: label('ends'), width: pressing.value ? '15rem' : '7.5rem', sortable: true, kind: 'date', phone: 'figure' } : { key: 'endedOn', label: label('ended'), width: '9rem', sortable: 'desc', kind: 'date', phone: 'figure' },
   ]
 })
 /** A handful is seen at once: the search comes with more than that, or with an address that has one. */
 const many = computed(() => (head.data.value?.active ?? 0) + (head.data.value?.ended ?? 0) > 12 || route.query['search'] !== undefined)
 /** After a week the day is enough. */
-const looked = (at: string): string => (daysBetween(dayOf(at), dayOf(now.value.getTime())) > 6 ? words.value.until(dayOf(at)) : words.value.when(at))
+const looked = (at: string): string => (daysBetween(dayOf(at), dayOf(now.value.getTime())) > 6 ? words.value.near(dayOf(at)) : words.value.since(at))
+/** The same as a line, where the column has no room. */
+const seen = ({ lastOpened }: ShownShare): string => (lastOpened === null ? t('documents.sharing.noVisits') : t('documents.sharing.seenLast', { when: looked(lastOpened) }))
 /** What keeps it from the rest of the world; a link that anybody may open and save says nothing. */
 const guard = ({ password, download }: ShownShare): string | undefined => (password !== null || !download ? t(`documents.sharing.guard.${password === null ? 'read' : download ? 'password' : 'both'}`) : undefined)
 const defaultSort = computed(() => (kind.value === 'active' ? { key: 'ends', direction: 'asc' as const } : { key: 'endedOn', direction: 'desc' as const }))
@@ -101,7 +107,7 @@ function menuOf(share: ShownShare): MenuItem[] {
     { label: t('documents.sharing.act.end'), icon: 'ban', action: 'revokeShareLink', danger: true, run: () => void acts.end(share) },
   ]
 }
-const actions = computed<PageAction[]>(() => [{ label: t('documents.sharing.new'), icon: 'plus', primary: true, run: () => make() }])
+const actions = computed<PageAction[]>(() => (never.value ? [] : [{ label: t('documents.sharing.new'), icon: 'plus', primary: true, run: () => make() }]))
 useShortcuts(() => t('documents.sharing.title'), () => [
   { keys: 'v', label: t('documents.sharing.keys.see'), run: () => void router.push(acts.previewOf(current.value!)), when: open.value !== null && current.value?.active === true },
   { keys: 'l', label: t('documents.sharing.keys.extend'), run: () => extend(current.value!), when: open.value !== null && current.value?.active === true },
@@ -112,21 +118,22 @@ useShortcuts(() => t('documents.sharing.title'), () => [
 <template>
   <Page data-page="sharing">
     <PageHeader :title="t('documents.sharing.title')" :subtitle="subtitle" :loading="head.loading.value && 'subtitle'" :actions="actions">
-      <template #tabs><Tabs :items="tabs" :model-value="kind" :label="t('documents.sharing.title')" /></template>
+      <template v-if="!never" #tabs><Tabs :items="tabs" :model-value="kind" :label="t('documents.sharing.title')" /></template>
     </PageHeader>
 
-    <DetailDrawer v-model="open" :walk="list?.walk" :item="current" :target="live['shares.item']" :title="(row) => row.forWhom" :gone="t('documents.sharing.gone')" sync-query>
+    <EmptyState v-if="never" kind="first-use" :title="t('documents.sharing.empty')" :description="t('documents.sharing.emptyText')"><template #action><Button variant="primary" @click="make()"><template #icon><Icon name="plus" /></template>{{ t('documents.sharing.new') }}</Button></template></EmptyState>
+    <DetailDrawer v-else v-model="open" :walk="list?.walk" :item="current" :target="live['shares.item']" :title="(row) => row.forWhom" :gone="t('documents.sharing.gone')" sync-query>
       <template #list>
         <SearchTable :key="kind" ref="list" v-model:open="open" :target="live.shares" :filter="filter" :columns="columns" row-key="id" :default-sort="defaultSort" :row-actions="menuOf"
           :searchable="many" :search-label="t('documents.sharing.search')" :caption="t('documents.sharing.title')" :noun="(n) => t('documents.sharing.noun', n)" :known-total="head.data.value?.[kind]" sync-query>
           <template #cell-forWhom="{ row }">
-            <DocumentCell large :pile="row.items.length > 1" :page="row.items[0]?.page" :title="row.forWhom" :note="row.items.length > 1 ? t('documents.sharing.several', { title: row.title, n: row.items.length }) : row.title"><span v-if="guard(row)" class="guard"><Icon name="lock" size="sm" />{{ guard(row) }}</span></DocumentCell>
+            <DocumentCell large :pile="row.items.length > 1" :page="row.items[0]?.page" :title="row.forWhom" :note="row.items.length > 1 ? t('documents.sharing.several', { title: row.title, n: row.items.length }) : row.title"><span v-if="guard(row)" class="guard"><Icon name="lock" size="sm" />{{ guard(row) }}</span><span v-if="row.active" class="seen">{{ seen(row) }}</span></DocumentCell>
           </template>
           <template #cell-lastOpened="{ row }">
-            <template v-if="row.lastOpened"><time :datetime="row.lastOpened" :title="words.when(row.lastOpened)">{{ looked(row.lastOpened) }}</time><span v-if="row.opened > 1" class="times">{{ t('documents.sharing.times', { n: row.opened }, row.opened) }}</span></template>
+            <template v-if="row.lastOpened"><time :datetime="row.lastOpened" :title="words.when(row.lastOpened)">{{ words.capital(looked(row.lastOpened)) }}</time><span v-if="row.opened > 1" class="times">{{ t('documents.sharing.times', { n: row.opened }, row.opened) }}</span></template>
             <span v-else class="never">{{ t('documents.sharing.never') }}</span>
           </template>
-          <template #cell-ends="{ row }"><span :class="{ soon: soon(row.ends) }">{{ words.until(row.ends) }}</span></template>
+          <template #cell-ends="{ row }"><span class="ends"><span :class="{ soon: soon(row.ends) }">{{ words.until(row.ends) }}</span><Button v-if="soon(row.ends)" class="more" size="sm" data-action="extendShareLink" @click.stop="extend(row)">{{ t('documents.sharing.act.extend') }}</Button></span></template>
           <template #cell-endedOn="{ row }">{{ words.until(row.endedOn!) }}<span v-if="row.revokedAt" class="times">{{ t('documents.sharing.revoked') }}</span></template>
           <template #empty="{ search, clear }">
             <EmptyState v-if="search" kind="filtered" :query="search"><template #action><Button @click="clear">{{ t('ui.clearSearch') }}</Button></template></EmptyState>
@@ -147,7 +154,7 @@ useShortcuts(() => t('documents.sharing.title'), () => [
       </template>
     </DetailDrawer>
 
-    <ShareDialog v-model="making" :documents="again?.items.map(({ id, title }) => ({ id, title }))" :who="again?.forWhom" @shared="made = $event" />
+    <ShareDialog v-model="making" :documents="again?.items.map(({ id, title }) => ({ id, title }))" :like="again" @shared="made = $event" />
     <ExtendDialog v-if="longer" v-model="extending" :share="longer" />
   </Page>
 </template>
@@ -155,6 +162,12 @@ useShortcuts(() => t('documents.sharing.title'), () => [
 <style scoped>
 .times, .never { color: var(--ui-ink-2); }
 .times { display: block; font-size: var(--ui-text-sm); }
+/* On a phone the open link has the Button. */
+.ends { display: flex; align-items: center; gap: var(--ui-space-3); }
+@container (max-width: 39.99rem) { .more { display: none; } }
+/* What the column says stands under the name where there is no room for a column. */
+.seen { color: var(--ui-ink-2); font-weight: 400; font-size: var(--ui-text-sm); white-space: normal; }
+@container (min-width: 40rem) { .seen { display: none; } }
 /* Far from the one that gives more. */
 .end { margin-inline-end: auto; }
 .soon { color: var(--ui-warning-ink); font-weight: var(--ui-weight-medium); }

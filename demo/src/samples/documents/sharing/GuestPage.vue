@@ -31,7 +31,8 @@ const connection = useLiveConnection()
 const isPreview = useRoute().query['preview'] === 'yes'
 const door = useLive(live.door, () => ({ token: props.token }))
 /** The server answers this only to somebody of the house. */
-const own = isPreview ? useLive(live.preview, () => ({ token: props.token })).data : ref(null)
+const preview = isPreview ? useLive(live.preview, () => ({ token: props.token })) : undefined
+const own = computed(() => preview?.data.value ?? null)
 const { asked, opened: tellOpened } = isPreview ? { asked: ref(true), opened: () => undefined } : askOtherTabs(props.token)
 const opened = ref<SharedContent>()
 const failure = ref<unknown>()
@@ -48,14 +49,24 @@ async function enter(password: string | null): Promise<boolean> {
   return true
 }
 // Without a password it opens by itself.
-watch(() => (asked.value ? door.data.value : undefined), (found) => {
+function openAlone(): void {
+  const found = asked.value ? door.data.value : undefined
   if (isPreview || opened.value !== undefined || found?.state !== 'open' || found.password) return
+  failure.value = undefined
   enter(null).catch((reason: unknown) => { failure.value = reason })
-}, { immediate: true })
+}
+watch([asked, door.data], openAlone, { immediate: true })
+const broken = computed(() => door.error.value ?? preview?.error.value ?? failure.value)
+/** Whatever did not answer is asked again. */
+function retry(): void {
+  if (door.error.value) door.retry()
+  else if (preview?.error.value) preview.retry()
+  else openAlone()
+}
 
 const state = computed(() => {
   const found = door.data.value
-  if (door.error.value || failure.value) return 'failed'
+  if (broken.value) return 'failed'
   if (found === undefined || !asked.value) return 'loading'
   if (found.state !== 'open') return found.state
   if (isPreview) return own.value ? 'open' : 'loading'
@@ -83,7 +94,7 @@ const facts = computed(() => ({ person: '', company: company.name, day: '', ...(
         <template #action><Button :href="`mailto:${company.email}`">{{ t('documents.sharing.guest.write', { company: company.short }) }}</Button></template>
       </EmptyState>
       <EmptyState v-else-if="state === 'unknown'" page kind="not-found" :title="t('documents.sharing.guest.unknown')" :description="t('documents.sharing.guest.unknownText')" />
-      <EmptyState v-else page kind="failed" :description="errorText(door.error.value ?? failure, t)"><template #action><Button @click="door.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
+      <EmptyState v-else page kind="failed" :description="errorText(broken, t)"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     </Page>
   </AppShell>
 </template>

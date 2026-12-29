@@ -2,7 +2,7 @@
 import { anything, count, flag, nonEmpty, nullable, oneOf, optional, text } from '../../../../fake/rules'
 import type { SearchClause } from '../../model/types'
 import { mayOpen } from '../../model/folders'
-import { sheetsOf } from '../../papers'
+import { hasPage } from '../../papers'
 import type { ShownNotification } from '../news'
 import { refuse } from '../refuse'
 import { contentOf, today, type Context, type SharedContent } from '../shown'
@@ -11,18 +11,17 @@ import { aDay, call, ids } from './shared'
 const letters = 'abcdefghjkmnpqrstuvwxyz23456789'
 const token = (context: Context): string => Array.from({ length: 14 }, () => letters[Math.floor(context.random() * letters.length)]).join('')
 
-/** Somebody outside sees what is behind the link, and it is counted. */
+/** Somebody outside opens the link, and that is counted: who it was and what they read, the archive does not know. */
 export function visit(context: Context, id: string): SharedContent {
   const content = contentOf(context, id)
-  const pages = content.documents.reduce((sum, { paper }) => sum + (paper === null ? 1 : sheetsOf(paper).length), 0)
-  context.update('shares', id, { visits: [...context.get('shares', id).visits, { at: context.now(), pages }] })
+  context.update('shares', id, { visits: [...context.get('shares', id).visits, { at: context.now() }] })
   return content
 }
 
 export const sharingCalls = {
   createShareLink: call({
-    body: { documents: ids, /** Of one document an older one; without it they see the current one. */ version: optional(count), title: optional(nonEmpty), forWhom: nonEmpty, ends: nullable(aDay), password: optional(nullable(nonEmpty)), download: optional(flag), note: optional(text) },
-    run(context, _: Record<never, string>, { documents, version: wanted, title, forWhom, ends, password = null, download = true, note = '' }) {
+    body: { documents: ids, /** Of one document an older one; without it they see the current one. */ version: optional(count), like: optional(nonEmpty), title: optional(nonEmpty), forWhom: nonEmpty, ends: nullable(aDay), password: optional(nullable(nonEmpty)), download: optional(flag), note: optional(text) },
+    run(context, _: Record<never, string>, { documents, version: wanted, like, title, forWhom, ends, password = null, download = true, note = '' }) {
       // Without an end only the management may share.
       if (ends === null) refuse('noEnd', {})
       if (ends! < today(context)) refuse('endsPast', {})
@@ -30,7 +29,13 @@ export const sharingCalls = {
       for (const { folder } of rows) if (!mayOpen(context.tables.folders, folder, context.user)) refuse('locked', { folder: context.get('folders', folder!).name })
       const [only] = rows
       if (wanted !== undefined && rows.length === 1) context.get('versions', `${only!.id}/${wanted}`)
-      return context.insert('shares', { id: context.id(), token: token(context), title: title ?? rows[0]!.title, documents: rows.map(({ id, version }) => ({ id, version: rows.length === 1 ? wanted ?? version : version })), forWhom: forWhom.trim(), by: context.user, at: context.now(), ends: ends!, password, download, note, revokedAt: null, visits: [] })
+      // `like`: a link that ended is made once more, with what they saw then.
+      const before = like === undefined ? [] : context.get('shares', like).documents
+      const shared = rows.map(({ id, version }) => before.find((each) => each.id === id) ?? { id, version: rows.length === 1 ? wanted ?? version : version })
+      // To read only is a promise: a file without a page here can only be saved.
+      const file = download ? undefined : shared.find(({ id, version }) => { const row = context.tables.versions.find((each) => each.id === `${id}/${version}`); return row !== undefined && !hasPage(row) })
+      if (file) refuse('onlyFile', { document: context.get('documents', file.id).title })
+      return context.insert('shares', { id: context.id(), token: token(context), title: title ?? rows[0]!.title, documents: shared, forWhom: forWhom.trim(), by: context.user, at: context.now(), ends: ends!, password, download, note, revokedAt: null, visits: [] })
     },
   }),
   extendShareLink: call({
@@ -39,6 +44,7 @@ export const sharingCalls = {
       const share = context.get('shares', id)
       if (share.revokedAt !== null) refuse('shareEnded', { title: share.title })
       if (ends < today(context)) refuse('endsPast', {})
+      if (ends <= share.ends) refuse('endsSooner', { day: share.ends })
       return context.update('shares', id, { ends })!
     },
   }),

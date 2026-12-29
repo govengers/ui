@@ -2,7 +2,7 @@
 // The pages behind a link. One document fills the screen under its name; of several one chooses, from a
 // list beside them where there is room, else from a field. Who may keep a copy prints or saves the open one
 // from the tools above its pages, where every reader has it, and the name keeps its line on a phone.
-import { computed, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -32,9 +32,23 @@ const choose = (id: Id): void => void router.replace({ query: { ...route.query, 
 const several = computed(() => props.content.documents.length > 1)
 const options = computed(() => props.content.documents.map(({ id, title }) => ({ value: id, label: title })))
 
-function save(): void {
+const nth = computed(() => t('documents.sharing.guest.nth', { at: props.content.documents.findIndex(({ id }) => id === document.value?.id) + 1, of: props.content.documents.length }))
+
+/** A page of paper on a phone is too small to be read: there it begins as text, and the page is one press away. */
+const asText = ref(false)
+const stop = watch(width, () => {
+  asText.value = iconOnly.value
+  stop()
+})
+
+/** What goes on paper is the page, also for whoever reads it as text. */
+async function save(): Promise<void> {
   const file = document.value?.file
-  if (!file) return window.print()
+  if (!file) {
+    asText.value = false
+    await nextTick()
+    return window.print()
+  }
   const link = window.document.createElement('a')
   link.href = file.url
   link.download = file.name
@@ -51,9 +65,9 @@ function save(): void {
         <nav v-if="room !== 'narrow'" :aria-label="t('documents.sharing.guest.documents')">
           <button v-for="each in content.documents" :key="each.id" type="button" :aria-current="each.id === document?.id || undefined" @click="choose(each.id)"><DocumentCell :page="{ paper: each.paper, file: each.file, state: 'filed' }" :title="each.title" /></button>
         </nav>
-        <Select v-else :model-value="document?.id ?? null" name="document" :options="options" :aria-label="t('documents.sharing.guest.documents')" @update:model-value="choose(String($event))" />
+        <div v-else class="which"><Select :model-value="document?.id ?? null" name="document" :options="options" :aria-label="t('documents.sharing.guest.documents')" @update:model-value="choose(String($event))" /><span>{{ nth }}</span></div>
       </template>
-      <DocumentPages v-if="document" class="pages" :title="document.title" :version="document" :main="content.download">
+      <DocumentPages v-if="document" v-model:as-text="asText" class="pages" :keep="content.download" :title="document.title" :version="document" :main="content.download">
         <template v-if="content.download" #tools>
           <Button size="sm" variant="ghost" :label="iconOnly ? t('documents.sharing.guest.save') : undefined" @click="save"><template #icon><Icon name="download" /></template><template v-if="!iconOnly">{{ t('documents.sharing.guest.save') }}</template></Button>
         </template>
@@ -67,6 +81,7 @@ function save(): void {
 .read { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--ui-space-3); min-block-size: 0; }
 .read:not(:has(> :nth-child(2))) { grid-template-rows: minmax(0, 1fr); }
 .read:has(nav) { grid-template: minmax(0, 1fr) / clamp(14rem, 26%, 18rem) minmax(0, 1fr); gap: var(--ui-space-6); }
+.which { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-3); color: var(--ui-ink-2); }
 nav { display: grid; align-content: start; gap: var(--ui-space-1); overflow: auto; }
 nav button { min-block-size: var(--ui-touch-floor); padding: var(--ui-space-3); border: 0; border-radius: var(--ui-radius-control); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 nav button[aria-current] { background: var(--ui-selected); }
