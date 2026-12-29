@@ -63,8 +63,9 @@ const commentary = computed(() => isOpen('dev'))
 
 ```ts
 // vite.config.ts: the desk that takes a recording into the project
-import { commentaryDesk } from './scripts/commentary/vite'
+import { commentaryDesk } from './scripts/commentary/vite.ts'
 export default defineConfig({ plugins: [vue(), commentaryDesk()] })
+// tsconfig.json, where a project was not made by `copy.ts start`: "allowImportingTsExtensions": true
 // package.json: "commentary": "bun scripts/commentary/run.ts"
 ```
 

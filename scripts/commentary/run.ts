@@ -7,8 +7,8 @@
 //                                      the background is called when somebody has spoken
 import { existsSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { writeDown } from './desk'
-import { all, folderName, unpack, type Kept } from './save'
+import { writeDown } from './desk.ts'
+import { all, folderName, unpack, type Kept } from './save.ts'
 
 const root = process.cwd()
 const [what] = process.argv.slice(2)

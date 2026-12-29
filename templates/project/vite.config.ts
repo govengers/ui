@@ -6,7 +6,7 @@
 import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
-import { commentaryDesk } from './scripts/commentary/vite'
+import { commentaryDesk } from './scripts/commentary/vite.ts'
 
 const backend = process.env['BACKEND_URL'] ?? 'http://localhost:8080'
 

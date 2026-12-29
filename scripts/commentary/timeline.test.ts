@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import type { Happened, Recording, Target } from '../../ui/blocks/Commentary/types'
-import { sentences, timeline } from './timeline'
-import type { Word } from './transcribe'
+import type { Happened, Recording, Target } from '../../ui/blocks/Commentary/types.ts'
+import { sentences, timeline } from './timeline.ts'
+import type { Word } from './transcribe.ts'
 
 const words = (text: string, from: number, each = 300): Word[] => text.split(' ').map((word, at) => ({ word, at: from + at * each, until: from + at * each + 250 }))
 const target = (name: string, more: Partial<Target> = {}): Target => ({ role: 'button', name, path: 'button', box: [10, 20, 100, 40], ...more })

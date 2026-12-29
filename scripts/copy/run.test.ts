@@ -85,15 +85,18 @@ describe('copy', () => {
     }
   })
 
-  test('both shapes take feedback and have the page to work through it, switched in one place', async () => {
+  test('both shapes take feedback, have the page to work through it, and a microphone for who builds them, switched in one place', async () => {
     for (const flags of [[], ['--livewire']]) {
       const { copy, read, has } = project()
       expect((await copy('start', 'ledger', ...flags)).code).toBe(0)
-      for (const path of ['src/pages/Feedback/Feedback.vue', 'src/pages/Feedback/useNewReports.ts', 'src/ui/blocks/FeedbackCapture/FeedbackCapture.vue']) expect(has(path), path).toBe(true)
+      for (const path of ['src/pages/Feedback/Feedback.vue', 'src/pages/Feedback/useNewReports.ts', 'src/ui/blocks/FeedbackCapture/FeedbackCapture.vue', 'src/ui/blocks/Commentary/Commentary.vue', 'scripts/commentary/vite.ts', 'docs/ui/workbooks/work-through-feedback/CONTEXT.md']) expect(has(path), path).toBe(true)
       expect(read('src/feedback.ts')).toMatch(/^ {2}users: true,$/m)
+      expect(read('src/feedback.ts')).toMatch(/^ {2}commentary: 'dev',$/m)
       expect(read('src/router.ts')).toMatch(/\.\.\.\(feedback\.users \? \[\{\s+path: '\/feedback'/)
       expect(read('src/App.vue')).toContain('<FeedbackCapture v-if="feedback.users"')
-      expect(read('src/main.ts')).toContain('if (feedback.users) installFeedbackBuffer()')
+      expect(read('src/App.vue')).toMatch(/speaks = .*isOpen\(feedback\.commentary/)
+      expect(read('src/main.ts')).toContain('if (feedback.users || isOpen(feedback.commentary, true)) installFeedbackBuffer()')
+      expect(read('vite.config.ts')).toContain('commentaryDesk()')
       // With a sign-in only administrators get there and see the way.
       expect(read('src/router.ts').includes("role: 'admin'")).toBe(flags.length > 0)
       expect(has('src/mock/feedback.ts')).toBe(flags.length === 0)

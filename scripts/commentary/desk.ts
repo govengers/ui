@@ -1,9 +1,9 @@
 // From a folder with a recording to one an agent can read: words, then `commentary.md`.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { recordingIn } from './save'
-import { serviceOf, transcribe, type Transcript } from './transcribe'
-import { timeline } from './timeline'
+import { recordingIn } from './save.ts'
+import { serviceOf, transcribe, type Transcript } from './transcribe.ts'
+import { timeline } from './timeline.ts'
 
 export interface Written { /** What was said, as one text. */ text?: string; /** What kept it from being written down. */ why?: 'no-key' | string }
 

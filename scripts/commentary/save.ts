@@ -2,7 +2,7 @@
 // a file of its own: a voice never gets into a commit.
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Parcel, Recording } from '../../ui/blocks/Commentary/types'
+import type { Parcel, Recording } from '../../ui/blocks/Commentary/types.ts'
 
 export const folderName = '.feedback'
 /** What may be written: the names the page gives, and nothing that leads elsewhere. */

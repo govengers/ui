@@ -3,8 +3,8 @@
 // `plugins: [vue(), commentaryDesk()]`; the card has the whole of it.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
-import { writeDown } from './desk'
-import { allowed, folderName, write } from './save'
+import { writeDown } from './desk.ts'
+import { allowed, folderName, write } from './save.ts'
 
 const address = '__commentary/'
 /** One file at most: an hour of speech has fifteen megabytes. */
