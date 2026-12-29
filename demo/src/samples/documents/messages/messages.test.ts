@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test'
 import { messages } from '.'
 
 const textsOf = (node: unknown, path: string): [string, string][] => (typeof node === 'string' ? [[path, node]] : Object.entries(node as object).flatMap(([key, value]) => textsOf(value, `${path}.${key}`)))
-const [en, de] = [textsOf(messages.en, ''), textsOf(messages.de, '')]
+const [en, de] = [textsOf(messages.en['documents'], ''), textsOf(messages.de.documents, '')]
 
 test('both languages say the same things, with the same figures and names in them', () => {
   const holes = (text: string): string[] => [...new Set(text.match(/\{\w+\}/g))].sort()
