@@ -3,12 +3,12 @@
 // from the month before, and every month of the year beside it, where a bar chooses its month.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { kindOf } from '../../../../../../ui/blocks/PeriodPicker/period'
+import { daysOf, kindOf } from '../../../../../../ui/blocks/PeriodPicker/period'
 import Chart from '../../../../../../ui/Chart/Chart.vue'
 import Figure from '../../../../../../ui/Figure/Figure.vue'
 import { firstMonth, runningMonth } from '../../parts/period'
 import { useWords } from '../../parts/words'
-import { addMonths } from '../../rules/money'
+import { addMonths, monthOf } from '../../rules/money'
 import { monthsOf } from '../../rules/result'
 
 const props = defineProps<{
@@ -36,8 +36,8 @@ const before = computed(() => addMonths(props.period, -1))
 /** A month that is still running is held against nothing. */
 const compare = computed(() => (!single.value || running.value || before.value < firstMonth() ? undefined : { value: props.of(before.value), label: t('accounting.reports.than', { month: nameOf(before.value) }) }))
 
-/** Those that have ended, and the running one only while it is looked at: half a month beside whole ones says something wrong. */
-const months = computed(() => monthsOf(props.period.slice(0, 4), runningMonth()).filter((month) => month >= firstMonth() && (running.value || month < runningMonth())))
+/** Those that have ended, and the running one only while it is in the figure: half a month beside whole ones says something wrong. */
+const months = computed(() => monthsOf(props.period.slice(0, 4), runningMonth()).filter((month) => month >= firstMonth() && (month < runningMonth() || month <= monthOf(daysOf(props.period).to))))
 const categories = computed(() => months.value.map((month) => ({ key: month, label: month === runningMonth() ? t('accounting.reports.soFar', { month: monthYear(month) }) : monthYear(month), short: monthShort(month) })))
 const series = computed(() => [{ key: 'months', label: t('accounting.reports.amount'), values: props.loading ? [] : months.value.map(props.of) }])
 /** Over a bar whole euros are enough; to the cent it stands in the table. */
@@ -52,7 +52,7 @@ const rounded = (value: number): string => euros(Math.round(value / 100) * 100)
         <slot v-if="!loading" />
       </div>
       <Chart
-        v-if="!plain" class="bars" type="bar" size="sm" values :label="chart" :by="t('accounting.reports.month')" :categories="categories" :series="series" :format="rounded"
+        v-if="!plain" class="bars" type="bar" size="sm" values :label="chart" :by="t('accounting.reports.month')" :categories="categories" :series="series" :format="money" :tick-format="rounded"
         :picked="single ? period : null" :loading="loading" @update:picked="$event && emit('month', $event)"
       />
     </div>

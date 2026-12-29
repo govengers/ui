@@ -130,10 +130,19 @@ test('the result of November, before and after, and the year', () => {
   expect(resultChange(all, '2026-11')).toEqual({ result: 149142, change: -266735, driver: { no: '3425', change: -318000 } })
 })
 
+// The difference stood there, and both sums of the account were too small.
+test('an entry on both sides of one account counts on both', () => {
+  const entry = { id: 'both', date: '2026-11-20', text: 'Moved', source: 'correction' as const, of: '', postings: [{ no: '4930', amount: 10000 }, { no: '4910', amount: 2000 }, { no: '4930', amount: -3000 }, { no: '1200', amount: -9000 }] }
+  expect(accountSheet([entry], '4930', '2026-11')).toMatchObject({ debit: 10000, credit: 3000, closing: 7000, rows: [{ against: ['1200'], debit: 10000, credit: 3000 }] })
+  expect(accountSheet([entry], '1200', '2026-11').rows[0]!.against).toEqual(['4930', '4910'])
+  const trial = trialBalance([entry], '2026-11')
+  expect(trial.map(({ debit }) => debit).reduce((a, b) => a + b)).toBe(trial.map(({ credit }) => credit).reduce((a, b) => a + b))
+})
+
 test('an account sheet runs from the old balance to the new one', () => {
   const sheet = accountSheet(withBill, '3400', '2026-11')
   expect([sheet.opening, sheet.debit, sheet.credit, sheet.closing]).toEqual([2255000, 349250, 0, 2604250])
-  expect(sheet.rows.map(({ balance, against }) => [balance, against])).toEqual([[2381450, '1600'], [2420050, '1600'], [2604250, '1600']])
+  expect(sheet.rows.map(({ balance, against }) => [balance, against])).toEqual([[2381450, ['1600']], [2420050, ['1600']], [2604250, ['1600']]])
   const trial = trialBalance(withBill, '2026-11')
   expect(sum(trial.map((row) => row.debit))).toBe(sum(trial.map((row) => row.credit)))
   expect(lastDayOf('2026-02')).toBe('2026-02-28')

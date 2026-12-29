@@ -19,7 +19,6 @@ import { firstMonth, runningMonth, useBookPeriod, usePeriodMarks, workingMonth }
 import ReadFailed from '../parts/ReadFailed.vue'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
-import { books } from '../state/books'
 import { reading } from '../state/start'
 import AccountsView from './reports/AccountsView.vue'
 import ResultView from './reports/ResultView.vue'
@@ -37,7 +36,7 @@ const tabs = computed(() => (['reports', 'reports.accounts'] as const).map((valu
 })))
 
 const picker = useTemplateRef('picker')
-const view = useTemplateRef<{ save: () => void; choice?: ColumnChoice }>('view')
+const view = useTemplateRef<{ save: () => void; /** There is nothing to take along. */ nothing: boolean; choice?: ColumnChoice; absent?: readonly string[] }>('view')
 /** On a phone the table has one column of figures. */
 const wide = useMedia('(min-width: 40rem)')
 useShortcuts(() => t('accounting.reports.title'), () => [
@@ -48,10 +47,10 @@ useShortcuts(() => t('accounting.reports.title'), () => [
 
 <template>
   <Page :data-page="tab === 'reports' ? 'reports.result' : 'reports.accounts'" :data-title="`${t(tab === 'reports' ? 'accounting.title.reports' : 'accounting.title.accounts')}, ${labelOf(period, t, locale)}`">
-    <PageHeader :title="t('accounting.reports.title')" :actions="known ? [{ label: t('accounting.reports.export'), icon: 'download', disabled: reading === 'loading' || Object.keys(books.entries).length === 0, run: () => view?.save() }] : []">
+    <PageHeader :title="t('accounting.reports.title')" :actions="known ? [{ label: t('accounting.reports.export'), icon: 'download', disabled: reading === 'loading' || view?.nothing, run: () => view?.save() }] : []">
       <template #actions>
         <PeriodPicker ref="picker" :model-value="period" :kinds="kinds" :marks="marks" :min="firstMonth()" :max="runningMonth()" :label="t('accounting.reports.picker')" @update:model-value="go($event)" />
-        <ColumnsPicker v-if="view?.choice && wide" :choice="view.choice" />
+        <ColumnsPicker v-if="view?.choice && wide" :choice="view.choice" :absent="view.absent" />
       </template>
       <template #tabs><Tabs :items="tabs" :model-value="tab" /></template>
     </PageHeader>

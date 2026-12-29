@@ -1,7 +1,7 @@
 // Profit and loss, the accounts and the sheet of one: that every figure leads to the entries behind it,
 // that a month never looks finished before it is, and that what was taken back stays readable. Every
 // figure comes from the specification, not from the page.
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { hearAboutLine, placeLine } from './commands/bank'
 import { askAboutLine } from './commands/questions'
@@ -10,7 +10,9 @@ import { reverseEntry } from './commands/entries'
 import { fileReturn } from './commands/vat'
 import { splitOfR3 } from './seed'
 import { books } from './state/books'
-import { all, button, key, open, press, type, words } from './testing'
+import { all, button, downloads, key, open, press, type, words } from './testing'
+
+afterEach(() => mock.restore())
 
 const cells = (row: Element | undefined): string[] => all(row ?? document.createElement('tr'), 'th, td').map(words)
 const row = (root: ParentNode, name: string): HTMLElement => all(root, 'tbody tr').find((each) => words(each).includes(name))!
@@ -30,7 +32,8 @@ describe('profit and loss', () => {
     expect(words(root.querySelector('.months'))).toContain('3,458.93')
     expect(words(root.querySelector('.months'))).toContain('699.84 less than in October')
     expect(words(root.querySelector('.driver'))).toBe('3425 Paper from the EU cost 3,180.00 more')
-    expect(words(root.querySelector('.ui-banner'))).toContain('5 bank lines and 1 bill of November are missing here')
+    expect(words(root.querySelector('.ui-banner'))).toContain('November is not complete: 5 bank lines and 1 bill of 1,842.00 net are missing here')
+    expect(['Place the lines', 'Check the bill'].map((name) => button(root, name).getAttribute('href'))).toEqual(['/', '/bills?id=b11'])
     await november()
     expect(words(root.querySelector('.months'))).toContain('1,491.42')
     expect(foot(root)).toContain('\u22122,667.35')
@@ -85,6 +88,16 @@ describe('profit and loss', () => {
     }
   })
 
+  test('a figure of 0.00 leads to its own month, too, and the first month of a year is not said twice', async () => {
+    const { root, go } = await open('/reports?open=Materials')
+    const [, october, november_] = all(row(root, '3425'), 'a').map((each) => [words(each), each.getAttribute('href')])
+    expect(october).toEqual(['0.00', '/reports/accounts/3425?period=2026-10'])
+    expect(november_![1]).toBe('/reports/accounts/3425?period=2026-11')
+
+    await go('/reports?period=2026-01')
+    expect(all(root, '.ui-table thead th').map(words).filter(Boolean)).toEqual(['Details', 'Account', 'January'])
+  })
+
   test('half a month is held against nothing', async () => {
     const { root } = await open('/reports?period=2026-12')
     expect(words(root.querySelector('.months'))).toContain('Result in December so far')
@@ -110,11 +123,23 @@ describe('the accounts', () => {
     const [, , debit, credit] = foot(root)
     expect(debit).toBe('109,514.68')
     expect(credit).toBe(debit!)
-    expect(cells(row(root, '1200'))).toEqual(['1200 Bank', '18,642.90Dr', '25,246.79', '23,961.39', '19,928.30Dr'])
+    expect(cells(row(root, '1200'))).toEqual(['1200 Bank Debit 25,246.79, credit 23,961.39', '18,642.90Dr', '25,246.79', '23,961.39', '19,928.30Dr'])
     await type(root.querySelector<HTMLInputElement>('[name="q"]')!, 'eu')
     expect(router.currentRoute.value.query['q']).toBe('eu')
-    expect(all(root, 'tbody tr[data-key]').map((each) => cells(each)[0])).toEqual(['1574 Input VAT, EU purchases 19 %', '1774 Output VAT, EU purchases 19 %', '3425 Paper from the EU', '8125 Deliveries to EU businesses'])
+    expect(all(root, 'tbody tr[data-key]').map((each) => each.dataset['key'])).toEqual(['1574', '1774', '3425', '8125'])
     expect(root.querySelector('tfoot tr')).toBeNull()
+  })
+
+  test('a search finds an account with nothing on it, too, whatever class is closed, and nothing found is nothing to export', async () => {
+    const { root } = await open('/reports/accounts?period=2026-12')
+    expect(row(root, '1742')).toBeUndefined()
+    const search = root.querySelector<HTMLInputElement>('[name="q"]')!
+    await type(search, '1742')
+    expect(cells(row(root, '1742')).slice(-4)).toEqual(['0.00', '0.00', '0.00', '0.00'])
+    expect(root.querySelector('[data-group-head], .ui-table__group')).toBeNull()
+    expect(button(root, 'Export').hasAttribute('disabled')).toBe(false)
+    await type(search, 'zeppelin')
+    expect(button(root, 'Export').hasAttribute('disabled')).toBe(true)
   })
 
   test('says where single entries begin', async () => {
@@ -149,6 +174,31 @@ describe('the sheet of an account', () => {
     await press(button(root, 'Clear search'))
     expect(router.currentRoute.value.query['q']).toBeUndefined()
     expect(all(root, '.account tbody tr').length).toBe(22)
+  })
+
+  test('of a search exactly what was found is exported', async () => {
+    const files = downloads()
+    const { root } = await open('/reports/accounts/1200?q=siebenfaden')
+    await press(button(root, 'Export'))
+    const lines = (await files.texts[0]!.text()).trim().split('\r\n')
+    expect(lines).toHaveLength(4)
+    expect(lines.at(-1)).toBe(',November 2026,,,5479.95,0.00,')
+  })
+
+  test('a year with the running month in its figure has it among its bars', async () => {
+    const { root, go } = await open('/reports/accounts/3400?period=2026')
+    expect(all(root, '.bars button').map(words).at(-1)).toContain('December 2026 so far')
+    await go('/reports/accounts/3400?period=2026-Q3')
+    expect(all(root, '.bars button').map(words).at(-1)).toContain('November 2026')
+  })
+
+  test('a link to an entry of another month opens that month, one of another account opens the sheet alone', async () => {
+    const { router, go } = await open('/reports/accounts/3400?entry=e-r3')
+    expect(router.currentRoute.value.query['entry']).toBeUndefined()
+    expect(document.querySelector('.entry-detail')).toBeNull()
+    await go('/reports/accounts/4930?period=2026-12&entry=e-r3')
+    expect(router.currentRoute.value.query['period']).toBe('2026-11')
+    expect(words(document.querySelector('.entry-detail'))).toContain('Which part of the 89.25 is boxes?')
   })
 
   test('an entry opens beside it, and what is taken back stays with its reversal', async () => {

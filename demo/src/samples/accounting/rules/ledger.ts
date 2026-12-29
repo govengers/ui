@@ -36,8 +36,8 @@ export const byDate = (a: Entry, b: Entry): number => a.date.localeCompare(b.dat
 
 export interface SheetRow {
   entry: Entry
-  /** The account on the other side, the largest when there are several. */
-  against: string
+  /** The accounts on the other side, the largest first. */
+  against: string[]
   debit: number
   credit: number
   balance: number
@@ -60,19 +60,21 @@ export function accountSheet(entries: readonly Entry[], no: string, period: stri
   const opening = sum(entries.filter((entry) => entry.date < from).flatMap((entry) => entry.postings.filter((posting) => posting.no === no).map((posting) => posting.amount)))
   let balance = opening
   const rows = entries.filter((entry) => entry.date >= from && entry.date <= to).sort(byDate).flatMap((entry) => {
-    const amount = sum(entry.postings.filter((posting) => posting.no === no).map((posting) => posting.amount))
-    if (!entry.postings.some((posting) => posting.no === no)) return []
-    balance += amount
-    return [{ entry, against: otherSide(entry, no, amount), debit: Math.max(amount, 0), credit: Math.max(-amount, 0), balance }]
+    const mine = entry.postings.filter((posting) => posting.no === no).map((posting) => posting.amount)
+    if (mine.length === 0) return []
+    // An entry can stand on both sides of one account: both sums are what was booked, never the difference.
+    const [debit, credit] = [sum(mine.map((amount) => Math.max(amount, 0))), sum(mine.map((amount) => Math.max(-amount, 0)))]
+    balance += debit - credit
+    return [{ entry, against: otherSide(entry, no, debit - credit), debit, credit, balance }]
   })
   return { no, period, opening, rows, debit: sum(rows.map((row) => row.debit)), credit: sum(rows.map((row) => row.credit)), closing: balance }
 }
 
-function otherSide(entry: Entry, no: string, amount: number): string {
+function otherSide(entry: Entry, no: string, amount: number): string[] {
   // A total holds a whole month: nothing in it stands against anything else.
-  if (entry.total) return ''
+  if (entry.total) return []
   const others = entry.postings.filter((posting) => posting.no !== no && Math.sign(posting.amount) !== Math.sign(amount))
-  return others.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount))[0]?.no ?? ''
+  return [...new Set(others.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount)).map((posting) => posting.no))]
 }
 
 export interface TrialRow { no: string; opening: number; debit: number; credit: number; closing: number }

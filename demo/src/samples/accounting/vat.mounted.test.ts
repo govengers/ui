@@ -1,6 +1,6 @@
 // The VAT return as a visitor uses it: the question settled in the entry, the return on its way, what is
 // final after it, and the corrected one. Every figure comes from the specification, not from the page.
-import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { wait } from '../../fake/clock'
 import { findAction } from '../../../../ui/agent/registry'
@@ -12,7 +12,7 @@ import { reverseEntry } from './commands/entries'
 import { correctReturn, fileReturn } from './commands/vat'
 import { splitOfR3 } from './seed'
 import { books } from './state/books'
-import { all, button, key, open, press, type, words } from './testing'
+import { all, button, downloads, key, open, press, type, words } from './testing'
 
 const figure = (root: ParentNode): string => words(root.querySelector('.lead .ui-figure__value') ?? root.querySelector('.lead'))
 const line = (root: ParentNode, name: string): HTMLElement => all(root, '[data-kind="line"], [data-kind="sum"]').find((row) => words(row).includes(name))!
@@ -26,13 +26,6 @@ function november(): void {
   approveBill('b11')
 }
 
-/** What the page hands the browser to save, in place of saving it. */
-function downloads(): { names: string[]; texts: Blob[] } {
-  const taken = { names: [] as string[], texts: [] as Blob[] }
-  spyOn(URL, 'createObjectURL').mockImplementation((file) => { taken.texts.push(file as Blob); return 'blob:it' })
-  spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { taken.names.push(this.download) })
-  return taken
-}
 afterEach(() => mock.restore())
 
 describe('before it goes out', () => {

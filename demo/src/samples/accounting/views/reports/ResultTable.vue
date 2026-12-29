@@ -11,6 +11,7 @@ import { linkTo } from '../../routes'
 import { monthOfColumn, type FigureKey, type Row } from './result'
 
 const props = defineProps<{ month: string; columns: TableColumn[]; rows: Row[]; sums: Row; /** The account that moved the month most. */ driver?: string | undefined; loading: boolean }>()
+defineEmits<{ /** What there is no room for now. */ absent: [keys: string[]] }>()
 /** The keys of the open groups. */
 const opened = defineModel<TableKey[]>('opened', { required: true })
 const { t } = useI18n()
@@ -25,7 +26,7 @@ const written = (key: FigureKey, value: number | undefined): string =>
 /** The sheet of an account in the month of the column. */
 const sheet = (row: Row, key: FigureKey) => {
   const month = monthOfColumn(key, props.month)
-  return row.no && month && row.figures[key] ? linkTo('reports.account', { no: row.no }, { period: month }) : undefined
+  return row.no && month && row.figures[key] !== undefined ? linkTo('reports.account', { no: row.no }, { period: month }) : undefined
 }
 function press({ key, no }: Row): void {
   if (no) void router.push(linkTo('reports.account', { no }, { period: props.month }))
@@ -36,7 +37,7 @@ function press({ key, no }: Row): void {
 <template>
   <Table
     v-model:opened="opened" class="result" :columns="columns" :rows="rows" row-key="key" one-stop :children="(row) => row.children" :loading="loading" :loading-rows="9" :caption="t('accounting.reports.caption', { month: monthYear(month) })"
-    :row-attrs="({ no }) => ({ 'data-group': no ? undefined : '', 'data-driver': no && no === driver ? '' : undefined })" @row-click="press"
+    :row-attrs="({ no }) => ({ 'data-group': no ? undefined : '', 'data-driver': no && no === driver ? '' : undefined })" @row-click="press" @absent="$emit('absent', $event)"
   >
     <template v-for="key in figures" :key="key" #[`cell-${key}`]="{ row }">
       <component :is="sheet(row, key) ? RouterLink : 'span'" :to="sheet(row, key)" class="amount" :data-now="key === 'month' || undefined" :data-change="key === 'change' || undefined" :data-none="row.figures[key] === 0 || undefined">{{ written(key, row.figures[key]) }}</component>

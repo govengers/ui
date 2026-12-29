@@ -1,5 +1,5 @@
 // What the tests of the views share: reading words off the page, and pressing like a person does.
-import { expect } from 'bun:test'
+import { expect, spyOn } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 
@@ -7,6 +7,14 @@ export const open = (path = '/', options: Parameters<typeof openSample>[2] = {})
 export const words = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 export const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
 export const button = (root: ParentNode, name: string): HTMLElement => all(root, 'button, a').find((each) => words(each) === name || each.getAttribute('aria-label') === name)!
+
+/** What a page hands the browser to save, in place of saving it. The test restores the mocks. */
+export function downloads(): { names: string[]; texts: Blob[] } {
+  const taken = { names: [] as string[], texts: [] as Blob[] }
+  spyOn(URL, 'createObjectURL').mockImplementation((file) => { taken.texts.push(file as Blob); return 'blob:it' })
+  spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { taken.names.push(this.download) })
+  return taken
+}
 
 /** A press gives the focus, as in a browser. Vue drops an event of the millisecond its listener was attached in. */
 export async function press(element: HTMLElement | null | undefined): Promise<void> {

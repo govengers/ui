@@ -1,7 +1,7 @@
 // The rows of the books. A row is never changed in place: a command puts a new one in its place
 // (state/books.ts), so every one of them can be taken back.
 import type * as seed from '../seed'
-import type { Customer } from '../seed'
+import type { Customer, Tax } from '../seed'
 
 export type { Account, Customer, PaperLine, Tax } from '../seed'
 export type Person = 'nele' | 'jonas' | 'ines'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Did we earn anything, and if not, what was it? What a month left, what moved it most, how the months
 // went, and below it the accounts beside each other, every figure with the way to its entries.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Banner from '../../../../../../ui/Banner/Banner.vue'
@@ -12,10 +12,12 @@ import Button from '../../../../../../ui/Button/Button.vue'
 import { csvOf, downloadText } from '../../parts/csv'
 import { firstMonth, runningMonth } from '../../parts/period'
 import { useWords } from '../../parts/words'
-import { addMonths } from '../../rules/money'
+import { placeOf } from '../../parts/places'
+import { addMonths, sum } from '../../rules/money'
 import { resultChange, resultOf } from '../../rules/result'
 import { linkTo } from '../../routes'
 import { missingIn, result } from '../../state/derived'
+import { uncheckedIn } from '../vat/checks'
 import { reading } from '../../state/start'
 import Months from './Months.vue'
 import ResultTable from './ResultTable.vue'
@@ -49,21 +51,24 @@ const opened = computed({
 
 // ---- What is not in it yet ----
 const missing = computed(() => {
-  const { lines, bills } = missingIn(props.month)
-  if (loading.value || lines + bills === 0) return undefined
-  const parts = [lines > 0 ? t('accounting.reports.missing.lines', { n: lines }, lines) : '', bills > 0 ? t('accounting.reports.missing.bills', { n: bills }, bills) : ''].filter(Boolean)
-  return {
-    text: t('accounting.reports.missing.text', { what: new Intl.ListFormat(locale.value).format(parts), month: nameOf(props.month) }, lines + bills),
-    to: linkTo(lines > 0 ? 'bank' : 'bills'), action: t(`accounting.reports.missing.${lines > 0 ? 'toBank' : 'toBills'}`, lines || bills),
-  }
+  const { lines } = missingIn(props.month)
+  const bills = uncheckedIn(props.month)
+  if (loading.value || lines + bills.length === 0) return undefined
+  const both = lines > 0 && bills.length > 0
+  const waits = [
+    ...(lines > 0 ? [{ what: t('accounting.reports.missing.lines', { n: lines }, lines), to: linkTo('bank'), action: t(`accounting.reports.missing.${both ? 'lineOf' : 'toBank'}`, lines) }] : []),
+    ...(bills.length > 0 ? [{ what: t('accounting.reports.missing.bills', { n: bills.length, amount: money(sum(bills.map(({ net }) => net))) }, bills.length), to: placeOf.bills(bills[0]!.id), action: t(`accounting.reports.missing.${both ? 'billOf' : 'toBills'}`, bills.length) }] : []),
+  ]
+  return { waits, text: t('accounting.reports.missing.text', { what: new Intl.ListFormat(locale.value).format(waits.map(({ what }) => what)), month: nameOf(props.month) }, lines + bills.length) }
 })
 
 const phone = useMedia('(max-width: 39.99rem)')
 const nothing = computed(() => !loading.value && rows.value.length === 0)
+const absent = ref<string[]>([])
 
 defineExpose({
-  /** Which columns stand there: the button for it is in the head of the page. */
-  choice,
+  /** Which columns stand there, and which have no room: the button for it is in the head of the page. */
+  choice, absent, nothing,
   save: () => {
     const columns = choice.shown.value
     const line = (no: string, name: string, figures: Record<string, number | undefined>) => [no, name, ...columns.filter(({ key }) => key !== 'name').map(({ key }) => (key === 'share' ? Math.round((figures[key] ?? 0) * 10_000) || 0 : figures[key]))]
@@ -81,7 +86,7 @@ defineExpose({
   <template v-else>
     <Banner v-if="missing" variant="warning" live="off">
       {{ missing.text }}
-      <template v-if="missing.to" #action><Button size="sm" :to="missing.to">{{ missing.action }}</Button></template>
+      <template #action><Button v-for="wait in missing.waits" :key="wait.action" size="sm" :to="wait.to">{{ wait.action }}</Button></template>
     </Banner>
 
     <Months
@@ -92,7 +97,7 @@ defineExpose({
     </Months>
 
     <p v-if="phone && sums.figures.change !== undefined && !loading" class="legend" aria-hidden="true">{{ t('accounting.reports.legend', { month: nameOf(month), before: nameOf(before) }) }}</p>
-    <ResultTable v-model:opened="opened" :month="month" :columns="choice.shown.value" :rows="rows" :sums="sums" :driver="driver?.no" :loading="loading" />
+    <ResultTable v-model:opened="opened" :month="month" :columns="choice.shown.value" :rows="rows" :sums="sums" :driver="driver?.no" :loading="loading" @absent="absent = $event" />
   </template>
 </template>
 

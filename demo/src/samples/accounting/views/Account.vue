@@ -2,9 +2,9 @@
 // One account in one period: what it came to, what it began with, every entry with the balance after it. An
 // entry opens beside the sheet, where it is put right or taken back; what was taken back stays, struck
 // through. A long sheet can be searched; what was found keeps the balance it had.
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Badge from '../../../../../ui/Badge/Badge.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
@@ -30,15 +30,17 @@ import Side from '../parts/Side.vue'
 import WholeNumbers from '../parts/WholeNumbers.vue'
 import { useWords } from '../parts/words'
 import { accountsIn, accountSheet, trialBalance, type SheetRow } from '../rules/ledger'
-import { addDays, sum } from '../rules/money'
+import { addDays, monthOf, sum } from '../rules/money'
 import { linkTo } from '../routes'
 import { accounts } from '../seed'
+import { books } from '../state/books'
 import { accountOf, entries } from '../state/derived'
 import { reading } from '../state/start'
 import AccountLead from './reports/AccountLead.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const { money, date, shortDate, monthYear, account } = useWords()
 const { title, inTwo, source, link } = useEntries()
 const marks = usePeriodMarks()
@@ -61,16 +63,31 @@ watch([no, loading], ([id, waits]) => {
   if (ids) keepWay('strazze.accounts', { address: '/reports/accounts', ids, before: 0, total: ids.length, size: 0, query: {} })
 }, { immediate: true })
 
+// A link may name an entry of another month: then that month opens. One of another account does not belong
+// beside this sheet. What was opened from here, the reversal of an entry, stays open wherever it stands.
+const onSheet = computed(() => sheet.value.rows.some(({ entry }) => entry.id === at.entry))
+const followed = ref('')
+const opened = computed({ get: () => (onSheet.value || followed.value === at.entry ? at.entry : ''), set: (id) => { followed.value = id; at.entry = id } })
+watch([no, period], () => { followed.value = '' })
+watch([no, period, loading, () => at.entry], ([, , waits]) => {
+  if (waits || at.entry === '' || followed.value === at.entry) return
+  if (onSheet.value) { followed.value = at.entry; return }
+  const entry = books.entries[at.entry]
+  // After what the address itself has to say about the same change.
+  if (entry?.postings.some((posting) => posting.no === no.value)) void nextTick(() => router.replace({ query: { ...route.query, period: monthOf(entry.date) } }))
+  else at.entry = ''
+}, { immediate: true })
+
 // ---- The rows ----
 /** The balance the period began with stands over the entries, as on paper. */
-interface Row { id: string; entry?: SheetRow['entry']; against: string; debit?: number; credit?: number; balance: number }
+interface Row { id: string; entry?: SheetRow['entry']; against: string[]; debit?: number; credit?: number; balance: number }
 const wanted = computed(() => at.q.trim().toLowerCase())
 /** With a dozen entries the eye is faster than a search. */
 const searchable = computed(() => wanted.value !== '' || sheet.value.rows.length > 12)
 const found = computed(() => sheet.value.rows.filter(({ entry, against, debit, credit }) =>
-  wanted.value === '' || [title(entry), source(entry), account(against), money(debit || credit), date(entry.date)].join(' ').toLowerCase().includes(wanted.value)))
+  wanted.value === '' || [title(entry), source(entry), ...against.map(account), ...[debit, credit].filter(Boolean).map((amount) => money(amount)), date(entry.date)].join(' ').toLowerCase().includes(wanted.value)))
 const rows = computed((): Row[] => (loading.value || sheet.value.rows.length === 0 ? [] : [
-  ...(wanted.value === '' ? [{ id: 'opening-balance', against: '', balance: sheet.value.opening }] : []),
+  ...(wanted.value === '' ? [{ id: 'opening-balance', against: [], balance: sheet.value.opening }] : []),
   ...found.value.map(({ entry, ...row }) => ({ id: entry.id, entry, ...row })),
 ]))
 const ids = computed(() => found.value.map(({ entry }) => entry.id))
@@ -79,21 +96,23 @@ const columns = computed((): TableColumn[] => [
   { key: 'date', label: t('accounting.reports.column.date'), width: '4.75rem', hideOnPhone: true, figures: true },
   { key: 'text', label: t('accounting.reports.column.text'), phone: 'title', wrap: true },
   { key: 'document', label: t('accounting.reports.column.document'), width: '8.5rem', hideOnPhone: true, from: 60 },
-  { key: 'against', label: t('accounting.reports.column.against'), width: '5rem', hideOnPhone: true, from: 48, figures: true },
+  { key: 'against', label: t('accounting.reports.column.against'), width: '6rem', hideOnPhone: true, from: 48, figures: true },
   { key: 'debit', label: t('accounting.reports.column.debit'), align: 'end', width: '6.25rem', hideOnPhone: true },
   { key: 'credit', label: t('accounting.reports.column.credit'), align: 'end', width: '6.25rem', hideOnPhone: true },
   { key: 'balance', label: t('accounting.reports.column.sheetBalance'), align: 'end', width: '8.25rem', phone: 'figure' },
 ])
-const current = computed({ get: () => at.entry || undefined, set: (id: TableKey | null | undefined) => { if (id !== 'opening-balance') at.entry = String(id ?? '') } })
+const current = computed({ get: () => opened.value || undefined, set: (id: TableKey | null | undefined) => { if (id !== 'opening-balance') opened.value = String(id ?? '') } })
 const nearest = computed(() => [...accounts].filter((each) => each.no !== '9000').sort((a, b) => Math.abs(Number(a.no) - Number(no.value)) - Math.abs(Number(b.no) - Number(no.value))).slice(0, 3))
 
 function save(): void {
-  const { opening, rows: posted, debit, credit, closing } = sheet.value
+  const { opening, closing } = sheet.value
+  // What is on the screen is what one gets: of a search only what it found, and no balance around it.
+  const whole = wanted.value === ''
   downloadText(t('accounting.reports.file.sheet', { no: no.value, period: period.value.toLowerCase() }), csvOf([
     ['date', 'text', 'document', 'against', 'debit', 'credit', 'sheetBalance'].map((key) => t(`accounting.reports.column.${key}`)),
-    ['', t('accounting.reports.sheet.opening', { date: date(addDays(days.value.from, -1)) }), '', '', undefined, undefined, opening],
-    ...posted.map((row) => [date(row.entry.date), title(row.entry), source(row.entry), row.against, row.debit || undefined, row.credit || undefined, row.balance]),
-    ['', periodName.value, '', '', debit, credit, closing],
+    ...(whole ? [['', t('accounting.reports.sheet.opening', { date: date(addDays(days.value.from, -1)) }), '', '', undefined, undefined, opening]] : []),
+    ...found.value.map((row) => [date(row.entry.date), title(row.entry), source(row.entry), row.against.join(' '), row.debit || undefined, row.credit || undefined, row.balance]),
+    ['', periodName.value, '', '', sums.value.debit, sums.value.credit, whole ? closing : undefined],
   ]))
 }
 const picker = useTemplateRef('picker')
@@ -107,10 +126,10 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
   <Page data-page="accounts.detail">
     <PageHeader
       :title="known ? account(no) : t('accounting.reports.sheet.unknown.title', { no })" :subtitle="known ? subtitle : undefined" :back="backTo('strazze.accounts', '/reports/accounts', no)" :back-label="t('accounting.reports.sheet.back')"
-      :actions="known && inBooks ? [{ label: t('accounting.reports.export'), icon: 'download', disabled: loading || sheet.rows.length === 0, run: save }] : []"
+      :actions="known && inBooks ? [{ label: t('accounting.reports.export'), icon: 'download', disabled: loading || found.length === 0, run: save }] : []"
     >
       <!-- J and K go from account to account, and from entry to entry while one is open. -->
-      <template v-if="known && at.entry === ''" #nav><RecordNav of="strazze.accounts" :id="no" :to="sheetOf" /></template>
+      <template v-if="known && opened === ''" #nav><RecordNav of="strazze.accounts" :id="no" :to="sheetOf" /></template>
       <template v-if="known" #actions><PeriodPicker ref="picker" :model-value="period" :kinds="['month', 'quarter', 'year']" :marks="marks" :min="firstMonth()" :max="runningMonth()" :label="t('accounting.reports.picker')" @update:model-value="go($event)" /></template>
     </PageHeader>
     <ReadFailed />
@@ -126,11 +145,11 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
 
     <EmptyState v-if="known && inBooks && !loading && sheet.rows.length === 0" :title="t('accounting.reports.sheet.none', { period: periodName })" :description="sheet.opening === 0 ? t('accounting.reports.sheet.empty') : t('accounting.reports.sheet.unchanged', { amount: money(Math.abs(sheet.opening)) })" />
 
-    <EntryDrawer v-else-if="known && inBooks" v-model="at.entry" :ids="ids">
+    <EntryDrawer v-else-if="known && inBooks" v-model="opened" :ids="ids">
       <template #list>
         <Table
           v-model:current="current" class="account" :columns="columns" :rows="rows" row-key="id" one-stop :loading="loading" :loading-rows="6" :caption="t('accounting.reports.sheet.caption', { account: account(no), from: date(days.from), to: date(lastDayIn(period)) })"
-          :row-attrs="({ entry }) => ({ 'data-opening': entry ? undefined : '', 'data-reversed': entry && reversalOf(entry.id) ? '' : undefined })" @row-click="({ entry }) => { if (entry) at.entry = entry.id }"
+          :row-attrs="({ entry }) => ({ 'data-opening': entry ? undefined : '', 'data-reversed': entry && reversalOf(entry.id) ? '' : undefined })" @row-click="({ entry }) => { if (entry) opened = entry.id }"
         >
           <template v-if="!detailed || searchable" #toolbar>
             <div class="tools">
@@ -148,7 +167,7 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
             </template>
           </template>
           <template #cell-document="{ row }"><component :is="link(row.entry) ? RouterLink : 'span'" v-if="row.entry" :to="link(row.entry)" class="quiet">{{ source(row.entry) }}</component></template>
-          <template #cell-against="{ row }"><RouterLink v-if="row.against && sheetOf(row.against)" :to="sheetOf(row.against)" class="quiet" :title="account(row.against)">{{ row.against }}</RouterLink></template>
+          <template #cell-against="{ row }"><RouterLink v-if="row.against[0]" :to="sheetOf(row.against[0])" class="quiet" :title="row.against.map(account).join(', ')">{{ row.against[0] }}</RouterLink><span v-if="row.against.length > 1" class="more">{{ t('accounting.reports.sheet.more', { n: row.against.length - 1 }) }}</span></template>
           <template #cell-debit="{ row }">{{ row.debit ? money(row.debit) : '' }}</template>
           <template #cell-credit="{ row }">{{ row.credit ? money(row.credit) : '' }}</template>
           <template #cell-balance="{ row }"><Side v-if="row.entry" class="small moved" :amount="(row.debit ?? 0) - (row.credit ?? 0)" /><Side class="after" :amount="row.balance" /></template>
@@ -173,6 +192,7 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
 .unknown ul { display: grid; gap: var(--ui-space-2); margin: 0; padding: 0; list-style: none; }
 .small { display: none; }
 .quiet { color: var(--ui-muted); text-decoration-color: var(--ui-border-strong); }
+.more { color: var(--ui-muted); margin-inline-start: var(--ui-space-1); }
 .account :deep([data-opening]) { cursor: default; color: var(--ui-ink-2); }
 /* Beside an open entry there is little room: whom it is about is enough to go on, the rest stands in the entry. */
 @container (min-width: 34.01rem) and (max-width: 44rem) { .what { display: none; } }

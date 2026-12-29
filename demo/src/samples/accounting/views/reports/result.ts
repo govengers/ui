@@ -57,7 +57,8 @@ export function useResultRows(month: () => string) {
     ...(inBooks(shown.value[1]!) ? [{ key: 'first', label: nameOf(shown.value[1]!), ...end, width: '8.5rem', ...(ended.value ? { from: 44 } : {}) }] : []),
     { key: 'month', label: nameOf(month()), align: 'end' as const, phone: 'figure' as const, required: true, width: '8.5rem' },
     ...(inBooks(shown.value[1]!) && ended.value ? [{ key: 'change', label: t('accounting.reports.column.change'), ...end, width: '8.5rem' }] : []),
-    { key: 'total', label: over.value.length > 1 ? t('accounting.reports.column.total', { from: monthShort(over.value[0]!), to: monthShort(month()) }) : t('accounting.reports.column.year'), ...end, width: '9rem', from: 52 },
+    // In the first month of a year it would say the same as the month beside it.
+    ...(over.value.length > 1 ? [{ key: 'total', label: t('accounting.reports.column.total', { from: monthShort(over.value[0]!), to: monthShort(month()) }), ...end, width: '9rem', from: 52 }] : []),
     { key: 'average', label: t('accounting.reports.column.average'), ...end, width: '8.5rem', optional: true },
     { key: 'share', label: t('accounting.reports.column.share'), ...end, width: '8.5rem', optional: true },
   ], { storageKey: 'strazze.result.columns' })
