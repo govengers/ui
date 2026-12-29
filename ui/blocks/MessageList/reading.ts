@@ -57,7 +57,7 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
   /** How high everything was when the list last looked. */
   let lastHeight = 0
   let frame = 0
-  let before = 0
+  let stepped = 0
   /** A finger is on the list: its place is the finger's. */
   let touched = false
   let settledAt = Number.NEGATIVE_INFINITY
@@ -66,13 +66,18 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
   let top: Element | null = null
   /** The reader is where that row put them. Their own first step ends it. */
   let sent = false
-  /** What stands at the upper edge, the innermost element first, each with its distance to the edge. */
-  let line: { element: Element; top: number }[] = []
+  /** What stands at the upper edge, the innermost element first, each with its place in the list. */
+  let line: { element: Element; at: number }[] = []
+  /** As high as everything has to be for the reader to keep their place, when what they pressed got shorter at the end. */
+  let kept = 0
 
   function lineHeight(element: HTMLElement): number {
     const style = getComputedStyle(element)
     return Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) || 0
   }
+
+  /** Where something stands in the list, in px from its beginning, however far it is scrolled. */
+  const placeOf = (element: HTMLElement, part: Element): number => part.getBoundingClientRect().top - element.getBoundingClientRect().top - element.clientTop + element.scrollTop
 
   /** The row at the upper edge and the innermost part of it that reaches over the edge, as browsers with scroll anchoring choose it. */
   function remember(): void {
@@ -89,9 +94,8 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
     }
     line = []
     for (let node: Element | undefined = found[low]; node;) {
-      const { top }: DOMRect = node.getBoundingClientRect()
-      line.unshift({ element: node, top: top - edge })
-      if (top >= edge) break
+      line.unshift({ element: node, at: placeOf(element, node) })
+      if (node.getBoundingClientRect().top >= edge) break
       node = [...node.children].find((child) => {
         const rect = child.getBoundingClientRect()
         return rect.height > 0 && rect.bottom > edge && !['absolute', 'sticky', 'fixed'].includes(getComputedStyle(child).position)
@@ -99,19 +103,41 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
     }
     // The next row stands in when this one is taken away.
     const next = found[low + 1]
-    if (next) line.push({ element: next, top: next.getBoundingClientRect().top - edge })
+    if (next) line.push({ element: next, at: placeOf(element, next) })
+  }
+
+  /** Where the box has to stand for the remembered line to be where it was: something above it came, went or has another height. */
+  function held(element: HTMLElement): number | undefined {
+    const mark = line.find((candidate) => candidate.element.isConnected)
+    return mark && lastTop + placeOf(element, mark.element) - mark.at
   }
 
   /** Puts the remembered line back where it stood. */
   function hold(): void {
     const element = box.value
-    const mark = line.find((candidate) => candidate.element.isConnected)
-    if (!element || !mark) return remember()
-    const moved = mark.element.getBoundingClientRect().top - element.getBoundingClientRect().top - element.clientTop - mark.top
-    if (Math.abs(moved) >= 0.5) {
-      element.scrollTop += moved
-      lastTop = element.scrollTop
+    const place = element ? held(element) : undefined
+    if (!element || place === undefined) return remember()
+    if (Math.abs(place - element.scrollTop) >= 0.5) element.scrollTop = place
+    lastTop = element.scrollTop
+  }
+
+  /**
+   * The same at the end. What was pressed there and got shorter, a question that is answered, a list that was folded, gives
+   * way under itself: the room it leaves stays below, until something comes into it or the reader goes up.
+   */
+  function holdEnd(element: HTMLElement): void {
+    const stood = held(element)
+    const place = stood ?? lastTop
+    const before = kept
+    leaveRoom()
+    const short = place - (element.scrollHeight - element.clientHeight)
+    // More than half of what is seen is no gap any more: then the end comes to them.
+    if (stood !== undefined && short > 0.5 && short < element.clientHeight / 2 && (before > 0 || performance.now() - movedAt < meant)) {
+      kept = place + element.clientHeight
+      makeRoom()
     }
+    if (Math.abs(place - element.scrollTop) >= 0.5) element.scrollTop = place
+    lastTop = element.scrollTop
   }
 
   function measure(element: HTMLElement): void {
@@ -145,8 +171,8 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
       const time = performance.now()
       if (time - settledAt < redrawn && time - movedAt > meant && -by < element.clientHeight / 2) return stay(element)
       if (nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 0.5)) {
-        makeRoom()
-        return stay(element)
+        holdEnd(element)
+        return measure(element)
       }
       // Something at the end got shorter (a question gave way to its answer) and the browser moved the place up with it.
       if (element.scrollHeight < lastHeight) {
@@ -154,6 +180,7 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
         return measure(element)
       }
     }
+    const went = atEnd.value
     atEnd.value = following(lastTop, element.scrollTop, element.scrollHeight, element.clientHeight, lineHeight(element))
       // Still on the way down to the end.
       || (frame !== 0 && by > 0)
@@ -164,9 +191,13 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
     measure(element)
     if (atEnd.value) return
     stop()
+    // The room below goes as they go up.
+    if (kept > lastTop + element.clientHeight) {
+      kept = lastTop + element.clientHeight
+      makeRoom()
+    }
     // Something may have grown since the last frame: only what the reader scrolled moves the line.
-    for (const mark of line) mark.top -= by
-    hold()
+    if (!went) hold()
     remember()
   }
 
@@ -178,6 +209,7 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
   /** To the end at once: opening, sending, Jump to latest. */
   function toEnd(): void {
     sent = false
+    leaveRoom()
     arrive()
   }
 
@@ -198,9 +230,10 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
     lastTop = element.scrollTop
     lastHeight = element.scrollHeight
     // More than the box holds already: the rest is below, and this line is held from now on.
-    if (nearEnd(lastTop, lastHeight, element.clientHeight, 1)) return
-    atEnd.value = false
-    measure(element)
+    if (!nearEnd(lastTop, lastHeight, element.clientHeight, 1)) {
+      atEnd.value = false
+      measure(element)
+    }
     remember()
   }
 
@@ -210,7 +243,7 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
     if (!element || frame !== 0) return
     // More than a screen at once is no longer a movement anybody can follow with the eye.
     if (calm() || goal(element) - element.scrollTop > element.clientHeight) return arrive()
-    before = performance.now()
+    stepped = performance.now()
     frame = requestAnimationFrame(step)
   }
 
@@ -223,10 +256,10 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
     const left = goal(element) - element.scrollTop
     if (left <= 1) return arrive()
     if (!touched) {
-      element.scrollTop += Math.max(1, left * (1 - Math.exp((before - time) / glide)))
+      element.scrollTop += Math.max(1, left * (1 - Math.exp((stepped - time) / glide)))
       lastTop = element.scrollTop
     }
-    before = time
+    stepped = time
     frame = requestAnimationFrame(step)
   }
 
@@ -244,15 +277,20 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
     const element = box.value
     const spare = room?.value
     if (!element || !spare || !content.value) return
-    if (!top?.isConnected) return void (spare.style.minHeight = '')
-    spare.style.minHeight = `${Math.floor(element.scrollTop + standsAt(element, top) + element.clientHeight)}px`
+    const least = Math.floor(Math.max(kept, top?.isConnected ? element.scrollTop + standsAt(element, top) + element.clientHeight : 0))
+    spare.style.minHeight = least > 0 ? `${least}px` : ''
+  }
+
+  function leaveRoom(): void {
+    kept = 0
+    makeRoom()
   }
 
   /** Sends a row to the top: the question, under which the answer grows without moving anything. */
   function toTop(row: Element | null): void {
     top = row
     sent = true
-    makeRoom()
+    leaveRoom()
     atEnd.value = true
     // What stood at the end may have gone with the question, and the browser moved the place up with it: that was no reader.
     if (box.value) lastTop = box.value.scrollTop
@@ -264,14 +302,16 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
     const element = box.value
     if (!element) return
     settledAt = performance.now()
-    makeRoom()
-    if (atEnd.value && element.scrollTop < lastTop) stay(element)
-    if (!atEnd.value) {
+    if (atEnd.value) holdEnd(element)
+    else {
+      makeRoom()
       hold()
       remember()
       // What is left is no longer than the box: the end came to the reader.
       if (nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 1)) atEnd.value = true
-    } else if (goal(element) - element.scrollTop <= 1) arrive()
+      return measure(element)
+    }
+    if (goal(element) - element.scrollTop <= 1) arrive()
     else along()
     measure(element)
   }
@@ -291,7 +331,7 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
       const resized = element.clientHeight !== size
       size = element.clientHeight
       if (resized && atEnd.value) {
-        makeRoom()
+        leaveRoom()
         arrive()
       } else settle()
       settled?.()
@@ -316,6 +356,7 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
     if (!element) return
     stop()
     sent = false
+    leaveRoom()
     const offset = row.getBoundingClientRect().top - element.getBoundingClientRect().top - (below ?? element.clientHeight * 0.2)
     element.scrollTop += offset
     lastTop = element.scrollTop

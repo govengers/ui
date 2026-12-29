@@ -180,6 +180,45 @@ test('a list that becomes shorter leaves the reader at its end, though the brows
   expect(jump(view)).toBeNull()
 })
 
+test('what is answered at the end gets shorter under itself: nothing above it moves, and the next message comes into the room it left', async () => {
+  const { view, list } = await mountList(many(1, 20))
+  const screen = layout(view)
+  screen.above.set('m20', 60) // a question with its Buttons
+  screen.report()
+  screen.scroll(1660)
+  screen.report()
+  expect(screen.place('m18')).toBe(40)
+  box(view).dispatchEvent(new Event('pointerdown'))
+  screen.above.set('m2', 46) // where it was asked it says so, too
+  screen.above.set('m20', 20)
+  screen.report()
+  expect(screen.place('m18')).toBe(40)
+  screen.report() // and stays there, whatever else asks
+  expect(screen.place('m18')).toBe(40)
+  list.value = [...list.value, say('m21', 'bo')]
+  await settle()
+  screen.report()
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  expect(screen.place('m21')).toBe(300)
+  expect(jump(view)).toBeNull()
+})
+
+test('the room under what was answered goes as the reader goes up', async () => {
+  const { view } = await mountList(many(1, 20))
+  const screen = layout(view)
+  screen.above.set('m20', 60)
+  screen.report()
+  screen.scroll(1660)
+  screen.report()
+  box(view).dispatchEvent(new Event('pointerdown'))
+  screen.above.delete('m20')
+  screen.report()
+  expect(screen.top).toBe(1660)
+  screen.wheel(1500)
+  screen.scroll(1660) // as far as it goes
+  expect(screen.top).toBe(1600)
+})
+
 test('a list that is shorter for a moment, before the room below is made again, moves nobody', async () => {
   const { view } = await mountList(many(1, 20))
   const screen = layout(view)
