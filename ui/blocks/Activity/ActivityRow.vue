@@ -103,6 +103,11 @@ const exact = computed(() => (isDay(props.entry.at) ? formatDate(`${props.entry.
 /* The number of a record is not torn apart at the end of a line. */
 .ui-activity-row__number { white-space: nowrap; }
 a.ui-activity-row__object { text-decoration-color: var(--ui-border-strong); }
+/* A word in a sentence is lower than a finger: it reaches up to half the way to the next row. */
+@media (pointer: coarse) {
+  a.ui-activity-row__object { position: relative; }
+  a.ui-activity-row__object::after { content: ''; position: absolute; inset: -0.75rem -0.25rem; }
+}
 @media (hover: hover) { a.ui-activity-row__object:hover { color: var(--ui-link); text-decoration-color: currentColor; } }
 
 .ui-activity-row__changes { display: grid; margin: 0; padding: 0; list-style: none; }
