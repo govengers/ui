@@ -47,6 +47,8 @@ Do not load:
 
 ## A question
 
+`title` and `action` are all it needs. The invoice, its texts and `calls.voidInvoice` are an example's; a new project can ask with `calls.deleteFile`.
+
 ```ts
 import { calls } from '@/api/api'
 import { useLiveConnection } from '@/api/vue'
@@ -81,7 +83,7 @@ still runs, lies over it.
 | `danger` | it cannot be taken back: a red button, announced as an alert |
 | `call` | `data-action` of the button |
 | `type` | what has to be typed first, the name of the thing: for what costs dearly. Empty, because the thing has no name, the words of `action` are typed |
-| `run` | does it; rejects with the reason: `{ status: 409, message: 'Bo Li has paid it already.' }` |
+| `run` | does it; rejects with the reason: `{ status: 409, message: 'Bo Li has paid it already.' }`. Whatever it answers else counts as done, `false` too |
 
 ## A form
 
