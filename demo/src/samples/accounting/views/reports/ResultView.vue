@@ -12,13 +12,12 @@ import Button from '../../../../../../ui/Button/Button.vue'
 import { csvOf, downloadText } from '../../parts/csv'
 import { firstMonth, runningMonth } from '../../parts/period'
 import { useWords } from '../../parts/words'
-import { placeOf } from '../../parts/places'
-import { addMonths, sum } from '../../rules/money'
+import { addMonths } from '../../rules/money'
 import { resultChange, resultOf } from '../../rules/result'
 import { linkTo } from '../../routes'
-import { missingIn, result } from '../../state/derived'
-import { uncheckedIn } from '../vat/checks'
+import { result } from '../../state/derived'
 import { reading } from '../../state/start'
+import { useMissing } from './missing'
 import Months from './Months.vue'
 import ResultTable from './ResultTable.vue'
 import { useResultRows } from './result'
@@ -26,7 +25,7 @@ import { useResultRows } from './result'
 const props = defineProps<{ month: string }>()
 const emit = defineEmits<{ month: [to: string] }>()
 const { t } = useI18n()
-const { money, account, month: nameOf, locale } = useWords()
+const { money, account, month: nameOf } = useWords()
 
 const loading = computed(() => reading.value === 'loading')
 const running = computed(() => props.month === runningMonth())
@@ -50,17 +49,9 @@ const opened = computed({
 })
 
 // ---- What is not in it yet ----
-const missing = computed(() => {
-  const { lines } = missingIn(props.month)
-  const bills = uncheckedIn(props.month)
-  if (loading.value || lines + bills.length === 0) return undefined
-  const both = lines > 0 && bills.length > 0
-  const waits = [
-    ...(lines > 0 ? [{ what: t('accounting.reports.missing.lines', { n: lines }, lines), to: linkTo('bank'), action: t(`accounting.reports.missing.${both ? 'lineOf' : 'toBank'}`, lines) }] : []),
-    ...(bills.length > 0 ? [{ what: t('accounting.reports.missing.bills', { n: bills.length, amount: money(sum(bills.map(({ net }) => net))) }, bills.length), to: placeOf.bills(bills[0]!.id), action: t(`accounting.reports.missing.${both ? 'billOf' : 'toBills'}`, bills.length) }] : []),
-  ]
-  return { waits, text: t('accounting.reports.missing.text', { what: new Intl.ListFormat(locale.value).format(waits.map(({ what }) => what)), month: nameOf(props.month) }, lines + bills.length) }
-})
+const missing = useMissing(() => props.month)
+/** The year so far holds the months before this one, and what those still miss. */
+const yearly = computed(() => (missing.value && missing.value.months > 0 ? t(`accounting.reports.missing.${missing.value.text ? 'earlierToo' : 'earlier'}`, { months: missing.value.earlier, total: choice.all.value.find(({ key }) => key === 'total')?.label ?? '' }, missing.value.months) : ''))
 
 const phone = useMedia('(max-width: 39.99rem)')
 const nothing = computed(() => !loading.value && rows.value.length === 0)
@@ -85,7 +76,7 @@ defineExpose({
   <EmptyState v-if="nothing" kind="first-use" :title="t('accounting.reports.none.title', { month: nameOf(month) })" :description="t('accounting.reports.none.text')" />
   <template v-else>
     <Banner v-if="missing" variant="warning" live="off">
-      {{ missing.text }}
+      {{ [missing.text, yearly].filter(Boolean).join(' ') }}
       <template #action><Button v-for="wait in missing.waits" :key="wait.action" size="sm" :to="wait.to">{{ wait.action }}</Button></template>
     </Banner>
 

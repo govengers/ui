@@ -28,8 +28,15 @@ const sheet = (row: Row, key: FigureKey) => {
   const month = monthOfColumn(key, props.month)
   return row.no && month && row.figures[key] !== undefined ? linkTo('reports.account', { no: row.no }, { period: month }) : undefined
 }
+/** Whoever presses beside a figure means that figure: its cell leads where its link does, the rest of the row to the month on the page. */
+let pressed: string | null | undefined
+function aim(event: MouseEvent): void {
+  pressed = (event.target as HTMLElement).closest('td')?.querySelector('a.amount')?.getAttribute('data-month')
+  // For this press only: the next one may come from a key.
+  setTimeout(() => { pressed = undefined })
+}
 function press({ key, no }: Row): void {
-  if (no) void router.push(linkTo('reports.account', { no }, { period: props.month }))
+  if (no) void router.push(linkTo('reports.account', { no }, { period: pressed ?? props.month }))
   else opened.value = opened.value.includes(key) ? opened.value.filter((other) => other !== key) : [...opened.value, key]
 }
 </script>
@@ -37,10 +44,10 @@ function press({ key, no }: Row): void {
 <template>
   <Table
     v-model:opened="opened" class="result" :columns="columns" :rows="rows" row-key="key" one-stop :children="(row) => row.children" :loading="loading" :loading-rows="9" :caption="t('accounting.reports.caption', { month: monthYear(month) })"
-    :row-attrs="({ no }) => ({ 'data-group': no ? undefined : '', 'data-driver': no && no === driver ? '' : undefined })" @row-click="press" @absent="$emit('absent', $event)"
+    :row-attrs="({ no }) => ({ 'data-group': no ? undefined : '', 'data-driver': no && no === driver ? '' : undefined })" @click.capture="aim" @row-click="press" @absent="$emit('absent', $event)"
   >
     <template v-for="key in figures" :key="key" #[`cell-${key}`]="{ row }">
-      <component :is="sheet(row, key) ? RouterLink : 'span'" :to="sheet(row, key)" class="amount" :data-now="key === 'month' || undefined" :data-change="key === 'change' || undefined" :data-none="row.figures[key] === 0 || undefined">{{ written(key, row.figures[key]) }}</component>
+      <component :is="sheet(row, key) ? RouterLink : 'span'" :to="sheet(row, key)" class="amount" :data-month="monthOfColumn(key, month)" :data-now="key === 'month' || undefined" :data-change="key === 'change' || undefined" :data-none="row.figures[key] === 0 || undefined">{{ written(key, row.figures[key]) }}</component>
       <span v-if="key === 'month' && row.figures.change !== undefined" class="against">{{ written('change', row.figures.change) }}<span class="ui-visually-hidden"> {{ t('accounting.reports.against', { month: before }) }}</span></span>
     </template>
     <template #total-name>{{ sums.name }}</template>

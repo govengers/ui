@@ -123,7 +123,7 @@ describe('the accounts', () => {
     const [, , debit, credit] = foot(root)
     expect(debit).toBe('109,514.68')
     expect(credit).toBe(debit!)
-    expect(cells(row(root, '1200'))).toEqual(['1200 Bank Debit 25,246.79, credit 23,961.39', '18,642.90Dr', '25,246.79', '23,961.39', '19,928.30Dr'])
+    expect(cells(row(root, '1200'))).toEqual(['1200 Bank', '18,642.90Dr', '25,246.79', '23,961.39', '19,928.30Dr'])
     await type(root.querySelector<HTMLInputElement>('[name="q"]')!, 'eu')
     expect(router.currentRoute.value.query['q']).toBe('eu')
     expect(all(root, 'tbody tr[data-key]').map((each) => each.dataset['key'])).toEqual(['1574', '1774', '3425', '8125'])
@@ -152,7 +152,7 @@ describe('the sheet of an account', () => {
   test('begins with the balance, ends with the sums, and goes from account to account', async () => {
     const { root, router } = await open('/reports/accounts/3400')
     await november()
-    expect(all(root, '.account tbody tr').map((each) => cells(each).at(-1))).toEqual(['22,550.00Dr', '1,264.50Dr23,814.50Dr', '386.00Dr24,200.50Dr', '1,842.00Dr26,042.50Dr'])
+    expect(all(root, '.account tbody tr').map((each) => cells(each).at(-1))).toEqual(['22,550.00Dr', 'Moved1,264.50Dr, Balance23,814.50Dr', 'Moved386.00Dr, Balance24,200.50Dr', 'Moved1,842.00Dr, Balance26,042.50Dr'])
     expect(foot(root).slice(-3)).toEqual(['3,492.50', '0.00', '26,042.50Dr'])
     await key('j')
     expect(router.currentRoute.value.params['no']).toBe('3425')
@@ -164,7 +164,7 @@ describe('the sheet of an account', () => {
     await router.push('/reports/accounts/1200')
     await settle(8)
     await type(root.querySelector<HTMLInputElement>('[name="q"]')!, 'siebenfaden')
-    expect(all(root, '.account tbody tr').map((each) => cells(each).slice(-3))).toEqual([['2,296.70', '', '2,296.70Dr11,094.81Dr'], ['3,183.25', '', '3,183.25Dr16,726.97Dr']])
+    expect(all(root, '.account tbody tr').map((each) => cells(each).slice(-3))).toEqual([['2,296.70', '', 'Moved2,296.70Dr, Balance11,094.81Dr'], ['3,183.25', '', 'Moved3,183.25Dr, Balance16,726.97Dr']])
     expect(words(root.querySelector('tfoot'))).toContain('2 of 21 entries')
     expect(foot(root).slice(-3)).toEqual(['5,479.95', '0.00', ''])
     await type(root.querySelector<HTMLInputElement>('[name="q"]')!, '1,408.75')
@@ -182,7 +182,8 @@ describe('the sheet of an account', () => {
     await press(button(root, 'Export'))
     const lines = (await files.texts[0]!.text()).trim().split('\r\n')
     expect(lines).toHaveLength(4)
-    expect(lines.at(-1)).toBe(',November 2026,,,5479.95,0.00,')
+    expect(lines.at(-1)).toBe(',“siebenfaden”: 2 of 21 entries,,,5479.95,0.00,')
+    expect(files.names).toEqual(['account-1200-2026-11-found.csv'])
   })
 
   test('a year with the running month in its figure has it among its bars', async () => {
@@ -249,7 +250,7 @@ describe('the sheet of an account', () => {
   test('an account without entries, one that does not exist, and an entry that does not', async () => {
     const { root, go } = await open('/reports/accounts/3400?period=2026-12')
     expect(words(root)).toContain('No entries in December 2026')
-    expect(words(root)).toContain('The balance is unchanged at 24,200.50.')
+    expect(words(root)).toContain('The balance is unchanged at 24,200.50 Dr.')
     await go('/reports/accounts/3499')
     expect(words(root.querySelector('h1'))).toBe('There is no account 3499')
     expect(all(root, '.unknown a').map(words)).toEqual(['3425 Paper from the EU', '3400 Paper and ink', '3736 Discounts received 19 %'])

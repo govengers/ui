@@ -4,15 +4,17 @@
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import Banner from '../../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../../ui/Icon/Icon.vue'
 import Input from '../../../../../../ui/Input/Input.vue'
+import { useMedia } from '../../../../../../ui/media'
 import Table, { type TableColumn } from '../../../../../../ui/Table/Table.vue'
 import { keepWay } from '../../../../../../ui/way'
 import { useAddress } from '../../parts/address'
 import { csvOf, downloadText } from '../../parts/csv'
-import { lastDayIn, takenOver, useBookPeriod } from '../../parts/period'
+import { isBeforeBalance, lastDayIn, takenOver, useBookPeriod } from '../../parts/period'
 import Side from '../../parts/Side.vue'
 import { useWords } from '../../parts/words'
 import { accountsIn, type TrialRow } from '../../rules/ledger'
@@ -21,9 +23,11 @@ import { addDays, sum } from '../../rules/money'
 import { linkTo } from '../../routes'
 import { entries } from '../../state/derived'
 import { reading } from '../../state/start'
+import { useMissing } from './missing'
 
 const props = defineProps<{ period: string }>()
 const { t } = useI18n()
+const phone = useMedia('(max-width: 39.99rem)')
 const { money, shortDate, date, account } = useWords()
 const { days, detailed } = useBookPeriod(() => ['month', 'quarter', 'year'])
 const at = useAddress('reports.accounts', { q: '' })
@@ -41,14 +45,17 @@ const rows = computed((): TrialRow[] => {
 const groups = computed(() => wanted.value !== '' ? undefined : [...new Set(rows.value.map(({ no }) => no[0]!))].sort().map((key) => ({ key, label: t(`accounting.reports.class.${key}`, { key }) })))
 const columns = computed((): TableColumn[] => [
   { key: 'no', label: t('accounting.reports.column.name'), wrap: true },
-  { key: 'opening', label: t('accounting.reports.column.balance', { date: shortDate(addDays(days.value.from, -1)) }), align: 'end', width: '9.5rem', hideOnPhone: true, from: 54 },
-  { key: 'debit', label: t('accounting.reports.column.debit'), align: 'end', width: '7.5rem', hideOnPhone: true },
-  { key: 'credit', label: t('accounting.reports.column.credit'), align: 'end', width: '7.5rem', hideOnPhone: true },
+  { key: 'opening', label: t('accounting.reports.column.balance', { date: shortDate(addDays(days.value.from, -1)) }), align: 'end', width: '9.5rem', phone: 'detail', from: 54 },
+  { key: 'debit', label: t('accounting.reports.column.debit'), align: 'end', width: '7.5rem', phone: 'detail' },
+  { key: 'credit', label: t('accounting.reports.column.credit'), align: 'end', width: '7.5rem', phone: 'detail' },
   { key: 'closing', label: t('accounting.reports.column.balance', { date: shortDate(lastDayIn(props.period)) }), align: 'end', width: '9.5rem', phone: 'figure' },
 ])
 const total = (of: readonly TrialRow[], key: 'opening' | 'debit' | 'credit' | 'closing'): number => sum(of.map((row) => row[key]))
-/** What moved, for the line under the name on a phone: the sides that have something. */
-const moved = ({ debit, credit }: TrialRow): string => (debit === 0 && credit === 0 ? '' : t(`accounting.reports.sheet.${credit === 0 ? 'debit' : debit === 0 ? 'credit' : 'sums'}`, { debit: money(debit), credit: money(credit) }))
+/** An amount of a period; on a phone, where it stands in a line under the name, only one that is something. */
+const written = (amount: number): string => (phone.value && amount === 0 ? '' : money(amount))
+/** Its balance came later than this period ends: nobody knows it, which is not the same as 0.00. */
+const unknown = (no: string): boolean => isBeforeBalance(no, props.period)
+const missing = useMissing(() => props.period)
 const sheet = ({ no }: TrialRow) => linkTo('reports.account', { no }, { period: props.period })
 // The sheet of an account leads on through these rows, and back to them.
 const route = useRoute()
@@ -58,12 +65,16 @@ defineExpose({
   nothing: computed(() => !loading.value && rows.value.length === 0),
   save: () => downloadText(t('accounting.reports.file.accounts', { period: props.period.toLowerCase() }), csvOf([
     [t('accounting.reports.column.no'), ...columns.value.map(({ label }) => label)],
-    ...rows.value.map((row) => [row.no, account(row.no).replace(/^\d+ /, ''), row.opening, row.debit, row.credit, row.closing]),
+    ...rows.value.map((row) => [row.no, account(row.no).replace(/^\d+ /, ''), ...(unknown(row.no) ? [] : [row.opening, row.debit, row.credit, row.closing])]),
   ])),
 })
 </script>
 
 <template>
+  <Banner v-if="missing?.here" variant="warning" live="off">
+    {{ missing.here }}
+    <template #action><Button v-for="wait in missing.waits" :key="wait.action" size="sm" :to="wait.to">{{ wait.action }}</Button></template>
+  </Banner>
   <Table
     class="trial" :columns="columns" :rows="rows" row-key="no" one-stop :group-by="wanted === '' ? ({ no }) => no[0]! : undefined" :groups="groups" :row-to="sheet" :loading="loading" :loading-rows="12" :caption="t('accounting.reports.trial', { from: date(days.from), to: date(lastDayIn(period)) })"
   >
@@ -74,13 +85,14 @@ defineExpose({
         <p v-if="!detailed" class="note">{{ t('accounting.reports.totalsOnly', { date: date(takenOver()) }) }}</p>
       </div>
     </template>
-    <template #cell-no="{ row }">{{ account(row.no) }} <span v-if="moved(row)" class="small">{{ moved(row) }}</span></template>
-    <template #cell-opening="{ row }"><Side :amount="row.opening" /></template>
-    <template #cell-debit="{ row }"><span :class="{ none: row.debit === 0 }">{{ money(row.debit) }}</span></template>
-    <template #cell-credit="{ row }"><span :class="{ none: row.credit === 0 }">{{ money(row.credit) }}</span></template>
-    <template #cell-closing="{ row }"><Side :amount="row.closing" /></template>
-    <template v-if="wanted === ''" #total-no>{{ t('accounting.reports.sum') }} <span class="small">{{ t('accounting.reports.sheet.sums', { debit: money(total(rows, 'debit')), credit: money(total(rows, 'credit')) }) }}</span></template>
-    <template v-if="wanted === ''" #total-opening="{ rows: summed, group }"><Side v-if="group" :amount="total(summed, 'opening')" /></template>
+    <template #group="{ group }"><span class="class">{{ group.label }}</span></template>
+    <template #cell-no="{ row }">{{ account(row.no) }}</template>
+    <template #cell-opening="{ row }"><Side v-if="!unknown(row.no) && !(phone && row.opening === 0)" :amount="row.opening" /></template>
+    <template #cell-debit="{ row }"><span v-if="!unknown(row.no) && written(row.debit)" :class="{ none: row.debit === 0 }">{{ written(row.debit) }}</span></template>
+    <template #cell-credit="{ row }"><span v-if="!unknown(row.no) && written(row.credit)" :class="{ none: row.credit === 0 }">{{ written(row.credit) }}</span></template>
+    <template #cell-closing="{ row }"><span v-if="unknown(row.no)" class="none">{{ t('accounting.reports.unknownBalance') }}</span><Side v-else :amount="row.closing" /></template>
+    <template v-if="wanted === ''" #total-no>{{ t('accounting.reports.sum') }}</template>
+    <template v-if="wanted === ''" #total-opening="{ rows: summed, group }"><Side v-if="group && !(phone && total(summed, 'opening') === 0)" :amount="total(summed, 'opening')" /></template>
     <template v-if="wanted === ''" #total-debit="{ rows: summed }">{{ money(total(summed, 'debit')) }}</template>
     <template v-if="wanted === ''" #total-credit="{ rows: summed }">{{ money(total(summed, 'credit')) }}</template>
     <template v-if="wanted === ''" #total-closing="{ rows: summed, group }"><Side v-if="group" :amount="total(summed, 'closing')" /></template>
@@ -98,6 +110,8 @@ defineExpose({
 /* On a phone the sums stand under their name. */
 .small { display: none; }
 .none { color: var(--ui-muted); }
+/* The name of a class is said in full, in two lines where it has to be. */
+.class { white-space: normal; }
 @container (max-width: 34rem) {
   .search { flex: 1 1 100%; }
   .small { display: block; margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }

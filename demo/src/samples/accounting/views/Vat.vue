@@ -87,8 +87,8 @@ const narrow = useMedia('(max-width: 39.99rem)')
 const picker = useTemplateRef('picker')
 const panel = useTemplateRef('panel')
 useShortcuts(() => t('accounting.vat.keys.group'), () => [
-  { keys: 'alt+arrowleft', label: t('accounting.vat.keys.previous'), run: () => picker.value?.step(-1) },
-  { keys: 'alt+arrowright', label: t('accounting.vat.keys.next'), run: () => picker.value?.step(1) },
+  { keys: 'shift+arrowleft', label: t('accounting.vat.keys.previous'), run: () => picker.value?.step(-1) },
+  { keys: 'shift+arrowright', label: t('accounting.vat.keys.next'), run: () => picker.value?.step(1) },
   { keys: 'mod+enter', label: t('accounting.vat.keys.file'), run: () => void panel.value?.send(), when: known.value && panel.value?.offer !== undefined },
 ])
 offerVatActs()

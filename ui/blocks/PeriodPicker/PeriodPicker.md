@@ -89,8 +89,10 @@ None.
 `step(-1)`, `step(1)`: one period back or on, as far as `min` and `max` allow, for the keys of the page. `open()`: opens the panel.
 
 ```ts
-useShortcuts(t('vat.title'), () => [{ keys: 'alt+arrowleft', label: t('ui.previousMonth'), run: () => picker.value?.step(-1) }])
+useShortcuts(t('vat.title'), () => [{ keys: 'shift+arrowleft', label: t('ui.previousMonth'), run: () => picker.value?.step(-1) }])
 ```
+
+Not Alt with an arrow: in browsers on Windows and Linux that is Back and Forward.
 
 ## Keys
 

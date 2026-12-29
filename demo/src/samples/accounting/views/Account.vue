@@ -15,6 +15,7 @@ import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import PeriodPicker from '../../../../../ui/blocks/PeriodPicker/PeriodPicker.vue'
 import { labelOf } from '../../../../../ui/blocks/PeriodPicker/period'
 import RecordNav from '../../../../../ui/blocks/RecordNav/RecordNav.vue'
+import { useMedia } from '../../../../../ui/media'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Table, { type TableColumn, type TableKey } from '../../../../../ui/Table/Table.vue'
 import { backTo, keepWay, wayOf } from '../../../../../ui/way'
@@ -24,7 +25,7 @@ import { useAddress } from '../parts/address'
 import { csvOf, downloadText } from '../parts/csv'
 import { useEntries } from '../parts/entries'
 import EntryDrawer from '../parts/EntryDrawer.vue'
-import { firstMonth, lastDayIn, runningMonth, takenOver, useBookPeriod, usePeriodMarks, workingMonth } from '../parts/period'
+import { firstMonth, isBeforeBalance, lastDayIn, runningMonth, takenOver, useBookPeriod, usePeriodMarks, workingMonth } from '../parts/period'
 import ReadFailed from '../parts/ReadFailed.vue'
 import Side from '../parts/Side.vue'
 import WholeNumbers from '../parts/WholeNumbers.vue'
@@ -52,6 +53,7 @@ const known = computed(() => accountOf(no.value))
 const { period, days, known: inBooks, detailed, go } = useBookPeriod(() => ['month', 'quarter', 'year'])
 const at = useAddress('reports.account', { entry: '', q: '' }, { key: 'entry' })
 const loading = computed(() => reading.value === 'loading')
+const phone = useMedia('(max-width: 39.99rem)')
 const sheet = computed(() => accountSheet(entries.value, no.value, period.value))
 const periodName = computed(() => labelOf(period.value, t, locale.value))
 const subtitle = computed(() => [t(`accounting.reports.group.${known.value?.group}`), known.value?.tax && known.value.tax !== 'none' ? t(`accounting.tax.${known.value.tax}`) : ''].filter(Boolean).join(', '))
@@ -109,17 +111,17 @@ function save(): void {
   const { opening, closing } = sheet.value
   // What is on the screen is what one gets: of a search only what it found, and no balance around it.
   const whole = wanted.value === ''
-  downloadText(t('accounting.reports.file.sheet', { no: no.value, period: period.value.toLowerCase() }), csvOf([
+  downloadText(t(`accounting.reports.file.${whole ? 'sheet' : 'found'}`, { no: no.value, period: period.value.toLowerCase() }), csvOf([
     ['date', 'text', 'document', 'against', 'debit', 'credit', 'sheetBalance'].map((key) => t(`accounting.reports.column.${key}`)),
     ...(whole ? [['', t('accounting.reports.sheet.opening', { date: date(addDays(days.value.from, -1)) }), '', '', undefined, undefined, opening]] : []),
     ...found.value.map((row) => [date(row.entry.date), title(row.entry), source(row.entry), row.against.join(' '), row.debit || undefined, row.credit || undefined, row.balance]),
-    ['', periodName.value, '', '', sums.value.debit, sums.value.credit, whole ? closing : undefined],
+    ['', whole ? periodName.value : t('accounting.reports.file.matching', { text: at.q.trim(), n: found.value.length, all: sheet.value.rows.length }, sheet.value.rows.length), '', '', sums.value.debit, sums.value.credit, whole ? closing : undefined],
   ]))
 }
 const picker = useTemplateRef('picker')
 useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
-  { keys: 'alt+arrowleft', label: t('accounting.reports.keys.previous'), run: () => picker.value?.step(-1) },
-  { keys: 'alt+arrowright', label: t('accounting.reports.keys.next'), run: () => picker.value?.step(1) },
+  { keys: 'shift+arrowleft', label: t('accounting.reports.keys.previous'), run: () => picker.value?.step(-1) },
+  { keys: 'shift+arrowright', label: t('accounting.reports.keys.next'), run: () => picker.value?.step(1) },
 ])
 </script>
 
@@ -144,7 +146,7 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
     </EmptyState>
     <AccountLead v-else :no="no" :period="period" :moved="sheet.debit - sheet.credit" :loading="loading" @month="go($event)" />
 
-    <EmptyState v-if="known && inBooks && !loading && sheet.rows.length === 0" :title="t('accounting.reports.sheet.none', { period: periodName })" :description="sheet.opening === 0 ? t('accounting.reports.sheet.empty') : t('accounting.reports.sheet.unchanged', { amount: money(Math.abs(sheet.opening)) })" />
+    <EmptyState v-if="known && inBooks && !loading && sheet.rows.length === 0" :title="t('accounting.reports.sheet.none', { period: periodName })" :description="isBeforeBalance(no, period) ? t('accounting.reports.sheet.before', { date: date(takenOver()) }) : sheet.opening === 0 ? t('accounting.reports.sheet.empty') : t('accounting.reports.sheet.unchanged', { amount: `${money(Math.abs(sheet.opening))} ${t(`accounting.reports.side.${sheet.opening > 0 ? 'debit' : 'credit'}`)}` })" />
 
     <EntryDrawer v-else-if="known && inBooks" v-model="opened" :ids="ids">
       <template #list>
@@ -152,9 +154,10 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
           v-model:current="current" class="account" :columns="columns" :rows="rows" row-key="id" one-stop :loading="loading" :loading-rows="6" :caption="t('accounting.reports.sheet.caption', { account: account(no), from: date(days.from), to: date(lastDayIn(period)) })"
           :row-attrs="({ entry }) => ({ 'data-opening': entry ? undefined : '', 'data-reversed': entry && reversalOf(entry.id) ? '' : undefined })" @row-click="({ entry }) => { if (entry) opened = entry.id }"
         >
-          <template v-if="!detailed || searchable" #toolbar>
+          <template v-if="!detailed || searchable || phone" #toolbar>
             <div class="tools">
               <Input v-if="searchable" v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.reports.sheet.search')" :placeholder="t('accounting.reports.sheet.search')"><template #prefix><Icon name="search" /></template></Input>
+              <p v-if="phone" class="small" aria-hidden="true">{{ t('accounting.reports.legendSheet') }}</p>
               <p v-if="!detailed" class="note">{{ t('accounting.reports.totalsOnly', { date: date(takenOver()) }) }}</p>
             </div>
           </template>
@@ -171,7 +174,7 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
           <template #cell-against="{ row }"><RouterLink v-if="row.against[0]" :to="sheetOf(row.against[0])" class="quiet" :title="row.against.map(account).join(', ')">{{ row.against[0] }}</RouterLink><span v-if="row.against.length > 1" class="more">{{ t('accounting.reports.sheet.more', { n: row.against.length - 1 }) }}</span></template>
           <template #cell-debit="{ row }">{{ row.debit ? money(row.debit) : '' }}</template>
           <template #cell-credit="{ row }">{{ row.credit ? money(row.credit) : '' }}</template>
-          <template #cell-balance="{ row }"><Side v-if="row.entry" class="small moved" :amount="(row.debit ?? 0) - (row.credit ?? 0)" /><Side class="after" :amount="row.balance" /></template>
+          <template #cell-balance="{ row }"><span v-if="row.entry" class="small moved"><span class="ui-visually-hidden">{{ t('accounting.reports.column.moved') }} </span><Side :amount="(row.debit ?? 0) - (row.credit ?? 0)" /><span class="ui-visually-hidden">, {{ t('accounting.reports.column.sheetBalance') }} </span></span><Side class="after" :amount="row.balance" /></template>
           <template v-if="rows.length > 0" #total-date>{{ wanted ? t('accounting.reports.sheet.found', { n: rows.length, all: sheet.rows.length }, sheet.rows.length) : periodName }} <span class="small">{{ t('accounting.reports.sheet.sums', { debit: money(sums.debit), credit: money(sums.credit) }) }}</span></template>
           <template v-if="rows.length > 0" #total-debit>{{ money(sums.debit) }}</template>
           <template v-if="rows.length > 0" #total-credit>{{ money(sums.credit) }}</template>

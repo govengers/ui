@@ -33,7 +33,8 @@ export function useResultRows(month: () => string) {
   const shown = computed(() => [addMonths(month(), -2), addMonths(month(), -1), month()])
   /** The year up to the month; what has not ended does not count for the average. */
   const over = computed(() => monthsOf(month().slice(0, 4), month()).filter(inBooks))
-  const table = computed(() => resultTable(result.value, shown.value, over.value, over.value.filter((id) => id < runningMonth())))
+  const past = computed(() => over.value.filter((id) => id < runningMonth()))
+  const table = computed(() => resultTable(result.value, shown.value, over.value, past.value))
 
   const figuresOf = ({ months: [second = 0, first = 0, now = 0], total, average }: ResultRow): Row['figures'] => {
     const income = table.value.groups.find(({ key }) => key === 'Revenue')?.months[2] ?? 0
@@ -59,7 +60,8 @@ export function useResultRows(month: () => string) {
     ...(inBooks(shown.value[1]!) && ended.value ? [{ key: 'change', label: t('accounting.reports.column.change'), ...end, width: '8.5rem' }] : []),
     // In the first month of a year it would say the same as the month beside it.
     ...(over.value.length > 1 ? [{ key: 'total', label: t('accounting.reports.column.total', { from: monthShort(over.value[0]!), to: monthShort(month()) }), ...end, width: '9rem', from: 52 }] : []),
-    { key: 'average', label: t('accounting.reports.column.average'), ...end, width: '8.5rem', optional: true },
+    // Over the months that have ended, which are not always those of the column beside it.
+    { key: 'average', label: past.value.length < 2 ? t('accounting.reports.column.average') : t('accounting.reports.column.averageOf', { from: monthShort(past.value[0]!), to: monthShort(past.value.at(-1)!) }), ...end, width: '10rem', optional: true },
     { key: 'share', label: t('accounting.reports.column.share'), ...end, width: '8.5rem', optional: true },
   ], { storageKey: 'strazze.result.columns' })
   return { rows, sums, choice }

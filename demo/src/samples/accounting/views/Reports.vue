@@ -32,7 +32,8 @@ const tab = computed(() => (route.name === 'reports.accounts' ? 'reports.account
 const kinds = computed(() => (tab.value === 'reports' ? ['month'] as const : ['month', 'quarter', 'year'] as const))
 const { period, known, go } = useBookPeriod(() => kinds.value)
 const tabs = computed(() => (['reports', 'reports.accounts'] as const).map((value) => ({
-  value, label: t(`accounting.title.${value === 'reports' ? 'reports' : 'accounts'}`), to: linkTo(value, {}, period.value === workingMonth() ? {} : { period: period.value }),
+  // As it was asked for: the quarter that was chosen for the accounts is still there after a look at one of its months.
+  value, label: t(`accounting.title.${value === 'reports' ? 'reports' : 'accounts'}`), to: linkTo(value, {}, typeof route.query['period'] === 'string' ? { period: route.query['period'] } : {}),
 })))
 
 const picker = useTemplateRef('picker')
@@ -40,8 +41,9 @@ const view = useTemplateRef<{ save: () => void; /** There is nothing to take alo
 /** On a phone the table has one column of figures. */
 const wide = useMedia('(min-width: 40rem)')
 useShortcuts(() => t('accounting.reports.title'), () => [
-  { keys: 'alt+arrowleft', label: t('accounting.reports.keys.previous'), run: () => picker.value?.step(-1) },
-  { keys: 'alt+arrowright', label: t('accounting.reports.keys.next'), run: () => picker.value?.step(1) },
+  // Not with Alt: on Windows and Linux that is Back and Forward of the browser.
+  { keys: 'shift+arrowleft', label: t('accounting.reports.keys.previous'), run: () => picker.value?.step(-1) },
+  { keys: 'shift+arrowright', label: t('accounting.reports.keys.next'), run: () => picker.value?.step(1) },
 ])
 </script>
 

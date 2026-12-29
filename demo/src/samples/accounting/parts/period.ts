@@ -5,7 +5,9 @@ import { useRoute, useRouter } from 'vue-router'
 import type { Period, PeriodKind, PeriodMark } from '../../../../../ui/blocks/PeriodPicker/period'
 import { daysOf, isPeriod, kindOf } from '../../../../../ui/blocks/PeriodPicker/period'
 import { addMonths, monthOf } from '../rules/money'
+import { resultGroups } from '../rules/result'
 import { vatDueOf } from '../rules/vat'
+import { accounts } from '../seed'
 import { books, today } from '../state/books'
 import { useWords } from './words'
 
@@ -29,6 +31,12 @@ export function usePeriodMarks(): (period: Period) => PeriodMark | undefined {
 
 /** The day the previous software handed over its balances; there is none in books that began here. */
 export const takenOver = (): string => books.entries['opening']?.date ?? ''
+
+/** An account that carries a balance, in a period that ends before the previous software handed them over: what it held then is in no entry. Costs and revenue came month by month. */
+export const isBeforeBalance = (no: string, period: Period): boolean => {
+  const known = accounts.find((account) => account.no === no)
+  return known !== undefined && !(resultGroups as readonly string[]).includes(known.group) && daysOf(period).to < takenOver()
+}
 
 /** The last day of a period there can be entries on: today, while it runs. */
 export const lastDayIn = (period: Period): string => [daysOf(period).to, today()].sort()[0]!
