@@ -40,7 +40,8 @@ describe('a channel', () => {
     const usual = globalThis.IntersectionObserver
     globalThis.IntersectionObserver = class {
       private mine: (typeof watched)[number] | undefined
-      constructor(private readonly told: IntersectionObserverCallback) {}
+      private readonly told: IntersectionObserverCallback
+      constructor(told: IntersectionObserverCallback) { this.told = told }
       observe(target: Element): void {
         const seen = (visible: boolean): void => this.told([{ isIntersecting: visible, target, boundingClientRect: { top: visible ? 100 : -100 }, rootBounds: { top: 0 } } as unknown as IntersectionObserverEntry], this as unknown as IntersectionObserver)
         watched.push(this.mine = { target, tell: seen, over: false })
@@ -52,7 +53,7 @@ describe('a channel', () => {
     try {
       const { root } = await open('/c/harbour-museum')
       const news = (): string => said(root.querySelector('.ui-pane-head .news'))
-      const line = watched.findLast(({ target, over }) => target.matches('[data-message]') && !over)!
+      const line = watched.filter(({ target, over }) => target.matches('[data-message]') && !over).at(-1)!
       line.tell(false)
       await settle(4)
       expect(news()).toBe('6 new')
