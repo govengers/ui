@@ -35,7 +35,7 @@
 //   UL-015 no :dir(): Vite's CSS build rewrites it to :lang() with a list of languages, so right to left in
 //          another language, or without lang, is missed; match [dir="rtl"] on an ancestor
 // Rules on the template of every .vue file, demos included, read by Vue's own compiler:
-//   UL-013 an icon-only Button (content only its icon slot) carries label; aria-label shows no tooltip
+//   UL-013 an icon-only Button (nothing in it but an icon, in its slot or as its content) carries label; aria-label shows no tooltip
 //   UL-023 a Field around a RadioGroup, a CheckboxGroup, a SegmentedControl or several Checkboxes carries group: its label
 //          belongs to one control otherwise, and names none of them
 // Rules on a page (under a pages directory <Name>/<Name>.vue, a recipe copied for other records, Invoices/ListPage.vue,
@@ -85,23 +85,39 @@ function markup(file: string, source: string, ast: Node, page: boolean): Finding
   const elements = within(ast)
   const findings: Finding[] = []
   const say = (line: number, rule: string, message: string) => findings.push({ file, line, rule, message })
-  /** An attribute as it is written: its text, the expression bound to it, or undefined without one. */
+  /** An attribute as it is written: its text, the expression bound to it (`:label` alone binds what is called so), or undefined without one, also where it is bound to none. */
   const read = ({ props = [] }: Node, name: string): string | undefined => {
     const prop = props.find(prop => prop.type === 6 ? prop.name === name : prop.name === 'bind' && prop.arg?.content === name)
-    return prop && (prop.value?.content ?? prop.exp?.content.replace(/^(['"`])(.*)\1$/s, '$2') ?? '')
+    if (prop?.type === 6) return prop.value?.content ?? ''
+    const bound = prop && (prop.exp?.content.trim() ?? name)
+    return bound === undefined || /^(undefined|null|false)$/.test(bound) ? undefined : bound.replace(/^(['"`])(.*)\1$/s, '$2')
   }
   /** A name that is written and says nothing is none: `label=""`. What an expression gives is not known here. */
   const says = (node: Node, name: string): boolean => (read(node, name) ?? '').trim() !== ''
+  const bound = (node: Node, name: RegExp): boolean => node.props?.some(prop => prop.type === 7 && name.test(prop.name)) === true
+  /** How many Checkboxes can stand in it at once: one of `v-if` and `v-else`, several of a `v-for`. */
+  const boxes = (node: Node): number => {
+    let [sum, chain] = [0, 0]
+    for (const child of (node.children ?? []).filter(({ type }) => type === 1)) {
+      const own = (child.tag === 'Checkbox' ? 1 : boxes(child)) * (bound(child, /^for$/) ? 2 : 1)
+      if (bound(child, /^else(-if)?$/)) chain = Math.max(chain, own)
+      else [sum, chain] = [sum + chain, own]
+    }
+    return sum + chain
+  }
   for (const field of elements.filter(({ tag }) => tag === 'Field')) {
     const held = within(field).slice(1).map(({ tag }) => tag!)
-    const several = held.find(tag => ['RadioGroup', 'CheckboxGroup', 'SegmentedControl'].includes(tag)) ?? (held.filter(tag => tag === 'Checkbox').length > 1 ? 'several Checkboxes' : undefined)
+    const several = held.find(tag => ['RadioGroup', 'CheckboxGroup', 'SegmentedControl'].includes(tag)) ?? (boxes(field) > 1 ? 'several Checkboxes' : undefined)
     if (several && read(field, 'group') === undefined) say(field.loc.start.line, 'UL-023', `a Field around ${several} carries group, or its label names nothing`)
   }
   const buttons = elements.filter(({ tag }) => tag === 'Button')
   for (const button of buttons) {
     const icon = (node: Node) => node.tag === 'template' && node.props?.some(({ name, arg }) => name === 'slot' && arg?.content === 'icon') === true
-    const others = button.children!.filter(node => !icon(node) && node.type !== 3 && !(node.type === 2 && String(node.content).trim() === ''))
-    if (button.children!.some(icon) && others.length === 0 && !says(button, 'label')) say(button.loc.start.line, 'UL-013', 'an icon-only Button carries label')
+    // Without a word: blanks, comments, an Icon that has no label, and plain elements that hold nothing else.
+    const mute = (node: Node): boolean => node.type === 3 || (node.type === 2 && String(node.content).trim() === '') || (node.type === 1 && !bound(node, /^(html|text)$/) && (
+      node.tag === 'Icon' ? !says(node, 'label') : /^(?!img$|slot$)[a-z]/.test(node.tag!) && !says(node, 'aria-label') && node.children!.every(mute)))
+    const signs = button.children!.some(node => icon(node) || within(node).some(({ tag }) => tag === 'Icon'))
+    if (signs && button.children!.every(node => icon(node) || mute(node)) && !says(button, 'label')) say(button.loc.start.line, 'UL-013', 'an icon-only Button carries label')
   }
   if (!page) return findings
   if (!elements.some(node => (node.tag === 'Page' || ast.children!.includes(node)) && says(node, 'data-page'))) say(1, 'UL-010', 'a page root carries data-page="<area>.<page>"')
@@ -114,6 +130,8 @@ function markup(file: string, source: string, ast: Node, page: boolean): Finding
 
 /** One declaration block: its selector or at-rule, the offset where that starts, the heads around it, and what it declares itself. */
 interface Rule {
+  /** The block it stands in. */
+  outer: Rule | undefined
   head: string
   /** The head as it reads alone, with the selectors it is nested in: `&.b` in `.a:active` is `:is(.a:active).b`. Empty for an at-rule. */
   selector: string
@@ -139,7 +157,7 @@ function rulesOf(css: string): Rule[] {
     else if (char === ')') depth -= 1
     if (char === '{') {
       const head = css.slice(from, index)
-      const rule = { head, selector: isAt(head) ? '' : nested(head.trim(), open.filter(outer => outer.selector).at(-1)?.selector), offset: from, around: open.map(outer => outer.head.trim()), declarations: [] }
+      const rule: Rule = { outer: open.at(-1), head, selector: isAt(head) ? '' : nested(head.trim(), open.filter(outer => outer.selector).at(-1)?.selector), offset: from, around: open.map(outer => outer.head.trim()), declarations: [] }
       found.push(rule)
       open.push(rule)
     } else if (char === '}' || (char === ';' && depth === 0)) {
@@ -195,10 +213,11 @@ function literals(rules: Rule[]): Said[] {
   })
 }
 
-/** UL-007: every selector holding :hover that no enclosing @media with `hover: hover` guards. */
+/** UL-007: every selector holding :hover with a declaration, its own or of a rule nested in it, that no @media with `hover: hover` guards, around it or inside. */
 function unguardedHover(rules: Rule[]): Said[] {
+  const inside = (rule: Rule | undefined, outer: Rule): boolean => rule !== undefined && (rule === outer || inside(rule.outer, outer))
   return rules
-    .filter(rule => /:hover\b/.test(rule.head) && !isAt(rule.head) && !rule.around.some(guards))
+    .filter(rule => /:hover\b/.test(rule.head) && !isAt(rule.head) && rules.some(each => inside(each, rule) && each.declarations.some(({ within }) => ![...each.around, ...within].some(guards))))
     .map(rule => ({ offset: rule.offset + rule.head.search(/:hover\b/), rule: 'UL-007', message: 'unguarded :hover: wrap the rule in @media (hover: hover)' }))
 }
 
@@ -213,8 +232,8 @@ function geometryOfStates(rules: Rule[]): Said[] {
     const placed = declarations.some(({ property, value }) => property === 'position' && /^(absolute|fixed|static)\b/.test(value))
     const stateful = !placed && (hovered || hasState(selector, /:focus(-within|-visible)?\b|:active\b(?!-)|\[aria-(selected|current)\b/))
     // Forced colours drop every ground: a line is what is left to mark the state with.
-    const forced = around.some(outer => /forced-colors:\s*active/.test(outer))
-    return declarations.flatMap(({ property, value, offset }) => {
+    return declarations.flatMap(({ property, value, offset, within }) => {
+      const forced = [...around, ...within].some(outer => /forced-colors:\s*active/.test(outer))
       if (stateful && boxes.test(property) && !(forced && property.startsWith('border'))) return [{ offset, rule: 'UL-009', message: `${property} on a state shifts what is around it: use a colour, an outline or a shadow` }]
       if (hovered && moves.test(property) && !/^none\b/i.test(value)) return [{ offset, rule: 'UL-009', message: `${property} moves the hovered element away from the pointer: move a part inside it, or nothing` }]
       return []
@@ -238,6 +257,8 @@ function motion(rules: Rule[]): Said[] {
   // What a part of `transition` holds beside the property: numbers with their unit, curves, `allow-discrete`.
   const timing = /(?<![\w-])(-?\d*\.?\d+(ms|s)?|ease(-in|-out|-in-out)?|linear|step-(start|end)|normal|allow-discrete|!important)(?![\w-])/gi
   const every = (part: string): boolean => /\d(ms|s)\b|--ui-duration/i.test(part) && replaceCalls(part, /[\w-]+$/, () => ' ').replace(timing, '').trim() === ''
+  // A transition of which no rule says what it is about; one that only makes another slower has its names there.
+  const named = rules.some(({ declarations }) => declarations.some(({ property }) => /^transition(-property)?$/.test(property)))
   return rules.flatMap(({ declarations }) => {
     // A rule that sets only the duration (a slower spinner) changes an animation named elsewhere.
     const alone = looping && namedIn(declarations) === 0
@@ -251,7 +272,7 @@ function motion(rules: Rule[]): Said[] {
       const given = (at: number): number[] => Array.from({ length: Math.max(namedIn(declarations), parts.length) }, (_, place) => place).filter(place => place % parts.length === at)
       const timed = kind === 'animation' ? parts.filter((_, at) => !(alone && property === 'animation-duration') && !given(at).every(endless)) : parts
       const times = timed.flatMap(part => [...part.matchAll(/(?<![\w.-])(\d*\.?\d+)(ms|s)\b/gi)]).filter(match => Number(match[1]) * (match[2]!.toLowerCase() === 's' ? 1000 : 1) > 1)
-      const all = kind === 'transition' && (parts.some(part => /(?<![\w-])all(?![\w-])/i.test(part)) || (property === 'transition' && split(value, /,/).some(every)))
+      const all = kind === 'transition' && (parts.some(part => /(?<![\w-])all(?![\w-])/i.test(part)) || (property === 'transition' && split(value, /,/).some(every)) || (property === 'transition-duration' && !named && /[1-9]|--ui-duration/.test(value)))
       return [
         ...(all ? [{ offset, rule: 'UL-014', message: 'transition of all: name the properties that change' }] : []),
         ...(times.length > 0 ? [{ offset, rule: 'UL-014', message: `${times.map(match => match[0]).join(', ')}: use a var(--ui-duration-*) token` }] : []),
@@ -262,15 +283,19 @@ function motion(rules: Rule[]): Said[] {
 
 const moving = /^(transform|translate|scale|rotate)$/
 const resting = {
-  transform: /^(none|(\s*((translate|rotate|skew)([XYZ]|3d)?\((\s*,?\s*0(\w+|%)?)+\s*\)|scale([XYZ]|3d)?\((\s*,?\s*1)+\s*\)))+)$/i,
-  translate: /^(none|0(\w+|%)?(\s+0(\w+|%)?)*)$/i,
-  scale: /^(none|(1|100%)(\s+(1|100%))*)$/i,
-  rotate: /^(none|0([a-z]+)?)$/i,
+  transform: /^(none|(\s*((translate|rotate|skew)([XYZ]|3d)?\(\s*0(\.0+)?([a-z]+|%)?(\s*,\s*0(\.0+)?([a-z]+|%)?)*\s*\)|scale([XYZ]|3d)?\(\s*(1(\.0+)?|100%)(\s*,\s*(1(\.0+)?|100%))*\s*\)))+)$/i,
+  translate: /^(none|0(\.0+)?([a-z]+|%)?(\s+0(\.0+)?([a-z]+|%)?)*)$/i,
+  scale: /^(none|(1(\.0+)?|100%)(\s+(1(\.0+)?|100%))*)$/i,
+  rotate: /^(none|0(\.0+)?([a-z]+)?)$/i,
 }
 /** The place the box rests in: no move, no turn, its own size. */
 const still = (property: string, value: string): boolean => resting[property as keyof typeof resting].test(value.replace(/\s*!important$/, ''))
-/** Every part of it that is off the place reads a token which reduced motion turns to 0: a turn beside a way that does would stay. */
-const standsStill = (property: string, value: string): boolean => split(value.replace(/\s*!important$/, ''), property === 'rotate' ? /,/ : /\s/).every(part => still(property, part) || /--ui-(travel(-sm|-lg)?|scale-in|motion|moves)\b/.test(part))
+/** Every part of it that is off the place, and of a function each of its arguments, reads a token which reduced motion turns to 0: a turn beside a way that does would stay, and so would the second axis. */
+const standsStill = (property: string, value: string): boolean => split(value.replace(/\s*!important$/, ''), property === 'rotate' ? /,/ : /\s/).every(part => {
+  const [, name, args] = /^\s*((?:translate|scale|skew)(?:[XYZ]|3d)?)\(([\s\S]*)\)\s*$/i.exec(part) ?? []
+  const parts = property === 'transform' && name ? split(args!, /,/).map(arg => `${name}(${arg})`) : [part]
+  return parts.every(each => still(property, each) || /--ui-(travel(-sm|-lg)?|scale-in|motion|moves)\b/.test(each))
+})
 
 /** UL-016: a start or an end off the resting place that the amplitude does not reach. */
 function travels(rules: Rule[]): Said[] {
@@ -306,10 +331,13 @@ function looks(rules: Rule[]): Said[] {
     if (property === 'text-transform' && /\buppercase\b/i.test(value)) say('UL-018', 'capitals: write the words in sentence case and set them apart by weight or ink')
     if (property === 'letter-spacing' && wider(value)) say('UL-018', 'letter-spacing above 0: leave it normal; tighten only display sizes, through --ui-tracking-display')
     const side = /^border-(left|right|inline|inline-start|inline-end)(-width)?$/.exec(property)
-    if (side && thick(value)) {
+    // `border-width: 0 0 0 2px`: one side of the four, or both, and none above and below.
+    const [top, right = top, bottom = top, left = right] = property === 'border-width' ? split(value, /\s/) : []
+    const ofFour = top !== undefined && !thick(top) && !thick(bottom!) && (thick(left!) || thick(right!))
+    if ((side && thick(value)) || ofFour) {
       // A width on its own takes the colour the rule names, the ink where it draws the line without one, and is a line drawn elsewhere otherwise.
       const named = declarations.filter(other => (/^border(-[a-z-]+)?-color$/.test(other.property) || /^border-(left|right|inline)(-(start|end))?$/.test(other.property))).map(other => other.value).join(' ')
-      const colour = side[2] ? named || (declarations.some(other => /^border(-[a-z-]+)?-style$/.test(other.property)) ? 'currentcolor' : 'transparent') : value
+      const colour = ofFour || side![2] ? named || (declarations.some(other => /^border(-[a-z-]+)?-style$/.test(other.property)) ? 'currentcolor' : 'transparent') : value
       if (!line.test(colour)) say('UL-019', `${property}: a coloured stripe at the side of a box; mark it with a ground, weight or an icon`)
     }
     if (property === 'box-shadow' && split(value, /,/).some(part => /\binset\b/.test(part) && /(^|\binset)\s*-?\d*\.?\d+(px|rem|em)\s+0(px)?\b/.test(part) && thick(part.replace(/-(?=\d)/g, '')) && !line.test(part))) say('UL-019', 'an inset shadow as a coloured stripe: mark the box with a ground, weight or an icon')
