@@ -128,7 +128,7 @@ export function without(report: CycleReport, days: number, today: Day): CycleRep
   const gone = report.days.filter(({ day }) => day < today).length
   const pace = report.forecast === null ? null : paceOf({ done, gone, scope, days: report.days.length })
   return {
-    ...report, scope, forecast: pace?.at(-1) ?? null, doneBy: reachedOn(scope, done, report.days.map(({ day }) => day), today),
+    ...report, scope, even: Math.round((scope * gone) / Math.max(1, report.days.length)), forecast: pace?.at(-1) ?? null, doneBy: reachedOn(scope, done, report.days.map(({ day }) => day), today),
     days: report.days.map((each, index) => (each.day < today ? each : { ...each, scope: each.scope - days, forecast: pace?.[index] ?? null })),
   }
 }

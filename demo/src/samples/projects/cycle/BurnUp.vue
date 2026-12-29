@@ -40,8 +40,8 @@ const gap = computed((): ChartGap | undefined => {
 const marks = computed(() => (runs.value ? [{ at: words.today.value, label: t('projects.cycle.today') }] : []))
 /** What the forecast is made of, while nobody reads a day. */
 const rest = computed(() => {
-  if (props.report === undefined || day.value !== null) return undefined
-  const { done, scope, days, daysLeft, even } = props.report
+  if (now.value === undefined || day.value !== null) return undefined
+  const { done, scope, days, daysLeft, even } = now.value
   const gone = days.length - daysLeft
   return { value: t('projects.cycle.soFar', { done: formatNumber(done, locale.value), scope: words.ofDays(scope) }), label: runs.value ? t('projects.cycle.pace', { gone, n: days.length, even: formatNumber(even, locale.value) }) : t('projects.cycle.full', { n: days.length }) }
 })

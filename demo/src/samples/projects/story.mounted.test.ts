@@ -41,7 +41,7 @@ test('every figure of the story is the one on the page, and what was done stands
   const { steps, root, go, context, issue, phase } = await tell()
   expect(steps.map(({ heading }) => heading)).toEqual([
     'Four things wait for you', 'Two issues wait for HW-88', 'One issue waits for FW-214', 'Tomasz and Priya have more this week than fits',
-    'At this pace 60 of 70 days will be done on Friday', 'At this pace 60 of 70 days will be done on Friday', 'At this pace 60 of 67 days will be done on Friday',
+    'At this pace 60 of 70 days will be done on Friday', 'At this pace 60 of 67 days will be done on Friday', 'At this pace 60 of 67 days will be done on Friday',
     'Test lab on March 8: 5 working days to spare', 'Test lab on March 8: 5 working days short', 'Test lab on March 8: 5 working days to spare',
   ])
   const sentence = (part: string): string => steps.find(({ text }) => text.includes(part))!.text

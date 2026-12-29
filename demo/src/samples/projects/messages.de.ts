@@ -149,7 +149,7 @@ export const de: Same<typeof en> = {
     more: '{days} mehr als die {start} am Anfang', less: '{days} weniger als die {start} am Anfang', same: '{days}, wie am Anfang',
     doneOn: 'Fertig {when}', dueOn: 'Fällig {when}', nothingDone: 'Es wurde nichts fertig.', nothingDue: 'Es ist nichts fällig.', back: 'Was sich geändert hat',
 
-    wait: 'Was kann warten?', waitText: '{days} müssen heraus, damit der Rest {when} fertig ist. In Zyklus {number} ist Platz für {room}.', waitFull: '{days} müssen heraus, damit der Rest {when} fertig ist. Zyklus {number} ist schon voll.', waitNone: 'Es muss nichts heraus. In Zyklus {number} ist Platz für {room}.', waitEarly: 'In Zyklus {number} ist Platz für {room}.',
+    wait: 'Was kann warten?', waitText: '{days} müssen heraus, damit der Rest {when} fertig ist. In Zyklus {number} ist Platz für {room}.', another: 'Weitere {days}', waitFull: '{days} müssen heraus, damit der Rest {when} fertig ist. Zyklus {number} ist schon voll.', waitNone: 'Es muss nichts heraus. In Zyklus {number} ist Platz für {room}.', waitEarly: 'In Zyklus {number} ist Platz für {room}.',
     waits: 'wartet auf {others}', rest: 'Dann bleiben {when} {days} offen.', restDone: 'Dann ist der Rest {when} fertig.', restNone: 'Dann ist in diesem Zyklus nichts mehr übrig.', move: 'In Zyklus {number} verschieben', toBacklogMove: 'Ins Backlog verschieben', otherWays: 'Andere Ziele', later: 'Später',
     crowded: 'In der Woche ab {week} hätte {names} {days} von {free}.', crowdedMore: 'In der Woche ab {week} hätten {names} mehr, als passt.', nothingOpen: 'Es ist nichts mehr offen.',
     plan: 'Was geplant ist', plannedText: 'Was nicht passt, geht zurück ins Backlog.', week: 'Woche ab {day}', outcome: 'Was daraus wurde', moved: 'Verschoben', nowIn: 'jetzt in Zyklus {number}', nowBacklog: 'jetzt im Backlog',
@@ -227,7 +227,7 @@ export const de: Same<typeof en> = {
     antenna: 'Im Review ist wieder Platz. Matteo ist gleich mit der Antenne fertig, HW-88.',
     review: 'Fertig: FW-214 wartet auf nichts mehr. Zieh es ins Review.', reviewPhone: 'Fertig: FW-214 wartet auf nichts mehr. Halte es gedrückt und trag es ins Review.',
     hand: 'Tomasz hat zwei Tage mehr, als passt, Jonas hat zwei frei. Zieh FW-219 nach unten zu Jonas.', handPhone: 'Tomasz hat zwei Tage mehr, als passt, Jonas hat zwei frei. Halte FW-219 gedrückt und trag es nach unten zu Jonas.',
-    tick: 'Bis Freitag wird nicht alles fertig. Hak APP-138 an: Das kann warten.', move: 'Verschieb es in den nächsten Zyklus.', forecast: 'Die Prognose ist neu gerechnet: Am Freitag sind 60 von 67 Tagen fertig.',
+    tick: 'Bis Freitag wird nicht alles fertig. Hak APP-138 an: Das kann warten.', forecast: 'Ohne APP-138 sagt die Prognose für Freitag 60 von 67 Tagen. Noch ist nichts verschoben.', move: 'Verschieb es jetzt in den nächsten Zyklus.',
     slip: 'Das Prüflabor ist für den 8. März gebucht. Zieh das Ende von Radio freeze drei Wochen nach rechts, auf den 5. März.', slipPhone: 'Das Prüflabor ist für den 8. März gebucht. Was, wenn Radio freeze drei Wochen länger dauert? Drück dreimal „Eine Woche später“.', slipSave: 'Das Labor käme fünf Arbeitstage zu früh. Verschieb es trotzdem.',
     undo: 'Zwei Phasen sind mitgerückt, und das Labor kommt jetzt 5 Arbeitstage zu früh. Nimm es mit {keys} zurück.', undoPhone: 'Das Labor kommt jetzt 5 Arbeitstage zu früh. Nimm es mit „Rückgängig“ zurück.',
     yours: 'In diesem Menü stehen acht Looks, und was du getan hast, bleibt in jedem. Es gehört jetzt dir. Neu laden beginnt von vorn.',

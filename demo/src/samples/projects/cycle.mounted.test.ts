@@ -26,17 +26,25 @@ describe('the running cycle', () => {
     const app = await open('/cycles')
     expect(headline(app)).toBe('At this pace 54 of 70 days will be done on Friday')
     expect(said(app.root.querySelector('main'))).toMatch(/Cycle 29, Feb 1 .{1,4}12, 3 working days left/)
-    expect(said(app.root.querySelector('.wish'))).toBe('16 days have to go for the rest to be done on Friday. Cycle 30 has room for 33 days.')
+    expect(said(app.root.querySelector('.wish'))).toBe('16 days must go for the rest to be done on Friday. Cycle 30 has room for 33 days.')
     expect(said(app.root.querySelector('.changes'))).toContain('6 days more than the 64 at the start')
   })
 
   test('what is ticked changes only the forecast, until it is moved; and that can be taken back', async () => {
     const app = await open('/cycles/29')
+    const wish = (): string => said(app.root.querySelector('.wish')).split('.')[0]!
     await tick(app, 'APP-138')
+    // One figure in the title, over the list, in the chart and in the bar.
+    expect([headline(app), wish()]).toEqual(['At this pace 54 of 67 days will be done on Friday', 'Another 13 days must go for the rest to be done on Friday'])
+    expect(said(app.root.querySelector('.burn-up'))).toContain('38 of 67 days done')
+    expect([said(app.root.querySelector('.burn-up')).includes('13 days left open'), app.root.querySelector('.outcome > p')!.className]).toEqual([true, 'ui-visually-hidden'])
     expect(app.router.currentRoute.value.query['out']).toBe('APP-138')
-    expect(said(app.root.querySelector('.outcome'))).toContain('Then 13 days stay open on Friday.')
+    expect(said(app.root.querySelector('.outcome'))).toContain('Then 13 days will be open on Friday.')
     expect(app.root.querySelector('.outcome [role="meter"]')!.getAttribute('aria-valuetext')!.replace(/\s+/g, ' ')).toBe('34 of 67 days, 37 days with this change')
-    expect([headline(app), stored(app, 'APP-138').cycle]).toEqual(['At this pace 54 of 70 days will be done on Friday', 29])
+    expect(stored(app, 'APP-138').cycle).toBe(29)
+    await tick(app, 'APP-138')
+    expect([headline(app), wish()]).toEqual(['At this pace 54 of 70 days will be done on Friday', '16 days must go for the rest to be done on Friday'])
+    await tick(app, 'APP-138')
     await press(button('Move to cycle 30', app.root))
     expect([headline(app), stored(app, 'APP-138').cycle, stored(app, 'APP-138').week]).toEqual(['At this pace 54 of 67 days will be done on Friday', 30, '2027-02-15'])
     expect([row(app, 'APP-138'), app.router.currentRoute.value.query['out']]).toEqual([null as never, undefined])
@@ -55,8 +63,8 @@ describe('the running cycle', () => {
 
   test('a team has its own pace, and its own ticks', async () => {
     const app = await open('/cycles/29?team=FW&out=APP-138,FW-219')
-    expect(headline(app)).toBe('At this pace 23 of 31 days will be done on Friday')
-    expect(said(app.root.querySelector('.outcome'))).toContain('Then 6 days stay open')
+    expect(headline(app)).toBe('At this pace 23 of 29 days will be done on Friday')
+    expect(said(app.root.querySelector('.outcome'))).toContain('Then 6 days will be open')
     await press(button('Move to cycle 30', app.root))
     expect([stored(app, 'FW-219').cycle, stored(app, 'APP-138').cycle, app.router.currentRoute.value.query['out']]).toEqual([30, 29, 'APP-138'])
   })
@@ -108,6 +116,7 @@ describe('the other cycles', () => {
     expect(app.root.querySelectorAll('[role="meter"]').length).toBeGreaterThan(9)
     const [first] = app.engine.store.tables.issues.filter(({ cycle }) => cycle === 30)
     await tick(app, first!.id)
+    expect([headline(app), said(app.root.querySelector('.course'))]).toEqual([`${34 - first!.estimate!} of 67 days are planned`, expect.stringContaining(`${33 + first!.estimate!} days are free in this cycle.`) as never])
     expect(button('Move to the backlog', app.root)).toBeTruthy()
   })
   test('a closed one shows what became of its issues, one before only its sums', async () => {
@@ -131,6 +140,10 @@ describe('the other cycles', () => {
     await press(button('Open cycle 29', app.root))
     const parts = (): string[] => [...app.root.querySelectorAll('.cycle :is(.burn-up, .issues, .changes)')].map(({ classList }) => ['burn-up', 'issues', 'changes'].find((name) => classList.contains(name))!)
     expect([app.root.querySelector('.cycle')!.hasAttribute('data-beside'), parts()]).toEqual([false, ['burn-up', 'issues', 'changes']])
+    // The title is out of sight over a long list: there the bar says what stays open.
+    await tick(app, 'APP-138')
+    expect([app.root.querySelector('.outcome > p')!.className, said(app.root.querySelector('.outcome > p'))]).toEqual(['', 'Then 13 days will be open on Friday.'])
+    await tick(app, 'APP-138')
     await app.go('/cycles/29?day=2027-02-09')
     expect(parts()).toEqual(['burn-up', 'changes', 'issues'])
   })

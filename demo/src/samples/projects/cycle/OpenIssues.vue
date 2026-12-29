@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // What is not done yet, and what of it can wait. Ticked issues change nothing until they are moved: the
-// bar says what would stay open without them, how full the next cycle would be and who would have more
-// than fits. The page draws the same in the chart. A cycle that has not begun shows its weeks instead.
+// line over them says how much more has to go, the bar how full the next cycle would be and who would have
+// more than fits. The title and the chart follow the ticks as well; where they are out of sight, the bar says
+// what stays open. A cycle that has not begun shows its weeks instead.
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
@@ -25,7 +26,7 @@ import { useWords } from '../words'
 import { live } from '../world'
 import { useIssueItems, type IssueItem } from './rows'
 
-const props = defineProps<{ page?: CyclePage | undefined; /** The cycle without what is ticked. */ after?: CycleReport | undefined; ticked: readonly Issue[]; /** All teams, or one: another list. */ of: string }>()
+const props = defineProps<{ page?: CyclePage | undefined; /** The cycle without what is ticked. */ after?: CycleReport | undefined; ticked: readonly Issue[]; /** The title and the chart stay in sight. */ beside: boolean; /** All teams, or one: another list. */ of: string }>()
 const selected = defineModel<string[]>('selected', { required: true })
 const { t, locale } = useI18n()
 const words = useWords()
@@ -48,16 +49,17 @@ const groups = computed(() => parts.value.map(({ id, label, issues }): ItemGroup
 const daysIn = (part: string): string => words.days(daysOf(parts.value.find(({ id }) => id === part)?.issues ?? []))
 const title = computed(() => t(begun.value ? 'projects.cycle.wait' : 'projects.cycle.plan'))
 
-/** How much has to go, and where it could go to. */
+/** How much has to go, without what is ticked, and where it could go to. */
 const wish = computed(() => {
   if (report.value === undefined) return undefined
   if (!begun.value || next.value === undefined) return t('projects.cycle.plannedText')
-  const { scope, forecast, days } = report.value
+  const { scope, forecast, days } = props.after ?? report.value
   const free = Math.max(0, next.value.capacity - next.value.scope)
   const named = { number: next.value.number, room: words.days(free), when: words.on(days.at(-1)!.day) }
   if (forecast === null) return t('projects.cycle.waitEarly', named)
   if (forecast >= scope) return t('projects.cycle.waitNone', named)
-  return t(free === 0 ? 'projects.cycle.waitFull' : 'projects.cycle.waitText', { ...named, days: words.days(scope - forecast) })
+  const left = words.days(scope - forecast)
+  return t(free === 0 ? 'projects.cycle.waitFull' : 'projects.cycle.waitText', { ...named, days: props.ticked.length === 0 ? left : t('projects.cycle.another', { days: left }) })
 })
 /** What would be left for the end without the ticked ones. */
 const rest = computed(() => {
@@ -125,7 +127,7 @@ const pulls = (item: IssueItem): ItemPulls | undefined => {
         <template #empty>{{ t('projects.cycle.nothingOpen') }}</template>
         <template #bulk>
           <div v-if="rest && next" class="outcome">
-            <p aria-live="polite">{{ rest }}</p>
+            <p aria-live="polite" :class="{ 'ui-visually-hidden': beside }">{{ rest }}</p>
             <Meter :label="t('projects.cycle.other', { number: next.number })" :value="next.scope" :limit="next.capacity" :preview="next.scope + chosen" :unit="words.unit" :note="crowd" />
           </div>
           <SplitButton :items="ways.slice(1)" :menu-label="t('projects.cycle.otherWays')" data-action="bulkUpdateIssues" :loading="moving" @click="usual.run">{{ usual.label }}</SplitButton>

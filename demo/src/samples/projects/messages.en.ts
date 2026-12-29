@@ -147,14 +147,14 @@ export const en = {
     sumsTitle: 'Only the sums of this cycle are known', sumsText: 'Lathwork has the issues from cycle 28 on. Of the cycles before, it was told what was planned and what was done.', toFlow: 'Compare all cycles',
     emptyText: 'Move issues over from the backlog, or write down the first one.',
 
-    chart: 'Days of work in cycle {number}', by: 'Day', when: 'When', done: 'Done', forecast: 'At this pace', planned: 'Planned', then: 'Then', today: 'Today', stayOpen: '{days} stay open', movedOnGap: '{days} moved on',
+    chart: 'Days of work in cycle {number}', by: 'Day', when: 'When', done: 'Done', forecast: 'At this pace', planned: 'Planned', then: 'Then', today: 'Today', stayOpen: '{days} left open', movedOnGap: '{days} moved on',
     soFar: '{done} of {scope} done', pace: 'after {gone} of {n} working days, an even pace would have {even}', full: 'in {n} working days',
 
     more: '{days} more than the {start} at the start', less: '{days} less than the {start} at the start', same: '{days}, as at the start',
     doneOn: 'Done {when}', dueOn: 'Due {when}', nothingDone: 'Nothing was finished.', nothingDue: 'Nothing is due.', back: 'What has changed',
 
-    wait: 'What can wait?', waitText: '{days} have to go for the rest to be done {when}. Cycle {number} has room for {room}.', waitFull: '{days} have to go for the rest to be done {when}. Cycle {number} is full already.', waitNone: 'Nothing has to go. Cycle {number} has room for {room}.', waitEarly: 'Cycle {number} has room for {room}.',
-    waits: 'waits for {others}', rest: 'Then {days} stay open {when}.', restDone: 'Then the rest is done {when}.', restNone: 'Then nothing is left in this cycle.', move: 'Move to cycle {number}', toBacklogMove: 'Move to the backlog', otherWays: 'Other ways to move them', later: 'Later',
+    wait: 'What can wait?', waitText: '{days} must go for the rest to be done {when}. Cycle {number} has room for {room}.', another: 'Another {days}', waitFull: '{days} must go for the rest to be done {when}. Cycle {number} is full already.', waitNone: 'Nothing has to go. Cycle {number} has room for {room}.', waitEarly: 'Cycle {number} has room for {room}.',
+    waits: 'waits for {others}', rest: 'Then {days} will be open {when}.', restDone: 'Then the rest is done {when}.', restNone: 'Then nothing is left in this cycle.', move: 'Move to cycle {number}', toBacklogMove: 'Move to the backlog', otherWays: 'Other ways to move them', later: 'Later',
     crowded: '{names} would have {days} of {free} in the week of {week}.', crowdedMore: '{names} would have more than fits in the week of {week}.', nothingOpen: 'Nothing is open any more.',
     plan: 'What is planned', plannedText: 'What does not fit goes back to the backlog.', week: 'Week of {day}', outcome: 'What became of it', moved: 'Moved on', nowIn: 'now in cycle {number}', nowBacklog: 'now in the backlog',
     byTeam: 'By team', openNow: 'Left over', room: 'Who has room', roomText: '{days} are free in this cycle. | {days} is free in this cycle. | {days} are free in this cycle.', roomNone: 'Nothing is free in this cycle.', roomOver: '{days} more than fits.', roomMeter: '{name} in cycle {number}', toWorkload: 'Plan by week',
@@ -231,7 +231,7 @@ export const en = {
     antenna: 'In review has room again. Matteo is about to finish the antenna, HW-88.',
     review: 'He has, so nothing holds FW-214 up any more. Drag it to In review.', reviewPhone: 'He has, so nothing holds FW-214 up any more. Hold it and carry it to In review.',
     hand: 'Tomasz has two days more than fits, Jonas has two free. Drag FW-219 down to Jonas.', handPhone: 'Tomasz has two days more than fits, Jonas has two free. Hold FW-219 and carry it down to Jonas.',
-    tick: 'Not everything will be done by Friday. Tick APP-138: it can wait.', move: 'Move it to the next cycle.', forecast: 'The forecast has counted again: 60 of 67 days will be done on Friday.',
+    tick: 'Not everything will be done by Friday. Tick APP-138: it can wait.', forecast: 'Without it the forecast is 60 of 67 days on Friday. Nothing has moved yet.', move: 'Now move it to the next cycle.',
     slip: 'The test lab is booked for March 8. Pull the end of Radio freeze three weeks to the right, to March 5.', slipPhone: 'The test lab is booked for March 8. What if the radio freeze takes three weeks more? Press “A week later” three times.', slipSave: 'The lab would come five working days too early. Move it anyway.',
     undo: 'Two phases have given way, and the lab comes 5 working days too early. Take it back with {keys}.', undoPhone: 'The lab comes 5 working days too early now. Take it back with Undo.',
     yours: 'This menu has eight looks, and what you have done stays in each of them. It is yours now. A reload starts over.',

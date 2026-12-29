@@ -71,7 +71,7 @@ describe('cycle 29', () => {
   test('without some of the open days, the plan comes down from today on', () => {
     const today = '2027-02-10'
     const then = without(report, 6, today)
-    expect([then.scope, then.forecast, then.doneBy]).toEqual([64, 54, null])
+    expect([then.scope, then.forecast, then.doneBy, then.even]).toEqual([64, 54, null, 45])
     expect(then.days.map(({ scope }) => scope)).toEqual([64, 65, 67, 69, 70, 70, 70, 64, 64, 64])
     // As much as the pace leaves open: then the rest is done on the last day.
     expect(without(report, 16, today)).toMatchObject({ scope: 54, forecast: 54, doneBy: '2027-02-12' })

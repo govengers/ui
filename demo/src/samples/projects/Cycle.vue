@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One cycle. While it runs: where the pace leads, and what can wait so that the rest is done in time.
-// What is ticked in the list comes off the plan in the chart at once, before anything is moved. Before
-// it begins: who has room. After it: what became of its issues. Without a number, the running one.
+// What is ticked in the list comes off the plan at once, in the title as in the chart, before anything
+// is moved. Before it begins: who has room. After it: what became of its issues. Without a number, the running one.
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -68,15 +68,17 @@ provideOpening(() => !wide.value)
 /** What the chart is asked about stands at the chart. With one column the rest comes after what can wait. */
 const below = computed(() => (page.value === undefined || head.value === 'ahead' ? undefined : wide.value || day.value !== null ? 'chart' : 'list'))
 
+/** What would be, as soon as something is ticked. */
 const title = computed(() => {
-  if (report.value === undefined || head.value === undefined) return t('projects.cycle.other', { number: shown.value })
-  const { number, done, scope, capacity, forecast, doneBy, end } = report.value
+  if (after.value === undefined) return t('projects.cycle.other', { number: shown.value })
+  const { number, done, scope, capacity, forecast, doneBy, end } = after.value
+  const says = headlineOf(after.value, words.today.value)
   const plain = (days: number): string => formatNumber(days, locale.value)
-  const name = `projects.cycle.title.${head.value}`
-  if (head.value === 'empty') return t('projects.cycle.other', { number })
-  if (head.value === 'ahead') return t(name, { done: plain(scope), capacity: words.ofDays(capacity) })
+  const name = `projects.cycle.title.${says}`
+  if (says === 'empty') return t('projects.cycle.other', { number })
+  if (says === 'ahead') return t(name, { done: plain(scope), capacity: words.ofDays(capacity) })
   // "54 of 70 days", or "All 70 days".
-  if (['behind', 'closed', 'sums'].includes(head.value)) return t(name, { done: plain(head.value === 'behind' ? forecast! : done), scope: words.ofDays(scope), when: words.on(end) })
+  if (['behind', 'closed', 'sums'].includes(says)) return t(name, { done: plain(says === 'behind' ? forecast! : done), scope: words.ofDays(scope), when: words.on(end) })
   return t(name, { scope: words.days(scope), when: words.on(doneBy ?? end) })
 })
 const subtitle = computed(() => {
@@ -145,12 +147,12 @@ useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the ques
     </EmptyState>
     <div v-else-if="!error" ref="body" class="cycle" data-panes :data-beside="wide || undefined">
       <div class="course">
-        <Room v-if="report && head === 'ahead'" :report="report" :ticked="ticked" />
+        <Room v-if="after && head === 'ahead'" :report="after" :ticked="ticked" />
         <BurnUp v-else v-model:day="day" :report="report" :after="after" />
         <Below v-if="page && below === 'chart'" v-model:day="day" v-model:team="team" class="changes" :page="page" />
       </div>
       <Outcome v-if="page && head === 'closed'" class="issues" :page="page" :brief="!wide" :of="`${shown} ${team}`" />
-      <OpenIssues v-else v-model:selected="selected" class="issues" :page="page" :after="after" :ticked="ticked" :of="`${shown} ${team}`" />
+      <OpenIssues v-else v-model:selected="selected" class="issues" :page="page" :after="after" :ticked="ticked" :beside="wide" :of="`${shown} ${team}`" />
       <Below v-if="page && below === 'list'" v-model:day="day" v-model:team="team" class="changes" :page="page" />
       <IssuePane />
     </div>

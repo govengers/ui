@@ -17,7 +17,7 @@ import { roomIn } from '../rules/load'
 import { useWords } from '../words'
 import { live } from '../world'
 
-const props = defineProps<{ report: CycleReport; ticked: readonly Issue[] }>()
+const props = defineProps<{ /** Without what is ticked. */ report: CycleReport; ticked: readonly Issue[] }>()
 const { t } = useI18n()
 const words = useWords()
 const load = useLive(live.workload, () => ({ team: props.report.team ?? undefined }))
