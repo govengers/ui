@@ -164,7 +164,87 @@ describe('what is certain, and what is not', () => {
   })
 })
 
+describe('while a colleague is asked', () => {
+  /** Asks Jonas about the open line and goes on to `next`, or stays at the one that is up then. */
+  async function askAnd(root: ParentNode, next?: string): Promise<void> {
+    await press(button(pane(root), 'Ask someone'))
+    await press(button(pane(root), 'Ask Jonas Wirth'))
+    if (next) await press(press_(root, next))
+  }
+  const answered = async (clock: { now: () => number; set: (to: number) => void }): Promise<void> => {
+    clock.set(clock.now() + 2000)
+    await settle(8)
+  }
+  const open_ = (root: ParentNode): string => words(pane(root).querySelector('h2'))
+
+  test('the answer takes nobody away from the line they are on, and ends no word half way', async () => {
+    // t26 keeps the proposal it had and only gets the words of Jonas.
+    const { root, router, context } = await open('/?line=t26')
+    await askAnd(root, 't29')
+    await press(button(pane(root), 'Ask someone'))
+    const field = pane(root).querySelector('textarea')!
+    field.focus()
+    await type(field, 'Do you know')
+    await answered(context.clock)
+    expect([open_(root), router.currentRoute.value.query['line']]).toEqual(['Marten Ahlers', 't29'])
+    expect([document.activeElement === field, field.isConnected, field.value]).toEqual([true, true, 'Do you know'])
+    expect(words(row(root, 't26'))).toContain('Without a number: Receipt, Diesel, van')
+    expect(all(document, '.ui-toast').map(words).join(' ')).toContain('Jonas Wirth answered about Tankstelle Westring')
+  })
+
+  test('nor from the first one, which is open without having been chosen', async () => {
+    const { root, context } = await open()
+    await askAnd(root)
+    expect(open_(root)).toBe('Tankstelle Westring')
+    await press(button(pane(root), 'Something else'))
+    await answered(context.clock)
+    expect([open_(root), words(pane(root).querySelector('form h3'))]).toEqual(['Tankstelle Westring', 'What does it belong to?'])
+    expect(row(root, 't17')).toBeTruthy()
+  })
+
+  test('a question that is taken back brings its line up again', async () => {
+    const { root } = await open('/?line=t26')
+    await askAnd(root, 't29')
+    await key('z', { code: 'KeyZ', ctrlKey: true })
+    expect(open_(root)).toBe('Tankstelle Westring')
+  })
+})
+
 describe('when the proposal is not right', () => {
+  test('why it was refused goes with the change that puts it right, and is not said of another way', async () => {
+    const { root } = await open('/?line=t29')
+    const box = (number: string): HTMLElement => all(pane(root), '.choices li').find((each) => words(each).includes(number))!.querySelector('input')!
+    const alert = (): string => words(pane(root).querySelector('.ui-pane-foot [role="alert"]'))
+    await press(button(pane(root), 'Confirm'))
+    expect(alert()).toBe('Choose what this line belongs to first.')
+    await press(button(pane(root), 'Transfer'))
+    expect(alert()).toBe('')
+    await press(button(pane(root), 'Invoice'))
+    await press(box('RE-2026-0181'))
+    await press(button(pane(root), 'Confirm'))
+    expect(alert()).toBe('9.72 of this payment are still left.')
+    // Looking for the next one changes nothing about it.
+    await type(pane(root).querySelector<HTMLInputElement>('[name="find"]')!, '0169')
+    expect(alert()).toBe('9.72 of this payment are still left.')
+    await press(box('RE-2026-0169'))
+    expect([alert(), words(pane(root).querySelector('.left'))]).toEqual(['', 'Left of this payment0.00'])
+  })
+
+  test('a rule without its word says so at the field', async () => {
+    const { root } = await open('/?line=t29')
+    reconcileLine('t29', { kind: 'account', no: '4970', text: 'Marten Ahlers' })
+    await settle(8)
+    await press(all(root, '[role="tab"]').find((each) => words(each).startsWith('Reconciled'))!)
+    await press(press_(root, 't29'))
+    await press(button(pane(root), 'Always do this'))
+    const word = pane(root).querySelector<HTMLInputElement>('input[name="contains"]')!
+    word.focus()
+    await type(word, '')
+    pane(root).querySelector('form')!.requestSubmit()
+    await settle(8)
+    expect([word.getAttribute('aria-invalid'), words(word.closest('.ui-field')!.querySelector('[role="alert"]'))]).toEqual(['true', 'Fill this in.'])
+  })
+
   test('the whole amount has to go somewhere, and the form says what is missing', async () => {
     const { root } = await open('/?line=t29')
     expect(words(pane(root))).toContain('The payer is not a customer, and no open invoice is 500.00.')

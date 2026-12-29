@@ -56,13 +56,20 @@ export function useLineList(room: () => Room | undefined) {
     const here = idsOf(now)
     if (!here.has(at.line) && idsOf(before).has(at.line)) at.line = heirOf(at.line, before, (id) => here.has(id)) ?? ''
   }, { flush: 'sync' })
-  // Taken back, a line is up again: that is what one wants to see then. An answer comes back by itself and takes nothing away.
-  const done = new Set<string>()
+  // Taken back, a line is up again: that is what one wants to see then. An answer comes back by itself, with a word more than there was when the line left, and takes nobody away from the line they are on.
+  const wordsOn = (id: string): number => notesOn('lines', id).length
+  const left = new Map<string, number>()
   watch(toReconcile, (now, before) => {
-    for (const { id } of before) if (!now.some((line) => line.id === id)) done.add(id)
-    const back = now.filter(({ id, how }) => done.delete(id) && how !== 'answer')
+    for (const { id } of before) if (!now.some((line) => line.id === id)) left.set(id, wordsOn(id))
+    const back = now.filter(({ id }) => { const had = left.get(id); left.delete(id); return had !== undefined && wordsOn(id) <= had })
     if (back[0] && tab.value === 'toReconcile' && room() !== 'narrow') at.line = back[0].id
   })
+  // Nor from the first one, which is open without having been chosen: it stays when another one comes back before it.
+  watch(toReconcile, (now, before) => {
+    if (at.line !== '' || tab.value !== 'toReconcile' || room() === 'narrow') return
+    const first = before.find(matches)?.id
+    if (now.find(matches)?.id !== first && now.some(({ id }) => id === first)) at.line = first!
+  }, { flush: 'sync' })
 
   return { at, tab, shown, groups, current, pane: paneOf(at, opens, () => current.value?.id) }
 }
