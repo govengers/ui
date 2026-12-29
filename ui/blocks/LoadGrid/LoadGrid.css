@@ -60,8 +60,10 @@ thead .ui-load__quiet { color: var(--ui-on-table-head); }
 .ui-load__tray { margin-block-start: var(--ui-space-5); padding: var(--ui-space-3); margin-inline: calc(-1 * var(--ui-space-3)); border-radius: var(--ui-radius-card); transition: background-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-load__tray[data-target] { background: color-mix(in srgb, var(--ui-accent) 8%, transparent); }
 .ui-load__tray-title { display: flex; align-items: baseline; column-gap: var(--ui-space-2); margin-block-end: var(--ui-space-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
-.ui-load__tray ul { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin: 0; padding: 0; list-style: none; }
-.ui-load__tray li { max-inline-size: min(100%, 18rem); }
+/* One width for all, over the whole of the line: fewer lines, so more rows above it. */
+.ui-load__tray ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--ui-space-2); margin: 0; padding: 0; list-style: none; }
+.ui-load__tray li { min-inline-size: 0; }
+.ui-load .ui-load__tray li > * { inline-size: 100%; }
 
 /* In one line: the sum of a period over the sums of its rows, and what is not planned as one row more. */
 [data-roomy] .ui-load__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-3); }
@@ -69,9 +71,7 @@ thead .ui-load__quiet { color: var(--ui-on-table-head); }
 [data-roomy] .ui-load__group > th { padding-block-start: var(--ui-space-3); }
 [data-roomy] .ui-load__tray { display: grid; grid-template-columns: calc(var(--_name) - var(--ui-space-2)) minmax(0, 1fr); align-items: start; column-gap: var(--ui-space-2); }
 /* On the edges of the periods over it. */
-[data-roomy] .ui-load__tray ul { display: grid; grid-template-columns: repeat(var(--periods), minmax(0, 1fr)); column-gap: var(--ui-space-6); }
-[data-roomy] .ui-load__tray li { max-inline-size: none; }
-[data-roomy] .ui-load__tray li > * { inline-size: 100%; }
+[data-roomy] .ui-load__tray ul { grid-template-columns: repeat(var(--periods), minmax(0, 1fr)); column-gap: var(--ui-space-6); }
 [data-roomy] .ui-load__tray > p { flex-wrap: wrap; margin-block: var(--ui-space-1) 0; line-height: 1.25rem; }
 
 @media (pointer: coarse) { .ui-load { --_strip: var(--ui-touch-min); } }
