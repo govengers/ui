@@ -221,5 +221,5 @@ onBeforeUnmount(() => { covered.value = false })
 .tabs { flex: none; padding: calc(var(--ui-space-4) + var(--ui-border-width)) var(--ui-space-5) 0; }
 .body { --_edge: var(--ui-space-5); --_top: var(--ui-space-4); flex: 1; min-block-size: 0; overflow: auto; padding: var(--_top) var(--_edge) var(--ui-space-6); }
 .foot { border-block-start: 1px solid var(--ui-divider); background: var(--ui-surface); padding-inline: var(--ui-page-p); }
-.four { display: flex; justify-content: space-between; margin-inline: calc(-1 * var(--ui-space-3)); padding-block: var(--ui-space-2); }
+.four { display: flex; flex-wrap: wrap; justify-content: space-between; margin-inline: calc(-1 * var(--ui-space-3)); padding-block: var(--ui-space-2); }
 </style>
