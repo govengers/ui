@@ -112,6 +112,7 @@ test('a small difference is told in money, not as none', async () => {
     return text(view.root.querySelector('.ui-chart__lead'))
   }
   expect(await says(100)).toContain('€100 more than in the twelve months before.')
+  expect(await says(0.4)).toContain('€0.40 more than in the twelve months before.')
   expect(await says(0)).toContain('As much as in the twelve months before.')
 })
 
@@ -130,6 +131,66 @@ test('a sum from before a failure is none', async () => {
   view.engine.store.update('orders', view.engine.store.tables.orders.find(order => order.status === 'open')!.id, { status: 'paid', paidAt: new Date().toISOString() })
   await settle(8)
   expect(told()).toEqual([0, 0, 1])
+})
+
+test('rows that could not be read again say so, for somebody who has paid may still stand there', async () => {
+  let refuse = false
+  const orders = starter.tables.orders!
+  const view = mount(FigureDashboard as Component, () => ({}), {}, createFakeEngine({ ...starter, tables: { ...starter.tables, orders: { ...orders, item: (row) => { if (refuse) throw new Refusal('internal'); return orders.item!(row) } } } }, { latency: 0 }))
+  await settle(8)
+  const waiting = columns(view)[0]!
+  const says = (words: string) => text(waiting)!.includes(words)
+  const rows = () => waiting.querySelectorAll('.entry:not([data-rest], [data-all])').length
+  expect([rows(), says('may be from before')]).toEqual([6, false])
+  refuse = true
+  const { store } = view.engine
+  const paid = store.tables.orders.filter(order => order.status === 'open').sort((one, other) => one.dueAt!.localeCompare(other.dueAt!))[0]!
+  store.update('orders', paid.id, { status: 'paid', paidAt: new Date().toISOString() })
+  await settle(8)
+  // What is not listed would be reckoned from rows and a sum of two moments.
+  expect([rows(), says('may be from before'), says('more')]).toEqual([6, true, false])
+  refuse = false
+  waiting.querySelector<HTMLButtonElement>('[data-rest] button')!.click()
+  await settle(8)
+  expect([rows(), says('may be from before'), says('more orders')]).toEqual([6, false, true])
+  expect(hrefs(waiting)).not.toContain(`/orders/${paid.id}`)
+})
+
+test('what is owed is told also when everything else could not be loaded', async () => {
+  const no = () => { throw new Refusal('internal') }
+  const orders = starter.tables.orders!
+  const view = mount(FigureDashboard as Component, () => ({}), {}, createFakeEngine({ ...starter, tables: { ...starter.tables, orders: { ...orders, item: no } }, handlers: { ...starter.handlers, reads: { ...starter.handlers.reads, revenueYear: no, revenueByCustomer: no } } }, { latency: 0 }))
+  await settle(8)
+  const { late, lateTotal } = await getOrdersWaiting(clientOf(view))
+  expect(text(view.root.querySelector('.late'))).toBe(`${late} orders are late, ${euro(lateTotal)} net`)
+})
+
+test('that there is no revenue is not said while nobody knows', async () => {
+  let refuse = false
+  const view = mount(FigureDashboard as Component, () => ({}), {}, worldWith('revenueYear', (read) => { if (refuse) throw new Refusal('internal'); return read() }))
+  const { store } = view.engine
+  const paid = store.tables.orders.find(order => order.status === 'paid')!
+  for (const order of [...store.tables.orders]) if (order.status !== 'open') store.remove('orders', order.id)
+  await settle(8)
+  expect(text(view.root)).toContain('No revenue yet')
+  refuse = true
+  store.insert('orders', paid)
+  await settle(8)
+  expect(text(view.root)).not.toContain('No revenue yet')
+  expect(view.root.querySelector('.lead [role="alert"], .lead button')).not.toBeNull()
+})
+
+test('the order one stands on is paid by somebody else: the next one takes the focus', async () => {
+  const view = mount(FigureDashboard as Component)
+  await settle(8)
+  const links = () => [...columns(view)[0].querySelectorAll<HTMLAnchorElement>('.entry__name a[href^="/orders/"]')]
+  const [first, second] = links()
+  const next = second!.getAttribute('href')
+  first!.focus()
+  view.engine.store.update('orders', first!.getAttribute('href')!.split('/').at(-1)!, { status: 'paid', paidAt: new Date().toISOString() })
+  await settle(8)
+  await Bun.sleep(400)
+  expect(document.activeElement!.getAttribute('href')).toBe(next)
 })
 
 test('what is late leads to all that is late, also to those that are not among the six', async () => {
@@ -184,7 +245,7 @@ test('both columns add up to their last line: the one longest late first, the la
   const [sums, by] = [await getOrdersWaiting(client), await getRevenueByCustomer(client, { limit: 6 })]
   const due = (await getOrders(client, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, sort: ['dueAt'], limit: 6 })).items
   const [waiting, largest] = columns(view)
-  expect(hrefs(waiting.querySelector('.entries')!)).toEqual([...due.map(order => `/orders/${order.id}`), expect.stringMatching(/^\/orders\?tab=open&dueAt=/), '/orders?tab=open'])
+  expect(hrefs(waiting.querySelector('.entries')!)).toEqual([...due.map(order => `/orders/${order.id}`), '/orders?tab=open'])
   expect(text(waiting)).toContain(`${sums.late} orders are late, ${euro(sums.lateTotal)} net`)
   // Whoever calls the late ones reads that there are more of them than stand here, and what they owe.
   expect(sums.late).toBeGreaterThan(6)

@@ -103,5 +103,6 @@ const nameOf = ({ from }: { from: string }): string => formatDateTime(new Date(`
   .account .account__sum { font-size: var(--ui-text-lg); }
   .account .account__sum small { font-size: 1em; }
 }
-@container (max-width: 21rem) { .account__month { flex-direction: column; align-items: end; } }
+/* Under the amount the change needs no name: the line over the months says against what. */
+@container (max-width: 21rem) { .account__month { flex-direction: column; align-items: end; } .account__heads > :nth-child(2):not(:last-child) { display: none; } }
 </style>

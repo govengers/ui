@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page around one leading figure, without boxes
 intent: [headline figure, single metric, revenue page, dashboard, financial overview, annual figures, year by month, comparison with the year before, account book, receivables, start page without cards]
-uses: [Page, PageHeader, Badge, BarList, Button, Card, Chart, EmptyState, Skeleton, Table, dates, due, failure, format, now, agent]
+uses: [Page, PageHeader, Badge, BarList, Button, Card, Chart, EmptyState, Skeleton, Table, dates, due, failure, focus, format, now, agent]
 livewire: true
 status: ready
 laws: [von-restorff-effect, law-of-proximity]
@@ -61,7 +61,7 @@ Do not load:
 | Count of orders, headline, sentence, line or account, a month that is read | `useLive(live.revenueYear)`: `{ from, to, orders, total, before, months, running }`; a month is `{ from, to, orders, revenue, before }` | `/orders?status=paid,shipped&t=<from>..<to>` |
 | The month that runs | `running` of the same read | the same list in its own days |
 | Waiting for payment | `useLiveList(live.orders, { filter: status eq open, sort: ['dueAt'], limit: 6, mode: 'cursor' })` | `/orders/:id` |
-| its sums | `useLive(live.ordersWaiting)`: `{ orders, total, late, lateTotal }` | `/orders?tab=open`; how many are late to these alone: `&dueAt=..<now>`, a filter your list needs |
+| its sums | `useLive(live.ordersWaiting)`: `{ orders, total, late, lateTotal, at }` | `/orders?tab=open`; how many are late to these alone: `&dueAt=..<at>`, due when they were counted, a filter your list needs |
 | Largest customers | `useLive(live.revenueByCustomer, { limit: 6 })`: `{ from, to, total, customers, largest }` | the same list for one customer: `&customerId=<id>` |
 
 `before` is `null` where nobody knows: the sentence and the grey line are then left out.
@@ -76,6 +76,7 @@ Do not load:
 | nothing yet | "No revenue yet" with the way to the orders instead of a nought; no column that says the same, but the orders that wait for their payment as soon as there is one, or that they could not be read |
 | the first month | "€300 in January so far" leads; the line, the comparison and the largest customers begin when the month is over |
 | rows, but not what they come to | the last line has the Retry; a sum from before the failure is not shown |
+| rows that could not be read again | they stay, the last line says that they may be from before and has the Retry; what they leave of the sum is not worked out then |
 | all paid | "No order waits for its payment" |
 | one | no sum under a single row |
 | nothing to compare | the sentence names the strongest month; in the account no column for the year before, and none for the change |

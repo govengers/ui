@@ -18,6 +18,7 @@ import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
+import { useFailure } from '../../ui/failure'
 import { formatCurrency, formatDateTime, formatNumber, formatPercent } from '../../ui/format'
 import Waiting from './Waiting.vue'
 import YearAccount from './YearAccount.vue'
@@ -38,6 +39,9 @@ const money = (value: number): string => formatCurrency(value, locale.value, 'EU
 const whole = (value: number): string => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
 /** In the account the month that runs has its cents, as the lines over it have. */
 const told = (value: number): string => (props.arrange === 'account' ? money(value) : whole(value))
+const cents = (value: number): number => Math.round(value * 100)
+/** A difference of less than a euro has its cents, or it would be none. */
+const apart = (value: number): string => (value < 1 ? money(value) : whole(value))
 const short = (value: number): string => formatCurrency(value, locale.value, 'EUR', { notation: 'compact', maximumFractionDigits: 1 })
 const counted = (key: string, n: number, more: Record<string, string> = {}): string => t(`home.figure.${key}`, { n: formatNumber(n, locale.value), ...more }, n)
 const start = ({ from }: { from: string }): Date => new Date(`${from}T00:00`)
@@ -57,20 +61,22 @@ const says = computed(() => {
   const { total, before } = year.data.value!
   const change = before ? total / before - 1 : undefined
   // So little that its share would be 0% is told in money.
-  const share = (part: number): string => (Math.abs(part) < 0.0005 ? whole(Math.abs(total - before!)) : formatPercent(Math.abs(part), locale.value, 1))
-  const held = change === undefined ? undefined : whole(Math.abs(total - before!)) === whole(0) ? t('home.figure.same') : t(change > 0 ? 'home.figure.more' : 'home.figure.less', { share: share(change) })
+  const share = (part: number): string => (Math.abs(part) < 0.0005 ? apart(Math.abs(total - before!)) : formatPercent(Math.abs(part), locale.value, 1))
+  const held = change === undefined ? undefined : cents(total - before!) === 0 ? t('home.figure.same') : t(change > 0 ? 'home.figure.more' : 'home.figure.less', { share: share(change) })
   if (held === undefined) {
     const earning = months.value.filter(({ revenue }) => revenue > 0)
     const best = earning.length > 1 ? earning.reduce((top, month) => (month.revenue > top.revenue ? month : top)) : undefined
     return best ? t('home.figure.best', { month: monthName(best), value: whole(best.revenue) }) : ''
   }
   const short = (month: RevenueMonth): number => (month.before ?? 0) - month.revenue
-  const below = months.value.filter((month) => short(month) > 0).sort((one, other) => short(other) - short(one))
-  return `${held} ${below[0] ? counted('below', below.length, { month: monthName(below[0]), value: whole(short(below[0])) }) : t('home.figure.noneBelow')}`
+  const below = months.value.filter((month) => cents(short(month)) > 0).sort((one, other) => short(other) - short(one))
+  return `${held} ${below[0] ? counted('below', below.length, { month: monthName(below[0]), value: apart(short(below[0])) }) : t('home.figure.noneBelow')}`
 })
 const running = computed(() => (year.data.value?.running.orders ? year.data.value.running : undefined))
 /** No whole month has brought money in yet: one sentence says what comes, and no ranking repeats it. What waits for its payment is shown all the same. */
-const blank = computed(() => year.data.value?.orders === 0)
+const blank = computed(() => year.data.value?.orders === 0 && unread.value === undefined)
+/** Until it has come again: what was so before the failure is no answer. */
+const { failure: unread } = useFailure(year)
 /** Nothing came at all: one notice and one Retry, not three. */
 const failed = computed(() => [year, by].every(read => read.error.value && !read.data.value) && waiting.value?.failed === true)
 function retry(): void {
@@ -97,11 +103,11 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
           <template #action><Button :to="running ? behind(running) : '/orders'">{{ t('home.figure.first') }}</Button></template>
         </EmptyState>
         <YearAccount
-          v-else-if="arrange === 'account'" :year="year.data.value" :loading="year.loading.value" :behind="behind" :error="year.error.value && t('ui.emptyFailed')" @retry="year.retry()"
+          v-else-if="arrange === 'account'" :year="year.data.value" :loading="year.loading.value" :behind="behind" :error="unread ? t('ui.emptyFailed') : undefined" @retry="year.retry()"
         />
         <Chart
           v-else :label="t('home.figure.months')" type="area" size="figure" height="clamp(11rem, 22cqi, 16rem)" :by="t('home.figure.month')" :loading="year.loading.value" :categories="categories"
-          :series="series" :format="money" :tick-format="short" :rest="year.data.value && { value: whole(year.data.value.total), label: says }" :error="year.error.value && t('ui.emptyFailed')" @retry="year.retry()"
+          :series="series" :format="money" :tick-format="short" :rest="year.data.value && { value: whole(year.data.value.total), label: says }" :error="unread ? t('ui.emptyFailed') : undefined" @retry="year.retry()"
         >
           <!-- Beside the value of the month that is read: the way to its orders. -->
           <template #reading="{ category }"><RouterLink v-if="monthOf(category.key)?.orders" class="month" :to="behind(monthOf(category.key)!)">{{ counted('orders', monthOf(category.key)!.orders) }}{{ ' ' }}<span class="ui-visually-hidden">{{ category.label }}</span></RouterLink></template>
