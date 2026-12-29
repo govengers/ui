@@ -150,7 +150,8 @@ function tell(): void {
 .ui-badge__remove:active { background: color-mix(in srgb, currentColor 24%, transparent); }
 /* 24px high also in a small one: over its edge, where nothing else is pressed. */
 .ui-badge[data-size="sm"] .ui-badge__remove::before { content: ""; position: absolute; inset: calc((var(--ui-space-5) - var(--ui-space-6)) / 2) 0; }
-.ui-badge__remove:focus-visible { outline-offset: calc(var(--ui-border-width) * -1); }
+/* Drawn in the ink of its Badge: one filled with the accent has the colour of the ring. */
+.ui-badge__remove:focus-visible { outline-color: currentColor; outline-offset: -2px; }
 @media (pointer: coarse) {
   .ui-badge[data-removable] { min-height: var(--ui-touch-min); font-size: var(--ui-text-sm); }
   /* It is high enough for two lines, and no pointer rests on it that could ask for the rest: none is missing. */
