@@ -299,3 +299,8 @@ test('newest first the line stands under what is new; without anything new, or o
     expect(lines(other.view)).not.toContain('visit')
   }
 })
+
+test('the time ends every row at one edge, also beside a Button', async () => {
+  const css = await Bun.file(new URL('ActivityRow.vue', import.meta.url)).text()
+  expect(css).toMatch(/\n\.ui-activity-row__time \{ order: 1;/)
+})

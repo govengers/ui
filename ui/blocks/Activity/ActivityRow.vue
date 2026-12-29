@@ -127,16 +127,18 @@ a.ui-activity-row__object { text-decoration-color: var(--ui-border-strong); }
   white-space: pre-wrap;
 }
 
+/* The time ends every row at one edge, also where one of them has a Button. */
 .ui-activity-row__end { display: flex; align-items: baseline; gap: var(--ui-space-3); align-self: start; color: var(--ui-muted); white-space: nowrap; }
 /* A Button stands on the line of the sentence and makes it no higher. */
 .ui-activity-row__end > :deep(.ui-button) { margin-block: calc((1lh - var(--ui-control-h-sm)) / 2); }
 .ui-activity-row__result { color: var(--ui-ink-2); }
 .ui-activity-row__result, .ui-activity-row__changes :is(del, ins) { unicode-bidi: plaintext; }
-.ui-activity-row__time { min-width: 4.5em; font-size: var(--ui-text-xs); line-height: calc(var(--ui-text-sm) * var(--ui-leading)); text-align: end; }
+.ui-activity-row__time { order: 1; min-width: 4.5em; font-size: var(--ui-text-xs); line-height: calc(var(--ui-text-sm) * var(--ui-leading)); text-align: end; }
 
 /* In a pane or on a phone the result stands under the sentence, and only the time beside it. */
 @container (max-width: 26rem) {
   .ui-activity-row__end { flex-direction: column; align-items: flex-end; gap: 0; }
+  .ui-activity-row__time { order: 0; }
   /* With a Button it is two lines high, and the words under the sentence do not wait for the second one. */
   .ui-activity-row:has(> .ui-activity-row__end > .ui-button) {
     grid-template-rows: auto 1fr;
