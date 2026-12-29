@@ -213,10 +213,15 @@ export function useSending({ text, chips, field, form, send, stamp, wordy, stop,
   async function release(message = waiting.value.find((one) => !held.has(one))): Promise<boolean> {
     if (!message || busy.value || closed()) return false
     leaving.value = message
-    const accepted = await go(message, message.text, () => { waiting.value = waiting.value.filter((one) => one !== message) })
+    let isDone = false
+    const accepted = await go(message, message.text, () => {
+      isDone = true
+      waiting.value = waiting.value.filter((one) => one !== message)
+    })
     leaving.value = undefined
     if (!accepted) held.add(message)
-    return accepted
+    // The page went on while it was on its way: it is out, and still stands in what was left.
+    return isDone
   }
   /** Back into the field, in front of what stands there. */
   function back(messages: readonly ComposerMessage[]): void {

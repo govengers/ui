@@ -43,7 +43,8 @@ const running = (chip: ComposerChip): boolean => chip.progress !== undefined && 
 </template>
 
 <style scoped>
-.ui-composer-chips { position: relative; display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin: 0; padding: 0; list-style: none; }
+/* Three rows and the beginning of a fourth: whatever goes along, the text stays in reach on a small phone. */
+.ui-composer-chips { position: relative; display: flex; flex-wrap: wrap; gap: var(--ui-space-2); max-height: 10.5rem; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
 .ui-composer-chips__chip { position: relative; display: flex; align-items: center; gap: var(--ui-space-2); max-width: 100%; min-height: 2.5rem; padding-inline-start: var(--ui-space-2); overflow: hidden; border-radius: var(--ui-radius-control); background: var(--ui-surface-2); font-size: var(--ui-text-xs); }
 .ui-composer-chips__chip[data-state="failed"] { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
 .ui-composer-chips__chip > .ui-icon { color: var(--ui-muted); }

@@ -55,6 +55,19 @@ test('Enter sends, Shift+Enter does not, and the Enter that ends a composition d
   expect(calls).toHaveLength(1)
 })
 
+test('a question that waited goes out once, also when its answer leads to another page', async () => {
+  let sent = 0
+  const view: { it?: Mounted } = {}
+  const { change, field, view: own } = await mountComposer({ offline: true, draftKey: 'new', send: async () => { sent += 1; await settle(); view.it?.unmount() } })
+  view.it = own
+  await type(field, 'What about the crew?')
+  key(field, 'Enter')
+  await settle()
+  await change({ offline: false })
+  await settle(8)
+  expect(sent).toBe(1)
+})
+
 test('a second Enter while the call is running sends nothing, and the text stays until the answer', async () => {
   const { view, calls, field, text } = await mountComposer()
   await type(field, 'Van 2 is back')

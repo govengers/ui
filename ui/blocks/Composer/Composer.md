@@ -170,4 +170,4 @@ The field has the `name` and the `label`, Send and Stop are one Button with the 
 - While a list of a server still answers the letters before, Enter and Tab choose nothing; a click takes what one sees.
 - Chips and stamps are not kept after a reload, only the words: a file is on its way up in this page only.
 - On a phone the tools fold away while the field is empty and nobody writes. Where they have no room the `formats` stand behind one Button.
-- It grows to eight lines or 40 % of the screen, then the text scrolls.
+- It grows to eight lines or 40 % of the screen, then the text scrolls. The chips scroll from the fourth row on.
