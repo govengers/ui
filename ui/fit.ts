@@ -51,8 +51,8 @@ export function widthOf(element: Element): number {
  * size: another window, another language, a font that arrived. Before the first measure it is all of
  * them. `measure` answers undefined while there is nothing to measure.
  *
- * What does not fit keeps `data-fit` and hides with `position: absolute; visibility: hidden`, so its
- * width stays known. The box must not get wider by what is shown in it (`flex: 1; min-width: 0`).
+ * What does not fit keeps `data-fit` and hides with `position: absolute; width: max-content; visibility: hidden`,
+ * so its width stays known. The box must not get wider by what is shown in it (`flex: 1; min-width: 0`).
  */
 export function useFit(box: Readonly<Ref<HTMLElement | null>>, measure: (box: HTMLElement) => Room | undefined): Ref<number> {
   const count = ref(Infinity)

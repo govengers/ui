@@ -40,6 +40,6 @@ const rest = computed(() => views.slice(count.value).map(label => ({ label, run:
 .box { width: min(100%, 44rem); min-width: 14rem; height: 20rem; padding: var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); resize: horizontal; overflow: auto; }
 .row { position: relative; display: flex; gap: var(--ui-space-1); padding-block-end: var(--ui-space-2); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .row > span { flex: none; }
-.away { position: absolute; visibility: hidden; }
+.away { position: absolute; width: max-content; visibility: hidden; }
 .box p { margin: 0; padding: var(--ui-space-6) var(--ui-space-3); color: var(--ui-muted); }
 </style>

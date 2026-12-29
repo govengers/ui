@@ -63,8 +63,9 @@ const count = useFit(row, box => ({
 
 ## Gotchas
 
-- What does not fit keeps `data-fit` and hides with `position: absolute; visibility: hidden`: its width
-  stays known, and it is out of the reach of keyboard and screen reader. `display: none` has no width.
+- What does not fit keeps `data-fit` and hides with `position: absolute; width: max-content; visibility: hidden`: its
+  width stays known, and it is out of the reach of keyboard and screen reader. `display: none` has no width. Without
+  `width` WebKit squeezes a Button into what the box has left: it seems to fit, is shown, does not fit, and so on for ever.
 - The box must not grow with its content, or it never lacks room: `flex: 1; min-width: 0`, and
   `position: relative` for the hidden ones.
 - The order is the priority: the last one goes first.
