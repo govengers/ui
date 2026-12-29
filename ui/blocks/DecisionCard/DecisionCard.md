@@ -61,10 +61,11 @@ Do not load:
 | `danger` | `boolean` | `false` | it cannot be undone: the Button is red, and unless there is a `takeBack` it asks once more, with Back where the red Button was. When `values` or the label change in between, it asks from the start |
 | `reason` | `'none' \| 'optional' \| 'required'` | `'optional'` | whether Decline asks why |
 | `reasonLabel` | `string` | "Why not?" | the question it asks then |
-| `v-model:why` | `string` | - | what is written under `reasonLabel` so far. Bind it where the card can go away meanwhile, a side pane or a list that loads anew: the page keeps it by the question and drops it with the answer |
+| `v-model:why` | `string` | - | what is written under `reasonLabel` so far. Bind it where the card can go away meanwhile, a side pane or a list that loads anew: the page keeps it by the question. Empty again once it was sent |
 | `reasons` | `readonly string[]` | - | answers to it that are often given; a press writes one into the field |
 | `decide` | `(decision: Decision) => Promise<unknown>` | - | sends `{ approved, reason?, choice? }`; rejects when it was not taken. Without it the reader cannot decide |
 | `action` | `string` | - | `data-action` of the Buttons that send: the name of the call |
+| `declineAction` | `string` | `action` | the same of the Button that refuses, where that is another call |
 | `waitsFor` | `string` | - | who can decide, when the reader cannot |
 | `status` | `'open' \| 'approved' \| 'declined' \| 'expired' \| 'withdrawn'` | `'open'` | |
 | `answer` | `{ by?, at?, reason?, choice? }` | - | the answer as it stands; without it the card shows the one it sent, also once `status` says so |

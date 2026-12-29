@@ -53,6 +53,8 @@ const props = withDefaults(defineProps<{
   decide?: ((decision: Decision) => Promise<unknown>) | undefined
   /** `data-action` of the Buttons that send: the name of the call. */
   action?: string | undefined
+  /** The same of the one that refuses, where that is another call. */
+  declineAction?: string | undefined
   /** Who can decide, when the reader cannot. */
   waitsFor?: string | undefined
   status?: DecisionStatus | undefined
@@ -120,6 +122,7 @@ const { form, submit, busy, error: failure, errors, clear } = useSubmit(async ()
   }
   if (asked !== question) return
   taken.value = { ...decision, at: new Date().toISOString() }
+  write('')
   stepBack()
 })
 function stepBack(): void {
@@ -278,7 +281,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
         <p v-if="failure" class="ui-decision-card__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ failure }}</p>
         <p v-if="ifDeclined" class="ui-decision-card__then">{{ ifDeclined }}</p>
         <div class="ui-decision-card__actions">
-          <Button type="submit" variant="primary" :data-action="action" :loading="busy">{{ declineLabel ?? t('ui.decline') }}</Button>
+          <Button type="submit" variant="primary" :data-action="declineAction ?? action" :loading="busy">{{ declineLabel ?? t('ui.decline') }}</Button>
           <Button variant="ghost" :disabled="busy" @click="goBack('decline')">{{ t('ui.back') }}</Button>
         </div>
       </form>
@@ -300,7 +303,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
             <p v-if="ifApproved" :id="`${id}-yes`" class="ui-decision-card__then" :data-danger="danger || undefined">{{ ifApproved }}</p>
           </div>
           <div v-if="!choices || declineLabel" class="ui-decision-card__answer">
-            <Button data-answer="decline" :data-action="reason === 'none' ? action : undefined" :loading="busy && sends === 'decline'" :disabled="busy && sends === 'approve'" :aria-describedby="ifDeclined ? `${id}-no` : undefined" @click="decline">{{ declineLabel ?? t('ui.decline') }}</Button>
+            <Button data-answer="decline" :data-action="reason === 'none' ? declineAction ?? action : undefined" :loading="busy && sends === 'decline'" :disabled="busy && sends === 'approve'" :aria-describedby="ifDeclined ? `${id}-no` : undefined" @click="decline">{{ declineLabel ?? t('ui.decline') }}</Button>
             <p v-if="ifDeclined" :id="`${id}-no`" class="ui-decision-card__then">{{ ifDeclined }}</p>
           </div>
           <div v-if="$slots.extra" class="ui-decision-card__extra"><slot name="extra" /></div>
