@@ -29,6 +29,12 @@ export const waitingDocuments = computed((): Document[] => [
 /** What Jonas has to find out first. */
 export const returnedBills = computed(() => Object.values(books.bills).filter(({ stage }) => stage === 'returned').map((row): Document => ({ kind: 'bill', id: row.id, row })))
 
+/** Another bill of this supplier has this number: in the books, or waiting beside it. Nobody writes one twice. */
+export const sameNumber = (bill: Pick<Bill, 'id' | 'supplier' | 'no'>): Bill | undefined => {
+  const plain = (no: string): string => no.replace(/\s/g, '').toUpperCase()
+  return plain(bill.no) === '' ? undefined : Object.values(books.bills).find((other) => other.id !== bill.id && other.supplier === bill.supplier && plain(other.no) === plain(bill.no))
+}
+
 /** The last bill of the same supplier that was approved before this one. */
 export const lastBillOf = (bill: Bill): Bill | undefined => Object.values(books.bills)
   .filter((other) => other.id !== bill.id && other.supplier === bill.supplier && other.stage === 'approved' && other.date < bill.date)
@@ -54,5 +60,5 @@ export function lookAt(bill: Bill): (Say & { key: 'copy' | 'price' | 'noDue' }) 
   if (original) return { key: 'copy', named: { number: original.no } }
   const rise = priceRise(bill)
   if (rise) return { key: 'price', named: { unit: rise.unit, before: rise.before, now: rise.now, percent: Math.round((rise.now / rise.before - 1) * 100), more: rise.more, number: rise.last.no, date: rise.last.date } }
-  return bill.reading?.noDue ? { key: 'noDue', named: { days: 14 } } : undefined
+  return bill.reading?.noDue && !bill.reading.dueFrom ? { key: 'noDue', named: { days: 14 } } : undefined
 }

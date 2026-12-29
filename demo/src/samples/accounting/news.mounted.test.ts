@@ -59,7 +59,7 @@ describe('colleagues', () => {
     await router.push('/bills?id=b14')
     await answered(context.clock)
     expect(books.bills['b16']).toMatchObject({ stage: 'check' })
-    expect(books.bills['b16']!.reading?.noDue).toBeUndefined()
+    expect(books.bills['b16']!.reading).toMatchObject({ noDue: true, dueFrom: 'jonas' })
     expect(router.currentRoute.value.fullPath).toBe('/bills?id=b14')
     expect(words(root.querySelector('[data-row="b16"]'))).toContain('Jonas answered')
     expect(toasts.map(({ message }) => message)).toEqual(['Jonas Wirth answered about Kurierdienst Möwe'])

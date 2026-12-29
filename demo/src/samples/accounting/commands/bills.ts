@@ -4,6 +4,7 @@ import { books, freshId, isFiled, need, Refused, stamp, today, together, write, 
 import { addDays, monthOf, percentOf } from '../rules/money'
 import { discountFrom, postBill, rateOf } from '../rules/posting'
 import type { Bill, BillField, Receipt } from '../rules/types'
+import { sameNumber } from '../state/documents'
 import { mustBeFree, placeLine } from './bank'
 
 export type BillChange = Partial<Pick<Bill, 'supplier' | 'no' | 'date' | 'due' | 'net' | 'vat' | 'account'>>
@@ -31,6 +32,9 @@ export function approveBill(id: string, change: BillChange = {}): Back {
   const bill = { ...before, ...change }
   if (supplierOf(bill.supplier) === undefined) throw new Refused('noSupplier')
   if (bill.no.trim() === '') throw new Refused('noNumber')
+  // Somebody corrected it into one that is there already. One that was read twice is asked about before.
+  const same = bill.no === before.no && bill.supplier === before.supplier ? undefined : sameNumber(bill)
+  if (same) throw new Refused('sameNumber', { number: same.no })
   if (bill.net <= 0) throw new Refused('noAmount')
   mustBeFree(bill.account)
   mustAddUp(bill)

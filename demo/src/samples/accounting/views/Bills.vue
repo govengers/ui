@@ -31,11 +31,11 @@ import { useWords } from '../parts/words'
 import { books } from '../state/books'
 import { notesOn } from '../state/derived'
 import { lookAt, senderOf } from '../state/documents'
-import { reading } from '../state/start'
+import { readAgain, reading } from '../state/start'
 import AllChecked from './bills/AllChecked.vue'
 import BillsHead from './bills/BillsHead.vue'
 import CopyDesk from './bills/CopyDesk.vue'
-import { typed, useDesk } from './bills/desk'
+import { questions, typed, useDesk } from './bills/desk'
 import DocumentForm from './bills/DocumentForm.vue'
 import DocumentPages from './bills/DocumentPages.vue'
 import NoBills from './bills/NoBills.vue'
@@ -79,30 +79,41 @@ async function dealWith(act: () => Promise<boolean>): Promise<boolean> {
 }
 const approve = (change: BillChange): Promise<unknown> => dealWith(() => (current.value!.kind === 'bill' ? acts.approveBill(current.value!.id, change) : acts.placeReceipt(current.value!.id, change)))
 const discard = (): Promise<unknown> => dealWith(() => acts.discardBill(current.value!.id))
-const question = ref('')
+/** Begun already, or with what stands out about the bill. */
+const question = computed({
+  get: () => questions[current.value?.id ?? ''] ?? '',
+  set: (text) => { if (current.value) questions[current.value.id] = text },
+})
 function askJonas(): void {
   const look = bill.value && lookAt(bill.value)
-  question.value = look && look.key !== 'copy' ? say('accounting.bills.returning', look) : ''
+  if (question.value === '') question.value = look && look.key !== 'copy' ? say('accounting.bills.returning', look) : ''
   mode.value = 'return'
 }
-const giveBack = (): Promise<unknown> => dealWith(() => acts.returnBill(current.value!.id, question.value))
+async function giveBack(): Promise<unknown> {
+  const { id } = current.value!
+  const went = await dealWith(() => acts.returnBill(id, question.value))
+  if (went) delete questions[id]
+  return went
+}
 
-/** What the one main button does with this document. */
-const main = computed(() => {
+/** What the one main button does with this document. `keyed`: what the keys may do unseen, one after the other: to approve, never to throw away. */
+const main = computed((): { label: string; action?: string; keyed?: true; run: () => void } | undefined => {
   if (loading.value || !current.value || mode.value === 'return') return undefined
+  // Nobody can compare the fields with a paper that is not there.
+  if (reading.value === 'failed') return { label: t('accounting.bills.paper.again'), keyed: true, run: () => void readAgain() }
   if (returned.value) return { label: t('accounting.bills.returned.takeBack'), action: 'takeBackBill', run: () => void acts.takeBackBill(current.value!.id) }
   if (original.value) return { label: t('accounting.bills.copy.discard'), action: 'discardBill', run: () => void discard() }
-  if (bill.value) return { label: t('accounting.bills.approveNext'), action: 'approveBill', run: () => form.value?.submit() }
-  return lineOfReceipt(current.value.id) ? { label: t('accounting.bills.receipt.placeNext'), action: 'placeReceipt', run: () => form.value?.submit() } : undefined
+  if (bill.value) return { label: t('accounting.bills.approveNext'), action: 'approveBill', keyed: true, run: () => form.value?.submit() }
+  return lineOfReceipt(current.value.id) ? { label: t('accounting.bills.receipt.placeNext'), action: 'placeReceipt', keyed: true, run: () => form.value?.submit() } : undefined
 })
 /** The other thing one may do with it, beside the main one. */
 const other = computed(() => {
-  if (!main.value || !bill.value || returned.value) return undefined
+  if (!main.value || !bill.value || returned.value || reading.value === 'failed') return undefined
   return original.value
     ? { label: t('accounting.bills.copy.another'), action: 'isAnotherBill', run: () => void acts.isAnotherBill(bill.value!.id) }
     : { label: t('accounting.bills.ask'), action: undefined, run: askJonas }
 })
-useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value ? [{ keys: 'mod+enter', label: t('accounting.bills.keys.approve'), inFields: true, run: () => main.value!.run() }] : []))
+useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value?.keyed && (panes.value?.room !== 'narrow' || pane.value === 'main') ? [{ keys: 'mod+enter', label: t('accounting.bills.keys.approve'), inFields: true, run: () => main.value!.run() }] : []))
 </script>
 
 <template>
@@ -147,7 +158,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value ? [{ keys
             </div>
             <PaneFoot v-if="main" class="foot">
               <p v-if="form?.failed" class="failed" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ form.failed }}</p>
-              <Button variant="primary" class="main" :data-action="main.action" :loading="form?.busy" :keys="room === 'narrow' ? undefined : 'mod+enter'" @click="$event.detail < 2 && main.run()">{{ main.label }}</Button>
+              <Button variant="primary" class="main" :data-action="main.action" :loading="form?.busy" :keys="room === 'narrow' || !main.keyed ? undefined : 'mod+enter'" @click="$event.detail < 2 && main.run()">{{ main.label }}</Button>
               <Button v-if="other" :data-action="other.action" @click="other.run()">{{ other.label }}</Button>
             </PaneFoot>
           </div>

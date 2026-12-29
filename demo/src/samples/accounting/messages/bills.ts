@@ -22,13 +22,13 @@ const en = {
   },
   field: {
     supplier: 'Supplier', no: 'Bill number', date: 'Date', due: 'Due', net: 'Net', vat: 'VAT {rate}\u00a0%', vatShort: 'VAT', total: 'Total', account: 'Account', rate: '{rate}\u00a0%',
-    was: 'Paper: {was}', discount: 'With {percent}\u00a0% discount', until: 'until {date}',
+    was: 'Paper: {was}', wasNone: 'Paper: no day', dueFrom: 'Not on the paper. {person} asked them.', price: 'Price', known: 'Bill {number} of this supplier is there already, of {date} over {amount}.', discount: 'With {percent}\u00a0% discount', until: 'until {date}',
     accountLast: 'As on the last bill of {date}', accountOther: 'The last bill of {date} went to {account}', accountFirst: 'The usual account of this supplier',
   },
   entry: 'Entry', entryLate: '{month} is filed. The entry carries today\'s date, {date}.',
   debit: 'The supplier collects it on {date}.',
   approve: 'Approve', approveNext: 'Approve and next', ask: 'Ask Jonas', discard: 'Discard this document',
-  paper: { label: 'Page of {name}', taller: 'Whole page', shorter: 'Page and fields', failed: 'The document store did not answer.' },
+  paper: { label: 'Page of {name}', taller: 'Whole page', shorter: 'Page and fields', failed: 'The document store did not answer.', again: 'Load the document again' },
   receipt: {
     line: 'Paid by the bank line of {date}, {party}, {amount}.', none: 'No bank line fits this receipt yet.', toBank: 'Show it on the bank page',
     place: 'Place it with the bank line', placeNext: 'Place with the bank line',
@@ -84,13 +84,13 @@ const de: typeof en = {
   },
   field: {
     supplier: 'Lieferant', no: 'Belegnummer', date: 'Datum', due: 'Fällig', net: 'Netto', vat: 'USt {rate}\u00a0%', vatShort: 'USt', total: 'Summe', account: 'Konto', rate: '{rate}\u00a0%',
-    was: 'Papier: {was}', discount: 'Mit {percent}\u00a0% Skonto', until: 'bis {date}',
+    was: 'Papier: {was}', wasNone: 'Papier: kein Tag', dueFrom: 'Nicht auf dem Papier. {person} hat nachgefragt.', price: 'Preis', known: 'Beleg {number} dieses Lieferanten gibt es schon, vom {date} über {amount}.', discount: 'Mit {percent}\u00a0% Skonto', until: 'bis {date}',
     accountLast: 'Wie auf dem letzten Beleg vom {date}', accountOther: 'Der letzte Beleg vom {date} ging auf {account}', accountFirst: 'Das übliche Konto dieses Lieferanten',
   },
   entry: 'Buchung', entryLate: '{month} ist übermittelt. Die Buchung trägt das Datum von heute, {date}.',
   debit: 'Der Lieferant bucht am {date} ab.',
   approve: 'Freigeben', approveNext: 'Freigeben und weiter', ask: 'Jonas fragen', discard: 'Diesen Beleg verwerfen',
-  paper: { label: 'Seite von {name}', taller: 'Ganze Seite', shorter: 'Seite und Felder', failed: 'Die Belegablage hat nicht geantwortet.' },
+  paper: { label: 'Seite von {name}', taller: 'Ganze Seite', shorter: 'Seite und Felder', failed: 'Die Belegablage hat nicht geantwortet.', again: 'Beleg noch einmal laden' },
   receipt: {
     line: 'Bezahlt mit dem Bankumsatz vom {date}, {party}, {amount}.', none: 'Zu diesem Beleg passt noch kein Bankumsatz.', toBank: 'Auf der Bankseite zeigen',
     place: 'Dem Bankumsatz zuordnen', placeNext: 'Dem Bankumsatz zuordnen',

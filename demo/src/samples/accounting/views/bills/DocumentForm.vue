@@ -18,16 +18,16 @@ import EntryTable from '../../parts/EntryTable.vue'
 import { placeOf } from '../../parts/places'
 import { useWords } from '../../parts/words'
 import { monthOf, percentOf } from '../../rules/money'
-import { postBill, postReceipt, rateOf } from '../../rules/posting'
+import { billGross, postBill, postReceipt, rateOf } from '../../rules/posting'
 import type { Bill, BillField } from '../../rules/types'
 import { suppliers } from '../../seed'
 import { bankingDay, supplierOf } from '../../state/derived'
-import { lastBillOf, lookAt, type Document } from '../../state/documents'
+import { lastBillOf, lookAt, sameNumber, type Document } from '../../state/documents'
 import { typed } from './desk'
 
 const props = defineProps<{ document: Document; link: MarkLink; send: (change: BillChange) => Promise<unknown> }>()
 const { t } = useI18n()
-const { money, date, month, account, say } = useWords()
+const { money, date, month, account, person, say } = useWords()
 
 const bill = computed(() => (props.document.kind === 'bill' ? props.document.row : undefined))
 const change = computed((): BillChange => typed[props.document.id] ?? {})
@@ -59,6 +59,7 @@ const { options } = useAccountOptions(() => row.value.account)
 /** What the paper says, where the field says something else. */
 const was = (name: BillField): string | undefined => {
   if (!(name in change.value)) return undefined
+  if (name === 'due' && bill.value?.reading?.noDue) return t('accounting.bills.field.wasNone')
   const paper = (props.document.row as Bill)[name]
   return t('accounting.bills.field.was', { was: typeof paper === 'number' ? money(paper) : name === 'date' || name === 'due' ? date(paper) : name === 'account' ? account(paper) : name === 'supplier' ? (supplierOf(paper)?.name ?? paper) : paper })
 }
@@ -80,13 +81,26 @@ const usual = computed(() => {
   return t(`accounting.bills.field.${last.account === row.value.account ? 'accountLast' : 'accountOther'}`, { date: date(last.date), account: account(last.account) })
 })
 const postings = computed(() => (props.document.kind === 'bill' ? postBill(row.value) : postReceipt({ ...props.document.row, ...change.value })).postings)
+/** Somebody has put a number right, and there is one with it. */
+const known = computed(() => {
+  const same = bill.value && ('no' in change.value || 'supplier' in change.value) ? sameNumber(row.value) : undefined
+  return same && t('accounting.bills.field.known', { number: same.no, date: date(same.date), amount: money(billGross(same)) })
+})
+/** The day is not from the paper, but somebody has asked. */
+const dueFrom = computed(() => {
+  const { noDue, dueFrom: from } = bill.value?.reading ?? {}
+  return noDue && from ? t('accounting.bills.field.dueFrom', { person: person(from).split(' ')[0]! }) : undefined
+})
 const late = computed(() => postingDay(row.value) !== row.value.date)
 const line = computed(() => (props.document.kind === 'receipt' ? lineOfReceipt(props.document.id) : undefined))
 
 const root = ref<HTMLElement | null>(null)
 const { form, busy, error, errors } = useSubmit(() => {
-  // The refusal stands under the amounts already: the way on is the field.
-  if (wrong.value) root.value?.querySelector<HTMLElement>('[name="vat"]')?.focus()
+  // The refusal stands under the amounts already: the way on is the field, and nothing is sent.
+  if (wrong.value) {
+    root.value?.querySelector<HTMLElement>('[name="vat"]')?.focus()
+    return Promise.reject(new DOMException('wrong', 'AbortError'))
+  }
   return props.send(change.value)
 })
 /** Why it was not approved: said over the button, for the end of the form may be out of sight. */
@@ -100,6 +114,7 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
       <Field v-bind="link.of('supplier')" class="whole supplier" :label="t('accounting.bills.field.supplier')" :hint="was('supplier')" :error="errors['supplier']"><Combobox required v-model="supplier" name="supplier" :options="senders" /></Field>
       <Field v-bind="link.of('no')" class="half no" :label="t('accounting.bills.field.no')" :hint="was('no')" :error="errors['no']"><Input required v-model="no" name="no" /></Field>
       <Field v-bind="link.of('date')" class="half date" :label="t('accounting.bills.field.date')" :hint="was('date')" :error="errors['date']"><DateField region="de" required v-model="day" name="date" /></Field>
+      <p v-if="known" class="note look" role="status"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ known }}</span></p>
     </template>
     <Field v-bind="link.of('net')" class="net" :label="t('accounting.bills.field.net')" :hint="was('net')" :error="errors['net']"><MoneyInput required v-model="net" name="net" hide-currency /></Field>
     <Field v-bind="link.of('vat')" class="vat" :label="t('accounting.bills.field.vat', { rate })" :hint="was('vat')" :error="errors['vat']"><MoneyInput required v-model="vat" name="vat" hide-currency :rest="byRate" :rest-label="t('accounting.bills.field.rate', { rate })" /></Field>
@@ -110,7 +125,7 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
     <p v-if="wrong" class="note wrong" role="status"><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('accounting.refused.totalWrong', { should: money(should) }) }}</span></p>
     <p v-if="look?.key === 'price'" v-bind="link.of('price')" class="note look"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ say('accounting.bills.look', look) }}</span></p>
     <template v-if="bill">
-      <Field v-bind="link.of('due')" :class="['due', discount ? 'half' : 'whole alone']" :label="t('accounting.bills.field.due')" :hint="was('due')" :warning="look?.key === 'noDue' && !('due' in change) ? say('accounting.bills.look', look) : undefined" :error="errors['due']"><DateField region="de" required v-model="due" name="due" :min="row.date" /></Field>
+      <Field v-bind="link.of('due')" :class="['due', discount ? 'half' : 'whole alone']" :label="t('accounting.bills.field.due')" :hint="was('due') ?? dueFrom" :warning="look?.key === 'noDue' && !('due' in change) ? say('accounting.bills.look', look) : undefined" :error="errors['due']"><DateField region="de" required v-model="due" name="due" :min="row.date" /></Field>
       <div v-if="discount" v-bind="link.of('discount')" class="half given">
         <span class="name">{{ t('accounting.bills.field.discount', { percent: discount.percent }) }}</span>
         <span class="value"><b>{{ discount.amount }}</b> {{ discount.until }}</span>

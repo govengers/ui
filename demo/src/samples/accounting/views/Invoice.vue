@@ -62,9 +62,11 @@ const paperSeen = computed(() => pane.value === 'side')
 const callPaper = (): void => { if (paperSeen.value) panes.value?.close('side'); else panes.value?.open('side') }
 /** In rem: what the lines leave once their words stand in one row. Where they had no columns beside 26 of it, it is called over them. */
 const paper = ref(28)
+const needed = 49.25
 onMounted(() => {
   const room = (panes.value?.$el.clientWidth ?? 0) / 16
-  if (room > 0) paper.value = Math.min(40, Math.max(26, Math.floor(room - 52)))
+  // Over them it may be as large as one likes to read it.
+  if (room > 0) paper.value = room < needed + 26 ? 40 : Math.min(40, Math.max(26, Math.floor(room - 52)))
 })
 const link = useMarkLink()
 const form = useTemplateRef<InstanceType<typeof DraftForm>>('form')
@@ -134,11 +136,11 @@ const status = computed(() => (issued.value ? '' : draft.failed.value ? t('accou
     </EmptyState>
     <Panes
       v-else ref="panes" v-model="pane" covers="always" remember="strazze.invoice"
-      :main="{ label: t('accounting.invoice.panes.form'), min: 49.25, of: issued?.id ?? 'draft' }" :side="{ label: t('accounting.invoice.panes.paper'), size: paper, min: 26, max: 52, bare: true, called: 'page' }"
+      :main="{ label: t('accounting.invoice.panes.form'), min: needed, of: issued?.id ?? 'draft' }" :side="{ label: t('accounting.invoice.panes.paper'), size: paper, min: 26, max: 52, bare: true, called: 'page' }"
     >
       <template #main>
         <PaneHead v-if="alone" :title="title" :level="1">
-          <template v-if="status" #subtitle><span class="saved" :data-failed="draft.failed.value !== '' || undefined" role="status">{{ status }}</span></template>
+          <template v-if="status" #subtitle><span class="saved" :data-failed="draft.failed.value !== '' || undefined" role="status">{{ draft.failed.value ? t('accounting.invoice.notSavedYet') : status }}</span></template>
           <template #lead><Button variant="ghost" class="back" :label="t('accounting.title.invoices')" :to="back"><template #icon><Icon name="arrow-left" /></template></Button></template>
           <template v-if="!issued && !loading && !isBlank" #actions><Button variant="ghost" :label="t('accounting.invoice.discard')" data-action="discardDraft" @click="discard"><template #icon><Icon name="trash" /></template></Button></template>
         </PaneHead>
@@ -161,7 +163,7 @@ const status = computed(() => (issued.value ? '' : draft.failed.value ? t('accou
 
 <style scoped>
 .saved { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.saved[data-failed] { color: var(--ui-danger); white-space: normal; }
+.saved[data-failed] { color: var(--ui-danger); }
 .back { margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2); }
 .foot { justify-content: space-between; }
 .sum { display: grid; margin: 0; line-height: var(--ui-leading-tight); }

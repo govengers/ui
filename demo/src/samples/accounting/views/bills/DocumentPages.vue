@@ -20,11 +20,11 @@ const marks = computed((): PageMark[] => {
   return [
     ...(['supplier', 'no', 'date', 'due', 'net', 'vat', 'total'] as const).map((id) => ({ id, label: t(`accounting.bills.field.${id}`, { rate: rateOf(props.document.row.tax) }), quiet: true })),
     { id: 'discount', label: t('accounting.bank.pays.granted'), quiet: true },
-    ...(looks.value === 'price' ? [{ id: 'price', label: t('accounting.bills.field.net') }] : []),
+    ...(looks.value === 'price' ? [{ id: 'price', label: t('accounting.bills.field.price') }] : []),
   ]
 })
 /** The amounts are what one says yes to, and the day stands under them: as a strip over the fields the paper comes up with those, not with its letterhead. */
-const opensAt = computed(() => (props.document.kind === 'bill' && looks.value !== 'noDue' ? 'due' : 'total'))
+const opensAt = computed(() => (props.document.kind === 'bill' && !props.document.row.reading?.noDue ? 'due' : 'total'))
 </script>
 
 <template>

@@ -19,7 +19,9 @@ const isAnswered = (id: string): boolean => notesOn('bills', id).at(-1)?.from ==
 
 /** What somebody typed and has not approved yet, by document: going on to the next one loses nothing. */
 export const typed = reactive<Record<string, BillChange>>({})
-atReset(() => { for (const id of Object.keys(typed)) delete typed[id] })
+/** The question for Jonas, as far as it is written, by bill. */
+export const questions = reactive<Record<string, string>>({})
+atReset(() => { for (const kept of [typed, questions]) for (const id of Object.keys(kept)) delete kept[id] })
 
 export function useDesk(room: () => Room | undefined) {
   const { t } = useI18n()
@@ -29,22 +31,26 @@ export function useDesk(room: () => Room | undefined) {
 
   /** "Thursday", and further away "17.12.". */
   const when = (day: string): string => (daysLate(day) > -7 ? due(day) : shortDate(day))
-  function rowOf(document: Document): Row {
+  /** With what somebody has put right and not approved yet: the list says what the form says. */
+  const asTyped = (document: Document): Document => ({ ...document, row: { ...document.row, ...typed[document.id] } }) as Document
+  function rowOf(read: Document): Row {
+    const document = asTyped(read)
     const { id, row } = document
     const look = document.kind === 'bill' ? lookAt(document.row) : undefined
     const late = document.kind === 'bill' && daysLate(document.row.due) > 0
     const heard = document.kind === 'bill' && isAnswered(id)
     return {
-      id, document, title: senderOf(document, typed[id]?.supplier), end: money(grossOf(document)), text: heard ? t('accounting.bills.list.answered') : row.text, look: look && !heard ? say('accounting.bills.look.short', look) : '',
+      id, document, title: senderOf(document), end: money(grossOf(document)), text: heard ? t('accounting.bills.list.answered') : row.text, look: look && !heard ? say('accounting.bills.look.short', look) : '',
       note: document.kind === 'receipt' ? t('accounting.bills.list.receipt') : late ? due(document.row.due) : t(`accounting.bills.list.${document.row.via === 'debit' ? 'debitOn' : 'dueOn'}`, { day: when(document.row.via === 'debit' ? bankingDay(document.row.due) : document.row.due) }),
       ...(late ? { tone: 'danger' as const } : {}),
     }
   }
   /** By month: a month is what is filed. Those that Jonas has come last. */
   const groups = computed((): ItemGroup<Row>[] => {
-    const months = [...new Set(waitingDocuments.value.map(({ row }) => monthOf(row.date)))]
+    const month = (document: Document): string => monthOf(asTyped(document).row.date)
+    const months = [...new Set(waitingDocuments.value.map(month))].sort()
     return [
-      ...months.map((month) => ({ id: month, label: monthYear(month), items: waitingDocuments.value.filter(({ row }) => monthOf(row.date) === month).map(rowOf) })),
+      ...months.map((each) => ({ id: each, label: monthYear(each), items: waitingDocuments.value.filter((document) => month(document) === each).map(rowOf) })),
       { id: 'returned', label: t('accounting.bills.list.returned'), items: returnedBills.value.map(rowOf) },
     ]
   })

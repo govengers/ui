@@ -1,7 +1,7 @@
 // A question on a record, whoever knows, and what they say. The visitor can take a question back with
 // everything that was said since; what a colleague answers is theirs and is not taken back alone.
 import { answers } from '../rules/opening'
-import type { Bill, Note, Person } from '../rules/types'
+import type { Note, Person } from '../rules/types'
 import { books, freshId, need, Refused, stamp, write, type Back, type Writer } from '../state/books'
 import { notesOn } from '../state/derived'
 import { lookAt } from '../state/documents'
@@ -51,8 +51,7 @@ export function hear(question: Note): Back {
   return write((writer) => {
     writer.put('notes', { id: freshId('note'), on, from, at: stamp(), text: '', key })
     if (on.table !== 'bills') return
-    const { reading, ...bill } = need('bills', on.id)
-    const { noDue: _, ...known } = reading ?? {}
-    writer.put('bills', { ...bill, stage: 'check', ...(reading ? { reading: key === 'dueKnown' ? (known as Bill['reading'] & object) : reading } : {}) })
+    const { reading } = need('bills', on.id)
+    writer.patch('bills', on.id, { stage: 'check', ...(reading && key === 'dueKnown' ? { reading: { ...reading, dueFrom: from } } : {}) })
   })
 }

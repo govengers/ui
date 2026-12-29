@@ -77,6 +77,8 @@ export interface Reading {
   arrived: string
   /** The paper names no day: 14 days were taken. */
   noDue?: true
+  /** Who found the day out since. The paper still names none. */
+  dueFrom?: Person
 }
 
 export type Receipt = seed.Receipt

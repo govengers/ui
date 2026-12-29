@@ -3,8 +3,9 @@
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
+import { hear } from './commands/questions'
 import { books } from './state/books'
-import { billState } from './state/derived'
+import { billState, notesOn } from './state/derived'
 import { all, button, key, open, press, type, words } from './testing'
 
 const title = (root: ParentNode): string => words(root.querySelector('[data-pane="main"] h2'))
@@ -97,7 +98,10 @@ describe('to check', () => {
     await press(button(root, 'It is another bill'))
     expect([field(root, 'net').value, button(root, 'Ask Jonas')]).toEqual(['512.40', expect.anything()])
     await key('z', { ctrlKey: true })
+    // The keys go on from one to the next: what they approve one by one they must not throw away.
     await send()
+    expect(books.bills['b15']).toBeDefined()
+    await press(button(root, 'Discard this copy'))
     expect([books.bills['b15'], tabs(root)]).toEqual([undefined, ['To check 4', 'To pay 4', 'All 15']])
   })
 
@@ -118,9 +122,72 @@ describe('to check', () => {
     expect(books.bills['b16']!.stage).toBe('check')
   })
 
+  test('a question that is begun stays with its bill while one looks at another', async () => {
+    const { root, go } = await open('/bills?id=b16')
+    const text = (): HTMLTextAreaElement => root.querySelector<HTMLTextAreaElement>('main textarea')!
+    await press(button(root, 'Ask Jonas'))
+    await type(text(), 'Ask them for the day, and for the last bill.')
+    await go('/bills?id=b11')
+    await press(button(root, 'Ask Jonas'))
+    expect(text().value).toBe('')
+    await go('/bills?id=b16')
+    await press(button(root, 'Ask Jonas'))
+    expect(text().value).toBe('Ask them for the day, and for the last bill.')
+  })
+
+  test('a day that Jonas found out is said beside the field, and the paper still names none', async () => {
+    const { root } = await open('/bills?id=b16')
+    const printed = (): string => words(root.querySelector('[data-pane="main"] .ui-paper'))
+    const before = printed()
+    await press(button(root, 'Ask Jonas'))
+    await send()
+    hear(notesOn('bills', 'b16').at(-1)!)
+    await settle(8)
+    await press(all(root, '[data-pane="list"] li button').find((each) => words(each).includes('Kurierdienst')))
+    expect(words(root.querySelector('main form'))).toContain('Not on the paper. Jonas asked them.')
+    expect(words(root.querySelector('main form'))).not.toContain('The paper names no day')
+    expect(printed()).toBe(before)
+  })
+
+  test('the list says what the form says while it is corrected', async () => {
+    const { root } = await open('/bills?id=b14')
+    const row = (): string => words(root.querySelector('[data-pane="list"] [data-row="b14"]'))
+    expect(row()).toContain('609.76')
+    await fill(field(root, 'net'), '463.20')
+    await press(root.querySelector<HTMLElement>('main .ui-money-input__rest'))
+    expect(row()).toContain('551.21')
+  })
+
+  test('a number that is there already is said at the field, and it is not posted twice', async () => {
+    const { root } = await open('/bills?id=b14')
+    await fill(field(root, 'no'), 'l-20388 ')
+    expect(words(root.querySelector('main form'))).toContain('Bill L-20388 of this supplier is there already')
+    await send()
+    expect(books.bills['b14']!.stage).toBe('check')
+    expect(words(root.querySelector('.ui-pane-foot [role="alert"]'))).toBe('Bill L-20388 of this supplier is there already.')
+  })
+
+  test('a receipt whose VAT does not fit is not placed either', async () => {
+    const { root } = await open('/bills?id=r5')
+    await fill(field(root, 'vat'), '1.00')
+    await send()
+    expect([books.receipts['r5']!.status, books.lines['t26']!.placed, document.activeElement]).toEqual(['inbox', false, field(root, 'vat')])
+  })
+
+  test('nothing is approved while its paper is not there', async () => {
+    const { root } = await open('/bills?id=b11', { show: 'error' })
+    expect([button(root, 'Approve and next'), button(root, 'Ask Jonas')]).toEqual([undefined as never, undefined as never])
+    await send()
+    expect(books.bills['b11']!.stage).toBe('check')
+    await new Promise((resolve) => setTimeout(resolve, 950))
+    await settle(8)
+    await send()
+    expect(books.bills['b11']!.stage).toBe('approved')
+  })
+
   test('once all of them are checked it says what is ready to be paid and leads there', async () => {
     const { root, router } = await open('/bills')
-    for (let count = 0; count < 5; count++) await send()
+    for (let count = 0; count < 5; count++) if (button(root, 'Discard this copy')) await press(button(root, 'Discard this copy')); else await send()
     expect(words(root.querySelector('main .ui-empty-state'))).toBe('Everything is checked.7 bills are ready to pay, 7,912.81.Go to payments')
     expect(words(document.activeElement)).toBe('Go to payments')
     await press(button(root, 'Go to payments'))
