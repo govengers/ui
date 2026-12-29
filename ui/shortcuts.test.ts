@@ -416,6 +416,12 @@ test('what is inert answers to nothing: a page that is covered by something that
   expect([approve(), ran]).toEqual([true, ['?', 'approve']])
 })
 
+test('a component that renders no element has its keys, too', () => {
+  ran = []
+  view = mount(defineComponent(() => { useShortcuts('Page', does('j')); return () => null }))
+  expect([press('j'), shortcuts.value.length]).toEqual([true, 1])
+})
+
 test('keys whose `scope` is in a dialog that is closed are not listed either', async () => {
   const open = ref(false)
   const field = shallowRef<HTMLElement | null>(null)
