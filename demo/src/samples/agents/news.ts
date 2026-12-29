@@ -4,7 +4,7 @@ import { ref, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { dismiss, toast, toasts } from '../../../../ui/Toast/toast'
-import type { Request } from './model'
+import type { Moment, Request } from './model'
 import { isPending, wordsOf } from './rules/desk'
 import { you } from './rules/runs'
 import { get } from './rules/tables'
@@ -27,23 +27,30 @@ export function useNews(): Readonly<Ref<string>> {
 
   watch(() => state.value.requests, (after, before) => {
     const waited = new Set(before.filter(isPending).map(({ id }) => id))
-    for (const request of after.filter((each) => !isPending(each) && waited.has(each.id))) {
-      const over = toasts.find((each) => each.key === key(request))
-      if (over) dismiss(over.id)
-      if (request.decidedBy !== you(state.value)) said.value = t('agents.settled', { name: name(request.decidedBy), title: title(request) })
+    const over = after.filter((each) => !isPending(each) && waited.has(each.id))
+    for (const request of over) {
+      const asked = toasts.find((each) => each.key === key(request))
+      if (asked) dismiss(asked.id)
     }
+    // Also one that came and was answered while nobody looked.
+    const settled = after.filter((each) => !isPending(each) && (waited.has(each.id) || !known.has(each.id)) && each.decidedBy !== you(state.value))
     // One that a person has just sent from a conversation is no news to them.
     const came = after.filter((request) => isPending(request) && !known.has(request.id) && get(state.value, 'runs', request.run).startedAt !== request.askedAt)
     for (const { id } of after) known.add(id)
     const [fresh] = came
-    if (fresh === undefined) return
-    // After a rest, or without a connection, several have come, or one that has waited for a while: said together.
-    if (came.length > 1 || fresh.askedAt <= now() - 5000) {
-      const message = t('agents.meanwhile', { n: came.length, title: title(fresh) }, came.length)
+    const [answered] = settled
+    const byOthers = answered === undefined ? [] : [t('agents.settled', { n: settled.length, name: name(answered.decidedBy), title: title(answered) }, settled.length)]
+    const isOld = (at: Moment | null): boolean => at !== null && at <= now() - 5000
+    // After a rest, or without a connection, several have come, or one that has waited for a while: said together, with what colleagues have taken off one's hands.
+    if (came.length > 1 || (fresh !== undefined && isOld(fresh.askedAt)) || settled.some(({ decidedAt }) => isOld(decidedAt))) {
+      const message = [...(fresh === undefined ? [] : [t('agents.meanwhile', { n: came.length, title: title(fresh) }, came.length)]), ...byOthers].join('. ')
+      const [label, to] = came.length === 1 ? ['agents.fleet.run.decide', linkTo('desk', {}, { item: fresh!.id })] : fresh === undefined && settled.length === 1 ? ['agents.desk.openRun', linkTo('runs.detail', { id: answered!.run })] : ['agents.toDesk', linkTo('desk')]
       if (route.name === 'desk') said.value = message
-      else toast({ key: 'asks-meanwhile', message, duration: 12_000, action: { label: t(came.length > 1 ? 'agents.toDesk' : 'agents.fleet.run.decide'), run: () => void router.push(linkTo('desk', {}, came.length > 1 ? {} : { item: fresh.id })!) } })
+      else toast({ key: 'asks-meanwhile', message, duration: 12_000, action: { label: t(label), run: () => void router.push(to!) } })
       return
     }
+    if (byOthers.length > 0) said.value = byOthers.join()
+    if (fresh === undefined) return
     const run = get(state.value, 'runs', fresh.run)
     const message = t('agents.asks', { agent: name(run.agent), title: title(fresh) })
     if (route.name === 'desk' || route.params['id'] === run.id) said.value = message

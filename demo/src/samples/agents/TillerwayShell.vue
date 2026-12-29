@@ -18,7 +18,7 @@ import { useAct } from './act'
 import { useNews } from './news'
 import NewTask from './parts/NewTask.vue'
 import { useWords } from './parts/words'
-import { you } from './rules/runs'
+import { canStart, you } from './rules/runs'
 import { yourTurn } from './rules/desk'
 import { resultLink, searchGroups } from './search'
 import { useStore } from './store'
@@ -57,9 +57,11 @@ function go({ group, id }: { group: string; id: string }): void {
 
 const news = useNews()
 
+/** Somebody has to be there who can take it: a first agent that is only a draft cannot. */
+const takers = computed(() => state.value.agents.some(canStart))
 const letters: Record<string, Keys> = { desk: 'g d', fleet: 'g f', chat: 'g c', agents: 'g a', tests: 'g t', costs: 'g m' }
 useShortcuts(() => t('agents.keys.go'), () => props.nav.map(({ name: area, label }) => ({ keys: letters[area]!, label, run: () => void router.push({ name: area }) })))
-useShortcuts(() => t('agents.keys.everywhere'), () => (state.value.agents.length > 0 ? [{ keys: 'c', label: t('agents.task.new'), run: () => { asking.value = true } }] : []))
+useShortcuts(() => t('agents.keys.everywhere'), () => (takers.value ? [{ keys: 'c', label: t('agents.task.new'), run: () => { asking.value = true } }] : []))
 
 const { theme, dark, density, shortcutsOpen } = sample
 const confirm = useConfirm()
@@ -74,7 +76,7 @@ const account = computed<Account>(() => ({ name: name(you(state.value)), detail:
   { label: t('agents.account.startOver'), icon: 'undo-2', run: () => void startOver() },
 ] }))
 const commands = computed(() => [
-  ...(state.value.agents.length > 0 ? [{ id: 'new', label: t('agents.task.new'), icon: 'plus' as const, keys: 'c' as const, run: () => { asking.value = true } }] : []),
+  ...(takers.value ? [{ id: 'new', label: t('agents.task.new'), icon: 'plus' as const, keys: 'c' as const, run: () => { asking.value = true } }] : []),
   ...commandsIn(account.value.menu),
 ])
 </script>
@@ -83,7 +85,7 @@ const commands = computed(() => [
   <AppShell :title="title" wide :nav="items" :account="account" :layout="sample.look.value.shell">
     <template #actions>
       <Button v-if="state.agents.length > 0" class="live" variant="ghost" data-action="hold" :label="t(held ? 'agents.live.go' : 'agents.live.hold')" @click="hold(!held)"><template #icon><Icon :name="held ? 'play' : 'radio'" /></template></Button>
-      <Button v-if="state.agents.length > 0" variant="ghost" :label="t('agents.task.new')" keys="c" @click="asking = true"><template #icon><Icon name="plus" /></template></Button>
+      <Button v-if="takers" variant="ghost" :label="t('agents.task.new')" keys="c" @click="asking = true"><template #icon><Icon name="plus" /></template></Button>
       <Button variant="ghost" :label="t('agents.search.open')" keys="mod+k" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
     </template>
     <template #banners>

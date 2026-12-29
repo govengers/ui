@@ -3,7 +3,7 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { IconName } from '../../../../ui/Icon/icons'
 import { closeness, type PaletteAnswer, type PaletteGroup, type PaletteResult } from '../../../../ui/blocks/CommandPalette/palette'
-import type { State } from './model'
+import type { Id, Request, State } from './model'
 import { isPending, wordsOf } from './rules/desk'
 import { nameOf } from './rules/runs'
 import { get } from './rules/tables'
@@ -19,14 +19,20 @@ const mostRuns = 50
 interface Kind { key: string; icon: IconName; to: (id: string) => RouteLocationRaw | undefined; find: (state: State, text: string, when: (at: number) => string) => PaletteResult[] }
 /** `T-1:manual`: what is opened, beside which conversation. */
 const beside = (id: string): RouteLocationRaw | undefined => { const [thread = '', open = ''] = id.split(':'); return linkTo('chat.thread', { id: thread }, { open }) }
+/** The bookings a request is about, each as a line. Whoever has a guest on the phone has a number or a name, before the refund is approved and after it. */
+const bookingsOf = ({ body }: Request): string[] => (body.kind === 'payments' ? body.lines.map((line) => `${line.id} ${line.guest}`) : [])
+/** The words may be spread over what stands around it and one of these. */
+const oneOf = (lines: readonly string[], text: string, ...around: string[]): string[] => (holds(text, ...around) ? [] : lines.filter((line) => holds(text, ...around, line)))
 /** First what waits for somebody and who there is, at the end what they did: whoever types a name wants the one who has it. */
 const kinds: readonly Kind[] = [
   {
     key: 'requests', icon: 'inbox', to: (id) => linkTo('desk', {}, { item: id }),
     find: (state, text) => state.requests.filter(isPending).map((request) => ({ request, title: wordsOf(request, request.title), agent: nameOf(state, get(state, 'runs', request.run).agent) }))
-      // Whoever has a guest on the phone has a booking number or a name.
-      .map((each) => ({ ...each, also: each.request.body.kind === 'payments' ? each.request.body.lines.map((line) => `${line.id} ${line.guest}`) : [] }))
-      .filter(({ request, title, agent, also }) => holds(text, title, request.lead, request.id, agent) || also.some((line) => holds(text, line))).map(({ request, title, agent, also }) => ({ id: request.id, label: title, hint: agent, also: [...also.filter((line) => holds(text, line)), ...said(request.lead)] })),
+      .flatMap(({ request, title, agent }) => {
+        const around = [title, request.lead, request.id, agent]
+        const also = oneOf(bookingsOf(request), text, ...around)
+        return also.length > 0 || holds(text, ...around) ? [{ id: request.id, label: title, hint: agent, also: [...also, ...said(request.lead)] }] : []
+      }),
   },
   { key: 'agents', icon: 'bot', to: (id) => linkTo('agents.detail', { id }), find: (state, text) => state.agents.filter((agent) => holds(text, agent.name, agent.job)).map((agent) => ({ id: agent.id, label: agent.name, icon: agent.icon, hint: jobOf(agent.job).replace(/\.$/, '') })) },
   { key: 'threads', icon: 'message-square', to: (id) => linkTo('chat.thread', { id }), find: (state, text) => state.threads.filter((thread) => holds(text, thread.title, nameOf(state, thread.agent))).map((thread) => ({ id: thread.id, label: thread.title, hint: nameOf(state, thread.agent) })) },
@@ -49,13 +55,22 @@ const kinds: readonly Kind[] = [
   },
   {
     key: 'runs', icon: 'play', to: (id) => linkTo('runs.detail', { id }) ?? linkTo('desk', {}, { item: id }),
-    find: (state, text, when) => [...state.runs].reverse().filter((run) => holds(text, run.title, run.line, run.id, nameOf(state, run.agent))).map((run) => ({ id: run.id, label: run.title, hint: `${nameOf(state, run.agent)}, ${when(run.startedAt)}`, also: [run.line] })),
+    find: (state, text, when) => {
+      const about = new Map<Id, string[]>()
+      for (const request of state.requests) about.set(request.run, [...new Set([...(about.get(request.run) ?? []), ...bookingsOf(request)])])
+      return [...state.runs].reverse().flatMap((run) => {
+        const hint = `${nameOf(state, run.agent)}, ${when(run.startedAt)}`
+        const around = [run.title, run.line, run.id, hint]
+        const also = oneOf(about.get(run.id) ?? [], text, ...around)
+        return also.length > 0 || holds(text, ...around) ? [{ id: run.id, label: run.title, hint, also: [...also, run.line] }] : []
+      })
+    },
   },
 ]
 
-/** The first few, those whose own name was typed before those that only have to do with it, and how many there are. */
+/** The first few, and how many there are: those whose own name was typed before those that only have to do with it, and a word that is what was typed ("wind") before one that begins with it or has it inside ("window"). */
 function answerOf(all: PaletteResult[], text: string, first: number): PaletteAnswer {
-  const near = all.map((result) => ({ result, by: closeness(result.label, text) })).sort((left, right) => right.by - left.by)
+  const near = all.map((result) => ({ result, by: closeness(result.label, text) * 10 + closeness([result.hint, ...(result.also ?? [])].join(' '), text) })).sort((left, right) => right.by - left.by)
   return { results: near.slice(0, first).map(({ result }) => result), total: all.length }
 }
 /** What was read and does not stand in the row, sentence by sentence: the one it was found by is shown. */

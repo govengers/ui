@@ -6,6 +6,7 @@ import { settle, unmountAll } from '../../../../scripts/test/mount'
 import type { PaletteAnswer } from '../../../../ui/blocks/CommandPalette/palette'
 import type { Showing } from '../sample'
 import { openSample } from '../testing'
+import { createAgent } from './commands/agent'
 import { linkTo } from './routes'
 import { costsOf } from './rules/costs'
 import { deskOf } from './rules/desk'
@@ -207,6 +208,13 @@ describe('the search', () => {
     expect(answer('runs', 'refund').results.length).toBe(answer('runs', 'refund').total!)
     // Whoever has the guest on the phone.
     for (const words of ['58213', 'Erik Sand']) expect(answer('requests', words).results).toMatchObject([{ id: 'A-322', also: ['58213 Erik Sand', 'Guests were told they hear from us by 10:00.'] }])
+    // Also with a word of what it is about, and after the refund has been paid: then it is the run that has it.
+    expect(await find('requests', 'refund 58201')).toEqual(['A-322'])
+    expect(await find('runs', 'Karin Holt')).toEqual(['R-2418'])
+    expect(await find('runs', 'Karin Holt 58202')).toEqual([])
+    // A word that is what was typed stands before one that has it inside.
+    const winds = answer('tests', 'wind').results
+    expect(winds.map(({ label }) => label).indexOf('Billed before it came')).toBe(winds.length - 1)
     // What was opened last has the name it has now, and what has been decided is not offered as open any more.
     const known = (group: string, id: string) => groups.find(({ key }) => key === group)!.known!(id)
     expect([known('requests', 'A-322')?.label, known('agents', 'refunds')?.label]).toEqual(['Pay 14 refunds for the cancelled 15:10 to Tarnholm', 'Refund clerk'])
@@ -256,6 +264,31 @@ describe('while somebody holds live updates, or has no connection', () => {
     hold(false)
     await settle(8)
     expect(toasts().join()).toContain('Meanwhile 2 requests have come in for you')
+  })
+
+  test('what a colleague has decided meanwhile is said where one is, in the same words', async () => {
+    const here = await openSample('agents', '/costs')
+    const { hold } = useStore()
+    hold(true)
+    await minutes(here, 6)
+    hold(false)
+    await settle(8)
+    const [said] = toasts().filter((each) => each.includes('Meanwhile'))
+    expect(said).toMatch(/Meanwhile \d requests have come in for you\. Priya Raman has answered: .*88417/)
+  })
+
+  test('a task is offered as soon as somebody can take it, not before the first version is live', async () => {
+    const { root } = await openSample('agents', '/agents', { show: 'empty' })
+    const { state, commit } = useStore()
+    const button = () => root.querySelector('[aria-label^="New task"]')
+    const created = createAgent(state.value, { name: 'Crew planner', job: 'Plans the crews of the week.', kit: 'none' }, 0)
+    commit('state' in created ? created.state : state.value)
+    await settle(4)
+    expect(state.value.agents.map(({ live }) => live)).toEqual([0])
+    expect(button()).toBeNull()
+    commit({ ...state.value, agents: state.value.agents.map((agent) => ({ ...agent, live: 1 })) })
+    await settle(4)
+    expect(button()).not.toBeNull()
   })
 
   test('Undo and Redo wait for the connection, too', async () => {

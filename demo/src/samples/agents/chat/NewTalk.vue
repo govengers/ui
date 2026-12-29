@@ -11,6 +11,7 @@ import type { ComposerMessage } from '../../../../../ui/blocks/Composer/composer
 import { accepted, useAct } from '../act'
 import { useWords } from '../parts/words'
 import { isMine } from '../rules/chat'
+import { canStart } from '../rules/runs'
 import { find, get } from '../rules/tables'
 import { jobOf } from '../rules/words'
 import { useStore } from '../store'
@@ -27,7 +28,7 @@ const last = [...state.value.threads].filter((each) => isMine(state.value, each)
 /** Whom a question that has not gone out is for: the words are kept by the Composer. */
 const chosen = 'tillerway.new.agent'
 const waits = sessionStorage.getItem('ui-draft:tillerway.new') === null ? undefined : find(state.value, 'agents', sessionStorage.getItem(chosen))?.id
-const id = ref<string | number | null>(props.chat.agent.value ?? waits ?? last ?? state.value.agents.find((each) => each.paused === null && each.live > 0)?.id ?? state.value.agents[0]!.id)
+const id = ref<string | number | null>(props.chat.agent.value ?? waits ?? last ?? state.value.agents.find(canStart)?.id ?? state.value.agents[0]!.id)
 const agent = computed(() => get(state.value, 'agents', String(id.value)))
 watch(id, (now) => sessionStorage.setItem(chosen, String(now)), { immediate: true })
 const agents = computed(() => state.value.agents.map((each) => {

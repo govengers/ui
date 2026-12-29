@@ -10,6 +10,7 @@ import Select from '../../../../../ui/Select/Select.vue'
 import Textarea from '../../../../../ui/Textarea/Textarea.vue'
 import { useAct, type Refused } from '../act'
 import { linkTo } from '../routes'
+import { canStart } from '../rules/runs'
 import { useStore } from '../store'
 
 const props = defineProps<{ agent?: string | undefined; text?: string | undefined }>()
@@ -21,11 +22,11 @@ const router = useRouter()
 const { state } = useStore()
 const { act, busy } = useAct()
 const text = ref('')
-const agent = ref('handbook')
+const agent = ref('')
 const error = ref<Refused | null>(null)
 const form = useTemplateRef<HTMLFormElement>('form')
-const agents = computed(() => state.value.agents.filter((each) => each.paused === null && each.live > 0).map((each) => ({ value: each.id, label: each.name })))
-watch(open, (now) => { if (now) { text.value = props.text ?? ''; agent.value = props.agent ?? agent.value; error.value = null } })
+const agents = computed(() => state.value.agents.filter(canStart).map((each) => ({ value: each.id, label: each.name })))
+watch(open, (now) => { if (now) { text.value = props.text ?? ''; agent.value = [props.agent, agent.value, 'handbook'].find((id) => agents.value.some(({ value }) => value === id)) ?? agents.value[0]?.value ?? ''; error.value = null } })
 watch(text, () => { error.value = null })
 
 async function start(): Promise<void> {

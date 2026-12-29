@@ -10,7 +10,7 @@ export const frame = {
     account: { dark: 'Dark theme', light: 'Light theme', compact: 'More rows on the screen', comfortable: 'More room', shortcuts: 'Keyboard shortcuts', startOver: 'Start over', overTitle: 'Start over?', overText: 'Everything here is as it was on the first morning again: what you have decided and changed is gone, and so is what you have typed and not sent.' },
     keys: { go: 'Go to', everywhere: 'Everywhere' },
     offline: 'Your agents go on working, decisions have to wait.',
-    asks: '{agent} needs you: {title}', settled: '{name} answered: {title}', meanwhile: 'Meanwhile an agent has asked you: {title} | Meanwhile {n} requests have come in for you', toDesk: 'To the Desk',
+    asks: '{agent} needs you: {title}', settled: '{name} has answered: {title} | Colleagues have answered {n} requests', meanwhile: 'Meanwhile an agent has asked you: {title} | Meanwhile {n} requests have come in for you', toDesk: 'To the Desk',
     time: { yesterday: 'yesterday, {time}', tomorrow: 'tomorrow, {time}', in: 'in {time}', late: '{time} late', minutes: '{n} min', hours: '{h} h {m} min', fullHours: '{h} h', underCent: 'under 1 cent', days: '{n} day | {n} days' },
     state: {
       yours: 'Your turn', stuck: 'Stuck', working: 'Working', waiting: 'Waiting', done: 'Done', failed: 'Failed', stopped: 'Stopped', declined: 'Declined', approved: 'Approved', answered: 'Answered',
@@ -24,10 +24,10 @@ export const frame = {
     },
     search: { open: 'Suchen', placeholder: 'Läufe, Anfragen, Agenten, Tests, Quellen', requests: 'Du bist dran', runs: 'Läufe', agents: 'Agenten', threads: 'Gespräche', documents: 'Dokumente', sources: 'Quellen', tests: 'Tests und Fälle' },
     live: { hold: 'Aktualisierung anhalten', go: 'Aktualisierung fortsetzen', held: 'Seit {time} wird nichts aktualisiert. Deine Agenten arbeiten weiter.' },
-    account: { dark: 'Dunkles Design', light: 'Helles Design', compact: 'Mehr Zeilen auf dem Bildschirm', comfortable: 'Mehr Platz', shortcuts: 'Tastenkürzel', startOver: 'Von vorn beginnen', overTitle: 'Von vorn beginnen?', overText: 'Alles hier ist wieder wie am ersten Morgen: Was Sie entschieden und geändert haben, ist weg, auch was Sie geschrieben und nicht gesendet haben.' },
+    account: { dark: 'Dunkles Design', light: 'Helles Design', compact: 'Mehr Zeilen auf dem Bildschirm', comfortable: 'Mehr Platz', shortcuts: 'Tastenkürzel', startOver: 'Von vorn beginnen', overTitle: 'Von vorn beginnen?', overText: 'Alles hier ist wieder wie am ersten Morgen: Was du entschieden und geändert hast, ist weg, auch was du geschrieben und nicht gesendet hast.' },
     keys: { go: 'Wechseln zu', everywhere: 'Überall' },
     offline: 'Deine Agenten arbeiten weiter, Entscheidungen müssen warten.',
-    asks: '{agent} braucht dich: {title}', settled: '{name} hat geantwortet: {title}', meanwhile: 'Inzwischen hat dich ein Agent gefragt: {title} | Inzwischen sind {n} Anfragen für dich gekommen', toDesk: 'Zum Eingang',
+    asks: '{agent} braucht dich: {title}', settled: '{name} hat geantwortet: {title} | Andere haben {n} Anfragen beantwortet', meanwhile: 'Inzwischen hat dich ein Agent gefragt: {title} | Inzwischen sind {n} Anfragen für dich gekommen', toDesk: 'Zum Eingang',
     time: { yesterday: 'gestern, {time}', tomorrow: 'morgen, {time}', in: 'in {time}', late: '{time} zu spät', minutes: '{n} min', hours: '{h} h {m} min', fullHours: '{h} h', underCent: 'unter 1 Cent', days: '{n} Tag | {n} Tagen' },
     state: {
       yours: 'Du bist dran', stuck: 'Steckt fest', working: 'In Arbeit', waiting: 'Wartet', done: 'Fertig', failed: 'Fehlgeschlagen', stopped: 'Angehalten', declined: 'Abgelehnt', approved: 'Genehmigt', answered: 'Beantwortet',

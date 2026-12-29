@@ -1,7 +1,7 @@
 // How a run changes: its state with the sentence that says it, its steps, its plan, its cost. Commands and
 // the simulation both go through here, so a run always has one running step at most and costs what its steps cost.
 import { stepsFor } from '../data/steps'
-import type { Cents, Entry, Id, Moment, PlanStep, Run, RunState, State, Step } from '../model'
+import type { Agent, Cents, Entry, Id, Moment, PlanStep, Run, RunState, State, Step } from '../model'
 import { setupOfRun } from './rights'
 import { understand } from './steer'
 import { add, find, get, nextId, set } from './tables'
@@ -83,5 +83,7 @@ export function finish(state: State, id: Id, line: string, at: Moment, results =
 export function log(state: State, entry: Omit<Entry, 'id'>): State {
   return add(state, 'entries', { id: nextId(state, 'entries', 'E-'), ...entry })
 }
+/** Whether somebody can give it something to do now. */
+export const canStart = (agent: Agent): boolean => agent.paused === null && agent.live > 0
 export const you = (state: State): Id => state.fleet[0]!.you
 export const nameOf = (state: State, id: Id | null): string => find(state, 'people', id)?.name ?? find(state, 'agents', id)?.name ?? ''
