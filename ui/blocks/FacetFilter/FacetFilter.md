@@ -155,8 +155,9 @@ by its sentence. Clauses are plain data: an agent sets the v-model or the addres
 - Values never move: a fixed enumeration keeps its order, read values sort by label, and a value once seen stays at 0
   while the counts change. In a list with a search the ticked ones stand on top when it opens.
 - Without `values`, a distinct read names only values with rows under the other facets. Give a `short` facet its `values`.
-- Do not key a facet `search`, `sort`, `page` or `item` with `syncQuery`: those keys are taken. The other way round the key of a facet
-  is its own: a page that keeps something else in the address under it loses that.
+- With `syncQuery` no facet is keyed `search`, `sort`, `page`, `size` or `item`: a [SearchTable](../SearchTable/SearchTable.md) and a
+  [DetailDrawer](../DetailDrawer/DetailDrawer.md) have them, and a record that is opened would filter its own list. The console says so while
+  you develop. The other way round the key of a facet is its own: a page that keeps something else in the address under it loses that.
 - With `syncQuery` the address wins on load when it names a facet; one without means the initial v-model, which is
   written only once somebody changes it.
 - The chip reads "or" between values (`Intl.ListFormat`), which is what OR inside a facet means.

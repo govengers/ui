@@ -1,6 +1,6 @@
 // FacetFilter mounted: the menu, the chips, the address both ways, counts only while somebody looks,
 // a read that fails, the sheet of a narrow place.
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 import { defineComponent, h, ref } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { live } from '@/fake/api'
@@ -129,6 +129,23 @@ test('the address brings the filters, a link without them takes them away, and t
   await press(view, '.ui-filter-bar__clear')
   expect(view.clauses.value).toEqual([])
   expect(view.router.currentRoute.value.query).toEqual({ page: '2' })
+})
+
+test('a facet under a key the address has for the open record is said while one develops', async () => {
+  const env = import.meta.env as Record<string, string | undefined>
+  const before = env['DEV']
+  const said = spyOn(console, 'error').mockImplementation(() => {})
+  env['DEV'] = '1'
+  try {
+    await open([], '/', { syncQuery: true })
+    expect(said).not.toHaveBeenCalled()
+    await open([], '/', { syncQuery: true, facets: [{ key: 'item', label: 'Product' }] })
+    expect(said.mock.calls.flat().join(' ')).toContain('FacetFilter: item stands in the address')
+  } finally {
+    said.mockRestore()
+    if (before === undefined) delete env['DEV']
+    else env['DEV'] = before
+  }
 })
 
 test('"this month" goes along with the calendar', async () => {

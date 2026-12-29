@@ -41,6 +41,10 @@ const bound = computed(() => {
 })
 
 if (props.syncQuery) {
+  if (import.meta.env.DEV) {
+    const taken = props.facets.map(({ key }) => key).filter((key) => ['search', 'sort', 'page', 'size', 'item'].includes(key))
+    if (taken.length > 0) console.error(`FacetFilter: ${taken.join(', ')} stands in the address for the list or the open record already, so opening one would filter the list. Give the facet another key: ui/blocks/FacetFilter/FacetFilter.md`)
+  }
   const { query, write } = useAddress()
   const read = (): FacetClause[] => fromQuery(query.value, props.facets, firstWeekday(locale.value))
   // The address has the facets in the order of their definitions, the chips in the order they were set.
