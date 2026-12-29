@@ -23,7 +23,7 @@ const line = computed(() => {
   if (figures.data.value === undefined) return undefined
   const { all, items, bins, value } = figures.data.value
   if (items === 0) return t('erp.stock.lineNone', { all })
-  return words.value.say('erp.stock.line', { all: String(all), items: String(items), bins: String(bins), total: value })
+  return words.value.say('erp.stock.line', { all, items, bins, total: value })
 })
 const waiting = computed(() => figures.data.value?.waiting ?? [])
 const tabs = computed(() => [{ value: 'items', label: t('erp.stock.tab.items'), to: { query: {} } }, { value: 'places', label: t('erp.stock.tab.places'), to: { query: { view: 'places' } } }])

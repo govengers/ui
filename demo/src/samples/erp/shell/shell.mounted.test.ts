@@ -89,3 +89,25 @@ test('a request that was answered says so in the bell, and leads to its order', 
   engine.store.update('purchases', 'PO-3324', { status: 'ordered' })
   expect([news().title, news().body?.endsWith('It is approved.'), news().route]).toEqual(['Tamara Wiesing asked you to approve PO-3324', true, '/purchasing/PO-3324'])
 })
+
+test('in German no figure has the English point, on a phone and after half a metre was cut', async () => {
+  const media = globalThis.matchMedia
+  globalThis.matchMedia = ((query: string) => ({ ...media(query), matches: query.includes('max-width') })) as typeof media
+  try {
+    const { root, engine, go } = await open('/sales/SO-4140', { locale: 'de' })
+    root.querySelector('form.draft')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle(20)
+    expect(read(root.querySelector('[data-page]'))).toMatch(/von 45,6 fehlen/)
+    const tube = engine.store.tables.bins.find(({ item }) => item === 'TU-6060')!
+    engine.store.update('bins', tube.id, { quantity: tube.quantity - 0.5 })
+    const said: string[] = []
+    for (const path of ['/', '/?part=TU-6060', '/sales/SO-4140', '/production', '/receiving/PO-3312', '/purchasing', '/stock', '/stock?view=places', `/stock?view=places&item=${tube.id}`]) {
+      await go(path)
+      await settle(8)
+      said.push(...[...document.querySelectorAll('[aria-label]')].map((each) => each.getAttribute('aria-label')!), ...texts(document.body, '*').filter((words) => words.length < 200))
+    }
+    expect(said.some((words) => /\d,5 von/.test(words))).toBe(true)
+    // A point between figures parts thousands, and then three follow it.
+    expect(said.filter((words) => /\d\.\d{1,2}(?!\d)/.test(words))).toEqual([])
+  } finally { globalThis.matchMedia = media }
+})

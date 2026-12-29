@@ -12,6 +12,7 @@ import FilterBar from '../../../../../ui/FilterBar/FilterBar.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
 import { useDrag, type StepKey } from '../../../../../ui/drag'
+import { formatNumber } from '../../../../../ui/format'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useCommands } from '../commands'
 import { places } from '../data/places'
@@ -25,7 +26,7 @@ import { findIn, rackGroups, roomIn, type Held } from './racks'
 import { travel } from './travel'
 
 const props = defineProps<{ /** What the truck brings to a place tomorrow: its room is taken. */ coming: readonly Arrival[] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const words = useWords()
@@ -36,7 +37,7 @@ const all = computed((): Held[] => places.map((place) => ({ ...place, bin: bins.
 const placeOf = (id: string | number | null | undefined): Held | undefined => all.value.find((place) => place.id === id)
 const known = computed(() => bins.data.value !== undefined)
 /** The racks stand there at once, what lies in them comes. */
-const groups = computed(() => (bins.error.value && !known.value ? [] : rackGroups(all.value, known.value, { t, amount: words.value.quantity })))
+const groups = computed(() => (bins.error.value && !known.value ? [] : rackGroups(all.value, known.value, { t, amount: words.value.quantity, figure: (value) => formatNumber(value, locale.value) })))
 const states = computed((): CellState[] => [{ key: 'free', label: t('erp.stock.state.free') }, { key: 'inspection', label: t('erp.stock.state.inspection'), icon: 'clock', tone: 'warning' }, ...(all.value.some(({ bin, coming }) => bin === undefined && coming.length > 0) ? [{ key: 'coming', label: t('erp.stock.state.coming'), icon: 'truck' as const, tone: 'info' as const }] : []), { key: 'empty', label: t('erp.stock.state.empty') }])
 
 const search = computed({

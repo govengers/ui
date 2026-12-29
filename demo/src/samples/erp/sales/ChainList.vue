@@ -21,7 +21,7 @@ function partItem(id: string, part: ShownMissing, late: boolean): ListItem {
   const last = part.comes.at(-1)
   const note = part.open > 0 ? t('erp.why.notOrdered') : last?.was ? words.value.say('erp.why.was', { was: last.was }) : undefined
   return {
-    id: `${id} ${part.item}`, title: part.name, end: words.value.day(part.day), text: words.value.say('erp.why.short', { missing: String(part.missing), needed: String(part.needed) }),
+    id: `${id} ${part.item}`, title: part.name, end: words.value.day(part.day), text: words.value.say('erp.why.short', { missing: part.missing, needed: part.needed }),
     note, tone: late ? 'danger' : undefined, icon: late ? 'triangle-exclamation-point' : 'package', to: shortageRoute(part.item),
   }
 }

@@ -23,7 +23,7 @@ function partRow(part: ShownMissing, parent: string, late: boolean, { t, words }
     }
   })
   if (part.open > 0) marks.push({ id: `${parent} ${part.item} open`, at: dayIn(part.day), early: true, label: `${part.name}, ${words.quantity(part.open, part.unit)}`, text: late || part.comes.some((each) => each.day === part.day) ? '' : t('erp.why.notOrdered'), ...(late ? { problem: t('erp.why.notOrdered') } : {}) })
-  return { id: `${parent} ${part.item}`, parent, label: part.name, note: words.say('erp.why.short', { missing: String(part.missing), needed: String(part.needed) }), bars: marks }
+  return { id: `${parent} ${part.item}`, parent, label: part.name, note: words.say('erp.why.short', { missing: part.missing, needed: part.needed }), bars: marks }
 }
 
 /** The part that makes it late, if one does: of the line that is late the most the last to come of those that are reason enough (`because`, as the plan has it). */

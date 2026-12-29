@@ -28,7 +28,7 @@ export function useAnswer(order: MaybeRefOrGetter<SalesRow>, lines: MaybeRefOrGe
     // Every part is here in time, or none of them alone is the reason: then it is the day the work was put on.
     if (found === undefined) return [t('erp.why.planned')]
     const { part } = found
-    const facts = { missing: String(part.missing), open: String(part.open), needed: String(part.needed), name: part.name, day: part.day }
+    const facts = { missing: part.missing, open: part.open, needed: part.needed, name: part.name, day: part.day }
     const late = [...part.comes].sort((left, right) => right.day.localeCompare(left.day))[0]
     if (part.open > 0 || late === undefined) return [words.value.say('erp.why.missingOpen', facts)]
     return [
