@@ -1,12 +1,12 @@
 // The words of the overview of all channels, of the form for a new one, and of what one does with a channel.
 const en = {
-  title: 'Channels', create: 'New channel', label: 'Channels of {workspace}', find: 'Find a channel, or a word that was said in one', join: 'Join', joinIt: 'Join {name}', failed: 'The channels could not be loaded.',
-  tabs: { label: 'Which channels', all: 'All', joined: 'Joined', archived: 'Archived' },
+  title: 'Channels', create: 'New channel', label: 'Channels of {workspace}', find: 'Search channels and what was said', join: 'Join', joinIt: 'Join {name}', failed: 'The channels could not be loaded.',
+  tabs: { label: 'Which channels', all: 'All', archived: 'Archived' }, canJoin: 'You can join', areIn: 'You are in',
   column: { name: 'Channel', said: 'Last message', found: 'Message', people: 'People', last: 'When', archived: 'Archived' },
   people: '{n} person | {n} people', silent: 'Nobody has written here yet', more: 'and in {n} more message | and in {n} more messages',
   named: 'Called or about “{query}”', wasSaid: '“{query}” was said in',
   none: 'No channel is called “{query}”', noneText: 'Nobody has written it in one either.', noneCreate: 'Create #{name}', noneArchived: 'Nothing is archived here', noneArchivedText: 'A channel that is no longer needed can be archived in its menu. It stays readable.',
-  noneIn: 'Nothing here for “{query}”', noneInText: 'Found in {tabs}.', noneJoined: 'You are in no channel yet', noneJoinedText: 'Join one, and it stands in your list.', showAll: 'Show all channels', browse: 'All channels',
+  noneIn: 'Nothing here for “{query}”', noneInText: 'Found in {tabs}.', noneYet: 'No channel yet', noneYetText: 'Make one for a project or for something you often talk about.', browse: 'All channels',
   form: {
     name: 'Name', taken: 'There is a {name} already, with {people} person. | There is a {name} already, with {people} people.', takenClosed: 'There is a {name} already.', open: 'Open #{name}', purpose: 'What belongs here', purposeHint: 'It stands beside the name, so that people know what to ask here.',
     who: 'Who can find it', everybody: 'Everybody at {workspace}', everybodyText: 'It can be read and joined without an invitation.', invited: 'Only who is invited', invitedText: 'Nobody else sees that it exists.',
@@ -18,13 +18,13 @@ const en = {
   archive: 'Archive', reopen: 'Open it again', leave: 'Leave', leaveTitle: 'Leave #{name}?', leaveText: 'It is private. To come back you need an invitation.', leaveAction: 'Leave channel',
 }
 const de: typeof en = {
-  title: 'Kanäle', create: 'Neuer Kanal', label: 'Kanäle von {workspace}', find: 'Kanal suchen oder ein Wort, das dort gefallen ist', join: 'Beitreten', joinIt: '{name} beitreten', failed: 'Die Kanäle ließen sich nicht laden.',
-  tabs: { label: 'Welche Kanäle', all: 'Alle', joined: 'Beigetreten', archived: 'Archiviert' },
+  title: 'Kanäle', create: 'Neuer Kanal', label: 'Kanäle von {workspace}', find: 'Kanäle und Gesagtes suchen', join: 'Beitreten', joinIt: '{name} beitreten', failed: 'Die Kanäle ließen sich nicht laden.',
+  tabs: { label: 'Welche Kanäle', all: 'Alle', archived: 'Archiviert' }, canJoin: 'Hier kannst du beitreten', areIn: 'Hier bist du dabei',
   column: { name: 'Kanal', said: 'Letzte Nachricht', found: 'Nachricht', people: 'Personen', last: 'Wann', archived: 'Archiviert' },
   people: '{n} Person | {n} Personen', silent: 'Hier hat noch niemand geschrieben', more: 'und in {n} weiteren Nachricht | und in {n} weiteren Nachrichten',
   named: 'Heißt so oder handelt von „{query}“', wasSaid: '„{query}“ fiel in',
   none: 'Kein Kanal heißt „{query}“', noneText: 'Und in keinem hat es jemand geschrieben.', noneCreate: '#{name} anlegen', noneArchived: 'Hier ist nichts archiviert', noneArchivedText: 'Ein Kanal, den niemand mehr braucht, lässt sich in seinem Menü archivieren. Er bleibt lesbar.',
-  noneIn: 'Hier gibt es nichts zu „{query}“', noneInText: 'Gefunden in {tabs}.', noneJoined: 'Du bist noch in keinem Kanal', noneJoinedText: 'Tritt einem bei, dann steht er in deiner Liste.', showAll: 'Alle Kanäle zeigen', browse: 'Alle Kanäle',
+  noneIn: 'Hier gibt es nichts zu „{query}“', noneInText: 'Gefunden in {tabs}.', noneYet: 'Noch kein Kanal', noneYetText: 'Lege einen an, für ein Projekt oder für etwas, worüber ihr oft sprecht.', browse: 'Alle Kanäle',
   form: {
     name: 'Name', taken: 'Es gibt {name} schon, mit {people} Person. | Es gibt {name} schon, mit {people} Personen.', takenClosed: 'Es gibt {name} schon.', open: '#{name} öffnen', purpose: 'Was hierher gehört', purposeHint: 'Es steht neben dem Namen, damit alle wissen, was man hier fragt.',
     who: 'Wer ihn findet', everybody: 'Alle bei {workspace}', everybodyText: 'Man kann ihn ohne Einladung lesen und ihm beitreten.', invited: 'Nur wer eingeladen ist', invitedText: 'Sonst sieht niemand, dass es ihn gibt.',

@@ -33,14 +33,14 @@ const route = useRoute()
 const router = useRouter()
 const words = useWords()
 const { state: read, retry } = useLoading()
-const { tab, query, looked, all, counts, sort, rows, groups, columns, messageOf, saidBy } = useRooms()
+const { tab, query, looked, all, counts, sort, rows, groups, groupOf, columns, messageOf, saidBy } = useRooms()
 const { join, moveUnder, menuOf, heading, headed } = useRoomActs()
 
 const loading = computed(() => read.value === 'loading')
 const failed = computed(() => (read.value === 'failed' ? t('chat.channels.failed') : undefined))
 const tabs = computed<TabItem[]>(() => views.map((value) => ({ value, label: t(`chat.channels.tabs.${value}`), ...(read.value === 'ready' ? { count: counts.value[value] } : {}) })))
 /** Where else the words are, when this tab has nothing. */
-const elsewhere = computed(() => views.filter((view) => view !== tab.value && view !== 'joined' && counts.value[view] > 0))
+const elsewhere = computed(() => views.filter((view) => view !== tab.value && counts.value[view] > 0))
 
 /** A word that was found leads to the message that says it. */
 const toOf = (row: Row): RouteLocationRaw => (row.by === 'said' && row.said ? addressOf(placeOf(row.said), row.said.id) : addressOf({ conversation: row.id }))
@@ -76,7 +76,7 @@ async function enter(event: KeyboardEvent): Promise<void> {
     <div ref="list">
       <Table
         v-model:sort="sort" class="rooms" :columns="columns" :rows="read === 'ready' ? rows : []" row-key="id" :caption="t('chat.channels.label', { workspace: state.workspaces[state.workspace]!.name })" :row-to="toOf"
-        :group-by="looked === '' ? undefined : (row: Row) => row.by ?? 'name'" :groups="looked === '' ? undefined : groups" :loading="loading" :loading-rows="8" :phone-bar="false" :error="failed" @retry="retry"
+        :group-by="groups && groupOf" :groups="groups" :loading="loading" :loading-rows="8" :phone-bar="false" :error="failed" @retry="retry"
       >
         <template #cell-name="{ row }">
           <span class="room">
@@ -103,7 +103,7 @@ async function enter(event: KeyboardEvent): Promise<void> {
             <template #action><Button @click="tab = elsewhere[0]!">{{ t(`chat.channels.tabs.${elsewhere[0]}`) }}</Button></template>
           </EmptyState>
           <EmptyState v-else-if="tab === 'archived'" kind="all-clear" :title="t('chat.channels.noneArchived')" :description="t('chat.channels.noneArchivedText')" />
-          <EmptyState v-else kind="first-use" :title="t('chat.channels.noneJoined')" :description="t('chat.channels.noneJoinedText')"><template #action><Button @click="tab = 'all'">{{ t('chat.channels.showAll') }}</Button></template></EmptyState>
+          <EmptyState v-else kind="first-use" :title="t('chat.channels.noneYet')" :description="t('chat.channels.noneYetText')"><template #action><Button @click="create()">{{ t('chat.channels.create') }}</Button></template></EmptyState>
         </template>
       </Table>
     </div>
@@ -121,7 +121,7 @@ async function enter(event: KeyboardEvent): Promise<void> {
 .sign { flex: none; margin-block-start: calc((1lh - var(--ui-icon-md)) / 2); color: var(--ui-muted); }
 /* Its line is that of the name, not of the sign: on a phone the time across from it stands on it. */
 .lines { min-width: 0; align-self: baseline; }
-.name { display: block; }
+.name { display: block; font-weight: var(--ui-weight-medium); }
 .muted { display: inline-block; margin-inline-start: var(--ui-space-2); color: var(--ui-muted); vertical-align: middle; line-height: 1; }
 /* A box of its own in the line: the underline of the link stays with the name. */
 .about { display: inline-block; max-width: 100%; vertical-align: top; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-overflow: ellipsis; white-space: nowrap; }

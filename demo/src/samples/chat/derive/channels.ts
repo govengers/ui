@@ -13,7 +13,7 @@ export interface Room {
   /** The newest message, in the channel or in one of its threads. */
   last: Message | undefined
 }
-export type RoomView = 'all' | 'joined' | 'archived'
+export type RoomView = 'all' | 'archived'
 
 /** Every message by its channel, the oldest first: threads belong to the channel here. */
 function messagesByRoom(state: State): Map<Id, Message[]> {
@@ -33,7 +33,7 @@ export function roomsOf(state: State): Room[] {
     .sort((one, other) => one.channel.name.localeCompare(other.channel.name))
 }
 /** An archived channel stands with the archived ones only, joined or not. */
-export const isIn = (room: Room, view: RoomView): boolean => (view === 'archived') === (room.channel.archivedAt !== undefined) && (view !== 'joined' || room.joined)
+export const isIn = (room: Room, view: RoomView): boolean => (view === 'archived') === (room.channel.archivedAt !== undefined)
 
 export interface FoundRoom extends Room {
   /** Found by its name or its purpose, or by what somebody said there. */

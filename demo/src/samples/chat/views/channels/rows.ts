@@ -1,5 +1,5 @@
-// The rows of the overview of channels: which tab, what is looked for, in which order, and what stands in
-// a row. Tab, search and order are in the address.
+// The rows of the overview of channels: which tab, what is looked for, under which head and in which order, and
+// what stands in a row. Tab, search and order are in the address.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { textIn, useAddress } from '../../../../../../ui/address'
@@ -11,7 +11,7 @@ import { state } from '../../state'
 import type { Message, Moment } from '../../types'
 import { useWords } from '../../words'
 
-export const views = ['all', 'joined', 'archived'] as const satisfies readonly RoomView[]
+export const views = ['all', 'archived'] as const satisfies readonly RoomView[]
 export type Row = Room & Partial<Pick<FoundRoom, 'by' | 'said' | 'times'>> & {
   /** What the columns sort by. */
   name: string
@@ -51,7 +51,16 @@ export function useRooms() {
     const way = by.direction === 'asc' ? 1 : -1
     return found.sort((one, other) => way * (key === 'people' ? one.people - other.people : one[key] < other[key] ? -1 : one[key] > other[key] ? 1 : 0))
   })
-  const groups = computed<TableGroup[]>(() => [{ key: 'name', label: t('chat.channels.named', { query: looked.value }) }, { key: 'said', label: t('chat.channels.wasSaid', { query: looked.value }) }].filter(({ key }) => rows.value.some(({ by }) => by === key)))
+  /** What one can come into stands before what one is in: the list beside every view has that already. */
+  const groupOf = (row: Row): string => row.by ?? (row.joined ? 'joined' : 'open')
+  const groups = computed<TableGroup[] | undefined>(() => {
+    const heads = looked.value === ''
+      ? [{ key: 'open', label: t('chat.channels.canJoin') }, { key: 'joined', label: t('chat.channels.areIn') }]
+      : [{ key: 'name', label: t('chat.channels.named', { query: looked.value }) }, { key: 'said', label: t('chat.channels.wasSaid', { query: looked.value }) }]
+    const filled = heads.filter(({ key }) => rows.value.some((row) => groupOf(row) === key))
+    // Where all are of one kind a head says nothing; behind a search it says why they were found.
+    return tab.value === 'archived' && looked.value === '' || filled.length < 2 && looked.value === '' ? undefined : filled
+  })
 
   // People and when take what their words need; the rest is for the purpose and the message, or for the purpose alone.
   // What was found is what one came for: it stands there at every width, and the people go first.
@@ -69,5 +78,5 @@ export function useRooms() {
   const messageOf = (row: Row): Message | undefined => row.said ?? row.last
   const saidBy = (row: Row): string => { const message = messageOf(row); return message === undefined ? '' : t('chat.person.says', { name: words.short(message.from), text: lineOf(message) }) }
 
-  return { tab, query, looked, all, counts, sort, rows, groups, columns, messageOf, saidBy }
+  return { tab, query, looked, all, counts, sort, rows, groups, groupOf, columns, messageOf, saidBy }
 }

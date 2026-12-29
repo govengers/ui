@@ -1,6 +1,7 @@
 // All channels as a person uses them: found by name and by what was said, joined, made, left, put away,
 // and in one's own order in the list beside every view.
 import { describe, expect, test } from 'bun:test'
+import { joinChannel } from '../commands/channels'
 import { sectionsOf } from '../derive/list'
 import { state } from '../state'
 import { answered, key, labelled, open as openAt, press, said, type, withoutWaiting } from './hands'
@@ -23,8 +24,11 @@ async function choose(root: Root, id: string, label: string): Promise<void> {
 describe('all channels', () => {
   test('eleven, nine of them joined, one more archived; who is not in one can join it there', async () => {
     const { root } = await open()
-    expect(tabs(root)).toEqual(['All 11', 'Joined 9', 'Archived 1'])
+    expect(tabs(root)).toEqual(['All 11', 'Archived 1'])
     expect(rows(root)).toHaveLength(11)
+    // What one can still come into stands first.
+    expect([...root.querySelectorAll('main [data-group]')].map(said)).toEqual(['You can join 2', 'You are in 9'])
+    expect(rows(root).slice(0, 3)).toEqual(['apprentices', 'glass-and-light', 'all-hands'])
     expect([...root.querySelectorAll('main [data-action="joinChannel"]')].map((button) => button.getAttribute('aria-label'))).toEqual(['Join #apprentices', 'Join #glass-and-light'])
   })
 
@@ -47,6 +51,14 @@ describe('all channels', () => {
     expect(state.seats['glass-and-light']).toBeTruthy()
   })
 
+  test('where one is in all of them there are no heads', async () => {
+    const { root } = await open()
+    for (const id of ['apprentices', 'glass-and-light']) joinChannel({ id })
+    await answered()
+    expect(rows(root)).toHaveLength(11)
+    expect(root.querySelector('main [data-group]')).toBeNull()
+  })
+
   test('J joins, but only on its Button', async () => {
     const { root, router } = await open()
     await key('j', document.body)
@@ -61,7 +73,7 @@ describe('the search', () => {
     const { root } = await open()
     await type(search(root), 'glass')
     expect(rows(root)).toEqual(['glass-and-light', 'harbour-museum', 'workshop', 'drawings'])
-    expect(tabs(root)).toEqual(['All 4', 'Joined 3', 'Archived 0'])
+    expect(tabs(root)).toEqual(['All 4', 'Archived 0'])
     expect(said(row(root, 'harbour-museum'))).toContain('Order the pane for showcase 7')
     // What was said leads to the message, the name to the channel.
     expect(row(root, 'glass-and-light').querySelector('a')!.getAttribute('href')).toEndWith('/c/glass-and-light')
@@ -167,7 +179,7 @@ describe('the menu of a channel', () => {
     const { root } = await open()
     await choose(root, 'kelder-library', 'Archive')
     expect(rows(root)).not.toContain('kelder-library')
-    expect(tabs(root)).toEqual(['All 10', 'Joined 8', 'Archived 2'])
+    expect(tabs(root)).toEqual(['All 10', 'Archived 2'])
     expect(said(root.querySelector('.ui-app-shell__list'))).not.toContain('kelder-library')
     await press([...root.querySelectorAll<HTMLElement>('main .ui-tabs a, main .ui-tabs button')].at(-1))
     await choose(root, 'kelder-library', 'Open it again')
@@ -225,7 +237,7 @@ describe('the list beside every view', () => {
 
 test('nothing is loaded yet: rows without words, no numbers; nothing came: a sentence and a way to try again', async () => {
   const loading = await open('/channels', { show: 'loading' })
-  expect(tabs(loading.root)).toEqual(['All', 'Joined', 'Archived'])
+  expect(tabs(loading.root)).toEqual(['All', 'Archived'])
   expect(rows(loading.root)).toEqual([])
   const failed = await open('/channels', { show: 'error' })
   await answered()
