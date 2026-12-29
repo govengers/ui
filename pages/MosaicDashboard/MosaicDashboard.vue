@@ -35,7 +35,8 @@ const { t } = useI18n({ useScope: 'global', messages })
 const connection = useLiveConnection()
 
 // A few rows of each list, the most urgent first; its total counts them all. The server adds up (D117).
-const paid = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'paid' } }, sort: ['paidAt'], limit: 5, mode: 'cursor' })
+/** Nothing is shipped to a customer on hold. */
+const paid = useLiveList(live.orders, { filter: { where: { and: [{ field: 'status', op: 'eq', value: 'paid' }, { field: 'held', op: 'eq', value: false }] } }, sort: ['paidAt'], limit: 5, mode: 'cursor' })
 // With one job at a time its tile is as high as three others together: there is room for two more.
 const open = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, sort: ['dueAt'], limit: arrange === 'next' ? 7 : 5, mode: 'cursor' })
 const sums = useLive(live.ordersWaiting)

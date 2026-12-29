@@ -81,7 +81,7 @@ test('an empty workspace says so once and leads on; who is new already stands be
   const { root, engine } = mount(App)
   engine.show('empty')
   await settle(8)
-  expect(says(root)).toEqual(['No orders yet. What is paid stands here to be shipped. The first order starts with a customer.'])
+  expect(says(root)).toEqual(['No orders yet. Paid orders appear here to be shipped. The first order starts with a customer.'])
   expect(text(root.querySelector('.to-ship a[href="/customers"]'))).toBe('Go to customers')
   expect(root.querySelector('.ui-sparkline')).toBeNull()
 
@@ -155,7 +155,7 @@ test('what fails beside others is told in a Banner with one Retry and in its til
 test('with pictures: three places at the most, the longest waiting first and with the primary Button, and a second click is not for the next one', async () => {
   const view = mount(Pictured)
   const store = view.engine.store
-  const waiting = orders(view, 'open').slice(0, 2)
+  const waiting = orders(view, 'open').filter(({ customerId }) => store.tables.customers.find(({ id }) => id === customerId)!.status !== 'onHold').slice(0, 2)
   for (const { id } of waiting) store.update('orders', id, { status: 'paid', paidAt: new Date(view.engine.context.clock.now()).toISOString() })
   await settle(8)
   const cards = () => [...view.root.querySelectorAll<HTMLElement>('.place[data-row]')]
@@ -215,11 +215,11 @@ test('one job at a time: the longest waiting one with what goes into it, one But
   expect(rest.length).toBeGreaterThan(0)
   expect(view.root.querySelector('.next h1')).not.toBeNull()
   expect(name).toBe(first!.customer)
-  const { city } = view.engine.store.tables.customers.find(({ id }) => id === first!.customerId)!
-  expect(text(view.root.querySelector('.next__place'))).toStartWith(`${city}, `)
+  const { street, postalCode, city } = view.engine.store.tables.customers.find(({ id }) => id === first!.customerId)!
+  expect(text(view.root.querySelector('.next__place'))).toStartWith(`${street}${postalCode} ${city}, `)
   expect(view.root.querySelector('.next__name a')!.getAttribute('href')).toBe(`/orders/${first!.id}`)
   expect(ship.map(button => [button.getAttribute('aria-label'), button.dataset['variant']])).toEqual([[`Mark as shipped, ${first!.number}`, 'primary']])
-  expect(lines).toEqual(first!.lines.map(line => `${line.quantity} ${line.name}`))
+  expect(lines).toEqual(first!.lines.map(line => `${line.quantity} ${line.name} ${line.article}`))
   expect(then.map(text)).toEqual(rest.slice(0, 4).map(order => `${order.customer}${order.number}`))
   expect(text(view.root.querySelector('.next__more'))).toBe(rest.length > 4 ? `${rest.length - 4} more` : undefined)
   expect(then[0]!.getAttribute('aria-label')).toContain(rest[0]!.number)
@@ -252,7 +252,7 @@ test('another one is taken first with a press on its name, and the focus goes on
   other!.click()
   await settle(8)
   expect(bench(view).name).toBe(second!.customer)
-  expect(bench(view).lines).toEqual(second!.lines.map(line => `${line.quantity} ${line.name}`))
+  expect(bench(view).lines).toEqual(second!.lines.map(line => `${line.quantity} ${line.name} ${line.article}`))
   expect(bench(view).then.map(text)).toContain(`${first!.customer}${first!.number}`)
   expect(document.activeElement).toBe(bench(view).ship[0]!)
   bench(view).ship[0]!.click()
@@ -288,6 +288,36 @@ test('an order that somebody else ships does not slip the next one under the sam
   await settle(4)
   expect(bench(view).ship[0]!.getAttribute('aria-label')).toContain(second!.number)
   expect(document.activeElement).toBe(bench(view).ship[0]!)
+})
+
+test('without a street nothing is marked shipped: the way leads to where one writes it down', async () => {
+  const view = mount(Bench)
+  const [first] = queue(view)
+  view.engine.store.update('customers', first!.customerId, { street: '' })
+  await settle(8)
+  expect(bench(view).ship).toHaveLength(0)
+  expect(view.root.querySelector('.next__act a')!.getAttribute('href')).toBe(`/customers/${first!.customerId}?edit=1`)
+})
+
+test('nothing is shipped to a customer on hold: their order is not among the work', async () => {
+  const view = mount(Bench)
+  const [first, second] = queue(view)
+  view.engine.store.update('customers', first!.customerId, { status: 'onHold', reason: 'Disputes an invoice.' })
+  await settle(8)
+  expect(bench(view).name).toBe(second!.customer)
+})
+
+test('an order that came back with Undo and is shipped by somebody else then is named', async () => {
+  const view = mount(Bench)
+  await settle(8)
+  const [first] = queue(view)
+  bench(view).ship[0]!.click()
+  await settle(8)
+  await history.undo()
+  await settle(8)
+  view.engine.store.update('orders', first!.id, { status: 'shipped' })
+  await settle(8)
+  expect(text(view.root.querySelector('.next [role="status"]'))).toContain(first!.number)
 })
 
 test('without what goes into it an order is not marked shipped: it is asked for again', async () => {

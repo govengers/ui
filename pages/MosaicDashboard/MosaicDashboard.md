@@ -57,8 +57,8 @@ Do not load:
 
 | Tile | Place | Says | Leads to |
 |------|-------|------|----------|
-| `ToShip` | large, the `h1` of the page | "3 orders to ship. The first was paid 2 days ago.", up to five rows, the longest waiting first, each with "Mark as shipped" | the paid orders |
-| `ToShipNext`, with `arrange="next"` | the whole width, the `h1` of the page | "3 orders to ship", then one order: its customer and the town, since when it is paid, what it holds, "Mark as shipped", and "Then" with the next ones, each with its number | that order, the paid orders |
+| `ToShip` | large, the `h1` of the page | "3 orders to ship. The first was paid 2 days ago.", up to five rows, the longest waiting first, each with "Mark as shipped" | the paid orders, without those of a customer on hold |
+| `ToShipNext`, with `arrange="next"` | the whole width, the `h1` of the page | "3 orders to ship", then one order: its customer and the address, since when it is paid, what it holds, "Mark as shipped", and "Then" with the next ones, each with its number | that order, the paid orders |
 | `MonthSoFar` | small | "25 orders so far in January. December had 46.", the twelve months before as bars | the orders of this month |
 | `Arrivals` | small | "5 new customers in January.", their faces; with `pictures` the newest three by name, with their places | the customers of this month |
 | `Waiting` | wide | "€7,091.05 net to come in. €3,644.55 of it is late.", up to five rows, seven with `arrange="next"`, the longest late first | the open orders |
@@ -77,11 +77,11 @@ where is the grid's business (`mosaic__lead`, `mosaic__wide`), never the tile's.
 - Empty: a sentence of its own each. Before the first order of all there is only the lead, "No orders yet", with the way to
   the customers, and beside it who is new, if anybody is: five tiles would say the same absence five times.
 - More than five rows, or three pictures: "11 more" leads to the rest.
-- With `pictures`: under each name stands what goes into the parcel, two articles at most; a place without a picture, or whose picture does not come, has its initials, the last order has the whole width, and with nothing to ship the block with
+- With `pictures`: under each name stands what goes into the parcel, two articles at most, or that it could not be loaded, with a Retry; a place without a picture, or whose picture does not come, has its initials, the last order has the whole width, and with nothing to ship the block with
   the drawing of the look takes the place.
 - With `arrange="next"`: the packing list has its height before it is there. An order is marked shipped only where one could read all of it:
   while the list comes the Button waits, when it could not be loaded it says "Retry", and past six lines, of which five stand there with
-  "7 more articles", it leads to the page of the order. An order that somebody else ships meanwhile is named, and the next one is not
+  "7 more articles", it leads to the page of the order. Without a street it leads to the form where one writes it down. An order that somebody else ships meanwhile is named, and the next one is not
   under the Button before a press on "Go on with the next one".
 - Stale: a Badge above the tiles.
 

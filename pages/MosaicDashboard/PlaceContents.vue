@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 // In a project: import { live } from '@/api/api'
 import { live } from '@/fake/api'
+import Button from '../../ui/Button/Button.vue'
 import { formatNumber } from '../../ui/format'
 
 const props = defineProps<{ id: string }>()
@@ -22,8 +23,11 @@ const more = computed(() => (lines.value?.length ?? 0) - shown.value.length)
     <li v-for="{ article, quantity, name } in shown" :key="article">{{ count(quantity) }}&nbsp;× {{ name }}</li>
     <li v-if="more > 0">{{ t('home.mosaic.toShip.articles', { n: count(more) }, more) }}</li>
   </ul>
+  <p v-else class="contents" role="status">{{ t('home.mosaic.toShip.unread') }} <Button size="sm" variant="ghost" @click="order.retry">{{ t('ui.retry') }}</Button></p>
 </template>
 
 <style scoped>
 .contents { min-height: 2lh; margin: var(--ui-space-1) 0 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
+/* The card is a link; this is not. */
+.contents :deep(.ui-button) { position: relative; z-index: 1; }
 </style>

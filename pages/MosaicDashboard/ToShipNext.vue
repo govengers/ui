@@ -48,10 +48,12 @@ const mine = new Set<string>()
 watch(job, (now, before) => {
   if (before && now && now.id !== before.id && !mine.has(before.id) && !items.value.some(({ id }) => id === before.id)) gone.value = before
 })
-function done(order: Shipment): void {
+async function done(order: Shipment): Promise<void> {
   mine.add(order.id)
-  void ship(order)
+  if (!await ship(order)) mine.delete(order.id)
 }
+// Taken back it stands here again: gone after that, it went without a press here.
+watch(() => items.value.map(({ id }) => id), (now, before) => { for (const id of now) if (!before.includes(id)) mine.delete(id) })
 async function goOn(): Promise<void> {
   gone.value = undefined
   await nextTick()
@@ -78,10 +80,10 @@ const whole = computed(() => shown.value !== undefined && shown.value.length ===
         <div class="next__job">
           <div :key="job.id" class="next__what" :class="{ 'ui-turn': turned }" :data-turn="turned ? 'next' : undefined">
             <h2 class="next__name ui-display" :data-long="job.title.length > 24 || undefined"><RouterLink :to="job.to">{{ job.title }}</RouterLink></h2>
-            <p class="next__place">{{ job.place }}</p>
+            <p class="next__place"><template v-if="job.street">{{ job.street }}<br></template>{{ job.place }}</p>
             <p class="next__text">{{ job.text }}</p>
             <ul v-if="shown" class="next__lines" :aria-label="t('home.mosaic.toShip.contents')">
-              <li v-for="line in shown" :key="line.article"><b>{{ formatNumber(line.quantity, locale) }}</b> <span>{{ line.name }}</span></li>
+              <li v-for="line in shown" :key="line.article"><b>{{ formatNumber(line.quantity, locale) }}</b> <span>{{ line.name }} <small>{{ line.article }}</small></span></li>
               <li v-if="shown.length < lines!.length" class="next__rest">{{ t('home.mosaic.toShip.articles', { n: formatNumber(lines!.length - shown.length, locale) }, lines!.length - shown.length) }}</li>
             </ul>
             <p v-else-if="order.error.value" class="next__unread">{{ t('ui.emptyFailed') }}</p>
@@ -91,6 +93,7 @@ const whole = computed(() => shown.value !== undefined && shown.value.length ===
             <template v-if="gone"><p role="status">{{ t('home.mosaic.toShip.gone', { number: gone.number }) }}</p><Button block size="lg" @click="goOn">{{ t('home.mosaic.toShip.goOn') }}</Button></template>
             <Button v-else-if="order.error.value && !lines" block size="lg" @click="order.retry()">{{ t('ui.retry') }}</Button>
             <Button v-else-if="lines && !whole" variant="primary" block size="lg" :to="job.to">{{ t('home.mosaic.toShip.whole') }}</Button>
+            <template v-else-if="!job.street"><p>{{ t('home.mosaic.toShip.noStreet') }}</p><Button variant="primary" block size="lg" :to="{ path: `/customers/${job.customerId}`, query: { edit: '1' } }">{{ t('home.mosaic.toShip.address') }}</Button></template>
             <Button v-else variant="primary" block size="lg" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: job.number })" :loading="!lines || shipping.includes(job.id)" @click="done(job)">{{ t('home.mosaic.toShip.ship') }}</Button>
           </div>
         </div>
@@ -121,6 +124,8 @@ const whole = computed(() => shown.value !== undefined && shown.value.length ===
 /* How many is what one picks by: in one column, units under units, before the name of the article. */
 .next__lines { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-1) var(--ui-space-3); min-height: calc(2 * 1.2 * var(--ui-text-xl)); margin-block: var(--ui-space-4) 0; padding: 0; list-style: none; font-size: var(--ui-text-lg); line-height: 1.4; }
 .next__lines > li { display: grid; grid-column: span 2; grid-template-columns: subgrid; align-items: baseline; min-width: 0; & > b { text-align: end; font-variant-numeric: tabular-nums; font-family: var(--ui-font-figures); font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.2; } }
+/* What stands on the box, where two are of one name. */
+.next__lines small { color: var(--ui-muted); font-family: var(--ui-font-figures); font-size: var(--ui-text-sm); white-space: nowrap; }
 .next__lines > .next__rest { display: block; color: var(--ui-muted); font-size: var(--ui-text-md); }
 /* A list one goes down with a finger; a long one in two columns, or the Button would leave the screen. */
 @container next (min-width: 56rem) { .next__lines:has(> :nth-child(4)) { grid-template-columns: repeat(2, auto minmax(0, 1fr)); & > :nth-child(even) > b { padding-inline-start: var(--ui-space-5); } } }

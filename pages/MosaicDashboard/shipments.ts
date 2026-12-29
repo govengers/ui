@@ -23,7 +23,8 @@ export interface Shipment {
   id: string
   customerId: string
   title: string
-  /** The town and the country it goes to. */
+  /** The street, none where nobody has written it down yet, and the town with its country. */
+  street: string
   place: string
   to: string
   number: string
@@ -33,7 +34,7 @@ export interface Shipment {
   picture: string | null
 }
 
-export function useToShip(props: ToShipProps): { to: RouteLocationRaw; total: ComputedRef<number | undefined>; items: ComputedRef<Shipment[]>; sentence: ComputedRef<Sentence>; shipping: Ref<string[]>; ship: (order: { id: string; number: string }) => Promise<void> } {
+export function useToShip(props: ToShipProps): { to: RouteLocationRaw; total: ComputedRef<number | undefined>; items: ComputedRef<Shipment[]>; sentence: ComputedRef<Sentence>; shipping: Ref<string[]>; ship: (order: { id: string; number: string }) => Promise<boolean> } {
   const { t, locale } = useI18n()
   const connection = useLiveConnection()
   const { change } = useUndo()
@@ -44,7 +45,7 @@ export function useToShip(props: ToShipProps): { to: RouteLocationRaw; total: Co
   /** "today", "3 days ago", after a week the date. */
   const when = (at: string | null): string => (at ? dueIn(dayOf(new Date(at)), locale.value, minute.value).text : '')
   const items = computed(() => props.orders.items.value.map((order) => ({
-    id: order.id, customerId: order.customerId, title: order.customerName, place: [order.city, formatCountry(order.country, locale.value)].filter(Boolean).join(', '), to: `/orders/${order.id}`, number: order.number, picture: order.customerPicture,
+    id: order.id, customerId: order.customerId, title: order.customerName, street: order.goesTo.street, place: [`${order.goesTo.postalCode} ${order.goesTo.city}`.trim(), formatCountry(order.goesTo.country, locale.value)].filter(Boolean).join(', '), to: `/orders/${order.id}`, number: order.number, picture: order.customerPicture,
     text: t('home.mosaic.toShip.row', { number: order.number, when: when(order.paidAt) }), end: formatCurrency(order.total, locale.value, order.currency),
   })))
   const sentence = computed<Sentence>(() => {
@@ -57,16 +58,18 @@ export function useToShip(props: ToShipProps): { to: RouteLocationRaw; total: Co
   })
 
   const shipping = ref<string[]>([])
-  async function ship({ id, number }: { id: string; number: string }): Promise<void> {
-    if (shipping.value.includes(id)) return
+  /** Whether it went through. */
+  async function ship({ id, number }: { id: string; number: string }): Promise<boolean> {
+    if (shipping.value.includes(id)) return false
     shipping.value.push(id)
-    await change({
+    const done = await change({
       text: t('home.mosaic.toShip.shipped', { number }),
       do: () => connection.value.call(calls.shipOrders, {}, { ids: [id] }),
       // The demo's server keeps the rows as they were. In a project: the call that takes it back.
       undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }),
     })
     shipping.value = shipping.value.filter((other) => other !== id)
+    return done
   }
   return { to, total, items, sentence, shipping, ship }
 }
