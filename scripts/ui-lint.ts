@@ -88,8 +88,10 @@ function markup(file: string, source: string, ast: Node, page: boolean): Finding
   /** An attribute as it is written: its text, the expression bound to it, or undefined without one. */
   const read = ({ props = [] }: Node, name: string): string | undefined => {
     const prop = props.find(prop => prop.type === 6 ? prop.name === name : prop.name === 'bind' && prop.arg?.content === name)
-    return prop && (prop.value?.content ?? prop.exp?.content.replace(/^(['"`])(.*)\1$/, '$2') ?? '')
+    return prop && (prop.value?.content ?? prop.exp?.content.replace(/^(['"`])(.*)\1$/s, '$2') ?? '')
   }
+  /** A name that is written and says nothing is none: `label=""`. What an expression gives is not known here. */
+  const says = (node: Node, name: string): boolean => (read(node, name) ?? '').trim() !== ''
   for (const field of elements.filter(({ tag }) => tag === 'Field')) {
     const held = within(field).slice(1).map(({ tag }) => tag!)
     const several = held.find(tag => ['RadioGroup', 'CheckboxGroup', 'SegmentedControl'].includes(tag)) ?? (held.filter(tag => tag === 'Checkbox').length > 1 ? 'several Checkboxes' : undefined)
@@ -99,19 +101,26 @@ function markup(file: string, source: string, ast: Node, page: boolean): Finding
   for (const button of buttons) {
     const icon = (node: Node) => node.tag === 'template' && node.props?.some(({ name, arg }) => name === 'slot' && arg?.content === 'icon') === true
     const others = button.children!.filter(node => !icon(node) && node.type !== 3 && !(node.type === 2 && String(node.content).trim() === ''))
-    if (button.children!.some(icon) && others.length === 0 && read(button, 'label') === undefined) say(button.loc.start.line, 'UL-013', 'an icon-only Button carries label')
+    if (button.children!.some(icon) && others.length === 0 && !says(button, 'label')) say(button.loc.start.line, 'UL-013', 'an icon-only Button carries label')
   }
   if (!page) return findings
-  if (!elements.some(node => (node.tag === 'Page' || ast.children!.includes(node)) && read(node, 'data-page') !== undefined)) say(1, 'UL-010', 'a page root carries data-page="<area>.<page>"')
+  if (!elements.some(node => (node.tag === 'Page' || ast.children!.includes(node)) && says(node, 'data-page'))) say(1, 'UL-010', 'a page root carries data-page="<area>.<page>"')
   if (!elements.some(({ tag }) => tag === 'Page') || !(elements.some(({ tag }) => tag === 'PageHeader') || /<!-- No PageHeader: \S/.test(source))) say(1, 'UL-011', 'a page uses Page and PageHeader, or says what holds its h1: <!-- No PageHeader: why -->')
   for (const button of buttons) {
-    if ((read(button, 'type') === 'submit' || read(button, 'variant') === 'danger') && read(button, 'data-action') === undefined) say(button.loc.start.line, 'UL-012', 'a submit or danger Button carries data-action')
+    if ((read(button, 'type') === 'submit' || read(button, 'variant') === 'danger') && !says(button, 'data-action')) say(button.loc.start.line, 'UL-012', 'a submit or danger Button carries data-action')
   }
   return findings
 }
 
 /** One declaration block: its selector or at-rule, the offset where that starts, the heads around it, and what it declares itself. */
-interface Rule { head: string; offset: number; around: string[]; declarations: Declaration[] }
+interface Rule {
+  head: string
+  /** The head as it reads alone, with the selectors it is nested in: `&.b` in `.a:active` is `:is(.a:active).b`. Empty for an at-rule. */
+  selector: string
+  offset: number
+  around: string[]
+  declarations: Declaration[]
+}
 /** `within` holds the at-rules between the rule and the declaration: `.a { @starting-style { ... } }`. */
 interface Declaration { property: string; value: string; offset: number; within: string[] }
 interface Said { offset: number; rule: string; message: string }
@@ -129,7 +138,8 @@ function rulesOf(css: string): Rule[] {
     if (char === '(') depth += 1
     else if (char === ')') depth -= 1
     if (char === '{') {
-      const rule = { head: css.slice(from, index), offset: from, around: open.map(outer => outer.head.trim()), declarations: [] }
+      const head = css.slice(from, index)
+      const rule = { head, selector: isAt(head) ? '' : nested(head.trim(), open.filter(outer => outer.selector).at(-1)?.selector), offset: from, around: open.map(outer => outer.head.trim()), declarations: [] }
       found.push(rule)
       open.push(rule)
     } else if (char === '}' || (char === ';' && depth === 0)) {
@@ -146,6 +156,12 @@ function rulesOf(css: string): Rule[] {
   return found
 }
 
+/** A selector as it reads outside of the rule it is nested in. */
+function nested(head: string, parent: string | undefined): string {
+  if (parent === undefined) return head
+  return split(head, /,/).map(branch => branch.includes('&') ? branch.replaceAll('&', `:is(${parent})`) : `:is(${parent}) ${branch.trim()}`).join(', ')
+}
+
 /** UL-001 to UL-006 and UL-015: what is written out where a token belongs. Heads are read for lengths, as in @media. */
 function literals(rules: Rule[]): Said[] {
   const lengths = (offset: number, text: string): Said[] => {
@@ -155,19 +171,23 @@ function literals(rules: Rule[]): Said[] {
       ...(/\dl?vh\b/i.test(text) ? [{ offset, rule: 'UL-006', message: 'vh: use dvh (svh for a fixed height)' }] : []),
     ]
   }
-  const font = /^(var\(\s*--ui-font-[\w-]+\s*(,\s*var\(\s*--ui-font-[\w-]+\s*\)\s*)?\)|inherit)(\s*!important)?$/
+  const font = /^(var\(\s*--ui-font-[\w-]+\s*(,\s*var\(\s*--ui-font-[\w-]+\s*\)\s*)?\)|inherit)$/
   return rules.flatMap(({ head, offset, declarations }) => {
     const heads = offset + head.search(/\S/)
     return [
       ...(isAt(head) ? lengths(heads, head) : []),
       ...(/:dir\(/.test(head) ? [{ offset: heads, rule: 'UL-015', message: ':dir(): the build rewrites it to :lang(); match [dir="rtl"] on an ancestor' }] : []),
       ...declarations.flatMap(({ property, value, offset }) => {
-        const found: Said[] = lengths(offset, value)
+        // The name of a file is no value: url(/logo-32px.svg).
+        const written = replaceCalls(value, /(?<![\w-])url$/i, () => '')
+        const plain = value.replace(/\s*!important$/i, '')
+        const found: Said[] = lengths(offset, written)
         const say = (rule: string, message: string) => found.push({ offset, rule, message })
-        if (/#[0-9a-f]{3,8}\b/i.test(replaceCalls(value, /(?<![\w-])url$/i, () => ''))) say('UL-001', 'hex colour: use a var(--ui-*) token')
-        if (/\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i.test(value)) say('UL-004', 'colour literal: use a var(--ui-*) token')
-        if (property === 'font-family' && !font.test(value)) say('UL-003', 'font-family: use a var(--ui-font-*) token')
-        if (property === 'font' && !/var\(\s*--ui-font-[\w-]+[^)]*\)$|^(inherit|unset|initial|revert)$/.test(value)) say('UL-003', 'font: its family is a var(--ui-font-*) token, or inherit')
+        if (/#[0-9a-f]{3,8}\b/i.test(written)) say('UL-001', 'hex colour: use a var(--ui-*) token')
+        if (/\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i.test(written)) say('UL-004', 'colour literal: use a var(--ui-*) token')
+        if (property === 'font-family' && !font.test(plain)) say('UL-003', 'font-family: use a var(--ui-font-*) token')
+        // Its family is all that follows the size: a second name after a comma, or the last word.
+        if (property === 'font' && !/^(unset|initial|revert)$/.test(plain) && (split(plain, /,/).length > 1 || !font.test(split(plain, /\s/).at(-1) ?? ''))) say('UL-003', 'font: its family is a var(--ui-font-*) token, or inherit')
         if (/^font(-size)?$/.test(property) && /\d(px|rem|pt|vw)\b/i.test(value)) say('UL-005', 'literal font size: use var(--ui-text-*)')
         return found
       }),
@@ -186,12 +206,12 @@ function unguardedHover(rules: Rule[]): Said[] {
 function geometryOfStates(rules: Rule[]): Said[] {
   const boxes = /^(font-weight|font-size|letter-spacing|(padding|margin)(-[\w-]+)?|border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-width)?)$/
   const moves = /^(transform|translate|scale|rotate|inset(-[\w-]+)?|top|right|bottom|left)$/
-  return rules.flatMap(({ head, around, declarations }) => {
-    if (isAt(head) || declarations.some(({ property }) => /^clip(-path)?$/.test(property))) return []
-    const hovered = hasState(head, /:hover\b/)
+  return rules.flatMap(({ selector, around, declarations }) => {
+    if (!selector || declarations.some(({ property }) => /^clip(-path)?$/.test(property))) return []
+    const hovered = hasState(selector, /:hover\b/)
     // Taken out of the flow or put back into it: a link that appears, not a box that grows.
     const placed = declarations.some(({ property, value }) => property === 'position' && /^(absolute|fixed|static)\b/.test(value))
-    const stateful = !placed && (hovered || hasState(head, /:focus(-within|-visible)?\b|:active\b(?!-)|\[aria-(selected|current)\b/))
+    const stateful = !placed && (hovered || hasState(selector, /:focus(-within|-visible)?\b|:active\b(?!-)|\[aria-(selected|current)\b/))
     // Forced colours drop every ground: a line is what is left to mark the state with.
     const forced = around.some(outer => /forced-colors:\s*active/.test(outer))
     return declarations.flatMap(({ property, value, offset }) => {
@@ -202,22 +222,34 @@ function geometryOfStates(rules: Rule[]): Said[] {
   })
 }
 
+/** Whether the animation at a place in the lists of a rule runs without end; a shorter list begins anew, as in CSS. `beside`: a declaration in the same block, for an at-rule in the rule says something else. */
+function endlessBeside(declarations: Declaration[], beside: Declaration): (at: number) => boolean {
+  const list = (property: string): string[] => split(declarations.filter(other => other.property === property && (other.within.length === 0 || other.within.join() === beside.within.join())).at(-1)?.value ?? '', /,/)
+  const [counts, whole] = [list('animation-iteration-count'), list('animation')]
+  const said = counts.length > 0 ? counts : whole
+  return at => /\binfinite\b/.test(said[at % said.length] ?? '')
+}
+/** How many animations a rule names, for a list that is shorter than that. */
+const namedIn = (declarations: Declaration[]): number => Math.max(0, ...declarations.filter(({ property }) => /^animation(-name)?$/.test(property)).map(({ value }) => split(value, /,/).length))
+
 /** UL-014: `all` in a transition, and a time written out instead of read from a token. */
 function motion(rules: Rule[]): Said[] {
-  const loops = (declarations: Declaration[], from: RegExp) => declarations.some(({ property, value }) => from.test(property) && /\binfinite\b/.test(value))
-  const looping = rules.some(rule => loops(rule.declarations, /^animation(-iteration-count)?$/))
+  const looping = rules.some(({ declarations }) => declarations.some(({ property, value }) => /^animation(-iteration-count)?$/.test(property) && /\binfinite\b/.test(value)))
   // What a part of `transition` holds beside the property: numbers with their unit, curves, `allow-discrete`.
   const timing = /(?<![\w-])(-?\d*\.?\d+(ms|s)?|ease(-in|-out|-in-out)?|linear|step-(start|end)|normal|allow-discrete|!important)(?![\w-])/gi
   const every = (part: string): boolean => /\d(ms|s)\b|--ui-duration/i.test(part) && replaceCalls(part, /[\w-]+$/, () => ' ').replace(timing, '').trim() === ''
   return rules.flatMap(({ declarations }) => {
     // A rule that sets only the duration (a slower spinner) changes an animation named elsewhere.
-    const alone = looping && !declarations.some(({ property }) => /^animation(-name)?$/.test(property))
-    const infinite = (property: string) => loops(declarations, /^animation-iteration-count$/) || (property === 'animation-duration' && (alone || loops(declarations, /^animation$/)))
-    return declarations.flatMap(({ property, value, offset }) => {
+    const alone = looping && namedIn(declarations) === 0
+    return declarations.flatMap(declaration => {
+      const { property, value, offset } = declaration
       const kind = /^(transition|animation)(-duration|-property)?$/.exec(property)?.[1]
       if (!kind) return []
       const parts = split(value, /,/).map(part => replaceCalls(part, /(?<![\w-])var$/, () => ' '))
-      const timed = kind === 'animation' ? parts.filter(part => !infinite(property) && !/\binfinite\b/.test(part)) : parts
+      const endless = endlessBeside(declarations, declaration)
+      // A time counts for every animation it is given to: the first of two for the third one, too.
+      const given = (at: number): number[] => Array.from({ length: Math.max(namedIn(declarations), parts.length) }, (_, place) => place).filter(place => place % parts.length === at)
+      const timed = kind === 'animation' ? parts.filter((_, at) => !(alone && property === 'animation-duration') && !given(at).every(endless)) : parts
       const times = timed.flatMap(part => [...part.matchAll(/(?<![\w.-])(\d*\.?\d+)(ms|s)\b/gi)]).filter(match => Number(match[1]) * (match[2]!.toLowerCase() === 's' ? 1000 : 1) > 1)
       const all = kind === 'transition' && (parts.some(part => /(?<![\w-])all(?![\w-])/i.test(part)) || (property === 'transition' && split(value, /,/).some(every)))
       return [
@@ -237,27 +269,27 @@ const resting = {
 }
 /** The place the box rests in: no move, no turn, its own size. */
 const still = (property: string, value: string): boolean => resting[property as keyof typeof resting].test(value.replace(/\s*!important$/, ''))
+/** Every part of it that is off the place reads a token which reduced motion turns to 0: a turn beside a way that does would stay. */
+const standsStill = (property: string, value: string): boolean => split(value.replace(/\s*!important$/, ''), property === 'rotate' ? /,/ : /\s/).every(part => still(property, part) || /--ui-(travel(-sm|-lg)?|scale-in|motion|moves)\b/.test(part))
 
 /** UL-016: a start or an end off the resting place that the amplitude does not reach. */
 function travels(rules: Rule[]): Said[] {
   const names = new Set(rules.map(({ head }) => /^\s*@keyframes\s+([\w-]+)/.exec(head)?.[1]))
   // Of the names in one list only those that say `infinite` themselves, or whose rule says it for all, loop; one that also runs once does not.
-  const uses = rules.flatMap(({ declarations }) => declarations.filter(({ property }) => /^animation(-name)?$/.test(property)).flatMap(({ value }) => split(value, /,/).flatMap(part => {
-    const endless = /\binfinite\b/.test(part) || declarations.some(({ property, value }) => property === 'animation-iteration-count' && /\binfinite\b/.test(value))
-    return (part.match(/[\w-]+/g) ?? []).filter(word => names.has(word)).map(name => ({ name, endless }))
-  })))
+  const uses = rules.flatMap(({ declarations }) => declarations.filter(({ property }) => /^animation(-name)?$/.test(property)).flatMap(declaration => split(declaration.value, /,/).flatMap((part, at) =>
+    (part.match(/[\w-]+/g) ?? []).filter(word => names.has(word)).map(name => ({ name, endless: endlessBeside(declarations, declaration)(at) })))))
   const loops = (name: string) => uses.some(use => use.name === name) && uses.every(use => use.name !== name || use.endless)
-  return rules.flatMap(({ head, around, declarations }) => {
+  return rules.flatMap(({ selector, around, declarations }) => {
     const keyframes = around.map(outer => /^@keyframes\s+([\w-]+)/.exec(outer)?.[1]).find(name => name !== undefined)
-    const way = around.some(outer => outer.startsWith('@starting-style')) || /-(enter-from|leave-to)\b/.test(head) || (keyframes !== undefined && !loops(keyframes))
-    return declarations.filter(({ property, value, within }) => (way || within.some(at => at.startsWith('@starting-style'))) && moving.test(property) && !still(property, value) && !/--ui-(travel(-sm|-lg)?|scale-in|motion|moves)\b/.test(value))
+    const way = around.some(outer => outer.startsWith('@starting-style')) || /-(enter-from|leave-to)\b/.test(selector) || (keyframes !== undefined && !loops(keyframes))
+    return declarations.filter(({ property, value, within }) => (way || within.some(at => at.startsWith('@starting-style'))) && moving.test(property) && !standsStill(property, value))
       .map(({ property, offset }) => ({ offset, rule: 'UL-016', message: `${property} on the way in or out: use var(--ui-travel*), var(--ui-scale-in) or a multiple of var(--ui-motion), so reduced motion stands still` }))
   })
 }
 
 /** UL-017: the box that takes the pointer moves away under it. */
 function pressed(rules: Rule[]): Said[] {
-  return rules.filter(({ head }) => !isAt(head) && hasState(head, /:active\b(?!-)/)).flatMap(({ declarations }) => declarations
+  return rules.filter(({ selector }) => hasState(selector, /:active\b(?!-)/)).flatMap(({ declarations }) => declarations
     .filter(({ property, value }) => moving.test(property) && !still(property, value))
     .map(({ property, offset }) => ({ offset, rule: 'UL-017', message: `${property} on :active moves the box under the pointer and loses clicks at its edge: move a part inside it` })))
 }

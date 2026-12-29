@@ -46,6 +46,7 @@ describe('ui-lint', () => {
     ['a name on a part, a header in a comment, a submit in single quotes', "<Page>\n<i data-page='orders'/>\n<!-- <PageHeader/> -->\n<Button type='submit'>Save</Button>\n</Page>", ['UL-010@1', 'UL-011@1', 'UL-012@5']],
     ['a bound variant and type', `<Page data-page="x.list">\n<PageHeader />\n<Button :variant="'danger'">Delete</Button>\n<Button :type="'submit'">Save</Button>\n</Page>`, ['UL-012@4', 'UL-012@5']],
     ['spaces around the sign, a larger-than before the name', `<Page data-page = 'orders'>\n<PageHeader />\n<Button type="submit" :disabled="n > 1" data-action="save">Save</Button>\n<Button type="submit" :data-action="act">Save</Button>\n</Page>`, []],
+    ['names that say nothing', `<Page data-page="">\n<PageHeader />\n<Button type="submit" data-action=" ">Save</Button>\n<Button type="submit" :data-action="''">Save</Button>\n</Page>`, ['UL-010@1', 'UL-012@4', 'UL-012@5']],
   ])('page rules read the elements, not their spelling: %s', (_name, markup, expected) => {
     expect(lintSource('pages/X/X.vue', `<template>\n${markup}\n</template>`, { ...options, page: true }).map(finding => `${finding.rule}@${finding.line}`)).toEqual(expected)
   })
@@ -108,6 +109,9 @@ describe('ui-lint', () => {
     ['UL-015 :dir()', '.a:dir(rtl) { --side: -1; }', ['UL-015@3']],
     ['UL-015 the attribute', '[dir="rtl"] .a { --side: -1; }', []],
     ['UL-006 dvh, svh and vw', '.a { min-height: 100dvh; height: 50svh; width: 90vw; }', []],
+    ['UL-001, UL-002 and UL-004 in the name of a file', '.a { background: url(/logo-32px.svg) 0 / 32px, url(/a-color(1).svg); }\n.b { background: url(/x-10vh.png#fff); }', ['UL-002@3']],
+    ['UL-003 a name before the token, and after it', '.a { font: 1em Arial,var(--ui-font-sans); }\n.b { font: 1em var(--ui-font-sans), Arial; }\n.c { font: 1em var(--ui-font-sans, Arial); }', ['UL-003@3', 'UL-003@4', 'UL-003@5']],
+    ['UL-003 the token, also important', '.a { font: 1em var(--ui-font-sans) !important; }\n.b { font: inherit !important; }\n.c { font-family: var(--ui-font-mono) !important; }', []],
   ])('%s', (_name, css, expected) => {
     expect(rules(css)).toEqual(expected)
   })
@@ -163,6 +167,7 @@ describe('ui-lint', () => {
     ['a lift by position: relative', '.a:hover { position: relative; top: -1px; padding: 1px; }', ['UL-009@4', 'UL-009@4']],
     ['a moving press is the business of UL-017', '.a:active { translate: 0 1px; }', ['UL-017@4']],
     ['a custom property', '.a:hover { --x-padding: 0; --top: 1px; }', []],
+    ['the state in the rule around it', '.a:focus-visible {\n  &.b { padding: var(--ui-space-2); }\n  .part { padding: 0; }\n}', ['UL-009@5']],
   ])('UL-009 %s', (_name, css, expected) => {
     expect(rules(`@media (hover: hover) {\n${css}\n}`)).toEqual(expected)
   })
@@ -186,6 +191,9 @@ describe('ui-lint', () => {
     ['a loop beside a literal entrance', '.a { animation: wait 200ms, spin 0.8s linear infinite; }', ['UL-014@3']],
     ['a curve and a width', '.a { transition: width var(--ui-duration) var(--ui-ease); }', []],
     ['names that contain all or a digit', '.a { animation: fall-2s var(--ui-duration); }\n.b { transition: --x-all var(--ui-duration); --x-transition: all 1s; }', []],
+    ['one that ends beside one that does not', '.a { animation-name: spin, rise; animation-duration: 1s, 2s; animation-iteration-count: infinite, 1; }', ['UL-014@3']],
+    ['each its own', '.a { animation: spin 1s infinite, rise 2s; }\n.b { animation-name: spin, pulse; animation-duration: 1s; animation-iteration-count: infinite; }\n.c { animation-name: spin, rise; animation-duration: 1s; animation-iteration-count: infinite, 1; }', ['UL-014@3', 'UL-014@5']],
+    ['one that ends only in a query', '.a { animation: spin 1s infinite; @media (prefers-reduced-motion: reduce) { animation-iteration-count: 1; } }', []],
   ])('UL-014 %s', (_name, css, expected) => {
     expect(rules(css)).toEqual(expected)
   })
@@ -217,6 +225,9 @@ describe('ui-lint', () => {
     ['UL-021 glass and gradient text', '.a { backdrop-filter: blur(2px); }\n.b { background-clip: text; }\n.c { -webkit-background-clip: text; }', ['UL-021@3', 'UL-021@4', 'UL-021@5']],
     ['UL-021 what stays', '.a { backdrop-filter: none; background-clip: padding-box; }\n.b { background: var(--ui-text-selection); }', []],
     ['UL-022 a literal curve', '.a { transition: width var(--ui-duration) cubic-bezier(0.2, 0, 0, 1); }\n.b { animation-timing-function: linear(0, 0.5 20%, 1); }\n.c { animation: spin 0.8s linear infinite; background: linear-gradient(var(--ui-x), var(--ui-y)); }', ['UL-022@3', 'UL-022@4']],
+    ['UL-016 a turn beside a way that stops', '.x-enter-from { transform: translateX(var(--ui-travel)) rotate(90deg); }\n.y-enter-from { transform: translate(0, var(--ui-travel)) scale(var(--ui-scale-in)) rotate(0deg); }\n.z-enter-from { translate: 1rem var(--ui-travel); }', ['UL-016@3', 'UL-016@5']],
+    ['UL-016 a keyframe that ends beside one that does not', '.a { animation-name: spin, rise; animation-iteration-count: infinite, 1; }\n@keyframes spin { to { rotate: 1turn; } }\n@keyframes rise { from { translate: 0 1rem; } }', ['UL-016@5']],
+    ['UL-017 the press in the rule around it', '.a:active {\n  &.b { scale: 0.95; }\n  & .part { scale: 0.95; }\n}\n.b { &:active { translate: 0 1px; } }', ['UL-017@4', 'UL-017@7']],
   ])('%s', (_name, css, expected) => {
     expect(rules(css)).toEqual(expected)
   })
@@ -237,6 +248,7 @@ describe('ui-lint', () => {
     ['v-slot:icon', '<Button><template v-slot:icon><Icon name="x" /></template></Button>', ['UL-013@2']],
     ['label inside another attribute', '<Button title="x label=y"><template #icon><Icon name="x" /></template></Button>', ['UL-013@2']],
     ['a spaced bound label', '<Button :label = "t(\'ui.close\')"><template #icon><Icon name="x" /></template></Button>', []],
+    ['a label that says nothing', `<Button label="">\n<template #icon><Icon name="x" /></template></Button>\n<Button :label="''"><template #icon><Icon name="x" /></template></Button>`, ['UL-013@2', 'UL-013@4']],
   ])('UL-013 %s', (_name, markup, expected) => {
     const source = `<template>\n${markup}\n</template>`
     expect(lintSource('ui/X/X.demo.vue', source, options).map(finding => `${finding.rule}@${finding.line}`)).toEqual(expected)
