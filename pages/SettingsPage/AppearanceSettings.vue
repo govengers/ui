@@ -33,6 +33,10 @@ const motions = computed(() => words('motions', ['system', 'reduced', 'full'] as
 <template>
   <Card class="appearance" as="section" :title="t('settings.appearance.title')" :description="t('settings.appearance.what')">
     <div class="appearance__choices">
+      <!-- First: who cannot read the others has to find it. -->
+      <Field row group :label="t('settings.appearance.language')">
+        <SegmentedControl :model-value="locale" name="locale" :options="languages" @update:model-value="locale = $event as 'en' | 'de'" />
+      </Field>
       <Field v-if="looks && looks.length > 1" row group :label="t('settings.appearance.look')" :hint="t('settings.appearance.lookHint')">
         <RadioGroup layout="pictures" name="look" :options="looks" :model-value="look" @update:model-value="emit('update:look', String($event))">
           <template v-if="$slots.look" #extra="{ option }"><slot name="look" :look="String(option.value)" /></template>
@@ -48,9 +52,6 @@ const motions = computed(() => words('motions', ['system', 'reduced', 'full'] as
       </Field>
       <Field row group :label="t('settings.appearance.motion')" :hint="t('settings.appearance.motionHint')">
         <SegmentedControl v-model="motion" name="motion" :options="motions" />
-      </Field>
-      <Field row group :label="t('settings.appearance.language')">
-        <SegmentedControl :model-value="locale" name="locale" :options="languages" @update:model-value="locale = $event as 'en' | 'de'" />
       </Field>
     </div>
   </Card>

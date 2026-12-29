@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Settings in parts, each saved for itself
 intent: [preferences, profile page, notification settings, settings page, configuration page, account page, delete workspace, danger zone, theme setting, language setting, appearance, email preferences]
-uses: [Page, PageHeader, NavList, Tabs, Card, Field, Input, Select, Combobox, RadioGroup, SegmentedControl, Switch, Button, Avatar, EmptyState, Skeleton, Dialog, DetailForm, LiveForm, ApiKeyManager, theme, format, now, submit, listbox, agent]
+uses: [Page, PageHeader, NavList, Tabs, Card, Field, Input, Select, Combobox, RadioGroup, SegmentedControl, Switch, Button, Avatar, EmptyState, Skeleton, Dialog, Toast, DetailForm, LiveForm, ApiKeyManager, theme, format, now, submit, listbox, agent]
 livewire: true
 status: ready
 laws: [chunking, law-of-common-region, millers-law, pareto-principle, serial-position-effect, von-restorff-effect]
@@ -47,9 +47,9 @@ Do not load:
 
 | `?tab=` | What stands there | How it is saved |
 |---------|-------------------|-----------------|
-| `company` (also an unknown value) | name, support email, time zone with the time there now, language of emails; beside it (below it on a narrow page) the confirmation of the newest order as the customer reads it, an example while there is no order, with what the focused field changes marked; last the way to delete the workspace, for an administrator; others read who can do it | one Save for the form, only what was changed is sent |
+| `company` (also an unknown value) | name, support email, time zone with the time there now, language of emails; beside it (below it on a narrow page) the confirmation of the newest order as the customer reads it, a made up one that says so while there is no order, and a Retry where the order did not come, with what the focused field changes marked; last the way to delete the workspace, for an administrator; others read who can do it | one Save for the form, only what was changed is sent |
 | `profile` | picture, name, and the address one signs in with | the picture at once, the name with a Save |
-| `appearance` | look (when `looks` is given), theme, density, motion, language | nothing to save: each choice is worn at once and kept on this device |
+| `appearance` | language, look (when `looks` is given), theme, density, motion | nothing to save: each choice is worn at once and kept on this device |
 | `mails` | one Switch per event, with when the email comes | each switch by its press; a refusal puts it back and says why |
 | `keys` | `ApiKeyManager` with the scopes in words | the block's own |
 
@@ -107,6 +107,8 @@ Field names equal the names the server knows (`companyName`, `supportEmail`, `ti
 
 - The two forms live in the page and not in their parts: a part that is not shown is not mounted, and its
   edits would go with it.
+- The last choice of a picture counts: an upload that arrives after it, also from before a look at another part, changes nothing.
+- A Switch that is refused after its part was left says so in a toast.
 - The preview speaks the language and the time zone of the emails, not those of the page: that is what is
   being chosen. It wears the colours of the page: a white sheet in a dark theme would be the brightest thing on it.
 - `useTheme()` is one state for the whole application, whoever calls it. A choice made here is worn by the

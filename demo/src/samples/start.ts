@@ -64,6 +64,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
     looks: all,
     look: computed(() => all.find((look) => look.preset === preset.value) ?? looks[0]!),
     wear: (name: string) => { preset.value = name },
+    missed,
     shortcutsOpen: ref(false),
     showAround: () => restart('/', { story: '1' }, true),
     startOver: () => restart('/', {}, true),

@@ -15,6 +15,8 @@ import { formatCurrency } from '../../ui/format'
 const props = defineProps<{
   fields: UpdateSettings
   order: MailOrder
+  /** Nobody ordered yet: the order is made up, and the caption says so. */
+  invented?: boolean | undefined
   /** The name of the field somebody is in. */
   about?: string | undefined
 }>()
@@ -23,18 +25,18 @@ const { t } = useI18n()
 /** In the language of the mails, whatever the reader of this page speaks. */
 const language = computed(() => props.fields.language ?? 'en')
 const say = (key: string, values: Record<string, unknown> = {}): string => t(`settings.mail.${key}`, values, { locale: language.value })
-const placed = computed(() => new Intl.DateTimeFormat(language.value, { dateStyle: 'long', timeStyle: 'short', timeZone: props.fields.timezone || 'UTC' }).format(new Date(props.order.createdAt)))
+const placed = computed(() => new Intl.DateTimeFormat(language.value, { dateStyle: 'long', ...(props.fields.timezone && { timeStyle: 'short', timeZone: props.fields.timezone }) }).format(new Date(props.order.createdAt)))
 </script>
 
 <template>
   <figure class="mail">
-    <figcaption>{{ t('settings.mail.caption') }}</figcaption>
+    <figcaption>{{ t(invented ? 'settings.mail.captionExample' : 'settings.mail.caption') }}</figcaption>
     <div class="mail__sheet" :lang="language">
       <dl class="mail__head">
         <dt>{{ say('from') }}</dt><dd><span :data-about="about === 'companyName' || undefined">{{ fields.companyName }}</span></dd>
         <dt>{{ say('replyTo') }}</dt><dd><span :data-about="about === 'supportEmail' || undefined">{{ fields.supportEmail }}</span></dd>
       </dl>
-      <p class="mail__subject" :data-language="about === 'language' || undefined">{{ say('subject', { number: order.number }) }}</p>
+      <p class="mail__subject"><span :data-about="about === 'language' || undefined">{{ say('subject', { number: order.number }) }}</span></p>
       <p>{{ say('greeting', { name: order.customerName }) }}</p>
       <i18n-t keypath="settings.mail.body" tag="p" scope="global" :locale="language">
         <template #time><span :data-about="about === 'timezone' || undefined">{{ placed }}</span></template>

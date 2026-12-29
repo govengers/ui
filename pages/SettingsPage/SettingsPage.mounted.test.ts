@@ -6,6 +6,7 @@ import { company } from '../../demo/src/fake/people'
 import { createFakeEngine } from '../../demo/src/fake/engine'
 import { starter } from '../../demo/src/fake/starter'
 import { mount, settle, type Mounted, type StarterEngine } from '../../scripts/test/mount'
+import { toasts } from '../../ui/Toast/toast'
 import { useTheme } from '../../ui/theme'
 import SettingsPage from './SettingsPage.vue'
 
@@ -159,4 +160,65 @@ test('no part is called what its tab is called: its title says for whom it count
     titles.push(text(root, '.settings-page__body h2'))
   }
   expect(titles).toEqual(['For everybody who works here', 'How the others see you', 'Only for you, on this device', 'What you get by email', 'For scripts and agents that work as you'])
+})
+
+test('the example is a real order, or one that is made up and says so; what did not come is not replaced by it', async () => {
+  const first = await open()
+  expect(text(first.root, '.mail figcaption')).toBe('What a customer reads')
+  view!.unmount()
+  const none = await open({}, (engine) => { for (const { id } of [...engine.store.tables.orders]) engine.store.remove('orders', id) })
+  expect(text(none.root, '.mail figcaption')).toBe('What a customer will read, with an order made up for you')
+  view!.unmount()
+  const failed = await open({}, (engine) => { Object.defineProperty(engine.store.tables, 'orders', { get: () => { throw new Error('down') } }) })
+  expect([failed.root.querySelector('.mail'), text(failed.root, '.company__failed')]).toEqual([null, expect.stringContaining('which did not come')])
+})
+
+test('while no time zone is chosen neither the hint nor the email tells a time', async () => {
+  const { root } = await open()
+  const zone = at<HTMLInputElement>(root, 'input[name="timezone"]')
+  expect(text(root, '.company__form')).toContain('there now')
+  expect(text(root, '.mail')).toMatch(/\d:\d\d/)
+  zone.focus()
+  await type(zone, '')
+  zone.blur()
+  await settle(4)
+  expect([text(root, '.company__form').includes('there now'), /\d:\d\d/.test(text(root, '.mail'))]).toEqual([false, false])
+})
+
+test('a picture that is still on its way does not undo what was decided after it', async () => {
+  const { root, props } = await open({ tab: 'profile' })
+  const engine = view!.engine
+  const me = () => engine.store.tables.users.find(({ id }) => id === 'usr-1')!
+  engine.store.update('users', 'usr-1', { avatar: '/faces/ada.webp' })
+  await settle()
+  const pair = view!.pair.value
+  const upload = pair.client.upload.bind(pair.client)
+  let arrive = (): void => undefined
+  pair.client.upload = (async (...given: Parameters<typeof upload>) => { await new Promise<void>((resolve) => { arrive = resolve }); return upload(...given) }) as typeof upload
+  const input = at<HTMLInputElement>(root, 'input[name="avatar"]')
+  Object.defineProperty(input, 'files', { value: [new File(['x'], 'new.png', { type: 'image/png' })] })
+  input.dispatchEvent(new Event('change', { bubbles: true }))
+  await settle(2)
+  // A look at another part, and back: the old picture is taken away.
+  props['tab'] = 'mails'
+  await settle(2)
+  props['tab'] = 'profile'
+  await settle(2)
+  ;[...root.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Remove')!.click()
+  await settle(6)
+  expect(me().avatar).toBeNull()
+  arrive()
+  await settle(8)
+  expect(me().avatar).toBeNull()
+})
+
+test('a switch that is refused after somebody has gone on says so where they are', async () => {
+  const { root, props } = await open({ tab: 'mails' })
+  const toggle = at(root, '[role="switch"]')
+  view!.engine.show('refuse')
+  toggle.click()
+  props['tab'] = 'profile'
+  await settle(8)
+  expect(toasts.map(({ message }) => message).join()).toContain('was not saved.')
+  toasts.splice(0)
 })

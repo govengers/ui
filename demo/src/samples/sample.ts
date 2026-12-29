@@ -95,6 +95,8 @@ export interface SampleContext<Tables = any, Shown = any> {
   looks: readonly Look[]
   /** Puts another look on. It is on screen a moment later, when its files are here. */
   wear(preset: string): void
+  /** The look whose files did not come; the one before stays on. */
+  missed: Readonly<Ref<string | undefined>>
   theme: Ref<Theme>
   /** Whether it is dark on the screen now, by choice or by the system. */
   dark: Readonly<Ref<boolean>>

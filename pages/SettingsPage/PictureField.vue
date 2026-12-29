@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The last choice counts, also when an earlier picture arrives after it, or this part of the settings was left and opened again meanwhile. */
+let latest = 0
+</script>
+
 <script setup lang="ts">
 // The picture of a person: chosen, dropped on the old one, or taken away. It shows at once from the
 // file itself, and everywhere else in the application as soon as the server has it.
@@ -23,12 +28,13 @@ const over = ref(false)
 let wanted: File | null = null
 const { submit, busy, error } = useSubmit(async () => {
   if (wanted !== null && (!accept.includes(wanted.type) || wanted.size > most)) throw Object.assign(new Error(t('settings.profile.pictureWrong')), { status: 422 })
+  const mine = ++latest
   forget()
   if (wanted !== null) shown.value = URL.createObjectURL(wanted)
   try {
     // REPLACE: your upload answers with the address the picture is shown from.
     const avatar = wanted === null ? null : (await pair.value.client.upload(uploads.uploadFile, {}, wanted, { multipart: true, filename: wanted.name })).url
-    await pair.value.connection.call(calls.updateMe, {}, { avatar })
+    if (mine === latest) await pair.value.connection.call(calls.updateMe, {}, { avatar })
   } catch (failure) {
     forget()
     throw failure

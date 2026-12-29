@@ -19,6 +19,8 @@ export const messages = {
       },
       mail: {
         caption: 'What a customer reads',
+        captionExample: 'What a customer will read, with an order made up for you',
+        failed: 'The example needs your newest order, which did not come.',
         from: 'From',
         replyTo: 'Reply to',
         subject: 'We have your order {number}',
@@ -44,7 +46,7 @@ export const messages = {
       profile: {
         title: 'How the others see you',
         picture: 'Picture',
-        pictureHint: 'JPG or PNG, up to 2 MB.',
+        pictureHint: 'JPG or PNG, up to 2 MB. Saved as soon as you choose it.',
         pictureAdd: 'Add a picture',
         pictureChange: 'Change picture',
         pictureWrong: 'This has to be a JPG or PNG of 2 MB at most.',
@@ -70,6 +72,7 @@ export const messages = {
       mails: {
         title: 'What you get by email',
         what: 'Sent to {email}. Each switch is saved at once.',
+        notSaved: '“{what}” was not saved. {why}',
         mailOrders: 'New order',
         mailOrdersWhat: 'As soon as a customer places one.',
         mailPaid: 'Payment received',
@@ -100,6 +103,8 @@ export const messages = {
       },
       mail: {
         caption: 'Was ein Kunde liest',
+        captionExample: 'Was ein Kunde lesen wird, mit einer erfundenen Bestellung',
+        failed: 'Das Beispiel braucht deine neueste Bestellung, und die kam nicht an.',
         from: 'Von',
         replyTo: 'Antwort an',
         subject: 'Deine Bestellung {number} ist da',
@@ -125,7 +130,7 @@ export const messages = {
       profile: {
         title: 'So sehen dich die anderen',
         picture: 'Bild',
-        pictureHint: 'JPG oder PNG, bis 2 MB.',
+        pictureHint: 'JPG oder PNG, bis 2 MB. Es gilt, sobald du es wählst.',
         pictureAdd: 'Bild wählen',
         pictureChange: 'Anderes Bild',
         pictureWrong: 'Es muss ein JPG oder PNG mit höchstens 2 MB sein.',
@@ -151,6 +156,7 @@ export const messages = {
       mails: {
         title: 'Was du per E-Mail bekommst',
         what: 'Geht an {email}. Jeder Schalter wird sofort gespeichert.',
+        notSaved: '„{what}“ wurde nicht gespeichert. {why}',
         mailOrders: 'Neue Bestellung',
         mailOrdersWhat: 'Sobald ein Kunde eine aufgibt.',
         mailPaid: 'Zahlung eingegangen',

@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 // In a project: import { live, type Settings, type UpdateSettings } from '@/api/api'
 import { live, type Settings, type UpdateSettings } from '@/fake/api'
+import Button from '../../ui/Button/Button.vue'
 import Combobox from '../../ui/Combobox/Combobox.vue'
 import Field from '../../ui/Field/Field.vue'
 import Input from '../../ui/Input/Input.vue'
@@ -25,7 +26,7 @@ const { t, locale } = useI18n()
 const now = useNow('minute')
 /** The newest one: a preview of something real. On the first day, when all of this is set up, there is none yet. */
 const orders = useLive(live.orders, { limit: 1 })
-const order = computed(() => orders.data.value?.items[0] ?? (orders.data.value || orders.error.value ? example.value : undefined))
+const order = computed(() => orders.data.value?.items[0] ?? (orders.data.value ? example.value : undefined))
 /** REPLACE: an order as your customers place it. */
 const example = computed((): MailOrder => ({ number: 'SO-10001', customerName: t('settings.mail.example'), total: 128.4, currency: 'EUR', createdAt: now.value.toISOString() }))
 
@@ -46,7 +47,7 @@ function follow(event: FocusEvent): void {
         <Field row :label="t('settings.company.supportEmail')" :hint="t('settings.company.supportEmailHint')" :error="errors.supportEmail" required>
           <Input v-model="fields.supportEmail" type="email" name="supportEmail" autocomplete="off" />
         </Field>
-        <Field row :label="t('settings.company.timezone')" :hint="t('settings.company.timezoneHint', { time: timeThere(fields.timezone, now, locale) })" :error="errors.timezone" required>
+        <Field row :label="t('settings.company.timezone')" :hint="fields.timezone ? t('settings.company.timezoneHint', { time: timeThere(fields.timezone, now, locale) }) : undefined" :error="errors.timezone" required>
           <Combobox v-model="fields.timezone" name="timezone" :options="timezones(t('settings.company.here'))" />
         </Field>
         <Field row :label="t('settings.company.language')" :hint="t('settings.company.languageHint')" :error="errors.language">
@@ -54,13 +55,15 @@ function follow(event: FocusEvent): void {
         </Field>
       </template>
     </DetailForm>
-    <MailPreview v-if="order && form.item.value" class="company__mail" :fields="form.fields" :order="order" :about="about" />
+    <MailPreview v-if="order && form.item.value" class="company__mail" :fields="form.fields" :order="order" :invented="orders.data.value?.items.length === 0" :about="about" />
+    <p v-else-if="orders.error.value" class="company__mail company__failed" role="status">{{ t('settings.mail.failed') }} <Button size="sm" @click="orders.retry">{{ t('ui.retry') }}</Button></p>
     <DeleteWorkspace v-if="form.item.value" class="company__delete" :name="form.item.value.companyName" @deleted="emit('deleted')" />
   </div></div>
 </template>
 
 <style scoped>
 .company { container-type: inline-size; min-width: 0; }
+.company__failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .company__parts { display: grid; grid-template-columns: minmax(0, var(--ui-content-max)); gap: var(--ui-space-6); align-items: start; }
 /* What the form changes is seen beside it. */
 @container (min-width: 54rem) {
