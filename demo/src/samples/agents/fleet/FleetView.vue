@@ -65,7 +65,7 @@ useShortcuts(() => t('agents.nav.fleet'), () => view.value === 'rules' ? [] : [
 <template>
   <Page width="fill" class="fleet" data-page="fleet.day">
     <PageHeader
-      :title="t('agents.fleet.title')" :facts="state.agents.length > 0 ? facts : []" :loading="loading ? 'facts' : false"
+      :title="t('agents.fleet.title')" :facts="state.agents.length > 0 && !failed ? facts : []" :loading="loading ? 'facts' : false"
       :actions="state.agents.length === 0 || paused !== null ? [] : [{ label: t('agents.fleet.pause'), icon: 'pause', run: () => { pausing = true } }]"
     />
     <EmptyState v-if="state.agents.length === 0" class="none" kind="first-use" :title="t('agents.fleet.empty.title')" :description="t('agents.fleet.empty.text')" />
@@ -82,11 +82,12 @@ useShortcuts(() => t('agents.nav.fleet'), () => view.value === 'rules' ? [] : [
           <SegmentedControl v-model="view" size="sm" name="view" :label="t('agents.fleet.view.label')" :options="views.map((value) => ({ value, label: t(`agents.fleet.view.${value}`) }))" />
         </div>
         <FleetRules v-if="view === 'rules'" v-model:rule="rule" :loading="loading" :error="failed" @retry="retry" />
-        <FleetLanes v-else-if="wide" :lanes="lanes" :fleet="fleet" :loading="loading" :failed="failed" @retry="retry" />
-        <FleetList v-else :lanes="lanes" :fleet="fleet" :loading="loading" :failed="failed" @retry="retry" />
+        <EmptyState v-else-if="failed" kind="failed" :title="t('agents.fleet.failed')"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
+        <FleetLanes v-else-if="wide" :lanes="lanes" :fleet="fleet" :loading="loading" />
+        <FleetList v-else :lanes="lanes" :fleet="fleet" :loading="loading" />
         <PauseDialog v-model="pausing" />
       </template>
-      <template v-if="item !== undefined && !loading" #side><FleetSide :id="item" :fleet="fleet" /></template>
+      <template v-if="item !== undefined && !loading && !failed" #side><FleetSide :id="item" :fleet="fleet" /></template>
     </Panes>
   </Page>
 </template>

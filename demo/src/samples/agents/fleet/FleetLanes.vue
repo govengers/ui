@@ -18,8 +18,7 @@ import { rowsOf } from './rows'
 import type { Fleet } from './useFleet'
 import { usePlanned } from './usePlanned'
 
-const props = defineProps<{ lanes: readonly FleetLane[]; fleet: Fleet; loading: boolean; failed: boolean }>()
-const emit = defineEmits<{ retry: [] }>()
+const props = defineProps<{ lanes: readonly FleetLane[]; fleet: Fleet; loading: boolean }>()
 const { t, locale } = useI18n()
 const router = useRouter()
 const { state, now } = useStore()
@@ -41,16 +40,15 @@ const texts = {
   get rests() { return paused.value === null ? undefined : t('agents.fleet.pausedAll', { time: words.when(paused.value.at) }) },
 }
 const rows = computed<LaneRow[]>(() => {
-  // While it is read every agent has its line already; one that could not be read says so in it.
+  // While it is read every agent has its line already.
   if (props.loading) return state.value.agents.map((agent) => ({ id: agent.id, label: agent.name, icon: agent.icon, bars: [] }))
-  const broken = props.failed ? props.lanes.find(({ agent }) => agent.id === 'night')?.agent.id : undefined
   return rowsOf(props.lanes, state.value, texts, week.value, ({ agent }) => {
     const rest = agent.paused ?? paused.value
     if (rest === null) return undefined
     // That all of them rest is said once, over the page; in the lanes the names of the runs keep their place.
     const label = agent.paused === null ? {} : { label: t('agents.fleet.pausedBy', { name: words.name(rest.by), date: words.date(rest.at) }) }
     return rest.at < range.value.to ? { start: Math.max(rest.at, range.value.from), end: range.value.to, ...label } : undefined
-  }).map((row) => (row.id === broken ? { ...row, bars: [], values: {}, error: t('agents.fleet.laneFailed') } : row))
+  })
 })
 /** What it did and what it has cost this month: not of days to come, and not beside what is open. */
 const columns = computed(() => item.value === undefined && !props.loading && range.value.from <= words.now.value.getTime() ? [
@@ -79,7 +77,7 @@ const open = ({ id }: LaneItem | LaneBar): void => { item.value = item.value ===
     <Lanes
       :label="t('agents.fleet.lanes')" :heading="t('agents.fleet.agent')" :rows="rows" :scale="week ? 'days' : 'hours'" :from="range.from" :to="range.to" :zoom="week ? 1 : 0.3" :step="15"
       :columns="columns" :selected="item" :move="move" :refuse="refuse" :resize="false" :actions="actions" :loading="loading" view="lanes"
-      @open="open" @retry="emit('retry')"
+      @open="open"
     />
   </div>
 </template>

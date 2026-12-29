@@ -195,7 +195,7 @@ describe('the Fleet', () => {
     expect(bar(root, 'S-2@2026-11-19T20:00')).toBeNull()
   })
 
-  test('without agents, while it is read, and when one lane could not be read', async () => {
+  test('without agents, while it is read, and when it could not be read', async () => {
     const empty = await open('/fleet', 'empty')
     expect(text(empty.root.querySelector('[data-page="fleet.day"]'))).toContain('No agents yet')
     expect(all(empty.root, '.ui-page-header button')).toHaveLength(0)
@@ -204,8 +204,10 @@ describe('the Fleet', () => {
     expect(all(loading.root, '[data-lane-row]')).toHaveLength(8)
     expect(all(loading.root, '[data-lane-item]')).toHaveLength(0)
     const failed = await open('/fleet', 'error')
-    expect(text(failed.root.querySelector('[data-lane-row="night"]'))).toContain('The runs could not be read.')
-    expect(bar(failed.root, 'R-2418')).toBeTruthy()
+    // Not a run, a figure or a date of any of them stands there, also not beside a run the address names.
+    expect(text(failed.root.querySelector('.fleet [data-pane="main"]'))).toContain('The runs could not be read.Retry')
+    expect(all(failed.root, '[data-lane-row], [data-lane-item], .ui-page-header__fact')).toHaveLength(0)
+    expect((await open('/fleet?item=R-2418', 'error')).root.querySelector('[data-run]')).toBeNull()
   })
 
   test('on a phone it is one list by time', async () => {

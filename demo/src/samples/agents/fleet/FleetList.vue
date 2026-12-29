@@ -3,7 +3,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
-import Button from '../../../../../ui/Button/Button.vue'
 import ItemList from '../../../../../ui/ItemList/ItemList.vue'
 import type { ItemGroup, ListItem } from '../../../../../ui/ItemList/items'
 import { formatDateTime } from '../../../../../ui/format'
@@ -19,8 +18,7 @@ import { startOfDay } from '../rules/time'
 import { useStore } from '../store'
 import type { Fleet } from './useFleet'
 
-const props = defineProps<{ lanes: readonly FleetLane[]; fleet: Fleet; loading: boolean; failed: boolean }>()
-const emit = defineEmits<{ retry: [] }>()
+const props = defineProps<{ lanes: readonly FleetLane[]; fleet: Fleet; loading: boolean }>()
 const { t, locale } = useI18n()
 const { state } = useStore()
 const { time, when } = useWords()
@@ -67,8 +65,7 @@ const nothing = computed(() => !props.loading && groups.value.every((group) => g
 </script>
 
 <template>
-  <EmptyState v-if="failed" kind="failed" :title="t('agents.fleet.laneFailed')"><template #action><Button @click="emit('retry')">{{ t('ui.retry') }}</Button></template></EmptyState>
-  <EmptyState v-else-if="nothing" kind="all-clear" :title="t('agents.fleet.groups.none')" />
+  <EmptyState v-if="nothing" kind="all-clear" :title="t('agents.fleet.groups.none')" />
   <ItemList v-else class="list" :label="t('agents.fleet.lanes')" :groups="groups" :of="`${view}-${range.from}`" :follow="false" :loading="loading" @open="(row: ListItem) => { item = row.id }">
     <template #lead="{ item: row }"><AgentMark :agent="agentOf(row.id)" /></template>
   </ItemList>
