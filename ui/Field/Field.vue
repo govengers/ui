@@ -223,6 +223,8 @@ onBeforeUnmount(() => clearTimeout(pause))
   .ui-field:has(> .ui-field__body > .ui-field__aside) > .ui-field__label { align-self: end; }
 }
 .ui-field__control { grid-row: 2; display: flex; flex-direction: column; min-width: 0; }
+/* Who is led to a control sees its name, too: without this the browser is content with the box, and the bar at the top covers the label. A control that asks for more keeps it. */
+:where(.ui-field__label:not(.ui-visually-hidden) ~ .ui-field__body > .ui-field__control) :deep(:is(input, select, textarea)) { scroll-margin-block-start: calc(var(--ui-text-sm) * var(--ui-leading) + var(--ui-space-2)); }
 
 .ui-field__error, .ui-field__advice, .ui-field__note, .ui-field__hint { margin-block-start: var(--ui-space-1); overflow-wrap: anywhere; text-wrap: pretty; }
 .ui-field__error, .ui-field__advice { grid-row: 3; }
