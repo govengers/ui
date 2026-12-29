@@ -11,6 +11,8 @@ export interface Told {
   path: string
   title: string
   look: string
+  /** The look that was asked for last and did not arrive. */
+  missed?: string | undefined
   theme: Theme
   density: Density
   show: Showing

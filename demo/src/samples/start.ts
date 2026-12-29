@@ -4,7 +4,7 @@ import { computed, defineAsyncComponent, nextTick, ref, watch, watchEffect, type
 import type { Router } from 'vue-router'
 import { createClock, installClock } from '../fake/clock'
 import { looks } from '../looks'
-import { brandLooks, dark, density, known, motion, preset, ready, store, stored, theme } from '../presets'
+import { brandLooks, dark, density, known, missed, motion, preset, ready, store, stored, theme, wanted } from '../presets'
 import { clean, differing, dressed, sampleHistory, showings, type Place, type Settings } from './address'
 import { createSampleApp } from './app'
 import { hear, say, type Asked, type Told } from './bridge'
@@ -87,7 +87,6 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   function setShow(state: Showing): void {
     if (needsStart(state) || needsStart(show.value)) return restart(clean(router.currentRoute.value.fullPath), state === 'normal' ? {} : { show: state }, false)
     show.value = state
-    context.engine?.show(state)
     keepAddress(router)
   }
 
@@ -118,8 +117,9 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
       document.head.append(tokens)
     }
   })
+  // The look that was asked for, at once: where its files do not come, the one that is worn stands there again, and the bar with it.
   const told = computed((): Told => ({
-    kind: 'told', path: router.currentRoute.value.fullPath, title: title.value, look: preset.value, theme: theme.value, density: density.value,
+    kind: 'told', path: router.currentRoute.value.fullPath, title: title.value, look: wanted.value, missed: missed.value, theme: theme.value, density: density.value,
     show: show.value, story: story === undefined ? 'none' : story.running.value ? 'running' : 'ready',
   }))
   tell = () => say(window.parent, told.value)

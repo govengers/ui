@@ -35,7 +35,12 @@ export async function openSample<Tables = any, Shown = any>(id: string, path = '
     looks, look: computed(() => looks.find(({ preset }) => preset === worn.value)!), wear: (name: string) => { worn.value = name }, shortcutsOpen: ref(false), showAround: () => undefined, startOver: () => undefined,
   } as unknown as SampleContext<Tables, Shown>
   provideSample(context)
-  const { default: sample } = await entry.load()
+  const { default: sample } = await entry.load().catch((failure: unknown) => {
+    // Or the next test runs on the clock of a sample that was never there.
+    provideSample(undefined)
+    restore()
+    throw failure
+  })
   const history = createMemoryHistory()
   history.replace(path)
   window.scrollTo = () => undefined // jsdom has none and says so on every page change

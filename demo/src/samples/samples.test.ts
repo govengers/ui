@@ -3,9 +3,10 @@ import { describe, expect, test } from 'bun:test'
 import type { Ref } from 'vue'
 import type { RouteRecordRaw } from 'vue-router'
 import { looks } from '../looks'
+import { calls, live } from '../fake/api'
 import { samples } from '.'
 import { reserved } from './address'
-import { momentOf, type Sample } from './sample'
+import { momentOf, type Sample, type Showing } from './sample'
 import { openSample } from './testing'
 
 const keysOf = (value: unknown, path = ''): string[] => (typeof value === 'object' && value !== null ? Object.entries(value).flatMap(([key, inner]) => keysOf(inner, `${path}.${key}`)) : [path])
@@ -27,17 +28,27 @@ test('each has its own address, name and look', () => {
 test('a state that is shown later changes the answers and keeps the connection', async () => {
   const { context, engine } = await openSample('starter')
   const { client, connection } = context.pair.value
-  for (const state of ['slow', 'refuse', 'offline', 'normal'] as const) {
-    ;(context.show as Ref<typeof state>).value = state
-    engine.show(state)
-    connection.checkIdentity()
-    expect([state, connection.ended, client.ended]).toEqual([state, false, false])
-  }
+  const show = context.show as Ref<Showing>
+  /** What comes of a read and of a change. */
+  const answers = async (): Promise<unknown[]> => (await Promise.allSettled([client.read(live.customers, {}), client.call(calls.markAllNotificationsRead, {}, undefined)])).map((answer) => (answer.status === 'fulfilled' ? 'done' : (answer.reason as { code?: string; name: string }).code ?? (answer.reason as Error).name))
+  expect(await answers()).toEqual(['done', 'done'])
+  show.value = 'refuse'
+  expect(await answers()).toEqual(['done', 'internal'])
+  show.value = 'offline'
+  expect((await answers()).every((answer) => answer !== 'done')).toBe(true)
+  show.value = 'slow'
+  expect(engine.context.latency).toBeGreaterThan(1000)
+  show.value = 'normal'
+  expect([await answers(), connection.ended, client.ended]).toEqual([['done', 'done'], false, false])
 })
 
-test('one that began empty keeps nothing for the full one', async () => {
+test('one that began empty shows nothing, and keeps nothing for the full one', async () => {
   const { context } = await openSample('starter', '/', { show: 'empty' })
+  expect((await context.pair.value.client.read(live.customers, {})).items).toEqual([])
   expect(context.pair.value.identity).toEndWith(':empty')
+  const full = await openSample('starter')
+  expect((await full.context.pair.value.client.read(live.customers, {})).items.length).toBeGreaterThan(5)
+  expect(full.context.pair.value.identity).not.toContain('empty')
 })
 
 describe.each(samples.map(({ id }) => id))('%s', (id) => {

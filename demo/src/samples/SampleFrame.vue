@@ -175,6 +175,7 @@ function startOver(): void {
         </BarChoice>
         <Button size="sm" variant="ghost" @click="startOver">Start over</Button>
       </div>
+      <p class="missed" role="status">{{ told?.missed === undefined ? '' : `${title(told.missed)} did not load` }}</p>
       <Button class="options" size="sm" variant="ghost" aria-haspopup="dialog" :aria-expanded="options" @click="options = true"><template #icon><Icon name="sliders-horizontal" size="sm" /></template>Options</Button>
     </header>
 
@@ -223,6 +224,8 @@ function startOver(): void {
 .name { overflow: hidden; font-weight: var(--ui-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
 .tools { display: flex; gap: var(--ui-space-1); margin-inline-start: auto; }
 .options { display: none; margin-inline-start: auto; }
+.missed { color: var(--ui-danger); white-space: nowrap; }
+.missed:empty { display: none; }
 
 .stage { position: relative; display: grid; outline: 0; justify-items: center; align-items: start; min-height: 0; overflow: hidden; }
 .box { width: 100%; height: 100%; }

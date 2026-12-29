@@ -1,6 +1,6 @@
 // The Vue application of a sample, on whatever history and clock it is given: start.ts puts it on
 // the page, testing.ts into a test.
-import { createApp, shallowRef, type App, type Component, type Ref } from 'vue'
+import { createApp, shallowRef, watch, type App, type Component, type Ref } from 'vue'
 import { createI18n, type I18n } from 'vue-i18n'
 import { createRouter, type Router, type RouterHistory } from 'vue-router'
 import { messages as pieces } from '../../../ui/messages'
@@ -73,6 +73,8 @@ function runWorld(sample: Sample, context: SampleContext, app: App, latency: num
   const show: Readonly<Ref<Showing>> = context.show
   const engine = createFakeEngine(sample.world!, { clock: context.clock, ...(latency === undefined ? {} : { latency }) })
   if (show.value !== 'normal' && show.value !== 'offline') engine.show(show.value)
+  // Whoever asks for another state sets it there, and the answers follow.
+  watch(show, (state) => engine.show(state), { flush: 'sync' })
   const connect = () => {
     // What is kept of a forced state never shows in the normal one. A state that is chosen later (slow, refused)
     // changes how this connection answers, not whose it is: with another identity it would end.
