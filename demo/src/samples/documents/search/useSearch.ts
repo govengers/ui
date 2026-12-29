@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useLive, useLiveStatus, type LiveRead } from '@/api/vue'
 import { textIn, useAddress } from '../../../../../ui/address'
-import { isSet, toFilterDocument, type FacetClause, type FacetDefinition } from '../../../../../ui/blocks/FacetFilter/facets'
+import { isSet, toFilterDocument, type FacetClause, type FacetDefinition, type FilterDocument } from '../../../../../ui/blocks/FacetFilter/facets'
 import { anyTime, isAnyTime, rangeToConditions, type TimeRange } from '../../../../../ui/blocks/RangePicker/range'
 import { stateMarks, typeMarks } from '../marks'
 import { pathText } from '../model/folders'
@@ -28,6 +28,8 @@ export interface Search {
   facets: ComputedRef<FacetDefinition[]>
   clauses: Ref<FacetClause[]>
   range: Ref<TimeRange>
+  /** The days as a filter, for the counts behind the other filters. */
+  base: ComputedRef<FilterDocument | undefined>
   order: Ref<Order>
   /** Something is looked for. */
   asked: ComputedRef<boolean>
@@ -61,7 +63,7 @@ export function useSearch(): Search {
     clearTimeout(waits)
     if (words.value === typed.value.trim()) return
     words.value = typed.value.trim()
-    write({ q: words.value || undefined, item: undefined })
+    write({ q: words.value || undefined, item: undefined, n: undefined })
   }
   watch(typed, () => {
     clearTimeout(waits)
@@ -88,12 +90,13 @@ export function useSearch(): Search {
   const range = ref<TimeRange>({ ...anyTime })
   const narrowed = computed(() => clauses.value.some(isSet) || !isAnyTime(range.value))
   const asked = computed(() => words.value !== '' || narrowed.value)
-  const filter = computed(() => JSON.stringify(inDays(toFilterDocument(clauses.value, { facets: facets.value, base: isAnyTime(range.value) ? undefined : { where: { and: rangeToConditions('date', range.value) } } }))))
+  const base = computed((): FilterDocument | undefined => (isAnyTime(range.value) ? undefined : { where: { and: rangeToConditions('date', range.value) } }))
+  const filter = computed(() => JSON.stringify(inDays(toFilterDocument(clauses.value, { facets: facets.value, base: base.value }))))
   const order = computed<Order>({ get: () => (textIn(query.value, 'order') === 'newest' ? 'newest' : 'best'), set: (to) => write({ order: to === 'newest' ? to : undefined }) })
 
   // ---- What was found ----
-  const limit = ref(step)
-  watch([words, filter, order], () => { limit.value = step })
+  // How many of them is in the address, too: the way back from the thirtieth finds it.
+  const limit = computed(() => Math.max(step, Number(textIn(query.value, 'n')) || 0))
   const params = computed(() => ({ q: words.value, filter: filter.value, order: order.value, limit: String(limit.value) }))
   // An answer stays, stale, until the next one is here; without a question the answer is empty.
   const read = useLive(live.search, params)
@@ -102,10 +105,10 @@ export function useSearch(): Search {
   const hits = computed(() => result.value?.hits ?? [])
 
   return {
-    typed, words: computed(() => words.value), facets, clauses, range, order, asked, narrowed, read, result, hits, now,
+    typed, words: computed(() => words.value), facets, clauses, range, base, order, asked, narrowed, read, result, hits, now,
     busy: computed(() => asked.value && read.stale.value && !read.error.value && status.value === 'open'),
     left: computed(() => (result.value ? result.value.documents - hits.value.length : 0)),
-    more: () => { limit.value += step },
+    more: () => write({ n: String(limit.value + step) }),
     where: () => [...clauses.value.filter(isSet), ...(isAnyTime(range.value) ? [] : [{ key: 'date', values: [], days: range.value }])] as SearchClause[],
   }
 }

@@ -9,7 +9,7 @@ import { errorText } from '../../../../../ui/submit'
 import { isSet } from '../../../../../ui/blocks/FacetFilter/facets'
 import type { Id } from '../model/types'
 import { standing } from '../library/facts'
-import type { Passage } from '../rules/search'
+import { hasWords, wordsOf, type Passage } from '../rules/search'
 import { useWords } from '../words'
 import type { SearchHit } from '../world'
 import { excerptOf, type Run } from './excerpt'
@@ -26,8 +26,8 @@ interface Row extends ListItem { runs: Run[]; hit: SearchHit }
 /** Of these all passages stand here. */
 const unfolded = ref<ReadonlySet<Id>>(new Set())
 watch(props.search.words, () => { unfolded.value = new Set() })
-// The way back from a document leads to its passage, also when that is not one of the first.
-watch(props.search.hits, (hits) => {
+// The way back from a document leads to its passage, and so does a press on its page, also when that is not one of the first.
+watch([props.search.hits, current], ([hits]) => {
   const [id, block] = current.value?.split('/') ?? []
   const at = hits.find(({ document }) => document.id === id)?.passages.findIndex((passage) => passage.block === block) ?? -1
   if (at >= first) unfolded.value = new Set([...unfolded.value, id!])
@@ -38,7 +38,7 @@ const groups = computed((): (ItemGroup & { hit: SearchHit })[] => props.search.h
   const { document, passages } = hit
   const all = unfolded.value.has(document.id) || passages.length <= first + 1
   const shown = all ? passages : passages.slice(0, first)
-  const alone = t('documents.search.inName')
+  const alone = t(hasWords(document.title, null, wordsOf(props.search.words.value)) ? 'documents.search.inName' : 'documents.search.inHead')
   return {
     id: document.id, label: document.title, count: false, hit,
     items: passages.length === 0 ? [{ id: document.id, title: alone, runs: [{ text: alone, match: false }], hit } as Row] : [
@@ -100,8 +100,8 @@ defineExpose({ focus: () => list.value?.focus() })
 .results :deep(.ui-item-list__rows) { --_first: 0px; }
 /* Closer than rows elsewhere: what is said belongs to the name over it, and the line is between two documents. */
 .results :deep(.ui-item-list__group) { --ui-row-py: var(--ui-space-2); padding-block-end: var(--ui-space-2); }
-/* A sentence is read to its end also in a narrow list. */
-.results :deep(.ui-item-list__group .ui-item__title) { -webkit-line-clamp: 3; line-clamp: 3; }
+/* A sentence is read to its end also in a narrow list: the excerpt is short already. */
+.results :deep(.ui-item-list__group .ui-item__title) { -webkit-line-clamp: none; line-clamp: none; }
 .results :deep(.ui-item-list__group + .ui-item-list__group) { border-block-start: var(--ui-border-width) solid var(--ui-table-rule); }
 .results :deep(.ui-item-list__name) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
 .day, .state, .about { color: var(--ui-muted); font-size: var(--ui-text-sm); }

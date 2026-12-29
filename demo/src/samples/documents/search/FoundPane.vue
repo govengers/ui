@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The page a passage stands on, with the words marked wherever they are in the document and a ring round
 // the passage one is at.
-import { computed, nextTick, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import { useMarkLink, type PageMark } from '../../../../../ui/blocks/PageViewer/pages'
@@ -11,14 +11,16 @@ import { wordsOf } from '../rules/search'
 import { useWords } from '../words'
 import type { SearchHit } from '../world'
 
-const props = defineProps<{ hit: SearchHit; /** The passage. */ block?: string | undefined; query: string }>()
-defineEmits<{ open: [] }>()
+const props = defineProps<{ hit: SearchHit; /** The passage. */ block?: string | undefined; query: string; /** A phone: a line of a printed page is wider than it is. */ narrow?: boolean | undefined }>()
+const emit = defineEmits<{ open: []; /** `DOC-0412/4.1`: a passage was pressed on the page. */ pick: [id: string] }>()
 const { t } = useI18n()
 const words = useWords()
 const document = computed(() => props.hit.document)
 const version = computed(() => { const { id, version: number, paper, file, size } = document.value; return { id: `${id}/${number}`, paper, file, size } })
 const about = computed(() => [document.value.path, document.value.date && words.value.day(document.value.date)].filter(Boolean).join(', '))
 
+// There the words are read as text, and the page is one press away.
+const asText = ref(props.narrow)
 const link = useMarkLink()
 const marks = computed((): PageMark[] => props.hit.passages.map(({ block, text }) => ({ id: block, label: text, quiet: true })))
 watch(() => [document.value.id, props.block], async () => {
@@ -30,7 +32,7 @@ watch(() => [document.value.id, props.block], async () => {
 
 <template>
   <PaneHead :title="document.title" :subtitle="about"><template #actions><Button @click="$emit('open')">{{ t('documents.search.open') }}</Button></template></PaneHead>
-  <DocumentPages class="pages" main thumbnails="menu" :title="document.title" :version="version" :marks="marks" :link="link" :found="wordsOf(query)" />
+  <DocumentPages v-model:as-text="asText" class="pages" main thumbnails="menu" :title="document.title" :version="version" :marks="marks" :link="link" :found="wordsOf(query)" @mark="(at) => emit('pick', `${document.id}/${at}`)" />
 </template>
 
 <style scoped>

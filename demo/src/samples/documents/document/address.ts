@@ -17,11 +17,13 @@ export interface DocumentPlace {
   find?: string | undefined
   /** Where to begin, for the words, too. */
   page?: number | undefined
+  /** The block the words were found in: of several places on a page this one. */
+  block?: string | undefined
 }
 /** The way to a document, or to a place in it. */
-export const documentAt = (id: Id, { tab, version, note, find, page }: DocumentPlace = {}): RouteLocationRaw => ({
+export const documentAt = (id: Id, { tab, version, note, find, page, block }: DocumentPlace = {}): RouteLocationRaw => ({
   name: 'document', params: { id },
-  query: { ...(tab === undefined ? {} : { tab }), ...(version === undefined ? {} : { version }), ...(note === undefined ? {} : { note }), ...(find ? { find } : {}), ...(page === undefined || page === 1 ? {} : { page }) },
+  query: { ...(tab === undefined ? {} : { tab }), ...(version === undefined ? {} : { version }), ...(note === undefined ? {} : { note }), ...(find ? { find } : {}), ...(page === undefined || page === 1 ? {} : { page }), ...(block === undefined ? {} : { block }) },
 })
 
 export interface DocumentAddress {
@@ -31,6 +33,7 @@ export interface DocumentAddress {
   find: WritableComputedRef<string>
   /** The one that is read: a reload and the way back stand there again. */
   page: WritableComputedRef<number>
+  block: ComputedRef<string | undefined>
   write(place: Omit<DocumentPlace, 'tab'>): void
 }
 /** `first`: the tab of the plain address. */
@@ -40,8 +43,9 @@ export function useDocumentAddress(first: () => DocumentTab): DocumentAddress {
     tab: useTab('tab', () => [first(), ...tabs.filter((tab) => tab !== first())]),
     version: computed(() => Number(textIn(query.value, 'version')) || undefined),
     note: computed(() => textIn(query.value, 'note')),
-    find: computed({ get: () => textIn(query.value, 'find') ?? '', set: (find) => write({ find: find || undefined }) }),
+    find: computed({ get: () => textIn(query.value, 'find') ?? '', set: (find) => write({ find: find || undefined, block: undefined }) }),
     page: computed({ get: () => Number(textIn(query.value, 'page')) || 1, set: (page) => write({ page: page > 1 ? String(page) : undefined }) }),
+    block: computed(() => textIn(query.value, 'block')),
     write: (place) => write(Object.fromEntries(Object.entries(place).map(([key, value]) => [key, value === undefined ? undefined : String(value)]))),
   }
 }

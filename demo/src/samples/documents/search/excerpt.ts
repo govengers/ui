@@ -4,10 +4,10 @@ import type { DocumentPlace } from '../document/address'
 import { wordsOf, type Passage } from '../rules/search'
 
 export interface Run { text: string; match: boolean }
-const before = 48
 const most = 180
 
-export function excerptOf({ text, marks }: Pick<Passage, 'text' | 'marks'>): Run[] {
+/** `before`: so many letters may stand before the first of the words. */
+export function excerptOf({ text, marks }: Pick<Passage, 'text' | 'marks'>, before = 48): Run[] {
   const first = marks[0]?.[0] ?? 0
   // It begins and ends between two words.
   const start = first <= before ? 0 : text.indexOf(' ', first - before) + 1
@@ -27,9 +27,9 @@ export function excerptOf({ text, marks }: Pick<Passage, 'text' | 'marks'>): Run
   return runs
 }
 
-/** Where the document opens: at the page of the passage, with the words marked, all of them where they stand together. */
+/** Where the document opens: at the passage, with the words marked, all of them where they stand together. */
 export function placeOf(passage: Passage | undefined, query: string): DocumentPlace {
   if (passage === undefined) return {}
   const words = wordsOf(query)
-  return { page: passage.page, find: passage.fit > words.length ? words.join(' ') : passage.text.slice(...passage.marks[0]!) }
+  return { page: passage.page, block: passage.block, find: passage.fit > words.length ? words.join(' ') : passage.text.slice(...passage.marks[0]!) }
 }

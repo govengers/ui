@@ -9,6 +9,7 @@ import type { Account } from '../../../../../ui/AppShell/AppShell.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import CommandPalette from '../../../../../ui/blocks/CommandPalette/CommandPalette.vue'
+import type { RecentPick } from '../../../../../ui/blocks/CommandPalette/palette'
 import ConnectionBanner from '../../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import NotificationInbox from '../../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
@@ -16,16 +17,14 @@ import { commandsIn, placesIn } from '../../palette'
 import { useSample, type SampleNavItem } from '../../sample'
 import SampleShell from '../../SampleShell.vue'
 import { me, personOf } from '../model/people'
-import type { Id } from '../model/types'
 import { documentAt } from '../document/address'
 import { useWords } from '../words'
 import { answerOtherTabs } from '../sharing/otherTab'
 import { calls, live } from '../world'
 import BrandMark from './BrandMark.vue'
 import { covered, home } from './frame'
-import { placeOf } from '../search/excerpt'
 import FoundPage from './FoundPage.vue'
-import { documentGroup, hitOf, onDesk } from './search'
+import { documentGroup, foundIn, placeIn } from './search'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
@@ -41,9 +40,9 @@ const counts = computed(() => ({ desk: waiting.data.value?.desk }))
 
 const searching = ref(false)
 const groups = computed(() => [documentGroup(words.value, t)])
-function go({ id }: { id: Id }): void {
-  const hit = hitOf(id)
-  void router.push(hit !== undefined && onDesk(hit) ? { name: 'desk', query: { doc: id } } : documentAt(id, placeOf(hit?.passages[0], hit?.q ?? '')))
+function go(pick: RecentPick): void {
+  const { place, onDesk } = placeIn(pick)
+  void router.push(onDesk ? { name: 'desk', query: { doc: pick.id } } : documentAt(pick.id, place))
 }
 
 /** From anywhere; the search itself has the key for its field. */
@@ -77,7 +76,7 @@ const account = computed<Account>(() => ({ name, detail: props.title, menu: [
     <slot />
   </SampleShell>
   <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav)" :placeholder="t('documents.shell.search')" @select="go">
-    <template #preview="{ pick }"><FoundPage v-if="hitOf(pick?.id)" class="preview" :hit="hitOf(pick!.id)!" :query="hitOf(pick!.id)!.q" /></template>
+    <template #preview="{ pick }"><FoundPage v-if="foundIn(pick)" class="preview" v-bind="foundIn(pick)!" /></template>
   </CommandPalette>
 </template>
 

@@ -29,7 +29,7 @@ export function blocksOf(sheet: Sheet): Block[] {
         ...sheet.facts.map(fact),
         { id: 'subject', text: sheet.subject, heading: true },
         { id: 'intro', text: sheet.intro },
-        ...table(['Description', 'Quantity', 'Price EUR', 'Amount EUR'], sheet.lines.map((line) => ({ id: line.id, cells: [line.detail ? `${line.text} ${line.detail}` : line.text, `${printNumber(line.quantity)} ${line.unit}`, printMoney(line.price), printMoney(lineAmount(line))] }))),
+        ...table(['Description', 'Quantity', 'Price EUR', 'Amount EUR'], sheet.lines.map((line) => ({ id: line.id, cells: [line.detail ? `${line.text}: ${line.detail}` : line.text, `${printNumber(line.quantity)} ${line.unit}`, printMoney(line.price), printMoney(lineAmount(line))] }))),
         ...sums(lineTotals(sheet.lines)),
         ...sheet.closing,
       ]

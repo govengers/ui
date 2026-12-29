@@ -20,14 +20,14 @@ import { chipText, type FacetClause } from '../../../../../ui/blocks/FacetFilter
 import RangePicker from '../../../../../ui/blocks/RangePicker/RangePicker.vue'
 import { anyTime, labelOf } from '../../../../../ui/blocks/RangePicker/range'
 import ValuePicker from '../../../../../ui/ValuePicker/ValuePicker.vue'
-import type { SavedSearch } from '../model/types'
+import { straight } from '../rules/search'
 import { live, type Instead } from '../world'
 import { searchPlace } from './address'
 import { documentAt } from '../document/address'
 import { useStep } from '../parts/step'
 import { placeOf } from './excerpt'
 import FoundPane from './FoundPane.vue'
-import { remember } from './last'
+import { remember, type Asked } from './last'
 import ResultList from './ResultList.vue'
 import SearchDialog from './SearchDialog.vue'
 import SearchStart from './SearchStart.vue'
@@ -59,22 +59,30 @@ const at = computed(() => {
 function open(): void {
   if (at.value === undefined) return
   const { hit, block } = at.value
-  remember(typed.value)
+  remember(asks.value)
   const passage = hit.passages.find((each) => each.block === block) ?? hit.passages[0]
   void router.push(documentAt(hit.document.id, placeOf(passage, words.value)))
 }
 function show(): void {
-  remember(typed.value)
+  remember(asks.value)
   pane.value = 'main'
 }
 watch([words, asked], () => { pane.value = 'list' })
 
 // ---- Nothing found ----
-const nothing = computed(() => result.value?.documents === 0)
+// While another answer is on its way the last one says nothing about what is asked now.
+const nothing = computed(() => result.value?.documents === 0 && !search.busy.value)
 const failed = computed(() => (asked.value && hits.value.length === 0 ? search.read.error.value : undefined))
 function clear(): void {
   clauses.value = []
   range.value = { ...anyTime }
+}
+/** From the beginning: no words, no filters. */
+function startOver(): void {
+  clear()
+  typed.value = ''
+  search.now()
+  focusField()
 }
 function ask({ how, q }: Instead): void {
   if (how === 'unfiltered') clear()
@@ -85,16 +93,22 @@ function ask({ how, q }: Instead): void {
 
 // ---- Saved ones ----
 /** "Type is Lease, runs until to Dec 31, 2027". */
-function inWords({ query: asks, where }: Pick<SavedSearch, 'query' | 'where'>): string {
+function inWords({ query: said, where }: Asked): string {
   const filters = where.flatMap((clause): string[] => {
     if (clause.key === 'date') return clause.days ? [`${t('documents.search.facet.date')} ${labelOf(clause.days, t, locale.value)}`] : []
     const facet = facets.value.find(({ key }) => key === clause.key)
     return facet ? [chipText(facet, clause as FacetClause, t, locale.value)] : []
   })
-  return [asks, ...filters].filter(Boolean).join(', ')
+  return [said, ...filters].filter(Boolean).join(', ')
 }
+const asks = computed((): Asked => ({ query: words.value, where: search.where() }))
 const saving = ref(false)
-const draft = computed(() => { const now = { query: words.value, where: search.where() }; return { ...now, name: (words.value === '' ? inWords(now) : words.value.replaceAll('"', '')).replace(/^./, (letter) => letter.toLocaleUpperCase(locale.value)) } })
+/** What was typed a moment ago belongs to it, too. */
+function save(): void {
+  search.now()
+  saving.value = true
+}
+const draft = computed(() => { const now = asks.value; return { ...now, name: (words.value === '' ? inWords(now) : straight(words.value).replaceAll('"', '')).replace(/^./, (letter) => letter.toLocaleUpperCase(locale.value)) } })
 /** A notification names a saved one by its id: it opens with its words and filters. */
 const saved = useLive(live.savedSearches)
 watch([() => textIn(query.value, 'saved'), saved.data], ([id, all]) => {
@@ -114,17 +128,17 @@ function onKey(event: KeyboardEvent): void {
   if (event.target !== field() || event.isComposing) return
   if (event.key === 'Enter') {
     search.now()
-    remember(typed.value)
+    remember(asks.value)
   }
   if (event.key !== 'ArrowDown' && event.key !== 'Enter') return
   event.preventDefault()
   results.value?.focus()
 }
-/** In what was found: Enter opens the document, Escape goes back to the words. */
+/** In what was found: Enter opens the document, Escape goes back to the words. Where the page lies over the list a press leads to the page first. */
 function onResultKey(event: KeyboardEvent): void {
   if (event.defaultPrevented || !(event.target as Element).matches('.ui-item__press')) return
   if (event.key === 'Escape') focusField()
-  else if (event.key === 'Enter' && !event.repeat && !current.value?.endsWith(moreRow)) open()
+  else if (event.key === 'Enter' && !event.repeat && !narrow.value && !current.value?.endsWith(moreRow)) open()
   else return
   event.preventDefault()
   event.stopPropagation()
@@ -135,7 +149,7 @@ onMounted(() => { if (!asked.value && matchMedia('(pointer: fine)').matches) foc
 if (textIn(query.value, 'item') !== undefined) {
   watch(() => results.value !== null && hits.value.length > 0, () => { if (document.activeElement?.matches('main, body')) results.value?.focus() }, { once: true, flush: 'post' })
 }
-onBeforeUnmount(() => { if (hits.value.length > 0) remember(words.value) })
+onBeforeUnmount(() => { if (hits.value.length > 0) remember(asks.value) })
 useShortcuts(() => t('documents.search.keys.group'), () => [{ keys: '/', label: t('documents.search.keys.field'), run: focusField }])
 
 const documents = (n: number): string => t('documents.search.documents', { n: new Intl.NumberFormat(locale.value).format(n) }, n)
@@ -143,7 +157,7 @@ const documents = (n: number): string => t('documents.search.documents', { n: ne
 const found = computed(() => {
   if (result.value === undefined) return ''
   const { documents: n, passages } = result.value
-  return words.value === '' || passages === n ? documents(n) : t('documents.search.found', { documents: documents(n), passages: t('documents.search.passages', { n: passages }, passages) })
+  return words.value === '' || passages <= n ? documents(n) : t('documents.search.found', { documents: documents(n), passages: t('documents.search.passages', { n: passages }, passages) })
 })
 const orders = computed(() => (['best', 'newest'] as const).map((value) => ({ value, label: t(`documents.search.${value}`) })))
 </script>
@@ -153,9 +167,9 @@ const orders = computed(() => (['best', 'newest'] as const).map((value) => ({ va
     <div ref="box" class="ask" @keydown="onKey">
       <h1 class="ui-visually-hidden">{{ t('documents.search.title') }}</h1>
       <FilterBar v-model:search="typed" searchable :search-label="t('documents.search.field')" :total="result?.documents" @clear="clear">
-        <FacetFilter v-model="clauses" :facets="facets" :facets-read="live.searchFacets" :search="words" sync-query />
+        <FacetFilter v-model="clauses" :facets="facets" :facets-read="live.searchFacets" :base-filter="search.base.value" :search="words" sync-query />
         <RangePicker v-model="range" :label="t('documents.search.facet.date')" sync-query />
-        <template v-if="asked" #end><Button data-action="saveSearch" @click="saving = true">{{ t('documents.search.save') }}</Button></template>
+        <template v-if="asked" #end><Button data-action="saveSearch" @click="save">{{ t('documents.search.save') }}</Button></template>
       </FilterBar>
       <SearchDialog v-model="saving" :search="draft" />
     </div>
@@ -166,7 +180,7 @@ const orders = computed(() => (['best', 'newest'] as const).map((value) => ({ va
         <ResultList ref="results" v-model="current" :search="search" @show="show" @keydown.capture="onResultKey" />
       </template>
       <template #main>
-        <FoundPane v-if="at" :hit="at.hit" :block="at.block" :query="words" @open="open" />
+        <FoundPane v-if="at" :hit="at.hit" :block="at.block" :query="words" :narrow="narrow" @open="open" @pick="(id) => { current = id }" />
         <PageViewer v-else-if="search.busy.value" class="pages" :title="t('documents.search.page')" loading :pages="1" />
         <p v-else-if="hits.length > 0" class="none">{{ t('documents.search.nothingOpen') }}</p>
       </template>
@@ -179,6 +193,7 @@ const orders = computed(() => (['best', 'newest'] as const).map((value) => ({ va
         <template #action>
           <Button v-if="words === ''" @click="clear">{{ t('ui.clearFilters') }}</Button>
           <Button v-for="each in result!.instead" :key="`${each.how}${each.q}`" @click="ask(each)">{{ t(`documents.search.${each.how}`, { word: each.q, n: each.documents }) }}</Button>
+          <Button v-if="words !== '' && result!.instead.length === 0" @click="startOver">{{ t('documents.search.over') }}</Button>
         </template>
       </EmptyState>
       <SearchStart v-else :in-words="inWords" />

@@ -5,11 +5,14 @@ import { toFilterDocument, type FilterDocument } from '../../../../../ui/blocks/
 import { placesOf, plain } from '../../../../../ui/blocks/PageViewer/find'
 import { dayOf } from '../model/time'
 import type { SearchClause } from '../model/types'
-import { textOf } from '../papers'
+import { textOf, type Block } from '../papers'
 
 export { plain }
 
-export function wordsOf(query: string): string[] {
+/** A phone writes “curved” quotation marks, and German has its own: they mean the same. */
+export const straight = (query: string): string => query.replace(/[“”„«»]/g, '"')
+export function wordsOf(asked: string): string[] {
+  const query = straight(asked)
   const phrases = [...query.matchAll(/"([^"]+)"?/g)].map((match) => match[1]!)
   return [...phrases, ...query.replace(/"[^"]*"?/g, ' ').split(/\s+/)].map((word) => plain(word.trim())).filter(Boolean)
 }
@@ -24,19 +27,32 @@ export interface Passage {
   /** How well it fits: a point for each word that is in it, and one when they stand there as they were asked for. */
   fit: number
 }
-/** The best ones first, and those that fit as well in the order one reads. */
-export function passagesOf(paper: string, words: readonly string[]): Passage[] {
+/** A number, and not a day like 27.12.2026. */
+const isFigure = (cell: string): boolean => /^[\u2212-]?\d[\d.,]*$/.test(cell) && !/^\d+\.\d+\.\d+$/.test(cell)
+/** As it is read alone: a name and its value with a colon between them, and the figures of a row with what their column is called. */
+function sentenceOf({ text, label, cells }: Block, head: readonly string[]): string {
+  if (label !== undefined) return `${label}: ${text.slice(label.length + 1)}`
+  return cells ? cells.map((cell, column) => (isFigure(cell) && head[column] ? `${head[column]} ${cell}` : cell)).join(', ') : text
+}
+/** The best ones first, and those that fit as well in the order one reads: sentences before headings. `title`: what the document is called; a heading does not say it again. */
+export function passagesOf(paper: string, words: readonly string[], title = ''): Passage[] {
   const phrase = words.join(' ')
-  const all = textOf(paper).flatMap(({ page, id, text }): Passage[] => {
+  let head: readonly string[] = []
+  const all = textOf(paper).flatMap((of): (Passage & { heading: boolean; named: boolean })[] => {
+    const { page, id } = of
+    if (of.head) head = of.head
+    const sentence = sentenceOf(of, head)
+    // Words that stand together only across two cells are found where the line says them as the page does.
+    const text = words.every((word) => has(plain(sentence), word) || !has(plain(of.text), word)) ? sentence : of.text
     const flat = plain(text)
     const marks = words.flatMap((word) => places(flat, word).map((at): [number, number] => [at, at + word.length])).sort(([one], [other]) => one - other)
-    return marks.length === 0 ? [] : [{ page, block: id, text, marks, fit: words.filter((word) => has(flat, word)).length + Number(flat.includes(phrase)) }]
+    return marks.length === 0 ? [] : [{ page, block: id, heading: of.heading === true, named: of.heading === true && plain(title).includes(plain(of.text)), text, marks, fit: words.filter((word) => has(flat, word)).length + Number(flat.includes(phrase)) }]
   })
   // "4 Notice" says nothing that the sentence under it does not say.
   const said = all.filter(({ block, fit }) => !all.some((under) => under.block.startsWith(`${block}.`) && under.fit >= fit))
-  // Whom it is from stands with every document that is found: the letterhead says it again, unless it is all there is.
-  const more = said.filter(({ block }) => block !== 'from')
-  return (more.length > 0 ? more : said).sort((one, other) => other.fit - one.fit)
+  // Whom it is from and what it is stand with every document that is found: the head of the paper says it again, unless it is all there is.
+  const best = [['from', 'title'], ['from'], []].map((head) => said.filter(({ block }) => !head.includes(block))).find((some) => some.length > 0) ?? []
+  return best.filter(({ named }) => !named).sort((one, other) => other.fit - one.fit || Number(one.heading) - Number(other.heading)).map(({ page, block, text, marks, fit }) => ({ page, block, text, marks, fit }))
 }
 /** Whether a document has all the words, in its title or on its pages. */
 export function hasWords(title: string, paper: string | null, words: readonly string[]): boolean {

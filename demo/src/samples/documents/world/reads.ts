@@ -14,7 +14,7 @@ import { missingIn, type Missing } from '../rules/complete'
 import { classOf, isDue, keepUntil, nextDue, retentionClasses } from '../rules/retention'
 import { recordKey, recordOf, sheetsOf } from '../papers'
 import { pageOfLine } from '../papers/destruction'
-import { filterOf, has, hasWords, inDays, passagesOf, plain, wordsOf, type Passage } from '../rules/search'
+import { filterOf, has, hasWords, inDays, passagesOf, plain, straight, wordsOf, type Passage } from '../rules/search'
 import { tagNames } from '../seed/sharing'
 import { historyOf, type HistoryEntry } from './history'
 import { written } from './record'
@@ -270,12 +270,12 @@ export function searchIn(context: Context, query: string, filter: string): Searc
   const named = ({ document }: SearchHit): number => Number(words.length > 0 && words.every((word) => has(plain(`${document.title} ${document.from}`), word)))
   const best = ({ passages: [first] }: SearchHit): number => first?.fit ?? 0
   return visible(context).filter(({ id, title, paper }) => allowed.has(id) && hasWords(title, paper, words))
-    .map((document) => ({ document, passages: document.paper === null || words.length === 0 ? [] : passagesOf(document.paper, words) }))
+    .map((document) => ({ document, passages: document.paper === null || words.length === 0 ? [] : passagesOf(document.paper, words, document.title) }))
     .sort((one, other) => named(other) - named(one) || best(other) - best(one) || other.passages.length - one.passages.length || (other.document.date ?? '').localeCompare(one.document.date ?? ''))
 }
 function insteadOf(context: Context, q: string, filter: string): Instead[] {
   const count = (how: Instead['how'], words: string, where: string): Instead => ({ how, q: words, documents: searchIn(context, words, where).length })
-  const bare = q.replaceAll('"', '')
+  const bare = straight(q).replaceAll('"', '')
   const words = wordsOf(bare)
   const tries = [
     ...(bare !== q ? [count('unquoted', bare, filter)] : []),

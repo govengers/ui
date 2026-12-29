@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Before something is typed: the searches that were saved, with how much each finds now, and the last
-// ones the person made.
+// Before something is typed: the documents that were open last, the searches that were saved, with how
+// much each finds now, and the last ones the person made.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
@@ -13,18 +13,18 @@ import type { SavedSearch } from '../model/types'
 import { useCommand } from '../useCommand'
 import { calls, live } from '../world'
 import { searchPlace } from './address'
-import { last } from './last'
+import { keyOf, last, type Asked } from './last'
 import LastOpened from './LastOpened.vue'
 import SearchDialog from './SearchDialog.vue'
 
-const props = defineProps<{ /** What a search asks besides its words, as a sentence. */ inWords: (search: SavedSearch) => string }>()
+const props = defineProps<{ /** What a search asks besides its words, as a sentence. */ inWords: (search: Asked) => string }>()
 const { t, locale } = useI18n()
 const { run } = useCommand()
 const read = useLive(live.savedSearches)
 
 interface Row extends ListItem { search: SavedSearch }
-const saved = computed((): Row[] => (read.data.value ?? []).map(({ count, ...search }) => ({ id: search.id, title: search.name, end: new Intl.NumberFormat(locale.value).format(count), text: props.inWords(search), to: searchPlace(search), search } as Row)))
-const recent = computed((): ListItem[] => last.value.map((words) => ({ id: words, title: words, icon: 'rotate-ccw-clock', to: searchPlace({ query: words, where: [] }) })))
+const saved = computed((): Row[] => (read.data.value ?? []).map(({ count, ...search }) => ({ id: search.id, title: search.name, end: t('documents.search.documents', { n: new Intl.NumberFormat(locale.value).format(count) }, count), text: props.inWords(search), to: searchPlace(search), search } as Row)))
+const recent = computed((): ListItem[] => last.value.map((asked) => ({ id: keyOf(asked), title: props.inWords(asked), to: searchPlace(asked) })))
 
 const changing = ref(false)
 const chosen = ref<SavedSearch>()
@@ -37,11 +37,12 @@ const actions = (search: SavedSearch): MenuEntry[] => [
 
 <template>
   <div class="start">
+    <LastOpened class="opened" />
     <section>
       <h2>{{ t('documents.search.saved') }}</h2>
       <ItemList :label="t('documents.search.saved')" :items="saved" :follow="false" :loading="read.loading.value" :loading-rows="4" :error="read.error.value && errorText(read.error.value, t)" @retry="read.retry()">
         <template #text="{ item }"><span class="asks">{{ item.text }}</span></template>
-        <template #action="{ item }"><Button variant="ghost" size="sm" data-action="updateSearch" :label="t('documents.search.tell')" :aria-pressed="(item as Row).search.notify" @click="tell((item as Row).search)"><template #icon><Icon name="bell" /></template></Button><Menu :items="actions((item as Row).search)" :label="t('documents.search.actions', { name: item.title })" /></template>
+        <template #action="{ item }"><Button variant="ghost" size="sm" data-action="updateSearch" :label="t('documents.search.tellOf', { name: item.title })" :aria-pressed="(item as Row).search.notify" @click="tell((item as Row).search)"><template #icon><Icon name="bell" /></template></Button><Menu :items="actions((item as Row).search)" :label="t('documents.search.actions', { name: item.title })" /></template>
         <template #empty><p class="none">{{ t('documents.search.savedNone') }}</p></template>
       </ItemList>
     </section>
@@ -49,7 +50,6 @@ const actions = (search: SavedSearch): MenuEntry[] => [
       <h2>{{ t('documents.search.last') }}</h2>
       <ItemList :label="t('documents.search.last')" :items="recent" :follow="false" />
     </section>
-    <LastOpened class="opened" />
     <SearchDialog v-if="chosen" v-model="changing" :search="chosen" />
   </div>
 </template>

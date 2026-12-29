@@ -7,7 +7,7 @@ import { all, button, key, openView, press, said as toast, text, type Open } fro
 import { lastOpened, lastSearches } from '../seed/sharing'
 import { openArchive } from '../testing'
 import { excerptOf } from './excerpt'
-import { last, opened } from './last'
+import { firstSearches, last, opened } from './last'
 
 const open = (path = '/search', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
 const field = (): HTMLInputElement => document.querySelector<HTMLInputElement>('[data-page="search"] input[type="search"]')!
@@ -15,7 +15,7 @@ const titles = (): string[] => all('[data-pane="list"] h3').map(text)
 const passages = (): string[] => all('[data-pane="list"] .passage').map(text)
 const status = (): string => text(document.querySelector('[data-page="search"] [role="status"]'))
 const beside = (): string => text(document.querySelector('[data-pane="main"] h2'))
-const saved = (): string[] => all('.start section:first-child .ui-item__title').map(text)
+const saved = (): string[] => all('.start > section:not(.opened) .ui-item:has([aria-pressed]) .ui-item__title').map(text)
 const item = (name: string): HTMLElement => all('.ui-item__press').find((each) => text(each).includes(name))!
 async function type(value: string, into = field()): Promise<void> {
   into.focus()
@@ -25,7 +25,7 @@ async function type(value: string, into = field()): Promise<void> {
 }
 /** Longer than the pause after the last letter. */
 const pause = async (): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, 230)); await settle(8) }
-beforeEach(() => { last.value = [...lastSearches]; opened.value = [...lastOpened] })
+beforeEach(() => { last.value = firstSearches(); opened.value = [...lastOpened] })
 
 describe('words', () => {
   test('what is typed is looked for after a pause, stands in the address, and the first passage has its page beside it', async () => {
@@ -57,14 +57,18 @@ describe('words', () => {
     expect(document.activeElement!.classList).toContain('ui-item__press')
     await key('ArrowDown')
     expect(router.currentRoute.value.query['item']).toMatch(/^DOC-0412\//)
+    const chosen = String(router.currentRoute.value.query['item']).split('/')[1]!
     await key('Escape')
     expect(document.activeElement).toBe(field())
     await key('ArrowDown')
+    expect(text(document.activeElement)).toContain('landlord')
     await key('Enter')
     expect(router.currentRoute.value.name).toBe('document')
     expect(router.currentRoute.value.params['id']).toBe('DOC-0412')
     expect(router.currentRoute.value.query['find']).toBe('landlord')
-    expect(last.value[0]).toBe('landlord')
+    expect(last.value[0]).toEqual({ query: 'landlord', where: [] })
+    // The passage one chose, not the first of its page.
+    expect(router.currentRoute.value.query['block']).toBe(chosen)
   })
   test('back from a document the arrow keys go on at the passage one left', async () => {
     const { router } = await open('/search?q=landlord')
@@ -116,6 +120,32 @@ describe('words', () => {
     expect(instead.every(({ how }) => how === 'alone')).toBe(true)
     expect(instead.map(({ documents }) => documents)).toEqual(instead.map(({ documents }) => documents).sort((one, other) => one - other))
   })
+  test('nothing found with one plain word leads back to the beginning', async () => {
+    const { router } = await open('/search?q=zeppelin')
+    await press(button('Clear the search'))
+    expect(router.currentRoute.value.query['q']).toBeUndefined()
+    expect(saved()).toHaveLength(4)
+  })
+  test('while the answer to other words is on its way nothing is said to be missing', async () => {
+    await open('/search?q=zeppelin', { show: 'slow' })
+    await pause()
+    await type('landlord')
+    await new Promise((resolve) => setTimeout(resolve, 210))
+    expect(text(document.querySelector('.calm'))).not.toContain('Nothing found')
+  })
+  test('the counts behind the filters are those of the days that are chosen', () => {
+    const { read } = openArchive()
+    const days = { and: [{ field: 'date', op: 'gte', value: '2025-01-01' }, { field: 'date', op: 'lt', value: '2026-01-01' }] }
+    const count = (filter: object): number => read('searchFacets', { filter: JSON.stringify(filter) }).type.find(({ value }) => value === 'inspection')?.count ?? 0
+    expect(count({ search: 'pump', where: days })).toBeLessThan(count({ search: 'pump' }))
+  })
+  test('more documents stand in the address, so the way back finds the one that was open', async () => {
+    const { router } = await open('/search?q=lease')
+    const before = titles().length
+    await press(all('[data-pane="list"] button').find((each) => /^Show \d+ more documents$/.test(text(each))))
+    expect(titles().length).toBeGreaterThan(before)
+    expect(router.currentRoute.value.query['n']).toBe('40')
+  })
   test('an answer that fails says so and can be asked again', async () => {
     await open('/search?q=notice', { show: 'error' })
     expect(text(document.querySelector('.calm'))).toContain('The search did not answer')
@@ -131,7 +161,7 @@ describe('searches that are kept', () => {
   test('each says what it asks for and how many it finds, and is a link', async () => {
     const { router, engine } = await open()
     expect(saved()).toEqual(engine.context.tables.searches.map(({ name }) => name))
-    expect(text(item('Leases ending'))).toBe('Leases ending before 20282Type is Lease, Contract term until 31/12/2027')
+    expect(text(item('Leases ending'))).toBe('Leases ending before 20282 documentsType is Lease, Contract term until 31/12/2027')
     await press(item('Inspections due this year'))
     expect(router.currentRoute.value.query).toMatchObject({ type: 'inspection', nextInspection: '2027-01-01..2027-12-31' })
     // Filters without words find documents, and each says what was asked for.
@@ -150,9 +180,24 @@ describe('searches that are kept', () => {
     await press(button('Undo'))
     expect(engine.context.tables.searches.some(({ query }) => query === 'tessmer')).toBe(false)
   })
+  test('what is saved right after the last letter has these words and their name', async () => {
+    const { engine } = await open('/search?q=tessmer')
+    await type('landlord')
+    await press(button('Save search'))
+    expect(document.querySelector<HTMLInputElement>('dialog[open] [name="name"]')!.value).toBe('Landlord')
+    await press(document.querySelector<HTMLElement>('dialog[open] [type="submit"]'))
+    expect(engine.context.tables.searches.at(-1)).toMatchObject({ name: 'Landlord', query: 'landlord' })
+  })
+  test('a last search comes back with its filters', async () => {
+    const { router, go } = await open('/search?q=tessmer&type=letter')
+    await go('/desk')
+    await go('/search')
+    await press(item('tessmer, Type is Letter'))
+    expect(router.currentRoute.value.query).toMatchObject({ q: 'tessmer', type: 'letter' })
+  })
   test('the bell of one is a press, and one is deleted and brought back', async () => {
     const { engine } = await open()
-    const bell = all('[aria-label="Tell me about new ones"]')
+    const bell = all('[aria-label^="Tell me about new ones in "]')
     expect(bell.map((each) => each.getAttribute('aria-pressed'))).toEqual(['false', 'true', 'false', 'false'])
     await press(bell[0])
     expect(engine.context.get('searches', 'leases-ending').notify).toBe(true)
@@ -164,13 +209,13 @@ describe('searches that are kept', () => {
   })
   test('a document that is filed and fits is told, and the notification opens the search', async () => {
     const { engine, go, router } = await open()
-    const before = Number(text(item('Invoices over 10,000')).match(/waiting(\d+)/)![1])
+    const before = Number(text(item('Large invoices')).match(/waiting(\d+)/)![1])
     const filed = await engine.fetch('/api/v1/calls/fileDocument?id=DOC-1189', { method: 'POST', body: JSON.stringify({ type: 'invoice', folder: 'invoices-2026', partner: 'cityworks', date: '2026-12-31', amount: 4_185_631 }) })
     expect(filed.ok).toBe(true)
     await settle(8)
-    expect(text(item('Invoices over 10,000'))).toContain(`waiting${before + 1}`)
+    expect(text(item('Large invoices'))).toContain(`waiting${before + 1}`)
     const news = engine.context.rows('notifications').find(({ route }) => route?.includes('saved='))!
-    expect(news.title).toBe('New in “Invoices over 10,000 waiting”')
+    expect(news.title).toBe('New in “Large invoices waiting”')
     await go(news.route!)
     expect(router.currentRoute.value.query).toMatchObject({ type: 'invoice', state: 'inApproval,sentBack' })
     expect(router.currentRoute.value.query['saved']).toBeUndefined()
@@ -184,10 +229,10 @@ test('the last searches all find something, and the newest one stands first', as
   await key('Enter')
   field().focus()
   await key('Enter')
-  expect(last.value[0]).toBe('evaporator')
+  expect(last.value[0]!.query).toBe('evaporator')
   expect(last.value).toHaveLength(5)
 })
-test('what was opened last stands as pages under the searches, the newest first', async () => {
+test('what was opened last stands as pages over the searches, the newest first', async () => {
   const names = (): string[] => all('.opened a > .name').map(text)
   const { router } = await open()
   expect(names()).toHaveLength(lastOpened.length)
