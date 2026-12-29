@@ -217,8 +217,9 @@ describe('when the proposal is not right', () => {
     const box = (number: string): HTMLElement => all(pane(root), '.choices li').find((each) => words(each).includes(number))!.querySelector('input')!
     const chosen = (): string => words(pane(root).querySelector('[name="rest"]:checked')?.closest('label'))
     await press(box('RE-2026-0185'))
-    await press(all(pane(root), 'label').find((each) => words(each) === 'It is a discount')!.querySelector('input'))
-    expect(chosen()).toBe('It is a discount')
+    await press(all(pane(root), 'label').find((each) => words(each).startsWith('It is a discount'))!.querySelector('input'))
+    // 2 % is what was agreed with somebody, 58 % is a gift: that is said before it is posted.
+    expect(chosen()).toBe('It is a discount58 % of what is open')
     await press(box('RE-2026-0185'))
     await press(box('RE-2026-0190'))
     expect(chosen()).toBe('It stays open')
@@ -230,6 +231,44 @@ describe('when the proposal is not right', () => {
     await settle(8)
     expect(words(row(root, 't32'))).toContain('RE-2026-0192 was paid meanwhile.')
     expect(words(act(root, 't32'))).toBe('Choose')
+  })
+
+  test('of a payment for two invoices the one is named that has no room for its part any more', async () => {
+    const { root } = await open('/?line=t27')
+    placeLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0189', amount: 50000 }] })
+    await settle(8)
+    expect(words(row(root, 't27'))).toContain('Only 35.50 of RE-2026-0189 is still open.')
+    expect(words(pane(root).querySelector('.reason'))).toBe('Only 35.50 of RE-2026-0189 is still open.')
+  })
+
+  test('a discount nobody agreed on says how much it is, before and after', async () => {
+    const { root } = await open('/?line=t29')
+    await press(all(pane(root), '.choices li').find((each) => words(each).includes('RE-2026-0185'))!.querySelector('input'))
+    await press(all(pane(root), 'label').find((each) => words(each).startsWith('It is a discount'))!.querySelector('input'))
+    await press(button(pane(root), 'Confirm'))
+    await press(all(root, '[role="tab"]').find((each) => words(each).startsWith('Placed'))!)
+    expect(words(row(root, 't29'))).toContain('Invoice RE-2026-0185, 58 % discount')
+    await press(press_(root, 't29'))
+    expect(words(pane(root).querySelector('.settles'))).toContain('Discount, 58 %')
+  })
+
+  test('the line somebody finds another place for is not confirmed with the others', async () => {
+    const { root } = await open('/?line=t17')
+    await press(button(pane(root), 'Something else'))
+    await press(button(root, 'Confirm 5 clear matches'))
+    expect([books.lines['t17']!.placed, tabs(root)[0]]).toEqual([false, 'To place 5'])
+  })
+
+  test('Enter in the search confirms nothing, and what is searched keeps its field', async () => {
+    const { root } = await open('/?line=t30')
+    await press(button(pane(root), 'Something else'))
+    const search = (): HTMLInputElement | null => pane(root).querySelector<HTMLInputElement>('[name="find"]')
+    await type(search()!, 'M-12/26')
+    search()!.focus()
+    expect([await key('Enter'), await key('Enter', { isComposing: true })]).toEqual([false, true])
+    for (const id of ['t28', 't34']) placeLine(id)
+    await settle(8)
+    expect([all(pane(root), '.choices li').length, search()?.value]).toEqual([1, 'M-12/26'])
   })
 
   test('a receipt that was set aside can be chosen again, and only one over the same amount is offered', async () => {

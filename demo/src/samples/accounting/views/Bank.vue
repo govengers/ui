@@ -54,8 +54,8 @@ const counts = computed((): Record<Tab, number> => ({ toPlace: toPlace.value.len
 /** Nobody was asked: the tab for answers comes with the first question. */
 const tabItems = computed(() => tabs.filter((value) => value !== 'waiting' || counts.value.waiting > 0 || tab.value === value).map((value) => ({ value, label: t(`accounting.bank.tabs.${value}`), ...(loading.value ? {} : { count: counts.value[value] }) })))
 
-/** What the search hides is not confirmed along. */
-const clearShown = computed(() => clear.value.filter((line) => shown.value.includes(line)))
+/** What the search hides is not confirmed along, nor the line somebody is finding another place for. */
+const clearShown = computed(() => clear.value.filter((line) => shown.value.includes(line) && !(mode.value !== 'match' && line.id === current.value?.id)))
 /** For the lines one sees. On a phone it stands under the thumb, at the foot of the list. Beside an open form it steps back: that has the filled button. */
 const main = computed((): PageAction | undefined => (tab.value !== 'toPlace' || clearShown.value.length === 0 || loading.value ? undefined : { label: t('accounting.bank.confirmClear', { n: clearShown.value.length }, clearShown.value.length), action: 'placeClearLines', primary: mode.value === 'match', run: () => void placeClear() }))
 const actions = computed((): PageAction[] => [
@@ -112,7 +112,7 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
     </PageHeader>
 
     <div v-if="!loading && shown.length === 0 && at.q === ''" class="alone">
-      <Equation class="proof" :open="toPlace.length + waiting.length" :waiting="waiting.length" :loading="false" />
+      <Equation class="proof" :open="toPlace.length + waiting.length" :waiting="waiting.length" :clear="clear.length" :loading="false" />
       <EmptyState v-if="Object.keys(books.lines).length === 0" kind="first-use" :title="t('accounting.bank.noLines.title')" :description="t('accounting.bank.noLines.text')" />
       <NextWork v-else-if="tab === 'toPlace'" ref="next" />
       <EmptyState v-else :kind="tab === 'waiting' ? 'all-clear' : 'first-use'" :title="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.title`)" :description="t(`accounting.bank.${tab === 'waiting' ? 'noneWaiting' : 'nonePlaced'}.text`)" />
@@ -124,7 +124,7 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
           {{ t('accounting.bank.silent', { date: date(connection.fetchedAt), time: time(connection.fetchedAt) }) }}
           <template #action><Button size="sm" :loading="fetching" @click="fetchLines()">{{ t('ui.retry') }}</Button></template>
         </Banner>
-        <Equation class="proof" :data-stays="room !== 'narrow' || undefined" :open="toPlace.length + waiting.length" :waiting="waiting.length" :loading="loading" />
+        <Equation class="proof" :data-stays="room !== 'narrow' || undefined" :open="toPlace.length + waiting.length" :waiting="waiting.length" :clear="clear.length" :loading="loading" />
         <!-- Ten lines need no search; the one over everything is in the top bar. -->
         <div v-if="tab === 'placed' || at.q !== ''" class="search"><Input v-model="at.q" type="search" name="q" :aria-label="t('accounting.bank.searchLines')" :placeholder="t('accounting.bank.searchLines')"><template #prefix><Icon name="search" /></template></Input></div>
         <EmptyState v-if="!loading && shown.length === 0" :query="at.q"><template #action><Button @click="at.q = ''">{{ t('ui.clearSearch') }}</Button></template></EmptyState>

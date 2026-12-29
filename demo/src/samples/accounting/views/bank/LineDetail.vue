@@ -16,7 +16,7 @@ import { useWords } from '../../parts/words'
 import { postLine, postReceipt } from '../../rules/posting'
 import type { Line } from '../../rules/types'
 import { books } from '../../state/books'
-import { isWaiting, notesOn, settles } from '../../state/derived'
+import { isWaiting, notesOn, overdrawn, settles } from '../../state/derived'
 import { reasonOf } from '../../state/reason'
 import AccountForm from './AccountForm.vue'
 import AskForm from './AskForm.vue'
@@ -39,6 +39,8 @@ const { setProposalAside, unplaceLine, withdrawQuestion } = useBankActs()
 const notes = computed(() => notesOn('lines', props.line.id))
 const waiting = computed(() => isWaiting(props.line))
 const fits = computed(() => settles(props.line))
+/** Why the match fits no more, else why it was proposed. */
+const reason = computed(() => { const over = props.line.placed ? undefined : overdrawn(props.line); return over ? say('accounting.refused', over) : say('accounting.bank.reason', reasonOf(props.line)) })
 /** Nothing fits: the line opens with what it could belong to. */
 const unknown = computed(() => props.line.match === undefined && !props.line.placed && !waiting.value)
 /** A form stands here, with a foot of its own. */
@@ -75,7 +77,7 @@ watch(mode, async (now, was) => {
 
     <template v-if="mode === 'find' || (mode === 'match' && unknown)">
       <Talk v-if="unknown && notes.length > 0" :notes="notes" />
-      <p v-else-if="unknown" class="reason">{{ say('accounting.bank.reason', reasonOf(line)) }}</p>
+      <p v-else-if="unknown" class="reason">{{ reason }}</p>
       <FindMatch :line="line" :first="unknown" :quiet="!leads && mode === 'match'" @done="mode = 'match'" @back="mode = 'match'" @ask="mode = 'ask'" />
     </template>
     <AskForm v-else-if="mode === 'ask'" :line="line" @done="mode = 'match'" @back="mode = 'match'" />
@@ -84,7 +86,7 @@ watch(mode, async (now, was) => {
     <template v-else>
       <SettlementTable v-if="line.match && line.match.kind !== 'account'" :line="line" :match="line.match" />
       <Talk v-if="notes.length > 0" :notes="notes" />
-      <p v-else class="reason">{{ say('accounting.bank.reason', reasonOf(line)) }} <button v-if="fits && !line.placed && line.how !== 'hand'" type="button" class="link" data-action="setProposalAside" @click="setProposalAside(line)">{{ t('accounting.bank.notThis') }}</button></p>
+      <p v-else class="reason">{{ reason }} <button v-if="fits && !line.placed && line.how !== 'hand'" type="button" class="link" data-action="setProposalAside" @click="setProposalAside(line)">{{ t('accounting.bank.notThis') }}</button></p>
       <EntryTable v-if="postings.length > 0 && !waiting" :postings="postings" :title="t('accounting.bank.entry.title')" :date="line.date" />
       <p v-if="filed && line.placed" class="closed"><Icon name="lock" size="sm" />{{ t('accounting.filed', { month: month(line.date.slice(0, 7)) }) }}</p>
     </template>
@@ -113,8 +115,9 @@ watch(mode, async (now, was) => {
 .amount .ui-display { margin-inline-end: var(--ui-space-2); color: var(--ui-ink); font-size: var(--ui-text-xl); white-space: nowrap; }
 .reason { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .closed { margin: 0; display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
-.link { all: unset; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
+.link { all: unset; position: relative; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
 .link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+@media (pointer: coarse) { .link::after { content: ''; position: absolute; inset: calc((var(--ui-touch-min) - 1lh) / -2) calc(-1 * var(--ui-space-2)); } }
 .foot .main { flex: 1; }
 .foot[data-keyed] .main { flex: none; }
 </style>

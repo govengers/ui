@@ -22,7 +22,7 @@ export function proposalOf(line: Line, match = line.match): Say {
   if (first === undefined) return { key: 'none' }
   if (first.of === 'bill') return { key: match.items.length > 1 ? 'bills' : 'bill', named: { number: books.bills[first.id]?.no ?? '', text: books.bills[first.id]?.text ?? '', count: match.items.length } }
   if (second !== undefined) return { key: match.items.length > 2 ? 'invoicesMany' : 'invoicesTwo', named: { first: short(first.id), second: short(second.id), count: match.items.length } }
-  if (match.rest?.why === 'discount') return { key: 'invoiceDiscount', named: { number: first.id, percent: percentOn(first) } }
+  if (match.rest?.why === 'discount') return { key: 'invoiceDiscount', named: { number: first.id, percent: shareOf(sum(match.rest.postings.map(({ amount }) => amount)), first.amount) } }
   return { key: isPart(first) ? 'invoicePart' : 'invoice', named: { number: first.id } }
 }
 
@@ -41,9 +41,8 @@ export function doubtOf(line: Line): Say | undefined {
 
 const openBefore = (item: MatchItem): number => sum(entries.value.flatMap((entry) => (entry.of === item.id || entry.id === 'opening' ? entry.postings.filter((posting) => posting.item === item.id && posting.amount > 0).map((posting) => posting.amount) : [])))
 const isPart = (item: MatchItem): boolean => item.amount < openBefore(item)
-function percentOn(item: MatchItem): number {
-  return customerOf(invoiceOf(item.id)?.customer ?? '')?.discount?.percent ?? 0
-}
+/** Percent, with one place where it is not a whole one. */
+export const shareOf = (part: number, whole: number): number => Math.round((part / whole) * 1000) / 10
 
 /** The full sentence beside the entry. */
 export function reasonOf(line: Line): Say {

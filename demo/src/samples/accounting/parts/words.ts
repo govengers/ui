@@ -23,6 +23,8 @@ export function useWords() {
     const [, pack, word = id] = /^([\d,]+) (.+)$/.exec(id) ?? []
     return [pack && formatNumber(Number(pack.replace(',', '')), locale.value), te(`accounting.unit.${word}`) ? t(`accounting.unit.${word}`) : word].filter(Boolean).join(' ')
   }
+  /** 58 %, 2.5 % */
+  const percent = (share: number): string => `${formatNumber(share, locale.value, { maximumFractionDigits: 1 })}\u00a0%`
   /** 17,413: an amount the form takes in whole euros. */
   const euros = (amount: number): string => formatNumber(Math.trunc(amount / 100), locale.value).replace('-', '\u2212')
   /** 1,000 pcs, and 4 × 500 pcs where the unit is a pack. */
@@ -72,9 +74,10 @@ export function useWords() {
     key,
     cents.has(key) && typeof value === 'number' ? money(value)
       : dayFields.has(key) ? date(String(value))
-        : key === 'month' ? month(String(value))
-          : key === 'account' ? account(String(value))
-            : key === 'unit' ? t(`accounting.bills.unit.${value}`) : value,
+        : key === 'percent' ? formatNumber(Number(value), locale.value, { maximumFractionDigits: 1 })
+          : key === 'month' ? month(String(value))
+            : key === 'account' ? account(String(value))
+              : key === 'unit' ? t(`accounting.bills.unit.${value}`) : value,
   ]))
   /** A reason or a proposal in words: `say('accounting.bank.reason', reasonOf(line))`. */
   const say = (under: string, { key, named: values }: Say): string => {
@@ -87,6 +90,6 @@ export function useWords() {
     named: { ...values, ...(reason === 'filedDate' ? { next: date(`${addMonths(String(values['month']), 1)}-01`) } : {}) },
   })
 
-  return { money, euros, unit, quantity, country, date, shortDate, time, month, monthYear, monthShort, weekday, due, account, accountName, person, said, source, say, refusal, came, locale: computed(() => locale.value) }
+  return { money, percent, euros, unit, quantity, country, date, shortDate, time, month, monthYear, monthShort, weekday, due, account, accountName, person, said, source, say, refusal, came, locale: computed(() => locale.value) }
 }
 export type Words = ReturnType<typeof useWords>

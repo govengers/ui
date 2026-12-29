@@ -16,6 +16,7 @@ import { useBankActs } from '../../acts/bank'
 import { useAccountOptions } from '../../parts/accounts'
 import { useWords } from '../../parts/words'
 import type { Line, Match } from '../../rules/types'
+import { shareOf } from '../../state/reason'
 import { forgetDraft, useFind, type Choice } from './find'
 import PaneForm from '../../parts/PaneForm.vue'
 
@@ -27,7 +28,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ done: []; back: []; ask: [] }>()
 const { t } = useI18n()
-const { money, date } = useWords()
+const { money, date, percent } = useWords()
 const { placeWith } = useBankActs()
 const { options, taxFor } = useAccountOptions()
 
@@ -39,7 +40,9 @@ const ways = computed(() => [
 ])
 
 const { draft, given, chosen, restFor, shown, all, missing, short, match } = useFind(toRef(props, 'line'))
-const rests = computed(() => (['open', 'discount', 'fee'] as const).filter((value) => value !== 'fee' || incoming.value).map((value) => ({ value, label: t(`accounting.bank.find.${{ open: 'leftOpen', discount: 'leftDiscount', fee: 'leftFee' }[value]}`) })))
+/** How much of the document a discount would be: 2 % is one that was agreed, 58 % is a gift. */
+const waived = computed(() => (short.value ? t('accounting.bank.find.leftPercent', { percent: percent(shareOf(short.value.remains, short.value.open)) }) : undefined))
+const rests = computed(() => (['open', 'discount', 'fee'] as const).filter((value) => value !== 'fee' || incoming.value).map((value) => ({ value, label: t(`accounting.bank.find.${{ open: 'leftOpen', discount: 'leftDiscount', fee: 'leftFee' }[value]}`), ...(value === 'discount' ? { description: waived.value } : {}) })))
 
 const own = computed(() => [{ value: '1730', label: t('accounting.bank.find.card') }, { value: '1000', label: t('accounting.bank.find.cash') }])
 
@@ -62,7 +65,8 @@ async function place(): Promise<void> {
   <PaneForm :title="t('accounting.bank.find.title')" :submit-label="t('accounting.bank.find.place')" action="placeLine" :quiet="quiet" :send="place" @done="emit('done')" @back="emit('back')">
     <Tabs v-model="draft.way" :items="ways" size="sm" :label="t('accounting.bank.find.title')" />
     <template v-if="draft.way === 'documents'">
-      <Input v-if="all.length > 5" v-model="draft.text" type="search" name="find" :aria-label="t(incoming ? 'accounting.bank.find.filterInvoices' : 'accounting.bank.find.filterBills')" :placeholder="t(incoming ? 'accounting.bank.find.filterInvoices' : 'accounting.bank.find.filterBills')">
+      <!-- Enter looks for something here and confirms nothing. What is searched keeps its field, however few are left. -->
+      <Input v-if="all.length > 5 || draft.text !== ''" v-model="draft.text" type="search" name="find" @keydown.enter.exact="$event.isComposing || $event.preventDefault()" :aria-label="t(incoming ? 'accounting.bank.find.filterInvoices' : 'accounting.bank.find.filterBills')" :placeholder="t(incoming ? 'accounting.bank.find.filterInvoices' : 'accounting.bank.find.filterBills')">
         <template #prefix><Icon name="search" /></template>
       </Input>
       <ul v-if="shown.length > 0" class="choices">

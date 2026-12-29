@@ -10,7 +10,7 @@ import { monthOf } from '../../rules/money'
 import type { Line, Person } from '../../rules/types'
 import { holds } from '../../search'
 import { books } from '../../state/books'
-import { customerOf, isWaiting, notesOn, placed, settles, toPlace, waiting } from '../../state/derived'
+import { customerOf, isWaiting, notesOn, overdrawn, placed, settles, toPlace, waiting } from '../../state/derived'
 import { doubtOf, proposalOf } from '../../state/reason'
 
 export const tabs = ['toPlace', 'waiting', 'placed'] as const
@@ -33,8 +33,9 @@ export function useLineList(room: () => Room | undefined) {
     const fits = settles(line)
     const { match } = line
     const doubt = fits ? doubtOf(line) : undefined
+    const over = line.placed ? undefined : overdrawn(line)
     const text = asked ? t('accounting.bank.asking.waiting', { person: person(asked.to!), time: time(asked.at) })
-      : !line.placed && match?.kind === 'items' && !fits ? t('accounting.refused.paidMeanwhile', { number: match.items[0]?.id ?? '' })
+      : over ? say('accounting.refused', over)
         : doubt ? say('accounting.bank.doubt', { key: doubt.key, named: { ...doubt.named, ...(doubt.key === 'answer' ? { person: person(String(doubt.named?.['person']) as Person).split(' ')[0]! } : {}), what: say('accounting.bank.proposal', proposalOf(line)) } })
           : say('accounting.bank.proposal', proposalOf(line))
     return { id: line.id, line, title: line.party, end: money(line.amount), text, look: (!match || !fits || doubt !== undefined) && !line.placed && !asked, ...(line.placed || asked ? {} : { act: !fits ? 'choose' as const : doubt ? 'check' as const : 'confirm' as const }) }

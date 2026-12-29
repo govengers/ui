@@ -73,6 +73,8 @@ export const invoiceRows = computed((): InvoiceRow[] => Object.values(books.invo
   .sort((a, b) => a.row.due.localeCompare(b.row.due) || a.row.id.localeCompare(b.row.id)))
 export const openInvoices = computed(() => invoiceRows.value.filter(({ open }) => open !== 0))
 export const overdue = computed(() => openInvoices.value.filter(({ state }) => state === 'overdue'))
+/** Late, nothing has come for it, and no letter about it went out today. */
+export const canRemind = (invoice: Invoice): boolean => invoiceState(invoice) === 'overdue' && !arrivedFor(invoice) && !invoice.reminders?.includes(today())
 /** Nobody gets a letter in the first week, or two of them within a fortnight, or for what has been paid. */
 export const patience = { week: 7, pause: 14 } as const
 export const toRemind = computed(() => {
@@ -144,12 +146,20 @@ export const orderedToday = computed(() => {
   return Object.values(books.orders).filter((order) => order.on <= today() && !shown.has(order.id)).flatMap((order) => (books.bills[order.id] ? [{ order, bill: books.bills[order.id]! }] : []))
 })
 
+/** The document a match gives more than is open on it, as a sentence below `accounting.refused`: it was paid meanwhile, all of it or a part. */
+export function overdrawn({ match }: Line): { key: 'paidMeanwhile' | 'moreThanOpen'; named: { number: string; open: number } } | undefined {
+  for (const { of, id, amount } of match?.kind === 'items' ? match.items : []) {
+    const open = Math.abs(of === 'invoice' ? openOf({ id }) : owedOn({ id }))
+    if (Math.abs(amount) > open) return { key: open === 0 ? 'paidMeanwhile' : 'moreThanOpen', named: { number: of === 'invoice' ? id : (books.bills[id]?.no ?? id), open } }
+  }
+  return undefined
+}
 /** Whether a line's match still fits: the invoice may have been paid meanwhile. */
 export function settles(line: Line): boolean {
   const { match } = line
   if (match === undefined || amountOf(match, line, books.receipts) !== line.amount) return false
   if (match.kind === 'receipt') return books.receipts[match.id]?.status === 'inbox'
-  return match.kind === 'account' || match.items.every(({ of, id, amount }) => Math.abs(amount) <= Math.abs(of === 'invoice' ? openOf({ id }) : owedOn({ id })))
+  return overdrawn(line) === undefined
 }
 
 /** The day a debt was settled for: wages, tax and the card leave in the month after, social security in the same one. */

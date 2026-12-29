@@ -12,6 +12,8 @@ defineProps<{
   /** How many lines are not placed, and how many of them wait for an answer. */
   open: number
   waiting: number
+  /** Those with a proposal nobody has to think about. */
+  clear: number
   loading: boolean
 }>()
 const { t } = useI18n()
@@ -32,7 +34,7 @@ const moved = computed(() => (before.value === undefined ? undefined : step.valu
     </p>
     <span class="sign" role="img" :aria-label="t('accounting.bank.sum.plus')">+</span>
     <p class="term" :data-done="bank.agrees || undefined">
-      <span class="name">{{ loading ? t('accounting.bank.sum.unknown') : open === 0 ? t('accounting.bank.sum.nothing') : waiting > 0 ? t('accounting.bank.sum.someWait', { n: open, waiting }, open) : t('accounting.bank.sum.toPlace', { n: open }, open) }}</span>
+      <span class="name">{{ loading ? t('accounting.bank.sum.unknown') : open === 0 ? t('accounting.bank.sum.nothing') : waiting > 0 ? t('accounting.bank.sum.someWait', { n: open, waiting }, open) : clear > 0 && clear < open ? t('accounting.bank.sum.someClear', { n: open, look: open - clear }, open) : t('accounting.bank.sum.toPlace', { n: open }, open) }}</span>
       <span v-if="loading" class="value ui-display wait">&nbsp;<Skeleton width="7ch" /></span>
       <span v-else class="value ui-display">{{ money(bank.open) }}</span>
     </p>
@@ -81,7 +83,8 @@ const moved = computed(() => (before.value === undefined ? undefined : step.valu
     display: grid;
     row-gap: var(--ui-space-2);
     .sign { display: none; }
-    .term { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
+    .term { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ui-space-3); align-items: baseline; }
+    .name { white-space: normal; }
     .term:last-child { padding-block-start: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-ink); }
     .moved { inset-block-start: auto; inset-block-end: 100%; }
   }

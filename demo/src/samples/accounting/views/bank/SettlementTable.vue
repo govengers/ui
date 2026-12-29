@@ -11,10 +11,11 @@ import type { Line, Match } from '../../rules/types'
 import { placeOf } from '../../parts/places'
 import { books } from '../../state/books'
 import { customerOf, openOf, owedOn } from '../../state/derived'
+import { shareOf } from '../../state/reason'
 
 const props = defineProps<{ line: Line; match: Extract<Match, { kind: 'items' | 'receipt' }> }>()
 const { t } = useI18n()
-const { money, date } = useWords()
+const { money, date, percent } = useWords()
 
 const settled = computed(() => (props.match.kind === 'items' ? props.match : undefined))
 const items = computed(() => (props.match.kind === 'receipt'
@@ -23,9 +24,12 @@ const items = computed(() => (props.match.kind === 'receipt'
 const waived = computed(() => sum((settled.value?.rest?.postings ?? []).map(({ amount }) => amount)))
 const waivedAs = computed(() => {
   if (settled.value?.rest?.why === 'fee') return t('accounting.bank.pays.fee')
-  const invoice = books.invoices[settled.value?.rest?.of ?? '']
-  const discount = invoice && customerOf(invoice.customer)?.discount
-  return discount ? t('accounting.bank.pays.discount', { percent: discount.percent, date: date(discountUntil(invoice, discount)) }) : t('accounting.bank.pays.granted')
+  const of = settled.value?.rest?.of ?? ''
+  const invoice = books.invoices[of]
+  const agreed = invoice && customerOf(invoice.customer)?.discount
+  const share = shareOf(waived.value, settled.value?.items.find(({ id }) => id === of)?.amount ?? 0)
+  // What was agreed says until when; anything else says how much it is.
+  return agreed && share === agreed.percent ? t('accounting.bank.pays.discount', { percent: agreed.percent, date: date(discountUntil(invoice, agreed)) }) : t('accounting.bank.pays.grantedOf', { percent: percent(Math.abs(share)) })
 })
 /** What remains on each document after this line, before or after it was placed. */
 const remains = computed(() => (settled.value?.items ?? []).flatMap(({ of, id, amount }) => {
@@ -48,6 +52,7 @@ const remains = computed(() => (settled.value?.items ?? []).flatMap(({ of, id, a
 .settles { margin: 0; display: grid; gap: var(--ui-space-1); font-size: var(--ui-text-sm); }
 .settles div { display: flex; justify-content: space-between; gap: var(--ui-space-4); }
 .settles dt { color: var(--ui-ink-2); }
+@media (pointer: coarse) { .settles a { display: inline-flex; align-items: center; min-block-size: var(--ui-touch-min); } }
 .settles dd { margin: 0; white-space: nowrap; font-family: var(--ui-font-figures); }
 .settles .total { padding-block-start: var(--ui-space-1); border-block-start: var(--ui-border-width) solid var(--ui-border); font-weight: var(--ui-weight-medium); }
 </style>
