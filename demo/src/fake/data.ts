@@ -65,6 +65,8 @@ export interface Customer extends CustomerRow {
   overdue: number
   /** The name of who changed the record last. */
   changedBy: string | null
+  /** Name, person and town as somebody types them who leaves the accents out: the search reads it, too. */
+  plain: string
 }
 
 /** Something about a customer that is not in their orders: who added, changed or noted what. */

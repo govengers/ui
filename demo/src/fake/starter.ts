@@ -4,6 +4,7 @@
 // at that moment, so no two places can say different numbers.
 
 import { format, startOfMonth, subMonths } from 'date-fns'
+import { fold } from '../../../ui/listbox'
 import { uuidv7 } from '../api/runtime'
 import { storedWrites } from './agent'
 import { reads as apiReads, calls as apiCalls, downloads as apiDownloads, uploads as apiUploads } from './api'
@@ -55,7 +56,7 @@ function showCustomer(context: Context): (row: CustomerRow) => Customer {
   const changed = new Map(context.tables.customerNotes.filter(({ kind }) => kind === 'changed').map(({ customerId, by }) => [customerId, names.get(by) ?? null]))
   return (row) => {
     const { cents: revenue, waiting, overdue, due, last } = sums.get(row.id) ?? none
-    return { ...row, changedBy: changed.get(row.id) ?? null, revenue: revenue / 100, waiting: waiting / 100, overdue: overdue / 100, late: due !== null, lateDays: due === null ? 0 : daysPast(due, Date.parse(now)), lastOrderAt: last, activeAt: last ?? row.createdAt }
+    return { ...row, changedBy: changed.get(row.id) ?? null, revenue: revenue / 100, waiting: waiting / 100, overdue: overdue / 100, late: due !== null, lateDays: due === null ? 0 : daysPast(due, Date.parse(now)), lastOrderAt: last, activeAt: last ?? row.createdAt, plain: fold(`${row.name}\n${row.contact}\n${row.city}`) }
   }
 }
 
@@ -389,7 +390,7 @@ export const starter = define({
   tables: {
     customers: {
       fields: {
-        name: { type: 'string', search: true }, email: { type: 'string', search: true }, contact: { type: 'string', search: true }, city: { type: 'string', search: true }, country: 'string',
+        name: { type: 'string', search: true }, email: { type: 'string', search: true }, contact: { type: 'string', search: true }, city: { type: 'string', search: true }, plain: { type: 'string', sort: false, filter: false, search: true }, country: 'string',
         status: { type: 'enum', enum: customerStatuses }, tags: 'stringArray', revenue: 'float', waiting: 'float', overdue: 'float', late: 'bool', lastOrderAt: 'time', activeAt: 'time', createdAt: 'time', owner: 'string',
         // Only to be taken along in a file: nobody filters by a street.
         phone: { type: 'text', filter: false }, street: { type: 'text', filter: false }, postalCode: { type: 'text', filter: false }, note: { type: 'text', filter: false }, reason: { type: 'text', filter: false },
