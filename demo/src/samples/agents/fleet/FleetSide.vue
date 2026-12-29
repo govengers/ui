@@ -14,8 +14,13 @@ import type { Fleet } from './useFleet'
 const props = defineProps<{ id: string; fleet: Fleet }>()
 const { t } = useI18n()
 const { state } = useStore()
-const run = computed(() => find(state.value, 'runs', props.id))
 const planned = computed(() => plannedAt(state.value, props.id))
+/** What was planned when somebody opened it may have begun since: then it is that run. */
+const begun = computed(() => {
+  const each = planned.value
+  return each && state.value.runs.find((one) => one.agent === each.agent && one.from === 'schedule' && one.startedAt === each.at)
+})
+const run = computed(() => find(state.value, 'runs', props.id) ?? begun.value)
 </script>
 
 <template>

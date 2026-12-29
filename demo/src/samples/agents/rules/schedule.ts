@@ -2,6 +2,7 @@
 import { dayOf } from '../../../../../ui/dates'
 import { nextDates, type Occurrence } from '../../../../../ui/blocks/RecurrenceField/recurrence'
 import type { Id, Moment, Recurrence, Run, Schedule, State } from '../model'
+import { addDays } from './time'
 import { clock } from './words'
 
 const occurrence = (at: Moment): Required<Occurrence> => ({ day: dayOf(new Date(at)), time: clock(at) })
@@ -29,6 +30,16 @@ export function datesIn(schedule: Schedule, from: Moment, to: Moment): Planned[]
 }
 /** The runs that are planned in [from, to), in their order; skipped ones are in it and say so. */
 export const plannedOf = (state: State, from: Moment, to: Moment): Planned[] => state.schedules.flatMap((schedule) => datesIn(schedule, from, to)).sort((left, right) => left.at - right.at)
+/** The next run of a schedule that nobody has left out. A month ahead is not enough where a run by the month was left out: then a year is. */
+export function nextRun(schedule: Schedule, after: Moment): Planned | undefined {
+  for (const days of [38, 400]) {
+    const next = datesIn(schedule, after + 1, addDays(after, days)).find(({ skipped }) => !skipped)
+    if (next !== undefined) return next
+  }
+  return undefined
+}
+/** Whether a schedule runs at this time anyway: another of its runs moved there would be lost in it. */
+export const isTaken = (schedule: Schedule, from: Moment, to: Moment): boolean => datesIn(schedule, to, to + 1).some((each) => each.from !== from && !each.skipped)
 export function nextOf({ rule }: Pick<Schedule, 'rule'>, now: Moment, count = 3): Moment[] {
   return 'event' in rule ? [] : nextDates(rule, occurrence(now), count).map(momentOf)
 }

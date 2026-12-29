@@ -1,10 +1,11 @@
 // The day of the fleet: start something now, leave a planned run out, move it, change a rule, pause everything.
 import { weekdayOf, dayOf } from '../../../../../ui/dates'
-import type { Id, Moment, Recurrence, State } from '../model'
+import type { Id, Moment, Recurrence, Schedule, State } from '../model'
 import { delay } from '../play/plan'
 import { begin, planNext } from '../play/planned'
 import { isWorking, you } from '../rules/runs'
-import { datesOf, overlapOf } from '../rules/schedule'
+import { comes } from '../rules/fleet'
+import { isTaken, overlapOf, plannedOf } from '../rules/schedule'
 import { get, set } from '../rules/tables'
 import { addDays } from '../rules/time'
 import { clock, date } from '../rules/words'
@@ -22,8 +23,12 @@ export const runNow: Command<{ schedule: Id }> = (state, { schedule: id }, at) =
   return done(log(started, at, `Started ${run} by hand`, { run, agent: agent.id }), 'started', { name: agent.name, run })
 }
 
+/** When a run the rule gives for `from` really begins. Once it has begun it is a run, and no plan any more. */
+const beginsAt = ({ moved }: Schedule, from: Moment): Moment => moved.find((each) => each.from === from)?.to ?? from
+
 export const skipOnce: Command<{ schedule: Id; at: Moment; skip?: boolean }> = (state, { schedule: id, at: planned, skip = true }, at) => {
   const schedule = get(state, 'schedules', id)
+  if (beginsAt(schedule, planned) <= at) return refuse('started')
   const skipped = skip ? [...schedule.skipped.filter((each) => each !== planned), planned] : schedule.skipped.filter((each) => each !== planned)
   const { name } = get(state, 'agents', schedule.agent)
   return done(log(planNext(set(state, 'schedules', id, { skipped }), id, at), at, `${skip ? 'Leaves out' : 'Runs again'}: ${schedule.title}, ${when(planned)}`, { agent: schedule.agent }), skip ? 'skipped' : 'unskipped', { name })
@@ -33,6 +38,8 @@ export const skipOnce: Command<{ schedule: Id; at: Moment; skip?: boolean }> = (
 export const moveRun: Command<{ schedule: Id; from: Moment; to: Moment; always?: boolean }> = (state, { schedule: id, from, to, always = false }, at) => {
   if (to <= at) return refuse('past', undefined, 'time')
   const schedule = get(state, 'schedules', id)
+  if (beginsAt(schedule, from) <= at) return refuse('started')
+  if (to !== from && isTaken(schedule, from, to)) return refuse('occupied', undefined, 'time')
   const { name } = get(state, 'agents', schedule.agent)
   if (always && 'every' in schedule.rule) {
     const { rule } = schedule
@@ -58,7 +65,7 @@ export const updateSchedule: Command<{ schedule: Id; rule?: Recurrence; on?: boo
 /** What a pause would do: how many runs stop, how many planned ones fall out until this time tomorrow. */
 export const effectOfPause = (state: State, at: Moment): { runs: number; planned: number } => ({
   runs: state.runs.filter(isWorking).length,
-  planned: state.schedules.filter((schedule) => schedule.on).reduce((sum, schedule) => sum + datesOf(schedule.rule, at, addDays(at, 1)).filter((date) => !schedule.skipped.includes(date)).length, 0),
+  planned: plannedOf(state, at, addDays(at, 1)).filter((each) => !each.skipped && comes(state, each)).length,
 })
 export const pauseFleet: Command<Record<never, never>> = (state, _, at) => {
   const [fleet] = state.fleet

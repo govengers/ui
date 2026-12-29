@@ -12,9 +12,8 @@ import { runMarks } from '../marks'
 import type { Agent, Id, Run, Schedule } from '../model'
 import AgentCell from '../parts/AgentCell.vue'
 import { useWords } from '../parts/words'
-import { plannedOf } from '../rules/schedule'
+import { nextRun, ruleOf } from '../rules/schedule'
 import { get } from '../rules/tables'
-import { addDays } from '../rules/time'
 import { useStore } from '../store'
 import RuleSheet from './RuleSheet.vue'
 import { usePlanned } from './usePlanned'
@@ -42,8 +41,8 @@ const schedules = computed(() => { const order = state.value.agents.map(({ id })
 const rows = computed<Row[]>(() => schedules.value.map((schedule) => {
   const agent = get(state.value, 'agents', schedule.agent)
   const at = now.value.getTime()
-  const next = plannedOf(state.value, at, addDays(at, 40)).find((each) => each.schedule.id === schedule.id && !each.skipped)
-  const last = state.value.runs.filter((run) => run.agent === agent.id && run.from !== 'person').sort((left, right) => left.startedAt - right.startedAt).slice(-14)
+  const next = nextRun(schedule, at)
+  const last = state.value.runs.filter((run) => run.agent === agent.id && ruleOf(state.value, run)?.id === schedule.id).sort((left, right) => left.startedAt - right.startedAt).slice(-14)
   return {
     id: schedule.id, schedule, agent, task: schedule.title, when: ruleText(schedule.rule), last: last.length,
     next: agent.paused !== null ? t('agents.fleet.rules.paused') : !schedule.on ? t('agents.fleet.rules.off') : 'event' in schedule.rule ? t('agents.fleet.rules.event') : next ? when(next.at) : '',

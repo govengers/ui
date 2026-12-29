@@ -47,7 +47,8 @@ const groups = computed<ItemGroup[]>(() => {
     // What cannot go on first. A run can ask for two things: how many decisions wait stands on the Desk.
     { id: 'yours', label: t('agents.fleet.groups.yours'), count: false as const, items: runs.value.filter(isYours).sort((left, right) => Number(right.state === 'stuck') - Number(left.state === 'stuck')).map(runItem) },
     { id: 'working', label: t('agents.fleet.groups.working'), items: runs.value.filter((run) => !isOver(run) && !isYours(run)).map(runItem) },
-  ] : []
+  // Days that are over: what began then and has not ended would be missing from all of the others.
+  ] : [{ id: 'open', label: t('agents.fleet.groups.open'), items: runs.value.filter((run) => !isOver(run)).map(runItem) }]
   if (view.value === 'week') {
     // What comes, a list per day, for that is what one opens the week for; then what is under way, as on the day; the days before at the end.
     const days = new Map<Moment, ListItem[]>()

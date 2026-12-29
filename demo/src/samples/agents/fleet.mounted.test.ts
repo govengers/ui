@@ -30,7 +30,7 @@ describe('the Fleet', () => {
     const { root } = await open()
     expect(facts(root)).toEqual({
       Stuck: 'Freight checker, since 08:46', Tonight: 'Night watch, 20:00 to 06:00', 'Next by itself': '15:10, Freight checker',
-      'Same system at once': '24 Nov, 02:00, Site mechanic and Night watch',
+      'Two on the booking system': '24 Nov, 02:00, Site mechanic and Night watch',
     })
     // The link leads to what lets it go on, not to whatever is first on the Desk.
     expect(root.querySelector('.ui-page-header__fact a')?.getAttribute('href')).toBe('/?item=A-321')
@@ -109,7 +109,7 @@ describe('the Fleet', () => {
     expect(text(side())).toContain('Moved once, from 24 Nov, 02:00')
     expect(named(side(), 'From now on every Tuesday and Thursday at 06:00')).toBeTruthy()
     // The next one is told instead.
-    expect(facts(root)['Same system at once']).toBe('26 Nov, 02:00, Site mechanic and Night watch')
+    expect(facts(root)['Two on the booking system']).toBe('26 Nov, 02:00, Site mechanic and Night watch')
     await press(undo())
     expect(text(side())).toContain('Night watch runs then, too')
   })
@@ -182,6 +182,16 @@ describe('the Fleet', () => {
     await router.push('/fleet?day=2026-11-20')
     await settle(8)
     expect(text(root.querySelector('[data-row="S-2@2026-11-19T20:00"]'))).toContain('until 06:00')
+    // A day that is over: what began then and still waits is in it.
+    await router.push('/fleet?day=2026-11-18')
+    await settle(8)
+    expect(text(all(root, 'main h3')[0])).toBe('Still open3')
+    expect(all(root, 'main [data-row^="R-"]').map(({ dataset }) => dataset['row']).slice(0, 3)).toEqual(['R-2410', 'R-2411', 'R-2413'])
     wide = true
+  })
+
+  test('a planned run that has begun meanwhile is that run, with the way to it', async () => {
+    const { root } = await open('/fleet?item=S-1@2026-11-19T09:30')
+    expect(text(root.querySelector('[data-pane="side"]'))).toContain('Match 31 supplier invoices of 18 Nov')
   })
 })

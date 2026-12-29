@@ -210,6 +210,8 @@ export interface Schedule {
   moved: { from: Moment; to: Moment }[]
   /** Works on the booking system: two at once slow the counter down. */
   bookings: boolean
+  /** It watches over the others while nobody is there: the night is covered by it, not by whatever else happens to run. */
+  watch?: boolean
 }
 
 /** What a message is about besides its words: a run, a source or a document, or one passage of that. */

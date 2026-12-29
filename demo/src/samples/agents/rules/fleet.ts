@@ -4,7 +4,7 @@ import { costsOf } from './costs'
 import { byDue, isPending } from './desk'
 import { isOver, isWorking } from './runs'
 import { overlapOf, plannedOf, type Planned } from './schedule'
-import { addDays, minute, startOfDay } from './time'
+import { addDays, hour, minute, startOfDay } from './time'
 
 export interface FleetLane {
   agent: Agent
@@ -47,22 +47,32 @@ export interface Glance {
   /** Runs that cannot go on, the most urgent first, each with the request that would let it. */
   stuck: { run: Run; request: Request | undefined }[]
   next: Planned | undefined
-  /** Who is at work at three in the coming night. */
-  tonight: (Planned & { /** It is at work already. */ run?: Id }) | undefined
+  /** Who watches over the coming night, and from or until when nobody does although it is night. */
+  tonight: (Planned & { /** It is at work already. */ run?: Id; gap?: { from: Moment; to: Moment } }) | undefined
   clash: Clash | undefined
+}
+/** The watch that covers most of a night, with what it leaves open. */
+function watchOf(runs: readonly (Planned & { run?: Id })[], night: { from: Moment; to: Moment }): Glance['tonight'] {
+  const covers = (each: Planned): number => Math.min(endOfPlanned(each), night.to) - Math.max(each.at, night.from)
+  const best = runs.filter((each) => each.schedule.watch === true && covers(each) > 0).sort((left, right) => covers(right) - covers(left))[0]
+  if (best === undefined) return undefined
+  if (best.at > night.from) return { ...best, gap: { from: night.from, to: best.at } }
+  return endOfPlanned(best) < night.to ? { ...best, gap: { from: endOfPlanned(best), to: night.to } } : best
 }
 /** What one looks at the fleet for: is anything stuck, what comes, is tonight covered, do two get in each other's way. */
 export function glanceOf(state: State, now: Moment): Glance {
   // Nothing comes by itself while the fleet rests.
   const ahead = state.fleet[0]!.paused === null ? plannedOf(state, now, addDays(now, 7)).filter((each) => !each.skipped && comes(state, each)) : []
-  const night = addDays(startOfDay(now), 1) + 3 * 60 * minute
+  // Nobody is there from 20:00 to 06:00. After midnight it is still the same night.
+  const from = startOfDay(now - 6 * hour) + 20 * hour
+  const night = { from: Math.max(from, now), to: from + 10 * hour }
   const underWay = state.fleet[0]!.paused === null ? plannedOf(state, addDays(now, -1), now + 1).flatMap((each) => {
     const run = state.runs.find((one) => one.agent === each.agent && one.startedAt === each.at && isWorking(one))
     return run === undefined ? [] : [{ ...each, run: run.id }]
   }) : []
   return {
     stuck: state.runs.filter((run) => run.state === 'stuck').map((run) => ({ run, request: state.requests.filter((request) => request.run === run.id && isPending(request)).sort(byDue)[0] })),
-    next: ahead[0], tonight: [...underWay, ...ahead].find((each) => each.at <= night && endOfPlanned(each) > night), clash: clashesOf(state, now)[0],
+    next: ahead[0], tonight: watchOf([...underWay, ...ahead], night), clash: clashesOf(state, now)[0],
   }
 }
 

@@ -5,7 +5,7 @@ import type { Moment, Run, RunState, State } from '../model'
 import { comes, endOfPlanned, plannedId, type FleetLane } from '../rules/fleet'
 import { isOver, nameOf } from '../rules/runs'
 import { overlapOf, type Planned } from '../rules/schedule'
-import { startOfDay } from '../rules/time'
+import { minute, startOfDay } from '../rules/time'
 import { clock } from '../rules/words'
 import { runMarks } from '../marks'
 
@@ -39,6 +39,8 @@ function plannedBar(planned: Planned, state: State, words: RowWords, text?: stri
   }
 }
 
+/** Shorter than this there is no room for a name on its bar: it says when it comes. */
+const short = 45 * minute
 /** In a week there is no room for names: a planned run says its time, one that is over only its colour. */
 export function rowsOf(lanes: readonly FleetLane[], state: State, words: RowWords, week: boolean, rest: (lane: FleetLane) => Rest | undefined): LaneRow[] {
   return lanes.map((lane) => {
@@ -49,7 +51,7 @@ export function rowsOf(lanes: readonly FleetLane[], state: State, words: RowWord
       id: lane.agent.id, label: lane.agent.name, icon: lane.agent.icon, values: { runs: words.number(lane.began), month: words.euro(lane.spent) },
       bars: [
         ...lane.runs.map((run) => barOf(run, week ? '' : run.state === 'stuck' ? words.stuck : undefined)),
-        ...lane.planned.map((each) => plannedBar(each, state, words, week ? '' : often(each) ? clock(each.at) : undefined)),
+        ...lane.planned.map((each) => plannedBar(each, state, words, week ? '' : often(each) || each.schedule.minutes * minute < short ? clock(each.at) : undefined)),
       ],
       ...(away === undefined ? {} : { away: [away] }),
     }

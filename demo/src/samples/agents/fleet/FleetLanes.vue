@@ -12,7 +12,7 @@ import { runMarks } from '../marks'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import { plannedId, type FleetLane } from '../rules/fleet'
-import type { Planned } from '../rules/schedule'
+import { isTaken, type Planned } from '../rules/schedule'
 import { useStore } from '../store'
 import { rowsOf } from './rows'
 import type { Fleet } from './useFleet'
@@ -62,7 +62,10 @@ const move = (given: LaneMove): Promise<void> => {
   const { schedule, from } = byId.value.get(given.id)!
   return accepted(act('moveRun', { schedule: schedule.id, from, to: startOf(given) }))
 }
-const refuse = (given: LaneMove): string | undefined => (startOf(given) <= now() ? t('agents.refused.past') : undefined)
+const refuse = (given: LaneMove): string | undefined => {
+  const { schedule, from } = byId.value.get(given.id)!
+  return startOf(given) <= now() ? t('agents.refused.past') : isTaken(schedule, from, startOf(given)) ? t('agents.refused.occupied') : undefined
+}
 const actions = ({ id }: LaneItem): MenuItem[] => {
   const each: Planned | undefined = byId.value.get(id)
   return each === undefined ? [{ label: t('agents.fleet.run.open'), icon: 'arrow-right', run: () => { const to = linkTo('runs.detail', { id }); if (to) void router.push(to) } }] : planned.menu(each)

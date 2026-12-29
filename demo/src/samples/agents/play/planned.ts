@@ -3,9 +3,9 @@
 import { programmes } from '../data/programmes'
 import type { Cue, Id, Moment, PlanStep, Schedule, State } from '../model'
 import { endStep, finish, hear, log, nextStep, planTo, turn } from '../rules/runs'
-import { datesIn } from '../rules/schedule'
+import { nextRun } from '../rules/schedule'
 import { add, drop, get, nextId } from '../rules/tables'
-import { addDays, minute, second } from '../rules/time'
+import { minute, second } from '../rules/time'
 import { plan } from './plan'
 
 /** What somebody starts by hand is over while they look; one that the clock starts takes as long as it does. */
@@ -14,8 +14,7 @@ const byHandTakes = 40 * second
 /** The next run of a schedule after a moment, in the place of the one that stood in line. */
 export function planNext(state: State, id: Id, after: Moment): State {
   const free = drop(state, 'cues', (cue) => cue.kind === 'planned' && cue.given['schedule'] === id)
-  // A month and a week ahead: a rule by the month has its next date in it.
-  const next = datesIn(get(free, 'schedules', id), after + 1, addDays(after, 38)).find(({ skipped }) => !skipped)
+  const next = nextRun(get(free, 'schedules', id), after)
   return next === undefined ? free : plan(free, next.at, 'planned', null, { schedule: id })
 }
 

@@ -9,6 +9,8 @@ import type { Moment, State } from './model'
 import { advance } from './play/advance'
 import { costsOf } from './rules/costs'
 import { amountOf, deskOf } from './rules/desk'
+import { glanceOf } from './rules/fleet'
+import { nextRun } from './rules/schedule'
 import { get } from './rules/tables'
 import { compare, setupOf, suggestionFor, verdictOf } from './rules/tests'
 import { verdictKey } from './rules/verdict'
@@ -181,6 +183,40 @@ describe('the fleet', () => {
     expect(run(start, 'moveRun', { schedule: 'S-3', from: at, to: nov(24, '21:00') }).said).toBe('agents.said.movedOverlap')
     expect(get(run(start, 'moveRun', { schedule: 'S-3', from: at, to: nov(25, '13:00'), always: true }).state, 'schedules', 'S-3').rule).toEqual({ every: 'week', days: [3, 4], times: ['13:00'] })
     expect(refused(start, 'moveRun', { schedule: 'S-3', from: at, to: opening - 1 })).toMatchObject({ key: 'agents.refused.past' })
+  })
+  test('left out by the month, the rule goes on with the month after', () => {
+    const first = nov(1 + 30, '04:00')
+    const state = run(start, 'skipOnce', { schedule: 'S-7', at: first }).state
+    expect(state.cues.find(({ given }) => given['schedule'] === 'S-7')!.at).toBe(new Date(2027, 0, 1, 4).getTime())
+    expect(nextRun(get(state, 'schedules', 'S-7'), opening)!.at).toBe(new Date(2027, 0, 1, 4).getTime())
+  })
+  test('what has begun is no plan any more: it cannot be moved or left out', () => {
+    const at = nov(19, '15:10')
+    const begun = advance(start, at + 60 * second)
+    expect(refused(begun, 'moveRun', { schedule: 'S-4', from: at, to: nov(19, '17:00') }, at + 60 * second)).toMatchObject({ key: 'agents.refused.started' })
+    expect(refused(begun, 'skipOnce', { schedule: 'S-4', at }, at + 60 * second)).toMatchObject({ key: 'agents.refused.started' })
+  })
+  test('two runs of one rule are never put on one time, where one of them would be lost', () => {
+    expect(refused(start, 'moveRun', { schedule: 'S-4', from: nov(20, '06:20'), to: nov(20, '08:40') })).toMatchObject({ key: 'agents.refused.occupied', at: 'time' })
+  })
+  test('the pause counts what is planned as it stands, not as the rule says', () => {
+    const at = nov(19, '15:10')
+    const later = run(start, 'moveRun', { schedule: 'S-4', from: at, to: nov(21, '15:00') }).state
+    expect(effectOfPause(later, opening).planned).toBe(4)
+    expect(effectOfPause(run(start, 'pauseAgent', { agent: 'night', paused: true }).state, opening).planned).toBe(4)
+  })
+  test('the night is covered by the watch, not by what happens to run; what it leaves open is named', () => {
+    const [evening, morning] = [nov(19, '20:00'), nov(20, '06:00')]
+    expect(glanceOf(start, opening).tonight).toMatchObject({ agent: 'night', at: evening })
+    expect(glanceOf(start, opening).tonight?.gap).toBeUndefined()
+    const late = run(start, 'moveRun', { schedule: 'S-2', from: evening, to: nov(19, '22:00') }).state
+    expect(glanceOf(late, opening).tonight?.gap).toEqual({ from: evening, to: nov(19, '22:00') })
+    const early = run(start, 'moveRun', { schedule: 'S-2', from: evening, to: nov(19, '19:00') }).state
+    expect(glanceOf(early, opening).tonight?.gap).toEqual({ from: nov(20, '05:00'), to: morning })
+    // Another long run at three in the morning is no watch.
+    const nobody = run(start, 'skipOnce', { schedule: 'S-2', at: evening }).state
+    const long = { ...nobody, schedules: nobody.schedules.map((each) => (each.id === 'S-1' ? { ...each, minutes: 1400 } : each)) }
+    expect(glanceOf(run(long, 'moveRun', { schedule: 'S-1', from: nov(20, '09:30'), to: nov(19, '21:00') }).state, opening).tonight).toBeUndefined()
   })
   test('a run that is moved to in a moment begins then, once, unless it is moved on or left out', () => {
     const from = nov(19, '15:10')
