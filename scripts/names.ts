@@ -31,6 +31,15 @@ function inside(node: Tree): string[] {
 const named = new Set(['MemberExpression', 'OptionalMemberExpression'])
 const keyed = new Set(['ObjectProperty', 'ObjectMethod', 'ClassMethod', 'ClassProperty', 'TSPropertySignature', 'TSMethodSignature'])
 
+/** What a piece of code gives another value: `done` of `done.value += 1` and of `done = 1`. */
+export function written(node: unknown): string[] {
+  if (Array.isArray(node)) return node.flatMap(written)
+  if (!isTree(node)) return []
+  let at = node.type === 'AssignmentExpression' ? node['left'] : node.type === 'UpdateExpression' ? node['argument'] : undefined
+  while (isTree(at) && named.has(at.type)) at = at['object']
+  return [...(isTree(at) && at.type === 'Identifier' ? [String(at['name'])] : []), ...Object.entries(node).filter(([key]) => key !== 'loc').flatMap(([, value]) => written(value))]
+}
+
 export function taken(node: unknown, around: ReadonlySet<string> = new Set()): string[] {
   if (Array.isArray(node)) return node.flatMap(each => taken(each, around))
   if (!isTree(node)) return []

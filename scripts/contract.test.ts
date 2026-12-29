@@ -109,6 +109,13 @@ watch([other, due], () => {})
     expect(page.examples.length).toBeGreaterThan(2)
     for (const { script } of page.examples) for (const part of ["import { provideUndo } from '@/ui/undo'", '\nprovideUndo()']) expect(script).toContain(part)
   })
+  test('what changes something that is shown comes along with what it needs: the bar of the demo moves in the example', () => {
+    const { script } = contract('ProgressBar').examples[0]!
+    expect(script).toStartWith("import { onBeforeUnmount, onMounted, ref } from 'vue'\n")
+    for (const part of ['\nlet timer', '\nonMounted(() => { timer = setInterval(', '\nonBeforeUnmount(() => clearInterval(timer))']) expect(script).toContain(part)
+    // Not where it changes something of another section.
+    expect(readExamples(`<script setup lang="ts">\nimport { ref, watch } from 'vue'\nconst one = ref(1)\nconst two = ref(2)\nwatch(two, () => { two.value++ })\n</script>\n<template><section><h2>A</h2>{{ one }}</section></template>`, 'ui/A/A.demo.vue')[0]!.script).toBe("import { ref } from 'vue'\n\nconst one = ref(1)")
+  })
   test('each section comes with the script and the style it needs, and no more', () => {
     expect(source(first!)).toBe(`<script setup lang="ts">
 import { ref } from 'vue'
@@ -215,9 +222,10 @@ const read = (result: { rows: number }) => { const { rows: all } = result; retur
 
   test('every example of every demo compiles alone: no name of the demo is missing in it', () => {
     const problems = contracts.flatMap(({ name, examples }) => examples.flatMap(example => {
-      const { descriptor, errors } = parse(source(example), { filename: join(root, `${name}.vue`) })
+      // One without a script of its own may still name a component that nobody imports.
+      const { descriptor, errors } = parse(source(example.script === '' ? { ...example, script: ';' } : example), { filename: join(root, `${name}.vue`) })
       if (errors.length > 0) return [`${name}, "${example.title}": ${errors[0]!.message}`]
-      const { content } = descriptor.scriptSetup ? compileScript(descriptor, { id: 'x', inlineTemplate: true }) : { content: '' }
+      const { content } = compileScript(descriptor, { id: 'x', inlineTemplate: true })
       const missing = [...content.matchAll(/_ctx\.(\w+)|_resolveComponent\("(\w+)"\)/g)].map(([, name, component]) => name ?? component!)
       return missing.length > 0 ? [`${name}, "${example.title}" does not declare ${[...new Set(missing)].join(', ')}`] : []
     }))
