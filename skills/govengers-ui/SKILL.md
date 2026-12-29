@@ -5,7 +5,7 @@ description: Build or change the interface of a Vue 3 business application with 
 
 # govengers/ui
 
-Vue 3 and TypeScript source that is copied into a project and belongs to it from then on. No package, no Tailwind, no
+Source in TypeScript for Vue 3.5.44 or later that is copied into a project and belongs to it from then on. No package, no Tailwind, no
 component library beside it. How things look comes only from CSS custom properties `--ui-*`; a project keeps one look.
 
 **The project has `docs/ui/workbooks/` already:** read its `AGENTS.md` and follow the workbook it names for the task (`copy-piece`,

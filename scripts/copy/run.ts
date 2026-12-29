@@ -261,6 +261,7 @@ function nextSteps(outcome: Outcome): string[] {
   if (wanted[0] === 'look') return steps
   if (look && wanted[0] === `look-${look}` && !bare) {
     steps.push(`src/main.ts: import './ui/fonts/${look}.css' and, after it, './ui/presets/${look}.css' in place of the look that is there; AppShell takes layout="${items.at(-1)!.meta.fill?.['LAYOUT'] ?? 'bar'}"`)
+    if (project.has('DESIGN.md')) steps.push(`DESIGN.md: the look, what stands under it and the recipes that go with it, ${source.home}looks/${look}.md`)
     return steps
   }
   for (const item of items.filter(each => wanted.includes(each.name))) {

@@ -209,6 +209,14 @@ describe('copy', () => {
     }
   })
 
+  test('another look: what to change in the entry, the frame and the contract', async () => {
+    const { copy } = project()
+    await copy('start', 'ledger')
+    const { said } = await copy('look', 'slate')
+    expect(said).toContain("'./ui/presets/slate.css' in place of the look that is there; AppShell takes layout=\"bar\"")
+    expect(said).toContain('DESIGN.md: the look')
+  })
+
   test('.gitignore gets the lines it lacks, whatever stands in it', async () => {
     const { copy, read } = project({ '.gitignore': 'node_modules/\ncoverage\n' })
     await copy('start', 'slate')
