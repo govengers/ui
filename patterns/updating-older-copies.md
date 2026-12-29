@@ -29,8 +29,8 @@ A project that has the record goes the same way, without the tables.
 6. Tests, build, and the same three pages again, by day and by night: "What to look at", below.
 
 `src/pages/` is yours and stays as it is: a recipe is written once and then belongs to the project. In `vite.config.ts` older projects lack
-`build.cssTarget`: [The build](adding-to-an-app-that-exists.md) says why it is needed. What else a project was given at its start (lint, workbooks,
-skills) comes with `node copy.mjs start <look>`: files that differ lie beside yours as `.new`.
+`build.cssTarget`: [The build](adding-to-an-app-that-exists.md) says why it is needed. The lint script, the workbooks and the skills a project was
+given at its start stay as well: `node copy.mjs start <look>` in an empty folder writes today's, to take over by hand.
 
 ## Tokens that are gone
 
@@ -57,7 +57,7 @@ grep -rnE -- '--ui-(amber-[19]00|green-[19]00|red-(100|500|900)|danger-(hover|ac
 | `Popover/place.ts` | `place.ts`; every option of `place()` may be left out |
 | `blocks/StatusTile/` | `StatusTile/`, with other props (below) |
 | `blocks/FileUpload/fileUpload.ts` | `uploads.ts` and `useUploads.ts` beside it |
-| `AppShell/more.ts`, `blocks/AgentDock/composer.ts` and `follow.ts`, `blocks/Board/drag.ts`, `blocks/FacetFilter/FacetCascade.vue` | parts of their piece, which does without them |
+| `AppShell/more.ts`, `Table/Table.phone.css`, `blocks/AgentDock/composer.ts` and `follow.ts`, `blocks/Board/drag.ts`, `blocks/FacetFilter/FacetCascade.vue` | parts of their piece, which does without them |
 
 A deep import of a helper that is not named here (from `columns.ts`, `palette.ts`, `inbox.ts`, `searchTable.ts`, `stepper.ts`, `workflow.ts`, `job.ts`)
 fails in the type check if it is gone. The icon `sparkles` is gone, other former names still work.
@@ -96,9 +96,9 @@ file: the pieces no longer give the old ones all that stands between their brace
 - `Dialog` with `variant="danger"` has the role `alertdialog`. A test or an agent that looks for `dialog` no longer finds it.
 - `Select` shows its choice in a button of its own, with the `hint` of the option where your options have one. A test that finds "Cancel" by a part of the name may now find two: ask for the exact one.
 - `EmptyState` has no sign unless its `kind` or `icon` brings one; `kind` says why nothing is there, and without it a filter is to blame.
-- `Pagination` with one page says how many there are and nothing else.
+- `Pagination` with one page says how many there are, without arrows and page numbers.
 - `formatAge` writes the date from a week on.
-- The look `neutral` has letters of its own (`fonts/neutral.css`), a white page and more room at its sides. A header of your own that stands in line with a `Page` takes `var(--ui-page-p)` as its padding.
+- The look `neutral` has letters of its own (`fonts/neutral.css`), a white page and another room at its sides, which grows with the window. A header of your own that stands in line with a `Page` takes `var(--ui-page-p)` as its padding.
 
 ## What to look at
 

@@ -26,7 +26,8 @@ node copy.mjs ListPage --as invoice,invoices   # a whole page for your records
 ```
 
 It writes readable files into `src/`, never over one you have changed, and prints what is left to do: a route, a package, a call your server
-has to give. `--update` brings untouched copies in `src/` up to date later. A new project runs at once: its data lives in the browser until there is
+has to give. `--update` brings untouched copies in `src/` up to date later,
+also [those from before there was this command](patterns/updating-older-copies.md). A new project runs at once: its data lives in the browser until there is
 a server, and no page changes when a livewire server comes. A page you copy for your records waits for them, and the project does not compile
 before they are there: their fields and calls first, then its route.
 
