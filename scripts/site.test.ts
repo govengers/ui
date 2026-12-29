@@ -70,16 +70,24 @@ describe('the published files', () => {
     // What the command brings holds every file that the code under it names.
     const items = new Map(collection.cards.map(card => [card.name, card]))
     for (const card of collection.cards.filter(isPiece)) {
-      const [, names = card.name, code = ''] = /(?:`node copy\.mjs ([^`]+)`\.\n\n)?```vue\n([\s\S]*?)```/.exec(text(`${addressOf(card)}.md`)) ?? []
+      const page = text(`${addressOf(card)}.md`)
+      const [, code = ''] = /```vue\n([\s\S]*?)```/.exec(page) ?? []
+      const names = [...page.slice(0, page.indexOf('```vue')).matchAll(/It takes more pieces: `node copy\.mjs ([^`]+)`/g)].at(-1)?.[1] ?? card.name
       const brought = names.split(' ').flatMap(name => items.get(name)!.order).flatMap(name => items.get(name)!.files)
       const lacks = [...code.matchAll(/from '@\/((?:ui|pages)\/[^']+)'/g)].map(([, path]) => (path!.includes('.vue') ? path! : `${path!}.ts`)).filter(path => !brought.includes(path) && path !== 'ui/messages.ts')
       expect(lacks, card.name).toEqual([])
     }
   })
 
+  test('a usual call that is an excerpt says which names are the page\'s, and where the others come from', () => {
+    expect(text('ui/Menu.md')).toContain('An excerpt: `invoice`, `edit`, `states` and `askToVoid` are your page\'s, `t` is from `useI18n()`.\n\n```vue')
+    expect(text('ui/Chart.md')).toContain('`formatDate`, `formatDateTime` and `formatNumber` are from `@/ui/format`, `t` and `locale` are from `useI18n()`.\n\nIt takes more pieces: `node copy.mjs Chart Card format`.')
+    expect(text('ui/blocks/FileUpload.md')).not.toContain('An excerpt')
+  })
+
   test('a piece says where its data comes from: descriptors, only the types of the client, a server that signs in', () => {
     expect(text('ui/Button.md')).toContain('- Data: plain props.')
-    expect(text('ui/blocks/ConnectionBanner.md')).toContain('- Data: live, over the client in `src/api/`. "With livewire" below says what to hand over. Without a server: ')
+    expect(text('ui/blocks/ConnectionBanner.md')).toContain('- Data: live, over the client in `src/api/`. "With livewire" below says what to hand over. Not begun with `start`: first [the plugin](')
     expect(text('ui/blocks/RangePicker.md')).toContain('imports from `src/api/`, which has to be there: from the generator of govengers/livewire, or `node copy.mjs mock-server`')
     expect(text('ui/session.md')).toContain('It needs a server with govengers/auth.')
     expect(text('ui/submit.md')).not.toContain('- Data:')

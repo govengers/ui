@@ -3,6 +3,7 @@
 // demo that runs outside the demonstrator stands under it.
 
 import { posix } from 'node:path'
+import { compileTemplate } from 'vue/compiler-sfc'
 import { addressOf, home } from '../../demo/src/site/files/prompts'
 import { forProject, source, type Contract, type Example } from '../cards'
 import { besides, importsOf } from '../contract'
@@ -30,7 +31,7 @@ export function pieceMarkdown(collection: Collection, card: Contract): string {
     ...first.flatMap(section),
     // Without a call in it, what stands there is about copying.
     ...(isPiece(card) ? [copy(collection, card) + (card.usual && !card.usual.includes('```') ? `\n\n${card.usual}` : '')] : []),
-    ...(card.usual.includes('```') ? [`## The usual call\n\n${alsoFor(collection, card, card.usual)}${card.usual}`] : []),
+    ...(card.usual.includes('```') ? [`## The usual call\n\n${excerptOf(collection, card)}${alsoFor(collection, card, card.usual)}${card.usual}`] : []),
   ]
   const example = isPiece(card) ? exampleOf(card).map((part, index) => (index === 1 ? alsoFor(collection, card, part) + part : part)) : []
   const page = (parts: readonly string[]): string => `${published(collection, [...body, ...parts, ...rest.flatMap(section)].filter(Boolean).join('\n\n'), card.path, address)}\n`
@@ -67,7 +68,7 @@ function filesOf({ files }: Contract): string {
 function dataOf(collection: Collection, card: Contract): string[] {
   // Signing in is what the server in the browser cannot do.
   const without = card.order.includes('session') ? 'It needs a server with govengers/auth' : `Without a server: [Working without a backend](${home}patterns/working-without-a-backend.md)`
-  if (card.livewire) return [`- Data: live, over the client in \`src/api/\`. ${card.sections['With livewire'] ? '"With livewire" below says what to hand over' : card.tier === 'page' ? 'The command names the reads and calls it makes' : 'What to hand over stands with its props'}. ${without}.`]
+  if (card.livewire) return [`- Data: live, over the client in \`src/api/\`. ${card.sections['With livewire'] ? '"With livewire" below says what to hand over' : card.tier === 'page' ? 'The command names the reads and calls it makes' : card.props.length > 0 ? 'What to hand over stands with its props' : 'How stands below'}. Not begun with \`start\`: first [the plugin](${home}patterns/adding-to-an-app-that-exists.md). ${without}.`]
   if (needsClient(collection, card)) return [`- Data: its own props, but its code imports from \`src/api/\`, which has to be there: from the generator of govengers/livewire${card.order.includes('session') ? '' : ', or \`node copy.mjs mock-server\`'}. ${without}.`]
   return card.props.length > 0 ? ['- Data: plain props.'] : []
 }
@@ -76,9 +77,39 @@ function dataOf(collection: Collection, card: Contract): string[] {
 export const needsClient = (collection: Collection, card: Contract): boolean =>
   collection.cards.filter(({ name }) => card.order.includes(name)).some(({ files }) => files.some(file => importsOf(read(collection, file)).some(from => from.startsWith('@/api/'))))
 
+/** A usual call that is a template alone: the names in it that somebody who pastes it has to have, or it compiles to nothing that works. */
+function excerptOf(collection: Collection, { usual }: Contract): string {
+  const names = namesOf(usual)
+  const own = names.filter(name => !['t', 'locale'].includes(name) && !client.includes(name) && !moduleOf(collection, name))
+  const shared = [...new Set(names.flatMap(name => (client.includes(name) ? '@/api/api' : pathOf(moduleOf(collection, name)) ?? [])))]
+  const said = [
+    ...(own.length > 0 ? [`${listed(own)} ${own.length > 1 ? 'are' : 'is'} your page's`] : []),
+    ...shared.map(path => ({ path, each: names.filter(name => (client.includes(name) ? '@/api/api' : pathOf(moduleOf(collection, name))) === path) })).map(({ path, each }) => `${listed(each)} ${each.length > 1 ? 'are' : 'is'} from \`${path}\``),
+    ...(names.includes('t') ? [`\`t\`${names.includes('locale') ? ' and `locale` are' : ' is'} from \`useI18n()\``] : []),
+  ]
+  return said.length === 0 ? '' : `An excerpt: ${said.join(', ')}.\n\n`
+}
+
+/** What `@/api/api` gives. */
+const client = ['live', 'calls', 'uploads', 'downloads']
+/** The module of the collection that has a function of that name: `format` for `formatDate`. */
+const moduleOf = (collection: Collection, name: string): Contract | undefined =>
+  collection.cards.find(({ component, files }) => component === undefined && files.length > 0 && new RegExp(`export (?:async )?(?:function|const) ${name}\\b`).test(read(collection, files[0]!)))
+const pathOf = (card: Contract | undefined): string | undefined => card && `@/${card.files[0]!.replace(/\.ts$/, '')}`
+
+/** What a template without a script reads and does not say itself: `rows`, not the `row` of a `v-for`. */
+function namesOf(usual: string): string[] {
+  const [, template] = /```vue\n([\s\S]*?)```/.exec(usual) ?? []
+  if (template === undefined || template.includes('<script')) return []
+  const { code, errors } = compileTemplate({ source: template, id: 'excerpt', filename: 'excerpt.vue', compilerOptions: { prefixIdentifiers: true, expressionPlugins: ['typescript'] } })
+  return errors.length > 0 ? [] : [...new Set([...code.matchAll(/_ctx\.([a-zA-Z]\w*)/g)].map(([, name]) => name!))]
+}
+
+const listed = (names: readonly string[]): string => names.map(name => `\`${name}\``).join(', ').replace(/, (`[^`]+`)$/, ' and $1')
+
 /** The command for code that is made with more pieces than the copy brings; one that a card names itself is not said twice. */
 function alsoFor(collection: Collection, card: Contract, code: string): string {
-  const also = besides(card, code, collection.cards)
+  const also = [...new Set([...besides(card, code, collection.cards), ...namesOf(code).flatMap(name => moduleOf(collection, name)?.name ?? []).filter(name => !card.order.includes(name))])]
   return also.length === 0 ? '' : `It takes more pieces: \`node copy.mjs ${[card.name, ...also].join(' ')}\`.\n\n`
 }
 

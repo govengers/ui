@@ -127,7 +127,9 @@ export function orderOf(card: Card, cards: readonly Card[], seen: string[] = [])
 /** The pieces that code beside a piece imports, an example for one, and that a copy of the piece does not bring. */
 export function besides({ order }: Contract, code: string, contracts: readonly Contract[]): string[] {
   const paths = new Set(importsOf(code).filter(from => /^@\/(ui|pages)\//.test(from)).map(from => (/\.\w+$/.test(from) ? from.slice(2) : `${from.slice(2)}.ts`)))
-  return contracts.filter(({ name, files }) => !order.includes(name) && files.some(file => paths.has(file))).map(({ name }) => name).sort()
+  // An excerpt imports nothing: its tags say what it takes.
+  const tags = new Set([...code.matchAll(/<([A-Z]\w+)[\s/>]/g)].map(([, tag]) => tag!))
+  return contracts.filter(({ name, component, files }) => !order.includes(name) && (files.some(file => paths.has(file)) || (component !== undefined && tags.has(name)))).map(({ name }) => name).sort()
 }
 
 /** What a file imports, statically or on demand, styles included. A field called "from" in a template is no import. */
