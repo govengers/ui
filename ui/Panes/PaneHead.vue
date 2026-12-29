@@ -103,4 +103,5 @@ const press = (event: MouseEvent, go: () => void): void => { if (event.detail < 
   .ui-pane-head__lines { flex-basis: 5rem; }
   .ui-pane-head__title, .ui-pane-head__title[data-alone], .ui-pane-head__subtitle { display: block; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 }
+@media print { .ui-pane-head { position: static; height: auto; min-height: var(--ui-pane-head-h); } .ui-pane-head :is(.ui-pane-head__way, .ui-pane-head__actions) { display: none; } }
 </style>

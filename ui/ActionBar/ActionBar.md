@@ -113,3 +113,4 @@ with the focus goes (Discard, once there is nothing left to discard), the last B
   scrolls (the body of a `Dialog`, a pane) pads that box instead.
 - In a narrow place the actions share a row, and one in `danger` stands apart from them at its start.
 - The submit `Button` carries `type="submit"` and `data-action`; `ui-lint` checks the latter.
+- It is not printed. A sum that belongs on paper stands in the page.

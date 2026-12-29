@@ -176,4 +176,5 @@ onBeforeUnmount(() => {
 /* On a wide screen the Buttons of a narrow form are as wide as their words, too: across a column a quiet "Save" looks like one
    more field. */
 @media (min-width: 48.0625rem) { .ui-action-bar .ui-action-bar__actions > :deep(:last-child) { flex: none; } }
+@media print { .ui-action-bar { display: none; } }
 </style>

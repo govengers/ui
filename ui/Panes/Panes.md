@@ -171,4 +171,7 @@ Each pane is a region with its `label` and `data-pane`; those out of sight are `
 - A button that goes on to the next one ("Ready") needs a way back: `change` of [undo](../undo.md).
 - A button in a pane that leads to another page only navigates. Do not close the pane in the same press: the step
   back for it, 100 ms later, can call off a page that is slow to load.
+- On paper stand the panes that were on the screen, each as long as what is in it, the one beside `main` at most 36 % of the sheet wide.
+  Buttons of a PaneHead and the PaneFoot are left out. A page about one document prints that alone:
+  [PageViewer](../blocks/PageViewer/PageViewer.md) with `main`.
 - Panes in Panes: no.

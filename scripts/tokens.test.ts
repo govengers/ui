@@ -219,6 +219,13 @@ test('on paper the page is alone: the frame of the application and what is press
   const printed = (file: string): string => /@media print \{([\s\S]*?)\n?\}\s*(?:<\/style>|$)/.exec(readFileSync(join(root, 'ui', file), 'utf8'))?.[1] ?? ''
   expect(printed('AppShell/AppShell.css')).toContain('.ui-app-shell[data-layout][data-size] > :not(.ui-app-shell__body) { display: none; }')
   expect(printed('PageHeader/PageHeader.vue')).toMatch(/\.ui-page-header__up, .*\.ui-page-actions.* \{ display: none; \}/)
+  for (const file of ['ActionBar/ActionBar.vue', 'Panes/PaneFoot.vue', 'Panes/PaneRule.vue', 'FilterBar/FilterBar.vue']) expect(readFileSync(join(root, 'ui', file), 'utf8'), file).toMatch(/@media print \{[^}]*\{ display: none; \}/)
+})
+
+test('on paper panes end with what stands in them, not with the screen', () => {
+  const printed = readFileSync(join(root, 'ui', 'Panes', 'Panes.css'), 'utf8').split('@media print')[1]!
+  expect(printed).toContain('position: static; height: auto; overflow: visible;')
+  expect(printed).toMatch(/\.ui-panes \{ grid-template-columns: min\(var\(--_list\), \d+%\) minmax\(0, 1fr\) min\(var\(--_side\), \d+%\); \}/)
 })
 
 test('on paper a row is whole, and the body of a Card with its title beside it grows by the one that goes to the next sheet', () => {

@@ -75,7 +75,7 @@ onMounted(() => setTimeout(() => { seen = true }))
 .ui-page[data-arrives]:has([data-covers]) { animation-duration: 0s; }
 
 /* On paper the sheet has a margin of its own. */
-@media print { .ui-page[data-width] { max-width: none; padding: 0; } }
+@media print { .ui-page[data-width] { max-width: none; height: auto; padding: 0; overflow: visible; } }
 </style>
 
 <style src="./panes.css"></style>

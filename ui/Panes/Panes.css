@@ -109,4 +109,18 @@
 /* Large text on a phone: its head goes with it. */
 @container ui-pane (width < 14rem) { .ui-panes :deep(.ui-pane__inner) { --ui-sticky-top: 0px; } }
 
+/* On paper each pane that is on the screen is as long as what stands in it; on a phone that is the one people read. */
+@media print {
+  .ui-panes, :is(.ui-panes, #_)[data-covers] { position: static; height: auto; overflow: visible; }
+  /* The page has no margin of its own there. */
+  :global(.ui-page[data-width="fill"] > .ui-panes.ui-panes) { margin-inline: 0; margin-block-end: 0; }
+  :global(.ui-page[data-width="fill"] > .ui-panes.ui-panes:first-child) { margin-block-start: 0; }
+  /* The widths are those of the screen: on a sheet they would leave nothing to what is open. */
+  .ui-panes { grid-template-columns: min(var(--_list), 36%) minmax(0, 1fr) min(var(--_side), 36%); }
+  .ui-panes[data-room="narrow"], .ui-panes[data-covers] { display: block; }
+  .ui-panes > :deep(.ui-pane.ui-pane) { position: static; overflow: visible; translate: none; box-shadow: none; }
+  .ui-panes > :deep(.ui-pane:is([data-place="before"], [data-place="after"], [data-place="away"])) { display: none; }
+  .ui-panes > :deep(.ui-pane.ui-pane > .ui-pane__inner) { height: auto; min-height: 0; }
+}
+
 @media (forced-colors: active) { .ui-panes > :deep(.ui-pane[data-place="over"]) { outline: 2px solid CanvasText; } }

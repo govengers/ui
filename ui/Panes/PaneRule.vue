@@ -116,4 +116,5 @@ function key(event: KeyboardEvent): void {
   .ui-pane-rule::before { inset-block: var(--ui-space-3); inset-inline-start: calc(50% - var(--ui-space-1) / 2); width: var(--ui-space-1); border: 0; border-radius: var(--ui-radius-pill); background: var(--ui-border-strong); opacity: 1; }
   .ui-pane-rule:is(:focus-visible, [data-dragging])::before { background: var(--ui-focus); }
 }
+@media print { .ui-pane-rule { display: none; } }
 </style>
