@@ -20,10 +20,14 @@ The built files.
    disabled, the longest text; of these the ones the piece has. A block runs over `demo/src/fake/api.ts`. The page takes the first section that imports only what a project
    gets (pieces, modules, `@/api/`, a picture), shows no preview (`inline`) and has at most 4500 characters with its script and style; where all are longer, the shortest.
    `## Example` on the card goes before them. So let the first one be like that;
-   above it stands the command for the pieces it takes besides. `demo/dist/ui/<Name>.md` (`ui/blocks/`, `pages/`) shows what was taken after `bun run build`: a page over 16 KB loses its example.
+   above it stands the command for the pieces it takes besides. `demo/dist/ui/<Name>.md` (`ui/blocks/`, `pages/`) shows what was taken after `bun run build`: a page over 18 KB loses its example.
+   The first section is the piece's picture in the gallery and its stage, too: one realistic use, the piece at its best. The stage opens what lies behind its first button and
+   gives the controls to the component in it with the most props. Three lists in `scripts/pieces/data.ts` hold what no script can tell: `known`, wide without
+   `container-type` in its CSS; `always`, acts on the whole document as it starts (a tour, a layer over the page); `still`, props the first section cannot answer.
 4. A recipe also has `## When copying`: what is still a customer's after `copy --as` has renamed it, file by file. Its descriptor import carries the line
    `// In a project: import ... from '@/api/api'` above it.
-5. A pattern: one task from beginning to end, 6 KB at most, with a `ts` or `vue` block somebody can paste. A knowledge note as the README of its folder says.
+5. A pattern: one task from beginning to end, 6 KB at most, with a `ts` or `vue` block somebody can paste. Its place in the list of guides stands in
+   `demo/src/site/guides/situations.ts`. A knowledge note as the README of its folder says.
 
 ## Output
 ```

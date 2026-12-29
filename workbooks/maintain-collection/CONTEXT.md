@@ -2,7 +2,7 @@
 
 Add or change a piece, a recipe, a token, a look, a text, an icon, a pattern or a knowledge note in this repository. Every piece has a
 card, a demo, tests for what a person meets, and pictures somebody looked at. `INDEX.md`, the site, the published files and the copy command
-are made from the card and the code: nothing else has to be told about a new piece.
+are made from the card and the code; what these cannot say stands in three short lists, stage 03.
 
 ## Load
 
