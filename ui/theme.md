@@ -3,7 +3,7 @@ name: theme
 tier: primitive
 group: Modules
 line: Light, dark or the system's theme, density and motion, chosen by a person and remembered
-intent: [dark mode, theme toggle, color scheme, light mode, density, compact mode, reduce motion, appearance settings, display preferences]
+intent: [dark mode, theme switcher, theme toggle, color scheme, light mode, density, compact mode, reduce motion, appearance settings, display preferences]
 uses: [media]
 livewire: false
 status: ready

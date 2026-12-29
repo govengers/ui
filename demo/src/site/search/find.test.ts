@@ -9,6 +9,8 @@ describe('the search finds a piece by what people call it', () => {
   test.each([
     ['side panel', 'Sheet'], ['kanban', 'Board'], ['modal', 'Dialog'], ['kebab', 'Menu'], ['kpi', 'StatusTile'], ['date range', 'RangePicker'], ['sso', 'LoginForm'], ['dropdown', 'Select'],
     ['toggle', 'Switch'], ['autocomplete', 'Combobox'], ['wizard', 'Stepper'], ['snackbar', 'Toast'], ['data grid', 'Table'], ['chatbot', 'AgentDock'], ['cmd k', 'CommandPalette'], ['but', 'Button'],
+    ['row expansion', 'Table'], ['grouping', 'Table'], ['cell editing', 'Table'], ['pinned column', 'Table'], ['column resize', 'Table'], ['sorting', 'Table'],
+    ['collapse', 'Disclosure'], ['command menu', 'CommandPalette'], ['theme switcher', 'theme'],
   ])('%s', (wish, name) => expect(top(wish)).toContain(name))
 
   test('a name comes before a word for something else, and says no word', () => {

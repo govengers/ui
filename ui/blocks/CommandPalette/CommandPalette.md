@@ -3,7 +3,7 @@ name: CommandPalette
 tier: block
 group: Frame
 line: One field behind Cmd or Ctrl and K that finds records, places and commands by name
-intent: [quick search, global search, ctrl k, jump to, command palette, cmd k, spotlight search, quick actions, run a command, recent items]
+intent: [quick search, global search, ctrl k, jump to, command palette, command menu, cmd k, spotlight search, quick actions, run a command, recent items]
 uses: [Button, EmptyState, Icon, Kbd, agent, focus, listbox, modal, shortcuts]
 livewire: true
 status: ready

@@ -3,7 +3,7 @@ name: Disclosure
 tier: primitive
 group: Surfaces
 line: A row, or a small line in a text, that opens what belongs to it
-intent: [accordion, collapsible, details, expander, show more, advanced options, faq, disclosure]
+intent: [accordion, collapse, collapsible, details, expander, show more, advanced options, faq, disclosure]
 uses: [Icon]
 livewire: false
 status: ready

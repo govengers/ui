@@ -16,7 +16,7 @@ export const notHere: readonly Missing[] = [
   { words: ['color picker', 'colour picker'], use: 'the native `<input type="color">`' },
   { words: ['rating', 'stars'], use: '`RadioGroup`' },
   { words: ['wysiwyg editor'], use: '`Markdown`, with toolbar and preview' },
-  { words: ['infinite scroll', 'virtual list'], use: '`Pagination`, with `cursor` for long lists' },
+  { words: ['infinite scroll', 'virtual list', 'virtual scroll'], use: '`Pagination`, with `cursor` for long lists' },
   { words: ['carousel', 'slideshow'], use: '`Card`s in a grid with `Pagination`, nothing hidden' },
   { words: ['calendar view'], use: 'a `Table` with start and end' },
   { words: ['divider', 'separator'], use: 'space first, else a border in `--ui-border`' },
