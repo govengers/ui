@@ -40,13 +40,11 @@ const draftOf = (id: string): string => begun().get(id) ?? ''
 const keep = (id: string, said: string): void => void begun().set(id, said)
 const text = ref(draftOf(props.seen))
 watch(text, said => keep(props.seen, said), { flush: 'sync' })
-/** What went out goes, what was written after it stays. */
+/** What was written on while it went out stays. */
 function sent(id: string, said: string): void {
-  const now = draftOf(id)
-  if (!now.startsWith(said)) return
-  const rest = now.slice(said.length).trimStart()
-  keep(id, rest)
-  if (id === props.seen) text.value = rest
+  if (draftOf(id) !== said) return
+  keep(id, '')
+  if (id === props.seen) text.value = ''
 }
 /** The note that went out without an answer: sent once more it has the same key, and stands there once. */
 let unanswered: { about: string; key: string } | undefined

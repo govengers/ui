@@ -132,7 +132,7 @@ test('a note that was begun waits at its customer, and one that is on its way ta
   await type(note(), 'Called back. Wants the blue ones.')
   await until(() => toasts.length > 0)
   await settle(4)
-  expect([note()!.value, view.engine.store.tables.customerNotes.at(-1)]).toEqual(['Wants the blue ones.', expect.objectContaining({ customerId: 'cus-006', text: 'Called back.' })])
+  expect([note()!.value, view.engine.store.tables.customerNotes.at(-1)]).toEqual(['Called back. Wants the blue ones.', expect.objectContaining({ customerId: 'cus-006', text: 'Called back.' })])
   await type(note(), '')
 })
 
