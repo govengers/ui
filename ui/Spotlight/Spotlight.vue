@@ -197,7 +197,7 @@ function listen(on: boolean): void {
  */
 function isUnseen({ key, target }: KeyboardEvent): boolean {
   if ((key !== 'Enter' && key !== ' ') || !wanted.value || !ready.value || props.acting || !(target instanceof HTMLElement)) return false
-  return controlsIn(target)[0] === target && !target.matches('input, select, textarea, [contenteditable]') && !stage.element()?.contains(target)
+  return controlsIn(target)[0] === target && !target.matches('input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"]), select, textarea, [contenteditable]') && !stage.element()?.contains(target)
 }
 
 function onPointerdown(): void {

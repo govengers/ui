@@ -274,6 +274,22 @@ test('after a press of the pointer the first Enter is not for the row the page w
   end()
 })
 
+// The box of a row was ticked by a press, the card asked for something else, and Space took the tick off again.
+test('a box to tick is no field one is typing in: the first Space goes to the card, in a text it is a letter', async () => {
+  for (const [held, taken] of [['box', true], ['text', false]] as const) {
+    const { more, by, end } = stage('<input id="box" type="checkbox"><input id="text" type="text"><button id="save" type="button">Save</button>', { target: target('box'), step: 1 })
+    await wait(30)
+    by(held).dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    by(held).focus()
+    more.value = { target: target('save'), step: 2, canNext: true }
+    await wait(30)
+    const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+    by(held).dispatchEvent(space)
+    expect([held, space.defaultPrevented, document.activeElement]).toEqual([held, taken, taken ? bubble()!.querySelector('[data-variant="primary"]') : by('text')])
+    end()
+  }
+})
+
 test('a place to read from is none to go on at: the card takes the focus from a new page and from a receipt, not from a control', async () => {
   for (const [held, taken] of [['main', true], ['receipt', true], ['other', false]] as const) {
     const { more, by, end } = stage('<main id="main" tabindex="-1"><button id="save" type="button">Save</button><button id="other" type="button">Other</button><div id="receipt" tabindex="-1">Filed</div></main>', { target: target('save'), step: 1 })
