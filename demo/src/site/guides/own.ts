@@ -22,6 +22,8 @@ const candidates = [
   '--ui-chrome', '--ui-nav', '--ui-nav-hover', '--ui-nav-current', '--ui-nav-line', '--ui-nav-focus', '--ui-nav-count',
   '--ui-focus', '--ui-chart', '--ui-chart-1', '--ui-table-head', '--ui-header-ground', '--ui-link', '--ui-link-hover',
 ]
+/** A tint of it, in a look whose accent is black: what is chosen there is a paler yellow, and goes along. */
+const tints = ['--ui-selected', '--ui-on-accent-soft']
 /** The text of a ground that may change with it. */
 const textOf: Record<string, string> = { '--ui-nav-current': '--ui-on-nav-current', '--ui-nav-count': '--ui-on-nav-count' }
 
@@ -37,7 +39,9 @@ function buttonHue(tokens: Map<string, string>): number | undefined {
 /** The one colour a person would name: the look's primary Button when it has a hue the accent has not, else the accent. */
 export function leadingOf(tokens: Map<string, string>): '--ui-primary' | '--ui-accent' {
   const hue = buttonHue(tokens)
-  return hue !== undefined && hueDistance(hue, hexToOklch(hexOf(tokens, '--ui-accent', 'light')).h) > 25 ? '--ui-primary' : '--ui-accent'
+  const accent = hexToOklch(hexOf(tokens, '--ui-accent', 'light'))
+  // Black has a hue as well, the 90 degrees of a yellow, and nobody sees it.
+  return hue !== undefined && (accent.c < 0.05 || hueDistance(hue, accent.h) > 25) ? '--ui-primary' : '--ui-accent'
 }
 /** Its Buttons are ink, whatever the accent is. */
 export const inkButtons = (tokens: Map<string, string>): boolean => (tokens.get('--ui-primary') ?? '').includes('#') && buttonHue(tokens) === undefined
@@ -92,7 +96,7 @@ function recolour(tokens: Map<string, string>, colour: string): Map<string, Both
       set('--ui-primary-hover', scheme, away(colour, on, 0.05))
       set('--ui-primary-active', scheme, away(colour, on, 0.1))
     }
-    for (const name of candidates) {
+    for (const name of leading === '--ui-primary' ? [...candidates, ...tints] : candidates) {
       const raw = tokens.get(name) ?? ''
       // What names another token follows it by itself.
       if (!raw.includes('#') && !raw.includes('--ui-blue')) continue

@@ -30,6 +30,13 @@ describe('make it yours', () => {
     expect(hueDistance(hexToOklch(hexOf(now, '--ui-link', 'light')).h, hexToOklch('#0057b8').h)).toBeLessThan(5)
     expect(own.has('--ui-accent')).toBe(false)
   })
+  test('beside a black accent the colour of the Buttons leads: the yellow of signal, and a chosen row is a tint of it', () => {
+    const { css } = looks.find(({ look }) => look === 'signal')!
+    expect(hexOf(readTokens(css), leadingOf(readTokens(css)), 'light')).toBe('#ffcc00')
+    const now = readTokens(`${css}\n${block(ownTokens(readTokens(css), { colour: '#0057b8' }))}`)
+    expect([hexOf(now, '--ui-nav-current', 'light'), hexOf(now, '--ui-accent', 'light')]).toEqual(['#0057b8', '#141414'])
+    for (const scheme of ['light', 'dark'] as const) expect(hueDistance(hexToOklch(hexOf(now, '--ui-selected', scheme)).h, hexToOklch('#0057b8').h), scheme).toBeLessThan(5)
+  })
   test('what is offered in place of a faint colour passes every pair itself', () => {
     // Ledger with #55aaaa: the first colour that can be read as a link was still too faint in a table.
     const { css } = looks.find(({ look }) => look === 'ledger')!
