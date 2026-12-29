@@ -31,7 +31,7 @@ describe('the Fleet', () => {
     const { root } = await open()
     expect(facts(root)).toEqual({
       Stuck: 'Freight checker, since 08:46', Tonight: 'Night watch, 20:00 to 06:00', 'Next by itself': '15:10, Freight checker',
-      'Booking system overlap': '24 Nov, 02:00, Site mechanic and Night watch',
+      'Booking system overlap': '24 Nov, 02:00, Site mechanic and Night watch, and 1 more',
     })
     // The link leads to what lets it go on, not to whatever is first on the Desk.
     expect(root.querySelector('.ui-page-header__fact a')?.getAttribute('href')).toBe('/?item=A-321')

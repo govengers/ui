@@ -20,14 +20,15 @@ export function useFacts({ now }: Fleet, loading: Readonly<Ref<boolean>>, wide: 
   const agent = (planned: Planned): string => get(state.value, 'agents', planned.agent).name
 
   return computed(() => {
-    const { stuck, next, tonight, clash } = glanceOf(state.value, now.value.getTime())
+    const { stuck, next, tonight, clashes } = glanceOf(state.value, now.value.getTime())
     const [held] = stuck
+    const [clash] = clashes
     const rests = state.value.fleet[0]!.paused !== null
     const values = {
       stuck: held === undefined ? t('agents.fleet.glance.nobody') : t(stuck.length > 1 ? 'agents.fleet.glance.stuckMore' : 'agents.fleet.glance.stuckValue', { agent: get(state.value, 'agents', held.run.agent).name, time: when(held.run.since), n: stuck.length - 1 }),
       next: rests ? t('agents.fleet.glance.rests') : next === undefined ? t('agents.fleet.glance.none') : t('agents.fleet.glance.nextValue', { time: when(next.at), agent: agent(next) }),
       tonight: tonight === undefined ? t('agents.fleet.glance.uncovered') : tonight.gap !== undefined ? t('agents.fleet.glance.tonightGap', { from: time(tonight.gap.from), to: time(tonight.gap.to) }) : t('agents.fleet.glance.tonightValue', { agent: agent(tonight), from: time(tonight.watched.from), to: time(tonight.watched.to) }),
-      clash: clash === undefined ? t('agents.fleet.glance.clear') : t('agents.fleet.glance.clashValue', { time: when(clash.run.at), agent: agent(clash.run), other: agent(clash.other) }),
+      clash: clash === undefined ? t('agents.fleet.glance.clear') : t(clashes.length > 1 ? 'agents.fleet.glance.clashMore' : 'agents.fleet.glance.clashValue', { time: when(clash.run.at), agent: agent(clash.run), other: agent(clash.other), n: clashes.length - 1 }),
     }
     const go = (planned: Planned | undefined, run?: string) => (planned === undefined ? undefined : linkTo('fleet', {}, { day: dayOf(new Date(planned.at)), item: run ?? plannedId(planned) }))
     // One fact leads: what cannot go on without a person, and a night nobody watches.

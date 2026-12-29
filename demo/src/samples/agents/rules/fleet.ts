@@ -50,7 +50,8 @@ export interface Glance {
   next: Planned | undefined
   /** Who watches over the coming night, from when to when somebody does, and the longest time in it when nobody does. */
   tonight: Watch | undefined
-  clash: Clash | undefined
+  /** Two at one time on the booking system, the next ones first. */
+  clashes: Clash[]
 }
 interface Span { from: Moment; to: Moment }
 type Watching = Planned & { /** It is at work already. */ run?: Id }
@@ -85,7 +86,7 @@ export function glanceOf(state: State, now: Moment): Glance {
   }) : []
   return {
     stuck: state.runs.filter((run) => run.state === 'stuck').map((run) => ({ run, request: state.requests.filter((request) => request.run === run.id && isPending(request)).sort(byDue)[0] })),
-    next: ahead[0], tonight: watchOf([...underWay, ...ahead], night), clash: clashesOf(state, now)[0],
+    next: ahead[0], tonight: watchOf([...underWay, ...ahead], night), clashes: clashesOf(state, now),
   }
 }
 

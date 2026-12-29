@@ -7,7 +7,7 @@ export const fleet = {
     glance: {
       stuck: 'Stuck', stuckValue: '{agent}, since {time}', stuckMore: '{agent}, since {time}, and {n} more', nobody: 'Nothing', rests: 'Nothing, the fleet is paused', next: 'Next by itself', nextValue: '{time}, {agent}', none: 'Nothing planned',
       tonight: 'Tonight', tonightValue: '{agent}, {from} to {to}', uncovered: 'No night watch', tonightGap: 'Nobody watches from {from} to {to}',
-      clash: 'Booking system overlap', clashValue: '{time}, {agent} and {other}', clear: 'Not in the next 7 days',
+      clash: 'Booking system overlap', clashValue: '{time}, {agent} and {other}', clashMore: '{time}, {agent} and {other}, and {n} more', clear: 'Not in the next 7 days',
     },
     columns: { runs: 'Runs', month: 'Cost in {month}' }, until: 'until {time}',
     pausedBy: 'Paused by {name}, {date}', pausedAll: 'Paused since {time}',
@@ -35,7 +35,7 @@ export const fleet = {
     glance: {
       stuck: 'Steckt fest', stuckValue: '{agent}, seit {time}', stuckMore: '{agent}, seit {time}, und {n} weitere', nobody: 'Nichts', rests: 'Nichts, alle Agenten pausieren', next: 'Als Nächstes von selbst', nextValue: '{time}, {agent}', none: 'Nichts geplant',
       tonight: 'Heute Nacht', tonightValue: '{agent}, {from} bis {to}', uncovered: 'Keine Nachtwache', tonightGap: 'Von {from} bis {to} wacht niemand',
-      clash: 'Zwei im Buchungssystem', clashValue: '{time}, {agent} und {other}', clear: 'Nicht in den nächsten 7 Tagen',
+      clash: 'Zwei im Buchungssystem', clashValue: '{time}, {agent} und {other}', clashMore: '{time}, {agent} und {other}, und {n} weitere', clear: 'Nicht in den nächsten 7 Tagen',
     },
     columns: { runs: 'Läufe', month: 'Kosten im {month}' }, until: 'bis {time}',
     pausedBy: 'Pausiert von {name}, {date}', pausedAll: 'Pausiert seit {time}',
