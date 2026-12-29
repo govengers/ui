@@ -280,9 +280,11 @@ describe('the tests', () => {
     await press(act())
     await wait(5)
     await press(act())
+    // The clock stands while the page is drawn: on a slow machine more cases would come back meanwhile.
+    context.clock.pause()
     await wait(0.35)
     await press(root.querySelector('.ui-page-header [data-action="stopTest"]'))
-    // The clock runs on while the page is drawn: one or two more may have come back.
+    context.clock.resume()
     const came = /^Stopped after (\d) of 40 cases\.$/.exec(text(root.querySelector('.verdict h2')))?.[1]
     expect(text(root.querySelector('.cases'))).toBe(`The ${came} cases it had come to are right.`)
     await router.push('/tests')
@@ -298,9 +300,11 @@ describe('the tests', () => {
   test('the first test stopped, a case that is still wrong opens as it was known before', async () => {
     const { root, router, context } = await open('/tests/refund-cases')
     await press(root.querySelector('.ui-page-header [data-action="runTest"]'))
+    context.clock.pause()
     context.clock.set(context.clock.now() + 350)
     await settle(8)
     await press(root.querySelector('.ui-page-header [data-action="stopTest"]'))
+    context.clock.resume()
     await router.push('/tests')
     await settle(8)
     await press(all(root, '.wrong .ui-table__row a').find((each) => text(each).includes('Two sailings cancelled')))

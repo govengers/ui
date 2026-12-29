@@ -1,6 +1,7 @@
 // Nothing gets lost on the way: what is read stays read, what is begun is there again, and nothing goes
 // where nobody meant it to go.
 import { describe, expect, test } from 'bun:test'
+import { wait } from '../../../../../scripts/test/mount'
 import { receive } from '../commands/receive'
 import { finishItem, snoozeItem } from '../commands/triage'
 import { latency } from '../server'
@@ -15,18 +16,18 @@ const field = (pane: ParentNode): HTMLInputElement => pane.querySelector<HTMLInp
 /** The line above the first new message. */
 const line = (pane: ParentNode): string => said(pane.querySelector('.ui-messages__news span'))
 const pause = (ms = 4): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, ms))
-/** A file is picked, and the server takes its time with it. */
+/** A file is picked, and the server takes its time with it: longer than a loaded machine needs to get to `uploaded`. */
 async function attach(pane: ParentNode): Promise<void> {
-  latency.normal = 200
+  latency.normal = 1200
   const input = pane.querySelector<HTMLInputElement>('input[type="file"]')!
   Object.defineProperty(input, 'files', { configurable: true, value: [new File([new Uint8Array(1_200_000)], 'ramp-2.pdf', { type: 'application/pdf' })] })
   input.dispatchEvent(new Event('change', { bubbles: true }))
   await answered()
 }
+/** What was under way before has arrived, and what goes out from now on arrives at once. */
 async function uploaded(): Promise<void> {
-  await pause(220)
   latency.normal = 0
-  await pause(220)
+  await wait(1260)
   await answered()
 }
 const sent = (text: string) => Object.values(state.messages).find((message) => message.text === text)
@@ -163,7 +164,7 @@ describe('Send and done', () => {
   test('leaves a question that came in meanwhile waiting', async () => {
     const { root } = await open('/catch-up?open=seun')
     await type(field(main(root)), 'No.')
-    latency.normal = 200
+    latency.normal = 1200
     await sendAndFinish(main(root))
     receive({ in: 'seun', from: 'seun', text: 'And Thursday, 16:00 for the press: is that possible?' })
     await uploaded()
