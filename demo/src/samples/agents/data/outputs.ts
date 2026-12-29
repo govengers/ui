@@ -25,7 +25,8 @@ export const voucherTests: string[] = pairs(['pays with', 'counts the rest of', 
 
 export interface OutputLine { text: string; result?: 'passed' | 'failed' }
 export const passed = (tests: readonly string[], count = tests.length): OutputLine[] => tests.slice(0, count).map((text) => ({ text, result: 'passed' }))
-export const failing = (tests: readonly string[], at: number): OutputLine[] => tests.slice(0, at).map((text, index) => ({ text, result: index === at - 1 ? 'failed' : 'passed' }))
+/** Up to the one that failed, and under it why, and where it stands. */
+export const failing = (tests: readonly string[], at: number, why: readonly string[] = []): OutputLine[] => [...tests.slice(0, at).map((text, index): OutputLine => ({ text, result: index === at - 1 ? 'failed' : 'passed' })), ...why.map((text) => ({ text: `    ${text}` }))]
 
 const names: Record<keyof Party, [string, string]> = { adults: ['adult', 'adults'], children: ['child', 'children'], cars: ['car', 'cars'], vans: ['van', 'vans'], bicycles: ['bicycle', 'bicycles'], dogs: ['dog', 'dogs'] }
 export const partyOf = ({ party }: RefundLine): string => (Object.keys(names) as (keyof Party)[]).flatMap((key) => (party[key] ? [`${party[key]} ${names[key][party[key] === 1 ? 0 : 1]}`] : [])).join(', ')

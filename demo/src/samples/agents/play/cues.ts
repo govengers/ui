@@ -240,7 +240,7 @@ function bankRefuses(state: State, { id, run }: Request, line: RefundLine, lines
 }
 
 function testFails(state: State, at: Moment): State {
-  const failed = endStep(state, 'R-2419', at, { state: 'failed', kind: 'error', done: 'Ran the checkout tests', back: '1 of 218 failed: "refund of a partly paid order". 8.3 refuses to pay back more than was paid.' })
+  const failed = endStep(state, 'R-2419', at, { state: 'failed', kind: 'error', done: 'Ran the checkout tests', back: '"refund of a partly paid order": 8.3 refuses to pay back more than was paid.' })
   const changing = nextStep(failed, 'R-2419', { at, seconds: null, cents: 21, doing: 'Changing refund.ts', done: 'Changed refund.ts' })
   return plan(turn(changing, 'R-2419', 'working', 'One test failed, changing refund.ts', at), at + 6 * second, 'testAgain', 'R-2419')
 }

@@ -6,7 +6,7 @@ import { secondsOf, type TraceRow } from '../rules/trace'
 
 export const orders = ['time', 'longest', 'dearest'] as const
 export type Order = (typeof orders)[number]
-export interface TraceWords { took(seconds: number): string; cost(cents: number): string; times(n: number): string; nth(n: number, of: number): string }
+export interface TraceWords { /** Where a run was stopped in the middle of a step. */ stopped: string; took(seconds: number): string; cost(cents: number): string; times(n: number): string; nth(n: number, of: number): string }
 
 const states: Record<Step['state'], LaneState> = { running: 'running', done: 'done', failed: 'failed', stopped: 'skipped' }
 /** A step stands in the row of its kind and, unfolded, in one of its own: two bars, two ids. */
@@ -20,9 +20,12 @@ const weight: Record<Order, (row: { at: Moment; seconds: number; cents: number }
 /** What has not ended is named by what it is doing. */
 const nameOf = (step: Step): string => (step.state === 'running' ? step.doing : step.done)
 
-/** `goesOn`: the run is at work. In one that was stopped the last step was interrupted, and nothing runs. */
+/** `goesOn`: the run is at work. In one that was stopped the last step was interrupted: it neither runs nor is it done. */
 export function rowsOf(kinds: readonly TraceRow[], order: Order, now: Moment, goesOn: boolean, words: TraceWords): LaneRow[] {
-  const bar = (step: Step, id: Id, label = nameOf(step)): LaneBar => ({ id, label, text: '', start: step.at, end: step.at + Math.max(0.2, secondsOf(step, now)) * 1000, state: step.state === 'running' && !goesOn ? 'done' : states[step.state], note: step.back })
+  const bar = (step: Step, id: Id, label = nameOf(step)): LaneBar => {
+    const isCut = step.state === 'running' && !goesOn
+    return { id, label, text: '', start: step.at, end: step.at + Math.max(0.2, secondsOf(step, now)) * 1000, state: isCut ? states.stopped : states[step.state], note: isCut ? words.stopped : step.back }
+  }
   return [...kinds].sort((left, right) => weight[order](left) - weight[order](right) || left.at - right.at).flatMap((kind): LaneRow[] => {
     const values = { time: words.took(kind.seconds), cost: words.cost(kind.cents) }
     if (kind.steps.length === 1) return [{ id: kind.id, label: nameOf(kind.steps[0]!), values, bars: [bar(kind.steps[0]!, inKind(kind.id))] }]

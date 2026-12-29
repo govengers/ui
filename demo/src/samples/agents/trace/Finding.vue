@@ -16,7 +16,7 @@ import LimitDialog from './LimitDialog.vue'
 const props = defineProps<{ run: Run; kinds: readonly TraceRow[]; steps: readonly Step[]; until: Moment; loading: boolean }>()
 const { t, locale } = useI18n()
 const { state } = useStore()
-const { euro, took } = useWords()
+const { euro, time, took } = useWords()
 const agent = computed(() => get(state.value, 'agents', props.run.agent))
 const finding = computed(() => findingOf(props.run, props.kinds))
 const total = computed(() => took((props.until - props.run.startedAt) / 1000))
@@ -25,11 +25,14 @@ const named = (name: string): string => (locale.value.startsWith('en') ? goingOn
 const text = computed(() => {
   const found = finding.value
   if (found.kind === 'repeated') return t('agents.trace.repeated', { name: named(found.row.name), n: found.times, cents: euro(found.cents), of: euro(found.of) })
+  if (found.kind === 'failed') return t('agents.trace.failed', { name: named(found.step.doing), time: time(found.step.at) })
   if (found.kind === 'longest') return t('agents.trace.longest', { name: named(found.row.name), took: took(found.row.seconds), of: total.value })
   // It looked nothing up: only its own words, and no tool was asked.
   if (isKept(state.value, props.run) && props.steps.every((step) => step.asked === '' && step.back === '')) return t('agents.trace.alone')
   return t('agents.trace.nothing', { took: total.value, cost: euro(props.run.cost) })
 })
+/** What came back, and whether it went through afterwards; what an ordinary run costs is not the point then. */
+const failed = computed(() => (finding.value.kind === 'failed' ? [finding.value.step.back, finding.value.passedAt === undefined ? '' : t('agents.trace.passedLater', { time: time(finding.value.passedAt) })].filter(Boolean).join(' ') : ''))
 const usual = computed(() => usualCost(state.value, props.run.agent))
 const limiting = ref(false)
 </script>
@@ -38,7 +41,7 @@ const limiting = ref(false)
   <div class="finding">
     <Skeleton v-if="loading" width="min(100%, 34rem)" />
     <template v-else>
-      <p :data-found="finding.kind !== 'nothing' || undefined"><strong>{{ text }}</strong><span v-if="usual !== undefined">{{ t('agents.trace.usual', { agent: agent.name, cost: euro(usual) }) }}</span><span v-if="finding.kind === 'repeated' && agent.sameStep !== null">{{ t('agents.trace.limited', { n: agent.sameStep }) }}</span></p>
+      <p :data-found="finding.kind !== 'nothing' || undefined"><strong>{{ text }}</strong><span v-if="failed">{{ failed }}</span><span v-else-if="usual !== undefined">{{ t('agents.trace.usual', { agent: agent.name, cost: euro(usual) }) }}</span><span v-if="finding.kind === 'repeated' && agent.sameStep !== null">{{ t('agents.trace.limited', { n: agent.sameStep }) }}</span></p>
       <Button v-if="finding.kind === 'repeated'" :variant="agent.sameStep === null ? 'primary' : 'secondary'" @click="limiting = true">{{ t(agent.sameStep === null ? 'agents.trace.limit' : 'agents.trace.changeLimit') }}</Button>
     </template>
     <LimitDialog v-model="limiting" :agent="agent" />

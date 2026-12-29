@@ -231,7 +231,8 @@ test('what a tool gave back in full agrees with its sentence', () => {
   expect(Math.round(output('R-2418', 5).reduce((sum, { text }) => sum + Number(text.split('€')[1]) * 100, 0))).toBe(76390)
   // Of the 38 runs of R-2334 every one lists its 54 tests, and one of them failed where the step did.
   for (const step of stepsOf(state, run('R-2334')).filter((each) => each.asked === 'suite: checkout')) {
-    const lines = outputOf(state, run('R-2334'), step)!
+    // Under the one that failed stands why.
+    const lines = outputOf(state, run('R-2334'), step)!.filter(({ result }) => result !== undefined)
     expect(lines).toHaveLength(54)
     expect(lines.filter(({ result }) => result === 'failed').map(({ text }) => text)).toEqual(step.state === 'failed' ? ['pays with a voucher'] : [])
   }

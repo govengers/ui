@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Where the time and the money of a run went: what stands out in one sentence, every step on one axis,
 // and the one that is chosen beside it with what it was asked and what came back.
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { textIn, useAddress } from '../../../../../ui/address'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -42,12 +42,23 @@ const find = computed({ get: () => textIn(query.value, 'q') ?? '', set: (next) =
 const found = computed(() => (find.value.trim() === '' ? undefined : matching(steps.value, find.value)))
 /** A handful is read faster than searched; whoever comes with a word gets the field with it. */
 const cameWith = find.value !== ''
-const many = computed(() => cameWith || (wide.value ? steps : kinds).value.length > 12)
+const many = computed(() => cameWith || steps.value.length > 12)
+/** On a phone the field comes when somebody asks for it: until then the steps have its room. */
+const searching = ref(false)
+const field = useTemplateRef<InstanceType<typeof Input>>('field')
+async function search(): Promise<void> {
+  searching.value = true
+  await nextTick()
+  field.value?.focus()
+}
 const marked = computed(() => (found.value === undefined ? undefined : [...found.value].flatMap((id) => [inKind(id), `one:${id}`])))
 
-const rows = computed(() => rowsOf(kinds.value, order.value, end.value, works.value, { took, cost: (cents) => share(cents, props.run.cost), times: (n) => t('agents.trace.count', { n }), nth: (n, of) => t('agents.desk.of', { done: n, of }) }))
+const rows = computed(() => rowsOf(kinds.value, order.value, end.value, works.value, { stopped: props.run.progress === null ? t('agents.trace.stopped') : t('agents.trace.stoppedAt', props.run.progress), took, cost: (cents) => share(cents, props.run.cost), times: (n) => t('agents.trace.count', { n }), nth: (n, of) => t('agents.desk.of', { done: n, of }) }))
+/** What a search found is bright among the others; on a phone, where the others fill screens, it stands alone. */
+const holds = (id: string): boolean => kinds.value.find((kind) => kindOf(kind.id) === id)?.steps.some((step) => found.value!.has(step.id)) ?? found.value!.has(id)
+const shown = computed(() => (wide.value || found.value === undefined ? rows.value : rows.value.filter((row) => holds(row.id))))
 /** While it is read the names stand there already: the bars come into their rows, and nothing jumps. */
-const drawn = computed(() => (props.loading ? rows.value.map((row) => ({ ...row, bars: [], values: {} })) : rows.value))
+const drawn = computed(() => (props.loading ? shown.value.map((row) => ({ ...row, bars: [], values: {} })) : shown.value))
 /** Beside an open step there is still a time line, however narrow; on a phone the piece says what it shows, until somebody asks for the other. */
 const asked = ref<'lanes' | 'table'>()
 const view = computed({ get: () => asked.value ?? (wide.value ? 'lanes' : undefined), set: (next) => { asked.value = next } })
@@ -56,7 +67,7 @@ const columns = computed(() => [...(view.value === 'lanes' ? [{ key: 'time', lab
 /** Repeated steps begin closed: the row over them has all of their bars. */
 const opened = ref<readonly string[]>([])
 const folded = computed({
-  get: () => kinds.value.filter((kind) => kind.steps.length > 1).map((kind) => kindOf(kind.id)).filter((id) => !opened.value.includes(id)),
+  get: () => kinds.value.filter((kind) => kind.steps.length > 1).map((kind) => kindOf(kind.id)).filter((id) => !opened.value.includes(id) && (wide.value || found.value === undefined)),
   set: (next) => { opened.value = kinds.value.map((kind) => kindOf(kind.id)).filter((id) => !next.includes(id)) },
 })
 
@@ -102,7 +113,8 @@ useShortcuts(() => t('agents.run.trace'), () => [
       <Finding :run="run" :kinds="kinds" :steps="steps" :until="end" :loading="loading" />
       <div class="bar">
         <SegmentedControl v-model="order" size="sm" name="order" :label="t('agents.trace.order')" :options="orders.map((value) => ({ value, label: t(`agents.trace.orders.${value}`) }))" />
-        <Input v-if="many" v-model="find" type="search" name="q" size="sm" class="find" :aria-label="t('agents.trace.find')" :placeholder="t('agents.trace.find')"><template #prefix><Icon name="search" size="sm" /></template></Input>
+        <Button v-if="many && !wide && !searching && find === ''" size="sm" :label="t('agents.trace.find')" @click="search"><template #icon><Icon name="search" /></template></Button>
+        <Input v-else-if="many" ref="field" v-model="find" type="search" name="q" size="sm" class="find" :aria-label="t('agents.trace.find')" :placeholder="t('agents.trace.find')"><template #prefix><Icon name="search" size="sm" /></template></Input>
         <span v-if="found" class="found" role="status">{{ t('agents.trace.found', { n: found.size }, found.size) }}</span>
         <Button v-if="failures > 0 && !loading" size="sm" variant="ghost" keys="n" @click="nextFailure">{{ t('agents.trace.failures', { n: failures }, failures) }}</Button>
       </div>

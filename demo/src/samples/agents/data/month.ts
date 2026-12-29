@@ -4,6 +4,7 @@ import type { Cents, Id, Run } from '../model'
 import { share } from '../rules/share'
 import { hour, minute, nov, second } from '../rules/time'
 import { spent } from './spent'
+import { loopRun } from './loop'
 import { cancelledBecause, causes, daysOff, questions, siteWork } from './titles'
 
 /** All of this month's results until 09:42, by agent; the runs on screen bring theirs along (data/today.ts). */
@@ -102,7 +103,7 @@ export function month(today: readonly Run[]): Run[] {
   return runs
     .sort((left, right) => left.startedAt - right.startedAt)
     .map((run, at) => ({ id: `R-${2181 + at}`, ...run }))
-    .map((run) => (run.title === 'Checkout test fails at random' ? stopped(run) : run))
+    .map((run) => (run.title === 'Checkout test fails at random' ? stopped(run) : run.title === 'Checkout test waits for the voucher field' ? { ...run, continues: loopRun } : run))
 }
 
 /** R-2334, the one that cost €31.40: nobody had set a limit, and Jonas stopped it by hand. */

@@ -104,10 +104,10 @@ export const steps: Step[] = [
     { at: at('09:03:49.7'), seconds: 22.3, kind: 'question', doing: 'Writing the request', done: 'Asked to pay 14 refunds', back: '58213 stands on top, with the reason.', tokens: { model: 'Large', read: 2950, cached: 24900, written: 890 } },
   ]),
   ...stepsFor('R-2419', 'Large', [
-    { at: at('09:18'), seconds: 170, cents: 34, doing: 'Reading what changed between 7.9 and 8.3', done: 'Read what changed between 7.9 and 8.3', asked: 'release notes of paylib, 7.9.2 to 8.3.0', back: 'Three calls were renamed, one was removed.' },
-    { at: at('09:21'), seconds: 260, cents: 28, doing: 'Looking for the files that use it', done: 'Found 11 files that use it', asked: 'from \'paylib\' in site/', back: 'checkout/pay.ts, checkout/refund.ts, 9 tests' },
-    { at: at('09:26'), seconds: 290, cents: 86, doing: 'Changing 3 files', done: 'Changed 3 files', back: 'checkout/pay.ts, checkout/refund.ts, package.json' },
-    { at: at('09:31'), seconds: 380, cents: 12, doing: 'Running the unit tests', done: 'Ran the unit tests', asked: 'bun test unit', back: '164 of 164 passed.' },
+    { at: at('09:18'), seconds: 180, cents: 34, doing: 'Reading what changed between 7.9 and 8.3', done: 'Read what changed between 7.9 and 8.3', asked: 'release notes of paylib, 7.9.2 to 8.3.0', back: 'Three calls were renamed, one was removed.' },
+    { at: at('09:21'), seconds: 300, cents: 28, doing: 'Looking for the files that use it', done: 'Found 11 files that use it', asked: 'from \'paylib\' in site/', back: 'checkout/pay.ts, checkout/refund.ts, 9 tests' },
+    { at: at('09:26'), seconds: 300, cents: 86, doing: 'Changing 3 files', done: 'Changed 3 files', back: 'checkout/pay.ts, checkout/refund.ts, package.json' },
+    { at: at('09:31'), seconds: 420, cents: 12, doing: 'Running the unit tests', done: 'Ran the unit tests', asked: 'bun test unit', back: '164 of 164 passed.' },
     { at: at('09:38'), seconds: null, cents: 33, doing: 'Running the checkout tests', done: 'Ran the checkout tests', asked: 'bun test checkout', back: 'pays with a voucher and a card: passed' },
   ]),
   ...stepsFor('R-2420', 'Large', [

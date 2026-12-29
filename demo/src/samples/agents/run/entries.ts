@@ -58,7 +58,9 @@ function entryOf(state: State, run: Run, step: Step, texts: Texts): RunEntry {
   }
   // Where all have passed their number says it, and the sentence would say it again.
   const passed = output?.some(({ result }) => result === 'passed') && step.state === 'done'
-  return { ...entry, what: step.done, text: passed ? undefined : step.back || undefined, result: outcomeOf(output ?? [], files, texts), ...(step.state === 'failed' ? { tone: 'danger', icon: 'circle-exclamation-point' } : {}) }
+  // The number of those that failed is beside it: here it says which.
+  const said = step.back.replace(/^\d+ of \d+ failed: /, '')
+  return { ...entry, what: step.done, text: passed ? undefined : said || undefined, result: outcomeOf(output ?? [], files, texts), ...(step.state === 'failed' ? { tone: 'danger', icon: 'circle-exclamation-point' } : {}) }
 }
 
 /** What a person did, without the name of the run one reads; another run that is named there is a way to it. */

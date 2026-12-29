@@ -36,6 +36,42 @@ describe('the trace of a run', () => {
     expect(all(root, '.ui-button[data-variant="primary"]').filter((each) => each.closest('dialog') === null).map(text)).toEqual(['Limit repeated steps'])
   })
 
+  test('what failed comes before what took long, with what came back; a run that somebody took up again leads there', async () => {
+    const { root, go } = await open('/runs/R-2417/trace')
+    expect(text(root.querySelector('.finding strong'))).toBe('It failed at 08:43, reading the scan of TN 4471 again.')
+    expect(text(root.querySelector('.finding'))).toContain('The lower third is missing in the file itself')
+    await go('/runs/R-2334')
+    expect(text(root.querySelector('.ui-page-header'))).toContain('Checkout test fails at random')
+    const link = all(root, '.ui-page-header__fact').find((fact) => text(fact).startsWith('Goes on in'))!.querySelector('a')!
+    // The head has just changed: a press meant for what stood there before does nothing.
+    await new Promise((resolve) => setTimeout(resolve, 520))
+    await press(link)
+    expect(text(root.querySelector('h1'))).toBe('Checkout test waits for the voucher field')
+  })
+
+  test('what was searched is still there after a look at the other side', async () => {
+    const { root, router } = await open('/runs/R-2334/trace?q=1500&order=longest')
+    await key('t')
+    expect(router.currentRoute.value.name).toBe('runs.detail')
+    await key('t')
+    expect(router.currentRoute.value.fullPath).toBe('/runs/R-2334/trace?q=1500&order=longest')
+    expect(text(root.querySelector('.found'))).toBe('1 step')
+  })
+
+  test('on a phone the search is a button until somebody asks for it, and then only what it finds is there', async () => {
+    const before = globalThis.matchMedia
+    globalThis.matchMedia = narrow
+    const { root, router } = await open('/runs/R-2334/trace')
+    expect(root.querySelector('input[name="q"]')).toBeNull()
+    await press(root.querySelector('button[aria-label="Find a step"]'))
+    expect((document.activeElement as HTMLInputElement).name).toBe('q')
+    await router.push('/runs/R-2334/trace?q=1500')
+    await settle(8)
+    expect(text(root.querySelector('.steps'))).toContain('Changed the wait time')
+    expect(text(root.querySelector('.steps'))).not.toContain('Wrote a note')
+    globalThis.matchMedia = before
+  })
+
   test('the limit says what it would have changed, counts at once and can be taken back', async () => {
     const { root } = await open('/runs/R-2334/trace')
     await press(named(root, 'Limit repeated steps'))
@@ -68,7 +104,7 @@ describe('the trace of a run', () => {
     const last = (): HTMLElement => all(root, '[data-lane-item]').at(-1)!
     expect([last().dataset['state'], last().getAttribute('aria-label')]).toEqual(['running', expect.stringContaining('Running the checkout tests')])
     await press(root.querySelector('[data-action="stopRun"]'))
-    expect(last().dataset['state']).toBe('done')
+    expect([last().dataset['state'], last().getAttribute('aria-label')]).toEqual(['skipped', expect.stringContaining('Stopped at 131 of 218')])
   })
 
   test('a run is kept as a test case once; then its step leads to the case', async () => {

@@ -50,11 +50,17 @@ export function traceOf(steps: readonly Step[], now: Moment): TraceRow[] {
   }))
 }
 
-export type Finding = { kind: 'repeated'; row: TraceRow; times: number; cents: Cents; of: Cents } | { kind: 'longest'; row: TraceRow; share: number } | { kind: 'nothing' }
-/** The one thing to say about a run: a step that ran more than 12 times, one that took most of the time, or nothing. */
+export type Finding = { kind: 'repeated'; row: TraceRow; times: number; cents: Cents; of: Cents } | { kind: 'failed'; step: Step; /** When the same step went through after it. */ passedAt: Moment | undefined } | { kind: 'longest'; row: TraceRow; share: number } | { kind: 'nothing' }
+/** The one thing to say about a run: a step that ran more than 12 times, the last one that failed, one that took most of the time, or nothing. */
 export function findingOf(run: Run, rows: readonly TraceRow[]): Finding {
   const repeated = rows.filter((row) => row.steps.length > 12).sort((left, right) => right.cents - left.cents)[0]
   if (repeated !== undefined) return { kind: 'repeated', row: repeated, times: repeated.steps.length, cents: Math.round(repeated.cents), of: run.cost }
+  const steps = rows.flatMap((row) => row.steps).sort((left, right) => left.at - right.at)
+  const failed = steps.filter((step) => step.state === 'failed').at(-1)
+  if (failed !== undefined) {
+    const again = steps.find((step) => step.at > failed.at && step.doing === failed.doing && step.state === 'done')
+    return { kind: 'failed', step: failed, passedAt: again && again.at + (again.seconds ?? 0) * 1000 }
+  }
   const total = rows.reduce((sum, row) => sum + row.seconds, 0)
   const longest = [...rows].sort((left, right) => right.seconds - left.seconds)[0]
   return longest !== undefined && total > 600 && longest.seconds > total * 0.5 ? { kind: 'longest', row: longest, share: longest.seconds / total } : { kind: 'nothing' }
