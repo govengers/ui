@@ -586,6 +586,14 @@ test('other columns after a live change move no row', async () => {
   state['columns'] = columns.slice(0, 2)
   await nextTick()
   expect(moves(view)).toBeUndefined()
+  state['rows'] = customers.slice(1)
+  await nextTick()
+  expect(moves(view)).toBe('true')
+  // Another one in the place of one is another table, too.
+  state['columns'] = [columns[0]!, columns[2]!]
+  state['rows'] = customers
+  await nextTick()
+  expect(moves(view)).toBeUndefined()
 })
 
 test('a change that starts above the screen swaps at once, one further down slides', async () => {

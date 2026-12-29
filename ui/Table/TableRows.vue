@@ -167,9 +167,9 @@ watch(() => props.lines.map((line) => line.id), (now, was) => {
 // columns change the heights of the rows. A change that starts above the screen swaps at once: the
 // browser holds the row being read by scrolling along, and rows in motion make WebKit give that up.
 const moves = ref(false)
-watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([now, count], [was, had]) => {
+watch([() => props.lines.map((line) => line.id), () => props.columns.map(({ key }) => key).join()], ([now, columns], [was, had]) => {
   const first = focus.rows()[was.findIndex((id, index) => id !== now[index])]
-  moves.value = count === had && follows(was, now) && (!first || first.getBoundingClientRect().bottom >= 0)
+  moves.value = columns === had && follows(was, now) && (!first || first.getBoundingClientRect().bottom >= 0)
   if (moves.value) void nextTick(along())
   if (!isOwn()) return
   const own = arrivals(was, now, performance.now() - left.at < shown ? left.rows : 0)
