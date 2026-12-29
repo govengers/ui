@@ -13,7 +13,7 @@
   .ui-app-shell__main > .ui-page { background: var(--ui-bg); box-shadow: 0 var(--ui-border-width) var(--ui-nav-line); }
   /* What arrives are the panes. If the whole page did, the frame would shine through it. */
   .ui-app-shell__main > .ui-page[data-arrives] { animation: none; & > * { animation: ui-pane-arrive var(--ui-duration-fast) var(--ui-ease-out) backwards; } }
-  @keyframes ui-pane-arrive { from { opacity: 0; } }
+  @keyframes ui-pane-arrive { from { opacity: 0.5; } }
 
   /* A pane, or a row of them: a box that holds cards and nothing else, a list of cards, or one that says so. */
   .ui-page > :is(.ui-card, .ui-detail-form, [data-panes], :has(> li > .ui-card), :has(> .ui-card):not(:has(> :not(.ui-card, .ui-detail-form, section)))) {

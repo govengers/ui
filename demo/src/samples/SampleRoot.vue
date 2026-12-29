@@ -59,5 +59,6 @@ router.afterEach(async (_to, from) => {
 
 <style scoped>
 .arrives { animation: arrive var(--ui-duration-fast) var(--ui-ease-out) backwards; }
-@keyframes arrive { from { opacity: 0; } }
+/* As in Page.vue: never the ground alone. */
+@keyframes arrive { from { opacity: 0.5; } }
 </style>

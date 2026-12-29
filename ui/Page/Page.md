@@ -73,7 +73,8 @@ below the last one, as the frame they lie in; a short page is a short page. The 
 
 ## Motion
 
-A page that takes the place of another one fades in over `--ui-duration-fast`. It is there from the first
+A page that takes the place of another one fades in over `--ui-duration-fast`, half of it already there in the first
+frame: from nothing the bare ground would be seen between the two. It is there from the first
 moment and can be pressed and typed in. The first page of a visit does not move, and neither does one whose pane
 covers a phone (`Panes`): it stands over the bars of the shell at once.
 
