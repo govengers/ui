@@ -215,7 +215,7 @@ onBeforeUnmount(() => sizes?.disconnect())
     <Steps class="ui-stepper__steps" :steps="marks" :list="aside" :label="label ?? t('ui.stepsOf')" @go="open" />
 
     <div class="ui-stepper__body">
-      <div class="ui-stepper__way">
+      <div class="ui-turns">
         <!-- Only the one in sight takes part in the form; the others keep what was typed. -->
         <fieldset
           v-for="(step, position) in reached" :key="step.key" class="ui-stepper__panel" :class="{ 'ui-turn': step.key === modelValue }" :data-step="step.key" :data-turn="step.key === modelValue ? turn : undefined"
@@ -246,10 +246,6 @@ onBeforeUnmount(() => sizes?.disconnect())
 /* The names have no room over the fields, and there is room beside them: they stay in sight there, the first on the line of the first words. */
 .ui-stepper[data-aside] { grid-template-columns: 14rem minmax(0, var(--ui-content-max)); column-gap: var(--ui-space-10); max-width: none; }
 .ui-stepper[data-aside] > .ui-stepper__steps { position: sticky; inset-block-start: calc(var(--ui-sticky-top, 0px) + var(--ui-space-4)); align-self: start; margin-block-start: calc(-1 * var(--ui-space-2)); }
-/* The way of a step that comes in is clipped here, so that a phone page does not widen; the ring around a field, or around Change, which reaches over the edge, has room. */
-.ui-stepper__way { overflow-x: clip; }
-/* The margin counts only where both axes are clipped, and Chromium takes no calc() for it. */
-@supports (overflow-clip-margin: 1px) { .ui-stepper__way { overflow: clip; overflow-clip-margin: var(--ui-space-4); } }
 .ui-stepper__panel { display: grid; gap: var(--ui-space-5); min-width: 0; margin: 0; padding: 0; border: 0; }
 .ui-stepper__panel[hidden] { display: none; }
 /* Arrived by keys, the ring stands around the name of the step, which is what is heard; a frame around all of its fields would say "field". */

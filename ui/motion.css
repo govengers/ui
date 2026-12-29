@@ -108,7 +108,11 @@
 
 /* ---- .ui-turn: the next or previous step, record or month comes from its side ----
    A keyed element with data-turn="next|back"; without the attribute (the first one) nothing moves.
-   The box around it clips the way: `overflow-x: clip`. */
+   The box around it has .ui-turns: it clips the way, so that a phone page does not widen, and leaves
+   the room there is beside it (the margin of such a page), or a round button came in with a straight end. */
+.ui-turns { overflow-x: clip; }
+/* The margin counts only where both axes are clipped, and Chromium takes no calc() for it. */
+@supports (overflow-clip-margin: 1px) { .ui-turns { overflow: clip; overflow-clip-margin: var(--ui-space-4); } }
 .ui-turn[data-turn] { animation: ui-turn var(--ui-duration) var(--ui-ease-out) backwards; }
 .ui-turn[data-turn="back"] { --_side: -1; }
 [dir="rtl"] .ui-turn { --_side: -1; }

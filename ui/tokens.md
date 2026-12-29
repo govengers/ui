@@ -237,7 +237,7 @@ Use the class; do not write a second transition beside it.
 | `.ui-modal`, `.ui-sheet` | a `<dialog>` in the middle; one from an edge (`data-side`) |
 | `<TransitionGroup name="ui-list">` | rows that come, go and change places after something the person did |
 | `<Transition name="ui-swap">` in `.ui-swap` | one thing for another in the same box: icon and tick, label and spinner |
-| `.ui-turn` with `data-turn` | the next or previous step, record or month |
+| `.ui-turn` with `data-turn`, in `.ui-turns` | the next or previous step, record or month; the box around it clips the way |
 | `.ui-arrive` | the parts of a dashboard, once, after a Skeleton |
 | `.ui-changed` | a value the person just changed |
 

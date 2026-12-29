@@ -85,7 +85,7 @@ const far = (share: number): string => (share === 1 ? 'the full way' : share ===
       </li>
       <li>
         <h3>{{ still ? 'The next record fades in' : 'The next record comes from its side' }}<small>{{ takes.turn }}</small></h3>
-        <div class="turn"><p :key="step" class="ui-turn" :data-turn="turn"><strong>{{ customers[step]!.name }}</strong><br>{{ customers[step]!.sum }} open</p></div>
+        <div class="turn ui-turns"><p :key="step" class="ui-turn" :data-turn="turn"><strong>{{ customers[step]!.name }}</strong><br>{{ customers[step]!.sum }} open</p></div>
         <div class="pair"><Button size="sm" label="Previous record" @click="go(-1)"><template #icon><Icon name="chevron-left" size="sm" /></template></Button><Button size="sm" label="Next record" @click="go(1)"><template #icon><Icon name="chevron-right" size="sm" /></template></Button></div>
       </li>
       <li>
@@ -132,7 +132,7 @@ h3 { align-self: start; font-size: var(--ui-text-sm); font-family: var(--ui-font
 h3 small { display: block; color: var(--ui-muted); font-size: inherit; font-weight: var(--ui-weight-normal); }
 .rows { position: relative; width: 100%; margin: 0; padding: 0; list-style: none; font-size: var(--ui-text-sm); }
 .rows li { display: flex; justify-content: space-between; width: 100%; padding-block: var(--ui-space-1); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
-.turn { width: 100%; overflow-x: clip; }
+.turn { width: 100%; }
 .pair { display: flex; gap: var(--ui-space-2); }
 .panel { font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
 .amount { font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); }

@@ -188,7 +188,7 @@ const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : prop
       <h2 :id="id" class="ui-login-form__title">{{ heading }}</h2>
       <p v-if="notice && step === 'credentials'" class="ui-login-form__notice">{{ notice }}</p>
     </template>
-    <div class="ui-login-form__way">
+    <div class="ui-login-form__way ui-turns">
       <div :key="step" class="ui-login-form__step ui-turn" :data-turn="turn">
         <div v-if="step === 'credentials' && providers.length > 0" class="ui-login-form__providers">
           <Button
@@ -244,7 +244,7 @@ const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : prop
 .ui-login-form__title { font-size: var(--ui-text-xl); }
 .ui-login-form__notice { margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); line-height: var(--ui-leading); text-wrap: pretty; }
 /* A step comes in from its side: inside the card. With room for the ring around what is as wide as the step. */
-.ui-login-form__way { margin-inline: calc(-1 * var(--ui-space-1)); padding-inline: var(--ui-space-1); overflow-x: clip; }
+.ui-login-form__way { margin-inline: calc(-1 * var(--ui-space-1)); padding-inline: var(--ui-space-1); }
 .ui-login-form__step { container: ui-login-step / inline-size; margin-block-start: var(--ui-space-2); }
 .ui-login-form__step, .ui-login-form__form { display: flex; flex-direction: column; gap: var(--ui-space-4); }
 .ui-login-form__form { position: relative; }

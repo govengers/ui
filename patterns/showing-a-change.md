@@ -57,8 +57,8 @@ the same rule.
   way turns it round where it is. Keyframes are for what only arrives.
 - `translate` has no logical axis: mirror it under `[dir="rtl"]`. Not `:dir(rtl)`: Vite's build turns it
   into a list of languages (`ui-lint` UL-015).
-- What travels in from the side must not widen the page: clip the box around it (`overflow-x: clip`)
-  while it runs. Inside `overflow-x: auto` a slide down needs `overflow-y: hidden`, or a scrollbar
+- What travels in from the side must not widen the page: clip the box around it (`.ui-turns` for
+  `.ui-turn`, which leaves room beside it, so that nothing comes in with a cut end; else `overflow-x: clip`) while it runs. Inside `overflow-x: auto` a slide down needs `overflow-y: hidden`, or a scrollbar
   flashes.
 - Never wait for motion: the state, the focus and the call come first, the picture follows.
 - Reduced motion is one number: `base.css` sets `--ui-motion` to 0, every distance and scale that is a
