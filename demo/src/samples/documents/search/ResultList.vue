@@ -61,7 +61,8 @@ const documents = computed(() => (props.search.result.value?.q !== '' ? undefine
 const hitOf = (group: ItemGroup): SearchHit => (group as ItemGroup & { hit: SearchHit }).hit
 /** Ten papers are called "Storage agreement 2027": with whom tells them apart. */
 const about = ({ document: { from, path } }: SearchHit): string => [from, path].filter(Boolean).join(', ')
-const state = ({ document }: SearchHit) => standing(document, t, true)
+/** Of a contract whose words are not agreed yet that comes first: another version of it counts. */
+const state = ({ document }: SearchHit) => (document.inForce === null ? standing(document, t, true) : { tone: 'warning' as const, text: t('documents.search.notAgreed') })
 
 const list = useTemplateRef<{ focus: (id?: string) => void }>('list')
 function open({ id, hit }: Row): void {

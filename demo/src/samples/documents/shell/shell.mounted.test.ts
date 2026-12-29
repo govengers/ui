@@ -45,7 +45,7 @@ test('the search over everything tells two of the same name apart by where they 
   const found = all('.ui-command-palette [role="option"]').map(text).filter((row) => row.includes('4 Jan 2027'))
   expect(found).toHaveLength(2)
   expect(new Set(found).size).toBe(2)
-  expect(found.join()).toContain('Waits for you')
+  expect(found.join()).toContain('Decide on the desk')
 })
 
 test('in the search the slash has one meaning in the list of keys, and the guided minute starts from the menu of the person', async () => {

@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import { useMarkLink, type PageMark } from '../../../../../ui/blocks/PageViewer/pages'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
+import InForce from '../document/InForce.vue'
 import DocumentPages from '../parts/DocumentPages.vue'
 import { wordsOf } from '../rules/search'
 import { useWords } from '../words'
@@ -32,9 +33,12 @@ watch(() => [document.value.id, props.block], async () => {
 
 <template>
   <PaneHead :title="document.title" :subtitle="about"><template #actions><Button @click="$emit('open')">{{ t('documents.search.open') }}</Button></template></PaneHead>
+  <!-- What stands here is asked for and not agreed: whoever quotes it has to know which one counts. -->
+  <p v-if="document.inForce !== null" class="force"><InForce :document="document" :version="document.inForce" :place="{ find: query, block }" /></p>
   <DocumentPages v-model:as-text="asText" class="pages" main thumbnails="menu" :title="document.title" :version="version" :marks="marks" :link="link" :found="wordsOf(query)" @mark="(at) => emit('pick', `${document.id}/${at}`)" />
 </template>
 
 <style scoped>
 .pages { flex: 1; min-block-size: 0; }
+.force { flex: none; margin: 0; padding: var(--ui-space-2) var(--ui-page-p); border-block-end: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); }
 </style>

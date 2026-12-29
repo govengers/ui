@@ -285,7 +285,7 @@ function insteadOf(context: Context, q: string, filter: string): Instead[] {
   const alone = tries.length > 0 || words.length < 2 ? [] : words.map((word) => count('alone', word, filter)).filter(({ documents }) => documents > 0).sort((one, other) => one.documents - other.documents)
   return [...tries, ...alone.slice(0, 3)]
 }
-export const findsOf = (context: Context, { query, where }: Pick<SavedSearch, 'query' | 'where'>): SearchHit[] => searchIn(context, query, JSON.stringify(filterOf(where)))
+export const findsOf = (context: Context, { query, where }: Pick<SavedSearch, 'query' | 'where'>): SearchHit[] => searchIn(context, query, JSON.stringify(filterOf(where, today(context))))
 
 export type RetentionData = ReturnType<(typeof reads)['retention']>
 export type DestructionData = ReturnType<(typeof reads)['destruction']>

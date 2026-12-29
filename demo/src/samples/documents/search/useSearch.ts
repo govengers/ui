@@ -1,6 +1,6 @@
 // The search behind the page: what is typed and what was asked, the filters, what was found, and the
 // passage one is at. What was found stays until something new is here.
-import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useLive, useLiveStatus, type LiveRead } from '@/api/vue'
@@ -69,6 +69,8 @@ export function useSearch(): Search {
     clearTimeout(waits)
     waits = setTimeout(now, pause)
   })
+  // Whoever leaves in the middle of a word leaves the address of the next page alone.
+  onScopeDispose(() => clearTimeout(waits))
   watch(() => route.fullPath, () => {
     if (route.name === 'search' && inAddress() !== words.value) typed.value = words.value = inAddress()
   })

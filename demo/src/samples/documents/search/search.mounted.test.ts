@@ -70,6 +70,33 @@ describe('words', () => {
     // The passage one chose, not the first of its page.
     expect(router.currentRoute.value.query['block']).toBe(chosen)
   })
+  test('Enter that comes before the answer waits for it, and never opens what other words found', async () => {
+    const { router, engine } = await open('/search?q=lease')
+    engine.show('slow')
+    await type('pump')
+    await key('Enter')
+    expect(document.activeElement).toBe(field())
+    await key('Enter')
+    expect(router.currentRoute.value.name).toBe('search')
+    await new Promise((resolve) => setTimeout(resolve, 2600))
+    await settle(8)
+    expect(text(document.activeElement).toLowerCase()).toContain('pump')
+  })
+  test('whoever leaves in the middle of a word takes nothing of it along', async () => {
+    const { router, go } = await open('/search?q=lease')
+    await type('pum')
+    await go('/approvals?item=DOC-0412')
+    await pause()
+    expect(router.currentRoute.value.query['q']).toBeUndefined()
+    expect(router.currentRoute.value.name).toBe('approvals')
+  })
+  test('of a lease that is not agreed yet it says so, and leads to the same words in the version that counts', async () => {
+    const { root } = await open('/search?q=notice%20period')
+    expect(all('[data-pane="list"] .state').map(text)).toContain('Not agreed yet')
+    const force = root.querySelector('[data-pane="main"] .force')!
+    expect(text(force)).toBe('Version 1 is in force until 31 Mar 2027. Version 4 is not agreed yet.')
+    expect(force.querySelector('a')!.getAttribute('href')).toBe('/documents/DOC-0412?tab=versions&version=1&find=notice+period&block=4.1')
+  })
   test('back from a document the arrow keys go on at the passage one left', async () => {
     const { router } = await open('/search?q=landlord')
     field().focus()

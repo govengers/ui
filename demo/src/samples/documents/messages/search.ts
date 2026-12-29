@@ -2,7 +2,7 @@
 export const search = {
   en: {
     title: 'Search', field: 'Words, or “a phrase”', documents: 'no document | {n} document | {n} documents', passages: 'no passage | {n} passage | {n} passages', found: '{documents}, {passages}',
-    order: 'Order', best: 'Best match', newest: 'Newest first', onPage: 'Page {n}', inName: 'The words are in its name', inHead: 'The words are in its name and sender', next: 'Next on {day}', until: 'Until {day}', more: '{n} more passage | {n} more passages', moreDocuments: 'Show {n} more document | Show {n} more documents',
+    order: 'Order', best: 'Best match', newest: 'Newest first', onPage: 'Page {n}', inName: 'The words are in its name', inHead: 'The words are in its name and sender', notAgreed: 'Not agreed yet', next: 'Next on {day}', until: 'Until {day}', more: '{n} more passage | {n} more passages', moreDocuments: 'Show {n} more document | Show {n} more documents',
     results: 'What was found', page: 'The page', open: 'Open', nothingOpen: 'Choose a passage to see its page.',
     facet: { type: 'Type', state: 'State', from: 'From', within: 'Folder', tags: 'Tag', gross: 'Amount', endsOn: 'Contract term', nextInspection: 'Next inspection', date: 'Date' },
     saved: 'Saved searches', savedNone: 'A search you need again can be saved: type it, then "Save search".', last: 'Your last searches', opened: 'Opened last', tell: 'Tell me about new ones', tellOf: 'Tell me about new ones in {name}', remove: 'Delete', actions: 'Actions for {name}', rename: 'Rename',
@@ -14,7 +14,7 @@ export const search = {
   },
   de: {
     title: 'Suche', field: 'Wörter, oder „ein Satzteil“', documents: 'kein Dokument | {n} Dokument | {n} Dokumente', passages: 'keine Stelle | {n} Stelle | {n} Stellen', found: '{documents}, {passages}',
-    order: 'Reihenfolge', best: 'Beste Treffer', newest: 'Neueste zuerst', onPage: 'Seite {n}', inName: 'Die Wörter stehen im Namen', inHead: 'Die Wörter stehen im Namen und im Absender', next: 'Wieder am {day}', until: 'Bis {day}', more: '{n} weitere Stelle | {n} weitere Stellen', moreDocuments: '{n} weiteres Dokument zeigen | {n} weitere Dokumente zeigen',
+    order: 'Reihenfolge', best: 'Beste Treffer', newest: 'Neueste zuerst', onPage: 'Seite {n}', inName: 'Die Wörter stehen im Namen', inHead: 'Die Wörter stehen im Namen und im Absender', notAgreed: 'Noch nicht vereinbart', next: 'Wieder am {day}', until: 'Bis {day}', more: '{n} weitere Stelle | {n} weitere Stellen', moreDocuments: '{n} weiteres Dokument zeigen | {n} weitere Dokumente zeigen',
     results: 'Gefunden', page: 'Die Seite', open: 'Öffnen', nothingOpen: 'Wähl eine Stelle, dann steht hier ihre Seite.',
     facet: { type: 'Art', state: 'Status', from: 'Von', within: 'Ordner', tags: 'Schlagwort', gross: 'Betrag', endsOn: 'Laufzeit', nextInspection: 'Nächste Prüfung', date: 'Datum' },
     saved: 'Gespeicherte Suchen', savedNone: 'Eine Suche, die du wieder brauchst, lässt sich speichern: eingeben, dann „Suche speichern“.', last: 'Deine letzten Suchen', opened: 'Zuletzt geöffnet', tell: 'Neue melden', tellOf: 'Neue in {name} melden', remove: 'Löschen', actions: 'Aktionen für {name}', rename: 'Umbenennen',

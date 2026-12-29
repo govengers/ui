@@ -1,5 +1,7 @@
 // The search of the palette: every word on every page, titles first. A document that is found by its
 // name and waits on the desk opens there; any other opens at the passage it was found by.
+import { shallowReactive } from 'vue'
+import type { LiveConnection } from '@/api/runtime'
 import type { PaletteGroup, PaletteResult, RecentPick } from '../../../../../ui/blocks/CommandPalette/palette'
 import type { DocumentPlace } from '../document/address'
 import { standing, type Say } from '../library/facts'
@@ -14,13 +16,18 @@ const shown = 8
 /** A result, and where in it the words stand. It goes along into what was picked last: that opens where it was opened. */
 interface Found extends PaletteResult { place: DocumentPlace; onDesk: boolean; query: string }
 /** The documents the searches found, for the preview. */
-const known = new Map<Id, ShownDocument>()
+const known = shallowReactive(new Map<Id, ShownDocument>())
 export function foundIn(pick: RecentPick | undefined): { found: ShownDocument; place: DocumentPlace; query: string } | undefined {
   const found = pick && known.get(pick.id)
   const { place = {}, query = '' } = (pick ?? {}) as Partial<Found>
   return found && { found, place, query }
 }
-/** After a reload the documents are not here yet, and the place still is. */
+/** What was picked last is remembered over a reload, its document is not: it is asked for. One that is gone has no preview. */
+export async function recall(connection: LiveConnection, id: Id): Promise<void> {
+  if (known.has(id)) return
+  const data = await connection.query(live.document, { id }).catch(() => undefined)
+  if (data) known.set(id, data.document)
+}
 export const placeIn = (pick: RecentPick): { place: DocumentPlace; onDesk: boolean } => ({ place: (pick as Partial<Found>).place ?? {}, onDesk: (pick as Partial<Found>).onDesk ?? false })
 const waits = ({ document }: SearchHit): boolean => document.folder === null || (document.state === 'inApproval' && (document.waitingFor ?? '').includes(personOf(me).name))
 
@@ -35,11 +42,13 @@ export function documentGroup(words: Words, t: Say): PaletteGroup {
           const { document, passages: [passage] } = hit
           known.set(document.id, document)
           const named = hasWords(`${document.title} ${document.from}`, null, wordsOf(text))
+          const onDesk = named && waits(hit)
           return {
-            id: document.id, label: document.title, hint: [document.from, document.date && words.day(document.date)].filter(Boolean).join(', '), detail: standing(document, t, true)?.text,
+            id: document.id, label: document.title, hint: [document.from, document.date && words.day(document.date)].filter(Boolean).join(', '), // Enter leads there and not to the page: that is said before it is pressed.
+            detail: onDesk ? t(`documents.shell.${document.folder === null ? 'fileThere' : 'decideThere'}`) : standing(document, t, true)?.text ?? (named || !document.date ? undefined : words.day(document.date)),
             // Found by what it says: the sentence tells why, and where.
             also: passage && !named ? [excerptOf(passage, 24).map((run) => run.text).join('')] : [],
-            place: placeOf(passage, text), onDesk: named && waits(hit), query: text,
+            place: placeOf(passage, text), onDesk, query: text,
           }
         }),
       }

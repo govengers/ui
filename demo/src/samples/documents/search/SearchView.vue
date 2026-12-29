@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The search: every word on every page. The field is the head of the page; under it what was found, and
 // beside that the page a passage stands on. On a phone the page lies over what was found.
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useLive } from '@/api/vue'
@@ -108,7 +108,7 @@ function save(): void {
   search.now()
   saving.value = true
 }
-const draft = computed(() => { const now = asks.value; return { ...now, name: (words.value === '' ? inWords(now) : straight(words.value).replaceAll('"', '')).replace(/^./, (letter) => letter.toLocaleUpperCase(locale.value)) } })
+const draft = computed(() => { const now = asks.value; return { ...now, ...(search.narrowed.value ? { asks: inWords(now) } : {}), name: (words.value === '' ? inWords(now) : straight(words.value).replaceAll('"', '')).replace(/^./, (letter) => letter.toLocaleUpperCase(locale.value)) } })
 /** A notification names a saved one by its id: it opens with its words and filters. */
 const saved = useLive(live.savedSearches)
 watch([() => textIn(query.value, 'saved'), saved.data], ([id, all]) => {
@@ -124,15 +124,23 @@ function focusField(): void {
   field()?.focus()
   field()?.select()
 }
-function onKey(event: KeyboardEvent): void {
+/** Enter came before the answer: the list still holds what other words found, and the next Enter would open that. */
+const ahead = ref(false)
+watch(typed, () => { ahead.value = false })
+watch(() => ahead.value && !search.busy.value, (here) => {
+  if (!here) return
+  ahead.value = false
+  if (document.activeElement === field() && !search.read.error.value) results.value?.focus()
+}, { flush: 'post' })
+async function onKey(event: KeyboardEvent): Promise<void> {
   if (event.target !== field() || event.isComposing) return
-  if (event.key === 'Enter') {
-    search.now()
-    remember(asks.value)
-  }
   if (event.key !== 'ArrowDown' && event.key !== 'Enter') return
   event.preventDefault()
-  results.value?.focus()
+  search.now()
+  if (event.key === 'Enter') remember(asks.value)
+  await nextTick()
+  if (search.busy.value) ahead.value = true
+  else results.value?.focus()
 }
 /** In what was found: Enter opens the document, Escape goes back to the words. Where the page lies over the list a press leads to the page first. */
 function onResultKey(event: KeyboardEvent): void {

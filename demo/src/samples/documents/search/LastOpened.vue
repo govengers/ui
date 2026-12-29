@@ -38,10 +38,12 @@ const documents = computed(() => opened.value.flatMap((id) => items.value.find((
 <style scoped>
 section { container-type: inline-size; min-inline-size: 0; }
 h2 { margin: 0 0 var(--ui-space-3); font-size: var(--ui-text-md); }
-/* Six in a row, and the last three where a row holds no more. */
-ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }
-@container (max-width: 43.99rem) { li:nth-child(n + 4) { display: none; } }
-@container (min-width: 44rem) { ul { grid-template-columns: repeat(6, minmax(0, 11rem)); justify-content: space-between; gap: var(--ui-space-6); } }
+ul { display: grid; grid-template-columns: repeat(6, minmax(0, 10rem)); justify-content: space-between; gap: var(--ui-space-6); margin: 0; padding: 0; list-style: none; }
+/* A row that goes by, out to the edges of the page: the fourth one is cut, and says that there are more. */
+@container (max-width: 43.99rem) {
+  ul { --_edge: var(--ui-page-p); grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: max(6.5rem, 29cqi); justify-content: start; gap: var(--ui-space-3); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--_edge); margin-inline: calc(-1 * var(--_edge)); padding: 0.1875rem var(--_edge); scrollbar-width: none; }
+  li { scroll-snap-align: start; }
+}
 a { display: grid; color: var(--ui-ink); font-size: var(--ui-text-sm); text-decoration: none; }
 a > :first-child { margin-block-end: var(--ui-space-2); }
 .wait { aspect-ratio: 210 / 297; }

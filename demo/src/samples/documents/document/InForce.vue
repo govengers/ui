@@ -6,9 +6,9 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useWords } from '../words'
 import type { ShownDocument } from '../world'
-import { documentAt } from './address'
+import { documentAt, type DocumentPlace } from './address'
 
-const props = defineProps<{ document: ShownDocument; /** The older version that counts. */ version: number }>()
+const props = defineProps<{ document: ShownDocument; /** The older version that counts. */ version: number; /** Where to begin in it. */ place?: Pick<DocumentPlace, 'find' | 'block'> | undefined }>()
 const { t } = useI18n()
 const words = useWords()
 
@@ -22,4 +22,4 @@ const parts = computed((): [string, string] => {
 })
 </script>
 
-<template><span>{{ parts[0] }}<RouterLink :to="documentAt(document.id, { tab: 'versions', version })">{{ name }}</RouterLink>{{ parts[1] }}</span></template>
+<template><span>{{ parts[0] }}<RouterLink :to="documentAt(document.id, { tab: 'versions', version, ...place })">{{ name }}</RouterLink>{{ parts[1] }}</span></template>

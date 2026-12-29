@@ -1,6 +1,7 @@
 // The rows of the application. Amounts are whole cents, a Day is "2027-01-11" (what is printed on a
 // document), a Moment is an ISO time (when somebody did something). What a page shows of a row
 // (names behind ids, how long it is kept) is added in world/shown.ts.
+import type { CalendarKey } from '../../../../../ui/blocks/RangePicker/range'
 
 export type Id = string
 export type Day = string
@@ -189,7 +190,8 @@ export interface SearchClause {
   values: string[]
   /** Everything but these. */
   negate?: boolean | undefined
-  days?: { from: Day | ''; to: Day | '' } | undefined
+  /** With `calendar` it has a name, "this month", and its days are those of the day one asks. */
+  days?: { from: Day | ''; to: Day | ''; calendar?: CalendarKey | undefined } | undefined
   /** In euros, as people type it; both ends belong to it. */
   numbers?: { from?: number | undefined; to?: number | undefined } | undefined
 }

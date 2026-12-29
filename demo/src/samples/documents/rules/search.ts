@@ -2,9 +2,10 @@
 // to case and accents. A word is found where one begins: a lease is not in "please", and "invoice" is in "invoiced".
 // A document is found when all of it is somewhere in it; the passages are the blocks where it stands.
 import { toFilterDocument, type FilterDocument } from '../../../../../ui/blocks/FacetFilter/facets'
+import { fromQuery as daysNamed } from '../../../../../ui/blocks/RangePicker/range'
 import { placesOf, plain } from '../../../../../ui/blocks/PageViewer/find'
 import { dayOf } from '../model/time'
-import type { SearchClause } from '../model/types'
+import type { Day, SearchClause } from '../model/types'
 import { textOf, type Block } from '../papers'
 
 export { plain }
@@ -65,4 +66,5 @@ export function hasWords(title: string, paper: string | null, words: readonly st
 export const listFields = [{ key: 'within', label: '', array: true }, { key: 'tags', label: '', array: true }]
 /** Documents carry days and the filters ask for moments, midnight where the browser stands: the day of each says the same everywhere. */
 export const inDays = (filter: FilterDocument): FilterDocument => JSON.parse(JSON.stringify(filter), (_, value: unknown) => (typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value) ? dayOf(value) : value)) as FilterDocument
-export const filterOf = (where: readonly SearchClause[]): FilterDocument => inDays(toFilterDocument(where, { facets: listFields }))
+/** "This month" of a saved search is the month of `today`, not the one it was saved in. */
+export const filterOf = (where: readonly SearchClause[], today: Day): FilterDocument => inDays(toFilterDocument(where.map((clause) => (clause.days?.calendar ? { ...clause, days: daysNamed(clause.days.calendar, today) } : clause)), { facets: listFields }))

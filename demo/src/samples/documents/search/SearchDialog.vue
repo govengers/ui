@@ -13,7 +13,7 @@ import type { SavedSearch } from '../model/types'
 import { useCommand } from '../useCommand'
 import { calls } from '../world'
 
-const props = defineProps<{ /** A new one: what it asks for, and a name to begin with. Or a saved one. */ search: Pick<SavedSearch, 'name' | 'query' | 'where'> & Partial<SavedSearch> }>()
+const props = defineProps<{ /** A new one: what it asks for, and a name to begin with. Or a saved one. */ search: Pick<SavedSearch, 'name' | 'query' | 'where'> & Partial<SavedSearch> & { /** Words and filters as a sentence, where the name does not say it all. */ asks?: string } }>()
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
 const { run } = useCommand()
@@ -36,7 +36,7 @@ watch(open, (now) => {
 </script>
 
 <template>
-  <Dialog v-model="open" :title="t(search.id === undefined ? 'documents.search.saveTitle' : 'documents.search.rename')" :form="form" :busy="busy" :error="error" size="sm">
+  <Dialog v-model="open" :title="t(search.id === undefined ? 'documents.search.saveTitle' : 'documents.search.rename')" :description="search.asks" :form="form" :busy="busy" :error="error" size="sm">
     <div class="fields">
       <Field :label="t('documents.search.name')" :error="errors['name']" required><Input v-model="name" name="name" autocomplete="off" @focus="($event.target as HTMLInputElement).select()" /></Field>
       <Switch v-model="notify" name="notify" :label="t('documents.search.tell')" :description="t('documents.search.tellHint')" />

@@ -7,7 +7,7 @@ import { missingIn } from './complete'
 import { stillInForce } from './force'
 import { recognise } from './recognise'
 import { keepUntil } from './retention'
-import { passagesOf, wordsOf } from './search'
+import { filterOf, passagesOf, wordsOf } from './search'
 
 const archive = openArchive()
 const desk = archive.read('desk').items
@@ -95,6 +95,14 @@ describe('whether a folder is complete', () => {
     expect(missingIn(logs(...half), '2026-09-02').map(({ title }) => title)).toEqual(['Log July 2026', 'Log August 2026'])
     expect(missingIn(logs(...half), '2026-11-02')).toEqual([])
   })
+})
+
+test('a saved "today" is the day it is asked on, and days that were chosen stay', () => {
+  const [today, chosen] = [{ from: '2027-01-12', to: '2027-01-12', calendar: 'today' as const }, { from: '2027-01-12', to: '2027-01-12' }]
+  const asked = (days: typeof today | typeof chosen, on: string): string => JSON.stringify(filterOf([{ key: 'date', values: [], days }], on))
+  expect(asked(today, '2027-01-12')).toContain('2027-01-12')
+  expect(asked(today, '2027-01-13')).not.toContain('2027-01-12')
+  expect(asked(chosen, '2027-01-13')).toBe(asked(chosen, '2027-01-12'))
 })
 
 describe('which version counts', () => {

@@ -24,7 +24,7 @@ import { calls, live } from '../world'
 import BrandMark from './BrandMark.vue'
 import { covered, home } from './frame'
 import FoundPage from './FoundPage.vue'
-import { documentGroup, foundIn, placeIn } from './search'
+import { documentGroup, placeIn } from './search'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
@@ -76,7 +76,7 @@ const account = computed<Account>(() => ({ name, detail: props.title, menu: [
     <slot />
   </SampleShell>
   <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav)" :placeholder="t('documents.shell.search')" @select="go">
-    <template #preview="{ pick }"><FoundPage v-if="foundIn(pick)" class="preview" v-bind="foundIn(pick)!" /></template>
+    <template #preview="{ pick }"><FoundPage v-if="pick?.group === 'documents'" class="preview" :pick="pick" /></template>
   </CommandPalette>
 </template>
 
