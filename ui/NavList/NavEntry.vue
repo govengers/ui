@@ -146,6 +146,8 @@ const more = computed(() => [cut.value ? props.label : '', slots.trail ? '' : pr
 @media (pointer: coarse) {
   :where(.ui-nav-list) .ui-nav-entry[data-shape="row"]:has(> .ui-nav-entry__why) { flex-wrap: wrap; row-gap: 0; padding-block: var(--ui-space-1); }
   :where(.ui-nav-list) .ui-nav-entry > .ui-nav-entry__why { display: block; flex-basis: 100%; color: var(--ui-nav-list-muted, var(--ui-muted)); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); line-height: var(--ui-leading-tight); }
+  /* The current one may lie on another ground than the rest. */
+  :where(.ui-nav-list) .ui-nav-entry[data-current] > .ui-nav-entry__why { color: inherit; }
   :where(.ui-nav-list) .ui-nav-entry:has(> .ui-nav-entry__lead) > .ui-nav-entry__why { padding-inline-start: calc(var(--ui-icon-md) + var(--ui-nav-list-gap, var(--ui-space-3))); }
 }
 @media (pointer: coarse) { :where(.ui-nav-list) .ui-nav-entry[data-shape="row"] > .ui-nav-entry__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; padding-block: var(--ui-space-1); white-space: normal; overflow-wrap: anywhere; line-height: var(--ui-leading-tight); } }
