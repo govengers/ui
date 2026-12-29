@@ -431,6 +431,14 @@ test('a link to a search of the conversations opens it', async () => {
   expect(pane(root, 'list').querySelector<HTMLInputElement>('input[name="find"]')!.value).toBe('batteries')
   expect(all(pane(root, 'list'), '[data-row^="T-"]').map((each) => each.dataset['row'])).toEqual(['T-2'])
 })
+test('Escape closes what is open beside a conversation, as on the Fleet, also when the page was opened by its address', async () => {
+  const { root, router } = await open('/chat/T-1?open=D-1')
+  expect(document.activeElement).toBe(document.body)
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  await settle(8)
+  expect(router.currentRoute.value.fullPath).toBe('/chat/T-1')
+  expect(root.querySelector('[data-pane="side"]')).toBeNull()
+})
 test('a source that was opened keeps its tab while a document is read beside the same conversation', async () => {
   const { root, router } = await open('/chat/T-1?open=manual&at=M-5.2')
   const tabs = (): string[] => all(pane(root, 'side'), '[role="tab"], .tabs a').map(text)

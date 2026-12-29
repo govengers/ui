@@ -69,6 +69,7 @@ useShortcuts(() => t('agents.nav.chat'), () => [
   { keys: '/', label: t('agents.chat.list.find'), run: seek },
   { keys: 'n', label: t('agents.chat.list.new'), run: () => void router.push(linkTo('chat.thread', { id: 'new' })!) },
   { keys: 'r', label: t('agents.chat.keys.write'), run: () => talk.value?.focus(), when: thread.value !== undefined },
+  ...(opened.value === undefined ? [] : [{ keys: 'escape' as const, label: t('agents.fleet.keys.close'), run: () => chat.close('opened') }]),
 ])
 // A conversation that was just begun goes on in the field.
 watch(() => thread.value?.id, async (now, was) => { if (was === undefined && now !== undefined && named.value) { await nextTick(); talk.value?.toField() } })
