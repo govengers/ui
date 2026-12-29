@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// What to have at hand for a step: the parts with their places, at the saw the lengths to cut, and who
-// comes to this work centre after it.
+// What to have at hand for a step: the parts with their places, who comes to this work centre after it,
+// and at the saw the lengths that are still to cut.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Card from '../../../../../ui/Card/Card.vue'
@@ -27,43 +27,46 @@ const cutColumns = computed<TableColumn[]>(() => [
   { key: 'pieces', label: t('erp.production.at.cutPieces'), align: 'end' },
   { key: 'length', label: t('erp.production.at.cutLength'), align: 'end', phone: 'figure' },
 ])
-const cuts = computed(() => props.making.frame.cuts.map((cut) => ({ ...cut, pieces: cut.pieces * props.making.row.quantity })))
+/** The frames that are not cut yet; of a step that is done, what all of them took. */
+const frames = computed(() => (props.step.state === 'done' ? props.step.made : props.making.row.quantity - props.step.made))
+const cuts = computed(() => props.making.frame.cuts.map((cut) => ({ ...cut, pieces: cut.pieces * frames.value })))
 const metres = computed(() => sum(cuts.value, (cut) => cut.pieces * cut.length) / 1000)
 const before = computed(() => props.making.steps[props.making.steps.findIndex((step) => step.op === props.step.op) - 1])
 </script>
 
 <template>
-  <Card :title="t('erp.production.at.needs')" flush>
-    <Table v-if="step.needs.length > 0" :columns="columns" :rows="step.needs" row-key="item" :caption="t('erp.production.at.needs')">
-      <template #cell-name="{ row }"><RecordLink :id="row.item">{{ row.name }}</RecordLink></template>
-      <template #cell-quantity="{ row }">{{ words.quantity(row.quantity, row.unit) }}</template>
-      <template #cell-place="{ row }">
-        <span class="places">
-          <RecordLink v-if="row.places.length === 1 && row.missing === 0" :id="row.places[0]!.id" />
-          <span v-for="place in row.places.length === 1 && row.missing === 0 ? [] : row.places" :key="place.id"><RecordText :text="t('erp.production.at.placesMore', { quantity: words.quantity(place.quantity, row.unit), place: place.id })" /></span>
-          <span v-if="row.missing > 0" :class="{ missing: row.late || !row.ordered }">{{ words.say(!row.ordered ? 'erp.production.at.missingOpen' : row.late ? 'erp.production.at.missingUntil' : 'erp.production.at.comesInTime', { quantity: row.missing, unit: row.unit, day: row.until! }) }}</span>
-        </span>
+  <div class="hand">
+    <Card :title="t('erp.production.at.needs')" flush>
+      <Table v-if="step.needs.length > 0" :columns="columns" :rows="step.needs" row-key="item" :caption="t('erp.production.at.needs')">
+        <template #cell-name="{ row }"><RecordLink :id="row.item">{{ row.name }}</RecordLink></template>
+        <template #cell-quantity="{ row }">{{ words.quantity(row.quantity, row.unit) }}</template>
+        <template #cell-place="{ row }">
+          <span class="places">
+            <RecordLink v-if="row.places.length === 1 && row.missing === 0" :id="row.places[0]!.id" />
+            <span v-for="place in row.places.length === 1 && row.missing === 0 ? [] : row.places" :key="place.id"><RecordText :text="t('erp.production.at.placesMore', { quantity: words.quantity(place.quantity, row.unit), place: place.id })" /></span>
+            <span v-if="row.missing > 0" :class="{ missing: row.late || !row.ordered }">{{ words.say(!row.ordered ? 'erp.production.at.missingOpen' : row.late ? 'erp.production.at.missingUntil' : 'erp.production.at.comesInTime', { quantity: row.missing, unit: row.unit, day: row.until! }) }}</span>
+          </span>
+        </template>
+      </Table>
+      <p v-else class="none">{{ before ? words.say('erp.production.at.needsNone', { op: before.op }) : '' }}</p>
+      <template v-if="step.state !== 'done'" #footer>
+        <p>{{ words.say('erp.production.at.then', { op: step.op }) }}<template v-if="step.then">: <RecordLink :id="step.then.id" />, {{ t('erp.production.makes', { quantity: n(step.then.quantity), name: step.then.name }) }}, {{ words.day(step.then.day) }}</template><template v-else>: {{ t('erp.production.at.thenNone') }}</template></p>
       </template>
-    </Table>
-    <p v-else class="none">{{ before ? words.say('erp.production.at.needsNone', { op: before.op }) : '' }}</p>
-    <template v-if="step.op === 'saw'">
-      <h3>{{ t('erp.production.at.cuts') }}</h3>
+    </Card>
+    <Card v-if="step.op === 'saw'" :title="t('erp.production.at.cuts')" :description="t(step.state === 'done' ? 'erp.production.at.cutsDone' : 'erp.production.at.cutsLeft', { n: n(frames) }, frames)" flush>
       <Table :columns="cutColumns" :rows="cuts" row-key="name" :caption="t('erp.production.at.cuts')">
         <template #cell-name="{ row }">{{ t(`erp.production.at.cut.${row.name}`) }}</template>
         <template #cell-length="{ row }">{{ t('erp.production.at.mm', { n: n(row.length) }) }}</template>
         <template #total-name>{{ t('erp.production.at.cutTotal') }}</template>
         <template #total-length>{{ words.quantity(metres, 'm') }}</template>
       </Table>
-    </template>
-    <template v-if="step.state !== 'done'" #footer>
-      <p>{{ words.say('erp.production.at.then', { op: step.op }) }}<template v-if="step.then">: <RecordLink :id="step.then.id" />, {{ t('erp.production.makes', { quantity: n(step.then.quantity), name: step.then.name }) }}, {{ words.day(step.then.day) }}</template><template v-else>: {{ t('erp.production.at.thenNone') }}</template></p>
-    </template>
-  </Card>
+    </Card>
+  </div>
 </template>
 
 <style scoped>
+.hand { display: grid; gap: var(--ui-space-6); min-width: 0; }
 .places { display: grid; }
 .missing { color: var(--ui-warning-ink); }
-.none { margin: 0; padding: 0 var(--ui-space-4) var(--ui-space-4); color: var(--ui-ink-2); }
-h3 { margin: 0; padding: var(--ui-space-4) var(--ui-space-4) var(--ui-space-2); font-size: var(--ui-text-md); }
+.none { margin: 0; padding: 0 var(--ui-list-p) var(--ui-space-4); color: var(--ui-ink-2); }
 </style>

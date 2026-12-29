@@ -12,8 +12,8 @@ export interface Station {
   /** ISO; undefined before the first piece is made, and while it stands still. */
   doneAt: ComputedRef<string | undefined>
 }
-export function useStation(making: () => Making, step: () => MakingStep): Station {
-  const at = computed(() => making().running)
+export function useStation(making: () => Making | undefined, step: () => MakingStep | undefined): Station {
+  const at = computed(() => making()?.running ?? null)
   const now = useNow('minute', () => at.value !== null && at.value.paused === null)
   /** Ms at work. */
   const worked = computed(() => {
@@ -22,7 +22,7 @@ export function useStation(making: () => Making, step: () => MakingStep): Statio
     return Math.max(0, until - Date.parse(at.value.since) - at.value.rested)
   })
   return {
-    used: computed(() => Math.round((worked.value / hour) * step().stations * 10) / 10),
+    used: computed(() => Math.round((worked.value / hour) * (step()?.stations ?? 1) * 10) / 10),
     doneAt: computed(() => {
       const { made } = step()
       const left = making().row.quantity - made

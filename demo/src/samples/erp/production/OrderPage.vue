@@ -48,6 +48,11 @@ const row = computed(() => making.value?.row)
 /** What is made is its name: "MO-2207, 8 Lift bench 1500 × 750", the size on one line. */
 const title = computed(() => (row.value === undefined ? props.id : `${props.id}, ${t('erp.production.makes', { quantity: row.value.quantity, name: row.value.name.replaceAll(' × ', '\u00a0×\u00a0') })}`))
 const mark = computed(() => row.value && makingMarks[row.value.state])
+/** Where it stands. Which step waits is said with it: the one before that can go on. */
+const state = computed(() => {
+  const waits = row.value?.state === 'waits' ? row.value.steps.find((each) => each.waitsFor.length > 0) : undefined
+  return waits === undefined ? mark.value && t(mark.value.word) : words.value.say('erp.production.at.stepWaits', { op: waits.op })
+})
 
 // ---- which step is looked at ----
 const chosen = computed({
@@ -73,11 +78,10 @@ watch(() => row.value?.op, async (now, before) => {
 })
 
 const facts = computed(() => {
-  const { order = null, customerName = null, promised = null, ships = '', daysLate = 0 } = row.value ?? {}
+  const { order = null, customerName = null, ships = '', daysLate = 0 } = row.value ?? {}
   return [
     { label: t('erp.production.at.facts.customer'), value: row.value && (order === null ? t('erp.production.columns.stock') : t('erp.production.at.forOrder', { order, customer: customerName })), ...(order === null ? {} : { to: recordRoute(order) }) },
-    ...(row.value && order === null ? [] : [{ label: t('erp.production.at.facts.promised'), value: promised === null ? undefined : words.value.weekday(promised) }]),
-    { label: t('erp.production.at.facts.ships'), value: ships === '' ? undefined : [words.value.weekday(ships), ...(daysLate > 0 ? [t('erp.daysLate', { n: daysLate }, daysLate)] : [])].join(', ') },
+    { label: t('erp.production.at.facts.ships'), value: ships === '' ? undefined : [words.value.weekday(ships), ...(daysLate > 0 ? [t('erp.daysLate', { n: daysLate }, daysLate)] : order === null ? [] : [t('erp.asPromised')])].join(', '), ...(daysLate > 0 ? { tone: 'danger' as const } : {}) },
   ]
 })
 const drawing = ref(false)
@@ -101,7 +105,7 @@ const failed = computed(() => read.error.value !== undefined)
   <Page width="page" data-page="production.detail">
     <PageHeader :title="title" :back="backTo('production', '/production', id)" :back-label="t('erp.production.at.back')" :facts="making === null || failed && !making ? [] : facts" :actions="actions" :loading="making === undefined && !failed">
       <template #nav><RecordNav of="production" :id="id" :target="live.production" :to="(other: string) => ({ name: 'production.detail', params: { id: other } })" /></template>
-      <template v-if="mark" #status><Badge :variant="mark.tone"><template #icon><Icon :name="mark.icon" size="sm" /></template>{{ t(mark.word) }}</Badge></template>
+      <template v-if="mark" #status><Badge :variant="mark.tone"><template #icon><Icon :name="mark.icon" size="sm" /></template>{{ state }}</Badge></template>
     </PageHeader>
     <Banner :open="failed && !!making" variant="danger">{{ t('erp.production.failed') }}<template #action><Button size="sm" @click="read.retry">{{ t('ui.retry') }}</Button></template></Banner>
 

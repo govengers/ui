@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The step an order stands at, for whoever has gloves on: how far it is, two counters and one large
-// button. Before it runs the button starts it, in a pause it goes on.
+// button, all of it in sight on a phone. Before it runs the button starts it, in a pause it goes on.
+// How much of its time is used stands with the steps.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -32,7 +33,7 @@ const outbox = useOutbox()
 const n = (value: number): string => formatNumber(value, locale.value)
 
 const id = computed(() => props.making.row.id)
-const { used, doneAt } = useStation(() => props.making, () => props.step)
+const { doneAt } = useStation(() => props.making, () => props.step)
 const waiting = computed(() => outbox.of('reportPieces', id.value).filter((each) => each.refused === undefined && each.body.op === props.step.op))
 /** Counted here already, though the plan does not know all of it yet. */
 const made = computed(() => props.step.made + sum(waiting.value, (each) => each.body.good))
@@ -114,16 +115,15 @@ defineExpose({ focus })
         <div class="far">
           <p class="made"><strong class="ui-display">{{ n(made) }}</strong> <span>{{ t('erp.production.at.ofDone', { quantity: n(making.row.quantity) }) }}</span></p>
           <Meter :label="t('erp.production.at.good')" show="bar" :value="made" :limit="making.row.quantity" :preview="step.state === 'running' ? made + (good ?? 0) : undefined" target />
-          <Meter v-if="step.state === 'running' || step.state === 'paused'" size="sm" :label="t('erp.production.at.used')" :value="used" :limit="step.hours" unit="h" :note="step.state === 'paused' ? t('erp.production.at.stands') : undefined" />
-          <p v-else class="lead">{{ t('erp.production.at.planPace', { n: n(step.hours) }) }}</p>
+          <p v-if="step.state === 'next'" class="lead">{{ t('erp.production.at.planPace', { n: n(step.hours) }) }}</p>
         </div>
 
         <PartsMissing v-if="step.enough < making.row.quantity" :step="step" now />
 
         <form v-if="step.state === 'running' && !isFinal" v-bind="form" class="count">
           <div class="counters">
-            <Field :label="t('erp.production.at.good')"><NumberField v-model="good" name="good" size="xl" block :min="0" :max="left" /></Field>
-            <Field :label="t('erp.production.at.scrap')"><NumberField v-model="scrap" name="scrap" size="xl" block :min="0" :max="99" /></Field>
+            <Field :label="t('erp.production.at.good')" hide-label><NumberField v-model="good" name="good" size="xl" block :unit="t('erp.production.at.goodUnit')" :min="0" :max="left" /></Field>
+            <Field :label="t('erp.production.at.scrap')" hide-label><NumberField v-model="scrap" name="scrap" size="xl" block :unit="t('erp.production.at.scrapUnit')" :min="0" :max="99" /></Field>
           </div>
           <Field v-if="(scrap ?? 0) > 0" :label="t('erp.production.at.why')" :hint="t('erp.production.at.takes', { parts: again })" :error="reasonError" group><RadioGroup v-model="reason" name="reason" layout="cards" :options="reasons" /></Field>
           <p v-if="error" class="error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ error }}</p>
@@ -138,7 +138,7 @@ defineExpose({ focus })
         </template>
         <template v-else-if="step.state === 'next' && !blocked">
           <p v-if="!making.row.released" class="lead">{{ t('erp.production.at.notReleased') }}</p>
-          <div class="buttons"><Button variant="primary" size="lg" data-action="startOperation" :loading="switching" @click="turn('startOperation')"><template #icon><Icon name="play" /></template>{{ t('erp.production.at.start', { op: t(`erp.op.${step.op}`) }) }}</Button></div>
+          <div class="buttons"><Button variant="primary" size="lg" data-action="startOperation" :loading="switching" @click="turn('startOperation')"><template #icon><Icon name="play" /></template>{{ t('erp.production.at.start', { n: n(left) }, left) }}</Button></div>
         </template>
 
         <Unsent :order="id" />

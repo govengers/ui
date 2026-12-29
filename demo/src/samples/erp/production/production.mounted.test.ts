@@ -122,10 +122,18 @@ describe('at the machine', () => {
     const { root, engine } = await open('/production/MO-2207')
     expect(step(root)).toContain('Since 06:45. Done at about 09:01, at this pace.5 of 8 done')
     expect(step(root)).toContain('Report 3 pieces')
+    // How much of its time is used stands with the step, and the saw is told what is left to cut, not what it had to cut this morning.
+    expect(read(root.querySelector('.steps'))).toContain('5 of 82.8 of 4.8 h')
+    const cutList = (): string => read([...root.querySelectorAll('.parts .ui-card')].at(-1))
+    expect(cutList()).toStartWith('Cut listFor the 3 pieces that are still to make')
+    expect(cutList()).toEndWith('18.6 m')
     root.querySelector<HTMLElement>('[data-action="reportPieces"]')!.focus()
     await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
     expect(made(engine, 'saw')).toBe(8)
-    expect(step(root)).toContain('Welding')
+    expect(step(root)).toContain('WeldingNext')
+    // Welding can begin: what waits is named with its step.
+    expect(read(root.querySelector('.ui-page-header .ui-badge'))).toBe('Assembly waits for parts')
+    expect(read(root.querySelector('[data-action="startOperation"]'))).toBe('Start 8 pieces')
     expect((document.activeElement as HTMLElement).dataset['action']).toBe('startOperation')
   })
 
