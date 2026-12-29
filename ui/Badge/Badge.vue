@@ -122,9 +122,8 @@ function tell(): void {
 
 .ui-badge[data-plain] { --_gap: var(--ui-space-2); min-height: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit; font-size: inherit; font-weight: inherit; vertical-align: baseline; }
 
-.ui-badge__dot { flex: none; width: 0.375rem; height: 0.375rem; border-radius: var(--ui-radius-pill); background: var(--ui-on-badge, var(--_dot)); transition: background-color var(--ui-duration) var(--ui-ease); }
-/* Its ground is the accent itself in a look that fills this Badge, and a dot of the same colour is none. */
-.ui-badge[data-variant="accent"]:not([data-plain]) > .ui-badge__dot { background: currentColor; }
+/* In the ink of the words: in the colour of the state it was lost in the tint of that colour, on a chosen row and in a look that fills its Badges. */
+.ui-badge__dot { flex: none; width: 0.375rem; height: 0.375rem; border-radius: var(--ui-radius-pill); background: currentColor; transition: background-color var(--ui-duration) var(--ui-ease); }
 .ui-badge[data-plain] > .ui-badge__dot { width: 0.5rem; height: 0.5rem; background: var(--_dot); }
 
 .ui-badge[data-removable] { padding-inline-end: 0; }
