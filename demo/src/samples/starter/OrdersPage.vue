@@ -48,11 +48,15 @@ const names: Names = {
   customer: (id) => customers.items.value.find((customer) => customer.id === id)?.name ?? id,
   country: (code) => formatCountry(code, locale.value),
   status: (status) => statusName.value(status),
-  money: (value) => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 }),
+  money: (value) => formatCurrency(value, locale.value, 'EUR', Number.isInteger(value) ? { maximumFractionDigits: 0 } : {}),
 }
+const rows = shallowRef<Order[]>([])
 const facetList = computed(() => facets(t, names, tab.value))
-/** A filter leaves the orders of one customer: the name in every row would say it again. */
-const oneCustomer = computed(() => clauses.value.some(({ key, values, negate }) => key === 'customerId' && values.length === 1 && !negate))
+/** A filter leaves the orders of one customer: the name in every row would say it again. Not before the rows on screen are theirs. */
+const oneCustomer = computed(() => {
+  const only = clauses.value.find(({ key, values, negate }) => key === 'customerId' && values.length === 1 && !negate)
+  return only !== undefined && rows.value.every(({ customerId }) => customerId === only.values[0])
+})
 
 const only = (status: OrderStatus | undefined): FilterDocument => (status === undefined ? {} : { where: { and: [{ field: 'status', op: 'eq', value: status }] } })
 const filter = computed(() => toFilterDocument(clauses.value, { base: only(tab.value), facets: facetList.value }) as OrdersFilter)
@@ -84,7 +88,8 @@ const sentence = computed(() => {
   const open = waiting.data.value
   if (!open) return undefined
   if (open.orders === 0) return t('starter.orders.allPaid')
-  if (tab.value === 'open') return t('starter.orders.late', open.late)
+  // Of the rows that stand below, whatever filter they are left from.
+  if (tab.value === 'open' && late.data.value && sum.data.value?.orders) return t('starter.orders.late', late.data.value.orders)
   return t(open.late > 0 ? 'starter.orders.toCome' : 'starter.orders.toComeInTime', { total: money(open.total), late: money(open.lateTotal) })
 })
 const lateText = (order: Order): string => t('starter.orders.daysLate', { n: daysLate(order) }, daysLate(order))
@@ -92,7 +97,6 @@ const lateText = (order: Order): string => t('starter.orders.daysLate', { n: day
 // ---- the rows on screen, the one shown beside them, and the ticked ones ----
 const list = useTemplateRef<ComponentPublicInstance & { walk: Walk<Order> }>('list')
 const listElement = (): HTMLElement | undefined => list.value?.$el
-const rows = shallowRef<Order[]>([])
 const open = ref<TableKey | null>(null)
 const selected = ref<TableKey[]>([])
 watch(tab, () => {
@@ -106,16 +110,18 @@ const running = ref(false)
 const bulk = computed(() => (tab.value === 'open' ? { action: 'payOrders', icon: 'check' as const, label: t('starter.orders.pay'), run: pay } : tab.value === 'paid' ? { action: 'shipOrders', icon: 'truck' as const, label: t('starter.orders.ship'), run: ship } : undefined))
 async function runBulk(): Promise<void> {
   const ids = selected.value.map(String)
+  const step = tab.value
   const at = Math.max(0, rows.value.findIndex(({ id }) => ids.includes(id)))
   running.value = true
-  const done = await bulk.value?.run(ids)
+  const done = await bulk.value?.run(ids, ids.length === 1 ? rows.value.find(({ id }) => id === ids[0])?.number : undefined)
   running.value = false
-  if (!done) return
-  selected.value = []
+  // What was ticked meanwhile, here or in another step, was not part of it.
+  if (!done || step !== tab.value) return
+  selected.value = selected.value.filter((key) => !ids.includes(String(key)))
   // The bar has gone, and with it the button that was pressed: on to the row in their place.
   await nextTick()
   const stops = [...(listElement()?.querySelectorAll<HTMLElement>('[data-key] [data-stop]') ?? [])]
-  if (!document.activeElement?.closest('[data-key]')) stops[Math.min(at, stops.length - 1)]?.focus()
+  if (document.activeElement === document.body) stops[Math.min(at, stops.length - 1)]?.focus()
 }
 
 // A new one is a draft. What it needs next is on its own page, and Back leads to this list as it was.
@@ -160,7 +166,7 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
           <template #cell-createdAt="{ row }"><OrderDay :at="row.createdAt" /></template>
           <template #cell-status="{ row }"><Badge v-if="row.late" variant="danger">{{ lateText(row) }}</Badge><span v-else :class="{ usual: row.status === 'shipped' }">{{ statusName(row.status) }}</span></template>
           <template #cell-dueAt="{ row }"><span :class="{ wide: row.late }"><span class="narrow">{{ t('starter.orders.dueAt') }}&nbsp;</span><OrderDay :at="row.dueAt" /></span><span v-if="row.late" class="late">{{ lateText(row) }}</span></template>
-          <template #cell-paidAt="{ row }"><span class="narrow">{{ t('starter.orders.paidAt') }}&nbsp;</span><OrderDay :at="row.paidAt" /></template>
+          <template #cell-paidAt="{ row }"><span class="narrow">{{ t('starter.orders.paidAt') }}&nbsp;</span><OrderDay :at="row.paidAt" /><span v-if="row.held && row.status === 'paid'" class="held">{{ t('starter.orders.held') }}</span></template>
           <template #cell-shippedAt="{ row }"><span class="narrow">{{ t('starter.orders.shippedAt') }}&nbsp;</span><OrderDay :at="row.shippedAt" /></template>
           <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
           <template v-if="tab === 'open' && late.data.value?.orders" #total-dueAt><span class="overdue">{{ t('starter.orders.ofItLate', { total: money(late.data.value.total) }) }}</span></template>
@@ -168,9 +174,9 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
           <template #bulk><Button v-if="bulk" size="sm" variant="primary" :data-action="bulk.action" :loading="running" @click="runBulk"><template #icon><Icon :name="bulk.icon" /></template>{{ bulk.label }}</Button></template>
         </SearchTable>
       </template>
-      <template #status="{ item }"><Badge v-if="item.late" variant="danger">{{ lateText(item) }}</Badge><Badge v-else-if="item.status === 'draft' || item.status === 'cancelled'">{{ statusName(item.status) }}</Badge></template>
+      <template #status="{ item }"><Badge v-if="item.late" variant="danger">{{ lateText(item) }}</Badge><Badge v-else-if="item.held && item.status === 'paid'" variant="warning">{{ t('starter.orders.held') }}</Badge><Badge v-else-if="item.status === 'draft' || item.status === 'cancelled'">{{ statusName(item.status) }}</Badge></template>
       <template #default="{ item }"><OrderPreview :order="item" /></template>
-      <template #actions="{ item }"><Button v-if="item.late" :label="t('starter.orders.remind')" @click="remind(item)"><template #icon><Icon name="mail" /></template></Button><OrderNext v-if="next(item)" :order="item" :next="next" /></template>
+      <template #actions="{ item }"><Button v-if="item.late" @click="remind(item)"><template #icon><Icon name="mail" /></template>{{ t('starter.orders.remind') }}</Button><OrderNext v-if="next(item)" :order="item" :next="next" /></template>
     </DetailDrawer>
 
     <NewOrder v-model="ordering" @created="ordered" />
@@ -182,7 +188,8 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
 .usual { color: var(--ui-muted); }
 /* It takes a second line before a column has to go, and is never cut: beside an open order one line cut more than half of the names. */
 .long { display: block; min-width: 14ch; white-space: normal; overflow-wrap: anywhere; }
-.late { margin-inline-start: var(--ui-space-2); }
+.late, .held { margin-inline-start: var(--ui-space-2); }
+.held { font-family: var(--ui-font-sans); color: var(--ui-warning-ink); white-space: nowrap; }
 .late, .overdue { font-family: var(--ui-font-sans); color: var(--ui-danger); white-space: nowrap; }
 @container (max-width: 34rem) {
   .narrow { display: inline; }

@@ -1,19 +1,24 @@
 <script setup lang="ts">
-// CancelOrder: asks for the reason, because the customer reads it. The dialog stays until it went through.
-import { ref, watch } from 'vue'
+// CancelOrder: asks for the reason, which stays with the order, and says what has to go back to a customer who
+// has paid. The dialog stays until it went through.
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Order } from '@/fake/api'
-import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Dialog from '../../../../ui/Dialog/Dialog.vue'
 import Field from '../../../../ui/Field/Field.vue'
 import Textarea from '../../../../ui/Textarea/Textarea.vue'
+import { formatCurrency } from '../../../../ui/format'
 import { useSubmit } from '../../../../ui/submit'
 
 const props = defineProps<{ order: Order; act: (reason: string) => Promise<unknown> }>()
 const open = defineModel<boolean>({ required: true })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const reason = ref('')
+const text = computed(() => {
+  const { customerName: name, paidAt, total, vat, currency } = props.order
+  return paidAt === null ? t('starter.order.cancelText') : t('starter.order.cancelPaid', { name, amount: formatCurrency(total + vat, locale.value, currency) })
+})
 const { form, busy, error, errors, clear } = useSubmit(async () => {
   await props.act(reason.value.trim())
   open.value = false
@@ -26,18 +31,11 @@ watch(open, (now) => {
 </script>
 
 <template>
-  <Dialog v-model="open" size="sm" variant="danger" :title="t('starter.order.cancelTitle', { number: order.number })" :description="t('starter.order.cancelText', { name: order.customerName })" :busy="busy">
-    <form id="order-cancel" class="form" v-bind="form">
-      <Banner v-if="error" variant="danger">{{ error }}</Banner>
-      <Field :label="t('starter.order.reason')" :error="errors['reason'] && t('starter.order.reasonRequired')" required><Textarea v-model="reason" name="reason" :rows="3" /></Field>
-    </form>
-    <template #actions>
-      <Button :disabled="busy" @click="open = false">{{ t('starter.order.keep') }}</Button>
-      <Button type="submit" form="order-cancel" variant="danger" data-action="cancelOrder" :loading="busy">{{ t('starter.order.cancel') }}</Button>
+  <Dialog v-model="open" size="sm" variant="danger" :title="t('starter.order.cancelTitle', { number: order.number })" :description="text" :form="form" :busy="busy" :error="error">
+    <Field :label="t('starter.order.reason')" :error="errors['reason'] && t('starter.order.reasonRequired')" required><Textarea v-model="reason" name="reason" :rows="3" /></Field>
+    <template #actions="{ close }">
+      <Button @click="close">{{ t('starter.order.keep') }}</Button>
+      <Button type="submit" variant="danger" data-action="cancelOrder" :loading="busy">{{ t('starter.order.cancel') }}</Button>
     </template>
   </Dialog>
 </template>
-
-<style scoped>
-.form { display: grid; gap: var(--ui-space-4); }
-</style>

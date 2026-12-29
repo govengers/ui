@@ -1,8 +1,9 @@
 // What the orders list and the order record share: the steps of an order, how far it is late, and
 // the calls that move it on, each with a way back.
-import { computed, type ComputedRef } from 'vue'
+import { computed, reactive, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { differenceInCalendarDays } from 'date-fns'
+import { ApiError } from '@/api/runtime'
 import { useLiveConnection } from '@/api/vue'
 import { calls, live, type Order, type OrderLine, type OrderStatus, type Undo } from '@/fake/api'
 import type { IconName } from '../../../../ui/Icon/icons'
@@ -31,36 +32,46 @@ export interface NextStep {
   label: string
   icon: IconName
   action: string
+  /** This order is on its way there. */
+  busy: boolean
   run: () => Promise<boolean>
 }
 
 export interface OrderActions {
   /** Each answers true when it went through. */
   confirm(order: Pick<Order, 'id' | 'number'>): Promise<boolean>
-  /** Money came in for these. */
-  pay(ids: readonly string[]): Promise<boolean>
-  ship(ids: readonly string[]): Promise<boolean>
+  /** Money came in for these. `number`: of the one order, for what the toast says. */
+  pay(ids: readonly string[], number?: string): Promise<boolean>
+  ship(ids: readonly string[], number?: string): Promise<boolean>
+  /** Rejects when it was refused: its dialog says why. */
   cancel(order: Pick<Order, 'id' | 'number'>, reason: string): Promise<boolean>
   /** Opens a mail to the customer of a late order in the person's own mail program, with the words in it: they read it, change it and send it. */
   remind(order: Order): Promise<void>
-  /** The one step that comes next; none once it is shipped or cancelled. */
-  next(order: Pick<Order, 'id' | 'number' | 'status'>): NextStep | undefined
+  /** The one step that comes next; none once it is shipped or cancelled, nor as long as its customer is on hold and gets nothing. */
+  next(order: Pick<Order, 'id' | 'number' | 'status' | 'held'>): NextStep | undefined
   statusName: ComputedRef<(status: OrderStatus) => string>
 }
 
-/** `onFailure`: a list says it in a toast; a record throws it on, to stand beside its button. */
-export function useOrderActions(onFailure: 'toast' | 'throw' = 'toast'): OrderActions {
+/** What fails says so in a toast that names the order, with another try: whoever has gone on to the next one is not told about that one. */
+export function useOrderActions(): OrderActions {
   const { t, locale } = useI18n()
   const connection = useLiveConnection()
   const { change } = useUndo()
 
   /** The server keeps the rows as they were and gives a token for them. */
-  const step = (text: string, act: () => Promise<Undo>): Promise<boolean> =>
+  const step = (text: string, act: () => Promise<Undo>, onFailure: 'toast' | 'throw' = 'toast'): Promise<boolean> =>
     change({ text, do: act, undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }), onFailure })
 
   const confirm: OrderActions['confirm'] = ({ id, number }) => step(t('starter.order.confirmed', { number }), () => connection.value.call(calls.confirmOrder, { id }, undefined))
-  const pay: OrderActions['pay'] = (ids) => step(t('starter.orders.paid', { n: ids.length }, ids.length), () => connection.value.call(calls.payOrders, {}, { ids: [...ids] }))
-  const ship: OrderActions['ship'] = (ids) => step(t('starter.orders.shipped', { n: ids.length }, ids.length), () => connection.value.call(calls.shipOrders, {}, { ids: [...ids] }))
+  /** "SO-10532 marked as paid", or how many. */
+  const did = (what: 'paid' | 'shipped', { length: n }: readonly string[], number?: string): string => (n === 1 && number ? t(`starter.order.${what}`, { number }) : t(`starter.orders.${what}`, { n }, n))
+  const pay: OrderActions['pay'] = (ids, number) => step(did('paid', ids, number), () => connection.value.call(calls.payOrders, {}, { ids: [...ids] }))
+  const ship: OrderActions['ship'] = (ids, number) => step(did('shipped', ids, number), () => connection.value.call(calls.shipOrders, {}, { ids: [...ids] }).catch(held))
+  /** The server names who is on hold; the sentence is ours, in the language of the person. */
+  function held(failure: unknown): never {
+    const name = failure instanceof ApiError ? failure.fields['customerId'] : undefined
+    throw name ? Object.assign(new Error(t('starter.order.heldBack', { name })), { status: 409 }) : failure
+  }
   async function remind({ customerId, number, createdAt, dueAt, total, vat, currency }: Order): Promise<void> {
     try {
       const { contact, email } = await connection.value.query(live['customers.item'], { id: customerId })
@@ -71,16 +82,22 @@ export function useOrderActions(onFailure: 'toast' | 'throw' = 'toast'): OrderAc
       toast({ message: errorText(failure, t), variant: 'danger' })
     }
   }
-  function next(order: Pick<Order, 'id' | 'number' | 'status'>): NextStep | undefined {
-    if (order.status === 'draft') return { label: t('starter.order.confirm'), icon: 'check', action: 'confirmOrder', run: () => confirm(order) }
-    if (order.status === 'open') return { label: t('starter.orders.pay'), icon: 'check', action: 'payOrders', run: () => pay([order.id]) }
-    if (order.status === 'paid') return { label: t('starter.orders.ship'), icon: 'truck', action: 'shipOrders', run: () => ship([order.id]) }
+  const running = reactive(new Set<string>())
+  const next: OrderActions['next'] = (order) => {
+    const { id, number, status } = order
+    const stepOf = (label: string, icon: IconName, action: string, act: () => Promise<boolean>): NextStep => ({
+      label, icon, action, busy: running.has(id),
+      run: () => { running.add(id); return act().finally(() => running.delete(id)) },
+    })
+    if (status === 'draft') return stepOf(t('starter.order.confirm'), 'check', 'confirmOrder', () => confirm(order))
+    if (status === 'open') return stepOf(t('starter.orders.pay'), 'check', 'payOrders', () => pay([id], number))
+    if (status === 'paid' && !order.held) return stepOf(t('starter.orders.ship'), 'truck', 'shipOrders', () => ship([id], number))
     return undefined
   }
 
   return {
     confirm, pay, ship, remind, next,
-    cancel: ({ id, number }, reason) => step(t('starter.order.cancelled', { number }), () => connection.value.call(calls.cancelOrder, { id }, { reason })),
+    cancel: ({ id, number }, reason) => step(t('starter.order.cancelled', { number }), () => connection.value.call(calls.cancelOrder, { id }, { reason }), 'throw'),
     statusName: computed(() => (status: OrderStatus) => t(`starter.status.${status}`)),
   }
 }

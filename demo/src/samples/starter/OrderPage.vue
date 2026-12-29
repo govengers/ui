@@ -17,7 +17,8 @@ import PageHeader, { type PageAction } from '../../../../ui/PageHeader/PageHeade
 import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
 import RecordNav from '../../../../ui/blocks/RecordNav/RecordNav.vue'
 import { useSteady } from '../../../../ui/steady'
-import { errorText, useSubmit } from '../../../../ui/submit'
+import { formatCurrency } from '../../../../ui/format'
+import { errorText } from '../../../../ui/submit'
 import { backTo } from '../../../../ui/way'
 import CancelOrder from './CancelOrder.vue'
 import OrderCustomer from './OrderCustomer.vue'
@@ -26,9 +27,9 @@ import OrderSteps from './OrderSteps.vue'
 import { useOrderActions } from './orders'
 
 const props = defineProps<{ id: string }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
-const { next, remind, cancel } = useOrderActions('throw')
+const { next, remind, cancel } = useOrderActions()
 
 // On the way to the next order the one before stays until the other is there: nothing flashes.
 const { data: order, error, retry } = useLive(live['orders.item'], () => ({ id: props.id }))
@@ -38,12 +39,13 @@ const back = computed(() => backTo('orders', router.resolve({ name: 'orders.list
 /** The next order was asked for and the one before still stands there: it can be read, but nothing is done with it any more. */
 const passing = computed(() => order.value !== undefined && order.value.id !== props.id)
 const step = computed(() => (order.value && !missing.value ? next(order.value) : undefined))
-const { submit: goOn, busy, error: refusal, clear } = useSubmit(() => step.value!.run())
 const cancelling = ref(false)
-const actions = computed((): PageAction[] => (step.value === undefined ? [] : [
-  { label: step.value.label, icon: step.value.icon, action: step.value.action, primary: true, loading: busy.value, disabled: passing.value, run: () => void goOn() },
+/** Until it is shipped it can go on, or end. */
+const under = computed(() => !missing.value && ['draft', 'open', 'paid'].includes(order.value?.status ?? ''))
+const actions = computed((): PageAction[] => (!under.value ? [] : [
+  ...(step.value === undefined ? [] : [{ label: step.value.label, icon: step.value.icon, action: step.value.action, primary: true, loading: step.value.busy, disabled: passing.value, run: () => void step.value?.run() }]),
   ...(order.value?.late ? [{ label: t('starter.orders.remind'), icon: 'mail' as const, disabled: passing.value, run: () => void remind(order.value!) }] : []),
-  { label: t('starter.order.cancel'), icon: 'x', danger: true, disabled: passing.value, action: 'cancelOrder', run: () => { clear(); cancelling.value = true } },
+  { label: t('starter.order.cancel'), icon: 'x', danger: true, disabled: passing.value, action: 'cancelOrder', run: () => { cancelling.value = true } },
 ]))
 // "Mark as shipped" stands where "Mark as paid" stood: a second press is not meant for it.
 const steady = useSteady(() => step.value?.label)
@@ -53,14 +55,14 @@ const steady = useSteady(() => step.value?.label)
   <Page data-page="orders.detail">
     <PageHeader :title="order ? t('starter.order.title', { number: order.number }) : t('starter.orders.number')" :loading="!order && !missing" :back="back" :back-label="t('starter.orders.title')" :actions="actions" v-bind="steady">
       <template #nav><RecordNav of="orders" :id="id" :target="live.orders" :to="other => ({ name: 'orders.detail', params: { id: other } })" /></template>
-      <template v-if="order && !missing" #subtitle><RouterLink class="customer" :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></template>
+      <template v-if="order && !missing" #subtitle><i18n-t keypath="starter.order.of" scope="global"><template #amount>{{ formatCurrency(order.total + order.vat, locale, order.currency) }}</template><template #name><RouterLink class="customer" :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></template></i18n-t></template>
     </PageHeader>
 
     <EmptyState v-if="missing" :kind="missing" :title="missing === 'not-found' ? t('starter.order.notFound') : undefined" :description="missing === 'not-found' ? t('starter.order.notFoundHint') : errorText(error, t)">
       <template #action><Button v-if="missing === 'failed'" @click="retry">{{ t('ui.retry') }}</Button><Button v-else :to="back">{{ t('starter.order.back') }}</Button></template>
     </EmptyState>
     <template v-else>
-      <Banner v-if="refusal" variant="danger">{{ refusal }}</Banner>
+      <Banner v-if="order?.held && under" variant="warning" live="off"><i18n-t keypath="starter.order.held" scope="global"><template #name><RouterLink :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></template></i18n-t></Banner>
       <Card :aria-label="t('starter.order.progress')" as="section" class="progress">
         <OrderSteps v-if="order" :order="order" />
         <Skeleton v-else :lines="2" />
@@ -71,7 +73,7 @@ const steady = useSteady(() => step.value?.label)
           <Skeleton v-else shape="row" lead="none" :lines="1" :count="4" />
         </Card>
         <Card :title="t('starter.order.customer')" as="section">
-          <OrderCustomer v-if="order" :id="order.customerId" />
+          <OrderCustomer v-if="order" :key="order.customerId" :id="order.customerId" />
           <DescriptionList v-else :items="['contact', 'phone', 'email', 'address'].map(key => ({ key, label: t(`starter.order.${key}`) }))" :columns="1" loading />
         </Card>
       </div>
