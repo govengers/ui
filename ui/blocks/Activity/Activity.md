@@ -14,7 +14,8 @@ laws: [serial-position-effect, law-of-similarity]
 
 What has happened to a record, by day: person, verb, object, the old value struck out before the new
 one. What somebody said has their face and stands in full; a change is one quiet line. A line shows where one
-was last here. The older entries wait behind one press, and what a colleague adds waits while somebody reads, until they ask for it or add an entry of their own.
+was last here. The older entries wait behind one press. With `order="newest"` what a colleague adds waits while somebody reads, until they ask for it or add an entry
+of their own; else it stands at the end.
 
 ## When to use it
 
@@ -52,7 +53,7 @@ Do not load:
 | `order` | `'oldest' \| 'newest'` | `'oldest'` | `oldest` reads as a story and ends where the next word is written; `newest` answers "what happened last", for a side column |
 | `limit` | `number` | `10` | how many stand open at first, always the newest. Where that would hide only one or two, all are shown |
 | `older` | `number` | `0` | how many still older ones the server has; the Button counts them, asks with `older` and turns until they are in `entries` |
-| `seen` | `string` | - | ISO time of the reader's last visit, `v-model:seen`: a line "You were last here yesterday, 17:40" stands at its place, and all that is newer is open, also beyond `limit`. When all of them are newer there is no line, and all are open. Read once, when the record is opened |
+| `seen` | `string` | - | ISO time of the reader's last visit, `v-model:seen`: a line "You were last here yesterday, 17:40" stands at its place, and all that is newer is open, also beyond `limit`. When all of them are newer there is no line, and all are open. Read once, when the record is opened: give the list `:key="record.id"` and have `seen` before the entries |
 | `me` | `string` | - | the reader's own name, as it stands in `by`: with it a colleague's entry waits also while a call of the reader's is on its way |
 | `label` | `string` | `ui.activity` | its name for assistive technology |
 | `loading` | `boolean` | `false` | placeholders while there are no entries; entries that are there stay |
@@ -65,13 +66,13 @@ Do not load:
 | `id`, `at` | its key and its ISO time; of a running one when it began. A day alone, `2027-01-12`, where no time is known: none is shown |
 | `by` | a name, or `{ name, src? }`. Leave it out when nobody did it: the sentence stands alone |
 | `what` | the rest of the sentence after the name, in the past: `'moved {object} to Friday'`. `{object}` is where the object stands; without it the object comes last |
-| `object` | `{ label, to?, href? }`, a link when it points somewhere |
+| `object` | `{ label, to?, href? }`, a link when it points somewhere; only together with `what` |
 | `changes` | `{ field?, from?, to? }[]`, formatted for a reader; without `from` it was set, without `to` taken away |
 | `text` | what somebody said, or why they did it |
 | `result` | two or three words before the time: `'164 passed'` |
 | `detail` | `{ label, text? }`, what is behind it, folded under the label |
 | `icon`, `tone` | an icon in place of the dot; `success`, `warning` or `danger` for the few that must be seen |
-| `running` | its mark turns and its time runs. Send `what` in the present until it is done, then in the past, with the same `id` |
+| `running` | its mark turns (a comment keeps the face) and its time runs. Send `what` in the present until it is done, then in the past, with the same `id` |
 
 With [Markdown](../Markdown/Markdown.md) (`node copy.mjs Activity Markdown`) in what people write:
 
