@@ -15,17 +15,16 @@ export interface Options {
   beside: boolean
 }
 
-/** A copy in src/ui, as its first line names it: `<!-- govengers/ui Button @ 9fe8ba1 -->`. */
+/** A copy in src/ui, known by its first line: `<!-- govengers/ui Button @ 9fe8ba1 -->`. */
 export interface Copy {
   path: string
-  name: string
   commit: string
   /** The record knows it. A copy made before there was a record is known by its first line alone. */
   recorded: boolean
 }
 
 const record = 'src/ui/copied.json'
-const stamp = /^(?:<!--|\/\/|\/\*) govengers\/ui (\S+) @ ([0-9a-f]{7,40})/
+const stamp = /^(?:<!--|\/\/|\/\*) govengers\/ui .*@ ([0-9a-f]{7,40})\b/
 /** Without the line that says which commit it came from: the same piece from two commits is the same. */
 const bare = (text: string): string => text.replace(/^(?:<!--|\/\/|\/\*) govengers\/ui .*\n/, '')
 const sum = (content: string | Uint8Array): string => createHash('sha256').update(typeof content === 'string' ? bare(content) : content).digest('hex').slice(0, 16)
@@ -65,8 +64,8 @@ export class Project {
     const folder = join(this.root, 'src/ui')
     const files = existsSync(folder) ? readdirSync(folder, { recursive: true }).map(name => `src/ui/${String(name).replaceAll('\\', '/')}`) : []
     return files.filter(path => /\.(vue|ts|css)$/.test(path)).sort().flatMap(path => {
-      const [, name, commit] = stamp.exec(this.read(path)!) ?? []
-      return name && commit ? [{ path, name, commit, recorded: this.sums[path] !== undefined }] : []
+      const [, commit] = stamp.exec(this.read(path)!) ?? []
+      return commit ? [{ path, commit, recorded: this.sums[path] !== undefined }] : []
     })
   }
 

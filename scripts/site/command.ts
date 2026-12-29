@@ -32,7 +32,7 @@ const source = {
     if (!answer) throw new Error(\`\${address.replace(published, home)} is not there\`)
     return new Uint8Array(await answer.arrayBuffer())
   },
-  was: (commit, path) => fetch(\`${repository.replace('github.com', 'raw.githubusercontent.com')}/\${commit}/\${path}\`).then(answer => answer.ok ? answer.text() : undefined, () => undefined),
+  was: async (commit, path) => (await get(\`${repository.replace('github.com', 'raw.githubusercontent.com')}/\${commit}/\${path}\`))?.text(),
 }
 
 try { process.exitCode = await run(process.argv.slice(2), source) }

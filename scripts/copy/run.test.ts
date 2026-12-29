@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse } from 'vue/compiler-sfc'
 import { checkout } from '../copy'
-import { run } from './run'
+import { itemOf, run } from './run'
 
 const source = checkout()
 const made: string[] = []
@@ -199,6 +199,24 @@ describe('copy', () => {
     put('src/ui/Badge/Badge.vue', '<!-- govengers/ui Badge @ abcdef1 -->\n<template><b /></template>\n')
     expect(await update('--update')).toContain('unknown   src/ui/Badge/Badge.vue: the commit in the first line cannot be read')
     expect(read('src/ui/Badge/Badge.vue')).toContain('<b />')
+  })
+
+  test('a commit that cannot be asked for now stops --update before it writes: nothing is taken for changed for good', async () => {
+    const { root, read, has, put } = older({})
+    put('src/ui/tokens.css', '/* govengers/ui tokens @ 9fe8ba1 */\n:root { --ui-red-500: red; }\n')
+    const offline = { ...source, was: async (): Promise<never> => { throw new Error('no network') } }
+    await expect(run(['--update', '--to', root], offline, () => {})).rejects.toThrow('no network')
+    expect(has('src/ui/copied.json')).toBe(false)
+    // A copy of one piece does not hang on it.
+    expect(await run(['Badge', '--to', root], offline, () => {})).toBe(0)
+    expect(read('src/ui/tokens.css')).toContain('--ui-red-500')
+  })
+
+  test('the place of a file names its item', async () => {
+    const items = await Promise.all((await source.known()).items.filter(({ name }) => !/^project|^mock-server$/.test(name)).map(({ name }) => source.item(name)))
+    const files = items.flatMap(item => item!.files.filter(({ target }) => /^~\/src\/ui\/.*\.(vue|ts|css)$/.test(target)).map(({ target }) => [target.slice(2), item!.name]))
+    expect(files.length).toBeGreaterThan(300)
+    expect(files.filter(([path, name]) => itemOf(path!) !== name)).toEqual([])
   })
 
   test('a checkout reads what a commit said', async () => {

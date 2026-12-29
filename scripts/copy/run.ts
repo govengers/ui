@@ -80,9 +80,9 @@ export async function run(given: readonly string[], source: Source, print: (line
   const copies = start ? [] : project.copies()
   const older = copies.filter(({ recorded }) => !recorded)
   // Also without --update for the files that every copy adds to: afterwards they no longer say what their commit said.
-  const unread = await recognise(source, project, update ? older : older.filter(copy => itemOf(copy) === 'foundation'))
+  const unread = update ? await recognise(source, project, older) : await recognise(source, project, older.filter(({ path }) => itemOf(path) === 'foundation')).catch(() => [])
   const all = update && words.length === 0
-  const there = all ? await Promise.all([...new Set(copies.map(itemOf))].map(async name => ({ name, item: await source.item(name) }))) : []
+  const there = all ? await Promise.all([...new Set(copies.map(({ path }) => itemOf(path)))].map(async name => ({ name, item: await source.item(name) }))) : []
   const wanted = start ? [`look-${look}`, `project-${shape}`] : command === 'look' ? [`look-${look}`] : all ? there.filter(({ item }) => item).map(({ name }) => name) : words
   if (wanted.length === 0) { print(`no copy in ${project.root}/src/ui names its piece and commit in its first line: say which piece, node copy.mjs Button --update`); return 1 }
 
@@ -130,13 +130,19 @@ export async function run(given: readonly string[], source: Source, print: (line
   const added = complete(project, items, from, as)
   project.close()
   // What a piece no longer has, or stands elsewhere now.
-  const left = update ? copies.filter(copy => !from.has(copy.path) && (all || order.includes(itemOf(copy)))).map(({ path }) => path) : []
+  const left = update ? copies.filter(copy => !from.has(copy.path) && (all || order.includes(itemOf(copy.path)))).map(({ path }) => path) : []
   report({ source, project, from, items, wanted, start, all, look, named: Boolean(flags.get('--name')), added, as, area: many && capital(many), older, unread, left }, print)
   return 0
 }
 
-/** The item a copy belongs to: before there was a command, the files of the foundation and the looks named themselves. */
-const itemOf = ({ name }: Copy): string => /^(tokens|base|messages)$/.test(name) ? 'foundation' : name.replace(/^presets\//, 'look-')
+/** The item a file in src/ui belongs to: its folder, or the file itself for what pieces share. By its place, for a first line written by hand may say anything. */
+export function itemOf(path: string): string {
+  const [first = '', second] = path.replace(/^src\/ui\/(blocks\/)?/, '').split('/')
+  const file = (second ?? first).replace(/\.\w+$/, '')
+  if (first === 'presets' || first === 'fonts') return `look-${file}`
+  if (second !== undefined) return first
+  return /^(tokens|base|motion|messages)$/.test(file) ? 'foundation' : file
+}
 
 /** Compares copies without a record with what their commit said. The answer: those whose commit cannot be read. */
 async function recognise(source: Source, project: Project, copies: readonly Copy[]): Promise<string[]> {
