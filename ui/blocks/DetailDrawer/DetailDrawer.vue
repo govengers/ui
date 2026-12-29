@@ -198,12 +198,19 @@ function close(): void {
   if (props.syncQuery && goBack()) return
   go(null)
 }
+const rowOf = (id: TableKey | null | undefined): Element | null | undefined => box.value?.querySelector(`.ui-detail-drawer__list [data-key="${CSS.escape(String(id))}"]`)
 /** To the row that is open, or was last: not to the one it began with. */
 function focusRow(): void {
   if (steps.value?.focus) return steps.value.focus()
-  const line = box.value?.querySelector(`.ui-detail-drawer__list [data-key="${CSS.escape(String(shown.value?.id))}"]`)
+  const line = rowOf(shown.value?.id)
   if (line) stopOf(line)?.focus()
 }
+// An address may open one whose row stands under the edge of the screen. Who pressed a row sees it.
+watch(() => isOpen.value && beside.value === true && steps.value?.at !== undefined, async (listed) => {
+  if (!listed || document.activeElement?.closest('.ui-detail-drawer__list')) return
+  await nextTick()
+  rowOf(props.modelValue)?.scrollIntoView?.({ block: 'nearest' })
+}, { flush: 'post' })
 function closed(held: boolean | undefined): void {
   if (held !== false) focusRow()
   emit('close')

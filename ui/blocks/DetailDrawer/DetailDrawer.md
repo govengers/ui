@@ -150,7 +150,7 @@ in `actions`. With `sync-query` a link with `?item=<id>` opens a record over its
   page, and the arrow keys open as they go.
 - Opening is a step in the history, going on is none: Back closes it, wherever one has gone. The X takes the same step back,
   but stays on the page of the list a step has turned to, where Back goes to the one it was opened from.
-- A step over the edge of a page turns the list's page. In the list the open row stays in sight.
+- A step over the edge of a page turns the list's page. In the list the open row stays in sight, also one that an address opens.
 - Where nobody knows the place it says "Not among those shown": opened by a link, or after another search. The next one is then
   the first of the rows that are there.
 - When the next one stands on another page of the list, its arrow turns after 400 ms; a page that does not come is said in the drawer,

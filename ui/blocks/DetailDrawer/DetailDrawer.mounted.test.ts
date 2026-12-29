@@ -367,6 +367,27 @@ test('opening is a step the way back takes back, going on is none, and a link op
   expect([open.value, name()]).toEqual([second!, names()[1]])
 })
 
+test('the row of one that an address opens comes in sight, the row somebody pressed stays where it is', async () => {
+  const brought: string[] = []
+  const own = HTMLElement.prototype.scrollIntoView
+  HTMLElement.prototype.scrollIntoView = function (this: HTMLElement): void { brought.push(this.dataset['key'] ?? this.tagName) }
+  try {
+    await show()
+    const ids = rows().map((row) => row.dataset['key']!)
+    rows()[1]!.focus()
+    rows()[1]!.click()
+    await settle()
+    expect([open.value, brought]).toEqual([ids[1]!, []])
+    open.value = null
+    await settle()
+    ;(document.activeElement as HTMLElement).blur()
+    brought.length = 0
+    open.value = ids[2]!
+    await settle()
+    expect(brought).toEqual([ids[2]!])
+  } finally { HTMLElement.prototype.scrollIntoView = own }
+})
+
 test('closing takes the step of opening back, also where the application keeps settings of its own in the address; after another search it leaves the way back alone', async () => {
   await show({ sync: true })
   const before = history.state as unknown
