@@ -228,8 +228,8 @@ export interface FeedbackReport {
   entries: FeedbackEntry[]
   /** A data URL, null without one. */
   screenshot: string | null
-  /** What it is about, from the place that opened it: an error and its number. Only there when it was given. */
-  about?: string | undefined
+  /** What it is about, from the place that opened it: an error and its number. Only there when it was given, never undefined: a server's generated body does not take that. */
+  about?: string
 }
 
 /** What the dialog froze when it opened. */
