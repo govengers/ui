@@ -233,6 +233,9 @@ describe('what is on its way', () => {
     const all = await open('/purchasing?tab=open')
     expect(line(all.root)).toBe('8 orders are open, €22,188.20. One is overdue.')
     expect(text(all.root, 'tbody [data-key]')).toContain('2 working days overdue')
+    // The trucks of today by their hour, those at the gate before the one that is announced. How many there are is said by the tab.
+    expect([...all.root.querySelectorAll<HTMLElement>('tbody [data-key]')].slice(0, 5).map((row) => row.dataset['key'])).toEqual(['PO-3303', 'PO-3318', 'PO-3312', 'PO-3309', 'PO-3311'])
+    expect(all.root.querySelector('.ui-pagination')).toBeNull()
     expect(text(all.root, '[data-key="PO-3307"]')).toContain('14 Jan26 Jan3 customer orders late')
     // Two orders of one supplier have two menus.
     expect(new Set([...all.root.querySelectorAll('tbody tr button[aria-haspopup]')].map((menu) => menu.getAttribute('aria-label'))).size).toBe(8)

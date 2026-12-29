@@ -55,6 +55,6 @@ const line = computed((): string | undefined => {
       <template v-if="line || !buying.error.value" #subtitle>{{ line }}<Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
       <template #tabs><Tabs :items="items" :model-value="tab" :label="t('erp.nav.purchasing')" /></template>
     </PageHeader>
-    <component :is="views[tab]" :key="tab" />
+    <component :is="views[tab]" :key="tab" v-bind="tab === 'open' || tab === 'suppliers' ? { total: counts[tab] } : {}" />
   </Page>
 </template>

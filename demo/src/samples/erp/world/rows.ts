@@ -123,7 +123,7 @@ export function showProduction({ tables }: Context): (order: ProductionOrder) =>
 
 export interface ShownPurchaseLine { item: string; name: string; quantity: number; price: number; sum: number; due: string; was: string | null; received: number; /** What was paid the time before, and in which order; null where that was the same, or nobody knows. */ last: { price: number; order: string } | null }
 export interface PurchaseRow {
-  id: string; supplier: string; supplierName: string; contents: string; /** What it brings by name, for the search. */ goods: string; items: string[]; status: PurchaseStatus; overdue: number; due: string | null; total: number; by: string
+  id: string; supplier: string; supplierName: string; contents: string; /** What it brings by name, for the search. */ goods: string; items: string[]; status: PurchaseStatus; overdue: number; /** When it comes, by the hour where one is announced; at the gate, since when it stands there. */ due: string | null; total: number; by: string
   note: string | null; returned: string | null; dock: number | null; arrivedAt: string | null; announced: [string, string] | null; lines: ShownPurchaseLine[]; charges: { kind: Charge['kind']; text: string | null; amount: number }[]
   /** The last day its approval helps in time: an order waits for one of its parts. */
   approveBy: string | null
@@ -139,7 +139,7 @@ export interface PurchaseRow {
   offer: { item: string; name: string; unit: string; quantity: number; day: string; freight: number } | null
 }
 export function showPurchase({ tables }: Context): (order: PurchaseOrder) => PurchaseRow {
-  const { dateOf } = visitCalendar()
+  const { dateOf, moment } = visitCalendar()
   const last = (id: string, ...kinds: string[]): string | null => tables.history.filter((entry) => kinds.includes(entry.kind) && entry.records.includes(id)).at(-1)?.at ?? null
   /** A question to the supplier is over with the answer. */
   const unanswered = (id: string): string | null => {
@@ -169,7 +169,7 @@ export function showPurchase({ tables }: Context): (order: PurchaseOrder) => Pur
     const date = (day: number | undefined): string | null => (day === undefined ? null : dateOf(day))
     return {
       id: order.id, supplier: order.supplier, supplierName: supplierOf(order.supplier).name, contents: order.lines.length > 0 ? contentsOf(order.lines) : order.charges.map((charge) => charge.text?.[language.value] ?? '').join(', '), goods: [...order.lines.map((line) => itemOf(line.item).name), ...order.charges.map((charge) => charge.text?.[language.value] ?? '')].join(', '), items: [...new Set(order.lines.map((line) => line.item))],
-      status: order.status, overdue: order.status === 'ordered' && first !== null && first < 0 ? -first : 0, due: first === null ? null : dateOf(first), total: totalOf(order), by: nameOf(order.by),
+      status: order.status, overdue: order.status === 'ordered' && first !== null && first < 0 ? -first : 0, due: order.status === 'arrived' && order.arrivedAt !== undefined ? order.arrivedAt : first === null ? null : order.announced === undefined ? dateOf(first) : moment(first, order.announced[0]), total: totalOf(order), by: nameOf(order.by),
       note: order.note?.[language.value] ?? null, returned: order.returned ?? null, dock: order.dock ?? null, arrivedAt: order.arrivedAt ?? null, announced: order.announced ?? null, charges: order.charges.map(({ kind, text, amount }) => ({ kind, text: text?.[language.value] ?? null, amount })),
       lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(billedOf(order, line) * line.price), due: dateOf(line.due), was: line.was === undefined ? null : dateOf(line.was), received: line.received ?? 0, last: lastPaid(order, line) })),
       approveBy: by === null ? null : dateOf(by), ...(order.status !== 'approval' ? { decideBy: null, decideWhy: null } : by !== null ? { decideBy: dateOf(by), decideWhy: 'hall' as const } : { decideBy: date(order.decide?.day), decideWhy: order.decide?.why ?? null }),

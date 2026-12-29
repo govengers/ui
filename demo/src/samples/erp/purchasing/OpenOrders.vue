@@ -14,6 +14,7 @@ import { useWords } from '../words'
 import PurchaseLook from './PurchaseLook.vue'
 import { usePurchase } from './usePurchase'
 
+defineProps<{ /** How many there are, as the tab over them says. */ total?: number | undefined }>()
 const { t } = useI18n()
 const words = useWords()
 const steps = usePurchase()
@@ -25,7 +26,7 @@ const filter = { where: { and: [{ field: 'status', op: 'in', value: ['ordered', 
 const columns = computed((): TableColumn[] => [
   { key: 'supplierName', label: t('erp.buy.supplier'), sortable: true, kind: 'text' },
   { key: 'id', label: t('erp.buy.order'), sortable: true },
-  { key: 'contents', label: t('erp.buy.contents'), phone: 'detail', from: 46 },
+  { key: 'contents', label: t('erp.buy.contents'), phone: 'detail', wrap: true, from: 46 },
   { key: 'due', label: t('erp.buy.due'), sortable: true, kind: 'date' },
   { key: 'total', label: t('erp.buy.total'), sortable: true, align: 'end' },
 ])
@@ -34,7 +35,7 @@ const columns = computed((): TableColumn[] => [
 <template>
   <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['purchases.item']" :title="(order) => `${order.id}, ${order.supplierName}`" :to="(id) => `/purchasing/${id}`" :gone="t('erp.buy.gone', { order: open })" sync-query>
     <template #list>
-      <SearchTable ref="list" v-model:open="open" v-model:search="search" :target="live.purchases" :filter="filter" :columns="columns" row-key="id" way="purchases" :default-sort="{ key: 'due', direction: 'asc' }" :row-actions="steps" :row-name="(order) => `${order.id}, ${order.supplierName}`" searchable :search-label="t('erp.buy.search')" :caption="t('erp.buy.tab.open')" :noun="(n) => t('erp.buy.orders', n)" sync-query>
+      <SearchTable ref="list" v-model:open="open" v-model:search="search" :target="live.purchases" :filter="filter" :columns="columns" row-key="id" way="purchases" :default-sort="{ key: 'due', direction: 'asc' }" :row-actions="steps" :row-name="(order) => `${order.id}, ${order.supplierName}`" searchable :search-label="t('erp.buy.search')" :caption="t('erp.buy.tab.open')" :noun="(n) => t('erp.buy.orders', n)" :known-total="search.trim() === '' ? total : undefined" sync-query>
         <template #cell-supplierName="{ row }"><span class="who">{{ row.supplierName }}</span></template>
         <template #cell-due="{ row }"><DueDate :order="row" /></template>
         <template #cell-total="{ row }">{{ words.money(row.total) }}</template>

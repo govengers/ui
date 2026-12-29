@@ -14,6 +14,7 @@ import { live } from '../world'
 import type { SupplierRow } from '../world/rows'
 import SupplierLook from './SupplierLook.vue'
 
+defineProps<{ /** How many there are, as the tab over them says. */ total?: number | undefined }>()
 const { t, locale } = useI18n()
 const words = useWords()
 const list = useTemplateRef('list')
@@ -37,7 +38,7 @@ const sentence = ({ name, late }: SupplierRow): string => {
 <template>
   <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['suppliers.item']" :title="(supplier) => supplier.name" sync-query>
     <template #list>
-      <SearchTable ref="list" v-model:open="open" :target="live.suppliers" :columns="columns" row-key="id" :default-sort="{ key: 'onTime', direction: 'asc' }" :caption="t('erp.buy.tab.suppliers')" :noun="(n) => t('erp.buy.suppliers', n)" sync-query>
+      <SearchTable ref="list" v-model:open="open" :target="live.suppliers" :columns="columns" row-key="id" :default-sort="{ key: 'onTime', direction: 'asc' }" :caption="t('erp.buy.tab.suppliers')" :noun="(n) => t('erp.buy.suppliers', n)" :known-total="total" sync-query>
         <template #cell-name="{ row }"><span class="name">{{ row.name }}</span> <span class="city">{{ row.city }}</span></template>
         <template #cell-onTime="{ row }"><span :data-weak="row.onTime < 80 || undefined">{{ formatPercent(row.onTime / 100, locale) }}</span></template>
         <template #cell-late="{ row }"><Sparkline type="bar" size="sm" :values="row.late" :range="scale" :label="sentence(row)" /></template>
