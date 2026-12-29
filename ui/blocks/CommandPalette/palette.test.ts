@@ -109,6 +109,8 @@ describe('the order of the list', () => {
     // What is remembered says what tells it from the others.
     expect(section!.rows[0]!.pick).toEqual({ group: 'customers', id: '1', label: 'Zur Linde', hint: 'Köln' })
     expect(listOf(offer({ text: 'köln orl', found: [{ key: 'customers', late: false, total: 1, results }] })).sections[0]!.rows[0]!.hint).toBe('Orla Finn')
+    // The marks around a phrase are for the search, no name has them.
+    for (const text of ['"orla finn"', '„orla finn“', '“orla']) expect(listOf(offer({ text, found: [{ key: 'customers', late: false, total: 1, results }] })).sections[0]!.rows[0]!.hint).toBe('Orla Finn')
   })
 
   test('without its heading a command says what it belongs to', () => {

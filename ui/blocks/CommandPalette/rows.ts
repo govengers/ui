@@ -97,10 +97,13 @@ export function listOf(offer: Offer): PaletteList {
 /** Whether Enter has to wait for the answers: the marked row belongs to a text that was typed before. */
 export const isAhead = (row: PaletteRow | undefined, typed: string): boolean => !isNamed(row?.command, typed)
 
+/** Marks around a phrase are for the search: no row has them, and its words are marked without. */
+export const unquoted = (text: string): string => text.replace(/["“”„«»]/g, ' ')
+
 /** What a record was found by, when nothing in its row holds the words that were typed. */
 function reason({ label, hint, detail }: PaletteResult, also: PaletteResult['also'], text: string): string | undefined {
   const row = fold([label, hint, detail].filter(Boolean).join(' '))
-  const unseen = fold(text).split(/\s+/).filter((word) => word !== '' && !row.includes(word))
+  const unseen = fold(unquoted(text)).split(/\s+/).filter((word) => word !== '' && !row.includes(word))
   return unseen.length === 0 ? undefined : also?.find((each) => each && unseen.some((word) => fold(each).includes(word))) ?? undefined
 }
 

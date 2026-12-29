@@ -7,7 +7,7 @@ import Icon from '../../Icon/Icon.vue'
 import Kbd from '../../Kbd/Kbd.vue'
 import { highlight } from '../../listbox'
 import { ariaKeys } from '../../shortcuts'
-import type { PaletteRow } from './rows'
+import { unquoted, type PaletteRow } from './rows'
 
 const props = defineProps<{
   row: PaletteRow
@@ -20,9 +20,9 @@ const props = defineProps<{
 defineSlots<{ mark?: () => unknown }>()
 
 const { t } = useI18n()
-const label = computed(() => highlight(props.row.label, props.text))
+const label = computed(() => highlight(props.row.label, unquoted(props.text)))
 /** A record may have been found by it; what explains a command is not marked. */
-const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.row.pick ? props.text : '') : []))
+const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.row.pick ? unquoted(props.text) : '') : []))
 </script>
 
 <template>
