@@ -111,8 +111,10 @@ const spoken = computed(() => {
   if (slow.value) return t('ui.paletteLate', { what: late.value })
   if (waiting.value || answered.value === '') return ''
   // All of it in one sentence after the other: what is there, who is still searching, and who could not.
+  // The way to all of them is no result.
+  const results = rows.value.length - offer.value.sections.filter(({ key, rows: own }) => own.at(-1)?.id === `${key}/all`).length
   return [
-    nothing.value ? t('ui.emptyQuery', { query: answered.value }) : rows.value.length > 0 && t('ui.resultCount', { n: rows.value.length }, rows.value.length),
+    nothing.value ? t('ui.emptyQuery', { query: answered.value }) : results > 0 && t('ui.resultCount', { n: results }, results),
     late.value && t('ui.paletteLate', { what: late.value }),
     failed.value && t('ui.paletteFailed', { what: failed.value }),
   ].filter(Boolean).join('. ')

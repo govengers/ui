@@ -117,6 +117,13 @@ describe('a list that changes once per text', () => {
     expect(listed(root)).toEqual(['Look ink'])
   })
 
+  test('the way to all of a group is offered like a result and not counted as one', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: [{ key: 'tasks', label: 'Tasks', all: () => '/tasks', search: async () => ({ results: [{ id: '1', label: 'One' }, { id: '2', label: 'Two' }], total: 15 }) }] })
+    await type(root, 'o')
+    expect([listed(root), said(root)]).toEqual([['One', 'Two', 'Show all 15'], '2 results'])
+  })
+
   test('a group with nothing is not listed; one that fails says so below and is asked again', async () => {
     jest.useFakeTimers()
     let broken = true
