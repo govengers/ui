@@ -2,7 +2,7 @@
 // broken into. Capitals and accents make no difference, any space counts as one.
 import { boxIn, type Box } from './pages'
 
-export interface Hit { page: number; boxes: Box[]; /** It with the words before and after it, as they are written. */ around: string }
+export interface Hit { page: number; boxes: Box[]; /** It with the words before and after it, as they are written. */ around: string; /** The text it begins in. */ at: Text }
 
 /** As it is compared: small, without accents, one letter for one letter, so that places stay the same. */
 export const plain = (text: string): string => [...text].map((letter) => {
@@ -66,7 +66,7 @@ export function find(pages: readonly (Element | null | undefined)[], words: stri
       const range = document.createRange()
       range.setStart(first.node, first.offset)
       range.setEnd(end.node, end.offset + 1)
-      return { page: index + 1, around: aroundOf(written, at, at + wanted.length), boxes: [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0).map((rect) => boxIn(outer, rect)) }
+      return { page: index + 1, at: first.node, around: aroundOf(written, at, at + wanted.length), boxes: [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0).map((rect) => boxIn(outer, rect)) }
     })
   })
 }

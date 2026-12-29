@@ -32,6 +32,8 @@ const props = withDefaults(defineProps<{
   searchable?: boolean | undefined
   /** Words that stand out on the pages without being looked for: what a search over many documents found in this one. */
   found?: readonly string[] | undefined
+  /** The `data-mark` the words of `query` led to: looking begins there and not with the first on its page. */
+  from?: string | undefined
   /** `auto`: a strip beside the pages where there is room, and behind the page number. `menu`: only there. */
   thumbnails?: 'auto' | 'menu' | 'none' | undefined
   /** The page is about this document: its keys work wherever the focus is. */
@@ -250,11 +252,18 @@ const said = computed(() => {
 })
 const words = computed(() => (finding.value && state.value !== 'none' ? query.value : ''))
 const texts = () => (state.value === 'text' ? [reading.value] : sheets.value).map((sheet) => sheet?.root?.querySelector('.ui-paper__drawn, .ui-pages__text'))
+/** Where one came from with these words; other words are looked for from where one is. */
+let led = props.from
+/** The first one from the page one is on, or from the place the words led to: nobody is thrown back to the beginning. */
+function firstHit(): number {
+  const place = led === undefined ? undefined : texts().map((text) => text?.querySelector(`[data-mark="${CSS.escape(led!)}"]`)).find(Boolean)
+  const from = place ? hits.value.findIndex(({ at: text }) => place.contains(text) || (place.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0) : -1
+  return from >= 0 ? from : hits.value.findIndex((hit) => hit.page >= current.value)
+}
 async function look(): Promise<void> {
   await nextTick()
   hits.value = words.value === '' ? [] : find(texts(), words.value)
-  // The first one from the page one is on: nobody is thrown back to the beginning.
-  at.value = Math.max(0, hits.value.findIndex((hit) => hit.page >= current.value))
+  at.value = Math.max(0, firstHit())
   await nextTick()
   bring(box.value?.querySelector('.ui-marks__hit[data-now]'))
 }
@@ -263,12 +272,12 @@ function again(): void {
   const was = hits.value[at.value]
   const before = was ? hits.value.filter(({ page: number }) => number === was.page).indexOf(was) : 0
   hits.value = find(texts(), words.value)
-  const start = hits.value.findIndex(({ page: number }) => (was ? number === was.page : number >= current.value))
+  const start = was ? hits.value.findIndex(({ page: number }) => number === was.page) : firstHit()
   at.value = Math.min(Math.max(0, start) + before, Math.max(0, hits.value.length - 1))
   if (!was) void nextTick(() => bring(box.value?.querySelector('.ui-marks__hit[data-now]')))
 }
 watch([words, state, () => props.doc], () => void look(), { immediate: true, flush: 'post' })
-watch(query, (now) => { stepped.value = false; if (now !== '') finding.value = true })
+watch(query, (now) => { stepped.value = false; led = undefined; if (now !== '') finding.value = true })
 watch(finding, (on) => { if (!on) query.value = '' })
 async function step(way: 1 | -1): Promise<void> {
   if (hits.value.length === 0) return

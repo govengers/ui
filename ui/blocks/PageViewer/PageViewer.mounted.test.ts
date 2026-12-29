@@ -195,6 +195,17 @@ test('words that led here stand out without being looked for, and make room for 
   Range.prototype.getClientRects = getClientRects
 })
 
+test('words of a link are looked for from the place they led to, others from the page one is on', async () => {
+  const lines = ({ number }: { number: number }) => h('div', ['a', 'b', 'c'].map((line) => h('p', { 'data-mark': `${number}${line}` }, `rent and more rent`)))
+  const query = ref('rent')
+  view = mount(PageViewer as Component, () => ({ title: 'Lease', pages: 2, searchable: true, query: query.value, from: '1b' }), { page: lines as never })
+  await settle()
+  expect(find('.ui-page-bar__count').textContent).toBe('3 of 12')
+  query.value = 'more'
+  await settle()
+  expect(find('.ui-page-bar__count').textContent).toBe('1 of 6')
+})
+
 test('a link to a page waits until the pages are there', async () => {
   const props = ref<Record<string, unknown>>({ loading: true, pages: 1 })
   const page = ref(3)

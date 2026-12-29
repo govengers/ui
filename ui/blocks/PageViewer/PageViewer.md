@@ -79,6 +79,7 @@ fields keep clear of it:
 | `marks` | `PageMark[]` | none | places and notes, see below |
 | `link` | `MarkLink` | its own | from `useMarkLink()`, shared with what stands beside the pages |
 | `found` | `string[]` | none | words that stand out without being looked for: what a search over many documents found in this one. Each where a word begins: "lease" does not light up in "please". A search of one's own takes their place |
+| `from` | `string` | none | the `data-mark` the first `query` led to: of several places on a page the ring starts at this one. For a link out of a search over many documents |
 | `searchable` | `boolean` | `false` | words can be looked for. Only for pages that are drawn: a picture has no words |
 | `thumbnails` | `auto \| menu \| none` | `auto` | `auto`: a strip where the viewer is 52rem wide, and behind the page number everywhere. `menu`: only there |
 | `main` | `boolean` | `false` | the page is about this document: the keys work wherever the focus is, and printing prints its pages alone |
