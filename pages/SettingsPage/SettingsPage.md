@@ -108,6 +108,7 @@ Field names equal the names the server knows (`companyName`, `supportEmail`, `ti
 - The two forms live in the page and not in their parts: a part that is not shown is not mounted, and its
   edits would go with it.
 - The last choice of a picture counts: an upload that arrives after it, also from before a look at another part, changes nothing.
+  One that is dropped while another is on its way goes next, and one that is refused after somebody has gone on says so in a toast.
 - A Switch that is refused after its part was left says so in a toast.
 - The preview speaks the language and the time zone of the emails, not those of the page: that is what is
   being chosen. It wears the colours of the page: a white sheet in a dark theme would be the brightest thing on it.

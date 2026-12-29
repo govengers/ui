@@ -2,7 +2,7 @@
 // what a search and an audience leave of it.
 import { describe, expect, test } from 'bun:test'
 import { parseChangelogs } from '../../ui/releases'
-import { audienceIn, audiencesOf, changesOf, found, noted } from './entries'
+import { audienceKey, audienceOf, audiencesOf, changesOf, found, noted } from './entries'
 
 const { lines } = parseChangelogs({
   a: `# 2.4 - Saved filters
@@ -66,8 +66,10 @@ describe('found', () => {
     expect(found(all, 'sessions', 'Accounting')).toEqual([])
   })
 
-  test('the same people have another name in another language, found by the change that is for them', () => {
+  test('the same people have another name in another language: in an address stands a change that is for them', () => {
     const german = all.map((line) => ({ ...line, releases: line.releases.map((release) => ({ ...release, groups: release.groups.map(({ group, changes }) => ({ group, changes: changes.map((change) => ({ ...change, audience: change.audience === 'Accounting' ? 'Buchhaltung' : change.audience })) })) })) }))
-    expect([audienceIn(german, all, 'Accounting'), audienceIn(all, german, 'Buchhaltung'), audienceIn(german, all, 'Nobody')]).toEqual(['Buchhaltung', 'Accounting', undefined])
+    const key = audienceKey(all, 'Accounting')
+    expect([key, audienceKey(german, 'Buchhaltung')]).toEqual([expect.stringMatching(/^v[\d-]+$/), key])
+    expect([audienceOf(all, key), audienceOf(german, key), audienceOf(all, 'Accounting'), audienceOf(german, 'Accounting'), audienceOf(all, undefined)]).toEqual(['Accounting', 'Buchhaltung', 'Accounting', undefined, undefined])
   })
 })

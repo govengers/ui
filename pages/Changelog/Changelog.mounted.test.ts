@@ -111,6 +111,22 @@ test('a link to a version this build does not know yet says so, and leads there 
   expect([root.querySelector('.ui-banner'), document.activeElement?.id]).toEqual([null, 'v2-4-1-title'])
 })
 
+test('a version that was never written about says so, and of a change that is not there its release is shown', async () => {
+  const root = await open()
+  await go('#v2-3-1')
+  expect(root.querySelector('.ui-banner')!.textContent).toContain('leads to 2.3.1, and there are no notes for that.')
+  await go('#v2-3-2-99')
+  expect([root.querySelector('.ui-banner'), document.activeElement?.id]).toEqual([null, 'v2-3-2-title'])
+})
+
+test('the way back out of nothing says all that it clears', async () => {
+  const root = await open()
+  await search(root, 'zebra')
+  await view!.router.push(`/?search=zebra&audience=Administrators`)
+  await settle(2)
+  expect(texts(root, '.changelog__nothing button')).toEqual(['Clear search and filters'])
+})
+
 test('what was searched for after a link was followed is there after a reload', async () => {
   const there = ref(false)
   view = mount({ render: () => (there.value ? h(Changelog, { releases, version: '2.4.1' }) : null) })

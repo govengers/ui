@@ -45,11 +45,10 @@ export function noted(lines: readonly ReleaseLine[], running?: string | undefine
 
 export const changesOf = (lines: readonly NotedLine[]): Change[] => lines.flatMap(({ releases }) => releases.flatMap(({ groups }) => groups.flatMap(({ changes }) => changes)))
 
-/** How the notes in another language call the same people: what a change is for tells it. */
-export function audienceIn(lines: readonly NotedLine[], before: readonly NotedLine[], name: string): string | undefined {
-  const ids = new Set(changesOf(before).filter(({ audience }) => audience === name).map(({ id }) => id))
-  return changesOf(lines).find(({ id, audience }) => audience !== undefined && ids.has(id))?.audience
-}
+/** What stands for these people in an address: the oldest change that is for them. It has one number in every language and in every later build; their name has not. */
+export const audienceKey = (lines: readonly NotedLine[], name: string): string | undefined => changesOf(lines).findLast(({ audience }) => audience === name)?.id
+/** Whom an address means, by such a change or by their name. */
+export const audienceOf = (lines: readonly NotedLine[], key: string | undefined): string | undefined => changesOf(lines).find(({ id, audience }) => audience !== undefined && (id === key || audience === key))?.audience
 
 /** Everybody who is named somewhere, in the order of the alphabet. */
 export const audiencesOf = (lines: readonly NotedLine[]): string[] => [...new Set(changesOf(lines).flatMap(({ audience }) => audience ?? []))].sort((left, right) => left.localeCompare(right))

@@ -58,7 +58,7 @@ Do not load:
 | `#v2-4` | a line of versions |
 | `#v2-4-1` | a release |
 | `#v2-4-1-3` | its third change, counted through New, Fixed, Changed and Security, and so the same in every language |
-| `?search=` `&audience=` | what was searched for, and for whom. Written without a step of its own, so that Back leaves the page, and coming back finds the search |
+| `?search=` `&audience=` | what was searched for, and for whom: a change that is for them (`v2-4-1-3`), which every language and later build knows, or their name. Written without a step of its own, so that Back leaves the page, and coming back finds the search |
 | `?older=open` | the older lines are open |
 
 The address opens what is folded, clears a search that hides it (after a reload the search stays, for it was typed later), scrolls there and leaves the title, the version or
@@ -94,6 +94,5 @@ as the notes have it.
 ## Gotchas
 
 - The page shows the set of notes it gets. Pick the language in `src/changelog.ts`, not here.
-- In another language the audience has another name: the choice goes along, found by the number of a change that is for it.
 - An audience is a name, compared as it is written: "Admins" and "Administrators" are two.
 - Dates are formatted at local noon, so `2026-11-10` never shows as the 9th west of UTC.

@@ -18,7 +18,7 @@ import { compareVersions, plainVersion, versionLine, type ReleaseLine } from '..
 import { goOnAt, hold } from '../../ui/focus'
 import { formatDate } from '../../ui/format'
 import ReleaseNotes from './ReleaseNotes.vue'
-import { audienceIn, audiencesOf, changesOf, found, noted } from './entries'
+import { audienceKey, audienceOf, audiencesOf, changesOf, found, noted } from './entries'
 import { messages } from './messages'
 
 const props = defineProps<{
@@ -39,26 +39,23 @@ const { query: address, write } = useAddress()
 const lines = computed(() => noted(props.releases, props.version))
 const audiences = computed(() => audiencesOf(lines.value).map((name) => ({ value: name, label: name })))
 const query = computed({ get: () => textIn(address.value, 'search') ?? '', set: (text) => write({ search: text || undefined }) })
-/** A name the notes do not know is none: another language has other names. */
+/** Whom nobody here knows is nobody. */
 const audience = computed({
-  get: () => audiences.value.find(({ value }) => value === textIn(address.value, 'audience'))?.value ?? null,
-  set: (name) => write({ audience: name ?? undefined }),
+  get: () => audienceOf(lines.value, textIn(address.value, 'audience')) ?? null,
+  set: (name) => write({ audience: name === null ? undefined : audienceKey(lines.value, name) }),
 })
 const searching = computed(() => query.value.trim() !== '' || audience.value !== null)
 const hits = computed(() => found(lines.value, query.value, audience.value ?? undefined, (group) => t(`ui.group${group}`)))
-// The same people have another name in another language, and the choice stays.
-watch(lines, (now, before) => {
-  const name = textIn(address.value, 'audience')
-  const other = name && audienceIn(now, before, name)
-  if (other && other !== name) write({ audience: other })
-})
 /** What the address names: a line, a release or a change. */
 const target = computed(() => route.hash.slice(1))
 const within = (id: string, line: string): boolean => id === line || id.startsWith(`${line}-`)
-/** The version an address names that this build does not know: a colleague has a newer one. */
+/** The version an address names that has no notes here: a colleague has a newer build, or there never was one. */
 const unknown = computed(() => {
   const [, named] = /^v(\d+-\d+(?:-\d+)?)/.exec(target.value) ?? []
-  return named && !lines.value.some(({ id }) => within(target.value, id)) ? named.replaceAll('-', '.') : undefined
+  if (!named || lines.value.some(({ id, releases }) => target.value === id || releases.some((release) => within(target.value, release.id)))) return undefined
+  const version = named.replaceAll('-', '.')
+  const newest = lines.value[0]?.releases[0]?.version
+  return t(`help.changelog.${newest === undefined || compareVersions(version, newest) > 0 ? 'unknown' : 'never'}`, { named: version })
 })
 const everything = computed(() => textIn(address.value, 'older') !== undefined || lines.value.slice(open).some(({ id }) => within(target.value, id)))
 const shown = computed(() => (searching.value || everything.value ? hits.value : hits.value.slice(0, open)))
@@ -104,10 +101,11 @@ async function arrive(id: string, typed = false): Promise<void> {
     write({ search: undefined, audience: undefined })
     await nextTick()
   }
-  const place = document.getElementById(id)
+  // Of a change that is not there, its release is.
+  const place = document.getElementById(id) ?? document.getElementById(id.replace(/-\d+$/, ''))
   if (!place) return
   place.scrollIntoView({ block: 'start' })
-  hold(titleOf(id) ?? place, true)
+  hold(titleOf(place.id) ?? place, true)
 }
 watch(target, (id) => void arrive(id), { flush: 'post' })
 // It has come with the new build.
@@ -135,7 +133,7 @@ onBeforeUnmount(() => sight?.disconnect())
 <template>
   <Page data-page="help.changelog" class="changelog">
     <PageHeader :title="t('help.changelog.title')" :subtitle="running" />
-    <Banner v-if="unknown">{{ t('help.changelog.unknown', { named: unknown }) }}</Banner>
+    <Banner v-if="unknown">{{ unknown }}</Banner>
     <EmptyState v-if="lines.length === 0" kind="first-use" :title="t('help.changelog.empty')" :description="t('help.changelog.emptyText')" />
     <div v-else ref="root" class="changelog__body">
       <div class="changelog__find">
@@ -158,7 +156,7 @@ onBeforeUnmount(() => sight?.disconnect())
           </template>
         </section>
         <EmptyState v-if="hits.length === 0" class="changelog__nothing" kind="filtered" :query="query.trim() || undefined" :filters="audience ? [audience] : undefined">
-          <template #action><Button @click="clear">{{ t('ui.clearSearch') }}</Button></template>
+          <template #action><Button @click="clear">{{ t(audience === null ? 'ui.clearSearch' : query.trim() ? 'ui.clearBoth' : 'ui.clearFilters') }}</Button></template>
         </EmptyState>
         <Button v-if="!searching && !everything && older > 0" class="changelog__older" @click="unfold">{{ t('help.changelog.older', { n: older }, older) }}</Button>
       </div>

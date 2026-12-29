@@ -22,6 +22,8 @@ const { t, locale } = useI18n()
 const router = useRouter()
 // Noon local time, so a date-only value never shows as the day before west of UTC.
 const day = computed(() => formatDate(`${props.release.date}T12:00:00`, locale.value))
+/** Enough of a change to tell its button from the others. */
+const beginning = (text: string): string => { const words = text.split(' '); return words.length > 7 ? `${words.slice(0, 6).join(' ')}…` : text }
 const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` }).href, location.href).href
 </script>
 
@@ -38,12 +40,12 @@ const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` 
         <ul class="release__changes">
           <li v-for="{ id, text, audience, lead } in changes" :id="id" :key="id" class="change" :data-target="target === id || undefined">
             <span>
-              <strong v-if="audience" class="change__audience">{{ audience }}: </strong>
+              <strong v-if="audience" class="change__audience"><component :is="match ? 'mark' : 'span'" v-for="({ text: run, match }, nth) in highlight(audience, query)" :key="nth">{{ run }}</component>: </strong>
               <template v-if="text !== lead?.label"><component :is="match ? 'mark' : 'span'" v-for="({ text: run, match }, nth) in highlight(text, query)" :key="nth">{{ run }}</component>{{ ' ' }}</template>
               <a v-if="lead && /^https?:/.test(lead.to)" class="change__lead" :href="lead.to" target="_blank" rel="noopener">{{ lead.label }}</a>
               <RouterLink v-else-if="lead" class="change__lead" :to="lead.to">{{ lead.label }}</RouterLink>
             </span>
-            <CopyButton class="copy" icon="link" icon-only :value="address(id)" :label="t('help.changelog.copyChange')" />
+            <CopyButton class="copy" icon="link" icon-only :value="address(id)" :label="t('help.changelog.copyChange', { version: release.version, change: beginning(text) })" />
           </li>
         </ul>
       </section>
