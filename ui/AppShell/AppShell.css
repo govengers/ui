@@ -19,6 +19,9 @@
   grid-template: var(--_bar) minmax(0, 1fr) / auto minmax(0, 1fr) auto;
   grid-template-areas: "top top top" "side body dock";
   min-height: var(--_h);
+  /* The dock comes from outside the edge with the focus in it already: a browser scrolls to it there, and the whole
+     application would jump aside and slide back. Clip, not hidden: that box could still be scrolled, and nothing would stick. */
+  overflow-x: clip;
 }
 .ui-app-shell[data-layout="sidebar"][data-size="wide"] { --_bar: 0px; grid-template: minmax(0, 1fr) / auto minmax(0, 1fr) auto; grid-template-areas: "side body dock"; }
 .ui-app-shell[data-size="phone"] { grid-template: var(--_bar) minmax(0, 1fr) auto / minmax(0, 1fr); grid-template-areas: "top" "body" "tabs"; --ui-page-p: var(--ui-space-4); --_edge: var(--ui-page-p); }
