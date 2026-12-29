@@ -164,6 +164,7 @@ pieces, too). No match here:
 - ui/modal.ts: How a modal dialog opens, stays and leaves, with focus, scrolling, busy and double clicks settled (focus trap)
 - ui/now.ts: The app's clock, so that relative and running times stay true, change together and rest when nobody looks (current time)
 - ui/OptionList: The open list behind Combobox, TokenField and ValuePicker, to build another picker on (option list)
+- ui/outdated.ts: Loads the new version when a tab that was open during a release asks for a page whose file is gone (deployment)
 - ui/place.ts: Puts a panel next to its trigger or at the pointer, keeps it on the screen and beside its anchor (positioning)
 - ui/releases.ts: Parser for changelog files and the rule when to show the news
 - ui/rows.ts: Rows that come, go and travel while the reader keeps the place (flip)

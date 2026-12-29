@@ -18,16 +18,19 @@ const spaFallback: Plugin = {
   },
 }
 
+/** A file of the collection, by its path from the root: a clone may lie in a folder that is called `ui`, too. */
+const own = (path: string): RegExp => new RegExp(`^${root.replace(/[^\w/]/g, '\\$&')}/ui/${path}`)
+
 /**
  * What many pages share goes together (D205): one file per piece was 156 requests for the start page and 473 for the list of
  * components. From the bottom up: what runs while a file loads is at the bottom, so that files which import each other in a
- * circle still start. `minShareCount` counts pages and examples. After a change open the site: a wrong order is a white page.
+ * circle still start. A wrong order is a white page, which only `just opens` sees. `minShareCount` counts pages and examples.
  */
 const chunks = [
   { name: 'vendor', test: /node_modules|export-helper|preload-helper|rolldown.runtime/, priority: 9 },
-  { name: 'modules', test: /\/ui\/[a-zA-Z-]+\.ts/, priority: 8, minShareCount: 3 },
-  { name: 'pieces', test: /\/ui\/.*\.(vue|ts|css)/, priority: 7, minShareCount: 40 },
-  { name: 'more', test: /\/ui\/.*\.(vue|ts|css)/, priority: 6, minShareCount: 6, maxSize: 60_000 },
+  { name: 'modules', test: own('[a-zA-Z-]+\\.ts'), priority: 8, minShareCount: 3 },
+  { name: 'pieces', test: own('.*\\.(vue|ts|css)'), priority: 7, minShareCount: 40 },
+  { name: 'more', test: own('.*\\.(vue|ts|css)'), priority: 6, minShareCount: 6, maxSize: 60_000 },
 ]
 
 // The demonstrator (D14). `@` is demo/src so blocks resolve `@/api/*` here exactly as in a target.

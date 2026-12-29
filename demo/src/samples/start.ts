@@ -2,6 +2,7 @@
 // The bar around it is another document (frame.ts); both speak over bridge.ts.
 import { computed, defineAsyncComponent, nextTick, ref, watch, watchEffect, type Component } from 'vue'
 import type { Router } from 'vue-router'
+import { loadAnew } from '../../../ui/outdated'
 import { createClock, installClock } from '../fake/clock'
 import { keepPlaceOnReload } from '../landing'
 import { looks } from '../looks'
@@ -82,6 +83,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   const { app, router, i18n, story } = createSampleApp({
     sample, context, tour, history: sampleHistory(home, settings, share), locale: stored('locale') === 'de' ? 'de' : 'en',
   })
+  loadAnew(router, (to) => restart(to.fullPath, {}, false))
   watchEffect(() => {
     document.documentElement.lang = i18n.global.locale.value
     store('locale', i18n.global.locale.value)
