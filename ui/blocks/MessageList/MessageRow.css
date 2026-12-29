@@ -20,6 +20,13 @@
 .ui-message__side + .ui-message__body .ui-message__name :deep(:is(a, button)) { position: relative; }
 .ui-message__side + .ui-message__body .ui-message__name :deep(:is(a, button))::before { content: ""; position: absolute; inset-block-start: 0; inset-inline-start: calc((var(--ui-message-side) + var(--ui-space-3)) * -1); width: var(--ui-message-side); height: var(--ui-message-side); }
 .ui-message__time { font-size: var(--ui-text-xs); color: var(--ui-muted); }
+/* For a finger: at the end of the first line, whose words go on beside it; every other line keeps its width. */
+.ui-message__more { position: relative; float: inline-end; display: grid; place-items: center; width: 1.75rem; height: 1.5rem; margin: 0 calc(-1 * var(--ui-space-1)) 0 var(--ui-space-1); padding: 0; border: 0; border-radius: var(--ui-radius-control); background: none; color: var(--ui-muted); cursor: pointer; }
+.ui-message__more::after { content: ""; position: absolute; inset: calc((1.5rem - var(--ui-touch-min)) / 2) calc((1.75rem - var(--ui-touch-min)) / 2); }
+.ui-message__more[aria-expanded="true"] { background: var(--ui-surface-2); color: var(--ui-ink); }
+/* Short ones after each other: the Button of one does not lie on that of the next. */
+.ui-message[data-reach] { min-height: var(--ui-touch-min); }
+.ui-messages[data-variant="turns"] .ui-message[data-own] > .ui-message__more { float: none; flex: none; order: -1; margin-block-start: var(--ui-space-2); }
 .ui-message__text { max-width: var(--ui-measure); overflow-wrap: anywhere; transition: color var(--ui-duration) var(--ui-ease); }
 /* Text as it was typed; what a slot draws keeps its own spaces. */
 .ui-message__text:not(:has(*)) { white-space: pre-wrap; }

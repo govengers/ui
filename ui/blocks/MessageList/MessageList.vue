@@ -11,6 +11,7 @@ import EmptyState from '../../EmptyState/EmptyState.vue'
 import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import { hold } from '../../focus'
+import { useMedia } from '../../media'
 import { messageContext } from './context'
 import MessageDays from './MessageDays.vue'
 import { leavePlace, placeLeft } from './places'
@@ -101,7 +102,7 @@ const live = shallowRef<HTMLCollectionOf<Element>>()
 const { atEnd, far, onScroll, toEnd, toRow, toTop, settle } = useReading({ box, content, room, whole: () => props.variant === 'turns' || props.newFrom !== undefined, rows: () => (live.value ??= box.value?.getElementsByClassName('ui-message')), settled: () => { ask(); look() } })
 // At once, not when the browser has laid it out: where a line goes before another comes it moves the place up, and that would look like a reader.
 onUpdated(settle)
-const { isActive, row, on } = useWalk({ box, edges: { before, after }, current, leave: () => emit('leave') })
+const { isActive, isOpen, toggle, row, on } = useWalk({ box, edges: { before, after }, current, leave: () => emit('leave') })
 
 /** Under this width of its own, in px, the pictures are small. */
 const slim = 480
@@ -111,7 +112,7 @@ const last = computed(() => props.messages.at(-1)?.id)
 /** The Tab key comes to the message the keys were on, else to the first new one, else to the newest. */
 const stop = computed(() => [current.value, props.newFrom].find((id) => id !== undefined && props.messages.some((message) => message.id === id)) ?? last.value)
 
-provide(messageContext, { isActive, stop, marked: computed(() => props.marked), fresh, narrow })
+provide(messageContext, { isActive, isOpen, toggle, touch: useMedia('(any-pointer: coarse)'), stop, marked: computed(() => props.marked), fresh, narrow })
 
 /** Two that read the same are two: each is an element of its own, so that the second is heard, too. */
 const said = shallowRef({ nth: 0, text: '' })
@@ -264,14 +265,14 @@ function jump(): void {
 defineExpose({
   /** To the newest message. */
   toEnd,
-  /** To one message, with the focus on it: from a search, a link, the first new one. */
-  show(id: string): boolean {
+  /** To one message, with the focus on it: from a search, a link, the first new one. `false` leaves the focus where it is: in a list beside it. */
+  show(id: string, focus = true): boolean {
     const element = row(id)
     if (!element) return false
     const [inner, outer] = [element.getBoundingClientRect(), box.value!.getBoundingClientRect()]
     // One that is in sight stays where it is: nothing moves under somebody's eyes.
     if (inner.top < outer.top || inner.bottom > outer.bottom) toRow(element)
-    element.focus({ preventScroll: true })
+    if (focus) element.focus({ preventScroll: true })
     return true
   },
   /** The focus on the message the keys were on, or the first new one, or the newest. */

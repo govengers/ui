@@ -1,8 +1,8 @@
 <script setup lang="ts" generic="Message extends ListMessage">
 // MessageRow: one message of MessageList: who and when at the head of a group, the text, what became
 // of it (on its way, not sent, edited, deleted), what hangs on it and, while the row is under the
-// pointer, the keys or a tap, its actions above its upper corner, so that nothing moves for them and
-// its own words stay free. They come along at the edge of the list with a message that is longer.
+// pointer or the keys, its actions above its upper corner, so that nothing moves for them and
+// its own words stay free. For a finger a Button at the end of its first line brings them. They come along at the edge of the list with a message that is longer.
 // The line of the new ones stands with the first of them, so that no row is drawn anew when it goes.
 import { computed, inject, onBeforeUpdate, onUpdated, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -35,8 +35,10 @@ defineSlots<{
 const { t } = useI18n()
 
 const list = inject(messageContext)!
-const { narrow } = list
+const { narrow, touch } = list
 const active = computed(() => list.isActive(props.message.id))
+const reachable = computed(() => props.hasActions && touch.value && !props.message.deletedAt)
+const open = computed(() => list.isOpen(props.message.id))
 const stop = computed(() => list.stop.value === props.message.id)
 const marked = computed(() => list.marked.value === props.message.id)
 const fresh = computed(() => list.fresh.value === props.message.id)
@@ -63,13 +65,15 @@ onUpdated(() => {
   <article
     ref="row" class="ui-message" :data-message="message.id" :data-first="first || undefined" :data-own="own || undefined" :data-fresh="fresh || undefined"
     :data-state="message.deletedAt ? 'deleted' : message.state" :data-active="active || undefined" :aria-current="marked ? 'true' : undefined"
-    :aria-label="`${own ? t('ui.messageYou') : author.name}, ${time}`" :tabindex="stop ? 0 : -1"
+    :aria-label="`${own ? t('ui.messageYou') : author.name}, ${time}`" :tabindex="stop ? 0 : -1" :data-reach="reachable || undefined"
   >
     <div v-if="!turns" class="ui-message__side">
       <Avatar v-if="first" :name="author.name" :src="author.avatar" :kind="author.kind" :icon="author.icon" :size="narrow ? 'sm' : 'md'" aria-hidden="true" />
       <time v-else-if="active" class="ui-message__gutter" :datetime="message.at">{{ time }}</time>
     </div>
+    <button v-if="reachable && turns && own" type="button" class="ui-message__more" :aria-label="t('ui.messageActions', { name: t('ui.messageYou'), time })" :aria-expanded="open" @click="list.toggle(message.id)"><Icon name="ellipsis" /></button>
     <div class="ui-message__body">
+      <button v-if="reachable && !(turns && own)" type="button" class="ui-message__more" :aria-label="t('ui.messageActions', { name: own ? t('ui.messageYou') : author.name, time })" :aria-expanded="open" @click="list.toggle(message.id)"><Icon name="ellipsis" /></button>
       <div v-if="first && !turns" class="ui-message__head">
         <span class="ui-message__name"><slot name="author" :author="author" :message="message">{{ author.name }}</slot></span>
         <time class="ui-message__time" :datetime="message.at">{{ time }}</time>

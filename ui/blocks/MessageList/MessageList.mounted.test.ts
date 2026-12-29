@@ -301,18 +301,37 @@ test('only the message under the pointer or the keys draws its actions; keys of 
   row(view, 'm3').dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
   await settle()
   expect(shown()).toEqual(['m3'])
-  // A tap on the text shows them, a second one puts them away.
-  const tap = (id: string) => row(view, id).querySelector('.ui-message__text')!.dispatchEvent(new PointerEvent('click', { bubbles: true, pointerType: 'touch' }))
-  tap('m1')
-  await settle()
-  expect(shown()).toEqual(['m1', 'm3'])
-  tap('m1')
-  await settle()
-  expect(shown()).toEqual(['m3'])
+  // With a mouse alone no row has a Button for them.
+  expect(view.root.querySelector('.ui-message__more')).toBeNull()
   const input = row(view, 'm2').querySelector('input')!
   input.focus()
   expect(key(input, 'ArrowUp').defaultPrevented).toBe(false)
   expect(document.activeElement).toBe(input)
+})
+
+test('a finger finds the actions of each message behind a Button that says whose it is; the words themselves are not pressed', async () => {
+  const media = globalThis.matchMedia
+  globalThis.matchMedia = ((query: string) => (query === '(any-pointer: coarse)' ? { matches: true, addEventListener() {}, removeEventListener() {} } : media(query))) as typeof matchMedia
+  const { view } = await mountList([...many(1, 2), say('m3', 'ines'), say('m4', 'bo', { deletedAt: '2027-01-19T09:00' })], {}, { actions: () => [button('Later')] } as never)
+  globalThis.matchMedia = media
+  const more = (id: string) => row(view, id).querySelector<HTMLButtonElement>('.ui-message__more')
+  const shown = () => [...view.root.querySelectorAll('[data-message-actions]')].map((element) => element.closest<HTMLElement>('[data-message]')!.dataset['message'])
+  expect(more('m1')!.getAttribute('aria-label')).toBe('Actions, Bo Li, 8:01 AM')
+  expect(more('m3')!.getAttribute('aria-label')).toStartWith('Actions, You, ')
+  expect(more('m4')).toBeNull()
+  more('m1')!.click()
+  await settle()
+  expect([shown(), more('m1')!.getAttribute('aria-expanded')]).toEqual([['m1'], 'true'])
+  more('m2')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+  more('m2')!.click()
+  await settle()
+  expect(shown()).toEqual(['m2'])
+  more('m2')!.click()
+  await settle()
+  expect(shown()).toEqual([])
+  row(view, 'm1').querySelector<HTMLElement>('.ui-message__text')!.dispatchEvent(new PointerEvent('click', { bubbles: true, pointerType: 'touch' }))
+  await settle()
+  expect(shown()).toEqual([])
 })
 
 test('each message is said once and whole: not the history, not what streams, not what is one\'s own, a refusal is', async () => {
@@ -499,7 +518,7 @@ test('the day comes along when the reader scrolls, not when the list goes to a p
 })
 
 test('led to a message, the list goes there only when it is out of sight; it has the focus, and the first key on it brings its actions', async () => {
-  let list: { show(id: string): boolean } | null = null
+  let list: { show(id: string, focus?: boolean): boolean } | null = null
   const { view } = await mountList(many(1, 20), { ref: (each: typeof list) => { list = each } }, { actions: () => [button('Later')] })
   const screen = layout(view)
   screen.scroll(800)
@@ -508,6 +527,8 @@ test('led to a message, the list goes there only when it is out of sight; it has
   expect(list!.show('m2')).toBe(true)
   expect([screen.place('m2'), document.activeElement]).toEqual([80, row(view, 'm2')])
   expect(list!.show('gone')).toBe(false)
+  expect([list!.show('m10', false), document.activeElement]).toEqual([true, row(view, 'm2')])
+  list!.show('m2')
   key(row(view, 'm2'), 't')
   await settle()
   expect(row(view, 'm2').querySelector('[data-message-actions]')).toBeTruthy()

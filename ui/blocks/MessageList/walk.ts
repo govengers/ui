@@ -1,6 +1,6 @@
 // The keys and the row under the hand in a conversation. The whole list is one stop of the Tab key:
 // the arrows walk the messages, Tab goes through what is inside one and then on past the list. The
-// row that the pointer, the keys or a tap is on shows its actions.
+// row that the pointer or the keys are on shows its actions; a finger has a Button for them.
 import { nextTick, onBeforeUnmount, onMounted, reactive, type Ref } from 'vue'
 import { controlsIn } from '../../focus'
 import { moveActive } from '../../listbox'
@@ -18,7 +18,6 @@ export interface WalkOptions {
 
 /** Keys that belong to what has the focus and not to the list. */
 const typing = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="menu"], [role="listbox"], [popover]'
-const pressable = 'a, button, input, textarea, select, summary, label, video, audio, [role="button"], [contenteditable]'
 
 /** What the Tab key stops at: of a group with one stop, a row of tools, only that one. */
 const stopsIn = (element: Element): HTMLElement[] => controlsIn(element).filter((control) => control.tabIndex >= 0)
@@ -147,14 +146,8 @@ export function useWalk({ box, edges, current, leave }: WalkOptions) {
     if (rowOf(event.relatedTarget)?.dataset['message'] !== active.keys) show('keys', undefined)
   }
 
-  /** A tap on a message shows its actions, a second one puts them away. Links, pictures and buttons keep their own. */
-  function onClick(event: MouseEvent): void {
-    const { pointerType } = event as PointerEvent
-    if (pointerType === 'mouse' || pointerType === 'pen' || (!pointerType && !matchMedia('(pointer: coarse)').matches)) return
-    const target = rowOf(event.target)
-    if (!target || (event.target as Element).closest(pressable) || window.getSelection()?.toString()) return
-    show('tap', active.tap === target.dataset['message'] ? undefined : target.dataset['message'])
-  }
+  /** The Button of a message shows its actions, a second press puts them away. */
+  const toggle = (id: string): void => show('tap', active.tap === id ? undefined : id)
 
   function onOutside(event: PointerEvent): void {
     tabbing = undefined
@@ -169,5 +162,5 @@ export function useWalk({ box, edges, current, leave }: WalkOptions) {
     document.removeEventListener('keydown', onAnyKey, true)
   })
 
-  return { isActive, row, on: { keydown: onKeydown, pointerover: onPointer, pointerleave: onPointer, focusin: onFocusin, focusout: onFocusout, toggleCapture: onToggle, click: onClick } }
+  return { isActive, isOpen: (id: string): boolean => active.tap === id, toggle, row, on: { keydown: onKeydown, pointerover: onPointer, pointerleave: onPointer, focusin: onFocusin, focusout: onFocusout, toggleCapture: onToggle } }
 }

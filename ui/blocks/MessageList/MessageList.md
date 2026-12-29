@@ -97,7 +97,7 @@ It fills the height of its place and scrolls inside: give it a column with a hei
 | `recall` | `id` | Edit under a refused message: back into the composer. The Button is there only when the page listens |
 | `leave` | none | Escape on a message: the focus belongs to the composer |
 
-`toEnd()`, `show(id)` (the focus on it, scrolled to when it is out of sight; false when it is not loaded) and `focus()` are exposed.
+`toEnd()`, `show(id, focus = true)` (the focus on it, scrolled to when it is out of sight; false when it is not loaded; with `focus` off for somebody who still walks through a list beside it) and `focus()` are exposed.
 
 ## Slots
 
@@ -106,7 +106,7 @@ It fills the height of its place and scrolls inside: give it a column with a hei
 | `author` | `{ author, message }` | the name at the head of a group, for a profile behind it: a button or link in it reaches over the picture, too |
 | `text` | `{ message }` | the message: a MarkdownView. When it draws more than words, `data-spoken` on what is to be read when the message arrives |
 | `extras` | `{ message }` | under the text: reactions, files, "4 replies". Also under a deleted one, whose replies stay: leave out what can no longer be done there |
-| `actions` | `{ message }` | while the message is under the pointer, the keys or a tap: small ghost Buttons above its upper corner, in `turns` beside your own, where a side pane has room for one. With a message that is longer than the list they stay at the edge of the list |
+| `actions` | `{ message }` | while the message is under the pointer or the keys, or was opened with its Button for a finger: small ghost Buttons above its upper corner, in `turns` beside your own, where a side pane has room for one. With a message that is longer than the list they stay at the edge of the list |
 | `start` | none | above the first message once everything is loaded: what this conversation is |
 | `empty` | none | in place of the sentence when nobody wrote yet |
 | `end` | none | after the last message, and the next stop of the Tab key after it: answers to choose from |
@@ -119,7 +119,7 @@ It fills the height of its place and scrolls inside: give it a column with a hei
 | Up, Down, Home, End | from message to message |
 | Escape | from a button of a message to the message, from there `leave` |
 
-On a touch screen a tap on a message shows its actions.
+On a device with a touch screen every message has a Button at the end of its first line that shows its actions and puts them away. The text itself is not pressed: it can be marked and read in peace.
 
 ## Motion
 
@@ -129,7 +129,7 @@ glides over up to one screen and jumps beyond; it stands on a line of its own un
 
 ## Texts
 
-`ui.message*` (`messageToday`, `messageYou`, `messageEdited`, `messageDeleted`, `messageWaits`, `messageNotSent`, `messageRetry`,
+`ui.message*` (`messageToday`, `messageYou`, `messageActions`, `messageEdited`, `messageDeleted`, `messageWaits`, `messageNotSent`, `messageRetry`,
 `messageRecall`, `messageTyping`), `ui.messages*` (`messagesNew`, `messagesRead`, `messagesEmpty`, `messagesOlderFailed`), `ui.messageTable`, `ui.jumpToLatest`,
 `ui.retry`, `ui.actions`.
 

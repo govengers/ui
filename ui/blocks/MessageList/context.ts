@@ -4,6 +4,11 @@ import type { ComputedRef, InjectionKey, Ref } from 'vue'
 
 export interface MessageContext {
   isActive: (id: string) => boolean
+  /** Its actions stand there because its Button was pressed. */
+  isOpen: (id: string) => boolean
+  toggle: (id: string) => void
+  /** There is a finger that no row can feel coming: each has a Button for its actions. */
+  touch: Readonly<Ref<boolean>>
   /** The message the Tab key comes to. */
   stop: ComputedRef<string | undefined>
   /** The message that is meant: `marked`. */
