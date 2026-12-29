@@ -88,10 +88,11 @@ const wordy = computed(() => (props.name?.length ?? 0) > 24)
   --ui-surface: color-mix(in srgb, var(--ui-on-chrome) 10%, transparent);
   --ui-surface-2: color-mix(in srgb, var(--ui-on-chrome) 14%, transparent);
   --ui-surface-3: color-mix(in srgb, var(--ui-on-chrome) 22%, transparent);
-  /* A step more than a row takes: beside the filled one a fainter Button read as one that is not available. */
-  --ui-button-ground: color-mix(in srgb, var(--ui-on-chrome) 18%, transparent);
-  --ui-button-hover: color-mix(in srgb, var(--ui-on-chrome) 24%, transparent);
-  --ui-button-press: color-mix(in srgb, var(--ui-on-chrome) 30%, transparent);
+  /* A step more than a row takes: beside the filled one a fainter Button read as one that is not available. Mixed with the
+     ground of the panel and not laid over that of the row, which took the contrast from its words under the pointer. */
+  --ui-button-ground: color-mix(in srgb, var(--ui-on-chrome) 16%, var(--_brand-ground));
+  --ui-button-hover: color-mix(in srgb, var(--ui-on-chrome) 20%, var(--_brand-ground));
+  --ui-button-press: color-mix(in srgb, var(--ui-on-chrome) 24%, var(--_brand-ground));
   --ui-divider: color-mix(in srgb, var(--ui-on-chrome) 22%, transparent);
   --ui-table-rule: var(--ui-divider);
   --ui-border-strong: color-mix(in srgb, var(--ui-on-chrome) 56%, transparent);
