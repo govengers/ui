@@ -34,6 +34,8 @@ test('an address that names its look or its theme is taken in that one only, one
 test('a page that went on elsewhere is not the one that was asked for', () => {
   expect(stayed('http://x/app/starter/customers/?look=soft', 'http://x/app/starter/customers')).toBe(true)
   expect(stayed('http://x/app/starter/', 'http://x/app/starter/customers/cus-002?look=soft')).toBe(false)
+  // The door of an application leads to its first view, one of its rooms nowhere else.
+  expect([stayed('http://x/app/chat/catch-up?bare=1', 'http://x/app/chat/'), stayed('http://x/app/chat/orders/new', 'http://x/app/chat/orders')]).toEqual([true, false])
 })
 
 test('what never comes is given up on', async () => {
@@ -43,10 +45,12 @@ test('what never comes is given up on', async () => {
 
 test('the address carries what differs from the usual and keeps what the path says', () => {
   const shot = { path: 'app/starter/orders?page=2&theme=light', width: 1280, theme: 'dark', look: 'ledger' }
-  expect(address('http://x', shot, 'comfortable')).toBe('http://x/app/starter/orders?page=2&theme=light&look=ledger&density=comfortable')
-  expect(address('http://x', { ...shot, path: 'app/projects/', look: 'neutral', theme: 'light' }, 'comfortable')).toBe('http://x/app/projects/?look=neutral&theme=light&density=comfortable')
+  expect(address('http://x', shot, 'comfortable')).toBe('http://x/app/starter/orders?page=2&theme=light&bare=1&look=ledger&density=comfortable')
+  expect(address('http://x', { ...shot, path: 'app/projects/', look: 'neutral', theme: 'light' }, 'comfortable')).toBe('http://x/app/projects/?bare=1&look=neutral&theme=light&density=comfortable')
   // Not said, it stays the application's own: some are compact.
-  expect(address('http://x', { ...shot, path: 'app/projects/', look: 'neutral', theme: 'light' }, '')).toBe('http://x/app/projects/?look=neutral&theme=light')
+  expect(address('http://x', { ...shot, path: 'app/projects/', look: 'neutral', theme: 'light' }, '')).toBe('http://x/app/projects/?bare=1&look=neutral&theme=light')
+  // The site's bar puts the application into a frame, which nobody looks into.
+  expect(address('http://x', { ...shot, path: 'app/projects/', look: 'neutral', theme: 'light' }, '', true)).toBe('http://x/app/projects/?look=neutral&theme=light')
   expect(address('http://x', { ...shot, path: 'ui/Button', look: 'neutral', theme: 'light' }, 'compact')).toBe('http://x/ui/Button?bare=1&density=compact')
   expect(address('http://x', { ...shot, path: 'ui/Button', look: 'neutral', theme: 'light' }, 'comfortable', true)).toBe('http://x/ui/Button')
 })

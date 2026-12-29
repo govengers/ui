@@ -4,7 +4,8 @@
 //
 //   bun scripts/look.ts ui/Button pages/Dashboard --widths=1280,390 --themes=light,dark --looks=neutral,ledger
 //
-// Paths are the routes of the demo; `ui/Button` is the demo of the piece alone (?bare=1), with --site its page. The run fails (exit 1) when a picture is not of the page that was
+// Paths are the routes of the demo; `ui/Button` is the demo of the piece alone and
+// `app/erp/orders` the application alone (?bare=1), with --site the page of the piece and the site's bar around the application. The run fails (exit 1) when a picture is not of the page that was
 // asked for: an unknown route, look or element, an empty or a "not found" page, a script that threw.
 // Everything else it finds stands in the page's line; the first line says what was checked at all.
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
@@ -47,7 +48,7 @@ const flags = {
   motion: ['', 'keep animations and transitions'],
   'missing-ok': ['', 'an empty or "not found" page is what is wanted'],
   parallel: ['4', 'pages at the same time'],
-  site: ['', 'the page of a piece on the site; without it its demo alone'],
+  site: ['', 'with what the site puts around it: the page of a piece, the bar over an application; without it the demo or the application alone'],
   json: ['', 'print JSON'],
 } as const
 type Flag = keyof typeof flags
@@ -100,12 +101,12 @@ export function fileName({ path, width, theme, look }: Shot, { density = '', loc
   return `${[safe(path || 'home'), look, theme, ...more, width].join('.')}.png`
 }
 
-/** The address of a shot: look, theme and density stand in it too, for pages that read them there. A piece is its demo with nothing around it.
+/** The address of a shot: look, theme and density stand in it too, for pages that read them there. A piece is its demo and an application its views, with nothing around it.
  *  An application has a look, a theme and a density of its own, which come before what the browser keeps: so there all that was asked for is named, the usual, too. */
 export function address(base: string, { path, look, theme }: Shot, density: string, site = false): string {
   const url = new URL(path, `${base}/`)
   const application = /^app\/./.test(path)
-  if (!site && /^(ui|pages)\/./.test(path) && !url.searchParams.has('bare')) url.searchParams.set('bare', '1')
+  if (!site && /^(ui|pages|app)\/./.test(path) && !url.searchParams.has('bare')) url.searchParams.set('bare', '1')
   for (const [key, value, usual] of [['look', look, 'neutral'], ['theme', theme, 'light'], ['density', density, 'comfortable']] as const) {
     if (value !== '' && (value !== usual || application) && !url.searchParams.has(key)) url.searchParams.set(key, value)
   }
@@ -142,15 +143,16 @@ async function settle(page: Page): Promise<void> {
   await within(6000, page.evaluate(() => document.fonts.ready.then(() => undefined)), 'fonts').catch(() => {})
 }
 
-/** Whether a page is still at the address it was asked for. */
+/** Whether a page is still at the address it was asked for. The door of an application (`app/chat/`) may lead to its first view. */
 export const stayed = (page: string, asked: string): boolean => {
   const [got, wanted] = [page, asked].map(address => decodeURI(new URL(address).pathname).replace(/\/$/, ''))
-  return got === wanted
+  return got === wanted || (/\/app\/[^/]+$/.test(wanted!) && got!.startsWith(`${wanted}/`))
 }
 
 /** Font files that failed, and the face the text is really drawn in where it is not the one the look names. */
 async function faces(page: Page): Promise<Pick<Seen, 'fonts' | 'standIns'>> {
-  const fonts = await page.evaluate(() => [...document.fonts].filter(font => font.status === 'error' || font.status === 'loading').map(font => `font ${font.status === 'error' ? 'did not load' : 'is still on its way'}: ${font.family} ${font.weight}`))
+  // "<Name> Fallback" is a face of the reader's own system (ui/fonts/): that this browser has none of them is no fault of the page.
+  const fonts = await page.evaluate(() => [...document.fonts].filter(font => (font.status === 'error' || font.status === 'loading') && !/ Fallback["']?$/.test(font.family)).map(font => `font ${font.status === 'error' ? 'did not load' : 'is still on its way'}: ${font.family} ${font.weight}`))
   const cdp = await page.context().newCDPSession(page)
   try {
     await cdp.send('DOM.enable')

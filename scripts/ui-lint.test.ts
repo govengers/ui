@@ -322,6 +322,12 @@ describe('ui-lint', () => {
     }
   })
 
+  test('the applications and the site keep the same rules, for people take from there, too; a drawn paper has the faces and colours of who sent it', () => {
+    const drawn = /\/(papers|sheets|drawings)\//
+    const found = lintDirectories(join(import.meta.dir, '..'), ['ui', 'demo/src'], { strict: false, uiDirectory: 'ui' }).filter(({ file }) => !drawn.test(file))
+    expect(found.map(({ file, line, rule }) => `${file}:${line} ${rule}`)).toEqual([])
+  })
+
   test('a page of a project is known by its name, by the recipe it was copied from, or by its route', () => {
     const root = mkdtempSync(join(tmpdir(), 'ui-lint-'))
     const bare = '<template><div /></template>\n'

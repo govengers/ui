@@ -81,6 +81,8 @@ test('text cut with an ellipsis, unless a title says it whole; text too small to
   expect(look(name(''))).toMatchObject({ ellipsis: ['Aleksandra Kowalczyk-Nowak'], cut: [] })
   expect(look(name('title="Aleksandra Kowalczyk-Nowak"')).ellipsis).toEqual([])
   expect(look(name('title="Employees"')).ellipsis).toEqual(['Aleksandra Kowalczyk-Nowak'])
+  // A name that gave all of its room away is not there at all.
+  expect(look(name('').replace('100,20', '0,20')).ellipsis).toEqual(['Aleksandra Kowalczyk-Nowak'])
   expect(look(page('<small style="font-size: 10px">net</small><p style="font-size: 14px">Net</p>')).small).toEqual(['"net"'])
 })
 

@@ -52,7 +52,7 @@ per document, so a store may call it at its top level.
 
 `look`, `theme`, `density`, `width`, `show`, `story`, `still` and `bare` belong to the bar. The router
 of a sample never sees them, and a sample must not use them for itself. `?bare=1` is the application
-without the bar, for pictures (`bun scripts/look.ts 'app/<id>/orders?bare=1'`) and thumbnails;
+without the bar, for pictures (`bun scripts/look.ts app/<id>/orders`; `--site` brings the bar) and thumbnails;
 `?story=1` starts the story; `?still=1` lets nothing happen by itself.
 
 ## The story

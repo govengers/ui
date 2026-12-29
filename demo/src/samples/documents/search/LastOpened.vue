@@ -43,6 +43,5 @@ a > :first-child { margin-block-end: var(--ui-space-2); }
 .wait { aspect-ratio: 210 / 297; }
 .name { font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
 .from { color: var(--ui-muted); }
-a:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
 @media (hover: hover) { a:hover > .name { text-decoration: underline; } }
 </style>

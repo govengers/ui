@@ -79,6 +79,5 @@ const about = computed(() => document.value && [t(document.value.type === null ?
 /* The upper part tells which paper it is. The rest of its height belongs to what is known of it. */
 .page { position: relative; display: block; overflow: hidden; inline-size: 100%; max-block-size: 40dvh; margin-block-end: var(--ui-space-5); padding: 0; border: 0; background: none; cursor: pointer; box-shadow: var(--ui-shadow-sm); transition: box-shadow var(--ui-duration-fast) var(--ui-ease-out); }
 @media (hover: hover) { .page:hover { box-shadow: var(--ui-shadow-md); } }
-.page:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
 .pages { position: absolute; inset-block-end: var(--ui-space-2); inset-inline-end: var(--ui-space-2); padding: 0 var(--ui-space-2); border-radius: var(--ui-radius-badge); background: var(--ui-raised); color: var(--ui-ink-2); font-size: var(--ui-text-xs); line-height: 1.7; box-shadow: 0 0 0 1px var(--ui-raised-line); }
 </style>

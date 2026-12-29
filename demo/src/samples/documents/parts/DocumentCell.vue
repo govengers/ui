@@ -29,7 +29,7 @@ defineProps<{
 .cell { display: grid; grid-template-columns: 1.875rem minmax(0, 1fr); align-items: center; gap: var(--ui-space-3); min-inline-size: 0; margin-block: calc(-1 * var(--ui-space-1)); }
 .cell[data-large] { grid-template-columns: 3.75rem minmax(0, 1fr); gap: var(--ui-space-4); margin-block: 0; }
 .page { display: block; }
-.page[data-pile] > * { box-shadow: 0 0 0 1px var(--ui-paper-line), 3px -3px 0 var(--ui-paper), 3px -3px 0 1px var(--ui-paper-line), 6px -6px 0 var(--ui-paper), 6px -6px 0 1px var(--ui-paper-line); }
+.page[data-pile] > * { box-shadow: 0 0 0 1px var(--ui-paper-line), 0.1875rem -0.1875rem 0 var(--ui-paper), 0.1875rem -0.1875rem 0 1px var(--ui-paper-line), 0.375rem -0.375rem 0 var(--ui-paper), 0.375rem -0.375rem 0 1px var(--ui-paper-line); }
 .words { display: grid; min-inline-size: 0; }
 /* What stands beside it in the two lines of a phone, a date, stands on the line of the name, not at the foot of the page. */
 @container (max-width: 34rem) { .cell[data-large] { grid-template-columns: 2.75rem minmax(0, 1fr); gap: var(--ui-space-3); } .words { align-self: baseline; } }
