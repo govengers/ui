@@ -1,10 +1,10 @@
 // The answers to what waits on the Desk. Every yes leaves ten seconds to take it back before the agent
 // goes on; what follows is put in line as cues (play/cues.ts).
 import type { Id, Moment, Request, RequestState, State } from '../model'
-import { plan } from '../play/plan'
-import { invoiced, isPending, openLines } from '../rules/desk'
+import { delay, plan } from '../play/plan'
+import { invoiced, isPending, openLines, still, waitingOf } from '../rules/desk'
 import { fareOf, kept, sumOf } from '../rules/fares'
-import { planTo, turn, you } from '../rules/runs'
+import { lastStep, planTo, turn, you } from '../rules/runs'
 import { find, get, set } from '../rules/tables'
 import { second } from '../rules/time'
 import { count, euros, refunds } from '../rules/words'
@@ -53,16 +53,17 @@ export const decideRequest: Command<Decision> = (state, decision, at) => {
 function settle(state: State, request: Request, as: RequestState, answer: string, at: Moment, reason: string | null = null): State {
   return set(state, 'requests', request.id, { state: as, decidedBy: you(state), decidedAt: at, answer, reason })
 }
-/** What else of the same run still waits for a person. */
-const others = (state: State, request: Request): Request[] => state.requests.filter((other) => other.run === request.run && other.id !== request.id && isPending(other))
-
 type Answering = (state: State, request: Request, decision: Decision, at: Moment) => Outcome
 const decline: Answering = (state, request, { reason = '' }, at) => {
   if (reason.trim() === '') return refuse('reason', undefined, 'reason')
   const settled = settle(state, request, 'declined', 'decline', at, reason)
   const logged = log(settled, at, `Declined: ${request.short.replace('{n} ', '')}`, { run: request.run })
-  const left = others(state, request).length
-  const next = left > 0 ? turn(logged, request.run, 'yours', `${left} still ${left === 1 ? 'waits' : 'wait'} for you`, at) : turn(logged, request.run, 'declined', request.body.kind === 'question' && request.body.stopped !== undefined ? 'Stopped, the other refunds were not paid' : declinedLine[request.body.kind], at)
+  if (request.body.kind === 'question' && request.body.limit !== undefined) return done(stopHere(logged, request, at), 'declined', { title: request.short })
+  const left = waitingOf(logged, request.run)
+  const letter = logged.cues.find((cue) => cue.run === request.run && cue.given['wait'] !== undefined)
+  const line = request.body.kind === 'question' && request.body.stopped !== undefined ? 'Stopped, the other refunds were not paid' : declinedLine[request.body.kind]
+  // Another question of this run, or a letter it has written, goes on without this one.
+  const next = left > 0 ? turn(logged, request.run, 'yours', still(line, left), at) : letter !== undefined ? turn(logged, request.run, 'waiting', String(letter.given['wait']), at) : turn(logged, request.run, 'declined', line, at)
   return done(countAsked(next, request, 'declined'), 'declined', { title: request.short.replace('{n} ', '') })
 }
 const declinedLine: Record<Request['body']['kind'], string> = {
@@ -70,17 +71,28 @@ const declinedLine: Record<Request['body']['kind'], string> = {
   review: 'Declined, nothing was merged', scan: 'No declaration, the trailer stays on the quay', restart: 'Not restarted, it goes on watching server 2', send: 'Declined, nothing was sent',
 }
 
-/** The run goes on: its line at once, what it does when the ten seconds are over. */
-function goOn(state: State, request: Request, at: Moment, line: string, then: { doing: string; done: string; seconds: number; line: string; results?: number }): State {
-  const waits = others(state, request).length
-  // Two requests of one run: the run stays with the person until the last one is answered.
-  if (waits > 0) return turn(state, request.run, 'yours', `${then.line.replace(/\.$/, '')}, ${waits} still ${waits === 1 ? 'waits' : 'wait'} for you`, at, { results: get(state, 'runs', request.run).results + (then.results ?? 0) })
-  return plan(turn(state, request.run, 'working', line, at), at + grace, 'carryOut', request.run, { doing: then.doing, done: then.done, seconds: then.seconds, line: then.line, results: then.results ?? 0 })
+interface Then {
+  doing: string
+  done: string
+  seconds: number
+  line: string
+  results?: number
+  /** The step of its plan that begins with it, by its text; without one it still belongs to the present step. */
+  step?: string
 }
+/** The run goes on: its line at once, what it does when the ten seconds are over. */
+function goOn(state: State, request: Request, at: Moment, line: string, { results = 0, ...then }: Then): State {
+  const waits = waitingOf(state, request.run)
+  const next = (given: number): State => plan(state, at + grace, 'carryOut', request.run, { ...then, results: given })
+  // Two requests of one run: the run stays with the person until the last one is answered.
+  if (waits > 0) return turn(next(0), request.run, 'yours', still(then.line, waits), at, { results: get(state, 'runs', request.run).results + results })
+  return turn(next(results), request.run, 'working', line, at)
+}
+/** Somebody outside was asked: the answer comes, whatever else of this run still waits for a person. `line` says for whom it waits. */
 function wait(state: State, request: Request, at: Moment, line: string, seconds: number, then: { doing: string; done: string; line: string; results?: number }): State {
-  const waits = others(state, request).length
-  if (waits > 0) return turn(state, request.run, 'yours', `${line}, ${waits} still ${waits === 1 ? 'waits' : 'wait'} for you`, at)
-  return plan(turn(state, request.run, 'waiting', line, at), at + seconds * second, 'letterBack', request.run, { doing: then.doing, done: then.done, line: then.line, results: then.results ?? 0 })
+  const waits = waitingOf(state, request.run)
+  const sent = plan(state, at + seconds * second, 'letterBack', request.run, { ...then, results: then.results ?? 0, wait: line })
+  return waits > 0 ? turn(sent, request.run, 'yours', still(line, waits), at) : turn(sent, request.run, 'waiting', line, at)
 }
 
 const accept: Record<Request['body']['kind'], Answering> = {
@@ -123,18 +135,19 @@ const accept: Record<Request['body']['kind'], Answering> = {
     const option = body.options.find(({ id }) => id === answer)
     const words = option?.label ?? text.trim()
     if (words === '') return refuse('answer', undefined, 'answer')
-    if (body.stopped !== undefined) return payOn(state, request, body.stopped, words, at)
+    if (body.limit !== undefined) return overLimit(state, request, option?.id ?? '', words, at)
+    if (body.stopped !== undefined) return payOn(state, request, body.stopped, option?.id ?? '', words, at)
     const answered = log(settle(state, request, 'answered', words, at), at, `Answered: ${words}`, { run: request.run })
-    return done(countAsked(goOn(answered, request, at, `"${words}", finishes the draft`, { doing: 'Finishing the draft', done: 'Finished the draft', seconds: 6, line: option?.id === 'cancel' ? 'Draft with 41 sailings is ready for printing' : 'Draft with 42 sailings is ready for printing', results: 1 }), request, 'approved'), 'answered', { answer: words })
+    return done(countAsked(goOn(answered, request, at, `"${words}", finishes the draft`, { doing: 'Finishing the draft', done: 'Finished the draft', step: 'Hand the draft over for printing', seconds: 6, line: option?.id === 'cancel' ? 'Draft with 41 sailings is ready for printing' : 'Draft with 42 sailings is ready for printing', results: 1 }), request, 'approved'), 'answered', { answer: words })
   },
   review(state, request, { answer, text = '' }, at) {
     if (answer === 'changes') {
       if (text.trim() === '') return refuse('comment', undefined, 'comment')
       const sent = log(settle(state, request, 'answered', 'changes', at, text), at, `Asked for changes: ${text.trim()}`, { run: request.run })
-      return done(countAsked(plan(turn(sent, request.run, 'working', 'Works on your comment', at), at + 25 * second, 'reviewAgain', request.run, { request: request.id, text: text.trim() }), request, 'changed'), 'changes')
+      return done(countAsked(plan(turn(sent, request.run, 'working', 'Works on your comment', at), at + grace, 'revise', request.run, { request: request.id, text: text.trim() }), request, 'changed'), 'changes')
     }
     const merged = log(settle(state, request, 'approved', 'approve', at), at, 'Approved the change', { run: request.run })
-    return done(countAsked(goOn(merged, request, at, 'Waits 10 seconds, then merges', { doing: 'Merging the change', done: 'Merged the change', seconds: 5, line: 'Merged, live with the next version on Tuesday', results: 1 }), request, 'approved'), 'merged')
+    return done(countAsked(goOn(merged, request, at, 'Waits 10 seconds, then merges', { doing: 'Merging the change', done: 'Merged the change', step: 'Merge', seconds: 5, line: 'Merged, live with the next version on Tuesday', results: 1 }), request, 'approved'), 'merged')
   },
   scan(state, request, { answer, text = '' }, at) {
     const { body } = request
@@ -150,7 +163,7 @@ const accept: Record<Request['body']['kind'], Answering> = {
       return done(goOn(given, request, at, 'Has a new scan, reads it in 10 seconds', { doing: 'Reading the new scan', done: 'Read the new scan', seconds: 4, ...all }), 'uploaded', { trailer: body.trailer })
     }
     const taken = log(settle(state, request, 'answered', 'byHand', at), at, `Checks ${body.trailer} by hand`, { run: request.run })
-    return done(turn(planTo(taken, request.run), request.run, 'done', `${body.fine} complete, ${body.trailer} is checked by hand`, at), 'byHand', { trailer: body.trailer })
+    return done(goOn(taken, request, at, `${body.fine} complete, tells the quay in 10 seconds`, { doing: 'Reporting to the quay', done: `Told the quay that ${body.trailer} is checked by hand`, step: 'Report to the quay', seconds: 3, line: `${body.fine} complete, ${body.trailer} is checked by hand` }), 'byHand', { trailer: body.trailer })
   },
   restart(state, request, _, at) {
     const { body } = request
@@ -162,18 +175,40 @@ const accept: Record<Request['body']['kind'], Answering> = {
     const { body } = request
     if (body.kind !== 'send') return refuse('gone')
     const approved = log(settle(state, request, 'approved', 'approve', at), at, `Approved the notice to ${body.count} bookings`, { run: request.run })
-    return done(countAsked(goOn(approved, request, at, 'Waits 10 seconds, then sends', { doing: `Writing to ${body.count} bookings`, done: `Wrote to ${body.count} bookings`, seconds: 6, line: `${body.count} bookings told by e-mail and text message`, results: 1 }), request, 'approved'), 'sent', { n: body.count })
+    return done(countAsked(goOn(approved, request, at, 'Waits 10 seconds, then sends', { doing: `Writing to ${body.count} bookings`, done: `Wrote to ${body.count} bookings`, step: 'Send it', seconds: 6, line: `${body.count} bookings told by e-mail and text message`, results: 1 }), request, 'approved'), 'sent', { n: body.count })
   },
 }
-/** Payments that had stopped at one line go on without it. */
-function payOn(state: State, request: Request, { request: id, line }: { request: Id; line: Id }, words: string, at: Moment): Outcome {
+/** Payments that had stopped at one line go on without it. Its guest may be asked for another account, and is paid when the answer is there. */
+function payOn(state: State, request: Request, { request: id, line }: { request: Id; line: Id }, option: string, words: string, at: Moment): Outcome {
   const { body } = get(state, 'requests', id)
   if (body.kind !== 'payments') return refuse('gone')
   const lines = body.lines.map((each) => (each.id === line ? { ...each, choice: 'leave' as const } : each))
   const left = set(settle(state, request, 'answered', words, at), 'requests', id, { body: { ...body, lines } })
-  const waiting = turn(left, request.run, 'working', 'Waits 10 seconds, then pays the others', at, { progress: { done: body.paid, of: kept(lines).length } })
-  return done(plan(log(waiting, at, `Answered: ${words}`, { run: request.run }), at + grace, 'pay', request.run, { request: id, on: 1 }), 'answered', { answer: words })
+  const others = kept(lines).length
+  const waiting = turn(left, request.run, 'working', others > body.paid ? 'Waits 10 seconds, then pays the others' : 'Waits 10 seconds, then goes on', at, { progress: others === 0 ? null : { done: body.paid, of: others } })
+  const asks = option === 'transfer'
+  const next = plan(log(waiting, at, `Answered: ${words}`, { run: request.run }), at + grace, 'pay', request.run, { request: id, on: 1, ...(asks ? { account: line } : {}) })
+  const guest = lines.find((each) => each.id === line)?.guest ?? ''
+  return done(asks ? plan(next, at + 60 * second, 'accountBack', request.run, { request: id, account: line, wait: `Waits for the account of ${guest}` }) : next, 'answered', { answer: words })
 }
+
+/** It went over a limit. With a yes this run goes on without one; its cues have rested since it asked (play/advance.ts). */
+function overLimit(state: State, request: Request, option: string, words: string, at: Moment): Outcome {
+  const answered = log(settle(state, request, 'answered', words, at), at, `Answered: ${words}`, { run: request.run })
+  if (option === 'stop') return done(stopHere(answered, request, at), 'answered', { answer: words })
+  const run = get(state, 'runs', request.run)
+  // Words of one's own are a word to the run: it reads them after its present step.
+  const told = option === 'on' ? null : { text: words, by: you(state), at }
+  const on = turn(answered, run.id, 'working', lastStep(state, run.id)?.doing ?? run.title, at, { progress: run.progress, limit: 'lifted', told })
+  return done(rested(on, request, at), 'answered', { answer: words })
+}
+/** It stays where it is; whoever lets it go on later has lifted the limit too. */
+const stopHere = (state: State, request: Request, at: Moment): State => {
+  const { progress } = get(state, 'runs', request.run)
+  return rested(turn(state, request.run, 'stopped', 'Stopped at its limit', at, { progress, limit: 'lifted' }), request, at)
+}
+const rested = (state: State, { run, askedAt }: Request, at: Moment): State => delay(state, at - askedAt, (each) => each === run)
+
 export const lastFour = (account: string): string => account.replace(/\s/g, '').slice(-4)
 
 /** What people did with an agent's requests this month stands beside the switch that lets it act alone. */

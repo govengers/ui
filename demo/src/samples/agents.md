@@ -28,6 +28,7 @@ how it is used. States of every view: `?show=loading`, `empty`, `error`, `offlin
 | From a press to a command: done with a toast and Undo, or refused in a sentence with the place that settles it | `act.ts`, `commands/` |
 | Counts that agree everywhere: pure functions over the state, no view works anything out | `rules/` |
 | What happens by itself, as cues with a time: a jump of the clock and a test go the same way | `play/advance.ts`, `play/cues.ts` |
+| A plan that is changed while it is worked on: the next step is chosen when one ends, a word to it changes the plan, over a limit it stops and asks | `play/onward.ts`, `rules/steer.ts`, `play/guard.ts`, `steer.test.ts` |
 | Loading, failed and try again for a view | `useReading` in `store.ts` |
 | One sign, one tone, one word per state | `marks.ts`, `parts/StateMark.vue` |
 | What is open, searched and chosen stands in the address | `linkTo` in `routes.ts` |
@@ -43,7 +44,8 @@ how it is used. States of every view: `?show=loading`, `empty`, `error`, `offlin
 
 ## Rules it keeps
 
-- The button says what will happen: "Pay 13 refunds, €702.60". What is odd is asked about first: a press leads to the open line.
+- The button says what will happen: "Pay 13 refunds, €702.60". What is odd is asked about first: until then the
+  button says "Decide on 58213 first" and leads there.
 - Undo where it can be taken back, a dialog that lists the effect where many are touched, a typed check where money leaves for
   a new account.
 - Every rule can be tried on the past before it holds: "12 of 13 would have gone out alone."

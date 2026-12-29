@@ -135,7 +135,7 @@ export const requestSend: Command<{ document: Id }> = (state, { document: id }, 
   if (rests !== undefined) return rests
   const run = nextId(state, 'runs', 'R-')
   const [to, asks] = [riskSum('bookings'), nextId(state, 'requests', 'A-')]
-  const started = add(state, 'runs', { id: run, agent, version: get(state, 'agents', agent).live, title: `Notice to ${to} bookings about Saturday`, state: 'working', line: '', progress: null, from: 'person', by: you(state), startedAt: at, since: at, before: [], cost: 0, results: 0, plan: ['Write the notice', 'Ask', 'Send it'].map((text, index) => ({ id: `${run}/${index + 1}`, text, state: index === 0 ? 'done' as const : index === 1 ? 'doing' as const : 'open' as const })), files: [], told: null, continues: null })
+  const started = add(state, 'runs', { id: run, agent, version: get(state, 'agents', agent).live, title: `Notice to ${to} bookings about Saturday`, state: 'working', line: '', progress: null, from: 'person', by: you(state), startedAt: at, since: at, before: [], cost: 0, results: 0, plan: ['Write the notice', 'Ask', 'Send it'].map((text, index) => ({ id: `${run}/${index + 1}`, text, state: index === 0 ? 'done' as const : index === 1 ? 'doing' as const : 'open' as const, ...(text === 'Send it' ? { needed: 'That is what the run is for. Stop ends it.' } : {}) })), files: [], told: null, continues: null })
   const asking = nextStep(started, run, { at, seconds: 2, cents: 3, kind: 'question', doing: 'Asking to send the notice', done: 'Asked to send the notice' })
   const asked = add(asking, 'requests', request({
     id: asks, run, askedAt: at, tool: 'mail', short: `Send a notice to ${to} bookings`, title: `Send the notice about Saturday to ${to} bookings`,

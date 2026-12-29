@@ -126,10 +126,10 @@ describe('steering a run', () => {
   test('it is read when the step ends, and an interrupted step is taken up again', () => {
     const kinds = (state: State): string[] => state.steps.filter((step) => step.run === 'R-2419').slice(5).map((step) => `${step.kind}: ${step.state === 'running' ? step.doing : step.done}`)
     const patient = advance(run(start, 'steerRun', { run: 'R-2419', text: 'Keep the old names' }).state, opening + 30_000)
-    expect(kinds(patient)).toEqual(['message: Keep the old names', 'thought: Worked it into the plan', 'action: Changing refund.ts'])
+    expect(kinds(patient)).toEqual(['message: Keep the old names', 'thought: Put into the plan: Keep the old names', 'action: Changing refund.ts'])
     expect(get(patient, 'runs', 'R-2419').told).toBeNull()
-    const cut = advance(run(start, 'steerRun', { run: 'R-2419', text: 'Wait', now: true }).state, opening + 6_000)
-    expect(kinds(cut)).toEqual(['message: Wait', 'thought: Worked it into the plan', 'action: Running the checkout tests'])
+    const cut = advance(run(start, 'steerRun', { run: 'R-2419', text: 'How far are you?', now: true }).state, opening + 6_000)
+    expect(kinds(cut)).toEqual(['message: How far are you?', 'thought: Answered', 'action: Running the checkout tests'])
     expect(get(cut, 'runs', 'R-2419')).toMatchObject({ line: 'Running the checkout tests', told: null })
   })
   test('only what has not begun can be changed in the plan', () => {
@@ -248,7 +248,7 @@ test('taking everything back restores the start, whatever was done in between', 
   const loop = start.steps.find((step) => step.run === 'R-2334')!.id
   const inputs: { [Name in CommandName]?: InputOf<Name>[] } = {
     setRefundLine: [{ request: 'A-322', line: '58213', pay: false }, { request: 'A-322', line: '58201', pay: false }], decideRequest: [{ request: 'A-322', answer: 'approve' }, { request: 'A-317', answer: 'ask', text: 'Why?' }, { request: 'A-320', answer: 'decline', reason: 'later' }],
-    steerRun: [{ run: 'R-2419', text: 'Hurry', now: true }], takeBackMessage: [{ run: 'R-2419' }], editPlan: [{ run: 'R-2419', add: 'Tell Oskar' }], stopRun: [{ run: 'R-2419' }], discardChanges: [{ run: 'R-2419' }], continueRun: [{ run: 'R-2419' }],
+    steerRun: [{ run: 'R-2419', text: 'Hurry', now: true }], takeBackMessage: [{ run: 'R-2419' }], editPlan: [{ run: 'R-2419', add: 'Tell Oskar' }], stopRun: [{ run: 'R-2419' }], continueRun: [{ run: 'R-2419' }], discardChanges: [{ run: 'R-2419' }],
     retryFrom: [{ run: 'R-2334', step: loop }], startTask: [{ agent: 'site', text: 'Check the van fares' }], runNow: [{ schedule: 'S-5' }], skipOnce: [{ schedule: 'S-4', at: nov(19, '15:10') }], moveRun: [{ schedule: 'S-3', from: nov(24, '02:00'), to: nov(24, '04:00') }], updateSchedule: [{ schedule: 'S-8', on: true }],
     pauseFleet: [{}], resumeFleet: [{}], startThread: [{ agent: 'handbook', text: 'Wind limit?' }], askRun: [{ run: 'R-2418', text: 'Why not 58213?' }],
     sendMessage: [{ thread: 'T-1', text: 'Add the ship' }], cancelAnswer: [{ thread: 'T-1' }, { thread: 'T-5' }], deleteThread: [{ thread: 'T-5' }], renameThread: [{ thread: 'T-1', title: 'Wind on Saturday' }], readThread: [{ thread: 'T-2' }], rateAnswer: [{ message: 'M-2', liked: false, why: 'The tax is missing' }],

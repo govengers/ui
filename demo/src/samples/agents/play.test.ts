@@ -4,7 +4,8 @@ import { commands, perform } from './commands'
 import { skerrinLines } from './data/requests'
 import { startState } from './data/start'
 import type { Moment, State } from './model'
-import { advance, delay, nextCue } from './play/advance'
+import { advance, nextCue } from './play/advance'
+import { delay } from './play/plan'
 import { costsOf } from './rules/costs'
 import { deskOf, workedFrom } from './rules/desk'
 import { sumOf } from './rules/fares'
@@ -31,7 +32,7 @@ test('the first two minutes: an answer, 31 invoices, a failed test, two new requ
   expect(get(after(20), 'runs', 'R-2420').progress).toEqual({ done: 27, of: 31 })
   expect(get(after(26), 'runs', 'R-2419').progress).toEqual({ done: 183, of: 218 })
   expect(get(after(28), 'runs', 'R-2419')).toMatchObject({ line: 'One test failed, changing refund.ts', state: 'working' })
-  expect(get(after(36), 'runs', 'R-2420')).toMatchObject({ state: 'done', results: 31 })
+  expect(get(after(37), 'runs', 'R-2420')).toMatchObject({ state: 'done', results: 31 })
   expect(groups(after(45), opening + 45 * second)[0]!.at(-1)).toBe('A-323')
   expect(get(after(100), 'runs', 'R-2419')).toMatchObject({ state: 'yours', cost: 271 })
   expect(groups(after(100), opening + 100 * second)).toEqual([
@@ -100,7 +101,7 @@ test('the refund it was unsure about, paid all the same: the bank refuses it, an
   expect(workedFrom(get(start, 'runs', 'R-2418'), get(start, 'requests', 'A-322'))).toBe(nov(19, '09:00'))
   expect(nextCue({ ...stuck, cues: stuck.cues.filter(({ run }) => run === 'R-2418') })).toBeUndefined()
   const at = opening + 60 * second
-  const on = doing(stuck, 'decideRequest', { request: asked.id, answer: 'transfer' }, at)
+  const on = doing(stuck, 'decideRequest', { request: asked.id, answer: 'leave' }, at)
   expect(get(on, 'runs', 'R-2418')).toMatchObject({ state: 'working', progress: { done: 6, of: 13 } })
   const over = advance(on, at + 60 * second)
   expect(get(over, 'runs', 'R-2418')).toMatchObject({ state: 'done', line: '13 paid, €702.60, all guests written to', results: 13 })

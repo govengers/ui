@@ -1,7 +1,7 @@
 // The day of the fleet: start something now, leave a planned run out, move it, change a rule, pause everything.
 import { weekdayOf, dayOf } from '../../../../../ui/dates'
 import type { Id, Moment, Recurrence, State } from '../model'
-import { delay } from '../play/advance'
+import { delay } from '../play/plan'
 import { begin, planNext } from '../play/planned'
 import { isWorking, you } from '../rules/runs'
 import { datesOf, overlapOf } from '../rules/schedule'

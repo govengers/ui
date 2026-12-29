@@ -31,7 +31,8 @@ const checks = computed(() => props.run.plan.map(({ id, text, state }): Check =>
   ...(state === 'doing' && !turns.value ? { text: t(runMarks[props.run.state].word) } : state === 'dropped' ? { text: t('agents.run.plan.dropped') } : {}),
 })))
 
-const isFree = (step: PlanStep | undefined): boolean => works.value && step !== undefined && (step.state === 'open' || step.state === 'dropped')
+/** What it cannot do without stays in its place, and nothing goes past it. */
+const isFree = (step: PlanStep | undefined): boolean => works.value && step !== undefined && step.needed === undefined && (step.state === 'open' || step.state === 'dropped')
 function itemsFor(key: string): MenuItem[] {
   const { id, plan } = props.run
   const place = plan.findIndex((step) => step.id === key)

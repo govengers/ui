@@ -2,6 +2,7 @@
 // the simulation both go through here, so a run always has one running step at most and costs what its steps cost.
 import { stepsFor } from '../data/steps'
 import type { Cents, Entry, Id, Moment, Run, RunState, State, Step } from '../model'
+import { understand } from './steer'
 import { add, find, get, nextId, set } from './tables'
 import { costOf, spend } from './tokens'
 
@@ -9,6 +10,8 @@ import { costOf, spend } from './tokens'
 export const isYours = (run: Run): boolean => run.state === 'yours' || run.state === 'stuck'
 export const isWorking = (run: Run): boolean => run.state === 'working' || run.state === 'waiting'
 export const isOver = (run: Run): boolean => !isYours(run) && !isWorking(run)
+/** A run that was stopped and has something left to do; without its changes there is nothing it could go on with. */
+export const canContinue = (state: State, run: Run): boolean => run.state === 'stopped' && state.cues.some((cue) => cue.run === run.id)
 /** The run that somebody began from a step of this one, the last of them. */
 export const goesOnIn = (state: State, id: Id): Run | undefined => state.runs.filter((run) => run.continues === id).at(-1)
 
@@ -27,12 +30,15 @@ export function endStep(state: State, run: Id, at: Moment, patch: Partial<Step> 
   if (step === undefined || step.state !== 'running') return state
   return set(state, 'steps', step.id, { state: 'done', seconds: Math.max(1, Math.round((at - step.at) / 1000)), ...patch })
 }
-/** What a person told a run is read when a step of it has ended: their words, then what it made of them. */
-export function hear(state: State, id: Id, at: Moment): State {
+/** What a person told a run is read when a step of it has ended: their words, then what it made of each of them (steer.ts). */
+export function hear(state: State, id: Id, at: Moment, cut = false): State {
   const { told } = get(state, 'runs', id)
   if (told === null) return state
   const heard = nextStep(set(state, 'runs', id, { told: null }), id, { at, seconds: 0, kind: 'message', doing: told.text, by: told.by })
-  return nextStep(heard, id, { at, seconds: 2, cents: 2, kind: 'thought', doing: 'Working it into the plan', done: 'Worked it into the plan' })
+  return told.text.split('\n').filter((line) => line.trim() !== '').reduce((next, line) => {
+    const { plan, done, back } = understand(get(next, 'runs', id), line, cut)
+    return nextStep(set(next, 'runs', id, { plan }), id, { at, seconds: 2, cents: 2, kind: 'thought', doing: 'Reading your message', done, back })
+  }, heard)
 }
 /** The next step; the one before it ends with it. `seconds: null` runs on. */
 export function nextStep(state: State, run: Id, step: Parameters<typeof stepsFor>[2][number], ended: Partial<Step> = {}): State {
@@ -51,17 +57,17 @@ export function charge(state: State, run: Id, cents: Cents): State {
   return set(charged, 'steps', step.id, spend(costOf(step) * 100 + cents, model))
 }
 
-/** The plan as far as `text`: everything before it is done, it is being done. Without a text the plan is finished. */
-export function planTo(state: State, id: Id, text?: string): State {
+/** The plan at a step, by its id or its text: what it was at is done. Without one it is at none. What it has passed over is still to do. */
+export function planTo(state: State, id: Id, to?: string): State {
   const { plan } = get(state, 'runs', id)
-  const at = text === undefined ? plan.length : plan.findIndex((step) => step.text === text)
-  return set(state, 'runs', id, { plan: plan.map((step, index) => (step.state === 'dropped' ? step : { ...step, state: index < at ? 'done' : index === at ? 'doing' : 'open' })) })
+  const next = plan.find((step) => step.state !== 'dropped' && (step.id === to || step.text === to))
+  return set(state, 'runs', id, { plan: plan.map((step) => (step === next ? { ...step, state: 'doing' } : step.state === 'doing' ? { ...step, state: 'done' } : step)) })
 }
 
 /** The end of a run that has made something. */
 export function finish(state: State, id: Id, line: string, at: Moment, results = 0): State {
   const run = get(state, 'runs', id)
-  return turn(planTo(hear(endStep(state, id, at), id, at), id), id, 'done', line, at, { results: run.results + results })
+  return turn(planTo(endStep(state, id, at), id), id, 'done', line, at, { results: run.results + results })
 }
 
 /** One line of history. */

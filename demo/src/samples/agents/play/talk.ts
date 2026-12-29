@@ -5,10 +5,11 @@ import type { Answer } from '../data/answers'
 import { message } from '../data/threads'
 import type { About, Agent, Doc, Id, Message, Moment, PlanStep, State, Writing } from '../model'
 import { doingOf, isAnswering } from '../rules/chat'
-import { endStep, finish, nameOf, nextStep, planTo, turn, you } from '../rules/runs'
+import { nameOf, nextStep, planTo, turn, you } from '../rules/runs'
 import { add, find, get, nextId, set } from '../rules/tables'
 import { second } from '../rules/time'
 import { titleOf } from '../rules/words'
+import { onward } from './onward'
 import { plan } from './plan'
 
 /** So long it looks at one thing, and so many words come in at once. */
@@ -37,7 +38,7 @@ function answeringRun(state: State, agent: Agent, question: string, steps: strin
   const texts = ['Read the question', 'Search the manuals', 'Answer']
   const added = add(state, 'runs', {
     id: run, agent: agent.id, version: agent.live, title: titleOf(question, 60).replace(/[?.!]$/, ''), state: 'working', line: `Reading the manuals for ${nameOf(state, by)}`, progress: null, from: 'person', by, startedAt: at, since: at, before: [], cost: 0, results: 0,
-    plan: texts.map((text, index): PlanStep => ({ id: `${run}/${index + 1}`, text, state: index === 0 ? 'done' : index === 1 ? 'doing' : 'open' })), files: [], told: null, continues: null,
+    plan: texts.map((text, index): PlanStep => ({ id: `${run}/${index + 1}`, text, state: index === 0 ? 'done' : index === 1 ? 'doing' : 'open', ...(text === 'Answer' ? { needed: `${nameOf(state, by)} waits for it.` } : {}) })), files: [], told: null, continues: null,
   })
   return { state: nextStep(added, run, { at, seconds: null, cents: 1, doing: doingOf(steps[0]!), done: steps[0]!, asked: question }), run }
 }
@@ -72,7 +73,7 @@ export function wrote(state: State, id: Id, at: Moment): State {
   if (run === null) return over
   const asked = get(over, 'runs', run)
   // The marks lead to sources beside the conversation; in the run there is nothing they could lead to.
-  return finish(endStep(over, run, at, { back: found.text.replace(/\s*\[\d+\]/g, '') }), run, `Answered ${nameOf(over, asked.by)} in ${Math.max(1, Math.round((at - found.at) / 1000))} s`, at, 1)
+  return onward(over, run, at, { line: `Answered ${nameOf(over, asked.by)} in ${Math.max(1, Math.round((at - found.at) / 1000))} s`, results: 1 }, { back: found.text.replace(/\s*\[\d+\]/g, '') })
 }
 
 /** What was written becomes a document of the conversation, or the next version of one. The same once more is no new version. */

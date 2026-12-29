@@ -30,3 +30,5 @@ export const loopSteps: Step[] = (() => {
   push({ doing: 'Writing a note', done: 'Wrote a note', seconds: 152, cents: 69, back: '"The wait time is not the cause. The voucher field appears after the price has loaded, and that takes a different time every run."' })
   return stepsFor(loopRun, 'Large', given)
 })()
+/** What came of a test that failed then and passes today, by what was run: the test waits for the voucher field since 12 Nov, 15:35. */
+export const passesNow: Record<string, string> = { 'suite: checkout': '54 of 54 passed.' }

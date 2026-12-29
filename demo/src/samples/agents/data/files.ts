@@ -132,10 +132,38 @@ export const paymentFiles: ReviewFile[] = [
   },
 ]
 
+/** What a run makes of its files when a review asks for changes: once, and what it says to it. */
+export const revised: Record<string, { files: readonly ReviewFile[]; checks: string; says: string }> = {
+  'R-2413': {
+    says: 'The tests are named after ticket 1182 now, and two more months are tested.', checks: '226 of 226 tests passed',
+    files: calendarFiles.map((file) => (file.name.endsWith('.test.ts') ? { ...file, after: file.after.replace('\'every day once: %s\'', '\'ticket 1182, every day once: %s\'').replace('  [\'the turn of the year\'', '  [\'the first month\', new Date(2019, 0, 1), 31],\n  [\'today\', new Date(2026, 10, 1), 30],\n  [\'the turn of the year\'') } : file)),
+  },
+  'R-2419': {
+    says: 'What can be paid back at most has a name of its own in refund.ts, and the log says when it was less than asked.', checks: '218 of 218 tests passed',
+    files: paymentFiles.map((file) => (file.name === refundFirst.name ? {
+      ...file,
+      after: lines(
+        'import { refundPayment } from \'paylib\'',
+        '',
+        '// 8.3 refuses more than what was paid, not more than the order.',
+        'export const payBack = (order: Order, amount: Cents) => {',
+        '  const atMost = Math.min(amount, order.paid)',
+        '  if (atMost < amount) log.info(\'paid back less\', { order: order.id, amount, atMost })',
+        '  return refundPayment(order.payment, { amount: atMost })',
+        '}',
+      ),
+    } : file)),
+  },
+}
+/** From what stood in the files of a review to what stands there after it. */
+const between = (before: readonly ReviewFile[], after: readonly ReviewFile[]): ReviewFile[] => after.flatMap((file, at) => (file.after === before[at]!.after ? [] : [{ ...file, before: before[at]!.after }]))
+
 /** What a step wrote into the files, by its run and the sentence it leaves behind. */
 export const changedIn: Record<string, readonly ReviewFile[]> = {
   'R-2413: Changed 3 files': calendarFiles,
   'R-2419: Changed 3 files': paymentFiles.map((file) => (file.name === refundFirst.name ? refundFirst : file)),
   // After the failed test: from what it had made of the file to what stands there now.
   'R-2419: Changed refund.ts': paymentFiles.filter(({ name }) => name === refundFirst.name).map((file) => ({ ...file, before: refundFirst.after })),
+  'R-2413: Changed it on your comment': between(calendarFiles, revised['R-2413']!.files),
+  'R-2419: Changed it on your comment': between(paymentFiles, revised['R-2419']!.files),
 }

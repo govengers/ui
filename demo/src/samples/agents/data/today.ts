@@ -10,7 +10,8 @@ type Given = Pick<Run, 'id' | 'agent' | 'title' | 'line' | 'cost'> & {
   state?: RunState
   /** When the present state began. */
   since: number
-  plan?: string[]
+  /** Its steps; with a reason those it cannot do without. */
+  plan?: (string | [text: string, needed: string])[]
   /** The step of the plan it is at; without it all are done. */
   at?: number
 } & Partial<Pick<Run, 'progress' | 'from' | 'by' | 'results' | 'files'>>
@@ -21,7 +22,10 @@ function run({ start, state = 'done', since, plan = [], at = plan.length, ...giv
   return {
     version: versions[given.agent]!, state, startedAt: start, since, progress: null, from: 'schedule', by: null, results: 0, files: [], told: null, continues: null,
     before: since === start ? [] : [{ state: 'working', from: start }],
-    plan: plan.map((text, index): PlanStep => ({ id: `${given.id}/${index + 1}`, text, state: index < at ? 'done' : index === at && state !== 'done' ? 'doing' : 'open' })),
+    plan: plan.map((step, index): PlanStep => {
+      const [text, needed] = typeof step === 'string' ? [step] : step
+      return { id: `${given.id}/${index + 1}`, text, state: index < at ? 'done' : index === at && state !== 'done' ? 'doing' : 'open', ...(needed === undefined ? {} : { needed }) }
+    }),
     ...given,
   }
 }
@@ -29,6 +33,10 @@ const early = (time: string): number => nov(18, time)
 const today = (time: string): number => nov(19, time)
 export const changedFiles = (): FileChange[] => paymentFiles.map((file) => changeOf(file.name === refundFirst.name ? refundFirst : file))
 
+const refundPlan: NonNullable<Given['plan']> = [
+  'Find the bookings', ['Look for later bookings', 'By the terms, 7.3, who has travelled later gets nothing back.'], ['Work out each amount', 'It pays only what it has worked out.'],
+  ['Pay', 'That is what the run is for. Stop ends it.'], 'Write to the guests',
+]
 export const runsOnScreen: Run[] = [
   run({ id: 'R-2409', agent: 'handbook', title: 'Wheelchair ramp at Veddo', start: early('09:12'), since: early('09:12:18'), line: 'Answered Oskar Lind in 18 s', cost: 4, results: 1, from: 'person', by: 'oskar' }),
   run({
@@ -37,12 +45,12 @@ export const runsOnScreen: Run[] = [
   }),
   run({
     id: 'R-2411', agent: 'timetable', title: 'Christmas timetable, 24 Dec to 6 Jan', start: early('11:00'), state: 'yours', since: early('11:52'), line: '41 of 42 sailings drafted, one question', cost: 126,
-    plan: ['Read the last three years', 'Draft 42 sailings', 'Settle the 22:40 on Christmas Eve', 'Hand the draft over for printing'], at: 2,
+    plan: ['Read the last three years', 'Draft 42 sailings', 'Settle the 22:40 on Christmas Eve', ['Hand the draft over for printing', 'The printer waits for it until Monday, 23 Nov.']], at: 2,
   }),
   run({ id: 'R-2412', agent: 'timetable', title: `Storm notice, ${cancelled.length} sailings cancelled`, start: early('14:38'), since: early('14:44'), line: `${cancelled.reduce((sum, { bookings }) => sum + bookings, 0)} bookings told by e-mail and text message`, cost: 61, results: 1, from: 'person', by: 'maren' }),
   run({
     id: 'R-2413', agent: 'site', title: 'Calendar shows 31 Oct 2027 twice', start: early('16:20'), state: 'yours', since: early('17:31'), line: 'Fixed and tested, waits for a review', cost: 487, from: 'person', by: 'oskar',
-    plan: ['Read the report', 'Find the cause', 'Change the calendar', 'Run all tests', 'Ask for a review', 'Merge'], at: 5,
+    plan: ['Read the report', 'Find the cause', 'Change the calendar', 'Run all tests', 'Ask for a review', ['Merge', 'That is what the review was for.']], at: 5,
     files: calendarFiles.map(changeOf),
   }),
   run({ id: 'R-2414', agent: 'night', title: 'Night of 18 Nov: 23 alerts, 2 causes', start: early('20:00'), since: today('06:00'), line: 'Wind on the mast at Veddo and one long query', cost: 264, results: 23 }),
@@ -54,27 +62,27 @@ export const runsOnScreen: Run[] = [
   }),
   run({
     id: 'R-2418', agent: 'refunds', title: '15:10 to Tarnholm cancelled: 14 bookings', start: today('09:00'), state: 'yours', since: today('09:04'), line: 'Waits for your yes to 14 refunds', cost: 19, from: 'event',
-    plan: ['Find the bookings', 'Look for later bookings', 'Work out each amount', 'Pay', 'Write to the guests'], at: 3,
+    plan: refundPlan, at: 3,
   }),
   run({
     id: 'R-2419', agent: 'site', title: 'Update the payment library to 8.3', start: today('09:18'), state: 'working', since: today('09:18'), line: 'Running the checkout tests', progress: { done: 131, of: 218 }, cost: 193, from: 'person', by: 'jonas',
-    plan: ['Read what changed', 'Find where it is used', 'Change the renamed calls', 'Run the unit tests', 'Run the checkout tests', 'Try a payment on the test site', 'Write the change note', 'Ask for a review'], at: 4,
+    plan: ['Read what changed', 'Find where it is used', 'Change the renamed calls', 'Run the unit tests', ['Run the checkout tests', 'It asks for a review only when all tests have passed.'], 'Try a payment on the test site', 'Write the change note', ['Ask for a review', 'It never merges its own changes.']], at: 4,
     files: changedFiles(),
   }),
   run({
     id: 'R-2420', agent: 'invoices', title: 'Match 31 supplier invoices of 18 Nov', start: today('09:30'), state: 'working', since: today('09:30'), line: 'Comparing with orders', progress: { done: 22, of: 31 }, cost: 241, results: 22,
-    plan: ['Read 31 invoices', 'Compare them with orders and deliveries', 'Release what agrees'], at: 1,
+    plan: ['Read 31 invoices', ['Compare them with orders and deliveries', 'It releases nothing it has not compared.'], 'Release what agrees'], at: 1,
   }),
   run({
     id: 'R-2421', agent: 'night', title: 'Booking site answers slowly since 09:31', start: today('09:33'), state: 'working', since: today('09:33'), line: 'Comparing the three servers', cost: 38, from: 'event',
-    plan: ['Read the alert', 'Look at the last change', 'Compare the servers', 'Remove the cause'], at: 2,
+    plan: ['Read the alert', 'Look at the last change', ['Compare the servers', 'Without it the cause stays unknown.'], 'Remove the cause'], at: 2,
   }),
   run({
     id: 'R-2422', agent: 'refunds', title: '17:40 from Skerrin cancelled: 19 bookings', start: today('09:38'), state: 'waiting', since: today('09:38:12'), line: 'Booking system busy, next try 09:46', cost: 9, from: 'event',
-    plan: ['Find the bookings', 'Look for later bookings', 'Work out each amount', 'Pay', 'Write to the guests'], at: 0,
+    plan: refundPlan, at: 0,
   }),
   run({
     id: 'R-2423', agent: 'handbook', title: 'Lithium batteries on the car deck', start: today('09:41:18'), state: 'working', since: today('09:41:18'), line: 'Reading chapter 7 for Hanne Birk', cost: 2, from: 'person', by: 'hanne',
-    plan: ['Read the question', 'Search the manuals', 'Answer'], at: 1,
+    plan: ['Read the question', 'Search the manuals', ['Answer', 'Hanne Birk waits for it.']], at: 1,
   }),
 ]

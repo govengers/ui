@@ -2,7 +2,7 @@
 // after it takes its place. Whoever changes a schedule puts its cue in line again (planNext).
 import { programmes } from '../data/programmes'
 import type { Cue, Id, Moment, PlanStep, Schedule, State } from '../model'
-import { endStep, finish, log, nextStep, planTo, turn } from '../rules/runs'
+import { endStep, finish, hear, log, nextStep, planTo, turn } from '../rules/runs'
 import { datesIn } from '../rules/schedule'
 import { add, drop, get, nextId } from '../rules/tables'
 import { addDays, minute, second } from '../rules/time'
@@ -44,14 +44,19 @@ export function planned(state: State, { at, given }: Cue): State {
 
 /** The next stage of a planned run. Its plan may have been changed since: what was taken out is passed over, what was added is done. */
 export function stage(state: State, { at, run: id, given }: Cue): State {
-  const run = get(state, 'runs', id!)
   const schedule = String(given['schedule'])
-  const { stages, line, results } = programmes[schedule]!({ state, at: run.startedAt, byHand: run.by !== null })
+  const { startedAt, by, plan: before } = get(state, 'runs', id!)
+  const { stages, line, results } = programmes[schedule]!({ state, at: startedAt, byHand: by !== null })
   const of = (text: string | undefined) => stages.find((each) => each.text === text)
-  const ended = { back: of(run.plan.find((step) => step.state === 'doing')?.text)?.back ?? '' }
-  const next = run.plan.find((step) => step.state === 'open')
-  if (next === undefined) return finish(endStep(state, id!, at, ended), id!, line, at, results)
+  const heard = hear(endStep(state, id!, at, { back: of(before.find((step) => step.state === 'doing')?.text)?.back ?? '' }), id!, at)
+  const steps = get(heard, 'runs', id!).plan
+  const next = steps.find((step) => step.state === 'open')
+  if (next === undefined) {
+    // Its sentence is about all of it.
+    const left = steps.filter((step) => step.state === 'dropped').map(({ text }) => `"${text}"`)
+    return left.length === 0 ? finish(heard, id!, line, at, results) : finish(heard, id!, `Done without ${left.join(' and ')}`, at)
+  }
   const { doing, done, cents, share } = of(next.text) ?? { doing: next.text, done: next.text, cents: 4, share: 0.2 }
-  const working = nextStep(planTo(state, id!, next.text), id!, { at, seconds: null, cents, doing, done }, ended)
-  return plan(turn(working, id!, 'working', doing, at), at + share * takes(state, schedule, run.by), 'stage', id, given)
+  const working = nextStep(planTo(heard, id!, next.id), id!, { at, seconds: null, cents, doing, done })
+  return plan(turn(working, id!, 'working', doing, at), at + share * takes(state, schedule, by), 'stage', id, given)
 }

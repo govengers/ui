@@ -1,8 +1,7 @@
 // Steering a run: tell it something, stop it, go on, change its plan, start one.
 import type { Id, Moment, PlanStep, Run, State } from '../model'
-import { plan as cue } from '../play/plan'
-import { delay } from '../play/advance'
-import { endStep, isWorking, lastStep, nextStep, turn, you } from '../rules/runs'
+import { delay, plan as cue } from '../play/plan'
+import { canContinue, endStep, isWorking, lastStep, nextStep, turn, you } from '../rules/runs'
 import { add, drop, find, get, nextId, set } from '../rules/tables'
 import { second } from '../rules/time'
 import { titleOf } from '../rules/words'
@@ -46,6 +45,7 @@ export const stopRun: Command<{ run: Id }> = (state, { run: id }, at) => {
 export const continueRun: Command<{ run: Id }> = (state, { run: id }, at) => {
   const run = get(state, 'runs', id)
   if (run.state !== 'stopped') return refuse('over')
+  if (!canContinue(state, run)) return refuse('nothingLeft')
   const before = run.before.at(-1)
   const line = lastStep(state, id)?.doing ?? 'Goes on'
   const on = turn(state, id, before?.state === 'waiting' ? 'waiting' : 'working', line, at, { progress: run.progress })
@@ -67,15 +67,17 @@ export const retryFrom: Command<{ run: Id; step: Id }> = (state, { run: id, step
   // What had been done before the step that failed stays done; from any other step on the plan begins again.
   const first = from.state === 'failed' ? Math.max(0, old.findIndex(({ state: was }) => was !== 'done')) : 0
   const plan = old.map(({ text }, index): PlanStep => ({ id: `${next}/${index + 1}`, text, state: index < first ? 'done' : index === first ? 'doing' : 'open' }))
-  const begun = begin(state, { ...run, id: next, from: 'person', by: you(state), continues: id, files: [], plan }, at, { doing: `Starts again from: ${from.doing}` })
+  const { limit: _, ...rest } = run
+  const begun = begin(state, { ...rest, id: next, from: 'person', by: you(state), continues: id, files: [], plan }, at, { doing: from.doing, done: from.done, asked: from.asked }, { kind: 'tried', step })
   return done(log(begun, at, `Tried again from "${from.doing}" as ${next}`, { run: id }), 'retried', { run: next })
 }
 
-function begin(state: State, run: Run, at: Moment, step: { doing: string; done?: string; back?: string }): State {
+function begin(state: State, run: Run, at: Moment, step: { doing: string; done?: string; asked?: string; back?: string }, first: { kind: string; step?: Id } = { kind: 'stepEnds' }): State {
   const { live } = get(state, 'agents', run.agent)
   const fresh: Run = { ...run, version: live, state: 'working', line: step.doing, progress: null, startedAt: at, since: at, before: [], cost: 0, results: 0, told: null }
   const started = nextStep(add(state, 'runs', fresh), run.id, { at, seconds: null, cents: 1, ...step })
-  return cue(started, at + 8 * second, 'work', run.id, { line: 'Done, the result is with you' })
+  const { kind, ...given } = first
+  return cue(started, at + 8 * second, kind, run.id, { line: 'Done, the result is with you', results: 1, seconds: 12, ...given })
 }
 
 /** How the line about its beginning starts; under the name of the run it is said without the name. */
@@ -91,7 +93,7 @@ export const startTask: Command<{ agent: Id; text: string }> = (state, { agent: 
   const run = nextId(state, 'runs', 'R-')
   const task = text.trim()
   const title = titleOf(task, 90)
-  const plan = ['Read the task', 'Find what belongs to it', 'Do it', 'Check the result'].map((step, index): PlanStep => ({ id: `${run}/${index + 1}`, text: step, state: index === 0 ? 'doing' : 'open' }))
+  const plan = ['Read the task', 'Find what belongs to it', 'Do it', 'Check the result'].map((step, index): PlanStep => ({ id: `${run}/${index + 1}`, text: step, state: index === 0 ? 'doing' : 'open', ...(step === 'Do it' ? { needed: 'That is what the run is for. Stop ends it.' } : {}) }))
   const started = begin(state, { id: run, agent: id, version: agent.live, title, state: 'working', line: '', progress: null, from: 'person', by: you(state), startedAt: at, since: at, before: [], cost: 0, results: 0, plan, files: [], told: null, continues: null }, at, { doing: 'Reading the task', done: 'Read the task', ...(title === task ? {} : { back: task }) })
   return done(log(started, at, `${startedIt(run)}${title}`, { run, agent: id }), 'started', { name: agent.name, run })
 }
@@ -110,10 +112,12 @@ export const editPlan: Command<PlanEdit> = (state, edit, at) => {
   const from = run.plan.findIndex((step) => step.id === id)
   const step = run.plan[from]
   if (step === undefined || step.state === 'done' || step.state === 'doing') return refuse('begun')
+  if (step.needed !== undefined && !('take' in edit)) return refuse('needed', { step: step.text, why: step.needed })
   if ('drop' in edit) return change(run.plan.map((each) => (each.id === id ? { ...each, state: 'dropped' } : each)), `Took out of the plan: ${step.text}`)
   if ('take' in edit) return change(run.plan.map((each) => (each.id === id ? { ...each, state: 'open' } : each)), `Put back into the plan: ${step.text}`)
   const other = run.plan[from + edit.by]
   if (other === undefined || other.state === 'done' || other.state === 'doing') return refuse('begun')
+  if (other.needed !== undefined) return refuse('needed', { step: other.text, why: other.needed })
   const plan = [...run.plan]
   plan[from] = other
   plan[from + edit.by] = step

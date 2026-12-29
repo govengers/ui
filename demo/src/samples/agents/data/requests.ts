@@ -1,6 +1,7 @@
 // The six things that wait for Maren at 09:42, and the two that come while she works.
 import type { Body, RefundLine, Request } from '../model'
 import { nov } from '../rules/time'
+import { count, refunds } from '../rules/words'
 import { calendarFiles, paymentFiles } from './files'
 
 const line = (id: string, guest: string, party: RefundLine['party'], doubt: string | null = null): RefundLine => ({ id, guest, party, doubt, choice: doubt === null ? 'pay' : 'open' })
@@ -149,28 +150,31 @@ export const restart = (id: string, at: number): Request => request({
     ],
   },
 })
-/** Site mechanic asks this once all tests have passed. */
-export const paymentReview = (id: string, at: number): Request => request({
+/** Site mechanic asks this once all tests have passed. `tried`: a payment on the test site; `asked`: what somebody put into its plan. */
+export const paymentReview = (id: string, at: number, tried: boolean, asked: readonly string[]): Request => request({
   id, run: 'R-2419', askedAt: at, tool: 'merge',
   short: 'Review: payment library 8.3', title: 'Review the update of the payment library to 8.3',
-  lead: 'Three files changed. A payment on the test site went through and was refunded.',
+  lead: `Three files changed. ${tried ? 'A payment on the test site went through and was refunded.' : 'No payment was tried on the test site.'}`,
   rule: 'It never merges its own changes.',
-  did: 'Renamed three calls, replaced the one that is gone, and corrected the refund of a partly paid order after a test had failed.',
+  did: ['Renamed three calls, replaced the one that is gone, and corrected the refund of a partly paid order after a test had failed.', ...asked.map((text) => `As you told it: "${text}".`)].join(' '),
   body: { kind: 'review', cause: 'Version 8.3 counts a refund against what was paid, not against the order. One test caught it.', checks: '218 of 218 tests passed', files: paymentFiles, comments: [] },
 })
 
 /** A payment did not go through. What was paid stays paid; the others wait for what becomes of this one. */
-export const refusedRefund = ({ id, run, at, of, line: { id: line, guest }, paid, left }: { id: string; run: string; at: number; of: string; line: RefundLine; paid: number; left: string }): Request => request({
-  id, run, askedAt: at, tool: 'pay',
-  short: `The bank refused refund ${line}`, title: `Decide about refund ${line}, which the bank has refused`,
-  lead: `${paid} are paid. The other ${left} wait for your answer.`,
-  rule: 'It stops when a payment does not go through.',
-  did: 'Tried it twice, 5 seconds apart. Paid nothing after it.',
-  body: {
-    kind: 'question', note: `The bank says: "Card replaced on 12 Nov, no payment to the old one."`, stopped: { request: of, line },
-    options: [
-      { id: 'leave', label: 'Leave it out', effect: `The other ${left} are paid now. ${guest} gets nothing.` },
-      { id: 'transfer', label: 'Ask for an account', effect: `The other ${left} are paid now. ${guest} gets an e-mail and can name an account.` },
-    ],
-  },
-})
+export const refusedRefund = ({ id, run, at, of, line: { id: line, guest }, paid, left }: { id: string; run: string; at: number; of: string; line: RefundLine; paid: number; left: number }): Request => {
+  const others = left === 0 ? 'No other refund is left.' : left === 1 ? 'The other one is paid now.' : `The other ${left} refunds are paid now.`
+  return request({
+    id, run, askedAt: at, tool: 'pay',
+    short: `The bank refused refund ${line}`, title: `Decide about refund ${line}, which the bank has refused`,
+    lead: `${paid === 0 ? 'None is' : paid === 1 ? '1 is' : `${paid} are`} paid. ${left === 0 ? 'It is the last one.' : `The other ${count(left, refunds)} ${left === 1 ? 'waits' : 'wait'} for your answer.`}`,
+    rule: 'It stops when a payment does not go through.',
+    did: 'Tried it twice, 5 seconds apart. Paid nothing after it.',
+    body: {
+      kind: 'question', note: `The bank says: "Card replaced on 12 Nov, no payment to the old one."`, stopped: { request: of, line },
+      options: [
+        { id: 'leave', label: 'Leave it out', effect: `${others} ${guest} gets nothing.` },
+        { id: 'transfer', label: 'Ask for an account', effect: `${others} ${guest} gets an e-mail and is paid as soon as the answer names one.` },
+      ],
+    },
+  })
+}

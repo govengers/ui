@@ -75,7 +75,14 @@ export interface Version { id: Id; agent: Id; number: number; at: Moment; by: Id
 /** `yours`: a request waits on the Desk. `stuck`: it cannot go on without a person. `waiting`: for a system or somebody outside. */
 export type RunState = 'working' | 'yours' | 'stuck' | 'waiting' | 'done' | 'failed' | 'stopped' | 'declined'
 
-export interface PlanStep { id: Id; text: string; state: 'open' | 'doing' | 'done' | 'dropped'; byYou?: boolean }
+export interface PlanStep {
+  id: Id
+  text: string
+  state: 'open' | 'doing' | 'done' | 'dropped'
+  byYou?: boolean
+  /** Why the run cannot do without it: it stays in its place, whoever asks. */
+  needed?: string
+}
 export interface FileChange { name: string; added: number; removed: number }
 
 export interface Run {
@@ -104,6 +111,8 @@ export interface Run {
   told: { text: string; by: Id; at: Moment } | null
   /** The run this one goes on from. */
   continues: Id | null
+  /** It went over a limit of its agent: it has asked, or somebody let it go on this once. */
+  limit?: 'asked' | 'lifted'
 }
 
 export interface Step {
@@ -150,7 +159,7 @@ export type Body =
   | { kind: 'payments'; sailing: string; lines: RefundLine[]; paid: number }
   | { kind: 'difference'; supplier: string; invoice: string; order: string; fields: { label: string; ordered: number; invoiced: number; unit: 'litres' | 'perLitre' }[] }
   | { kind: 'account'; supplier: string; before: string; after: string; letter: string; /** What is odd about the letter. */ odd: string; /** The number from before the letter, the one to call. */ onFile: { phone: string; name: string; since: number }; invoice: Cents }
-  | { kind: 'question'; options: { id: Id; label: string; effect: string }[]; note: string; /** Payments that have stopped at this line and go on with the answer. */ stopped?: { request: Id; line: Id } }
+  | { kind: 'question'; options: { id: Id; label: string; effect: string }[]; note: string; /** Payments that have stopped at this line and go on with the answer. */ stopped?: { request: Id; line: Id }; /** It went over this limit and wants to know whether it may go on. */ limit?: 'perRun' | 'minutes' | 'sameStep' }
   | { kind: 'review'; cause: string; checks: string; files: ReviewFile[]; comments: { file: string; line: number; text: string }[] }
   | { kind: 'scan'; trailer: string; haulier: string; fine: number; of: number; mail: { to: string; subject: string; text: string } }
   | { kind: 'restart'; what: string; seconds: number; findings: { label: string; value: string; odd?: boolean }[] }

@@ -34,6 +34,9 @@ export function invoiced(body: Extract<Request['body'], { kind: 'difference' }>)
 export const wordsOf = (request: Request, text: string): string => (request.body.kind === 'payments' ? text.replace('{n}', String(kept(request.body.lines).length)) : text)
 
 export const isPending = (request: Request): boolean => request.state === 'pending'
+/** How many questions of a run are still open, and the sentence about them behind what it has just done. */
+export const waitingOf = (state: State, run: Id): number => state.requests.filter((request) => request.run === run && isPending(request)).length
+export const still = (line: string, waits: number): string => `${line.replace(/\.$/, '')}, ${waits} still ${waits === 1 ? 'waits' : 'wait'} for you`
 /** By the time it is due; what has no time comes last, the oldest first. */
 export const byDue = (left: Request, right: Request): number => (left.due ?? Infinity) - (right.due ?? Infinity) || left.askedAt - right.askedAt
 
