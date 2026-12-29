@@ -32,7 +32,8 @@
 .ui-lines__extras > .ui-lines__extra[data-size] { gap: calc(var(--_words) - var(--_side) / 2 - var(--ui-icon-sm) / 2); padding-inline-start: calc((var(--_side) - var(--ui-icon-sm)) / 2 - var(--ui-border-width)); font-size: var(--ui-table-text); font-weight: var(--ui-weight-normal); }
 /* Under the column of the amounts. */
 .ui-lines__totals { margin-inline: auto calc(var(--_side) + var(--_gap) + var(--_frame)); --_edge: calc(var(--ui-space-2) + var(--ui-border-width)); }
-.ui-lines[data-narrow] .ui-lines__totals { flex: 1 0 100%; width: auto; margin-inline: 0; --_edge: calc(var(--ui-space-3) + var(--_frame)); }
+/* Its words begin where the signs before the lines do, its amount ends where theirs do. */
+.ui-lines[data-narrow] .ui-lines__totals { flex: 1 0 100%; width: auto; margin-inline: 0; --_edge: calc(var(--ui-space-4) + var(--_frame)) calc(var(--ui-space-3) + var(--_frame)); }
 
 /* What is printed is the table to read, never the fields. */
 .ui-lines__paper { display: none; }
