@@ -22,8 +22,8 @@ export const copied = (name: string): string => renamed.has(name) ? `${name} --a
 /** "Icon, Popover and Tooltip" */
 const named = (names: readonly string[]): string => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 
-/** For a piece or a page recipe. `order` is the copy order of its contract: what it needs first, itself last; without it the text says that there may be more. */
-export function piecePrompt(piece: { name: string; path: string; order?: readonly string[] | undefined }): string {
+/** For a piece or a page recipe. `order` is the copy order of its contract: what it needs first, itself last; without it the text says that there may be more. `set` is what was chosen on its page: `variant="ghost" block`. */
+export function piecePrompt(piece: { name: string; path: string; order?: readonly string[] | undefined; set?: string | undefined }): string {
   const page = piece.path.startsWith('pages/')
   const others = piece.order?.filter(name => name !== piece.name) ?? []
   const along = !piece.order ? `${piece.name} and what it needs` : others.length === 0 ? piece.name : others.length > 8 ? `${piece.name} and the ${others.length} pieces it needs` : `${piece.name} and what it needs (${named(others)})`
@@ -35,6 +35,7 @@ export function piecePrompt(piece: { name: string; path: string; order?: readonl
     `1. Read ${home}${addressOf(piece)}.md. It is the contract: ${page ? 'what it shows, what to change in it ("When copying"), its states.' : 'props, slots, events, gotchas.'}`,
     `2. ${copyWith(copied(piece.name))}${renamed.has(piece.name) ? ', with the two words for my records,' : ''} in the folder with package.json. It writes ${along} to src/${page ? 'pages and src/ui' : 'ui'}, leaves alone what is already there, and prints what is left to do.`,
     `3. Keep the folders, the imports rely on them. Take colours, distances and times from the --ui-* tokens only.`,
+    ...(piece.set ? [`4. I want it like this: ${piece.set}`] : []),
     '',
     `If docs/ui/workbooks/ exists here, follow ${page ? 'build-page' : 'copy-piece'}/CONTEXT.md in it instead. If I have not said where it belongs${page ? ' or what it shows' : ''}, ask.`,
   ].join('\n')

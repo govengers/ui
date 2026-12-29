@@ -4,14 +4,13 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
-import { home, piecePrompt } from '../files/prompts'
+import { home } from '../files/prompts'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import FileRow from './FileRow.vue'
 import { kilobytes, many } from './sizes'
 import type { Piece } from './types'
 
-const props = defineProps<{ piece: Omit<Piece, 'examples'> }>()
-const prompt = computed(() => piecePrompt({ name: props.piece.name, path: props.piece.card, order: props.piece.copy.map(({ name }) => name) }))
+const props = defineProps<{ piece: Omit<Piece, 'examples'>; /** The text for an agent, the same as at the head of the page. */ prompt: string }>()
 const command = computed(() => `curl -O ${home}copy.mjs && node copy.mjs ${props.piece.name}`)
 const own = computed(() => props.piece.copy.at(-1)!)
 const others = computed(() => props.piece.copy.slice(0, -1))

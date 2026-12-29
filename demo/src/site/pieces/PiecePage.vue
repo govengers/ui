@@ -13,6 +13,7 @@ import Select from '../../../../ui/Select/Select.vue'
 import { piecePrompt, repository } from '../files/prompts'
 import NotLoaded from '../frame/NotLoaded.vue'
 import { useArrival } from './arrival'
+import { chosenIn } from './code'
 import ExampleBlock from './ExampleBlock.vue'
 import { anchorOf, groupTitle } from './groups'
 import { inOrder, nameOf, neighbour } from './neighbours'
@@ -22,6 +23,7 @@ import PlayGround from './PlayGround.vue'
 import ReferenceTables from './ReferenceTables.vue'
 import { kilobytes, many } from './sizes'
 import { useSpy } from './spy'
+import { propsIn } from './stage-frame'
 import TakeIt from './TakeIt.vue'
 import type { Entry, PageModule } from './types'
 import WhenToUse from './WhenToUse.vue'
@@ -53,7 +55,9 @@ const piece = computed(() => shown.value?.page?.piece)
 const plain = (title: string): string => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const examples = computed(() => (shown.value?.page?.examples ?? []).map((example, index) => ({ example, index, anchor: `example-${plain(example.title) || index + 1}` })).slice(1))
 
-const prompt = computed(() => (piece.value ? piecePrompt({ name: piece.value.name, path: piece.value.card, order: piece.value.copy.map(({ name }) => name) }) : ''))
+/** What is set on the stage goes along: the address has it (PlayGround). */
+const chosen = computed(() => (piece.value ? chosenIn(propsIn(String(route.query['props'] ?? '')), piece.value.props.filter(({ of, still }) => !still && (of === undefined || of === piece.value!.name))) : ''))
+const prompt = computed(() => (piece.value ? piecePrompt({ name: piece.value.name, path: piece.value.card, order: piece.value.copy.map(({ name }) => name), set: chosen.value }) : ''))
 const open = (address: string) => (): void => { window.open(address, '_blank', 'noopener') }
 const base = import.meta.env.BASE_URL
 const ways = computed<MenuItem[]>(() => (piece.value ? [
@@ -84,6 +88,8 @@ const parts = computed<{ id: string; label: string; of?: 'examples' }[]>(() => {
     { id: 'copy', label: 'Copy it' },
   ]
 })
+/** The names of the examples have the whole width of a phone: they stand under one heading. */
+const options = computed(() => parts.value.map(({ id, label, of }) => ({ value: id, label, group: of || id === 'examples' ? 'Examples' : id === 'when' || id === 'instead' ? 'The choice' : 'How it is written' })))
 const reading = useSpy(() => parts.value.map(({ id }) => id))
 
 /** Where there is no room for the contents beside the text, they are a list over it. */
@@ -106,7 +112,7 @@ useArrival(piece)
       <div class="name">
         <RouterLink class="up" :to="{ path: '/components', hash: `#${anchorOf(entry.group)}` }"><Icon name="chevron-left" size="sm" />{{ groupTitle(entry.group) }}</RouterLink>
         <h1>{{ entry.name }}</h1>
-        <p>{{ entry.line }}.<template v-if="files.length > 0">{{ ' ' }}<RouterLink :to="{ query: route.query, hash: '#copy' }">{{ cost }}</RouterLink><template v-if="entry.livewire">, reads live data</template>.</template></p>
+        <p>{{ entry.line }}.<template v-if="files.length > 0">{{ ' ' }}<RouterLink :to="{ query: route.query, hash: '#copy' }">Get the files</RouterLink> ({{ cost }})<template v-if="entry.livewire">. It reads live data</template>.</template></p>
       </div>
       <div class="actions">
         <Button v-if="before" variant="ghost" class="turning" :to="`/${before.path}`" :label="`Previous: ${before.name}`"><template #icon><Icon name="chevron-left" /></template></Button>
@@ -123,7 +129,7 @@ useArrival(piece)
     <div v-else-if="!shown?.page" class="ground waiting" aria-hidden="true" />
 
     <div v-if="piece" class="body">
-      <div class="jump"><Select v-model="jump" name="part" aria-label="On this page" placeholder="On this page" :options="parts.map(({ id, label, of }) => ({ value: id, label: of ? `Example: ${label}` : label }))" /></div>
+      <div class="jump"><Select v-model="jump" name="part" aria-label="On this page" placeholder="On this page" :options="options" /></div>
       <div class="text">
         <div class="about site-prose site-words" v-html="piece.about" />
         <WhenToUse :piece="piece" />
@@ -142,7 +148,7 @@ useArrival(piece)
           <ul class="site-prose site-words gotchas"><li v-for="line in piece.gotchas" :key="line" v-html="line" /></ul>
         </section>
 
-        <TakeIt :piece="piece" />
+        <TakeIt :piece="piece" :prompt="prompt" />
 
         <section v-if="piece.usedBy.length > 0 || piece.guides.length > 0" class="more" aria-labelledby="seen">
           <h2 id="seen">See it at work</h2>
@@ -179,8 +185,8 @@ h1:focus { outline: none; }
 .text { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-12); min-width: 0; }
 .about { margin-block-end: calc(-1 * var(--ui-space-4)); }
 h2 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-xl); scroll-margin-block-start: var(--ui-space-4); }
-.examples { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-8); }
-.examples > h2 { margin-block-end: calc(-1 * var(--ui-space-4)); }
+.examples { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-10); }
+.examples > h2 { margin-block-end: calc(-1 * var(--ui-space-6)); }
 .gotchas { margin: 0; color: var(--ui-ink-2); }
 .gotchas :deep(strong) { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 .more p { max-width: var(--ui-measure); margin-block-start: var(--ui-space-4); color: var(--ui-ink-2); }

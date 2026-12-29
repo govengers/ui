@@ -20,12 +20,32 @@ export function wholeOf(example: Pick<PageExample, 'template' | 'script' | 'styl
 /** The command for an example that is built with more pieces than its own: `node copy.mjs Button Card submit`. */
 export const commandFor = (name: string, { also }: Pick<PageExample, 'also'>): string | undefined => (also.length > 0 ? `node copy.mjs ${[name, ...also].join(' ')}` : undefined)
 
+/** What an example expects of the application around it, as this site has it: a toast shows only where its host stands. */
+export function aroundOf({ script }: Pick<PageExample, 'script'>): string | undefined {
+  const text = textOf(script ?? '')
+  if (/\buseUndo\b/.test(text)) return 'Undo needs provideUndo() once at the root and <Toast /> once in the frame of the application.'
+  return /from '[^']*\/toast'|\bprovideUndo\b/i.test(text) ? 'Toasts need <Toast /> once in the frame of the application.' : undefined
+}
+/** The whole file as it goes on the clipboard: what it needs beside it stands on top, where whoever pastes it reads it. */
+export function pastedOf(name: string, example: PageExample, template = example.template): string {
+  const command = commandFor(name, example)
+  const first = [command && `Its imports come with: ${command}`, aroundOf(example)].filter(Boolean).join('\n     ')
+  return `${first ? `&lt;!-- ${escape(first)} --&gt;\n` : ''}${wholeOf(example, template)}`
+}
+
 /** One prop as somebody writes it: `variant="ghost"`, `block`, `:rows="5"`. */
 function written(name: string, value: unknown): { text: string; html: string } {
   const own = kebab(name)
   if (value === true) return { text: own, html: `<i class="a">${own}</i>` }
   const [mark, said] = typeof value === 'string' ? ['', value.replaceAll('"', '&quot;')] : [':', String(value)]
   return { text: `${mark}${own}="${said}"`, html: `<i class="p">${mark}</i><i class="a">${own}</i><i class="p">=</i><i class="s">&quot;${escape(said)}&quot;</i>` }
+}
+
+/** What was chosen, for the text an agent gets: no words of the example, and nothing that comes and goes while the piece is in use. */
+export function chosenIn(set: Readonly<Record<string, unknown>>, props: readonly PageProp[]): string {
+  const comes = ['loading', 'done', 'disabled', 'busy', 'open', 'error']
+  return props.filter(({ name, kind, values, default: usual }) => name in set && !comes.includes(name) && ['enum', 'boolean', 'number'].includes(kind) && (kind !== 'enum' || values?.includes(String(set[name]))) && (kind !== 'number' || typeof set[name] === 'number') && (kind !== 'boolean' || typeof set[name] === 'boolean') && String(set[name]) !== (usual ?? 'false'))
+    .map(({ name }) => written(name, set[name]).text).join(' ')
 }
 
 /**

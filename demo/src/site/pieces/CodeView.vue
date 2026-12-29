@@ -18,25 +18,30 @@ const props = withDefaults(defineProps<{
   whole?: string | undefined
   /** So many lines show until somebody wants all. */
   peek?: number
+  /** Only a line that says how much there is, until somebody wants it. */
+  closed?: boolean
   /** The command that brings what the whole file imports and the piece alone does not. */
   needs?: string | undefined
-}>(), { copied: undefined, whole: undefined, peek: 0, needs: undefined })
+  /** What it expects of the application around it. */
+  around?: string | undefined
+}>(), { copied: undefined, whole: undefined, peek: 0, needs: undefined, around: undefined })
 
 const open = ref(false)
 const all = computed(() => props.whole ?? props.html)
 const lines = computed(() => all.value.split('\n').length)
 /** Folding away one or two lines costs more than it saves. */
-const folds = computed(() => props.peek > 0 && lines.value > props.peek + 2)
-const shown = computed(() => (!folds.value ? props.html : open.value ? all.value : props.html.split('\n').slice(0, props.peek).join('\n')))
+const folds = computed(() => !props.closed && props.peek > 0 && lines.value > props.peek + 2)
+const shown = computed(() => (props.closed ? all.value : !folds.value ? props.html : open.value ? all.value : props.html.split('\n').slice(0, props.peek).join('\n')))
 const text = computed(() => textOf(props.copied ?? props.html))
 </script>
 
 <template>
-  <div class="view" :data-folded="(folds && !open) || undefined">
+  <div class="view" :data-folded="(folds && !open) || undefined" :data-closed="closed || undefined">
+    <Button v-if="closed" class="more" size="sm" variant="ghost" :aria-expanded="open" @click="open = !open">{{ open ? 'Hide the code' : `Show the code, ${lines} lines` }}</Button>
     <!-- eslint-disable-next-line vue/no-v-html: made from this repository's own files while the site is built -->
-    <pre class="site-code" tabindex="0" :aria-label="label.replace(/^Copy /, '')"><code v-html="shown" /></pre>
+    <pre v-if="!closed || open" class="site-code" tabindex="0" :aria-label="label.replace(/^Copy /, '')"><code v-html="shown" /></pre>
     <CopyButton class="copy" :value="`${text}\n`" :label="label" icon-only />
-    <p v-if="needs && (open || !folds)" class="needs">What it imports comes with <code>{{ needs }}</code><CopyButton :value="needs" label="Copy the command" icon-only size="sm" /></p>
+    <p v-if="(needs || around) && (open || !closed)" class="needs"><template v-if="needs">What it imports comes with <code>{{ needs }}</code><CopyButton :value="needs" label="Copy the command" icon-only size="sm" /></template><span v-if="around">{{ around }}</span></p>
     <Button v-if="folds" class="more" size="sm" variant="ghost" :aria-expanded="open" @click="open = !open">{{ open ? 'Show less' : `Show all ${lines} lines` }}</Button>
   </div>
 </template>
@@ -50,6 +55,9 @@ pre:focus-visible { outline-offset: -2px; }
 .needs code { min-width: 0; color: var(--ui-ink); overflow-wrap: anywhere; }
 .view[data-folded] pre { padding-block-end: var(--ui-space-1); }
 .more { grid-column: 1 / -1; justify-self: start; margin: 0 0 var(--ui-space-2) var(--ui-space-1); }
-/* Read, not edited: on a phone a long line goes round instead of out of the screen. */
-@media (max-width: 48rem) { pre { white-space: pre-wrap; overflow-wrap: anywhere; } }
+.view[data-closed] .more { grid-column: 1; align-self: center; margin-block-end: 0; }
+.view[data-closed] .copy { grid-area: 1 / 2; margin-block: var(--ui-space-1); }
+.view[data-closed] pre { grid-column: 1 / -1; padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-4); }
+/* Read, not edited: a long line goes round instead of out of sight. */
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>

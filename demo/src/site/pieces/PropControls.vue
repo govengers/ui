@@ -55,30 +55,36 @@ const short = (values: readonly { value: string }[]): boolean => values.length <
 const shown = computed(() => props.props.map(prop => ({ prop, options: [...(open(prop) ? [unset] : []), ...(prop.values ?? [])].map(value => ({ value, label: value === unset ? bound(prop) ?? unset : value })) })))
 /** On a phone the code would be a screen and a half away: the first six, and what is set. */
 const whole = ref(false)
-const listed = computed(() => (phone.value && !whole.value && shown.value.length > 8 ? shown.value.filter(({ prop }, index) => index < 6 || prop.name in set.value) : shown.value))
+const first = 6
+const folds = computed(() => phone.value && shown.value.length > first + 2)
+/** The button stands where the rest begins, before and after it is pressed: whoever goes on from it is at the first new one. */
+const parts = computed(() => (folds.value ? [shown.value.slice(0, first), shown.value.slice(first).filter(({ prop }) => whole.value || prop.name in set.value)] : [shown.value]))
+const hidden = computed(() => shown.value.length - parts.value.flat().length)
 </script>
 
 <template>
   <div class="controls" role="group" aria-label="Props">
-    <div v-for="{ prop, options } in listed" :key="prop.name" class="control">
-      <!-- The whole row turns it. -->
-      <Switch v-if="prop.kind === 'boolean'" class="whole" size="sm" label-side="start" :model-value="Boolean(valueOf(prop))" @update:model-value="value => change(prop, value)"><code>{{ prop.name }}</code></Switch>
-      <label v-else-if="prop.kind !== 'enum' || !short(options)" :for="id(prop.name)"><code>{{ prop.name }}</code></label>
-      <code v-else>{{ prop.name }}</code>
-      <SegmentedControl v-if="prop.kind === 'enum' && short(options)" size="sm" :label="prop.name" :options="options" :model-value="String(valueOf(prop) ?? unset)" @update:model-value="value => change(prop, value)" />
-      <Select v-else-if="prop.kind === 'enum'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :options="options" :model-value="(valueOf(prop) as string | undefined) ?? unset" @update:model-value="value => change(prop, value)" />
-      <Combobox v-else-if="prop.kind === 'icon'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :options="names" placeholder="not set" :model-value="(valueOf(prop) as string | undefined) ?? null" @update:model-value="value => change(prop, value)" />
-      <NumberField v-else-if="prop.kind === 'number'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :placeholder="bound(prop) ?? prop.default" :model-value="(valueOf(prop) as number | undefined) ?? null" @update:model-value="value => change(prop, value ?? undefined)" />
-      <Input v-else-if="prop.kind !== 'boolean'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :placeholder="usual(prop)" :model-value="String(valueOf(prop) ?? '')" @update:model-value="value => change(prop, value)" />
-    </div>
-    <Button v-if="listed.length < shown.length" class="rest" variant="ghost" size="sm" @click="whole = true">All {{ shown.length }} props</Button>
+    <template v-for="(part, index) in parts" :key="index">
+      <Button v-if="index === 1 && (whole || hidden > 0)" class="rest" variant="ghost" size="sm" :aria-expanded="whole" @click="whole = !whole">{{ whole ? 'Fewer controls' : `${hidden} more ${hidden === 1 ? 'control' : 'controls'}` }}</Button>
+      <div v-for="{ prop, options } in part" :key="prop.name" class="control">
+        <!-- The whole row turns it. -->
+        <Switch v-if="prop.kind === 'boolean'" class="whole" size="sm" label-side="start" :model-value="Boolean(valueOf(prop))" @update:model-value="value => change(prop, value)"><code>{{ prop.name }}</code></Switch>
+        <label v-else-if="prop.kind !== 'enum' || !short(options)" :for="id(prop.name)"><code>{{ prop.name }}</code></label>
+        <code v-else>{{ prop.name }}</code>
+        <SegmentedControl v-if="prop.kind === 'enum' && short(options)" size="sm" :label="prop.name" :options="options" :model-value="String(valueOf(prop) ?? unset)" @update:model-value="value => change(prop, value)" />
+        <Select v-else-if="prop.kind === 'enum'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :options="options" :model-value="(valueOf(prop) as string | undefined) ?? unset" @update:model-value="value => change(prop, value)" />
+        <Combobox v-else-if="prop.kind === 'icon'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :options="names" placeholder="not set" :model-value="(valueOf(prop) as string | undefined) ?? null" @update:model-value="value => change(prop, value)" />
+        <NumberField v-else-if="prop.kind === 'number'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :placeholder="bound(prop) ?? prop.default" :model-value="(valueOf(prop) as number | undefined) ?? null" @update:model-value="value => change(prop, value ?? undefined)" />
+        <Input v-else-if="prop.kind !== 'boolean'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :placeholder="usual(prop)" :model-value="String(valueOf(prop) ?? '')" @update:model-value="value => change(prop, value)" />
+      </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
 .controls { display: grid; align-content: start; }
 .control { display: grid; grid-template-columns: minmax(6.5rem, 2fr) minmax(0, 3fr); align-items: center; gap: var(--ui-space-3); min-height: 2.75rem; padding: 0.3rem var(--ui-space-4); }
-.control + .control { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+:is(.control, .rest) + .control { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .control code { color: var(--ui-ink); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
 .rest { justify-self: start; margin: var(--ui-space-1) var(--ui-space-2); }
 .control > .whole { grid-column: 1 / -1; }

@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 import { parse } from 'vue/compiler-sfc'
 import { collect } from '../../../../scripts/pieces/data'
-import { rewrite, textOf, wholeOf } from './code'
+import { chosenIn, pastedOf, rewrite, textOf, wholeOf } from './code'
 
 const all = collect(join(import.meta.dir, '..', '..', '..', '..'))
 const button = all.piece('ui/Button')
@@ -33,6 +33,17 @@ describe('the code beside the stage', () => {
   })
   test('the prop changed last is marked, and only that', () => {
     expect(written({ size: 'lg', block: true }, 'block').match(/class="new"/g)).toHaveLength(1)
+  })
+  test('what goes on the clipboard says what it needs, and is still a component', () => {
+    const [table] = all.piece('ui/Table').examples
+    const text = textOf(pastedOf('Table', table!))
+    expect(text).toMatch(/^<!-- Its imports come with: node copy\.mjs Table EmptyState Input undo\n +Toasts need <Toast \/> once/)
+    expect(parse(text).errors).toEqual([])
+    expect(textOf(pastedOf('Button', button.examples[0]!))).toStartWith('<script')
+  })
+  test('an agent is told what was chosen: no words of the example, no state, nothing that is no value of the prop', () => {
+    expect(chosenIn({ variant: 'ghost', block: true, size: 'md', loading: true, label: 'Forget all of this' }, button.props)).toBe('variant="ghost" block')
+    expect(chosenIn({ variant: 'huge', block: 'yes', nobody: true }, button.props)).toBe('')
   })
   test('a whole file compiles with the props that were set', () => {
     const [example] = button.examples

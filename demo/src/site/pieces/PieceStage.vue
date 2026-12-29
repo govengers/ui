@@ -2,7 +2,7 @@
 // The stage: one example in a document of its own, at the width of a desktop part, a tablet or a phone,
 // in any look, dark, compact, right to left, slowly. It follows the site until somebody turns
 // something here, and only the stage changes then.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Select from '../../../../ui/Select/Select.vue'
@@ -29,11 +29,14 @@ const own = defineModel<Turned>('turned', { default: untouched })
 const turn = (change: Partial<Turned>): void => { own.value = { ...own.value, ...change } }
 const width = computed({ get: () => own.value.width, set: value => { turn({ width: value }) } })
 const run = ref(0)
+const again = useTemplateRef<InstanceType<typeof Button>>('again')
 const changed = computed(() => sayTurned(own.value) !== '' || Object.keys(props.set).length > 0)
 function reset(): void {
   own.value = untouched()
   run.value += 1
   emit('reset')
+  // The button goes with what it takes back: the next one keeps the place of somebody who is here without a mouse.
+  void nextTick(() => again.value?.$el.focus())
 }
 
 const system = matchMedia('(prefers-color-scheme: dark)')
@@ -99,7 +102,7 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
       </div>
       <div class="end">
         <Button v-if="changed" size="sm" variant="ghost" @click="reset">Reset</Button>
-        <Button size="sm" variant="ghost" :label="moves ? 'Play it again' : 'Start again'" @click="run += 1"><template #icon><Icon name="refresh-cw" /></template></Button>
+        <Button ref="again" size="sm" variant="ghost" :label="moves ? 'Play it again' : 'Start again'" @click="run += 1"><template #icon><Icon name="refresh-cw" /></template></Button>
         <Button size="sm" variant="ghost" label="Open alone in a new tab" :href="alone" target="_blank"><template #icon><Icon name="external-link" /></template></Button>
       </div>
     </div>
@@ -126,6 +129,7 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
   .widths { display: none; }
   .look { flex: 1 1 8rem; }
   .toggles { order: 1; flex: 1 1 100%; flex-wrap: nowrap; min-width: 0; overflow-x: auto; margin-inline-start: calc(-1 * var(--ui-space-2)); }
-  .toggles > * { flex: none; }
+  /* A little closer, so that all five are there at 390 pixels. */
+  .toggles > * { flex: none; padding-inline: var(--ui-space-2); }
 }
 </style>
