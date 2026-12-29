@@ -9,7 +9,7 @@ File name: `<yyyy-mm-dd>-<workbook>-<slug>.md`. Template:
 ```markdown
 ---
 date: dd.MM.yyyy
-workbook: start-project | design-direction | derive-brand | copy-piece | build-page | review-ui | maintain-collection | none
+workbook: start-project | design-direction | derive-brand | copy-piece | build-page | review-ui | work-through-feedback | maintain-collection | none
 project: <repo or "govengers/ui">
 outcome: done | partial | aborted | handed-over
 duration: <approx, e.g. 25 min>
