@@ -2,7 +2,7 @@
 import { anything, nonEmpty, nullable, optional, stringList } from '../../../../fake/rules'
 import { documentTypes, type DocumentRow, type DocumentType, type FieldKey, type Id, type SavedSearch } from '../../model/types'
 import { plusDays } from '../../model/time'
-import { withValues } from '../../model/fields'
+import { asType, named, withValues } from '../../model/fields'
 import { mayOpen, pathText } from '../../model/folders'
 import { recognise, usualFolder } from '../../rules/recognise'
 import { stepsOfInvoice } from '../../rules/approval'
@@ -34,7 +34,7 @@ export const postCalls = {
       const place = context.get('folders', folder)
       if (!mayOpen(context.tables.folders, folder, context.user)) refuse('locked', { folder: place.name })
       const asked = type === 'invoice'
-      const values = withValues(document.fields, { ...fields, ...(amount === undefined || amount === null ? {} : { amount: String(amount) }) })
+      const values = withValues(asType(document.fields, document.type, type), { ...named(document.fields, document.partner, partner), ...fields, ...(amount === undefined ? {} : { amount: amount === null ? '' : String(amount) }) })
       const patch: Partial<DocumentRow> = {
         type, folder, date, fields: values, state: asked ? 'inApproval' : 'filed', suggestedFolder: null,
         ...(title === undefined ? {} : { title }), ...(partner === undefined ? {} : { partner }), ...(amount === undefined ? {} : { amount }), ...(tags === undefined ? {} : { tags }),

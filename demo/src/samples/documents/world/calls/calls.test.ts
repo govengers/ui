@@ -77,6 +77,13 @@ describe('the post', () => {
     expect(archive.engine.context.rows('routes').find(({ document }) => document === 'DOC-1189')!.steps).toHaveLength(3)
     expect(large()).toBe(before + 1)
   })
+  test('filed as something else, a paper keeps nothing that only the old type has; its supplier is the company that was chosen', async () => {
+    const archive = openArchive()
+    await archive.send('fileDocument', 'DOC-1189', { type: 'insurance', folder: 'contracts', partner: 'eckwardt', date: '2027-01-08', amount: null, fields: { premium: '120000', term: '' } })
+    const { amount, fields } = archive.document('DOC-1189')
+    expect(amount).toBeNull()
+    expect(Object.fromEntries(fields.map(({ key, value }) => [key, value]))).toEqual({ supplier: 'eckwardt', premium: '120000' })
+  })
   test('a contract whose end was taken out has none', async () => {
     const archive = openArchive()
     const contract = { type: 'contract', folder: 'contracts-customers', date: '2027-01-08' }

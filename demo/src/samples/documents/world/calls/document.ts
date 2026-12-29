@@ -1,6 +1,6 @@
 // One document: its details, its versions, the notes on its pages.
 import { anything, count, nonEmpty, nullable, oneOf, optional, stringList, text, type Rule } from '../../../../fake/rules'
-import { withValues } from '../../model/fields'
+import { named, withValues } from '../../model/fields'
 import { documentTypes, type ChangedValue, type DocumentRow, type FieldKey, type Version } from '../../model/types'
 import { settled } from '../../rules/force'
 import { classOf } from '../../rules/retention'
@@ -42,10 +42,8 @@ export const documentCalls = {
     run(context, { id }: { id: string }, { fields = {}, tags, ...own }) {
       const before = editable(context, id)
       const kept = classOf(own.type ?? before.type)
-      // The company of the document is what was read as its supplier, its landlord, its sender.
-      const named = own.partner ? before.fields.filter(({ value }) => value === before.partner).map(({ key }) => [key, own.partner!]) : []
       context.update('documents', id, {
-        ...own, ...(tags === undefined ? {} : { tags }), fields: withValues(before.fields, { ...Object.fromEntries(named), ...fields }),
+        ...own, ...(tags === undefined ? {} : { tags }), fields: withValues(before.fields, { ...named(before.fields, before.partner, own.partner), ...fields }),
         // Two values the archive reckons with stand on the row as well.
         ...(fields.amount === undefined ? {} : { amount: fields.amount === '' ? null : Number(fields.amount) }),
         ...(fields.term === undefined || kept?.starts !== 'contractEnd' ? {} : { endsOn: fields.term === '' ? null : fields.term }),

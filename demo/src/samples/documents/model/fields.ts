@@ -20,6 +20,19 @@ export const askedFields: Partial<Record<DocumentType, readonly FieldKey[]>> = {
   insurance: ['premium', 'term'],
 }
 
+/** What only this type has, beside what is asked. */
+const along: Partial<Record<DocumentType, readonly FieldKey[]>> = { invoice: ['discount', 'discountUntil', 'order'], lease: ['rentBefore'] }
+/** What is left of the facts when a paper turns out to be of another type: an insurance has no day to pay by. */
+export function asType(fields: readonly Field[], from: DocumentType | null, to: DocumentType): readonly Field[] {
+  if (from === null || from === to) return fields
+  const asked = askedFields[to] ?? []
+  const lost = [...askedFields[from] ?? [], ...along[from] ?? []].filter((key) => !asked.includes(key))
+  return fields.filter(({ key }) => !lost.includes(key))
+}
+/** The company of a document is what was read as its supplier, its landlord, its sender: these follow when it is corrected. */
+export const named = (fields: readonly Field[], before: string | null, now: string | null | undefined): Partial<Record<FieldKey, string>> =>
+  now === undefined || before === null ? {} : Object.fromEntries(fields.filter(({ value }) => value === before).map(({ key }) => [key, now ?? '']))
+
 export const field = (key: FieldKey, value: string | number, anchor: string | null = null, unsure?: Field['unsure']): Field => ({ key, value: String(value), anchor, ...(unsure === undefined ? {} : { unsure }) })
 export const valueOf = (fields: readonly Field[], key: FieldKey): string | undefined => fields.find((candidate) => candidate.key === key)?.value
 /** The fields with these values in place of the old ones; an empty value takes a field out. */
