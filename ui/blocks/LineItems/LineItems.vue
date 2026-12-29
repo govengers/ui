@@ -96,15 +96,17 @@ const { next, marks } = edits
 const opened = ref<string | null>(null)
 /** In rem; of the words the least. A column is wider where its name or what is chosen in it is longer. */
 const widths = { text: 10, quantity: 5, unit: 5, price: 6, discount: 4.5, tax: 5 } as const
+/** A letter among others, by a digit: "× 1,000 pcs" is 11 letters and as wide as 9.4 digits in the widest look. */
+const letter = 0.85
 /** The letters of the longest one to choose, up to where it may be cut. */
 const letters = (field: LineField): number => Math.min(12, Math.max(0, ...({ unit: props.units, tax: props.taxes } as Partial<Record<LineField, readonly ListOption[]>>)[field]?.map(({ label }) => label.length + 1) ?? []))
 const widthOf = (field: LineField): string => {
   const edges = '2 * (var(--ui-space-2) + var(--ui-border-width))'
-  const words = [`calc(${title(field).length}ch + ${edges})`, ...(letters(field) > 0 ? [`calc(${letters(field)}ch + ${edges} + var(--ui-space-2) + var(--ui-icon-sm))`] : [])]
+  const words = [`calc(${title(field).length}ch + ${edges})`, ...(letters(field) > 0 ? [`calc(${(letters(field) * letter).toFixed(1)}ch + ${edges} + var(--ui-space-2) + var(--ui-icon-sm))`] : [])]
   return `max(${[`${widths[field]}rem`, ...words].join(', ')})`
 }
 /** The same in rem, near enough to tell columns from cards. */
-const least = (field: LineField): number => (field === 'text' ? widths.text : Math.max(widths[field], title(field).length * 0.55 + 1.1, letters(field) && letters(field) * 0.55 + 2.6))
+const least = (field: LineField): number => (field === 'text' ? widths.text : Math.max(widths[field], title(field).length * 0.55 + 1.1, letters(field) && letters(field) * letter * 0.55 + 2.6))
 const needed = computed(() => fields.value.reduce((sum, field) => sum + least(field) + 0.25, 4.5) + 6.5)
 const tooNarrow = (width: number): boolean => width < needed.value * parseFloat(getComputedStyle(document.documentElement).fontSize || '16')
 /** Cards. On a phone from the first moment, or the page would be too wide for one. */
