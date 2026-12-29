@@ -1,18 +1,21 @@
+<script lang="ts">
+import { useSample } from '../sample'
+import { recipes } from './recipes'
+
+const { pages, ready } = recipes({
+  Dashboard: () => import('../../../../pages/Dashboard/Dashboard.vue'),
+  FigureDashboard: () => import('../../../../pages/FigureDashboard/FigureDashboard.vue'),
+  WatchDashboard: () => import('../../../../pages/WatchDashboard/WatchDashboard.vue'),
+  MosaicDashboard: () => import('../../../../pages/MosaicDashboard/MosaicDashboard.vue'),
+})
+</script>
+
 <script setup lang="ts">
 // The start page recipe that suits the look on screen.
-import { computed, defineAsyncComponent } from 'vue'
-import { useSample } from '../sample'
-
-const pages = {
-  Dashboard: defineAsyncComponent(() => import('../../../../pages/Dashboard/Dashboard.vue')),
-  FigureDashboard: defineAsyncComponent(() => import('../../../../pages/FigureDashboard/FigureDashboard.vue')),
-  WatchDashboard: defineAsyncComponent(() => import('../../../../pages/WatchDashboard/WatchDashboard.vue')),
-  MosaicDashboard: defineAsyncComponent(() => import('../../../../pages/MosaicDashboard/MosaicDashboard.vue')),
-}
+defineOptions({ beforeRouteEnter: () => ready(useSample().look.value.dashboard) })
 const { look } = useSample()
-const page = computed(() => pages[look.value.dashboard])
 </script>
 
 <template>
-  <component :is="page" :arrange="look.arrange" :pictures="look.pictures" />
+  <component :is="pages[look.dashboard]" :arrange="look.arrange" :pictures="look.pictures" />
 </template>
