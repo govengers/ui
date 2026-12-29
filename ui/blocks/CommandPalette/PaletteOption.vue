@@ -92,7 +92,7 @@ mark { background: none; color: inherit; font-weight: var(--ui-weight-semibold);
   .ui-palette-option__label, .ui-palette-option__hint { -webkit-line-clamp: 4; }
   .ui-palette-option__label { grid-column: -3; }
   .ui-palette-option:has(> .ui-palette-option__hint) > .ui-palette-option__label { grid-column: -3; grid-row: 1; min-width: 0; align-self: end; }
-  .ui-palette-option__hint { grid-column: -3; grid-row: 2; align-self: start; font-size: var(--ui-text-xs); }
+  .ui-palette-option__hint { grid-column: -3; grid-row: 2; align-self: start; font-size: var(--ui-text-xs); line-height: var(--ui-leading); }
   /* The question stands under the whole name of what it is about. */
   .ui-palette-option[data-asking] > .ui-palette-option__end { grid-column: -3 / -1; grid-row: 3; justify-self: start; }
 }
