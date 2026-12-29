@@ -185,6 +185,23 @@ describe('one value', () => {
   })
 })
 
+describe('one value of several records', () => {
+  test('that differ: no row is chosen, and none is a change as every other', async () => {
+    const { open, take, emitted, root } = setup({ modelValue: null, none: 'Nobody', placeholder: 'Several people', mixed: true })
+    await open()
+    expect(root.querySelector('[role="option"][aria-selected="true"]')).toBeNull()
+    await take('Nobody')
+    expect(emitted).toEqual([null])
+  })
+  test('that have none in common: it is chosen already', async () => {
+    const { open, take, emitted, root } = setup({ modelValue: null, none: 'Nobody' })
+    await open()
+    expect(root.querySelector('[role="option"][aria-selected="true"]')?.textContent).toContain('Nobody')
+    await take('Nobody')
+    expect(emitted).toEqual([])
+  })
+})
+
 describe('several values', () => {
   test('stay open while they are ticked, and are an array', async () => {
     const { open, take, emitted, isOpen, root } = setup({ modelValue: ['Warranty'], label: 'Labels', options: labels })

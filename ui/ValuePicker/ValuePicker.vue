@@ -36,6 +36,8 @@ const props = defineProps<{
   none?: string | undefined
   /** Stands there while nothing is chosen; else `none`. */
   placeholder?: string | undefined
+  /** One value for several records that differ in it: `modelValue` is null, no row is chosen, and `none` is a change as every other. */
+  mixed?: boolean | undefined
   /** Several, for more than one record: the values that only some of them have. */
   partly?: readonly OptionValue[] | undefined
   /** Opens it from anywhere on the page; listed behind the question mark. */
@@ -81,14 +83,14 @@ const source: OptionSource = {
 }
 const list = useOptions(source, {
   get several() { return several.value },
-  // Nothing chosen is the row `none`.
-  values: () => (values.value.length === 0 && props.none !== undefined ? [''] : values.value),
+  // Nothing chosen is the row `none`, unless it is only not known.
+  values: () => (values.value.length === 0 && props.none !== undefined && !props.mixed ? [''] : values.value),
   close: () => close(),
   coming: () => coming.value.map(({ label }) => label),
   take: ({ value }) => {
     if (!several.value) {
       // First the value: who listens to `close` saves it.
-      if (value !== (values.value[0] ?? '')) change(value === '' ? [] : [value])
+      if (props.mixed || value !== (values.value[0] ?? '')) change(value === '' ? [] : [value])
       return close()
     }
     if (value !== unmade) {
@@ -122,7 +124,7 @@ function change(now: readonly OptionValue[]): void {
 const chosen = computed(() => values.value.map(list.find))
 const people = computed(() => chosen.value.length > 1 && chosen.value.every(({ avatar }) => avatar))
 const shown = computed(() => chosen.value.slice(0, people.value ? 3 : 2))
-const empty = computed(() => props.placeholder ?? props.none ?? t('ui.notSet'))
+const empty = computed(() => props.placeholder ?? (props.mixed ? undefined : props.none) ?? t('ui.notSet'))
 const words = computed(() => chosen.value.map(({ label }) => label).join(', ') || empty.value)
 const cut = useCut(text)
 /** What the closed value does not show: all of it, or the key that opens it. */

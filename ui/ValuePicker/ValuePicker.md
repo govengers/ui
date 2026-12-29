@@ -68,6 +68,7 @@ Do not load:
 | `create` | `(text) => ListOption`, or a promise | none | a last row makes what is typed and not there |
 | `none` | `string` | none | a first row that takes the one value away: "Nobody yet". It emits `null` |
 | `placeholder` | `string` | `none`, else `ui.notSet` | what stands there while nothing is chosen |
+| `mixed` | `boolean` | `false` | one value for several records at once that differ in it: no row is chosen, and `none` is a change as well. `modelValue` is `null`; say it with `placeholder` or the slot `value`, as "Several people" |
 | `partly` | `(string \| number)[]` | none | for several records at once: the values only some of them have. Also `v-model:partly` |
 | `shortcut` | `Keys` | none | opens it from anywhere on the page, and is listed in the [ShortcutSheet](../ShortcutSheet/ShortcutSheet.md) |
 | `name` | `string` | none | the agent's handle (D23) |
