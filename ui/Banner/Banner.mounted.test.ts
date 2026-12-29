@@ -5,7 +5,7 @@ import { expect, spyOn, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { h, ref } from 'vue'
-import { contrast, readTokens, resolve, type Scheme } from '../../scripts/contrast-core'
+import { contrast, readTokens, resolve, withoutSupports, type Scheme } from '../../scripts/contrast-core'
 import { mount, settle } from '../../scripts/test/mount'
 import Button from '../Button/Button.vue'
 import Banner from './Banner.vue'
@@ -94,14 +94,14 @@ test('focus elsewhere stays; on a touch screen it passes over the field that wou
   coarse.mockRestore()
 })
 
-test('the words, the quiet ones and the sign are read on every ground as it is painted, on a card and on the page, in every look and both themes', () => {
+test('the words, the quiet ones and the sign are read on every ground as it is painted, on a card and on the page, in every look and both themes, also where no colour is made from another', () => {
   const root = join(import.meta.dir, '..')
   const read = (...path: string[]) => readFileSync(join(root, ...path), 'utf8')
   const drawn = [...read('Banner', 'Banner.vue').matchAll(/\[data-variant="(\w+)"\] \{ --_sign: ([^;]+); --_ground: ([^;]+); \}/g)].map(([, variant, sign, ground]) => ({ variant, sign: sign!, ground: ground! }))
   expect(drawn).toHaveLength(4)
   const low: string[] = []
-  for (const preset of readdirSync(join(root, 'presets'))) for (const { variant, sign, ground } of drawn) {
-    const tokens = readTokens(`${read('tokens.css')}\n${read('presets', preset)}`)
+  for (const preset of readdirSync(join(root, 'presets'))) for (const browser of [(css: string) => css, withoutSupports]) for (const { variant, sign, ground } of drawn) {
+    const tokens = readTokens(browser(`${read('tokens.css')}\n${read('presets', preset)}`))
     // A look that lights the title instead tints nothing.
     const tint = 1 - Number(tokens.get('--ui-banner-lit'))
     tokens.set('--sign', sign).set('--tint', ground.replace(/calc\((\d+)% \* var\(--_tint\)\)/g, (_, share: string) => `${Number(share) * tint}%`))

@@ -204,6 +204,17 @@ export function conditional(css: string): string[] {
   return out
 }
 
+/** A stylesheet as a browser reads it that fulfils none of its `@supports`. */
+export function withoutSupports(css: string): string {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, '')
+  const start = text.indexOf('@supports')
+  if (start < 0) return text
+  let depth = 0
+  let end = text.indexOf('{', start)
+  do { depth += text[end] === '{' ? 1 : text[end] === '}' ? -1 : 0; end += 1 } while (depth > 0 && end < text.length)
+  return text.slice(0, start) + withoutSupports(text.slice(end))
+}
+
 /** Reads the `--name: value` declarations of a stylesheet, later ones winning: tokens.css gives its colours on `:root` alone, and so does a preset (`conditional`). */
 export function readTokens(css: string): Map<string, string> {
   const out = new Map<string, string>()

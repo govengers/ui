@@ -102,13 +102,21 @@ export function measure(root: string): (Measurement & { preset: string })[] {
 
 function presetFiles(root: string): { preset: string; css: string }[] {
   const directory = join(root, 'ui', 'presets')
-  // A project loads one look, and after it what it sets itself: that is one look, whatever else lies in the folder.
+  // A project loads one look, and after it what it sets itself, in the folder or beside it: that is one look, whatever else lies there.
   const main = join(root, 'main.ts')
   if (existsSync(main)) {
-    const loaded = [...readFileSync(main, 'utf8').matchAll(/^import ['"]\.\/ui\/presets\/([\w-]+\.css)['"]/gm)].map(([, name]) => name!)
-    return [{ preset: loaded.map(name => basename(name, '.css')).join('+') || 'tokens', css: loaded.map(name => readFileSync(join(directory, name), 'utf8')).join('\n') }]
+    const loaded = [...readFileSync(main, 'utf8').matchAll(/^import ['"](\.\/[\w./-]+\.css)['"]/gm)].map(([, path]) => path!)
+      .filter(path => !/^\.\/ui\/(tokens|base|pieces-base|motion|fonts\/[\w-]+)\.css$/.test(path) && existsSync(join(root, path)))
+      .map(path => ({ name: basename(path, '.css'), css: path.startsWith('./ui/presets/') ? readFileSync(join(root, path), 'utf8') : ofRoot(readFileSync(join(root, path), 'utf8')) }))
+      .filter(({ css }) => css.includes('--ui-'))
+    return [{ preset: loaded.map(({ name }) => name).join('+') || 'tokens', css: loaded.map(({ css }) => css).join('\n') }]
   }
   return readdirSync(directory).filter(name => name.endsWith('.css')).sort().map(name => ({ preset: name.replace(/\.css$/, ''), css: readFileSync(join(directory, name), 'utf8') }))
+}
+
+/** Of a stylesheet of the application only what it says for the whole page: a token set on one box is that box's. */
+function ofRoot(css: string): string {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{};]*)\{[^{}]*\}/g, (rule, selector: string) => (/^\s*(:root|html)\b/.test(selector) ? rule : ''))
 }
 
 if (import.meta.main) {

@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { conditional, contrast, measure, measureTokens, missing, readTokens, required, resolve, undeclaredPairs } from './contrast'
+import { basename, join } from 'node:path'
+import { conditional, contrast, measure, measureTokens, missing, readTokens, required, resolve, undeclaredPairs, withoutSupports } from './contrast'
 import { distance, toHex } from './brand/oklch'
 
 describe('contrast', () => {
@@ -47,15 +47,23 @@ describe('contrast', () => {
       mkdirSync(join(src, 'ui', 'presets'))
       cpSync(join(import.meta.dir, '..', 'ui', 'presets', 'slate.css'), join(src, 'ui', 'presets', 'slate.css'))
       writeFileSync(join(src, 'ui', 'presets', 'own.css'), ':root { --ui-accent: #ffe94d; }')
-      const failing = (presets: readonly string[]): string[] => {
-        writeFileSync(join(src, 'main.ts'), presets.map(name => `import './ui/presets/${name}.css'\n`).join(''))
+      const failing = (presets: readonly string[], beside = ''): string[] => {
+        writeFileSync(join(src, 'main.ts'), `import './ui/tokens.css'\n${presets.map(name => `import './ui/presets/${name}.css'\n`).join('')}${beside && `import './${beside}.css'\n`}`)
         const results = measure(src)
-        expect(new Set(results.map(({ preset }) => preset))).toEqual(new Set([presets.join('+')]))
+        expect(new Set(results.map(({ preset }) => preset))).toEqual(new Set([[...presets, ...beside ? [basename(beside)] : []].join('+')]))
         return results.filter(({ ok }) => !ok).map(({ fg }) => fg)
       }
       expect(failing(['slate'])).toEqual([])
       expect(failing(['slate', 'own'])).toContain('--ui-on-accent')
+      // In a file of its own beside the look, as the page of a look tells it; what an application sets on one box is no colour of the page.
+      writeFileSync(join(src, 'ui', 'brand.css'), '/* ours */\n:root { --ui-accent: #ffe94d; }\n.promo { --ui-ink: #ffffff; }')
+      expect(failing(['slate'], 'ui/brand')).toContain('--ui-on-accent')
+      expect(failing(['slate'], 'ui/brand')).not.toContain('--ui-ink')
     } finally { rmSync(src, { recursive: true, force: true }) }
+  })
+
+  test('without @supports: what a browser reads that fulfils none, for the colours that stand before it', () => {
+    expect(withoutSupports('a { b: c }\n@supports (d: e(f)) {\n  :root { --ui-g: h; }\n}\ni { j: k }').replace(/\s+/g, ' ')).toBe('a { b: c } i { j: k }')
   })
 
   test('a preset without its own states, chart colours or raised ground fails', () => {
