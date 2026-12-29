@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The end of a request: the yes that says what it does, the ways in between, the no with its reason. It
 // stays in sight while the request scrolls. No key says yes, and nothing here is ever "recommended".
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Field from '../../../../../ui/Field/Field.vue'
@@ -12,6 +12,7 @@ import Textarea from '../../../../../ui/Textarea/Textarea.vue'
 import type { Request } from '../model'
 import { useWords } from '../parts/words'
 import { noOf, offersOf, type Offer } from './answers'
+import { useDraft, type Draft } from './drafts'
 
 const props = defineProps<{ request: Request; busy: boolean; error: { text: string; at?: string | undefined } | null }>()
 const emit = defineEmits<{ decide: [answer: string, given: { reason?: string; text?: string }]; mail: [] }>()
@@ -20,17 +21,12 @@ const { euro } = useWords()
 
 const offers = computed(() => offersOf(props.request, euro))
 const no = computed(() => noOf(props.request))
-/** What stands open over the buttons: the reason for a no, or the comment for a review. */
-const open = ref<'reason' | 'comment' | null>(null)
-const reason = ref<string>('')
-const own = ref('')
-const comment = ref('')
+const draft = useDraft(() => props.request.id)
 const panel = useTemplateRef<HTMLElement>('panel')
 const file = useTemplateRef<HTMLInputElement>('file')
-watch(() => props.request.id, () => { open.value = null; reason.value = ''; own.value = ''; comment.value = '' })
 
-async function show(what: typeof open.value): Promise<void> {
-  open.value = what
+async function show(what: Draft['open']): Promise<void> {
+  draft.value.open = what
   await nextTick()
   panel.value?.querySelector<HTMLElement>('input, textarea')?.focus()
 }
@@ -41,33 +37,38 @@ function take(offer: Offer): void {
   else emit('decide', offer.answer, {})
 }
 function decline(): void {
-  emit('decide', 'decline', { reason: reason.value === 'other' ? own.value : reason.value === '' ? '' : t(`agents.desk.reasons.${reason.value}`) })
+  const { reason, own } = draft.value
+  emit('decide', 'decline', { reason: reason === 'other' ? own : reason === '' ? '' : t(`agents.desk.reasons.${reason}`) })
 }
-/** An error that belongs to a field or a line stands there, not here. */
-const said = computed(() => (props.error !== null && (props.error.at === undefined || (props.error.at === 'reason' && open.value !== 'reason')) ? props.error.text : ''))
+/** An error that belongs to a field or a line stands there; every other one here, whatever is open. */
+const said = computed(() => {
+  const { at, text = '' } = props.error ?? {}
+  const isHere = at === undefined || ((at === 'reason' || at === 'comment') && draft.value.open !== at)
+  return isHere ? text : ''
+})
 </script>
 
 <template>
   <div class="bar">
-    <form v-if="open === 'reason' && no" ref="panel" class="panel" novalidate @submit.prevent="decline">
+    <p v-if="said" class="error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ said }}</p>
+    <form v-if="draft.open === 'reason' && no" ref="panel" class="panel" novalidate @submit.prevent="decline">
       <Field :label="t('agents.desk.reasons.title')" group :error="error?.at === 'reason' ? error.text : undefined">
-        <RadioGroup v-model="reason" class="reasons" name="reason" :options="no.reasons.map((value) => ({ value, label: t(`agents.desk.reasons.${value}`) }))" />
+        <RadioGroup v-model="draft.reason" class="reasons" name="reason" :options="no.reasons.map((value) => ({ value, label: t(`agents.desk.reasons.${value}`) }))" />
       </Field>
-      <Field v-if="reason === 'other'" :label="t('agents.desk.reasons.own')" hide-label><Input v-model="own" name="own" :placeholder="t('agents.desk.reasons.own')" /></Field>
+      <Field v-if="draft.reason === 'other'" :label="t('agents.desk.reasons.own')" hide-label><Input v-model="draft.own" name="own" :placeholder="t('agents.desk.reasons.own')" /></Field>
       <div class="buttons">
         <Button type="submit" data-action="decideRequest" :loading="busy">{{ t(`agents.desk.act.${no.label}`) }}</Button>
-        <Button variant="ghost" @click="open = null">{{ t('agents.desk.act.cancel') }}</Button>
+        <Button variant="ghost" @click="draft.open = null">{{ t('agents.desk.act.cancel') }}</Button>
       </div>
     </form>
-    <form v-else-if="open === 'comment'" ref="panel" class="panel" novalidate @submit.prevent="emit('decide', 'changes', { text: comment })">
-      <Field :label="t('agents.desk.review.comment')" :error="error?.at === 'comment' ? error.text : undefined"><Textarea v-model="comment" name="comment" :rows="2" /></Field>
+    <form v-else-if="draft.open === 'comment'" ref="panel" class="panel" novalidate @submit.prevent="emit('decide', 'changes', { text: draft.comment })">
+      <Field :label="t('agents.desk.review.comment')" :error="error?.at === 'comment' ? error.text : undefined"><Textarea v-model="draft.comment" name="comment" :rows="2" /></Field>
       <div class="buttons">
         <Button type="submit" data-action="decideRequest" :loading="busy">{{ t('agents.desk.act.sendBack') }}</Button>
-        <Button variant="ghost" @click="open = null">{{ t('agents.desk.act.cancel') }}</Button>
+        <Button variant="ghost" @click="draft.open = null">{{ t('agents.desk.act.cancel') }}</Button>
       </div>
     </form>
     <template v-else>
-      <p v-if="said" class="error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ said }}</p>
       <div class="buttons">
         <Button
           v-for="(offer, place) in offers" :key="offer.answer" data-action="decideRequest" :loading="busy && place === 0"

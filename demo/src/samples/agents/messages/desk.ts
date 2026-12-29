@@ -17,7 +17,7 @@ export const desk = {
     restart: { found: 'What it measured' },
     send: { preview: 'What they get' },
     act: {
-      payments: 'Pay {n} refund, {sum} | Pay {n} refunds, {sum}', difference: 'Pay {sum}', account: 'Confirm the new account', review: 'Merge', mail: 'Ask the haulier', restart: 'Restart {what}', send: 'Send to {n} bookings',
+      payments: 'Pay {n} refund, {sum} | Pay {n} refunds, {sum}', decideFirst: 'Decide on {booking} first', difference: 'Pay {sum}', account: 'Confirm the new account', review: 'Merge', mail: 'Ask the haulier', restart: 'Restart {what}', send: 'Send to {n} bookings',
       decline: 'Decline', askSupplier: 'Ask the supplier', changes: 'Ask for changes', sendBack: 'Send back', upload: 'Upload a scan', byHand: 'Check it by hand', keepAccount: 'Keep the old account', leaveTrailer: 'Leave the trailer here', stopPayments: 'Pay none of the others', ask: 'Ask about it', cancel: 'Cancel', stop: 'Stop', continue: 'Continue',
     },
     reasons: { title: 'Why not?', amount: 'Wrong amount', guest: 'These are not the right guests', notOrdered: 'We did not order this', notTheirs: 'The supplier knows nothing about it', unreached: 'Nobody answers there', tooLate: 'Too late for this sailing', noAnswer: 'The haulier does not answer', notTheCause: 'This is not the cause', otherWay: 'It should be done another way', handled: 'Somebody is looking after it', wording: 'The text is not right', checkList: 'The whole list has to be checked again', later: 'Not now', other: 'Another reason', own: 'Your reason' },
@@ -46,7 +46,7 @@ export const desk = {
     restart: { found: 'Was er gemessen hat' },
     send: { preview: 'Was sie bekommen' },
     act: {
-      payments: '{n} Erstattung zahlen, {sum} | {n} Erstattungen zahlen, {sum}', difference: '{sum} zahlen', account: 'Neues Konto bestätigen', review: 'Zusammenführen', mail: 'Spedition fragen', restart: '{what} neu starten', send: 'An {n} Buchungen senden',
+      payments: '{n} Erstattung zahlen, {sum} | {n} Erstattungen zahlen, {sum}', decideFirst: 'Zuerst {booking} entscheiden', difference: '{sum} zahlen', account: 'Neues Konto bestätigen', review: 'Zusammenführen', mail: 'Spedition fragen', restart: '{what} neu starten', send: 'An {n} Buchungen senden',
       decline: 'Ablehnen', askSupplier: 'Lieferanten fragen', changes: 'Änderungen verlangen', sendBack: 'Zurückgeben', upload: 'Scan hochladen', byHand: 'Von Hand prüfen', keepAccount: 'Altes Konto behalten', leaveTrailer: 'Anhänger hierlassen', stopPayments: 'Die anderen nicht zahlen', ask: 'Dazu fragen', cancel: 'Abbrechen', stop: 'Anhalten', continue: 'Fortsetzen',
     },
     reasons: { title: 'Warum nicht?', amount: 'Falscher Betrag', guest: 'Das sind nicht die richtigen Gäste', notOrdered: 'Das haben wir nicht bestellt', notTheirs: 'Der Lieferant weiß nichts davon', unreached: 'Dort ist niemand zu erreichen', tooLate: 'Zu spät für diese Fahrt', noAnswer: 'Die Spedition antwortet nicht', notTheCause: 'Das ist nicht die Ursache', otherWay: 'Das soll anders gelöst werden', handled: 'Jemand kümmert sich schon', wording: 'Der Text stimmt so nicht', checkList: 'Die ganze Liste muss noch einmal geprüft werden', later: 'Nicht jetzt', other: 'Ein anderer Grund', own: 'Dein Grund' },

@@ -51,6 +51,8 @@ const title = computed(() => {
 const list = useTemplateRef('list')
 /** After a decision the one that is due next comes up, and the focus goes with it; on a phone the list comes back. */
 async function goOn(decided: Request): Promise<void> {
+  // Somebody may have gone on to another one while the answer was on its way: that one stays.
+  if (typeof route.query['item'] === 'string' && route.query['item'] !== decided.id) return
   const { yours } = desk.value
   const next = yours.find((row) => byDue(decided, row.request!) < 0) ?? yours[0]
   await choose(single.value ? null : next?.id ?? null)

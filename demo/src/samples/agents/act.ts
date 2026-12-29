@@ -41,7 +41,7 @@ export function useAct() {
    * taken back from the toast; a small one (a tick, a thumb) is taken back where it was made.
    */
   async function act<Name extends CommandName>(name: Name, input: InputOf<Name>): Promise<Refused | null> {
-    if (busy.value) return null
+    if (busy.value) return { text: t('agents.refused.pressed') }
     if (lostSince.value !== null) return { text: t('agents.refused.offline', { time: time(lostSince.value) }) }
     if (show.value === 'slow') {
       busy.value = true

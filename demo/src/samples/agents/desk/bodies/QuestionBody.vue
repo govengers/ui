@@ -21,7 +21,9 @@ const { t } = useI18n()
         <span>{{ option.effect }}</span>
       </li>
     </ul>
-    <p>{{ body.note }}</p>
+    <p v-if="body.note">{{ body.note }}</p>
+    <!-- Where payments have stopped there is a foot, and it is said there. -->
+    <p v-if="error && error.at !== 'answer' && !body.stopped" class="refused" role="alert">{{ error.text }}</p>
     <form v-if="!closed" novalidate @submit.prevent="emit('decide', '')">
       <Field :label="t('agents.desk.question.own')" :error="error?.at === 'answer' ? error.text : undefined"><Input v-model="text" name="answer" autocomplete="off" /></Field>
       <Button type="submit" data-action="decideRequest">{{ t('agents.desk.question.answer') }}</Button>
@@ -35,6 +37,7 @@ ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--ui-space
 li { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--ui-space-4); align-items: center; }
 li > :first-child { inline-size: 100%; }
 p { margin: 0; color: var(--ui-muted); }
+.refused { color: var(--ui-danger); }
 form { display: grid; grid-template-columns: minmax(0, 26rem) auto; justify-content: start; align-items: end; gap: var(--ui-space-2); }
 @container (max-width: 34rem) {
   li { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-1); }

@@ -17,7 +17,7 @@ import { useWords } from '../parts/words'
 import { runMarks } from '../marks'
 import { linkTo } from '../routes'
 import { answeredOf, wordsOf, type DeskRow } from '../rules/desk'
-import { isWorking } from '../rules/runs'
+import { canContinue, isWorking } from '../rules/runs'
 import RunPlan from '../run/RunPlan.vue'
 import { useStarted, useTimes } from '../run/times'
 import { useEntries } from '../run/useEntries'
@@ -85,7 +85,7 @@ async function press(command: 'stopRun' | 'continueRun'): Promise<void> { error.
     </div>
     <AskBox v-if="asking" :run="run" :agent="row.agent" @close="asking = false" />
   </article>
-  <PaneFoot v-if="works || run.state === 'stopped'">
+  <PaneFoot v-if="works || canContinue(state, run)">
     <p v-if="error" class="refused" role="alert">{{ error.text }}</p>
     <Button v-if="works" data-action="stopRun" :loading="busy" @click="press('stopRun')"><template #icon><Icon name="circle-stop" /></template>{{ t('agents.desk.act.stop') }}</Button>
     <Button v-else variant="primary" data-action="continueRun" :loading="busy" @click="press('continueRun')"><template #icon><Icon name="play" /></template>{{ t('agents.desk.act.continue') }}</Button>

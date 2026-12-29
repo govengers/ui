@@ -28,6 +28,7 @@ import AskButton from './AskButton.vue'
 import { noOf, offersOf } from './answers'
 import ChangeRule from './ChangeRule.vue'
 import DecidedLine from './DecidedLine.vue'
+import { useDraft } from './drafts'
 import DecisionBar from './DecisionBar.vue'
 import MailSheet from './MailSheet.vue'
 
@@ -43,19 +44,23 @@ const bodies = { payments: PaymentsBody, difference: DifferenceBody, account: Ac
 const request = computed(() => props.row.request)
 const closed = computed(() => !isPending(request.value))
 const amount = computed(() => amountOf(request.value))
-const text = ref('')
+const draft = useDraft(() => request.value.id)
+const text = computed({ get: () => draft.value.text, set: (next) => { draft.value.text = next } })
 const error = ref<Refused | null>(null)
 const mailing = ref(false)
 const asking = ref(false)
 const pane = useTemplateRef<HTMLElement>('pane')
-watch(() => request.value.id, () => { text.value = ''; error.value = null; mailing.value = false; asking.value = false })
+watch(() => request.value.id, () => { error.value = null; mailing.value = false; asking.value = false })
 watch(text, () => { error.value = null })
 
 async function decide(answer: string, given: { reason?: string; text?: string } = {}): Promise<void> {
+  // The first press is still on its way: it counts once.
+  if (busy.value) return
   const { onDecided, row: { request: decided } } = props
   error.value = await act('decideRequest', { request: decided.id, answer, text: text.value, ...given })
   if (error.value === null) {
     mailing.value = false
+    draft.value.open = null
     return onDecided(decided)
   }
   // To what settles it: a line of the table, or a field by its name.

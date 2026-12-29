@@ -1,7 +1,7 @@
 // What the decision bar offers for each kind of request: the yes with what it does, the ways between yes and
 // no, and the no with the reasons one can have here. A question has its answers in the body and needs no third way out.
 import type { Request } from '../model'
-import { amountOf } from '../rules/desk'
+import { amountOf, openLines } from '../rules/desk'
 import { kept } from '../rules/fares'
 
 export interface Offer {
@@ -19,6 +19,9 @@ export interface Offer {
 export function offersOf(request: Request, euro: (cents: number) => string): Offer[] {
   const { body } = request
   const sum = euro(amountOf(request) ?? 0)
+  // As long as one is undecided nothing can be paid: the button leads there, and says so.
+  const [undecided] = openLines(request)
+  if (undecided !== undefined) return [{ answer: 'approve', label: 'decideFirst', params: { booking: undecided } }]
   if (body.kind === 'payments') return [{ answer: 'approve', label: 'payments', params: { n: kept(body.lines).length, sum }, n: kept(body.lines).length }]
   if (body.kind === 'difference') return [{ answer: 'approve', label: 'difference', params: { sum } }, { answer: 'ask', label: 'askSupplier' }]
   if (body.kind === 'account') return [{ answer: 'approve', label: 'account', danger: true }]

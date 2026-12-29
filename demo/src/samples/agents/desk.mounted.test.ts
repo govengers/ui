@@ -35,7 +35,7 @@ describe('the Desk', () => {
     expect(groups(root)).toEqual(['Your turn 6', 'Working 5', 'Finished since yesterday 5'])
     expect(rows(root).slice(0, 6)).toEqual(['A-322', 'A-321', 'A-317', 'A-318', 'A-319', 'A-320'])
     expect(text(root.querySelector('article h2'))).toBe('Pay 14 refunds for the cancelled 15:10 to Tarnholm')
-    expect(text(yes(root))).toBe('Pay 14 refunds, €763.90')
+    expect(text(yes(root))).toBe('Decide on 58213 first')
     expect(text(root.querySelector('a[aria-current="page"] .ui-nav-entry__count'))).toBe('6')
   })
 
@@ -76,6 +76,48 @@ describe('the Desk', () => {
     expect(groups(root)[0]).toBe('Your turn 5')
     // The other request of this run is still open, so the run stays with the person.
     expect(rows(root)).toContain('A-317')
+  })
+
+  test('what was begun on a request stands there again after a look at another one', async () => {
+    const { root, router } = await open('/?item=A-318')
+    const digits = (): HTMLInputElement => root.querySelector<HTMLInputElement>('input[name="digits"]')!
+    await type(digits(), '09')
+    await press(named(root, 'Keep the old account'))
+    await press(root.querySelector<HTMLElement>('input[name="reason"][value="unreached"]'))
+    await router.push('/?item=A-317')
+    await settle(8)
+    expect(root.querySelector('.ui-pane-foot form')).toBeNull()
+    await router.push('/?item=A-318')
+    await settle(8)
+    expect(digits().value).toBe('09')
+    expect(root.querySelector<HTMLInputElement>('input[name="reason"][value="unreached"]')!.checked).toBe(true)
+  })
+
+  test('a refusal is said wherever one stands: at a question without a foot, and over an open reason', async () => {
+    const question = await open('/?item=A-319', 'refuse')
+    await press(named(question.root, 'Run it at 20:10'))
+    expect(text(question.root.querySelector('article [role="alert"]'))).toContain('The server did not take it.')
+    const no = await open('/?item=A-317', 'refuse')
+    await press(named(no.root, 'Decline'))
+    await press(no.root.querySelector<HTMLElement>('input[name="reason"][value="amount"]'))
+    await press(no.root.querySelector<HTMLElement>('.ui-pane-foot button[type="submit"]'))
+    expect(text(no.root.querySelector('.ui-pane-foot [role="alert"]'))).toContain('The server did not take it.')
+  })
+
+  test('two presses on a slow answer decide once, and whoever has gone on to another request stays there', async () => {
+    const { root, router } = await open('/?item=A-319', 'slow')
+    await new Promise((resolve) => setTimeout(resolve, 2600))
+    await settle(8)
+    await press(named(root, 'Run it at 20:10'))
+    await press(named(root, 'Leave it out'))
+    await router.push('/?item=A-320')
+    await new Promise((resolve) => setTimeout(resolve, 1600))
+    await settle(8)
+    expect(router.currentRoute.value.query['item']).toBe('A-320')
+    expect(groups(root)[0]).toBe('Your turn 5')
+    await router.push('/?item=A-319')
+    await settle(8)
+    expect(text(root.querySelector('article'))).toContain('Answered by Maren Toft')
   })
 
   test('a no needs its reason', async () => {
@@ -151,7 +193,7 @@ describe('the Desk', () => {
 })
 
 test('every no and every reason has its words in both languages', () => {
-  const given = [...requests, restart('A-1', 0), refusedRefund({ id: 'A-2', run: 'R-2418', at: 0, of: 'A-322', line: refundLines[5]!, paid: 5, left: '7' })]
+  const given = [...requests, restart('A-1', 0), refusedRefund({ id: 'A-2', run: 'R-2418', at: 0, of: 'A-322', line: refundLines[5]!, paid: 5, left: 7 })]
   for (const no of given.map(noOf)) {
     for (const language of [words.en, words.de]) {
       if (no === undefined) continue
