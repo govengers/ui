@@ -74,8 +74,8 @@ watch(inSight, () => nextTick(() => {
 </template>
 
 <style scoped>
-.ui-board__jump { position: relative; display: none; overflow-x: auto; scrollbar-width: none; }
-@container ui-board (max-width: 40rem) {
+.ui-board__jump { position: relative; display: none; flex: none; overflow-x: auto; scrollbar-width: none; }
+@container ui-board (max-width: 38rem) {
   .ui-board__jump { display: flex; }
 }
 .ui-board__goal {

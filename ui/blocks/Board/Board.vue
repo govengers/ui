@@ -581,7 +581,7 @@ const board: BoardContext<Item> = {
 /* The cards one passes on the way are not asked. */
 @media (hover: hover) { .ui-board[data-state="moving"] :deep(.ui-board__card:not([data-lifted]) .ui-board__tools) { opacity: 0; } }
 /* Two columns, on a phone one at a time, with the edge of the next. */
-@container ui-board (max-width: 40rem) {
+@container ui-board (max-width: 38rem) {
   .ui-board__columns { scroll-snap-type: x mandatory; }
   .ui-board__columns > :deep(:not([data-folded])) { flex-basis: 17rem; }
 }

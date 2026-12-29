@@ -93,7 +93,7 @@
   .ui-board__heading:focus-visible .ui-board__swap > .ui-board__count { opacity: 1; }
 }
 /* The row above the columns counts already. */
-@container ui-board (max-width: 40rem) {
+@container ui-board (max-width: 38rem) {
   .ui-board__swap > :not(.ui-board__fold) { display: none; }
 }
 /* A lane has no frame there: the cards have one each. Only the one a card would land in gets it. */

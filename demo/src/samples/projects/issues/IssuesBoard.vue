@@ -101,5 +101,5 @@ const actionsOf = (issue: Issue): MenuEntry[] => [
 .issues-board:focus { outline: none; }
 .issues-board[data-fills] { --ui-board-h: none; }
 /* Three columns and the folded one beside an open issue on a laptop, and on a tablet, in every look. */
-.issues-board[data-fills] { --ui-board-column: 12rem; }
+.issues-board[data-fills] { --ui-board-column: 11rem; }
 </style>
