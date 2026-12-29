@@ -9,7 +9,7 @@ import PieceStage from './PieceStage.vue'
 import PropControls from './PropControls.vue'
 import { looks } from '../appearance'
 import { phone } from '../screen'
-import { commandFor, rewrite, wholeOf } from './code'
+import { aroundOf, commandFor, pastedOf, rewrite, wholeOf } from './code'
 import { hearTurned, propsIn, sayTurned } from './stage-frame'
 import type { PageModule } from './types'
 
@@ -22,6 +22,8 @@ const controls = computed(() => piece.value.props.filter(({ kind, name, of, stil
 
 const route = useRoute()
 const router = useRouter()
+/** Between two pieces the address is already that of the next one: nothing of this one belongs into it, and nothing in it is meant for this one. */
+const mine = (): boolean => route.path.replace(/\/$/, '') === `/${piece.value.path}`
 const word = (name: string): string => String(route.query[name] ?? '')
 const setIn = (): Record<string, unknown> => Object.fromEntries(Object.entries(propsIn(word('props'))).filter(([name]) => controls.value.some(prop => prop.name === name)))
 const partIn = (): 'template' | 'file' => (word('code') === 'file' ? 'file' : 'template')
@@ -42,20 +44,22 @@ watch(() => piece.value.path, () => {
 })
 /** Back on the same piece, or a link to it: what the address says stands on the stage. What was written there by the stage itself is no news. */
 watch(() => ['props', 'stage', 'code'].map(word).join(' '), () => {
-  if (Object.entries(said.value).every(([name, value]) => word(name) === value)) return
+  if (!mine() || Object.entries(said.value).every(([name, value]) => word(name) === value)) return
   last.value = undefined
   set.value = setIn()
   part.value = partIn()
   turned.value = turnedIn()
 }, { flush: 'sync' })
 watch([said, () => piece.value.path], () => {
-  if (Object.entries(said.value).every(([name, value]) => word(name) === value)) return
+  if (!mine() || Object.entries(said.value).every(([name, value]) => word(name) === value)) return
   const { stage: _stage, props: _props, code: _code, ...others } = route.query
   // The part of the page in the address was for arriving: with it the page would jump there again.
   void router.replace({ query: { ...others, ...Object.fromEntries(Object.entries(said.value).filter(([, value]) => value !== '')) } })
 }, { flush: 'post' })
 const template = computed(() => (piece.value.target ? rewrite(piece.value.target, set.value, controls.value, last.value) : example.value?.template ?? ''))
 const code = computed(() => (part.value === 'file' && example.value ? wholeOf(example.value, template.value) : template.value))
+/** Whoever takes the file takes along what it says it needs. */
+const pasted = computed(() => (part.value === 'file' && example.value ? pastedOf(piece.value.name, example.value, template.value) : undefined))
 const more = computed(() => Boolean(example.value?.script || example.value?.style))
 </script>
 
@@ -70,7 +74,7 @@ const more = computed(() => Boolean(example.value?.script || example.value?.styl
         <PropControls v-if="piece.target && controls.length > 0" class="controls" :props="controls" :target="piece.target" v-model="set" @changed="name => (last = name)" />
         <div class="code">
           <SegmentedControl v-if="more" v-model="part" class="part" size="sm" label="Code to show" :options="[{ value: 'template', label: 'Template' }, { value: 'file', label: 'Whole file' }]" />
-          <CodeView :html="code" :label="`Copy the code of ${piece.name}`" :peek="phone ? 8 : 0" :needs="example ? commandFor(piece.name, example) : undefined" />
+          <CodeView :html="code" :label="`Copy the code of ${piece.name}`" :peek="phone ? 8 : 0" :copied="pasted" :needs="example ? commandFor(piece.name, example) : undefined" :around="example ? aroundOf(example) : undefined" />
         </div>
       </div>
     </div>
