@@ -89,6 +89,8 @@
   font-family: var(--ui-font-diff, var(--ui-font-sans));
 }
 .ui-diff[data-paper] .ui-diff__text:not([data-split]) > .ui-diff__rows { max-width: calc(var(--ui-measure) + 2 * var(--_edge)); }
+/* One sheet lies in the middle of its room, with its labels: neither the list nor the choice of the layout moves when somebody changes to it. */
+.ui-diff[data-paper] > [data-listed] > .ui-diff__text:not([data-split]) { justify-self: center; }
 .ui-diff[data-paper] .ui-diff__waiting { min-height: 60dvh; padding-block-start: var(--ui-space-10); }
 .ui-diff[data-paper] .ui-diff__rows::before, .ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ui-paper); border: 1px solid var(--ui-paper-line); }
 .ui-diff[data-paper] .ui-diff__text[data-split] > .ui-diff__rows::before { inset-inline-end: calc(50% + var(--_gutter) / 2); }

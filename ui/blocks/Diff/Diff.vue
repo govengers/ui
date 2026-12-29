@@ -47,6 +47,8 @@ const props = withDefaults(defineProps<{
 const layout = defineModel<'split' | 'unified'>('layout', { default: 'split' })
 /** The ids of the changes that were looked at. */
 const seen = defineModel<readonly string[]>('seen', { default: () => [] })
+/** The part that is looked at, by the `id` of its DiffBlock: for the address of the page, and for a link that leads to one. */
+const part = defineModel<string | undefined>('part')
 const emit = defineEmits<{ comment: [row: DiffRow]; retry: [] }>()
 defineSlots<{
   /** Under a row: what was said about it. */
@@ -98,23 +100,32 @@ function fold(index: number): void {
   opened.value = now
 }
 const at = ref<number>()
+const partsOfChange = (change: DiffChange | undefined): (string | undefined)[] => change?.rows.map((row) => (row.after ?? row.before)!.id) ?? []
 /** The text changed under it: another file, a new version. */
 watch(changes, (now, old) => {
   if (now.map(({ id }) => id).join() === old.map(({ id }) => id).join()) return
+  if (at.value !== undefined && partsOfChange(old[at.value]).includes(part.value)) part.value = undefined
   at.value = undefined
   opened.value = new Set()
 })
+watch([part, changes, state], () => {
+  if (part.value === undefined || partsOfChange(changes.value[at.value ?? -1]).includes(part.value)) return
+  const index = changes.value.findIndex((change) => partsOfChange(change).includes(part.value))
+  if (index >= 0) show(index)
+}, { flush: 'post', immediate: true })
 
 /** All of it can be read where it is: on the screen, and under no bar that stays there. */
 function inSight(element: HTMLElement): boolean {
   const { left, right, top, bottom } = element.getBoundingClientRect()
   return [top + 1, bottom - 1].every((y) => element.contains(document.elementFromPoint?.((left + right) / 2, y) ?? null))
 }
-function show(index: number): void {
+/** Without an index the one that is looked at once more, or the first. */
+function show(index = at.value ?? 0): void {
   const change = changes.value[index]
   // While it loads or has failed there is nothing to look at, whatever texts are still there.
   if (!change || state.value !== 'ready') return
   at.value = index
+  part.value = partsOfChange(change)[0]
   if (!seen.value.includes(change.id)) seen.value = [...seen.value, change.id]
   void nextTick(() => {
     const element = root.value?.querySelector<HTMLElement>(`[data-change="${index}"]`)

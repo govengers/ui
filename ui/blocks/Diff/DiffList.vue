@@ -31,7 +31,8 @@ function onKeydown(event: KeyboardEvent): void {
           <template v-else>{{ t(kindKeys[change.kind]) }}</template>
         </span>
         <span v-if="change.note" class="ui-diff-list__note"><bdi>{{ change.note }}</bdi></span>
-        <Icon v-if="seen.includes(change.id)" class="ui-diff-list__seen" name="check" size="sm" :label="t('ui.diffWasSeen')" />
+         <!-- The one that is looked at now says so by its ground. -->
+        <Icon v-if="index !== at && seen.includes(change.id)" class="ui-diff-list__seen" name="check" size="sm" :label="t('ui.diffWasSeen')" />
       </button>
     </li>
   </ol>

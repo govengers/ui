@@ -52,6 +52,35 @@ test('next goes from change to change and around the end, and each one it showed
   expect(root.querySelector('[role="status"]')!.textContent).toBe('1 of 3: Rent, Reworded')
 })
 
+test('the part that is looked at is a model: set from outside it leads there, and other versions begin without one', async () => {
+  const part = ref<string | undefined>('option')
+  const older = ref<typeof before>(before)
+  const { root } = mount(Diff, () => ({ before: older.value, after, part: part.value, 'onUpdate:part': (now: string | undefined) => { part.value = now } }))
+  await settle()
+  expect(current(root)).toBe('Option')
+  press(root, 'Next change')
+  await settle()
+  expect([current(root), part.value]).toEqual(['Rent', 'rent.1'])
+  part.value = 'option'
+  await settle()
+  expect(current(root)).toBe('Option')
+  older.value = after
+  await settle()
+  expect(part.value).toBeUndefined()
+})
+
+test('the one that is looked at has its ground, the others their tick', async () => {
+  const { root } = mount(Diff, () => ({ before, after }))
+  await settle()
+  const ticks = (): boolean[] => [...root.querySelectorAll('ol li')].map((line) => line.querySelector('.ui-diff-list__seen') !== null)
+  press(root, 'Next change')
+  await settle()
+  expect(ticks()).toEqual([false, false, false])
+  press(root, 'Next change')
+  await settle()
+  expect(ticks()).toEqual([true, false, false])
+})
+
 test('a change that can be read where it is does not move the page, one under a bar comes out', async () => {
   const { root } = mount(Diff, () => ({ before, after }))
   await settle()
@@ -128,7 +157,7 @@ test('a narrow place shows one text, whatever was chosen, with the steps under i
   expect(root.querySelector('.ui-diff-line__text:has(del)')!.textContent).toBe('The rent is Removed: 18,400.00Added: 19,136.00 EUR.')
   press(root, 'Next change')
   await settle()
-  expect(root.querySelector('.ui-diff__bar')!.textContent).toContain('1 of 3, Rent')
+  expect([...root.querySelectorAll('.ui-diff__bar .ui-diff-steps__line')].map((line) => line.textContent!.trim())).toEqual(['Rent 1 of 3', 'Removed: 18,400.00Added: 19,136.00'])
 })
 
 test('where no list stands beside a text the steps stay at its lower edge, once; those of lines stay in the head', async () => {

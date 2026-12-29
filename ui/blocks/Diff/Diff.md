@@ -15,7 +15,7 @@ laws: [law-of-proximity, cognitive-load, doherty-threshold]
 Two versions of a text and what is different between them: whole paragraphs that came or went, and the
 words that changed inside the others. Where there is room the versions stand beside each other with a
 list of the changes; where that has no room the way to the next change stays at the lower
-edge, under the thumb, and a narrow place shows one text. `DiffFields` does the same for a record: the old value, the new one, what it comes to.
+edge, under the thumb, with the name of the change and what it comes to, and a narrow place shows one text. `DiffFields` does the same for a record: the old value, the new one, what it comes to.
 
 ## When to use it
 
@@ -59,7 +59,8 @@ edge, under the thumb, and a narrow place shows one text. `DiffFields` does the 
 | `loading` | `boolean` | `false` | |
 | `error` | `string` | - | why it did not load, in words |
 | `v-model:layout` | `'split' \| 'unified'` | `split` | what the person chose; under 640 px it is always one text |
-| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at. An id is made of the part and its words, or, without ids, of its place in the older text and its words: a clause that gets another wording has not been seen, nor one that came in and now stands behind another; one that stays has, also after a reload if the page keeps the list. Each has a tick in the list; how many they are stands under it where the place, "2 of 5", does not say so. The same edit in another place is another change |
+| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at. An id is made of the part and its words, or, without ids, of its place in the older text and its words: a clause that gets another wording has not been seen, nor one that came in and now stands behind another; one that stays has, also after a reload if the page keeps the list. Each has a tick in the list, but the one that is looked at now, which has its ground; how many they are stands under it where the place, "2 of 5", does not say so. The same edit in another place is another change |
+| `v-model:part` | `string` | - | the part that is looked at, by the `id` of its `DiffBlock`: bind it to the address, and the way back or a link stands at the same change. Set from outside it goes there; with other versions it is empty again |
 
 `DiffBlock`: `id`, `text`, `title` (the name in the list, "2 Rent"), `heading`, `note` (what the change
 comes to, under its name in the list: "+736.00 a month"). Give both versions of a
@@ -90,7 +91,7 @@ also where both values are rounded to the same; a `tone` alone says so, too. Two
 
 ## Exposes
 
-`show(index)` and `step(1 | -1)` go to a change; `current()` answers the one that is looked at, `unseen()` those
+`show(index)` and `step(1 | -1)` go to a change, `show()` to the one that is looked at once more, or to the first; `current()` answers the one that is looked at, `unseen()` those
 nobody was taken to yet, for the question before a yes. While it loads or has failed nothing can be gone to.
 `quoteOf(change)` of `diff.ts` makes a quote of it, its name and the old and the new words, for the reason of a "Send back".
 

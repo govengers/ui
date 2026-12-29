@@ -41,7 +41,7 @@ export interface DiffChange {
   kind: 'changed' | 'removed' | 'added'
   title: string
   rows: readonly DiffRow[]
-  /** The words that made way and those that came, place by place, when they are few enough for the list. */
+  /** The words that made way and those that came, place by place, when the places are few enough for the list. Of many words the first ones, with an ellipsis. */
   places?: readonly (readonly Segment[])[] | undefined
   note?: string | undefined
 }
@@ -246,12 +246,14 @@ function pairs(before: readonly DiffBlock[], after: readonly DiffBlock[], [i, x]
 const few = 3
 const short = 40
 
+/** As much of it as one line of the list holds, by whole words where there are any. */
+const brief = (text: string): string => (text.length <= short ? text : `${text.slice(0, short).replace(/\s+\S*$/, '')}…`)
 /** Where a text changed: at each place the old words, the new ones, or both. */
 function placesOf(words: readonly Segment[]): Segment[][] {
   const places: Segment[][] = []
   words.forEach(({ kind, text }, at) => {
     if (kind === 'same') return
-    const word = { kind, text: text.trim() }
+    const word = { kind, text: brief(text.trim()) }
     if (at > 0 && words[at - 1]!.kind !== 'same') places.at(-1)!.push(word)
     else places.push([word])
   })
@@ -307,7 +309,7 @@ export function changesOf(rows: readonly DiffRow[], nameOf: (row: DiffRow) => st
     const kinds = new Set(group.map((row) => row.kind))
     const kind = kinds.size === 1 && !kinds.has('changed') ? (group[0]!.kind as 'removed' | 'added') : 'changed'
     const places = kinds.size === 1 && kind === 'changed' ? group.flatMap((row) => placesOf(row.words ?? [])) : []
-    const said = places.length > 0 && places.length <= few && places.flat().every(({ text }) => text.length <= short)
+    const said = places.length > 0 && places.length <= few
     const first = group[0]!
     const note = group.map((row) => row.after?.note ?? row.before?.note).find((text) => text !== undefined)
     return {

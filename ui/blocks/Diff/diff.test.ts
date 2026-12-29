@@ -69,12 +69,12 @@ test('parts are found by their id, and a change is what stands under one title',
   ])
 })
 
-test('the list says the words of a few places, and none of many or of long ones', () => {
+test('the list says the words of a few places, none of many, and of long ones how they begin', () => {
   const places = (before: string, after: string) => changesOf(rowsOf([{ id: 'a', text: before }], [{ id: 'a', text: after }]), named)[0]!.places?.map((place) => place.map(({ text }) => text))
   expect(places('ends in 2030 with twelve months', 'ends in 2032 with six months')).toEqual([['2030', '2032'], ['twelve', 'six']])
   expect(places('ends in 2030', 'ends early in 2030')).toEqual([['early']])
   expect(places('a 1 b 1 c 1 d 1 e', 'a 2 b 2 c 2 d 2 e')).toBeUndefined()
-  expect(places('see this', `see ${'a long text '.repeat(6)}`)).toBeUndefined()
+  expect(places('see this', `see ${'a long text '.repeat(6)}`)).toEqual([['this', 'a long text a long text a long text a…']])
 })
 
 test('a part says what its change comes to', () => {
