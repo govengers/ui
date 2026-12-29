@@ -67,7 +67,7 @@ export interface SessionOptions {
   /** Runs when a signed-in identity ended without the app asking (401, 4401, another tab): route to the login page. */
   onSignedOut?: (() => void) | undefined
   fetch?: typeof fetch | undefined
-  /** How long one call may take, in ms; 15 s by default. Then it counts as unanswered. */
+  /** How long one call may take, in ms, read to its end; by default 10 s to say who is signed in, 30 s for a change. Then it counts as unanswered. */
   patience?: number | undefined
   /** Full-page navigation for redirect logouts; `location.assign` by default. */
   navigate?: ((href: string) => void) | undefined
@@ -142,8 +142,7 @@ export function safeRedirect(raw: unknown, fallback = '/'): string {
 
 export function createSession(options: SessionOptions): Session {
   const paths = { ...defaultPaths, ...options.paths }
-  // Changes wait for each other: one without an answer must not keep the way out shut.
-  const send = (path: string, init?: RequestInit): Promise<Response> => (options.fetch ?? fetch)(path, { credentials: 'same-origin', signal: AbortSignal.timeout(options.patience ?? 15_000), ...init })
+  const send = (path: string, init?: RequestInit): Promise<Response> => (options.fetch ?? fetch)(path, { credentials: 'same-origin', ...init })
   const navigate = options.navigate ?? ((href: string) => window.location.assign(href))
 
   const identity = shallowRef<SessionIdentity | null>(null)
@@ -157,6 +156,13 @@ export function createSession(options: SessionOptions): Session {
   let pollTimer: ReturnType<typeof setInterval> | undefined
   // A redirect logout is leaving the page: nothing may serve an identity again before it unloads.
   let leaving = false
+  /** Changes that were asked for and have not begun. Each reads who it is afterwards, so nobody looks before them. */
+  let changes = 0
+  /** The look at the session that is under way: a change does not wait for its answer. */
+  let look: AbortController | undefined
+  /** The next look, until it begins: whoever asks meanwhile gets this one, `forced` as soon as one of them is. */
+  let next: Promise<void> | undefined
+  let forced = false
 
   function build(key: string): LivePair {
     const built: LivePair = options.createPair(key, () => {
@@ -168,16 +174,10 @@ export function createSession(options: SessionOptions): Session {
   }
 
   /** Changes wait for each other, and the application for the first read: one whose answer never comes, or never ends, would hold them all up. */
-  async function patiently<Result>(within: number, ask: (signal: AbortSignal) => Promise<Result>): Promise<Result> {
-    const patience = new AbortController()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const over = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => {
-        const reason = new DOMException('the server did not answer in time', 'TimeoutError')
-        patience.abort(reason)
-        reject(reason)
-      }, within)
-    })
+  async function patiently<Result>(within: number, ask: (signal: AbortSignal) => Promise<Result>, patience = new AbortController()): Promise<Result> {
+    const timer = setTimeout(() => patience.abort(new DOMException('the server did not answer in time', 'TimeoutError')), options.patience ?? within)
+    // Also when `fetch` does not listen to its signal, or the answer has begun and never ends.
+    const over = new Promise<never>((_, reject) => patience.signal.addEventListener('abort', () => reject(patience.signal.reason as Error)))
     try {
       return await Promise.race([ask(patience.signal), over])
     } finally {
@@ -185,12 +185,12 @@ export function createSession(options: SessionOptions): Session {
     }
   }
 
-  const read = (): Promise<SessionIdentity | null> => patiently(readWithin, async (signal) => {
+  const read = (patience?: AbortController): Promise<SessionIdentity | null> => patiently(readWithin, async (signal) => {
     const response = await send(paths.me, { signal })
     if (response.status === 401 || response.status === 403) return null
     if (!response.ok) throw new AuthError(response.status, 'internal', `GET ${paths.me} answered ${response.status}`)
     return await response.json() as SessionIdentity
-  })
+  }, patience)
 
   /** Serves `current`: its identity, its pair, and the poll while it is an impersonation. */
   function adopt(current: SessionIdentity | null): void {
@@ -204,13 +204,15 @@ export function createSession(options: SessionOptions): Session {
   }
 
   /** Whoever GET /auth/me answers. Without an answer it asks again with backoff: 1 s, doubling to 30 s. */
-  async function readOrRetry(): Promise<SessionIdentity | null> {
+  async function readOrRetry(patience?: AbortController): Promise<SessionIdentity | null> {
     clearTimeout(retryTimer)
     try {
-      const current = await read()
+      const current = await read(patience)
       retryDelay = 0
       return current
     } catch (error) {
+      // Called off by a change, which reads for itself.
+      if (changes > 0) throw error
       retryDelay = Math.min(retryDelay === 0 ? retryFirst : retryDelay * 2, retryLast)
       if (!leaving) retryTimer = setTimeout(() => { void follow(false).catch(() => undefined) }, retryDelay)
       throw error
@@ -218,19 +220,28 @@ export function createSession(options: SessionOptions): Session {
   }
 
   /** Ends the pair and serves whoever it is now; without an answer the pair stays ended. */
-  async function resumeNow(): Promise<void> {
+  async function resumeNow(patience?: AbortController): Promise<void> {
     pair.value.end()
     unserved = true
-    const current = await readOrRetry()
+    const current = await readOrRetry(patience)
     unserved = false
     adopt(current)
   }
 
-  /** Ends the pair, runs the change, then serves whoever the session is afterwards, also when the change failed. */
-  function serial<Result>(change: (signal: AbortSignal) => Promise<Result>): Promise<Result> {
+  /** The application is told that nobody is signed in where someone was, unless it has asked for that itself. */
+  function tell(before: SessionIdentity | null): void {
+    if (!leaving && before !== null && identity.value === null) options.onSignedOut?.()
+  }
+
+  /** Ends the pair, runs the change, then serves whoever the session is afterwards, also when the change failed. `out`: it is the sign-out. */
+  function serial<Result>(change: (signal: AbortSignal) => Promise<Result>, out = false): Promise<Result> {
     // The app asks for a change after a redirect logout: the page did not unload (cancelled navigation).
     leaving = false
+    changes += 1
+    look?.abort(new DOMException('a change of the session was asked for', 'AbortError'))
     const run = transitions.then(async () => {
+      changes -= 1
+      const before = identity.value
       pair.value.end()
       let result: Result
       try {
@@ -238,9 +249,11 @@ export function createSession(options: SessionOptions): Session {
       } catch (error) {
         // The change's own refusal is the answer, also when the read after it fails too.
         await resumeNow().catch(() => undefined)
+        if (!out) tell(before)
         throw error
       }
       await resumeNow()
+      if (!out) tell(before)
       return result
     })
     transitions = run.catch(() => undefined)
@@ -250,28 +263,41 @@ export function createSession(options: SessionOptions): Session {
   /**
    * A change the app did not make: a 401 or 4401 (force), another tab, an ended impersonation, a
    * retry. Without force it reads first and keeps the pair when the identity is the same.
-   * `onSignedOut` runs when it leaves nobody where someone was signed in.
+   * A change that is asked for meanwhile takes its place.
    */
   function follow(force: boolean): Promise<void> {
+    forced ||= force
+    if (next) return next
     const run = transitions.then(async () => {
-      if (leaving) return
+      const anew = forced || unserved
+      next = undefined
+      forced = false
+      if (leaving || changes > 0) return
       const before = identity.value
-      if (force || unserved) {
-        await resumeNow()
-      } else {
-        // The pair serves on while nobody answers.
-        const current = await readOrRetry()
-        if (leaving) return
-        // The same identity keeps its pair; its roles, name or impersonation end may have changed.
-        if (identityKey(current) === identityKey(before)) {
-          identity.value = current
-          return
+      const mine = look = new AbortController()
+      try {
+        if (anew) {
+          await resumeNow(mine)
+        } else {
+          // The pair serves on while nobody answers.
+          const current = await readOrRetry(mine)
+          if (leaving) return
+          // The same identity keeps its pair; its roles, name or impersonation end may have changed.
+          if (identityKey(current) === identityKey(before)) {
+            identity.value = current
+            return
+          }
+          pair.value.end()
+          adopt(current)
         }
-        pair.value.end()
-        adopt(current)
+      } catch (error) {
+        if (changes === 0) throw error
+      } finally {
+        look = undefined
       }
-      if (!leaving && before !== null && identity.value === null) options.onSignedOut?.()
+      tell(before)
     })
+    next = run
     transitions = run.catch(() => undefined)
     return run
   }
@@ -337,15 +363,15 @@ export function createSession(options: SessionOptions): Session {
         // Whose session it is counts now: a change that was asked for before this one is through.
         const provider = (identity.value?.impersonator ?? identity.value)?.provider
         await expect(await send(provider === devProvider ? `${paths.dev}/logout` : `${paths.password}/logout`, { method: 'POST', signal }))
-      })
+      }, true)
     },
-    devUsers: async () => {
-      const response = await send(`${paths.dev}/users`)
+    devUsers: () => patiently(readWithin, async (signal) => {
+      const response = await send(`${paths.dev}/users`, { signal })
       if (response.status === 404) return []
       const body = await (await expect(response)).json() as { users?: unknown }
       if (!Array.isArray(body.users)) throw new AuthError(response.status, 'internal', `GET ${paths.dev}/users answered no users list`)
       return body.users as DevUser[]
-    },
+    }),
     devLogin: (id) => serial(async (signal) => { await expect(await send(`${paths.dev}/login`, json('POST', signal, { id }))) }),
     impersonate: (subject) => serial(async (signal) => { await expect(await send(paths.impersonation, json('POST', signal, { subject }))) }),
     stopImpersonating: () => serial(async (signal) => { await expect(await send(paths.impersonation, { method: 'DELETE', signal })) }),

@@ -60,8 +60,7 @@ Do not load:
 Options: `createPair(key, onUnauthorized)` (required: builds the pair, passes `onUnauthorized`
 to both the client and the connection), `providers` (redirect logins), `paths` (`me`,
 `password`, `impersonation`, `dev` prefixes, govengers/auth defaults), `onSignedOut` (route to
-the login page), `patience` (how long one call may take, 15 s: then it counts as unanswered, and a
-change that waits behind it runs), `fetch` and `navigate` (tests). A redirect provider's `name` is the identity's
+the login page), `patience` (how long one call may take, in ms, instead of the 10 s for a read and the 30 s for a change), `fetch` and `navigate` (tests). A redirect provider's `name` is the identity's
 `provider` after its login: the OIDC provider's `Name` (`company` for `/auth/oidc/company`),
 `github` for GitHub; a wrong name logs out through the password route instead.
 
@@ -82,13 +81,15 @@ change that waits behind it runs), `fetch` and `navigate` (tests). A redirect pr
 ## With livewire
 
 The session owns the pair: `livePlugin(session.pair)` and every composable follow it. A 401 from
-the client or a 4401 close of the current pair resumes; when that (or `check()`) leaves nobody
-where someone was signed in, `onSignedOut` runs once. An earlier pair's callback is ignored, and
+the client or a 4401 close of the current pair resumes. When that, a `check()` or a change (an impersonation
+that is ended after the session was) leaves nobody where someone was signed in, `onSignedOut` runs once;
+after `logout()` it does not, there the application knows. An earlier pair's callback is ignored, and
 so is the anonymous pair's (nobody cannot be signed out; resuming would only rebuild it). When
 `/auth/me` is unreadable the pair stays ended and the session retries with backoff (1 s doubling
 to 30 s) until it reads an answer; no answer within 10 s, read to its end, counts as unreadable. A login, a logout or an
 impersonation without an answer within 30 s fails (`TimeoutError`), and whoever the session belongs to then is read. A `check()` without
-an answer is made again in the same way, while the pair serves on; a change refused by its own route keeps that refusal as its
+an answer is made again in the same way, while the pair serves on. Several at once are one, and a login or a logout does
+not wait for them: it reads who it is itself; a change refused by its own route keeps that refusal as its
 error even when the read after it fails too.
 
 ## Gotchas

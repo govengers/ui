@@ -415,6 +415,50 @@ test('a change without an answer ends after a while, and the way out behind it i
   expect(log).toContain('POST /auth/password/logout')
 })
 
+test('a change that finds nobody signed in any more says so; the sign-out is the only one that was meant to', async () => {
+  let ended = 0
+  const { session, signIn } = fixture({ 'DELETE /auth/impersonation': () => reply(401, { code: 'unauthenticated' }), 'POST /auth/password/logout': () => { signIn(null); return reply(204) } }, { onSignedOut: () => { ended += 1 } })
+  signIn({ ...bob, impersonator: ada })
+  await session.resume()
+  signIn(null)
+  expect(await session.stopImpersonating().catch((error: AuthError) => error.status)).toBe(401)
+  expect([session.identity.value, ended]).toEqual([null, 1])
+  signIn(ada)
+  await session.resume()
+  await session.logout()
+  expect([session.identity.value, ended]).toEqual([null, 1])
+})
+
+test('a sign-out does not wait for a look at the session, and several looks at once are one', async () => {
+  let hangs = false
+  const log: string[] = []
+  const { session, signIn } = fixture({}, {
+    fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      log.push(`${init?.method ?? 'GET'} ${String(input)}`)
+      if (hangs && String(input) === '/auth/me') return new Promise<Response>(() => undefined)
+      if (String(input) === '/auth/password/logout') { hangs = false; return reply(204) }
+      return log.some((entry) => entry.startsWith('POST')) ? reply(401) : reply(200, ada)
+    }) as typeof globalThis.fetch,
+  })
+  signIn(ada)
+  await session.resume()
+  log.length = 0
+  hangs = true
+  // The way back to the window: both events, and a call that was refused at the same time.
+  const looks = [session.check(), session.check(), session.check()]
+  await quiet()
+  expect(log).toEqual(['GET /auth/me'])
+  await session.logout()
+  await Promise.all(looks)
+  expect(log).toEqual(['GET /auth/me', 'POST /auth/password/logout', 'GET /auth/me'])
+  expect(session.identity.value).toBeNull()
+})
+
+test('the list of the development users is not waited for without an end', async () => {
+  const { session } = fixture({ 'GET /auth/dev/users': () => new Promise<Response>(() => undefined) }, { patience: 20 })
+  expect(await session.devUsers().catch((error: Error) => error.name)).toBe('TimeoutError')
+})
+
 describe('safeRedirect', () => {
   test.each([
     ['/tasks?board=1#top', '/tasks?board=1#top'],
