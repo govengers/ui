@@ -16,8 +16,9 @@ export type Translate = (key: string, named?: Record<string, unknown>, plural?: 
 
 /** `false` while a customer has no page of its own: a press on a row opens the preview then, on a phone in a Sheet, and nothing leads to `detailRoute`. */
 export const hasDetail: boolean = true
-/** The page of one row: the router names routes like their page (`customers.detail`). */
-export const detailRoute = (id: string): RouteLocationRaw => ({ name: 'customers.detail', params: { id } })
+/** The page of one row: the router names routes like their page. */
+export const detailName = 'customers.detail'
+export const detailRoute = (id: string): RouteLocationRaw => ({ name: detailName, params: { id } })
 
 export const statuses: readonly CustomerStatus[] = ['active', 'onHold', 'churned']
 export const statusKeys: Record<CustomerStatus, string> = {
@@ -73,6 +74,7 @@ export interface Names {
 export function facets(t: Translate, names: Names): FacetDefinition[] {
   return [
     { key: 'waiting', label: t('customers.list.fields.waiting'), type: 'number', format: names.exact, unit: '€', digits: 2, ranges: [{ from: 1 }, { from: 500 }, { from: 1000 }] },
+    { key: 'overdue', label: t('customers.list.fields.overdue'), type: 'number', format: names.exact, unit: '€', digits: 2, ranges: [{ from: 1 }, { from: 500 }, { from: 1000 }] },
     { key: 'lastOrderAt', label: t('customers.list.fields.activeAt'), type: 'date' },
     { key: 'country', label: t('customers.list.fields.country'), labelOf: names.country },
     { key: 'owner', label: t('customers.list.fields.owner'), labelOf: names.owner },
@@ -84,7 +86,7 @@ export function facets(t: Translate, names: Names): FacetDefinition[] {
 
 /** What the preview leads with: do they owe something, and what are they worth. At most two, and none of one who has not ordered yet: their note leads. */
 export const figures = (t: Translate, names: Names) => (row: Customer): InstanceType<typeof Figure>['$props'][] => (row.waiting === 0 && row.revenue === 0 ? [] : [
-  { label: t('customers.list.net', { what: t('customers.list.fields.waiting') }), value: row.waiting, format: names.exact, ...(row.lateDays > 0 && { note: t('customers.list.lateNote', { n: row.lateDays }, row.lateDays), noteTone: 'danger' as const }) },
+  { label: t('customers.list.net', { what: t('customers.list.fields.waiting') }), value: row.waiting, format: names.exact, ...(row.lateDays > 0 && { note: t(`customers.list.${row.overdue < row.waiting ? 'lateOf' : 'lateNote'}`, { n: row.lateDays, sum: names.exact(row.overdue) }, row.lateDays), noteTone: 'danger' as const }) },
   { label: t('customers.list.net', { what: t('customers.list.fields.revenue') }), value: row.revenue, format: names.exact },
 ])
 
@@ -123,7 +125,7 @@ export function rowActions(t: Translate, on: { remove: (row: Customer) => void }
   return row => [
     ...(hasDetail ? [
       { label: t('customers.list.actions.open'), icon: 'arrow-right', to: detailRoute(row.id) },
-      { label: t('customers.list.actions.edit'), icon: 'pencil', to: { name: 'customers.detail', params: { id: row.id }, query: { edit: '1' } } },
+      { label: t('customers.list.actions.edit'), icon: 'pencil', to: { name: detailName, params: { id: row.id }, query: { edit: '1' } } },
       { label: '-' },
     ] satisfies MenuItem[] : []),
     { label: t('customers.list.actions.delete'), icon: 'trash', danger: true, action: 'deleteCustomer', run: () => on.remove(row) },

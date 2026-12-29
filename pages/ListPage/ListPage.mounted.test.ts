@@ -55,6 +55,8 @@ async function open(url: string, keep = 30, world?: Parameters<typeof mount>[3])
     row: (name: string) => rows().find((row) => row.querySelector('th')!.textContent!.trim() === name)!,
     empty: () => root.querySelector('.ui-empty-state__title')?.textContent,
     here: () => router.currentRoute.value,
+    /** The page as the router would put it there and take it away. */
+    show: (is: boolean) => { ready.value = is },
   }
 }
 type View = Awaited<ReturnType<typeof open>>
@@ -410,6 +412,82 @@ test('the foot is the sum of every customer the view and the filters leave, not 
   }
   expect(foot()).toEqual(await sums({ where: { field: 'id', op: 'in', value: keys } }))
   expect(view.root.querySelector('.ui-table__foot')!.textContent).toContain('Total of the 2 selected, net')
+})
+
+test('without a connection the foot never has the sum of others than it names', async () => {
+  const view = await open('/customers', 90)
+  const foot = () => [...view.root.querySelectorAll('.ui-table__foot .ui-table__cell[data-align="end"]')].map((cell) => cell.textContent!.trim())
+  const before = foot()
+  expect(before[0]).toStartWith('€')
+  view.engine.show('offline')
+  await settle(8)
+  expect(foot()).toEqual(before)
+  view.root.querySelector<HTMLInputElement>('[data-key] input[type="checkbox"]')!.click()
+  await settle(8)
+  expect(foot()).toEqual(['', ''])
+  expect(view.root.querySelector('.ui-table__foot')!.textContent).toContain('What they come to is not known without a connection')
+})
+
+test('who is ticked still is on the way back from the page of one of them, also when they stand on another page, and nowhere else', async () => {
+  const view = await open('/customers', 90)
+  const boxes = () => [...view.root.querySelectorAll<HTMLInputElement>('[data-key] input[type="checkbox"]')]
+  const said = () => view.root.querySelector('.ui-selection-bar__words')?.textContent ?? ''
+  boxes()[0]!.click()
+  await settle()
+  boxes()[1]!.click()
+  await settle(8)
+  const first = view.names()[0]!
+  await view.router.push('/customers?page=2')
+  await settle(8)
+  boxes()[0]!.click()
+  await settle(8)
+  expect(said()).toBe('3 selected, 2 not shown')
+  const away = async (...ways: string[]) => {
+    await view.router.push(ways[0]!)
+    view.show(false)
+    await settle(2)
+    for (const way of ways.slice(1)) await view.router.push(way)
+    view.show(true)
+    await settle(8)
+  }
+  // Through two of them, as with the arrows on their page.
+  await away('/customers/cus-003', '/customers/cus-004', '/customers?page=2')
+  expect(boxes()[0]!.checked).toBe(true)
+  expect(said()).toBe('3 selected, 2 not shown')
+  // The question still knows their names.
+  await press(buttonNamed(view.root.querySelector('.ui-selection-bar')!, 'Delete'))
+  expect(question().textContent).toContain(first)
+  await press(buttonNamed(question(), 'Cancel'))
+  await away('/customers/cus-003', '/orders', '/customers?page=2')
+  expect(boxes().some(({ checked }) => checked)).toBe(false)
+})
+
+test('late is what is past its date: with another order that is not due yet it is a part, in the row and in the preview', async () => {
+  width = 1200
+  const view = await open('/customers', 90)
+  const { store, context } = view.engine
+  const customer = context.rows('customers').find(({ late, overdue, waiting }) => late && overdue === waiting)!
+  const cell = () => view.root.querySelector(`[data-key="${customer.id}"] .late`)?.textContent
+  await view.router.push(`/customers?search=${encodeURIComponent(customer.name)}`)
+  await settle(8)
+  expect(cell()).toBe('late')
+  const another = store.tables.orders.find(({ customerId, status }) => customerId !== customer.id && status === 'shipped')!
+  const due = new Date(context.clock.now() + 9 * 86_400_000).toISOString()
+  store.update('orders', another.id, { customerId: customer.id, status: 'open', dueAt: due, paidAt: null, shippedAt: null })
+  await settle(8)
+  expect(cell()).toBe('partly late')
+  await press(view.row(customer.name).querySelector('a[data-stop]')!)
+  const euro = new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(customer.overdue)
+  expect(view.root.querySelector('aside .ui-figure__rest')!.textContent).toMatch(new RegExp(`^\\${euro} of it up to \\d+ days late$`))
+})
+
+test('the export of the page says how many it takes, whoever is ticked', async () => {
+  const view = await open('/customers?tab=onHold', 90)
+  view.root.querySelector<HTMLInputElement>('[data-key] input[type="checkbox"]')!.click()
+  await settle(8)
+  await press(view.root.querySelector<HTMLElement>('.ui-page-header [aria-haspopup="menu"]')!)
+  const n = view.engine.store.tables.customers.filter(({ status }) => status === 'onHold').length
+  expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent!.trim())).toContain(`Export all ${n} in the list`)
 })
 
 test('a sum whose rows have not come yet shows nothing, not a word of the code', async () => {

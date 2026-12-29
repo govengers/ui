@@ -42,6 +42,7 @@ import { columns, defaultSort, detailRoute, facets, facts, figures, hasDetail, r
 import FirstCustomer from './FirstCustomer.vue'
 import { messages } from './messages'
 import NewCustomer from './NewCustomer.vue'
+import { useTicks } from './ticks'
 
 // Global scope merges the folder's messages into the app's, so one t resolves page and ui.* keys.
 const { t, locale } = useI18n({ useScope: 'global', messages })
@@ -110,15 +111,22 @@ const ids = computed(() => customers.value.map(row => row.id))
 watch(customers, () => { for (const read of [counts, fresh, sums]) if (read.error.value) read.retry() })
 const open = ref<TableKey | null>(null)
 const save = (id: string, key: string, value: string) => connection.value.call(calls.updateCustomer, { id }, { [key]: value })
-const selected = ref<TableKey[]>([])
+/** Every row that was on screen: a ticked one may be on another page by now. */
+const known = new Map<string, Customer>()
+const selected = useTicks(known)
 
 // The server adds up what is in the list, on its later pages too; while some are ticked, those: the foot is about what one is choosing.
-const sums = useLive(live.customersSum, () => ({ filter: selected.value.length > 0 ? ticked(selected.value) : searched(view.value) }))
-/** Never under rows it does not belong to: after another filter there is none until its own has come. Offline the last rows stay, and so does their sum. */
-const sum = computed(() => (sums.error.value || (sums.stale.value && status.value === 'open') ? undefined : sums.data.value))
+const summed = computed(() => (selected.value.length > 0 ? ticked(selected.value) : searched(view.value)))
+const sums = useLive(live.customersSum, () => ({ filter: summed.value }))
+/** What the sum that came last was asked for. */
+const summedFor = ref('')
+watch(sums.data, () => { summedFor.value = JSON.stringify(summed.value) }, { flush: 'sync', immediate: true })
+/** Never of others than it says: after another filter or tick there is none until its own has come, and without a connection none comes. */
+const sum = computed(() => (sums.error.value || (sums.stale.value && status.value === 'open') || summedFor.value !== JSON.stringify(summed.value) ? undefined : sums.data.value))
 /** What the foot adds up. */
 function footText(old: boolean): string {
   const n = selected.value.length
+  if (!sum.value && status.value !== 'open') return t('customers.list.totalUnknown')
   if (n > 0) return t('customers.list.totalTicked', { n }, n)
   // With all of them on one page the sum is that of the rows over it, and the pager says how many.
   const all = old ? 0 : sum.value?.customers ?? 0
@@ -146,8 +154,6 @@ async function exportCsv(scope: CustomersFilter): Promise<void> {
 // To another owner: that can be taken back, so nobody is asked. The server takes back what this change did, not what
 // a colleague has done with the record since.
 const { change } = useUndo()
-/** Every row that was on screen: a ticked one may be on another page by now. */
-const known = new Map<string, Customer>()
 async function handOver(keys: readonly TableKey[], owner: string): Promise<void> {
   const rows = keys.map(key => known.get(String(key))).filter(row => row !== undefined && row.owner !== owner) as Customer[]
   const give = ({ id }: Customer, idempotencyKey: string) => connection.value.call(calls.updateCustomer, { id }, { owner }, { idempotencyKey })
@@ -216,9 +222,11 @@ async function showCreated({ id, name }: Customer): Promise<void> {
   toast({ message: t('customers.list.created', { name }), variant: 'success', ...(!here && { action: { label: t('customers.list.actions.open'), run: () => { if (hasDetail) void router.push(detailRoute(id)); else open.value = id } } }) })
 }
 
+/** Ticked or not, the page exports all of them, and says how many. */
+const inView = computed(() => countOf(tab.value.status) ?? 0)
 const headerActions = computed((): PageAction[] => [
   { label: t('customers.list.create'), icon: 'plus', primary: true, action: 'createCustomer', run: () => { creating.value = true } },
-  { label: t('customers.list.export'), icon: 'download', folded: true, loading: exporting.value, run: () => void exportCsv(searched(view.value)) },
+  { label: t('customers.list.export', { n: formatNumber(inView.value, locale.value) }, inView.value), icon: 'download', folded: true, loading: exporting.value, run: () => void exportCsv(searched(view.value)) },
 ])
 useShortcuts(() => t('customers.list.title'), () => [
   { keys: '/', label: t('customers.list.searchLabel'), run: () => listElement()?.querySelector<HTMLElement>('input[type="search"]')?.focus() },
@@ -257,7 +265,7 @@ function onRows(rows: Customer[]): void {
           <template #cell-owner="{ row }">{{ names.owner(row.owner) }}</template>
           <template #cell-activeAt="{ row }"><template v-if="row.lastOrderAt">{{ names.age(row.lastOrderAt) }}</template><span v-else class="none">{{ t('customers.list.noOrder', { age: names.age(row.activeAt) }) }}</span></template>
           <!-- Nothing to pay is an empty cell: a text without letters, for with no text at all the table would write 0. -->
-          <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t(row.overdue < row.waiting ? 'customers.list.partlyLate' : 'customers.list.late') }}</span>{{ names.owed(row.waiting) }}<span class="narrow unit">{{ t('customers.list.toPay') }}</span></span><template v-else>{{ '' }}</template></template>
+          <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t(row.overdue < row.waiting ? 'customers.list.latePart' : 'customers.list.late') }}</span>{{ names.owed(row.waiting) }}</span><template v-else>{{ '' }}</template></template>
           <template #cell-revenue="{ row }">{{ names.owed(row.revenue) }}</template>
           <template #cell-createdAt="{ row }">{{ names.day(row.createdAt) }}</template>
           <template #total-name="{ old }">{{ footText(old) }}</template>
