@@ -191,6 +191,15 @@ function listen(on: boolean): void {
   window[act]('pointerdown', onPointerdown, true)
 }
 
+/**
+ * After a press of the pointer the page may have handed the focus on, to the next row of a list, where nobody can see it. The first
+ * Enter or Space is meant for what is shown and not for that: it brings the focus to the card.
+ */
+function isUnseen({ key, target }: KeyboardEvent): boolean {
+  if ((key !== 'Enter' && key !== ' ') || !wanted.value || !ready.value || props.acting || !(target instanceof HTMLElement)) return false
+  return controlsIn(target)[0] === target && !target.matches('input, select, textarea, [contenteditable]') && !stage.element()?.contains(target)
+}
+
 function onPointerdown(): void {
   keys.value = false
 }
@@ -216,8 +225,15 @@ function onUse(event: Event): void {
 
 function onKeydown(event: KeyboardEvent): void {
   if (event.isComposing) return
+  const pointed = !keys.value
   keys.value = true
   const inside = event.target instanceof Element && bubble.value?.contains(event.target)
+  if (pointed && !inside && isUnseen(event)) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    focus()
+    return
+  }
   if (event.key === 'Escape') {
     // Of two that stand open the later one goes first; an agent at work is stopped before anything else.
     if ((stack.at(-1) !== me || listOpen()) && !props.pointer) return

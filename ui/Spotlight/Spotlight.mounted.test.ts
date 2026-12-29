@@ -255,6 +255,25 @@ test('who uses the target by key goes on by key: the card takes the focus back f
   }
 })
 
+test('after a press of the pointer the first Enter is not for the row the page went on to unseen: it brings the focus to the card', async () => {
+  const { more, by, end } = stage('<button id="first" type="button">Confirm</button><button id="second" type="button">Confirm</button><button id="all" type="button">Confirm all</button>', { target: target('first'), step: 1 })
+  await wait(30)
+  by('first').dispatchEvent(new Event('pointerdown', { bubbles: true }))
+  by('first').click()
+  by('second').focus()
+  more.value = { target: target('all'), step: 2, canNext: true }
+  await wait(30)
+  const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+  by('second').dispatchEvent(enter)
+  expect([enter.defaultPrevented, document.activeElement]).toEqual([true, bubble()!.querySelector('[data-variant="primary"]')])
+  // From then on it goes by keys, and a key means what has the focus.
+  by('second').focus()
+  const again = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+  by('second').dispatchEvent(again)
+  expect(again.defaultPrevented).toBe(false)
+  end()
+})
+
 test('a place to read from is none to go on at: the card takes the focus from a new page and from a receipt, not from a control', async () => {
   for (const [held, taken] of [['main', true], ['receipt', true], ['other', false]] as const) {
     const { more, by, end } = stage('<main id="main" tabindex="-1"><button id="save" type="button">Save</button><button id="other" type="button">Other</button><div id="receipt" tabindex="-1">Filed</div></main>', { target: target('save'), step: 1 })

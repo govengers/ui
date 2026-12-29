@@ -126,7 +126,8 @@ sentence, which is read out when it changes.
   row; on a touch screen not into a text field, because that opens the keyboard. It only takes the focus
   when nothing on the page has it. What held it goes on the way to the next target: the card takes it. So it does
   after a target that was used by key, where the page has put the focus on something else than the next one, and
-  from what is there to be read, not used (`tabindex="-1"`): the main part of a new page, a receipt.
+  from what is there to be read, not used (`tabindex="-1"`): the main part of a new page, a receipt. After a press of the pointer it
+  leaves the focus where the page put it, but the first Enter or Space on a control that is not the one shown brings it to the card.
 - A link that is opened in another tab or window (Ctrl, Cmd or Shift with the press) is not used: this page has not moved.
 - The card keeps the field's label and its hint readable, not the fields around it.
 - Its layer is a manual popover that moves into the open dialog: it stands above menus and toasts that
