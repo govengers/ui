@@ -97,6 +97,8 @@ const press = (event: MouseEvent, go: () => void): void => { if (event.detail < 
 .ui-pane-head__way { margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2); }
 .ui-pane-head__actions > :deep(.ui-button[data-variant="ghost"]:last-child) { margin-inline-end: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2); }
 .ui-pane-head__actions > .ui-button:has(> .ui-pane-head__word):last-child { margin-inline-end: calc(-1 * var(--ui-space-3)); }
+/* They stand out to the edge of the screen: a ring around them with room between would be cut off there. */
+.ui-pane-head__way:focus-visible, .ui-pane-head__actions > :deep(.ui-button[data-variant="ghost"]:last-child:focus-visible) { outline-offset: 0; }
 
 /* A narrow pane leaves the title its room: the sign alone says where it goes. */
 @container ui-pane (width < 22rem) {
