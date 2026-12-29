@@ -145,9 +145,11 @@ const follows = 5000
  * control of the next neighbour (the next row, the next chip), else the one before, else on what holds
  * them, else on the page's main part. The same control is the one with the same `data-action`, else the
  * one in the same position. If the element goes a moment later, the focus moves on then.
+ * The card of a Spotlight takes the focus along to its next target by itself: beside it stands the whole application, whose
+ * first control is the link that skips it.
  */
 export function rememberFocus(from: Element | null = document.activeElement): () => void {
-  if (!(from instanceof HTMLElement) || from === document.body) return () => undefined
+  if (!(from instanceof HTMLElement) || from === document.body || from.closest('.ui-spotlight')) return () => undefined
   const touch = matchMedia('(pointer: coarse)').matches
   // The way up, with the neighbours on every level as they stand now.
   const levels: { parent: Element; siblings: Element[]; at: number; nth: number }[] = []

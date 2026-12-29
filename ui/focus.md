@@ -71,7 +71,8 @@ async function remove(file: File) {
 - An element counts as gone when it is off the page, hidden, disabled, `inert`, or in a dialog that closes.
 - An element that is still there gets the focus, and is watched for 5 s: a deleted row often leaves only
   with the server's push, and the focus moves on then, also when it is turned off, hidden or inert. After the 5 s nobody watches. A press or a focus elsewhere ends that.
-- Focus that already stands somewhere sensible is left there.
+- Focus that already stands somewhere sensible is left there, and so is what the card of a [Spotlight](Spotlight/Spotlight.md) or
+  a tour holds: the card takes it along to its next target by itself.
 - "The same control" is the one with the same `data-action`, else the one in the same position: in a row with other buttons
   that is another one. It chooses by place, not by meaning. Where something else is meant (the field for the next entry),
   focus that instead.

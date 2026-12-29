@@ -215,6 +215,17 @@ describe('an element that goes a moment after it got the focus back (the push of
     await seen()
     expect(active()).toBe('BODY')
   })
+  test('hands on nothing that the card of a tour holds: on the way to its next target it takes the focus along itself', async () => {
+    document.body.innerHTML = '<div id="app"><a id="skip" href="#main">Skip to content</a><main id="main"></main></div><div class="ui-spotlight"><div id="card" tabindex="-1"><button id="next">Next</button></div></div>'
+    for (const held of ['card', 'next']) {
+      at(`#${held}`).focus()
+      rememberFocus()()
+      at('#card').setAttribute('inert', '')
+      await seen()
+      expect(active()).toBe(held)
+      at('#card').removeAttribute('inert')
+    }
+  })
   test('hands on nothing to another page, which says itself where one begins', async () => {
     const before = location.pathname
     at('#delete2').focus()
