@@ -81,6 +81,10 @@ const steady = useSteady(() => (lost.value ? `gone ${lost.value.id}` : job.value
 const turned = ref(false)
 watch(() => job.value?.id, (_, before) => { turned.value = before !== undefined })
 const what = useId()
+/** As high as the one before, until it is known what goes into it: the Button under it, and the page, move once at most. */
+const said = useTemplateRef<HTMLElement>('said')
+const kept = ref<string>()
+watch([() => job.value?.id, () => lost.value?.id], () => { kept.value = said.value ? `${said.value.getBoundingClientRect().height}px` : undefined })
 
 /** Since when it waits stands at the job. */
 const says = computed(() => (job.value ? { ...sentence.value, rest: undefined } : sentence.value))
@@ -94,11 +98,11 @@ const says = computed(() => (job.value ? { ...sentence.value, rest: undefined } 
       <Skeleton v-else-if="!job" :lines="3" />
       <template v-else>
         <div class="next__job">
-          <div v-if="lost" key="gone" class="next__what" role="status">
+          <div v-if="lost" key="gone" ref="said" class="next__what" role="status" :style="{ minHeight: kept }">
             <h2 class="next__name ui-display" :data-long="lost.title.length > 24 || undefined">{{ lost.title }}</h2>
             <p class="next__text">{{ t('home.mosaic.toShip.gone', { number: lost.number }) }}</p>
           </div>
-          <div v-else :id="what" :key="job.id" class="next__what" :class="{ 'ui-turn': turned }" :data-turn="turned ? 'next' : undefined">
+          <div v-else :id="what" :key="job.id" ref="said" class="next__what" :class="{ 'ui-turn': turned }" :data-turn="turned ? 'next' : undefined" :style="{ minHeight: lines ? undefined : kept }">
             <h2 class="next__name ui-display" :data-long="job.title.length > 24 || undefined"><RouterLink :to="job.to">{{ job.title }}</RouterLink></h2>
             <p class="next__place"><template v-if="job.street">{{ job.street }}<br></template>{{ job.place }}</p>
             <p class="next__text">{{ job.text }}</p>
@@ -107,7 +111,7 @@ const says = computed(() => (job.value ? { ...sentence.value, rest: undefined } 
               <li v-for="line in lines" :key="line.article"><b>{{ formatNumber(line.quantity, locale) }}</b> <span>{{ line.name }} <small>{{ line.article }}</small></span></li>
             </ul>
             <p v-else-if="unread" class="next__unread" data-lines role="status">{{ t('home.mosaic.toShip.unread') }}</p>
-            <Skeleton v-else class="next__lines" :lines="2" />
+            <Skeleton v-else class="next__lines" :lines="3" />
           </div>
           <div ref="act" class="next__act" v-bind="steady">
             <Button v-if="lost" block size="lg" @click="take()">{{ t(items.length > 0 ? 'home.mosaic.toShip.next' : 'home.mosaic.toShip.aside') }}</Button>
@@ -135,18 +139,21 @@ const says = computed(() => (job.value ? { ...sentence.value, rest: undefined } 
 .next__says :deep(.says[data-leads]) { font-size: var(--ui-text-xl); & > .says__rest { display: inline; } }
 .next__unread { color: var(--ui-muted); }
 .next__job { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--ui-space-5) var(--ui-space-8); padding-block-start: var(--ui-space-5); }
-.next__name { font-size: clamp(var(--ui-text-xl), 7.5cqi, var(--ui-text-3xl)); line-height: 1.1; text-wrap: balance; }
+/* A long name in smaller letters stands on the same line as a short one. */
+.next__name { --_name: clamp(var(--ui-text-xl), 7.5cqi, var(--ui-text-3xl)); align-content: end; min-height: calc(1.1 * var(--_name)); font-size: var(--_name); line-height: 1.1; text-wrap: balance; }
 .next__name[data-long] { font-size: clamp(var(--ui-text-xl), 5cqi, var(--ui-text-2xl)); line-height: var(--ui-leading-tight); }
 .next__name > a { text-decoration: none; }
 @media (pointer: coarse) { .next__name > a { padding-block: max(0px, calc((var(--ui-touch-min) - 1em) / 2)); } }
 .next__place { margin-block-start: var(--ui-space-1); font-size: var(--ui-text-lg); }
 .next__text { color: var(--ui-muted); font-size: var(--ui-text-md); }
-/* How many is what one picks by: in one column, units under units, before the name of the article. */
-.next__lines { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-1) var(--ui-space-3); min-height: calc(2 * 1.2 * var(--ui-text-xl)); margin-block: var(--ui-space-4) 0; padding: 0; list-style: none; font-size: var(--ui-text-lg); line-height: 1.4; }
+/* How many is what one picks by: in one column, units under units, before the name of the article. Three lines have their
+   room, so that the Button stays from one parcel to the next. */
+.next__lines, .next__unread[data-lines] { min-height: calc(3 * 1.2 * var(--ui-text-xl) + 2 * var(--ui-space-1)); }
+.next__lines { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: var(--ui-space-1) var(--ui-space-3); margin-block: var(--ui-space-4) 0; padding: 0; list-style: none; font-size: var(--ui-text-lg); line-height: 1.4; }
 .next__lines > li { display: grid; grid-column: span 2; grid-template-columns: subgrid; align-items: baseline; min-width: 0; & > b { text-align: end; font-variant-numeric: tabular-nums; font-family: var(--ui-font-figures); font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.2; } }
 /* What stands on the box, where two are of one name. */
 .next__lines small { color: var(--ui-muted); font-family: var(--ui-font-figures); font-size: var(--ui-text-sm); white-space: nowrap; }
-.next__unread[data-lines] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); min-height: calc(2 * 1.2 * var(--ui-text-xl)); margin-block-start: var(--ui-space-4); }
+.next__unread[data-lines] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); margin-block-start: var(--ui-space-4); }
 /* A list one goes down with a finger; a long one in two columns, or the Button would leave the screen. */
 @container next (min-width: 56rem) { .next__lines:has(> :nth-child(4)) { grid-template-columns: repeat(2, auto minmax(0, 1fr)); & > :nth-child(even) > b { padding-inline-start: var(--ui-space-5); } } }
 /* Two orders of one customer are told apart by the number: where both have no room in one line it stands under the name. */
@@ -166,7 +173,7 @@ const says = computed(() => (job.value ? { ...sentence.value, rest: undefined } 
 @container next (max-width: 40rem) {
   .next__job { grid-template-columns: minmax(0, 1fr); }
   .next__act { max-width: none; }
-  .next__name { font-size: clamp(var(--ui-text-xl), 11cqi, var(--ui-text-2xl)); }
+  .next__name { --_name: clamp(var(--ui-text-xl), 11cqi, var(--ui-text-2xl)); }
   .next__act > :deep(.ui-button.ui-button) { --_h: 4.5rem; }
 }
 @media print { .next__act { display: none; } }

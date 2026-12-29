@@ -254,6 +254,22 @@ test('Ship brings the next one, keeps the focus on the Button, leaves the second
   expect(bench(view).name).toBe(first!.customer)
 })
 
+test('the tile stays as high as it was until it is known what goes into the next parcel', async () => {
+  const view = mount(Bench)
+  await settle(8)
+  const rect = Element.prototype.getBoundingClientRect
+  Element.prototype.getBoundingClientRect = () => ({ height: 240.5 }) as DOMRect
+  const room = () => [view.root.querySelector<HTMLElement>('.next__what')!.style.minHeight, bench(view).lines.length > 0]
+  expect(room()).toEqual(['', true])
+  const [, second] = queue(view)
+  bench(view).then[0]!.click()
+  await nextTick()
+  expect([bench(view).name, ...room()]).toEqual([second!.customer, '240.5px', false])
+  await settle(8)
+  expect(room()).toEqual(['', true])
+  Element.prototype.getBoundingClientRect = rect
+})
+
 test('another one is taken first with a press on its name, and the focus goes on to its Ship', async () => {
   const view = mount(Bench)
   await settle(8)

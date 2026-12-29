@@ -97,7 +97,8 @@ where the lead has under 40rem the Button has the whole width.
 
 "Mark as shipped" takes the row or the card out, the others close up, and the sentence counts along; the toast offers Undo, and Ctrl or
 Cmd and Z does the same. With `arrange="next"` the next job comes from the end and the Button stays where it is, with the
-focus on it; and each job has a Button of its own: a press that began on one, the second half of a double click, a held Enter, or a press within
+focus on it: three articles always have their room, and until it is known what goes into the next parcel the tile is as high as with the one
+before, so where a list is longer the Button moves once. Each job has a Button of its own: a press that began on one, the second half of a double click, a held Enter, or a press within
 half a second after it came is not for the next one ([steady](../../ui/steady.md)); the same with rows and with
 `pictures`. Bars go from their old value to the new one. What others do comes without any of it.
 
