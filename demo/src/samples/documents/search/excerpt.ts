@@ -2,6 +2,7 @@
 // looked for in it and marked.
 import type { DocumentPlace } from '../document/address'
 import { wordsOf, type Passage } from '../rules/search'
+import type { SearchHit } from '../world'
 
 export interface Run { text: string; match: boolean }
 const most = 180
@@ -27,9 +28,14 @@ export function excerptOf({ text, marks }: Pick<Passage, 'text' | 'marks'>, befo
   return runs
 }
 
+/** A passage of a document in the address and in the list: `DOC-0412/4.1`, and `DOC-0412/4.1@1` in the version that counts. */
+export const idOf = ({ document }: Pick<SearchHit, 'document'>, { block, version }: Passage): string => `${document.id}/${block}${version === undefined ? '' : `@${version}`}`
+/** The passage behind such an id. */
+export const passageOf = (hit: SearchHit, id: string | null | undefined): Passage | undefined => hit.passages.find((passage) => idOf(hit, passage) === id)
+
 /** Where the document opens: at the passage, with the words marked, all of them where they stand together. */
 export function placeOf(passage: Passage | undefined, query: string): DocumentPlace {
   if (passage === undefined) return {}
   const words = wordsOf(query)
-  return { page: passage.page, block: passage.block, find: passage.fit > words.length ? words.join(' ') : passage.text.slice(...passage.marks[0]!) }
+  return { version: passage.version, page: passage.page, block: passage.block, find: passage.fit > words.length ? words.join(' ') : passage.text.slice(...passage.marks[0]!) }
 }

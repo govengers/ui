@@ -14,7 +14,7 @@ import { missingIn, type Missing } from '../rules/complete'
 import { classOf, isDue, keepUntil, nextDue, retentionClasses } from '../rules/retention'
 import { recordKey, recordOf, sheetsOf } from '../papers'
 import { pageOfLine } from '../papers/destruction'
-import { filterOf, has, hasWords, inDays, passagesOf, plain, straight, wordsOf, type Passage } from '../rules/search'
+import { filterOf, has, hasWords, inDays, passagesOf, passagesOfBoth, plain, straight, wordsOf, type Passage } from '../rules/search'
 import { tagNames } from '../seed/sharing'
 import { historyOf, type HistoryEntry } from './history'
 import { written } from './record'
@@ -72,6 +72,8 @@ export interface FolderRow extends Folder {
 export interface SearchHit {
   document: ShownDocument
   passages: Passage[]
+  /** The version that counts while the current one waits. */
+  agreed?: Version | undefined
 }
 /** What would find something where a search finds nothing: the words without quotation marks, the same without filters, one word alone. */
 export interface Instead { how: 'unquoted' | 'unfiltered' | 'alone'; q: string; documents: number }
@@ -267,14 +269,20 @@ export const reads = {
 
 type SearchFacet = 'type' | 'state' | 'from' | 'within' | 'tags'
 
+function foundOn({ paper, title }: ShownDocument, agreed: Version | undefined, words: readonly string[]): Passage[] {
+  if (paper === null || words.length === 0) return []
+  return agreed?.paper ? passagesOfBoth(paper, { number: agreed.number, paper: agreed.paper }, words, title) : passagesOf(paper, words, title)
+}
 /** Best first: named so in the title or by its sender, then the most places, then the newest. */
 export function searchIn(context: Context, query: string, filter: string): SearchHit[] {
   const words = wordsOf(query)
   const allowed = new Set(context.matching('documents', { filter }).map(({ id }) => id))
   const named = ({ document }: SearchHit): number => Number(words.length > 0 && words.every((word) => has(plain(`${document.title} ${document.from}`), word)))
   const best = ({ passages: [first] }: SearchHit): number => first?.fit ?? 0
-  return visible(context).filter(({ id, title, paper }) => allowed.has(id) && hasWords(title, paper, words))
-    .map((document) => ({ document, passages: document.paper === null || words.length === 0 ? [] : passagesOf(document.paper, words, document.title) }))
+  return visible(context).filter(({ id }) => allowed.has(id))
+    .map((document) => ({ document, agreed: document.inForce === null ? undefined : context.tables.versions.find((version) => version.document === document.id && version.number === document.inForce) }))
+    .filter(({ document: { title, paper }, agreed }) => hasWords(title, paper, words) || (agreed !== undefined && hasWords(title, agreed.paper, words)))
+    .map(({ document, agreed }): SearchHit => ({ document, agreed, passages: foundOn(document, agreed, words) }))
     .sort((one, other) => named(other) - named(one) || best(other) - best(one) || other.passages.length - one.passages.length || (other.document.date ?? '').localeCompare(one.document.date ?? ''))
 }
 function insteadOf(context: Context, q: string, filter: string): Instead[] {

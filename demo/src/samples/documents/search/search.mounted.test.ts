@@ -7,7 +7,7 @@ import { all, button, key, openView, press, said as toast, text, type Open } fro
 import { lastOpened, lastSearches } from '../seed/sharing'
 import { openArchive } from '../testing'
 import { excerptOf } from './excerpt'
-import { firstSearches, last, opened } from './last'
+import { firstSearches, last, opened, readFor } from './last'
 
 const open = (path = '/search', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
 const field = (): HTMLInputElement => document.querySelector<HTMLInputElement>('[data-page="search"] input[type="search"]')!
@@ -36,11 +36,12 @@ describe('words', () => {
     expect(router.currentRoute.value.query['q']).toBe('notice period')
     expect(titles()[0]).toBe('Lease Ostertor cold hall')
     // The sentence with both words comes before those with one of them, and a heading does not repeat it.
-    expect(passages()[0]).toStartWith('The notice period is six months')
+    expect(passages()[0]).toStartWith('The notice period is twelve months')
     expect(passages()).not.toContain('4 Notice')
     expect(all('[data-pane="list"] mark').slice(0, 2).map(text)).toEqual(['notice', 'period'])
     expect(beside()).toBe('Lease Ostertor cold hall')
-    expect(status()).toBe(`${titles().length} documents, ${passages().length} passages`)
+    // Those that are folded away are counted, too.
+    expect(status()).toBe(`${titles().length} documents, 28 passages`)
   })
   test('quotation marks keep the words together, and case and accents make no difference', async () => {
     const { read } = openArchive()
@@ -90,13 +91,69 @@ describe('words', () => {
     expect(router.currentRoute.value.query['q']).toBeUndefined()
     expect(router.currentRoute.value.name).toBe('approvals')
   })
-  test('of a lease that is not agreed yet it says so, and leads to the same words in the version that counts', async () => {
-    const { root } = await open('/search?q=notice%20period')
-    expect(all('[data-pane="list"] .state').map(text)).toContain('Not agreed yet')
-    const force = root.querySelector('[data-pane="main"] .force')!
-    expect(text(force)).toBe('Version 1 is in force until 31 Mar 2027. Version 4 is not agreed yet.')
-    expect(force.querySelector('a')!.getAttribute('href')).toBe('/documents/DOC-0412?tab=versions&version=1&find=notice+period&block=4.1')
+  test('of a lease whose next version is not agreed yet both are searched: what counts comes first, and what only one of them says has its version beside it', async () => {
+    const { root, router } = await open('/search?q=notice%20period')
+    expect(text(all('[data-pane="list"] .state')[0])).toBe('Version 1 is in force')
+    const rows = (): string[] => all('[data-pane="list"] .ui-item').map(text)
+    expect(rows()[0]).toBe('The notice period is twelve months to the end of a quarter. Notice must be given in writing.Version 1, page 1')
+    expect(rows()[1]).toBe('The notice period is six months to the end of a quarter. Notice must be given in writing.Version 4, page 1')
+    // What both say has only its page.
+    expect(rows()[2]).toBe('If neither side gives notice, it goes on for one year at a time.Page 1')
+    const force = (): Element => root.querySelector('[data-pane="main"] .force')!
+    const pages = (): string => all('[data-pane="main"] .ui-page-sheet').map(text).join(' ')
+    expect(text(force())).toBe('Version 1 is in force until 31 Mar 2027. Version 4 is not agreed yet.')
+    expect(pages()).toContain('notice period is twelve months')
+    expect(force().querySelector('a')!.getAttribute('href')).toBe('/documents/DOC-0412?tab=versions&find=notice+period&block=4.1')
+    field().focus()
+    await key('ArrowDown')
+    await key('ArrowDown')
+    expect(router.currentRoute.value.query['item']).toBe('DOC-0412/4.1')
+    expect(pages()).toContain('notice period is six months')
+    expect(force().querySelector('a')!.getAttribute('href')).toBe('/documents/DOC-0412?tab=versions&version=1&find=notice+period&block=4.1')
+    await key('ArrowUp')
+    await key('Enter')
+    expect(router.currentRoute.value.query).toMatchObject({ version: '1', find: 'notice period', block: '4.1' })
   })
+  test('a phrase that only the version in force has is found, and the way to the other one is without the quotation marks', async () => {
+    const { read } = openArchive()
+    const [hit] = read('search', { q: '"runs until 31 March 2027"' }).hits
+    expect([hit?.document.id, hit?.passages.map(({ block, version }) => [block, version])]).toEqual(['DOC-0412', [['3.1', 1]]])
+    const { root } = await open('/search?q=%22notice%20period%22&item=DOC-0412%2F4.1')
+    expect(root.querySelector('[data-pane="main"] .force a')!.getAttribute('href')).toContain('find=notice+period&')
+  })
+  test('other words begin at their first passage, not at one that was visited before', async () => {
+    const { router } = await open('/search?q=neither%20side')
+    item('If neither side gives notice').focus()
+    await key('Escape')
+    await type('notice period')
+    await pause()
+    field().focus()
+    await key('ArrowDown')
+    expect(text(document.activeElement)).toStartWith('The notice period is twelve months')
+    await key('Enter')
+    expect(router.currentRoute.value.query['block']).toBe('4.1')
+  })
+  test('where the answer fails, what other words found does not stand for it', async () => {
+    const { engine, root } = await open('/search?q=lease')
+    engine.show('error')
+    await type('pump')
+    await pause()
+    await settle(20)
+    expect(titles()).toEqual([])
+    expect(status()).toBe('')
+    expect(text(root)).toContain('The search did not answer')
+  })
+  test('what was there long enough to be read is among the last searches, a word on the way to it is not', async () => {
+    await open('/search?q=land')
+    await new Promise((resolve) => setTimeout(resolve, readFor + 100))
+    await type('landlord')
+    await pause()
+    await new Promise((resolve) => setTimeout(resolve, readFor + 100))
+    await type('')
+    await pause()
+    expect(last.value[0]).toEqual({ query: 'landlord', where: [] })
+    expect(last.value.map(({ query }) => query)).not.toContain('land')
+  }, 10_000)
   test('back from a document the arrow keys go on at the passage one left', async () => {
     const { router } = await open('/search?q=landlord')
     field().focus()
@@ -111,9 +168,9 @@ describe('words', () => {
   })
   test('a count that says nothing more is left out', async () => {
     const { read } = openArchive()
-    const { documents, passages } = read('search', { q: '"notice period"' })
+    const { documents, passages } = read('search', { q: 'condensers' })
     expect(documents).toBe(passages)
-    await open('/search?q=%22notice%20period%22')
+    await open('/search?q=condensers')
     expect(status()).toBe(`${documents} documents`)
   })
   test('of many passages three stand there, and the others after a press', async () => {

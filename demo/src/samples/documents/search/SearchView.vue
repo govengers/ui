@@ -25,9 +25,9 @@ import { live, type Instead } from '../world'
 import { searchPlace } from './address'
 import { documentAt } from '../document/address'
 import { useStep } from '../parts/step'
-import { placeOf } from './excerpt'
+import { idOf, passageOf, placeOf } from './excerpt'
 import FoundPane from './FoundPane.vue'
-import { remember, type Asked } from './last'
+import { readFor, remember, type Asked } from './last'
 import ResultList from './ResultList.vue'
 import SearchDialog from './SearchDialog.vue'
 import SearchStart from './SearchStart.vue'
@@ -44,7 +44,7 @@ const { typed, words, facets, clauses, range, asked, result, hits, order } = sea
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const narrow = computed(() => panes.value?.room === 'narrow')
 const pane = useStep(narrow, 'list', 'main')
-const firstOf = computed(() => { const [hit] = hits.value; return hit === undefined ? null : hit.passages[0] ? `${hit.document.id}/${hit.passages[0].block}` : hit.document.id })
+const firstOf = computed(() => { const [hit] = hits.value; return hit === undefined ? null : hit.passages[0] ? idOf(hit, hit.passages[0]) : hit.document.id })
 const item = computed(() => {
   const named = textIn(query.value, 'item') ?? null
   return named !== null && hits.value.some(({ document }) => document.id === named.split('/')[0]) ? named : null
@@ -54,14 +54,13 @@ const at = computed(() => {
   const [id, block] = current.value?.split('/') ?? []
   const hit = hits.value.find(({ document }) => document.id === id)
   // On the row with the others the next of them stands beside it already.
-  return hit && { hit, block: (block === moreRow ? hit.passages[firstPassages] : hit.passages.find((passage) => passage.block === block))?.block }
+  return hit && { hit, passage: block === moreRow ? hit.passages[firstPassages] : passageOf(hit, current.value) }
 })
 function open(): void {
   if (at.value === undefined) return
-  const { hit, block } = at.value
+  const { hit, passage } = at.value
   remember(asks.value)
-  const passage = hit.passages.find((each) => each.block === block) ?? hit.passages[0]
-  void router.push(documentAt(hit.document.id, placeOf(passage, words.value)))
+  void router.push(documentAt(hit.document.id, placeOf(passage ?? hit.passages[0], words.value)))
 }
 function show(): void {
   remember(asks.value)
@@ -72,7 +71,8 @@ watch([words, asked], () => { pane.value = 'list' })
 // ---- Nothing found ----
 // While another answer is on its way the last one says nothing about what is asked now.
 const nothing = computed(() => result.value?.documents === 0 && !search.busy.value)
-const failed = computed(() => (asked.value && hits.value.length === 0 ? search.read.error.value : undefined))
+/** What other words found is no answer to these. */
+const failed = computed(() => (asked.value && !(search.answered.value && hits.value.length > 0) ? search.read.error.value : undefined))
 function clear(): void {
   clauses.value = []
   range.value = { ...anyTime }
@@ -158,6 +158,11 @@ if (textIn(query.value, 'item') !== undefined) {
   watch(() => results.value !== null && hits.value.length > 0, () => { if (document.activeElement?.matches('main, body')) results.value?.focus() }, { once: true, flush: 'post' })
 }
 onBeforeUnmount(() => { if (hits.value.length > 0) remember(asks.value) })
+// The answer often stands beside the list already: what was there long enough to be read was a search, also when nothing of it is opened.
+watch([() => search.answered.value && !search.busy.value && hits.value.length > 0, asks], ([there], _, clean) => {
+  const waits = there ? setTimeout(() => remember(asks.value), readFor) : undefined
+  clean(() => clearTimeout(waits))
+}, { immediate: true })
 useShortcuts(() => t('documents.search.keys.group'), () => [{ keys: '/', label: t('documents.search.keys.field'), run: focusField }])
 
 const documents = (n: number): string => t('documents.search.documents', { n: new Intl.NumberFormat(locale.value).format(n) }, n)
@@ -174,21 +179,21 @@ const orders = computed(() => (['best', 'newest'] as const).map((value) => ({ va
   <Page width="fill" data-page="search">
     <div ref="box" class="ask" @keydown="onKey">
       <h1 class="ui-visually-hidden">{{ t('documents.search.title') }}</h1>
-      <FilterBar v-model:search="typed" searchable :search-label="t('documents.search.field')" :total="result?.documents" @clear="clear">
+      <FilterBar v-model:search="typed" searchable :search-label="t('documents.search.field')" :total="result?.documents" :old="search.busy.value" @clear="clear">
         <FacetFilter v-model="clauses" :facets="facets" :facets-read="live.searchFacets" :base-filter="search.base.value" :search="words" sync-query />
         <RangePicker v-model="range" :label="t('documents.search.facet.date')" sync-query />
         <template v-if="asked" #end><Button data-action="saveSearch" @click="save">{{ t('documents.search.save') }}</Button></template>
       </FilterBar>
       <SearchDialog v-model="saving" :search="draft" />
     </div>
-    <p class="ui-visually-hidden" role="status">{{ asked && !search.busy.value ? found : '' }}</p>
+    <p class="ui-visually-hidden" role="status">{{ asked && !search.busy.value && !failed ? found : '' }}</p>
     <Panes v-if="asked && !nothing && !failed" ref="panes" v-model="pane" :list="{ label: t('documents.search.results'), size: 30, min: 20, max: 44 }" :main="{ label: t('documents.search.page'), min: 38, bare: true }" covers="opened" remember="documents.search">
       <template #list>
         <PaneHead :title="found || t('documents.search.results')"><template v-if="(result?.documents ?? 0) > 1" #actions><ValuePicker :model-value="order" :label="t('documents.search.order')" :options="orders" outline @update:model-value="(to) => { order = to as Order }" /></template></PaneHead>
         <ResultList ref="results" v-model="current" :search="search" @show="show" @keydown.capture="onResultKey" />
       </template>
       <template #main>
-        <FoundPane v-if="at" :hit="at.hit" :block="at.block" :query="words" :narrow="narrow" @open="open" @pick="(id) => { current = id }" />
+        <FoundPane v-if="at" :hit="at.hit" :passage="at.passage" :query="words" :narrow="narrow" @open="open" @pick="(id) => { current = id }" />
         <PageViewer v-else-if="search.busy.value" class="pages" :title="t('documents.search.page')" loading :pages="1" />
         <p v-else-if="hits.length > 0" class="none">{{ t('documents.search.nothingOpen') }}</p>
       </template>

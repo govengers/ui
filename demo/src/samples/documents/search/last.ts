@@ -8,9 +8,14 @@ export type Asked = Pick<SavedSearch, 'query' | 'where'>
 export const firstSearches = (): Asked[] => lastSearches.map((query) => ({ query, where: [] }))
 export const last = ref<Asked[]>(firstSearches())
 export const keyOf = ({ query, where }: Asked): string => `${query.toLowerCase()} ${JSON.stringify(where)}`
+/** So long, in milliseconds, an answer stands there before it counts as read. */
+export const readFor = 2500
 export function remember({ query, where }: Asked): void {
   const asked = { query: query.trim(), where }
-  if (asked.query !== '' || where.length > 0) last.value = [asked, ...last.value.filter((other) => keyOf(other) !== keyOf(asked))].slice(0, 5)
+  if (asked.query === '' && where.length === 0) return
+  // Whoever stops in the middle of a word and goes on has made one search and not two.
+  const begun = ({ query: other, where: narrowed }: Asked, index: number): boolean => index === 0 && other !== '' && asked.query.startsWith(other) && JSON.stringify(narrowed) === JSON.stringify(where)
+  last.value = [asked, ...last.value.filter((other, index) => keyOf(other) !== keyOf(asked) && !begun(other, index))].slice(0, 5)
 }
 
 export const opened = ref<Id[]>([...lastOpened])

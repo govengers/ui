@@ -27,6 +27,10 @@ export interface Passage {
   marks: [start: number, end: number][]
   /** How well it fits: a point for each word that is in it, and one when they stand there as they were asked for. */
   fit: number
+  /** It stands in this version and not in the current one. */
+  version?: number
+  /** The version that counts does not say this. */
+  draft?: true
 }
 /** A number, and not a day like 27.12.2026. */
 const isFigure = (cell: string): boolean => /^[\u2212-]?\d[\d.,]*$/.test(cell) && !/^\d+\.\d+\.\d+$/.test(cell)
@@ -54,6 +58,15 @@ export function passagesOf(paper: string, words: readonly string[], title = ''):
   // Whom it is from and what it is stand with every document that is found: the head of the paper says it again, unless it is all there is.
   const best = [['from', 'title'], ['from'], []].map((head) => said.filter(({ block }) => !head.includes(block))).find((some) => some.length > 0) ?? []
   return best.filter(({ named }) => !named).sort((one, other) => other.fit - one.fit || Number(one.heading) - Number(other.heading)).map(({ page, block, text, marks, fit }) => ({ page, block, text, marks, fit }))
+}
+/** While a newer version waits to be agreed the one that counts is searched, too. What only one of them says is told apart, and what counts comes first. */
+export function passagesOfBoth(paper: string, agreed: { number: number; paper: string }, words: readonly string[], title = ''): Passage[] {
+  const [now, before] = [passagesOf(paper, words, title), passagesOf(agreed.paper, words, title)]
+  const saidIn = (all: readonly Passage[], { block, text }: Passage): boolean => all.some((each) => each.block === block && each.text === text)
+  return [
+    ...before.filter((passage) => !saidIn(now, passage)).map((passage): Passage => ({ ...passage, version: agreed.number })),
+    ...now.map((passage): Passage => (saidIn(before, passage) ? passage : { ...passage, draft: true })),
+  ].sort((one, other) => other.fit - one.fit)
 }
 /** Whether a document has all the words, in its title or on its pages. */
 export function hasWords(title: string, paper: string | null, words: readonly string[]): boolean {

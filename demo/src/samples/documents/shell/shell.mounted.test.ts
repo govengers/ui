@@ -1,7 +1,11 @@
 // The frame around every view: which area is marked, what the document is called in the title, and the
 // bell in the language of whoever reads it.
 import { expect, test } from 'bun:test'
+import type { LiveConnection } from '@/api/runtime'
 import { all, button, key, openView, press, text } from '../acting'
+import { openArchive } from '../testing'
+import type { Words } from '../words'
+import { documentGroup, foundIn, recall } from './search'
 
 const marked = (): string => all('.ui-app-shell__nav [aria-current]').map(text).join(', ').replace(/\d+$/, '')
 
@@ -46,6 +50,21 @@ test('the search over everything tells two of the same name apart by where they 
   expect(found).toHaveLength(2)
   expect(new Set(found).size).toBe(2)
   expect(found.join()).toContain('Decide on the desk')
+  // Among those picked last nothing else would tell them apart.
+  expect(found.map((row) => /DOC-\d+/.exec(row)?.[0]).sort()).toEqual(['DOC-1186', 'DOC-1193'])
+})
+
+test('a sentence found in the version that counts opens there, and one that is destroyed since has no preview', async () => {
+  const { read } = openArchive()
+  const { signal } = new AbortController()
+  const connection = { query: (_: unknown, params: { q?: string }) => ('q' in params ? Promise.resolve(read('search', params)) : Promise.reject(new Error('gone'))) } as unknown as LiveConnection
+  const { results } = await documentGroup({ day: String } as unknown as Words, (key, named) => `${key} ${JSON.stringify(named)}`).search(connection, '"notice period"', signal)
+  const lease = results.find(({ id }) => id === 'DOC-0412')!
+  expect(lease).toMatchObject({ detail: 'documents.search.inForce {"n":1}', also: ['Tessmer: The notice period is twelve months to the end of a quarter. Notice must be given in writing.'], place: { version: 1, block: '4.1' } })
+  const pick = { group: 'documents', ...lease }
+  expect(foundIn(pick)?.found.paper).toBe('lease:1')
+  await recall(connection, 'DOC-0412')
+  expect(foundIn(pick)).toBeUndefined()
 })
 
 test('what was picked on the desk and is decided since opens on its own page', async () => {

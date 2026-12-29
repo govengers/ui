@@ -12,11 +12,11 @@ import { standing } from '../library/facts'
 import { hasWords, wordsOf, type Passage } from '../rules/search'
 import { useWords } from '../words'
 import type { SearchHit } from '../world'
-import { excerptOf, type Run } from './excerpt'
+import { excerptOf, idOf, type Run } from './excerpt'
 import { firstPassages as first, moreRow, type Search } from './useSearch'
 
 const props = defineProps<{ search: Search }>()
-/** `DOC-0412/4.1`: a document and a passage in it, or the document alone. */
+/** A passage (`idOf`), or a document alone. */
 const current = defineModel<string | null>({ required: true })
 const emit = defineEmits<{ show: [] }>()
 const { t } = useI18n()
@@ -28,12 +28,18 @@ const unfolded = ref<ReadonlySet<Id>>(new Set())
 watch(props.search.words, () => { unfolded.value = new Set() })
 // The way back from a document leads to its passage, and so does a press on its page, also when that is not one of the first.
 watch([props.search.hits, current], ([hits]) => {
-  const [id, block] = current.value?.split('/') ?? []
-  const at = hits.find(({ document }) => document.id === id)?.passages.findIndex((passage) => passage.block === block) ?? -1
-  if (at >= first) unfolded.value = new Set([...unfolded.value, id!])
+  const hit = hits.find(({ document }) => document.id === current.value?.split('/')[0])
+  if (hit && hit.passages.findIndex((passage) => idOf(hit, passage) === current.value) >= first) unfolded.value = new Set([...unfolded.value, hit.document.id])
 }, { immediate: true })
 
-const rowOf = (hit: SearchHit, passage: Passage): Row => ({ id: `${hit.document.id}/${passage.block}`, title: passage.text, end: hit.document.pages > 1 ? t('documents.search.onPage', { n: passage.page }) : undefined, runs: excerptOf(passage), hit } as Row)
+/** Which page, and which version where the one that counts and the one that waits do not say the same. */
+function whereIs({ document }: SearchHit, { page, version = document.version, draft }: Passage): string | undefined {
+  const at = document.pages > 1 ? t('documents.search.onPage', { n: page }) : undefined
+  if (version === document.version && !draft) return at
+  const name = t('documents.words.version', { n: version })
+  return at === undefined ? name : t('documents.search.inVersion', { version: name, page })
+}
+const rowOf = (hit: SearchHit, passage: Passage): Row => ({ id: idOf(hit, passage), title: passage.text, end: whereIs(hit, passage), runs: excerptOf(passage), hit } as Row)
 const groups = computed((): (ItemGroup & { hit: SearchHit })[] => props.search.hits.value.map((hit) => {
   const { document, passages } = hit
   const all = unfolded.value.has(document.id) || passages.length <= first + 1
@@ -61,14 +67,14 @@ const documents = computed(() => (props.search.result.value?.q !== '' ? undefine
 const hitOf = (group: ItemGroup): SearchHit => (group as ItemGroup & { hit: SearchHit }).hit
 /** Ten papers are called "Storage agreement 2027": with whom tells them apart. */
 const about = ({ document: { from, path } }: SearchHit): string => [from, path].filter(Boolean).join(', ')
-/** Of a contract whose words are not agreed yet that comes first: another version of it counts. */
-const state = ({ document }: SearchHit) => (document.inForce === null ? standing(document, t, true) : { tone: 'warning' as const, text: t('documents.search.notAgreed') })
+/** Of a contract whose words are not agreed yet that comes first: which version counts. */
+const state = ({ document }: SearchHit) => (document.inForce === null ? standing(document, t, true) : { tone: 'warning' as const, text: t('documents.search.inForce', { n: document.inForce }) })
 
 const list = useTemplateRef<{ focus: (id?: string) => void }>('list')
 function open({ id, hit }: Row): void {
   if (!id.endsWith(moreRow)) return emit('show')
   unfolded.value = new Set([...unfolded.value, hit.document.id])
-  current.value = `${hit.document.id}/${hit.passages[first]!.block}`
+  current.value = idOf(hit, hit.passages[first]!)
 }
 defineExpose({ focus: () => list.value?.focus() })
 </script>
@@ -99,8 +105,8 @@ defineExpose({ focus: () => list.value?.focus() })
 /* The line stands between two documents, not between a document and what it says; the head has one while it sticks. */
 .results :deep(.ui-item-list__name) { --ui-table-rule: var(--ui-divider); }
 .results :deep(.ui-item-list__rows) { --_first: 0px; }
-/* Closer than rows elsewhere: what is said belongs to the name over it, and the line is between two documents. */
-.results :deep(.ui-item-list__group) { --ui-row-py: var(--ui-space-2); padding-block-end: var(--ui-space-2); }
+/* Closer than rows elsewhere and without a rule: what is said belongs to the name over it, and the line is between two documents. */
+.results :deep(.ui-item-list__group) { --ui-item-rule: 0px; --ui-row-py: var(--ui-space-2); padding-block-end: var(--ui-space-2); }
 /* A sentence is read to its end also in a narrow list: the excerpt is short already. */
 .results :deep(.ui-item-list__group .ui-item__title) { -webkit-line-clamp: none; line-clamp: none; }
 .results :deep(.ui-item-list__group + .ui-item-list__group) { border-block-start: var(--ui-border-width) solid var(--ui-table-rule); }

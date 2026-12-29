@@ -39,6 +39,8 @@ export interface Search {
   result: ComputedRef<SearchResult | undefined>
   /** The answer to what is asked now is still to come. */
   busy: ComputedRef<boolean>
+  /** What is there answers what is asked now. */
+  answered: ComputedRef<boolean>
   hits: ComputedRef<SearchHit[]>
   /** So many documents are left out. */
   left: ComputedRef<number>
@@ -103,6 +105,10 @@ export function useSearch(): Search {
   // An answer stays, stale, until the next one is here; without a question the answer is empty.
   const read = useLive(live.search, params)
   const status = useLiveStatus()
+  // More of the same is the same question.
+  const question = computed(() => [words.value, filter.value, order.value].join('\n'))
+  const about = ref<string>()
+  watch(read.data, () => { about.value = question.value }, { immediate: true, flush: 'sync' })
   const result = computed(() => (asked.value ? read.data.value : undefined))
   const hits = computed(() => result.value?.hits ?? [])
 
@@ -110,6 +116,7 @@ export function useSearch(): Search {
     typed, words: computed(() => words.value), facets, clauses, range, base, order, asked, narrowed, read, result, hits, now,
     // The first answer is on its way also while the connection is still being made; a line that breaks later leaves what was found.
     busy: computed(() => asked.value && (read.loading.value || (read.stale.value && !read.error.value && status.value === 'open'))),
+    answered: computed(() => result.value !== undefined && about.value === question.value),
     left: computed(() => (result.value ? result.value.documents - hits.value.length : 0)),
     more: () => write({ n: String(limit.value + step) }),
     where: () => [...clauses.value.filter(isSet), ...(isAnyTime(range.value) ? [] : [{ key: 'date', values: [], days: range.value }])] as SearchClause[],
