@@ -25,6 +25,12 @@ test('a house comes before its orders, and two of its orders are told apart in t
   expect(found().slice(0, 3)).toEqual(['Vestrup MotionKolding, DK', 'PO-3307Vestrup Motion, 40 AC-650due 26 Jan', 'PO-3321Vestrup Motion, 40 AC-650due 28 Jan'])
 })
 
+test('of an order that has left the day it left is said, not the one that was promised', async () => {
+  const { root } = await open('/stock')
+  await search(root, 'so-4111')
+  expect(found()[0]).toBe('SO-4111Solvenna Optics, 4 WB-2000, 4 PS-6shipped 5 Jan')
+})
+
 test('what is not shown stands in the list that has it, with the words already in it', async () => {
   const { root, router } = await open('/')
   await search(root, 'bench')

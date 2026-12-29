@@ -43,7 +43,7 @@ export const trucksOf = ({ trucks }: Pick<OrderForecast, 'trucks'>, { dateOf, sp
 export interface ShownLine { item: string; name: string; quantity: number; price: number; sum: number; /** The production orders it comes from; none for goods from stock. */ made: string[]; promised: string | null; /** It has left with the first of two deliveries. */ gone: boolean }
 export interface SalesRow {
   id: string; customer: string; customerName: string; /** Their number for it. */ reference: string | null; contents: string; /** The names of what is in it and its numbers, as somebody types them. */ goods: string; items: string[]; state: SalesState; status: SalesOrder['status']
-  promised: string | null; wanted: string | null; ships: string | null
+  promised: string | null; wanted: string | null; /** Or shipped: the day it left. */ ships: string | null
   /** A draft's: the day all of it could ship if it were confirmed now, and how many days after the wish that is. */
   earliest: string | null; daysAfter: number
   /** When it was shipped or called off. */
@@ -69,11 +69,13 @@ export function showSales({ tables }: Context): (order: SalesOrder) => SalesRow 
     const { state, late, wish, trucks, because, total } = forecast
     const one = oneOf(forecast)
     const closedAt = (order.status === 'shipped' || order.status === 'cancelled') && closed.get(order.id) || null
+    // Once it has left that is the day: the plan knows of what is over only what was promised.
+    const left = order.status === 'shipped' && closedAt !== null ? dayOf(closedAt) : null
     const earliest = order.status === 'draft' && order.lines.length > 0 ? offersFor(tables, order.lines, null).ship : null
     return {
       id: order.id, customer: order.customer, customerName: tables.customers.find((each) => each.id === order.customer)?.name ?? '', reference: order.reference ?? null,
       contents: contentsOf(order.lines), goods: [...order.lines.flatMap(({ item }) => { const { name } = itemOf(item); return [name, name.replaceAll('×', 'x'), name.replaceAll(' × ', 'x')] }), ...typed(order.id), ...typed(order.reference ?? '')].join(', '), items: order.lines.map((line) => line.item), state, status: order.status,
-      promised: date(one.promised), wanted: date(order.wanted), ships: date(one.ships), closedAt, daysLate: order.status === 'shipped' && closedAt !== null ? span(order.promised ?? 0, dayOf(closedAt)) : span(wish, wish + late), earliest: date(earliest), daysAfter: earliest === null || order.wanted === null ? 0 : span(order.wanted, earliest),
+      promised: date(one.promised), wanted: date(order.wanted), ships: date(left ?? one.ships), closedAt, daysLate: left === null ? span(wish, wish + late) : span(order.promised ?? 0, left), earliest: date(earliest), daysAfter: earliest === null || order.wanted === null ? 0 : span(order.wanted, earliest),
       trucks: trucksOf({ trucks }, calendar), because: because.map((item) => ({ item, name: itemOf(item).name })), total, by: nameOf(order.by),
       lines: ordered(order.lines).map((same) => {
         const [{ item, price, promised, gone = false }] = same
