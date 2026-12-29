@@ -73,6 +73,18 @@ describe('profit and loss', () => {
     expect(row(root, '3425')).toBeUndefined()
   })
 
+  // At 608px, half a window or a zoom of 200 %, October stood there and the difference the sentence is about did not.
+  test('where there is room for one figure beside the month, it is the difference', async () => {
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 608 })
+    try {
+      const { root } = await open('/reports')
+      expect(all(root, '.ui-table thead th').map(words).filter(Boolean)).toEqual(['Details', 'Account', 'November', 'Change'])
+    } finally {
+      Object.defineProperty(Element.prototype, 'clientWidth', own)
+    }
+  })
+
   test('half a month is held against nothing', async () => {
     const { root } = await open('/reports?period=2026-12')
     expect(words(root.querySelector('.months'))).toContain('Result in December so far')
