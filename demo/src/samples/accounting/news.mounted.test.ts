@@ -25,13 +25,13 @@ const answered = async (clock: Clock): Promise<void> => {
 beforeEach(() => { toasts.splice(0) })
 
 describe('the bell', () => {
-  test('three things wait, the rest is news, newest first', async () => {
+  test('three things wait, what is due sooner above, the rest is news, newest first', async () => {
     await open()
     await settle(20)
     expect(bell().getAttribute('aria-label')).toContain('3 wait for you')
     await press(bell())
     expect(rows().map((row) => words(row.querySelector('.ui-inbox-row__title')))).toEqual([
-      'Ines Petersen asks about Stamps and archive boxes', 'The bank connection ends on 14.12.2026', 'The VAT return for November is due',
+      'Ines Petersen asks about Stamps and archive boxes', 'The VAT return for November is due', 'The bank connection ends on 14.12.2026',
       'Invoice RE-2026-0190 is overdue', '2 documents came in', '1 document came in',
     ])
   })

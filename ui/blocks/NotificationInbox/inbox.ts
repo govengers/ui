@@ -47,9 +47,10 @@ export interface InboxSection<Item extends NotificationLike = NotificationLike> 
 
 interface Words { locale: string; t: (key: string, values?: Record<string, unknown>) => string; at: Date }
 
-/** Those that wait first, the others by day. The order in a section is the server's: newest first. */
+/** Those that wait first, the others by day. The order in a section is the server's, newest first, but of two that wait the one due sooner stands above. */
 export function sectionsOf<Item extends NotificationLike>(entries: readonly InboxEntry<Item>[], waits: (item: Item) => boolean, words: Words): InboxSection<Item>[] {
   const waiting = entries.filter(({ item }) => waits(item))
+  const soonest = waiting.filter(({ signs }) => signs?.due).sort((a, b) => (a.signs!.due! < b.signs!.due! ? -1 : 1))
   const days = new Map<string, InboxEntry<Item>[]>()
   for (const entry of entries) {
     if (waits(entry.item)) continue
@@ -57,7 +58,7 @@ export function sectionsOf<Item extends NotificationLike>(entries: readonly Inbo
     days.set(day, [...(days.get(day) ?? []), entry])
   }
   return [
-    ...(waiting.length > 0 ? [{ key: 'waits', label: words.t('ui.inboxNeeds'), waits: true, entries: waiting }] : []),
+    ...(waiting.length > 0 ? [{ key: 'waits', label: words.t('ui.inboxNeeds'), waits: true, entries: waiting.map((entry) => (entry.signs?.due ? soonest.shift()! : entry)) }] : []),
     ...[...days].map(([day, list]) => ({ key: day, label: dayName(day, words), waits: false, entries: list })),
   ]
 }

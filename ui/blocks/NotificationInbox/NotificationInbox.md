@@ -53,7 +53,7 @@ Do not load:
 | `target` | `LiveTarget<Query, ListResponse<Item>>` | required | the person's notifications, e.g. `live.notifications`; its default sort must be newest first |
 | `count` | `LiveTarget<NoParameters, { unread, needsYou? }>` | none | the numbers of the server; without it the bell counts the loaded rows and says `20+` where there are more |
 | `needsYou` | `(item) => boolean` | none | whether somebody waits for this person. With it the bell counts those, and news is a dot |
-| `signs` | `(item) => NotificationSigns` | none | `by` (a face), `icon`, `failed`, `due`; without it a row is words only |
+| `signs` | `(item) => NotificationSigns` | none | `by` (a face), `icon`, `failed`, `due` (of two that wait the one due sooner stands above); without it a row is words only |
 | `markRead` | `MutationTarget<{ id }, undefined, Item>` | required | answers the row; give it an `upserts` effect on the target |
 | `markUnread` | `MutationTarget<{ id }, undefined, Item>` | none | takes that back: a row can be marked as unread, and "Mark all as read" be undone |
 | `markAllRead` | `MutationTarget<NoParameters, undefined, unknown>` | required | marks every unread row, also those not loaded |

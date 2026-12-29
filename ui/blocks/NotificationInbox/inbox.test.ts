@@ -22,6 +22,11 @@ describe('sectionsOf', () => {
       ['ui.inboxNeeds', 'c'], ['ui.today', 'a', 'b'], ['Wednesday, October 28', 'd'], ['Tuesday, December 30, 2025', 'e'],
     ])
   })
+  test('of two that wait the one due sooner stands above, and those without a day keep their place', () => {
+    const due: Record<string, string> = { b: '2026-11-08', c: '2026-11-04' }
+    const [waiting] = sectionsOf([row('z'), ...rows, row('y')].map((item) => ({ ...entry(item), signs: { due: due[item.id] } })), () => true, words)
+    expect(waiting!.entries.map(({ item }) => item.id)).toEqual(['z', 'a', 'c', 'b', 'y'])
+  })
   test('nothing waits: no empty heading', () => {
     expect(sectionsOf(rows.map(entry), () => false, words).map(({ key }) => key)).toEqual(['2026-11-02', '2026-11-01'])
   })
