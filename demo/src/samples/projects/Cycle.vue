@@ -31,7 +31,7 @@ import { teams } from './model'
 import { useNewIssue } from './newIssue'
 import { useRoom } from './room'
 import { headlineOf, without } from './rules/cycle'
-import { daysOf } from './rules/issues'
+import { daysOf, effortOf, stuckIn } from './rules/issues'
 import { useSettled } from './settled'
 import { useWords } from './words'
 import { live } from './world'
@@ -49,6 +49,8 @@ const { error, retry } = read
 const page = useSettled(read, () => `${props.number} ${team.value}`)
 const report = computed(() => page.value?.report)
 const shown = computed(() => Number(props.number || report.value?.number || counts.data.value?.cycles.current || 0))
+/** Closing is about all teams, whichever tab is open, and so is what waits for what. */
+const whole = useLive(live.cyclePage, () => ({ number: props.number || undefined, team: undefined }))
 const head = computed(() => (report.value ? headlineOf(report.value, words.today.value) : undefined))
 /** Written on the page of a cycle an issue belongs to it, as long as something can still be put into it. */
 const create = useNewIssue(() => { const { current, next } = counts.data.value?.cycles ?? {}; return [current, next].includes(shown.value) ? { cycle: shown.value } : undefined })
@@ -61,9 +63,12 @@ const selected = computed({
   get: () => (textIn(query.value, 'out') ?? '').split(',').filter(Boolean),
   set: (ids: string[]) => write({ out: ids.length === 0 ? undefined : ids.join(',') }),
 })
-const day = computed({ get: () => textIn(query.value, 'day') ?? null, set: (day: string | null) => write({ day: day ?? undefined }) })
+/** One of its days: an address may name another. */
+const day = computed({ get: () => { const asked = textIn(query.value, 'day'); return report.value?.days.some(({ day }) => day === asked) ? asked! : null }, set: (day: string | null) => write({ day: day ?? undefined }) })
 const ticked = computed(() => (page.value?.open ?? []).filter(({ id }) => selected.value.includes(id)))
-const after = computed(() => report.value && without(report.value, daysOf(ticked.value), words.today.value))
+/** What then waits for something that is not done in this cycle: of all teams, for what one waits for may be another one's. */
+const stuck = computed(() => stuckIn((whole.data.value ?? page.value)?.open ?? [], ticked.value.map(({ id }) => id)))
+const after = computed(() => report.value && without(report.value, daysOf(ticked.value), words.today.value, daysOf(page.value!.open.filter(({ id }) => stuck.value.includes(id)))))
 
 const body = useTemplateRef<HTMLElement>('body')
 /** Course and list side by side: then the page stands, and the list scrolls beside the chart it changes. */
@@ -92,14 +97,18 @@ const title = computed(() => {
 })
 const subtitle = computed(() => {
   if (report.value === undefined || head.value === undefined) return undefined
-  const { number, start, end, state, daysLeft, scope, done } = report.value
+  const { number, start, end, state, daysLeft, scope, done, teams: shares } = report.value
   const dates = words.span(start, end)
   const about = head.value === 'empty' || head.value === 'noneOfTeam' ? dates : t('projects.cycle.about', { number, dates })
   const next = page.value!.beside.after
+  const back = shares.find((share) => share.team === report.value!.team)?.back ?? 0
+  const on = scope - done - back
   const rest = start > words.today.value ? ''
     : state === 'current' ? t('projects.cycle.left', { n: daysLeft }, daysLeft)
-    : scope > done && next !== null ? t('projects.cycle.movedOn', { days: words.days(scope - done), number: next }) : ''
-  return [about, rest].filter(Boolean).join(', ')
+    : [on > 0 && next !== null && t('projects.cycle.movedOn', { days: words.days(on), number: next }), back > 0 && t('projects.cycle.movedBack', { days: words.days(back) })].filter(Boolean).join(', ')
+  // The figures above are those of what somebody has estimated.
+  const { blank } = effortOf(page.value!.open.filter((issue) => !ticked.value.includes(issue)))
+  return [about, rest, blank > 0 && t('projects.unestimated', { n: blank })].filter(Boolean).join(', ')
 })
 const tabs = computed(() => ['all', ...teams].map((value) => ({
   value, label: value === 'all' ? t('projects.cycle.allTeams') : t(`projects.teams.${value}`),
@@ -114,8 +123,6 @@ const actions = computed((): PageAction[] => [
   ...(report.value?.state === 'current' && report.value.start <= words.today.value && head.value !== 'empty'
     ? [{ label: t('projects.cycle.close'), action: 'closeCycle', primary: head.value === 'allDone', run: () => { closing.value = true } }] : []),
 ])
-/** Closing is about all teams, whichever tab is open. */
-const whole = useLive(live.cyclePage, () => ({ number: props.number || undefined, team: undefined }))
 const led = ref<number>()
 function go(number: number): void {
   led.value = number
@@ -164,7 +171,7 @@ useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the ques
         <Below v-if="page && below === 'chart'" v-model:day="day" v-model:team="team" class="changes" :page="page" />
       </div>
       <Outcome v-if="page && head === 'closed'" class="issues" :page="page" :brief="!wide" :of="`${shown} ${team}`" />
-      <OpenIssues v-else v-model:selected="selected" class="issues" :page="page" :after="after" :ticked="ticked" :beside="wide" :of="`${shown} ${team}`" />
+      <OpenIssues v-else v-model:selected="selected" class="issues" :page="page" :after="after" :ticked="ticked" :stuck="stuck" :beside="wide" :of="`${shown} ${team}`" />
       <Below v-if="page && below === 'list'" v-model:day="day" v-model:team="team" class="changes" :page="page" />
       <IssuePane />
     </div>

@@ -24,6 +24,21 @@ export const waitsFor = (issue: Pick<IssueRow, 'blockedBy'>, issues: readonly Is
 /** The open issues that wait for this one. */
 export const holdsUp = (id: string, issues: readonly IssueRow[]): string[] => issues.filter((other) => isOpen(other) && other.blockedBy.includes(id)).map((other) => other.id)
 
+/**
+ * What of a cycle cannot be done in it, at whatever pace: it waits, itself or through others, for something that is not in it, or goes.
+ * `open` are the open issues of the cycle, of all teams.
+ */
+export function stuckIn(open: readonly { id: string; waitsFor: readonly string[] }[], going: readonly string[] = []): string[] {
+  let stays = open.filter(({ id }) => !going.includes(id))
+  for (let before = -1; before !== stays.length;) {
+    before = stays.length
+    const here = new Set(stays.map(({ id }) => id))
+    stays = stays.filter((issue) => issue.waitsFor.every((id) => here.has(id)))
+  }
+  const here = new Set([...stays.map(({ id }) => id), ...going])
+  return open.filter(({ id }) => !here.has(id)).map(({ id }) => id)
+}
+
 /** Does this issue wait for the other one, itself or through others? Then the other must not wait for it. */
 export function waitsThrough(id: string, other: string, issues: readonly IssueRow[]): boolean {
   const seen = new Set<string>()

@@ -84,10 +84,10 @@ export interface IssueRow {
   due: Day | null
   /** The day it joined a cycle that was running already. */
   added: Day | null
-  /** Cycles it was in and left while they ran, so that the days before still count it. */
-  left: { cycle: number; added: Day | null; at: Day }[]
-  /** The cycles it was still open at the end of, and moved on from, with the days it was estimated at then; the last one last. */
-  rolled: { cycle: number; added: Day | null; days: number }[]
+  /** Cycles it was in and left while they ran, so that the days before still count it, with the days it was estimated at then. */
+  left: { cycle: number; added: Day | null; at: Day; days: number }[]
+  /** The cycles it was still open at the end of, with the days it was estimated at then, and where it went: to a cycle, or null for the backlog; the last one last. */
+  rolled: { cycle: number; added: Day | null; days: number; to: number | null }[]
   reviewer: string | null
   /** Markdown; null while nobody wrote any. */
   text: string | null

@@ -66,9 +66,31 @@ describe('the running cycle', () => {
     const stuck = (): string => said(app.root.querySelector('.stuck'))
     expect(stuck()).toBe('')
     await tick(app, 'HW-88')
-    expect(stuck()).toBe('HW-91 and FW-214 wait for what goes, and stay open.')
+    // FW-221 waits for FW-214, which waits for HW-88.
+    expect(stuck()).toBe('FW-221, HW-91 and FW-214 wait for work outside this cycle, and stay open.')
     await tick(app, 'FW-214')
-    expect(stuck()).toBe('FW-221 and HW-91 wait for what goes, and stay open.')
+    expect(stuck()).toBe('FW-221 and HW-91 wait for work outside this cycle, and stay open.')
+  })
+
+  test('no pace gets the rest done when some of it waits for what goes', async () => {
+    const app = await open('/cycles/29?out=HW-90,APP-139,FW-218,FW-219,APP-138,HW-88,FW-211,FW-206,FW-209')
+    expect(headline(app)).toBe('Without 9 issues, 48 of 54 days will be done on Friday')
+    expect(said(app.root.querySelector('.outcome'))).toContain('Then 6 days will be open on Friday.')
+  })
+
+  test('a row says what it waits for and until when it is due; what nobody has estimated is said under the figures', async () => {
+    const app = await open('/cycles/29')
+    expect(said(row(app, 'FW-221'))).toContain('waits for FW-214, due Friday')
+    app.engine.context.update('issues', 'APP-138', { estimate: null })
+    await settle(10)
+    expect(headline(app)).toBe('At this pace 54 of 67 days will be done on Friday')
+    expect(said(app.root.querySelector('main'))).toContain('3 working days left, 1 not estimated')
+    expect(said(row(app, 'APP-138'))).toContain('no estimate')
+  })
+
+  test('an address with a day that is none of the cycle shows what came in', async () => {
+    const app = await open('/cycles/29?day=wrong')
+    expect(said(app.root.querySelector('.changes'))).toContain('6 days more than the 64 at the start')
   })
 
   test('two pulled aside one right after the other both go', async () => {
@@ -126,7 +148,7 @@ test('closing sends the ticked issues on and the rest to the backlog, and undo o
   const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!
   expect(said(dialog.querySelector('h2'))).toBe('Close cycle 29 with 19 issues open?')
   // It fits as a whole, and three people would have too much all the same.
-  expect(said(dialog)).toContain('Fits with 1 day to spare. Too much for Tomasz (10 of 8), Leyla (9 of 4) and Daniel (9 of 8).')
+  expect(said(dialog)).toContain('Fits with 1 day to spare. The last three cycles got 59 days done on average. Too much for Tomasz (10 of 8), Leyla (9 of 4) and Daniel (9 of 8).')
   // The row is the box. What a colleague adds meanwhile goes on like the others.
   await press(dialog.querySelector<HTMLElement>('[data-row="HW-90"] .ui-item__press'))
   app.engine.context.update('issues', 'FW-227', { cycle: 29, status: 'todo' })

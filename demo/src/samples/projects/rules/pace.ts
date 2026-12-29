@@ -1,6 +1,7 @@
 // How long issues take, and what is open for longer than that right now: the figures of Flow.
 import type { Day } from '../days'
 import type { Cycle, Issue, IssueRow, Team } from '../model'
+import { usualOf } from './cycle'
 import { ageOf, isRunning } from './issues'
 
 export interface FlowReport {
@@ -34,14 +35,13 @@ const within = (ages: readonly number[], share: number): number | null => (ages.
 export const usualDays = (issues: readonly IssueRow[], today: Day): number | null =>
   within(issues.filter((issue) => issue.status === 'done' && issue.started !== null).map((issue) => ageOf(issue, today)!).sort((left, right) => left - right), 0.85)
 
-export function reportFlow(issues: readonly Issue[], cycles: readonly Pick<Cycle, 'state' | 'number' | 'start'>[], sums: (cycle: number) => { issues: number; scope: number; done: number }, team: Team | null = null): FlowReport {
+export function reportFlow(issues: readonly Issue[], cycles: readonly Pick<Cycle, 'state' | 'number' | 'start' | 'done'>[], sums: (cycle: number) => { issues: number; scope: number; done: number }, team: Team | null = null): FlowReport {
   const mine = issues.filter((issue) => team === null || issue.team === team)
   const done = mine.filter((issue) => issue.status === 'done' && issue.age !== null)
   const running = mine.filter((issue) => isRunning(issue) && issue.age !== null)
   const ages = done.map((issue) => issue.age!).sort((left, right) => left - right)
   const most = within(ages, 0.85)
   const longest = Math.max(0, ...done.map((issue) => issue.age!), ...running.map((issue) => issue.age!))
-  const closed = cycles.filter((cycle) => cycle.state === 'done').slice(-3)
   const last = Math.max(single, most ?? 0) + 1
   const of = (list: readonly Issue[], days: number): Issue[] => list.filter(({ age }) => age === days || (days === last && age! > last)).sort((left, right) => (right.finished ?? '').localeCompare(left.finished ?? ''))
   return {
@@ -56,6 +56,6 @@ export function reportFlow(issues: readonly Issue[], cycles: readonly Pick<Cycle
       const { issues, scope, done } = sums(number)
       return { number, issues, done, left: scope - done }
     }),
-    average: closed.length === 0 ? null : Math.round(closed.reduce((sum, { number }) => sum + sums(number).done, 0) / closed.length),
+    average: usualOf(cycles),
   }
 }

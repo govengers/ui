@@ -148,12 +148,12 @@ export const de: Same<typeof en> = {
       without: { behind: 'Ohne {issues} sind {when} {done} von {scope} fertig', onPlan: 'Ohne {issues} sind {when} alle {scope} fertig', allDone: 'Ohne {issues} sind alle {scope} fertig', ahead: 'Ohne {issues} sind {done} von {capacity} geplant' },
       ahead: '{done} von {capacity} sind geplant', closed: '{done} von {scope} wurden fertig', sums: '{done} von {scope} wurden fertig', empty: 'Für Zyklus {number} ist noch nichts geplant', noneOfTeam: 'Keine {team}-Aufgabe ist in Zyklus {number}',
     },
-    about: 'Zyklus {number}, {dates}', left: 'noch\u00a0{n}\u00a0Arbeitstage | noch\u00a0{n}\u00a0Arbeitstag | noch\u00a0{n}\u00a0Arbeitstage', movedOn: '{days} gingen in Zyklus {number}',
+    about: 'Zyklus {number}, {dates}', left: 'noch\u00a0{n}\u00a0Arbeitstage | noch\u00a0{n}\u00a0Arbeitstag | noch\u00a0{n}\u00a0Arbeitstage', movedOn: '{days} gingen in Zyklus {number}', movedBack: '{days} zurück ins Backlog',
     gone: 'Zyklus {number} gibt es nicht', goneText: 'Es läuft Zyklus {current}.', running: 'Zyklus {number} öffnen', other: 'Zyklus {number}', allTeams: 'Alle Teams', teams: 'Teams', close: 'Zyklus abschließen',
     sumsTitle: 'Von diesem Zyklus sind nur die Summen bekannt', sumsText: 'Lathwork hat die Aufgaben ab Zyklus 28. Von den Zyklen davor weiß es, was geplant war und was fertig wurde.', toFlow: 'Alle Zyklen vergleichen',
     emptyText: 'Hol Aufgaben aus dem Backlog oder schreib die erste auf.', othersText: 'Die anderen Teams haben {issues} darin.', showAll: 'Alle Teams zeigen',
 
-    chart: 'Arbeitstage in Zyklus {number}', by: 'Tag', when: 'Wann', done: 'Fertig', forecast: 'In diesem Tempo', planned: 'Geplant', then: 'Was bleibt', today: 'Heute', stayOpen: '{days} bleiben\u00a0offen', movedOnGap: '{days} verschoben',
+    chart: 'Arbeitstage in Zyklus {number}', by: 'Tag', when: 'Wann', done: 'Fertig', forecast: 'In diesem Tempo', planned: 'Geplant', then: 'Was bleibt', today: 'Heute', stayOpen: '{days} bleiben\u00a0offen', movedOnGap: '{days} nicht fertig',
     soFar: '{done} von {scope} fertig', pace: 'nach {gone} von {n} Arbeitstagen, gleichmäßig wären es\u00a0{even}', full: 'in {n} Arbeitstagen',
 
     more: '{days} mehr als die {start} am Anfang', less: '{days} weniger als die {start} am Anfang', same: '{days}, wie am Anfang',
@@ -161,13 +161,13 @@ export const de: Same<typeof en> = {
 
     wait: 'Was kann warten?', waitText: '{days} müssen heraus, damit der Rest {when} fertig ist. In Zyklus {number} ist Platz für {room}.', another: 'Weitere {days}', waitFull: '{days} müssen heraus, damit der Rest {when} fertig ist. Zyklus {number} ist schon voll.', waitNone: 'Es muss nichts heraus. In Zyklus {number} ist Platz für {room}.', waitEarly: 'In Zyklus {number} ist Platz für {room}.',
     waits: 'wartet auf {others}', rest: 'Dann bleiben {when} {days} offen.', restDone: 'Dann ist der Rest {when} fertig.', restNone: 'Dann ist in diesem Zyklus nichts mehr übrig.', move: 'In Zyklus {number} verschieben', toBacklogMove: 'Ins Backlog verschieben', otherWays: 'Andere Ziele', later: 'Später',
-    stuck: '{ids} wartet auf etwas davon und bleibt offen. | {ids} warten auf etwas davon und bleiben offen.', crowdedUnread: 'Wer damit zu viel hätte, ließ sich nicht lesen.',
+    stuck: '{ids} wartet auf Arbeit außerhalb dieses Zyklus und bleibt offen. | {ids} warten auf Arbeit außerhalb dieses Zyklus und bleiben offen.', crowdedUnread: 'Wer damit zu viel hätte, ließ sich nicht lesen.',
     crowded: 'In der Woche ab {week} hätte {names} {days} von {free}.', crowdedMore: 'In der Woche ab {week} hätten {names} mehr, als passt.', nothingOpen: 'Es ist nichts mehr offen.',
     plan: 'Was geplant ist', plannedText: 'Was nicht passt, geht zurück ins Backlog.', week: 'Woche ab {day}', outcome: 'Was daraus wurde', moved: 'Verschoben', nowIn: 'jetzt in Zyklus {number}', nowBacklog: 'jetzt im Backlog',
     byTeam: 'Nach Team', openNow: 'Übrig', room: 'Wer noch Platz hat', roomText: '{days} sind in diesem Zyklus frei. | {days} ist in diesem Zyklus frei. | {days} sind in diesem Zyklus frei.', roomNone: 'In diesem Zyklus ist nichts frei.', roomOver: '{days} mehr, als passt.', roomMeter: '{name} in Zyklus {number}', toWorkload: 'Nach Wochen planen',
 
     closeAsk: 'Zyklus {number} abschließen, obwohl {issues} offen sind? | Zyklus {number} abschließen, obwohl {issues} offen ist? | Zyklus {number} abschließen, obwohl {issues} offen sind?', closeAskDone: 'Zyklus {number} abschließen?', closeText: '{done} von {scope} werden als fertig festgehalten. Was angehakt ist, geht in Zyklus {next}, der Rest ins Backlog.', closeTextDone: 'Alle {scope} werden als fertig festgehalten, und Zyklus {next} beginnt.',
-    closeCancel: 'Weiterlaufen lassen', closeTable: 'Offene Aufgaben von Zyklus {number}', spare: 'Passt, {days} bleiben frei. | Passt, {days} bleibt frei. | Passt, {days} bleiben frei.', exact: 'Passt genau.', tooMuch: 'Zu viel für {names}.', of: '{name} ({days}\u00a0von\u00a0{free})',
+    closeCancel: 'Weiterlaufen lassen', closeTable: 'Offene Aufgaben von Zyklus {number}', spare: 'Passt, {days} bleiben frei. | Passt, {days} bleibt frei. | Passt, {days} bleiben frei.', exact: 'Passt genau.', usual: 'Die letzten drei Zyklen schafften im Schnitt {days}.', tooMuch: 'Zu viel für {names}.', of: '{name} ({days}\u00a0von\u00a0{free})',
   },
   flow: {
     title: 'Die Hälfte der Aufgaben ist in {half} fertig, {done} von {of} in {most}', few: 'Bisher sind {issues} fertig', none: 'Es ist noch nichts fertig', noneText: 'Nach {n} fertigen Aufgaben steht hier, wie lange eine dauert und welche offene länger braucht.',

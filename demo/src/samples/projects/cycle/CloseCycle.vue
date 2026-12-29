@@ -39,7 +39,7 @@ const goes = computed({
   set: (ids) => { stays.value = props.page.open.map(({ id }) => id).filter((id) => !ids.includes(id)) },
 })
 const report = computed(() => props.page.report)
-const next = computed(() => props.page.next ?? { number: report.value.number + 1, scope: 0, capacity: report.value.capacity, week: undefined })
+const next = computed(() => props.page.next ?? { number: report.value.number + 1, scope: 0, capacity: report.value.capacity, week: undefined, usual: null })
 const days = computed(() => daysOf(props.page.open.filter(({ id }) => goes.value.includes(id))))
 const spare = computed(() => next.value.capacity - next.value.scope - days.value)
 /** Who has more than fits in the next cycle once these are in it. */
@@ -50,9 +50,12 @@ const crowded = computed(() => {
 })
 const note = computed(() => {
   const fits = spare.value < 0 ? [] : [spare.value === 0 ? t('projects.cycle.exact') : t('projects.cycle.spare', { days: words.days(spare.value) }, spare.value === 1 ? 1 : 2)]
+  const { scope, usual } = next.value
+  // The people have the days, and yet no cycle has got that much done.
+  const more = usual !== null && spare.value >= 0 && scope + days.value > usual ? [t('projects.cycle.usual', { days: words.days(usual) })] : []
   const names = crowded.value.map(({ person, days, free }) => t('projects.cycle.of', { name: firstNameOf(person.id), days: formatNumber(days, locale.value), free: formatNumber(free, locale.value) }))
   const people = load.data.value === undefined && load.error.value ? [t('projects.cycle.crowdedUnread')] : names.length === 0 ? [] : [t('projects.cycle.tooMuch', { names: new Intl.ListFormat(locale.value).format(names) })]
-  return [...fits, ...people].join(' ') || undefined
+  return [...fits, ...more, ...people].join(' ') || undefined
 })
 const title = computed(() => {
   const n = props.page.open.length

@@ -91,7 +91,8 @@ describe('the rules an issue follows', () => {
     const desk = openDesk()
     const old = desk.engine.store.tables.issues.find(({ status, cycle }) => status === 'done' && cycle === 28)!
     await desk.send('updateIssue', old.id, { status: 'doing' })
-    expect(desk.issue(old.id)).toMatchObject({ status: 'doing', cycle: 29, added: '2027-02-10', rolled: [{ cycle: 28, added: old.added }] })
+    expect(desk.issue(old.id)).toMatchObject({ status: 'doing', cycle: 29, added: '2027-02-10', rolled: [{ cycle: 28, added: old.added, days: old.estimate!, to: 29 }] })
+    expect(desk.read('cycle', { number: '28' }).days.every(({ scope }) => scope >= 69)).toBe(true)
     expect(desk.read('cycle', { number: '29' }).scope).toBe(70 + old.estimate!)
   })
   test('what a release asks for is not deleted, alone or among others', async () => {
@@ -268,6 +269,20 @@ describe('cycles and phases', () => {
     await desk.send('updateIssue', 'FW-218', { estimate: 5 })
     expect([desk.read('cycle', { number: '28' }).teams, desk.read('cycle', { number: '28' }).days, rolled()]).toEqual([teams, days, then])
     expect(desk.read('cycle').scope).toBe(74)
+  })
+  test('nor does one for what left a cycle while it ran', async () => {
+    const desk = openDesk()
+    const [{ id }, days] = [desk.issue('HW-90'), desk.issue('HW-90').estimate!]
+    await desk.send('updateIssue', id, { cycle: 30 })
+    await desk.send('updateIssue', id, { estimate: 5 })
+    const { planned, changes } = desk.read('cycle')
+    expect([planned, changes.find(({ issue }) => issue === id)?.days]).toEqual([64, -days])
+  })
+  test('a closed cycle knows how much went on and how much went back', async () => {
+    const desk = openDesk()
+    const open = desk.read('cyclePage').open
+    await desk.send('closeCycle', '29', { backlog: open.filter(({ id }) => id !== 'FW-219').map(({ id }) => id) })
+    expect(desk.read('cycle', { number: '29' }).teams[0]).toMatchObject({ left: 32, back: 30 })
   })
   test('closing plans what goes on into the week in which its person has room', async () => {
     const desk = openDesk()

@@ -19,14 +19,14 @@ import { marks } from '../marks'
 import { useOpening } from '../issue/opening'
 import type { Issue } from '../model'
 import { weeksOf, type CycleReport } from '../rules/cycle'
-import { daysOf } from '../rules/issues'
+import { daysOf, effortOf } from '../rules/issues'
 import { crowdedBy } from '../rules/load'
 import type { CyclePage } from '../server/reads'
 import { useWords } from '../words'
 import { live } from '../world'
 import { useIssueItems, type IssueItem } from './rows'
 
-const props = defineProps<{ page?: CyclePage | undefined; /** The cycle without what is ticked. */ after?: CycleReport | undefined; ticked: readonly Issue[]; /** The title and the chart stay in sight. */ beside: boolean; /** All teams, or one: another list. */ of: string }>()
+const props = defineProps<{ page?: CyclePage | undefined; /** The cycle without what is ticked. */ after?: CycleReport | undefined; ticked: readonly Issue[]; /** What waits for something that goes, itself or through others: it stays open. */ stuck: readonly string[]; /** The title and the chart stay in sight. */ beside: boolean; /** All teams, or one: another list. */ of: string }>()
 const selected = defineModel<string[]>('selected', { required: true })
 const { t, locale } = useI18n()
 const words = useWords()
@@ -46,7 +46,7 @@ const parts = computed(() => (begun.value
   : weeksOf(report.value!).map((week) => ({ id: week, label: t('projects.cycle.week', { day: words.day(week) }), own: (issue: Issue) => issue.week === week }))
 ).map(({ id, label, own }) => ({ id, label, issues: (props.page?.open ?? []).filter(own) })))
 const groups = computed(() => parts.value.map(({ id, label, issues }): ItemGroup<IssueItem> => ({ id, label, items: issues.map((issue) => itemOf(issue)) })))
-const daysIn = (part: string): string => words.days(daysOf(parts.value.find(({ id }) => id === part)?.issues ?? []))
+const daysIn = (part: string): string => words.effort(effortOf(parts.value.find(({ id }) => id === part)?.issues ?? []))
 const title = computed(() => t(begun.value ? 'projects.cycle.wait' : 'projects.cycle.plan'))
 
 /** How much has to go, without what is ticked, and where it could go to. */
@@ -69,12 +69,8 @@ const rest = computed(() => {
   return forecast !== null && forecast < scope ? t('projects.cycle.rest', { days: words.days(scope - forecast), when: words.on(end.value) }) : t('projects.cycle.restDone', { when: words.on(doneBy ?? end.value) })
 })
 const chosen = computed(() => daysOf(props.ticked))
-/** What stays and waits for something that goes: no pace gets it done in this cycle. */
-const stuck = computed(() => {
-  const going = props.ticked.map(({ id }) => id)
-  const ids = !begun.value ? [] : (props.page?.open ?? []).filter((issue) => !going.includes(issue.id) && issue.waitsFor.some((id) => going.includes(id))).map(({ id }) => id)
-  return ids.length === 0 ? '' : t('projects.cycle.stuck', { ids: new Intl.ListFormat(locale.value).format(ids) }, ids.length)
-})
+/** No pace gets these done in this cycle. */
+const held = computed(() => (props.stuck.length === 0 || !begun.value ? '' : t('projects.cycle.stuck', { ids: new Intl.ListFormat(locale.value).format(props.stuck) }, props.stuck.length)))
 /** Issues that move go into the first week of the next cycle: does it fit the people? */
 const crowd = computed(() => {
   if (load.data.value === undefined) return load.error.value && t('projects.cycle.crowdedUnread')
@@ -136,7 +132,7 @@ const pulls = (item: IssueItem): ItemPulls | undefined => {
         <template #bulk>
           <div v-if="rest && next" class="outcome">
             <p aria-live="polite" :class="{ 'ui-visually-hidden': beside }">{{ rest }}</p>
-            <p v-if="stuck" class="stuck" aria-live="polite">{{ stuck }}</p>
+            <p v-if="held" class="stuck" aria-live="polite">{{ held }}</p>
             <Meter :label="t('projects.cycle.other', { number: next.number })" :value="next.scope" :limit="next.capacity" :preview="next.scope + chosen" :unit="words.unit" :note="crowd" />
           </div>
           <SplitButton :items="ways.slice(1)" :menu-label="t('projects.cycle.otherWays')" data-action="bulkUpdateIssues" :loading="moving" @click="usual.run">{{ usual.label }}</SplitButton>

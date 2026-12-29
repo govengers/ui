@@ -58,7 +58,8 @@ function place(context: Context, before: IssueRow, after: IssueRow, patch: Patch
   else if (patch.week !== undefined && patch.cycle === undefined) after.cycle = patch.week === null ? null : cycles.find((cycle) => weeksOf(cycle).includes(patch.week!))?.number ?? null
   // Opened again it is work of now: the cycle it was done in is over, and keeps it as one that moved on.
   if (patch.status !== undefined && patch.cycle === undefined && isOpen(after) && !isOpen(before) && cycles.some((cycle) => cycle.number === before.cycle && cycle.state === 'done')) {
-    Object.assign(after, { cycle: cycles.find((cycle) => cycle.state === 'current')?.number ?? null, rolled: [...before.rolled, { cycle: before.cycle!, added: before.added }] })
+    after.cycle = cycles.find((cycle) => cycle.state === 'current')?.number ?? null
+    after.rolled = [...before.rolled, { cycle: before.cycle!, added: before.added, days: before.estimate ?? 0, to: after.cycle }]
   }
   if (after.cycle === before.cycle) return
   // It was done there, and there it counts.
@@ -70,7 +71,7 @@ function place(context: Context, before: IssueRow, after: IssueRow, patch: Patch
   if (patch.status === undefined && after.cycle === null && planned.includes(before.status)) after.status = 'backlog'
   if (patch.status === undefined && after.cycle !== null && before.status === 'backlog') after.status = 'todo'
   // The days that are over keep what was in the cycle then.
-  if (cycles.some((cycle) => cycle.number === before.cycle && cycle.state === 'current' && now > cycle.start)) after.left = [...before.left, { cycle: before.cycle!, added: before.added, at: now }]
+  if (cycles.some((cycle) => cycle.number === before.cycle && cycle.state === 'current' && now > cycle.start)) after.left = [...before.left, { cycle: before.cycle!, added: before.added, at: now, days: before.estimate ?? 0 }]
   after.added = joins?.state === 'current' && now > joins.start ? now : null
 }
 

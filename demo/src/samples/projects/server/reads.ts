@@ -3,7 +3,7 @@
 import { worldOf } from '../../../fake/world'
 import { addDays, mondayOf, type Day } from '../days'
 import { priorities, teams, type Cycle, type Gate, type Issue, type Phase, type Priority, type Proposal, type Shown, type ShownEntry, type ShownProject, type Tables, type Team } from '../model'
-import { reportCycle, rolledDays, weeksOf, type CycleReport } from '../rules/cycle'
+import { reportCycle, rolledDays, usualOf, weeksOf, type CycleReport } from '../rules/cycle'
 import { effortOf, isOpen, type Effort } from '../rules/issues'
 import { mostRoom, suggest, workload, type Move, type Workload } from '../rules/load'
 import { reportFlow, type FlowReport } from '../rules/pace'
@@ -47,8 +47,8 @@ export interface CyclePage {
   finished: Issue[]
   /** Still open at its end, and moved on from. */
   rolled: Issue[]
-  /** The one after it, for the same team: where to its issues move, and from which week on. */
-  next: { number: number; scope: number; capacity: number; week: Day } | null
+  /** The one after it, for the same team: where to its issues move, and from which week on. `usual`: what all teams get done in one. */
+  next: { number: number; scope: number; capacity: number; week: Day; usual: number | null } | null
   /** The cycles on both sides that can be looked at. */
   beside: { before: number | null; after: number | null }
 }
@@ -159,7 +159,7 @@ export const reads = {
       finished: own.filter((issue) => !isOpen(issue)).sort((left, right) => (right.finished ?? '').localeCompare(left.finished ?? '')),
       // As it was then: another estimate since is about what is left of it now.
       rolled: all.flatMap((issue) => { const days = rolledDays(issue, cycle.number); return days === undefined ? [] : [{ ...issue, estimate: days }] }),
-      next: next === undefined || cycle.state === 'done' ? null : { number: next.number, scope: next.scope, capacity: next.capacity, week: mondayOf(next.start) },
+      next: next === undefined || cycle.state === 'done' ? null : { number: next.number, scope: next.scope, capacity: next.capacity, week: mondayOf(next.start), usual: usualOf(cycles) },
       // Of the cycles before the first issue there is nothing to look at but two sums, which Flow has.
       beside: { before: context.tables.issues.some((issue) => issue.cycle === cycle.number - 1) ? cycle.number - 1 : null, after: after?.number ?? null },
     }

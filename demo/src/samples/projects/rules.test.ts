@@ -5,7 +5,7 @@ import { titled } from './parts/text'
 import { countWorkdays, endAfter, mondayOf, shift, workdaysBetween } from './days'
 import { teams } from './model'
 import { headlineOf, reportCycle, rolledDays, without } from './rules/cycle'
-import { caughtUp, daysOf, inTurn } from './rules/issues'
+import { caughtUp, daysOf, inTurn, stuckIn } from './rules/issues'
 import { crowdedBy, oversIn, roomIn, withChanges } from './rules/load'
 import { makers } from './rules/people'
 import { chainOf, marginOf, planOf, push, slackOf, stateOf, withDates } from './rules/push'
@@ -54,7 +54,7 @@ describe('cycle 29', () => {
     expect(report).toMatchObject({ number: 29, issues: 41, scope: 70, done: 38, planned: 64, capacity: 71, daysLeft: 3 })
     const of = (status: string) => { const found = inCycle(29).filter((each) => each.status === status); return [found.length, daysOf(found)] }
     expect(['todo', 'doing', 'review', 'done'].map(of)).toEqual([[8, 12], [7, 13], [4, 7], [22, 38]])
-    expect(report.teams.map(({ left: _, ...share }) => share)).toEqual([{ team: null, issues: 41, days: 70, done: 38 }, { team: 'FW', issues: 18, days: 31, done: 16 }, { team: 'HW', issues: 12, days: 19, done: 11 }, { team: 'APP', issues: 11, days: 20, done: 11 }])
+    expect(report.teams.map(({ left: _, back: __, ...share }) => share)).toEqual([{ team: null, issues: 41, days: 70, done: 38 }, { team: 'FW', issues: 18, days: 31, done: 16 }, { team: 'HW', issues: 12, days: 19, done: 11 }, { team: 'APP', issues: 11, days: 20, done: 11 }])
   })
   test('grew by 6 days and finished 38, day by day', () => {
     expect(report.days.map(({ scope }) => scope)).toEqual([64, 65, 67, 69, 70, 70, 70, 70, 70, 70])
@@ -82,6 +82,12 @@ describe('cycle 29', () => {
     expect([early.doneBy, early.days.slice(6).map(({ forecast }) => forecast)]).toEqual(['2027-02-11', [38, 43.4, 48, 48]])
     expect(without({ ...report, scope: 54.5 }, 0.1, today)).toMatchObject({ forecast: 53.9, doneBy: null })
   })
+  test('what waits for something that goes is not done at any pace, through others as well', () => {
+    const { open } = read('cyclePage')
+    expect([stuckIn(open), [...stuckIn(open, ['HW-88'])].sort(), stuckIn(open, ['HW-88', 'FW-214'])]).toEqual([[], ['FW-214', 'FW-221', 'HW-91'], ['FW-221', 'HW-91']])
+    const then = without(report, 16, '2027-02-10', 6)
+    expect([then.scope, then.forecast, then.doneBy, then.days.at(-1)!.forecast, headlineOf(then, '2027-02-10')]).toEqual([54, 48, null, 48, 'behind'])
+  })
   test('what is done today counts for the forecast once it is more than the day was to bring', () => {
     const on = (finished: number): number | null => {
       let left = finished
@@ -101,8 +107,14 @@ describe('cycle 29', () => {
   test('its page has what is open, the lowest priority first, and where it could go', () => {
     const page = read('cyclePage')
     expect([page.open.length, page.finished.length, page.open[0]!.priority, page.open.at(-1)!.priority]).toEqual([19, 22, 'low', 'urgent'])
-    expect([page.next, page.beside]).toEqual([{ number: 30, scope: 34, capacity: 67, week: '2027-02-15' }, { before: 28, after: 30 }])
+    expect([page.next, page.beside]).toEqual([{ number: 30, scope: 34, capacity: 67, week: '2027-02-15', usual: 59 }, { before: 28, after: 30 }])
     expect(read('cyclePage', { number: '28' })).toMatchObject({ next: null, beside: { before: null, after: 29 } })
+  })
+  test('says the same once what the others wait for has gone', async () => {
+    const desk = openDesk()
+    await desk.send('bulkUpdateIssues', undefined, { ids: ['HW-90', 'APP-139', 'FW-218', 'FW-219', 'APP-138', 'HW-88', 'FW-211', 'FW-206', 'FW-209'], cycle: 30 })
+    const { scope, forecast, doneBy } = desk.read('cycle')
+    expect([scope, forecast, doneBy]).toEqual([54, 48, null])
   })
   test('is followed by 34 of 67 days in cycle 30, and follows 60 of 69 in cycle 28', () => {
     expect(read('cycle', { number: '30' })).toMatchObject({ issues: 17, scope: 34, capacity: 67, forecast: null })
