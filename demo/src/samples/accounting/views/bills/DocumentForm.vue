@@ -97,9 +97,9 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
 <template>
   <form ref="root" class="fields" v-bind="form">
     <template v-if="bill">
-      <Field v-bind="link.of('supplier')" class="whole" :label="t('accounting.bills.field.supplier')" :hint="was('supplier')" :error="errors['supplier']"><Combobox required v-model="supplier" name="supplier" :options="senders" /></Field>
-      <Field v-bind="link.of('no')" class="half" :label="t('accounting.bills.field.no')" :hint="was('no')" :error="errors['no']"><Input required v-model="no" name="no" /></Field>
-      <Field v-bind="link.of('date')" class="half" :label="t('accounting.bills.field.date')" :hint="was('date')" :error="errors['date']"><DateField region="de" required v-model="day" name="date" /></Field>
+      <Field v-bind="link.of('supplier')" class="whole supplier" :label="t('accounting.bills.field.supplier')" :hint="was('supplier')" :error="errors['supplier']"><Combobox required v-model="supplier" name="supplier" :options="senders" /></Field>
+      <Field v-bind="link.of('no')" class="half no" :label="t('accounting.bills.field.no')" :hint="was('no')" :error="errors['no']"><Input required v-model="no" name="no" /></Field>
+      <Field v-bind="link.of('date')" class="half date" :label="t('accounting.bills.field.date')" :hint="was('date')" :error="errors['date']"><DateField region="de" required v-model="day" name="date" /></Field>
     </template>
     <Field v-bind="link.of('net')" class="net" :label="t('accounting.bills.field.net')" :hint="was('net')" :error="errors['net']"><MoneyInput required v-model="net" name="net" hide-currency /></Field>
     <Field v-bind="link.of('vat')" class="vat" :label="t('accounting.bills.field.vat', { rate })" :hint="was('vat')" :error="errors['vat']"><MoneyInput required v-model="vat" name="vat" hide-currency :rest="byRate" :rest-label="t('accounting.bills.field.rate', { rate })" /></Field>
@@ -110,13 +110,13 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
     <p v-if="wrong" class="note wrong" role="status"><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('accounting.refused.totalWrong', { should: money(should) }) }}</span></p>
     <p v-if="look?.key === 'price'" v-bind="link.of('price')" class="note look"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ say('accounting.bills.look', look) }}</span></p>
     <template v-if="bill">
-      <Field v-bind="link.of('due')" :class="discount ? 'half' : 'whole alone'" :label="t('accounting.bills.field.due')" :hint="was('due')" :warning="look?.key === 'noDue' && !('due' in change) ? say('accounting.bills.look', look) : undefined" :error="errors['due']"><DateField region="de" required v-model="due" name="due" :min="row.date" /></Field>
+      <Field v-bind="link.of('due')" :class="['due', discount ? 'half' : 'whole alone']" :label="t('accounting.bills.field.due')" :hint="was('due')" :warning="look?.key === 'noDue' && !('due' in change) ? say('accounting.bills.look', look) : undefined" :error="errors['due']"><DateField region="de" required v-model="due" name="due" :min="row.date" /></Field>
       <div v-if="discount" v-bind="link.of('discount')" class="half given">
         <span class="name">{{ t('accounting.bills.field.discount', { percent: discount.percent }) }}</span>
         <span class="value"><b>{{ discount.amount }}</b> {{ discount.until }}</span>
       </div>
     </template>
-    <Field class="whole" :label="t('accounting.bills.field.account')" :hint="usual" :error="errors['account']"><Combobox required v-model="no_" name="account" :options="options" /></Field>
+    <Field class="whole account" :label="t('accounting.bills.field.account')" :hint="usual" :error="errors['account']"><Combobox required v-model="no_" name="account" :options="options" /></Field>
 
     <div class="whole becomes">
       <EntryTable :postings="postings" :title="t('accounting.bills.entry')" />
@@ -150,6 +150,17 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
 .look { color: var(--ui-warning-ink); }
 .wrong { color: var(--ui-danger); }
 .becomes { display: grid; gap: var(--ui-space-2); }
+/* Under the paper there is the width for three in a row: what is read, the entry and the button are in one sight. */
+@container desk (min-width: 40rem) {
+  .fields { grid-auto-flow: dense; }
+  .supplier { grid-column: span 5; }
+  .no, .net, .vat { grid-column: span 3; }
+  /* Off the name beside it, or they read as one: "Total Due". */
+  .total { grid-column: span 2; margin-inline-end: var(--ui-space-4); }
+  .date, .due, .given { grid-column: span 4; }
+  .alone :deep(.ui-date-field) { max-inline-size: none; }
+  .fields:has(> .given) > .account { grid-column: span 8; }
+}
 @container desk (max-width: 26rem) { .sum { font-size: var(--ui-text-md); } }
 @container desk (max-width: 24rem) { .half { grid-column: 1 / -1; } }
 </style>

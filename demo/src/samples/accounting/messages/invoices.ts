@@ -60,8 +60,8 @@ const en = {
     craft: 'Letterpress printing', invoice: 'Invoice', cancellation: 'Cancellation', cancels: 'Cancels', number: 'Number', whenIssued: 'when issued', date: 'Date', delivered: 'Delivered', due: 'Due', yourVatId: 'Your VAT ID',
     noCustomer: 'The address of the customer', noLines: 'What you deliver',
     no: 'No.', text: 'Text', qty: 'Quantity', price: 'Price', tax: 'VAT', net: 'Net, EUR', carry: 'To be carried forward', carried: 'Carried forward',
-    netTotal: 'Net', vat: 'VAT {rate} % on {net}', total: 'Total, EUR',
-    abroad: 'Tax-free delivery to a business in another country of the EU.', discount: 'If you pay by {date} you may take off {percent} %: {amount} EUR.', pay: 'Please pay by {date} to the account named below.', takesBack: 'This takes back invoice {number} in full.',
+    netTotal: 'Net', vat: 'VAT {rate}\u00a0% on {net}', total: 'Total, EUR',
+    abroad: 'Tax-free delivery to a business in another country of the EU.', discount: 'If you pay by {date} you may take off {percent}\u00a0%: {amount} EUR.', pay: 'Please pay by {date} to the account named below.', takesBack: 'This takes back invoice {number} in full.',
     iban: 'Business account, IBAN', head: 'Managing director Nele Ohlendiek', ids: 'VAT ID {vat}, tax number {tax}', page: 'Page {n} of {of}',
   },
 }
@@ -127,8 +127,8 @@ const de: typeof en = {
     craft: 'Buchdruck', invoice: 'Rechnung', cancellation: 'Stornorechnung', cancels: 'Storniert', number: 'Nummer', whenIssued: 'bei Ausstellung', date: 'Datum', delivered: 'Geliefert', due: 'Fällig', yourVatId: 'Ihre USt-IdNr.',
     noCustomer: 'Die Anschrift des Kunden', noLines: 'Was du lieferst',
     no: 'Pos.', text: 'Text', qty: 'Menge', price: 'Preis', tax: 'USt', net: 'Netto, EUR', carry: 'Übertrag', carried: 'Übertrag',
-    netTotal: 'Netto', vat: '{rate} % USt auf {net}', total: 'Gesamt, EUR',
-    abroad: 'Steuerfreie innergemeinschaftliche Lieferung.', discount: 'Bei Zahlung bis {date} gewähren wir {percent} % Skonto: {amount} EUR.', pay: 'Bitte zahlen Sie bis {date} auf das unten genannte Konto.', takesBack: 'Hiermit nehmen wir Rechnung {number} in voller Höhe zurück.',
+    netTotal: 'Netto', vat: '{rate}\u00a0% USt auf {net}', total: 'Gesamt, EUR',
+    abroad: 'Steuerfreie innergemeinschaftliche Lieferung.', discount: 'Bei Zahlung bis {date} gewähren wir {percent}\u00a0% Skonto: {amount} EUR.', pay: 'Bitte zahlen Sie bis {date} auf das unten genannte Konto.', takesBack: 'Hiermit nehmen wir Rechnung {number} in voller Höhe zurück.',
     iban: 'Geschäftskonto, IBAN', head: 'Geschäftsführerin Nele Ohlendiek', ids: 'USt-IdNr. {vat}, Steuernummer {tax}', page: 'Seite {n} von {of}',
   },
 }

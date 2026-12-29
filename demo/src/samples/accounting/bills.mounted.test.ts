@@ -51,25 +51,27 @@ describe('to check', () => {
     expect(books.bills['b14']).toMatchObject({ stage: 'approved', net: 46320, vat: 8801, read: { net: 51240, vat: 9736 } })
   })
 
-  test('the price that went up is in sight when its paper comes up; one with nothing to look at begins at its top', async () => {
-    const { scrollTo, getBoundingClientRect } = Element.prototype
-    // Only the paper has a size here, so that its places are found. Counted is how often it is moved: to its top, and from there to a place.
-    let moves = 0
-    const sheet = { left: 0, top: 0, x: 0, y: 0, width: 794, height: 1123, right: 794, bottom: 1123, toJSON: () => null }
-    Element.prototype.getBoundingClientRect = function (this: Element) { return this.matches('.ui-page-sheet') ? sheet : getBoundingClientRect.call(this) }
-    const { getBoundingClientRect: ofWords } = Range.prototype
-    Range.prototype.getBoundingClientRect = () => ({ ...sheet, width: 0, height: 0 })
-    Element.prototype.scrollTo = function (this: Element) { if (this.matches('.ui-pages__box')) moves += 1 } as typeof scrollTo
+  test('as a strip over the fields a paper comes up with its amounts and the day, not with its letterhead', async () => {
+    const box = Element.prototype
+    const { scrollTo, getBoundingClientRect } = box
+    const tall = Object.getOwnPropertyDescriptor(box, 'clientHeight')
+    // A strip of 300 pixels: on the paper the total ends at 420, the day at 500.
+    const ends: Record<string, number> = { total: 420, due: 500 }
+    let top = -1
+    Object.defineProperty(box, 'clientHeight', { configurable: true, get(this: Element) { return this.matches('.ui-pages__box') ? 300 : 0 } })
+    box.getBoundingClientRect = function (this: HTMLElement) { const bottom = ends[this.dataset?.['mark'] ?? '']; return bottom === undefined ? getBoundingClientRect.call(this) : { left: 0, top: 0, x: 0, y: 0, width: 60, height: bottom, right: 60, bottom, toJSON: () => null } }
+    box.scrollTo = function (this: Element, to: ScrollToOptions) { if (this.matches('.ui-pages__box')) top = to.top! } as typeof scrollTo
     try {
       const { root } = await open('/bills')
       const to = async (name: string): Promise<void> => press(all(root, '[data-pane="list"] [data-row]').find((each) => words(each).includes(name))?.querySelector<HTMLElement>('.ui-item__press'))
       await to('Price up')
-      expect(moves).toBe(2)
-      await to('Tankstelle')
-      expect(moves).toBe(3)
+      expect(top).toBe(500 - 300 + 24)
+      // No day is printed on this one: the total is the last thing one looks for.
+      await to('No due date')
+      expect(top).toBe(420 - 300 + 24)
     } finally {
-      Object.assign(Element.prototype, { scrollTo, getBoundingClientRect })
-      Object.assign(Range.prototype, { getBoundingClientRect: ofWords })
+      Object.assign(box, { scrollTo, getBoundingClientRect })
+      Object.defineProperty(box, 'clientHeight', tall!)
     }
   })
 

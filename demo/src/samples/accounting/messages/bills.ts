@@ -16,13 +16,13 @@ const en = {
     dueOn: 'due {day}', debitOn: 'debit {day}', receipt: 'paid',
   },
   look: {
-    short: { copy: 'Second copy of {number}', price: 'Price up by {percent} %', noDue: 'No due date on it' },
+    short: { copy: 'Second copy of {number}', price: 'Price up by {percent}\u00a0%', noDue: 'No due date on it' },
     price: '{now} {unit}. The last bill, {number} of {date}, had {before}. That makes {more} on this one.',
     noDue: 'The paper names no day. {days} days are taken, as on the last bills.',
   },
   field: {
-    supplier: 'Supplier', no: 'Bill number', date: 'Date', due: 'Due', net: 'Net', vat: 'VAT {rate} %', vatShort: 'VAT', total: 'Total', account: 'Account', rate: '{rate} %',
-    was: 'Paper: {was}', discount: 'With {percent} % discount', until: 'until {date}',
+    supplier: 'Supplier', no: 'Bill number', date: 'Date', due: 'Due', net: 'Net', vat: 'VAT {rate}\u00a0%', vatShort: 'VAT', total: 'Total', account: 'Account', rate: '{rate}\u00a0%',
+    was: 'Paper: {was}', discount: 'With {percent}\u00a0% discount', until: 'until {date}',
     accountLast: 'As on the last bill of {date}', accountOther: 'The last bill of {date} went to {account}', accountFirst: 'The usual account of this supplier',
   },
   entry: 'Entry', entryLate: '{month} is filed. The entry carries today\'s date, {date}.',
@@ -78,13 +78,13 @@ const de: typeof en = {
     dueOn: 'fällig {day}', debitOn: 'Einzug {day}', receipt: 'bezahlt',
   },
   look: {
-    short: { copy: 'Zweite Kopie von {number}', price: 'Preis um {percent} % gestiegen', noDue: 'Kein Fälligkeitstag darauf' },
+    short: { copy: 'Zweite Kopie von {number}', price: 'Preis um {percent}\u00a0% gestiegen', noDue: 'Kein Fälligkeitstag darauf' },
     price: '{now} {unit}. Auf dem letzten Beleg, {number} vom {date}, waren es {before}. Das macht hier {more} aus.',
     noDue: 'Auf dem Papier steht kein Tag. Angenommen sind {days} Tage, wie auf den letzten Belegen.',
   },
   field: {
-    supplier: 'Lieferant', no: 'Belegnummer', date: 'Datum', due: 'Fällig', net: 'Netto', vat: 'USt {rate} %', vatShort: 'USt', total: 'Summe', account: 'Konto', rate: '{rate} %',
-    was: 'Papier: {was}', discount: 'Mit {percent} % Skonto', until: 'bis {date}',
+    supplier: 'Lieferant', no: 'Belegnummer', date: 'Datum', due: 'Fällig', net: 'Netto', vat: 'USt {rate}\u00a0%', vatShort: 'USt', total: 'Summe', account: 'Konto', rate: '{rate}\u00a0%',
+    was: 'Papier: {was}', discount: 'Mit {percent}\u00a0% Skonto', until: 'bis {date}',
     accountLast: 'Wie auf dem letzten Beleg vom {date}', accountOther: 'Der letzte Beleg vom {date} ging auf {account}', accountFirst: 'Das übliche Konto dieses Lieferanten',
   },
   entry: 'Buchung', entryLate: '{month} ist übermittelt. Die Buchung trägt das Datum von heute, {date}.',

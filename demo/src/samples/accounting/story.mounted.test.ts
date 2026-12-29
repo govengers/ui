@@ -48,7 +48,7 @@ describe('the minute', () => {
     expect([seen[11]!.stand[2], seen[13]!.stand[2]]).toEqual(['2,620.31', '2,270.33'])
     expect([1, 2, 3, 6, 7, 9, 11, 12, 13, 14, 18].map((step) => seen[step]!.text)).toEqual([
       'The VAT return for November is due on Thursday, and 10 bank lines have no reason yet. Ledger plus open lines is always the bank statement, 17,714.30.',
-      '47.60 less than invoiced is the 2 % discount this customer was promised. The entry is written already: confirm it.',
+      '47.60 less than invoiced is the 2\u00a0% discount this customer was promised. The entry is written already: confirm it.',
       '5 more leave no doubt: a number, a rule or a balance fits. Take them in one press.',
       'The text names no bill, but supplier and amount are those of November\'s electricity. After this one a single line is left.',
       '500.00 from Marten Ahlers, and nobody here knows him. Do not guess, ask.',

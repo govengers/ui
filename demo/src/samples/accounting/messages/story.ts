@@ -2,7 +2,7 @@
 const en = {
   goal: 'Close November: from ten open bank lines to a filed return',
   open: 'The VAT return for November is due on {day}, and {n} bank lines have no reason yet. Ledger plus open lines is always the bank statement, {statement}.',
-  discount: '{less} less than invoiced is the {percent} % discount this customer was promised. The entry is written already: confirm it.',
+  discount: '{less} less than invoiced is the {percent}\u00a0% discount this customer was promised. The entry is written already: confirm it.',
   clear: '{n} more leave no doubt: a number, a rule or a balance fits. Take them in one press.',
   slip: 'Somebody scanned a fuel receipt over the same amount. Confirm, and Bills has one document less to check, too.',
   swapped: 'The bank\'s text says {written}, the invoice is {meant}: two digits swapped. Customer and amount fit, so confirm it.',
@@ -27,7 +27,7 @@ const en = {
 const de: typeof en = {
   goal: 'Den November abschließen: von zehn offenen Umsätzen zur übermittelten Voranmeldung',
   open: 'Die Umsatzsteuer für November ist am {day} fällig, und {n} Bankumsätze sind noch nicht zugeordnet. Buchhaltung plus offene Umsätze ergibt immer den Kontoauszug, {statement}.',
-  discount: '{less} weniger als berechnet: das sind die {percent} % Skonto, die der Kunde ziehen darf. Die Buchung steht schon da, bestätige sie.',
+  discount: '{less} weniger als berechnet: das sind die {percent}\u00a0% Skonto, die der Kunde ziehen darf. Die Buchung steht schon da, bestätige sie.',
   clear: 'Bei {n} weiteren gibt es keinen Zweifel: Nummer, Regel oder Saldo passen. Nimm sie auf einmal.',
   slip: 'Jemand hat einen Tankbeleg über denselben Betrag gescannt. Bestätige, dann ist auch bei den Belegen einer weniger zu prüfen.',
   swapped: 'Im Verwendungszweck steht {written}, die Rechnung ist {meant}: zwei Ziffern vertauscht. Kunde und Betrag passen, also bestätige.',
