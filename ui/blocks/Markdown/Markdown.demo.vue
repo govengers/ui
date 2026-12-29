@@ -57,9 +57,9 @@ function open(id: string, all: MarkdownPicture[]): void {
 // ---- a wide table ----
 const wide = `| Date | Amount (EUR) | Status | From | What was agreed | Owner |
 |---|---|---|---|---|---|
-| 03.12.2026 | 1,284.60 | open | Hafenkontor | The second pallet is stored until the lift is repaired, without a charge | Tom Wessels |
-| 09.12.2026 | 96.00 | paid | Ostwind Logistics | Return of the empty crates | Leila Farhat |
-| 18.12.2026 | 62.25 | overdue | Hafenkontor | Waiting time of the driver, 45 minutes | Tom Wessels |`
+| Dec 3, 2026 | 1,284.60 | open | Hafenkontor | The second pallet is stored until the lift is repaired, without a charge | Tom Wessels |
+| Dec 9, 2026 | 96.00 | paid | Ostwind Logistics | Return of the empty crates | Leila Farhat |
+| Dec 18, 2026 | 62.25 | overdue | Hafenkontor | Waiting time of the driver, 45 minutes | Tom Wessels |`
 
 // ---- code ----
 const steps = `> [!CAUTION]
@@ -188,7 +188,7 @@ const imageUrl = (file: FileItem): string => file.url ?? ''
   <section class="narrow">
     <h2>A sentence among the facts of a record</h2>
     <DescriptionList stacked :items="[{ key: 'condition', label: 'Condition report', value: 'signed', wide: true }]">
-      <template #value-condition><MarkdownView source="Two frames are scratched, the maps are **dry and flat**. *Signed on 14.12.2026.*" /></template>
+      <template #value-condition><MarkdownView source="Two frames are scratched, the maps are **dry and flat**. *Signed on Dec 14, 2026.*" /></template>
     </DescriptionList>
   </section>
 </template>

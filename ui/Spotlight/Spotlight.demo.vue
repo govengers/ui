@@ -14,9 +14,9 @@ import Spotlight from './Spotlight.vue'
 
 // ---- three things on a page ----
 const orders = [
-  { id: '2612-0148', customer: 'Lindqvist Boats', due: '21.12.2026', total: '€1,240.00', late: true },
-  { id: '2612-0151', customer: 'Brückner Treppenbau', due: '02.01.2027', total: '€386.75', late: false },
-  { id: '2612-0153', customer: 'Osterloh & Sohn', due: '08.01.2027', total: '€2,915.50', late: false },
+  { id: '2612-0148', customer: 'Lindqvist Boats', due: 'Dec 21, 2026', total: '€1,240.00', late: true },
+  { id: '2612-0151', customer: 'Brückner Treppenbau', due: 'Jan 2, 2027', total: '€386.75', late: false },
+  { id: '2612-0153', customer: 'Osterloh & Sohn', due: 'Jan 8, 2027', total: '€2,915.50', late: false },
 ]
 const columns: TableColumn[] = [
   { key: 'id', label: 'Order' },
@@ -25,7 +25,7 @@ const columns: TableColumn[] = [
   { key: 'total', label: 'Total', align: 'end' },
 ]
 const stops: { target: DriveTarget; text: string }[] = [
-  { target: { selector: '[data-page="demo.orders"] [data-key="2612-0148"]' }, text: 'This one should have been paid by 21.12.2026. Late orders always stand first.' },
+  { target: { selector: '[data-page="demo.orders"] [data-key="2612-0148"]' }, text: 'This one should have been paid by Dec 21, 2026. Late orders always stand first.' },
   { target: { action: 'remindOrders' }, text: 'Writes to everybody who is late. You read the letter before it goes out.' },
   { target: { field: 'orderSearch' }, text: 'A customer, a number or an amount finds the order again.' },
 ]
@@ -103,7 +103,7 @@ useShortcuts('Orders', [{ keys: 'f', label: 'Find an order', run() { over(); fin
       <p><Button v-if="at === undefined" variant="ghost" @click="again"><template #icon><Icon name="play" /></template>Show me again</Button></p>
     </div>
     <Dialog v-model="letter" title="Remind Lindqvist Boats" size="sm">
-      <p>Order 2612-0148 was due on 21.12.2026. Please send us the €1,240.00 by 04.01.2027, or tell us what is missing.</p>
+      <p>Order 2612-0148 was due on Dec 21, 2026. Please send us the €1,240.00 by Jan 4, 2027, or tell us what is missing.</p>
       <template #actions><Button @click="letter = false">Cancel</Button><Button variant="primary" @click="remind">Send reminder</Button></template>
     </Dialog>
     <Spotlight

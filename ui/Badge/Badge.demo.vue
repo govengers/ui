@@ -28,8 +28,8 @@ const step = ref(1)
 /** The heaps of a desk: a press on one says what lies in it. */
 const heaps = [
   { name: 'To check', count: 3, label: '3 bills', says: 'Weserpapier, Haas Gummi and Brunner Stahl' },
-  { name: 'Late', count: 12, label: '12 bills', variant: 'danger', says: 'The oldest since 04.11.2026: Lindqvist Boats' },
-  { name: 'Archive', count: 1284, label: '1,284 bills', says: 'From 02.01.2019 to today' },
+  { name: 'Late', count: 12, label: '12 bills', variant: 'danger', says: 'The oldest since Nov 4, 2026: Lindqvist Boats' },
+  { name: 'Archive', count: 1284, label: '1,284 bills', says: 'From Jan 2, 2019 to today' },
 ] as const
 const heap = ref<string>('To check')
 
@@ -101,7 +101,7 @@ const tags = ref([...all])
   <section>
     <h2>Words too long for their place end in dots, so the whole stands beside them</h2>
     <div class="narrow"><Badge variant="warning">Waits for the signature of both owners</Badge></div>
-    <p class="quiet">Both owners have to sign. Kirsten Lund signed on 14.12.2026, Per Lindqvist has not.</p>
+    <p class="quiet">Both owners have to sign. Kirsten Lund signed on Dec 14, 2026, Per Lindqvist has not.</p>
   </section>
 </template>
 

@@ -14,9 +14,9 @@ import { forgetTour, tourSeen } from './tour'
 // ---- a workshop's list, and the tour through it ----
 interface Repair { id: string; bike: string; owner: string; ready: string }
 const repairs = ref<Repair[]>([
-  { id: '1182', bike: 'Folding bike, new chain', owner: 'Mehmet Aksoy', ready: '29.12.2026' },
-  { id: '1181', bike: 'Child seat, mounting', owner: 'Ida Sommer', ready: '29.12.2026' },
-  { id: '1179', bike: 'City bike, wheel out of true', owner: 'Piotr Nowak', ready: '02.01.2027' },
+  { id: '1182', bike: 'Folding bike, new chain', owner: 'Mehmet Aksoy', ready: 'Dec 29, 2026' },
+  { id: '1181', bike: 'Child seat, mounting', owner: 'Ida Sommer', ready: 'Dec 29, 2026' },
+  { id: '1179', bike: 'City bike, wheel out of true', owner: 'Piotr Nowak', ready: 'Jan 2, 2027' },
 ])
 const columns: TableColumn[] = [
   { key: 'id', label: 'No.', width: '4.5rem' },
@@ -24,10 +24,10 @@ const columns: TableColumn[] = [
   { key: 'owner', label: 'Owner' },
   { key: 'ready', label: 'Ready', hideOnPhone: true },
 ]
-const days = [{ value: '29.12.2026', label: 'Tuesday, 29.12.2026' }, { value: '04.01.2027', label: 'Monday, 04.01.2027' }, { value: '05.01.2027', label: 'Tuesday, 05.01.2027' }]
+const days = [{ value: 'Dec 29, 2026', label: 'Tuesday, Dec 29, 2026' }, { value: 'Jan 4, 2027', label: 'Monday, Jan 4, 2027' }, { value: 'Jan 5, 2027', label: 'Tuesday, Jan 5, 2027' }]
 
 const taking = ref(false)
-const entry = reactive({ bike: '', owner: '', ready: '29.12.2026' })
+const entry = reactive({ bike: '', owner: '', ready: 'Dec 29, 2026' })
 const nextId = (): string => String(Math.max(...repairs.value.map(({ id }) => Number(id))) + 1)
 /** The one the running tour took in. */
 let taken: string | undefined

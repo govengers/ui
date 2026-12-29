@@ -15,10 +15,10 @@ const teams = [
 
 const columns: TableColumn[] = [{ key: 'project', label: 'Project' }, { key: 'done', label: 'Tasks done', width: '11rem' }, { key: 'due', label: 'Due', kind: 'date', align: 'end' }]
 const projects = [
-  { project: 'Move to the new hall', done: 7, tasks: 12, due: '30.01.2027' },
-  { project: 'Price list for spring', done: 18, tasks: 19, due: '15.01.2027' },
-  { project: 'Second loading ramp', done: 0, tasks: 23, due: '28.05.2027' },
-  { project: 'Stocktaking', done: 31, tasks: 31, due: '31.12.2026' },
+  { project: 'Move to the new hall', done: 7, tasks: 12, due: 'Jan 30, 2027' },
+  { project: 'Price list for spring', done: 18, tasks: 19, due: 'Jan 15, 2027' },
+  { project: 'Second loading ramp', done: 0, tasks: 23, due: 'May 28, 2027' },
+  { project: 'Stocktaking', done: 31, tasks: 31, due: 'Dec 31, 2026' },
 ]
 
 const steps = ['Keys handed out', 'Till connected', 'Opening hours at the door', 'Insurance informed', 'Fire extinguishers checked']

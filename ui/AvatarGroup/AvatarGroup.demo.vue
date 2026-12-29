@@ -17,17 +17,17 @@ const crew: AvatarPerson[] = [
 ]
 
 const jobs = [
-  { day: '06.01.2027', what: 'Roof glazing, hall 2', where: 'Kulturhaus Kranspeicher', crew },
-  { day: '07.01.2027', what: 'Side panes, both boats', where: 'Lindqvist Boats', crew: [crew[3]!, crew[2]!, crew[4]!] },
-  { day: '11.01.2027', what: 'Measuring the showroom', where: 'Bo Li Keramik', crew: [crew[0]!] },
-  { day: '14.01.2027', what: 'Door closer, side entrance', where: 'Sundpapir ApS', crew: [] },
+  { day: 'Jan 6, 2027', what: 'Roof glazing, hall 2', where: 'Kulturhaus Kranspeicher', crew },
+  { day: 'Jan 7, 2027', what: 'Side panes, both boats', where: 'Lindqvist Boats', crew: [crew[3]!, crew[2]!, crew[4]!] },
+  { day: 'Jan 11, 2027', what: 'Measuring the showroom', where: 'Bo Li Keramik', crew: [crew[0]!] },
+  { day: 'Jan 14, 2027', what: 'Door closer, side entrance', where: 'Sundpapir ApS', crew: [] },
 ]
 
 const reading: AvatarPerson[] = [
   { name: 'Mei Lin', src: mei, status: 'online', detail: 'Changes position 4' },
   { name: 'Jonas Kraus', src: jonas, status: 'busy', detail: 'On a call until 11:30' },
   { name: 'Invoice reader', kind: 'agent', icon: 'receipt-text', status: 'online', detail: 'Compares it with the order' },
-  { name: 'Ingrid Solberg', status: 'offline', detail: 'Read it on 22.12.2026' },
+  { name: 'Ingrid Solberg', status: 'offline', detail: 'Read it on Dec 22, 2026' },
 ]
 
 const suppliers: AvatarPerson[] = ['Brightwater Labs', 'Kulturhaus Kranspeicher', 'Sundpapir ApS', 'Müller & Söhne GmbH & Co. KG', 'Lindqvist Boats'].map(name => ({ name, kind: 'company' }))
@@ -95,7 +95,7 @@ const uses = { xs: 'In a line of text', sm: 'In a table, on a card', md: 'At the
 <style scoped>
 .jobs { max-width: 44rem; }
 .jobs ul { display: grid; margin: 0; padding: 0; list-style: none; }
-.jobs li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--ui-space-5); padding-block: var(--ui-space-3); font-size: var(--ui-text-sm); }
+.jobs li { display: grid; grid-template-columns: minmax(5.5rem, auto) 1fr auto; align-items: center; column-gap: var(--ui-space-5); padding-block: var(--ui-space-3); font-size: var(--ui-text-sm); }
 .jobs li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .jobs li:last-child { padding-block-end: 0; }
 .jobs time, .jobs small { color: var(--ui-muted); }

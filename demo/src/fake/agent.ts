@@ -102,7 +102,7 @@ function overdue({ customers, orders }: Pick<Tables, 'customers' | 'orders'>, no
     ],
     sources: [
       { title: 'Orders', place: `Status open, due before today: ${late.length}`, icon: 'package', href: `${demoPath}?status=overdue` },
-      { title: 'Terms of payment', place: 'Section 3, valid since 01.07.2026', quote: 'Invoices are due after 10 days. The first reminder is sent 14 days after the due day and costs nothing.', icon: 'file-text' },
+      { title: 'Terms of payment', place: 'Section 3, valid since Jul 1, 2026', quote: 'Invoices are due after 10 days. The first reminder is sent 14 days after the due day and costs nothing.', icon: 'file-text' },
     ],
   }
 }

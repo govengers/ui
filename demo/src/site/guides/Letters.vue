@@ -13,7 +13,7 @@ const steps = [
   { token: '--ui-text-lg', use: 'a card, a dialog, a sheet', words: 'Delivery address', display: true },
   { token: '--ui-text-md', use: 'the text of a page', words: 'The roastery delivers on Tuesdays and Fridays. What is ordered before 14:00 leaves the same day; for more than 30 kg the driver calls first.' },
   { token: '--ui-text-sm', use: 'table cells, notes, messages', words: 'Hotel Seeblick, Überlingen, 12 × Sierra Nevada 1 kg, €418.80' },
-  { token: '--ui-text-xs', use: 'dates, counts, hints', words: 'Changed by Aleksandra Wiśniewska-Kowalczyk on 14.01.2027 at 09:12' },
+  { token: '--ui-text-xs', use: 'dates, counts, hints', words: 'Changed by Aleksandra Wiśniewska-Kowalczyk on Jan 14, 2027 at 09:12' },
 ] as const
 
 const value = (name: string): string => settled(props.tokens, name)

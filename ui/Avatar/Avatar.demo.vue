@@ -10,7 +10,7 @@ import samuel from '@/faces/samuel-osei.webp'
 const crew = [
   { name: 'Aylin Demir', role: 'Site manager, since 07:10 in Kiel', src: aylin, status: 'online' },
   { name: 'Jonas Kraus', role: 'Glazier, on a call until 11:30', src: jonas, status: 'busy' },
-  { name: 'Ingrid Solberg', role: 'Purchasing, back on 04.01.2027', src: undefined, status: 'offline' },
+  { name: 'Ingrid Solberg', role: 'Purchasing, back on Jan 4, 2027', src: undefined, status: 'offline' },
   { name: 'Mei Lin', role: 'Workshop, since 06:55 in Rendsburg', src: mei, status: 'online' },
   { name: 'Nora Berg', role: 'Driver, on the road to Eckernförde', src: undefined, status: 'busy' },
 ] as const
@@ -24,7 +24,7 @@ const names = [
 const offer = [
   { name: 'Mei Lin', src: mei, kind: 'person', icon: undefined, what: 'Changed position 4 at 09:12' },
   { name: 'Invoice reader', src: undefined, kind: 'agent', icon: 'receipt-text', what: 'Compared it with the order at 09:14' },
-  { name: 'Brightwater Labs', src: undefined, kind: 'company', icon: undefined, what: 'Sent its price on 21.12.2026' },
+  { name: 'Brightwater Labs', src: undefined, kind: 'company', icon: undefined, what: 'Sent its price on Dec 21, 2026' },
 ] as const
 
 const unknown = [

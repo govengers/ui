@@ -19,7 +19,7 @@ const answer = (ms = 900) => new Promise((resolve) => setTimeout(resolve, ms))
 const lines = [['3,000 sheets Munken Pure, 120 g', '1,486.80'], ['4,000 envelopes C5', '331.01'], ['Freight', '43.00'], ['VAT 19%', '353.55']]
 const total = useId()
 const watching = ref(false)
-const open = 'Delivered on 18.12.2026, due on 08.01.2027.'
+const open = 'Delivered on Dec 18, 2026, due on Jan 8, 2027.'
 const state = ref(open)
 const decided = ref(false)
 /** The Buttons of the other state come: the focus goes to the first of them. */
@@ -32,7 +32,7 @@ async function settle(what: boolean, says: string) {
 }
 const { submit: approve, busy: deciding } = useSubmit(async () => {
   await answer()
-  await settle(true, 'Approved. It is paid on 07.01.2027.')
+  await settle(true, 'Approved. It is paid on Jan 7, 2027.')
 })
 
 const invoice = ref('Invoice 2026-0199 to Bo Li Keramik, €386.75')
@@ -179,7 +179,7 @@ const delivery = ref('')
   <section>
     <h2>Not now, and why</h2>
     <div class="row">
-      <Button variant="primary" disabled reason="November is filed. Use a date from 01.12.2026." data-action="issueInvoice">Issue invoice</Button>
+      <Button variant="primary" disabled reason="November is filed. Use a date from Dec 1, 2026." data-action="issueInvoice">Issue invoice</Button>
       <Button disabled reason="Only the person who wrote it can take it back."><template #icon><Icon name="undo-2" /></template>Take back</Button>
     </div>
   </section>
@@ -203,7 +203,7 @@ const delivery = ref('')
     <h2>The full width of a narrow place, with a long name</h2>
     <div class="narrow">
       <Button block variant="primary" data-action="confirmDelivery" @click="delivery = 'Received at 09:14, 48 parts.'">Confirm delivery</Button>
-      <Button block data-action="reportDamage" @click="delivery = 'Reported. The replacement comes on 04.01.2027.'">Report damaged goods and ask for a replacement delivery</Button>
+      <Button block data-action="reportDamage" @click="delivery = 'Reported. The replacement comes on Jan 4, 2027.'">Report damaged goods and ask for a replacement delivery</Button>
       <p class="muted" role="status">{{ delivery }}</p>
     </div>
   </section>

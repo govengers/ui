@@ -7,13 +7,13 @@ import Textarea from './Textarea.vue'
 const reason = ref('Two of the six panels arrived with a chipped edge. The driver noted it on the delivery note, photos are in the order.')
 const reported = ref(false)
 watch(reason, () => (reported.value = false))
-const report = ref(`Visited the site on 14.12.2026 with Mr Lindqvist.
+const report = ref(`Visited the site on Dec 14, 2026 with Mr Lindqvist.
 
 Ground floor: all windows are in, the seal of the one beside the stairs is missing.
 First floor: frames are set, glass comes on Thursday.
 Roof: not started, waits for dry weather.
 
-Next visit on 21.12.2026 at 08:00.`)
+Next visit on Dec 21, 2026 at 08:00.`)
 const slip = ref('Thank you for your order. Please keep the box for a possible return and write to us within 14 days if something is missing.')
 const answer = ref('')
 const answers = ref<string[]>([])

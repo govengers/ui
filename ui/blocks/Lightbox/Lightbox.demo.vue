@@ -11,12 +11,12 @@ import OfferPage from '@/papers/OfferPage.vue'
 
 // What belongs to a job: photographs of the visit, the offer, a drawing.
 const facts: Record<string, { by: string; when: string; note: string }> = {
-  offer: { by: 'Per Akselsen', when: '16.11.2026 17:20', note: '6,355.79 EUR for six box windows. Valid until 15.01.2027.' },
-  section: { by: 'Per Akselsen', when: '20.11.2026 11:05', note: 'The rebate is 2 mm wider than on the old sash.' },
-  before: { by: 'Per Akselsen', when: '03.11.2026 08:40', note: 'Street side, before we began. The lower rails are gone on all six.' },
-  sill: { by: 'Per Akselsen', when: '03.11.2026 08:52', note: 'Rot under the paint, two fingers deep. The frame behind it is sound.' },
-  bench: { by: 'Ida Holm', when: '09.03.2027 14:05', note: 'New rail in larch, scarfed in one to eight.' },
-  after: { by: 'Ida Holm', when: '26.03.2027 16:30', note: 'Back in, third coat on.' },
+  offer: { by: 'Per Akselsen', when: 'Nov 16, 2026, 17:20', note: '6,355.79 EUR for six box windows. Valid until Jan 15, 2027.' },
+  section: { by: 'Per Akselsen', when: 'Nov 20, 2026, 11:05', note: 'The rebate is 2 mm wider than on the old sash.' },
+  before: { by: 'Per Akselsen', when: 'Nov 3, 2026, 08:40', note: 'Street side, before we began. The lower rails are gone on all six.' },
+  sill: { by: 'Per Akselsen', when: 'Nov 3, 2026, 08:52', note: 'Rot under the paint, two fingers deep. The frame behind it is sound.' },
+  bench: { by: 'Ida Holm', when: 'Mar 9, 2027, 14:05', note: 'New rail in larch, scarfed in one to eight.' },
+  after: { by: 'Ida Holm', when: 'Mar 26, 2027, 16:30', note: 'Back in, third coat on.' },
 }
 const items: LightboxItem[] = [
   { id: 'before', ...beforePhoto },

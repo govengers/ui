@@ -8,8 +8,8 @@ import type { CitationSource } from './citations'
 
 // The handbook of a bakery, asked by a new driver.
 const sources: CitationSource[] = [
-  { title: 'Incident of van 3', place: '11.01.2027, reported by Tomasz Wrona', quote: 'Display went from 5 to 11 °C at 06:52 near the ring road. Doors were shut. Back at 6 °C at 07:06.', icon: 'triangle-exclamation-point' },
-  { title: 'Handbook for drivers', place: 'Chapter 4.2, cold chain, valid since 01.10.2026', quote: 'Filled goods are carried at 7 °C or below. If the display shows more than 7 °C for longer than 20 minutes, the driver calls dispatch and does not deliver filled goods until dispatch agrees. After an incident the display is written down at every stop with filled goods.', icon: 'book' },
+  { title: 'Incident of van 3', place: 'Jan 11, 2027, reported by Tomasz Wrona', quote: 'Display went from 5 to 11 °C at 06:52 near the ring road. Doors were shut. Back at 6 °C at 07:06.', icon: 'triangle-exclamation-point' },
+  { title: 'Handbook for drivers', place: 'Chapter 4.2, cold chain, valid since Oct 1, 2026', quote: 'Filled goods are carried at 7 °C or below. If the display shows more than 7 °C for longer than 20 minutes, the driver calls dispatch and does not deliver filled goods until dispatch agrees. After an incident the display is written down at every stop with filled goods.', icon: 'book' },
   { title: 'Delivery note 88417', place: 'City Hospital, 40 filled rolls', icon: 'file-text' },
 ]
 const answer = `You may deliver again. The cooling was above 7 °C for no more than **14 minutes** [1], and the limit is 20 minutes [2].
@@ -39,7 +39,7 @@ onBeforeUnmount(() => clearInterval(timer))
 
 // Open leads to the document, at the passage.
 const documents: Record<string, string[]> = {
-  'Incident of van 3': ['Van 3, second round, 11.01.2027.', sources[0]!.quote!, 'Load: 40 filled rolls for City Hospital, 110 loaves. The door seal is checked on Thursday.'],
+  'Incident of van 3': ['Van 3, second round, Jan 11, 2027.', sources[0]!.quote!, 'Load: 40 filled rolls for City Hospital, 110 loaves. The door seal is checked on Thursday.'],
   'Handbook for drivers': ['4.1 Before you leave: the display of the cooling is read and written down.', `4.2 ${sources[1]!.quote!}`, '4.3 On the way: doors stay shut between two stops, also in winter.'],
   'Delivery note 88417': ['City Hospital, kitchen, by 07:30.', '40 filled rolls, 6 trays. Keep at 7 °C or below.', 'Received by: ____'],
 }
@@ -57,7 +57,7 @@ async function open(source: CitationSource) {
   paper.value?.focus({ preventScroll: true })
   paper.value?.scrollIntoView({ block: 'nearest' })
 }
-const law: CitationSource = { title: 'Terms of delivery', place: 'Section 6, as of 01.01.2027', quote: 'Complaints about fresh goods are made on the day of delivery, by 12:00.', icon: 'file-text', href: '#terms' }
+const law: CitationSource = { title: 'Terms of delivery', place: 'Section 6, as of Jan 1, 2027', quote: 'Complaints about fresh goods are made on the day of delivery, by 12:00.', icon: 'file-text', href: '#terms' }
 const gone: CitationSource = { title: 'Price list autumn 2025', icon: 'file-text', quote: 'Wheat roll, from 200 pieces: 0.31 EUR', gone: true }
 </script>
 

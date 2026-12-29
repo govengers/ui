@@ -14,7 +14,7 @@ const groups = [
   { title: 'To read', pairs: [
     { words: 'Orders waiting for payment', fg: '--ui-ink', bg: '--ui-bg' },
     { words: 'Twelve customers, three of them new', fg: '--ui-ink-2', bg: '--ui-surface' },
-    { words: 'Changed on 14.01.2027 at 09:12', fg: '--ui-muted', bg: '--ui-surface' },
+    { words: 'Changed on Jan 14, 2027 at 09:12', fg: '--ui-muted', bg: '--ui-surface' },
     { words: 'Show all customers', fg: '--ui-link', bg: '--ui-bg' },
   ] },
   { title: 'To press and to choose', pairs: [

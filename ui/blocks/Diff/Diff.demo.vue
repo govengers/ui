@@ -21,14 +21,14 @@ const clause = (id: string, title: string, ...texts: string[]): DiffBlock[] => [
 const signed: DiffBlock[] = [
   ...clause('premises', '1 Premises', 'The landlord lets the warehouse at Hafenstraße 41 with 2,310 m² of floor space, the loading yard and eighteen parking spaces.'),
   ...clause('rent', '2 Rent', 'The monthly rent is 18,362.50 EUR plus VAT. It is due on the third working day of the month.'),
-  ...clause('term', '3 Term', 'The lease begins on 01.04.2025 and ends on 31.03.2030.', 'Either party may end the lease early with twelve months’ notice to the end of a quarter.'),
+  ...clause('term', '3 Term', 'The lease begins on Apr 1, 2025 and ends on Mar 31, 2030.', 'Either party may end the lease early with twelve months’ notice to the end of a quarter.'),
   ...clause('upkeep', '4 Upkeep', 'The landlord keeps the roof, the outer walls and the gates in good repair. The tenant bears repairs inside up to 2,500.00 EUR a year.'),
   ...clause('option', '5 Option to extend', 'The tenant may extend the lease once by three years on the same terms.'),
 ]
 const proposed: DiffBlock[] = [
   ...clause('premises', '1 Premises', 'The landlord lets the warehouse at Hafenstraße 41 with 2,310 m² of floor space, the loading yard and eighteen parking spaces.'),
   ...clause('rent', '2 Rent', 'The monthly rent is 19,097.00 EUR plus VAT. It is due on the third working day of the month.').map((block) => (block.heading ? block : { ...block, note: '+734.50 EUR a month' })),
-  ...clause('term', '3 Term', 'The lease begins on 01.04.2025 and ends on 31.03.2032.', 'Either party may end the lease early with six months’ notice to the end of a quarter.').map((block) => (block.heading ? block : { ...block, note: '2 years longer, 6 months less notice' })),
+  ...clause('term', '3 Term', 'The lease begins on Apr 1, 2025 and ends on Mar 31, 2032.', 'Either party may end the lease early with six months’ notice to the end of a quarter.').map((block) => (block.heading ? block : { ...block, note: '2 years longer, 6 months less notice' })),
   ...clause('upkeep', '4 Upkeep', 'The landlord keeps the roof, the outer walls and the gates in good repair. The tenant bears repairs inside up to 2,500.00 EUR a year.'),
   ...clause('roof', '5 Solar panels', 'The landlord may put solar panels on the roof. Work on it is announced four weeks ahead and keeps the loading yard free.'),
 ]
@@ -123,7 +123,7 @@ function leave(): void {
 const invoice: DiffField[] = [
   { key: 'total', label: 'Total', before: '18,427.63 EUR', after: '19,162.91 EUR', change: '+735.28 (4.0 %, limit 2 %)', tone: 'danger' },
   { key: 'quantity', label: 'Pallets', before: '24', after: '22', change: '2 fewer', tone: 'warning' },
-  { key: 'due', label: 'Due', before: '14.12.2026', after: '30.11.2026', change: '14 days earlier', tone: 'warning' },
+  { key: 'due', label: 'Due', before: 'Dec 14, 2026', after: 'Nov 30, 2026', change: '14 days earlier', tone: 'warning' },
   { key: 'reference', label: 'Your reference', before: null, after: 'PO 2026-1187', change: 'now given' },
   { key: 'discount', label: 'Early payment', before: '2 % within 10 days', after: null, change: 'no discount', tone: 'warning' },
   { key: 'note', label: 'Delivery note', before: 'Unload at gate 4, the ramp at gate 3 is closed until the end of November.', after: 'Unload at gate 6, the ramp at gate 3 is closed until the middle of December.', change: 'gate 6, ramp closed two weeks longer' },
@@ -152,7 +152,7 @@ const terms: Record<number, DiffBlock[]> = {
   2: [...clause('booking', 'Booking', 'A place is booked once the fee is paid.'), ...clause('cancel', 'Cancelling', 'Up to fourteen days before the course the fee is paid back in full.'), ...clause('tools', 'Tools', 'Tools and clay are part of the fee. Glazes are paid by weight.')],
   3: [...clause('booking', 'Booking', 'A place is booked once half of the fee is paid. The rest is due on the first day.'), ...clause('cancel', 'Cancelling', 'Up to fourteen days before the course the fee is paid back in full.', 'Somebody else may take the place at any time.'), ...clause('tools', 'Tools', 'Tools, clay and glazes are part of the fee.')],
 }
-const versions = [{ value: 1, label: 'Version 1, 03.02.2025' }, { value: 2, label: 'Version 2, 19.08.2025' }, { value: 3, label: 'Version 3, 11.12.2026' }]
+const versions = [{ value: 1, label: 'Version 1, Feb 3, 2025' }, { value: 2, label: 'Version 2, Aug 19, 2025' }, { value: 3, label: 'Version 3, Dec 11, 2026' }]
 const sides = reactive({ from: 2, to: 3 })
 const others = (than: number): typeof versions => versions.filter(({ value }) => value !== than)
 
@@ -164,7 +164,7 @@ const both = ref(false)
 <template>
   <section>
     <h2>Read what changed in a contract and decide</h2>
-    <Diff ref="lease" v-model:seen="seen" title="Warehouse lease" :before="signed" :after="proposed" before-label="Version 3, signed 18.02.2025" after-label="Version 4, proposed 09.12.2026">
+    <Diff ref="lease" v-model:seen="seen" title="Warehouse lease" :before="signed" :after="proposed" before-label="Version 3, signed Feb 18, 2025" after-label="Version 4, proposed Dec 9, 2026">
       <template #actions>
         <template v-if="decision === 'open'"><Button size="sm" @click="sendBack">Send back</Button><Button size="sm" :variant="skipped.length === 0 ? 'primary' : 'secondary'" @click="asking = 'accept'">Accept version 4</Button></template>
         <template v-else><Badge :variant="decision === 'accepted' ? 'success' : 'warning'">{{ decision === 'accepted' ? 'Accepted' : 'Sent back' }}</Badge><Button size="sm" variant="ghost" @click="decision = 'open'">Undo</Button></template>
@@ -211,7 +211,7 @@ const both = ref(false)
   </section>
   <section>
     <h2>In a narrow place, from plain text</h2>
-    <div class="narrow"><Diff title="Returns" :before="returnsBefore" :after="returnsNow" before-label="Now" after-label="From 01.01.2027" /></div>
+    <div class="narrow"><Diff title="Returns" :before="returnsBefore" :after="returnsNow" before-label="Now" after-label="From Jan 1, 2027" /></div>
   </section>
   <section>
     <h2>Nothing to compare yet</h2>
@@ -224,8 +224,8 @@ const both = ref(false)
     </Diff>
     <Dialog v-model="both" size="xl" title="Front window, 14 Kings Road">
       <div class="both">
-        <figure><img :src="before" width="1200" height="800" alt="White sash window, the paint flaking, one pane cracked"><figcaption>03.03.2026</figcaption></figure>
-        <figure><img :src="after" width="1200" height="800" alt="The same opening with a new dark green sash window"><figcaption>21.05.2026</figcaption></figure>
+        <figure><img :src="before" width="1200" height="800" alt="White sash window, the paint flaking, one pane cracked"><figcaption>Mar 3, 2026</figcaption></figure>
+        <figure><img :src="after" width="1200" height="800" alt="The same opening with a new dark green sash window"><figcaption>May 21, 2026</figcaption></figure>
       </div>
     </Dialog>
   </section>
