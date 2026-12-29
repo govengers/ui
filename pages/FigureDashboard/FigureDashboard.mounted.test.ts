@@ -167,6 +167,15 @@ const cells = (row: Element) => [...row.querySelectorAll('td, th')].map(cell => 
 test('as an account: a line for each month, held against the year before, and the figure is their sum', async () => {
   const view = mount(Account)
   sellToday(view)
+  // One month brings a little less than the year before: orders of it are cancelled until it does.
+  const { store } = view.engine
+  const { from, to, revenue, before } = (await getRevenueYear(clientOf(view))).months[1]!
+  let left = revenue
+  for (const order of store.tables.orders.filter(({ createdAt, status }) => createdAt.slice(0, 10) >= from && createdAt.slice(0, 10) <= to && (status === 'paid' || status === 'shipped'))) {
+    if (left < before!) break
+    store.update('orders', order.id, { status: 'cancelled' })
+    left -= order.total
+  }
   await settle(8)
   const year = await getRevenueYear(clientOf(view))
   const change = (now: number, then: number) => formatCurrency((Math.round(now * 100) - Math.round(then * 100)) / 100, 'en', 'EUR', { signDisplay: 'exceptZero' })
@@ -178,10 +187,12 @@ test('as an account: a line for each month, held against the year before, and th
   const foot = view.root.querySelector('.account tfoot tr, .account .ui-table__foot tr')!
   expect(cells(foot).slice(1)).toEqual([String(year.orders), euro(year.before!), change(year.total, year.before!), euro(year.total)])
   expect(decodeURIComponent(hrefs(rows[0]!)[0]!)).toBe(`/orders?status=paid,shipped&t=${year.months[0]!.from}..${year.months[0]!.to}`)
-  expect([...view.root.querySelectorAll('.account [data-less]')].every(cell => text(cell)!.startsWith('-'))).toBe(true)
+  const less = [...year.months.map(month => change(month.revenue, month.before!)), change(year.total, year.before!)].filter(said => said.startsWith('-'))
+  expect(less.length).toBeGreaterThan(0)
+  expect([...view.root.querySelectorAll('.account [data-less]')].map(cell => text(cell))).toEqual(less)
   // The month that runs is no line of it.
   expect(text(view.root.querySelector('.now'))).toContain(euro(year.running.revenue))
-  expect(text(view.root.querySelector('.says'))).toContain('% more than in the twelve months before.')
+  expect(text(view.root.querySelector('.says'))).toContain('in the twelve months before.')
 })
 
 test('as an account: without a year before it has no column for one', async () => {
