@@ -327,12 +327,34 @@ describe('card and code', () => {
     expect(problems).toEqual([])
   })
 
+  test('a component beside it that others use as well is named, and one with a heading of its own has each prop, event and slot there, and none that is gone', () => {
+    const named = new Set(described.map(({ component }) => component))
+    const taken = new Set(['ui', 'pages', 'demo/src', 'templates'].flatMap(folder => [...new Glob('**/*.{vue,ts}').scanSync(join(root, folder))].map(file => posix.join(folder, file)).flatMap(file =>
+      importsOf(read(file)).flatMap(from => (from.startsWith('.') ? posix.join(dirname(file), from) : /^@\/(ui|pages)\//.test(from) ? from.slice(2) : [])).filter(path => dirname(path) !== dirname(file)))))
+    const beside = contracts.flatMap(card => card.files.filter(file => file.endsWith('.vue') && taken.has(file) && !named.has(file)).map(component => ({ card, component, name: posix.basename(component, '.vue') })))
+    expect(beside.map(({ name }) => name)).toEqual(expect.arrayContaining(['ContextMenu', 'PaneHead']))
+    expect(beside.flatMap(({ card, component, name: owner }) => {
+      const said = new RegExp(`\\n### \`?${owner}\`?[^\\n]*\\n([\\s\\S]*?)(?=\\n###? |$)`).exec(read(card.path))?.[1]
+      // A part of another piece has its line in the table of files; what a page uses, a heading or a sentence.
+      if (said === undefined) return read(card.path).includes(owner) ? [] : [`${card.path}: ${owner} is used outside and the card does not name it`]
+      const code = declared({ component })
+      const names = new Set([...said.matchAll(/`([^`]+)`/g)].flatMap(([, name]) => name!.match(/[\w:-]+/g) ?? []))
+      const rows = [...said.matchAll(/^\| (`[^|]+) \|/gm)].flatMap(([, cell]) => [...cell!.matchAll(/`([\w-]+)`/g)].map(([, name]) => name!))
+      return [
+        ...[...[...code.props, ...code.models].filter(name => !rows.includes(name)), ...code.events.filter(name => !names.has(name))].map(name => `${card.path}: ${owner} lacks ${name}, which the code has`),
+        ...(code.slots.length > 0 && !/\bslots?\b/i.test(said) ? [`${card.path}: ${owner} says nothing of its slot`] : []),
+        ...rows.filter(name => !code.props.includes(name) && !code.models.includes(name)).map(name => `${card.path}: ${owner} names ${name}, which the code does not have`),
+      ]
+    })).toEqual([])
+  })
+
   test('every text the code asks for is one there is, in the pieces, the pages, the templates and the demo', () => {
-    const known = new Set(Object.keys(messages.en.ui))
+    const known = Object.keys(messages.en.ui)
+    // Every key in quotes, also behind a question or in a list that a `t()` reads later. Two are names of what the browser keeps.
+    const kept = ['nav', 'dockWidth']
     const asked = ['ui', 'pages', 'templates', 'demo/src'].flatMap(folder => [...new Glob('**/*.{vue,ts}').scanSync(join(root, folder))].filter(file => !/\.test\.ts$/.test(file)).flatMap(file =>
-      [...read(join(folder, file)).matchAll(/(?:\bt\(\s*|\bkeypath=")['"`]?ui\.(\w+)['"`]/g)].map(([, key]) => ({ file: join(folder, file), key: key! }))))
-    expect(asked.length).toBeGreaterThan(500)
-    expect(asked.filter(({ key }) => !known.has(key))).toEqual([])
+      [...read(join(folder, file)).matchAll(/(['"`])ui\.(\w+)(\1|\$\{)/g)].map(([, , key, end]) => ({ file: join(folder, file), key: key!, begins: end === '${' }))))
+    expect(asked.filter(({ key, begins }) => !kept.includes(key) && !known.some(name => (begins ? name.startsWith(key) : name === key)))).toEqual([])
   })
 
   test('uses names every piece whose files the code imports, so a copy is complete', () => {
@@ -350,6 +372,7 @@ describe('card and code', () => {
     const { dependencies } = JSON.parse(read('package.json')) as { dependencies: Record<string, string> }
     expect(contracts.flatMap(({ name, packages }) => packages.filter(each => !(each in dependencies)).map(each => `${name}: "${each}"`))).toEqual([])
     expect(importsOf(`import a from 'a'\nimport 'b'\nconst c = import('c')\nconst d = ['import', 'd']\nconst e = { import: 'e' }`)).toEqual(['a', 'b', 'c'])
+    expect(importsOf('const a = () => import(`../Icon/Icon.vue`)\nconst b = import(/* @vite-ignore */ "b")\n// what comes from `Button`, and import(`${name}`)')).toEqual(['../Icon/Icon.vue', 'b'])
     expect(importsOf(`<style scoped src='../A/a.css'></style><script src="./b.ts"></script>`)).toEqual(['../A/a.css', './b.ts'])
   })
 

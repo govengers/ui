@@ -133,7 +133,9 @@ export function besides({ order }: Contract, code: string, contracts: readonly C
 /** What a file imports, statically or on demand, styles included. A field called "from" in a template is no import. */
 export function importsOf(code: string): string[] {
   // A space or a bracket stands before the name: `['import', 'report']` and `v-if="from" class="..."` import nothing.
-  return [...code.matchAll(/(?:(?<=[\s}])from\s+|\bimport(?:\s+|\s*\(\s*))['"]([^'"\n]+)['"]|<(?:style|script)[^>]*\bsrc=["']([^"']+)["']|@import\s+(?:url\()?['"]([^'"]+)['"]/g)].map(([, script, block, style]) => (script ?? block ?? style)!)
+  const scripts = /(?:(?<=[\s}])from\s+|\bimport\s+)['"]([^'"\n]+)['"]|\bimport\s*\(\s*(?:\/\*[^*]*\*\/\s*)?(['"`])([^'"`$\n]+)\2/
+  const styles = /<(?:style|script)[^>]*\bsrc=["']([^"']+)["']|@import\s+(?:url\()?['"]([^'"]+)['"]/
+  return [...code.matchAll(new RegExp(`${scripts.source}|${styles.source}`, 'g'))].map(([, script, , called, block, style]) => (script ?? called ?? block ?? style)!)
 }
 
 function propsOf(parts: ReadonlyMap<string, string>): Prop[] {
