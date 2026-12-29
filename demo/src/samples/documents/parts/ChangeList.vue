@@ -29,7 +29,7 @@ const compareAt = (change?: string): RouteLocationRaw => ({ name: 'compare', par
           <span class="heading">{{ change.heading }}</span>
           <span v-for="({ before, after, lead, tail }, index) in change.places" :key="index" class="words">
             <template v-if="change.kind !== 'changed'">{{ t(`documents.parts.changes.${change.kind}`) }} </template>
-            {{ lead }} <del v-if="before">{{ before }}</del> <ins v-if="after">{{ after }}</ins> {{ tail }}
+            {{ lead }} <del v-if="before" :class="{ whole: change.kind === 'removed' }">{{ before }}</del> <ins v-if="after">{{ after }}</ins> {{ tail }}
           </span>
           <span v-if="change.effect" class="effect">{{ words.effect(change.effect) }}</span>
         </PlaceRow>
@@ -49,5 +49,7 @@ ol { display: grid; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: n
 .words { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; text-wrap: pretty; }
 .effect { display: block; color: var(--ui-ink-2); }
 del { color: var(--ui-muted); }
+/* A clause that went is there to be read: the word in front of it says that it is gone. */
+.whole { color: inherit; text-decoration: none; }
 ins { font-weight: 600; text-decoration: none; }
 </style>
