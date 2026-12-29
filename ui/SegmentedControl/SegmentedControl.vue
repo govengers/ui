@@ -219,13 +219,15 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
   .ui-segmented__segment:not(:has(:checked), [data-disabled]):hover { color: var(--ui-ink); }
   .ui-segmented__segment:not(:has(:checked), [data-disabled]):hover::before { background: var(--ui-surface-2); }
 }
+.ui-segmented__segment:not(:has(:checked), [data-disabled]):active { --_count: var(--ui-ink-2); color: var(--ui-ink); }
 .ui-segmented__segment:not(:has(:checked), [data-disabled]):active::before { background: var(--ui-surface-3); }
 .ui-segmented__segment:has(:is(:focus-visible, [data-keys] :focus)) { border-radius: var(--ui-radius-control); outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 
 /* A trough without a line, and in it the plate that marks the current one of Tabs. The rest steps back, so that the choice is
    told by more than its ground. */
 @container style(--ui-segments: trough) {
-  .ui-segmented::before { background: var(--ui-button-ground); border-color: var(--ui-button-line); }
+  /* Its own ground, not that of a Button: at night the grey of a Button is that of the plate. */
+  .ui-segmented::before { background: color-mix(in srgb, var(--ui-ink) 8%, transparent); border-color: var(--ui-button-line); }
   .ui-segmented__marker { inset-block: 0.1875rem; margin-inline: 0.1875rem; width: calc(100% / var(--ui-segmented-n) - 0.375rem); translate: calc(var(--ui-segmented-at) * (100% + 0.375rem)) 0; background: var(--ui-tab-ground); border-color: transparent; box-shadow: var(--ui-tab-shadow); }
   [dir="rtl"] .ui-segmented__marker { translate: calc(var(--ui-segmented-at) * (-100% - 0.375rem)) 0; }
   .ui-segmented__segment { color: var(--ui-muted); }
