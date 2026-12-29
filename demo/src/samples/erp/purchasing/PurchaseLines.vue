@@ -37,7 +37,7 @@ const change = ({ price, last }: Line): string => `${price! > last! ? '+' : '−
   <Table frameless :columns="columns" :rows="rows" row-key="key" :caption="t('erp.buy.lines', { order: purchase.order.id })">
     <template #cell-name="{ row }">{{ row.name }}<small v-if="row.item">{{ ' ' }}<RecordLink :id="row.item" /></small></template>
     <template #cell-quantity="{ row }">{{ row.quantity }}<small v-if="row.received">{{ ' ' + t('erp.buy.receivedOf', { quantity: row.received }) }}</small></template>
-    <template #cell-price="{ row }"><template v-if="row.price !== null"><small v-if="row.last !== null" class="last" :data-dearer="row.price > row.last || undefined">{{ t('erp.buy.lastPaid', { price: words.money(row.last), change: change(row) }) }}</small>{{ words.money(row.price) }}</template></template>
+    <template #cell-price="{ row }"><span v-if="row.price !== null" class="price">{{ words.money(row.price) }}<small v-if="row.last !== null" :data-dearer="row.price > row.last || undefined">{{ t('erp.buy.lastPaid', { price: words.money(row.last), change: change(row) }) }}</small></span></template>
     <template #cell-sum="{ row }">{{ words.money(row.sum) }}</template>
     <template v-if="rows.length > 1" #total-sum>{{ words.money(purchase.order.total) }}</template>
   </Table>
@@ -45,6 +45,8 @@ const change = ({ price, last }: Line): string => `${price! > last! ? '+' : '−
 
 <style scoped>
 small { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
-.last { margin-inline-end: var(--ui-space-3); }
+/* The price stands under the others, what it was before it; on a phone the price comes first. */
+.price { display: inline-flex; flex-wrap: wrap; flex-direction: row-reverse; align-items: baseline; gap: 0 var(--ui-space-3); }
+@container (max-width: 34rem) { .price { flex-direction: row; justify-content: flex-end; } }
 [data-dearer] { color: var(--ui-warning-ink); }
 </style>

@@ -18,12 +18,13 @@ const series = computed((): ChartSeries[] => [
   { key: 'before', label: t('erp.buy.withoutIt'), compare: 'outline', values: props.reach.before },
 ])
 const say = (value: number): string => (value < 0 ? t('erp.shortages.short', { quantity: words.value.quantity(-value, props.reach.unit) }) : words.value.quantity(value, props.reach.unit))
-/** The worst day of those this order changes: what runs out before it is here does so with it, too. */
+/** The least there is from the day it comes: what runs out before does so with it, too, and then the label says from when it counts. */
 const lowest = computed(() => {
   const { before, after } = props.reach
   const from = Math.max(0, before.findIndex((left, day) => left !== after[day]))
   const least = Math.min(...before.slice(from))
-  return { label: t('erp.buy.lowestWithout', { day: words.value.day(props.days[before.indexOf(least, from)]!) }), value: say(least) }
+  const [key, day] = Math.min(...before) < least ? ['lowestFrom', from] : ['lowestWithout', before.indexOf(least, from)]
+  return { label: t(`erp.buy.${key}`, { day: words.value.day(props.days[day]!) }), value: say(least) }
 })
 </script>
 

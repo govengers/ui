@@ -75,7 +75,7 @@ function freightOf(supplier: string): string {
 .quantity { min-width: 9rem; }
 /* Its buttons are as large as a finger there. */
 @media (pointer: coarse) { .quantity { min-width: 11rem; } }
-.item { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-2); }
+.item { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
 small { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 [data-short], [data-today] { color: var(--ui-warning-ink); }
 [data-today] { font-weight: var(--ui-weight-medium); }

@@ -77,7 +77,7 @@ describe('what needs a yes', () => {
     expect(root.querySelector('.ui-decision-card__due')).toBeNull()
     expect(text(root, '[data-pane="main"] .ui-pane-head')).toEndWith('PO-3324')
     // The worktop runs out on 21 Jan, a day before this order could be here: told is the worst day it can change.
-    expect(texts(root, '.charts figure').map((each) => /(\d pcs(?: short)?)\s*Lowest without it, (\d+ \w+)/.exec(each)?.slice(1))).toEqual([['5 pcs short', '29 Jan'], ['5 pcs', '22 Jan']])
+    expect(texts(root, '.charts figure').map((each) => /(\d pcs(?: short)?)\s*Lowest without it(,| from) (\d+ \w+)/.exec(each)?.slice(1))).toEqual([['5 pcs short', ',', '29 Jan'], ['5 pcs', ' from', '22 Jan']])
   })
   test('a reason that was begun is there again after a look at the next order', async () => {
     const { root, go } = await open('/purchasing?tab=approve&item=PO-3325')
