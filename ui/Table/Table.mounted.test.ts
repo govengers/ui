@@ -85,6 +85,13 @@ test('a narrow table has its head in a bar: the box for all agrees with the head
   expect([state['selected'], all<HTMLInputElement>('thead input')[0]!.checked]).toEqual([['b', 'a', 'c', 'd'], true])
 })
 
+test('Ctrl with Enter is the page\'s on a row that is no link, and another tab on one that is', () => {
+  const opened: unknown[] = []
+  const { row } = show({ selectable: true, onRowClick: (each: unknown) => opened.push(each) })
+  row('Alder Media').focus()
+  expect([key(row('Alder Media'), 'Enter', { ctrlKey: true }).defaultPrevented, key(row('Alder Media'), 'Enter', { metaKey: true }).defaultPrevented, opened.length]).toEqual([false, false, 0])
+})
+
 test('Enter on a row opens it once, is consumed and does not repeat; Enter on its box is the box\'s; a marked text is no press', () => {
   const opened: unknown[] = []
   const { row, box } = show({ selectable: true, onRowClick: (each: unknown) => opened.push(each) })
@@ -292,6 +299,15 @@ test('whoever goes back into the toolbar while rows are ticked has it, by key or
   view.root.querySelector<HTMLElement>('[aria-label="Look for more to select"]')!.click()
   await nextTick()
   expect([place(), document.activeElement === search]).toEqual(['foot', true])
+})
+
+test('over a toolbar of words alone there is nothing to go back to, and no magnifier', async () => {
+  const look = async (toolbar: () => unknown): Promise<boolean> => {
+    const { view } = show({ selectable: true, selected: ['a'] }, { toolbar: toolbar as never })
+    await nextTick()
+    return view.root.querySelector('.ui-selection-bar__look') !== null
+  }
+  expect([await look(() => h('span', 'Tick the bills that go out.')), await look(() => h('input', { name: 'search' }))]).toEqual([false, true])
 })
 
 test('over a toolbar the bar goes on in words: all that are here, then all that match', async () => {

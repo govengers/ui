@@ -147,8 +147,9 @@ export function useRowActs<Row>({ lines, focus, selection, all, current, open }:
     else if (ticking) return
     // Held it ticks once, and does not flicker until the finger comes up.
     else if (event.key === ' ' && ticks(line)) { if (!event.repeat) selection()![event.shiftKey ? 'extend' : 'toggle'](line.key) }
-    // Consumed, so the same key press does not go on to what opens; a held Enter opens once.
-    else if (event.key === 'Enter' && target === element && line.kind === 'row') { if (!event.repeat) follow(element, line, event) }
+    // Consumed, so the same key press does not go on to what opens; a held Enter opens once. With Ctrl or Cmd it is
+    // another tab, and where the row is no link it belongs to whatever sends the ticked rows off.
+    else if (event.key === 'Enter' && target === element && line.kind === 'row' && (!mod || element.querySelector('a[data-stop]'))) { if (!event.repeat) follow(element, line, event) }
     else return
     event.preventDefault()
   }

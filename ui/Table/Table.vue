@@ -147,6 +147,8 @@ function look(): void {
   looking.value = true
   toolbar.value?.querySelector<HTMLElement>('input, button')?.focus()
 }
+/** What it lies on has something to go back to; a line of words has not. */
+const covers = (): boolean => place() === 'top' && toolbar.value?.querySelector('input, button, select, textarea, a[href]') != null
 const matchingToo = computed(() => (ticked.value === 'all' && (props.matching ?? 0) > props.rows.length ? props.matching : undefined))
 // All that match stay chosen from page to page, until one of them is unticked; also when the page comes back with it.
 watch([here, allMatching], ([keys, all]) => {
@@ -239,7 +241,7 @@ watch([() => props.error, () => lines.value.length > 0], () => {
       <TablePhoneBar v-if="bar() && (rows.length > 0 || loading || (selecting && tiles())) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :when="bar() || 'narrow'" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="(selecting && place() === 'order') || undefined" @sort="sort = $event" @all="toggleAll" />
       <!-- On its way out nothing in it can be pressed: a payment would be recorded twice. -->
       <Transition name="ui-table-bar" @before-leave="(bar: Element) => bar.toggleAttribute('inert', true)">
-        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="here.length" :matching="allMatching ? undefined : matchingToo" :capped :alone="!phoneBar && narrow === 'lines'" :covers="place() === 'top'" @all="toggleAll" @matching="takeMatching" @clear="clear" @look="look">
+        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="here.length" :matching="allMatching ? undefined : matchingToo" :capped :alone="!phoneBar && narrow === 'lines'" :covers="covers()" @all="toggleAll" @matching="takeMatching" @clear="clear" @look="look">
           <template v-if="$slots.selection" #words><slot name="selection" :selected="selected" :rows="tickedRows" :words /></template>
           <template v-if="$slots.bulk" #default><slot name="bulk" :selected="selected" :all-matching="allMatching" /></template>
         </SelectionBar>

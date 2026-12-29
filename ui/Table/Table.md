@@ -124,7 +124,7 @@ A model works unbound too: the table then keeps it.
 |------|-------|---------|
 | `cell-<key>` | `{ row, value }` | a cell; without it the value as text |
 | `total-<key>` | `{ rows, group }` | the sum of a column: in the foot for all rows (`group` undefined), in the head of each group for its own. For the first column what the foot says in place of "Total". Where none of the columns with a sum has room there is no foot |
-| `toolbar` | | search, filters, buttons over the table; the selection bar takes its place, until somebody goes back into it (`/`, `Shift+Tab`, its magnifier) or while a search stands in it: then the bar stands at the foot |
+| `toolbar` | | search, filters, buttons over the table; the selection bar takes its place, until somebody goes back into it (`/`, `Shift+Tab`, its magnifier, which is there when the toolbar holds something to press or to type in) or while a search stands in it: then the bar stands at the foot |
 | `bulk` | `{ selected, allMatching }` | what can be done with the ticked rows |
 | `selection` | `{ selected, rows, words }` | other words than "3 selected": `{{ words }}, EUR {{ sumOf(selected) }}`. `words` has the count; `rows` are only those that are here. With `allMatching` the sum is the server's |
 | `tile` | `{ row }` | makes tiles of the rows, for things known by their looks: this on top, under it the name and what a phone shows. Ticks, order, `current` and `rowAttrs` stay |
@@ -154,7 +154,7 @@ inside. A press on a control in the row, or one that marks text, is not one on t
 | ArrowUp, ArrowDown, PageUp, PageDown, Home, End | from row to row, also from box to box |
 | ArrowRight, ArrowLeft | opens a row or group, then goes to the first row in it; closes it, or goes out to what holds this one. With nothing to do the key is for the pane around it |
 | the arrows among tiles | where they point |
-| Enter | `row-click`, or the link; without either it opens and closes the row |
+| Enter | `row-click`, or the link; without either it opens and closes the row. With Ctrl or Cmd the link opens in another tab; on a row that is no link the keys are left to the page, for a `bulk` Button with `keys="mod+enter"` |
 | Enter, Shift with Enter in a field of an `edit` column that is typed in | the same field of the next row, of the one before; `change` is said, no form is sent off |
 | Space | ticks the row |
 | Shift with an arrow, Space or a press | ticks the range from the last row ticked, on over the head of a group |
