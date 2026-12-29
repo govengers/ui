@@ -105,7 +105,8 @@ press does nothing (busy, answered, an amount that has just changed) the keys do
 ## Motion
 
 The field for the reason and the line with the answer fade in where the Buttons were (`--ui-duration`), and the card gives
-up its ground. It keeps its height, so nothing under it moves, until the person scrolls on. Nothing moves on the first paint.
+up its ground. Its frame closes around what it says now, and the height it had stays free under it, so nothing there moves, until the person
+scrolls on. Nothing moves on the first paint.
 
 ## Texts
 

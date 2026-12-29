@@ -168,14 +168,14 @@ watch([subject, busy], async () => {
   await nextTick()
   root.value?.querySelector<HTMLElement>(unchosen.value ? 'input[type="radio"]' : '[data-answer="approve"]')?.focus()
 }, { flush: 'post' })
-/** As high as it was while it waited: the answer moves nothing that stands under the card. Who scrolls on moves everything anyway. */
+/** As high as it was while it waited: the answer moves nothing that stands under the card. Who scrolls on moves everything anyway: 0 from then on. */
 const height = ref<number>()
 function keepHeight(): void {
   if (!refusing.value && sure.value === undefined) height.value = root.value?.offsetHeight
 }
 function letGo(): void {
   window.removeEventListener('scroll', letGo, true)
-  height.value = undefined
+  if (height.value) height.value = 0
 }
 onBeforeUnmount(letGo)
 function send(answer: 'approve' | 'decline'): void {
@@ -259,7 +259,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
 </script>
 
 <template>
-  <div ref="root" class="ui-decision-card" role="group" :aria-labelledby="`${id}-title`" :data-state="state" :data-bare="bare || undefined" :data-stays="stays || undefined" :data-past="past || undefined" :style="{ minHeight: state === 'open' || past || !height ? undefined : `${height}px` }">
+  <div ref="root" class="ui-decision-card" role="group" :aria-labelledby="`${id}-title`" :data-state="state" :data-bare="bare || undefined" :data-stays="stays || undefined" :data-past="past || undefined" :data-held="(state !== 'open' && !past && height !== undefined) || undefined" :style="{ minHeight: state === 'open' || past || !height ? undefined : `${height}px` }">
     <header class="ui-decision-card__head">
       <p :id="`${id}-title`" class="ui-decision-card__title">{{ title }}</p>
       <div v-if="!past && (asker || until)" class="ui-decision-card__facts">

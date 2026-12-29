@@ -14,8 +14,13 @@
   transition: background-color var(--ui-duration) var(--ui-ease), border-color var(--ui-duration) var(--ui-ease);
 }
 .ui-decision-card:not([data-state="open"]) { border-color: var(--ui-border); background: transparent; }
-/* It is as high as before, with a line less: the answer stands where the Buttons were, not over a hole. */
-.ui-decision-card:not([data-state="open"], [data-past]) { align-content: space-between; }
+/* Answered here it keeps its height, and its frame closes around what it says now: what is left over is page, not a hole in the card. */
+.ui-decision-card[data-held]:not([data-bare], [data-stays]) { padding: calc(var(--ui-card-p) + var(--ui-border-width)); border: 0; }
+.ui-decision-card[data-held]:not([data-bare], [data-stays])::before { content: ""; grid-area: 1 / 1 / 4; margin: calc(-1 * (var(--ui-card-p) + var(--ui-border-width))); border: var(--ui-border-width) solid var(--ui-border); border-radius: inherit; pointer-events: none; }
+.ui-decision-card[data-held] > .ui-decision-card__head { grid-area: 1 / 1; }
+.ui-decision-card[data-held] > .ui-decision-about { grid-area: 2 / 1; }
+.ui-decision-card[data-held] > .ui-decision-card__foot { grid-area: 3 / 1; }
+.ui-decision-card[data-held] > .ui-decision-card__head + .ui-decision-card__foot { grid-area: 2 / 1 / 4; }
 .ui-decision-card[data-bare] { padding: 0; border: 0; border-radius: 0; background: none; }
 .ui-decision-card > * { min-width: 0; }
 /* Nobody here can answer, and it is not said who can: no hole under the values. */

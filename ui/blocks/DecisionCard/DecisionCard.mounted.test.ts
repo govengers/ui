@@ -467,11 +467,20 @@ test('once answered it says what follows, keeps who asked, and is no lower than 
   expect(text(root)).not.toContain('It comes on Monday.')
   expect(text(root)).toContain('Asked by Tomasz Wrona')
   expect(root.querySelector('.ui-decision-card__due')).toBeNull()
-  expect(card.style.minHeight).toBe('346px')
-  // Who goes on in the page moves everything anyway.
+  expect([card.style.minHeight, card.dataset['held']]).toEqual(['346px', 'true'])
+  // Who goes on in the page moves everything anyway. Its frame stays the one around the answer.
   window.dispatchEvent(new Event('scroll'))
   await nextTick()
-  expect(card.style.minHeight).toBe('')
+  expect([card.style.minHeight, card.dataset['held']]).toEqual(['', 'true'])
+})
+
+test('answered elsewhere, nothing is held free under it', async () => {
+  const status = ref('open')
+  const { root } = mount(DecisionCard as Component, () => ({ title: 'Hire a second crane?', decide: () => Promise.resolve(), status: status.value }))
+  status.value = 'approved'
+  await settle()
+  const card = root.querySelector<HTMLElement>('.ui-decision-card')!
+  expect([card.style.minHeight, card.dataset['held']]).toEqual(['', undefined])
 })
 
 test('answered before it was shown, it no longer says what would follow', async () => {
