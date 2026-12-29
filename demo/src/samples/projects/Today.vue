@@ -2,7 +2,7 @@
 // Today: what others wait for, the oldest first, then the person's own work. The entry stands beside
 // the list and is answered there; the next one takes its place, with its answers where the last one's
 // were. Without room for both, an entry is a page of its own.
-import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useLive } from '@/api/vue'
@@ -15,14 +15,16 @@ import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
 import { useNow } from '../../../../ui/now'
 import { useShortcuts } from '../../../../ui/shortcuts'
 import { useCommands } from './commands'
+import { useTalk } from './issue/talk'
 import { useRoom } from './room'
 import { useNewIssue } from './newIssue'
 import Coming from './today/Coming.vue'
 import DatesPane from './today/DatesPane.vue'
-import { after, itemsOf, type Item } from './today/items'
+import { aboutOf, after, itemsOf, type Item } from './today/items'
 import QuestionPane from './today/QuestionPane.vue'
 import ReportPane from './today/ReportPane.vue'
 import ReviewPane from './today/ReviewPane.vue'
+import { provideShown } from './today/shown'
 import TodayList from './today/TodayList.vue'
 import WorkPane from './today/WorkPane.vue'
 import { live } from './world'
@@ -36,18 +38,21 @@ const { data: today, error, retry } = useLive(live.today)
 
 const items = computed(() => (today.value ? itemsOf(today.value) : []))
 const keyed = (key: unknown): Item | undefined => items.value.find((item) => item.key === key)
-/** What takes the place of an entry that was answered. */
-const next = ref<string>()
-const asked = computed(() => keyed(route.query['item']) ?? keyed(next.value))
-const current = computed(() => asked.value ?? items.value[0])
-/** Words somebody has begun to write, by entry: they wait while another one is looked at. */
-const drafts = reactive<Record<string, string | undefined>>({})
 
 const page = useTemplateRef<HTMLElement>('page')
 const list = useTemplateRef<HTMLElement>('list')
 const beside = useTemplateRef<HTMLElement>('beside')
 /** There is room for the list and the entry; else one of them is the page. */
 const both = useRoom(page, 44)
+
+/** What takes the place of an entry that was answered. */
+const next = ref<string>()
+/** The one the address names; without room for the list beside it, nothing else is on the page. */
+const asked = computed(() => keyed(route.query['item']) ?? (both.value ? keyed(next.value) : undefined))
+const current = computed(() => asked.value ?? items.value[0])
+const talk = useTalk()
+provideShown(() => both.value || asked.value !== undefined)
+
 const focusEntry = (): void => beside.value?.querySelector('h2')?.focus({ preventScroll: true })
 const focusRow = (key = current.value?.key): void => list.value?.querySelector<HTMLElement>(`[data-row="${key}"]`)?.focus()
 
@@ -77,20 +82,21 @@ watch(asked, async (now, before) => {
 
 // An answered entry leaves the list: the next one takes its place in the same frame, and the focus
 // goes along. Taken back, it stands there again with the words that were typed.
-let last: { key: string; word: string | undefined } | undefined
+const left = new Set<string>()
 watch(items, async (now, before) => {
   const has = (items: readonly Item[], key: string | undefined): boolean => items.some((item) => item.key === key)
   const key = (route.query['item'] as string | undefined) ?? next.value ?? before[0]?.key
-  const returned = last !== undefined && has(now, last.key) && !has(before, last.key)
+  const returned = now.find((item) => left.has(item.key) && !has(before, item.key))
   if (returned) {
-    next.value = last!.key
-    drafts[last!.key] = last!.word
-    last = undefined
+    next.value = returned.key
+    left.delete(returned.key)
+    const begun = talk.of(aboutOf(returned))
+    if (begun.word === '') begun.word = begun.sent ?? ''
+    begun.sent = undefined
   } else {
     if (key === undefined || !has(before, key) || has(now, key)) return
     next.value = after(before, key)
-    last = { key, word: drafts[key] }
-    delete drafts[key]
+    left.add(key)
   }
   const [inEntry, inList] = [beside, list].map((part) => part.value?.contains(document.activeElement) === true)
   if (route.query['item'] !== undefined) void router.replace({ query: has(now, next.value) ? { item: next.value } : {} })
@@ -134,10 +140,10 @@ const headline = computed(() => {
         <section ref="beside" class="beside" :data-hidden="(!both && !asked) || undefined" :aria-label="t('projects.today.pane')">
           <Button v-if="!both" class="back" variant="ghost" @click="leave"><template #icon><Icon name="arrow-left" /></template>{{ t('projects.today.back') }}</Button>
           <div v-if="current && today" :key="current.key" class="entry" :data-arrives="current.key === next || undefined">
-            <ReviewPane v-if="current.request?.kind === 'review'" v-model="drafts[current.key]" :request="current.request" :record="today.records[current.request.issue]!" />
-            <DatesPane v-else-if="current.request?.kind === 'dates'" v-model="drafts[current.key]" :request="current.request" :proposal="today.dates[current.request.proposal]!" />
-            <ReportPane v-else-if="current.request?.kind === 'report'" v-model="drafts[current.key]" :record="today.records[current.request.issue]!" />
-            <QuestionPane v-else-if="current.request?.kind === 'question'" v-model="drafts[current.key]" :request="current.request" :record="today.records[current.request.issue]!" />
+            <ReviewPane v-if="current.request?.kind === 'review'" :request="current.request" :record="today.records[current.request.issue]!" />
+            <DatesPane v-else-if="current.request?.kind === 'dates'" :request="current.request" :proposal="today.dates[current.request.proposal]!" />
+            <ReportPane v-else-if="current.request?.kind === 'report'" :record="today.records[current.request.issue]!" />
+            <QuestionPane v-else-if="current.request?.kind === 'question'" :request="current.request" :record="today.records[current.request.issue]!" />
             <WorkPane v-else-if="current.issue" :record="today.records[current.issue.id]!" />
           </div>
           <Coming v-else part="entry" />

@@ -28,6 +28,9 @@ export function waitsThrough(id: string, other: string, issues: readonly IssueRo
 /** Working days since it was begun: until it was done, or until today. */
 export const ageOf = (issue: Pick<IssueRow, 'started' | 'finished'>, today: Day): number | null => (issue.started === null ? null : countWorkdays(issue.started, issue.finished ?? today))
 
+/** An estimate: half days, up to a month of work. More than that is no issue any more. */
+export const isEstimate = (days: number): boolean => days >= 0.5 && days <= 20 && Number.isInteger(days * 2)
+
 /** The one step that comes next; null where a person has to decide more. */
 export const nextStatus = (status: Status): Status | null => ({ triage: null, backlog: 'doing', todo: 'doing', doing: 'review', review: 'done', done: 'doing', cancelled: 'todo' } as const)[status]
 
@@ -38,14 +41,13 @@ export const tasksIn = (text: string | null): Task[] => (text ?? '').split('\n')
   const found = task.exec(line)
   return found === null ? [] : [{ text: found[3]!, done: found[2] !== ' ' }]
 })
-/** The text with one of its boxes turned over; undefined when there is no such box. */
-export function toggled(text: string, index: number): string | undefined {
-  let at = -1
-  let hit = false
-  const lines = text.split('\n').map((line) => {
-    if (!task.test(line) || ++at !== index) return line
-    hit = true
-    return line.replace(task, (_, dash: string, box: string, rest: string) => `${dash}[${box === ' ' ? 'x' : ' '}] ${rest}`)
-  })
-  return hit ? lines.join('\n') : undefined
+/**
+ * The text with one of its boxes set: the one with these words at this place, or, when somebody has changed the text
+ * since, the next one with them. undefined when there is none.
+ */
+export function ticked(text: string, index: number, wanted: Task): string | undefined {
+  const tasks = tasksIn(text)
+  const at = tasks[index]?.text === wanted.text ? index : tasks.findIndex((each) => each.text === wanted.text)
+  let passed = -1
+  return at < 0 ? undefined : text.split('\n').map((line) => (task.test(line) && ++passed === at ? line.replace(task, (_, dash: string, _box: string, rest: string) => `${dash}[${wanted.done ? 'x' : ' '}] ${rest}`) : line)).join('\n')
 }

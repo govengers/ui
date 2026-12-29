@@ -29,7 +29,6 @@ const words = useWords()
 const { nameOf } = useDirectory()
 const { explain, deleteIssue } = useCommands()
 
-const columns = computed((): BoardColumn[] => flow.map((key) => ({ key, label: t(marks.status[key].word), ...(key === 'doing' ? { limit: 8 } : key === 'review' ? { limit: 4 } : key === 'done' ? { cap: 6, create: false as const } : {}) })))
 const sort = ['position'] as const
 
 /** The same read as the board's, for the order of J and K and for the keys on a card. */
@@ -37,6 +36,13 @@ const list = useLiveList(live.issues, { filter: view.filter, sort: [...sort], li
 watch(() => view.filter, (filter) => { list.filter.value = filter })
 const inOrder = computed(() => flow.flatMap((status) => list.items.value.filter((issue) => issue.status === status)))
 watch(inOrder, (issues) => { view.ids = issues.map(({ id }) => id) }, { immediate: true })
+
+/** All cards of the cycle: what a filter leaves out still fills a column. */
+const all = useLiveList(live.issues, { filter: view.base, sort: [...sort], limit: 500 })
+watch(() => view.base, (filter) => { all.filter.value = filter })
+const inColumn = (issues: readonly Issue[], key: string): number => issues.filter(({ status }) => status === key).length
+const hiddenIn = (key: string): number => (view.narrowed ? Math.max(0, inColumn(all.items.value, key) - inColumn(list.items.value, key)) : 0)
+const columns = computed((): BoardColumn[] => flow.map((key) => ({ key, label: t(marks.status[key].word), hidden: hiddenIn(key), ...(key === 'doing' ? { limit: 8 } : key === 'review' ? { limit: 4 } : key === 'done' ? { cap: 6, create: false as const } : {}) })))
 
 const { of: standingOf } = useStanding()
 const factsOf = (issue: Issue): CardFacts => ({
@@ -48,7 +54,10 @@ const factsOf = (issue: Issue): CardFacts => ({
     issue.signs.includes('due') ? { text: t('projects.board.dueFact', { day: words.day(issue.due!) }), tone: 'warning' as const } : undefined,
   ],
 })
-const sumOf = (issues: Issue[]): string => words.days(issues.reduce((sum, { estimate }) => sum + (estimate ?? 0), 0))
+function sumOf(issues: Issue[], { limit, hidden = 0 }: BoardColumn): string {
+  const days = words.days(issues.reduce((sum, { estimate }) => sum + (estimate ?? 0), 0))
+  return limit !== undefined && hidden > 0 ? t('projects.board.shown', { n: issues.length, days }) : days
+}
 
 const newHere = useNewHere()
 const create = (title: string, { column, rank }: Placement): Promise<unknown> => newHere(title, { status: column as Issue['status'], position: rank })
@@ -70,9 +79,9 @@ const actionsOf = (issue: Issue): MenuEntry[] => [
     <IssuesBar :total="list.total.value" />
     <Board :target="live.issues" :filter="view.filter" :sort="[...sort]" :limit="500" :columns="columns" column-field="status" rank-field="position" :label="t('projects.board.label')"
       :item-label="(issue) => titled(issue.title)" :card-facts="factsOf" :card-to="({ id }) => view.to(id)" :current="view.open ?? undefined" :sum="sumOf" :card-actions="actionsOf" v-model:folded="folded"
-      :move="calls.moveIssue" :move-args="({ id }, { column, rank }) => ({ parameters: { id }, body: { status: column as Issue['status'], position: rank } })" :move-error="explain"
+      :move="calls.moveIssue" :move-args="({ id, started, finished }, { column, rank }) => ({ parameters: { id }, body: { status: column as Issue['status'], position: rank, started, finished } })" :move-error="explain"
       :create="create" :create-label="t('projects.frame.newIssue')">
-      <template #empty="{ column }">{{ t(`projects.board.none.${column.key}`) }}</template>
+      <template #empty="{ column }">{{ t(column.hidden ? 'projects.board.noneMatch' : `projects.board.none.${column.key}`) }}</template>
       <template #none>
         <EmptyState v-if="view.narrowed" :query="view.search" :filters="view.narrowedBy"><template #action><Button @click="view.clear()">{{ t('ui.clearFilters') }}</Button></template></EmptyState>
         <EmptyState v-else kind="first-use" :title="t('projects.board.empty.cycle', { number: view.cycle })" :description="t('projects.board.emptyText.cycle')">

@@ -13,7 +13,6 @@ import DatesStrip from './DatesStrip.vue'
 import Pane from './Pane.vue'
 
 const props = defineProps<{ request: Request; proposal: ProposalRead }>()
-const word = defineModel<string | undefined>()
 const { t } = useI18n()
 const { firstNameOf } = useDirectory()
 const { decideProposal } = useCommands()
@@ -25,7 +24,7 @@ const room = (days: number): string => (days === 0 ? t('projects.request.slackNo
 const follows = computed(() => {
   const { slack, moved, conflicts } = props.proposal
   return [
-    ...(slack ? [t('projects.request.slack', { phase: slack.phase, before: room(slack.before), after: room(slack.after) })] : []),
+    ...(slack ? [t(slack.fixed ? 'projects.request.slackBooked' : 'projects.request.slack', { phase: slack.phase, day: words.date(slack.start), before: room(slack.before), after: room(slack.after) })] : []),
     ...conflicts.map(({ name, days }) => t('projects.request.conflict', { phase: name, days: room(days) })),
     moved.length > 0 ? t('projects.request.moves', { names: moved.map(({ name }) => name).join(', ') }, moved.length) : t('projects.request.otherwise'),
   ].join(' ')
@@ -41,7 +40,7 @@ const follows = computed(() => {
       <figcaption>{{ follows }}</figcaption>
     </figure>
     <template #answer>
-      <Answer v-model="word" :label="t('projects.request.wordTo', { name: firstNameOf(request.by) })"
+      <Answer :about="request.id" :label="t('projects.request.wordTo', { name: firstNameOf(request.by) })"
         :first="{ action: 'decideProposal', label: t('projects.request.accept'), run: (text) => decideProposal(proposal, true, text, strict) }"
         :second="{ action: 'decideProposal', label: t('projects.request.keep'), missing: t('projects.request.keepMissing', { name: firstNameOf(request.by) }), run: (text) => decideProposal(proposal, false, text, strict) }" />
     </template>

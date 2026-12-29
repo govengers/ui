@@ -40,7 +40,7 @@ describe('the page of an issue', () => {
     expect(['status', 'assignee', 'estimate', 'due', 'cycle', 'labels'].map((name) => valueOf(root, name))).toEqual(['In progress', 'Tomasz Wieczorek', '3 days', 'Tomorrow', 'Cycle 29', 'radio, bug'])
     expect([...root.querySelectorAll('.links li p')].map(said)).toEqual(['HW-88 Rework the antenna match on board rev CMatteo, due today', 'FW-221 Freeze the radio parameter tableTomasz, due Friday'])
     expect(root.querySelector('main header a[href*="HW-88"]')).toBeTruthy()
-    expect(said(root.querySelector('.late'))).toStartWith('85 of 100 issues are done within 5 days.')
+    expect(said(root.querySelector('.late'))).toStartWith('51 of the 56 issues finished so far took 5 days or less.')
     expect(said(root.querySelector('.history'))).toContain('Reproduced on 3 of 5 boards')
   })
 
@@ -90,7 +90,7 @@ describe('the page of an issue', () => {
   test('counts days in German as they are said behind "seit" and "nach"', async () => {
     const { root } = await open('/issues/FW-214', { locale: 'de' })
     expect(said(root.querySelector('main header'))).toContain('Seit 10 Tagen in Arbeit, wartet auf HW-88')
-    expect(said(root.querySelector('.side'))).toContain('85 von 100 Aufgaben sind nach 5 Tagen erledigt.')
+    expect(said(root.querySelector('.side'))).toContain('51 der bisher 56 erledigten Aufgaben haben höchstens 5 Tage gebraucht.')
   })
 
   test('sends only the field that was edited, and a press on the title opens it', async () => {
@@ -136,6 +136,65 @@ describe('the page of an issue', () => {
     expect(stored(app, 'FW-209').status).toBe('doing')
     expect(app.engine.store.tables.entries.filter(({ issue, by }) => issue === 'FW-209' && by === 'ines').map(({ text }) => text).filter(Boolean)).toEqual(['Nice.', 'The mark is too small.'])
     expect([field().value, app.root.querySelector('.pending')]).toEqual(['', null])
+  })
+
+  test('an answer that waits for its word is the one Ctrl and Enter means from anywhere', async () => {
+    const app = await open('/issues/FW-209')
+    await press(button('Ask for changes', app.root))
+    ;(document.activeElement as HTMLElement).blur()
+    havingRead()
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }))
+    await settle(10)
+    expect(stored(app, 'FW-209').status).toBe('review')
+    expect(document.activeElement).toBe(app.root.querySelector('textarea[name="text"]'))
+  })
+
+  test('what was begun stays with its issue, and never goes out with another one', async () => {
+    const app = await open('/issues/FW-209')
+    await press(button('Ask for changes', app.root))
+    await type(app.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!, 'The mark is too small.')
+    await app.router.push('/issues/FW-214')
+    await settle(10)
+    expect([app.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!.value, app.root.querySelector('.pending')]).toEqual(['', null])
+    await app.router.push('/issues/FW-209')
+    await settle(10)
+    expect([app.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!.value, said(app.root.querySelector('.pending'))]).toEqual(['The mark is too small.', 'Say what is missing, Leyla gets it with the issue.'])
+    // The same words stand on Today.
+    await app.router.push('/?item=review:FW-209')
+    await settle(10)
+    expect(app.root.querySelector<HTMLTextAreaElement>('.beside textarea')!.value).toBe('The mark is too small.')
+  })
+
+  test('title and text that were changed and not saved are there again after another view', async () => {
+    const app = await open('/issues/FW-217')
+    await press(app.root.querySelector<HTMLElement>('main h1 button'))
+    await type(app.root.querySelector<HTMLTextAreaElement>('.edit [name="text"]')!, 'Half a sentence')
+    await app.router.push('/')
+    await settle(10)
+    await app.router.push('/issues/FW-217')
+    await settle(10)
+    expect(app.root.querySelector<HTMLTextAreaElement>('.edit [name="text"]')!.value).toBe('Half a sentence')
+    await press(button('Cancel', app.root))
+    // Opened and left without a change, it is read again.
+    await press(app.root.querySelector<HTMLElement>('main h1 button'))
+    await app.router.push('/')
+    await settle(10)
+    await app.router.push('/issues/FW-217')
+    await settle(10)
+    expect(app.root.querySelector('.edit')).toBeNull()
+  })
+
+  test('a report is not accepted with days that are none', async () => {
+    const app = await open('/issues/FW-228')
+    const days = app.root.querySelector<HTMLInputElement>('.accept [name="estimate"]')!
+    await type(days, '40')
+    await press(button('Accept', app.root))
+    expect(stored(app, 'FW-228').status).toBe('triage')
+    expect(document.activeElement).toBe(days)
+    expect(said(app.root.querySelector('.accept'))).toContain('Half days up to 20')
+    await type(days, '2')
+    await press(button('Accept', app.root))
+    expect(stored(app, 'FW-228')).toMatchObject({ status: 'todo', estimate: 2 })
   })
 
   test('accepts a report with its plan, and declines one with a word', async () => {

@@ -13,7 +13,6 @@ import Answer from './Answer.vue'
 import Pane from './Pane.vue'
 
 const props = defineProps<{ request: Request; record: IssueRecord }>()
-const word = defineModel<string | undefined>()
 const { t } = useI18n()
 const { firstNameOf } = useDirectory()
 const { approveReview, requestChanges } = useCommands()
@@ -27,7 +26,7 @@ const strict = { onFailure: 'throw' } as const
     <IssueText :issue="record.issue" />
     <IssueHistory :entries="record.entries" :except="asked?.told" />
     <template #answer>
-      <Answer v-model="word" :label="t('projects.request.word')"
+      <Answer :about="record.issue.id" :label="t('projects.request.word')"
         :first="{ action: 'approveReview', label: t('projects.request.approve'), run: (text) => approveReview(record.issue, text, strict) }"
         :second="{ action: 'requestChanges', label: t('projects.request.changes'), missing: t('projects.request.changesMissing', { name: firstNameOf(request.by) }), run: (text) => requestChanges(record.issue, text, strict) }" />
     </template>

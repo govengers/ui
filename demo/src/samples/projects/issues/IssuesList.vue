@@ -17,6 +17,7 @@ import Table, { type TableColumn, type TableGroup, type TableKey } from '../../.
 import { useDrag } from '../../../../../ui/drag'
 import { formatNumber } from '../../../../../ui/format'
 import { useCommands, type IssuePatch } from '../commands'
+import { useDirectory } from '../directory'
 import { marks } from '../marks'
 import { priorities, type Issue } from '../model'
 import IssuePicker from '../parts/IssuePicker.vue'
@@ -35,6 +36,7 @@ const { t, locale } = useI18n()
 const view = useIssuesView()
 const words = useWords()
 const { explain, updateIssue, bulkUpdateIssues, deleteIssues } = useCommands()
+const { projects } = useDirectory()
 
 /** What a head of the table is called at the server, where that is not the same. */
 const sorts: Partial<Record<string, string>> = { priority: 'weight', assignee: 'assigneeName', project: 'projectName' }
@@ -44,7 +46,12 @@ watch(() => view.filter, (filter) => { list.filter.value = filter })
 watch(order, (sort) => { list.sort.value = sort })
 const issues = computed(() => list.items.value)
 const find = (id: string): Issue | undefined => issues.value.find((issue) => issue.id === id)
-const sumOf = (some: readonly Issue[]): number => some.reduce((sum, { estimate }) => sum + (estimate ?? 0), 0)
+/** Their days: at least so many where some are not estimated, and nothing to say where none is. */
+function sumOf(some: readonly Issue[], figure: (days: number) => string): string | undefined {
+  const known = some.flatMap(({ estimate }) => estimate ?? [])
+  if (known.length === 0) return undefined
+  return `${figure(known.reduce((sum, days) => sum + days, 0))}${known.length < some.length ? '+' : ''}`
+}
 
 const { groupOf, groups, patchOf } = useGroups(issues)
 const folded = ref<TableKey[]>([])
@@ -89,9 +96,11 @@ watch(issues, (now) => {
 const change = (some: readonly Issue[], patch: IssuePatch): Promise<unknown> => (some.length === 1 ? updateIssue(some[0]!, patch) : bulkUpdateIssues(some.map(({ id }) => id), patch))
 
 // One line of pickers is all a phone has for them; what is set most seldom goes behind the dots.
-const setters = computed(() => (['cycle', 'status', 'assignee', 'priority'] as const).filter((field) => !view.asPage || field !== 'priority'))
+// A report is accepted by itself, with a plan of its own: until then it has no cycle and no status to set.
+const setters = computed(() => (view.tab === 'triage' ? [] : (['cycle', 'status', 'assignee', 'priority'] as const).filter((field) => !view.asPage || field !== 'priority')))
 const further = computed((): MenuEntry[] => [
-  ...(view.asPage ? [{ label: t('projects.fields.priority'), icon: marks.priority.high.icon, items: priorities.map((priority) => ({ label: t(marks.priority[priority].word), icon: marks.priority[priority].icon, run: () => void change(ticked.value, { priority }) })) }] : []),
+  ...(view.tab === 'triage' ? [] : [{ label: t('projects.fields.project'), icon: 'folder' as const, items: [...projects.value.map(({ id, name }) => ({ label: name, run: () => void change(ticked.value, { project: id }) })), { label: t('projects.fields.noProject'), run: () => void change(ticked.value, { project: null }) }] }]),
+  ...(view.asPage && view.tab !== 'triage' ? [{ label: t('projects.fields.priority'), icon: marks.priority.high.icon, items: priorities.map((priority) => ({ label: t(marks.priority[priority].word), icon: marks.priority[priority].icon, run: () => void change(ticked.value, { priority }) })) }] : []),
   { label: t('projects.board.deleteMany', { n: ticked.value.length }, ticked.value.length), icon: 'trash', danger: true, action: 'bulkDeleteIssues', run: () => void removeTicked() },
 ])
 
@@ -149,7 +158,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
       <template #toolbar>
         <IssuesBar :total="list.total.value" :order-by="choice.shown.value.map((column) => ({ ...column, sortable: Boolean(column.sortable) }))"><GroupBy v-if="view.groupings.length > 1" /><ColumnsPicker :choice="choice" /></IssuesBar>
       </template>
-      <template #selection="{ words: count }">{{ t('projects.board.selected', { words: count, days: words.days(sumOf(ticked)) }) }}</template>
+      <template #selection="{ words: count }">{{ sumOf(ticked, words.days) === undefined ? count : t('projects.board.selected', { words: count, days: sumOf(ticked, words.days) }) }}</template>
       <template #bulk>
         <IssuePicker v-for="field in setters" :key="field" :field="field" :issues="ticked" :verb="t(view.asPage && field === 'cycle' ? 'projects.fields.cycle' : `projects.board.set.${field}`)" />
         <Menu :label="t('projects.board.more')" :items="further" />
@@ -157,7 +166,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
 
       <template #group="{ group }"><span class="group" :data-over="over === group.key || undefined">{{ group.label }}</span></template>
       <!-- Under a head Days a figure is enough; a phone has none. -->
-      <template #total-estimate="{ rows: some }">{{ view.asPage ? words.days(sumOf(some)) : formatNumber(sumOf(some), locale) }}</template>
+      <template #total-estimate="{ rows: some }">{{ sumOf(some, view.asPage ? words.days : (days) => formatNumber(days, locale)) ?? '–' }}</template>
       <template v-if="view.by !== 'none'" #group-actions="{ group }">
         <Button v-if="patchOf(group.key).status !== 'done'" size="sm" variant="ghost" :label="t('projects.board.newIn', { group: group.label })" @click="begin(group)"><template #icon><Icon name="plus" /></template></Button>
       </template>
@@ -170,7 +179,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
         </template>
       </template>
       <template v-for="field in (['status', 'priority', 'project', 'assignee', 'estimate', 'due', 'cycle', 'labels'] as const)" :key="field" #[`cell-${field}`]="{ row }">
-        <IssuePicker v-if="row.id !== '' && !(view.asPage && field !== 'assignee' && row[field] === null)" :field="field" :issues="[row]" named :plain="view.asPage" :alone="view.asPage" :quiet="!view.asPage && field !== 'assignee'" :bare="field === 'assignee' && !roomy && !view.asPage" :align="field === 'estimate' ? 'end' : 'start'" />
+        <IssuePicker v-if="row.id !== '' && !(view.asPage && field !== 'assignee' && row[field] === null)" :field="field" :issues="[row]" named :plain="view.asPage || (row.status === 'triage' && (field === 'status' || field === 'cycle'))" :alone="view.asPage" :quiet="!view.asPage && field !== 'assignee'" :class="{ due: field === 'due' && row.signs.includes('due') }" :bare="field === 'assignee' && !roomy && !view.asPage" :align="field === 'estimate' ? 'end' : 'start'" />
       </template>
       <template #cell-reported="{ row }">{{ row.reported ? words.Moment(row.reported) : '' }}</template>
       <template #cell-started="{ row }">{{ row.started ? words.day(row.started) : '' }}</template>
@@ -192,6 +201,8 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
 .issue { display: flex; align-items: baseline; gap: var(--ui-space-3); }
 /* One line that gives way, as the Table's own texts do. */
 .title { display: -webkit-box; min-width: 12ch; overflow: hidden; white-space: normal; word-break: break-all; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
+/* It is due today, or was before. */
+.issues-list :deep(.due) { color: var(--ui-warning); }
 /* What support wrote. A box in the line, so that the line under a hovered title does not go on below it. */
 .report { display: -webkit-inline-box; width: 100%; vertical-align: top; overflow: hidden; white-space: normal; color: var(--ui-muted); font-weight: var(--ui-weight-normal); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 /* The field for a new one stands where its title will, and has no box to tick. */

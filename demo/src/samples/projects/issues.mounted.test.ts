@@ -68,6 +68,21 @@ describe('the board', () => {
     expect(stored(app, 'FW-217').assignee).toBe('ines')
   })
 
+  test('J goes on to the cards that are drawn, never to one behind "Show more"', async () => {
+    const { root } = await open('/issues')
+    const ids = [...root.querySelectorAll<HTMLElement>('[data-board-card]')].map((each) => each.dataset['boardCard'])
+    card(root, ids.at(-1)!).querySelector<HTMLElement>('[data-board-open]')!.focus()
+    await key('j')
+    expect(document.activeElement?.closest<HTMLElement>('[data-board-card]')?.dataset['boardCard']).toBe(ids.at(-1)!)
+  })
+
+  test('a filter does not hide that a column is full', async () => {
+    const { root } = await open('/issues?assignee=leyla')
+    const column = root.querySelector('[data-board-column="review"]')!
+    expect(said(column.querySelector('h3'))).toContain('4 of at most 4 cards')
+    expect(said(column.querySelector('.ui-board__sum'))).toMatch(/^\d shown, /)
+  })
+
   test('a new card belongs to this cycle, this column and what the filter says', async () => {
     const app = await open('/issues?assignee=tomasz')
     const column = app.root.querySelector<HTMLElement>('[data-board-column="todo"]')!
@@ -117,6 +132,19 @@ describe('the list', () => {
     expect([stored(app, 'FW-219').cycle, stored(app, 'APP-138').cycle]).toEqual([29, 29])
   })
 
+  test('owners that differ are taken away with one press, and a project is set behind the dots', async () => {
+    const app = await open('/issues?layout=list')
+    for (const id of ['FW-219', 'APP-138']) await press(row(app.root, id).querySelector('input'))
+    const bar = (): HTMLElement => app.root.querySelector<HTMLElement>('.ui-selection-bar')!
+    await press(bar().querySelector<HTMLElement>('[name="assignee"]'))
+    await press(option('Nobody'))
+    expect([stored(app, 'FW-219').assignee, stored(app, 'APP-138').assignee]).toEqual([null, null])
+    await press(bar().querySelector<HTMLElement>('[aria-haspopup="menu"]'))
+    await press(button('Project'))
+    await press(button('No project'))
+    expect([stored(app, 'FW-219').project, stored(app, 'APP-138').project]).toEqual([null, null])
+  })
+
   test('a phone keeps one line of pickers: the priority is set behind the dots, and the row says it', async () => {
     const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
     Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 390 })
@@ -149,6 +177,24 @@ describe('the list', () => {
     expect(field()).toBeNull()
   })
 
+  test('a title that was refused is not lost while the next one is written', async () => {
+    const app = await open('/issues?layout=list&by=assignee')
+    await press(button('New issue in Björn Ekdahl', app.root))
+    const field = (): HTMLInputElement => app.root.querySelector<HTMLInputElement>('[name="new-title"]')!
+    const write = async (text: string): Promise<void> => { field().value = text; field().dispatchEvent(new Event('input', { bubbles: true })); await settle() }
+    await write('Check the torque')
+    app.engine.show('refuse')
+    field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await write('Order')
+    await settle(10)
+    app.engine.show('normal')
+    expect(field().value).toBe('Order')
+    expect(said(app.root.querySelector('.missed'))).toContain('“Check the torque” was not created:')
+    await press(button('Retry', app.root.querySelector('.missed')!))
+    expect(app.engine.store.tables.issues.some(({ title }) => title === 'Check the torque')).toBe(true)
+    expect([field().value, app.root.querySelector('.missed')]).toEqual(['Order', null])
+  })
+
   test('nothing found by a filter: it says which ones are set', async () => {
     const { root } = await open('/issues?layout=list&assignee=priya&priority=urgent')
     expect(said(root)).toContain('Set: Person is Priya Raghunathan and Priority is Urgent.')
@@ -171,6 +217,16 @@ describe('the reports', () => {
     expect(said(row(root, 'FW-228').querySelector('.report'))).toStartWith('Two installers report that the display flickers')
     expect(root.querySelector('[name="by"]')).toBeNull()
     expect(root.querySelector('tfoot')).toBeNull()
+  })
+
+  test('cannot be put into a cycle past being accepted', async () => {
+    const { root } = await open('/issues?tab=triage')
+    await press(row(root, 'FW-228').querySelector('input'))
+    const bar = root.querySelector<HTMLElement>('.ui-selection-bar')!
+    expect(bar.querySelector('[name="cycle"], [name="status"]')).toBeNull()
+    // Nor do days nobody has estimated count as none.
+    expect(said(bar)).toContain('1 selected')
+    expect(said(bar)).not.toContain('days')
   })
 
   test('are answered one after the other: the next one takes the place, and declining needs a word', async () => {

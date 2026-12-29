@@ -50,10 +50,8 @@ const valueOf = (issue: Issue): Value | string[] => issue[props.field]
 /** What was chosen stands there at once; after a refusal the old value is back and a toast says why. */
 const chosen = ref<Value | string[]>()
 watch(() => props.issues.map((issue) => JSON.stringify(valueOf(issue))).join(), () => { chosen.value = undefined })
-const shared = computed(() => {
-  const [first, ...others] = props.issues.map(valueOf)
-  return others.every((other) => JSON.stringify(other) === JSON.stringify(first)) ? first ?? null : several.value ? [] : null
-})
+const differs = computed(() => new Set(props.issues.map((issue) => JSON.stringify(valueOf(issue)))).size > 1)
+const shared = computed(() => (differs.value ? several.value ? [] : null : props.issues[0] === undefined ? null : valueOf(props.issues[0])))
 const value = computed(() => (chosen.value === undefined ? shared.value : chosen.value))
 async function set(next: Value | string[]): Promise<void> {
   chosen.value = next
@@ -95,13 +93,13 @@ defineExpose({ open: () => picker.value?.open() })
 </script>
 
 <template>
-  <span v-if="plain" class="plain"><OptionFace v-if="now[0] && !says" :option="now[0]" />{{ says ?? (now.map((option) => option.label).join(', ') || noneOf(field)) }}</span>
-  <ValuePicker v-else ref="picker" v-bind="$attrs" :model-value="value" :label="label" :options="options" :none="several ? undefined : noneOf(field)" :placeholder="verb ?? (quiet ? '–' : noneOf(field)) ?? label" :create="create" :name="field"
+  <span v-if="plain" v-bind="$attrs" class="plain"><OptionFace v-if="now[0] && !says" :option="now[0]" />{{ says ?? (now.map((option) => option.label).join(', ') || noneOf(field)) }}</span>
+  <ValuePicker v-else ref="picker" v-bind="$attrs" :model-value="value" :label="label" :options="options" :mixed="differs && !several && chosen === undefined" :none="several ? undefined : noneOf(field)" :placeholder="verb ?? (quiet ? '–' : noneOf(field)) ?? label" :create="create" :name="field"
     :shortcut="keyed ? letter : undefined" :outline="verb !== undefined" :aria-label="verb" :data-action="one ? 'updateIssue' : 'bulkUpdateIssues'" @update:model-value="(next) => set(next as Value | string[])" @close="emit('close')">
     <template v-if="verb !== undefined || bare || says" #value>
       <span v-if="verb !== undefined" class="verb">{{ verb }}</span>
       <template v-else-if="says">{{ says }}</template>
-      <OptionFace v-else-if="now[0]" :option="now[0]" />
+      <template v-else-if="now[0]"><OptionFace :option="now[0]" /><span class="ui-visually-hidden">{{ now[0].label }}</span></template>
     </template>
     <template v-if="field === 'cycle'" #option="{ option }">
       <span class="cycle">

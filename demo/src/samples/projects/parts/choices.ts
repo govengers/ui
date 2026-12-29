@@ -9,6 +9,7 @@ import { addDays, fridayOf, mondayOf } from '../days'
 import type { Directory } from '../directory'
 import { marks } from '../marks'
 import { priorities, statuses, type Issue, type Priority, type Status } from '../model'
+import { isEstimate } from '../rules/issues'
 import type { RoomRead } from '../server/reads'
 import { useWords } from '../words'
 import { live } from '../world'
@@ -87,7 +88,7 @@ export function provideChoices(directory: Directory): void {
     made(field, text) {
       if (field === 'labels') return { value: text.trim().toLocaleLowerCase(), label: text.trim().toLocaleLowerCase() }
       const count = Number(text.replace(',', '.').replace(/[^\d.]/g, ''))
-      return field === 'estimate' && count >= 0.5 && count <= 20 && count * 2 === Math.round(count * 2) ? days(count) : undefined
+      return field === 'estimate' && isEstimate(count) ? days(count) : undefined
     },
   })
 }

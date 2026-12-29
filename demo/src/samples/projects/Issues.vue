@@ -15,7 +15,6 @@ import { keepWay } from '../../../../ui/way'
 import { to } from './areas'
 import IssueBrief from './issue/IssueBrief.vue'
 import IssueFoot from './issue/IssueFoot.vue'
-import { provideTalk } from './issue/talk'
 import IssuesBoard from './issues/IssuesBoard.vue'
 import IssuesLead from './issues/IssuesLead.vue'
 import IssuesList from './issues/IssuesList.vue'
@@ -43,9 +42,6 @@ const wide = useRoom(body, 40)
 watch(wide, (room) => { view.asPage = !room }, { immediate: true })
 // A link with an open issue leads to its page there, too.
 watch(() => view.asPage && view.open, (id) => { if (id) void router.replace(to('issue', { params: { id } })!) })
-
-const talk = provideTalk()
-watch(() => view.open, () => { talk.editing = null })
 
 /** The next report takes the place of one that was answered here. One that a colleague answered stays in view. */
 const answered = ref<string | null>(null)

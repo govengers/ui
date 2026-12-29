@@ -8,17 +8,17 @@ export const descriptions: Record<string, string> = {
 3. Wait 60 seconds
 
 ### Measured
-| Board | Dips | Rejoined | Slowest |
-|-------|-----:|---------:|--------:|
-| rev B | 40 | 40 | 4 s |
-| rev C | 40 | 0 | none |
-| rev C, new match | 40 | 40 | 5 s |
+| Board | Dips | Rejoined | Slowest | Sleep |
+|-------|-----:|---------:|--------:|------:|
+| rev B | 40 | 40 | 4 s | 14 µA |
+| rev C | 40 | 0 | none | 14 µA |
+| rev C, new match | 40 | 40 | 5 s | 17 µA |
 
 ### Done when
 - [x] Seen on the bench
 - [x] Cause named
 - [ ] 100 dips on three boards without a loss
-- [ ] Sleep current stays below 17 µA`,
+- [ ] Sleep current stays at 14 µA`,
   'FW-209': `A controller without a clock has no schedule: it falls back to 17 °C until it hears the time again. In a power cut at night that is a cold morning.
 
 ### Wanted

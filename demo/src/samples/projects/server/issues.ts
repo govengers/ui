@@ -1,17 +1,17 @@
 // The calls about one issue or several. Each name is what `data-action` says on the button.
-import { Refusal } from '../../../fake/query'
-import { amount, count, finite, listOf, nonEmpty, nullable, oneOf, optional, partial, stringList, text } from '../../../fake/rules'
+import { amount, count, finite, flag, listOf, nonEmpty, nullable, oneOf, optional, partial, stringList, text, type Rule } from '../../../fake/rules'
 import { worldOf } from '../../../fake/world'
 import { priorities, statuses, teams, type IssueRow, type Shown, type Tables } from '../model'
-import { tasksIn, toggled } from '../rules/issues'
+import { isEstimate, ticked } from '../rules/issues'
 import { changeIssue, note, type Context, type Patch } from './change'
 import { refuse } from './refuse'
 
 const { call } = worldOf<Tables, Shown>()
 const day = nonEmpty
+const estimate: Rule<number> = { problem: (value) => (typeof value === 'number' && isEstimate(value) ? undefined : 'must be half days from 0.5 to 20') }
 /** What a form or a picker may set; the rest follows (change.ts). */
 const fields = {
-  title: nonEmpty, text: nullable(text), project: nullable(nonEmpty), status: oneOf(statuses), assignee: nullable(nonEmpty), estimate: nullable(amount),
+  title: nonEmpty, text: nullable(text), project: nullable(nonEmpty), status: oneOf(statuses), assignee: nullable(nonEmpty), estimate: nullable(estimate),
   priority: oneOf(priorities), cycle: nullable(count), week: nullable(day), labels: stringList, blockedBy: stringList, due: nullable(day), reviewer: nullable(nonEmpty),
 }
 type Id = { id: string }
@@ -47,8 +47,8 @@ export const issueCalls = {
     },
   }),
   updateIssue: call({ upserts: 'issues', body: partial(fields), run: (context, { id }: Id, body) => changeIssue(context, id, body as Patch) }),
-  /** The board: another column, another place in it. */
-  moveIssue: call({ upserts: 'issues', body: { status: oneOf(statuses), position: finite }, run: (context, { id }: Id, body) => changeIssue(context, id, body) }),
+  /** The board: another column, another place in it. `started` and `finished` as the card had them when it was taken: a move that is taken back brings them along. */
+  moveIssue: call({ upserts: 'issues', body: { status: oneOf(statuses), position: finite, started: optional(nullable(day)), finished: optional(nullable(day)) }, run: (context, { id }: Id, { started, finished, ...body }) => changeIssue(context, id, body, { was: { started, finished } }) }),
   /** The same change for several, all of them or, when one is refused, none. */
   bulkUpdateIssues: call({
     body: { ids: stringList, ...partial(fields) },
@@ -85,12 +85,12 @@ export const issueCalls = {
   }),
   /** A report becomes work: who, how long, when; without a cycle it waits in the backlog. */
   acceptIssue: call({
-    upserts: 'issues', body: { assignee: nonEmpty, estimate: amount, cycle: nullable(count), priority: oneOf(priorities), text: optional(text) },
+    upserts: 'issues', body: { assignee: nonEmpty, estimate, cycle: nullable(count), priority: oneOf(priorities), text: optional(text) },
     run(context, { id }: Id, { text: word, ...body }) {
       if (context.get('issues', id).status !== 'triage') refuse('notInTriage', { issue: id })
       if (word?.trim()) note(context, id, { text: word.trim() }, context.user)
       note(context, id, { change: { what: 'accepted', to: body.assignee, estimate: body.estimate, cycle: body.cycle } }, context.user)
-      return changeIssue(context, id, { ...body, status: body.cycle === null ? 'backlog' : 'todo' }, { silent: true })
+      return changeIssue(context, id, { ...body, status: body.cycle === null ? 'backlog' : 'todo' }, { silent: true, answers: true })
     },
   }),
   declineIssue: call({
@@ -98,7 +98,7 @@ export const issueCalls = {
     run(context, { id }: Id, { reason }) {
       if (context.get('issues', id).status !== 'triage') refuse('notInTriage', { issue: id })
       note(context, id, { text: reason }, context.user)
-      return changeIssue(context, id, { status: 'cancelled' })
+      return changeIssue(context, id, { status: 'cancelled' }, { answers: true })
     },
   }),
   /** Also the answer to a question: it leaves the list of whoever was asked. */
@@ -109,15 +109,17 @@ export const issueCalls = {
       note(context, id, { text: said }, context.user)
     },
   }),
-  /** Turns the box at this place in the text over, counted from 0. */
-  toggleTask: call({
-    upserts: 'issues', body: { index: amount },
-    run(context, { id }: Id, { index }) {
-      const issue = context.get('issues', id)
-      const after = toggled(issue.text ?? '', index)
-      if (after === undefined) throw new Refusal('not_found')
-      context.update('issues', id, { text: after })
-      note(context, id, { change: { what: 'task', ...tasksIn(after)[index]! } }, context.user)
+  /** Sets a box in the text: by its place, counted from 0, and its words. Asked for twice, it is set once. */
+  tickTask: call({
+    upserts: 'issues', body: { index: amount, text: nonEmpty, done: flag },
+    run(context, { id }: Id, { index, ...task }) {
+      const before = context.get('issues', id).text ?? ''
+      const after = ticked(before, index, task)
+      if (after === undefined) refuse('taskGone', { task: task.text })
+      if (after !== before) {
+        context.update('issues', id, { text: after })
+        note(context, id, { change: { what: 'task', ...task } }, context.user)
+      }
       return context.shown('issues', id)
     },
   }),

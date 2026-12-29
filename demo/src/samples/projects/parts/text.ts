@@ -1,5 +1,5 @@
 // An issue's text in the parts it is drawn in: prose, and the lists of boxes somebody ticks. A box
-// keeps its number in the whole text, which is what toggleTask turns over.
+// keeps its number in the whole text, by which tickTask finds it again.
 export interface Prose { kind: 'prose'; source: string }
 export interface Tasks { kind: 'tasks'; heading: string | null; tasks: { index: number; text: string; done: boolean }[] }
 

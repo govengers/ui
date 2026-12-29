@@ -55,15 +55,15 @@ export const en = {
   // The page of issues, as a board and as a list.
   board: {
     stuck: 'One issue waits for {id} | One issue waits for {id} | {number} issues wait for {id}', clear: 'Nothing is stuck', room: '{days} still fit into cycle {number}', roomOver: 'Cycle {number} has {days} too many', roomNone: 'Cycle {number} is full',
-    backlog: '{days} of work are in no cycle', backlogNone: 'All work is in a cycle', reported: '{number} reports wait to be accepted | {number} report waits to be accepted | {number} reports wait to be accepted', reportedNone: 'Every report is answered', open: '{days} of work are open', openNone: 'Nothing is open',
+    backlog: '{days} of work are in no cycle', backlogNone: 'All work is in a cycle', backlogBlank: '{n} issues without an estimate are in no cycle | {n} issue without an estimate is in no cycle | {n} issues without an estimate are in no cycle', reported: '{number} reports wait to be accepted | {number} report waits to be accepted | {number} reports wait to be accepted', reportedNone: 'Every report is answered', open: '{days} of work are open', openNone: 'Nothing is open', openBlank: '{n} issues without an estimate are open | {n} issue without an estimate is open | {n} issues without an estimate are open', blank: '{n} issues have no estimate | {n} issue has no estimate | {n} issues have no estimate',
     tabs: 'Which issues', cycle: 'Cycle {number}', thisCycle: 'This cycle', nextCycle: 'Next cycle', backlogTab: 'Backlog', triage: 'Triage', all: 'All open', layout: 'View', board: 'Board', list: 'List', label: 'Issues by status',
     search: 'Search issues', noun: 'issues | issue | issues', attention: 'Stands out', waits: 'Waits for others', holds: 'Others wait for it', long: 'Takes longer than usual', due: 'Due today or before',
-    dueFact: 'Due {day}', none: { todo: 'Nothing left to start.', doing: 'Nobody works on anything.', review: 'Nothing in review.', done: 'Nothing is done yet.' },
+    dueFact: 'Due {day}', noneMatch: 'None that match.', shown: '{n} shown, {days}', none: { todo: 'Nothing left to start.', doing: 'Nobody works on anything.', review: 'Nothing in review.', done: 'Nothing is done yet.' },
     empty: { cycle: 'Cycle {number} has no issues yet', backlog: 'The backlog is empty', triage: 'No report waits', open: 'Nothing is open' },
     emptyText: { cycle: 'Move some over from the backlog, or write a new one.', backlog: 'New reports arrive in Triage.', triage: 'What customers report stands here until somebody accepts it.', open: 'Write the first issue to begin.' },
     toBacklog: 'Open the backlog', groupBy: 'Group by', byNone: 'Nothing', by: { status: 'By status', assignee: 'By person', project: 'By project', priority: 'By priority', cycle: 'By cycle', none: 'Not grouped' }, selected: '{words}, {days}', more: 'More actions',
     set: { cycle: 'Move to a cycle', status: 'Status', assignee: 'Person', priority: 'Priority' }, deleteMany: 'Delete {n} issues | Delete {n} issue | Delete {n} issues',
-    newIn: 'New issue in {group}', newTitle: 'Title of the new issue', openPage: 'Open the page of the issue', next: 'Next issue', previous: 'Previous issue', toList: 'Show as a list', toBoard: 'Show as a board', tick: 'Tick the issue',
+    newIn: 'New issue in {group}', newTitle: 'Title of the new issue', notCreated: '“{title}” was not created: {why}', openPage: 'Open the page of the issue', next: 'Next issue', previous: 'Previous issue', toList: 'Show as a list', toBoard: 'Show as a board', tick: 'Tick the issue',
   },
   newIssue: {
     title: 'New issue', create: 'Create issue', another: 'Create another', textHint: 'What is wrong or wanted, and how you know that it is done.', plan: 'Without a cycle it goes to the backlog.',
@@ -88,6 +88,8 @@ export const en = {
     circle: '{other} already waits for {issue}.',
     notInReview: '{issue} is not in review any more.',
     notInTriage: '{issue} was accepted already.',
+    notAccepted: '{issue} is a report. Accept or decline it first.',
+    taskGone: '“{task}” is no longer in the text.',
     answered: 'This change of dates was answered already.',
     phaseDone: 'The phase “{phase}” is done and keeps its dates.',
     phaseBooked: 'The phase “{phase}” is booked and does not move along.',
@@ -123,9 +125,9 @@ export const en = {
     accept: 'Accept the dates', keep: 'Keep the old dates', keepMissing: 'Say why the dates stay, {name} plans with your answer.',
     acceptIt: 'Accept', decline: 'Decline', declineMissing: 'Say why, support passes it on.', plan: 'Who takes it, and when',
     free: '{name}, {days} free', full: '{name}, nothing free', away: '{name}, away',
-    answerSend: 'Send answer', answerMissing: 'Write the answer first.',
+    answerSend: 'Send answer', withdraw: 'Take the answer back', answerMissing: 'Write the answer first.',
     datesTitle: '{phase}: {after} instead of {before}', now: 'Now', asked: 'Asked for',
-    slackDays: '{n} working days | {n} working day | {n} working days', slackNone: 'none', slack: 'Room before “{phase}”: {before}, then {after}.',
+    slackDays: '{n} working days | {n} working day | {n} working days', slackNone: 'none', slack: 'Room before “{phase}”: {before}, then {after}.', slackBooked: '“{phase}” is booked for {day}. Room before it: {before}, then {after}.',
     conflict: '“{phase}” would begin {days} too early.', moves: '{names} moves along. | {names} moves along. | {names} move along.', otherwise: 'Nothing else moves.',
   },
   issue: {
@@ -134,7 +136,7 @@ export const en = {
     waitsFor: 'Waits for', waitsForNone: 'Nothing. It can go on.', holdsUp: 'Holds up', addLink: 'Add an issue it waits for', findIssue: 'Find an issue', removeLink: 'It no longer waits for {id}',
     accept: 'Accept', start: 'Start', review: 'Ask for review', approve: 'Approve', reopen: 'Reopen', stillWaits: '{id} waits for {others}.', startAnyway: 'Start anyway',
     copyId: 'Copy the number', copyLink: 'Copy link', linkCopied: 'The link to {id} is copied', linkFailed: 'The browser did not let us copy the link', delete: 'Delete issue',
-    age: '85 of 100 issues are done within {most}.', gone: '{id} does not exist', goneText: 'It may have been deleted, or the link was cut off when it was copied.',
+    age: '{n} of the {all} issues finished so far took {most} or less.', gone: '{id} does not exist', goneText: 'It may have been deleted, or the link was cut off when it was copied.',
   },
   cycle: {
     // The first line of the page, by where the cycle stands (rules/cycle.ts).

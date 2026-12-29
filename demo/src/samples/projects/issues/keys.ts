@@ -37,10 +37,12 @@ export function useIssueKeys(root: Readonly<Ref<HTMLElement | null>>, { find, ti
     const element = id === undefined ? root.value : elementOf(id)
     if (issues.length > 0 && element) pick?.(field, issues, element)
   }
+  /** Only to what is drawn: a folded column and one that shows its first cards keep the rest to themselves. */
   function step(by: 1 | -1): void {
     const id = focused()
-    const at = id === undefined ? -1 : view.ids.indexOf(id)
-    const next = view.ids[at < 0 ? 0 : Math.max(0, Math.min(at + by, view.ids.length - 1))]
+    const ids = view.ids.filter((each) => elementOf(each) !== null)
+    const at = id === undefined ? -1 : ids.indexOf(id)
+    const next = ids[at < 0 ? 0 : Math.max(0, Math.min(at + by, ids.length - 1))]
     if (next !== undefined) goTo(next)
   }
   function goTo(id: string): void {

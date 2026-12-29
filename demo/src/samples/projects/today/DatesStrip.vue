@@ -6,9 +6,11 @@ import { useI18n } from 'vue-i18n'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { addDays, dateOf, fridayOf, isWorkday, mondayOf, workdaysBetween, type Day } from '../days'
 import type { ProposalRead } from '../server/dates'
+import { useWords } from '../words'
 
 const props = defineProps<{ proposal: ProposalRead }>()
 const { t, locale } = useI18n()
+const words = useWords()
 
 /** From the week of the earlier start to the first two weeks of what comes next: enough to see the room. */
 const days = computed(() => {
@@ -28,6 +30,8 @@ const lines = computed(() => [
   { key: 'now', label: t('projects.request.now'), dates: props.proposal.before, room: props.proposal.slack?.before ?? 0 },
   { key: 'asked', label: t('projects.request.asked'), dates: props.proposal.after, room: props.proposal.slack?.after ?? 0 },
 ])
+/** The title names the phase already; its days may stand in two lines where a week is narrow. */
+const datesOf = ({ start, end }: { start: Day; end: Day }): string => words.span(start, end).replace(/\u00a0/g, ' ').replace('\u2060', '')
 const weekLabel = (day: Day): string => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short' }).format(dateOf(day))
 </script>
 
@@ -36,7 +40,7 @@ const weekLabel = (day: Day): string => new Intl.DateTimeFormat(locale.value, { 
     <div class="weeks"><span v-for="(week, index) in weeks" :key="week" :style="{ gridColumn: `${index * 5 + 2} / span 5` }">{{ weekLabel(week) }}</span></div>
     <div v-for="line in lines" :key="line.key" class="line" :data-line="line.key">
       <span class="name">{{ line.label }}</span>
-      <span class="bar phase" :style="at(line.dates.start, line.dates.end)"><span>{{ proposal.phaseName }}</span></span>
+      <span class="bar phase" :style="at(line.dates.start, line.dates.end)"><span>{{ datesOf(line.dates) }}</span></span>
       <template v-if="proposal.slack">
         <span v-if="line.room > 0" class="room" :style="at(next(line.dates.end), addDays(proposal.slack.start, -1))">{{ t('projects.request.slackDays', { n: line.room }, line.room) }}</span>
         <span class="bar next" :style="at(proposal.slack.start, proposal.slack.end)"><Icon v-if="proposal.slack.fixed" name="lock" size="sm" /><span>{{ proposal.slack.phase }}</span></span>

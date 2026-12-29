@@ -11,6 +11,7 @@ import { refuse } from './refuse'
 
 export type Context = ContextOf<Tables, Shown>
 export type Patch = Partial<Pick<IssueRow, 'title' | 'text' | 'project' | 'status' | 'assignee' | 'estimate' | 'priority' | 'cycle' | 'week' | 'labels' | 'blockedBy' | 'due' | 'reviewer' | 'position'>>
+type Was = { started?: Day | null | undefined; finished?: Day | null | undefined }
 
 export const today = (context: Context): Day => dayOf(context.clock.now())
 
@@ -18,13 +19,14 @@ export function note(context: Context, issue: string, about: { text: string } | 
   context.insert('entries', { id: context.id(), issue, by, at: context.now(), ...about })
 }
 
-/** Changes an issue as `by` asks for, or refuses; what follows from it is changed along. `silent` for a caller that notes one event of its own. */
-export function changeIssue(context: Context, id: string, patch: Patch, { by = context.user, silent = false }: { by?: string; silent?: boolean } = {}): Issue {
+/** Changes an issue as `by` asks for, or refuses; what follows from it is changed along. `silent` for a caller that notes one event of its own, `answers` for one that takes a report in or turns it down. `was`: the days it had when a status it goes back to was left. */
+export function changeIssue(context: Context, id: string, patch: Patch, { by = context.user, silent = false, answers = false, was = {} }: { by?: string; silent?: boolean; answers?: boolean; was?: Was } = {}): Issue {
   const before = context.get('issues', id)
   const after: IssueRow = { ...before, ...patch }
+  if (before.status === 'triage' && !answers && ((patch.status ?? 'triage') !== 'triage' || patch.cycle != null || patch.week != null)) refuse('notAccepted', { issue: id })
   allowed(context, before, after)
   place(context, before, after, patch)
-  if (after.status !== before.status) step(context, before, after)
+  if (after.status !== before.status) step(context, before, after, was)
   const changed = Object.fromEntries(Object.entries(after).filter(([field, value]) => JSON.stringify(value) !== JSON.stringify(before[field as keyof IssueRow])))
   if (Object.keys(changed).length > 0) context.update('issues', id, changed)
   if (!silent) for (const change of eventsOf(before, after, patch)) note(context, id, { change }, by)
@@ -43,6 +45,8 @@ function allowed(context: Context, before: IssueRow, after: IssueRow): void {
   }
 }
 
+const planned: readonly Status[] = ['todo', 'doing', 'review']
+
 /** Status, cycle and week agree: what is begun is in the running cycle, what is in none is in the backlog. */
 function place(context: Context, before: IssueRow, after: IssueRow, patch: Patch): void {
   const { cycles } = context.tables
@@ -54,19 +58,20 @@ function place(context: Context, before: IssueRow, after: IssueRow, patch: Patch
   const joins = cycles.find((cycle) => cycle.number === after.cycle)
   if (joins?.state === 'done') refuse('cycleClosed', { cycle: String(joins.number) })
   if (patch.week === undefined) after.week = joins === undefined ? null : weeksOf(joins).find((week) => week >= mondayOf(now)) ?? null
-  if (patch.status === undefined && after.cycle === null && before.status === 'todo') after.status = 'backlog'
-  if (patch.status === undefined && after.cycle !== null && (before.status === 'backlog' || before.status === 'triage')) after.status = 'todo'
+  // Also what was begun: without a cycle it would be on no board and in no backlog.
+  if (patch.status === undefined && after.cycle === null && planned.includes(before.status)) after.status = 'backlog'
+  if (patch.status === undefined && after.cycle !== null && before.status === 'backlog') after.status = 'todo'
   // The days that are over keep what was in the cycle then.
   if (cycles.some((cycle) => cycle.number === before.cycle && cycle.state === 'current' && now > cycle.start)) after.left = [...before.left, { cycle: before.cycle!, added: before.added, at: now }]
   after.added = joins?.state === 'current' && now > joins.start ? now : null
 }
 
 /** What a step to another status brings along. */
-function step(context: Context, before: IssueRow, after: IssueRow): void {
+function step(context: Context, before: IssueRow, after: IssueRow, was: Was): void {
   const now = today(context)
   const begun: readonly Status[] = ['doing', 'review', 'done']
-  after.started = begun.includes(after.status) ? before.started ?? now : null
-  after.finished = after.status === 'done' ? now : null
+  after.started = begun.includes(after.status) ? before.started ?? was.started ?? now : null
+  after.finished = after.status === 'done' ? was.finished ?? now : null
   if (after.status === 'review') after.reviewer ??= reviewerFor(after.assignee, after.team, context.tables.people, now)
   if (after.status !== 'done') return
   const others = waitsFor(after, context.tables.issues)
@@ -77,6 +82,8 @@ function eventsOf(before: IssueRow, after: IssueRow, patch: Patch): Change[] {
   const events: Change[] = []
   // A status that only follows from the cycle says nothing of its own.
   if (patch.status !== undefined && after.status !== before.status) events.push(after.status === 'review' ? { what: 'review', to: after.reviewer! } : { what: 'status', from: before.status, to: after.status })
+  // Whoever is to look at it now has not been asked yet: the event is what they find on their Today.
+  else if (after.status === 'review' && after.reviewer !== null && after.reviewer !== before.reviewer) events.push({ what: 'review', to: after.reviewer })
   if (after.assignee !== before.assignee) events.push({ what: 'assignee', from: before.assignee, to: after.assignee })
   if (after.estimate !== before.estimate) events.push({ what: 'estimate', from: before.estimate, to: after.estimate })
   if (after.priority !== before.priority) events.push({ what: 'priority', from: before.priority, to: after.priority })

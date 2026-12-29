@@ -108,7 +108,7 @@ test('the tabs of Issues count 41, 17, 6, 3 and 45', () => {
 })
 
 test('what leads each tab of Issues: the one others wait for, 33 days of room, 16 days in no cycle', () => {
-  expect(read('issueLead')).toMatchObject({ stuck: { id: 'HW-88', holds: 2 }, room: 33, backlog: 16, open: 82 })
+  expect(read('issueLead')).toMatchObject({ stuck: { id: 'HW-88', holds: 2 }, room: 33, backlog: { days: 16, blank: 0 }, open: { days: 82, blank: 0 } })
 })
 test('an issue stands out when it waits, is waited for, is due or takes longer than 85 of 100 did', () => {
   const signs = Object.fromEntries(engine.context.rows('issues').filter((issue) => issue.signs.length > 0 && issue.cycle === 29).map((issue) => [issue.id, issue.signs]))

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Who takes a report, and when: filled in already, so that accepting it is one press. The names say who has
-// room in the week it would begin. The same on Today, beside the list and on the page of the report.
-import { computed, watch } from 'vue'
+// room in the week it would begin. The same on Today, beside the list and on the page of the report, with
+// what was changed about it (talk.ts).
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import Field from '../../../../../ui/Field/Field.vue'
@@ -12,12 +13,30 @@ import { priorities, type Priority } from '../model'
 import type { Acceptance, IssueRecord } from '../server/reads'
 import { useWords } from '../words'
 import { live } from '../world'
+import { useTalk } from '../issue/talk'
+import { isEstimate } from '../rules/issues'
 
 const props = defineProps<{ record: IssueRecord }>()
-/** What it is accepted with; it begins anew with every report. */
-const given = defineModel<Acceptance | undefined>()
-watch(() => props.record.issue.id, () => { given.value = props.record.plan ? { ...props.record.plan } : undefined }, { immediate: true })
-const set = (part: Partial<Acceptance>): void => { given.value = { ...given.value!, ...part } }
+const talk = useTalk()
+const begun = computed(() => talk.of(props.record.issue.id))
+/** What it is accepted with. Every report begins with what the server suggests, and keeps what was changed about it. */
+const given = computed(() => begun.value.given)
+watch(begun, (now) => { now.given ??= props.record.plan ? { ...props.record.plan } : undefined }, { immediate: true })
+const set = (part: Partial<Acceptance>): void => { begun.value.given = { ...given.value!, ...part } }
+
+// The days are typed: they are looked at before the report is accepted, by a press and by the key alike.
+const root = useTemplateRef<HTMLElement>('root')
+const refused = ref(false)
+watch(() => given.value?.estimate, () => { refused.value = false })
+function check(): boolean {
+  const days = root.value?.querySelector<HTMLInputElement>('input[name="estimate"]')
+  refused.value = days?.validity.valid === false || !isEstimate(given.value?.estimate ?? 0)
+  if (refused.value) days?.focus()
+  return !refused.value
+}
+let end: (() => void) | undefined
+watch(() => props.record.issue.id, (id) => { end?.(); end = talk.plan(id, check) }, { immediate: true })
+onBeforeUnmount(() => end?.())
 
 const { t } = useI18n()
 const words = useWords()
@@ -41,12 +60,12 @@ const people = computed(() => {
 </script>
 
 <template>
-  <section v-if="given" class="accept">
+  <section v-if="given" ref="root" class="accept">
     <h3>{{ t('projects.request.plan') }}</h3>
     <div class="fields">
       <Field :label="t('projects.fields.person')"><Select :model-value="given.assignee" name="assignee" :options="people" @update:model-value="set({ assignee: String($event) })" /></Field>
       <Field :label="t('projects.fields.cycle')"><Select :model-value="given.cycle ?? 0" name="cycle" :options="cycles" @update:model-value="set({ cycle: Number($event) || null })" /></Field>
-      <Field :label="t('projects.fields.days')"><NumberField :model-value="given.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" block @update:model-value="set({ estimate: $event })" /></Field>
+      <Field :label="t('projects.fields.days')" :error="refused ? t('projects.choose.daysWrong') : undefined"><NumberField :model-value="given.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" block required @update:model-value="set({ estimate: $event })" /></Field>
       <Field :label="t('projects.fields.priority')"><Select :model-value="given.priority" name="priority" :options="priorities.map((value) => ({ value, label: t(marks.priority[value].word) }))" @update:model-value="set({ priority: $event as Priority })" /></Field>
     </div>
   </section>

@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import type { IssueLead } from '../server/reads'
+import type { IssueLead, Sum } from '../server/reads'
 import { useWords } from '../words'
 import { useIssuesView } from './view'
 
@@ -19,12 +19,17 @@ const says = computed(() => {
   switch (view.tab) {
     case 'current': return view.counts?.current === 0 ? t('projects.nav.issues') : t('projects.board.clear')
     case 'next': return room === null ? t('projects.nav.issues') : room === 0 ? t('projects.board.roomNone', { number: props.next }) : t(room > 0 ? 'projects.board.room' : 'projects.board.roomOver', { days: words.days(Math.abs(room)), number: props.next })
-    case 'backlog': return backlog === 0 ? t('projects.board.backlogNone') : t('projects.board.backlog', { days: words.days(backlog) })
+    case 'backlog': return summed(backlog, 'backlog')
     case 'triage': return reports === 0 ? t('projects.board.reportedNone') : t('projects.board.reported', { number: inWords(reports) }, reports)
-    case 'open': return open === 0 ? t('projects.board.openNone') : t('projects.board.open', { days: words.days(open) })
+    case 'open': return summed(open, 'open')
   }
   return ''
 })
+/** "16 days of work are in no cycle, 2 issues have no estimate": what nobody has estimated is work, too. */
+function summed({ days, blank }: Sum, tab: 'backlog' | 'open'): string {
+  if (blank === 0) return days === 0 ? t(`projects.board.${tab}None`) : t(`projects.board.${tab}`, { days: words.days(days) })
+  return days === 0 ? t(`projects.board.${tab}Blank`, { n: blank }, blank) : `${t(`projects.board.${tab}`, { days: words.days(days) })}, ${t('projects.board.blank', { n: blank }, blank)}`
+}
 /** "Three" at the start of a sentence, a figure from ten on. */
 const inWords = (count: number): string => (count < 10 ? t(`projects.numbers.${count}`) : String(count))
 const holds = computed(() => (view.tab === 'current' ? props.lead.stuck : null))

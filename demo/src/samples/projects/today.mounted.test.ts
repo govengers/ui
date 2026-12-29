@@ -1,6 +1,6 @@
 // Today as a person uses it: four answers are four presses, each can be taken back, and what is
 // typed is never lost.
-import { describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 import type { Shown, Tables } from './model'
@@ -16,6 +16,8 @@ const pane = (root: ParentNode): Element => root.querySelector('.beside')!
 const waiting = (root: ParentNode): string => said(root.querySelector('.ui-app-shell__nav .ui-nav-entry__count'))
 const act = (root: ParentNode, label: string): HTMLButtonElement => [...pane(root).querySelectorAll<HTMLButtonElement>('button')].find((button) => said(button).startsWith(label))!
 const undo = (): HTMLButtonElement => [...document.querySelectorAll('button')].find((button) => said(button) === 'Undo')!
+
+const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
 
 /** Vue drops an event of the millisecond its listener was attached in. */
 async function press(element: HTMLElement | null | undefined): Promise<void> {
@@ -59,7 +61,7 @@ describe('what waits', () => {
     expect(issue('FW-209').status).toBe('done')
     expect([chosen(root), waiting(root), said(root.querySelector('main h1'))]).toEqual(['dates:p1', '3', 'Three things wait for you'])
 
-    expect(said(pane(root).querySelector('figcaption'))).toBe('Room before “Test lab”: 5 working days, then none. Nothing else moves.')
+    expect(said(pane(root).querySelector('figcaption'))).toBe('“Test lab” is booked for 8 Mar. Room before it: 5 working days, then none. Nothing else moves.')
     await press(act(root, 'Accept the dates'))
     expect(tables.phases.find(({ id }) => id === tables.proposals[0]!.phase)).toMatchObject({ start: '2027-03-01', end: '2027-03-05' })
     expect([chosen(root), waiting(root)]).toEqual(['report:FW-228', '2'])
@@ -119,9 +121,36 @@ describe('an answer that needs a word', () => {
     expect(field.getAttribute('aria-invalid')).toBe('true')
     expect(waiting(root)).toBe('4')
     await write(root, 'Because of the pilot.')
-    expect(said(pane(root).querySelector('.answer'))).not.toContain(missing)
+    expect(field.getAttribute('aria-invalid')).toBeNull()
     await press(act(root, label))
     expect(waiting(root)).toBe('3')
+  })
+
+  test('waits for it: Ctrl and Enter sends that answer and not the first one, until Escape takes it back', async () => {
+    const { root, engine } = await open()
+    const status = (): string => engine.store.tables.issues.find(({ id }) => id === 'FW-209')!.status
+    const send = (): Promise<void> => { havingRead(); return key('Enter', { ctrlKey: true }) }
+    await press(act(root, 'Ask for changes'))
+    await send()
+    expect(status()).toBe('review')
+    await key('Escape')
+    await press(act(root, 'Ask for changes'))
+    // Another entry in between changes nothing about it.
+    await key('j', {}, root.querySelector('[data-row="review:FW-209"]')!)
+    await key('k')
+    await write(root, 'The mark is too small.')
+    await send()
+    expect(status()).toBe('doing')
+  })
+
+  test('taken back with Escape, the first answer is the one the key sends again', async () => {
+    const { root, engine } = await open()
+    await press(act(root, 'Ask for changes'))
+    await key('Escape')
+    expect(pane(root).querySelector('textarea')!.getAttribute('aria-invalid')).toBeNull()
+    havingRead()
+    await key('Enter', { ctrlKey: true })
+    expect(engine.store.tables.issues.find(({ id }) => id === 'FW-209')!.status).toBe('done')
   })
 
   test('keeps it while another one is looked at', async () => {
@@ -162,12 +191,37 @@ describe('with the keys', () => {
   test('Ctrl and Enter answers, from the list and from the field, and the focus goes to the next one', async () => {
     const { root } = await open()
     root.querySelector<HTMLElement>('[data-row="review:FW-209"]')!.focus()
+    havingRead()
+    await key('Enter', { ctrlKey: true })
+    // Pressed twice in a moment, the second one is not meant for what nobody has read yet.
     await key('Enter', { ctrlKey: true })
     expect((document.activeElement as HTMLElement).dataset['row']).toBe('dates:p1')
     pane(root).querySelector('textarea')!.focus()
+    havingRead()
     await key('Enter', { ctrlKey: true })
     expect(chosen(root)).toBe('report:FW-228')
     expect(document.activeElement).toBe(pane(root).querySelector('h2'))
+  })
+})
+
+describe('on a phone', () => {
+  beforeEach(() => { Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 390 }) })
+  afterEach(() => { Object.defineProperty(Element.prototype, 'clientWidth', own) })
+
+  test('the key answers only what is open, and Back leads to the list', async () => {
+    const { root, engine, router } = await open()
+    const status = (): string => engine.store.tables.issues.find(({ id }) => id === 'FW-209')!.status
+    const isList = (): boolean => root.querySelector('.beside')!.hasAttribute('data-hidden')
+    havingRead()
+    await key('Enter', { ctrlKey: true })
+    expect([status(), isList()]).toEqual(['review', true])
+    await press(root.querySelector<HTMLElement>('[data-row="review:FW-209"]'))
+    expect(isList()).toBe(false)
+    await press(act(root, 'Approve'))
+    expect([status(), router.currentRoute.value.query['item'], isList()]).toEqual(['done', 'dates:p1', false])
+    await router.replace({ query: {} })
+    await settle(10)
+    expect(isList()).toBe(true)
   })
 })
 

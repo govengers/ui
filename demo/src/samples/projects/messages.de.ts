@@ -55,15 +55,15 @@ export const de: Same<typeof en> = {
   },
   board: {
     stuck: 'Eine Aufgabe wartet auf {id} | Eine Aufgabe wartet auf {id} | {number} Aufgaben warten auf {id}', clear: 'Nichts hängt fest', room: '{days} passen noch in Zyklus {number}', roomOver: 'Zyklus {number} hat {days} zu viel', roomNone: 'Zyklus {number} ist voll',
-    backlog: '{days} Arbeit sind in keinem Zyklus', backlogNone: 'Alle Arbeit ist in einem Zyklus', reported: '{number} Meldungen warten auf Antwort | {number} Meldung wartet auf Antwort | {number} Meldungen warten auf Antwort', reportedNone: 'Jede Meldung ist beantwortet', open: '{days} Arbeit sind offen', openNone: 'Nichts ist offen',
+    backlog: '{days} Arbeit sind in keinem Zyklus', backlogNone: 'Alle Arbeit ist in einem Zyklus', backlogBlank: '{n} Aufgaben ohne Schätzung sind in keinem Zyklus | {n} Aufgabe ohne Schätzung ist in keinem Zyklus | {n} Aufgaben ohne Schätzung sind in keinem Zyklus', reported: '{number} Meldungen warten auf Antwort | {number} Meldung wartet auf Antwort | {number} Meldungen warten auf Antwort', reportedNone: 'Jede Meldung ist beantwortet', open: '{days} Arbeit sind offen', openNone: 'Nichts ist offen', openBlank: '{n} Aufgaben ohne Schätzung sind offen | {n} Aufgabe ohne Schätzung ist offen | {n} Aufgaben ohne Schätzung sind offen', blank: '{n} Aufgaben sind nicht geschätzt | {n} Aufgabe ist nicht geschätzt | {n} Aufgaben sind nicht geschätzt',
     tabs: 'Welche Aufgaben', cycle: 'Zyklus {number}', thisCycle: 'Dieser Zyklus', nextCycle: 'Nächster Zyklus', backlogTab: 'Backlog', triage: 'Eingang', all: 'Alle offenen', layout: 'Ansicht', board: 'Board', list: 'Liste', label: 'Aufgaben nach Status',
     search: 'Aufgaben suchen', noun: 'Aufgaben | Aufgabe | Aufgaben', attention: 'Fällt auf', waits: 'Wartet auf andere', holds: 'Andere warten darauf', long: 'Dauert länger als üblich', due: 'Heute oder früher fällig',
-    dueFact: 'Fällig: {day}', none: { todo: 'Nichts mehr zu beginnen.', doing: 'Niemand arbeitet an etwas.', review: 'Nichts im Review.', done: 'Noch nichts erledigt.' },
+    dueFact: 'Fällig: {day}', noneMatch: 'Nichts Passendes.', shown: '{n} zu sehen, {days}', none: { todo: 'Nichts mehr zu beginnen.', doing: 'Niemand arbeitet an etwas.', review: 'Nichts im Review.', done: 'Noch nichts erledigt.' },
     empty: { cycle: 'Zyklus {number} hat noch keine Aufgaben', backlog: 'Das Backlog ist leer', triage: 'Keine Meldung wartet', open: 'Nichts ist offen' },
     emptyText: { cycle: 'Hol welche aus dem Backlog oder schreib eine neue.', backlog: 'Neue Meldungen kommen im Eingang an.', triage: 'Was Kunden melden, steht hier, bis es jemand annimmt.', open: 'Schreib die erste Aufgabe, um zu beginnen.' },
     toBacklog: 'Backlog öffnen', groupBy: 'Gruppieren nach', byNone: 'Nichts', by: { status: 'Nach Status', assignee: 'Nach Person', project: 'Nach Projekt', priority: 'Nach Priorität', cycle: 'Nach Zyklus', none: 'Ohne Gruppen' }, selected: '{words}, {days}', more: 'Weitere Aktionen',
     set: { cycle: 'In einen Zyklus', status: 'Status', assignee: 'Person', priority: 'Priorität' }, deleteMany: '{n} Aufgaben löschen | {n} Aufgabe löschen | {n} Aufgaben löschen',
-    newIn: 'Neue Aufgabe in {group}', newTitle: 'Titel der neuen Aufgabe', openPage: 'Seite der Aufgabe öffnen', next: 'Nächste Aufgabe', previous: 'Vorige Aufgabe', toList: 'Als Liste zeigen', toBoard: 'Als Board zeigen', tick: 'Aufgabe ankreuzen',
+    newIn: 'Neue Aufgabe in {group}', newTitle: 'Titel der neuen Aufgabe', notCreated: '„{title}“ wurde nicht angelegt: {why}', openPage: 'Seite der Aufgabe öffnen', next: 'Nächste Aufgabe', previous: 'Vorige Aufgabe', toList: 'Als Liste zeigen', toBoard: 'Als Board zeigen', tick: 'Aufgabe ankreuzen',
   },
   newIssue: {
     title: 'Neue Aufgabe', create: 'Aufgabe anlegen', another: 'Noch eine anlegen', textHint: 'Was falsch oder gewünscht ist und woran man merkt, dass es fertig ist.', plan: 'Ohne Zyklus kommt sie ins Backlog.',
@@ -86,6 +86,8 @@ export const de: Same<typeof en> = {
     circle: '{other} wartet schon auf {issue}.',
     notInReview: '{issue} ist nicht mehr im Review.',
     notInTriage: '{issue} wurde schon angenommen.',
+    notAccepted: '{issue} ist eine Meldung. Nimm sie zuerst an oder lehn sie ab.',
+    taskGone: '„{task}“ steht nicht mehr im Text.',
     answered: 'Dieser Terminwunsch wurde schon beantwortet.',
     phaseDone: 'Die Phase „{phase}“ ist fertig und behält ihren Termin.',
     phaseBooked: 'Die Phase „{phase}“ ist gebucht und zieht nicht mit.',
@@ -120,9 +122,9 @@ export const de: Same<typeof en> = {
     accept: 'Termin annehmen', keep: 'Alten Termin behalten', keepMissing: 'Schreib, warum der Termin bleibt. {name} plant mit deiner Antwort.',
     acceptIt: 'Annehmen', decline: 'Ablehnen', declineMissing: 'Schreib den Grund, der Support gibt ihn weiter.', plan: 'Wer sie übernimmt, und wann',
     free: '{name}, {days} frei', full: '{name}, nichts frei', away: '{name}, abwesend',
-    answerSend: 'Antwort senden', answerMissing: 'Schreib zuerst die Antwort.',
+    withdraw: 'Antwort zurücknehmen', answerSend: 'Antwort senden', answerMissing: 'Schreib zuerst die Antwort.',
     datesTitle: '{phase}: {after} statt {before}', now: 'Jetzt', asked: 'Gewünscht',
-    slackDays: '{n} Arbeitstage | {n} Arbeitstag | {n} Arbeitstage', slackNone: 'keiner', slack: 'Puffer vor „{phase}“: {before}, dann {after}.',
+    slackDays: '{n} Arbeitstage | {n} Arbeitstag | {n} Arbeitstage', slackNone: 'keiner', slack: 'Puffer vor „{phase}“: {before}, dann {after}.', slackBooked: '„{phase}“ ist für {day} gebucht. Puffer davor: {before}, dann {after}.',
     conflict: '„{phase}“ würde {days} zu früh beginnen.', moves: '{names} zieht mit. | {names} zieht mit. | {names} ziehen mit.', otherwise: 'Sonst verschiebt sich nichts.',
   },
   issue: {
@@ -131,7 +133,7 @@ export const de: Same<typeof en> = {
     waitsFor: 'Wartet auf', waitsForNone: 'Nichts. Es kann weitergehen.', holdsUp: 'Hält auf', addLink: 'Aufgabe hinzufügen, auf die sie wartet', findIssue: 'Aufgabe finden', removeLink: 'Wartet nicht mehr auf {id}',
     accept: 'Annehmen', start: 'Beginnen', review: 'Um Review bitten', approve: 'Freigeben', reopen: 'Wieder öffnen', stillWaits: '{id} wartet auf {others}.', startAnyway: 'Trotzdem beginnen',
     copyId: 'Nummer kopieren', copyLink: 'Link kopieren', linkCopied: 'Der Link zu {id} ist kopiert', linkFailed: 'Der Browser hat das Kopieren nicht erlaubt', delete: 'Aufgabe löschen',
-    age: '85 von 100 Aufgaben sind nach {most} erledigt.', gone: '{id} gibt es nicht', goneText: 'Sie wurde vielleicht gelöscht, oder der Link ist beim Kopieren abgeschnitten worden.',
+    age: '{n} der bisher {all} erledigten Aufgaben haben höchstens {most} gebraucht.', gone: '{id} gibt es nicht', goneText: 'Sie wurde vielleicht gelöscht, oder der Link ist beim Kopieren abgeschnitten worden.',
   },
   cycle: {
     title: {

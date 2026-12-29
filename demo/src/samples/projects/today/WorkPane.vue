@@ -7,7 +7,7 @@ import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
-import { useSteady } from '../../../../../ui/steady'
+import { useSteady, useUnread } from '../../../../../ui/steady'
 import { to } from '../areas'
 import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
@@ -18,6 +18,7 @@ import { nextStep } from '../parts/step'
 import type { IssueRecord } from '../server/reads'
 import { useWords } from '../words'
 import Pane from './Pane.vue'
+import { useShown } from './shown'
 
 const props = defineProps<{ record: IssueRecord }>()
 const { t } = useI18n()
@@ -31,8 +32,10 @@ const step = computed(() => {
   return next && { label: t(`projects.issue.${next.word}`), to: next.to }
 })
 const steady = useSteady(() => step.value?.to, { fresh: true })
+const isUnread = useUnread(() => step.value?.to, { fresh: true })
+const isShown = useShown()
 const run = (): void => { if (step.value) void updateIssue(props.record.issue, { status: step.value.to }) }
-useShortcuts(() => t('projects.nav.today'), () => (step.value ? [{ keys: 'mod+enter', label: step.value.label, run, inFields: true }] : []))
+useShortcuts(() => t('projects.nav.today'), () => (step.value && isShown() ? [{ keys: 'mod+enter', label: step.value.label, run: () => { if (!isUnread()) run() }, inFields: true }] : []))
 </script>
 
 <template>

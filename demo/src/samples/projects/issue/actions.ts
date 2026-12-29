@@ -11,7 +11,7 @@ import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
 import type { Issue } from '../model'
 import { nextStep } from '../parts/step'
-import type { Talk } from './talk'
+import { sends, type Talk } from './talk'
 
 export interface IssueActions {
   /** With `primary` the next step, where it is this person's; an own review and a report have a second answer beside it. */
@@ -35,26 +35,31 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done
   })
   async function go(): Promise<void> {
     const now = issue()
-    if (now === undefined || step.value === undefined) return
+    if (now === undefined || step.value === undefined || talk.of(now.id).sending !== undefined) return
     // It may be begun all the same: a part of it often can. But not by mistake.
     if (step.value.word === 'start' && now.waitsFor.length > 0) {
       toast({ message: t('projects.issue.stillWaits', { id: now.id, others: listed(now.waitsFor) }), variant: 'warning', action: { label: t('projects.issue.startAnyway'), run: () => void updateIssue(now, { status: 'doing' }) } })
       return
     }
-    if (step.value.action === 'approveReview') await answer(() => approveReview(now, talk.word.trim()))
-    else if (step.value.action === 'acceptIssue') { if (talk.given) await answer(() => acceptIssue(now, { ...talk.given!, text: talk.word.trim() }), done.answered) }
-    else await updateIssue(now, { status: step.value.to })
+    const { action, to: status } = step.value
+    if (action === 'approveReview') await answer(now, action, (word) => approveReview(now, word))
+    else if (action === 'acceptIssue') { if (talk.isPlanned(now.id)) await answer(now, action, (text) => acceptIssue(now, { ...talk.of(now.id).given!, text }), done.answered) }
+    else await sends(talk.of(now.id), action, () => updateIssue(now, { status }))
   }
-  /** An answer takes the word along; a refused one leaves it where it is. */
-  async function answer(send: () => Promise<unknown>, then?: () => void): Promise<void> {
-    if (await send() === undefined) return
-    talk.word = ''
-    then?.()
+  /** An answer takes the word along at once: what is written meanwhile is the next one. A refused answer puts it back in front of that. */
+  async function answer(now: Issue, action: string, send: (word: string) => Promise<unknown>, then?: () => void): Promise<void> {
+    const begun = talk.of(now.id)
+    const { word } = begun
+    begun.word = ''
+    begun.pending = undefined
+    if (await sends(begun, action, () => send(word.trim())) !== undefined) return then?.()
+    begun.word = [word, begun.word].filter((part) => part.trim() !== '').join('\n\n')
   }
-  const withWord = (action: string, asks: string, send: (word: string, options?: { onFailure: 'throw' }) => Promise<unknown>, then?: () => void) => (): void => {
-    const word = talk.word.trim()
-    if (word !== '') return void answer(() => send(word), then)
-    talk.ask({ action, asks, send: async (said) => { await send(said, { onFailure: 'throw' }); then?.() } })
+  const withWord = (now: Issue, action: string, asks: string, send: (word: string, options?: { onFailure: 'throw' }) => Promise<unknown>, then?: () => void) => (): void => {
+    const begun = talk.of(now.id)
+    if (begun.sending !== undefined) return
+    if (begun.word.trim() !== '') return void answer(now, action, send, then)
+    talk.ask(now.id, { action, asks, send: async (said) => { await send(said, { onFailure: 'throw' }); then?.() } })
   }
   async function copyLink(id: string): Promise<void> {
     try {
@@ -73,14 +78,17 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done
     steady: useSteady(() => { const now = issue(); return now && `${now.id} ${step.value?.word}` }),
     actions: computed(() => {
       const now = issue()
-      if (now === undefined || talk.editing !== null) return []
+      if (now === undefined) return []
+      const begun = talk.of(now.id)
+      if (begun.editing !== null) return []
+      const runs = (action: string): { action: string; loading: boolean } => ({ action, loading: begun.sending === action })
       return [
-        ...(step.value?.action === 'approveReview' ? [{ label: t('projects.request.changes'), action: 'requestChanges', run: withWord('requestChanges', t('projects.request.changesMissing', { name: firstNameOf(now.assignee) }), (word, options) => requestChanges(now, word, options)) }] : []),
-        ...(now.status === 'triage' ? [{ label: t('projects.request.decline'), action: 'declineIssue', run: withWord('declineIssue', t('projects.request.declineMissing'), (word, options) => declineIssue(now, word, options), done.answered) }] : []),
-        { label: t('projects.issue.edit'), icon: 'pencil', run: () => { talk.editing = 'text' } },
+        ...(step.value?.action === 'approveReview' ? [{ label: t('projects.request.changes'), ...runs('requestChanges'), run: withWord(now, 'requestChanges', t('projects.request.changesMissing', { name: firstNameOf(now.assignee) }), (word, options) => requestChanges(now, word, options)) }] : []),
+        ...(now.status === 'triage' ? [{ label: t('projects.request.decline'), ...runs('declineIssue'), run: withWord(now, 'declineIssue', t('projects.request.declineMissing'), (word, options) => declineIssue(now, word, options), done.answered) }] : []),
+        { label: t('projects.issue.edit'), icon: 'pencil', run: () => { begun.editing = 'text' } },
         { label: t('projects.issue.copyLink'), icon: 'link', folded: true, run: () => void copyLink(now.id) },
         { label: t('projects.issue.delete'), icon: 'trash', danger: true, action: 'deleteIssue', run: () => void remove(now) },
-        ...(step.value ? [{ label: t(`projects.issue.${step.value.word}`), primary: isMine.value, action: step.value.action, run: () => void go() }] : []),
+        ...(step.value ? [{ label: t(`projects.issue.${step.value.word}`), primary: isMine.value, ...runs(step.value.action), run: () => void go() }] : []),
       ]
     }),
   }

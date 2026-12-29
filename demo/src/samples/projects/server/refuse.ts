@@ -12,6 +12,10 @@ export interface Reasons {
   circle: { issue: string; other: string }
   notInReview: { issue: string }
   notInTriage: { issue: string }
+  /** A report becomes work, or is turned down, only by an answer: with a person and an estimate, or with a reason. */
+  notAccepted: { issue: string }
+  /** Somebody has taken the box out of the text. */
+  taskGone: { task: string }
   answered: Record<never, string>
   phaseDone: { phase: string }
   phaseBooked: { phase: string }

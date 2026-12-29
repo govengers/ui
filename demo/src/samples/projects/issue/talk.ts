@@ -1,8 +1,10 @@
-// What somebody writes on the issue that is open: the next word, and its title and text while they are
-// changed. The buttons stand in the head of the page and at the foot of the pane, the fields between
-// them; an answer that needs a word (sending it back, declining it) finds it here and asks for it here. Then
+// What somebody has begun on an issue and not sent: the next word, the answer it is for, the plan a report is
+// accepted with, its title and text while they are changed. All of it belongs to that issue. It waits there
+// while another one is open, another view or a narrower window, and never goes out with another issue; the word also
+// outlives a reload. An answer that needs a word (sending it back, declining it) asks for it at the field; then
 // the word is that answer, however it is sent: by Enter in the field as well as by the Button.
-import { inject, provide, reactive, type InjectionKey } from 'vue'
+import { effectScope, inject, provide, reactive, watch, type InjectionKey } from 'vue'
+import { keepDraft, readDraft } from '../../../../../ui/blocks/Composer/draft'
 import type { Acceptance } from '../server/reads'
 
 /** An answer that waits for its word. */
@@ -14,36 +16,84 @@ export interface Pending {
   /** Rejects when the server refuses. */
   send: (word: string) => Promise<unknown>
 }
-export interface Talk {
+export interface Begun {
   word: string
+  /** The word that went out with the last answer to a request: taken back, it stands there again. */
+  sent: string | undefined
   /** What the next word is for; undefined: it is a comment. */
   pending: Pending | undefined
-  /** What a report that is open is accepted with (AcceptFields). */
+  /** What a report is accepted with (AcceptFields); undefined until its fields were seen. */
   given: Acceptance | undefined
   /** The field somebody opened to change; null while title and text are read. */
   editing: 'title' | 'text' | null
-  /** Puts the caret into the field for the word. */
-  ask: (pending?: Pending) => void
-  /** The field itself, while it is there. */
-  field: { focus: () => void } | undefined
+  /** What was typed there. */
+  touched: { title?: string; text?: string }
+  /** The call that is on its way: a press on a Button meanwhile sends nothing. */
+  sending: string | undefined
+}
+export interface Talk {
+  /** What was begun on this issue, or on a request that is about none (`dates:p1`). */
+  of: (id: string) => Begun
+  /** Puts the caret into the field for the word; what is written there is `pending`, or a comment. */
+  ask: (id: string, pending?: Pending) => void
+  /** The field for the word says that it is there; it answers with the end of that. */
+  field: (id: string, element: { focus: () => void }) => () => void
+  /** So do the fields a report is accepted with: `check` says at the field what is wrong and answers whether nothing is. */
+  plan: (id: string, check: () => boolean) => () => void
+  /** Whether the report can be accepted as its fields stand. */
+  isPlanned: (id: string) => boolean
 }
 
 const key: InjectionKey<Talk> = Symbol('talk')
+/** Where the tab keeps the word; the Composer of the issue reads and writes it there, too. */
+export const draftOf = (id: string): string => `lathwork.${id}`
 
+function begin(id: string): Begun {
+  const at = draftOf(id)
+  const begun: Begun = reactive({ word: readDraft(at).text, sent: undefined, pending: undefined, given: undefined, editing: null, touched: {}, sending: undefined })
+  watch(() => begun.word, (text) => keepDraft(at, { ...readDraft(at), text }), { flush: 'sync' })
+  return begun
+}
+
+/** Once, in the shell: it outlives the views. */
 export function provideTalk(): Talk {
-  const talk: Talk = reactive({
-    word: '', pending: undefined, given: undefined, editing: null, field: undefined,
-    ask(pending) {
-      talk.pending = pending
-      talk.field?.focus()
+  const scope = effectScope()
+  const begun = new Map<string, Begun>()
+  const fields = new Map<string, { focus: () => void }>()
+  const checks = new Map<string, () => boolean>()
+  function put<Part>(parts: Map<string, Part>, id: string, part: Part): () => void {
+    parts.set(id, part)
+    return () => { if (parts.get(id) === part) parts.delete(id) }
+  }
+  const talk: Talk = {
+    of(id) {
+      if (!begun.has(id)) begun.set(id, scope.run(() => begin(id))!)
+      return begun.get(id)!
     },
-  })
+    ask(id, pending) {
+      talk.of(id).pending = pending
+      fields.get(id)?.focus()
+    },
+    field: (id, element) => put(fields, id, element),
+    plan: (id, check) => put(checks, id, check),
+    isPlanned: (id) => checks.get(id)?.() ?? false,
+  }
   provide(key, talk)
   return talk
 }
 
 export function useTalk(): Talk {
   const talk = inject(key, undefined)
-  if (talk === undefined) throw new Error('useTalk() found none: call provideTalk() in the page')
+  if (talk === undefined) throw new Error('useTalk() found none: the shell provides it')
   return talk
+}
+
+/** Sends it, and says so as long as it runs. */
+export async function sends<Answer>(begun: Begun, action: string, send: () => Promise<Answer>): Promise<Answer> {
+  begun.sending = action
+  try {
+    return await send()
+  } finally {
+    begun.sending = undefined
+  }
 }

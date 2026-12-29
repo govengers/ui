@@ -10,6 +10,7 @@ import { useUndo } from '../../../../ui/undo'
 import type { Day } from './days'
 import { useDirectory, type Directory } from './directory'
 import type { Cycle, Gate, Health, Issue, IssueRow, Phase, Project, Status } from './model'
+import type { Task } from './rules/issues'
 import type { Move } from './rules/load'
 import type { ProposalRead } from './server/dates'
 import type { Acceptance } from './server/reads'
@@ -96,12 +97,13 @@ export function useCommands(directory: Directory = useDirectory()) {
     moveIssue: ({ id }: Named, status: Status, position: number) => run(changed(id, { status }), calls.moveIssue, { id }, { status, position }),
     deleteIssue: ({ id }: Named, options?: Options) => run(say('deleted', { id }), calls.deleteIssue, { id }, undefined, options),
     deleteIssues: (issues: readonly Named[], options?: Options) => run(issues.length === 1 ? say('deleted', { id: issues[0]!.id }) : t('projects.did.deletedMany', { n: issues.length }, issues.length), calls.bulkDeleteIssues, {}, { ids: issues.map(({ id }) => id) }, options),
-    toggleTask: ({ id }: Named, index: number, task: { text: string; done: boolean }) => run(say(task.done ? 'taskOpen' : 'taskDone', { text: task.text }), calls.toggleTask, { id }, { index }),
+    /** `task` as it shall be. */
+    tickTask: ({ id }: Named, index: number, task: Task) => run(say(task.done ? 'taskDone' : 'taskOpen', { text: task.text }), calls.tickTask, { id }, { index, ...task }),
     addComment: ({ id }: Named, text: string, options?: Options) => run(say('commented', { id }), calls.addComment, { id }, { text }, options),
 
     approveReview: ({ id }: Named, text = '', options?: Options) => run(say('approved', { id }), calls.approveReview, { id }, { text }, options),
     requestChanges: ({ id, assignee }: Named & Pick<Issue, 'assignee'>, text: string, options?: Options) => run(say('sentBack', { id, name: firstNameOf(assignee) }), calls.requestChanges, { id }, { text }, options),
-    acceptIssue: ({ id }: Named, given: Acceptance & { text?: string }, options?: Options) => run(say(given.cycle === null ? 'acceptedLater' : 'accepted', { id, name: firstNameOf(given.assignee), number: given.cycle }), calls.acceptIssue, { id }, { ...given, estimate: given.estimate ?? 1 }, options),
+    acceptIssue: ({ id }: Named, given: Acceptance & { text?: string }, options?: Options) => run(say(given.cycle === null ? 'acceptedLater' : 'accepted', { id, name: firstNameOf(given.assignee), number: given.cycle }), calls.acceptIssue, { id }, { ...given, estimate: given.estimate! }, options),
     declineIssue: ({ id }: Named, reason: string, options?: Options) => run(say('declined', { id }), calls.declineIssue, { id }, { reason }, options),
     decideProposal: ({ id, phaseName, start, end }: Pick<ProposalRead, 'id' | 'phaseName' | 'start' | 'end'>, accept: boolean, word?: string, options?: Options) => run(say(accept ? 'datesMoved' : 'datesKept', { phase: phaseName, dates: words.span(start, end) }), calls.decideProposal, { id }, { accept, ...(word === undefined ? {} : { word }) }, options),
 

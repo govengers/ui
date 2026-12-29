@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One issue on a page of its own: what somebody asks of the person, what it says and what was said on the
 // left, its plan and what hangs on it on the right. Where there is less room it is one column, the same as the pane beside the board.
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useLive } from '@/api/vue'
@@ -14,6 +14,7 @@ import Page from '../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
 import { useShortcuts } from '../../../../ui/shortcuts'
+import { useUnread } from '../../../../ui/steady'
 import { backTo } from '../../../../ui/way'
 import { to } from './areas'
 import { useCommands } from './commands'
@@ -24,7 +25,7 @@ import IssueBrief from './issue/IssueBrief.vue'
 import IssueComment from './issue/IssueComment.vue'
 import IssueLinks from './issue/IssueLinks.vue'
 import IssuePlan from './issue/IssuePlan.vue'
-import { provideTalk } from './issue/talk'
+import { useTalk } from './issue/talk'
 import AcceptFields from './parts/AcceptFields.vue'
 import AskedBox from './parts/Asked.vue'
 import IssueHistory from './parts/IssueHistory.vue'
@@ -50,20 +51,28 @@ const wide = useRoom(page, 52)
 /** A phone has no room for the fields of the plan over the text. */
 const roomy = useRoom(page, 30)
 
-const talk = provideTalk()
-watch(() => props.id, () => { talk.editing = null })
+const talk = useTalk()
+const begun = computed(() => talk.of(props.id))
 
 /** The list it was opened from, as it was left. */
 const up = computed(() => backTo('issues', router.resolve(to('issues')!).fullPath, props.id))
 const { actions, steady } = useIssueActions(() => issue.value, talk, { deleted: () => void router.push(up.value) })
-useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primary }) => primary).map(({ label, run }) => ({ keys: 'mod+enter' as const, label, run: () => run?.() })))
+/** On a phone the title needs the width; a press on it opens the same fields. */
+const inHead = computed(() => (roomy.value ? actions.value : actions.value.map((action) => (action.icon === 'pencil' ? { ...action, folded: true } : action))))
+const isUnread = useUnread(() => `${props.id} ${actions.value.find(({ primary }) => primary)?.label}`)
+useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primary }) => primary).map(({ label, run }) => ({ keys: 'mod+enter' as const, label, run: () => {
+  const { pending } = begun.value
+  // An answer that waits for its word is that one, wherever the focus is.
+  if (pending) talk.ask(props.id, pending)
+  else if (!isUnread()) run?.()
+} })))
 </script>
 
 <template>
   <Page data-page="issue">
-    <PageHeader :title="gone ? t('projects.nav.issue') : issue?.title ?? id" :back="up" :back-label="t('projects.nav.issues')" :subtitle="issue && sentenceOf(issue)" :loading="!issue && !error" :actions="actions" v-bind="steady">
+    <PageHeader :title="gone ? t('projects.nav.issue') : issue?.title ?? id" :back="up" :back-label="t('projects.nav.issues')" :subtitle="issue && sentenceOf(issue)" :loading="!issue && !error" :actions="inHead" v-bind="steady">
       <template #nav><RecordNav of="issues" :id="id" :to="(other) => to('issue', { params: { id: other } })!" /></template>
-      <template v-if="issue" #title><button type="button" class="title" @click="talk.editing = 'title'">{{ titled(issue.title) }}</button></template>
+      <template v-if="issue" #title><button type="button" class="title" @click="begun.editing = 'title'">{{ titled(issue.title) }}</button></template>
       <template v-if="issue" #subtitle><Said :text="sentenceOf(issue)" leads /></template>
       <template v-if="issue" #status><span class="id">{{ id }}</span><CopyButton v-if="wide" :value="id" :label="t('projects.issue.copyId')" icon-only /></template>
     </PageHeader>
@@ -74,7 +83,7 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
         <template v-if="record && issue">
           <template v-if="wide">
             <AskedBox v-if="asked" :asked="asked" />
-            <IssueBody v-if="issue.status !== 'triage' || issue.text || talk.editing" :issue="issue" />
+            <IssueBody v-if="issue.status !== 'triage' || issue.text || begun.editing" :issue="issue" />
             <IssueHistory :entries="record.entries" :except="asked?.told" :limit="20" />
             <IssueComment :record="record" stays />
           </template>
@@ -84,7 +93,7 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
       </Card>
       <aside v-if="wide" :aria-label="t('projects.issue.plan')">
         <div class="side">
-          <AcceptFields v-if="record && issue?.status === 'triage'" v-model="talk.given" :record="record" />
+          <AcceptFields v-if="record && issue?.status === 'triage'" :record="record" />
           <template v-else-if="record && issue">
             <IssuePlan :issue="issue" />
             <IssueAge :issue="issue" />

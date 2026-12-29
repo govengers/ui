@@ -60,11 +60,13 @@ export interface IssueLead {
   stuck: { id: string; holds: number } | null
   /** Days that still fit into the next cycle, negative when it has too many; null without one. */
   room: number | null
-  /** Days of work that is in no cycle. */
-  backlog: number
-  /** Days of all open work. */
-  open: number
+  /** The work that is in no cycle. */
+  backlog: Sum
+  /** All open work. A report counts nothing yet: nobody has said that it is work. */
+  open: Sum
 }
+/** Days in all, and how many issues nobody has estimated, which count nothing in them. */
+export interface Sum { days: number; blank: number }
 /** What stands beside a cycle and a person where one is chosen: how much is planned, and how much fits. */
 export interface RoomRead {
   cycles: { number: number; state: Cycle['state']; start: Day; end: Day; days: number; capacity: number }[]
@@ -88,8 +90,7 @@ export const reads = {
     const issues = context.rows('issues')
     const cycle = context.tables.cycles.find((each) => each.state === 'current')
     const team = teamLed(person.id) ?? null
-    const { entries, proposals } = context.tables
-    const requests = requestsFor({ person, issues, entries, proposals })
+    const requests = requestsFor({ person, issues, entries: context.rows('entries'), proposals: context.tables.proposals })
     // What is in review is with somebody else.
     const work = issues.filter((issue) => issue.assignee === person.id && isOpen(issue) && issue.status !== 'review' && cycle !== undefined && issue.cycle === cycle.number).sort((left, right) => urgency(left) - urgency(right) || left.position - right.position)
     const blocked = issues.filter((issue) => issue.blocked && isOpen(issue) && issue.cycle === cycle?.number && (team === null ? issue.assignee === person.id : issue.team === team)).sort((left, right) => urgency(left) - urgency(right))
@@ -120,12 +121,17 @@ export const reads = {
     const current = cycles.find((cycle) => cycle.state === 'current')
     const next = cycles.find((cycle) => cycle.state === 'next')
     const open = context.rows('issues').filter(isOpen)
-    const [most] = open.filter((issue) => issue.cycle !== null && issue.cycle === current?.number && issue.holdsUp.length > 0).sort((left, right) => right.holdsUp.length - left.holdsUp.length)
+    // By what the issues of this cycle wait for, wherever that itself is planned.
+    const holds = new Map<string, number>()
+    for (const issue of open.filter((each) => current !== undefined && each.cycle === current.number)) for (const other of issue.waitsFor) holds.set(other, (holds.get(other) ?? 0) + 1)
+    const [most] = [...holds].sort(([, left], [, right]) => right - left)
+    const backlog = open.filter((issue) => issue.status === 'backlog')
     const planned = next === undefined ? undefined : report(context, next)
     return {
-      stuck: most === undefined ? null : { id: most.id, holds: most.holdsUp.length },
+      stuck: most === undefined ? null : { id: most[0], holds: most[1] },
       room: planned === undefined ? null : planned.capacity - planned.scope,
-      backlog: daysOf(open.filter((issue) => issue.status === 'backlog')), open: daysOf(open),
+      backlog: { days: daysOf(backlog), blank: backlog.filter(({ estimate }) => estimate === null).length },
+      open: { days: daysOf(open), blank: open.filter(({ estimate, status }) => estimate === null && status !== 'triage').length },
     }
   }),
   room: read((context): RoomRead => {

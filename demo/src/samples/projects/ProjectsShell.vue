@@ -20,6 +20,7 @@ import { open, to } from './areas'
 import Assistant from './Assistant.vue'
 import { useCommands } from './commands'
 import { provideDirectory } from './directory'
+import { provideTalk } from './issue/talk'
 import { marks } from './marks'
 import { provideNewIssue } from './newIssue'
 import NewIssue from './NewIssue.vue'
@@ -38,6 +39,7 @@ const { look, looks, wear, theme, dark, shortcutsOpen, engine } = useSample<Tabl
 const directory = provideDirectory()
 const { me, projects } = directory
 provideChoices(directory)
+provideTalk()
 const today = useLive(live.today)
 const counts = useLive(live.issueCounts)
 const cycle = computed(() => counts.data.value?.cycles.current ?? undefined)

@@ -49,7 +49,55 @@ describe('the answers to what waits in Today', () => {
   })
 })
 
+describe('the questions in the history', () => {
+  test('a comment answers whoever asked first, not the one who asked after them, nor when it is to somebody else', async () => {
+    const desk = openDesk()
+    const asks = () => desk.read('today').requests.filter(({ kind }) => kind === 'question').map(({ by }) => by)
+    desk.engine.context.insert('entries', { id: 'q2', issue: 'FW-214', by: 'jonas', at: '2027-02-10T09:00:00', text: '@Ines shall I order ten more boards?' })
+    expect(asks()).toEqual(['tomasz'])
+    await desk.send('addComment', 'FW-214', { text: '@Matteo do you have the second board?' })
+    expect(asks()).toEqual(['tomasz'])
+    await desk.send('addComment', 'FW-214', { text: 'Fine for the pilot.' })
+    expect(asks()).toEqual(['jonas'])
+    await desk.send('addComment', 'FW-214', { text: '@Jonas yes, ten.' })
+    expect(asks()).toEqual([])
+  })
+})
+
 describe('the rules an issue follows', () => {
+  test('a report has no status, no cycle and no week until it is accepted', async () => {
+    const desk = openDesk()
+    for (const patch of [{ cycle: 30 }, { status: 'todo' }, { week: '2027-02-15' }]) expect((await desk.send('updateIssue', 'FW-228', patch)).refused).toMatchObject({ reason: 'notAccepted', issue: 'FW-228' })
+    const before = rows(desk)
+    expect((await desk.send('bulkUpdateIssues', undefined, { ids: ['FW-219', 'FW-228'], cycle: 30 })).refused).toMatchObject({ reason: 'notAccepted' })
+    expect(rows(desk)).toEqual(before)
+  })
+  test('an estimate is half days from 0.5 to 20, wherever it comes from', async () => {
+    const desk = openDesk()
+    for (const estimate of [0, 0.3, 21, 400]) {
+      expect((await desk.send('updateIssue', 'FW-217', { estimate })).refused).toHaveProperty('estimate')
+      expect((await desk.send('acceptIssue', 'FW-228', { assignee: 'jonas', estimate, cycle: 30, priority: 'medium' })).refused).toHaveProperty('estimate')
+    }
+  })
+  test('what is taken out of its cycle is in the backlog, also when it was begun', async () => {
+    const desk = openDesk()
+    await desk.send('updateIssue', 'FW-214', { cycle: null })
+    expect(desk.issue('FW-214')).toMatchObject({ cycle: null, week: null, status: 'backlog', started: null })
+  })
+  test('whoever is to review it now finds it on their Today', async () => {
+    const desk = openDesk()
+    const other = desk.engine.store.tables.issues.find(({ status, reviewer, assignee }) => status === 'review' && reviewer !== 'ines' && assignee !== 'ines')!
+    await desk.send('updateIssue', other.id, { reviewer: 'ines' })
+    expect(desk.read('today').requests).toContainEqual(expect.objectContaining({ kind: 'review', issue: other.id }))
+  })
+  test('a card that goes back to where it was taken from has the days it had', async () => {
+    const desk = openDesk()
+    const { started, finished, position } = desk.issue('FW-214')
+    await desk.send('moveIssue', 'FW-214', { status: 'todo', position: 5, started, finished })
+    expect(desk.issue('FW-214').started).toBeNull()
+    await desk.send('moveIssue', 'FW-214', { status: 'doing', position, started, finished })
+    expect(desk.issue('FW-214')).toMatchObject({ started: '2027-01-28', finished: null, position })
+  })
   test('nothing is done while it waits; a finished blocker lets it go on', async () => {
     const desk = openDesk()
     expect((await desk.send('moveIssue', 'FW-214', { status: 'done', position: 5 })).refused).toMatchObject({ reason: 'waits', issue: 'FW-214', others: 'HW-88' })
@@ -102,8 +150,12 @@ describe('the rules an issue follows', () => {
   test('a box in the text is turned over, and only that one', async () => {
     const desk = openDesk()
     const before = desk.issue('FW-214').text!
-    await desk.send('toggleTask', 'FW-214', { index: 2 })
+    await desk.send('tickTask', 'FW-214', { index: 2, text: '100 dips on three boards without a loss', done: true })
     expect(desk.issue('FW-214').text).toBe(before.replace('- [ ] 100 dips', '- [x] 100 dips'))
+    // It says what the box shall be: two people who tick it at once have ticked it.
+    await desk.send('tickTask', 'FW-214', { index: 2, text: '100 dips on three boards without a loss', done: true })
+    expect(desk.issue('FW-214').text).toContain('- [x] 100 dips')
+    expect((await desk.send('tickTask', 'FW-214', { index: 2, text: 'Something else', done: true })).refused).toMatchObject({ reason: 'taskGone' })
   })
 })
 
@@ -197,7 +249,7 @@ test('every call can be taken back, and all of them together lead to the first m
   const steps: [string, string | undefined, object?][] = [
     ['approveReview', 'FW-209', {}], ['decideProposal', 'p1', { accept: true }], ['acceptIssue', 'FW-228', { assignee: 'jonas', estimate: 1, cycle: 30, priority: 'high' }], ['addComment', 'FW-214', { text: 'Yes.' }],
     ['requestChanges', 'FW-206', { text: 'Not yet.' }], ['declineIssue', 'HW-97', { reason: 'Known.' }], ['createIssue', undefined, { title: 'New', team: 'FW', cycle: 29 }], ['updateIssue', 'FW-229', { title: 'Newer', labels: ['bug'], due: '2027-02-12' }],
-    ['moveIssue', 'FW-214', { status: 'review', position: 12.5 }], ['toggleTask', 'FW-214', { index: 0 }], ['bulkUpdateIssues', undefined, { ids: ['FW-219', 'APP-138'], cycle: 30 }], ['planIssue', 'FW-223', { person: 'jonas', week: '2027-02-15' }],
+    ['moveIssue', 'FW-214', { status: 'review', position: 12.5 }], ['tickTask', 'FW-214', { index: 2, text: '100 dips on three boards without a loss', done: true }], ['bulkUpdateIssues', undefined, { ids: ['FW-219', 'APP-138'], cycle: 30 }], ['planIssue', 'FW-223', { person: 'jonas', week: '2027-02-15' }],
     ['applyPlan', undefined, { moves: [{ issue: 'APP-139', person: 'priya', week: '2027-02-15' }] }], ['deleteIssue', 'HW-88'], ['bulkDeleteIssues', undefined, { ids: ['FW-219', 'HW-90'] }], ['movePhase', 'fw-radio', { start: '2027-02-01', end: '2027-03-05' }], ['linkPhases', 'ap-store', { after: 'pi-build' }],
     ['createPhase', undefined, { project: 'fw10', name: 'Hand-over', start: '2027-04-05', end: '2027-04-09', after: ['fw-rc'] }], ['updatePhase', 'fw-radio', { done: true }], ['moveGate', 'g-pilot', { date: '2027-03-12' }], ['linkPhases', 'g-pilot', { after: 'pi-build' }], ['deletePhase', 'ce-scan'],
     ['postUpdate', 'cert', { health: 'offTrack', text: 'The pre-scan runs into the lab.' }], ['updateIssue', 'FW-217', { status: 'done' }], ['closeCycle', '29', { backlog: ['HW-91'] }], ['markNotificationRead', 'n1'], ['markAllNotificationsRead', undefined],

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Said only where it is true: it takes longer than 85 of 100 issues did. For how long stands in the
-// sentence about it; this is what that is measured by, and the way to the report that shows it.
+// Said only where it is true: it takes longer than most issues did (the longest 15 of 100 left out). For how
+// long stands in the sentence about it; this is what that is measured by, counted, and the way to the report that shows it.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
@@ -16,8 +16,9 @@ const route = useRoute()
 const words = useWords()
 const flow = useLive(live.flow, () => ({}))
 const says = computed(() => {
-  const usual = flow.data.value?.most
-  return props.issue.signs.includes('long') && usual != null ? { most: words.ofDays(usual) } : undefined
+  const { most, finished, spread } = flow.data.value ?? {}
+  if (!props.issue.signs.includes('long') || most == null) return undefined
+  return { most: words.days(most), all: finished, n: spread!.reduce((sum, { days, finished }) => sum + (days <= most ? finished.length : 0), 0) }
 })
 </script>
 

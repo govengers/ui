@@ -29,8 +29,8 @@ or `ui/blocks/<Name>/`, its card says how it is used. States of every view: `?sh
 | Figures that agree everywhere, because no view adds up | `rules/` (pure functions of rows and days, tested in `rules.test.ts`), `server/reads.ts` |
 | One sign and one word for a state | `marks.ts`, `Mark.vue`, `parts/standing.ts` |
 | Days, spans and "due today", in both languages | `words.ts`; outside a component `told.ts` |
-| A press that means one thing only: not twice, not the next record that slid under it | `useSteady` in `issue/actions.ts`, `parts/step.ts` |
-| An answer that needs a word: the field asks for it, and what is sent from it is that answer | `issue/talk.ts` |
+| A press or a key that means one thing only: not twice, not the next record that slid under it, not one that is out of sight | `useSteady` and `useUnread` in `issue/actions.ts`, `today/Answer.vue`, `today/shown.ts` |
+| An answer that needs a word: the field asks for it, and what is sent from it is that answer. What was begun belongs to its record and outlives the view | `issue/talk.ts` |
 | One question, or one small form, the same in the inbox, beside a list and on the page | `rules/today.ts` (`asksOf`), `parts/Asked.vue`, `parts/AcceptFields.vue` |
 | Beside, over the page, or a page of its own: by the room of the part, not by the device | `room.ts`, `issue/opening.ts` |
 | Letters on a card or a row, and in the list behind `?` | `issues/keys.ts` (`useShortcuts`) |
