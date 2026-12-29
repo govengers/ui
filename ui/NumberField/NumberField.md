@@ -86,7 +86,7 @@ Do not load:
 | Up, Down | one step |
 | Page up, Page down, Shift with Up or Down | ten steps |
 | Tab into it, or the first press | selects the number, the next digit replaces it. A second press sets the cursor |
-| Enter | takes the number as it stands, then sends the form |
+| Enter, Ctrl or Cmd with Enter | takes the number as it stands, then sends the form; a text that is no number is empty by then, never the number from before |
 
 ## Agent
 

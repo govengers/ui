@@ -116,8 +116,10 @@ onScopeDispose(hold.stop)
 
 const keys: Readonly<Record<string, number>> = { ArrowUp: 1, ArrowDown: -1, PageUp: 10, PageDown: -10 }
 function onKeydown(event: KeyboardEvent): void {
-  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
+  if (event.isComposing || event.altKey) return
+  // Also with Ctrl or Cmd, which sends a form at many a place: what is sent is what stands here.
   if (event.key === 'Enter') return finish()
+  if (event.ctrlKey || event.metaKey) return
   let steps = keys[event.key] ?? 0
   if (event.shiftKey) steps = Math.sign(steps) * 10
   if (steps === 0) return

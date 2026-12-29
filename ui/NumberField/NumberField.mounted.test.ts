@@ -274,6 +274,15 @@ test('Enter takes the number before the form is sent; a wheel does nothing', asy
   expect([value.value, input.type]).toEqual([20, 'text'])
 })
 
+test('Ctrl or Cmd with Enter takes it, too: a text that is no number does not leave the one from before', async () => {
+  for (const held of [{ ctrlKey: true }, { metaKey: true }]) {
+    const { input, type, value } = show({ modelValue: 60 })
+    await type('forty', false)
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...held }))
+    expect(value.value).toBeNull()
+  }
+})
+
 test('read only has no buttons, disabled ones do nothing', async () => {
   expect(show({ modelValue: 5, readonly: true }).root.querySelectorAll('button').length).toBe(0)
   const { root, value, input } = show({ modelValue: 5, disabled: true })
