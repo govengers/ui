@@ -268,6 +268,8 @@ onBeforeUnmount(() => {
 .ui-tooltip__panel {
   inset: auto;
   z-index: var(--ui-z-overlay);
+  align-items: center;
+  gap: var(--ui-space-2);
   width: max-content;
   /* With large text that is more than a phone has. */
   max-width: min(var(--ui-tooltip-w), calc(100% - 2 * var(--ui-space-2)));
@@ -288,7 +290,7 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
   overflow: visible;
 }
-.ui-tooltip__panel:popover-open { --_time: var(--ui-duration-fast); display: flex; align-items: center; gap: var(--ui-space-2); }
+.ui-tooltip__panel:popover-open { --_time: var(--ui-duration-fast); display: flex; }
 .ui-tooltip__panel[data-still] { transition: none; }
 /* No single word on the last line. Not `balance`: its lines are shorter than the panel, and the keys
    would stand away from them. */

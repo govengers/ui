@@ -11,7 +11,9 @@
 /* ---- .ui-panel: an anchored popover grows out of its trigger ----
    On an element with the popover attribute. data-placement="top|bottom" and data-align="start|end"
    (or --ui-origin-x and --ui-origin-y) say which corner touches the trigger. Measure it with
-   offsetWidth and offsetHeight, never with its rect: it is scaled while it opens. */
+   offsetWidth and offsetHeight, never with its rect: it is scaled while it opens. Its own rule for
+   :popover-open sets `display` and nothing else: a direction or a gap that ends there is gone while it
+   is still seen leaving, and what is in it falls into another shape. */
 .ui-panel {
   --_time: var(--ui-duration-fast);
   opacity: 0;

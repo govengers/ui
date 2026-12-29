@@ -295,6 +295,7 @@ defineExpose({ show: () => show('hover'), close: dismiss })
 .ui-hover-card__panel {
   inset: auto;
   z-index: var(--ui-z-overlay);
+  flex-direction: column;
   width: max-content;
   min-width: min(15rem, 100% - 2 * var(--ui-space-2));
   max-width: min(22rem, 100% - 2 * var(--ui-space-2));
@@ -315,7 +316,7 @@ defineExpose({ show: () => show('hover'), close: dismiss })
   white-space: normal;
 }
 /* Only while it is open: a display on the closed one would overrule the browser's display: none. */
-.ui-hover-card__panel:popover-open { display: flex; flex-direction: column; }
+.ui-hover-card__panel:popover-open { display: flex; }
 .ui-hover-card__panel[data-still] { transition: none; }
 /* The panel itself has the focus when nothing in it wants it. */
 .ui-hover-card__panel:focus-visible { outline-offset: -2px; }

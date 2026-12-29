@@ -153,7 +153,8 @@ onBeforeUnmount(stay)
   white-space: normal;
   cursor: auto;
 }
-.ui-option-panel:popover-open, .ui-option-panel__content { display: flex; flex-direction: column; min-height: 0; }
+.ui-option-panel, .ui-option-panel__content { flex-direction: column; min-height: 0; }
+.ui-option-panel:popover-open, .ui-option-panel__content { display: flex; }
 
 /* As high whatever is found, so that nothing jumps under the finger; the search field stays on top. It
    fills the body of the Sheet to its edges, and head and foot always have room beside it: a body that
