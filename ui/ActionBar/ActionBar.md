@@ -99,6 +99,8 @@ with the focus goes (Discard, once there is nothing left to discard), the last B
   sticks.
 - In `clean` make the submit Button `secondary` and leave Cancel out: there is nothing to cancel. Keep the
   submit Button enabled (D96).
+- Undo after Discard stands in the bar: keep the `state` at `dirty` for as long as it is offered, and let `lead` say what was
+  discarded. In `clean` the bar goes to the end of the form and takes the way back out of sight.
 - `error` is for a save that did not go through. What is wrong stands at the field or in a `Banner`.
 - It is as wide as the form plus `--ui-space-4` on each side, over the page's margin. In a box without
   that margin set `--ui-page-p` to what there is.
@@ -111,6 +113,7 @@ with the focus goes (Discard, once there is nothing left to discard), the last B
   (`DetailForm` after a refused save, `Stepper` after a step that is not right yet) or by Tab scrolls clear of it
   (WCAG 2.2 SC 2.4.11). The height is measured, also when its words take two lines. A bar in another box that
   scrolls (the body of a `Dialog`, a pane) pads that box instead.
-- In a narrow place the actions share a row, and one in `danger` stands apart from them at its start.
+- In a narrow place the actions share a row, and one in `danger` stands apart from them at its start. The bar's own words
+  stand over them; on a wide screen, in a panel, beside them where both have room, so that Save does not move with the first change.
 - The submit `Button` carries `type="submit"` and `data-action`; `ui-lint` checks the latter.
 - It is not printed. A sum that belongs on paper stands in the page.

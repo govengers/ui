@@ -31,9 +31,10 @@ const { form, busy, errors, clear } = useSubmit(async () => {
   if ((sent.days ?? 0) > 60) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { days: 'At most 60 days, more only with an approval.' } })
   stored.value = sent
 })
-const state = computed(() => busy.value ? 'saving' as const : Object.keys(errors).length > 0 ? 'error' as const : changed.value ? 'dirty' as const : 'clean' as const)
-/** What was discarded can be had back for eight seconds. */
+/** What was discarded can be had back for eight seconds: so long the bar stays where it is, and says so. */
 const discarded = ref<typeof stored.value>()
+const dropped = computed(() => (Object.keys(stored.value) as (keyof typeof stored.value)[]).filter(field => discarded.value && discarded.value[field] !== stored.value[field]).length)
+const state = computed(() => busy.value ? 'saving' as const : Object.keys(errors).length > 0 ? 'error' as const : changed.value || discarded.value ? 'dirty' as const : 'clean' as const)
 let offer: ReturnType<typeof setTimeout> | undefined
 function discard(): void {
   discarded.value = { ...draft.value }
@@ -126,6 +127,7 @@ const counted = ref(3)
             </div>
           </Card>
           <ActionBar :state="state">
+            <template v-if="discarded && !changed" #lead>{{ t('ui.formDiscarded', { n: dropped }, dropped) }}</template>
             <Button v-if="changed" :disabled="busy" @click="discard">Discard</Button>
             <Button v-else-if="discarded" @click="takeBack">Undo discard</Button>
             <Button :variant="changed ? 'primary' : 'secondary'" type="submit" keys="mod+s" data-action="updateCustomer" :loading="busy">Save</Button>
