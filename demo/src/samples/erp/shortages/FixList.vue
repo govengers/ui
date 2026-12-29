@@ -58,7 +58,8 @@ legend { display: flex; align-items: center; justify-content: space-between; gap
 .what { display: grid; min-width: 0; }
 .title { font-weight: var(--ui-weight-medium); }
 .note, .over { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.over { flex-basis: 100%; display: flex; align-items: baseline; gap: var(--ui-space-1); color: var(--ui-warning-ink); }
+.over { flex-basis: 100%; display: flex; align-items: flex-start; gap: var(--ui-space-1); color: var(--ui-warning-ink); }
+.over > svg { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 .day, .cost, .effect { font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 .effect[data-none] { color: var(--ui-muted); }
 /* Room for the fix and its note in one line. */

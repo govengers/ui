@@ -120,6 +120,7 @@ const account = computed<Account>(() => ({
 .brand { display: inline-flex; align-items: baseline; gap: var(--ui-space-2); min-width: 0; }
 .brand strong { overflow: hidden; font-size: var(--ui-text-lg); text-overflow: ellipsis; }
 .brand span { font-size: var(--ui-text-sm); opacity: 0.72; }
+.search .wide + .wide { margin-inline-start: var(--ui-space-1); }
 /* A phone has the loupe and the bell, and the way back as soon as there is something to take back: beside the name, so
    that nothing else moves. */
 @media (max-width: 48rem) {
