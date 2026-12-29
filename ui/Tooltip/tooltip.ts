@@ -40,6 +40,7 @@ export function oneAtATime() {
     forget(): void {
       hiddenAt = -Infinity
       givenBack = arrow = false
+      place = undefined
     },
   }
 }
@@ -63,11 +64,20 @@ export async function away(panel: HTMLElement | null, now: boolean): Promise<voi
 export let givenBack = false
 /** The last thing used was an arrow key. */
 let arrow = false
+/** Where the pointer went last. */
+let place: { x: number; y: number } | undefined
 if (typeof document !== 'undefined') {
+  document.addEventListener('pointermove', ({ clientX: x, clientY: y }) => { place = { x, y } }, true)
   // A browser that fills in a form says `keydown` without a key.
   document.addEventListener('keydown', ({ key = '' }) => { givenBack = ['Escape', 'Enter', ' '].includes(key); arrow = key.startsWith('Arrow') }, true)
   document.addEventListener('pointerdown', () => { arrow = false }, true)
 }
+
+/**
+ * A `pointerover` without a move: another page or a row that closed up brought this under a pointer that rests, and
+ * nobody asks what it is. Where the pointer really goes the browser says `pointerover` first and the move after it.
+ */
+export const restsOver = ({ clientX, clientY }: PointerEvent): boolean => place?.x === clientX && place.y === clientY
 
 /**
  * Focus that arrives in an open modal dialog from outside it, or from nowhere, is the dialog

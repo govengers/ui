@@ -126,6 +126,20 @@ describe('put down with the mouse', () => {
   })
 })
 
+describe('a pointer that rests', () => {
+  test('gets no card for what a page brings under it, and one as soon as it goes to a thing', async () => {
+    const { piece, card } = show()
+    const rest = () => new Promise((resolve) => setTimeout(resolve, tooltipDelay + 40))
+    await point(document.body, 'pointermove', 300, 100)
+    await point(piece('b'), 'pointerover', 300, 100)
+    await rest()
+    expect(card()).toBe('')
+    await point(piece('b'), 'pointerover', 310, 100)
+    await rest()
+    expect(card()).toContain('219 Table')
+  })
+})
+
 describe('where it then stands', () => {
   test('at the end of its cell, so that it is the one beyond the line, in the hand and after the drop; the focus goes along', async () => {
     const { piece, cell, order } = show()

@@ -2,7 +2,7 @@
 // for a refusal stays.
 import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue'
 import type { Box } from '../../place'
-import { claim, focusVisible, givenBack, release, tooltipDelay } from '../../Tooltip/tooltip'
+import { claim, focusVisible, givenBack, release, restsOver, tooltipDelay } from '../../Tooltip/tooltip'
 import type { Measure } from './measure'
 
 export interface CardOptions {
@@ -40,7 +40,7 @@ export function useCard({ box, measure, held, refusal, rowOf, elementOf, rtl }: 
   const menuOpen = (): boolean => !!box.value?.querySelector('.ui-lanes__menu [aria-expanded="true"]')
 
   function onOver(event: PointerEvent): void {
-    if (event.pointerType === 'touch' || held() !== undefined || menuOpen()) return
+    if (event.pointerType === 'touch' || held() !== undefined || menuOpen() || restsOver(event)) return
     const element = event.target as Element
     if (element.closest('.ui-lanes__menu')) return hide()
     const bar = element.closest<HTMLElement>('[data-lane-item]')

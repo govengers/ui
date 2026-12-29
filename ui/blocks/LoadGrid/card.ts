@@ -1,7 +1,7 @@
 // card: whose card is open and in what way: at rest at the pointer or the focus, pressed with what can be
 // done, or with the reason why it did not go. In the hand the cells say all of it themselves.
 import { computed, ref, watch } from 'vue'
-import { claim, focusVisible, givenBack, release, tooltipDelay } from '../../Tooltip/tooltip'
+import { claim, focusVisible, givenBack, release, restsOver, tooltipDelay } from '../../Tooltip/tooltip'
 import type { Moving } from './moving'
 
 export function useCard({ draft, refused, refusal }: Pick<Moving, 'draft' | 'refused' | 'refusal'>) {
@@ -21,7 +21,7 @@ export function useCard({ draft, refused, refusal }: Pick<Moving, 'draft' | 'ref
     release(hide)
   }
   function onOver(event: PointerEvent): void {
-    if (event.pointerType === 'touch' || draft.value || pressed.value !== undefined) return
+    if (event.pointerType === 'touch' || draft.value || pressed.value !== undefined || restsOver(event)) return
     if (rests) {
       const { x = event.clientX, y = event.clientY } = rests
       rests = Math.hypot(event.clientX - x, event.clientY - y) < 8 ? { x, y } : undefined
