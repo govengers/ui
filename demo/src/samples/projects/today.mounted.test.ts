@@ -104,6 +104,56 @@ describe('what waits', () => {
     expect(engine.store.tables.issues).toEqual(before)
     expect([chosen(root), waiting(root), pane(root).querySelector('textarea')!.value]).toEqual(['review:FW-209', '4', 'Good work.'])
   })
+
+  test('taken back, it is still the answer that was chosen: the key does not approve what was sent back', async () => {
+    const { root, engine } = await open()
+    const status = (): string => engine.store.tables.issues.find(({ id }) => id === 'FW-209')!.status
+    await write(root, 'The mark is too small.')
+    await press(act(root, 'Ask for changes'))
+    expect(status()).toBe('doing')
+    await press(undo())
+    expect([chosen(root), pane(root).querySelector('textarea')!.value, act(root, 'Ask for changes').dataset['variant']]).toEqual(['review:FW-209', 'The mark is too small.', 'primary'])
+    havingRead()
+    await key('Enter', { ctrlKey: true })
+    expect(status()).toBe('doing')
+  })
+})
+
+describe('what is open', () => {
+  test('takes the first press: nothing was answered before it', async () => {
+    const { root, engine } = await open()
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    act(root, 'Approve').click()
+    await settle(10)
+    expect(engine.store.tables.issues.find(({ id }) => id === 'FW-209')!.status).toBe('done')
+  })
+
+  test('stays the same issue when a colleague finishes what it waited for, and says so', async () => {
+    const app = await open('/?item=blocked:FW-214')
+    expect(said(pane(app.root).querySelector('h2'))).toBe('Radio drops off the mesh after a brown-out')
+    await app.engine.fetch('/api/v1/calls/moveIssue?id=HW-88', { method: 'POST', body: JSON.stringify({ status: 'done', position: 5 }) })
+    await settle(10)
+    expect(chosen(app.root)).toBe('question:FW-214')
+    expect(said(pane(app.root).querySelector('h2'))).toBe('Radio drops off the mesh after a brown-out')
+    expect(said(document.body)).toContain('FW-214 waits for nothing any more.')
+  })
+
+  test('a word to somebody else beside a question is a comment, and the question still waits', async () => {
+    const { root, engine } = await open('/?item=question:FW-214')
+    await write(root, '@Matteo is that so on rev C, too?')
+    await press(act(root, 'Send comment'))
+    expect(engine.store.tables.entries.at(-1)).toMatchObject({ issue: 'FW-214', text: '@Matteo is that so on rev C, too?' })
+    expect([chosen(root), waiting(root), pane(root).querySelector('textarea')!.value]).toEqual(['question:FW-214', '4', ''])
+  })
+
+  test('the plan of a report stands still while it is accepted', async () => {
+    const { root, engine } = await open('/?item=report:FW-228')
+    const answer = await unanswered(engine, () => press(act(root, 'Accept')))
+    expect(pane(root).querySelector<HTMLFieldSetElement>('.accept fieldset')!.disabled).toBe(true)
+    answer('refuse')
+    await settle(10)
+    expect(pane(root).querySelector<HTMLFieldSetElement>('.accept fieldset')!.disabled).toBe(false)
+  })
 })
 
 describe('an answer that needs a word', () => {
@@ -281,6 +331,17 @@ describe('on a phone', () => {
     await router.replace({ query: {} })
     await settle(10)
     expect(isList()).toBe(true)
+  })
+
+  test('the arrows go from the row that has the focus to its neighbour', async () => {
+    const { root } = await open()
+    const row = (): string | undefined => (document.activeElement as HTMLElement).dataset['row']
+    root.querySelector<HTMLElement>('[data-row="report:FW-228"]')!.focus()
+    await key('ArrowDown')
+    expect(row()).toBe('question:FW-214')
+    await key('ArrowUp')
+    await key('k')
+    expect([row(), root.querySelector('.beside')!.hasAttribute('data-hidden')]).toEqual(['dates:p1', true])
   })
 })
 

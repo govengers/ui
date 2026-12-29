@@ -5,13 +5,13 @@ import { computed } from 'vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Menu from '../../../../../ui/Menu/Menu.vue'
 import type { PageAction } from '../../../../../ui/PageHeader/PageActions.vue'
-import type { Issue } from '../model'
+import type { IssueRecord } from '../server/reads'
 import { useIssueActions } from './actions'
 import { useTalk } from './talk'
 
-const props = defineProps<{ issue: Issue }>()
+const props = defineProps<{ record: IssueRecord }>()
 const emit = defineEmits<{ deleted: []; /** A report was accepted or declined. */ answered: [] }>()
-const { actions, steady } = useIssueActions(() => props.issue, useTalk(), { deleted: () => emit('deleted'), answered: () => emit('answered') })
+const { actions, steady } = useIssueActions(() => props.record, useTalk(), { deleted: () => emit('deleted'), answered: () => emit('answered') })
 
 const isRare = ({ action, danger }: PageAction): boolean => action === undefined || danger === true
 const rare = computed(() => actions.value.filter(isRare).map(({ label, icon, danger, action, run }) => ({ label, icon, danger, action, run })))

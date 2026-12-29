@@ -64,12 +64,13 @@ const people = computed(() => {
 <template>
   <section v-if="given" ref="root" class="accept">
     <component :is="`h${level}`" class="heading">{{ t('projects.request.plan') }}</component>
-    <div class="fields">
+    <!-- What is on its way is what stood here: until the answer it cannot be changed any more. -->
+    <fieldset class="fields" :disabled="begun.sending !== undefined">
       <Field :label="t('projects.fields.person')"><Select :model-value="given.assignee" name="assignee" :options="people" @update:model-value="set({ assignee: String($event) })" /></Field>
       <Field :label="t('projects.fields.cycle')"><Select :model-value="given.cycle ?? 0" name="cycle" :options="cycles" @update:model-value="set({ cycle: Number($event) || null })" /></Field>
       <Field :label="t('projects.fields.days')" :error="refused ? t('projects.choose.daysWrong') : undefined"><NumberField :model-value="given.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" block required @update:model-value="set({ estimate: $event })" /></Field>
       <Field :label="t('projects.fields.priority')"><Select :model-value="given.priority" name="priority" :options="priorities.map((value) => ({ value, label: t(marks.priority[value].word) }))" @update:model-value="set({ priority: $event as Priority })" /></Field>
-    </div>
+    </fieldset>
   </section>
 </template>
 
@@ -77,7 +78,7 @@ const people = computed(() => {
 .accept { container: accept / inline-size; display: grid; gap: var(--ui-space-3); }
 .heading { font-size: var(--ui-text-md); }
 /* Nothing is cut: a name with its room and a cycle with its days need what they have here. */
-.fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-4); }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-4); min-width: 0; margin: 0; padding: 0; border: 0; }
 .fields > :nth-child(-n + 2) { grid-column: 1 / -1; }
 @container accept (min-width: 28rem) { .fields { grid-template-columns: minmax(0, 1.45fr) 6.5rem minmax(0, 1fr); } .fields > :nth-child(2) { grid-column: auto; } }
 @container accept (min-width: 44rem) { .fields { grid-template-columns: minmax(0, 1fr) 11.5rem 6.5rem 8.5rem; } .fields > :first-child { grid-column: auto; } }

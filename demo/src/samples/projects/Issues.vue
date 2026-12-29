@@ -81,7 +81,7 @@ useShortcuts(() => t('projects.nav.issues'), () => [
         </template>
         <template #status="{ item }"><span class="id">{{ item.issue.id }}</span></template>
         <template #default="{ item }"><IssueBrief :record="item" /></template>
-        <template #actions="{ item }"><IssueFoot :issue="item.issue" @deleted="view.open = null" @answered="answered = item.issue.id" /></template>
+        <template #actions="{ item }"><IssueFoot :record="item" @deleted="view.open = null" @answered="answered = item.issue.id" /></template>
       </DetailDrawer>
       <QuickPick ref="quick" />
     </div>

@@ -2,26 +2,21 @@
 // The field in a group of the list for a new issue: Enter creates it and is free for the next one,
 // Escape closes it, and so does leaving it empty, but not before the server has answered: a title that was
 // refused comes back into the field, or, when the next one is being written there, stands under it until
-// somebody has decided.
-import { onMounted, ref, useTemplateRef } from 'vue'
+// somebody has decided. What was typed is the list's (`written`): a folded group takes this row away, not the title.
+import { onMounted, toRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Input from '../../../../../ui/Input/Input.vue'
 import { errorText } from '../../../../../ui/submit'
 import type { IssuePatch } from '../commands'
 import type { Issue } from '../model'
-import { useNewHere } from './newHere'
+import { useNewHere, type NewTitle } from './newHere'
 
-const props = defineProps<{ /** What the group says about it. */ given: IssuePatch; /** The issue it is to stand before. */ first?: Issue | undefined }>()
-const emit = defineEmits<{ close: [] }>()
+const props = defineProps<{ /** What the group says about it. */ given: IssuePatch; /** The issue it is to stand before. */ first?: Issue | undefined; written: NewTitle; /** No event: the row may be gone by the time the server has answered. */ close: () => void }>()
 const { t } = useI18n()
 const create = useNewHere()
 
-const title = ref('')
-const refused = ref('')
-const missed = ref<{ title: string; why: string; given: IssuePatch }[]>([])
-/** So many have no answer yet. */
-let pending = 0
+const [title, refused, missed, pending] = [toRef(props.written, 'title'), toRef(props.written, 'refused'), toRef(props.written, 'missed'), toRef(props.written, 'pending')]
 /** It was to close meanwhile. */
 let closing = false
 const root = useTemplateRef<HTMLElement>('root')
@@ -42,7 +37,7 @@ function add(event: KeyboardEvent): void {
   void send(text, props.given)
 }
 async function send(text: string, given: IssuePatch): Promise<void> {
-  pending += 1
+  pending.value += 1
   try {
     await create(text, { ...given, ...(props.first === undefined ? {} : { position: props.first.position - 1024 }) })
   } catch (failure) {
@@ -52,7 +47,7 @@ async function send(text: string, given: IssuePatch): Promise<void> {
     title.value = text
     refused.value = why
   } finally {
-    pending -= 1
+    pending.value -= 1
     if (closing || !root.value?.contains(document.activeElement)) leave()
   }
 }
@@ -62,19 +57,25 @@ function settle(at: number, again: boolean): void {
   root.value?.querySelector('input')?.focus()
   if (again) void send(one!.title, one!.given)
 }
-function close(): void {
-  closing = pending > 0
-  if (missed.value.length === 0 && !closing) emit('close')
+function end(): void {
+  closing = pending.value > 0
+  if (missed.value.length === 0 && !closing) props.close()
+}
+/** Escape lets go of what is written there. */
+function escape(): void {
+  title.value = ''
+  refused.value = ''
+  end()
 }
 /** The focus is somewhere else. */
 function leave(): void {
-  if (title.value.trim() === '') close()
+  if (title.value.trim() === '') end()
 }
 </script>
 
 <template>
   <span ref="root" class="new" @focusout="!root?.contains($event.relatedTarget as Node | null) && leave()">
-    <Input v-model="title" name="new-title" size="sm" :aria-label="t('projects.board.newTitle')" :placeholder="t('projects.board.newTitle')" :aria-invalid="refused !== '' || undefined" data-action="createIssue" @keydown.enter="add" @keydown.esc.stop.prevent="close" />
+    <Input v-model="title" name="new-title" size="sm" :aria-label="t('projects.board.newTitle')" :placeholder="t('projects.board.newTitle')" :aria-invalid="refused !== '' || undefined" data-action="createIssue" @keydown.enter="add" @keydown.esc.stop.prevent="escape" />
     <span v-if="refused" class="refused" role="alert">{{ refused }}</span>
     <span v-for="(one, at) in missed" :key="one.title" class="missed">
       <span class="refused" role="alert">{{ t('projects.board.notCreated', { title: one.title, why: one.why }) }}</span>

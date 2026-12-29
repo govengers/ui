@@ -20,7 +20,7 @@ const words = useWords()
 
 const told = computed(() => props.entries.filter(({ id }) => !props.except?.includes(id)).map(({ id, at, by, text, change }): ActivityEntry => {
   // An issue it names is a link; the words keep its place.
-  const other = change?.what === 'waits' || change?.what === 'unlinked' ? change : undefined
+  const other = change?.what === 'waits' || change?.what === 'unlinked' || change?.what === 'released' ? change : undefined
   return {
     id, at, by: nameOf(by), text: text === undefined ? undefined : words.filled(text),
     what: other ? words.change({ ...other, issue: '{object}' }) : change && words.change(change),

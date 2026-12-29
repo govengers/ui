@@ -29,7 +29,7 @@ export interface Choice {
   run: (word: string) => Promise<unknown>
 }
 const { t } = useI18n()
-const props = defineProps<{ /** The issue or the request it answers: what was begun there (talk.ts). */ about: string; label: string; first: Choice; second?: Choice | undefined }>()
+const props = defineProps<{ /** The issue or the request it answers: what was begun there (talk.ts). */ about: string; /** Since when that is asked for, where what goes out is an answer to it. */ at?: string | undefined; label: string; first: Choice; second?: Choice | undefined }>()
 const begun = useTalk().of(props.about)
 
 const field = useTemplateRef<InstanceType<typeof Textarea>>('field')
@@ -42,9 +42,9 @@ const next = computed(() => waiting.value ?? props.first)
 const written = computed(() => begun.word.trim())
 
 // The next request brings its own answers to this place.
-const steady = useSteady(() => props.first.label, { fresh: true })
-const isUnread = useUnread(() => props.first.label, { fresh: true })
-const isShown = useShown()
+const { isShown, arrived } = useShown()
+const steady = useSteady(() => props.about, { fresh: arrived() })
+const isUnread = useUnread(() => props.about, { fresh: arrived() })
 let isHere = true
 onBeforeUnmount(() => { isHere = false })
 async function answer(choice: Choice): Promise<void> {
@@ -54,10 +54,10 @@ async function answer(choice: Choice): Promise<void> {
   begun.pending = missing === undefined ? undefined : { key: keyOf(choice), asks: () => missing, action, send: run }
   if (missing !== undefined && written.value === '') return field.value?.focus()
   if (ready && !ready()) return
-  const { word } = begun
+  const { word, pending } = begun
   try {
     await sends(begun, keyOf(choice), () => run(word.trim()))
-    Object.assign(begun, { sent: word, word: begun.word === word ? '' : begun.word, pending: undefined })
+    Object.assign(begun, { sent: { word, pending, at: props.at }, word: begun.word === word ? '' : begun.word, pending: undefined })
   } catch (failure) {
     begun.refused = errorText(failure, t)
     // Another request stands here by now: it is said where it can be seen, and at the field when somebody comes back.

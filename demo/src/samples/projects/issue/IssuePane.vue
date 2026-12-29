@@ -22,7 +22,7 @@ useShortcuts(() => t('projects.nav.issue'), () => (open.value === null ? [] : [{
   <DetailDrawer v-model="open" :walk="walk" :target="live.issue" sync-query :title="(record: IssueRecord) => record.issue.title" :gone="t('projects.issue.gone', { id: open })" :to="(id) => to('issue', { params: { id } })!">
     <template #status="{ item }"><span class="id">{{ item.issue.id }}</span></template>
     <template #default="{ item }"><IssueBrief :record="item" /></template>
-    <template #actions="{ item }"><IssueFoot :issue="item.issue" @deleted="open = null" /></template>
+    <template #actions="{ item }"><IssueFoot :record="item" @deleted="open = null" /></template>
   </DetailDrawer>
 </template>
 

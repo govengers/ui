@@ -27,9 +27,9 @@ const plan = computed(() => t('projects.issue.planOf', { id: props.issue.id }))
 </template>
 
 <style scoped>
-.summary { position: relative; padding-inline-end: var(--ui-space-6); }
+.summary { position: relative; display: grid; align-items: center; min-height: var(--ui-touch-min); margin-block: calc(var(--ui-space-2) * -1); padding-inline-end: var(--ui-space-6); }
 /* All of it is pressed, and the words stay words for who listens. */
-.press { position: absolute; inset: calc(var(--ui-space-1) * -1) calc(var(--ui-space-2) * -1); display: grid; align-items: center; justify-items: end; padding: 0 var(--ui-space-2); border: 0; border-radius: var(--ui-radius-control); background: none; color: var(--ui-muted); cursor: pointer; }
+.press { position: absolute; inset: 0 calc(var(--ui-space-2) * -1); display: grid; align-items: center; justify-items: end; padding: 0 var(--ui-space-2); border: 0; border-radius: var(--ui-radius-control); background: none; color: var(--ui-muted); cursor: pointer; }
 .summary :deep(.facts) { pointer-events: none; position: relative; }
 .plan { display: grid; gap: var(--ui-space-5); }
 </style>

@@ -28,7 +28,7 @@ const strict = { onFailure: 'throw' } as const
     <IssueText :issue="record.issue" />
     <IssueHistory :entries="record.entries" :except="asked?.told" />
     <template #answer>
-      <Answer :about="record.issue.id" :label="t('projects.request.word')"
+      <Answer :about="record.issue.id" :at="request.at" :label="t('projects.request.word')"
         :first="{ action: 'approveReview', label: t('projects.request.approve'), run: (text) => approveReview(record.issue, text, strict) }"
         :second="{ action: 'requestChanges', label: t('projects.request.changes'), missing: t('projects.request.changesMissing', { name: firstNameOf(request.by) }), run: (text) => requestChanges(record.issue, text, strict) }" />
     </template>

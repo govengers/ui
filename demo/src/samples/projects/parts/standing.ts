@@ -21,6 +21,9 @@ export function useStanding() {
   const mine = ({ status, reviewer }: Issue): boolean => status === 'review' && reviewer !== null && reviewer === me.value?.id
   const reviewed = (issue: Issue): string => (mine(issue) ? say('yours') : say('reviews', { name: firstNameOf(issue.reviewer) }))
 
+  /** Who looks at it is said beside whatever else is: somebody waits for that person, too. */
+  const both = (first: string, second: string): string => say('both', { first, second })
+
   /** One sentence for a card. */
   function of(issue: Issue): Standing | undefined {
     const { status, age, signs, waitsFor, holdsUp } = issue
@@ -28,9 +31,11 @@ export function useStanding() {
     const running = long && status === 'doing'
     const days = since(age)
     if (waitsFor.length > 0) {
-      const standing = say(running ? 'waitsLong' : 'waits', { days, others: and(waitsFor) })
-      return { icon: 'ban', tone: 'warning', text: holdsUp.length > 0 ? say('holdsToo', { standing, others: and(holdsUp) }) : standing }
+      const waiting = say(running ? 'waitsLong' : mine(issue) ? 'waitsYours' : 'waits', { days, others: and(waitsFor) })
+      const standing = holdsUp.length > 0 ? say('holdsToo', { standing: waiting, others: and(holdsUp) }) : waiting
+      return { icon: 'ban', tone: 'warning', text: status === 'review' && !mine(issue) ? both(standing, reviewed(issue)) : standing }
     }
+    if (holdsUp.length > 0 && status === 'review') return { icon: 'link', tone: 'warning', text: both(reviewed(issue), say('holds', { others: and(holdsUp) }, holdsUp.length)) }
     if (holdsUp.length > 0) return { icon: running ? 'clock' : 'link', tone: 'warning', text: say(running ? 'holdsLong' : 'holds', { days, others: and(holdsUp) }, holdsUp.length) }
     if (status === 'review') return long ? { icon: 'clock', tone: 'warning', text: say('reviewLong', { review: reviewed(issue), days }) } : { icon: 'eye', text: reviewed(issue) }
     return long ? { icon: 'clock', tone: 'warning', text: say('long', { days }) } : undefined

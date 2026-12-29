@@ -4,8 +4,10 @@ import { inject, nextTick, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { controlsIn } from '../../../../../ui/focus'
 import { useShortcuts, type Shortcut } from '../../../../../ui/shortcuts'
+import { toast } from '../../../../../ui/Toast/toast'
 import type { Issue } from '../model'
 import { letters, type LetterField, type PlanField } from '../parts/choices'
+import { lockedBy } from '../rules/issues'
 import { quickPick } from './QuickPick.vue'
 import { useIssuesView } from './view'
 
@@ -35,7 +37,10 @@ export function useIssueKeys(root: Readonly<Ref<HTMLElement | null>>, { find, ti
   function ask(field: PlanField, asked?: string): void {
     const many = asked === undefined ? ticked?.() ?? [] : []
     const id = asked ?? focused()
-    const issues = (many.length > 0 ? many : id === undefined ? [] : [id]).flatMap((each) => find(each) ?? [])
+    const meant = (many.length > 0 ? many : id === undefined ? [] : [id]).flatMap((each) => find(each) ?? [])
+    // Those it can be set for, as the bar over the ticked ones and the cells have it.
+    const issues = meant.filter((issue) => lockedBy(field, issue) === undefined)
+    if (issues.length === 0 && meant[0] !== undefined) return void toast({ message: t(`projects.refused.${lockedBy(field, meant[0])}`, { issue: meant[0].id }), variant: 'warning' })
     const element = (id === undefined ? null : elementOf(id)) ?? root.value
     if (issues.length > 0 && element) pick?.(field, issues, element)
   }
@@ -62,8 +67,11 @@ export function useIssueKeys(root: Readonly<Ref<HTMLElement | null>>, { find, ti
     if (at === document.body || root.value?.contains(at)) goTo(before)
   }, { flush: 'post' })
 
+  const byLetter = (): Shortcut[] => (Object.keys(letters) as LetterField[]).map((field) => ({ keys: letters[field], label: t(`projects.fields.${fieldWords[field]}`), run: () => ask(field) }))
+  // The issue that stands open beside them answers to the same letters: on a card or a row they mean that one.
+  useShortcuts(() => t('projects.nav.issues'), byLetter, { scope: root, listed: false })
   useShortcuts(() => t('projects.nav.issues'), () => [
-    ...(Object.keys(letters) as LetterField[]).map((field): Shortcut => ({ keys: letters[field], label: t(`projects.fields.${fieldWords[field]}`), run: () => ask(field) })),
+    ...byLetter(),
     { keys: 'j', label: t('projects.board.next'), run: () => step(1), when: view.open === null, repeat: true },
     { keys: 'k', label: t('projects.board.previous'), run: () => step(-1), when: view.open === null, repeat: true },
     ...(more?.(focused) ?? []),

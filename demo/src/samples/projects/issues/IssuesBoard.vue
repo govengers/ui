@@ -16,7 +16,7 @@ import { flow, type Issue } from '../model'
 import { useStanding } from '../parts/standing'
 import { titled } from '../parts/text'
 import { useRoom } from '../room'
-import { effortOf } from '../rules/issues'
+import { effortOf, lockedBy } from '../rules/issues'
 import { useWords } from '../words'
 import { calls, live } from '../world'
 import IssuesBar from './IssuesBar.vue'
@@ -73,7 +73,7 @@ const folded = ref<string[]>([])
 watch(useRoom(root, 58), (room) => { folded.value = [...folded.value.filter((key) => key !== 'done'), ...(room ? [] : ['done'])] })
 const { ask } = useIssueKeys(root, { find: (id) => list.items.value.find((issue) => issue.id === id) })
 const actionsOf = (issue: Issue): MenuEntry[] => [
-  { items: (['assignee', 'priority', 'estimate', 'cycle'] as const).map((field) => ({ label: t(`projects.fields.${{ assignee: 'person', priority: 'priority', estimate: 'days', cycle: 'cycle' }[field]}`), keys: ({ assignee: 'a', priority: 'p', estimate: 'e', cycle: 'y' } as const)[field], detail: { assignee: nameOf(issue.assignee), priority: t(marks.priority[issue.priority].word), estimate: issue.estimate === null ? '' : words.days(issue.estimate), cycle: issue.cycle ?? '' }[field], run: () => ask(field, issue.id) })) },
+  { items: (['assignee', 'priority', 'estimate', 'cycle'] as const).filter((field) => lockedBy(field, issue) === undefined).map((field) => ({ label: t(`projects.fields.${{ assignee: 'person', priority: 'priority', estimate: 'days', cycle: 'cycle' }[field]}`), keys: ({ assignee: 'a', priority: 'p', estimate: 'e', cycle: 'y' } as const)[field], detail: { assignee: nameOf(issue.assignee), priority: t(marks.priority[issue.priority].word), estimate: issue.estimate === null ? '' : words.days(issue.estimate), cycle: issue.cycle ?? '' }[field], run: () => ask(field, issue.id) })) },
   { label: t('projects.issue.delete'), icon: 'trash', danger: true, action: 'deleteIssue', run: () => void deleteIssue(issue) },
 ]
 </script>

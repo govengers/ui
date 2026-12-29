@@ -10,9 +10,10 @@ import type { ComposerTrigger } from '../../../../../ui/blocks/Composer/composer
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
-import { openQuestion } from '../rules/today'
+import { useAsked } from '../parts/asked'
+import { isFor, openQuestion } from '../rules/today'
 import type { IssueRecord } from '../server/reads'
-import { draftOf, sends, useTalk } from './talk'
+import { draftOf, sends, takenBack, useTalk } from './talk'
 
 const props = defineProps<{ record: IssueRecord; /** In one long column the end is far away: it can be written from anywhere in it. */ stays?: boolean | undefined }>()
 const { t } = useI18n()
@@ -30,21 +31,27 @@ watch([() => issue.value.id, () => question.value?.id, () => talk.of(issue.value
 }, { immediate: true, flush: 'sync' })
 const begun = computed(() => talk.of(about.value))
 const answers = computed(() => (about.value === issue.value.id ? undefined : question.value))
+/** The answer that was chosen and waits for its word. That a question on Today was sent without one says nothing about this field. */
+const chosen = computed(() => (begun.value.pending?.action === 'addComment' ? undefined : begun.value.pending))
 /** What it says of itself is what is sent from it. */
-const label = computed(() => (begun.value.pending ? t(begun.value.pending.action === 'declineIssue' ? 'projects.request.decline' : 'projects.request.changes') : answers.value ? t('projects.request.answer', { name: firstNameOf(answers.value.by) }) : t('projects.issue.comment')))
+const label = computed(() => (chosen.value ? t(chosen.value.action === 'declineIssue' ? 'projects.request.decline' : 'projects.request.changes') : answers.value ? t('projects.request.answer', { name: firstNameOf(answers.value.by) }) : t('projects.issue.comment')))
 /** What is written is a comment, unless it was asked for as an answer: then it goes with that. */
 async function send(text: string): Promise<void> {
   const mine = begun.value
-  const { pending } = mine
-  // "@Matteo, do you have the second board?" is no answer to Tomasz.
-  const to = /^\s*@(\p{L}+)/u.exec(text)?.[1]
-  const answered = answers.value !== undefined && (to === undefined || to === firstNameOf(answers.value.by)) ? answers.value.id : undefined
+  const pending = chosen.value
+  const at = asked.value?.at
+  const answered = answers.value !== undefined && isFor(firstNameOf(answers.value.by), text) ? answers.value.id : undefined
   await sends(mine, pending?.action ?? 'addComment', () => (pending === undefined ? addComment(issue.value, text, { answers: answered, onFailure: 'throw' }) : pending.send(text)))
-  if (mine.pending === pending) mine.pending = undefined
+  mine.pending = undefined
+  // Taken back it is asked again, and a comment beside it is not what was asked for.
+  mine.sent = { word: text, pending, at: pending || answered ? at : undefined }
   // Answered, the field is the issue's again before the answer is back: then it was not emptied here.
   if (mine.word.trim() === text.trim()) mine.word = ''
 }
 const triggers = computed((): ComposerTrigger[] => [{ sign: '@', label: t('projects.frame.people'), icon: 'at-sign', options: people.value.filter(({ id }) => id !== me.value?.id).map(({ id, name, role }) => ({ value: id, label: name, hint: role, insert: `@${firstNameOf(id)}` })) }])
+
+const asked = useAsked(() => props.record)
+watch([() => asked.value?.at, begun], ([at]) => takenBack(begun.value, at), { immediate: true, flush: 'post' })
 
 const field = useTemplateRef<InstanceType<typeof Composer>>('field')
 watch([() => issue.value.id, field], ([id, element], _, onCleanup) => { if (element) onCleanup(talk.field(id, element)) }, { immediate: true, flush: 'post' })
@@ -54,9 +61,9 @@ useShortcuts(() => t('projects.nav.issue'), () => [{ keys: 'r', label: label.val
 </script>
 
 <template>
-  <Composer ref="field" :class="{ stays }" v-model="begun.word" name="text" :label="label" :action="begun.pending?.action ?? 'addComment'" :draft-key="draftOf(about)" :triggers="triggers" :send="({ text }) => send(text)">
-    <template v-if="begun.pending" #above>
-      <p class="pending"><span role="alert">{{ begun.pending.asks() }}</span><Button size="sm" variant="ghost" :label="t('projects.issue.onlyComment')" @click="talk.ask(issue.id)"><template #icon><Icon name="x" /></template></Button></p>
+  <Composer ref="field" :class="{ stays }" v-model="begun.word" name="text" :label="label" :action="chosen?.action ?? 'addComment'" :draft-key="draftOf(about)" :triggers="triggers" :send="({ text }) => send(text)">
+    <template v-if="chosen" #above>
+      <p class="pending"><span role="alert">{{ chosen.asks() }}</span><Button size="sm" variant="ghost" :label="t('projects.issue.onlyComment')" @click="talk.ask(issue.id)"><template #icon><Icon name="x" /></template></Button></p>
     </template>
   </Composer>
 </template>

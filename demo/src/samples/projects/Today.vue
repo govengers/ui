@@ -14,8 +14,9 @@ import Page from '../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../ui/PageHeader/PageHeader.vue'
 import { useNow } from '../../../../ui/now'
 import { useShortcuts } from '../../../../ui/shortcuts'
+import { toast } from '../../../../ui/Toast/toast'
 import { useCommands } from './commands'
-import { useTalk } from './issue/talk'
+import { takenBack, useTalk } from './issue/talk'
 import { useRoom } from './room'
 import { useNewIssue } from './newIssue'
 import Coming from './today/Coming.vue'
@@ -37,7 +38,7 @@ const create = useNewIssue()
 const { data: today, error, retry } = useLive(live.today)
 
 const items = computed(() => (today.value ? itemsOf(today.value) : []))
-const keyed = (key: unknown): Item | undefined => items.value.find((item) => item.key === key)
+const keyed = (key: unknown, among: readonly Item[] = items.value): Item | undefined => among.find((item) => item.key === key)
 
 const page = useTemplateRef<HTMLElement>('page')
 const list = useTemplateRef<HTMLElement>('list')
@@ -51,7 +52,7 @@ const next = ref<string>()
 const asked = computed(() => keyed(route.query['item']) ?? (both.value ? keyed(next.value) : undefined))
 const current = computed(() => asked.value ?? items.value[0])
 const talk = useTalk()
-provideShown(() => both.value || asked.value !== undefined)
+provideShown({ isShown: () => both.value || asked.value !== undefined, arrived: () => next.value !== undefined })
 
 const focusEntry = (): void => beside.value?.querySelector('h2')?.focus({ preventScroll: true })
 const focusRow = (key = current.value?.key): void => list.value?.querySelector<HTMLElement>(`[data-row="${key}"]`)?.focus()
@@ -64,8 +65,11 @@ async function show(key: string): Promise<void> {
   if (!both.value) focusEntry()
 }
 async function move(step: 1 | -1): Promise<void> {
-  const to = items.value[items.value.findIndex(({ key }) => key === current.value?.key) + step]
+  // Alone on the page the list has no entry that is open: it goes on from the row that has the focus.
+  const from = both.value || asked.value ? current.value?.key : (document.activeElement as HTMLElement | null)?.dataset['row']
+  const to = items.value[from === undefined ? 0 : items.value.findIndex(({ key }) => key === from) + step]
   if (to === undefined) return
+  if (!both.value && !asked.value) return focusRow(to.key)
   await show(to.key)
   await nextTick()
   if (both.value) focusRow()
@@ -84,7 +88,8 @@ watch(asked, async (now, before) => {
 })
 
 // An answered entry leaves the list: the next one takes its place in the same frame, and the focus
-// goes along. Taken back, it stands there again with the words that were typed.
+// goes along. Taken back, it stands there again with the words that were typed. Where a colleague's work
+// took it away, what is open stays the same issue as long as something is said about it here.
 const left = new Set<string>()
 watch(items, async (now, before) => {
   const has = (items: readonly Item[], key: string | undefined): boolean => items.some((item) => item.key === key)
@@ -93,13 +98,13 @@ watch(items, async (now, before) => {
   if (returned) {
     next.value = returned.key
     left.delete(returned.key)
-    const begun = talk.of(aboutOf(returned))
-    if (begun.word === '') begun.word = begun.sent ?? ''
-    begun.sent = undefined
+    takenBack(talk.of(aboutOf(returned)), returned.request?.at)
   } else {
     if (key === undefined || !has(before, key) || has(now, key)) return
-    next.value = after(before, key)
+    next.value = after(before, now, key)
     left.add(key)
+    const gone = keyed(key, before)
+    if (gone?.section === 'blocked') toast({ message: t('projects.today.free', { issue: gone.issue!.id }) })
   }
   const [inEntry, inList] = [beside, list].map((part) => part.value?.contains(document.activeElement) === true)
   if (route.query['item'] !== undefined) void router.replace({ query: has(now, next.value) ? { item: next.value } : {} })

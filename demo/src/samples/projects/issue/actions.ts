@@ -10,8 +10,10 @@ import { to } from '../areas'
 import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
 import type { Issue } from '../model'
+import { useAsked } from '../parts/asked'
 import { nextStep } from '../parts/step'
-import { sends, type Talk } from './talk'
+import type { IssueRecord } from '../server/reads'
+import { sends, type Pending, type Talk } from './talk'
 
 export interface IssueActions {
   /** With `primary` the next step, where it is this person's; an own review and a report have a second answer beside it. */
@@ -20,8 +22,10 @@ export interface IssueActions {
   steady: Steady
 }
 
-export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done: { deleted: () => void; /** A report was accepted or declined. */ answered?: () => void }): IssueActions {
+export function useIssueActions(record: () => IssueRecord | undefined, talk: Talk, done: { deleted: () => void; /** A report was accepted or declined. */ answered?: () => void }): IssueActions {
   const { t, locale } = useI18n()
+  const issue = (): Issue | undefined => record()?.issue
+  const asked = useAsked(record)
   const listed = (ids: readonly string[]): string => new Intl.ListFormat(locale.value).format(ids)
   const router = useRouter()
   const { me, firstNameOf } = useDirectory()
@@ -46,21 +50,27 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done
     else if (action === 'acceptIssue') { if (talk.isPlanned(now.id)) await answer(now, action, (text) => acceptIssue(now, { ...talk.of(now.id).given!, text }), done.answered) }
     else await sends(talk.of(now.id), action, () => updateIssue(now, { status }))
   }
-  /** An answer takes the word along at once: what is written meanwhile is the next one. A refused answer puts it back in front of that. */
-  async function answer(now: Issue, action: string, send: (word: string) => Promise<unknown>, then?: () => void): Promise<void> {
+  /** An answer takes the word along at once: what is written meanwhile is the next one. A refused answer puts it back in front of that, and is still the one that was chosen. */
+  async function answer(now: Issue, action: string, send: (word: string) => Promise<unknown>, then?: () => void, pending?: Pending): Promise<void> {
     const begun = talk.of(now.id)
     const { word } = begun
+    const at = asked.value?.at
     begun.word = ''
     begun.pending = undefined
-    if (await sends(begun, action, () => send(word.trim())) !== undefined) return then?.()
+    if (await sends(begun, action, () => send(word.trim())) !== undefined) {
+      begun.sent = { word, pending, at }
+      return then?.()
+    }
+    begun.pending = pending
     begun.word = [word, begun.word].filter((part) => part.trim() !== '').join('\n\n')
   }
   /** An answer that needs a word. While it waits for that the field is the next step: the buttons keep their places, and none of them stands out. */
   const withWord = (now: Issue, action: string, asks: () => string, send: (word: string, options?: { onFailure: 'throw' }) => Promise<unknown>, then?: () => void) => (): void => {
     const begun = talk.of(now.id)
     if (begun.sending !== undefined) return
-    if (begun.word.trim() !== '') return void answer(now, action, send, then)
-    talk.ask(now.id, { key: action, action, asks, send: async (said) => { await send(said, { onFailure: 'throw' }); then?.() } })
+    const pending: Pending = { key: action, action, asks, send: async (said) => { await send(said, { onFailure: 'throw' }); then?.() } }
+    if (begun.word.trim() !== '') return void answer(now, action, send, then, pending)
+    talk.ask(now.id, pending)
   }
   async function copyLink(id: string): Promise<void> {
     try {

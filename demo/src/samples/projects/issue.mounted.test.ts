@@ -122,6 +122,35 @@ describe('the page of an issue', () => {
     expect([stored(app, 'FW-217').text, app.root.querySelector('form.edit')]).toEqual(['Shorter, and right.', null])
   })
 
+  test('a box that somebody ticks while the text is written stays ticked', async () => {
+    const app = await open('/issues/FW-214')
+    await press(app.root.querySelector<HTMLElement>('main h1 button'))
+    const text = app.root.querySelector<HTMLTextAreaElement>('.edit [name="text"]')!
+    await type(text, `${text.value}\n\nMeasured at 3.1 V.`)
+    app.engine.context.update('issues', 'FW-214', { text: stored(app, 'FW-214').text!.replace('- [ ] 100 dips', '- [x] 100 dips') })
+    await settle(10)
+    app.root.querySelector<HTMLFormElement>('form.edit')!.requestSubmit()
+    await settle(10)
+    expect(stored(app, 'FW-214').text).toContain('- [x] 100 dips')
+    expect(stored(app, 'FW-214').text).toEndWith('Measured at 3.1 V.')
+    expect(app.root.querySelector('form.edit')).toBeNull()
+  })
+
+  test('a text that somebody else has changed is shown beside the own one, and only a second press takes its place', async () => {
+    const app = await open('/issues/FW-217')
+    await press(app.root.querySelector<HTMLElement>('main h1 button'))
+    const save = async (): Promise<void> => { app.root.querySelector<HTMLFormElement>('form.edit')!.requestSubmit(); await settle(10) }
+    await type(app.root.querySelector<HTMLTextAreaElement>('.edit [name="text"]')!, 'Mine.')
+    app.engine.context.update('issues', 'FW-217', { text: 'Written by Jonas.' })
+    await settle(10)
+    await save()
+    expect(stored(app, 'FW-217').text).toBe('Written by Jonas.')
+    expect([said(app.root.querySelector('.edit [role="alert"]')), said(app.root.querySelector('.theirs'))]).toEqual([expect.stringContaining('has changed the description since you began'), 'The description as it is nowWritten by Jonas.'])
+    expect(app.root.querySelector<HTMLTextAreaElement>('.edit [name="text"]')!.value).toBe('Mine.')
+    await save()
+    expect([stored(app, 'FW-217').text, app.root.querySelector('form.edit')]).toEqual(['Mine.', null])
+  })
+
   test('its headings go down one step at a time', async () => {
     const { root } = await open('/issues/FW-214')
     const levels = [...root.querySelectorAll('main :is(h1, h2, h3, h4)')].map((heading) => Number(heading.tagName[1]))
@@ -173,6 +202,29 @@ describe('the page of an issue', () => {
     await settle(10)
     expect(stored(app, 'FW-209').status).toBe('review')
     expect(document.activeElement).toBe(app.root.querySelector('textarea[name="text"]'))
+  })
+
+  test('refused or taken back, what was asked for in the head is still that answer and no comment', async () => {
+    const app = await open('/issues/FW-209')
+    const field = (): HTMLTextAreaElement => app.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!
+    const missing = 'Say what is missing, Leyla gets it with the issue.'
+    await type(field(), 'The mark is too small.')
+    app.engine.show('refuse')
+    await press(button('Ask for changes', app.root))
+    expect([stored(app, 'FW-209').status, field().value, said(app.root.querySelector('.pending'))]).toEqual(['review', 'The mark is too small.', missing])
+    app.engine.show('normal')
+    await press(button('Ask for changes', app.root))
+    expect([stored(app, 'FW-209').status, field().value, app.root.querySelector('.pending')]).toEqual(['doing', '', null])
+    await press(button('Undo'))
+    expect([stored(app, 'FW-209').status, field().value, said(app.root.querySelector('.pending'))]).toEqual(['review', 'The mark is too small.', missing])
+  })
+
+  test('an answer that Today still wants a word for asks for nothing on the page', async () => {
+    const app = await open('/?item=question:FW-214')
+    await press([...app.root.querySelectorAll<HTMLElement>('.beside button')].find((each) => said(each).startsWith('Send answer')))
+    await app.router.push('/issues/FW-214')
+    await settle(10)
+    expect([app.root.querySelector('.pending'), app.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!.placeholder]).toEqual([null, 'Answer Tomasz'])
   })
 
   test('what was begun stays with its issue, and never goes out with another one', async () => {
@@ -275,9 +327,19 @@ describe('the page of an issue', () => {
     app.context.clock.set(app.context.clock.now() + 20_000)
     await settle(10)
     expect(stored(app, 'HW-88').status).toBe('done')
-    expect(said(app.root.querySelector('.links'))).toContain('Nothing. It can go on.')
+    expect(said(app.root.querySelector('.links'))).toContain('Nothing any more. It can go on.')
     // It is the colleague's step: Undo is for one's own.
     expect(button('Undo')).toBeUndefined()
+  })
+
+  test('says that it can go on only where it had to wait', async () => {
+    const { root } = await open('/issues/FW-217')
+    expect(said(root.querySelector('.links'))).not.toContain('It can go on')
+  })
+
+  test('what is done says its cycle and offers no other', async () => {
+    const app = await open('/issues/FW-200')
+    expect([app.root.querySelector('.side [name="cycle"]'), said(app.root.querySelector('.side'))]).toEqual([null, expect.stringContaining('Cycle 29')])
   })
 
   test('deletes at once, goes back and can be undone', async () => {

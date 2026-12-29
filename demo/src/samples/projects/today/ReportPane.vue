@@ -23,7 +23,7 @@ const strict = { onFailure: 'throw' } as const
     <template #facts><IssueFacts :issue="record.issue" :without="['status', 'assignee']" /></template>
     <AcceptFields :record="record" />
     <template #answer>
-      <Answer :about="record.issue.id" :label="t('projects.request.word')"
+      <Answer :about="record.issue.id" :at="asked?.at" :label="t('projects.request.word')"
         :first="{ action: 'acceptIssue', label: t('projects.request.acceptIt'), ready: () => talk.isPlanned(record.issue.id), run: (text) => acceptIssue(record.issue, { ...talk.of(record.issue.id).given!, text }, strict) }"
         :second="{ action: 'declineIssue', label: t('projects.request.decline'), missing: t('projects.request.declineMissing'), run: (text) => declineIssue(record.issue, text, strict) }" />
     </template>

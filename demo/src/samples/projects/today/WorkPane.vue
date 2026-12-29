@@ -27,9 +27,9 @@ const step = computed(() => {
   const next = assignee !== me.value?.id || blocked ? undefined : nextStep(props.record.issue, me.value?.id)
   return next && { label: t(`projects.issue.${next.word}`), to: next.to }
 })
-const steady = useSteady(() => step.value?.to, { fresh: true })
-const isUnread = useUnread(() => step.value?.to, { fresh: true })
-const isShown = useShown()
+const { isShown, arrived } = useShown()
+const steady = useSteady(() => step.value?.to, { fresh: arrived() })
+const isUnread = useUnread(() => step.value?.to, { fresh: arrived() })
 const run = (): void => { if (step.value) void updateIssue(props.record.issue, { status: step.value.to }) }
 useShortcuts(() => t('projects.nav.today'), () => (step.value && isShown() ? [{ keys: 'mod+enter', label: step.value.label, run: () => { if (!isUnread()) run() }, inFields: true }] : []))
 </script>

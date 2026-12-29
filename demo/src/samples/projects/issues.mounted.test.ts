@@ -156,6 +156,31 @@ describe('the board', () => {
     expect(stored(app, 'FW-217').assignee).toBe('ines')
   })
 
+  test('beside an open issue a letter means the card that has the focus, and in the open one that one', async () => {
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 1400 })
+    onUnmountAll(() => Object.defineProperty(Element.prototype, 'clientWidth', own))
+    const app = await open('/issues?item=FW-214')
+    card(app.root, 'FW-217').querySelector<HTMLElement>('[data-board-open]')!.focus()
+    await key('a')
+    await press(option('Jonas'))
+    expect([stored(app, 'FW-217').assignee, stored(app, 'FW-214').assignee]).toEqual(['jonas', 'tomasz'])
+    document.querySelector<HTMLElement>('.ui-detail-beside h2, dialog[open] h2')!.focus()
+    await key('a')
+    await press(option('Leyla'))
+    expect([stored(app, 'FW-217').assignee, stored(app, 'FW-214').assignee]).toEqual(['jonas', 'leyla'])
+  })
+
+  test('says who looks at it also where it waits or is waited for', async () => {
+    const app = await open('/issues')
+    app.engine.context.update('issues', 'FW-209', { blockedBy: ['HW-88'] })
+    await settle(10)
+    expect(said(card(app.root, 'FW-209').querySelector('.ui-board__note'))).toBe('Waits for HW-88 and your review')
+    app.engine.context.update('issues', 'FW-209', { reviewer: 'jonas' })
+    await settle(10)
+    expect(said(card(app.root, 'FW-209').querySelector('.ui-board__note'))).toBe('Waits for HW-88, Jonas reviews it')
+  })
+
   test('J goes on to the cards that are drawn, never to one behind "Show more"', async () => {
     const { root } = await open('/issues')
     const ids = [...root.querySelectorAll<HTMLElement>('[data-board-card]')].map((each) => each.dataset['boardCard'])
@@ -167,7 +192,7 @@ describe('the board', () => {
   test('a filter does not hide that a column is full', async () => {
     const { root } = await open('/issues?assignee=leyla')
     const column = root.querySelector('[data-board-column="review"]')!
-    expect(said(column.querySelector('h3'))).toContain('4 of at most 4 cards')
+    expect(said(column.querySelector('h3'))).toContain('4 cards: full, no more than 4 should stand here')
     expect(said(column.querySelector('.ui-board__sum'))).toMatch(/^\d shown, /)
   })
 
@@ -273,6 +298,36 @@ describe('the list', () => {
     expect(['FW-219', 'APP-138', 'FW-217'].map((id) => stored(app, id).cycle)).toEqual([30, 30, 29])
   })
 
+  test('a report that is not accepted yet has nothing to choose there, and a letter says why', async () => {
+    const app = await open('/issues?tab=open&layout=list')
+    expect(['status', 'assignee', 'priority', 'estimate', 'cycle'].filter((name) => row(app.root, 'FW-228').querySelector(`[name="${name}"]`))).toEqual([])
+    row(app.root, 'FW-228').querySelector<HTMLElement>('[data-stop], a')!.focus()
+    await key('p')
+    expect(document.querySelector('.quick [role="option"]')).toBeNull()
+    expect(said(document.body)).toContain('FW-228 is a report. Accept or decline it first.')
+  })
+
+  test('nor has what is done another cycle', async () => {
+    const now = await open('/issues?layout=list')
+    await press(now.root.querySelector<HTMLElement>('[data-group="done"] button'))
+    row(now.root, 'FW-200').querySelector<HTMLElement>('[data-stop], a')!.focus()
+    await key('y')
+    expect(document.querySelector('.quick [role="option"]')).toBeNull()
+    expect(said(document.body)).toContain('FW-200 is done and stays in its cycle.')
+  })
+
+  test('what is ticked while others are being deleted stays ticked', async () => {
+    const app = await open('/issues?tab=triage')
+    await press(row(app.root, 'FW-228').querySelector('input'))
+    const remove = (): HTMLElement => app.root.querySelector<HTMLElement>('[data-action="bulkDeleteIssues"]')!
+    const answer = await unanswered(app.engine, () => press(remove()))
+    expect(remove().getAttribute('aria-busy')).toBe('true')
+    await press(row(app.root, 'HW-97').querySelector('input'))
+    answer()
+    await settle(10)
+    expect([stored(app, 'FW-228'), row(app.root, 'HW-97').querySelector('input')!.checked]).toEqual([undefined, true])
+  })
+
   test.each([['-2', undefined], ['1/2', undefined], ['0.3', undefined], ['0,5', 0.5], ['4 days', 4], ['12', 12]])('days typed as "%s"', async (text, days) => {
     const app = await open('/issues?layout=list')
     await press(row(app.root, 'FW-217').querySelector<HTMLElement>('[name="estimate"]'))
@@ -311,6 +366,29 @@ describe('the list', () => {
     answer()
     await settle(10)
     expect([field(), app.engine.store.tables.issues.some(({ title }) => title === 'Order the screws')]).toEqual([null, true])
+  })
+
+  test('a title half written is there again when its group is folded and opened', async () => {
+    const app = await open('/issues?layout=list')
+    await press(button('New issue in To do', app.root))
+    const field = (): HTMLInputElement | null => app.root.querySelector<HTMLInputElement>('[name="new-title"]')
+    field()!.value = 'Order the screws'
+    field()!.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(10)
+    const all = app.root.querySelector<HTMLInputElement>('thead input[type="checkbox"]')!
+    // The row it is written in is none to tick.
+    expect(field()!.closest('tr')!.querySelector('input[type="checkbox"]')).toBeNull()
+    await press(all)
+    expect([all.checked, all.indeterminate]).toEqual([true, false])
+    await press(all)
+    expect(app.root.querySelector('.ui-selection-bar:not([inert])')).toBeNull()
+    await press(app.root.querySelector<HTMLElement>('[data-group="todo"] button'))
+    expect(field()).toBeNull()
+    await press(app.root.querySelector<HTMLElement>('[data-group="todo"] button'))
+    expect(field()!.value).toBe('Order the screws')
+    await key('Escape', field()!)
+    await press(button('New issue in To do', app.root))
+    expect(field()!.value).toBe('')
   })
 
   test('a new one is written in its group, one after the other', async () => {

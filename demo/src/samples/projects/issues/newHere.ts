@@ -1,9 +1,22 @@
 // A new issue as the place asks for where it is written: what the tab and the filter narrow by, it gets,
 // for otherwise it would be gone from sight at once.
-import { useCommands, type NewIssue } from '../commands'
+import { reactive } from 'vue'
+import { useCommands, type IssuePatch, type NewIssue } from '../commands'
 import { useDirectory } from '../directory'
 import type { Issue } from '../model'
 import { useIssuesView } from './view'
+
+/** What is being written in the row for a new one (NewRow). */
+export interface NewTitle {
+  title: string
+  /** Why the title that stands there again was refused. */
+  refused: string
+  /** Those that were refused while the next one was being written. */
+  missed: { title: string; why: string; given: IssuePatch }[]
+  /** So many have no answer yet. */
+  pending: number
+}
+export const newTitle = (): NewTitle => reactive({ title: '', refused: '', missed: [], pending: 0 })
 
 export function useNewHere() {
   const view = useIssuesView()

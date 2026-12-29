@@ -58,7 +58,7 @@ const begun = computed(() => talk.of(props.id))
 
 /** The list it was opened from, as it was left. */
 const up = computed(() => backTo('issues', router.resolve(to('issues')!).fullPath, props.id))
-const { actions, steady } = useIssueActions(() => issue.value, talk, { deleted: () => void router.push(up.value) })
+const { actions, steady } = useIssueActions(() => (issue.value ? record.value : undefined), talk, { deleted: () => void router.push(up.value) })
 /** On a phone the title needs the width; a press on it opens the same fields. */
 const inHead = computed(() => (roomy.value ? actions.value : actions.value.map((action) => (action.icon === 'pencil' ? { ...action, folded: true } : action))))
 const isUnread = useUnread(() => `${props.id} ${actions.value.find(({ primary }) => primary)?.label}`)

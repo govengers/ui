@@ -13,18 +13,18 @@ import DatesStrip from './DatesStrip.vue'
 import Pane from './Pane.vue'
 
 const props = defineProps<{ request: Request; proposal: ProposalRead }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { firstNameOf } = useDirectory()
 const { decideProposal } = useCommands()
 const words = useWords()
 const strict = { onFailure: 'throw' } as const
 
-const room = (days: number): string => (days === 0 ? t('projects.request.slackNone') : t('projects.request.slackDays', { n: days }, days))
+const room = (days: number): string => (days <= 0 ? t('projects.request.slackNone') : t('projects.request.slackDays', { n: days }, days))
 /** The consequence as one sentence, for whoever does not read the drawing. */
 const follows = computed(() => {
   const { slack, moved, conflicts } = props.proposal
   return [
-    ...(slack ? [t(slack.fixed ? 'projects.request.slackBooked' : 'projects.request.slack', { phase: slack.phase, day: words.date(slack.start), before: room(slack.before), after: room(slack.after) })] : []),
+    ...(slack ? [t(slack.fixed ? 'projects.request.slackBooked' : 'projects.request.slack', { phase: slack.phase, day: words.date(slack.start), before: room(slack.room.before), after: room(slack.room.after) }), ...(slack.room.last.length > 0 ? [t('projects.request.slackLast', { names: new Intl.ListFormat(locale.value).format(slack.room.last) }, slack.room.last.length)] : [])] : []),
     ...conflicts.map(({ name, days }) => t('projects.request.conflict', { phase: name, days: room(days) })),
     moved.length > 0 ? t('projects.request.moves', { names: moved.map(({ name }) => name).join(', ') }, moved.length) : t('projects.request.otherwise'),
   ].join(' ')
@@ -40,7 +40,7 @@ const follows = computed(() => {
       <figcaption>{{ follows }}</figcaption>
     </figure>
     <template #answer>
-      <Answer :about="request.id" :label="t('projects.request.wordTo', { name: firstNameOf(request.by) })"
+      <Answer :about="request.id" :at="request.at" :label="t('projects.request.wordTo', { name: firstNameOf(request.by) })"
         :first="{ key: 'datesMoved', action: 'decideProposal', label: t('projects.request.accept'), run: (text) => decideProposal(proposal, true, text, strict) }"
         :second="{ key: 'datesKept', action: 'decideProposal', label: t('projects.request.keep'), missing: t('projects.request.keepMissing', { name: firstNameOf(request.by) }), run: (text) => decideProposal(proposal, false, text, strict) }" />
     </template>

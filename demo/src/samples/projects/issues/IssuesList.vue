@@ -22,7 +22,7 @@ import { marks } from '../marks'
 import { priorities, type Issue } from '../model'
 import IssuePicker from '../parts/IssuePicker.vue'
 import { useRoom } from '../room'
-import { effortOf, isOpen } from '../rules/issues'
+import { effortOf, lockedBy } from '../rules/issues'
 import { useWords } from '../words'
 import { live } from '../world'
 import GroupBy from './GroupBy.vue'
@@ -31,6 +31,7 @@ import IssuesBar from './IssuesBar.vue'
 import IssueSigns from './IssueSigns.vue'
 import { useIssueKeys } from './keys'
 import NewRow from './NewRow.vue'
+import { newTitle } from './newHere'
 import { useOnScreen } from './onScreen'
 import { useIssuesView } from './view'
 
@@ -84,9 +85,7 @@ function isTold(key: string): boolean {
 const choice = useColumns(() => columns.value.filter(({ key }) => !isTold(key)), { storageKey: 'lathwork.columns' })
 
 // ---- Ticked rows ----
-const chosen = ref<TableKey[]>([])
-/** The row with the field for a new one is none to tick. */
-const selected = computed({ get: () => chosen.value, set: (keys) => { chosen.value = keys.filter((key) => key !== '') } })
+const selected = ref<TableKey[]>([])
 const ticked = computed(() => issues.value.filter(({ id }) => selected.value.includes(id)))
 // Whoever moves ten issues to the next cycle is done with them here.
 watch(issues, (now) => {
@@ -99,7 +98,7 @@ const change = (some: readonly Issue[], patch: IssuePatch): Promise<unknown> => 
 // A report is accepted by itself, with a plan of its own: until then it has no cycle and no status to set.
 const setters = computed(() => (view.tab === 'triage' ? [] : (['cycle', 'status', 'assignee', 'priority'] as const).filter((field) => (field === 'priority' ? !view.asPage : field !== 'cycle' || unfinished.value.length > 0))))
 /** What is done stays in the cycle it was done in; the button says how many of the ticked ones it moves. */
-const unfinished = computed(() => ticked.value.filter(isOpen))
+const unfinished = computed(() => ticked.value.filter((issue) => lockedBy('cycle', issue) === undefined))
 const verbOf = (field: 'cycle' | 'status' | 'assignee' | 'priority'): string => (field === 'cycle' && unfinished.value.length < ticked.value.length ? t('projects.board.moveOpen', { n: unfinished.value.length }, unfinished.value.length) : t(view.asPage && field === 'cycle' ? 'projects.fields.cycle' : `projects.board.set.${field}`))
 const deleteThem = computed(() => t('projects.board.deleteMany', { n: ticked.value.length }, ticked.value.length))
 const further = computed((): MenuEntry[] => [
@@ -111,6 +110,8 @@ const further = computed((): MenuEntry[] => [
 // ---- A new one in its group ----
 /** A row without an id holds the field for it. */
 const draft = ref<TableKey>()
+/** What is written there: it belongs to the list, for a folded group takes its rows away. */
+const written = newTitle()
 const rows = computed(() => (draft.value === undefined ? issues.value : [{ id: '', title: '' } as Issue, ...issues.value]))
 const groupFor = (issue: Issue): TableKey => (issue.id === '' ? draft.value! : groupOf(issue))
 function begin(group: TableGroup): void {
@@ -152,15 +153,22 @@ watch(filter, (now) => { list.filter.value = now })
 function go(id: TableKey | null | undefined): void {
   if (id && (view.open !== null || !(window.event instanceof KeyboardEvent))) view.open = String(id)
 }
+const removing = ref(false)
 async function removeTicked(): Promise<void> {
-  if (await deleteIssues(ticked.value) !== undefined) selected.value = []
+  if (removing.value) return
+  const some = ticked.value
+  removing.value = true
+  const gone = await deleteIssues(some) !== undefined
+  removing.value = false
+  // What was ticked meanwhile is for the next step.
+  if (gone) selected.value = selected.value.filter((key) => !some.some(({ id }) => id === key))
 }
 const failed = computed(() => (list.error.value ? explain(list.error.value) : undefined))
 </script>
 
 <template>
   <div ref="root" class="issues-list" tabindex="-1">
-    <Table v-model:sort="view.sort" v-model:selected="selected" v-model:folded="folded" class="table" density="compact" :caption="t('projects.nav.issues')" selectable :phone-bar="false" :height="view.asPage ? undefined : '100%'"
+    <Table v-model:sort="view.sort" v-model:selected="selected" v-model:folded="folded" class="table" density="compact" :caption="t('projects.nav.issues')" selectable :row-selectable="({ id }) => id !== ''" :phone-bar="false" :height="view.asPage ? undefined : '100%'"
       :columns="choice.shown.value" :rows="rows" row-key="id" :group-by="view.by === 'none' ? undefined : groupFor" :groups="groups" :loading="list.loading.value" :loading-rows="12" :error="failed" @retry="list.retry"
       :row-to="(issue) => (issue.id === '' ? undefined : view.to(issue.id))" :row-attrs="attrsOf" :group-totals-only="view.asPage || view.tab === 'triage'" :current="view.asPage ? undefined : view.open" @update:current="go">
       <template #toolbar>
@@ -169,7 +177,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
       <template #selection="{ words: count }">{{ sumOf(ticked, words.days) === undefined ? count : t('projects.board.selected', { words: count, days: sumOf(ticked, words.days) }) }}</template>
       <template #bulk>
         <IssuePicker v-for="field in setters" :key="field" :field="field" :issues="field === 'cycle' ? unfinished : ticked" :verb="verbOf(field)" />
-        <Button v-if="view.tab === 'triage'" size="sm" data-action="bulkDeleteIssues" @click="removeTicked">{{ deleteThem }}</Button>
+        <Button v-if="view.tab === 'triage'" size="sm" data-action="bulkDeleteIssues" :loading="removing" @click="removeTicked">{{ deleteThem }}</Button>
         <Menu v-else :label="t('projects.board.more')" :items="further" />
       </template>
 
@@ -181,14 +189,14 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
       </template>
 
       <template #cell-title="{ row }">
-        <NewRow v-if="row.id === ''" :given="view.by === 'none' ? {} : patchOf(draft!)" :first="issues.filter((issue) => groupOf(issue) === draft)[0]" @close="draft = undefined" />
+        <NewRow v-if="row.id === ''" :given="view.by === 'none' ? {} : patchOf(draft!)" :first="issues.filter((issue) => groupOf(issue) === draft)[0]" :written="written" :close="() => { draft = undefined }" />
         <template v-else>
-          <span class="issue"><span class="title">{{ row.title }}</span><IssueSigns :issue="row" :weighs="view.asPage && !isTold('priority')" /></span>
+          <span class="issue"><span class="title ui-table__text">{{ row.title }}</span><IssueSigns :issue="row" :weighs="view.asPage && !isTold('priority')" /></span>
           <span v-if="view.tab === 'triage' && row.report" class="report">{{ row.report }}</span>
         </template>
       </template>
       <template v-for="field in (['status', 'priority', 'project', 'assignee', 'estimate', 'due', 'cycle', 'labels'] as const)" :key="field" #[`cell-${field}`]="{ row }">
-        <IssuePicker v-if="row.id !== '' && !(view.asPage && field !== 'assignee' && row[field] === null)" :field="field" :issues="[row]" named :plain="view.asPage || (row.status === 'triage' && (field === 'status' || field === 'cycle'))" :alone="view.asPage" :quiet="!view.asPage && field !== 'assignee'" :class="{ due: field === 'due' && row.signs.includes('due') }" :short="field === 'assignee' && !view.asPage ? names : undefined" :align="field === 'estimate' ? 'end' : 'start'" />
+        <IssuePicker v-if="row.id !== '' && !(view.asPage && field !== 'assignee' && row[field] === null)" :field="field" :issues="[row]" named :plain="view.asPage || lockedBy(field, row) !== undefined" :alone="view.asPage" :quiet="!view.asPage && field !== 'assignee'" :class="{ due: field === 'due' && row.signs.includes('due') }" :short="field === 'assignee' && !view.asPage ? names : undefined" :align="field === 'estimate' ? 'end' : 'start'" />
       </template>
       <template #cell-reported="{ row }">{{ row.reported ? words.Moment(row.reported) : '' }}</template>
       <template #cell-started="{ row }">{{ row.started ? words.day(row.started) : '' }}</template>
@@ -208,14 +216,12 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
 .issues-list { min-width: 0; min-height: 0; height: 100%; }
 .issues-list:focus { outline: none; }
 .issue { display: flex; align-items: baseline; gap: var(--ui-space-3); }
-/* One line that gives way, as the Table's own texts do. */
+/* One line that gives way, as the Table's own texts do; by its class the Table says the whole of it when it is cut. */
 .title { display: -webkit-box; min-width: 12ch; overflow: hidden; white-space: normal; word-break: break-all; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
 /* It is due today, or was before. */
 .issues-list :deep(.due) { color: var(--ui-warning-ink); }
 /* What support wrote. A box in the line, so that the line under a hovered title does not go on below it. */
 .report { display: -webkit-inline-box; width: 100%; vertical-align: top; overflow: hidden; white-space: normal; color: var(--ui-muted); font-weight: var(--ui-weight-normal); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-/* The field for a new one stands where its title will, and has no box to tick. */
-.issues-list :deep(.draft .ui-table__select > *) { visibility: hidden; }
 /* The group that would take the rows in the hand. */
 .issues-list :deep(:is(tr:has([data-over]), tr.over) > *) { background: var(--ui-selected); }
 @container (max-width: 34rem) {

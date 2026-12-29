@@ -9,6 +9,7 @@ import Combobox from '../../../../../ui/Combobox/Combobox.vue'
 import type { OptionSearch } from '../../../../../ui/OptionList/options'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { useCommands } from '../commands'
+import { isOpen } from '../rules/issues'
 import type { IssueRecord } from '../server/reads'
 import { live } from '../world'
 import { useLevel } from '../parts/level'
@@ -50,7 +51,7 @@ const remove = (id: string): unknown => linkIssue(props.record.issue, id, true)
       </IssueRow>
     </ul>
     <Combobox v-if="adding" ref="field" :model-value="null" :search="search" name="blockedBy" :aria-label="t('projects.issue.addLink')" :placeholder="t('projects.issue.findIssue')" @update:model-value="add" @focusout="adding = false" />
-    <p v-else-if="record.waits.length === 0" class="none">{{ t('projects.issue.waitsForNone') }}</p>
+    <p v-else-if="record.waits.length === 0 && record.issue.blockedBy.length > 0 && isOpen(record.issue)" class="none">{{ t('projects.issue.waitsForNone') }}</p>
   </section>
   <section v-if="record.holds.length > 0" class="links">
     <component :is="`h${level}`" class="heading">{{ t('projects.issue.holdsUp') }}</component>

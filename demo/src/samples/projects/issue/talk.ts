@@ -20,8 +20,8 @@ export interface Pending {
 }
 export interface Begun {
   word: string
-  /** The word that went out with the last answer to a request: taken back, it stands there again. */
-  sent: string | undefined
+  /** What went out with the last answer, and since when that was asked for: taken back, all of it stands there again. */
+  sent: { word: string; pending: Pending | undefined; at: string | undefined } | undefined
   /** What the next word is for; undefined: it is a comment. */
   pending: Pending | undefined
   /** What a report is accepted with (AcceptFields); undefined until its fields were seen. */
@@ -30,6 +30,8 @@ export interface Begun {
   editing: 'title' | 'text' | null
   /** What was typed there. */
   touched: { title?: string; text?: string }
+  /** The text it was typed over. */
+  over: string | null | undefined
   /** The answer that is on its way: a press on a Button meanwhile sends nothing. */
   sending: string | undefined
   /** Why the last one was refused, until the next is sent. */
@@ -54,7 +56,7 @@ export const draftOf = (id: string): string => `lathwork.${id}`
 
 function begin(id: string): Begun {
   const at = draftOf(id)
-  const begun: Begun = reactive({ word: readDraft(at).text, sent: undefined, pending: undefined, given: undefined, editing: null, touched: {}, sending: undefined, refused: undefined })
+  const begun: Begun = reactive({ word: readDraft(at).text, sent: undefined, pending: undefined, given: undefined, editing: null, touched: {}, over: undefined, sending: undefined, refused: undefined })
   watch(() => begun.word, (text) => keepDraft(at, { ...readDraft(at), text }), { flush: 'sync' })
   return begun
 }
@@ -90,6 +92,14 @@ export function useTalk(): Talk {
   const talk = inject(key, undefined)
   if (talk === undefined) throw new Error('useTalk() found none: the shell provides it')
   return talk
+}
+
+/** An answer was taken back, for what was asked at that time is asked again: its word, and what that was for. A new request begins anew. */
+export function takenBack(begun: Begun, at: string | undefined): void {
+  const { sent } = begun
+  if (sent === undefined || at === undefined || sent.at !== at) return
+  if (begun.word === '') Object.assign(begun, { word: sent.word, pending: sent.pending })
+  begun.sent = undefined
 }
 
 /** Sends it, and says so as long as it runs. */
