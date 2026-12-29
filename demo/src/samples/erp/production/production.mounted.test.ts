@@ -96,6 +96,8 @@ describe('the same orders otherwise', () => {
   test('as a list, to search', async () => {
     const { root, go } = await open('/production?view=list')
     expect(root.querySelectorAll('tbody tr')).toHaveLength(13)
+    // One that runs may wait for a part of a later step: the list has as many as the line over it says.
+    expect([...root.querySelectorAll('tbody tr')].filter((row) => /waits for parts/i.test(read(row)))).toHaveLength(6)
     await go('/production?view=list&search=Kettwich')
     expect([...root.querySelectorAll('tbody tr')].map((row) => /MO-\d+/.exec(read(row))![0])).toEqual(['MO-2207', 'MO-2218'])
   })

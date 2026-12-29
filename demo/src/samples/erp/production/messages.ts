@@ -3,7 +3,7 @@
 export const production = {
   en: {
     title: 'Production', view: 'Show as', board: 'Board', list: 'List',
-    waiting: '{n} of {total} orders waits for a part. | {n} of {total} orders wait for parts.', noneWaiting: 'No order waits for parts.',
+    waiting: '{n} of {total} orders waits for a part. | {n} of {total} orders wait for parts.', noneWaiting: 'No order waits for parts.', andWaits: '{state}, waits for parts',
     fits: 'No day is too full.', over: '{op} has {over} hour too much on {day} | {op} has {over} hours too much on {day}', lower: '{op} {over} on {day}',
     centre: 'Work centre', aDay: '{n} h a day', dispatch: 'Dispatch', dispatchNote: 'as promised',
     hours: '{n} h', hoursOf: '{hours} of {capacity} h',
@@ -48,7 +48,7 @@ export const production = {
   },
   de: {
     title: 'Fertigung', view: 'Ansicht', board: 'Plantafel', list: 'Liste',
-    waiting: '{n} von {total} Aufträgen wartet auf ein Teil. | {n} von {total} Aufträgen warten auf Teile.', noneWaiting: 'Kein Auftrag wartet auf Teile.',
+    waiting: '{n} von {total} Aufträgen wartet auf ein Teil. | {n} von {total} Aufträgen warten auf Teile.', noneWaiting: 'Kein Auftrag wartet auf Teile.', andWaits: '{state}, wartet auf Teile',
     fits: 'Kein Tag ist zu voll.', over: '{op} hat am {day} {over} Stunde zu viel | {op} hat am {day} {over} Stunden zu viel', lower: '{op} am {day} {over}',
     centre: 'Arbeitsplatz', aDay: '{n} h am Tag', dispatch: 'Versand', dispatchNote: 'wie zugesagt',
     hours: '{n} h', hoursOf: '{hours} von {capacity} h',
