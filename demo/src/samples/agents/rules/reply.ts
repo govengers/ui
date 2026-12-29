@@ -13,7 +13,8 @@ import { revise, soundsLikeAWish } from './revise'
 export type Told = Omit<Answer, 'by' | 'words' | 'text' | 'without' | 'meanwhile'> & { text: string; breaks?: string; /** Of the document it opens, when it is not the newest. */ version?: number }
 interface Asked { text: string; about: About[] }
 
-const matches = (question: string) => ({ words }: Answer): boolean => words.every((each) => each.split('|').some((word) => question.includes(word)))
+const has = (question: string, words: string): boolean => words.split('|').some((word) => question.includes(word))
+const matches = (question: string) => ({ words }: Answer): boolean => words.every((each) => has(question, each))
 const list = (all: readonly string[]): string => all.join(', ').replace(/, ([^,]*)$/, ' and $1')
 /** The booking system is busy until its cue has come. */
 const isBusy = (state: State): boolean => state.cues.some((cue) => cue.kind === 'bookingSystem')
@@ -48,7 +49,7 @@ export function answerTo(state: State, thread: Id, { text: asked, about }: Asked
   if (beside !== undefined) return lookedUp(state, get(state, 'sources', beside), question)
   const run = about.find(({ kind }) => kind === 'run')?.id ?? own
   if (run !== null) return aboutRun(state, run, question)
-  const other = known.flatMap(({ by }) => by.map((each) => get(state, 'agents', each))).find((each) => each.paused === null)
+  const other = known.filter(({ sure }) => sure === undefined || has(question, sure)).flatMap(({ by }) => by.map((each) => get(state, 'agents', each))).find((each) => each.paused === null)
   if (other !== undefined) return { steps: searched(state, agent), text: `That is not in what I read. ${other.name} knows it.`, next: [`@${other.name} ${asked.replace(/^@\S+( \w+)? /, '')}`] }
   return { steps: searched(state, agent), text: agent.reads.length === 0 ? 'I found nothing about that in my runs of November. This is what I get asked most:' : `I found nothing about that. I read ${list(agent.reads.map((each) => sourceName(state, each)))}. This is what I get asked most:`, next: agent.questions }
 }

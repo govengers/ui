@@ -17,6 +17,8 @@ export interface Answer {
   by: Id[]
   /** Every one of these has to occur; `a|b` is either. */
   words: string[]
+  /** Its words are common ones: who asks somebody else is sent here only for one of these, too. */
+  sure?: string
   steps: string[]
   text: Said<string>
   cites?: Cite[]
@@ -67,7 +69,11 @@ export const answers: Answer[] = [
     cites: stormCites, next: ['Write to the guests', 'Do they fit on the 07:05 and the 19:40?'],
   },
   {
-    by: ['timetable', 'refunds'], words: ['18 nov|18.11|yesterday|wednesday'], steps: ['Read the storm notice, R-2412'],
+    by: ['timetable'], words: ['sunday', 'and |about |risk|storm|cancel|sail|ship|wind|guest|car|book'], steps: ['Read the wind forecast', 'Read the winter timetable', 'Read the bookings'],
+    text: 'I cannot say that yet. The forecast, the timetable and the bookings I have read are those of Saturday. The next forecast comes tomorrow at 06:00.', next: ['Which sailings are at risk on Saturday?', 'What does an extra sailing on Sunday cost?'],
+  },
+  {
+    by: ['timetable', 'refunds'], words: ['18 nov|18.11|yesterday|wednesday'], sure: 'storm|cancel|sail', steps: ['Read the storm notice, R-2412'],
     text: `We cancelled ${cancelled.length} sailings at 14:38, with ${cancelled.reduce((sum, { bookings }) => sum + bookings, 0)} bookings. All guests were told by 14:44 and had until this morning, 09:00, to choose another sailing or their money.`,
   },
   {
@@ -134,7 +140,7 @@ export const answers: Answer[] = [
   },
   { by: ['freight'], words: ['signature'], steps: ['Read 263 declarations of November'], text: 'Lindqvist Haulage: 5 of their 38 came without a signature at first. All others together had 3.' },
   {
-    by: ['freight'], words: ['13:20|missing|declaration'], steps: ['Read the list of the 13:20'],
+    by: ['freight'], words: ['13:20|missing|declaration'], sure: 'missing|declaration|trailer', steps: ['Read the list of the 13:20'],
     text: (state) => {
       const run = get(state, 'runs', 'R-2417')
       return run.state === 'stuck' ? 'The declaration of trailer TN 4471, Lindqvist Haulage. The scan is cut below the weight, so contents and signature are missing. The other 11 are complete.' : `Of trailer TN 4471: ${run.line.charAt(0).toLowerCase()}${run.line.slice(1)}. The other 11 are complete.`
@@ -147,7 +153,7 @@ export const answers: Answer[] = [
   // ---- Site mechanic and Night watch ----
   { by: ['site'], words: ['calendar|twice|31 oct'], steps: ['Read R-2413'], text: 'To come to the next day the calendar added 24 hours. On 31 Oct 2027 the clocks go back and that day has 25, so 24 hours later it was still the 31st. Now it counts days, not hours. Six new tests cover both changes of the clock.' },
   {
-    by: ['site'], words: ['guests'], steps: ['Read the changes of R-2419'],
+    by: ['site'], words: ['guests'], sure: 'change|site|payment', steps: ['Read the changes of R-2419'],
     text: (state) => `Nothing they see. Cards and transfers work as before. ${get(state, 'runs', 'R-2419').state === 'working' ? 'I try a payment on the test site before I ask for a review.' : 'On the test site I paid €76.10 with the test card and got €14.80 of it back.'}`,
   },
   { by: ['site'], words: ['checkout|random'], steps: ['Read R-2334 and the change after it'], text: 'It no longer does. The test pressed Pay before the voucher field had loaded. Since 12 Nov it waits for that field, and it has not failed at random again.' },
@@ -156,8 +162,8 @@ export const answers: Answer[] = [
     text: (state) => { const run = get(state, 'runs', 'R-2419'); return `One, the payment library. I am bringing it from 7.9 to 8.3 in R-2419: ${run.line.charAt(0).toLowerCase()}${run.line.slice(1)}${run.progress ? `, ${run.progress.done} of ${run.progress.of}` : ''}. The six others came up to date at 02:47 today.` },
   },
   { by: ['site'], words: ['last week|changed on the site'], steps: ['Read my runs from 9 to 15 Nov'], text: (state) => `${lastWeek(state).length} changes from 9 to 15 Nov:\n\n${lastWeek(state).map((run) => `- ${run.title}`).join('\n')}` },
-  { by: ['night'], words: ['woke|sunday'], steps: ['Read the log of the night to 15 Nov'], text: 'My call at 03:12 on Sunday. Payments answered late for 22 minutes, a fault at the bank. It ended by itself at 03:34, and Jonas had nothing to repair.' },
-  { by: ['night'], words: ['lost|bookings'], steps: ['Compared the bookings with the payments of last night'], text: 'None. There were 23 alerts with two causes, wind on the mast at Veddo and one long query. Every payment between 20:00 and 06:00 has its booking.' },
+  { by: ['night'], words: ['woke|sunday'], sure: 'woke|alert|payment|bank', steps: ['Read the log of the night to 15 Nov'], text: 'My call at 03:12 on Sunday. Payments answered late for 22 minutes, a fault at the bank. It ended by itself at 03:34, and Jonas had nothing to repair.' },
+  { by: ['night'], words: ['lost|bookings'], sure: 'lost|payment', steps: ['Compared the bookings with the payments of last night'], text: 'None. There were 23 alerts with two causes, wind on the mast at Veddo and one long query. Every payment between 20:00 and 06:00 has its booking.' },
   {
     by: ['night'], words: ['restart|server'], steps: ['Read the restarts of November'],
     text: (state) => {

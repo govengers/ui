@@ -101,6 +101,10 @@ describe('what the agents know', () => {
     const handed = ask('T-1', next![0]!)
     expect(get(handed, 'threads', 'T-1').agent).toBe('refunds')
     expect(last(wait(handed, 10), 'T-1').text).toStartWith('Erik Sand moved to the 07:05')
+    expect(answerTo(start, 'T-1', { text: 'What woke Jonas on Sunday?', about: [] }).next).toEqual(['@Night watch What woke Jonas on Sunday?'])
+    // A word that two of them use sends nobody to the one who means something else by it.
+    for (const text of ['Which sailings are at risk on Sunday?', 'And Sunday?', 'What about Sunday?']) expect(answerTo(start, 'T-1', { text, about: [] }).text).toStartWith('I cannot say that yet.')
+    for (const text of ['How many bookings are on the 10:10?', 'How many guests are on the 10:10?', 'Is the 13:20 late?']) expect(answerTo(start, 'T-1', { text, about: [] }).text).toStartWith('I found nothing about that.')
     expect(answerTo(start, 'T-1', { text: 'Who won the match?', about: [] }).text).toStartWith('I found nothing about that. I read the operations manual, the wind forecast,')
     expect(refused(start, 'startThread', { agent: 'reviews', text: 'What do guests say about the new café?' })).toBe('paused')
   })
