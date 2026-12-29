@@ -14,7 +14,7 @@ test('the tabs count what the lists show, and the open ones add up', async () =>
   expect(tabs(root)).toEqual(['Open 13', 'Late 5', 'Ready to ship 1', 'Drafts 1', 'Shipped 10'])
   expect(root.querySelectorAll('tbody tr')).toHaveLength(13)
   expect(engine.context.rows('sales').filter((order) => order.status === 'confirmed').reduce((sum, order) => sum + order.total, 0)).toBe(110_952)
-  expect(read(rowOf(root, 'SO-4121'))).toContain('19 Jan28 Jan7 days late€11,784.00')
+  expect(read(rowOf(root, 'SO-4121'))).toContain('19 JanShips 28 Jan7 days late€11,784.00')
   await go('/sales?tab=late')
   expect(texts(root, 'tbody tr').map((row) => /SO-\d+/.exec(row)![0])).toEqual(['SO-4121', 'SO-4124', 'SO-4125', 'SO-4130', 'SO-4127'])
 })
