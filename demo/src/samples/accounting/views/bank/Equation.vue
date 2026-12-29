@@ -62,7 +62,7 @@ const moved = computed(() => (before.value === undefined ? undefined : step.valu
 [data-done] .value { color: var(--ui-muted); }
 /* On a phone it is added up the way it is on paper: one under the other, the line, the sum. Over a list that goes under it
    (`data-stays`) it has the height of one line, and in a narrow pane the figures give way instead. */
-@container proof (max-width: 33rem) {
+@container proof (max-width: 36rem) {
   .value { font-size: var(--ui-text-xl); }
   [data-stays] > .equation {
     column-gap: var(--ui-space-3);
