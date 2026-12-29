@@ -72,5 +72,7 @@ const label = formatDays({ from: startOf(due, 'month'), to: endOf(due, 'month') 
 - A server that keeps moments (`createdAt`) needs moments to filter by: `rangeToConditions` of `RangePicker` makes them.
 - The years are those of the Gregorian calendar in every language, in `th-TH` and `fa-IR` too, where `Intl` alone writes 2569 and
   1405 for 2026: nobody could type that back into a field.
-- The locale `en` counts as the United States: the week begins on Sunday and the month stands first. For
-  Britain and most others pass `en-GB`.
+- The locale `en` counts as the United States: the week begins on Sunday, the month stands first and the clock has 12 hours.
+  Elsewhere the whole application runs in a locale with its region, once: `createI18n({ locale: 'en-GB', fallbackLocale: 'en', messages })`
+  finds the texts under `en`, and every piece writes 14 Jan, 14:30. One field in another order than the page has a `region`
+  ([DateField](DateField/DateField.md), [Calendar](Calendar/Calendar.md)); the pickers for a range, a period and a time have none.
