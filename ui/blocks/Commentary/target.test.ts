@@ -25,6 +25,9 @@ about('describe', () => {
   test('leaves out what somebody has written into the page itself', () => {
     page('<div id="box">Note: <div contenteditable="true">secret words</div></div>')
     expect(wordsIn(one('#box'))).toBe('Note:')
+    page('<div aria-label="Note" contenteditable="plaintext-only"><p><span>secret words</span></p></div>')
+    expect(describe(one('span'))).toMatchObject({ name: 'Note' })
+    expect(JSON.stringify(describe(one('span')))).not.toContain('secret')
   })
 
   test('gives half a page no name, and no words of it', () => {

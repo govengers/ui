@@ -2,10 +2,13 @@
 // CommentaryDone: where it lies now, the beginning of what was said, and the sentence for the agent.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Button from '../../Button/Button.vue'
 import CopyButton from '../../CopyButton/CopyButton.vue'
+import Icon from '../../Icon/Icon.vue'
 import type { Handed } from './deliver'
 
 const props = defineProps<{ handed: Handed; /** Why the project's folder did not take it. */ refused?: string | undefined }>()
+const emit = defineEmits<{ saveAgain: [] }>()
 const { t } = useI18n()
 
 /** For an agent, so it is English like its instructions. */
@@ -28,6 +31,7 @@ const line = computed(() => {
     <p><code>{{ handed.to === 'desk' ? handed.folder : handed.name }}</code></p>
     <p v-if="handed.to === 'desk' && handed.text" class="ui-commentary-done__text">{{ handed.text }}</p>
     <p v-if="line" class="ui-commentary-done__line">{{ line }}</p>
+    <Button v-if="handed.to === 'file'" size="sm" @click="emit('saveAgain')"><template #icon><Icon name="download" /></template>{{ t('ui.commentarySaveAgain') }}</Button>
     <CopyButton :value="prompt" variant="primary" size="md" :label="t('ui.commentaryPrompt')" />
   </div>
 </template>

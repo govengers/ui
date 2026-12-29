@@ -2,7 +2,7 @@
 // opened and scrolled, also in an application that the page shows in a frame. It listens and changes
 // nothing, with one exception: a click with Alt points at a thing and does not press it. What belongs to
 // the commentary itself is left out.
-import { controlOf, describe } from './target'
+import { controlOf, describe, editorOf } from './target'
 import type { Happened, Recording, Target } from './types'
 
 export interface LogOptions {
@@ -178,12 +178,12 @@ export function startLog(root: Window, options: LogOptions, before: Pick<Log, 't
       options.moment?.(pointed ? 'point' : 'press', now(), spot)
     })
     // What a click with Alt points at hears nothing of it, a link is not saved.
-    for (const name of ['mousedown', 'mouseup', 'click'] as const) {
+    for (const name of ['pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click'] as const) {
       hear(name, (event) => {
         if (!pointed || mine(elementOf(event))) return
         event.preventDefault()
         event.stopImmediatePropagation()
-        if (name === 'click') pointed = false
+        if (name === 'click' || name === 'pointercancel') pointed = false
       })
     }
     hear('pointerup', (event) => {
@@ -246,7 +246,7 @@ export function startLog(root: Window, options: LogOptions, before: Pick<Log, 't
         const node = choice?.anchorNode
         const element = node?.nodeType === 1 ? (node as Element) : node?.parentElement
         // Some browsers call what is chosen in a field a selection, too.
-        if (!choice || !element || mine(element) || doc.activeElement?.matches('input, textarea')) return
+        if (!choice || !element || mine(element) || editorOf(element) || doc.activeElement?.matches('input, textarea')) return
         const text = choice.toString().replace(/\s+/g, ' ').trim().slice(0, 300)
         if (text !== selected && text.length > 1) add({ kind: 'select', at: now(), text, on: numberOf(element, frameOf()) })
         selected = text

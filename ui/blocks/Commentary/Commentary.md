@@ -131,7 +131,7 @@ speak: it reads `commentary.md`. Everything under `[data-commentary]` is left ou
 
 ## Texts
 
-All in `ui.*`; put together in the code: `ui.commentaryDenied`, `ui.commentaryNoMicrophone`, `ui.commentaryNoRecorder`, `ui.commentaryGone`, `ui.commentaryFailed`.
+All in `ui.*`; put together in the code: `ui.commentaryDenied`, `ui.commentaryNoMicrophone`, `ui.commentaryNoRecorder`, `ui.commentaryGone`, `ui.commentaryFailed`, `ui.commentaryKept`.
 
 ## Gotchas
 
@@ -140,7 +140,10 @@ All in `ui.*`; put together in the code: `ui.commentaryDenied`, `ui.commentaryNo
 - The microphone needs `localhost` or HTTPS: a dev server opened by its address in the network has none.
 - It belongs to the tab. A new page in it goes on with the recording, without pictures until somebody allows them again; what is opened in another tab is
   not recorded.
-- A tab that was closed loses its last second: the panel offers the rest the next time.
+- A tab that was closed loses its last second: the panel offers the rest the next time. Where the browser keeps nothing (its disk is full) the panel says so
+  while somebody speaks, and the browser asks before the page is left.
+- Whether the browser has saved the file nobody tells: it stays in the browser, to be saved again, until somebody closes the panel.
+- When the component goes while it records (an administrator signs out), it pauses after two seconds: nobody is recorded without a way to stop it.
 - A browser that a script drives (`navigator.webdriver`) does not see it, so it is on no picture of a review.
 - Names of components are often misheard. `commentary.md` has the things as they are written, so an agent goes by them.
 - The files of components are only known while Vite serves the application. In a build a thing is found by `data-page`, `data-action` and its pieces.

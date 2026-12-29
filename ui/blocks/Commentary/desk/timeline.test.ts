@@ -24,6 +24,19 @@ describe('commentary.md', () => {
     expect(text).toContain('0:09 (without a word) [PRESSED #2 button "Send" by keyboard]')
   })
 
+  test('gives it to the word that was being said, not to the sentence before', () => {
+    const text = written([{ kind: 'point', at: 1200, on: 0, x: 1, y: 1 }], [target('Save')], [...words('Fertig.', 750), ...words('Dieser Button hier.', 1100)])
+    expect(text).toContain('**0:01** Fertig.')
+    expect(text).toContain('[POINTED AT #1 button "Save"] Dieser Button hier.')
+  })
+
+  test('what is said on the next page stands under that page', () => {
+    const next: Happened = { kind: 'page', at: 1500, address: 'http://localhost:5173/customers', title: 'Customers' }
+    const text = written([next, { kind: 'press', at: 1700, on: 0, by: 'pointer' }], [target('Save')], words('hier ist gut aber da nicht', 1000))
+    expect(text.indexOf('hier ist')).toBeLessThan(text.indexOf('/customers'))
+    expect(text.indexOf('/customers')).toBeLessThan(text.indexOf('[PRESSED'))
+  })
+
   test('leaves out where the pointer only passed, and things nobody speaks of', () => {
     const text = written([{ kind: 'over', at: 1100, until: 1300, on: 0, x: 1, y: 1 }], [target('New invoice')], words('Schön.', 1000))
     expect(text).not.toContain('New invoice')

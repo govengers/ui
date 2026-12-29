@@ -76,11 +76,17 @@ function toggle(): void {
 }
 function close(): void {
   open.value = false
-  recorder.close()
+  void recorder.close()
 }
-const again = (): void => recorder.close()
+const again = (): void => { void recorder.close() }
 
-onMounted(() => { if (!props.preview) void recorder.resume(about()) })
+let gone = (): void => undefined
+onMounted(() => {
+  if (props.preview) return
+  gone = recorder.shown()
+  void recorder.resume(about())
+})
+onBeforeUnmount(() => gone())
 
 if (!props.preview) {
   useShortcuts(() => t('ui.commentary'), () => [
@@ -108,7 +114,8 @@ async function raise(): Promise<void> {
 }
 onMounted(raise)
 watch(topModal, raise, { flush: 'post' })
-const said = computed(() => (state.trouble === 'gone' ? t('ui.commentaryGone') : state.silent ? t('ui.commentarySilent') : ''))
+/** What somebody has to know now, the most pressing first. */
+const said = computed(() => (state.trouble === 'gone' ? t('ui.commentaryGone') : state.silent ? t('ui.commentarySilent') : state.fleeting ? t('ui.commentaryFleeting') : ''))
 const status = computed(() => ({ idle: '', starting: '', recording: t('ui.commentaryRuns'), paused: t('ui.commentaryPaused'), handing: t('ui.commentaryHanding'), done: '' })[state.phase])
 </script>
 
@@ -121,7 +128,7 @@ const status = computed(() => ({ idle: '', starting: '', recording: t('ui.commen
           <template #trigger="{ toggle: press, expanded }">
             <Button variant="ghost" class="ui-commentary__tab" :label="state.phase === 'handing' ? t('ui.commentaryHanding') : t('ui.commentary')" keys="mod+shift+k" :loading="state.phase === 'handing'" v-bind="expanded" @click="press"><template #icon><Icon name="mic" /></template></Button>
           </template>
-          <CommentaryDone v-if="state.phase === 'done' && state.handed" :handed="state.handed" :refused="state.refused" />
+          <CommentaryDone v-if="state.phase === 'done' && state.handed" :handed="state.handed" :refused="state.refused" @save-again="recorder.saveAgain()" />
           <CommentaryStart v-else :state="state" @start="start" @hand-over="recorder.handOver($event)" @forget="recorder.forget($event)" />
           <template v-if="state.phase === 'done'" #actions>
             <Button variant="ghost" @click="again">{{ t('ui.commentaryAgain') }}</Button>

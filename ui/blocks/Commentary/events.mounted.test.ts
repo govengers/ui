@@ -58,7 +58,7 @@ describe('the log of a commentary', () => {
 
   test('Alt and a click points at a thing, which hears nothing of it', () => {
     let pressed = 0
-    one('#new').addEventListener('click', () => pressed++)
+    for (const name of ['click', 'pointerup']) one('#new').addEventListener(name, () => pressed++)
     for (const name of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) send(one('#new'), name, { altKey: true, button: 0, detail: 1 })
     expect(pressed).toBe(0)
     expect(kinds('press')).toEqual([])
@@ -66,7 +66,7 @@ describe('the log of a commentary', () => {
     pass(500)
     // The next one is a press again.
     for (const name of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) send(one('#new'), name, { detail: 1 })
-    expect(pressed).toBe(1)
+    expect(pressed).toBe(2)
     expect(kinds('press')).toHaveLength(1)
   })
 

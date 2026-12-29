@@ -12,12 +12,13 @@ const rested = 300
 
 export interface Sentence { at: number; until: number; words: Word[] }
 
-export function sentences(words: readonly Word[]): Sentence[] {
+/** `cuts`: when another page was there. What was said on one stands under its heading; a preview in a frame that comes later is no other page. */
+export function sentences(words: readonly Word[], cuts: readonly number[] = []): Sentence[] {
   const found: Sentence[] = []
   for (const word of words) {
     const last = found.at(-1)
     const before = last?.words.at(-1)
-    const goesOn = last && before && word.at - before.until < breath && last.words.length < longest && !/[.!?…]["»“”)]?$/.test(before.word)
+    const goesOn = last && before && word.at - before.until < breath && last.words.length < longest && !cuts.some((cut) => cut > before.at && cut <= word.at) && !/[.!?…]["»“”)]?$/.test(before.word)
     if (goesOn) { last.words.push(word); last.until = word.until } else found.push({ at: word.at, until: word.until, words: [word] })
   }
   return found
@@ -53,11 +54,17 @@ const pageOf = (event: Extract<Happened, { kind: 'page' }>): string => {
   return `${pathname}${search}${hash}${event.page ? `, page \`${event.page}\`` : ''}${event.title ? `, "${event.title}"` : ''}${event.frame ? ' (in a frame)' : ''}`
 }
 
-/** The words of a sentence with the notes between them: each before the word during which it was done. */
-function withNotes(words: readonly Word[], notes: readonly { at: number; text: string }[]): string {
-  const during = (at: number): number => words.findIndex(({ until }) => until > at)
-  const beside = (index: number): string[] => notes.filter(({ at }) => during(at) === index).map(({ text }) => text)
-  return [...words.flatMap(({ word }, index) => [...beside(index), word]), ...beside(-1)].join(' ')
+/** How far off a word may be from what was done, in ms: somebody points a moment before they speak, and presses a moment after. */
+const ahead = 300
+const behind = 500
+
+/** The word something was done with, before or after it; undefined: nobody spoke. */
+function wordAt(event: Happened, words: readonly Word[]): { word: Word; after: boolean } | undefined {
+  const index = words.findIndex(({ until }) => until > event.at)
+  const [last, next] = [words[index === -1 ? words.length - 1 : index - 1], words[index]]
+  // Where the pointer rested on it all along, the first word of that time.
+  if (next && next.at - (event.kind === 'over' ? event.until : event.at) <= ahead) return { word: next, after: false }
+  return last && event.at - last.until <= behind ? { word: last, after: true } : undefined
 }
 
 export function timeline(recording: Recording, transcript: Transcript | undefined, root: string): string {
@@ -67,20 +74,23 @@ export function timeline(recording: Recording, transcript: Transcript | undefine
     if (event.kind === 'size') { const same = window === `${event.width} ${event.height}`; window = `${event.width} ${event.height}`; if (same) return [] }
     const note = noteOf(event, targets); return note === undefined ? [] : [{ event, at: event.at, text: `[${note}]` }]
   })
-  const free = new Set(notes)
-  const said = sentences(transcript?.words ?? []).map(({ at, until, words }) => {
-    // Somebody points a moment before they speak, and presses a moment after.
-    const here = [...free].filter(({ event }) => (event.kind === 'over' ? event.at <= until && event.until >= at - 300 : event.at >= at - 300 && event.at <= until + 500))
-    for (const note of here) free.delete(note)
-    return { at, kind: 'said', text: `**${clockOf(at)}** ${withNotes(words, here)}` }
-  })
   // After a pause and after a new page it says again where it is, and how large: once is enough.
   const known = new Map<string, string>()
   const isNew = (what: string, value: string): boolean => known.get(what) !== value && Boolean(known.set(what, value))
-  const pages = events.flatMap((event) => (event.kind === 'page' && isNew(event.frame ? 'frame' : 'page', pageOf(event)) ? [{ at: event.at, kind: 'page', text: pageOf(event) }] : []))
+  const pages = events.flatMap((event) => (event.kind === 'page' && isNew(event.frame ? 'frame' : 'page', pageOf(event)) ? [{ at: event.at, kind: 'page', text: pageOf(event), own: !event.frame }] : []))
+  const words = transcript?.words ?? []
+  const [before, after, free] = [new Map<Word, string[]>(), new Map<Word, string[]>(), [] as typeof notes]
+  for (const note of notes) {
+    const place = wordAt(note.event, words)
+    if (!place) free.push(note)
+    else (place.after ? after : before).set(place.word, [...((place.after ? after : before).get(place.word) ?? []), note.text])
+  }
+  const said = sentences(words, pages.flatMap(({ at, own }) => (own ? [at] : []))).map((sentence) => ({
+    at: sentence.at, kind: 'said', text: `**${clockOf(sentence.at)}** ${sentence.words.flatMap((word) => [...(before.get(word) ?? []), word.word, ...(after.get(word) ?? [])]).join(' ')}`,
+  }))
   // What was done without a word stands together, as long as nobody speaks.
   const lines: { kind: string; text: string }[] = []
-  for (const { at, kind, text } of [...pages, ...said, ...[...free].map((note) => ({ ...note, kind: 'done' }))].sort((a, b) => a.at - b.at)) {
+  for (const { at, kind, text } of [...pages, ...said, ...free.map((note) => ({ ...note, kind: 'done' }))].sort((a, b) => a.at - b.at)) {
     const last = lines.at(-1)
     if (kind === last?.kind && kind !== 'said') last.text += kind === 'page' ? `; ${text}` : ` ${text}`
     else lines.push({ kind, text: kind === 'page' ? `### ${clockOf(at)} ${text}` : kind === 'done' ? `${clockOf(at)} (without a word) ${text}` : text })

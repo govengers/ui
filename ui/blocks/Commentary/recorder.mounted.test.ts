@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { Files, Handed } from './deliver'
 import { memoryKeep, type Keep } from './keep'
-import { createRecorder, idOf, type Recorder, type Tools } from './recorder'
+import { createRecorder, type Recorder, type Tools } from './recorder'
 import type { Recording } from './types'
 import type { HearOptions } from './voice'
 
@@ -28,6 +28,7 @@ function recorder(tools: Partial<Tools> = {}): Recorder {
     save: async (files) => { given.push(files); return { to: 'file', name: `commentary-${files.id}.json` } },
     memory: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => { memory.set(key, value) }, removeItem: (key) => { memory.delete(key) } },
     mine: async () => true,
+    owned: async () => new Set(),
     ...tools,
   })
   recorders.push(made)
@@ -39,7 +40,7 @@ const textOf = async (files: Files | undefined, name: string): Promise<string | 
 
 beforeEach(() => {
   time = 0
-  keep = memoryKeep()
+  keep = { ...memoryKeep(), fleeting: () => false }
   given = []
   memory = new Map()
   document.body.innerHTML = '<main data-page="invoices"><button>New invoice</button></main>'
@@ -64,7 +65,7 @@ describe('a commentary', () => {
     expect(one.state).toMatchObject({ phase: 'done', spoken: 5000, handed: { to: 'desk' } })
     expect(await textOf(given[0], 'audio-1.webm')).toBe('too end')
     const recording = await recordingOf(given[0])
-    expect(recording).toMatchObject({ id: idOf(began), app: 'Strazze', build: '0.4.0', length: 5000, parts: [{ file: 'audio-1.webm', from: 0, until: 5000 }] })
+    expect(recording).toMatchObject({ app: 'Strazze', build: '0.4.0', length: 5000, parts: [{ file: 'audio-1.webm', from: 0, until: 5000 }] })
     expect(recording.events.find(({ kind }) => kind === 'press')).toMatchObject({ at: 1200, on: 0 })
     expect(recording.targets[0]).toMatchObject({ page: 'invoices', name: 'New invoice' })
     // Handed over, it lies in the project and not in the browser any more.
@@ -122,15 +123,29 @@ describe('a commentary', () => {
     expect(other.state.phase).toBe('idle')
   })
 
-  test('becomes a file when the desk does not take it, and stays in the browser for a day', async () => {
+  test('becomes a file when the desk does not take it, and is there to be saved again until somebody has seen it', async () => {
     const one = recorder({ deliver: async () => { throw new Error('500 disk full') } })
     await one.start(wishes)
     await one.finish()
     expect(one.state).toMatchObject({ phase: 'done', refused: '500 disk full', handed: { to: 'file' } satisfies Partial<Handed> })
-    expect(await keep.heads()).toEqual([expect.objectContaining({ handed: true })])
-    time = 25 * 3600_000
-    await recorder().resume(wishes)
+    expect(await keep.heads()).toHaveLength(1)
+    await one.saveAgain()
+    expect(given).toHaveLength(2)
+    await one.close()
+    expect(one.state.phase).toBe('idle')
     expect(await keep.heads()).toEqual([])
+  })
+
+  test('one that could not be handed over is offered again, and nothing hangs', async () => {
+    let fails = true
+    const one = recorder({ deliver: async () => { throw new Error('500') }, save: async ({ id }) => { if (fails) throw new Error('no'); return { to: 'file', name: id } } })
+    await one.start(wishes)
+    say('kept')
+    await one.finish()
+    expect(one.state).toMatchObject({ phase: 'idle', trouble: 'kept' })
+    fails = false
+    await one.handOver(one.state.left[0]!.id)
+    expect(one.state).toMatchObject({ phase: 'done', left: [], trouble: undefined })
   })
 
   test('offers one that nobody ended', async () => {
@@ -143,6 +158,54 @@ describe('a commentary', () => {
     await one.handOver('2026-12-29-10-00-00')
     expect(one.state).toMatchObject({ phase: 'done', left: [] })
     expect(await textOf(given[0], 'audio-1.webm')).toBe('lost')
+  })
+
+  test('leaves alone what a page in another tab still has', async () => {
+    await keep.head({ version: 1, id: 'theirs-now', startedAt: new Date(began - 60_000).toISOString(), seen: began - 30_000, app: 'Strazze', browser: '', language: 'en' })
+    const one = recorder({ owned: async () => new Set(['theirs-now']) })
+    await one.resume(wishes)
+    expect(one.state.left).toEqual([])
+  })
+
+  test('a stop right after a pause waits for the last second of the voice', async () => {
+    let end = (): void => undefined
+    const one = recorder({
+      hear: async ({ started, heard }) => {
+        started('audio/webm')
+        return { stop: async () => { await new Promise<void>((done) => { end = done }); heard(new Blob(['last'], { type: 'audio/webm' })) } }
+      },
+    })
+    await one.start(wishes)
+    const both = [one.pause(), one.finish()]
+    await Bun.sleep(5)
+    expect(given).toEqual([])
+    end()
+    await Promise.all(both)
+    expect(await textOf(given[0], 'audio-1.webm')).toBe('last')
+  })
+
+  test('who had paused is not heard again by a new page', async () => {
+    const before = recorder()
+    await before.start({ ...wishes, microphone: 'usb' })
+    await before.pause()
+    let heard: string | undefined
+    const after = recorder({ hear: async (options) => { heard = options.microphone; options.started('audio/webm'); return { stop: async () => undefined } } })
+    await after.resume(wishes)
+    expect([after.state.phase, heard]).toEqual(['paused', undefined])
+    await after.goOn()
+    expect([after.state.phase, heard]).toEqual(['recording', 'usb'])
+  })
+
+  test('a yes to pictures that comes after the end takes none', async () => {
+    let allow = (): void => undefined
+    let stopped = 0
+    const one = recorder({ pictures: async () => { await new Promise<void>((done) => { allow = done }); return { take: async () => undefined, stop: () => { stopped++ } } } })
+    await one.start(wishes)
+    const asked = one.picture()
+    await one.finish()
+    allow()
+    await asked
+    expect([stopped, one.state.pictures]).toEqual([1, false])
   })
 
   test('says why it did not begin, and leaves nothing behind', async () => {

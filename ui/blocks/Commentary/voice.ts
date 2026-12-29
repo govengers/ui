@@ -24,29 +24,40 @@ export async function hear({ microphone, started, heard, level, gone }: HearOpti
   const type = typeof MediaRecorder === 'undefined' ? undefined : types.find((each) => MediaRecorder.isTypeSupported(each))
   if (!type || !navigator.mediaDevices?.getUserMedia) throw new DOMException('This browser records no sound', 'NotSupportedError')
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...(microphone ? { deviceId: { exact: microphone } } : {}), echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
-  const [track] = stream.getAudioTracks()
+  const letGo = (): void => { for (const each of stream.getTracks()) each.stop() }
   // Speech needs no more: twenty minutes are five megabytes.
-  const recorder = new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 32_000 })
-  const running = new Promise<void>((done, fail) => {
-    recorder.addEventListener('start', () => { started(type.split(';')[0]!); done() }, { once: true })
-    recorder.addEventListener('error', (event) => fail((event as ErrorEvent).error ?? new Error('The recorder stopped')), { once: true })
-  })
-  recorder.addEventListener('dataavailable', ({ data }) => { if (data.size > 0) heard(new Blob([data], { type: type.split(';')[0]! })) })
-  track?.addEventListener('ended', gone)
-  recorder.start(1000)
-  await running
+  let recorder: MediaRecorder
+  /** It ends because somebody wants it to; else the microphone was pulled out, or the recorder broke. */
+  let wanted = false
+  let runs = false
+  try {
+    recorder = new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 32_000 })
+    recorder.addEventListener('dataavailable', ({ data }) => { if (data.size > 0) heard(new Blob([data], { type: type.split(';')[0]! })) })
+    await new Promise<void>((done, fail) => {
+      recorder.addEventListener('start', () => { runs = true; started(type.split(';')[0]!); done() }, { once: true })
+      recorder.addEventListener('error', (event) => fail((event as ErrorEvent).error ?? new Error('The recorder stopped')), { once: true })
+      recorder.start(1000)
+    })
+  } catch (failure) {
+    letGo()
+    throw failure
+  }
+  const broke = (): void => { if (runs && !wanted) { runs = false; gone() } }
+  // An error is followed by its last piece and by `stop`.
+  recorder.addEventListener('stop', broke)
+  stream.getAudioTracks()[0]?.addEventListener('ended', broke)
   const quiet = listen(stream, level)
 
   return {
     stop: async () => {
-      track?.removeEventListener('ended', gone)
+      wanted = true
       quiet()
       if (recorder.state !== 'inactive') {
         const over = new Promise((done) => recorder.addEventListener('stop', done, { once: true }))
         recorder.stop()
         await over
       }
-      for (const each of stream.getTracks()) each.stop()
+      letGo()
     },
   }
 }

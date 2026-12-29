@@ -4,7 +4,7 @@
 import type { Target } from './types'
 
 const answers = [
-  'a[href]', 'button', 'input:not([type="hidden"])', 'select', 'textarea', 'summary', 'label', '[contenteditable=""]', '[contenteditable="true"]', '[tabindex]:not([tabindex="-1"])', '[data-action]',
+  'a[href]', 'button', 'input:not([type="hidden"])', 'select', 'textarea', 'summary', 'label', '[contenteditable]:not([contenteditable="false"])', '[tabindex]:not([tabindex="-1"])', '[data-action]',
   ...['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'combobox', 'textbox', 'slider', 'spinbutton', 'gridcell', 'treeitem'].map((role) => `[role="${role}"]`),
 ].join(', ')
 
@@ -17,6 +17,10 @@ const inputs: Record<string, string> = { checkbox: 'checkbox', radio: 'radio', r
 const fields = new Set(['input', 'textarea', 'select'])
 const silent = new Set(['style', 'script', 'noscript', 'template', 'svg'])
 const parts = 'dialog, [role="dialog"], [role="alertdialog"], section, article, form, fieldset, table, nav, aside, header, footer, [role="region"], [role="group"], [role="tabpanel"], [role="menu"], [role="listbox"]'
+
+/** A text that somebody writes in the page itself. What stands in it is theirs, as in a field. */
+const written = '[contenteditable]:not([contenteditable="false"])'
+export const editorOf = (element: Element): Element | null => element.closest(written)
 
 /** What takes the press: the control around what the pointer is on. */
 export const controlOf = (element: Element): Element | null => element.closest(answers)
@@ -37,6 +41,7 @@ export function nameOf(element: Element): string {
   if (more) return cut(more)
   // What stands in a field is nobody's business.
   if (fields.has(element.localName)) return cut(element.getAttribute('placeholder') ?? element.getAttribute('name') ?? '')
+  if (editorOf(element)) return ''
   if (element.matches(parts)) return cut(headingOf(element))
   const words = wordsIn(element)
   // The words of half a page are no name.
@@ -59,7 +64,7 @@ export function wordsIn(node: Node): string {
     if (each.nodeType === 3) return each.textContent ?? ''
     if (each.nodeType !== 1) return ''
     const element = each as Element
-    if (silent.has(element.localName) || fields.has(element.localName) || element.getAttribute('aria-hidden') === 'true' || element.hasAttribute('hidden') || element.matches('[contenteditable=""], [contenteditable="true"]')) return ''
+    if (silent.has(element.localName) || fields.has(element.localName) || element.getAttribute('aria-hidden') === 'true' || element.hasAttribute('hidden') || element.matches(written)) return ''
     return [...element.childNodes].map((child) => (child.nodeType === 1 ? ` ${read(child)} ` : read(child))).join('')
   }
   return read(node).replace(/\s+/g, ' ').trim()
@@ -100,7 +105,7 @@ function sourcesOf(element: Element): string[] {
 export function describe(element: Element, at = { x: 0, y: 0, scale: 1 }): Target {
   const control = controlOf(element)
   // A label is part of its field; what lies in a button is the button.
-  const about = control?.localName === 'label' ? ((control as HTMLLabelElement).control ?? control) : (control ?? element)
+  const about = editorOf(element) ?? (control?.localName === 'label' ? ((control as HTMLLabelElement).control ?? control) : (control ?? element))
   const { left, top, width, height } = about.getBoundingClientRect()
   const page = element.closest('[data-page]')?.getAttribute('data-page')
   const action = element.closest('[data-action]')?.getAttribute('data-action')
@@ -110,7 +115,7 @@ export function describe(element: Element, at = { x: 0, y: 0, scale: 1 }): Targe
   const name = nameOf(about)
   // A heading names the part it stands in: once is enough.
   const other = within !== name
-  const text = about === element ? '' : cut(wordsIn(element), 60)
+  const text = about === element || editorOf(element) ? '' : cut(wordsIn(element), 60)
   const pieces = piecesOf(about)
   const sources = sourcesOf(about)
   return {

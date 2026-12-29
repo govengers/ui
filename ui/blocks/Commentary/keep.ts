@@ -14,6 +14,8 @@ export interface Keep {
   rows(id: string): Promise<Row[]>
   heads(): Promise<Head[]>
   drop(id: string): Promise<void>
+  /** Something of it is only in memory: a new page loses that. */
+  fleeting(): boolean
 }
 
 const name = 'ui-commentary'
@@ -43,26 +45,41 @@ const answer = <Value>(request: IDBRequest<Value>): Promise<Value> => new Promis
 export async function openKeep(): Promise<Keep> {
   let base: IDBDatabase
   try { base = await open() } catch { return memoryKeep() }
+  // What does not fit any more, for the disk is full, goes on in memory. From then on all of it, so that the order holds.
+  const beside = memoryKeep()
+  const full = new Set<string>()
+  const either = async (id: string, write: () => Promise<void>, instead: () => Promise<void>): Promise<void> => {
+    if (!full.has(id)) {
+      try { return await write() } catch { full.add(id) }
+    }
+    await instead()
+  }
   return {
-    head: async (head) => {
+    head: (head) => either(head.id, async () => {
       const go = base.transaction('heads', 'readwrite')
       go.objectStore('heads').put(head)
       await settled(go)
-    },
-    add: async (id, row) => {
+    }, () => beside.head(head)),
+    add: (id, row) => either(id, async () => {
       const go = base.transaction('rows', 'readwrite')
       go.objectStore('rows').add({ id, ...row })
       await settled(go)
+    }, () => beside.add(id, row)),
+    rows: async (id) => [...await answer(base.transaction('rows').objectStore('rows').index('id').getAll(id) as IDBRequest<Row[]>), ...await beside.rows(id)],
+    heads: async () => {
+      const [there, here] = [await answer(base.transaction('heads').objectStore('heads').getAll() as IDBRequest<Head[]>), await beside.heads()]
+      return [...there.filter(({ id }) => !here.some((each) => each.id === id)), ...here]
     },
-    rows: (id) => answer(base.transaction('rows').objectStore('rows').index('id').getAll(id) as IDBRequest<Row[]>),
-    heads: () => answer(base.transaction('heads').objectStore('heads').getAll() as IDBRequest<Head[]>),
     drop: async (id) => {
+      full.delete(id)
+      await beside.drop(id)
       const go = base.transaction(['heads', 'rows'], 'readwrite')
       go.objectStore('heads').delete(id)
       const rows = go.objectStore('rows')
       for (const key of await answer(rows.index('id').getAllKeys(id))) rows.delete(key)
       await settled(go)
     },
+    fleeting: () => full.size > 0,
   }
 }
 
@@ -74,6 +91,7 @@ export function memoryKeep(): Keep {
     add: async (id, row) => { rows.push({ id, ...row }) },
     rows: async (id) => rows.filter((row) => row.id === id),
     heads: async () => [...heads.values()],
+    fleeting: () => true,
     drop: async (id) => {
       heads.delete(id)
       for (let at = rows.length - 1; at >= 0; at--) if (rows[at]!.id === id) rows.splice(at, 1)

@@ -57,7 +57,7 @@ export interface Part { file: string; from: number; until: number; type: string 
 
 export interface Head {
   version: 1
-  /** Also the name of its folder: "2026-12-29-14-32-07". */
+  /** Also the name of its folder: "2026-12-29-14-32-07-k3f". */
   id: string
   /** ISO. */
   startedAt: string
@@ -69,12 +69,10 @@ export interface Head {
   browser: string
   /** Of the interface; the speech may be in another one. */
   language: string
-  /** It went to the desk or into a file: it can go. */
-  handed?: true
 }
 
 /** `recording.json`: all but the voice and the pictures. */
-export interface Recording extends Omit<Head, 'seen' | 'handed'> {
+export interface Recording extends Omit<Head, 'seen'> {
   /** How long, the breaks included. */
   length: number
   parts: Part[]

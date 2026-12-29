@@ -11,10 +11,10 @@ import Field from '../../Field/Field.vue'
 import Select from '../../Select/Select.vue'
 import { formatTime, formatDate } from '../../format'
 import { picturable } from './pictures'
-import type { State } from './recorder'
+import type { State, Trouble } from './recorder'
 import { microphones, type Microphone } from './voice'
 
-const props = defineProps<{ state: State }>()
+defineProps<{ state: State }>()
 const emit = defineEmits<{ start: [choice: Choice]; handOver: [id: string]; forget: [id: string] }>()
 const { t, locale } = useI18n()
 
@@ -33,7 +33,7 @@ function start(): void {
   try { localStorage.setItem(store, JSON.stringify(choice)) } catch { /* Asked again the next time. */ }
   emit('start', choice)
 }
-const trouble = computed(() => ({ 'denied': 'ui.commentaryDenied', 'no-microphone': 'ui.commentaryNoMicrophone', 'no-recorder': 'ui.commentaryNoRecorder', 'gone': 'ui.commentaryGone', 'failed': 'ui.commentaryFailed' })[props.state.trouble ?? 'gone'])
+const reasons: Record<Trouble, string> = { 'denied': 'ui.commentaryDenied', 'no-microphone': 'ui.commentaryNoMicrophone', 'no-recorder': 'ui.commentaryNoRecorder', 'gone': 'ui.commentaryGone', 'failed': 'ui.commentaryFailed', 'kept': 'ui.commentaryKept' }
 </script>
 
 <template>
@@ -48,7 +48,7 @@ const trouble = computed(() => ({ 'denied': 'ui.commentaryDenied', 'no-microphon
       <Select v-bind="field" v-model="chosen" name="microphone" size="sm" :options="[{ value: '', label: t('ui.commentaryUsual') }, ...found.map(({ id, name }) => ({ value: id, label: name }))]" />
     </Field>
     <Checkbox v-if="picturable()" v-model="pictures" name="pictures" :label="t('ui.commentaryPictures')" :description="t('ui.commentaryPicturesHint')" />
-    <p v-if="state.trouble" class="ui-commentary-start__trouble" role="alert">{{ t(trouble) }}</p>
+    <p v-if="state.trouble" class="ui-commentary-start__trouble" role="alert">{{ t(reasons[state.trouble]) }}</p>
     <Button type="submit" variant="primary" block data-action="startCommentary" :loading="state.phase === 'starting'">{{ t('ui.commentaryStart') }}</Button>
   </form>
 </template>

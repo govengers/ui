@@ -2,7 +2,7 @@
 // models that were tried with German speech full of English words of the interface, the one without a mistake, and
 // its words lie within a tenth of a second (about 0.20 dollars an hour). Or a server of your own that
 // speaks like OpenAI's: then no word leaves the house.
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import type { Part, Recording } from '../types'
 
@@ -26,7 +26,9 @@ interface Answer { text?: string; language?: string; words?: { word: string; sta
 
 export async function transcribe(folder: string, recording: Recording, service: Service, ask: typeof fetch = fetch): Promise<Transcript> {
   // Side by side: a page that was loaded anew ten times makes eleven parts.
-  const answers = await Promise.all(recording.parts.filter(({ from, until }) => until - from > 300).map(async (part) => ({ part, answer: await say(folder, part, service, ask) })))
+  // A stretch of no length and of no size was ended before anybody spoke, and services refuse it.
+  const parts = recording.parts.filter(({ from, until, file }) => until - from > 300 || statSync(join(folder, file)).size > 4000)
+  const answers = await Promise.all(parts.map(async (part) => ({ part, answer: await say(folder, part, service, ask) })))
   return { language: answers.find(({ answer }) => answer.language)?.answer.language ?? '', model: service.model, words: answers.flatMap(({ part, answer }) => wordsOf(part, answer)) }
 }
 

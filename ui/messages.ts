@@ -788,6 +788,9 @@ export const messages = {
       commentaryGone: 'The microphone is gone. Connect one, then go on.',
       commentaryFailed: 'The recording did not start. The console says why.',
       commentarySilent: 'The microphone hears nothing. Is it muted?',
+      commentaryKept: 'It was not handed over. It is still here: try again.',
+      commentaryFleeting: 'The browser keeps nothing any more: a new page would lose the recording. Better stop and hand over.',
+      commentarySaveAgain: 'Save it again',
       // Citation
       source: 'Source {n}: {title}',
       sources: '1 source | {n} sources',
@@ -2107,6 +2110,9 @@ export const messages = {
       commentaryGone: 'Das Mikrofon ist weg. Schließ eins an und mach weiter.',
       commentaryFailed: 'Die Aufnahme ist nicht gestartet. In der Konsole steht, warum.',
       commentarySilent: 'Das Mikrofon hört nichts. Ist es stumm?',
+      commentaryKept: 'Es wurde nicht übergeben. Es ist noch hier: Versuch es noch einmal.',
+      commentaryFleeting: 'Der Browser bewahrt nichts mehr auf: Eine neue Seite würde die Aufnahme verlieren. Beende sie lieber und übergib sie.',
+      commentarySaveAgain: 'Noch einmal speichern',
       // Citation
       source: 'Quelle {n}: {title}',
       sources: '1 Quelle | {n} Quellen',
