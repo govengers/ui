@@ -48,7 +48,7 @@ function llmsWith(collection: Collection, missing: string, short: readonly Group
       `- Looks: [which one for what](looks.md): ${looks.map(look => look.preset).join(', ')}.`,
       `- Whole applications with their views and data: [the samples](apps.md): ${samples.map(({ id, name }) => (id === name.toLowerCase() ? name : `${name} (${id})`)).join(', ')}.`,
       `- \`*\` marks what works over a govengers/livewire server. Lists, calls and uploads also run [without one](patterns/working-without-a-backend.md); sign-in does not. ${clientOnly(collection)} take plain props, but import from its client: \`src/api/\` has to be there for them as well.`,
-      '- The first piece for an app that exists: [three places to change](patterns/adding-to-an-app-that-exists.md), before you copy.',
+      '- The first piece for an app that exists: [three places to change](patterns/adding-to-an-app-that-exists.md), before you copy. Copies are there, but no `src/ui/copied.json`: [bring them up to date](patterns/updating-older-copies.md) first.',
     ].join('\n'),
     ...groups.flatMap(group => {
       const members = cards.filter(card => card.group === group)

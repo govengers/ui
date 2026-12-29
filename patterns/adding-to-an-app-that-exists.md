@@ -11,7 +11,8 @@ status: ready
 # Adding pieces to an app that exists
 
 For an app that keeps its frame and its styles and needs a file upload, a table, a dialog. Making the whole app one of the
-eight looks is another task: `node copy.mjs start <look>`, which lays its files beside yours to merge.
+eight looks is another task: `node copy.mjs start <look>`, which lays its files beside yours to merge. An app that already has older
+copies in `src/ui/` brings those up to date first: [Updating older copies](updating-older-copies.md).
 
 ```sh
 node copy.mjs look neutral                 # or the look nearest to the app: looks.md
