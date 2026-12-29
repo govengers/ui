@@ -9,7 +9,7 @@ import { recordPayment, sendReminder } from './commands/invoices'
 import { invoiceTotals } from './rules/posting'
 import { books, write } from './state/books'
 import { openOf, toRemind } from './state/derived'
-import { all, button, key, open, press, type, words } from './testing'
+import { all, button, key, open, press, type, wide, words } from './testing'
 
 const rows = (root: ParentNode): string[] => all(root, 'main tbody tr').map(words)
 const tabs = (root: ParentNode): string[] => all(root, 'main [role="tab"]').map(words)
@@ -471,5 +471,14 @@ describe('the states', () => {
     const { root } = await open('/invoices', { show: 'error' })
     expect(words(root.querySelector('.ui-banner'))).toContain('You see them as they were at 07:10.')
     expect(rows(root)).toHaveLength(5)
+  })
+  test('a drawer that lies over the notice says it itself, one beside the list does not', async () => {
+    const said = async (path: string): Promise<[string, number]> => [path, all((await open(path, { show: 'error' })).root, '.ui-detail-drawer__panel .ui-banner').length]
+    for (const path of ['/invoices?id=RE-2026-0190', '/bills/all?id=b11', '/vat/2026-11?entry=e-r3']) expect(await said(path)).toEqual([path, 1])
+    wide(1200)
+    for (const path of ['/invoices?id=RE-2026-0190', '/reports/accounts/1400?period=2026-11&entry=e-RE-2026-0190']) {
+      expect(await said(path)).toEqual([path, 0])
+      expect(document.querySelector('.ui-detail-beside')).toBeTruthy()
+    }
   })
 })

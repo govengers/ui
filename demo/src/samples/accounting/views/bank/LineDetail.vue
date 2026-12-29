@@ -32,6 +32,7 @@ const props = defineProps<{
 }>()
 const mode = defineModel<'match' | 'find' | 'ask' | 'rule' | 'account'>('mode', { default: 'match' })
 const emit = defineEmits<{ confirm: [] }>()
+defineSlots<{ /** Over the amount: what holds for every line. */ notice?: () => unknown }>()
 const { t } = useI18n()
 const { money, date, month, say } = useWords()
 const { setProposalAside, unreconcileLine, withdrawQuestion } = useBankActs()
@@ -73,6 +74,7 @@ watch(mode, async (now, was) => {
 <template>
   <PaneHead ref="head" :title="line.party"><template #subtitle><span lang="de">{{ line.text }}</span></template></PaneHead>
   <div ref="body" class="detail" :data-forms="forms || undefined">
+    <slot name="notice" />
     <p class="amount"><span class="ui-display">{{ money(line.amount) }}</span> {{ t(line.amount < 0 ? 'accounting.bank.wentOut' : 'accounting.bank.cameIn', { date: date(line.date) }) }}</p>
 
     <template v-if="mode === 'find' || (mode === 'match' && unknown)">

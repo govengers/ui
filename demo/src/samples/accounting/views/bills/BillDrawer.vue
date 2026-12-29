@@ -2,6 +2,7 @@
 // The drawer over a list of bills. `v-model` is the id in the address, empty while it is closed.
 import { computed } from 'vue'
 import DetailDrawer from '../../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
+import ReadFailed from '../../parts/ReadFailed.vue'
 import { books } from '../../state/books'
 import { supplierOf } from '../../state/derived'
 import { reading } from '../../state/start'
@@ -16,6 +17,6 @@ const bill = computed(() => (reading.value === 'loading' ? undefined : books.bil
 
 <template>
   <DetailDrawer :model-value="bill ? id : null" :ids="[...ids]" :item="bill" :title="bill && `${supplierOf(bill.supplier)?.name}, ${bill.no}`" @update:model-value="id = String($event ?? '')">
-    <template #default="{ item }"><BillDetail v-if="item" :key="item.id" :bill="item" /></template>
+    <template #default="{ item }"><ReadFailed live="off" /><BillDetail v-if="item" :key="item.id" :bill="item" /></template>
   </DetailDrawer>
 </template>

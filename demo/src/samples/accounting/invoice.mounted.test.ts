@@ -8,7 +8,7 @@ import type { OpenSample } from '../testing'
 import { cancelInvoice, changed, draftProblems, editDraft, saveDraft, taxedFor } from './commands/invoices'
 import { invoiceTotals } from './rules/posting'
 import { books, write } from './state/books'
-import { all, button, key, open, press, type, words } from './testing'
+import { all, button, key, open, press, type, wide, words } from './testing'
 import { toRow } from './views/invoice/lines'
 
 type Page = Pick<OpenSample<never, never>, 'root' | 'router'>
@@ -408,5 +408,17 @@ describe('one that is issued', () => {
     const { root } = await open('/invoices/draft-1', { show: 'loading' })
     expect(root.querySelector('.ui-empty-state')).toBeNull()
     expect(root.querySelectorAll('main .ui-skeleton').length).toBeGreaterThan(2)
+  })
+  test('a failed read is said once: over the panes, and on a phone in the one that lies over the page', async () => {
+    const notices = (root: ParentNode): HTMLElement[] => all(root, 'main .ui-banner[data-variant="danger"]')
+    expect(notices((await open('/invoices/RE-2026-0190', { show: 'error' })).root).map((banner) => banner.closest('.ui-pane'))).toEqual([null])
+    wide(390)
+    const { root } = await open('/invoices/RE-2026-0190', { show: 'error' })
+    const banners = notices(root)
+    expect(banners.map((banner) => [banner.closest<HTMLElement>('.ui-pane')?.dataset['pane'], words(banner)])).toEqual([['main', 'The books could not be read again. You see them as they were at 07:10. Retry']])
+    await press(button(banners[0]!, 'Retry'))
+    await new Promise((resolve) => setTimeout(resolve, 950))
+    await settle(8)
+    expect(notices(root)).toHaveLength(0)
   })
 })

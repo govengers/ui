@@ -195,7 +195,7 @@ const nextDue = computed(() => {
             </template>
           </Table>
         </template>
-        <template #default="{ item }"><InvoiceDetail :invoice="item" /></template>
+        <template #default="{ item }"><ReadFailed v-if="!drawer?.beside" live="off" /><InvoiceDetail :invoice="item" /></template>
         <template #actions="{ item }">
           <InvoiceActions :actions="doingsOf(item).map((doing) => ({ ...doing, primary: doing.primary && !drawer?.beside }))" />
         </template>

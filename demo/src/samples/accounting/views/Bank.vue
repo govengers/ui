@@ -4,7 +4,6 @@
 // only where the application cannot know.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import { useMedia } from '../../../../../ui/media'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
@@ -30,13 +29,14 @@ import type { Line } from '../rules/types'
 import { books, isFiled, today } from '../state/books'
 import { clear, monthDue, reconciled, toReconcile, waiting } from '../state/derived'
 import { reading } from '../state/start'
+import BankSilent from './bank/BankSilent.vue'
 import Equation from './bank/Equation.vue'
 import LineDetail from './bank/LineDetail.vue'
 import { tabs, useLineList, type Row, type Tab } from './bank/lines'
 import NextWork from './bank/NextWork.vue'
 
 const { t } = useI18n()
-const { date, time, shortDate, monthYear, due } = useWords()
+const { date, shortDate, monthYear, due } = useWords()
 const { fetching, fetchLines, reconcileClearLines, reconcileLine, renewBank } = useBankActs()
 offerBankActs()
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
@@ -120,10 +120,7 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
     <Panes v-else ref="panes" v-model="pane" covers="opened" remember="strazze.bank" :list="{ label: t('accounting.bank.tabs.label'), size: 52, min: 26, max: 60 }" :main="{ label: current?.party ?? t('accounting.bank.tabs.label'), of: current?.id, min: 30 }">
       <template #list="{ room }">
         <MonthDue v-if="tab === 'toReconcile' && !loading && !dueHere" of="lines" />
-        <Banner v-if="reading === 'failed'" variant="danger">
-          {{ t('accounting.bank.silent', { date: date(connection.fetchedAt), time: time(connection.fetchedAt) }) }}
-          <template #action><Button size="sm" :loading="fetching" @click="fetchLines()">{{ t('ui.retry') }}</Button></template>
-        </Banner>
+        <BankSilent />
         <Equation class="proof" :data-stays="room !== 'narrow' || undefined" :open="toReconcile.length + waiting.length" :waiting="waiting.length" :clear="clear.length" :loading="loading" />
         <!-- Ten lines need no search; the one over everything is in the top bar. -->
         <div v-if="tab === 'reconciled' || at.q !== ''" class="search"><Input v-model="at.q" type="search" name="q" :aria-label="t('accounting.bank.searchLines')" :placeholder="t('accounting.bank.searchLines')"><template #prefix><Icon name="search" /></template></Input></div>
@@ -143,7 +140,10 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
       </template>
       <template #main="{ room }">
         <template v-if="loading"><PaneHead :title="t('accounting.bank.tabs.label')"><template #title><Skeleton width="12rem" /></template><template #subtitle><Skeleton width="16rem" /></template></PaneHead><Skeleton :lines="8" /></template>
-        <LineDetail v-else-if="current" ref="detail" v-model:mode="mode" :line="current" :leads="room === 'narrow' || !main" :keyed="room !== 'narrow'" @confirm="confirm(current)" />
+        <LineDetail v-else-if="current" ref="detail" v-model:mode="mode" :line="current" :leads="room === 'narrow' || !main" :keyed="room !== 'narrow'" @confirm="confirm(current)">
+          <!-- What the list says about all of them lies under this one. -->
+          <template v-if="room === 'narrow'" #notice><BankSilent /></template>
+        </LineDetail>
       </template>
     </Panes>
   </Page>

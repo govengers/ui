@@ -139,7 +139,7 @@ const status = computed(() => (issued.value ? '' : draft.failed.value ? t('accou
         <SplitButton :items="ways" :menu-label="t('accounting.invoice.issue.other')" keys="mod+enter" data-action="issueInvoice" @click="ask('send')">{{ t('accounting.invoice.issue.send') }}</SplitButton>
       </template>
     </PageHeader>
-    <ReadFailed />
+    <ReadFailed v-if="!alone" />
 
     <EmptyState v-if="unknown" kind="not-found" page :title="t('accounting.invoice.unknown')" :description="t('accounting.invoice.unknownText', { id })">
       <template #action><Button :to="back">{{ t('accounting.invoice.toList') }}</Button></template>
@@ -154,6 +154,8 @@ const status = computed(() => (issued.value ? '' : draft.failed.value ? t('accou
           <template #lead><Button variant="ghost" class="back" :label="t('accounting.title.invoices')" :to="back"><template #icon><Icon name="arrow-left" /></template></Button></template>
           <template v-if="!issued && !loading && !isBlank" #actions><Button variant="ghost" :label="t('accounting.invoice.discard')" data-action="discardDraft" @click="discard"><template #icon><Icon name="trash" /></template></Button></template>
         </PaneHead>
+        <!-- On a phone the pane lies over the page and what the page says. -->
+        <ReadFailed v-if="alone" class="unread" />
         <IssuedInvoice v-if="issued" :invoice="issued" :actions="alone ? doings : []" :narrow="alone" />
         <DraftForm v-else ref="form" v-model:lines="draft.lines.value" :invoice="draft.row.value" :paper="draft.paper.value" :link="link" :loading="loading" @change="draft.change" />
         <PaneFoot v-if="alone && !issued && !loading" class="foot">
@@ -175,6 +177,8 @@ const status = computed(() => (issued.value ? '' : draft.failed.value ? t('accou
 .saved { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .saved[data-failed] { color: var(--ui-danger); }
 .back { margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2); }
+/* The pane is a column without gaps. */
+.unread { margin-block-end: var(--ui-space-5); }
 .foot { justify-content: space-between; }
 .sum { display: grid; margin: 0; line-height: var(--ui-leading-tight); }
 .sum > span { color: var(--ui-muted); font-size: var(--ui-text-sm); }

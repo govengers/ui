@@ -1,5 +1,5 @@
 // What the tests of the views share: reading words off the page, and pressing like a person does.
-import { expect, spyOn } from 'bun:test'
+import { expect, onTestFinished, spyOn } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 
@@ -7,6 +7,12 @@ export const open = (path = '/', options: Parameters<typeof openSample>[2] = {})
 export const words = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 export const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
 export const button = (root: ParentNode, name: string): HTMLElement => all(root, 'button, a').find((each) => words(each) === name || each.getAttribute('aria-label') === name)!
+
+/** For this test every element is as wide as this (a phone has 390): jsdom lays nothing out, and the page asks how much room it has. */
+export function wide(px: number): void {
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => px })
+  onTestFinished(() => { delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth })
+}
 
 /** What a page hands the browser to save, in place of saving it. The test restores the mocks. */
 export function downloads(): { names: string[]; texts: Blob[] } {

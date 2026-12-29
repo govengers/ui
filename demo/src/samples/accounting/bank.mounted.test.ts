@@ -7,7 +7,7 @@ import { reconcileLine } from './commands/bank'
 import { recordPayment } from './commands/invoices'
 import { books, write } from './state/books'
 import { openOf } from './state/derived'
-import { all, button, key, open, press, type, words } from './testing'
+import { all, button, key, open, press, type, wide, words } from './testing'
 
 const equation = (root: ParentNode): string[] => all(root, '.equation .value').map((value) => words(value).split(/(?<=\.\d\d)/)[0]!)
 const tabs = (root: ParentNode): string[] => all(root, '[data-page="bank.lines"] .ui-page-header [role="tab"]').map(words)
@@ -471,6 +471,13 @@ describe('the states', () => {
     await new Promise((resolve) => setTimeout(resolve, 950))
     await settle(8)
     expect(all(root, '.ui-banner')).toHaveLength(0)
+  })
+
+  test('on a phone the line that lies over the list says it, too', async () => {
+    const said = (root: ParentNode): string[] => all(pane(root), '.ui-banner').map(words)
+    expect(said((await open('/?line=t26', { show: 'error' })).root)).toEqual([])
+    wide(390)
+    expect(said((await open('/?line=t26', { show: 'error' })).root)).toEqual(['The bank did not answer. You see the lines of 08.12.2026, 07:10. Retry'])
   })
 
   test('without a connection the retry of the message asks again', async () => {
