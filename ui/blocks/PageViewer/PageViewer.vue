@@ -25,6 +25,8 @@ const props = withDefaults(defineProps<{
   title: string
   /** Which document or version it is: with another one, the first page comes up. */
   doc?: string | number | undefined
+  /** The mark one came for: when a document comes up it is in sight, with as much above it as fits. Without it a document begins at its top. */
+  opensAt?: string | undefined
   marks?: readonly PageMark[] | undefined
   /** From `useMarkLink()`, shared with the fields beside it. */
   link?: MarkLink | undefined
@@ -115,10 +117,12 @@ function arrived(): void {
 function takeOver(): void {
   arrived()
   awaited = undefined
+  opening = false
 }
 function go(number: number): void {
   const wanted = Math.min(list.value.length, Math.max(1, number))
   const sheet = sheets.value[wanted - 1]?.root
+  opening = false
   current.value = wanted
   page.value = wanted
   if (!box.value || !sheet) return
@@ -137,6 +141,17 @@ function scrolled(): void {
   // A note is on its way: its target comes along to the page one is on.
   if (placing.value) aimAt(seen)
 }
+/** It has just come up, and nobody has gone anywhere in it yet. */
+let opening = true
+/** In a low viewer the top of a paper is its letterhead: down as far as the place needs, at once, for this is where it begins. */
+function open(): void {
+  const view = box.value
+  const place = opening && props.opensAt !== undefined && list.value.length > 0 ? view?.querySelector(`.ui-page-sheet [data-mark="${CSS.escape(props.opensAt)}"], [data-mark-box="${CSS.escape(props.opensAt)}"]`) : undefined
+  if (!view || !place) return
+  const top = view.scrollTop + place.getBoundingClientRect().bottom - view.getBoundingClientRect().top - view.clientHeight + 24
+  view.scrollTo?.({ top: Math.max(0, top), left: 0, behavior: 'instant' })
+}
+watch(zoomed, () => { opening = false })
 /** The size it took by itself to show a place. */
 let grown: Scale | undefined
 watch(() => props.doc, async (_, before) => {
@@ -151,6 +166,8 @@ watch(() => props.doc, async (_, before) => {
   placing.value = false
   await nextTick()
   box.value?.scrollTo?.({ top: 0, left: 0, behavior: 'instant' })
+  opening = true
+  open()
 })
 /** The page one comes to: there may be none yet. */
 const first = page.value
@@ -159,6 +176,7 @@ const arrive = watch(state, async (now) => {
   void nextTick(() => arrive())
   await nextTick()
   if (first > 1) go(first)
+  else open()
 }, { immediate: true, flush: 'post' })
 onBeforeUnmount(() => { clearTimeout(heading); watcher?.disconnect() })
 
@@ -232,6 +250,7 @@ async function seek(id: string): Promise<void> {
 }
 watch(() => link.value.wish.value, (wish) => {
   awaited = undefined
+  opening = false
   if (wish) void seek(wish.id)
 })
 function press(id: string): void {
@@ -297,6 +316,7 @@ watch([() => props.found?.join('\n'), state, () => props.doc], () => void mark()
 let moving = false
 function moved(): void {
   if (awaited !== undefined) void seek(awaited)
+  open()
   if (moving || (words.value === '' && !props.found?.length)) return
   moving = true
   void nextTick(() => {

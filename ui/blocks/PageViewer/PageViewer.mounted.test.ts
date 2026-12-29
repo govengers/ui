@@ -280,6 +280,35 @@ test('a page that can be read as it fits stays whole beside its form', () => inB
   expect(zoom.value).toBe('auto')
 }))
 
+test('a document opens where its place is, and stays where somebody has gone since', async () => {
+  const box = Element.prototype
+  const was = { scrollTo: box.scrollTo, rect: box.getBoundingClientRect, tall: Object.getOwnPropertyDescriptor(box, 'clientHeight') }
+  let [ends, top] = [500, -1]
+  Object.defineProperty(box, 'clientHeight', { configurable: true, get: () => 300 })
+  box.getBoundingClientRect = function (this: HTMLElement) { return this.dataset['mark'] === 'total' ? rect(0, ends - 20, 60, 20) : rect(0, 0, 794, 300) }
+  box.scrollTo = function (to: ScrollToOptions) { top = to.top! } as typeof was.scrollTo
+  try {
+    const doc = ref('v1')
+    view = mount(PageViewer as Component, () => ({ title: 'Offer', pages: 1, doc: doc.value, opensAt: 'total' }), { page: () => h('p', { 'data-mark': 'total' }, '4,571.60') } as never)
+    await settle()
+    expect(top).toBe(500 - 300 + 24)
+    // The next one ends in sight: it begins at its top.
+    ends = 200
+    doc.value = 'v2'
+    await settle()
+    expect(top).toBe(0)
+    // Somebody scrolls, and then the lines break anew: the pages stay where they are.
+    find('.ui-pages__box').dispatchEvent(new Event('wheel'))
+    ;[ends, top] = [500, -1]
+    find('[data-mark=total]').textContent = '4,571.60 EUR'
+    await settle()
+    expect(top).toBe(-1)
+  } finally {
+    Object.assign(box, { scrollTo: was.scrollTo, getBoundingClientRect: was.rect })
+    Object.defineProperty(box, 'clientHeight', was.tall!)
+  }
+})
+
 test('a pin says its note where it is', async () => {
   view = viewer({ marks: [{ id: 'n1', label: 'Ask whether the pulleys are kept', page: 1, at: { x: 0.4, y: 0.5 } }] })
   await settle()

@@ -76,6 +76,7 @@ fields keep clear of it:
 | `pages` | `number \| PageInfo[]` | required | how many, when the slot draws them; or one entry each |
 | `title` | `string` | required | what the document is called, the name of the whole |
 | `doc` | `string \| number` | none | which document or version: with another one the first page comes up, fading in on the same paper |
+| `opens-at` | `string` | none | the id of a mark, or the `data-mark` of an element on a drawn page: a document comes up with it in sight and as much above it as fits, until somebody goes elsewhere. For a low viewer over a form, which would show the letterhead |
 | `marks` | `PageMark[]` | none | places and notes, see below |
 | `link` | `MarkLink` | its own | from `useMarkLink()`, shared with what stands beside the pages |
 | `found` | `string[]` | none | words that stand out without being looked for: what a search over many documents found in this one. Each where a word begins: "lease" does not light up in "please". A search of one's own takes their place |
