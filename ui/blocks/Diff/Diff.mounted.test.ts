@@ -26,6 +26,8 @@ afterEach(() => {
   else delete (HTMLElement.prototype as unknown as Record<string, unknown>)['clientWidth']
   HTMLElement.prototype.scrollIntoView = scroll
 })
+/** Long enough for a change to count as looked at. */
+const looked = async (): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, 620)); await settle() }
 const press = (root: HTMLElement, name: string): void => root.querySelector<HTMLElement>(`[aria-label="${name}"]`)!.click()
 const current = (root: HTMLElement): string | null | undefined => root.querySelector('[data-current]')?.getAttribute('aria-label')
 
@@ -40,9 +42,12 @@ test('next goes from change to change and around the end, and each one it showed
   expect(current(root)).toBe('Rent')
   // "1 of 3" says it: not once more.
   expect(root.textContent).not.toContain('seen')
+  await looked()
+  expect(root.textContent).not.toContain('seen')
   press(root, 'Previous change')
   await settle()
   expect(current(root)).toBe('Option')
+  await looked()
   press(root, 'Next change')
   await settle()
   expect(current(root)).toBe('Rent')
@@ -50,6 +55,39 @@ test('next goes from change to change and around the end, and each one it showed
   expect(seen.value.map((id) => id.split('~')[0])).toEqual(['rent.1', 'option'])
   expect(root.textContent).toContain('2 of 3 seen')
   expect(root.querySelector('[role="status"]')!.textContent).toBe('1 of 3: Rent, Reworded')
+})
+
+test('who only passes a change has not seen it, and comes to it first the next time', async () => {
+  const seen = ref<readonly string[]>([])
+  let diff: { show: () => void } | undefined
+  const { root } = mount(Diff, () => ({ before, after, seen: seen.value, 'onUpdate:seen': (now: string[]) => { seen.value = now }, ref: (instance: unknown) => { diff = instance as typeof diff } }))
+  await settle()
+  diff!.show()
+  await looked()
+  for (const _ of ['Term', 'Option']) { press(root, 'Next change'); await settle() }
+  await looked()
+  expect(seen.value.map((id) => id.split('~')[0])).toEqual(['rent.1', 'option'])
+  const again = mount(Diff, () => ({ before, after, seen: seen.value, ref: (instance: unknown) => { diff = instance as typeof diff } }))
+  await settle()
+  diff!.show()
+  await settle()
+  expect(current(again.root)).toBe('Term')
+})
+
+test('of the change that is looked at it says whether it can be read there', async () => {
+  let diff: { show: () => void; readable: () => boolean } | undefined
+  const { root } = mount(Diff, () => ({ before, after, ref: (instance: unknown) => { diff = instance as typeof diff } }))
+  await settle()
+  expect(diff!.readable()).toBe(false)
+  diff!.show()
+  await settle()
+  const under = document.elementFromPoint
+  try {
+    document.elementFromPoint = () => root.querySelector('[data-change="0"] *')
+    expect(diff!.readable()).toBe(true)
+    document.elementFromPoint = () => root.querySelector('.ui-diff__head')
+    expect(diff!.readable()).toBe(false)
+  } finally { document.elementFromPoint = under }
 })
 
 test('the part that is looked at is a model: set from outside it leads there, and other versions begin without one', async () => {
@@ -75,6 +113,8 @@ test('the one that is looked at has its ground, the others their tick', async ()
   const ticks = (): boolean[] => [...root.querySelectorAll('ol li')].map((line) => line.querySelector('.ui-diff-list__seen') !== null)
   press(root, 'Next change')
   await settle()
+  expect(ticks()).toEqual([false, false, false])
+  await looked()
   expect(ticks()).toEqual([false, false, false])
   press(root, 'Next change')
   await settle()
@@ -201,7 +241,7 @@ test('one change alone is shown and seen by its one button', async () => {
   await settle()
   expect(root.querySelectorAll('.ui-diff__bar button')).toHaveLength(1)
   press(root, 'Show the change')
-  await settle()
+  await looked()
   expect(seen.value).toHaveLength(1)
   expect(root.querySelector('.ui-diff__labels')!.textContent).toBe('BeforeAfter')
 })
@@ -282,7 +322,7 @@ test('a comparison that failed takes nobody to a change, by key or by call', asy
   const { root } = mount(Diff, () => ({ before, after, error: error.value, pageKeys: true, seen: seen.value, 'onUpdate:seen': (ids: string[]) => { seen.value = ids }, ref: (instance: unknown) => { diff = instance as typeof diff } }))
   await settle()
   key(document.body, 'n')
-  await settle()
+  await looked()
   expect(diff!.unseen().map(({ title }) => title)).toEqual(['Term', 'Option'])
   error.value = 'The server did not answer.'
   await settle()
@@ -301,7 +341,7 @@ test('what was seen is what it said: the same clause in another wording has not 
   await settle()
   for (const change of root.querySelectorAll<HTMLElement>('ol button')) {
     change.click()
-    await settle(1)
+    await looked()
   }
   expect(seen.value).toHaveLength(3)
   now.value = [...clause('rent', 'Rent', 'The rent is 25,000.00 EUR.'), ...clause('term', 'Term', 'It ends in 2032.')]

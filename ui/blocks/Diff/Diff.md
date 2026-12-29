@@ -51,7 +51,7 @@ edge, under the thumb, with the name of the change and what it comes to, and a n
 | `beforeLabel` | `string` | "Before" | "Version 3, signed 18.02.2025" |
 | `afterLabel` | `string` | "After" | |
 | `context` | `number` | all for a text, `3` for lines | how many unchanged rows stay beside a change; the rest folds |
-| `list` | `boolean` | by room | the list of changes: a text with more than one change, from 960 px of its own box |
+| `list` | `boolean` | by room | the list of changes: a text with more than one change, from 960 px of its own box, beside one text from 864 px. Of many changes it scrolls, and the steps stay under it |
 | `pageKeys` | `boolean` | `false` | the keys work on the whole page |
 | `tools` | `boolean` | `true` | the way from change to change and the choice between two sides and one text; off where several files stand under each other: the page then has one choice for all of them and binds `layout` |
 | `commentable` | `boolean` | `false` | every row offers a comment, on hover or by Tab; under a finger, which has no hover, only the rows that changed, or a button would stand beside every line |
@@ -59,7 +59,7 @@ edge, under the thumb, with the name of the change and what it comes to, and a n
 | `loading` | `boolean` | `false` | |
 | `error` | `string` | - | why it did not load, in words |
 | `v-model:layout` | `'split' \| 'unified'` | `split` | what the person chose; under 640 px it is always one text |
-| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at. An id is made of the part and its words, or, without ids, of its place in the older text and its words: a clause that gets another wording has not been seen, nor one that came in and now stands behind another; one that stays has, also after a reload if the page keeps the list. Each has a tick in the list, but the one that is looked at now, which has its ground; how many they are stands under it where the place, "2 of 5", does not say so. The same edit in another place is another change |
+| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at, for 0.6 s at least: who only passes one has not seen it. An id is made of the part and its words, or, without ids, of its place in the older text and its words: a clause that gets another wording has not been seen, nor one that came in and now stands behind another; one that stays has, also after a reload if the page keeps the list. Each has a tick in the list, but the one that is looked at now, which has its ground; how many they are stands under it where the place, "2 of 5", does not say so. The same edit in another place is another change |
 | `v-model:part` | `string` | - | the part that is looked at, by the `id` of its `DiffBlock`: bind it to the address, and the way back or a link stands at the same change. Set from outside it goes there; with other versions it is empty again |
 
 `DiffBlock`: `id`, `text`, `title` (the name in the list, "2 Rent"), `heading`, `note` (what the change
@@ -91,8 +91,9 @@ also where both values are rounded to the same; a `tone` alone says so, too. Two
 
 ## Exposes
 
-`show(index)` and `step(1 | -1)` go to a change, `show()` to the one that is looked at once more, or to the first; `current()` answers the one that is looked at, `unseen()` those
-nobody was taken to yet, for the question before a yes. While it loads or has failed nothing can be gone to.
+`show(index)` and `step(1 | -1)` go to a change, `show()` to the one that is looked at once more, else to the first
+that nobody has looked at; `current()` answers the one that is looked at, `readable()` whether some of it can be read where the page
+stands now, `unseen()` those nobody has looked at yet, for the question before a yes. While it loads or has failed nothing can be gone to.
 `quoteOf(change)` of `diff.ts` makes a quote of it, its name and the old and the new words, for the reason of a "Send back".
 
 ## Keys
@@ -138,5 +139,5 @@ the list, counted from 0.
 - A scan or a picture has no text: pass `null`, and show both pages beside each other.
 - Japanese, Chinese and Thai are compared letter by letter, all others word by word.
 - The texts are plain. For Markdown compare the source, or its paragraphs as blocks.
-- `seen` is only what the piece knows: that somebody was taken there, not what they think of it. A page that wants
+- `seen` is only what the piece knows: that somebody was taken there and stayed for a moment, not what they think of it. A page that wants
   every change read before a yes asks `unseen()`; a yes or no to each single change is not part of this piece.

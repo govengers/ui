@@ -65,9 +65,11 @@ defineSlots<{
 const { t } = useI18n()
 const root = useTemplateRef<HTMLElement>('root')
 const width = ref(Infinity)
-/** Px of its own box from which two columns, and a list beside them, can be read. */
+/** Px of its own box from which two columns can be read, and from which a list has room beside them, or beside one text. */
 const columns = 640
-const beside = 960
+const beside = { two: 960, one: 864 }
+/** So long somebody has to stay before a change was looked at, in ms: who only passes it has not seen it. */
+const glance = 600
 
 const lines = computed(() => props.kind === 'lines')
 const ends = (text: string | readonly DiffBlock[]): boolean => typeof text !== 'string' || text === '' || /[\r\n]$/.test(text)
@@ -85,7 +87,7 @@ const state = computed(() => (props.loading ? 'loading' : props.error ? 'error' 
 
 const split = computed(() => layout.value === 'split' && width.value >= columns)
 /** While it loads the list has its place already, or the text would jump aside for it. */
-const listed = computed(() => !['error', 'none', 'same'].includes(state.value) && (props.list ?? (!lines.value && (state.value === 'loading' || changes.value.length > 1))) && width.value >= beside)
+const listed = computed(() => !['error', 'none', 'same'].includes(state.value) && (props.list ?? (!lines.value && (state.value === 'loading' || changes.value.length > 1))) && width.value >= (split.value ? beside.two : beside.one))
 const narrow = computed(() => width.value < columns)
 /** A long text without the list beside it: the way to the next change stays at the lower edge, under the thumb. */
 const barred = computed(() => props.tools && state.value === 'ready' && (narrow.value || (!lines.value && !listed.value)))
@@ -100,6 +102,7 @@ function fold(index: number): void {
   opened.value = now
 }
 const at = ref<number>()
+let looking: ReturnType<typeof setTimeout> | undefined
 const partsOfChange = (change: DiffChange | undefined): (string | undefined)[] => change?.rows.map((row) => (row.after ?? row.before)!.id) ?? []
 /** The text changed under it: another file, a new version. */
 watch(changes, (now, old) => {
@@ -119,20 +122,39 @@ function inSight(element: HTMLElement): boolean {
   const { left, right, top, bottom } = element.getBoundingClientRect()
   return [top + 1, bottom - 1].every((y) => element.contains(document.elementFromPoint?.((left + right) / 2, y) ?? null))
 }
-/** Without an index the one that is looked at once more, or the first. */
-function show(index = at.value ?? 0): void {
+/** Some of the change that is looked at can be read where the page stands now: for a page that quotes it. */
+function readable(): boolean {
+  const element = at.value === undefined ? null : root.value?.querySelector(`[data-change="${at.value}"]`)
+  if (!element || typeof document.elementFromPoint !== 'function') return Boolean(element)
+  const { left, right, top, bottom } = element.getBoundingClientRect()
+  const [from, to] = [Math.max(0, top), Math.min(window.innerHeight, bottom)]
+  return [.02, .25, .5, .75, .98].some((share) => element.contains(document.elementFromPoint((left + right) / 2, from + (to - from) * share)))
+}
+function look({ id }: DiffChange): void {
+  clearTimeout(looking)
+  if (seen.value.includes(id)) return
+  looking = setTimeout(() => { if (current()?.id === id && !seen.value.includes(id)) seen.value = [...seen.value, id] }, glance)
+}
+/** Without an index the one that is looked at once more, else the first that nobody has looked at. */
+function show(index = at.value ?? Math.max(0, changes.value.findIndex(({ id }) => !seen.value.includes(id)))): void {
   const change = changes.value[index]
   // While it loads or has failed there is nothing to look at, whatever texts are still there.
   if (!change || state.value !== 'ready') return
   at.value = index
   part.value = partsOfChange(change)[0]
-  if (!seen.value.includes(change.id)) seen.value = [...seen.value, change.id]
+  look(change)
   void nextTick(() => {
     const element = root.value?.querySelector<HTMLElement>(`[data-change="${index}"]`)
     if (!element) return
     // N and P pressed in the list: its focus goes along, or the arrows would begin at another change.
     const list = root.value!.querySelector('.ui-diff-list')
-    if (list?.contains(document.activeElement)) list.querySelectorAll('button')[index]?.focus({ preventScroll: true })
+    const entry = list?.querySelectorAll('button')[index]
+    if (list && entry) {
+      if (list.contains(document.activeElement)) entry.focus({ preventScroll: true })
+      // A long list scrolls by itself, and never the page with it.
+      const [around, own] = [list.getBoundingClientRect(), entry.getBoundingClientRect()]
+      list.scrollTop += Math.min(0, own.top - around.top) + Math.max(0, own.bottom - around.bottom)
+    }
     if (inSight(element)) return
     const calm = getComputedStyle(element).getPropertyValue('--ui-motion').trim() === '0'
     // To the middle: what stands before and after it belongs to it, and at an edge a hint or a toast lies over it.
@@ -157,8 +179,8 @@ const current = (): DiffChange | undefined => (at.value === undefined || state.v
 /** Those nobody was taken to yet: for a page that asks before a yes. */
 const unseen = (): DiffChange[] => changes.value.filter(({ id }) => !seen.value.includes(id))
 
-/** How many were looked at. Who goes from one to the next reads it in the place already. */
-const looked = computed(() => changes.value.filter(({ id }) => seen.value.includes(id)).length)
+/** How many were looked at, with the one that is on the screen. Who goes from one to the next reads it in the place already. */
+const looked = computed(() => changes.value.filter(({ id }, index) => index === at.value || seen.value.includes(id)).length)
 
 const said = computed(() => {
   const change = current()
@@ -172,8 +194,8 @@ onMounted(() => {
   observer.observe(root.value!)
   measure()
 })
-onBeforeUnmount(() => observer?.disconnect())
-defineExpose({ show, step, current, unseen })
+onBeforeUnmount(() => { observer?.disconnect(); clearTimeout(looking) })
+defineExpose({ show, step, current, readable, unseen })
 </script>
 
 <template>

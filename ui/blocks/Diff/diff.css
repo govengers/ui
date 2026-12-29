@@ -50,7 +50,9 @@
 .ui-diff[data-kind="text"] .ui-diff__fold { border-radius: var(--ui-radius-control); border: 0; }
 
 .ui-diff__body[data-listed] > .ui-diff__list:has(> .ui-skeleton) { padding-block-start: var(--ui-space-4); }
-.ui-diff__list { position: sticky; inset-block-start: calc(max(0px, var(--ui-sticky-top)) + var(--ui-space-3)); display: grid; gap: var(--ui-space-3); }
+.ui-diff__list { position: sticky; inset-block-start: calc(max(0px, var(--ui-sticky-top)) + var(--ui-space-3)); display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--ui-space-3); max-block-size: calc(100dvh - max(0px, var(--ui-sticky-top)) - max(0px, var(--ui-sticky-bottom)) - 2 * var(--ui-space-3)); }
+/* Of many changes the list scrolls, and the way to the next one stays under it. */
+.ui-diff__list > :deep(.ui-diff-list) { overflow-y: auto; overscroll-behavior: contain; }
 .ui-diff__foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); padding-inline: var(--ui-space-3); }
 .ui-diff__seen { color: var(--ui-muted); font-size: var(--ui-text-xs); white-space: nowrap; }
 
@@ -100,7 +102,7 @@
 @media print {
   .ui-diff__tools, .ui-diff__bar, .ui-diff__foot { display: none; }
   .ui-diff__body[data-listed] { display: flex; flex-direction: column-reverse; align-items: stretch; }
-  .ui-diff__list { position: static; }
+  .ui-diff__list { position: static; max-block-size: none; }
   .ui-diff-line { break-inside: avoid; }
   .ui-diff__rows { print-color-adjust: exact; }
 }
