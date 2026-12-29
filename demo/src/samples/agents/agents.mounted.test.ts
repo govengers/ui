@@ -189,6 +189,14 @@ describe('the agents', () => {
     expect(text(bar(root))).toContain('Draft 1')
   })
 
+  test('one asks an agent from its menu, and the new conversation is with it', async () => {
+    const { root, router } = await open('/agents/refunds')
+    await press(root.querySelector('button[aria-label="More about Refund clerk"]'))
+    await press(all(document, '[role="menuitem"]').find((each) => text(each) === 'Ask it something'))
+    expect(router.currentRoute.value.fullPath).toBe('/chat/new?agent=refunds')
+    expect(root.querySelector('textarea, [contenteditable]')?.getAttribute('aria-label')).toBe('Ask Refund clerk')
+  })
+
   test('nothing there, not read, and an address nobody has', async () => {
     expect(text((await open('/agents', 'error')).root)).toContain('Retry')
     expect(named((await open('/agents', 'empty')).root, 'New agent')).toBeTruthy()
