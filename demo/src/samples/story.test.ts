@@ -1,6 +1,8 @@
 import { afterEach, expect, test } from 'bun:test'
+import { effectScope } from 'vue'
 import { until } from '../../../scripts/test/mount'
-import { createClock } from '../fake/clock'
+import { useNow } from '../../../ui/now'
+import { createClock, installClock } from '../fake/clock'
 import type { Story } from './sample'
 import { createStory, planOf } from './story'
 
@@ -31,6 +33,21 @@ test('a step goes to its page, sets the clock forward only, and says its sentenc
   expect(new Date(clock.now()).getHours()).toBe(17)
   await story.go()
   expect([story.running.value, story.done.value]).toEqual([false, true])
+})
+
+test('what counts from now hears of the jump at once, not at the next full minute', async () => {
+  const { story, clock } = stage('<button data-action="pay">Pay</button>', [{ target: { action: 'pay' }, say: 'Pay', clock: '2027-01-14T17:30' }])
+  const back = installClock(clock)
+  const scope = effectScope()
+  try {
+    const time = scope.run(() => useNow())!
+    expect(time.value.getHours()).toBe(9)
+    await story.start()
+    expect(time.value.getHours()).toBe(17)
+  } finally {
+    scope.stop()
+    back()
+  }
 })
 
 test('Go does what the step asks for: a press, or a value in a field', async () => {

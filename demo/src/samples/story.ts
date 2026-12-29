@@ -4,6 +4,7 @@ import { computed, shallowRef, type ComputedRef, type ShallowRef } from 'vue'
 import type { Router } from 'vue-router'
 import { strike } from '../../../ui/agent/act'
 import { came, resolveTarget, type DrivePlan, type DriveStep, type DriveTarget } from '../../../ui/agent/types'
+import { setClock } from '../../../ui/now'
 import type { Clock } from '../fake/clock'
 import type { Story, StoryStep } from './sample'
 
@@ -52,7 +53,11 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
       done.value = true
       return
     }
-    if (step.clock !== undefined) clock.set(Math.max(new Date(step.clock).getTime(), clock.now()))
+    if (step.clock !== undefined) {
+      clock.set(Math.max(new Date(step.clock).getTime(), clock.now()))
+      // "in 18 min" in every piece hears of the jump now, not at the next full minute.
+      setClock()
+    }
     if (step.path !== undefined && step.path !== router.currentRoute.value.fullPath) await router.push(step.path)
     const { say, ...rest } = step
     const show = (): void => void (current.value = { ...rest, text: typeof say === 'string' ? say : say(), number: index + 1, total: steps.length })
