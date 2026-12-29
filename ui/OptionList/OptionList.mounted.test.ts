@@ -503,3 +503,23 @@ test('a value of the page or of the field: what it told and gets back late, in a
   await flush()
   expect(others).toBe(1)
 })
+
+test('a list that opened where little room was takes the room it gets: it is cut anew when the window has another height', async () => {
+  const { list, box, flush } = setup({ options: store })
+  list.show()
+  await flush()
+  let room = 100
+  const element = box()!
+  // Its CSS is not here: a list without a limit is a sheet, which is not cut.
+  element.parentElement!.append(Object.assign(document.createElement('style'), { textContent: '[role="listbox"] { max-height: 300px; }' }))
+  Object.defineProperties(element, { clientHeight: { get: () => room }, scrollHeight: { get: () => 200 } })
+  ;[...element.querySelectorAll('[role="option"]')].forEach((row, at) => Object.defineProperties(row, { offsetTop: { value: at * 40 }, offsetHeight: { value: 40 } }))
+  const resized = async (): Promise<string> => {
+    window.dispatchEvent(new Event('resize'))
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    return element.style.maxHeight
+  }
+  expect(await resized()).toBe('62px')
+  room = 200
+  expect(await resized()).toBe('')
+})

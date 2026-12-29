@@ -4,7 +4,7 @@
 // why they did not come, nothing found, and the row that makes a new one. What happens in it is in
 // options.ts; where it opens is OptionPanel.vue. The rows are no buttons: the focus stays in the field or
 // on the listbox, which points at the active one and has its keys (the listbox pattern of the ARIA guide).
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
@@ -110,6 +110,21 @@ onMounted(() => void nextTick(() => {
   cut()
   reveal()
 }))
+/** The window grew, or the keyboard of a phone went: the panel has other room, once it is placed, and the list ends elsewhere. */
+let placed = 0
+function onResize(): void {
+  cancelAnimationFrame(placed)
+  placed = requestAnimationFrame(cut)
+}
+onMounted(() => {
+  window.addEventListener('resize', onResize)
+  window.visualViewport?.addEventListener('resize', onResize)
+})
+onBeforeUnmount(() => {
+  cancelAnimationFrame(placed)
+  window.removeEventListener('resize', onResize)
+  window.visualViewport?.removeEventListener('resize', onResize)
+})
 
 function hover(index: number): void {
   if (list.state.value === 'ready' && list.isEnabled(index) && list.active.value !== index) list.activate(index, false)
