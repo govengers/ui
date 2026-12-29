@@ -52,8 +52,8 @@ const groups = computed(() => [...shortcuts.value].sort((a, b) => Number(a.group
 <style scoped>
 /* As many columns as fit; a group stays together. Padding, not margin: Safari carries a margin over into the next column. */
 .ui-shortcut-sheet { columns: 18rem; column-gap: var(--ui-space-10); margin-inline: calc(-1 * var(--ui-space-2)); padding: var(--ui-space-1) var(--ui-space-2) 0; }
-/* It takes the focus when it opens: a person with a keyboard sees where the arrow keys scroll. */
-.ui-shortcut-sheet:focus-visible { border-radius: var(--ui-radius-sm); outline-offset: -2px; }
+/* It has the focus to be read from its beginning and scrolled by the arrows. No ring: nothing in it can be pressed, and a line around the whole list looks like a chosen box. */
+.ui-shortcut-sheet:focus-visible { outline: none; }
 .ui-shortcut-sheet__group { break-inside: avoid; padding-block-end: var(--ui-space-5); }
 .ui-shortcut-sheet__heading { overflow-wrap: anywhere; margin-block-end: var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-shortcut-sheet__list { margin: 0; }
