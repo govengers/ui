@@ -12,7 +12,7 @@ const ground = computed(() => groundOf(look.value))
 </script>
 
 <template>
-  <LiveView class="view" :data-tall="props.tall || undefined" :look="look" :path="path" :theme="theme" :density="density" :width="phone ? 390 : 1040" grow :show="show ?? 'normal'" :title="still ? undefined : title" :ground="ground" />
+  <LiveView class="view" :data-tall="props.tall || undefined" :look="look" :path="path" :theme="theme" :density="density" :width="phone ? 390 : 1040" :show="show ?? 'normal'" :title="still ? undefined : title" :ground="ground" />
 </template>
 
 <style scoped>

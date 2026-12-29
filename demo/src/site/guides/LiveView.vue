@@ -20,10 +20,8 @@ const props = withDefaults(defineProps<{
   path?: string
   theme?: Theme
   density?: Density
-  /** The width the application thinks it has; the frame is drawn smaller to fit the box. */
+  /** The width the application thinks it has; the frame is drawn smaller to fit the box, never larger: a wider box is its width. */
   width?: number
-  /** Use the width of the box once it is wider than `width`, at full size. */
-  grow?: boolean
   show?: Showing
   /** Nothing happens by itself in it: a picture. */
   still?: boolean
@@ -40,7 +38,7 @@ const base = import.meta.env.BASE_URL
 const box = useTemplateRef<HTMLElement>('box')
 const frame = useTemplateRef<HTMLIFrameElement>('frame')
 const room = ref({ width: 0, height: 0 })
-const wide = computed(() => (props.grow ? Math.max(props.width, room.value.width) : props.width))
+const wide = computed(() => Math.max(props.width, room.value.width))
 const scale = computed(() => room.value.width / wide.value)
 const style = computed(() => ({ width: `${wide.value}px`, height: `${Math.ceil(room.value.height / (scale.value || 1))}px`, scale: String(scale.value) }))
 

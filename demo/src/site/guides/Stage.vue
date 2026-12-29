@@ -100,10 +100,10 @@ const alone = computed(() => dressed(`${import.meta.env.BASE_URL}app/starter${pa
       <div ref="box" class="box">
         <!-- Half of each lies behind the other: compared they are pictures, or the keys would go where nobody sees them. -->
         <div class="both" :inert="beside !== undefined">
-        <LiveView class="view" :look="look" :path="path" :theme="theme" :density="density" :tokens="tokens" :width="width === 'phone' ? 390 : 1100" grow :ground="groundOf(look)" :title="`An application in the look ${nameOf(look)}`" @told="follow" />
+        <LiveView class="view" :look="look" :path="path" :theme="theme" :density="density" :tokens="tokens" :width="width === 'phone' ? 390 : 1100" :ground="groundOf(look)" :title="`An application in the look ${nameOf(look)}`" @told="follow" />
         <LiveView
           v-if="beside" :key="other" class="view second" :style="{ clipPath: `inset(0 0 0 ${cut}%)` }" :look="beside.look" :path="path" :theme="beside.theme" :density="density" :tokens="other === 'theme' ? tokens : ''"
-          :width="width === 'phone' ? 390 : 1100" grow :ground="groundOf(beside.look)" title="The same view for comparison"
+          :width="width === 'phone' ? 390 : 1100" :ground="groundOf(beside.look)" title="The same view for comparison"
         />
         </div>
         <div

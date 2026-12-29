@@ -50,7 +50,7 @@ const address = computed(() => appAddress(app.value.id, told.value?.app === app.
     <div class="window">
       <LiveView
         :key="app.id" :app="app.id" v-bind="dressOf(app)"
-        :width="320" grow :still="false" :title="`${app.name}, a running application`" :ground="lookColours[look]?.ground" @told="follow(app.id, $event)"
+        :width="320" :still="false" :title="`${app.name}, a running application`" :ground="lookColours[look]?.ground" @told="follow(app.id, $event)"
       />
     </div>
     <LookChoice v-if="!phone" id="stage-looks" class="looks" tabindex="-1" label="Look of this page and of the application" as="rail" />

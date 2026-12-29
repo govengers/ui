@@ -10,7 +10,7 @@ import type { SampleEntry } from '../../samples/sample'
 import { appAddress, chosen, dressOf, titleOf } from '../appearance'
 import { applicationPrompt, repository } from '../files/prompts'
 import LiveView from '../guides/LiveView.vue'
-import { phone } from '../screen'
+import { small } from '../screen'
 import { aboutOf, carriedBy } from './about'
 
 const props = defineProps<{ app: SampleEntry }>()
@@ -35,7 +35,7 @@ const prompt = computed(() => applicationPrompt({ ...props.app, look: dress.valu
 
 <template>
   <section :id="app.id" class="row" :aria-labelledby="`app-${app.id}`">
-    <a class="picture" :href="appAddress(app.id)" tabindex="-1" aria-hidden="true"><LiveView :key="String(phone)" class="view" :app="app.id" v-bind="dress" :width="phone ? 390 : 980" :ground="lookColours[dress.look]?.ground" /></a>
+    <a class="picture" :href="appAddress(app.id)" tabindex="-1" aria-hidden="true"><LiveView :key="String(small)" class="view" :app="app.id" v-bind="dress" :width="small ? 390 : 980" :ground="lookColours[dress.look]?.ground" /></a>
     <div class="head">
       <h2 :id="`app-${app.id}`">{{ app.name }}<span class="kind">{{ about.kind }}</span></h2>
       <p class="scene">{{ about.scene }}</p>
