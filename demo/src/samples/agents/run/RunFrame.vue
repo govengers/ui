@@ -17,7 +17,7 @@ import { useSteady } from '../../../../../ui/steady'
 import { toast } from '../../../../../ui/Toast/toast'
 import { accepted, useAct } from '../act'
 import type { CommandName, InputOf } from '../commands'
-import { runMarks } from '../marks'
+import { markOf } from '../marks'
 import type { Run } from '../model'
 import { useWide } from '../parts/media'
 import StateMark from '../parts/StateMark.vue'
@@ -104,7 +104,7 @@ useShortcuts(() => t('agents.run.side'), () => (run.value === undefined ? [] : [
     <EmptyState v-else-if="run === undefined" page kind="not-found" :title="t('agents.run.missing', { id })"><template #action><Button :to="linkTo('desk')!">{{ t('agents.run.toDesk') }}</Button></template></EmptyState>
     <template v-else>
       <PageHeader :title="run.title" :back="from.to" :back-label="from.label" :actions="actions" :facts="facts" :loading="loading" v-bind="steady">
-        <template v-if="!loading" #status><StateMark :mark="runMarks[run.state]" word /></template>
+        <template v-if="!loading" #status><StateMark :mark="markOf(state, run)" word /></template>
         <template #subtitle><Skeleton v-if="loading" width="16rem" /><span v-else class="now"><span>{{ run.line }}</span><span v-if="run.progress && works && wide" class="figures">{{ t('agents.desk.of', run.progress) }}</span><span v-if="refused" class="refused" role="alert">{{ refused }}</span></span></template>
         <template #actions>
           <SegmentedControl v-model="side" name="side" :label="t('agents.run.side')" :options="[{ value: 'activity', label: t('agents.run.activity') }, { value: 'trace', label: t('agents.run.trace') }]" />

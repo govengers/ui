@@ -3,7 +3,7 @@ import { computed, type ComputedRef, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Fact } from '../../../../../ui/PageHeader/PageHeader.vue'
 import type { Run } from '../model'
-import { runMarks } from '../marks'
+import { markOf } from '../marks'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import { goesOnIn } from '../rules/runs'
@@ -36,7 +36,7 @@ export function useRunFacts(run: Readonly<Ref<Run | undefined>>, { wide, loading
       ...(asked ? [{ label: t('agents.run.asked'), value: t('agents.run.inChat'), to: linkTo('chat.thread', { id: asked.thread }) }] : []),
       ...times(run.value).map(({ key, ...fact }) => ({ ...fact, always: key === 'waits' })),
       { label: t('agents.desk.run.cost'), value: agent.perRun === null ? t('agents.run.noLimit', { cost: euro(cost) }) : t('agents.run.limit', { cost: euro(cost), limit: euro(agent.perRun) }) },
-      ...later.map((each, at) => ({ label: t(at === 0 ? 'agents.run.goesOn' : 'agents.run.tried'), value: t('agents.run.inState', { run: each.id, state: goingOn(t(runMarks[each.state].word)) }), to: linkTo('runs.detail', { id: each.id }), always: true })),
+      ...later.map((each, at) => ({ label: t(at === 0 ? 'agents.run.goesOn' : 'agents.run.tried'), value: t('agents.run.inState', { run: each.id, state: goingOn(t(markOf(state.value, each).word)) }), to: linkTo('runs.detail', { id: each.id }), always: true })),
       ...(continues ? [{ label: t('agents.run.continues'), value: continues, to: linkTo('runs.detail', { id: continues }) }] : []),
     ]
     return facts.filter(({ always }) => wide.value || always).map(({ always: _always, ...fact }) => (loading.value ? { label: fact.label } : fact))

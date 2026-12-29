@@ -9,7 +9,7 @@ import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
 import RuleDates from '../../../../../ui/blocks/RecurrenceField/RuleDates.vue'
 import { accepted, useAct, type Refused } from '../act'
 import RuleSheet from '../fleet/RuleSheet.vue'
-import { runMarks } from '../marks'
+import { markOf } from '../marks'
 import type { Agent, Schedule } from '../model'
 import StateMark from '../parts/StateMark.vue'
 import { useWords } from '../parts/words'
@@ -58,7 +58,7 @@ const start = async (schedule: Schedule): Promise<void> => { refused.value = awa
       <h2>{{ t('agents.agent.runs.last', { n: rows.length, of: last.length }) }}</h2>
       <Table :columns="columns" :rows="rows" row-key="id" :caption="t('agents.agent.runs.caption', { agent: agent.name })" frameless density="compact" :row-to="(row) => linkTo('runs.detail', { id: row.id })">
         <!-- The normal case is plain: only what is not done has a sign. -->
-        <template #cell-result="{ row }"><span class="result"><StateMark v-if="row.run.state !== 'done'" :mark="runMarks[row.run.state]" />{{ row.run.line }}</span></template>
+        <template #cell-result="{ row }"><span class="result"><StateMark v-if="row.run.state !== 'done'" :mark="markOf(state, row.run)" />{{ row.run.line }}</span></template>
       </Table>
     </section>
     <RuleSheet v-model="open" :schedule="edited" />

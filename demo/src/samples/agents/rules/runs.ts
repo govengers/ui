@@ -11,6 +11,8 @@ import { costOf, spend } from './tokens'
 export const isYours = (run: Run): boolean => run.state === 'yours' || run.state === 'stuck'
 export const isWorking = (run: Run): boolean => run.state === 'working' || run.state === 'waiting'
 export const isOver = (run: Run): boolean => !isYours(run) && !isWorking(run)
+/** It would work, but the whole fleet rests: it stands where it was. */
+export const isPaused = (state: State, run: Run): boolean => isWorking(run) && state.fleet[0]!.paused !== null
 /** Since when a run rests by itself, whatever the fleet does: somebody has stopped it, or it asks something and does nothing before the answer. */
 export const restsSince = (run: Run | undefined): Moment | undefined => (run !== undefined && (run.state === 'stopped' || run.limit === 'asked' || run.asks !== undefined) ? run.since : undefined)
 /** A run that was stopped and has something left to do; without its changes there is nothing it could go on with. */

@@ -9,7 +9,7 @@ import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Activity from '../../../../../ui/blocks/Activity/Activity.vue'
 import { useAct, type Refused } from '../act'
-import { runMarks } from '../marks'
+import { markOf } from '../marks'
 import type { Run } from '../model'
 import AgentMark from '../parts/AgentMark.vue'
 import StateMark from '../parts/StateMark.vue'
@@ -54,7 +54,7 @@ const refused = ref<Refused | null>(null)
 <template>
   <PaneHead :title="run.title"><template #lead><AgentMark :agent="agent" framed /></template></PaneHead>
   <div class="glance" :data-run="run.id">
-    <p class="line"><StateMark :mark="runMarks[run.state]" word /><span>{{ run.line }}<span v-if="run.progress" class="figures">{{ t('agents.desk.of', run.progress) }}</span></span></p>
+    <p class="line"><StateMark :mark="markOf(state, run)" word /><span>{{ run.line }}<span v-if="run.progress" class="figures">{{ t('agents.desk.of', run.progress) }}</span></span></p>
     <DescriptionList :items="facts" beside />
     <section v-if="steps.length > 0">
       <h3>{{ before }}</h3>

@@ -3,7 +3,7 @@
 import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
-import { runMarks } from '../marks'
+import { markOf } from '../marks'
 import type { Request } from '../model'
 import StateMark from '../parts/StateMark.vue'
 import { useWords } from '../parts/words'
@@ -25,7 +25,7 @@ defineExpose({ focus: () => note.value?.querySelector('a')?.focus() })
 </script>
 
 <template>
-  <p ref="note" class="sent"><StateMark :mark="runMarks[run.state]" /><span>{{ line }}</span><Button v-if="to" size="sm" :to="to">{{ t(waits ? 'agents.chat.send.decide' : 'agents.chat.send.run') }}</Button></p>
+  <p ref="note" class="sent"><StateMark :mark="markOf(state, run)" /><span>{{ line }}</span><Button v-if="to" size="sm" :to="to">{{ t(waits ? 'agents.chat.send.decide' : 'agents.chat.send.run') }}</Button></p>
 </template>
 
 <style scoped>

@@ -12,18 +12,22 @@ import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import type { Agent } from '../model'
 import AgentMark from '../parts/AgentMark.vue'
+import { useStore } from '../store'
 import { useDeskLines } from './lines'
 import type { DeskChoice } from './useDesk'
 
 const props = defineProps<{ choice: DeskChoice; loading: boolean; /** Nothing stands beside it. */ single: boolean }>()
 const { t } = useI18n()
+const { state } = useStore()
 const { desk, rows, chosen, search, choose, to } = props.choice
 const lineOf = useDeskLines()
 
 type Line = ListItem & { agent: Agent; at: string; run: string }
+/** While the fleet rests nobody works, and the head of the group does not say so. */
+const nameOf = (group: 'yours' | 'working' | 'finished'): string => t(group === 'working' && state.value.fleet[0]!.paused !== null ? 'agents.state.paused' : `agents.desk.groups.${group}`)
 /** Beside the list the pane says that nothing waits. */
 const groups = computed(() => (['yours', 'working', 'finished'] as const).map((group): ItemGroup<Line> => ({
-  id: group, label: t(`agents.desk.groups.${group}`), items: desk.value[group].map((row) => ({ ...lineOf(row, group), to: to(row.id), agent: row.agent, at: row.id, run: row.run.id })),
+  id: group, label: nameOf(group), items: desk.value[group].map((row) => ({ ...lineOf(row, group), to: to(row.id), agent: row.agent, at: row.id, run: row.run.id })),
   ...(group === 'yours' && props.single && !search.value ? { empty: t('agents.desk.empty.yours') } : {}),
 })))
 /** One that somebody else has answered meanwhile stays open beside the list, though it stands no longer in it: the page never goes on to another request by itself. */

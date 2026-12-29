@@ -13,7 +13,7 @@ export const frame = {
     asks: '{agent} needs you: {title}', settled: '{name} has answered: {title} | Colleagues have answered {n} requests', meanwhile: 'Meanwhile an agent has asked you: {title} | Meanwhile {n} requests have come in for you', toDesk: 'To the Desk',
     time: { yesterday: 'yesterday, {time}', tomorrow: 'tomorrow, {time}', in: 'in {time}', late: '{time} late', minutes: '{n} min', hours: '{h} h {m} min', fullHours: '{h} h', underCent: 'under 1 cent', days: '{n} day | {n} days' },
     state: {
-      yours: 'Your turn', stuck: 'Stuck', working: 'Working', waiting: 'Waiting', done: 'Done', failed: 'Failed', stopped: 'Stopped', declined: 'Declined', approved: 'Approved', answered: 'Answered',
+      yours: 'Your turn', stuck: 'Stuck', working: 'Working', paused: 'Paused', waiting: 'Waiting', done: 'Done', failed: 'Failed', stopped: 'Stopped', declined: 'Declined', approved: 'Approved', answered: 'Answered',
     },
     change: { same: 'Right in both', better: 'Now right', worse: 'Newly wrong', wrong: 'Still wrong', missed: 'No answer' },
   },
@@ -30,7 +30,7 @@ export const frame = {
     asks: '{agent} braucht dich: {title}', settled: '{name} hat geantwortet: {title} | Andere haben {n} Anfragen beantwortet', meanwhile: 'Inzwischen hat dich ein Agent gefragt: {title} | Inzwischen sind {n} Anfragen für dich gekommen', toDesk: 'Zum Eingang',
     time: { yesterday: 'gestern, {time}', tomorrow: 'morgen, {time}', in: 'in {time}', late: '{time} zu spät', minutes: '{n} min', hours: '{h} h {m} min', fullHours: '{h} h', underCent: 'unter 1 Cent', days: '{n} Tag | {n} Tagen' },
     state: {
-      yours: 'Du bist dran', stuck: 'Steckt fest', working: 'In Arbeit', waiting: 'Wartet', done: 'Fertig', failed: 'Fehlgeschlagen', stopped: 'Angehalten', declined: 'Abgelehnt', approved: 'Genehmigt', answered: 'Beantwortet',
+      yours: 'Du bist dran', stuck: 'Steckt fest', working: 'In Arbeit', paused: 'Pausiert', waiting: 'Wartet', done: 'Fertig', failed: 'Fehlgeschlagen', stopped: 'Angehalten', declined: 'Abgelehnt', approved: 'Genehmigt', answered: 'Beantwortet',
     },
     change: { same: 'In beiden richtig', better: 'Jetzt richtig', worse: 'Neu falsch', wrong: 'Weiterhin falsch', missed: 'Keine Antwort' },
   },

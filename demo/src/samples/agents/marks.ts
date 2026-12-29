@@ -2,7 +2,8 @@
 // a message (agents.state.*); the tone is a token group of ui/tokens.css, never the only sign. What waits for
 // a person has the tone Lanes gives it, so that a bar of the Fleet and a row of the Desk are one thing.
 import type { IconName } from '../../../../ui/Icon/icons'
-import type { RequestState, RunState, Step } from './model'
+import type { RequestState, Run, RunState, State, Step } from './model'
+import { isPaused } from './rules/runs'
 import type { Change } from './rules/tests'
 
 export type Tone = 'accent' | 'info' | 'success' | 'warning' | 'danger' | 'neutral'
@@ -18,6 +19,9 @@ export const runMarks: Record<RunState, Mark> = {
   stopped: { icon: 'circle-stop', tone: 'neutral', word: 'agents.state.stopped' },
   declined: { icon: 'ban', tone: 'neutral', word: 'agents.state.declined' },
 }
+const paused: Mark = { icon: 'pause', tone: 'warning', word: 'agents.state.paused' }
+/** What a run says of itself now: while the fleet rests none of them works. */
+export const markOf = (state: State, run: Run): Mark => (isPaused(state, run) ? paused : runMarks[run.state])
 export const requestMarks: Record<RequestState, Mark> = {
   pending: runMarks.yours,
   approved: { icon: 'check', tone: 'success', word: 'agents.state.approved' },

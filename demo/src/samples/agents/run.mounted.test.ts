@@ -2,6 +2,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample } from '../testing'
+import { commands } from './commands'
+import { useStore } from './store'
 
 const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
@@ -214,6 +216,23 @@ describe('a run', () => {
     expect(head(root)).toContain('Tried again inR-2424, working')
   })
 
+  test('while the fleet rests it is paused, on its page, on the Desk and in its plan, and works again afterwards', async () => {
+    const { root, go } = await openSample('agents', '/runs/R-2419')
+    const { state, commit, now } = useStore()
+    const set = (command: 'pauseFleet' | 'resumeFleet'): void => { const next = commands[command](state.value, {}, now()); if ('state' in next) commit(next.state) }
+    const turning = (): number => all(root, '.plan [data-state="running"]').length
+    expect([text(root.querySelector('.ui-page-header .state')), turning() > 0]).toEqual(['Working', true])
+    set('pauseFleet')
+    await settle(8)
+    expect([text(root.querySelector('.ui-page-header .state')), turning(), head(root)]).toEqual(['Paused', 0, expect.stringContaining('Worked for24m')])
+    expect(text(root.querySelector('.plan'))).toContain('Paused')
+    expect(text(root.querySelector('main'))).not.toContain('Working')
+    await go('/')
+    expect(all(root, '.ui-item-list__name').map(text)[1]).toBe('Paused5')
+    set('resumeFleet')
+    await settle(8)
+    expect(all(root, '.ui-item-list__name').map(text)[1]).toBe('Working5')
+  })
   test('without a connection nothing turns: it says when it was seen last', async () => {
     const { root } = await openSample('agents', '/runs/R-2419', { show: 'offline' })
     expect(text(root.querySelector('[data-entry="R-2419.5"]'))).toContain('131 of 218, last seen 09:42')

@@ -18,9 +18,9 @@ import Checklist from '../../../../../ui/blocks/Checklist/Checklist.vue'
 import type { Check } from '../../../../../ui/blocks/Checklist/checklist'
 import { useAct, type Refused } from '../act'
 import type { PlanEdit } from '../commands/run'
-import { runMarks } from '../marks'
+import { markOf } from '../marks'
 import type { PlanStep, Run } from '../model'
-import { hears, isWorking } from '../rules/runs'
+import { hears, isPaused, isWorking } from '../rules/runs'
 import { useStore } from '../store'
 
 const props = defineProps<{ run: Run; loading: boolean }>()
@@ -29,15 +29,15 @@ const { act, busy } = useAct()
 const { state, lostSince } = useStore()
 const works = computed(() => isWorking(props.run))
 const changes = computed(() => hears(state.value, props.run))
-/** No turning mark without news. */
-const turns = computed(() => works.value && lostSince.value === null)
+/** No turning mark without news, nor while the fleet rests. */
+const turns = computed(() => works.value && lostSince.value === null && !isPaused(state.value, props.run))
 const refused = ref<Refused | null>(null)
 const edit = async (what: PlanEdit): Promise<boolean> => (refused.value = await act('editPlan', what)) === null
 
 /** Where a run stands that does not work: its state in a word, no turning mark. */
 const checks = computed(() => props.run.plan.map(({ id, text, state: is }): Check => ({
   key: id, label: text, state: is === 'doing' ? (turns.value ? 'running' : props.run.state === 'failed' ? 'failed' : 'open') : is === 'dropped' ? 'skipped' : is,
-  ...(is === 'doing' && !turns.value ? { text: t(runMarks[props.run.state].word) } : is === 'dropped' ? { text: t('agents.run.plan.dropped') } : {}),
+  ...(is === 'doing' && !turns.value ? { text: t(markOf(state.value, props.run).word) } : is === 'dropped' ? { text: t('agents.run.plan.dropped') } : {}),
 })))
 
 /** What it cannot do without stays in its place, and nothing goes past it. */

@@ -14,7 +14,7 @@ import { useAct, type Refused } from '../act'
 import AgentMark from '../parts/AgentMark.vue'
 import StateMark from '../parts/StateMark.vue'
 import { useWords } from '../parts/words'
-import { runMarks } from '../marks'
+import { markOf } from '../marks'
 import { linkTo } from '../routes'
 import { answeredOf, wordsOf, type DeskRow } from '../rules/desk'
 import { canContinue, isWorking } from '../rules/runs'
@@ -55,7 +55,7 @@ async function press(command: 'stopRun' | 'continueRun'): Promise<void> { error.
 <template>
   <PaneHead :title="row.agent.name" :level="single ? 1 : 2">
     <template #lead><AgentMark :agent="row.agent" framed /></template>
-    <template #subtitle><StateMark :mark="runMarks[run.state]" word /></template>
+    <template #subtitle><StateMark :mark="markOf(state, run)" word /></template>
     <template #actions>
       <AskButton :single="single" @click="asking = true" />
       <Button size="sm" :to="linkTo('runs.detail', { id: run.id })!">{{ t('agents.desk.openRun') }}</Button>
