@@ -1,6 +1,6 @@
 // now: one clock per step for a whole page, driven here by fake timers and a clock of its own.
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
-import { effectScope, ref, watch, type EffectScope, type Ref } from 'vue'
+import { createApp, defineComponent, effectScope, h, nextTick, ref, watch, type EffectScope, type Ref } from 'vue'
 import { now, setClock, useNow, type NowStep } from './now'
 
 const start = Date.UTC(2027, 0, 19, 7, 52, 0)
@@ -129,6 +129,18 @@ test('a clock that stands still a millisecond before the full second neither run
   time = start + 400
   jest.advanceTimersByTime(3000)
   expect(second.at()).toBe('52:00.400')
+})
+
+test('a row that shows a time and goes has its list drawn once, not twice: its rows are on their way then', async () => {
+  const Row = defineComponent(() => { const at = useNow(); return () => h('li', at.value.toISOString()) })
+  const rows = ref(['a', 'b'])
+  let drawn = 0
+  const app = createApp({ render: () => { drawn += 1; return h('ul', rows.value.map((key) => h(Row, { key }))) } })
+  app.mount(document.createElement('div'))
+  rows.value = ['b']
+  await nextTick()
+  expect(drawn).toBe(2)
+  app.unmount()
 })
 
 test('knows two steps', () => {

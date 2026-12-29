@@ -74,13 +74,15 @@ function leave(ticker: Ticker): void {
 export function useNow(step: NowStep = 'minute', running: MaybeRefOrGetter<boolean> = true): Readonly<Ref<Date>> {
   const held = shallowRef(now())
   const ticker = shallowRef<Ticker>()
+  /** The same one, for `stop`: a row that is taken out of a list stops while the list is being drawn, and a list that read `ticker` there would be drawn once more, over the way its rows were just going. */
+  let joined: Ticker | undefined
   const stop = (): void => {
-    if (!ticker.value) return
-    leave(ticker.value)
-    ticker.value = undefined
+    if (!joined) return
+    leave(joined)
+    joined = ticker.value = undefined
   }
   watch(() => toValue(running), (runs) => {
-    if (runs) ticker.value ??= typeof document === 'undefined' ? undefined : join(step)
+    if (runs) ticker.value = joined ??= typeof document === 'undefined' ? undefined : join(step)
     else {
       held.value = now()
       stop()
