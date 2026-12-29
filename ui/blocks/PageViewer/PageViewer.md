@@ -75,7 +75,7 @@ fields keep clear of it:
 |------|------|---------|-------|
 | `pages` | `number \| PageInfo[]` | required | how many, when the slot draws them; or one entry each |
 | `title` | `string` | required | what the document is called, the name of the whole |
-| `doc` | `string \| number` | none | which document or version: with another one the first page comes up, fading in on the same paper |
+| `doc` | `string \| number` | none | which document: with another one the first page comes up, fading in on the same paper. Another version of one paper keeps the `doc` and changes only what the slot or `pages` show: one stays at the place, the size and the words one is comparing |
 | `opensAt` | `string` | none | the id of a mark, or the `data-mark` of an element on a drawn page: a document comes up with it in sight and as much above it as fits, until somebody goes elsewhere. For a low viewer over a form, which would show the letterhead |
 | `marks` | `PageMark[]` | none | places and notes, see below |
 | `link` | `MarkLink` | its own | from `useMarkLink()`, shared with what stands beside the pages |
@@ -163,7 +163,7 @@ They work while the focus is inside, with `main` everywhere on the page.
 ## Motion
 
 The ring goes from mark to mark in `--ui-duration`, so the eye goes with it. A page up to two screens away is scrolled to,
-further is simply there. A page that comes nearer grows out of the place that was asked for. Another version fades in on
+further is simply there. A page that comes nearer grows out of the place that was asked for. Another document fades in on
 the paper that stays. A new pin grows by half.
 
 ## Agent

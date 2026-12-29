@@ -23,7 +23,7 @@ const props = withDefaults(defineProps<{
   pages: number | readonly PageInfo[]
   /** What the document is called: the name of the whole. */
   title: string
-  /** Which document or version it is: with another one, the first page comes up. */
+  /** Which document it is: with another one, the first page comes up. Another version of it is no other one, and leaves one at the place that is compared. */
   doc?: string | number | undefined
   /** The mark one came for: when a document comes up it is in sight, with as much above it as fits. Without it a document begins at its top. */
   opensAt?: string | undefined
@@ -465,7 +465,7 @@ defineExpose({ go, zoomTo: zoom.to, print })
 .ui-pages__sheet { flex: none; color-scheme: light; forced-color-adjust: none; box-shadow: var(--ui-shadow-sm); }
 /* A long document: what is out of sight is not drawn, and can still be found with the browser's own search. */
 .ui-pages__box[data-many] .ui-pages__paper { content-visibility: auto; }
-/* Another version is the same sheet with other content. */
+/* Another document is the same sheet with other content. */
 .ui-pages__paper > :deep(*) { animation: ui-pages-in var(--ui-duration) var(--ui-ease-out); }
 @keyframes ui-pages-in { from { opacity: 0; } }
 

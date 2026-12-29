@@ -154,8 +154,9 @@ test('a note is put down with the keys, and Escape leaves it', async () => {
 })
 
 test('keys go through the pages while the focus is inside; another document starts at the first', async () => {
-  const doc = ref('v3')
-  view = mount(PageViewer as Component, () => ({ title: 'Lease', pages: 3, doc: doc.value }), { page: drawn as never })
+  const doc = ref('lease')
+  const version = ref(3)
+  view = mount(PageViewer as Component, () => ({ title: `Lease, version ${version.value}`, pages: 3, doc: doc.value }), { page: drawn as never })
   await settle()
   const now = (): string | null | undefined => find('.ui-page-bar__pages button').textContent?.trim()
   key(document.body, ']')
@@ -169,7 +170,11 @@ test('keys go through the pages while the focus is inside; another document star
   await settle()
   expect(now()).toBe('3 / 3')
   expect(find<HTMLButtonElement>('[aria-label="Next page"]').disabled || find('[aria-label="Next page"]').getAttribute('aria-disabled') === 'true').toBe(true)
-  doc.value = 'v4'
+  // Another version of it is compared at the same place.
+  version.value = 4
+  await settle()
+  expect([now(), find('.ui-pages').getAttribute('aria-label')]).toEqual(['3 / 3', 'Lease, version 4'])
+  doc.value = 'offer'
   await settle()
   expect(now()).toBe('1 / 3')
 })

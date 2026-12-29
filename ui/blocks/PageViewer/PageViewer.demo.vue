@@ -42,7 +42,7 @@ function retry(): void {
   setTimeout(() => { again.value = false }, 1500)
 }
 
-// Two versions of one paper.
+// Two versions of one paper: the viewer stays at the place one compares, for it is the same `doc`.
 const version = ref<'3' | '4'>('3')
 
 // Notes that people put on a page, and what they wrote beside it.
@@ -140,7 +140,7 @@ async function write(): Promise<void> {
     <section>
       <h2>Compare versions, read as text</h2>
       <SegmentedControl v-model="version" class="switch" label="Version" size="sm" :options="[{ value: '3', label: 'Version 3' }, { value: '4', label: 'Version 4' }]" />
-      <PageViewer class="paper" :title="`Offer 2214, version ${version}`" :doc="version" :pages="3" searchable>
+      <PageViewer class="paper" :title="`Offer 2214, version ${version}`" doc="offer-2214" :pages="3" searchable>
         <template v-if="version === '3'" #lead><Banner variant="info" live="off">Version 3 of 4, not the current one.</Banner></template>
         <template #page="{ number }"><OfferPage :number="number" :earlier="version === '3'" /></template>
         <template #text><OfferText :earlier="version === '3'" /></template>
