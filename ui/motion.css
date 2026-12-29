@@ -91,6 +91,8 @@
    `inert` on the leaving one. Not for a push the person did not cause (D118). */
 .ui-list-move { transition: transform var(--ui-duration-move) var(--ui-ease); }
 .ui-list-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out), transform var(--ui-duration-move) var(--ui-ease-out); }
+/* Its place is still being left by another row (ui/rows.ts): it comes when that one is off it, and both are there together. */
+.ui-list-enter-active[data-follows] { transition: opacity calc(0.6 * var(--ui-duration)) var(--ui-ease-out) calc(0.4 * var(--ui-duration-move)), transform calc(0.6 * var(--ui-duration-move)) var(--ui-ease-out) calc(0.4 * var(--ui-duration-move)); }
 .ui-list-enter-from { opacity: 0; transform: translateY(calc(-1 * var(--ui-travel))); }
 .ui-list-leave-active { position: absolute; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-list-leave-to { opacity: 0; }

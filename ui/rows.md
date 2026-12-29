@@ -66,8 +66,9 @@ useRows(root, { ids: () => groups.value.flatMap(({ id, items }) => [`head:${id}`
 
 ## Motion
 
-The classes `ui-list-*` of `motion.css`, so a look and reduced motion change them there. What is under way
-when the next change comes goes on from where it is seen.
+The classes `ui-list-*` of `motion.css`, so a look and reduced motion change them there. A new row fades in; where
+another one is still leaving its place it waits for that (`data-follows`), and both are there at the same time. What is under
+way when the next change comes goes on from where it is seen.
 
 ## Gotchas
 

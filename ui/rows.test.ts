@@ -103,6 +103,25 @@ test('what comes above the row being read moves the scroll, not the row', async 
   expect(box.scrollTop).toBe(0)
 })
 
+test('a new row begins unseen, before it is given the time for its way, and comes after the one that leaves its place', async () => {
+  layOut()
+  const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!
+  // The page is laid out once between where they start and the time they are given.
+  const start = async (now: string[]): Promise<unknown[]> => {
+    const ids = ref(['a', 'b', 'c'])
+    const { row } = list(ids)
+    let seen: unknown[] = []
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => { seen = [row('new').className, 'follows' in row('new').dataset]; return 0 } })
+    ids.value = now
+    await nextTick()
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height)
+    return seen
+  }
+  expect(await start(['new', 'a', 'b', 'c'])).toEqual(['ui-list-enter-from', true])
+  // Below the last one nobody stood.
+  expect(await start(['a', 'b', 'c', 'new'])).toEqual(['ui-list-enter-from', false])
+})
+
 test('another list begins at its top and nothing in it moves', async () => {
   layOut()
   const ids = ref([...letters])

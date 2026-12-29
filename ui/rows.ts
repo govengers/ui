@@ -223,14 +223,14 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
     // Read all, then write all: one layout, however many rows.
     const now = places(scroller)
     const jumped = travellers(old.ids, had)
-    const slides: { element: HTMLElement; x: number; y: number }[] = []
-    const came: HTMLElement[] = []
+    const slides: { element: HTMLElement; from: DOMRect; x: number; y: number }[] = []
+    const came: { element: HTMLElement; seen: DOMRect }[] = []
     for (const [id, { element, seen }] of now) {
       const from = old.places.get(id)?.seen
       if (from) {
         const [x, y] = [from.left - seen.left, from.top - seen.top]
-        if (Math.abs(x) > 1 || Math.abs(y) > 1) slides.push({ element, x, y })
-      } else if (!there.has(id)) came.push(element)
+        if (Math.abs(x) > 1 || Math.abs(y) > 1) slides.push({ element, from, x, y })
+      } else if (!there.has(id)) came.push({ element, seen })
     }
     const frame = box.getBoundingClientRect()
     const gone = [...old.places].filter(([id, { seen }]) => !here.has(id) && seen.bottom > top && seen.top < bottom)
@@ -240,16 +240,21 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
       element.style.transform = `translate(${x}px, ${y}px)`
       if (jumped.has(element.dataset['row']!)) element.dataset['travels'] = ''
     }
-    for (const element of came) element.classList.add('ui-list-enter-active', 'ui-list-enter-from')
+    // Without the time of the way in: it stands there already, and would only begin to fade out.
+    for (const { element, seen } of came) {
+      element.classList.add('ui-list-enter-from')
+      // Another one is still on its way out of this place: two texts would lie over each other.
+      if (slides.some(({ from }) => from.top < seen.bottom && from.bottom > seen.top && from.left < seen.right && from.right > seen.left)) element.dataset['follows'] = ''
+    }
     void box.offsetHeight
     for (const { element } of slides) {
       element.classList.add('ui-list-move')
       element.style.transform = ''
     }
-    for (const element of came) element.classList.remove('ui-list-enter-from')
+    for (const { element } of came) element.classList.replace('ui-list-enter-from', 'ui-list-enter-active')
     for (const ghost of going) ghost.classList.add('ui-list-leave-to')
     const mine = ++run
-    const moving = [...came, ...slides.map(({ element }) => element)]
+    const moving = [...came, ...slides].map(({ element }) => element)
     void ended(moving).then(() => { if (mine === run) moving.forEach(rest) })
     for (const ghost of going) {
       void ended([ghost]).then(() => {
@@ -292,5 +297,6 @@ const ended = (elements: readonly HTMLElement[]): Promise<unknown> => Promise.al
 function rest(row: HTMLElement): void {
   row.classList.remove('ui-list-move', 'ui-list-enter-active', 'ui-list-enter-from')
   delete row.dataset['travels']
+  delete row.dataset['follows']
   if (row.style.transform) row.style.transform = ''
 }

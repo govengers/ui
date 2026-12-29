@@ -92,13 +92,14 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
     }
     if (slides.length > most) slides.length = 0
     for (const { card, x, y } of slides) card.style.transform = `translate(${x}px, ${y}px)`
-    for (const card of came) card.classList.add('ui-list-enter-active', 'ui-list-enter-from')
+    // Without the time of the way in: it stands there already, and would only begin to fade out.
+    for (const card of came) card.classList.add('ui-list-enter-from')
     void root.value!.offsetHeight
     for (const { card } of slides) {
       card.classList.add('ui-list-move')
       card.style.transform = ''
     }
-    for (const card of came) card.classList.remove('ui-list-enter-from')
+    for (const card of came) card.classList.replace('ui-list-enter-from', 'ui-list-enter-active')
     const mine = ++run
     const moving = [...came, ...slides.map(({ card }) => card), ...now.filter((card) => card.classList.contains('ui-changed'))]
     void Promise.allSettled(moving.flatMap((card) => (card.getAnimations?.() ?? []).map((animation) => animation.finished))).then(() => {
