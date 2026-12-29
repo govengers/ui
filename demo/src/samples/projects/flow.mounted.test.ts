@@ -33,7 +33,7 @@ describe('how long an issue takes', () => {
     expect(headline(app)).toBe('Half of the issues are done within 3 days, 51 of 56 within 5')
     expect(said(app.root.querySelector('main'))).toContain('56 issues finished since 18 Jan')
     expect(bars(app)).toEqual(['5', '17', '12', '12', '5', '2', '1', '0', '2', '0'])
-    expect([title(app), rows(app)]).toEqual(['Open for more than 5 days', ['FW-214', 'HW-88', 'APP-131']])
+    expect([title(app), rows(app)]).toEqual(['Under way for more than 5 days', ['FW-214', 'HW-88', 'APP-131']])
     expect(said(app.root.querySelector('.issues'))).toContain('waits for HW-88')
     expect(said(app.root.querySelector('.issues'))).toContain('with Priya for review')
   })
@@ -42,9 +42,9 @@ describe('how long an issue takes', () => {
     asWideAs(390)
     const app = await open()
     const last = [...app.root.querySelectorAll('.ui-distribution__column')].at(-1)!
-    expect([said(last.querySelector('.ui-visually-hidden')), said(last.querySelector('.ui-distribution__item'))]).toEqual(['10 days: Finished 0, Open now 1', '1'])
+    expect([said(last.querySelector('.ui-visually-hidden')), said(last.querySelector('.ui-distribution__item'))]).toEqual(['10 days: Finished 0, Under way 1', '1'])
     await press(bar(app, 8))
-    expect(said(app.root.querySelector('.issues'))).toContain('No issue took 8 days, and none is open for 8 days now.')
+    expect(said(app.root.querySelector('.issues'))).toContain('No issue took 8 days, and none has been under way for 8 days.')
   })
 
   test('a bar shows its issues, the open ones first, and lets go of them', async () => {
@@ -54,7 +54,7 @@ describe('how long an issue takes', () => {
     expect([rows(app).length, rows(app).slice(0, 3).sort()]).toEqual([20, ['APP-134', 'FW-211', 'FW-212']])
     expect(said(app.root.querySelector('.issues'))).toMatch(/Finished ?17/)
     await press(bar(app, 2))
-    expect([title(app), app.router.currentRoute.value.query['days']]).toEqual(['Open for more than 5 days', undefined])
+    expect([title(app), app.router.currentRoute.value.query['days']]).toEqual(['Under way for more than 5 days', undefined])
   })
 
   test('a team has its own figures; the cycles are those of all', async () => {
@@ -108,6 +108,35 @@ describe('how long an issue takes', () => {
     expect(new Set(steps).size).toBe(4)
   })
 
+  test('one that took very long shares the last bar and says its own days', async () => {
+    const app = await open()
+    app.engine.context.update('issues', 'APP-131', { started: '2026-12-07' })
+    await settle(10)
+    const last = [...app.root.querySelectorAll('.ui-distribution__column')].at(-1)!
+    expect([bars(app).length, said(last.querySelector('.ui-visually-hidden'))]).toEqual([16, '16 days and more: Finished 0, Under way 1'])
+    await press(bar(app, 16))
+    expect([title(app), said(app.root.querySelector('.issues [data-row="APP-131"]'))]).toEqual(['Issues of 16 days and more', expect.stringContaining('48 days') as never])
+  })
+
+  test('on a phone the list of a pressed bar comes into sight, and how many it has is said', async () => {
+    asWideAs(390)
+    const app = await open()
+    const shown: string[] = []
+    const own = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) { shown.push(said(this)) }
+    onUnmountAll(() => { HTMLElement.prototype.scrollIntoView = own })
+    app.root.querySelector<HTMLElement>('.issues h2')!.getBoundingClientRect = () => ({ bottom: 1200 }) as DOMRect
+    await press(bar(app, 2))
+    expect([shown, said(app.root.querySelector('.flow > [aria-live]'))]).toEqual([['Issues of 2 days'], 'Issues of 2 days: 20 issues'])
+  })
+
+  test('what is under way is shown also before the first one is finished', async () => {
+    const app = await open()
+    for (const { id } of app.engine.store.tables.issues.filter(({ status }) => status === 'done')) app.engine.context.remove('issues', id)
+    await settle(10)
+    expect([headline(app), title(app), rows(app)[0]]).toEqual(['Nothing is finished yet', 'Under way', 'FW-214'])
+  })
+
   test('says so when there are too few to say something', async () => {
     const app = await open()
     for (const { id } of app.engine.store.tables.issues.filter(({ status }) => status === 'done').slice(4)) app.engine.context.remove('issues', id)
@@ -116,7 +145,7 @@ describe('how long an issue takes', () => {
     expect(said(app.root.querySelector('.ui-distribution'))).toContain('Too few finished issues for a statement (4 of 10).')
     expect(app.root.querySelector('.ui-distribution__mark')).toBeNull()
     // What takes long is not known yet; what is open is, the oldest first.
-    expect([title(app), rows(app)[0], said(app.root.querySelector('.issues')).includes('were done by then')]).toEqual(['Open now', 'FW-214', false])
+    expect([title(app), rows(app)[0], said(app.root.querySelector('.issues')).includes('were done by then')]).toEqual(['Under way', 'FW-214', false])
   })
 })
 

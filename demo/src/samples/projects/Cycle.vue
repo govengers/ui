@@ -68,6 +68,8 @@ const after = computed(() => report.value && without(report.value, daysOf(ticked
 const body = useTemplateRef<HTMLElement>('body')
 /** Course and list side by side: then the page stands, and the list scrolls beside the chart it changes. */
 const wide = useRoom(body, 54)
+/** On a phone the numbers would push the last team out of sight. */
+const numbered = useRoom(body, 40)
 provideOpening(() => !wide.value)
 /** What the chart is asked about stands at the chart. With one column the rest comes after what can wait. */
 const below = computed(() => (page.value === undefined || head.value === 'ahead' ? undefined : wide.value || day.value !== null ? 'chart' : 'list'))
@@ -101,7 +103,7 @@ const subtitle = computed(() => {
 })
 const tabs = computed(() => ['all', ...teams].map((value) => ({
   value, label: value === 'all' ? t('projects.cycle.allTeams') : t(`projects.teams.${value}`),
-  count: report.value?.teams.find((share) => (share.team ?? 'all') === value)?.issues,
+  count: numbered.value ? report.value?.teams.find((share) => (share.team ?? 'all') === value)?.issues : undefined,
 })))
 /** The cycles on both sides: Buttons where there is room, else in the menu of the page. */
 const beside = computed(() => ([[page.value?.beside.before, 'chevron-left'], [page.value?.beside.after, 'chevron-right']] as const).flatMap(([number, icon]) => (number == null ? [] : [{ icon, label: t('projects.cycle.other', { number }), to: to('cycle', { params: { number } })! }])))

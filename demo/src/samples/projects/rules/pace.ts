@@ -8,8 +8,8 @@ export interface FlowReport {
   finished: number
   /** The first day of the oldest cycle they are from; null without any. */
   since: Day | null
-  /** By working days from start to end, 1 up to the longest without a gap; the last finished first. */
-  spread: { days: number; finished: Issue[]; running: Issue[] }[]
+  /** By working days from start to end, 1 up to the longest without a gap; the last finished first. `more`: that many days and all above. */
+  spread: { days: number; more: boolean; finished: Issue[]; running: Issue[] }[]
   /** Half of the issues, and 85 of 100, are done within so many days; null while there are too few to say so. */
   half: number | null
   most: number | null
@@ -23,6 +23,8 @@ export interface FlowReport {
   average: number | null
 }
 
+/** So many days have a bar each. What took longer shares one behind them: a single issue of 45 days would press all others thin. */
+const single = 15
 /** Fewer say nothing. */
 export const enough = 10
 
@@ -40,11 +42,12 @@ export function reportFlow(issues: readonly Issue[], cycles: readonly Pick<Cycle
   const most = within(ages, 0.85)
   const longest = Math.max(0, ...done.map((issue) => issue.age!), ...running.map((issue) => issue.age!))
   const closed = cycles.filter((cycle) => cycle.state === 'done').slice(-3)
-  const of = (list: readonly Issue[], days: number): Issue[] => list.filter((issue) => issue.age === days).sort((left, right) => (right.finished ?? '').localeCompare(left.finished ?? ''))
+  const last = Math.max(single, most ?? 0) + 1
+  const of = (list: readonly Issue[], days: number): Issue[] => list.filter(({ age }) => age === days || (days === last && age! > last)).sort((left, right) => (right.finished ?? '').localeCompare(left.finished ?? ''))
   return {
     finished: done.length,
     since: cycles.find(({ number }) => done.some((issue) => issue.cycle === number))?.start ?? null,
-    spread: Array.from({ length: longest }, (_, index) => ({ days: index + 1, finished: of(done, index + 1), running: of(running, index + 1) })),
+    spread: Array.from({ length: Math.min(longest, last) }, (_, index) => ({ days: index + 1, more: index + 1 === last && longest > last, finished: of(done, index + 1), running: of(running, index + 1) })),
     half: within(ages, 0.5),
     most,
     within: ages.filter((age) => age <= (most ?? 0)).length,

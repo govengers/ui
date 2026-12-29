@@ -51,14 +51,14 @@ const all = useLive(live.flow, () => ({}))
 const counts = useLive(live.issueCounts)
 const finished = computed(() => all.data.value?.spread.flatMap((each) => each.finished))
 
-const bins = computed(() => (flow.value?.spread ?? []).map(({ days, finished }) => ({ key: String(days), to: days, label: words.days(days), short: String(days), count: finished.length })))
+const bins = computed(() => (flow.value?.spread ?? []).map(({ days, more, finished }) => ({ key: String(days), to: more ? null : days, label: more ? t('projects.flow.more', { days: words.days(days) }) : words.days(days), short: more ? `${days}+` : String(days), count: finished.length })))
 /** "51 of 56". */
 const share = computed(() => ({ done: formatNumber(flow.value?.within ?? 0, locale.value), of: formatNumber(flow.value?.finished ?? 0, locale.value) }))
 const marks = computed(() => {
   const { half, most } = flow.value ?? {}
   return half == null || most == null ? [] : [{ value: half, label: t('projects.flow.half', { days: words.ofDays(half) }) }, { value: most, label: t('projects.flow.most', { ...share.value, days: words.ofDays(most) }) }]
 })
-const running = computed(() => (flow.value?.spread ?? []).flatMap(({ days, running }) => running.map(({ id }) => ({ key: id, label: id, value: days, to: toIssue(id) }))))
+const running = computed(() => (flow.value?.spread ?? []).flatMap(({ days, running }) => running.map(({ id, age }) => ({ key: id, label: id, value: age ?? days, to: toIssue(id) }))))
 shows({ ids: () => (two.value ? running.value.map(({ key }) => key) : []), beside: true })
 /** The chosen bar, as long as this team has it. */
 const chosen = computed({
@@ -66,22 +66,25 @@ const chosen = computed({
   set: (key: string | null) => write({ days: key ?? undefined }),
 })
 
-const nothing = computed(() => flow.value !== undefined && flow.value.finished === 0)
+/** Neither finished nor begun, in no team: there is nothing to say yet. What is under way is said also before the first one is finished. */
+const nothing = computed(() => all.data.value !== undefined && all.data.value.spread.length === 0)
 const issues = (n: number): string => t('projects.issues', { n }, n)
 const title = computed(() => {
   if (flow.value === undefined) return t('projects.nav.flow')
   const { finished, half, most } = flow.value
+  if (finished === 0) return t('projects.flow.none')
   if (half === null || most === null) return t('projects.flow.few', { issues: issues(finished) }, finished)
   return t('projects.flow.title', { ...share.value, half: words.ofDays(half), most: formatNumber(most, locale.value) })
 })
 const subtitle = computed(() => (flow.value?.since ? t('projects.flow.since', { issues: issues(flow.value.finished), day: words.day(flow.value.since) }) : undefined))
 const note = computed(() => (flow.value && flow.value.half === null ? t('projects.flow.tooFew', { n: flow.value.finished, enough }) : undefined))
-const tabs = computed(() => (['all', ...teams] as const).map((value) => ({ value, label: value === 'all' ? t('projects.flow.allTeams') : t(`projects.teams.${value}`), count: value === 'all' ? finished.value?.length : finished.value?.filter((issue) => issue.team === value).length })))
+/** On a phone the numbers would push the last team out of sight. */
+const tabs = computed(() => (['all', ...teams] as const).map((value) => ({ value, label: value === 'all' ? t('projects.flow.allTeams') : t(`projects.teams.${value}`), count: !wide.value ? undefined : value === 'all' ? finished.value?.length : finished.value?.filter((issue) => issue.team === value).length })))
 </script>
 
 <template>
   <Page width="full" data-page="flow">
-    <EmptyState v-if="nothing && all.data.value?.finished === 0" page kind="first-use" :title="t('projects.flow.none')" :description="t('projects.flow.noneText', { n: enough })">
+    <EmptyState v-if="nothing" page kind="first-use" :title="t('projects.flow.none')" :description="t('projects.flow.noneText', { n: enough })">
       <template v-if="counts.data.value?.cycles.current" #action><Button variant="primary" :to="to('cycle')!">{{ t('projects.cycle.running', { number: counts.data.value.cycles.current }) }}</Button></template>
     </EmptyState>
     <template v-else>

@@ -2,7 +2,7 @@
 // Below the bars: what is open for longer than 85 of 100 took, the oldest first, and what holds it up; all that
 // is open while too few are finished to say what takes long.
 // With a bar chosen it is the issues of that bar, with how much was planned for them.
-import { computed, useTemplateRef } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Card from '../../../../../ui/Card/Card.vue'
@@ -26,7 +26,8 @@ const { open, to, shows } = useOpening()
 function rowOf(issue: Issue): ListItem {
   const { id, title, assignee, status, age, finished, estimate, waitsFor, reviewer } = issue
   const row = { id, title, text: [id, firstNameOf(assignee)].filter(Boolean).join(', '), to: to(id) }
-  if (!isOpen(issue)) return { ...row, end: words.day(finished!), note: estimate === null ? undefined : t('projects.flow.planned', { days: words.days(estimate) }) }
+  // In a bar of many lengths each says its own.
+  if (!isOpen(issue)) return { ...row, end: words.day(finished!), note: [bar.value?.more && words.days(age ?? 0), estimate !== null && t('projects.flow.planned', { days: words.days(estimate) })].filter(Boolean).join(', ') || undefined }
   return {
     ...row, end: words.days(age ?? 0), tone: waitsFor.length > 0 ? 'warning' : undefined,
     note: waitsFor.length > 0 ? t('projects.cycle.waits', { others: waitsFor.join(', ') }) : status === 'review' && reviewer ? t('projects.flow.review', { name: firstNameOf(reviewer) }) : t('projects.flow.doing'),
@@ -40,12 +41,23 @@ const groups = computed((): ItemGroup[] => (bar.value === undefined ? [{ id: 'la
 const list = useTemplateRef<{ focus: (id: string) => void }>('list')
 shows({ ids: () => groups.value.flatMap(({ items }) => items.map(({ id }) => id)), focus: (id) => list.value?.focus(id) })
 const most = computed(() => props.flow?.most ?? null)
-const title = computed(() => (props.flow === undefined ? t('projects.flow.back') : days.value !== null ? t('projects.flow.took', { days: words.ofDays(Number(days.value)) }) : most.value === null ? t('projects.flow.open') : t('projects.flow.late', { days: words.ofDays(most.value) })))
+const length = (days: number): string => (bar.value?.more ? t('projects.flow.more', { days: words.ofDays(days) }) : words.ofDays(days))
+const title = computed(() => (props.flow === undefined ? t('projects.flow.back') : days.value !== null ? t('projects.flow.took', { days: length(Number(days.value)) }) : most.value === null ? t('projects.flow.open') : t('projects.flow.late', { days: words.ofDays(most.value) })))
 const about = computed(() => (props.flow === undefined || days.value !== null || most.value === null ? undefined : t('projects.flow.lateText', { done: formatNumber(props.flow.within, locale.value), of: formatNumber(props.flow.finished, locale.value) })))
+const shown = computed(() => (bar.value === undefined ? '' : `${title.value}: ${t('projects.issues', { n: bar.value.running.length + bar.value.finished.length }, bar.value.running.length + bar.value.finished.length)}`))
+/** On a phone the list a bar is pressed for lies below the screen: its heading comes to the middle, with the first of them under it. */
+const card = useTemplateRef<{ $el: HTMLElement }>('card')
+watch(days, async (now) => {
+  await nextTick()
+  const heading = card.value?.$el.querySelector('h2')
+  if (now === null || !heading || heading.getBoundingClientRect().bottom < window.innerHeight * 0.8) return
+  heading.scrollIntoView({ block: 'center', behavior: Number(getComputedStyle(heading).getPropertyValue('--ui-motion')) > 0 ? 'smooth' : 'instant' })
+})
 </script>
 
 <template>
-  <Card v-if="flow === undefined || most !== null || days !== null || flow.late.length > 0" class="issues" flush :title="title" :description="about">
+  <p class="ui-visually-hidden" aria-live="polite">{{ shown }}</p>
+  <Card v-if="flow === undefined || most !== null || days !== null || flow.late.length > 0" ref="card" class="issues" flush :title="title" :description="about">
     <template v-if="days !== null" #actions><Button size="sm" variant="ghost" @click="days = null">{{ t(most === null ? 'projects.flow.open' : 'projects.flow.back') }}</Button></template>
     <ItemList ref="list" :label="title" :groups="groups" :of="`${team} ${days}`" :loading="flow === undefined" :loading-rows="3" :model-value="open" :follow="false">
       <template #empty>{{ days === null ? t('projects.flow.lateNone') : t('projects.flow.tookNone', { days: words.days(Number(days)) }) }}</template>
