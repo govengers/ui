@@ -5,12 +5,16 @@
 .ui-cell-grid[data-noted] { --_h: 3.25rem; }
 .ui-cell-grid__cell:has(> .ui-cell-grid__note) { flex-direction: column; gap: var(--ui-space-1); }
 .ui-cell-grid__cell:has(> .ui-cell-grid__note) > .ui-cell-grid__mark { position: absolute; inset-block-start: 0.1875rem; inset-inline-end: 0.1875rem; }
+/* The amount beside a sign stands in the middle, or as far from there as the sign needs. */
+.ui-cell-grid__cell:has(> .ui-cell-grid__note ~ .ui-cell-grid__mark) > span:first-child { display: flex; align-self: stretch; }
+.ui-cell-grid__cell:has(> .ui-cell-grid__note ~ .ui-cell-grid__mark) > span:first-child::before { content: ""; flex: 1 0 0; min-width: 0.1875rem; }
+.ui-cell-grid__cell:has(> .ui-cell-grid__note ~ .ui-cell-grid__mark) > span:first-child::after { content: ""; flex: 1 0 0; min-width: calc(var(--ui-icon-sm) + 0.4375rem); }
 .ui-cell-grid__note { max-width: 100%; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); white-space: nowrap; }
 [data-tone]:not([data-tone="neutral"]) > .ui-cell-grid__note { color: inherit; }
-/* Six cells beside each other on the narrowest phone: "TU-6060" goes on after its dash. */
-@container (max-width: 20rem) {
+/* Six cells beside each other on a phone: "CS-100B" goes on after its dash where it would reach the frame. */
+@container (max-width: 24rem) {
   [data-noted] .ui-cell-grid__group { --_h: 4rem; }
-  .ui-cell-grid__note { inline-size: min-content; white-space: normal; text-align: center; line-height: 1.1; }
+  .ui-cell-grid__note { max-width: calc(100% - 0.375rem); white-space: normal; text-align: center; line-height: 1.1; }
 }
 @media (pointer: coarse) {
   .ui-cell-grid[data-opens]:is([data-size="sm"], [data-size="md"]) { --_w: var(--ui-touch-min); }
