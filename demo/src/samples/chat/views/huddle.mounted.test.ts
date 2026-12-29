@@ -80,6 +80,32 @@ describe('a huddle', () => {
     expect(state.workspace).toBe('norrholt')
   })
 
+  test('in a channel asks before it shows a private file: all its members find it there afterwards', async () => {
+    const { root } = await openSample('chat', '/c/harbour-museum')
+    await press(root, 'main [data-action=startHuddle]')
+    await press(root, '[data-huddle] [data-action=shareInHuddle]')
+    const quote = [...document.querySelectorAll<HTMLElement>('dialog[open] .ui-item')].find((row) => said(row).includes('kelder_reading-room_quote'))!
+    quote.querySelector<HTMLElement>('button, a')?.click() ?? quote.click()
+    await settle(20)
+    expect(said([...document.querySelectorAll('dialog[open]')].at(-1))).toContain('So far only #quotes has it. It stays with the huddle in #harbour-museum: 11 people will see it, Wiebke Ohm as a guest.')
+    expect(state.huddles['harbour-museum']!.file).toBeUndefined()
+  })
+
+  test('is not ended by the key that begins one in another conversation: that asks first, as its Button does', async () => {
+    const { root, context: { clock }, router } = await call('seun')
+    clock.set(clock.now() + 3000)
+    await router.push('/c/drawings')
+    await settle(12)
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'H', code: 'KeyH', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }))
+    await settle(12)
+    expect(said([...document.querySelectorAll('dialog[open]')].at(-1))).toContain('Leave the huddle with Seun Adeyi?')
+    expect(Object.keys(state.huddles)).toEqual(['seun'])
+    await press([...document.querySelectorAll('dialog[open]')].at(-1)!, '[data-action=startHuddle]')
+    await settle(20)
+    expect(Object.keys(state.huddles)).toEqual(['drawings'])
+    expect(pane(root)).toBeDefined()
+  })
+
   test('that nobody takes offers a message instead', async () => {
     const { root, context: { clock } } = await call('wiebke')
     clock.set(clock.now() + 6000)

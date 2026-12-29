@@ -15,7 +15,7 @@ import Textarea from '../../../../../ui/Textarea/Textarea.vue'
 import { useAct } from '../act'
 import { inviteToHuddle, saveHuddleNotes, shareInHuddle } from '../commands/huddle'
 import { strangersTo } from '../derive/files'
-import { personOf } from '../derive/places'
+import { isChannel, personOf } from '../derive/places'
 import { peopleOf } from '../derive/search'
 import { state } from '../state'
 import { useTalking } from '../talking'
@@ -25,12 +25,14 @@ import FilePicture from './FilePicture.vue'
 import FilesLarge from './FilesLarge.vue'
 import HuddleBar from './HuddleBar.vue'
 import PickFile from './PickFile.vue'
+import { useReaders } from './recipients'
 
 const emit = defineEmits<{ /** Into the field of the conversation. */ write: [] }>()
 const { t, locale } = useI18n()
 const words = useWords()
 const { ask, quietly } = useAct()
 const confirm = useConfirm()
+const readers = useReaders()
 const talking = useTalking()
 const { talk, speaker } = talking
 
@@ -56,13 +58,17 @@ const file = computed(() => (talk.value?.file === undefined ? undefined : state.
 const shows = computed(() => file.value && t(talk.value?.fileBy === state.me ? 'chat.huddle.youShow' : 'chat.huddle.shown', { name: words.short(talk.value?.fileBy ?? state.me), file: file.value.name }))
 const picking = ref(false)
 const large = ref<Id>()
-/** A file of a private channel is not shown to somebody outside it without a word, as it is not sent there either. */
+/** A file of a private channel is not shown to somebody outside it without a word, as it is not sent there either. In a channel all its members find it with the huddle, also those who are not in it. */
 async function share(id: Id): Promise<void> {
   const show = (): unknown => ask(() => shareInHuddle({ file: id }))
-  const lets = strangersTo(state, id, [...talk.value?.people ?? [], ...talk.value?.invited ?? []])
-  if (lets === undefined) return quietly(() => shareInHuddle({ file: id }))
+  const { id: room = '', people = [], invited = [] } = talk.value ?? {}
+  const at = state.conversations[room]
+  const lets = strangersTo(state, id, [...people, ...invited, ...(isChannel(at) ? at.members : [])])
+  if (lets === undefined) return quietly(show)
   const file = state.files[id]!.name
-  await confirm({ title: t('chat.huddle.letOut', { file }), text: t('chat.huddle.letOutText', { place: words.where(lets.channel.id), names: list(lets.people) }, lets.people.length), action: t('chat.huddle.letOutAction'), call: 'shareInHuddle', run: show })
+  const place = words.where(lets.channel.id)
+  const text = isChannel(at) ? t('chat.huddle.letOutRoom', { place, room: words.where(room), readers: readers(room) ?? '' }) : t('chat.huddle.letOutText', { place, names: list(lets.people) }, lets.people.length)
+  await confirm({ title: t('chat.huddle.letOut', { file }), text, action: t('chat.huddle.letOutAction'), call: 'shareInHuddle', run: show })
 }
 async function invite(person: Id): Promise<void> {
   const lets = file.value && strangersTo(state, file.value.id, [person])

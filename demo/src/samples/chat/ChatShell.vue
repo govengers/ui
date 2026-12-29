@@ -87,9 +87,15 @@ const footWidth = useWidth(() => foot.value, foot)
 watch([footWidth, rings], () => { inColumn.value = footWidth.value >= 12 }, { flush: 'post' })
 const over = computed(() => rings.value && !inColumn.value && !talking.opened.value)
 
+/** The same as the Button of the conversation on the screen, which asks before it leaves a talk elsewhere; where that talk runs, or none can begin, it ends it. */
+function startOrLeave(): void {
+  const running = talking.talk.value?.state === 'unanswered' ? undefined : talking.talk.value
+  if (here.value !== undefined && here.value !== running?.id) void talking.start(here.value)
+  else if (running !== undefined) void talking.leave()
+}
 useShortcuts(() => t('chat.keys.everywhere'), () => [
   { keys: '/', label: t('chat.keys.filters'), run: () => void router.push({ name: 'search' }) },
-  { keys: 'ctrl+shift+h', label: t('chat.huddle.keyStart'), run: () => void (talking.talk.value === undefined || talking.talk.value.state === 'unanswered' ? here.value && talking.start(here.value) : talking.leave()), when: talking.talk.value !== undefined || here.value !== undefined, inFields: true },
+  { keys: 'ctrl+shift+h', label: t('chat.huddle.keyStart'), run: startOrLeave, when: talking.talk.value !== undefined || here.value !== undefined, inFields: true },
   { keys: 'ctrl+shift+space', label: t('chat.huddle.keyMute'), run: () => { talking.muted.value = !talking.muted.value }, when: talking.runs.value, inFields: true },
 ])
 </script>

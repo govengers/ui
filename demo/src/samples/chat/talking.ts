@@ -32,7 +32,7 @@ export function useTalking() {
   const route = useRoute()
   const words = useWords()
   const confirm = useConfirm()
-  const { quietly } = useAct()
+  const { ask, quietly } = useAct()
 
   const talk = computed(huddle)
   const runs = computed(() => talk.value?.state === 'running' && talk.value.lostAt === undefined)
@@ -58,11 +58,13 @@ export function useTalking() {
     const running = talk.value
     if (running !== undefined && running.state !== 'unanswered') {
       if (running.id === id) return show(id)
-      const leaves = await confirm({ title: t('chat.huddle.change', { name: nameOf(running) }), text: t('chat.huddle.changeText'), action: t('chat.huddle.changeAction', { name: words.where(id) }), call: 'startHuddle', run: () => void leaveHuddle() })
+      const leaves = await confirm({ title: t('chat.huddle.change', { name: nameOf(running) }), text: t('chat.huddle.changeText'), action: t('chat.huddle.changeAction', { name: words.where(id) }), call: 'startHuddle', run: () => ask(() => startHuddle({ conversation: id, instead: true })) })
       if (!leaves) return
+      goes(undefined)
+    } else {
+      goes(undefined)
+      await quietly(() => startHuddle({ conversation: id }))
     }
-    goes(undefined)
-    await quietly(() => startHuddle({ conversation: id }))
     if (huddle()?.id === id) await router.push(placeOf(id))
   }
   const leave = (): Promise<void> => { const last = talk.value; return quietly(() => { leaveHuddle(); goes(last) }) }
