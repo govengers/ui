@@ -17,6 +17,8 @@ export interface Inspection {
   ellipsis: string[]
   /** Text under 12 px. */
   small: string[]
+  /** Buttons without room: their words stand on three lines or more. */
+  squeezed: string[]
   /** Frames on the page; their content is not looked into. */
   frames: number
 }
@@ -152,6 +154,8 @@ export function inspect(): Inspection {
     if (clamped || (style.textOverflow === 'ellipsis' && element.scrollWidth > element.clientWidth + 1 && visible(element))) push(ellipsis, short(element.textContent!), 8)
   }
   for (const { element, name, text } of content) if (text && Number.parseFloat(styleOf(element).fontSize) < 11.9) push(small, name, 5)
+  const squeezed: string[] = []
+  for (const { element, name, text, box, line } of content) if (text && element.closest('.ui-button__label') && box.height > 2.6 * line) push(squeezed, name, 5)
 
   const main = document.querySelector('main') ?? document.body
   const inside = content.filter(({ element }) => main.contains(element) && !element.closest('article.demo > :is(header, h1)'))
@@ -160,5 +164,5 @@ export function inspect(): Inspection {
     ? `nothing to see in ${describe(main)}`
     // The 404 pages of the site and of the samples go on with what may have been meant.
     : /^(there is no page at this address|unter dieser adresse gibt es keine seite)/i.test(said) || said.length < 240 && /\bnot found\b|\bno demo named\b|\bdoes not exist\b|\b404\b|\bnicht gefunden\b|\bgibt es nicht\b/i.test(said) ? `the page says "${short(said)}"` : undefined
-  return { ...(missing ? { missing } : {}), overflow, wide, cut: [...cuts.values()].sort((a, b) => b.px - a.px), ellipsis, small, frames: document.querySelectorAll('iframe').length }
+  return { ...(missing ? { missing } : {}), overflow, wide, cut: [...cuts.values()].sort((a, b) => b.px - a.px), ellipsis, small, squeezed, frames: document.querySelectorAll('iframe').length }
 }

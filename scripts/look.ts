@@ -113,10 +113,10 @@ export function address(base: string, { path, look, theme }: Shot, density: stri
   return url.href
 }
 
-const checked = 'script errors, sideways scroll, content cut by a parent or outside the screen, text cut with an ellipsis, text under 12 px, fonts'
+const checked = 'script errors, sideways scroll, content cut by a parent or outside the screen, text cut with an ellipsis, text under 12 px, words of a Button on three lines, fonts'
 
 /** One line for a page: what was found, or that nothing was, among the things that were checked. */
-export function report({ file, failed, errors = [], overflow = 0, wide = [], cut = [], ellipsis = [], small = [], fonts, frames = 0, notes }: Seen): string {
+export function report({ file, failed, errors = [], overflow = 0, wide = [], cut = [], ellipsis = [], small = [], squeezed = [], fonts, frames = 0, notes }: Seen): string {
   if (failed) return `${file}  FAILED ${failed}`
   const found = [
     errors.length > 0 && `${errors.length} errors: ${[...new Set(errors)].slice(0, 2).join(' | ')}`,
@@ -125,6 +125,7 @@ export function report({ file, failed, errors = [], overflow = 0, wide = [], cut
     cut.length > 4 && `${cut.length - 4} more places that cut`,
     ellipsis.length > 0 && `text cut: ${ellipsis.join(' | ')}`,
     small.length > 0 && `under 12 px: ${small.join(', ')}`,
+    squeezed.length > 0 && `a Button's words on three lines or more: ${squeezed.join(', ')}`,
     ...fonts,
   ].filter(text => typeof text === 'string')
   return [file, found.length > 0 ? found.join('; ') : 'nothing found', ...(frames > 0 ? [`${frames} frame${frames > 1 ? 's' : ''} not looked into`] : []), ...notes].join('  ')

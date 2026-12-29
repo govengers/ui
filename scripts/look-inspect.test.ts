@@ -12,7 +12,7 @@ function look(body: string, { width = 390, page = 390 } = {}): Inspection {
     Element.prototype.getBoundingClientRect = function () { return box(this) }
     Element.prototype.checkVisibility = function () { return !this.closest('[hidden]') }
     Range.prototype.getBoundingClientRect = function () { const parent = this.startContainer.parentElement; return parent.dataset.text ? rect(parent.dataset.text) : box(parent) }
-    Range.prototype.getClientRects = function () { return [this.getBoundingClientRect()] }
+    Range.prototype.getClientRects = function () { const all = this.getBoundingClientRect(); return [{ ...all, height: Number(this.startContainer.parentElement.dataset.line ?? all.height) }] }
     const size = (name, root, own) => Object.defineProperty(Element.prototype, name, { get() { return this === document.documentElement ? root : own(this) } })
     size('clientWidth', ${width}, element => box(element).width); size('clientHeight', 844, element => box(element).height)
     size('scrollWidth', ${page}, element => Number(element.dataset.scroll ?? box(element).width)); size('scrollHeight', 2000, element => box(element).height)
@@ -25,7 +25,7 @@ function look(body: string, { width = 390, page = 390 } = {}): Inspection {
 const page = (inner: string, style = ''): string => `<main class="main" data-box="0,0,390,800" style="${style}">${inner}</main>`
 
 test('a page with everything in its place', () => {
-  expect(look(page('<h1 data-box="16,16,200,24">Customers</h1>'))).toEqual({ overflow: 0, wide: [], cut: [], ellipsis: [], small: [], frames: 0 })
+  expect(look(page('<h1 data-box="16,16,200,24">Customers</h1>'))).toEqual({ overflow: 0, wide: [], cut: [], ellipsis: [], small: [], squeezed: [], frames: 0 })
 })
 
 test('what a clipping parent cuts is named, with how much, once per side', () => {
@@ -84,6 +84,11 @@ test('text cut with an ellipsis, unless a title says it whole; text too small to
   // A name that gave all of its room away is not there at all.
   expect(look(name('').replace('100,20', '0,20')).ellipsis).toEqual(['Aleksandra Kowalczyk-Nowak'])
   expect(look(page('<small style="font-size: 10px">net</small><p style="font-size: 14px">Net</p>')).small).toEqual(['"net"'])
+})
+
+test('a Button whose words were squeezed into three lines; two are what a long one gets', () => {
+  const button = (height: number): string => page(`<button data-box="200,16,90,60"><span class="ui-button__label" data-line="17" data-text="220,18,50,${height}">Take in a bike</span></button>`)
+  expect([look(button(53)).squeezed, look(button(35)).squeezed]).toEqual([['"Take in a bike"'], []])
 })
 
 test('an empty page and one that says "not found" are not the page that was asked for', () => {

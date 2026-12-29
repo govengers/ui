@@ -77,7 +77,7 @@ back. It keeps 12rem for the title: what would take them is in the menu there, t
 | `title`, `subtitle` | rich versions of the props |
 | `nav` | at the end of the line with the way up: [RecordNav](../blocks/RecordNav/RecordNav.md), to the next record |
 | `status` | a `Badge` beside the title |
-| `actions` | controls that are no actions: a period, a switch of views. They wrap and do not fold |
+| `actions` | controls that are no actions: a period, a switch of views. They do not fold: without room for both in one line they stand over the primary action, which keeps its words in one. On a phone that is one control, a PeriodPicker or a SegmentedControl of two or three words |
 | `tabs` | a `Tabs` for the counted views of a list page (D32) |
 
 ## Keys

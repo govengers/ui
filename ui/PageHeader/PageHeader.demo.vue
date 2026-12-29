@@ -52,6 +52,8 @@ const amend: PageAction[] = [
   { label: 'Give notice', icon: 'calendar', action: 'endContract', run: () => { contract.value = 'Notice given, ends on' } },
 ]
 
+const whose = ref('all')
+const received = ref<Record<string, string>>({})
 const news = ref<Record<string, string>>({})
 const customer = (width: string): PageAction[] => [
   { label: 'New order', icon: 'plus', primary: true, action: 'createOrder', run: () => { news.value[width] = 'Order 2612-0149 is begun' } },
@@ -152,6 +154,14 @@ const trail: Crumb[] = [{ label: 'Customers', to: here }, { label: 'Lindqvist Bo
           <template #actions><SegmentedControl v-model="year" :options="years" label="Year" /></template>
         </PageHeader>
       </Page>
+    </div>
+  </section>
+  <section>
+    <h2>A switch beside the action, and over it where both have no room in one line</h2>
+    <div class="sizes">
+      <div v-for="width in ['20.5rem', '100%']" :key="width" class="paper" :style="{ width, maxWidth: '100%' }">
+        <Page><PageHeader title="Repairs" :subtitle="received[width] ?? '14 in the workshop'" :actions="[{ label: 'Take in a bike', icon: 'plus', primary: true, action: 'createRepair', run: () => { received[width] = '15 in the workshop' } }]"><template #actions><SegmentedControl v-model="whose" :options="[{ value: 'all', label: 'Everybody' }, { value: 'mine', label: 'Mine' }]" label="Whose repairs" /></template></PageHeader></Page>
+      </div>
     </div>
   </section>
 </template>

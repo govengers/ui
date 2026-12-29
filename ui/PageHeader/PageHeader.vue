@@ -253,9 +253,9 @@ onBeforeUnmount(() => parts?.disconnect())
 @media (pointer: coarse) { .ui-page-header__subtitle :deep(a) { padding-block: calc((var(--ui-touch-min) - 1em) / 2); } }
 .ui-page-header__actions { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
 .ui-page-header__actions[data-below] { flex-basis: 100%; }
-.ui-page-header__actions[data-below] > .ui-page-actions { flex: 1; min-width: 0; flex-wrap: wrap; }
-.ui-page-header__actions[data-below] :deep(.ui-page-actions__primary) { flex: 1; }
-.ui-page-header__actions[data-below] :deep(.ui-page-actions__primary) { min-width: 0; }
+/* Beside a control of the page's own only with room for its words in one line, else under it. */
+.ui-page-header__actions[data-below] > .ui-page-actions { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
+.ui-page-header__actions[data-below] :deep(.ui-page-actions__primary) { flex: 1; min-width: 0; }
 /* Wider than the page it gets a second line: cut, one could not read what one presses. */
 .ui-page-header__actions[data-below] :deep(.ui-page-actions__primary > .ui-button) { width: 100%; flex-shrink: 1; padding-block: var(--ui-space-1); white-space: normal; }
 .ui-page-header__own { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); }
