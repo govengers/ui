@@ -148,8 +148,8 @@ const says = computed(() => (job.value ? { ...sentence.value, rest: undefined } 
 .next__text { color: var(--ui-muted); font-size: var(--ui-text-md); }
 /* How many is what one picks by: in one column, units under units, before the name of the article. Three lines have their
    room, so that the Button stays from one parcel to the next. */
-.next__lines, .next__unread[data-lines] { min-height: calc(3 * 1.2 * var(--ui-text-xl) + 2 * var(--ui-space-1)); }
-.next__lines { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: var(--ui-space-1) var(--ui-space-3); margin-block: var(--ui-space-4) 0; padding: 0; list-style: none; font-size: var(--ui-text-lg); line-height: 1.4; }
+.next__lines, .next__unread[data-lines] { --_row: calc(1.3 * var(--ui-text-xl)); min-height: calc(3 * var(--_row) + 2 * var(--ui-space-1)); }
+.next__lines { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-auto-rows: minmax(var(--_row), auto); align-content: start; gap: var(--ui-space-1) var(--ui-space-3); margin-block: var(--ui-space-4) 0; padding: 0; list-style: none; font-size: var(--ui-text-lg); line-height: 1.4; }
 .next__lines > li { display: grid; grid-column: span 2; grid-template-columns: subgrid; align-items: baseline; min-width: 0; & > b { text-align: end; font-variant-numeric: tabular-nums; font-family: var(--ui-font-figures); font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.2; } }
 /* What stands on the box, where two are of one name. */
 .next__lines small { color: var(--ui-muted); font-family: var(--ui-font-figures); font-size: var(--ui-text-sm); white-space: nowrap; }
