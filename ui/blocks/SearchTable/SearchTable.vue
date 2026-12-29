@@ -127,6 +127,12 @@ watch(search, (text) => {
   if (text !== typed.value) typed.value = text
 })
 onScopeDispose(() => clearTimeout(debounce))
+/** Whoever leaves the box has said all of it: a tab he goes to takes the search along. */
+function settleSearch({ target }: FocusEvent): void {
+  if (!(target instanceof HTMLInputElement) || target.type !== 'search' || typed.value === search.value) return
+  clearTimeout(debounce)
+  search.value = typed.value
+}
 function clearSearch() {
   clearTimeout(debounce)
   typed.value = ''
@@ -412,7 +418,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
 </script>
 
 <template>
-  <div ref="root" class="ui-search-table" @keydown.down="goToRows" @click.capture="onName">
+  <div ref="root" class="ui-search-table" @focusout="settleSearch" @keydown.down="goToRows" @click.capture="onName">
     <span ref="head" class="ui-search-table__head" />
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
     <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop

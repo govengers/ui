@@ -151,6 +151,20 @@ test('clearSearch() through a template ref empties the box and the search, a tex
   expect([box.value, searches.includes('ab')]).toEqual(['', false])
 })
 
+test('whoever leaves the box has said all of it: the search does not wait for the rest of the debounce', async () => {
+  const searches: string[] = []
+  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: [{ key: 'name', label: 'Name' }], rowKey: 'id', searchable: true, 'onUpdate:search': (text: string) => searches.push(text) }))
+  await settle()
+  const box = table.root.querySelector<HTMLInputElement>('input[name="search"]')!
+  box.focus()
+  box.value = 'ab'
+  box.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+  expect(searches).toEqual([])
+  box.blur()
+  expect(searches).toEqual(['ab'])
+})
+
 test('a page whose rows all left steps back to the last page instead of standing empty past it', async () => {
   table = mount(SearchTable as Component, () => ({ target: live.customers, columns: [{ key: 'name', label: 'Name' }], rowKey: 'id', pageSize: 3 }))
   const { customers } = table.engine.store.tables

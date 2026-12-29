@@ -76,7 +76,7 @@ Do not load:
 | `selectable` | `boolean` | `false` | checkbox column and selection bar |
 | `selectMatching` | `boolean` | `false` | with all rows of the page ticked the bar offers "Select all 1,248", once it is known how many match. Only where the actions in `bulk` heed `allMatching` |
 | `rowActions` | `(row) => MenuItem[]` | none | one `Menu` per row in the actions column, named "Actions for <first column>" |
-| `searchable` | `boolean` | `false` | the search box; its text goes into the filter document's `search` 200 ms after the last key |
+| `searchable` | `boolean` | `false` | the search box; its text goes into the filter document's `search` 200 ms after the last key, and at once when somebody leaves the box |
 | `searchLabel` | `string \| undefined` | `ui.search` | name and placeholder of the search box; name the noun ("Search customers") |
 | `syncQuery` | `boolean` | `false` | `sort`, `page`, `search` and `size` stand in the address, what is as the list begins stays out; a link, Back and the menu change the list, and a link with a filter opens on its page. The prop is read once |
 | `way` | `string` | none | the name the list goes by, `customers`: how it was left is kept for the page of a record, where [RecordNav](../RecordNav/RecordNav.md) goes through it and [way](../../way.md) leads back. The prop is read once |
