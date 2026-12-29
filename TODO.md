@@ -38,6 +38,8 @@ What nobody has tried yet, the faults that are known, and ideas: one line each, 
 - 18.11.2026 The example text in a disabled field is hard to read in the light looks (`--ui-disabled-ink` on `--ui-sunk`, 2.3 to 3.1:1). WCAG asks nothing of it, and a value in such a field has 4.5:1.
 - 29.12.2026 The pipeline sees no layout: jsdom has none. A page that is too wide, cut text and small targets are found by `just look` and `just touch-probe`, which somebody has to run.
 - 29.12.2026 The order page of the starter application on a phone: while an order loads, the head keeps no room for its buttons, and what is under them drops 52 px when they come. Which buttons there are depends on the status, which nobody knows yet; the customer's page keeps that room.
+- 29.12.2026 Lathwork, Issues: each tab makes the board or the list anew (`:key`), so it stands empty for about 130 ms at every press. Both read their issues themselves; what they show would have to follow the rows and not the tab, as `of` of SearchTable does it for a table.
+- 29.12.2026 The starter application on a phone: the sentence over the tabs of Orders has two lines on All and one on Unpaid, so the tabs move up under the finger that pressed one.
 
 ## Ideas
 
