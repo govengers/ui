@@ -27,6 +27,9 @@ const lease = '/documents/DOC-0412/compare?from=3&to=4'
 const receiver = '/library/nordhafen?item=DOC-1192'
 
 const step = (target: string, text: Text, more: Partial<StoryStep> = {}): StoryStep => ({ target: { selector: target }, say: told(text), ...more })
+const withDue = (each: StoryStep, text: Text): StoryStep => ({ ...each, say: told(text, () => ({ n: due() })) })
+/** The nth change in the list beside the text. */
+const change = (n: number): string => `[data-page="compare"] .ui-diff__list li:nth-child(${n}) button`
 const desk = (target: string): string => `[data-page="desk"] ${target}`
 
 function read(place: Room): StoryStep[] {
@@ -36,17 +39,18 @@ function read(place: Room): StoryStep[] {
     step('.asked .ui-checklist .place', 'line'),
     step(desk('[data-action="sendBackDocument"]'), 'sendBack'),
     step('dialog [data-action="sendBackDocument"]', 'send'),
-    ...(phone ? [step(desk('.finding'), 'changes'), step('.asked a[href*="/compare"]', 'compare')] : [step('.asked a[href*="/compare"]', 'changes')]),
-    step('[data-page="compare"] .ui-diff-steps > :last-child', 'rent', { path: lease }),
-    step('[data-page="compare"] .ui-diff-steps > :last-child', 'term'),
-    step('[data-page="compare"] [data-action="approveDocument"]', 'notice'),
+    // Nobody is asked to approve what the guide has not shown: beside the text all five changes stand in a list, on a phone before it.
+    ...(phone
+      ? [step(desk('.finding'), 'changes'), step('.asked a[href*="/compare"]', 'compare'), step('[data-page="compare"] .ui-diff-steps > :last-child', 'rentPhone', { path: lease }), step('[data-page="compare"] [data-action="approveDocument"]', 'approvePhone')]
+      : [step('.asked a[href*="/compare"]', 'changes'), step(change(4), 'rent', { path: lease }), step(change(5), 'option'), step('[data-page="compare"] [data-action="approveDocument"]', 'approve')]),
     ...(place === 'medium' ? [step(desk('.ui-pane-head__actions [aria-haspopup]'), 'pile', { path: '/desk' }), step(desk('[data-row="DOC-1192"] .ui-item__press'), 'receiver')] : [step(desk('[data-row="DOC-1192"] .ui-item__press'), 'marta', { path: '/desk' })]),
     ...(phone ? [step(desk('.documents-bar [data-action="fileDocument"]'), 'scan')] : []),
     step('[data-action="fileDocument"]', 'file'),
-    step('.ui-toast__message a', 'folder'),
+    // Not the link in the message: that is gone after ten seconds.
+    step('nav a[href*="/library"]', 'filed'),
     step('[data-page="library"] [data-key="DOC-1192"]', 'row', { path: receiver, look: true }),
-    ...(phone ? [step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroyPhone', { path: '/retention' })] : [step('nav a[href*="/retention"]', 'retention'), step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroy', { path: '/retention' })]),
-    { ...step('dialog [name="confirm"]', 'number'), say: told('number', () => ({ n: due() })), get value() { return due() } },
+    ...(phone ? [withDue(step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroyPhone', { path: '/retention' }), 'destroyPhone')] : [withDue(step('nav a[href*="/retention"]', 'retention'), 'retention'), step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroy', { path: '/retention' })]),
+    { ...withDue(step('dialog [name="confirm"]', 'number'), 'number'), get value() { return due() } },
     step('dialog [data-action="destroyDocuments"]', 'sure'),
     step('[data-page="retention"] .after .words', 'gone', { wait: true }),
     step('[data-page="retention"] .after a.ui-button', 'record'),

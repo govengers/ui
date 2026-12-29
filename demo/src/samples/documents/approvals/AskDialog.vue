@@ -49,6 +49,8 @@ const search: OptionSearch = async (text, signal) => {
     : { value: id, label: title, hint: [from, date && words.value.soon(date)].filter(Boolean).join(', ') }))
   return { options, ...(page.total === undefined ? {} : { total: page.total }) }
 }
+/** An invoice has an order of its own. */
+const together = computed(() => order.value === 'together' && chosen.value?.type !== 'invoice')
 function choose(id: string | number | null): void {
   chosen.value = id === null ? undefined : found.get(String(id))
   deciders.value = chosen.value?.type === 'invoice' ? stepsOfInvoice(chosen.value.amount ?? 0).flatMap(({ people }) => people) : []
@@ -65,11 +67,11 @@ const { run } = useCommand()
 const { form, busy, error, errors, clear } = useSubmit(async () => {
   const { id, title } = chosen.value!
   const people = deciders.value.map(String)
-  const first = order.value === 'together' ? people : people.slice(0, 1)
+  const first = together.value ? people : people.slice(0, 1)
   let route: Id | undefined
   const done = await run({
     text: t('documents.approvals.done.asked', { people: words.value.people(first.map(personOf)), title }), onFailure: 'throw',
-    call: calls.askForApproval, params: { id }, body: { people, due: due.value!, message: message.value.trim(), all: order.value === 'together' && people.length > 1 },
+    call: calls.askForApproval, params: { id }, body: { people, due: due.value!, message: message.value.trim(), all: together.value && people.length > 1 },
     answered: (answer) => { route = String(answer['route']) },
   })
   if (!done) return
@@ -96,7 +98,7 @@ watch(open, (is) => {
       <Field :label="t('documents.approvals.askDialog.people')" :hint="hint" :error="errors['people']" required>
         <TokenField v-model="deciders" name="people" :options="options" :placeholder="t('documents.approvals.askDialog.peoplePlaceholder')" />
       </Field>
-      <Field v-if="deciders.length > 1" :label="t('documents.approvals.askDialog.order')" group>
+      <Field v-if="deciders.length > 1 && chosen?.type !== 'invoice'" :label="t('documents.approvals.askDialog.order')" group>
         <SegmentedControl v-model="order" name="order" block :options="[{ value: 'after', label: t('documents.approvals.askDialog.after') }, { value: 'together', label: t('documents.approvals.askDialog.together') }]" />
       </Field>
       <Field :label="t('documents.approvals.askDialog.due')" :error="errors['due']" required><DateField v-model="due" name="due" :min="today" :choices="choices" /></Field>

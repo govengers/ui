@@ -31,7 +31,7 @@ export const activity: Activity[] = [
   { id: 'activity-1', document: 'DOC-0412', by: 'ines', at: at('2026-11-18 14:40'), what: 'tagged', to: 'Original on paper' },
 ]
 export const notifications = (): Notification[] => [
-  { id: 'notification-1', by: { name: 'Henrik Aldag', kind: 'person' }, what: 'approved', about: { title: 'Lease Ostertor cold hall', said: 'Roof work only with our consent, that is in now.' }, route: '/desk?doc=DOC-0412', createdAt: at('2027-01-11 08:35'), readAt: null },
+  { id: 'notification-1', by: { name: 'Henrik Aldag', kind: 'person' }, what: 'approved', about: { title: 'Lease Ostertor cold hall', said: 'Roof work only with our consent, that is in now.' }, route: '/documents/DOC-0412?tab=approval', createdAt: at('2027-01-11 08:35'), readAt: null },
   { id: 'notification-2', by: { name: 'Brunnhuber Eiskrem', kind: 'company' }, what: 'opened', about: { title: 'Temperature logs Ostertor, December' }, route: '/sharing?item=logs-ostertor', createdAt: at('2027-01-12 08:12'), readAt: null },
   { id: 'notification-3', by: null, what: 'overdue', about: { title: 'Storage agreement 2027 (Delwick)', person: 'Henrik Aldag' }, route: '/approvals?item=route-DOC-1177', createdAt: at('2027-01-12 07:00'), readAt: at('2027-01-12 09:06') },
 ]

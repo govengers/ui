@@ -24,6 +24,8 @@ export interface Reasons {
   locked: { folder: string }
   folderTaken: { name: string }
   folderNotEmpty: { name: string }
+  /** An invoice has its people and their order. */
+  invoiceSteps: { people: string }
   /** Reminded today already. */
   reminded: { person: string; at: Moment }
   notDue: { document: string }

@@ -26,7 +26,7 @@ export const approvals = {
     },
     empty: 'No approvals are open', emptyText: 'Whatever you ask for shows up here, with who has it and since when.', emptyAsked: 'You are not waiting for anybody', emptyFinished: 'Nothing was decided in this time',
     gone: 'This approval is not here any more',
-    keys: { ask: 'Ask for approval', remind: 'Remind', handOver: 'Hand over' },
+    keys: { ask: 'Ask for approval', remind: 'Remind about the open one', handOver: 'Hand over the open one' },
   },
   de: {
     title: 'Freigaben',
@@ -54,6 +54,6 @@ export const approvals = {
     },
     empty: 'Keine Freigabe ist offen', emptyText: 'Hier steht, was du anfragst: bei wem es liegt und seit wann.', emptyAsked: 'Du wartest auf niemanden', emptyFinished: 'In dieser Zeit wurde nichts entschieden',
     gone: 'Diese Freigabe gibt es nicht mehr',
-    keys: { ask: 'Freigabe anfragen', remind: 'Erinnern', handOver: 'Übergeben' },
+    keys: { ask: 'Freigabe anfragen', remind: 'An die offene erinnern', handOver: 'Die offene übergeben' },
   },
 }

@@ -38,9 +38,10 @@ test('from an invoice that asks for too much to the record of what was destroyed
     1: () => { expect(text(root.querySelector('.ui-check[data-state="warning"]'))).toContain('€288.00 more than the offer'); expect(count(root, 'Desk')).toBe('Desk9') },
     4: () => expect(document.querySelector<HTMLTextAreaElement>('dialog[open] [name="reason"]')!.value).toBe('Offer overhaul compressor 2 says 19 h for Labour, the invoice 22 h. Please clear up the €288.00.'),
     5: () => { expect(text(root.querySelector('.decision, .asked'))).toContain('5 changes since version 3'); expect(count(root, 'Desk')).toBe('Desk8') },
-    6: () => expect(change()).toMatch(/18,400.*19,136/),
-    7: () => expect(change()).toContain('2032'),
-    8: () => expect(change()).toMatch(/twelve.*six/),
+    // What it asks to approve it has shown: all five stand in the list, and the last two are opened.
+    6: () => { expect(change()).toMatch(/18,400.*19,136/); expect(all('.ui-diff__list li', root)).toHaveLength(5) },
+    7: () => expect(change()).toContain('extend the lease once by five years'),
+    8: () => expect(change()).toContain('solar modules'),
     9: () => { expect(count(root, 'Desk')).toBe('Desk7'); expect(said()).toContain('Marta') },
     10: () => expect(root.querySelector<HTMLInputElement>('#desk-file [name="nextInspection"]')!.value).toContain('2029'),
     11: () => expect(said()).toBe('Filed in Sites / Nordhafen'),

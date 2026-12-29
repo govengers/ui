@@ -39,4 +39,10 @@ export const stepsOf = (people: readonly Id[]): Step[] => people.map((person) =>
 /** From this amount on the management decides as well. */
 export const managementFrom: Cents = 1_000_000
 /** Every invoice: accounting looks first, then administration. */
-export const stepsOfInvoice = (amount: Cents): Step[] => stepsOf(['jonas', 'ines', ...(amount >= managementFrom ? ['marta'] : [])])
+const checkers = (amount: Cents): Id[] => ['jonas', 'ines', ...(amount >= managementFrom ? ['marta'] : [])]
+export const stepsOfInvoice = (amount: Cents): Step[] => stepsOf(checkers(amount))
+/** Who has to decide about an invoice and is not asked, or not in their turn; others may stand between them. */
+export function missingFor(amount: Cents, people: readonly Id[]): Id[] {
+  const asked = people.filter((person) => checkers(amount).includes(person))
+  return checkers(amount).join() === asked.join() ? [] : checkers(amount)
+}

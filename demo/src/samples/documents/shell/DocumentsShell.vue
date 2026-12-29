@@ -46,7 +46,7 @@ function go(pick: RecentPick): void {
 }
 
 /** From anywhere; the search itself has the key for its field. */
-useShortcuts(() => t('documents.search.keys.group'), () => (route.name === 'search' ? [] : [{ keys: '/', label: t('documents.search.keys.field'), run: () => void router.push({ name: 'search' }) }]))
+useShortcuts(() => t('documents.search.keys.group'), () => (route.name === 'search' ? [] : [{ keys: '/', label: t('documents.search.keys.open'), run: () => void router.push({ name: 'search' }) }]))
 
 // The archive writes the news in the language of whoever reads them.
 const connection = useLiveConnection()

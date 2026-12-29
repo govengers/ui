@@ -3,7 +3,7 @@
 import { count, nonEmpty, optional, stringList, text } from '../../../../fake/rules'
 import { dayOf } from '../../model/time'
 import type { Decision, DocumentState, Id, Route } from '../../model/types'
-import { currentStep, decide, handOver, stepsOf, waitingFor } from '../../rules/approval'
+import { currentStep, decide, handOver, missingFor, stepsOf, waitingFor } from '../../rules/approval'
 import { settled } from '../../rules/force'
 import { classOf } from '../../rules/retention'
 import { nameOf, refuse } from '../refuse'
@@ -64,6 +64,8 @@ export const approvalCalls = {
       const document = context.get('documents', id)
       if (openRoute(context, id)?.state === 'open') refuse('running', { document: document.title })
       for (const person of people) context.get('people', person)
+      const missing = document.type === 'invoice' ? missingFor(document.amount ?? 0, all ? [] : people) : []
+      if (missing.length > 0) refuse('invoiceSteps', { people: missing.map(nameOf).join(', ') })
       const before = openRoute(context, id)
       if (before !== undefined) context.update('routes', before.id, { state: 'withdrawn', finishedAt: context.now() })
       const route = context.id()

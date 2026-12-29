@@ -18,7 +18,7 @@ export const sharing = {
     },
     extend: { title: 'More time for {who}', until: 'Until', now: 'It ends on {day} now.', more: '{n} days more', save: 'Give more time' },
     empty: 'Nobody outside can see our papers', emptyText: 'Give somebody a document without sending a file: they open a link, and it ends by itself.', emptyEnded: 'No link has ended yet',
-    gone: 'This link is not here any more', keys: { new: 'New link', see: 'See what they see', extend: 'Give more time' },
+    gone: 'This link is not here any more', keys: { new: 'New link', see: 'See the open one as they do', extend: 'Give the open one more time' },
     guest: {
       page: 'Shared documents', from: 'From {person}, until {day}', locked: '{person} of {company} has shared something with you.', password: 'Password', ask: '{person} has it for you, if it did not come with the link.', open: 'Open', nth: '{at} of {of}', wrong: 'That is not the password.', wrongAgain: 'That is not the password. Ask {person} for it.',
       save: 'Print or save', documents: 'Documents',
@@ -44,7 +44,7 @@ export const sharing = {
     },
     extend: { title: 'Mehr Zeit für {who}', until: 'Bis', now: 'Jetzt endet er am {day}.', more: '{n} Tage länger', save: 'Verlängern' },
     empty: 'Niemand draußen kann unsere Papiere sehen', emptyText: 'Gib jemandem ein Dokument, ohne eine Datei zu schicken: Der Link öffnet es und endet von selbst.', emptyEnded: 'Noch ist kein Link beendet',
-    gone: 'Diesen Link gibt es nicht mehr', keys: { new: 'Neuer Link', see: 'Ansehen, was sie sehen', extend: 'Verlängern' },
+    gone: 'Diesen Link gibt es nicht mehr', keys: { new: 'Neuer Link', see: 'Den offenen ansehen, wie sie ihn sehen', extend: 'Den offenen verlängern' },
     guest: {
       page: 'Geteilte Dokumente', from: 'Von {person}, bis {day}', locked: '{person} von {company} hat etwas mit Ihnen geteilt.', password: 'Passwort', ask: '{person} gibt es Ihnen, wenn es nicht mit dem Link kam.', open: 'Öffnen', nth: '{at} von {of}', wrong: 'Das ist nicht das Passwort.', wrongAgain: 'Das ist nicht das Passwort. Fragen Sie {person} danach.',
       save: 'Drucken oder speichern', documents: 'Dokumente',

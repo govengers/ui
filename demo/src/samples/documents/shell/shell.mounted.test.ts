@@ -51,10 +51,10 @@ test('the search over everything tells two of the same name apart by where they 
 test('in the search the slash has one meaning in the list of keys, and the guided minute starts from the menu of the person', async () => {
   const { root } = await openView('/search')
   await key('?')
-  expect(all('dialog[open] kbd').filter((each) => text(each) === '/' && text(each.closest('li, div, tr')).startsWith('Search all documents'))).toHaveLength(1)
+  expect(all('dialog[open] kbd').filter((each) => text(each) === '/' && text(each.closest('li, div, tr')).startsWith('Go to the search field'))).toHaveLength(1)
   await key('Escape')
   await press(root.querySelector<HTMLElement>('.ui-shell-account'))
-  expect(button('Show me around', root)).toBeTruthy()
+  expect(button('Start over with the guide', root)).toBeTruthy()
 })
 
 test('while a record is on its way the tab does not say that it loads', async () => {

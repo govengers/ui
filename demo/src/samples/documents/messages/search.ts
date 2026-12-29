@@ -10,7 +10,7 @@ export const search = {
     savedAs: 'Search {name} saved', deleted: 'Search {name} deleted', telling: 'You hear of new documents in {name}', silent: 'New documents in {name} come without a word', renamed: '{name} is called {to} now',
     none: 'Nothing found for {words}', noneFilters: 'Nothing fits the filters', where: 'Looked through {documents}, in all folders you can open.', whereNone: 'There is no document here yet.', unquoted: 'Search without quotation marks ({n})', unfiltered: 'Clear filters ({n})', alone: 'Only “{word}” ({n})', over: 'Clear the search',
     failed: 'The search did not answer. {reason}', silence: 'The search did not answer',
-    keys: { group: 'Search', field: 'Search all documents' },
+    keys: { group: 'Search', open: 'Open the search page', field: 'Go to the search field' },
   },
   de: {
     title: 'Suche', field: 'Wörter, oder „ein Satzteil“', documents: 'kein Dokument | {n} Dokument | {n} Dokumente', passages: 'keine Stelle | {n} Stelle | {n} Stellen', found: '{documents}, {passages}',
@@ -22,6 +22,6 @@ export const search = {
     savedAs: 'Suche {name} gespeichert', deleted: 'Suche {name} gelöscht', telling: 'Neue Dokumente in {name} werden gemeldet', silent: 'Neue Dokumente in {name} werden nicht mehr gemeldet', renamed: '{name} heißt jetzt {to}',
     none: 'Nichts gefunden zu {words}', noneFilters: 'Nichts passt zu den Filtern', where: 'Durchsucht: {documents}, in allen Ordnern, die du öffnen kannst.', whereNone: 'Hier liegt noch kein Dokument.', unquoted: 'Ohne Anführungszeichen suchen ({n})', unfiltered: 'Filter aufheben ({n})', alone: 'Nur „{word}“ ({n})', over: 'Suche leeren',
     failed: 'Die Suche hat nicht geantwortet. {reason}', silence: 'Die Suche hat nicht geantwortet',
-    keys: { group: 'Suche', field: 'Alle Dokumente durchsuchen' },
+    keys: { group: 'Suche', open: 'Zur Suche mit Filtern', field: 'Ins Suchfeld' },
   },
 }

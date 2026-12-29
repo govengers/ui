@@ -127,6 +127,13 @@ test('what was decided is read in the version it was decided about', async () =>
 test('asked for a day that is over or nobody, the server says no; one word reminds of all that is left', async () => {
   const archive = openArchive()
   expect((await archive.send('askForApproval', 'DOC-0412', { people: [], due: '2027-01-20' })).refused).toBeTruthy()
+  // An invoice has its people and their order: whoever asks can add somebody, and not leave one out.
+  const invoice = archive.engine.context.tables.documents.find(({ type, state, amount }) => type === 'invoice' && state === 'approved' && (amount ?? 0) > 1_000_000)!.id
+  const ask = async (people: string[], more = {}): Promise<unknown> => (await archive.send('askForApproval', invoice, { people, due: '2027-01-20', ...more })).refused
+  expect(await ask(['jonas', 'ines'])).toBeTruthy()
+  expect(await ask(['ines', 'jonas', 'marta'])).toBeTruthy()
+  expect(await ask(['jonas', 'ines', 'marta'], { all: true })).toBeTruthy()
+  expect(await ask(['jonas', 'henrik', 'ines', 'marta'])).toBeFalsy()
   expect((await archive.send('remindApprovers', undefined, { documents: ['DOC-1177'] })).documents).toBe(1)
   expect((await archive.send('remindApprovers', undefined, { documents: ['DOC-1177'] })).refused).toMatchObject({ reason: 'reminded' })
 })
