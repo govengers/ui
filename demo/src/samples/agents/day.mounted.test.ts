@@ -81,7 +81,10 @@ describe('what is counted twice', () => {
     /** Runs, not decisions: one run can wait for two. */
     const bars = (state: string): number => all(root, `[data-lane-item][data-state="${state}"]`).length
     const group = (label: string): number => Number(text(all(root, '.ui-item-list__name').find((head) => text(head).startsWith(label))).replace(/\D/g, ''))
-    async function agree(): Promise<[number, number]> {
+    /** Whether a request waits for an answer, and whether a run works: how many do changes by itself, a run ends six seconds after the start. */
+    const asks = (request: string): boolean => deskOf(state.value, now()).yours.some(({ id }) => id === request)
+    const works = (run: string): boolean => deskOf(state.value, now()).working.some(({ id }) => id === run)
+    async function agree(): Promise<void> {
       // Counted when the page stands: the day goes on meanwhile, and on a slow machine a run ends on the way to it.
       const counted = () => { const { yours, working } = deskOf(state.value, now()); return { yours: yours.length, runs: new Set(yours.map(({ run }) => run.id)).size, working: working.length } }
       await go('/')
@@ -90,27 +93,31 @@ describe('what is counted twice', () => {
       await go('/fleet')
       there = counted()
       expect([badge(), bars('waiting'), bars('running')]).toEqual([there.yours, there.runs, there.working])
-      return [there.yours, there.working]
     }
-    expect(await agree()).toEqual([6, 5])
+    await agree()
+    expect([asks('A-322'), works('R-2418'), works('R-2419')]).toEqual([true, false, true])
 
     await go('/?item=A-322')
     await press(named(root, 'Leave out'))
     await press(named(root, /^Pay 13 refunds, €702.60$/))
-    expect(await agree()).toEqual([5, 6])
+    await agree()
+    expect([asks('A-322'), works('R-2418')]).toEqual([false, true])
     await key({ key: 'z', ctrlKey: true })
-    expect(await agree()).toEqual([6, 5])
+    await agree()
+    expect([asks('A-322'), works('R-2418')]).toEqual([true, false])
     // What was left out before is a step of its own and stays.
     await go('/?item=A-322')
     expect(named(root, /^Pay 13 refunds, €702.60$/)).toBeTruthy()
 
     await go('/runs/R-2419')
     await press(named(root, 'Stop'))
-    expect(await agree()).toEqual([6, 4])
+    await agree()
+    expect(works('R-2419')).toBe(false)
     await go('/costs')
     await key({ key: 'z', ctrlKey: true })
-    expect(await agree()).toEqual([6, 5])
-  })
+    await agree()
+    expect(works('R-2419')).toBe(true)
+  }, 30_000)
 
   test('the money: an agent says of itself what Costs says of it', async () => {
     const { root, go } = await openSample('agents', '/costs')
