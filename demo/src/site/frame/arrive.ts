@@ -19,14 +19,19 @@ export function titleFor(route: RouteLocationNormalized): string {
   return own ? `${own} - ${site}` : `${site}: Vue components you copy into your project`
 }
 
+/** What a hash names, if it is there. */
+export const partOf = (hash: string): HTMLElement | null => document.getElementById(decodeURIComponent(hash.slice(1)))
+
 /**
  * To a part of the page. The router reckons without the room the page keeps free under its bar; the
  * browser knows it. The focus goes along, or the next Tab goes on from the link and leads back up.
  */
-export function arriveAt(hash: string): void {
-  const part = document.getElementById(decodeURIComponent(hash.slice(1)))
-  if (!part) return
-  part.scrollIntoView()
+export function arriveAt(hash: string, first = false): void {
+  const part = partOf(hash)
+  // What a link in an example shows stands beside that link: the page moves only for somebody who comes for it, and shows it with what is around it.
+  const inside = part?.closest('.thing')
+  if (!part || (inside && !first)) return
+  part.scrollIntoView(inside ? { block: 'center' } : undefined)
   const heading = part.matches('summary, h1, h2, h3') ? part : part.querySelector<HTMLElement>('summary, h2, h3') ?? part
   if (heading.tabIndex < 0) heading.tabIndex = -1
   // Whoever has only just opened the address pressed nothing yet: to the browser that is a keyboard, and it would ring the heading.

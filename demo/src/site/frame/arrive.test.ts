@@ -17,5 +17,11 @@ test('whoever follows a link to a part of the page stands there with the keyboar
   expect(document.activeElement?.hasAttribute('tabindex')).toBe(false)
   arriveAt('#nothing')
   expect([document.activeElement?.tagName, brought]).toEqual(['SUMMARY', ['props', 'states', 'grounds']])
+  // What a link in an example shows stands beside it: the page moves only for whoever comes with its address.
+  document.body.innerHTML = '<div class="thing"><p id="tidewater">Tidewater Tools</p></div>'
+  arriveAt('#tidewater')
+  expect(brought).toHaveLength(3)
+  arriveAt('#tidewater', true)
+  expect(brought.at(-1)).toBe('tidewater')
   scroll.mockRestore()
 })

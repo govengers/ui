@@ -3,6 +3,8 @@
 // answers to the width of the screen, and so does what answers to keys from anywhere; anything else
 // stands here and follows the look of the site.
 import { computed, defineAsyncComponent, onBeforeUnmount, onErrorCaptured, onMounted, ref, shallowRef } from 'vue'
+import { useRoute } from 'vue-router'
+import { partOf } from '../frame/arrive'
 import CodeView from './CodeView.vue'
 import LedTo from './LedTo.vue'
 import PieceStage from './PieceStage.vue'
@@ -23,7 +25,12 @@ const near = ref(false)
 const failed = ref(false)
 const view = shallowRef(defineAsyncComponent(props.example.load))
 let stop = (): void => {}
-onMounted(() => { stop = whenNear(place.value!, () => { near.value = true }) })
+const { hash } = useRoute()
+onMounted(() => {
+  // The address names nothing of the page: a file or a customer in one of its examples, so they come at once.
+  if (hash && !partOf(hash)) near.value = true
+  else stop = whenNear(place.value!, () => { near.value = true })
+})
 onBeforeUnmount(() => stop())
 onErrorCaptured(error => { console.error(error); failed.value = true; return false })
 const title = computed(() => props.example.title || props.entry.name)

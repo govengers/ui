@@ -1,7 +1,7 @@
 // What a person takes from the list of applications: the prompt for the look on the screen, and every
 // piece an application is made of.
 import { join } from 'node:path'
-import { beforeAll, expect, mock, test } from 'bun:test'
+import { afterAll, beforeAll, expect, mock, test } from 'bun:test'
 import { nextTick, ref, type Component } from 'vue'
 import { madeWith } from 'virtual:catalog'
 import { mount } from '../../../../scripts/test/mount'
@@ -11,11 +11,16 @@ import { mockAppearance } from '../appearance.mock'
 const worn = ref('orchard')
 const app = samples.find(({ id }) => id === 'accounting')!
 let Row: Component
+/** What is mocked stays so for the files after this one: they get the real one back. */
+const frame = join(import.meta.dir, '..', 'guides', 'LiveView.vue')
+let real: object
 beforeAll(async () => {
   mockAppearance({ chosen: ref(true), dressOf: () => ({ look: worn.value, theme: 'auto', density: 'comfortable' }) })
-  mock.module(join(import.meta.dir, '..', 'guides', 'LiveView.vue'), () => ({ default: { render: () => null } }))
+  real = { ...(await import('../guides/LiveView.vue')) }
+  mock.module(frame, () => ({ default: { render: () => null } }))
   Row = (await import('./AppRow.vue')).default
 })
+afterAll(() => { mock.module(frame, () => real) })
 
 test('the prompt starts the project in the look that is shown, also after another one is chosen', async () => {
   const copied: string[] = []

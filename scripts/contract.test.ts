@@ -235,6 +235,12 @@ onMounted(() => menu.value?.toggle())`)
     expect(contract('FileUpload').examples.find(({ title }) => title === 'Retry failed uploads')!.script).toContain('\nonMounted(() => broken.value?.add([blank(')
     expect(contract('WorkflowStatus').examples.map(({ script }) => script.includes('\nprovide(livePairKey, '))).toEqual([true, false, true, false])
   })
+  test('what hears the window comes with the example that shows what it heard: a link in it is followed', () => {
+    const hears = (name: string): boolean[] => contract(name).examples.map(({ script }) => script.includes("window.addEventListener('hashchange', arrive)") && script.includes("window.removeEventListener('hashchange', arrive)"))
+    expect(hears('HoverCard')).toEqual([false, true])
+    expect(hears('Menu')).toEqual([false, false, true])
+    expect(hears('LoginForm')).toEqual([true, true, false])
+  })
   test('one that drives the fake server says so', () => {
     const [example] = readExamples(`<script setup lang="ts">\nimport { engine } from '@/fake/live'\n</script>\n<template><section><h2>A</h2><button @click="engine.store.tick()">Change</button></section></template>`, 'ui/A/A.demo.vue')
     expect(example!.demoOnly).toBe(true)

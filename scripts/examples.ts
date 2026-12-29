@@ -153,8 +153,10 @@ interface Statement {
   text: string
   declares: string[]
   uses: string[]
-  /** What a statement that declares nothing changes by itself: a timer that counts on. */
+  /** What it changes by itself, a timer that counts on, or when it is called, a function. */
   changes?: string[]
+  /** It hears what no markup says, a new address: `window.addEventListener('hashchange', arrive)`. */
+  hears?: boolean
   /** `useI18n({ messages })`: how the keys of the texts it brings begin, `theatre` for `theatre.people.title`. */
   texts?: string[]
   /** `const { form, busy } = …`: the names of the pattern one by one, so an example takes only those it uses. */
@@ -186,14 +188,14 @@ function readStatements(script: string, file: string): Statement[] {
     }
     const declares = 'id' in node && node.id && 'name' in node.id ? [String(node.id.name)] : declared(node)
     const once = node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression' && node.expression.arguments.length === 0
-    const changes = declares.length === 0 ? written(node) : []
+    const changes = declares.length === 0 || node.type === 'FunctionDeclaration' ? written(node) : []
     const uses = taken(node).filter(name => !declares.includes(name))
     const calls = node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression' && node.expression.callee.type === 'Identifier' ? node.expression.callee.name : ''
     const arranges = /^use[A-Z]/.test(calls)
     const texts = calls === 'useI18n' && node.type === 'ExpressionStatement' ? textsIn(node.expression) : []
     const id = node.type === 'VariableDeclaration' && node.declarations.length === 1 ? node.declarations[0]!.id : undefined
     const parts = id?.type === 'ObjectPattern' ? id.properties : id?.type === 'ArrayPattern' ? id.elements : []
-    if (!id || parts.length === 0 || (id.type === 'ObjectPattern' && parts.some(part => part?.type === 'RestElement')) || ('typeAnnotation' in id && id.typeAnnotation)) return { text, declares, uses, changes, once, arranges, provides: calls === 'provide', texts }
+    if (!id || parts.length === 0 || (id.type === 'ObjectPattern' && parts.some(part => part?.type === 'RestElement')) || ('typeAnnotation' in id && id.typeAnnotation)) return { text, declares, uses, changes, once, arranges, provides: calls === 'provide', hears: declares.length === 0 && text.includes('EventListener('), texts }
     const begins = script.indexOf(text, from)
     return { text, declares, uses, pattern: { from: id.start! - begins, to: id.end! - begins, object: id.type === 'ObjectPattern', parts: parts.map(part => ({ names: declared(part), text: part ? script.slice(part.start!, part.end!) : '' })) } }
   })
@@ -239,6 +241,8 @@ function needed(statements: readonly Statement[], names: ReadonlySet<string>, re
         // One on an element that stands here brings what else it works with.
         || worksOn.some(name => refs.has(name))
         || statement.changes?.some(name => wanted.has(name))
+        // What hears the window does its work in a function: it is for the markup that shows what that changes.
+        || statement.hears && statements.some(({ declares, changes }) => declares.some(name => worksOn.includes(name)) && changes?.some(name => names.has(name)))
         // Texts belong to what names them by their key.
         || statement.texts?.some(text => [...kept].some(({ text: code }) => code.includes(`'${text}.`)))
         // What is provided reaches all of the page: it belongs to what has a part of it in hand, the call it answers.

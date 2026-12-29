@@ -21,7 +21,7 @@ const elsewhere = ref<string>()
 function arrive(): void {
   if (!places[location.hash]) return
   elsewhere.value = places[location.hash]
-  history.replaceState(history.state, '', location.pathname + location.search)
+  window.history.replaceState(window.history.state, '', location.pathname + location.search)
   window.dispatchEvent(new Event('pageshow'))
 }
 onMounted(() => window.addEventListener('hashchange', arrive))
