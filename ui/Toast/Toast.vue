@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import { swipe } from '../swipe'
+import { tempoOf } from '../tempo'
 import ToastStrip from './ToastStrip.vue'
 import { useClock } from './clock'
 import { useReach } from './reach'
@@ -47,6 +48,16 @@ watch(more, (now) => { if (now === 0) all.value = false })
 const { count, onPointerenter, onPointerleave, hold } = useClock(host, computed(() => (props.preview ? [] : shown.value)), () => all.value)
 const { modal, spot, moved, lower } = props.preview ? { modal: ref(null), spot: ref('end'), moved: ref(false), lower: () => undefined } : useStand(host, shown)
 const lines = useVoice(queue)
+
+/** The line over them goes with them, or it stands far off before the first one has come, and what was pressed is somewhere else. */
+const head = ref<HTMLElement | null>(null)
+let stood: number | undefined
+watch(shown, () => { stood = head.value?.getBoundingClientRect().top }, { flush: 'pre' })
+watch(shown, () => {
+  const tempo = head.value && stood !== undefined && tempoOf(head.value)
+  const way = tempo ? stood! - head.value!.getBoundingClientRect().top : 0
+  if (tempo && Math.abs(way) > 1) head.value!.animate([{ translate: `0 ${way}px` }, { translate: '0 0' }], tempo)
+}, { flush: 'post' })
 
 // ---- A finger pushes it off the screen ----
 
@@ -133,7 +144,7 @@ function pin(element: Element): void {
       @animationend.self="moved = false"
     >
       <Transition name="ui-toast" @before-leave="pin">
-        <div v-if="more > 0" class="ui-toast__more">
+        <div v-if="more > 0" ref="head" class="ui-toast__more">
           <Button variant="ghost" size="sm" :aria-expanded="all" @click="all = !all">
             <template #icon><Icon name="chevron-up" class="ui-toast__chevron" /></template>{{ all ? t('ui.toastsFewer') : t('ui.andMore', { n: more }) }}
           </Button>
@@ -214,7 +225,8 @@ function pin(element: Element): void {
 }
 /* Its mark, its words and its way out stand under those of the toasts; the mark of a small Button is a
    small one. */
-.ui-toast__more { --_half: calc((var(--ui-icon-md) - var(--ui-icon-sm)) / 2); flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; margin-block-end: var(--ui-space-2); padding-block: var(--ui-space-1); }
+/* Over them, for they come out from under it. */
+.ui-toast__more { position: relative; z-index: 1; --_half: calc((var(--ui-icon-md) - var(--ui-icon-sm)) / 2); flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; margin-block-end: var(--ui-space-2); padding-block: var(--ui-space-1); }
 .ui-toast__more > .ui-button { gap: calc(var(--ui-space-3) + var(--_half)); padding-inline: calc(var(--ui-space-3) + var(--_half) - var(--ui-border-width)); font-size: inherit; }
 .ui-toast__more > .ui-button:last-child { padding-inline-end: calc(var(--ui-space-2) + (var(--ui-control-h-sm) - var(--ui-icon-sm)) / 2 - var(--ui-border-width)); }
 @container (max-width: 14rem) { .ui-toast__more > .ui-button { gap: var(--ui-space-1); } }
@@ -225,17 +237,14 @@ function pin(element: Element): void {
 .ui-toast[data-spot="top"] .ui-toast__more { margin-block: var(--ui-space-2) 0; }
 
 /* In from its own edge, over the way of a small step; out at once. Moves of the others are written as
-   transform by TransitionGroup, so the two never fight. */
-.ui-toast__item, .ui-toast__more {
-  transition: opacity var(--ui-duration) var(--ui-ease-out), translate var(--ui-duration) var(--ui-ease-out), transform var(--ui-duration-move) var(--ui-ease);
-}
+   transform by TransitionGroup, so the two never fight. Their time belongs to that class alone: when one
+   goes and the next comes at once (Undo), the group ends the first move by taking the class off. One that
+   ran on would be measured on its way, and the toast would jump there and back. */
+.ui-toast__item, .ui-toast__more { transition: opacity var(--_time) var(--ui-ease-out), translate var(--_time) var(--ui-ease-out); --_time: var(--ui-duration); }
+.ui-toast-move { transition: opacity var(--_time) var(--ui-ease-out), translate var(--_time) var(--ui-ease-out), transform var(--ui-duration-move) var(--ui-ease); }
 .ui-toast-enter-from { opacity: 0; translate: 0 var(--ui-travel-lg); }
 .ui-toast[data-spot="top"] .ui-toast-enter-from { translate: 0 calc(-1 * var(--ui-travel-lg)); }
-.ui-toast-leave-active {
-  position: absolute;
-  inset-inline: var(--_pad, 0px);
-  transition-duration: var(--ui-duration-fast), var(--ui-duration-fast), var(--ui-duration-move);
-}
+.ui-toast-leave-active { --_time: var(--ui-duration-fast); position: absolute; inset-inline: var(--_pad, 0px); }
 .ui-toast-leave-to { opacity: 0; }
 /* Pushed away: on from where the finger let go. */
 .ui-toast__item[data-gone="right"] { translate: calc(var(--ui-moves) * (100% + 2 * var(--_gap))) 0; }
