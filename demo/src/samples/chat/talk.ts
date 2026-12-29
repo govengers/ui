@@ -79,8 +79,15 @@ export function useTalk(place: () => Place) {
     set: (next: readonly Id[]) => void saveDraft({ place: place(), text: draft.value, files: next }),
   })
   const takeBack = ({ text, files }: { text: string; files?: readonly Id[] | undefined }): void => void writeAgain({ place: place(), text, files })
-  const send = (what: Omit<Sent, 'place'>): ReturnType<typeof sendMessage> => sendMessage({ place: place(), ...what })
+  let sent: ReturnType<typeof sendMessage> | undefined
+  const send = (what: Omit<Sent, 'place'>): ReturnType<typeof sendMessage> => (sent = sendMessage({ place: place(), ...what }))
+  /** Whether what was sent last has got there: not when it was refused, or waits for the line. */
+  async function arrived(): Promise<boolean> {
+    const last = sent
+    await last?.sending
+    return last !== undefined && state.messages[last.id] !== undefined && state.messages[last.id]!.state === undefined
+  }
 
-  return { id, conversation, thread, root, messages, hidden, fetching, loadOlder, reveal, people, count, typing, closed, draft, files, takeBack, send }
+  return { id, conversation, thread, root, messages, hidden, fetching, loadOlder, reveal, people, count, typing, closed, draft, files, takeBack, send, arrived }
 }
 export type Talk = ReturnType<typeof useTalk>

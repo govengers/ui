@@ -19,7 +19,7 @@ import { memberCount, personIn } from '../derive/places'
 import { state } from '../state'
 import type { Talk } from '../talk'
 import { momentOf } from '../time'
-import type { Channel, Moment, Place } from '../types'
+import type { Channel, Message, Moment, Place } from '../types'
 import { useWords } from '../words'
 import AskDecision from './AskDecision.vue'
 import { useAttached } from './attached'
@@ -56,7 +56,8 @@ const minute = useNow('minute')
 const time = useTemplateRef<InstanceType<typeof PickTime>>('time')
 const empty = computed(() => draft.value.trim() === '' && chips.value.length === 0)
 const sendAt = (at: Moment): ComposerSend => async ({ text, chips: sent }) => {
-  await act(t('chat.send.planned', { when: words.at(at) }), () => scheduleMessage({ place: props.place, text, files: filesOf(sent), at }), 'throw')
+  await act(t('chat.send.planned', { when: words.at(at) }), () => scheduleMessage({ place: props.place, text, files: filesOf(sent), alsoInChannel: inChannel.value, at }), 'throw')
+  inChannel.value = false
 }
 const later = (at: Moment): void => void composer.value?.submit(sendAt(at))
 const options = computed<ComposerSendOption[]>(() => [
@@ -66,6 +67,12 @@ const options = computed<ComposerSendOption[]>(() => [
 ])
 
 const asking = ref(false)
+/** A question that was not taken: it is asked again with all that stood in it. */
+const refused = ref<Message>()
+function askAgain(message: Message | undefined): void {
+  refused.value = message
+  asking.value = true
+}
 
 const closed = computed(() => {
   const why = props.talk.closed.value
@@ -85,6 +92,7 @@ defineExpose({
   focus: () => composer.value?.focus(),
   submit: () => composer.value?.submit(),
   attach: () => composer.value?.pick(),
+  ask: askAgain,
   /** Files that were let go somewhere else on the page. */
   take(files: readonly File[]): void {
     if (props.talk.closed.value !== undefined) return
@@ -100,12 +108,12 @@ defineExpose({
     :send="send" action="sendMessage" :triggers="signs" attach :autofocus="inThread && talk.messages.value.length < 2" :formats="phone ? [] : ['bold', 'italic', 'link']" :send-options="options" @files="take" @last="emit('last')"
   >
     <template v-if="talk.closed.value === 'notMember'" #closed><Button size="sm" variant="primary" data-action="joinChannel" @click="join">{{ t('chat.channels.join') }}</Button></template>
-    <template #above><OffHours v-if="person" :person="person" :ready="!empty" @send="later" /><ScheduledRows :place="place" @back="talk.takeBack($event); composer?.focus()" /></template>
-    <template #tools><Button size="sm" variant="ghost" class="ask" data-action="requestDecision" @mousedown.prevent @click="asking = true"><template #icon><Icon name="circle-question-mark" /></template><span class="word">{{ t('chat.ask.open') }}</span><Tooltip :text="t('chat.ask.hint')" /></Button></template>
+    <template #above><OffHours v-if="person" :person="person" :ready="!empty" @send="later" /><ScheduledRows :place="place" @back="talk.takeBack($event); inChannel = $event.alsoInChannel === true; composer?.focus()" /></template>
+    <template #tools><Button size="sm" variant="ghost" class="ask" data-action="requestDecision" @mousedown.prevent @click="askAgain(undefined)"><template #icon><Icon name="circle-question-mark" /></template><span class="word">{{ t('chat.ask.open') }}</span><Tooltip :text="t('chat.ask.hint')" /></Button></template>
     <template v-if="inThread && channel" #below><Checkbox v-model="inChannel" class="also" size="sm" name="alsoInChannel" :label="t('chat.send.also', { name: `#${channel.name}` })" :description="inChannel ? t('chat.send.alsoRead', memberCount(channel)) : undefined" /></template>
   </Composer>
   <PickTime ref="time" :title="t('chat.send.pickTitle')" :go="t('chat.send.pickAction')" action="scheduleMessage" @choose="later" />
-  <AskDecision v-model="asking" :place="place" :draft="draft" :files="talk.files.value" />
+  <AskDecision v-model="asking" :place="place" :draft="draft" :files="talk.files.value" :again="refused" />
 </template>
 
 <style scoped>

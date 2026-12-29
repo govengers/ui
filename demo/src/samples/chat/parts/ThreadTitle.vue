@@ -12,6 +12,7 @@ import { renameThread } from '../commands/decide'
 import type { Id } from '../types'
 
 const props = defineProps<{ thread: Id; title: string }>()
+const emit = defineEmits<{ /** Changed, or left as it was. */ end: [] }>()
 const { t } = useI18n()
 const { act } = useAct()
 
@@ -35,7 +36,9 @@ async function end(save: boolean, back = true): Promise<void> {
   if (save && title !== props.title) await act(title === '' ? t('chat.thread.unnamed') : t('chat.thread.named', { title }), () => renameThread({ thread: props.thread, title }))
   await nextTick()
   if (back) button.value?.focus()
+  emit('end')
 }
+defineExpose({ edit })
 /** Enter while a word is being composed belongs to the word. */
 const enter = (event: KeyboardEvent): void => { if (!event.isComposing) void end(true) }
 </script>

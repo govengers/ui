@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
+import { ariaKeys } from '../../../../../ui/shortcuts'
 import { isMine } from '../derive/places'
 import { state } from '../state'
 import { useTalking } from '../talking'
@@ -21,5 +22,5 @@ const runsHere = computed(() => talking.talk.value?.id === props.conversation &&
 </script>
 
 <template>
-  <Button v-if="may && !open" :variant="short ? 'ghost' : 'secondary'" :label="short ? t(runsHere ? 'chat.huddle.go' : 'chat.huddle.start') : undefined" data-action="startHuddle" aria-keyshortcuts="Control+Shift+H" @click="talking.start(conversation)"><template #icon><Icon name="headphones" /></template><template v-if="!short" #default>{{ t('chat.huddle.start') }}</template></Button>
+  <Button v-if="may && !open" :variant="short ? 'ghost' : 'secondary'" :label="short ? t(runsHere ? 'chat.huddle.go' : 'chat.huddle.start') : undefined" data-action="startHuddle" :aria-keyshortcuts="runsHere ? undefined : ariaKeys('ctrl+shift+h')" @click="talking.start(conversation)"><template #icon><Icon name="headphones" /></template><template v-if="!short" #default>{{ t('chat.huddle.start') }}</template></Button>
 </template>

@@ -25,7 +25,7 @@ describe('a huddle', () => {
   test('calls, and Seun is there after two seconds', async () => {
     const { root, context: { clock }, router } = await call('seun')
     expect(router.currentRoute.value.fullPath).toBe('/d/seun?side=huddle')
-    expect(said(pane(root))).toContain('is called')
+    expect(said(pane(root))).toContain('ringing')
     clock.set(clock.now() + 3000)
     await settle(12)
     expect(pane(root)?.dataset['huddle']).toBe('running')
@@ -58,7 +58,7 @@ describe('a huddle', () => {
     clock.set(clock.now() + 118_000)
     await press(root, '.ui-pane-foot [data-action=leaveHuddle]')
     expect(pane(root) === undefined).toBe(true)
-    expect(said(root.querySelector('.call'))).toBe('Huddle, 2 minutes, Seun and youPress tour Thursday 16:00.')
+    expect(said(root.querySelector('.call'))).toBe('Huddle, 2 minutes, Seun and youHM-204_floor-plan_rev-D.pdfPress tour Thursday 16:00.')
     await router.push('/catch-up')
     await settle(12)
     expect(said(root.querySelector('main'))).toContain('You: Huddle, 2 minutes. Press tour Thursday 16:00.')

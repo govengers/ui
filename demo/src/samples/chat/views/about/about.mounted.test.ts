@@ -25,7 +25,7 @@ describe('beside a channel', () => {
     const { part } = await open()
     const rows = [...part('Where it stands')!.querySelectorAll('li')]
     expect(said(rows[0])).toContain('Order the pane for showcase 7, express')
-    expect(said(rows[0])).toContain('you by 10:00')
+    expect(said(rows[0])).toContain('your answer by 10:00')
     expect(rows[0]!.querySelector('a')!.getAttribute('href')).toContain('/c/harbour-museum/t/m7')
     expect(rows.length).toBeGreaterThan(1)
   })
@@ -37,7 +37,7 @@ describe('beside a channel', () => {
     for (let tries = 0; tries < 100 && !said(root.querySelector('.ui-decision-card')).includes('Approved by you'); tries++) await new Promise((resolve) => setTimeout(resolve, 5))
     await router.push('/c/harbour-museum')
     await settle(20)
-    expect(said(part('Where it stands'))).not.toContain('you by 10:00')
+    expect(said(part('Where it stands'))).not.toContain('your answer by 10:00')
     expect(said(part('Where it stands')!.querySelector('li'))).toContain('Order the pane for showcase 7, express')
   })
 

@@ -7,7 +7,7 @@ import type { Talk } from '../talk'
 import type { Id } from '../types'
 
 interface Shown { talk: Talk; loading: () => Loading['state']['value'] }
-interface List { toEnd(): void; show(id: Id): boolean }
+interface List { toEnd(): void; show(id: Id, focus?: boolean): boolean }
 
 /** The message somebody was led to: it stands out for a moment. */
 export function useArrival({ talk, list, loading, goTo }: Shown & { list: Readonly<Ref<List | null>>; goTo: () => Id | undefined }): Ref<Id | undefined> {
@@ -33,7 +33,8 @@ export function useArrival({ talk, list, loading, goTo }: Shown & { list: Readon
     clearTimeout(fading)
     fading = setTimeout(() => { found.value = undefined }, 2000)
     await nextTick()
-    requestAnimationFrame(() => list.value?.show(id))
+    // Whoever goes through the list beside it goes on there.
+    requestAnimationFrame(() => list.value?.show(id, document.activeElement?.closest('.ui-item-list') == null))
   }, { immediate: true, flush: 'post' })
   return found
 }
@@ -53,11 +54,13 @@ export function useNews({ talk, page, loading, newFrom }: Shown & { page: Readon
     await nextTick()
     const row = newFrom() === undefined ? null : page.value?.querySelector(`[data-message="${newFrom()}"]`)
     if (!row || typeof IntersectionObserver === 'undefined') return
-    observer = new IntersectionObserver(([entry]) => {
-      passed.value = !entry!.isIntersecting && entry!.boundingClientRect.top < entry!.rootBounds!.top
+    observer = new IntersectionObserver((entries) => {
+      // Several at once when it went by quickly: the last one is how it stands.
+      const entry = entries.at(-1)!
+      passed.value = !entry.isIntersecting && entry.boundingClientRect.top < entry.rootBounds!.top
       // Whoever has had it before them knows where they begin.
       clearTimeout(seen)
-      if (entry!.isIntersecting) seen = setTimeout(() => observer!.disconnect(), 1000)
+      if (entry.isIntersecting) seen = setTimeout(() => observer!.disconnect(), 1000)
     }, { root: row.closest('[role="log"]') })
     observer.observe(row)
   }, { immediate: true, flush: 'post' })

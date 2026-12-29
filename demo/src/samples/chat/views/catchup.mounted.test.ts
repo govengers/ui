@@ -48,6 +48,8 @@ async function write(root: Root, text: string): Promise<HTMLTextAreaElement> {
   return field
 }
 
+const approve = (root: Root): Promise<void> => press([...card(root).querySelectorAll<HTMLElement>('button')].find((each) => said(each).startsWith('Approve')))
+
 describe('what waits', () => {
   test('stands there with who, what they want and until when; the first one is open', async () => {
     const { root } = await open()
@@ -74,15 +76,37 @@ describe('what waits', () => {
 
   test('Done takes it off, opens the next one, and Undo brings it back at its place', async () => {
     const { root } = await open()
+    await key('j')
     await press(button(root, 'finishItem'))
-    expect([heading(root), waits(root), current(root)]).toEqual(['3 conversations need you', '3', 'Seun Adeyi'])
+    expect([heading(root), waits(root), current(root)]).toEqual(['3 conversations need you', '3', 'Matteo Brisk'])
     await press(labelled(document, 'Undo'))
     expect(rows(root)).toEqual(['Petra Halloran', 'Seun Adeyi', 'Matteo Brisk', 'Wiebke Ohm'])
     expect(waits(root)).toBe('4')
   })
 
+  test('a question for you is done with its answer and not before; what counts is what still needs you', async () => {
+    const { root } = await open()
+    expect(button(root, 'finishItem')).toBeUndefined()
+    await key('e')
+    expect(waits(root)).toBe('4')
+    await approve(root)
+    expect([heading(root), waits(root), current(root)]).toEqual(['3 conversations need you', '3', 'Petra Halloran'])
+    await press(button(root, 'finishItem'))
+    expect([waits(root), current(root)]).toEqual(['3', 'Seun Adeyi'])
+  })
+
+  test('the second press of a double click does not reach the next conversation', async () => {
+    const { root } = await open()
+    await key('j')
+    await press(button(root, 'finishItem'))
+    button(root, 'finishItem').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 }))
+    await answered()
+    expect([waits(root), current(root)]).toEqual(['3', 'Matteo Brisk'])
+  })
+
   test('all four done leaves a sentence, and what is done can wait again', async () => {
     const { root } = await open()
+    await approve(root)
     for (let left = 4; left > 0; left--) await key('e')
     expect(heading(root)).toBe('Nothing waits for you')
     expect(waits(root)).toBe('')
@@ -108,6 +132,7 @@ describe('what waits', () => {
 
   test('after Later and Done the keys are on the row that opened, not on the same Button of the next one', async () => {
     const { root } = await open()
+    await approve(root)
     const row = (): string => said(document.activeElement?.closest('.ui-item')?.querySelector('.ui-item__title'))
     button(root, 'finishItem').focus()
     await press(button(root, 'finishItem'))
@@ -146,17 +171,17 @@ describe('what waits', () => {
 describe('an answer', () => {
   test('to a question about money is there when the server has said so, and leaves its outcome', async () => {
     const { root } = await open()
-    await press([...card(root).querySelectorAll<HTMLElement>('button')].find((each) => said(each).startsWith('Approve')))
+    await approve(root)
     expect(said(card(root))).toContain('Approved by you')
     expect(button(root, 'finishItem').dataset['variant']).toBe('primary')
     expect(Object.values(state.threads).some(({ outcome }) => outcome?.status === 'approved' && outcome.by === state.me)).toBe(true)
   })
 
-  test('that the server refuses leaves the question open and says why', async () => {
+  test('to an offer that has changed says why, takes the old sum back and leaves nothing to press', async () => {
     const { root } = await open('/catch-up', { show: 'refuse' })
-    await press([...card(root).querySelectorAll<HTMLElement>('button')].find((each) => said(each).startsWith('Approve')))
-    expect(said(card(root))).toContain('The offer changed')
-    expect(said(card(root))).toContain('Approve 1,840.00 EUR')
+    await approve(root)
+    expect(said(card(root))).toContain('The offer has changed. Petra asks you again.')
+    expect(said(card(root))).not.toContain('Approve 1,840.00 EUR')
     expect(waits(root)).toBe('4')
   })
 
@@ -178,16 +203,28 @@ describe('an answer', () => {
     const { root } = await open()
     await key('Enter', {}, await write(root, 'Is that with the frame?'))
     expect(Object.values(state.messages).at(-1)!.thread).toBeDefined()
-    expect(button(root, 'finishItem').dataset['variant']).toBe('secondary')
+    expect(button(root, 'finishItem')).toBeUndefined()
     expect(said(card(root))).toContain('Approve 1,840.00 EUR')
   })
 
   test('and Done at once with Ctrl Shift Enter', async () => {
     const { root } = await open()
+    await key('j')
     const field = await write(root, 'Go ahead.')
     await key('Enter', { ctrlKey: true, shiftKey: true }, field)
+    await answered()
     expect(Object.values(state.messages).at(-1)!.text).toBe('Go ahead.')
-    expect([waits(root), current(root)]).toEqual(['3', 'Seun Adeyi'])
+    expect([waits(root), current(root)]).toEqual(['3', 'Matteo Brisk'])
+  })
+
+  test('that did not get there is not done either', async () => {
+    const { root } = await open('/catch-up', { show: 'refuse' })
+    await key('j')
+    const field = await write(root, 'Go ahead.')
+    await key('Enter', { ctrlKey: true, shiftKey: true }, field)
+    await answered()
+    expect(Object.values(state.messages).find(({ text }) => text === 'Go ahead.')!.state).toBe('failed')
+    expect([waits(root), current(root)]).toEqual(['4', 'Seun Adeyi'])
   })
 
   test('that is not sent yet is still there after a look at another one', async () => {
@@ -197,6 +234,8 @@ describe('an answer', () => {
     expect(root.querySelector('textarea')!.value).toBe('')
     await key('k')
     expect(root.querySelector('textarea')!.value).toBe('Before I approve')
+    await key('j')
+    expect(said(root.querySelector('.ui-item'))).toContain('Draft: Before I approve')
   })
 })
 
@@ -231,7 +270,7 @@ describe('the states', () => {
     const { root } = await open('/catch-up', { show: 'empty' })
     expect(heading(root)).toBe('Nothing waits for you')
     expect(said(root.querySelector('.ui-item-list'))).toContain('Nobody has written here yet')
-    expect(labelled(root.querySelector('[data-pane="main"]')!, 'Message #harbour-museum').getAttribute('href')).toEndWith('/c/harbour-museum')
+    expect(labelled(root.querySelector('.rows')!, 'Message #harbour-museum').getAttribute('href')).toEndWith('/c/harbour-museum')
   })
   test('in German nothing is left in English', async () => {
     const { root } = await open('/catch-up', { locale: 'de' })

@@ -7,11 +7,12 @@ import { RouterLink } from 'vue-router'
 import AvatarGroup from '../../../../../ui/AvatarGroup/AvatarGroup.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import ReactionBar from '../../../../../ui/ReactionBar/ReactionBar.vue'
+import { openIn } from '../derive/decisions'
 import { personOf } from '../derive/places'
 import { addressOf } from '../places'
 import { state } from '../state'
 import { places } from '../store'
-import type { Decision, Id, Message } from '../types'
+import type { Id, Message } from '../types'
 import { useWords } from '../words'
 import CallNote from './CallNote.vue'
 import MessageFiles from './MessageFiles.vue'
@@ -31,7 +32,7 @@ const replies = computed(() => (props.thread === undefined ? (places.value.get(p
 const answering = computed(() => [...new Set(replies.value.map(({ from }) => from))].map((id) => ({ id, name: personOf(state, id).name })))
 const outcome = computed(() => state.threads[props.message.id]?.outcome)
 /** Until there is one: the question in the thread that still waits for its answer. */
-const open = computed(() => replies.value.filter((each): each is Message & { decision: Decision } => each.decision?.status === 'open').at(-1))
+const open = computed(() => openIn(replies.value))
 /** Put aside by itself, and when it comes back. */
 const kept = computed(() => {
   const item = state.items[props.message.id]
@@ -46,7 +47,7 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
 
 <template>
   <template v-if="message.deletedAt === undefined">
-    <CallNote v-if="message.call" :call="message.call" />
+    <CallNote v-if="message.call" :call="message.call" @open="emit('open', $event)" />
     <MessageFiles v-if="message.files?.length" :files="message.files" @open="emit('open', $event)" />
     <Question v-if="message.decision" :message="message" />
     <ReactionBar v-if="reactions.length > 0" class="marks" :reactions="reactions" action="toggleReaction" @toggle="react(message.id, $event)" />
@@ -66,7 +67,7 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
   </p>
   <p v-if="outcome" class="outcome">
     <Icon name="flag" size="sm" />
-    <span><span class="label">{{ t('chat.outcome.label') }}</span> <strong>{{ words.settled(outcome) }}</strong> <span class="by">{{ t('chat.outcome.by', { name: words.who(outcome.by), time: words.after(outcome.at) }) }}</span></span>
+    <span><span class="label">{{ t('chat.outcome.label') }}</span> <RouterLink :to="addressOf({ conversation: message.in, thread: message.id }, outcome.message)">{{ words.settled(outcome) }}</RouterLink> <span class="by">{{ t('chat.outcome.by', { name: words.who(outcome.by), time: words.after(outcome.at) }) }}</span></span>
   </p>
   <p v-if="answers > 0 && !beforeNew" class="answers">{{ t('chat.talk.replies', answers) }}</p>
 </template>
@@ -82,7 +83,6 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
 .thread a, .outcome a { color: var(--ui-link); font-weight: var(--ui-weight-medium); }
 .outcome { display: flex; gap: var(--ui-space-2); max-width: var(--ui-measure); }
 .outcome :deep(.ui-icon) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-muted); }
-.outcome strong { font-weight: var(--ui-weight-semibold); }
 .label, .by { color: var(--ui-muted); }
 .by { white-space: nowrap; }
 @media (pointer: coarse) {

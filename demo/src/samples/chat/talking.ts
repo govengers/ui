@@ -43,8 +43,8 @@ export function useTalking() {
   /** "Seun Adeyi", "#harbour-museum". */
   const nameOf = ({ id }: Pick<Huddle, 'id'>): string => words.where(id)
   const titleOf = (one: Huddle): string => t(one.state === 'calling' ? 'chat.huddle.calling' : one.state === 'unanswered' ? 'chat.huddle.unanswered' : inChannel(one) ? 'chat.huddle.titleRoom' : 'chat.huddle.title', { name: nameOf(one) })
-  /** Its pane is open and has the bar at its foot. */
-  const opened = computed(() => route.query['side'] === 'huddle' && talk.value !== undefined && talk.value.state !== 'unanswered')
+  /** Its pane is open and has the bar at its foot: beside its own conversation, not beside another one with an old address. */
+  const opened = computed(() => route.query['side'] === 'huddle' && talk.value !== undefined && route.params['id'] === talk.value.id && talk.value.state !== 'unanswered')
   /** The conversation with the talk beside it. */
   const placeOf = (id: Id): RouteLocationRaw => {
     const at = addressOf({ conversation: id }) as { path: string }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The head of a conversation: what it is about, where it stands and who is in it, and what can be done
 // with it. The way back, or the X of a thread, comes with PaneHead.
-import { computed } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useNow } from '../../../../../ui/now'
@@ -26,7 +26,18 @@ const minute = useNow('minute')
 
 const title = computed(() => words.titleOf(props.place))
 /** The first message of a thread that is still there: it can be given a name. */
-const named = computed(() => (props.place.thread !== undefined && !props.brief && props.talk.root.value?.deletedAt === undefined ? props.place.thread : undefined))
+const named = computed(() => (props.place.thread !== undefined && (!props.brief || renaming.value) && props.talk.root.value?.deletedAt === undefined ? props.place.thread : undefined))
+/** Where there is no room for the sign, a menu begins it. */
+const renaming = ref(false)
+const naming = useTemplateRef<InstanceType<typeof ThreadTitle>>('naming')
+watch(() => props.place.thread, () => { renaming.value = false })
+defineExpose({
+  async rename(): Promise<void> {
+    renaming.value = true
+    await nextTick()
+    void naming.value?.edit()
+  },
+})
 /** What it led to: the first message, which says so, is out of sight as soon as there are more than a few. */
 const outcome = computed(() => (props.beside ? props.talk.thread.value?.outcome : undefined))
 /** The one other person of a direct conversation. */
@@ -45,7 +56,7 @@ const about = computed(() => {
 
 <template>
   <PaneHead class="head" :title="title" :level="level">
-    <template v-if="named" #title><ThreadTitle :key="named" :thread="named" :title="title" /></template>
+    <template v-if="named" #title><ThreadTitle ref="naming" :key="named" :thread="named" :title="title" @end="renaming = false" /></template>
     <template #subtitle>
       <span class="under">
         <span class="line"><template v-if="outcome"><Icon name="flag" size="sm" :label="t('chat.outcome.label')" />{{ words.settled(outcome) }}</template>

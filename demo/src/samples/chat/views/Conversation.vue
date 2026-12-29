@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // A channel or a direct conversation, and beside it the thread that is open. Where there is no room for
 // both the thread lies over it; on a phone the list, the conversation and the thread are a screen each.
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
+import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
@@ -106,6 +107,8 @@ const about = useTemplateRef<InstanceType<typeof About>>('about')
 /** Where it does not fit beside the messages it was asked for. */
 const looking = ref(false)
 watch(known, () => { looking.value = false })
+// A pin or a file leads to its message, here too, and to the same one again: it is not behind this.
+onScopeDispose(router.afterEach(() => { looking.value = false }))
 const beside = computed<SidePane | undefined>(() => {
   if (side.value !== undefined) return { label: words.titleOf(side.value), of: side.value.thread, size: 24, min: 20, bare: true, closes: true }
   if (huddling.value) return { label: t('chat.huddle.huddle'), of: known.value, size: 24, min: 20, closes: true }
@@ -121,6 +124,12 @@ async function toPeople(): Promise<void> {
 
 const follows = computed(() => side.value !== undefined && threadOf(state, side.value.thread!).followers.includes(state.me))
 const follow = (): void => { const thread = side.value!.thread!, next = !follows.value; void act(t(next ? 'chat.talk.followed' : 'chat.talk.unfollowed'), () => followThread({ thread, follow: next })) }
+
+/** On a phone the name has the room: what one seldom does stands behind the dots. */
+const threadActs = computed<MenuItem[]>(() => [
+  { label: t(follows.value ? 'chat.talk.unfollow' : 'chat.talk.follow'), action: 'followThread', run: follow },
+  { label: t('chat.thread.change'), action: 'renameThread', run: () => talks.side.value?.rename() },
+])
 
 // ---- keys ----
 const talks = { main: useTemplateRef<InstanceType<typeof Talk>>('mainTalk'), side: useTemplateRef<InstanceType<typeof Talk>>('sideTalk') }
@@ -166,14 +175,15 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
     >
       <template v-if="phone" #list><PaneHead :title="t('chat.nav.chats')" :level="main ? 2 : 1"><template #actions><Button size="sm" :to="{ name: 'channels' }">{{ t('chat.channels.browse') }}</Button></template></PaneHead><ConversationList class="chats" /></template>
       <template #main>
-        <Talk v-if="shown" ref="mainTalk" letters :level="1" :brief="single" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @unread="unread(shown, $event, inMain)">
+        <Talk v-if="shown" ref="mainTalk" letters :level="1" :brief="single" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :told="!single && panes?.isSeen('side') === true && !huddling" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @seen="inMain.seen" @unread="unread(shown, $event, inMain)">
           <template #actions><PeopleButton v-if="channel && !single" :channel="channel" @click="toPeople" /><HuddleButton :conversation="shown.conversation" :short="single || channel !== undefined" :open="huddling" /></template>
         </Talk>
         <div v-else class="none"><h1 class="ui-visually-hidden">{{ t('chat.nav.chats') }}</h1>{{ t('chat.catchUp.choose') }}</div>
       </template>
       <template v-if="beside" #side>
-        <Talk v-if="side" ref="sideTalk" letters="again" :level="single ? 1 : 2" :beside="panes != null && !single" @out="out" :place="side" :loading="loading" :new-from="inSide.newFrom.value" :go-to="meant" @read="inSide.newFrom.value = undefined" @unread="unread(side, $event, inSide)">
-          <template #actions><Button variant="ghost" :label="t(follows ? 'chat.thread.follow' : 'chat.thread.followNot')" :data-off="!follows || undefined" data-action="followThread" @click="follow"><template #icon><Icon :name="follows ? 'bell' : 'bell-off'" /></template></Button></template>
+        <Talk v-if="side" ref="sideTalk" letters="again" :level="single ? 1 : 2" :brief="single" :beside="panes != null && !single" @out="out" :place="side" :loading="loading" :new-from="inSide.newFrom.value" :go-to="meant" @read="inSide.newFrom.value = undefined" @seen="inSide.seen" @unread="unread(side, $event, inSide)">
+          <template v-if="single" #actions><Menu :items="threadActs" :label="t('chat.talk.more')" /></template>
+          <template v-else #actions><Button variant="ghost" :label="t(follows ? 'chat.thread.follow' : 'chat.thread.followNot')" :data-off="!follows || undefined" data-action="followThread" @click="follow"><template #icon><Icon :name="follows ? 'bell' : 'bell-off'" /></template></Button></template>
         </Talk>
         <HuddlePane v-else-if="huddling" @write="talks.main.value?.write()" />
         <AboutDirect v-else-if="direct" :key="direct.id" :conversation="direct" />

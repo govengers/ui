@@ -14,7 +14,7 @@ import type { PaneName } from '../../../../../ui/Panes/panes'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import { followThread } from '../commands/decide'
-import { dueOf } from '../derive/catchup'
+import { dueOf, isAnswered } from '../derive/catchup'
 import { threadOf } from '../derive/places'
 import HuddleButton from '../parts/HuddleButton.vue'
 import LaterMenu from '../parts/LaterMenu.vue'
@@ -24,7 +24,6 @@ import { addressOf } from '../places'
 import { sizes, tight, useAlone, useWidth } from '../room'
 import { useLoading, type Loading } from '../server'
 import { state } from '../state'
-import { lines } from '../store'
 import { useTalking } from '../talking'
 import type { Moment } from '../types'
 import { useWords } from '../words'
@@ -43,21 +42,29 @@ const loading = useLoading()
 const reading: Loading = { state: ref('ready'), retry: loading.retry }
 const triage = useTriage(() => alone.value)
 const { open, entry, place, newFrom, tab } = triage
+/** Read once it stays: a second try takes nothing away from who is writing. */
+const fresh = ref(true)
+watch(loading.state, (now) => { if (now !== 'loading') fresh.value = false }, { immediate: true })
+const waiting = computed(() => fresh.value && loading.state.value === 'loading')
 
 const list = useTemplateRef<InstanceType<typeof CatchUpList>>('list')
 const talk = useTemplateRef<InstanceType<typeof Talk>>('talk')
 const later = useTemplateRef<InstanceType<typeof LaterMenu>>('later')
 
 /** Answered or decided: what is left to do here is Done. A question still open for you comes first. */
-const answered = computed(() => ['answered', 'decided'].includes(entry.value?.reason.kind ?? ''))
+const answered = computed(() => entry.value !== undefined && isAnswered(entry.value))
+/** A question for you is done with its answer. */
+const asks = computed(() => entry.value?.reason.kind === 'decide')
 
 const waits = computed(() => entry.value !== undefined && tab.value === 'waiting')
 const finish = (): void => { if (open.value !== undefined) void triage.finish(open.value) }
 const snooze = (until: Moment | undefined): void => { if (open.value !== undefined) void triage.snooze(open.value, until) }
 const reopen = (): void => { if (open.value !== undefined) void triage.reopen(open.value) }
 const unread = (from?: string): void => { if (open.value !== undefined) void triage.markUnread(open.value, from) }
+/** Only what has got there is done; meanwhile somebody may have gone on to the next one. */
 async function sendAndFinish(): Promise<void> {
-  if (await talk.value?.submit()) finish()
+  const id = open.value
+  if (await talk.value?.submit() && await talk.value?.arrived() && id !== undefined) await triage.finish(id)
 }
 /** From anywhere in the view; in the list ItemList has the same keys. */
 function move(step: 1 | -1): void {
@@ -99,9 +106,6 @@ const short = computed(() => talkWidth.value > 0 && talkWidth.value < tight)
 const talking = useTalking()
 const direct = computed(() => { const at = state.conversations[place.value?.conversation ?? '']; return at?.kind === 'direct' ? at.id : undefined })
 
-/** Nobody has written anything yet: the first channel is where one begins. */
-const first = computed(() => (Object.keys(state.messages).length === 0 ? lines.value[0]?.conversation.id : undefined))
-
 const more = computed<MenuItem[]>(() => {
   const at = place.value
   if (at === undefined) return []
@@ -110,7 +114,7 @@ const more = computed<MenuItem[]>(() => {
     ...(short.value && direct.value ? [{ label: t('chat.huddle.start'), action: 'startHuddle', run: () => void talking.start(at.conversation) }] : []),
     { label: t('chat.item.unread'), action: 'markUnread', run: () => unread() },
     { label: t('chat.talk.openIn', { place: words.where(at.conversation) }), to: addressOf({ conversation: at.conversation }, at.thread) },
-    ...(at.thread === undefined ? [] : [{ label: t(follows ? 'chat.talk.unfollow' : 'chat.talk.follow'), action: 'followThread', run: () => void act(t(follows ? 'chat.talk.unfollowed' : 'chat.talk.followed'), () => followThread({ thread: at.thread!, follow: !follows })) }]),
+    ...(at.thread === undefined ? [] : [{ label: t(follows ? 'chat.talk.unfollow' : 'chat.talk.follow'), action: 'followThread', run: () => void act(t(follows ? 'chat.talk.unfollowed' : 'chat.talk.followed'), () => followThread({ thread: at.thread!, follow: !follows })) }, { label: t('chat.thread.change'), action: 'renameThread', run: () => talk.value?.rename() }]),
   ]
 })
 
@@ -125,7 +129,7 @@ useShortcuts(() => t('chat.keys.list'), () => [
   { keys: 'h', label: t('chat.item.later'), run: () => later.value?.open(), when: waits.value },
   { keys: 'u', label: t('chat.item.unread'), run: () => unread(), when: place.value !== undefined },
   { keys: 'mod+j', label: t('chat.keys.firstNew'), run: () => talk.value?.toNew(), when: newFrom.value !== undefined, inFields: true },
-  { keys: 'mod+shift+enter', label: t('chat.keys.sendDone'), run: () => void sendAndFinish(), when: waits.value, inFields: true },
+  { keys: 'mod+shift+enter', label: t('chat.keys.sendDone'), run: () => void sendAndFinish(), when: waits.value && !asks.value, inFields: true },
 ])
 </script>
 
@@ -133,28 +137,27 @@ useShortcuts(() => t('chat.keys.list'), () => [
   <Page width="fill" data-page="chat.catch-up">
     <Panes
       ref="panes" v-model="pane" covers="opened" remember="chat.catchUp"
-      :list="{ label: t('chat.nav.catchUp'), size: sizes.list, min: 18, max: 30, bare: true }" :main="{ label: place ? words.titleOf(place) : t('chat.nav.conversations'), min: sizes.talk, bare: true }"
+      :list="{ label: t('chat.nav.catchUp'), size: sizes.list, min: 18, max: 30, bare: true }" :main="{ label: place ? words.titleOf(place) : t('chat.nav.conversations'), of: open, min: sizes.talk, bare: true }"
     >
-      <template #list><CatchUpList ref="list" :triage="triage" :loading="loading" :alone="alone" @write="talk?.write()" /></template>
+      <template #list><CatchUpList ref="list" :triage="triage" :loading="loading" :waits="waiting" :alone="alone" @write="talk?.write()" /></template>
       <template #main>
-        <MessageList v-if="loading.state.value === 'loading'" class="coming" loading :messages="[]" :author-of="() => ({ name: '' })" :label="t('chat.nav.conversations')" />
+        <MessageList v-if="waiting" class="coming" loading :messages="[]" :author-of="() => ({ name: '' })" :label="t('chat.nav.conversations')" />
         <Talk
-          v-else-if="shown" ref="talk" :level="alone ? 1 : 2" :brief="alone || short" :away="pane === 'list' && alone" :place="shown" :loading="reading" :new-from="newFrom"
-          :send-options="waits ? [{ label: t('chat.talk.sendDone'), icon: 'check', action: 'sendMessage', run: () => void sendAndFinish() }] : undefined"
-          @read="newFrom = undefined" @unread="unread"
+          v-else-if="shown" ref="talk" :level="alone ? 1 : 2" :brief="alone || short" :away="pane === 'list' && alone" :place="shown" :loading="reading" :new-from="newFrom" :go-to="entry?.item.message"
+          :send-options="waits && !asks ? [{ label: t('chat.talk.sendDone'), icon: 'check', action: 'sendMessage', run: () => void sendAndFinish() }] : undefined"
+          @read="newFrom = undefined" @seen="triage.seen" @unread="unread"
         >
           <template #actions>
             <HuddleButton v-if="direct && !short" :conversation="direct" />
             <template v-if="waits">
               <LaterMenu ref="later" :short="short" keys="h" :due="entry && dueOf(entry)" @choose="snooze" />
-              <Button :variant="answered ? 'primary' : short ? 'ghost' : 'secondary'" :label="short ? t('chat.item.done') : undefined" data-action="finishItem" keys="e" @click="finish"><template #icon><Icon name="check" /></template><template v-if="!short" #default>{{ t('chat.item.done') }}</template></Button>
+              <Button v-if="!asks" :variant="answered ? 'primary' : short ? 'ghost' : 'secondary'" :label="short ? t('chat.item.done') : undefined" data-action="finishItem" keys="e" @click="finish"><template #icon><Icon name="check" /></template><template v-if="!short" #default>{{ t('chat.item.done') }}</template></Button>
             </template>
             <Button v-else-if="entry" data-action="reopenItem" @click="reopen">{{ t('chat.catchUp.reopen') }}</Button>
             <Menu :items="more" :label="t('chat.talk.more')" />
           </template>
         </Talk>
         <p v-else-if="triage.some.value" class="none">{{ t('chat.catchUp.choose') }}</p>
-        <p v-else-if="first" class="none"><Button :to="addressOf({ conversation: first })">{{ t('chat.talk.write', { name: words.where(first) }) }}</Button></p>
       </template>
     </Panes>
   </Page>

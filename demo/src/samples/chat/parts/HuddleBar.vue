@@ -20,9 +20,10 @@ const { talk, ended, speaker, muted } = talking
 const shown = computed(() => talk.value ?? ended.value?.talk)
 const how = computed(() => {
   if (talk.value === undefined || talk.value.state === 'unanswered') return 'ended'
-  return talk.value.state === 'calling' ? 'starting' : talk.value.lostAt === undefined ? 'running' : 'lost'
+  return talk.value.lostAt !== undefined ? 'lost' : talk.value.state === 'calling' ? 'starting' : 'running'
 })
-const note = computed(() => (speaker.value === undefined ? undefined : speaker.value === state.me ? t('chat.huddle.youSpeak') : t('chat.huddle.speaking', { name: words.short(speaker.value) })))
+/** Somebody shows something: that matters more to who looks elsewhere than who speaks. */
+const note = computed(() => (talk.value?.file !== undefined && talk.value.fileBy !== state.me ? t('chat.huddle.showing', { name: words.short(talk.value.fileBy!) }) : speaker.value === undefined ? undefined : speaker.value === state.me ? t('chat.huddle.youSpeak') : t('chat.huddle.speaking', { name: words.short(speaker.value) })))
 /** The face of the one other person. */
 const face = computed(() => (shown.value === undefined ? undefined : personIn(state, shown.value.id)?.name))
 </script>
@@ -30,7 +31,7 @@ const face = computed(() => (shown.value === undefined ? undefined : personIn(st
 <template>
   <CallBar
     v-if="shown" v-model:muted="muted" data-region class="bar" :title="talk?.state === 'unanswered' ? talking.titleOf(shown) : talking.nameOf(shown)" :label="t('chat.huddle.bar', { name: talking.nameOf(shown) })" :state="how" :started-at="shown.startedAt" :until="ended?.at ?? talk?.lostAt"
-    :note="here ? undefined : note" :speaking="!here && speaker !== undefined" :actions="{ mute: 'muteHuddle', end: 'leaveHuddle' }" @open="talking.show(shown.id)" @end="talking.leave"
+    :note="here ? undefined : note" :speaking="!here && speaker !== undefined" :actions="{ mute: 'muteHuddle', end: 'leaveHuddle' }" v-on="here ? {} : { open: () => talking.show(shown!.id) }" @end="talking.leave"
   >
     <template #lead><Avatar v-if="face" :name="face" size="xs" /><Icon v-else name="headphones" /></template>
   </CallBar>

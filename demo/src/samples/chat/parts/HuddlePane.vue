@@ -94,7 +94,7 @@ const leaveMessage = (): void => { void talking.leave(); emit('write') }
             <Button v-if="file && talk.fileBy === state.me" size="sm" variant="ghost" data-action="shareInHuddle" @click="share(null)">{{ t('chat.huddle.stop') }}</Button>
           </div>
         </section>
-        <Field :label="t('chat.huddle.notes')" :hint="t('chat.huddle.notesHint')"><Textarea v-model="notes" name="huddleNotes" :rows="4" /></Field>
+        <Field v-if="talk.state === 'running'" :label="t('chat.huddle.notes')" :hint="t('chat.huddle.notesHint')"><Textarea v-model="notes" name="huddleNotes" :rows="4" /></Field>
       </template>
       <p class="sample">{{ t('chat.huddle.sample') }}</p>
     </div>

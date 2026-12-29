@@ -6,13 +6,15 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
 import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
 import type { ComposerMessage, ComposerSendOption } from '../../../../../ui/blocks/Composer/composer'
 import MessageList from '../../../../../ui/blocks/MessageList/MessageList.vue'
 import { useSample } from '../../sample'
 import { useAct } from '../act'
 import { deliver, editMessage, deleteMessage } from '../commands/write'
-import { personIn, personOf } from '../derive/places'
+import { urgentIn } from '../derive/decisions'
+import { personIn, personOf, placeOf } from '../derive/places'
 import type { Loading } from '../server'
 import { addressOf } from '../places'
 import { useCovers } from '../room'
@@ -53,12 +55,14 @@ const props = defineProps<{
   brief?: boolean | undefined
   /** It stands next to its channel: its head does not name that again, and toasts leave it free. */
   beside?: boolean
+  /** What waits for you here stands beside it already. */
+  told?: boolean
   /** Closed on a phone: it slides out, and is drawn until the next one comes. */
   away?: boolean
   /** Letters act on the message that has the focus. Without it they are left to the page; `again` where they stand in the overview for the conversation beside it. */
   letters?: boolean | 'again' | undefined
 }>()
-const emit = defineEmits<{ read: []; unread: [message: Id]; /** Out of the thread, to its first message. */ out: [] }>()
+const emit = defineEmits<{ read: []; /** The newest message has stood in front of somebody. */ seen: []; unread: [message: Id]; /** Out of the thread, to its first message. */ out: [] }>()
 defineSlots<{ actions?: () => unknown }>()
 
 const { t } = useI18n()
@@ -67,6 +71,7 @@ const { act, quietly } = useAct()
 const { show } = useSample()
 const talk = useTalk(() => props.place)
 const signs = useSigns(() => talk.conversation.value)
+const head = useTemplateRef('head')
 const list = useTemplateRef('list')
 const field = useTemplateRef<InstanceType<typeof Write>>('field')
 useRoomForNews(() => (props.loading.state.value === 'ready' ? talk.messages.value.at(-1) : undefined))
@@ -76,6 +81,7 @@ const authorOf = (from: Id): { name: string } => ({ name: personOf(state, from).
 const channel = computed(() => { const at = talk.conversation.value; return at?.kind === 'channel' && props.place.thread === undefined ? at : undefined })
 /** The one other person of a direct conversation. */
 const person = computed(() => (props.place.thread === undefined ? personIn(state, props.place.conversation) : undefined))
+const urgent = computed(() => (props.told || channel.value === undefined ? undefined : urgentIn(state, channel.value.id)))
 const { opened: talks } = useTalking()
 const page = useTemplateRef<HTMLElement>('page')
 const covers = useCovers(() => page.value)
@@ -83,10 +89,11 @@ useLift(useTemplateRef<HTMLElement>('foot'), () => ({ beside: props.beside, cove
 const { news, passed } = useNews({ talk, page, loading: () => props.loading.state.value, newFrom: () => props.newFrom })
 const older = computed(() => (talk.fetching.value ? 'loading' : talk.hidden.value > 0 ? 'more' : undefined))
 
-/** A refused message goes back into the field; it is not sent twice. */
+/** A refused message goes back into the field, a question into its form; it is not sent twice. */
 function recall(id: Id): void {
   const message = state.messages[id]
   if (message === undefined) return
+  if (message.decision) return field.value?.ask(message)
   void quietly(() => deleteMessage({ id }))
   talk.takeBack(message)
   void nextTick(() => field.value?.focus())
@@ -145,22 +152,28 @@ defineExpose({
   /** To answer, or to the newest message where nobody can. */
   enter: () => (talk.closed.value === undefined ? field.value?.focus() : list.value?.focus()),
   submit: () => field.value?.submit(),
+  /** Whether what was sent last has got there. */
+  arrived: talk.arrived,
   /** Files for the message one writes. */
   take: (files: readonly File[]) => field.value?.take(files),
   /** To the first new message. */
   toNew,
+  /** A new name for the thread, written where the old one stands. */
+  rename: () => head.value?.rename(),
 })
 </script>
 
 <template>
   <section ref="page" class="talk" :aria-label="words.titleOf(place)">
-    <TalkHead :talk="talk" :place="place" :level="level" :brief="brief" :beside="beside" :news="passed ? news : 0" @news="toNew"><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
+    <TalkHead ref="head" :talk="talk" :place="place" :level="level" :brief="brief" :beside="beside" :news="passed ? news : 0" @news="toNew"><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
     <!-- The conversation lies over the frame and its banner: the line that is cut is said here. -->
     <Banner v-if="covers && show === 'offline'" variant="warning" wide>{{ t('chat.talk.offline') }}</Banner>
+    <!-- Who opens the channel begins at what is new, and what waits for them may stand far below or in a thread. -->
+    <RouterLink v-if="urgent" class="urgent" :to="addressOf(placeOf(urgent), urgent.id)"><Icon name="clock" size="sm" /><span>{{ words.asked(urgent) }}</span><Icon name="chevron-right" size="sm" /></RouterLink>
     <MessageList
       ref="list" :key="talk.id.value" class="messages" :messages="loading.state.value === 'ready' ? talk.messages.value : []" :author-of="authorOf" :me="state.me" :label="t('chat.talk.log', { name: words.titleOf(place) })"
-      :new-from="newFrom" :opening="place.thread" :typing="talk.typing.value.map(({ name }) => name)" :older="older" :loading="loading.state.value === 'loading'" :error="loading.state.value === 'failed' ? t('chat.talk.loadFailed') : undefined" :marked="found ?? marked"
-      @update:current="current = $event" @older="talk.loadOlder" @reload="loading.retry" @read="emit('read')" @retry="deliver" @recall="recall" @leave="field?.focus()"
+      :new-from="newFrom" :opening="place.thread" :typing="talk.typing.value.map(({ name }) => name)" :older="older" :loading="loading.state.value === 'loading'" :error="loading.state.value === 'failed' ? t('chat.talk.loadFailed') : undefined" :marked="found ?? marked" :place-key="talk.id.value"
+      @update:current="current = $event" @older="talk.loadOlder" @reload="loading.retry" @read="emit('read')" @seen="emit('seen')" @retry="deliver" @recall="recall" @leave="field?.focus()"
     >
       <template #author="{ message }"><PersonName :id="message.from" /></template>
       <template #text="{ message }">
@@ -174,7 +187,7 @@ defineExpose({
       </template>
       <template #extras="{ message }"><MessageExtras :message="message" :thread="place.thread" :before-new="talk.messages.value[1]?.id === newFrom" @open="large = $event" /></template>
       <template #actions="{ message }"><MessageActions :ref="keep(message.id)" :message="message" :thread="place.thread" @edit="edit(message)" @unread="emit('unread', message.id)" /></template>
-      <template #empty><Beginning v-if="channel" :channel="channel" :closed="talk.closed.value !== undefined" @attach="field?.attach()" @write="field?.focus()" /><FirstWords v-else-if="person" :person="person" /><EmptyState v-else icon="message-square" :title="t('chat.talk.empty')" /></template>
+      <template #empty><Beginning v-if="channel" :channel="channel" :closed="talk.closed.value !== undefined" @write="field?.focus()" /><FirstWords v-else-if="person" :person="person" /><EmptyState v-else icon="message-square" :title="t('chat.talk.empty')" /></template>
       <template v-if="offered" #end><div class="offered" /></template>
     </MessageList>
     <div ref="foot" class="write">
@@ -182,7 +195,7 @@ defineExpose({
       <HuddleBar v-if="covers && !talks" class="talking" />
       <Write ref="field" :talk="talk" :place="place" :signs="signs" :send-options="sendOptions" @last="editLast" />
     </div>
-    <FilesLarge v-model="large" :files="talk.messages.value.flatMap(({ files }) => files ?? [])" :label="t('chat.file.all', { name: words.titleOf(place) })" />
+    <FilesLarge v-model="large" :files="talk.messages.value.flatMap(({ files, call }) => [...(files ?? []), ...(call?.file ? [call.file] : [])])" :label="t('chat.file.all', { name: words.titleOf(place) })" />
   </section>
 </template>
 
@@ -190,6 +203,12 @@ defineExpose({
 .talk { display: flex; flex-direction: column; min-width: 0; height: 100%; min-height: 0; background: var(--ui-surface); }
 .from { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .from :deep(a) { color: inherit; }
+/* The one line one came for, right under the name of the channel. */
+.urgent { flex: none; display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); padding: var(--ui-space-1) var(--ui-page-p); border-block-end: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); text-decoration: none; }
+.urgent > span { flex: 1; min-width: 0; text-wrap: pretty; }
+.urgent > .ui-icon { flex: none; color: var(--ui-muted); }
+.urgent:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
+@media (hover: hover) { .urgent:hover { background: var(--ui-surface-2); } }
 .messages { --ui-messages-p: var(--ui-page-p); flex: 1; min-height: 0; }
 /* As high as a toast on a phone with the gap under it. */
 .offered { height: calc(var(--ui-control-h) + 2 * var(--ui-space-4)); }
