@@ -273,8 +273,10 @@ describe('what a search shows', () => {
     expect(searchMessages(state, 'rail glass')).toEqual([])
     const found = searchAnswers(state, 'rail glass')
     expect(found.map(({ text }) => text)).toEqual(['25 mm in front of the glass, see detail 3.'])
-    expect(answeredBy(state, found[0]!)?.text).toContain('rail')
+    expect(answeredBy(state, found[0]!, 'rail glass')?.text).toContain('rail')
     expect(searchAnswers(state, 'glass')).toEqual([])
+    // Two that only stand one after the other are no question with its answer.
+    expect(searchAnswers(state, 'offcuts router')).toEqual([])
   })
   test('files that are called so come before those of somebody whose name has the letters', () => {
     const names = searchFiles(state, 'HM').map(({ name }) => name)

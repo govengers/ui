@@ -175,16 +175,18 @@ const nextNew = computed(() => {
   const at = lines.value.findIndex(({ conversation }) => conversation.id === known.value)
   return [...lines.value.slice(at + 1), ...lines.value.slice(0, Math.max(0, at))].find(({ unread, count }) => unread || count > 0)?.conversation.id
 })
-/** Escape in a field: out of the thread, whose draft stays; then what is new here is read. */
+const searched = computed(() => from.value?.name === 'search')
+/** Escape, in a field, too: a result one looked into leads back to the results. Else out of the thread, whose draft stays; then what is new here is read. */
 function leaveField(): void {
-  if (side.value !== undefined && document.activeElement?.closest('[data-pane="side"]')) pane.value = 'main'
+  if (searched.value) router.back()
+  else if (side.value !== undefined && document.activeElement?.closest('[data-pane="side"]')) pane.value = 'main'
   else inMain.read()
 }
 useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), () => [
   { keys: 'r', label: t('chat.keys.reply'), run: () => (talks.side.value ?? talks.main.value)?.write(), when: main.value !== undefined },
   { keys: 'n', label: t('chat.keys.nextNew'), run: () => void router.push(addressOf({ conversation: nextNew.value! })), when: nextNew.value !== undefined },
   { keys: 'mod+j', label: t('chat.keys.firstNew'), run: () => (talks.side.value ?? talks.main.value)?.toNew(), when: main.value !== undefined, inFields: true },
-  { keys: 'escape', label: t('chat.keys.read'), run: leaveField, when: side.value !== undefined || inMain.newFrom.value !== undefined, inFields: true },
+  { keys: 'escape', label: t(searched.value ? 'chat.keys.results' : 'chat.keys.read'), run: leaveField, when: searched.value || side.value !== undefined || inMain.newFrom.value !== undefined, inFields: true },
 ])
 </script>
 

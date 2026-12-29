@@ -26,6 +26,7 @@ import { joinChannel } from '../commands/channels'
 import { rememberSearch } from '../commands/search'
 import { placeOf } from '../derive/places'
 import { mayJoin } from '../derive/channels'
+import { validOf } from '../derive/files'
 import { costliestFilter, eachWord } from '../derive/search'
 import Excerpt from '../parts/Excerpt.vue'
 import FileDetails from '../parts/FileDetails.vue'
@@ -76,8 +77,11 @@ const tabs = computed(() => offered.value.map((value) => ({ value, label: t(`cha
 const list = useTemplateRef<{ focus(id?: string): Promise<void> | void }>('list')
 const query = computed(() => answer.value.text)
 
-/** A file one came to from another one, its valid version, stands beside the list although the words do not find it. */
-const elsewhere = computed(() => { const file = kind.value === 'files' && current.value !== undefined ? state.files[current.value] : undefined; return file && rowsOf.ofFile(file) })
+/** Another version of a file that was found, come to from its details, stands beside the list although the words do not find it. */
+const elsewhere = computed(() => {
+  const file = kind.value === 'files' && current.value !== undefined ? state.files[current.value] : undefined
+  return file && found.value.files.some((each) => validOf(state, each).id === validOf(state, file).id) ? rowsOf.ofFile(file) : undefined
+})
 /** The row beside which its surroundings stand: the address says which, else the first one that has any. */
 const marked = computed(() => rows.value.find(({ id }) => id === current.value) ?? elsewhere.value ?? rows.value.find((row) => row.kind !== 'recent'))
 /** A past search has nothing around it: what stood there stays. */
@@ -122,6 +126,8 @@ const costly = computed(() => {
   const chip = most && chips.value.find(({ key }) => key === (most.filter === 'time' ? 'at' : most.filter))
   return most && chip && { key: chip.key, words: chip.words, found: most.found }
 })
+/** Nothing of this kind: the first of the others that has something. */
+const others = computed(() => (nothing.value ? offered.value.find((each) => found.value[each].length > 0) : undefined))
 /** Without a filter to blame it is the words: no message has all of them. */
 const single = computed(() => (nothing.value && kind.value === 'messages' && costly.value === undefined ? eachWord(state, answer.value.text, answer.value.filters) : []))
 const without = (key: string): void => { clauses.value = clauses.value.filter((clause) => clause.key !== key) }
@@ -144,7 +150,7 @@ async function enter(event: KeyboardEvent): Promise<void> {
   if (!await looking.settled()) return
   if (text.value !== typed || document.activeElement !== field()) return
   if (event.key === 'Enter' && looks.value) void quietly(() => rememberSearch({ text: typed }))
-  if (rows.value.length > 0) list.value?.focus()
+  if (rows.value.length > 0) list.value?.focus(alone.value ? undefined : marked.value?.id)
 }
 function leave(event: KeyboardEvent): void {
   if (event.target !== field()) return
@@ -174,8 +180,9 @@ useShortcuts(() => t('chat.results.title'), () => [{ keys: '/', label: t('chat.r
 
           <EmptyState v-if="failed" class="none" kind="failed" :title="error"><template #action><Button @click="looking.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
           <div v-else-if="nothing && !error" class="none">
-            <EmptyState :query="query || undefined" :filters="chips.map((chip) => chip.words)">
-              <template v-if="costly" #action><Button @click="without(costly.key)">{{ t('chat.results.without', { filter: costly.words, n: costly.found }, costly.found) }}</Button></template>
+            <EmptyState :query="query || undefined" :filters="chips.map((chip) => chip.words)" :title="others && query ? t(`chat.results.noneOf.${kind}`, { query }) : undefined">
+              <template v-if="others" #action><Button @click="kind = others">{{ t(`chat.results.instead.${others}`, found[others].length) }}</Button></template>
+              <template v-else-if="costly" #action><Button @click="without(costly.key)">{{ t('chat.results.without', { filter: costly.words, n: costly.found }, costly.found) }}</Button></template>
               <template v-else-if="single.length > 0" #action><Button v-for="{ word, found: n } in single" :key="word" @click="text = word">{{ t('chat.results.only', { word, n }, n) }}</Button></template>
               <template v-else-if="chips.length > 0" #action><Button @click="clauses = []">{{ t('chat.results.withoutAll') }}</Button></template>
             </EmptyState>
@@ -196,7 +203,7 @@ useShortcuts(() => t('chat.results.title'), () => [{ keys: '/', label: t('chat.r
       </template>
       <template v-if="!alone" #side>
         <template v-if="!beside || nothing || waits || failed"><PaneHead :title="t('chat.results.around')" /><Skeleton v-if="waits" shape="row" :count="4" /><p v-else-if="!nothing && !failed" class="hint">{{ t('chat.results.aroundText') }}</p></template>
-        <Excerpt v-else-if="place" :place="place" :message="beside.kind === 'message' ? beside.id : undefined">
+        <Excerpt v-else-if="place" :place="place" :message="beside.kind === 'message' ? beside.id : undefined" :query="query">
           <template #actions>
             <Button v-if="beside.kind === 'channel' && mayJoin(state, beside.id)" size="sm" data-action="joinChannel" @click="join(beside.id)">{{ t('chat.channels.join') }}</Button>
             <Button size="sm" :to="leadsTo(beside)" :aria-label="t('chat.talk.openIn', { place: words.where(place.conversation) })" @click="open(beside)">{{ t('chat.results.open') }}</Button>

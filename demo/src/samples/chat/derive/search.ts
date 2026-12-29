@@ -1,8 +1,8 @@
 // Search over everything you can read: messages, files, people, channels.
 import type { Channel, FileItem, Id, Message, Moment, Person, State } from '../types'
 import { filesOfMessage, findFiles, replacedBy, type FileFilters } from './files'
-import { byTime, isChannel, isMine, messagesAt, nameOf, placeOf } from './places'
-import { allows, fold, hasWord, holds, mentioned, sentencesOf } from './text'
+import { byTime, isChannel, isMine, messagesByPlace, nameOf, placeId, placeOf } from './places'
+import { allows, fold, hasWord, holds, mentioned, questionIn, sentencesOf } from './text'
 
 export interface Filters {
   /** Conversations. */
@@ -75,18 +75,23 @@ export function passageOf(state: State, message: Message, query: string): string
   const second = holds(query, first) ? undefined : most(words.filter((word) => !holds(word, first)))
   return second === undefined ? first : [first, second].sort((one, other) => all.indexOf(one) - all.indexOf(other)).join(' … ')
 }
-/** What a message answers: the one before it at the same place, from somebody else. */
-export function answeredBy(state: State, message: Message): Message | undefined {
-  const all = messagesAt(state, placeOf(message)).filter(({ deletedAt, call }) => deletedAt === undefined && call === undefined)
-  const before = all[all.findIndex(({ id }) => id === message.id) - 1]
-  return before?.from === message.from ? undefined : before
+const asks = ({ text, decision }: Message): boolean => decision !== undefined || questionIn(text) !== undefined
+/** The question that has the rest of the words: the message before it at the same place, or what its thread began with. Two messages that only stand one after the other are no answer. */
+export function answeredBy(state: State, message: Message, query: string, places: ReadonlyMap<Id, Message[]> = messagesByPlace(state)): Message | undefined {
+  const all = (places.get(placeId(placeOf(message))) ?? []).filter(({ deletedAt, call }) => deletedAt === undefined && call === undefined)
+  const before = [all[all.findIndex(({ id }) => id === message.id) - 1], message.thread === undefined ? undefined : state.messages[message.thread]]
+  return before.find((each) => each !== undefined && each.deletedAt === undefined && each.from !== message.from && asks(each) && holds(query, spoken(state, each), spoken(state, message)))
 }
-/** The gap was asked for in one message and given in the next: where no message has all of the words, the answers that have them together with what they answer. */
+/** The gap was asked for in one message and given in the next: the answers that have all of the words only together with their question. */
 export function searchAnswers(state: State, query: string, filters: Filters = {}): Message[] {
   const words = wordsOf(query)
-  return words.length < 2 ? [] : searchMessages(state, '', filters).filter((message) => {
-    const before = answeredBy(state, message)
-    return before !== undefined && holds(query, spoken(state, before), spoken(state, message)) && words.some((word) => holds(word, spoken(state, message)))
+  if (words.length < 2) return []
+  const places = messagesByPlace(state)
+  return searchMessages(state, '', filters).filter((message) => {
+    const said = spoken(state, message)
+    if (holds(query, said) || !words.some((word) => holds(word, said))) return false
+    const question = answeredBy(state, message, query, places)
+    return question !== undefined && !holds(query, spoken(state, question))
   })
 }
 

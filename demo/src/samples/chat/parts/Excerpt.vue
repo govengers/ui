@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // A piece of a conversation, to read and not to write in: what was said around one message, or last. The
 // way into the conversation stands in its head.
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
@@ -12,12 +12,13 @@ import { state } from '../state'
 import { places } from '../store'
 import type { Id, Message, Place } from '../types'
 import { useWords } from '../words'
+import { markFound } from './found'
 import FilesLarge from './FilesLarge.vue'
 import MessageExtras from './MessageExtras.vue'
 import MessageText from './MessageText.vue'
 import PersonName from './PersonName.vue'
 
-const props = defineProps<{ place: Place; /** The one it is about; without it the last ones stand there. */ message?: Id | undefined }>()
+const props = defineProps<{ place: Place; /** The one it is about; without it the last ones stand there. */ message?: Id | undefined; /** The words it was found with: they are marked in it. */ query?: string | undefined }>()
 defineSlots<{ actions?: () => unknown }>()
 const { t } = useI18n()
 const words = useWords()
@@ -40,6 +41,12 @@ watch(() => props.message, async (id) => {
   await nextTick()
   if (id !== undefined) requestAnimationFrame(() => log.value?.querySelector(`[data-message="${id}"]`)?.scrollIntoView({ block: 'center' }))
 }, { immediate: true, flush: 'post' })
+/** After the names in it have become links. */
+watch([() => props.query, messages], async ([query = '']) => {
+  await nextTick()
+  requestAnimationFrame(() => markFound(log.value?.querySelectorAll('[data-message] .text') ?? [], query))
+}, { immediate: true, flush: 'post' })
+onBeforeUnmount(() => markFound([], ''))
 </script>
 
 <template>
@@ -58,4 +65,9 @@ watch(() => props.message, async (id) => {
 <style scoped>
 .excerpt { display: flex; flex-direction: column; min-width: 0; height: 100%; min-height: 0; }
 .messages { --ui-messages-p: var(--ui-space-4); flex: 1; min-height: 0; }
+</style>
+
+<style>
+/* The found words, wherever `markFound` laid the highlight. */
+::highlight(chat-found) { text-decoration: underline 0.14em var(--ui-accent); }
 </style>

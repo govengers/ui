@@ -24,7 +24,7 @@ export function useRows(t: Translate, words: Words) {
   /** The sentence with the words. Where only the answer and what it answers have all of them, both. */
   function saidIn(message: Message, query: string): string {
     const said = passageOf(state, message, query) || words.line(message)
-    const before = holds(query, spoken(state, message)) ? undefined : answeredBy(state, message)
+    const before = holds(query, spoken(state, message)) ? undefined : answeredBy(state, message, query)
     return before === undefined ? said : t('chat.results.answers', { name: before.from === state.me ? words.who(before.from) : firstName(personOf(state, before.from)), question: passageOf(state, before, query), answer: said })
   }
   function ofMessage(message: Message, query: string): Row {

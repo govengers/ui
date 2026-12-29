@@ -106,10 +106,22 @@ describe('the search', () => {
     rows(root)[1]!.querySelector<HTMLElement>('button')!.click()
     await settle(8)
     expect(router.currentRoute.value.path).toBe('/search')
+    // The history of a test does not tell where one came from, that of a browser does.
+    history.replaceState({ ...history.state, back: router.currentRoute.value.fullPath }, '')
     rows(root)[1]!.querySelector<HTMLElement>('button')!.click()
     await settle(12)
     expect(router.currentRoute.value.fullPath).toStartWith('/c/harbour-museum/t/m7?m=')
     expect(state.searches[0]).toBe('glass')
+    // Escape leads back to the row it came from, and Down from the words to that row, not to the first one.
+    key(document.body, 'Escape')
+    await settle(24)
+    history.replaceState({ ...history.state, back: undefined }, '')
+    expect(router.currentRoute.value.path).toBe('/search')
+    expect(document.activeElement?.closest('[data-row]')).toBe(rows(root)[1]!)
+    field(root).focus()
+    key(field(root), 'ArrowDown')
+    await settle(8)
+    expect(document.activeElement?.closest('[data-row]')).toBe(rows(root)[1]!)
   })
 
   test('Down before the answer is there waits for it, and leads to what was typed', async () => {
@@ -165,6 +177,19 @@ describe('the search', () => {
     offers[1]!.click()
     await answer()
     expect(rows(root)).toHaveLength(4)
+  })
+
+  test('where another kind has something, that is offered', async () => {
+    const { root } = await open('?q=glass&kind=files')
+    expect(said(root.querySelector('main .ui-empty-state'))).toContain('No file matches “glass”')
+    root.querySelector<HTMLElement>('main .ui-empty-state button')!.click()
+    await answer()
+    expect(rows(root)).toHaveLength(4)
+  })
+
+  test('a file that has nothing to do with what was found does not stand beside it', async () => {
+    const { root } = await open('?q=was%20moved&kind=files&row=f7')
+    expect(root.querySelector<HTMLElement>('.file')!.dataset['file']).toBe('f2')
   })
 
   test('the valid version of a replaced file is shown although the words do not find it', async () => {

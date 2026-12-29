@@ -4,7 +4,7 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { textIn, useAddress } from '../../../../../../ui/address'
 import { fromQuery, type FacetClause, type FacetDefinition } from '../../../../../../ui/blocks/FacetFilter/facets'
-import { mine } from '../../derive/places'
+import { byTime, mine } from '../../derive/places'
 import { hasKinds, narrows, searchAnswers, searchChannels, searchFiles, searchMessages, searchPeople, type Filters, type HasKind } from '../../derive/search'
 import { answered, isOffline, Refused, useLoading } from '../../server'
 import { state } from '../../state'
@@ -97,9 +97,9 @@ export function useLooking() {
   const found = computed<Found>(() => {
     const { text: what, filters } = answer.value
     if (!looks.value) return { messages: [], files: [], people: [], channels: [] }
-    const messages = searchMessages(state, what, filters, best.value ? 'best' : 'newest')
+    const messages = [...searchMessages(state, what, filters, best.value ? 'best' : 'newest'), ...searchAnswers(state, what, filters)]
     return {
-      messages: messages.length > 0 ? messages : searchAnswers(state, what, filters),
+      messages: best.value ? messages : messages.sort((one, other) => -byTime(one, other)),
       files: searchFiles(state, what, filters),
       people: what === '' ? [] : searchPeople(state, what),
       channels: what === '' ? [] : searchChannels(state, what),
