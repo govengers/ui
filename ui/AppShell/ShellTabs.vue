@@ -50,7 +50,7 @@ function toTop(event: MouseEvent): void {
   <nav class="ui-app-shell__nav ui-shell-tabs" :aria-label="t('ui.mainNav')">
     <ul ref="row" class="ui-shell-tabs__row" @click="toTop">
       <li v-for="item in tabs" :key="keyOf(item)" class="ui-shell-tabs__tab">
-        <NavEntry :label="item.label" :to="item.to" :icon="item.icon" :count="item.count" :mark="item.mark" :unread="item.unread" :current="item === current?.item ? (current.exact ? 'page' : 'true') : undefined" shape="stack" />
+        <NavEntry :label="item.label" :to="item.to" :icon="item.icon" :count="item.count" :count-label="item.countLabel" :mark="item.mark" :unread="item.unread" :current="item === current?.item ? (current.exact ? 'page' : 'true') : undefined" shape="stack" />
       </li>
       <li v-if="more" class="ui-shell-tabs__tab">
         <NavEntry :label="t('ui.more')" icon="ellipsis" :count="waiting.count" :mark="waiting.mark" :unread="waiting.unread" :current="behind ? 'true' : undefined" shape="stack" aria-haspopup="dialog" :aria-expanded="open" @click="open = true" />

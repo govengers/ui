@@ -17,6 +17,7 @@ const props = withDefaults(defineProps<{
   to?: RouteLocationRaw | undefined
   icon?: IconName | undefined
   count?: number | undefined
+  countLabel?: string | undefined
   mark?: NavMark | undefined
   unread?: boolean | undefined
   /** `page`: this page. `true`: one above it. */
@@ -31,10 +32,11 @@ const { t } = useI18n()
 const tag = computed(() => props.to === undefined ? 'button' : RouterLink)
 
 // What the entry cannot show stands in a tooltip, under the pointer and with the focus: the whole of a name
-// that is cut, and what its sign means.
+// that is cut, what its number counts and what its sign means.
 const name = ref<HTMLElement | null>(null)
 const cut = useCut(name, true)
-const more = computed(() => [cut.value ? props.label : '', slots.trail ? '' : props.mark?.label ?? ''].filter(Boolean).join('. '))
+const counted = computed(() => props.count && !slots.trail ? props.countLabel : undefined)
+const more = computed(() => [cut.value ? props.label : '', counted.value, slots.trail ? '' : props.mark?.label].filter(Boolean).join('. '))
 </script>
 
 <template>
@@ -55,7 +57,8 @@ const more = computed(() => [cut.value ? props.label : '', slots.trail ? '' : pr
     <Tooltip v-if="more" :text="more" kind="label" :placement="tip" />
     <slot name="trail">
       <span v-if="mark" class="ui-nav-entry__sign ui-nav-entry__corner" :data-tone="mark.tone"><Icon :name="mark.icon" size="sm" /><span class="ui-visually-hidden">{{ mark.label }}</span></span>
-      <span v-if="count" class="ui-nav-entry__count ui-nav-entry__corner">{{ countText(count, shape === 'row' ? 999 : 99) }}</span>
+      <span v-if="count" class="ui-nav-entry__count ui-nav-entry__corner" :aria-hidden="counted ? true : undefined">{{ countText(count, shape === 'row' ? 999 : 99) }}</span>
+      <span v-if="counted" class="ui-visually-hidden">{{ counted }}</span>
     </slot>
     <slot name="end" />
     <!-- No tooltip comes under a finger: there the sign has its words under the name. -->

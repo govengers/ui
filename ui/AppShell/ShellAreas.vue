@@ -47,7 +47,7 @@ watch(count, async () => {
   <ul ref="row" class="ui-shell-areas">
     <li v-for="(entry, index) in nav" :key="keyOf(entry)" class="ui-shell-areas__area" data-fit="area" :data-away="index >= count || undefined">
       <NavFlyout v-if="isGroup(entry)" :label="entry.label" :entries="entry.items" :current="holds(entry) && index < count" :remember="remember" />
-      <NavEntry v-else :label="entry.label" :to="entry.to" :count="entry.count" :mark="entry.mark" :unread="entry.unread" :current="holds(entry) && index < count ? (current!.exact ? 'page' : 'true') : undefined" tip="auto" />
+      <NavEntry v-else :label="entry.label" :to="entry.to" :count="entry.count" :count-label="entry.countLabel" :mark="entry.mark" :unread="entry.unread" :current="holds(entry) && index < count ? (current!.exact ? 'page' : 'true') : undefined" tip="auto" />
     </li>
     <li class="ui-shell-areas__area" data-fit="more" :data-away="rest.length === 0 || undefined">
       <NavFlyout :label="t('ui.more')" :entries="rest" :current="rest.some(holds)" align="end" :remember="remember" />

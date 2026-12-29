@@ -16,6 +16,8 @@ export interface NavItem {
   icon?: IconName | undefined
   /** How much waits here. 0 shows nothing. */
   count?: number | undefined
+  /** What the number counts, with it: "16 waiting for payment". It is read out in its place and stands in the tooltip. */
+  countLabel?: string | undefined
   mark?: NavMark | undefined
   /** Something new in it: full ink and weight. The others in the list step back. */
   unread?: boolean | undefined

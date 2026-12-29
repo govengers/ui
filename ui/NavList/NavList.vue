@@ -143,7 +143,7 @@ function onKeydown(event: KeyboardEvent): void {
         <TransitionGroup :id="`${id}-${nth}`" tag="ul" name="ui-list" class="ui-nav-list__items" :aria-label="part.group?.label">
           <li v-for="item in part.items" :key="keyOf(item)" class="ui-nav-list__item" :data-away="away(part, item) || undefined">
             <div class="ui-nav-list__cell">
-              <NavEntry v-bind="rowAttrs?.(item)" :label="item.label" :to="item.to" :icon="item.icon" :count="item.count" :mark="item.mark" :unread="item.unread" :current="stateOf(item)" :shape="entryShape">
+              <NavEntry v-bind="rowAttrs?.(item)" :label="item.label" :to="item.to" :icon="item.icon" :count="item.count" :count-label="item.countLabel" :mark="item.mark" :unread="item.unread" :current="stateOf(item)" :shape="entryShape">
                 <template v-if="$slots.lead" #lead><slot name="lead" :item="item" /></template>
                 <template v-if="$slots.trail" #trail><slot name="trail" :item="item" /></template>
               </NavEntry>

@@ -10,7 +10,7 @@ import type { NavEntry, NavGroup } from './nav'
 import NavList from './NavList.vue'
 
 const entries: NavEntry[] = [
-  { label: 'Catch up', icon: 'inbox', to: '/', count: 4 },
+  { label: 'Catch up', icon: 'inbox', to: '/', count: 4, countLabel: '4 conversations' },
   { label: 'Files', icon: 'folder', to: '/files' },
   { label: 'Channels', items: [
     { label: 'workshop', to: '/c/workshop', count: 3 },
@@ -199,6 +199,10 @@ test('what the eye sees in the weight and in a sign is said, and shown to the ke
   const words = (label: string) => [...entry(root, label).querySelectorAll('.ui-visually-hidden')].map(each => each.textContent)
   expect([words('general'), words('workshop'), words('lunch')]).toEqual([['Unread'], [], ['Muted']])
   expect(entry(root, 'lunch').querySelector('.ui-tooltip')).not.toBeNull()
+  // A number that says what it counts is read out with its word, once.
+  expect([words('Catch up'), entry(root, 'Catch up').querySelector('.ui-nav-entry__count')!.getAttribute('aria-hidden')]).toEqual([['4 conversations'], 'true'])
+  expect(entry(root, 'Catch up').querySelector('.ui-tooltip')).not.toBeNull()
+  expect(entry(root, 'workshop').querySelector('.ui-nav-entry__count')!.hasAttribute('aria-hidden')).toBe(false)
 })
 
 test('a page that scrolls in a box stays where it is: only a list scrolls to its entry', async () => {

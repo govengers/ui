@@ -49,7 +49,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `entries` | `readonly NavEntry[]` | required | entries (`{ label, to, icon?, count?, mark?, unread?, match?, id? }`) and groups (`{ label, items, icon?, folded?, id? }`), in the order they stand |
+| `entries` | `readonly NavEntry[]` | required | entries (`{ label, to, icon?, count?, countLabel?, mark?, unread?, match?, id? }`) and groups (`{ label, items, icon?, folded?, id? }`), in the order they stand |
 | `label` | `string` | - | its name; the list is a navigation landmark then. Leave it out inside a `nav` that has one |
 | `size` | `'md' \| 'sm'` | `'md'` | `sm` for long lists; 44 px on touch either way |
 | `shape` | `'list' \| 'rail' \| 'tiles'` | `'list'` | the last two put the name under the icon, as AppShell does on tablets and in `tiles` |
@@ -107,7 +107,7 @@ words come from the entries.
 Entries are links with their labels; `aria-current` is `page` on this page and `true` on the area a
 record belongs to. A group's heading is a button with `aria-expanded`.
 
-A name that is cut and the `label` of a sign stand in a tooltip, under the pointer and with the focus.
+A name that is cut, the `countLabel` of a number and the `label` of a sign stand in a tooltip, under the pointer and with the focus.
 
 ## Look
 
@@ -125,7 +125,8 @@ and `-mark-h` are the size of the mark where it is not that of the entry, `-mark
   `false`, the others step back: give it to every entry of a list that has it.
 - Two entries of one list with the same label need an `id`; so does a group with `remember` whose label is
   translated, or it opens again with the other language.
-- `count` is what waits for the person, not how many there are.
+- `count` is what waits for the person, not how many there are. A number alone does not say of what: give it a `countLabel`,
+  "16 waiting for payment", which is read out in its place.
 - On the rail a group whose entries have no icons is one entry that opens beside it: give the group an `icon`. It says for
   them what waits, whether something is new, and the most pressing sign; the slots and `rowAttrs` reach its panel.
 - Under a finger, where no tooltip comes, a long name in a list has two lines, and the words of a sign stand under it.
