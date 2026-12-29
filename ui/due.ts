@@ -17,10 +17,11 @@ const day = (date: Date): number => Date.UTC(date.getFullYear(), date.getMonth()
 const dayName = (date: Date, locale: string, today: Date): string =>
   formatDateTime(date, locale, { day: 'numeric', month: 'short', ...(date.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) })
 
-/** `due` as `2027-01-15` or as an ISO time. Pass `useNow()`, so that it goes on while the page stays open. */
+/** `due` as `2027-01-15` or as an ISO time; what is none, as a 30th of February, stands there as it was written, and is never late. Pass `useNow()`, so that it goes on while the page stays open. */
 export function dueIn(due: string, locale: string, at: Date = now()): Due {
   const whole = /^\d{4}-\d{2}-\d{2}$/.test(due)
   const date = new Date(whole ? `${due}T00:00` : due)
+  if (Number.isNaN(date.getTime()) || (whole && date.getDate() !== Number(due.slice(-2)))) return { text: due, state: 'ahead' }
   const days = day(date) - day(at)
   const near = Math.abs(days) < 7
   const named = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
@@ -38,6 +39,7 @@ export function dueIn(due: string, locale: string, at: Date = now()): Due {
  */
 export function doneAt(at: string, locale: string, today: Date = now(), days = false): string {
   const date = new Date(at)
+  if (Number.isNaN(date.getTime())) return at
   const time = formatTime(date, locale)
   if (day(date) === day(today)) return time
   const which = dayName(date, locale, today)

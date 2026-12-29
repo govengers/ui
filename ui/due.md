@@ -41,7 +41,7 @@ Do not load:
 
 | Argument | What |
 |----------|------|
-| `due` | a date, `2027-01-15`, or an ISO time |
+| `due` | a date, `2027-01-15`, or an ISO time. What is none, as `2027-02-29`, is answered as it was written, never late |
 | `locale` | the language of the page |
 | `at` | the moment to count from; pass `useNow().value`, so that it goes on while the page stays open |
 

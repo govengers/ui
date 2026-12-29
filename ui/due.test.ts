@@ -27,6 +27,12 @@ describe('dueIn', () => {
   })
 })
 
+test('what is no date stands there as it was written, and takes no page down', () => {
+  for (const due of ['2027-02-29', '2027-13-01', 'end of the month', '']) expect(dueIn(due, 'en', now)).toEqual({ text: due, state: 'ahead' })
+  expect(dueIn('2028-02-29', 'en', now).text).toBe('Feb 29, 2028')
+  expect(doneAt('unknown', 'en', now)).toBe('unknown')
+})
+
 test('doneAt: the day only when it was another one, the year only when it was another one', () => {
   expect(doneAt(at(12, 8, 5), 'de', now)).toBe('08:05')
   expect(doneAt(at(5, 14, 20), 'en', now)).toBe('Jan 5, 2:20 PM')
