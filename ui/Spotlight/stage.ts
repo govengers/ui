@@ -196,8 +196,8 @@ export function useStage(options: StageOptions) {
       lostAt ||= time
       if (time - lostAt >= patience) tell(false)
     } else write(light.value, shaped({ top: 0, left: 0, width: 0, height: 0 }))
-    // The pointer rests where it was while the next target is looked for; a ring around nothing is wrong.
-    write(ring.value, { visibility: at && wanted && told !== false ? 'visible' : 'hidden' })
+    // The pointer rests where it was while the next target is looked for; a ring around nothing, or around what has come in its place, is wrong.
+    write(ring.value, { visibility: at && wanted && told !== false && (shape === null || drawn(shape)) ? 'visible' : 'hidden' })
     if (bubbleIs === 'out' && (!wanted || told !== undefined)) void enter(bubble.value)
     if (bubbleIs === 'in') place(bubble.value, view)
   }
@@ -302,6 +302,8 @@ export function useStage(options: StageOptions) {
 
 /** All of it is on the screen, from top to bottom. */
 const reaches = (box: DOMRect, view: Box): boolean => box.top >= view.top && box.bottom <= view.top + view.height
+/** It still stands on the page: neither taken out nor in a dialog that has closed. */
+const drawn = (element: HTMLElement): boolean => element.isConnected && (element.checkVisibility?.() ?? true)
 
 /** A box in a text field's frame, and a tick box with its words, look like one thing to a person. */
 function shapeOf(element: HTMLElement): HTMLElement {

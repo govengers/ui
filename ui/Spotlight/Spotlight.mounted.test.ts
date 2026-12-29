@@ -95,6 +95,22 @@ test('says that the target is not there after a while, and takes that back once 
   end()
 })
 
+test('a target that goes takes its ring along; around one that stands it waits for the next', async () => {
+  const { more, by, end } = stage('<button id="save" type="button">Save</button><button id="next" type="button">Next</button>', { target: target('save') })
+  const ring = () => document.querySelector<HTMLElement>('.ui-spotlight__ring')!.style.visibility
+  await wait(30)
+  expect(ring()).toBe('visible')
+  more.value = { target: target('later') }
+  await wait(60)
+  expect(ring()).toBe('visible')
+  more.value = { target: target('next') }
+  await wait(60)
+  by('next').remove()
+  await wait(40)
+  expect(ring()).toBe('hidden')
+  end()
+})
+
 test('the first Escape is the bubble\'s: nothing under it hears the key', async () => {
   const { heard, by, end } = stage('<button id="save" type="button">Save</button>', { target: target('save') })
   let under = 0
