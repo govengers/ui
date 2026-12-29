@@ -105,6 +105,13 @@ describe('the trace of a run', () => {
     expect(text(root.querySelector('.found'))).toBe('6 steps')
   })
 
+  test('a handful of steps is read, not searched: no field before the first of them', async () => {
+    const { root, go } = await open('/runs/R-2418/trace')
+    expect(root.querySelector('input[name="q"]')).toBeNull()
+    await go('/runs/R-2334/trace')
+    expect(root.querySelector('input[name="q"]')).not.toBeNull()
+  })
+
   test('a run of which only the sums are kept says so; one that is read, and one that is not there', async () => {
     const { root, go } = await open('/runs/R-2300/trace?step=R-2300.2')
     expect(text(side(root))).toContain('What it was asked and what came back is not kept of this run')

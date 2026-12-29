@@ -36,15 +36,18 @@ const steps = computed(() => stepsOf(state.value, props.run).filter((step) => st
 const end = computed(() => Math.max(endOf(props.run, now.value.getTime()), ...steps.value.map((step) => step.at + (step.seconds ?? 0) * 1000)))
 const kinds = computed(() => traceOf(steps.value, end.value))
 
+const wide = useWide('48rem')
 const order = computed<Order>({ get: () => orders.find((each) => each === textIn(query.value, 'order')) ?? 'time', set: (next) => write({ order: next === 'time' ? undefined : next }) })
 const find = computed({ get: () => textIn(query.value, 'q') ?? '', set: (next) => write({ q: next || undefined }) })
 const found = computed(() => (find.value.trim() === '' ? undefined : matching(steps.value, find.value)))
+/** A handful is read faster than searched; whoever comes with a word gets the field with it. */
+const cameWith = find.value !== ''
+const many = computed(() => cameWith || (wide.value ? steps : kinds).value.length > 12)
 const marked = computed(() => (found.value === undefined ? undefined : [...found.value].flatMap((id) => [inKind(id), `one:${id}`])))
 
 const rows = computed(() => rowsOf(kinds.value, order.value, end.value, works.value, { took, cost: (cents) => share(cents, props.run.cost), times: (n) => t('agents.trace.count', { n }), nth: (n, of) => t('agents.desk.of', { done: n, of }) }))
 /** While it is read the names stand there already: the bars come into their rows, and nothing jumps. */
 const drawn = computed(() => (props.loading ? rows.value.map((row) => ({ ...row, bars: [], values: {} })) : rows.value))
-const wide = useWide('48rem')
 /** Beside an open step there is still a time line, however narrow; on a phone the piece says what it shows, until somebody asks for the other. */
 const asked = ref<'lanes' | 'table'>()
 const view = computed({ get: () => asked.value ?? (wide.value ? 'lanes' : undefined), set: (next) => { asked.value = next } })
@@ -60,9 +63,11 @@ const folded = computed({
 /** `step` is one step, `all` every step of a kind; both are the same on the other side of the run. */
 const chosen = computed(() => steps.value.find((step) => step.id === textIn(query.value, 'step')))
 const kind = computed(() => kinds.value.find((each) => (chosen.value ? each.steps.includes(chosen.value) : each.id === textIn(query.value, 'all'))))
-const choose = (id: string | undefined): void => write({ step: id, all: undefined })
-function openRow(id: string): void { if (id.startsWith('kind:')) write({ step: undefined, all: stepOf(id) }); else choose(id) }
 const isOpen = computed(() => chosen.value !== undefined || kind.value !== undefined)
+/** On a phone it covers the steps, and Back leads to them. */
+const how = (): 'push' | 'replace' => (!wide.value && !isOpen.value ? 'push' : 'replace')
+const choose = (id: string | undefined): void => write({ step: id, all: undefined }, how())
+function openRow(id: string): void { if (id.startsWith('kind:')) write({ step: undefined, all: stepOf(id) }, how()); else choose(id) }
 const close = (): void => write({ step: undefined, all: undefined })
 const selected = computed(() => {
   if (chosen.value === undefined) return kind.value && kindOf(kind.value.id)
@@ -97,7 +102,7 @@ useShortcuts(() => t('agents.run.trace'), () => [
       <Finding :run="run" :kinds="kinds" :steps="steps" :until="end" :loading="loading" />
       <div class="bar">
         <SegmentedControl v-model="order" size="sm" name="order" :label="t('agents.trace.order')" :options="orders.map((value) => ({ value, label: t(`agents.trace.orders.${value}`) }))" />
-        <Input v-model="find" type="search" name="q" size="sm" class="find" :aria-label="t('agents.trace.find')" :placeholder="t('agents.trace.find')"><template #prefix><Icon name="search" size="sm" /></template></Input>
+        <Input v-if="many" v-model="find" type="search" name="q" size="sm" class="find" :aria-label="t('agents.trace.find')" :placeholder="t('agents.trace.find')"><template #prefix><Icon name="search" size="sm" /></template></Input>
         <span v-if="found" class="found" role="status">{{ t('agents.trace.found', { n: found.size }, found.size) }}</span>
         <Button v-if="failures > 0 && !loading" size="sm" variant="ghost" keys="n" @click="nextFailure">{{ t('agents.trace.failures', { n: failures }, failures) }}</Button>
       </div>
