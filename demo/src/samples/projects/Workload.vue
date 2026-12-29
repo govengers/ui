@@ -64,15 +64,18 @@ const drawnAs = { doing: 'running', review: 'running', done: 'done' } as Record<
 const { shortOf } = useStanding()
 const items = computed(() => [...issues.value.values()].map((issue): LoadItem => {
   const waits = issue.waitsFor.length > 0 ? shortOf(issue) : undefined
+  // A week that is over, or none of these, is no place in the grid: what is still open in it has to be planned anew.
+  const shown = weeks.value.some(({ week }) => week === issue.week)
   return {
-    id: issue.id, label: `${issue.id} ${issue.title}`, text: issue.id, number: issue.id.split('-')[1], amount: issue.estimate ?? 0, row: issue.assignee, period: issue.week, state: drawnAs[issue.status],
+    id: issue.id, label: `${issue.id} ${issue.title}`, text: issue.id, number: issue.id.split('-')[1], amount: issue.estimate ?? 0, row: shown ? issue.assignee : null, period: shown ? issue.week : null, state: drawnAs[issue.status],
     problem: waits?.text, icon: waits?.icon, note: issue.project === null ? undefined : projectOf(issue.project),
   }
 }))
 
 // ---- Moving ----
 
-const { inHand, hold, save } = useHand<readonly LoadMove[]>(() => load.value)
+const { inHand, hold, save } = useHand<LoadMove>(() => load.value)
+/** Not while a suggestion is looked at: there everything is drawn and nothing is saved, and a drag would be the one thing that is. */
 const move = ({ id, to: place }: LoadMove): unknown => save(() => planIssue(issues.value.get(id)!, place?.row ?? null, place?.period ?? null, { onFailure: 'throw' }))
 function refuse({ id, to: place }: LoadMove): string | undefined {
   const [issue, taker] = [issues.value.get(id), person(place?.row)]
@@ -84,11 +87,14 @@ function refuse({ id, to: place }: LoadMove): string | undefined {
 const suggestion = useLive(live.suggestion)
 const moves = computed(() => (suggestion.data.value ?? []).flatMap((each) => { const issue = issues.value.get(each.issue); return issue ? [{ move: each, issue }] : [] }))
 const looks = computed(() => query.value['suggest'] !== undefined)
-/** Unticked ones, so that a move that comes while one looks is ticked like the others. */
+/** Unticked ones, also of a team that is not shown now: a move that comes while one looks is ticked like the others. */
 const left = ref<readonly string[]>([])
 const picked = computed({
   get: () => moves.value.map(({ issue }) => issue.id).filter((id) => !left.value.includes(id)),
-  set: (ids) => { left.value = moves.value.map(({ issue }) => issue.id).filter((id) => !ids.includes(id)) },
+  set: (ids) => {
+    const here = moves.value.map(({ issue }) => issue.id)
+    left.value = [...left.value.filter((id) => !here.includes(id)), ...here.filter((id) => !ids.includes(id))]
+  },
 })
 const suggested = computed(() => (looks.value ? moves.value.filter(({ issue }) => picked.value.includes(issue.id)).map(({ move: { person: row, week: period }, issue }): LoadMove => ({
   id: issue.id, from: { row: issue.assignee!, period: issue.week! }, to: { row, period },
@@ -111,7 +117,7 @@ watch(looks, async (now) => {
 
 const said = computed(() => {
   if (load.value === undefined) return undefined
-  const changes = inHand.value ?? suggested.value ?? []
+  const changes = [...inHand.value ?? [], ...suggested.value ?? []]
   return say(withChanges(load.value, changes.map(({ id, to: place }) => ({ issue: id, person: place?.row ?? null, week: place?.period ?? null }))))
 })
 const actions = computed((): PageAction[] => {
@@ -135,13 +141,13 @@ const openPerson = ({ id }: LoadRow): void => { void router.push(issuesOf(id)!) 
           <LoadGrid
             class="grid"
             :rows="error && !load ? [] : rows" :periods="periods" :items="items" :label="t('projects.workload.grid')" :heading="t('projects.workload.person')" :unit="t('projects.workload.unit')" height="100%"
-            :move="move" :refuse="refuse" :tray="issues.size > 0 && (!looks || !wide)" :suggested="suggested" :loading="!load && !error" :error="error ? explain(error) : undefined"
+            :move="looks ? undefined : move" :refuse="refuse" :tray="issues.size > 0 && (!looks || !wide)" :suggested="suggested" :loading="!load && !error" :error="error ? explain(error) : undefined"
             @preview="hold($event && refuse($event) === undefined ? [$event] : undefined)" @open="openIssue" @open-row="openPerson" @retry="retry"
           >
             <template #label="{ row }"><Who :id="row.id" /><span class="name" :title="row.label">{{ row.label }}</span></template>
             <template #note="{ item }"><Mark kind="priority" :value="issues.get(item.id)!.priority" /></template>
           </LoadGrid>
-          <SuggestMoves v-if="looks && load" v-model="picked" data-suggested :moves="moves" :then="said?.title ?? ''" :wide="wide" :apply="apply" @close="write({ suggest: undefined })" />
+          <SuggestMoves v-if="looks && load" v-model="picked" data-suggested :moves="moves" :loading="suggestion.loading.value" :error="suggestion.error.value ? explain(suggestion.error.value) : undefined" :then="said?.title ?? ''" :wide="wide" :apply="apply" @retry="suggestion.retry()" @close="write({ suggest: undefined })" />
         </div>
       </template>
     </Panes>

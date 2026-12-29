@@ -95,11 +95,37 @@ describe('a suggestion', () => {
     await press(button('Undo'))
     expect(issue(page, 'FW-223')?.assignee).toBe('leyla')
   })
+  test('what is left out stays left out when another team is looked at, and nothing is moved by hand meanwhile', async () => {
+    const page = await open('?suggest=1')
+    const { root } = page
+    const box = (id: string): HTMLInputElement => [...root.querySelectorAll<HTMLElement>('[data-suggested] label')].find((label) => said(label).includes(id))!.querySelector('input') ?? root.querySelector<HTMLInputElement>(`[data-suggested] input[value="${id}"]`)!
+    box('FW-219').click()
+    await settle(5)
+    piece(root, 'FW-212').focus()
+    await keys(' ', 'ArrowRight', ' ')
+    expect(issue(page, 'FW-212')?.week).toBe('2027-02-08')
+    await page.go('/workload?suggest=1&team=APP')
+    box('APP-139').click()
+    await settle(5)
+    await page.go('/workload?suggest=1')
+    expect([box('FW-219').checked, box('APP-139').checked]).toEqual([false, false])
+  })
+  test('one that could not be read says so, not that everybody can do what is planned', async () => {
+    const { root } = await open('?suggest=1', { show: 'error' })
+    expect(said(root.querySelector('main'))).not.toContain('There is nothing to move')
+  })
   test('put away, it leaves the plan as it was', async () => {
     const { root } = await open('?suggest=1')
     await press(button('Discard'))
     expect([heading(root)[0], sum(root, 'tomasz', '2027-02-08')]).toEqual(['Tomasz and Priya have more this week than fits', '6 of 4'])
   })
+})
+
+test('what is still open from a week that is over waits to be planned again, it is not gone', async () => {
+  const page = await open()
+  page.engine.context.update('issues', 'FW-219', { week: '2027-02-01' })
+  await settle(10)
+  expect(page.root.querySelector('[data-load-tray] [data-load-item="FW-219"]')).toBeTruthy()
 })
 
 test('the name of a person leads to all that is open for them', async () => {

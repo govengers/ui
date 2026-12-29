@@ -135,7 +135,7 @@ export function cellsOf({ rows, periods, items, moves = [], arrived = new Map() 
   return cells
 }
 
-/** What stands nowhere yet, or in no row and period that is shown; with a move, what it would leave there. */
+/** What stands nowhere yet; with a move, what it would leave there. A row or a period that is not among the shown ones is the page's to leave out: here it is neither in a cell nor in this. */
 export function unplanned(items: readonly LoadItem[], moves: readonly LoadMove[] = []): LoadItem[] {
   const going = new Map(moves.map((move) => [move.id, move]))
   return items.filter((item) => (going.has(item.id) ? going.get(item.id)!.to === null : placeOf(item) === null))
