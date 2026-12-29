@@ -222,6 +222,11 @@ describe('copy.ts', () => {
     expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([])
   })
 
+  test('is no video for the browser: what leads to it on a page downloads it', () => {
+    expect(text('agents.html')).toContain('<a href="/ui/copy.ts" download>')
+    expect(text('ui/Button.html')).toContain('<a href="/ui/copy.ts" download>')
+  })
+
   test('is one file that copies from the site it stands on, also from one that says "too many requests" the first time', async () => {
     let first = true
     const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: request => { if (first) { first = false; return new Response('', { status: 429 }) } const content = files.get(new URL(request.url).pathname.slice('/ui/'.length)); return content === undefined ? new Response('', { status: 404 }) : new Response(content as BodyInit) } })
