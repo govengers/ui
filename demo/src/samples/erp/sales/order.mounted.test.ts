@@ -117,6 +117,21 @@ describe('a draft', () => {
     expect(root.querySelector<HTMLInputElement>('[name="customer"]')!.value).toBe('Pellwitz Labs')
   })
 
+  test('keeps the number the customer gave it, and one that is ordered again has none yet', async () => {
+    const { root, engine, go } = await open('/sales/SO-4140')
+    const field = (): HTMLInputElement => root.querySelector<HTMLInputElement>('[name="reference"]')!
+    expect(field().value).toBe('4500018701')
+    field().value = ' 4500018999 '
+    field().dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(4)
+    await press(act(root, 'saveSalesOrder'))
+    expect(engine.context.shown('sales', 'SO-4140').reference).toBe('4500018999')
+    await press([...document.querySelectorAll<HTMLElement>('.ui-toast button')].find((each) => read(each) === 'Undo'))
+    expect(engine.context.shown('sales', 'SO-4140').reference).toBe('4500018701')
+    await go('/sales/new?like=SO-4116')
+    expect(field().value).toBe('')
+  })
+
   test('without a customer or an item it says what is missing', async () => {
     const { root, engine } = await open('/sales/new')
     await press(act(root, 'saveSalesOrder'))
