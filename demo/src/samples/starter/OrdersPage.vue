@@ -176,7 +176,7 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
       </template>
       <template #status="{ item }"><Badge v-if="item.late" variant="danger">{{ lateText(item) }}</Badge><Badge v-else-if="item.held && item.status === 'paid'" variant="warning">{{ t('starter.orders.held') }}</Badge><Badge v-else-if="item.status === 'draft' || item.status === 'cancelled'">{{ statusName(item.status) }}</Badge></template>
       <template #default="{ item }"><OrderPreview :order="item" /></template>
-      <template #actions="{ item }"><Button v-if="item.late" @click="remind(item)"><template #icon><Icon name="mail" /></template>{{ t('starter.orders.remind') }}</Button><OrderNext v-if="next(item)" :order="item" :next="next" /></template>
+      <template #actions="{ item }"><Button v-if="item.late" @click="remind(item)"><template #icon><Icon name="mail" /></template>{{ t('starter.orders.remindShort') }}</Button><OrderNext v-if="next(item)" :order="item" :next="next" /></template>
     </DetailDrawer>
 
     <NewOrder v-model="ordering" @created="ordered" />

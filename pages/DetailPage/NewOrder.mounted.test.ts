@@ -47,7 +47,7 @@ test('another customer brings their own last order: of the one before only what 
   await type(free, '7')
   await view.to('cus-007')
   expect(view.basket()).toEqual({ ...basketOf(second), [free.name]: 7 })
-  expect(view.sheet().textContent).toContain(`As ${second.number} of`)
+  expect(view.sheet().textContent).toContain(`Like ${second.number} of`)
   // Somebody new had nothing yet.
   await view.to('cus-085')
   expect(view.basket()).toEqual({ [free.name]: 7 })

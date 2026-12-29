@@ -68,6 +68,7 @@ export const messages = {
         pay: 'Mark as paid',
         ship: 'Mark as shipped',
         remind: 'Write a reminder',
+        remindShort: 'Remind',
         reminder: { subject: 'Payment for order {number}', body: 'Hello {contact},\n\nthe payment for order {number} of {placed} was due on {due}: {amount}. Has it slipped through?\n\nIf it is on its way already, please ignore this mail.\n\nKind regards' },
       },
       order: {
@@ -184,6 +185,7 @@ export const messages = {
         pay: 'Als bezahlt markieren',
         ship: 'Als versandt markieren',
         remind: 'Erinnerung schreiben',
+        remindShort: 'Erinnern',
         reminder: { subject: 'Zahlung zu Bestellung {number}', body: 'Guten Tag {contact},\n\ndie Zahlung zur Bestellung {number} vom {placed} war am {due} fällig: {amount}. Ist sie untergegangen?\n\nWenn sie schon unterwegs ist, ist diese Mail hinfällig.\n\nViele Grüße' },
       },
       order: {

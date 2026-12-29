@@ -33,7 +33,7 @@ export const messages = {
           status: { draft: 'Draft', open: 'Waiting for payment', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' },
         },
         order: {
-          new: 'New order', title: 'New order for {name}', text: 'As {number} of {date}. Change what is different this time.', first: 'What do they need?', whose: 'Whose order is it? What they had last time is filled in.', find: 'Find a customer', lastFailed: 'What they ordered last did not come.',
+          new: 'New order', title: 'New order for {name}', text: 'Like {number} of {date}. Change what is different this time.', first: 'What do they need?', whose: 'Whose order is it? What they had last time is filled in.', find: 'Find a customer', lastFailed: 'What they ordered last did not come.',
           total: 'Net total | One article, net total | {n} articles, net total', create: 'Create draft', created: 'Draft {number} is there', open: 'Open', nothing: 'Say how many of at least one article.',
         },
         details: {
