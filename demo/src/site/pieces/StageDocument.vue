@@ -13,7 +13,7 @@ import LedTo from './LedTo.vue'
 import { override } from './overrides'
 import { hush, stay } from './quiet'
 import { wantsRoom } from './room'
-import { tallest, type FromStage, type StageState, type ToStage } from './stage-frame'
+import { roomOfSheet, tallest, type FromStage, type StageState, type ToStage } from './stage-frame'
 
 const props = defineProps<{ start: StageState }>()
 const state = reactive({ ...props.start })
@@ -106,6 +106,13 @@ function makeRoom(): void {
   const open = [...document.querySelectorAll<HTMLElement>('[popover][id][data-placement]:popover-open')].filter(({ dataset }) => dataset['placement'] !== 'start' && dataset['placement'] !== 'end')
   if (across !== window.innerWidth && open.length === 0) held.value = undefined
   across = window.innerWidth
+  // A sheet covers its trigger and scrolls: it wants the frame as high as what it holds, and its foot is that of the frame.
+  const sheet = entry.value?.tier === 'page' ? undefined : [...document.querySelectorAll<HTMLElement>('dialog.ui-sheet[data-side="bottom"][open]:not([data-inline])')].at(-1)
+  if (sheet) {
+    const needs = [sheet, ...sheet.querySelectorAll('.ui-dialog__body')].reduce((sum, { scrollHeight, clientHeight }) => sum + scrollHeight - clientHeight, sheet.offsetHeight)
+    held.value ??= box.value.offsetTop
+    return say({ from: 'stage', room: roomOfSheet(needs, window.innerHeight) })
+  }
   const wants = open.flatMap(panel => {
     const trigger = document.querySelector(`[aria-controls="${CSS.escape(panel.id)}"][aria-expanded="true"]`)
     if (!trigger) return []

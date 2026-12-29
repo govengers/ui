@@ -86,7 +86,7 @@ function hear(event: MessageEvent<FromStage>): void {
   if (event.origin !== location.origin || event.source !== frame.value?.contentWindow || event.data?.from !== 'stage') return
   if (event.data.ready) { ready.value = true; tell() }
   if (event.data.height !== undefined) content.value = event.data.height
-  if (event.data.room && event.data.room.to > height.value) { room.value = event.data.room.to; void show(event.data.room) }
+  if (event.data.room) { room.value = Math.max(room.value, event.data.room.to); void show(event.data.room) }
   if (event.data.led !== undefined) led.value = event.data.led ?? undefined
 }
 watch(state, tell, { deep: true })

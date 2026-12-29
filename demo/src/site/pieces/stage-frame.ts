@@ -61,6 +61,13 @@ export function propsIn(text: string | null | undefined): Record<string, unknown
 /** No frame is higher than this, in px: more is nowhere on one screen. */
 export const tallest = 820
 
+/** A sheet from the bottom takes nine tenths of the screen at most, and here the frame is the screen: how high that has to be for one that
+    needs so many px, and where the sheet begins in it. */
+export function roomOfSheet(needs: number, frame: number): { from: number; to: number } {
+  const to = Math.min(tallest, Math.max(frame, Math.ceil(needs / 0.9)))
+  return { from: Math.floor(to - Math.min(needs, to * 0.9)), to }
+}
+
 export type ToStage = { to: 'stage'; state: Partial<StageState> }
 export type FromStage = { from: 'stage'; ready?: true; height?: number; /** An open panel with what it belongs to: where both begin and end, from the top of the frame. */ room?: { from: number; to: number }; failed?: string; /** Where a link of the example leads, null once it stands at its beginning again. */ led?: string | null }
 

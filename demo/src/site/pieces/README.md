@@ -20,7 +20,7 @@ built (`scripts/pieces/`). Nothing about a piece is written here a second time.
   the first button with `aria-haspopup`, else the first button of the first section (`behind` in `scripts/pieces/data.ts`).
   Up to 48rem a long list opens as a sheet from the bottom: there the stage is as high as the screen of a phone (`opens`).
 - **A panel that finds too little room** in the frame, under its trigger and over it, makes the frame grow; the example stays where it stands
-  (`makeRoom` in `StageDocument.vue`). No piece has to be named for that.
+  (`makeRoom` in `StageDocument.vue`), and so does a sheet from the bottom that would scroll. No piece has to be named for that.
 - **Something wide** gets two columns and the full stage. It is known by `container-type: inline-size` in its CSS, by
   its tier (pages) or by its name in the short list `known` in the same file.
 - **Something that acts on the whole document** as it starts (a tour, a layer over the page) stands in the list

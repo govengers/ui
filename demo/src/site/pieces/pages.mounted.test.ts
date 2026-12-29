@@ -6,6 +6,7 @@ import { collect } from '../../../../scripts/pieces/data'
 import { groups as every } from '../../../../scripts/cards'
 import { mount, type Mounted } from '../../../../scripts/test/mount'
 import { mockAppearance } from '../appearance.mock'
+import { roomOfSheet } from './stage-frame'
 
 const all = collect(join(import.meta.dir, '..', '..', '..', '..'))
 const [first] = all.entries
@@ -232,5 +233,9 @@ describe('the controls beside the stage', () => {
     view.root.querySelectorAll<HTMLInputElement>('.widths input').forEach(input => { if (input.value === '390') input.click() })
     await settle()
     expect(frame.style.height).toBe('520px')
+  })
+  test('a sheet from the bottom finds the frame as high as what it holds, up to the screen of a phone, and says where it begins', () => {
+    // It fits, it needs more, it needs more than there is.
+    expect([roomOfSheet(300, 520), roomOfSheet(600, 520), roomOfSheet(782, 520), roomOfSheet(782, 820)]).toEqual([{ from: 220, to: 520 }, { from: 67, to: 667 }, { from: 82, to: 820 }, { from: 82, to: 820 }])
   })
 })
