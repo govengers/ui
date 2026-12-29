@@ -35,7 +35,7 @@ function mountBox(start: Scale, size = page): { zoom: Zoom; box: HTMLElement; ch
     const box = ref<HTMLElement | null>(null)
     zoom = useZoom(box, { chosen, size: () => size, pull: () => true })
     // Measured when it is mounted: its size has to be there by then.
-    const onVnodeBeforeMount = ({ el }: { el: unknown }): void => void Object.defineProperties(el as HTMLElement, { clientWidth: { value: 420 }, clientHeight: { value: 420 }, scrollWidth: { get: () => 20 + zoom.width.value }, scrollHeight: { get: () => 20 + zoom.height.value }, scrollTop: { value: 0, writable: true }, scrollLeft: { value: 0, writable: true } })
+    const onVnodeBeforeMount = ({ el }: { el: unknown }): void => void Object.defineProperties(el as HTMLElement, { clientWidth: { value: 420 }, clientHeight: { value: 420 }, scrollWidth: { get: () => 20 + zoom.width.value }, scrollHeight: { get: () => 20 + zoom.height.value }, scrollTop: { value: 0, writable: true, configurable: true }, scrollLeft: { value: 0, writable: true, configurable: true } })
     return () => h('div', { ref: box, onVnodeBeforeMount, style: 'padding: 10px', ...Object.fromEntries(Object.entries(zoom.on).map(([name, run]) => [`on${name[0]!.toUpperCase()}${name.slice(1)}`, run])) }, [h('i', { 'data-zoomed': '', style: { width: `${zoom.width.value}px` } })])
   }))
   const box = view.root.firstElementChild as HTMLElement
@@ -127,6 +127,45 @@ test('two fingers that only push take the place under them along', async () => {
   await settle(1)
   const share = (500 + 150 - 10) / zoom.width.value * 2
   expect([chosen.value, (box.scrollLeft + 230 - 10) / zoom.width.value]).toEqual([4, share])
+})
+
+test('from the edge of something that just fits, too: what lay between the fingers lies there when they have parted and moved', async () => {
+  const { box, chosen } = mountBox(1, { width: 400, height: 400 })
+  // As a browser does it: never past an end.
+  let [x, y] = [0, 0]
+  Object.defineProperty(box, 'scrollLeft', { configurable: true, get: () => x, set: (to: number) => (x = Math.max(0, Math.min(box.scrollWidth - box.clientWidth, to))) })
+  Object.defineProperty(box, 'scrollTop', { configurable: true, get: () => y, set: (to: number) => (y = Math.max(0, Math.min(box.scrollHeight - box.clientHeight, to))) })
+  touch(box, 'touchstart', [[160, 210], [260, 210]])
+  touch(box, 'touchmove', [[140, 210], [340, 210]])
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  await settle(1)
+  // The point 200 of the picture was at 210; at twice the size it is 400 into it, and stands at 240.
+  expect([chosen.value, x, y]).toEqual([2, 170, 200])
+})
+
+test('the second tap on another picture is its first, and a pinch ends with the picture it was on', async () => {
+  const { box, chosen } = mountBox('auto')
+  const next = (): void => {
+    const other = document.createElement('i')
+    other.dataset['zoomed'] = ''
+    other.getBoundingClientRect = () => rect(10, 10, 400, 400)
+    box.replaceChildren(other)
+  }
+  tap(box, 100, 100)
+  next()
+  tap(box, 100, 100)
+  await settle(1)
+  expect(chosen.value).toBe('auto')
+  touch(box, 'touchstart', [[100, 200], [200, 200]])
+  next()
+  touch(box, 'touchmove', [[50, 200], [250, 200]])
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  expect(chosen.value).toBe('auto')
+  touch(box, 'touchend', [], [[50, 200]])
+  tap(box, 100, 100)
+  tap(box, 100, 100)
+  await settle(1)
+  expect(chosen.value).not.toBe('auto')
 })
 
 test('something fitted below the smallest step gets no larger when it should get smaller', async () => {

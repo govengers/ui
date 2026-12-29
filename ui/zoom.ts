@@ -105,14 +105,16 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
     return [...box.value?.querySelectorAll<HTMLElement>('[data-zoomed]') ?? []].reduce<HTMLElement | undefined>((near, other) => (near && far(near) <= far(other) ? near : other), undefined)
   }
 
-  async function to(next: Scale, at?: Point): Promise<void> {
+  /** `from`: where that place was before, for two fingers that go on while they part. */
+  async function to(next: Scale, at?: Point, from = at): Promise<void> {
     const view = box.value
     const outer = view?.getBoundingClientRect()
     const point = at ?? (view && outer ? { x: outer.left + view.clientLeft + view.clientWidth / 2, y: outer.top + view.clientTop + view.clientHeight / 2 } : { x: 0, y: 0 })
-    const thing = thingAt(point)
+    const place = from ?? point
+    const thing = thingAt(place)
     const before = thing?.getBoundingClientRect()
     // The place in the thing as shares of it: they are the same at every scale.
-    const share = before && { x: (point.x - before.left) / before.width, y: (point.y - before.top) / before.height }
+    const share = before && { x: (place.x - before.left) / before.width, y: (place.y - before.top) / before.height }
     chosen.value = typeof next === 'number' ? Math.min(limits.most, Math.max(Math.min(limits.least, fitted('whole', size.value, room.value)), next)) : next
     await nextTick()
     // Another picture may stand there by now.
@@ -137,15 +139,20 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
 
   // Touch events and not pointer events: the browser takes the pointers for itself as soon as it scrolls,
   // and scrolling with one finger stays its business.
+  // What a gesture began on is remembered with it: another picture that came to its place starts anew.
+  type On = HTMLElement | undefined
   /** `at` is where the middle of the two fingers was last: what lies there goes along with them. */
-  let pinch: { far: number; scale: number; at: Point } | undefined
-  let finger: { x: number; y: number; at: number } | undefined
-  let tapped: { x: number; y: number; at: number } | undefined
+  let pinch: { far: number; scale: number; at: Point; on: On } | undefined
+  let finger: { x: number; y: number; at: number; on: On } | undefined
+  let tapped: { x: number; y: number; at: number; on: On } | undefined
   const spread = ({ touches: [a, b] }: TouchEvent): { far: number; at: Point } => ({ far: Math.hypot(a!.clientX - b!.clientX, a!.clientY - b!.clientY), at: { x: (a!.clientX + b!.clientX) / 2, y: (a!.clientY + b!.clientY) / 2 } })
   function touchstart(event: TouchEvent): void {
-    if (event.touches.length === 2) pinch = { ...spread(event), scale: scale.value }
+    if (event.touches.length === 2) {
+      const between = spread(event)
+      pinch = { ...between, scale: scale.value, on: thingAt(between.at) }
+    }
     const one = event.touches[0]
-    finger = one && event.touches.length === 1 ? { x: one.clientX, y: one.clientY, at: event.timeStamp } : undefined
+    finger = one && event.touches.length === 1 ? { x: one.clientX, y: one.clientY, at: event.timeStamp, on: thingAt({ x: one.clientX, y: one.clientY }) } : undefined
   }
   function touchmove(event: TouchEvent): void {
     if (!pinch || event.touches.length !== 2) return
@@ -154,9 +161,10 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
     const { far, at } = spread(event)
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(() => {
-      if (held.at.x !== at.x || held.at.y !== at.y) box.value?.scrollBy(held.at.x - at.x, held.at.y - at.y)
+      if (held.on?.isConnected === false) return
+      const from = held.at
       held.at = at
-      void to(held.scale * (far / (held.far || 1)), at)
+      void to(held.scale * (far / (held.far || 1)), at, from)
     })
   }
   /** The browser took the fingers: no tap, no pinch, and none to go on from. */
@@ -168,12 +176,12 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
   function touchend(event: TouchEvent): void {
     if (event.touches.length < 2) pinch = undefined
     const up = event.changedTouches[0]
-    if (!finger || !up || event.timeStamp - finger.at > 250 || Math.hypot(up.clientX - finger.x, up.clientY - finger.y) > 10) return void (tapped = undefined)
-    if (tapped && event.timeStamp - tapped.at < 350 && Math.hypot(up.clientX - tapped.x, up.clientY - tapped.y) < 40) {
+    if (!finger || !up || finger.on?.isConnected === false || event.timeStamp - finger.at > 250 || Math.hypot(up.clientX - finger.x, up.clientY - finger.y) > 10) return void (tapped = undefined)
+    if (tapped && tapped.on === finger.on && event.timeStamp - tapped.at < 350 && Math.hypot(up.clientX - tapped.x, up.clientY - tapped.y) < 40) {
       tapped = undefined
       if (event.cancelable) event.preventDefault()
       closer({ x: up.clientX, y: up.clientY })
-    } else tapped = { x: up.clientX, y: up.clientY, at: event.timeStamp }
+    } else tapped = { x: up.clientX, y: up.clientY, at: event.timeStamp, on: finger.on }
   }
 
   let letGo = (): void => undefined
@@ -213,7 +221,7 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
   }
 
   return {
-    scale, width, height, to, closer,
+    scale, width, height, to: (next, at) => to(next, at), closer,
     beyond: computed(() => visible.value.width > 0 && (width.value > visible.value.width + 1 || height.value > visible.value.height + 1)),
     larger: computed(() => nextStep(scale.value, 1, options.steps)),
     smaller: computed(() => nextStep(scale.value, -1, options.steps)),
