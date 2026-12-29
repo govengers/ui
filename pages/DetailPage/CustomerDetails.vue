@@ -13,8 +13,7 @@ import Icon from '../../ui/Icon/Icon.vue'
 import { formatCountry } from '../../ui/format'
 import CustomerForm from './CustomerForm.vue'
 
-/** `noted`: the note stands elsewhere on the page already. */
-const props = defineProps<{ customer: Customer | undefined; users: readonly User[]; noted: boolean }>()
+const props = defineProps<{ customer: Customer | undefined; users: readonly User[] }>()
 /** The form in place of the facts. */
 const editing = defineModel<boolean>('editing', { default: false })
 const { t, locale } = useI18n({ useScope: 'global' })
@@ -29,7 +28,7 @@ const facts = computed((): Description[] => {
     { key: 'address', label: t('customers.detail.details.address'), value: props.customer && address, copy: `${props.customer?.name}\n${address}` },
     { key: 'owner', label: t('customers.detail.details.owner'), value: owner && (props.users.find(({ id }) => id === owner)?.name ?? owner) },
     { key: 'tags', label: t('customers.detail.details.tags'), value: tags?.join(', ') },
-    ...(note && !props.noted ? [{ key: 'note', label: t('customers.detail.details.note'), value: note }] : []),
+    ...(note ? [{ key: 'note', label: t('customers.detail.details.note'), value: note }] : []),
   ]
 })
 

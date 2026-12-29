@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // CustomerForm: the details of a customer as fields, over useLiveForm: only what was changed is sent, what a
 // colleague changes meanwhile shows at its field, and leaving with something unsaved asks.
-import { computed, onMounted, useTemplateRef } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 // In a project: import { calls, live, type Customer, type UpdateCustomer, type User } from '@/api/api'
 import { calls, live, type Customer, type UpdateCustomer, type User } from '@/fake/api'
@@ -10,6 +10,7 @@ import Button from '../../ui/Button/Button.vue'
 import Field from '../../ui/Field/Field.vue'
 import Input from '../../ui/Input/Input.vue'
 import Select from '../../ui/Select/Select.vue'
+import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import Textarea from '../../ui/Textarea/Textarea.vue'
 import TokenField from '../../ui/TokenField/TokenField.vue'
 import FormRow from '../../ui/blocks/DetailForm/FormRow.vue'
@@ -31,10 +32,10 @@ const state = useLiveForm({
   target: live['customers.item'],
   params: () => ({ id: props.id }),
   call: calls.updateCustomer,
-  pick: ({ name, contact, phone, email, street, postalCode, city, country, owner, tags, note }: Customer): UpdateCustomer => ({ name, contact, phone, email, street, postalCode, city, country, owner, tags, note }),
+  pick: ({ name, contact, phone, email, street, postalCode, city, country, owner, tags, note, reason }: Customer): UpdateCustomer => ({ name, contact, phone, email, street, postalCode, city, country, owner, tags, note, reason }),
   by: ({ changedBy }) => changedBy,
 })
-const { fields, errors } = state
+const { fields, errors, item, error, retry } = state
 const owners = computed(() => props.users.map(({ id, name }) => ({ value: id, label: name })))
 
 const element = useTemplateRef<HTMLFormElement>('element')
@@ -50,15 +51,21 @@ function cancel(): void {
   emit('done', false)
 }
 useShortcuts(() => t('customers.detail.details.title'), () => [{ keys: 'mod+s', label: t('ui.save'), run: () => element.value?.requestSubmit(), inFields: true }], { scope: element })
-onMounted(() => {
-  element.value?.querySelector<HTMLElement>('input')?.focus({ preventScroll: true })
-  // Asked for from the head of the page, all of it comes into sight.
-  element.value?.scrollIntoView({ block: 'nearest' })
-})
+watch(element, (form) => {
+  if (!form) return
+  form.querySelector<HTMLElement>('input')?.focus({ preventScroll: true })
+  // Asked for from the head of the page, all of it comes into sight; higher than the screen, its beginning does, unless it is there already.
+  const { top, height } = form.getBoundingClientRect()
+  const high = height > window.innerHeight
+  if (!high || top < 0 || top > window.innerHeight / 2) form.scrollIntoView({ block: high ? 'start' : 'nearest' })
+}, { flush: 'post' })
 </script>
 
 <template>
-  <form ref="element" class="form" @submit.prevent="save" @focusout="state.form.onFocusout">
+  <!-- No field before it says what is there: what somebody typed would go when it comes. -->
+  <p v-if="!item && error" class="failed" role="alert">{{ errorText(error, t) }} <Button size="sm" @click="retry">{{ t('ui.retry') }}</Button></p>
+  <div v-else-if="!item" class="form" aria-busy="true"><div v-for="nth in 8" :key="nth" class="shape"><Skeleton width="6rem" /><Skeleton shape="rect" height="var(--ui-control-h)" /></div></div>
+  <form v-else ref="element" class="form" @submit.prevent="save" @focusout="state.form.onFocusout">
     <Field :label="t('customers.detail.details.name')" :error="errors['name']" required><Input v-model="fields.name" name="name" autocomplete="off" /></Field>
     <Field :label="t('customers.detail.details.contact')" :error="errors['contact']"><Input v-model="fields.contact" name="contact" autocomplete="off" /></Field>
     <Field :label="t('customers.detail.details.phone')" :error="errors['phone']"><Input v-model="fields.phone" type="tel" name="phone" autocomplete="off" /></Field>
@@ -71,6 +78,7 @@ onMounted(() => {
     <Field :label="t('customers.detail.details.country')" :error="errors['country']" required><Select v-model="fields.country" name="country" :options="countryOptions(countries, locale, fields.country)" /></Field>
     <Field :label="t('customers.detail.details.owner')" :error="errors['owner']" required><Select v-model="fields.owner" name="owner" :options="owners" /></Field>
     <Field :label="t('customers.detail.details.tags')" :error="errors['tags']"><TokenField :model-value="fields.tags ?? []" name="tags" :options="tags" @update:model-value="value => { fields.tags = value.map(String) }" /></Field>
+    <Field v-if="item.status !== 'active'" :label="t('customers.detail.details.reason')" :hint="t('customers.detail.details.reasonHint')" :error="errors['reason']"><Textarea v-model="fields.reason" name="reason" :rows="2" /></Field>
     <Field :label="t('customers.detail.details.note')" :hint="t('customers.detail.details.noteHint')" :error="errors['note']"><Textarea v-model="fields.note" name="note" :rows="2" /></Field>
     <LiveChanges :form="state" :show="{ tags: (value: string[]) => value.join(', '), owner: (id: string) => users.find(user => user.id === id)?.name ?? id }" />
     <p v-if="state.saveError.value" class="failed" role="alert">{{ errorText(state.saveError.value, t) }}</p>
@@ -85,5 +93,6 @@ onMounted(() => {
 <style scoped>
 /* A column, not a grid: in a grid the bar with the Buttons would stay in its own row. */
 .form { --ui-page-p: var(--ui-card-p); display: flex; flex-direction: column; gap: var(--ui-space-4); max-width: 34rem; scroll-margin-block: calc(var(--ui-control-h) + var(--ui-space-8)); }
+.shape { display: grid; gap: var(--ui-space-2); }
 .failed { color: var(--ui-danger); font-size: var(--ui-text-sm); }
 </style>

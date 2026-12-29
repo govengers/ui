@@ -5,8 +5,8 @@ import type { AgentAction } from '../../ui/agent/types'
 
 export const updateCustomer: AgentAction = {
   name: 'updateCustomer',
-  description: 'Changes fields of the customer on this page; send only the fields that change. With status onHold or churned the note says why.',
-  params: { name: 'Company name', contact: 'Who to ask for', email: 'Contact email', country: 'ISO 3166 country code, e.g. DE', status: 'active, onHold or churned', note: 'What everybody has to know' },
+  description: 'Changes fields of the customer on this page; send only the fields that change. With status onHold or churned, reason says why.',
+  params: { name: 'Company name', contact: 'Who to ask for', email: 'Contact email', country: 'ISO 3166 country code, e.g. DE', status: 'active, onHold or churned', reason: 'Why they are on hold or have left', note: 'What everybody has to know' },
   page: 'customers.detail',
   mutating: true,
 }

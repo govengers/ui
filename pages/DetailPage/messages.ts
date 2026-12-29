@@ -5,6 +5,7 @@ export const messages = {
       detail: {
         title: 'Customer',
         back: 'Customers',
+        toList: 'Back to customers',
         since: 'Customer since {date}',
         sinceActive: 'Active customer since {date}',
         notFound: 'This customer does not exist',
@@ -12,6 +13,7 @@ export const messages = {
         delete: 'Delete customer',
         deleteTitle: 'Delete {name}?',
         deleteText: 'The history goes with it. Nobody can bring it back. | One order and the history go with it. Nobody can bring them back. | {n} orders and the history go with it. Nobody can bring them back.',
+        deleteAll: 'All their orders and the history go with them. Nobody can bring them back.',
         deleted: '{name} deleted',
         status: { active: 'Active', onHold: 'On hold', churned: 'Churned' },
         to: { onHold: 'Put on hold', churned: 'Mark as churned', active: 'Take off hold', again: 'Reactivate' },
@@ -23,7 +25,7 @@ export const messages = {
         },
         figures: {
           waiting: 'To be paid, net', noneWaiting: 'Nothing is due', waitingOrders: 'One order, in time | {n} orders, in time', late: 'One order, {days} late | {n} orders, the oldest {days} late',
-          revenue: 'Revenue, net', recent: '{amount} in the last 90 days', none: 'No order was paid yet',
+          revenue: 'Revenue so far, net', recent: '{amount} in the last 90 days', none: 'No order was paid yet',
           course: 'Revenue per month from {from} to {to}: they paid for something in {n} of {of} months, the most in {best} with {amount}',
         },
         orders: {
@@ -31,15 +33,15 @@ export const messages = {
           status: { draft: 'Draft', open: 'Waiting for payment', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' },
         },
         order: {
-          new: 'New order', title: 'New order for {name}', text: 'As the last one was. Change what is different this time.', first: 'What do they need?', whose: 'Whose order is it? What they had last time is filled in.', find: 'Find a customer',
-          total: 'Net total', create: 'Create draft', created: 'Draft {number} is there', open: 'Open', nothing: 'Say how many of at least one article.',
+          new: 'New order', title: 'New order for {name}', text: 'As {number} of {date}. Change what is different this time.', first: 'What do they need?', whose: 'Whose order is it? What they had last time is filled in.', find: 'Find a customer', lastFailed: 'What they ordered last did not come.',
+          total: 'Net total | One article, net total | {n} articles, net total', create: 'Create draft', created: 'Draft {number} is there', open: 'Open', nothing: 'Say how many of at least one article.',
         },
         details: {
           title: 'Details', edit: 'Edit', name: 'Company', contact: 'Contact', phone: 'Phone', noPhone: 'No number yet', email: 'Email', address: 'Address', street: 'Street', postalCode: 'Postal code', city: 'City', country: 'Country',
-          owner: 'Owner', tags: 'Tags', note: 'Note', noteHint: 'What everybody has to know before they call.', saved: 'Saved',
+          owner: 'Owner', tags: 'Tags', note: 'Note', noteHint: 'What everybody has to know before they call.', reason: 'Reason', reasonHint: 'Why they are on hold or have left. It stands at the top of their page.', saved: 'Saved',
         },
         history: {
-          title: 'Activity', write: 'What came of the call, the visit, the mail?', label: 'Note', add: 'Add note', done: 'Note added',
+          title: 'Activity', write: 'What came of the call, the visit, the mail?', label: 'Note', add: 'Add note', done: 'Note added', failed: 'Your note was not added. It still stands where you wrote it.', back: 'Go there',
           added: 'added this customer', changed: 'changed the details', noted: 'wrote',
           toOnHold: 'put them on hold', toChurned: 'marked them as churned', toActive: 'made them active again',
         },
@@ -51,6 +53,7 @@ export const messages = {
       detail: {
         title: 'Kunde',
         back: 'Kunden',
+        toList: 'Zurück zu den Kunden',
         since: 'Kunde seit {date}',
         sinceActive: 'Aktiver Kunde seit {date}',
         notFound: 'Diesen Kunden gibt es nicht',
@@ -58,6 +61,7 @@ export const messages = {
         delete: 'Kunde löschen',
         deleteTitle: '{name} löschen?',
         deleteText: 'Der Verlauf geht mit. Niemand kann ihn zurückholen. | Eine Bestellung und der Verlauf gehen mit. Niemand kann sie zurückholen. | {n} Bestellungen und der Verlauf gehen mit. Niemand kann sie zurückholen.',
+        deleteAll: 'Alle Bestellungen und der Verlauf gehen mit. Niemand kann sie zurückholen.',
         deleted: '{name} gelöscht',
         status: { active: 'Aktiv', onHold: 'Pausiert', churned: 'Abgewandert' },
         to: { onHold: 'Pausieren', churned: 'Als abgewandert markieren', active: 'Pause beenden', again: 'Reaktivieren' },
@@ -69,7 +73,7 @@ export const messages = {
         },
         figures: {
           waiting: 'Offen, netto', noneWaiting: 'Nichts ist fällig', waitingOrders: 'Eine Bestellung, in der Frist | {n} Bestellungen, in der Frist', late: 'Eine Bestellung, {days} überfällig | {n} Bestellungen, die älteste {days} überfällig',
-          revenue: 'Umsatz, netto', recent: '{amount} in den letzten 90 Tagen', none: 'Noch keine Bestellung wurde bezahlt',
+          revenue: 'Umsatz bisher, netto', recent: '{amount} in den letzten 90 Tagen', none: 'Noch keine Bestellung wurde bezahlt',
           course: 'Umsatz pro Monat von {from} bis {to}: bezahlt wurde in {n} von {of} Monaten, am meisten im {best} mit {amount}',
         },
         orders: {
@@ -77,15 +81,15 @@ export const messages = {
           status: { draft: 'Entwurf', open: 'Wartet auf Zahlung', paid: 'Zu versenden', shipped: 'Versandt', cancelled: 'Storniert' },
         },
         order: {
-          new: 'Neue Bestellung', title: 'Neue Bestellung für {name}', text: 'Wie beim letzten Mal. Ändere, was diesmal anders ist.', first: 'Was brauchen sie?', whose: 'Von wem ist sie? Was sie zuletzt hatten, steht dann schon da.', find: 'Kunden suchen',
-          total: 'Netto', create: 'Entwurf anlegen', created: 'Entwurf {number} ist angelegt', open: 'Öffnen', nothing: 'Gib von mindestens einem Artikel an, wie viele.',
+          new: 'Neue Bestellung', title: 'Neue Bestellung für {name}', text: 'Wie {number} vom {date}. Ändere, was diesmal anders ist.', first: 'Was brauchen sie?', whose: 'Von wem ist sie? Was sie zuletzt hatten, steht dann schon da.', find: 'Kunden suchen', lastFailed: 'Was sie zuletzt bestellt haben, kam nicht an.',
+          total: 'Netto | Ein Artikel, netto | {n} Artikel, netto', create: 'Entwurf anlegen', created: 'Entwurf {number} ist angelegt', open: 'Öffnen', nothing: 'Gib von mindestens einem Artikel an, wie viele.',
         },
         details: {
           title: 'Stammdaten', edit: 'Bearbeiten', name: 'Firma', contact: 'Kontakt', phone: 'Telefon', noPhone: 'Noch keine Nummer', email: 'E-Mail', address: 'Adresse', street: 'Straße', postalCode: 'Postleitzahl', city: 'Ort', country: 'Land',
-          owner: 'Betreuer', tags: 'Tags', note: 'Notiz', noteHint: 'Was jeder wissen muss, bevor er anruft.', saved: 'Gespeichert',
+          owner: 'Betreuer', tags: 'Tags', note: 'Notiz', noteHint: 'Was jeder wissen muss, bevor er anruft.', reason: 'Grund', reasonHint: 'Warum pausiert oder abgewandert. Er steht oben auf der Seite.', saved: 'Gespeichert',
         },
         history: {
-          title: 'Verlauf', write: 'Was kam bei Anruf, Besuch oder Mail heraus?', label: 'Notiz', add: 'Notiz hinzufügen', done: 'Notiz hinzugefügt',
+          title: 'Verlauf', write: 'Was kam bei Anruf, Besuch oder Mail heraus?', label: 'Notiz', add: 'Notiz hinzufügen', done: 'Notiz hinzugefügt', failed: 'Deine Notiz wurde nicht hinzugefügt. Sie steht noch dort, wo du sie geschrieben hast.', back: 'Dorthin',
           added: 'hat den Kunden angelegt', changed: 'hat die Stammdaten geändert', noted: 'schrieb',
           toOnHold: 'hat den Kunden pausiert', toChurned: 'hat den Kunden als abgewandert markiert', toActive: 'hat den Kunden wieder aktiviert',
         },

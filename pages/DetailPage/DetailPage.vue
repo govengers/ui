@@ -46,7 +46,7 @@ const connection = useLiveConnection()
 // On the way to the next customer the one before stays until the other is there: nothing flashes.
 const { data: customer, error, retry } = useLive(live['customers.item'], () => ({ id: props.id }))
 const users = useLiveList(live.users)
-const { data: orders } = useLive(live.ordersSum, () => ({ filter: { where: { field: 'customerId', op: 'eq' as const, value: props.id } } }))
+const { data: orders, stale: counting, error: uncounted } = useLive(live.ordersSum, () => ({ filter: { where: { field: 'customerId', op: 'eq' as const, value: props.id } } }))
 const missing = computed(() => (error.value === undefined ? undefined : error.value instanceof ApiError && error.value.code === 'not_found' ? 'not-found' : error.value instanceof ApiError && error.value.code === 'forbidden' ? 'no-access' : customer.value === undefined ? 'failed' : undefined))
 const back = computed(() => backTo('customers', router.resolve({ name: 'customers.list' }).path, props.id))
 
@@ -60,10 +60,10 @@ if (editing.value) void router.replace({ query: { ...route.query, edit: undefine
 // ---- What can be done: it can be taken back, except to delete ----
 const { change } = useUndo()
 const send = (id: string, body: UpdateCustomer) => connection.value.call(calls.updateCustomer, { id }, body)
-/** The reason why somebody was on hold is no reason any more once they are not. */
-function become(status: CustomerStatus, note = '', onFailure: 'toast' | 'throw' = 'toast'): Promise<boolean> {
+/** Why they are on hold or gone is no reason any more once they are active again. */
+function become(status: CustomerStatus, reason = '', onFailure: 'toast' | 'throw' = 'toast'): Promise<boolean> {
   const { id, name } = customer.value!
-  return change({ text: t(`customers.detail.did.${status}`, { name }), do: () => send(id, { status, note }), undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }), onFailure })
+  return change({ text: t(`customers.detail.did.${status}`, { name }), do: () => send(id, { status, reason }), undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }), onFailure })
 }
 const asking = ref(false)
 const asked = ref<'onHold' | 'churned'>('onHold')
@@ -80,10 +80,11 @@ function ordered({ id, number }: Order): void {
 const confirm = useConfirm()
 async function remove(): Promise<void> {
   const { id, name } = customer.value!
-  const n = orders.value?.orders ?? 0
+  // Nobody is told "no orders" because the count did not come, or is still that of the customer before.
+  const n = counting.value || uncounted.value ? undefined : orders.value?.orders
   // What was begun goes with them: nobody is asked about it.
   const run = async () => { await connection.value.call(calls.deleteCustomer, { id }, undefined); editing.value = false }
-  if (!await confirm({ title: t('customers.detail.deleteTitle', { name }), text: t('customers.detail.deleteText', { n }, n), action: t('customers.detail.delete'), danger: true, call: 'deleteCustomer', run })) return
+  if (!await confirm({ title: t('customers.detail.deleteTitle', { name }), text: n === undefined ? t('customers.detail.deleteAll') : t('customers.detail.deleteText', { n }, n), action: t('customers.detail.delete'), danger: true, call: 'deleteCustomer', run })) return
   toast({ message: t('customers.detail.deleted', { name }), variant: 'success' })
   await router.push(back.value)
 }
@@ -105,8 +106,10 @@ const actions = computed((): PageAction[] => {
 const steady = useSteady(() => actions.value[0]?.label)
 useShortcuts(() => t('customers.detail.title'), () => (customer.value && !editing.value ? [{ keys: 'e', label: t('customers.detail.details.edit'), run: () => { editing.value = true } }] : []))
 
-useAgentAction(updateCustomer, params => send(props.id, params as UpdateCustomer))
-useAgentAction(addCustomerNote, params => connection.value.call(calls.addCustomerNote, { id: props.id }, { text: String(params['text']) }))
+// Whoever stands on the screen is meant, also while the next one is on the way.
+const seen = computed(() => customer.value?.id ?? props.id)
+useAgentAction(updateCustomer, params => send(seen.value, params as UpdateCustomer))
+useAgentAction(addCustomerNote, params => connection.value.call(calls.addCustomerNote, { id: seen.value }, { text: String(params['text']) }))
 useAgentAction(deleteCustomer, () => remove())
 </script>
 
@@ -119,20 +122,20 @@ useAgentAction(deleteCustomer, () => remove())
     </PageHeader>
 
     <EmptyState v-if="missing" :kind="missing" :title="missing === 'not-found' ? t('customers.detail.notFound') : undefined" :description="missing === 'not-found' ? t('customers.detail.notFoundHint') : missing === 'failed' ? errorText(error, t) : undefined">
-      <template #action><Button v-if="missing === 'failed'" @click="retry">{{ t('ui.retry') }}</Button><Button v-else :to="back">{{ t('customers.detail.back') }}</Button></template>
+      <template #action><Button v-if="missing === 'failed'" @click="retry">{{ t('ui.retry') }}</Button><Button v-else :to="back">{{ t('customers.detail.toList') }}</Button></template>
     </EmptyState>
     <template v-else>
-      <Banner v-if="customer?.status === 'onHold' && customer.note" variant="warning" live="off">{{ customer.note }}</Banner>
+      <Banner v-if="customer && customer.status !== 'active' && customer.reason" :variant="customer.status === 'onHold' ? 'warning' : 'info'" live="off">{{ customer.reason }}</Banner>
       <div class="record" data-panes>
         <!-- Before the first order there are none: two zeros would lead the page. -->
         <CustomerFigures v-if="!customer || customer.lastOrderAt" :id="id" />
         <div class="details">
           <Skeleton v-if="pictures && !customer" shape="rect" class="details__picture" height="auto" />
           <img v-else-if="pictures && customer?.picture && customer.picture !== broken" :key="customer.picture" class="details__picture" :src="customer.picture" alt="" @error="broken = customer.picture">
-          <CustomerDetails v-model:editing="editing" :customer="customer" :users="users.items.value" :noted="customer?.status === 'onHold'" />
+          <CustomerDetails v-model:editing="editing" :customer="customer" :users="users.items.value" />
         </div>
         <CustomerOrders :id="id" />
-        <CustomerHistory :id="id" :users="users.items.value" />
+        <CustomerHistory :id="id" :seen="seen" :users="users.items.value" />
       </div>
     </template>
 

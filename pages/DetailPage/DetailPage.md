@@ -51,9 +51,9 @@ Do not load:
 | `DetailPage.vue` | the head, the next step, the menu, the parts in their order | `customers.item`, `users`, `ordersSum`, `updateCustomer`, `deleteCustomer`, `undo` |
 | `CustomerFigures.vue` | the two figures; what is owed leads to the order it is about, or to all that wait; the revenue has its course beside it | `customerFigures` |
 | `CustomerOrders.vue` | the five newest orders, what the earlier ones come to, and the sum of all, which leads to them | `orders`, `ordersSum` |
-| `CustomerDetails.vue`, `CustomerForm.vue` | who they are, to read and to copy; the form in the same place | `updateCustomer` |
-| `CustomerHistory.vue` | what colleagues wrote down and changed, and the field for the next note | `customerHistory`, `addCustomerNote`, `undo` |
-| `NewOrder.vue` | the price list with a number at each article, what the last order had first and filled in; without its `customer`, from a list of orders, it asks for one | `customers`, `articles`, `orders`, `orders.item`, `createOrder` |
+| `CustomerDetails.vue`, `CustomerForm.vue` | who they are, to read and to copy; the form in the same place, once the record is read | `updateCustomer` |
+| `CustomerHistory.vue` | what colleagues wrote down and changed, and the field for the next note, which keeps what was begun | `customerHistory`, `addCustomerNote`, `undo` |
+| `NewOrder.vue` | the price list with a number at each article, what the last order had (cancelled ones apart) first and filled in; without its `customer`, from a list of orders, it asks for one | `customers`, `articles`, `orders`, `orders.item`, `createOrder` |
 | `StatusDialog.vue` | why somebody goes on hold or is given up | |
 | `actions.ts` | `updateCustomer`, `addCustomerNote`, `deleteCustomer` as `AgentAction`s (D48) | |
 | `messages.ts` | every string under `customers.detail` (en, de) | |
@@ -87,15 +87,16 @@ texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts
 
 - **To the next one.** Opened from the list, the head says "3 of 90" and leads on ([RecordNav](../../ui/blocks/RecordNav/RecordNav.md)); the way back is the list
   as it was left. The customer before stays until the next has arrived, so nothing flashes under a held <kbd>J</kbd>. A form that
-  is open closes, a note that was begun goes; what is unsaved is asked about first.
+  is open closes, what is unsaved is asked about first; a note that was begun waits at its customer. What is
+  done meanwhile is done to whoever still stands there.
 - **Taken back, not asked.** Hold, reactivate and notes happen at once and have an Undo in their toast. On hold and churned ask for one
-  thing, the reason: it becomes the note that stands over the page and in the history. Reactivating takes the note away.
-- **Delete** is final: the question names the customer and how many orders go with them.
+  thing, the reason: it stands over the page and in the history, beside the note, which stays. Reactivating takes the reason away.
+- **Delete** is final: the question names the customer and how many orders go with them, or "all" where the count is not known.
 - **Edit in place.** The form stands where the facts stood, <kbd>Ctrl</kbd> or <kbd>Cmd</kbd> <kbd>S</kbd> saves, only what was changed is sent. When a colleague
   changes the same field meanwhile, it says who and to what, and asks ([LiveForm](../../ui/blocks/LiveForm/LiveForm.md)). `?edit=1` opens it, from
   the menu of the list for example, and leaves the address at once.
 - **The next order is mostly the last one**: the Sheet opens with its articles and numbers, and these stand before the rest of the price
-  list. What was typed stays when another customer is picked after it.
+  list. When another customer is picked after it, what was typed stays, and all else is what that one had.
 
 ## Layout
 
@@ -114,6 +115,8 @@ is on the first screen. A picture belongs to the details: under them on a phone,
 | `forbidden` | that it is not for this person, and the way back |
 | the record failed | why, with Retry; nothing else |
 | one part failed | that part says so, with its own Retry; the others stay |
+| `NewOrder`: the price list failed | why, with Retry; no sum and nothing to send |
+| `NewOrder`: the last order failed | says so, with Retry; the list can be used |
 | `pictures`, and there is none or it does not come | the details alone, no hole |
 
 ## Keys

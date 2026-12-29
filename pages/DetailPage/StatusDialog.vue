@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// StatusDialog: why a customer goes on hold or is given up. The reason becomes the note that everybody reads.
+// StatusDialog: why a customer goes on hold or is given up. The reason stands over their page for as long as it lasts.
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../ui/Button/Button.vue'
@@ -25,7 +25,7 @@ watch(open, (now) => {
 
 <template>
   <Dialog v-model="open" size="sm" :title="t(`customers.detail.ask.${to}`, { name })" :description="t(`customers.detail.ask.${to}Text`)" :form="form" :busy="busy" :error="error">
-    <Field :label="t('customers.detail.ask.why')" :hint="t('customers.detail.ask.whyHint')" :error="errors['note']" required><Textarea v-model="reason" name="note" :rows="3" /></Field>
+    <Field :label="t('customers.detail.ask.why')" :hint="t('customers.detail.ask.whyHint')" :error="errors['reason']" required><Textarea v-model="reason" name="reason" :rows="3" /></Field>
     <template #actions="{ close }">
       <Button @click="close">{{ t('ui.cancel') }}</Button>
       <Button type="submit" variant="primary" data-action="updateCustomer" :loading="busy">{{ t(`customers.detail.to.${to}`) }}</Button>

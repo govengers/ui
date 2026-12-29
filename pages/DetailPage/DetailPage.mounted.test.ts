@@ -6,7 +6,9 @@ import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, type Component } from 'vue'
 import { RouterView, useRouter, type Router } from 'vue-router'
 import { calls, live } from '../../demo/src/fake/api'
-import { key, mount, settle } from '../../scripts/test/mount'
+import { createFakeEngine } from '../../demo/src/fake/engine'
+import { starter } from '../../demo/src/fake/starter'
+import { key, mount, settle, type StarterEngine } from '../../scripts/test/mount'
 import { toasts } from '../../ui/Toast/toast'
 import { provideUndo } from '../../ui/undo'
 import { forgetWays, keepWay } from '../../ui/way'
@@ -17,7 +19,7 @@ afterEach(() => {
   forgetWays()
 })
 
-async function open(url: string, more: Record<string, unknown> = {}) {
+async function open(url: string, more: Record<string, unknown> = {}, engine?: StarterEngine) {
   let router!: Router
   const view = mount(defineComponent({
     setup() {
@@ -30,18 +32,18 @@ async function open(url: string, more: Record<string, unknown> = {}) {
       router.addRoute({ name: 'orders.detail', path: '/orders/:id', component: empty })
       return () => h(RouterView)
     },
-  }))
-  const { root, engine } = view
+  }), undefined, undefined, engine)
+  const { root } = view
   await router.push(url)
   await settle(10)
   const button = (text: string, parent: ParentNode = root) => [...parent.querySelectorAll<HTMLElement>('button, a')].find((each) => each.textContent?.trim() === text)
   return {
-    root, engine, router, button,
+    root, engine: view.engine, router, button,
     connection: view.pair.value.connection,
     title: () => root.querySelector('h1')!.textContent!.trim(),
     primary: () => root.querySelector('.ui-page-header [data-variant="primary"]')!.textContent!.trim(),
     field: (name: string) => root.querySelector<HTMLInputElement>(`.details [name="${name}"]`),
-    customer: (id: string) => engine.store.tables.customers.find((customer) => customer.id === id),
+    customer: (id: string) => view.engine.store.tables.customers.find((customer) => customer.id === id),
     dialog: () => [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1),
   }
 }
@@ -85,16 +87,85 @@ test('on hold with a reason that everybody reads; the next step is another one t
   const view = await open('/customers/cus-006')
   expect(view.primary()).toBe('New order')
   await press([...view.root.querySelectorAll('.ui-menu [role="menuitem"]')].find((item) => item.textContent?.trim() === 'Put on hold'))
-  const { note } = view.customer('cus-006')!
+  await view.connection.call(calls.updateCustomer, { id: 'cus-006' }, { note: 'Parks in the yard.' })
   await type(view.dialog()!.querySelector('textarea'), 'The transfer came back.')
   view.dialog()!.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
   await until(() => toasts.length > 0)
   await settle(6)
-  expect(view.customer('cus-006')).toMatchObject({ status: 'onHold', note: 'The transfer came back.' })
+  expect(view.customer('cus-006')).toMatchObject({ status: 'onHold', reason: 'The transfer came back.', note: 'Parks in the yard.' })
+  // Both can be read: why nothing goes out to them, and what was known before.
+  expect(view.root.querySelector('.details')!.textContent).toContain('Parks in the yard.')
   expect([view.primary(), view.root.querySelector('.ui-banner')?.textContent?.trim()]).toEqual(['Take off hold', 'The transfer came back.'])
   toasts[0]!.action!.run()
   await until(() => view.primary() === 'New order')
-  expect(view.customer('cus-006')).toMatchObject({ status: 'active', note })
+  expect(view.customer('cus-006')).toMatchObject({ status: 'active', reason: '', note: 'Parks in the yard.' })
+})
+
+test('whoever has left says at the top why, and the reason is changed in the form', async () => {
+  const view = await open('/customers')
+  const { id, reason } = view.engine.store.tables.customers.find(({ status }) => status === 'churned')!
+  await view.router.push(`/customers/${id}`)
+  await settle(10)
+  expect(view.root.querySelector('.ui-banner')!.textContent!.trim()).toBe(reason)
+  await press(view.button('Edit'))
+  await type(view.root.querySelector<HTMLTextAreaElement>('.details [name="reason"]'), 'They closed the shop.')
+  view.root.querySelector('.details form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+  await until(() => view.customer(id)!.reason === 'They closed the shop.')
+  expect(view.customer(id)!.status).toBe('churned')
+  await view.router.push('/customers/cus-006?edit=1')
+  await settle(10)
+  expect(view.field('reason')).toBeNull()
+})
+
+test('a note that was begun waits at its customer, and one that is on its way takes nothing along that was written after it', async () => {
+  const view = await open('/customers/cus-006')
+  const note = () => view.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')
+  await type(note(), 'Called back.')
+  await view.router.push('/customers/cus-007')
+  await settle(10)
+  expect(note()!.value).toBe('')
+  await view.router.push('/orders')
+  await view.router.push('/customers/cus-006')
+  await settle(10)
+  expect(note()!.value).toBe('Called back.')
+  view.root.querySelector('form.note')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+  await type(note(), 'Called back. Wants the blue ones.')
+  await until(() => toasts.length > 0)
+  await settle(4)
+  expect([note()!.value, view.engine.store.tables.customerNotes.at(-1)]).toEqual(['Wants the blue ones.', expect.objectContaining({ customerId: 'cus-006', text: 'Called back.' })])
+  await type(note(), '')
+})
+
+test('while the next customer is on the way, a note belongs to the one whose name still stands there', async () => {
+  const slow = createFakeEngine(starter, { latency: 250 })
+  const view = await open('/customers/cus-006', {}, slow)
+  await until(() => view.title() === view.customer('cus-006')!.name)
+  const name = view.title()
+  void view.router.push('/customers/cus-007')
+  await until(() => view.router.currentRoute.value.path === '/customers/cus-007')
+  expect(view.title()).toBe(name)
+  await type(view.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]'), 'Is for the first one.')
+  view.root.querySelector('form.note')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+  await until(() => slow.store.tables.customerNotes.at(-1)?.text === 'Is for the first one.')
+  expect(slow.store.tables.customerNotes.at(-1)!.customerId).toBe('cus-006')
+  await until(() => toasts.length > 0 && view.title() !== name)
+  expect(view.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!.value).toBe('')
+})
+
+test('the form comes with what is there, never empty: nothing that was typed is written over', async () => {
+  const view = await open('/customers/cus-006?edit=1', {}, createFakeEngine(starter, { latency: 40 }))
+  await until(() => view.root.querySelector('.details .form'))
+  expect(view.field('name')).toBeNull()
+  await until(() => view.field('name'))
+  await settle(2)
+  expect([view.field('name')!.value, document.activeElement]).toEqual([view.customer('cus-006')!.name, view.field('name')])
+})
+
+test('a delete says nothing of the orders as long as nobody knows how many there are', async () => {
+  const broken = createFakeEngine({ ...starter, handlers: { ...starter.handlers, reads: { ...starter.handlers.reads, ordersSum: () => { throw new Error('down') } } } }, { latency: 0 })
+  const view = await open('/customers/cus-006', {}, broken)
+  await press(view.root.querySelector('.ui-menu [data-action="deleteCustomer"]'))
+  expect(view.dialog()!.textContent).toContain('All their orders and the history go with them.')
 })
 
 test('a new order begins with what was ordered last, and makes a draft', async () => {

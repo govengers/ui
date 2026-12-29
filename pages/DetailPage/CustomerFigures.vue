@@ -68,6 +68,8 @@ const course = computed(() => {
 .row > .ui-figure { container-type: inline-size; }
 .row :deep(.ui-figure__value) { line-height: calc(var(--_size) * var(--ui-leading-tight)); }
 .owing { color: var(--ui-link-name); text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+/* Late is red before it is a link. */
+[data-tone="danger"] > .owing { color: inherit; }
 @media (hover: hover) { .owing:hover { text-decoration-color: currentColor; } }
 /* A finger gets the whole figure. */
 @media (pointer: coarse) { .owing::after { content: ""; position: absolute; inset: 0; } }
