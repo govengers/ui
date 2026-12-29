@@ -20,7 +20,7 @@ const answers = computed(() => actions.value.filter((action) => !isRare(action))
 </script>
 
 <template>
-  <Button v-for="({ label, action, primary, loading, run }, at) in answers" :key="at" :variant="primary ? 'primary' : 'secondary'" :data-action="action" :loading="loading" v-bind="steady" @click="run?.()">{{ label }}</Button>
+  <Button v-for="({ label, action, primary, quiet, loading, run }, at) in answers" :key="at" :variant="primary && !quiet ? 'primary' : 'secondary'" :data-action="action" :loading="loading" v-bind="steady" @click="run?.()">{{ label }}</Button>
   <Menu v-if="rare.length > 0" class="rare" :items="rare" />
 </template>
 

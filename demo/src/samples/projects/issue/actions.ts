@@ -55,7 +55,7 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done
     if (await sends(begun, action, () => send(word.trim())) !== undefined) return then?.()
     begun.word = [word, begun.word].filter((part) => part.trim() !== '').join('\n\n')
   }
-  /** An answer that needs a word. While it waits for that it is the next step, and no other is. */
+  /** An answer that needs a word. While it waits for that the field is the next step: the buttons keep their places, and none of them stands out. */
   const withWord = (now: Issue, action: string, asks: () => string, send: (word: string, options?: { onFailure: 'throw' }) => Promise<unknown>, then?: () => void) => (): void => {
     const begun = talk.of(now.id)
     if (begun.sending !== undefined) return
@@ -84,12 +84,12 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done
       if (begun.editing !== null) return []
       const runs = (action: string): { action: string; loading: boolean } => ({ action, loading: begun.sending === action })
       return [
-        ...(step.value?.action === 'approveReview' ? [{ label: t('projects.request.changes'), ...runs('requestChanges'), primary: begun.pending?.key === 'requestChanges', run: withWord(now, 'requestChanges', () => t('projects.request.changesMissing', { name: firstNameOf(now.assignee) }), (word, options) => requestChanges(now, word, options)) }] : []),
-        ...(now.status === 'triage' ? [{ label: t('projects.request.decline'), ...runs('declineIssue'), primary: begun.pending?.key === 'declineIssue', run: withWord(now, 'declineIssue', () => t('projects.request.declineMissing'), (word, options) => declineIssue(now, word, options), done.answered) }] : []),
+        ...(step.value?.action === 'approveReview' ? [{ label: t('projects.request.changes'), ...runs('requestChanges'), run: withWord(now, 'requestChanges', () => t('projects.request.changesMissing', { name: firstNameOf(now.assignee) }), (word, options) => requestChanges(now, word, options)) }] : []),
+        ...(now.status === 'triage' ? [{ label: t('projects.request.decline'), ...runs('declineIssue'), run: withWord(now, 'declineIssue', () => t('projects.request.declineMissing'), (word, options) => declineIssue(now, word, options), done.answered) }] : []),
         { label: t('projects.issue.edit'), icon: 'pencil', run: () => { begun.editing = 'text' } },
         { label: t('projects.issue.copyLink'), icon: 'link', folded: true, run: () => void copyLink(now.id) },
         { label: t('projects.issue.delete'), icon: 'trash', danger: true, action: 'deleteIssue', run: () => void remove(now) },
-        ...(step.value ? [{ label: t(`projects.issue.${step.value.word}`), primary: isMine.value && begun.pending === undefined, ...runs(step.value.action), run: () => void go() }] : []),
+        ...(step.value ? [{ label: t(`projects.issue.${step.value.word}`), primary: isMine.value, quiet: begun.pending !== undefined, ...runs(step.value.action), run: () => void go() }] : []),
       ]
     }),
   }
