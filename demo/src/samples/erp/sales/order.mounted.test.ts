@@ -82,15 +82,17 @@ describe('a draft', () => {
     expect(act(root, 'confirmSalesOrder')).toBeTruthy()
   })
 
-  test('is refused at the field while a line says no number of pieces, and then has no date either', async () => {
+  test('is refused at the field while a line says no number of pieces; the date before it stays, quiet, and none is on the button', async () => {
     const { root, engine } = await open('/sales/SO-4140')
+    expect(read(act(root, 'confirmSalesOrder'))).toContain('Confirm order for 4 Feb')
     const field = root.querySelector<HTMLInputElement>('[name="lines.0.quantity"]')!
     for (const [wrong, said] of [['0', 'Whole pieces, from 1 to 240.'], ['', 'Fill this in.'], ['2.5', 'Whole pieces, from 1 to 240.'], ['241', 'Whole pieces, from 1 to 240.']] as const) {
       field.value = wrong
       field.dispatchEvent(new Event('input', { bubbles: true }))
       field.dispatchEvent(new Event('change', { bubbles: true }))
       await settle(4)
-      expect(read(root.querySelector('.first'))).toBe('With the number of pieces the earliest date stands here.')
+      expect(read(root.querySelector('.when[data-behind]'))).toBe('Thu 4 FebWith the number of pieces the earliest date stands here.')
+      expect([root.querySelector('.why')!.hasAttribute('inert'), read(act(root, 'confirmSalesOrder'))]).toEqual([true, 'Confirm order'])
       await send(root)
       expect(engine.context.shown('sales', 'SO-4140').status).toBe('draft')
       expect(texts(root, '.ui-lines .ui-field__error')).toEqual([said])
@@ -103,7 +105,7 @@ describe('a draft', () => {
     field.dispatchEvent(new Event('input', { bubbles: true }))
     await settle(12)
     expect(texts(root, '.ui-lines .ui-field__error')).toEqual([])
-    expect(read(root.querySelector('.when'))).toContain('Feb')
+    expect(read(root.querySelector('.when:not([data-behind])'))).toContain('Feb')
   })
 
   test('is not confirmed for a date that is still being worked out, nor without a price', async () => {

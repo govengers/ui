@@ -53,10 +53,10 @@ const reason = computed(() => {
     <EmptyState v-if="error" kind="failed" :title="t('erp.draft.failed')" :description="t('erp.draft.failedHint')">
       <template #action><Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></template>
     </EmptyState>
-    <div v-else-if="offers" class="panel">
-      <p class="when" aria-live="polite" :data-behind="behind || undefined"><strong class="ui-display"><MovingDate :date="offers.ship" /></strong><span>{{ behind ? t('erp.draft.again') : against }}</span></p>
-      <Field v-if="offers.offers.length > 1" group :label="t('erp.draft.offer')"><RadioGroup v-model="choice" name="choice" :options="options" /></Field>
-      <div class="why">
+    <div v-else-if="offers" class="panel" :data-open="open || undefined">
+      <p class="when" aria-live="polite" :data-behind="behind || undefined"><strong class="ui-display"><MovingDate :date="offers.ship" /></strong><span>{{ open ? t('erp.draft.howMany') : behind ? t('erp.draft.again') : against }}</span></p>
+      <Field v-if="offers.offers.length > 1" :inert="open" group :label="t('erp.draft.offer')"><RadioGroup v-model="choice" name="choice" :options="options" /></Field>
+      <div class="why" :inert="open">
         <h3>{{ t('erp.draft.decided') }}</h3>
         <p>{{ reason }}</p>
         <ul v-if="also.length > 0">
@@ -75,7 +75,7 @@ const reason = computed(() => {
 .when { display: grid; margin: 0; }
 .when strong { font-size: var(--ui-text-2xl); line-height: var(--ui-leading-tight); }
 /* The date of what stood there before. */
-.when[data-behind] strong { opacity: 0.4; }
+.when[data-behind] strong, .panel[data-open] > :not(.when) { opacity: 0.4; }
 .when > span, .why p { color: var(--ui-ink-2); }
 .why h3 { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-md); }
 .why p { margin: 0; }

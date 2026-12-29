@@ -25,6 +25,7 @@ import { backTo } from '../../../../../ui/way'
 import { refusal, useCommands } from '../commands'
 import { useWords } from '../words'
 import { live } from '../world'
+import type { ShownOffers } from '../world/reads'
 import type { SalesRow } from '../world/rows'
 import DatePanel, { type Choice } from './DatePanel.vue'
 import { askOf, blank, bodyOf, contentOf, isOpen, isUnpriced, most, sameDraft, type DraftContent } from './draft'
@@ -78,6 +79,11 @@ function checkLines(): void {
   const [first] = Object.values(fields)
   if (first !== undefined) throw Object.assign(refusal(first), { fields })
 }
+
+/** While a number is written anew the last date stays, quiet: without it the panel closes with one key and opens with the next, and the buttons below jump. */
+const last = shallowRef<ShownOffers>()
+watch(offered, (now) => { if (now) last.value = now }, { immediate: true })
+const kept = computed(() => (offered.value == null && (open.value.length > 0 || (!empty.value && offers.loading.value)) ? last.value : undefined))
 
 /** The number a new order was given, until its record is here: what is sent next is about the same one. */
 const given = ref<string>()
@@ -201,7 +207,7 @@ const title = computed(() => (props.order ? `${props.order.id}, ${props.order.cu
           </Card>
         </div>
         <div class="order-column order-column--stays">
-          <DatePanel v-model="choice" :offers="offered" :wanted="draft.wanted !== null" :open="open.length > 0" :loading="!empty && offers.loading.value" :behind="behind" :error="!empty && offers.error.value !== undefined" @retry="offers.retry" />
+          <DatePanel v-model="choice" :offers="kept ?? offered" :wanted="draft.wanted !== null" :open="open.length > 0" :loading="!empty && offers.loading.value" :behind="behind || kept !== undefined" :error="!empty && offers.error.value !== undefined" @retry="offers.retry" />
         </div>
       </div>
       <ActionBar>
