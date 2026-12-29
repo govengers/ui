@@ -16,10 +16,10 @@ const engine = ['clock', 'engine', 'query', 'rest', 'rules', 'socket', 'store', 
 export function projectItems(collection: Collection): Item[] {
   const shapes = {
     prototype: [
-      template('prototype/main.ts', 'src/main.ts'), template('prototype/App.vue', 'src/App.vue'), template('prototype/router.ts', 'src/router.ts'), template('prototype/Home.vue', 'src/pages/Home/Home.vue'),
+      template('prototype/main.ts', 'src/main.ts'), template('prototype/App.vue', 'src/App.vue'), template('prototype/router.ts', 'src/router.ts'), template('project/feedback.ts', 'src/feedback.ts'), template('prototype/Home.vue', 'src/pages/Home/Home.vue'),
     ],
     livewire: [
-      ...['main.ts', 'App.vue', 'session.ts', 'router.ts', 'LoginRoute.vue', 'changelog.ts'].map(file => template(`project/${file}`, `src/${file}`)),
+      ...['main.ts', 'App.vue', 'session.ts', 'router.ts', 'feedback.ts', 'LoginRoute.vue', 'changelog.ts'].map(file => template(`project/${file}`, `src/${file}`)),
       template('project/Home.vue', 'src/pages/Home/Home.vue'), template('project/changelog/0.1.md', 'changelog/0.1.md'),
     ],
   }
@@ -47,7 +47,7 @@ export function projectItems(collection: Collection): Item[] {
     item(collection, {
       name: 'mock-server', description: 'A server that runs in the browser: lists, filters, calls and uploads over your own rows', categories: ['project'], page: 'patterns/working-without-a-backend.md',
       files: [
-        template('prototype/data.ts', 'src/mock/data.ts'), ...['api.ts', 'types.ts', 'filters.ts', 'pair.ts'].map(file => template(`prototype/${file}`, `src/api/${file}`)),
+        template('prototype/data.ts', 'src/mock/data.ts'), template('prototype/feedback.ts', 'src/mock/feedback.ts'), ...['api.ts', 'types.ts', 'filters.ts', 'pair.ts'].map(file => template(`prototype/${file}`, `src/api/${file}`)),
         ...engine.map(file => ({ path: `demo/src/fake/${file}.ts`, target: `src/mock/${file}.ts` })), ...['runtime.ts', 'vue.ts'].map(file => ({ path: `demo/src/api/${file}`, target: `src/api/${file}` })),
       ],
     }),

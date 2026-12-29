@@ -22,10 +22,12 @@ import NotificationInbox from './ui/blocks/NotificationInbox/NotificationInbox.v
 import UpdateHint from './ui/blocks/UpdateHint/UpdateHint.vue'
 import WhatsNew from './ui/blocks/WhatsNew/WhatsNew.vue'
 import { usePhone } from './ui/media'
-import { identityKey } from './ui/session'
+import { hasRole, identityKey } from './ui/session'
 import { useTheme } from './ui/theme'
 import { provideUndo } from './ui/undo'
 import { forgetWays } from './ui/way'
+import { feedback } from './feedback'
+import { useNewReports } from './pages/Feedback/useNewReports'
 import { logout, signOutState } from './router'
 import { session } from './session'
 
@@ -59,8 +61,9 @@ const account = computed<Account | undefined>(() => {
     src: who.picture,
     menu: [
       { label: dark.value ? 'Light theme' : 'Dark theme', icon: dark.value ? 'sun' : 'moon', run: () => set(dark.value ? 'light' : 'dark') },
-      // FeedbackCapture's trigger.
-      { label: t('ui.feedback'), icon: 'message-square', action: 'openFeedback', run: () => { feedbackOpen.value = true } },
+      // Everybody sends feedback, administrators read it, with the number of what is new.
+      ...(feedback.users ? [{ label: t('ui.feedback'), icon: 'message-square' as const, action: 'openFeedback', run: () => { feedbackOpen.value = true } }] : []),
+      ...(readsFeedback() ? [{ label: t('ui.feedbackReceived'), icon: 'inbox' as const, to: { name: 'feedback.list' }, detail: newReports.value ? String(newReports.value) : undefined }] : []),
       // WhatsNew: the way back to the release notes.
       { label: t('ui.whatsNew'), icon: 'info', run: () => { allChanges.value = true } },
       // Where there is no keyboard nobody misses it.
@@ -80,8 +83,11 @@ const keysOpen = ref(false)
 // UpdateHint: the server's version from an endpoint answering { version } (or `:latest` from a live read).
 const checkVersion = async (): Promise<string | undefined> => ((await (await fetch('/version', { cache: 'no-store' })).json()) as { version?: string }).version
 
-// FeedbackCapture: needs `calls.createFeedback` and installFeedbackBuffer() in main.ts.
+// Feedback (src/feedback.ts switches all of it): FeedbackCapture needs `calls.createFeedback`, the page and its number
+// the reads of patterns/feedback-from-users.md.
 const feedbackOpen = ref(false)
+const readsFeedback = (): boolean => feedback.users && hasRole(session.identity.value, 'admin')
+const newReports = useNewReports(readsFeedback)
 
 // CommandPalette (Cmd/Ctrl+K, or the Search button): it has the areas of `nav`, and the page's bound actions come by themselves; more goes into `commands`. A search group per searchable list read:
 // searchGroup({ key: 'tasks', label: 'Tasks', target: live.tasks, result: (task) => ({ id: task.id, label: task.title }) })
@@ -123,7 +129,7 @@ const paletteOpen = ref(false)
   <template v-if="!route.meta.public">
     <!-- WhatsNew: the release notes of changelog/<major>.<minor>.md, once per minor line. -->
     <WhatsNew v-model:open="allChanges" :version="version" :releases="releases" />
-    <FeedbackCapture v-model="feedbackOpen" :send="calls.createFeedback" :version="version" />
+    <FeedbackCapture v-if="feedback.users" v-model="feedbackOpen" :send="calls.createFeedback" :version="version" />
     <CommandPalette v-model:open="paletteOpen" :groups="paletteGroups" :nav="nav" />
     <ShortcutSheet v-model="keysOpen" />
   </template>

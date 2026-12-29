@@ -122,6 +122,7 @@ export function agentsMarkdown({ commit }: Collection): string {
     [
       '- `src/App.vue`, `main.ts`, `router.ts`, `pages/Home/`: the frame of the look, its areas, a first page',
       '- `src/ui/`: the pieces of the frame, tokens, letters, texts, and `INDEX.md`, the list of what was copied from where',
+      '- Feedback: "Send feedback" in the menu of the account and the page `/feedback` where it is worked through; `src/feedback.ts` switches it off',
       '- `src/mock/data.ts`: the records and calls you write until there is a server; `src/api/` names them as a server would',
       '- `DESIGN.md`: the contract of the look; `AGENTS.md`: which task begins where; `docs/ui/`: the steps for a page, a copy, a review',
       '- `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `scripts/`: `bun run dev`, `check`, `lint`, `contrast` and `build` work after `bun install`',

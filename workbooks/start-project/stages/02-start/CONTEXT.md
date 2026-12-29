@@ -12,10 +12,11 @@ Folder, look, data and name from `01-preflight`.
    project's own.
 3. With `--livewire`: the generator of the server writes `src/api/` before anything else is run, for without it nothing compiles. No server to
    generate it from yet: say so and start without the flag. The frame names reads and calls the server may not have
-   (the command lists them): take the piece out of `src/App.vue` whose reads are missing, `installFeedbackBuffer()` from
-   `src/main.ts` with `FeedbackCapture`. `BACKEND_URL` is the server for the dev proxy, `http://localhost:8080` without it.
-4. `bun install`, or the package manager whose lock file is there.
-5. A direction beyond the look is wanted: run `workbooks/design-direction/` now, it writes the preset stage 03 names.
+   (the command lists them): take the piece out of `src/App.vue` whose reads are missing. `BACKEND_URL` is the server for the dev proxy, `http://localhost:8080` without it.
+4. Feedback stays in: "Send feedback" for everybody and the page `/feedback` where it is worked through are a standard part of every project (D211). A server that lacks its
+   table, reads and calls gets them by `patterns/feedback-from-users.md`. Only when somebody asks for it to go: `users: false` in `src/feedback.ts`.
+5. `bun install`, or the package manager whose lock file is there.
+6. A direction beyond the look is wanted: run `workbooks/design-direction/` now, it writes the preset stage 03 names.
 
 ## Output
 ```

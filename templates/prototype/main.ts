@@ -7,10 +7,15 @@ import './ui/motion.css'
 import './ui/fonts/%LOOK%.css'
 import './ui/presets/%LOOK%.css'
 import { messages } from './ui/messages'
+import { installFeedbackBuffer } from './ui/blocks/FeedbackCapture/feedback'
 import { pair } from './api/pair'
 import { livePlugin } from './api/vue'
 import App from './App.vue'
+import { feedback } from './feedback'
 import { createAppRouter } from './router'
+
+// The last errors and failed requests, for a report somebody sends: before anything logs or fetches.
+if (feedback.users) installFeedbackBuffer()
 
 const i18n = createI18n({
   legacy: false,

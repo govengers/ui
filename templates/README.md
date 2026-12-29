@@ -12,6 +12,7 @@ lacks.
 | `project/DESIGN.md` | the design contract: look, letters, recipes, rules, exceptions |
 | `project/AGENTS.md`, `CLAUDE.md` | which task begins with which workbook, and the rules outside of them |
 | `project/index.html`, `vite.config.ts`, `tsconfig.json`, `gitignore`, `justfile` | the build; `@` is `src` |
+| `project/feedback.ts` | `src/feedback.ts`, the one switch for feedback: sending it and the page where it is read. On in both shapes |
 | `project/app-map.ts` | `scripts/app-map.ts`, the map of routes and actions for an agent in the application |
 | `project/ci-ui.yml` | steps for a CI job, not copied |
 
@@ -19,6 +20,7 @@ lacks.
 |--------------------------------------|-|
 | `prototype/main.ts`, `App.vue`, `router.ts`, `Home.vue` | the frame of the look, one area, one page |
 | `prototype/data.ts` | `src/mock/data.ts`: rows, fields, calls, an upload |
+| `prototype/feedback.ts` | `src/mock/feedback.ts`: the same for the feedback, which `data.ts` takes in |
 | `prototype/api.ts`, `types.ts`, `filters.ts` | what the generator of a livewire server writes later, under the same names |
 | `prototype/pair.ts` | the connection `main.ts` gives to the pages |
 

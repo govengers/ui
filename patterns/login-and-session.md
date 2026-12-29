@@ -20,7 +20,8 @@ ones it writes into `src/`, `session.ts`, `router.ts`, `main.ts`, `App.vue` and 
 1. Start: `main.ts` calls `session.resume()` (`GET /auth/me`) and installs the router once it
    settled, so the guard's first run knows the identity. `livePlugin(session.pair)`.
 2. Guard: a route without `meta.public` and no identity goes to
-   `/login?redirect=<fullPath>`.
+   `/login?redirect=<fullPath>`. One with `meta.role` asks for that role, too (`hasRole`), and sends everybody else to
+   `home`: the page of the feedback is for `admin`. What it shows the server refuses all the same.
 3. Password: `LoginPage` gets `login` = `session.login` plus
    `router.replace(safeRedirect(redirect))`, and in `next` the title of the page the way leads back to,
    so the form says where one goes on. A `totp` challenge shows the code step (TOTP or

@@ -11,10 +11,11 @@ import type { NavigationGuardWithThis, RouteRecordRaw, Router } from 'vue-router
 import { useLeaveGuard } from '../ui/blocks/LiveForm/leaveGuard'
 import { messages } from '../ui/messages'
 import * as outdated from '../ui/outdated'
+import { hasRole } from '../ui/session'
 
 const starter = join(import.meta.dir, '../templates/project')
 
-interface Identity { provider: string; subject: string }
+interface Identity { provider: string; subject: string; roles?: string[] }
 const identity = shallowRef<Identity | null>(null)
 /** What happened, in order: guards, logout requests, chunk loads. */
 const calls: string[] = []
@@ -34,12 +35,13 @@ for (const key of ['href', 'origin', 'protocol', 'host', 'pathname', 'search', '
 
 mock.module('../templates/project/session', () => ({ session, providers }))
 mock.module('../templates/project/ui/outdated', () => outdated)
-mock.module('../templates/project/ui/session', () => ({ safeRedirect: () => '/' }))
+mock.module('../templates/project/ui/session', () => ({ hasRole, safeRedirect: () => '/' }))
 mock.module('../templates/project/ui/Toast/toast', () => ({
   toast: (options: { message: string; action?: { label: string; run: () => void } }) => (toasts.set(++lastToast, options), lastToast),
 }))
 mock.module('../templates/project/LoginRoute.vue', () => ({ default: { render: () => null } }))
 mock.module('../templates/project/pages/Home/Home.vue', () => ({ default: { render: () => null } }))
+mock.module('../templates/project/pages/Feedback/Feedback.vue', () => ({ default: { render: () => null } }))
 
 const starterRouter = await import(join(starter, 'router.ts')) as {
   createAppRouter: () => Router
@@ -140,6 +142,21 @@ test('the sign-in page opened while the server did not answer who it is: it lead
   identity.value = { provider: 'password', subject: 'u-1' }
   await flush()
   expect(router.currentRoute.value.path).toBe('/')
+})
+
+test('the log of feedback is for administrators: everybody else, and whoever has no roles, begins at home; nobody signs in first', async () => {
+  const at = async (roles: string[] | undefined) => {
+    identity.value = { provider: 'password', subject: 'u-1', ...(roles && { roles }) }
+    await router.replace('/')
+    await router.push('/feedback')
+    return router.currentRoute.value.name
+  }
+  expect(await at(['admin'])).toBe('feedback.list')
+  expect(await at(['user'])).toBe('home')
+  expect(await at(undefined)).toBe('home')
+  identity.value = null
+  await router.push('/feedback')
+  expect([router.currentRoute.value.name, router.currentRoute.value.query['redirect']]).toEqual(['auth.login', '/feedback'])
 })
 
 test('a reload finds the place: it is noted before the page goes, beside what vue-router keeps there', async () => {

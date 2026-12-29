@@ -10,11 +10,12 @@ import { messages as uiMessages } from './ui/messages'
 import { installFeedbackBuffer } from './ui/blocks/FeedbackCapture/feedback'
 import { livePlugin } from './api/vue'
 import App from './App.vue'
+import { feedback } from './feedback'
 import { createAppRouter } from './router'
 import { session } from './session'
 
-// FeedbackCapture's ring buffer: before anything logs or fetches. Drop it with FeedbackCapture.
-installFeedbackBuffer()
+// The last errors and failed requests, for a report somebody sends: before anything logs or fetches.
+if (feedback.users) installFeedbackBuffer()
 
 const i18n = createI18n({
   legacy: false,

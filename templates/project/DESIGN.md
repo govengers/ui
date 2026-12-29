@@ -28,6 +28,7 @@ mechanical part. Changing it is a decision, written down below with its date.
 | %LIST% | <one per kind of record> |
 | DetailPage | <one record> |
 | SettingsPage | <settings> |
+| Feedback | feedback.list, in every project; `src/feedback.ts` switches it off when somebody asks for that |
 | LoginPage | auth.login, auth.loggedOut, in a project with sign-in |
 
 ## Rules

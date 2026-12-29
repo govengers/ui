@@ -4,9 +4,10 @@
 // createAppRouter. `public: true` routes need no identity.
 import { shallowRef, watch } from 'vue'
 import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, type LocationQueryValue, type RouteLocationNormalized, type RouteRecordRaw, type Router, type RouterScrollBehavior } from 'vue-router'
+import { feedback } from './feedback'
 import { providers, session } from './session'
 import { loadAnew } from './ui/outdated'
-import { safeRedirect } from './ui/session'
+import { hasRole, safeRedirect } from './ui/session'
 import { toast } from './ui/Toast/toast'
 import type { LoginAnswer, LoginCredentials } from './ui/blocks/LoginForm/LoginForm.vue'
 
@@ -16,6 +17,8 @@ declare module 'vue-router' {
     title?: string
     intent?: string
     public?: boolean
+    /** Only for who has this role: nobody else gets there. The server refuses the data all the same. */
+    role?: string
   }
 }
 
@@ -82,6 +85,10 @@ export const routes: RouteRecordRaw[] = [
     path: '/', name: 'home', component: () => import('./pages/Home/Home.vue'),
     meta: { page: 'home', title: 'Home', intent: 'Start here' },
   },
+  ...(feedback.users ? [{
+    path: '/feedback', name: 'feedback.list', component: () => import('./pages/Feedback/Feedback.vue'),
+    meta: { page: 'feedback.list', title: 'Feedback', intent: 'Read what users sent and decide what becomes of it', role: 'admin' },
+  }] : []),
 ]
 
 /** The top bar's height in px, whatever length the preset gave `--ui-topbar-h`. */
@@ -124,7 +131,7 @@ const scrollBehavior: RouterScrollBehavior = (to, from, saved) => {
   return { top: 0 }
 }
 
-/** The router with the guard: a route that is not public needs an identity, else the login page with the way back. */
+/** The router with the guard: a route that is not public needs an identity, else the login page with the way back; one with a role needs that, too. */
 export function createAppRouter(): Router {
   router = createRouter({ history: createWebHistory(), routes, scrollBehavior })
   // A page whose file a release took away comes with the new version; `logout` loads its own once the session has ended.
@@ -136,8 +143,9 @@ export function createAppRouter(): Router {
   router.beforeEach((to) => {
     // Signed in and not signing out: the signed-out screen would not be true.
     if (to.name === 'auth.loggedOut' && session.identity.value !== null && signOutState.value === 'idle') return { name: 'home' }
-    if (to.meta.public === true || session.identity.value !== null) return true
-    return { name: 'auth.login', query: { redirect: to.fullPath } }
+    if (to.meta.public === true) return true
+    if (session.identity.value === null) return { name: 'auth.login', query: { redirect: to.fullPath } }
+    return to.meta.role === undefined || hasRole(session.identity.value, to.meta.role) ? true : { name: 'home' }
   })
   // The signed-out screen with somebody signed in and no sign-out running (another tab signed in,
   // or the way back after a refused logout was refused too): home.
