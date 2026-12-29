@@ -123,7 +123,7 @@ A model works unbound too: the table then keeps it.
 | Slot | Scope | Content |
 |------|-------|---------|
 | `cell-<key>` | `{ row, value }` | a cell; without it the value as text |
-| `total-<key>` | `{ rows, group }` | the sum of a column: in the foot for all rows (`group` undefined), in the head of each group for its own. For the first column what the foot says in place of "Total" |
+| `total-<key>` | `{ rows, group }` | the sum of a column: in the foot for all rows (`group` undefined), in the head of each group for its own. For the first column what the foot says in place of "Total". Where none of the columns with a sum has room there is no foot |
 | `toolbar` | | search, filters, buttons over the table; the selection bar takes its place, until somebody goes back into it (`/`, `Shift+Tab`, its magnifier) or while a search stands in it: then the bar stands at the foot |
 | `bulk` | `{ selected, allMatching }` | what can be done with the ticked rows |
 | `selection` | `{ selected, rows, words }` | other words than "3 selected": `{{ words }}, EUR {{ sumOf(selected) }}`. `words` has the count; `rows` are only those that are here. With `allMatching` the sum is the server's |

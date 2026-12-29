@@ -404,6 +404,18 @@ test('the foot says what its sums are: a slot of the first column stands in plac
   expect([...view.root.querySelectorAll('.ui-table__group .ui-table__label')].map((name) => name.textContent)).toEqual(['Kiel', 'Bremen'])
 })
 
+test('where no column with a sum has room there is no foot: its name alone would be a total without a number', async () => {
+  const { view } = show({ columns: [columns[0], columns[1], { ...columns[2], from: 40 }] }, { 'total-name': () => 'Still owed', 'total-owed': () => '250' })
+  const table = view.root.querySelector<HTMLElement>('.ui-table')!
+  const footAt = async (px: number): Promise<string | undefined> => {
+    Object.defineProperty(table, 'clientWidth', { configurable: true, value: px })
+    TestResizeObserver.last!.report()
+    await nextTick()
+    return view.root.querySelector('tfoot')?.textContent
+  }
+  expect([await footAt(640), await footAt(560)]).toEqual(['Still owed250', undefined])
+})
+
 test('the arrows sideways open and close, go in and out again', async () => {
   const { state, all } = show({ groupBy: 'city', onRowClick: () => undefined })
   const fold = all<HTMLButtonElement>('.ui-table__fold')[1]!

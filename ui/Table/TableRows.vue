@@ -76,6 +76,8 @@ const before = computed(() => {
   const first = props.columns.findIndex((column, index) => index > 0 && hasSum(column))
   return first < 0 ? props.columns.length : Math.max(1, first)
 })
+/** Beside sums the first column only names them: where the columns of all of them had to go, there is nothing to name. */
+const summed = (): boolean => props.columns.some((column, index) => hasSum(column) && (index > 0 || Object.keys(slots).filter((name) => name.startsWith('total-')).length === 1))
 /** At the foot only up to the first figure: a rule in front of the figures goes on down to the sums. */
 const beforeFoot = computed(() => {
   const first = props.columns.findIndex((column, index) => index > 0 && column.align === 'end')
@@ -231,7 +233,7 @@ onScopeDispose(() => clearTimeout(timer))
     </template>
   </component>
 
-  <tfoot v-if="rows.length > 0 && !noTotal && !tiles && columns.some(hasSum)" class="ui-table__foot" role="rowgroup">
+  <tfoot v-if="rows.length > 0 && !noTotal && !tiles && summed()" class="ui-table__foot" role="rowgroup">
     <tr role="row">
       <td v-if="selectable" class="ui-table__select" role="cell" />
       <td v-if="opens" class="ui-table__opener" role="cell" />
