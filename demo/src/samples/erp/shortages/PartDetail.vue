@@ -143,7 +143,7 @@ useShortcuts(() => t('erp.shortages.title'), () => [
       </BalanceChart>
     </section>
 
-    <FixList v-if="detail.fixes.length > 0" class="helps" v-model="picks" :fixes="detail.fixes" :no-orders="detail.orders.length === 0" :disabled="locked || busy"><h3>{{ t('erp.shortages.helps') }}</h3></FixList>
+    <FixList v-if="detail.fixes.length > 0" :key="detail.item" class="helps" v-model="picks" :fixes="detail.fixes" :no-orders="detail.orders.length === 0" :disabled="locked || busy"><h3>{{ t('erp.shortages.helps') }}</h3></FixList>
   </article>
   <PaneFoot v-if="detail.shortage">
     <FixBar class="lead" :detail="detail" :behind="behind" :unanswered="unanswered" />

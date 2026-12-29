@@ -29,17 +29,21 @@ function track({ promised, ships, then }: HeldUp) {
 </script>
 
 <template>
-  <ul class="held">
+  <TransitionGroup tag="ul" name="ui-list" class="held" @before-leave="(row) => row.setAttribute('inert', '')">
     <li v-for="order in orders" :key="order.id" v-bind="track(order)">
       <p class="who"><strong>{{ order.customer }}</strong><RecordLink :id="order.id" /><span v-if="order.trucks.length > 1" class="note">{{ t('erp.oneOf', { n: order.trucks.length }) }}</span><span class="total">{{ words.money(order.total) }}</span></p>
       <p class="track"><span v-if="order.ships !== order.then.ships" class="was" /><span class="delay" /><span class="wish" /><span v-if="order.then.late > 0" class="promised"><span class="said">{{ t('erp.order.promised') }}</span> {{ words.day(order.promised) }}</span><ShipDate class="ships" :date="order.then.ships" :late="order.then.late" :changed="order.ships !== order.then.ships" /></p>
     </li>
-  </ul>
+  </TransitionGroup>
 </template>
 
 <style scoped>
-.held { margin: 0; padding: 0; list-style: none; color: var(--ui-ink); font-size: var(--ui-text-sm); }
-li { position: relative; padding-block: var(--ui-space-1); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.held { position: relative; margin: 0; padding: 0; list-style: none; color: var(--ui-ink); font-size: var(--ui-text-sm); }
+li { width: 100%; padding-block: var(--ui-space-1); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+li:not(.ui-list-leave-active) { position: relative; }
+/* The one that goes covers what comes up under it, the ones that close up go over it: never two lines printed on each other. */
+li:is(.ui-list-move, .ui-list-leave-active) { z-index: 1; background: var(--ui-surface); }
+li.ui-list-move:not(.ui-list-leave-active) { z-index: 2; }
 p { margin: 0; }
 /* The whole line leads to the order: a finger does not have to meet its number. */
 .who :deep(.record)::after { content: ""; position: absolute; inset: 0; }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // What helps against the shortage: tick one or several, and the chart, the orders and the sentence
-// beside the button say at once what that would do. A tick changes nothing yet.
+// beside the button say at once what that would do. A tick changes nothing yet. One that is carried out
+// goes, and the others close up: give it a `key` for the part, or they would travel to those of another one.
 import { useI18n } from 'vue-i18n'
 import Checkbox from '../../../../../ui/Checkbox/Checkbox.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
@@ -30,18 +31,20 @@ const effect = ({ alone }: ShownFix): string => (alone === 0 ? t('erp.shortages.
   <fieldset class="fixes" :data-orders="noOrders ? undefined : true">
     <legend><slot /></legend>
     <div class="head" aria-hidden="true"><span /><span>{{ t('erp.shortages.effective') }}</span><span>{{ t('erp.shortages.cost') }}</span><span v-if="!noOrders">{{ t('erp.shortages.effect') }}</span></div>
-    <Checkbox v-for="fix in fixes" :key="fix.key" v-model="picks" class="fix" :value="fix.key" :name="`fix-${fix.key}`" :disabled="disabled">
-      <span class="line">
-        <span class="what">
-          <span class="title">{{ titleOf(fix, t, words) }}</span>
-          <span class="note">{{ note(fix) }}</span>
-          <span v-for="over in fix.overload" :key="`${over.op} ${over.day}`" class="over"><Icon name="triangle-exclamation-point" size="sm" />{{ words.say('erp.shortages.over', { ...over }) }}</span>
+    <TransitionGroup tag="div" name="ui-list" class="rows" @before-leave="(row) => row.setAttribute('inert', '')">
+      <Checkbox v-for="fix in fixes" :key="fix.key" v-model="picks" class="fix" :value="fix.key" :name="`fix-${fix.key}`" :disabled="disabled">
+        <span class="line">
+          <span class="what">
+            <span class="title">{{ titleOf(fix, t, words) }}</span>
+            <span class="note">{{ note(fix) }}</span>
+            <span v-for="over in fix.overload" :key="`${over.op} ${over.day}`" class="over"><Icon name="triangle-exclamation-point" size="sm" />{{ words.say('erp.shortages.over', { ...over }) }}</span>
+          </span>
+          <span class="day"><span class="named">{{ t('erp.shortages.since') }}&nbsp;</span>{{ words.day(fix.day) }}</span>
+          <span class="cost">{{ fix.cost === 0 ? t('erp.shortages.free') : words.money(fix.cost) }}</span>
+          <span v-if="!noOrders" class="effect" :data-none="fix.alone === 0 || undefined"><span class="under">{{ effect(fix) }}</span><span class="named">{{ fix.alone === 0 ? effect(fix) : t('erp.shortages.aloneSaid', { n: fix.alone }, fix.alone) }}</span></span>
         </span>
-        <span class="day"><span class="named">{{ t('erp.shortages.since') }}&nbsp;</span>{{ words.day(fix.day) }}</span>
-        <span class="cost">{{ fix.cost === 0 ? t('erp.shortages.free') : words.money(fix.cost) }}</span>
-        <span v-if="!noOrders" class="effect" :data-none="fix.alone === 0 || undefined"><span class="under">{{ effect(fix) }}</span><span class="named">{{ fix.alone === 0 ? effect(fix) : t('erp.shortages.aloneSaid', { n: fix.alone }, fix.alone) }}</span></span>
-      </span>
-    </Checkbox>
+      </Checkbox>
+    </TransitionGroup>
   </fieldset>
 </template>
 
@@ -52,6 +55,9 @@ legend { display: flex; align-items: center; justify-content: space-between; gap
 .head, .line { display: grid; grid-template-columns: var(--_cells); column-gap: var(--ui-space-4); }
 .head { padding-inline-start: calc(var(--ui-space-5) + var(--ui-space-3)); padding-block-end: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .head > :nth-child(n + 3), .cost, .effect { text-align: end; }
+.rows { position: relative; }
+/* Closing up, a row goes over the one that fades there, or for a moment two sentences would be printed on each other. */
+.fix.ui-list-move { position: relative; z-index: 1; background: var(--ui-surface); }
 .fix { width: 100%; padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-md); }
 .fix :deep(.ui-checkbox__text), .fix :deep(.ui-checkbox__label) { flex: 1; min-width: 0; }
 .line { align-items: baseline; }
