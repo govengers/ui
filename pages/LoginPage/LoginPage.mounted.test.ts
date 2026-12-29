@@ -105,8 +105,19 @@ test('forgot: begins with the address that was typed at the sign-in, else with t
   history.replaceState({ identifier: 'bo@northwind.example' }, '')
   expect(await begins(ada)).toBe('bo@northwind.example')
   history.replaceState({ identifier: 'bo' }, '')
-  expect(await begins()).toBe('')
+  // Whoever typed a user name does not reset the password of the account that was suggested.
+  expect([await begins(), await begins(ada)]).toEqual(['', ''])
   history.replaceState(null, '')
+})
+
+test('change: what a password manager wrote into the fields without telling anybody is what is sent', async () => {
+  const got: unknown[] = []
+  const root = await open({ state: 'changePassword', change: async (passwords: unknown) => void got.push(passwords) })
+  fill(root, 'currentPassword', 'the old one here')
+  fill(root, 'newPassword', 'typed at first')
+  root.querySelector<HTMLInputElement>('input[name="newPassword"]')!.value = 'the one it has made'
+  await send(root)
+  expect(got).toEqual([{ currentPassword: 'the old one here', newPassword: 'the one it has made' }])
 })
 
 test('change: a refusal stands at its field; done, the form is gone and the title that says so has the focus', async () => {

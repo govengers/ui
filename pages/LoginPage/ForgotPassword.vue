@@ -19,8 +19,10 @@ const props = defineProps<{
   initial?: string | undefined
 }>()
 const { t } = useI18n()
-/** What was typed at the sign-in comes along (LoginForm), if it is an address. */
-const email = ref([(history.state as { identifier?: unknown } | null)?.identifier, props.initial].find((known): known is string => typeof known === 'string' && known.includes('@')) ?? '')
+/** Whoever was typed at the sign-in comes along (LoginForm), and nobody else in their place: a user name leaves the field empty. */
+const typed = (history.state as { identifier?: unknown } | null)?.identifier
+const known = typeof typed === 'string' && typed !== '' ? typed : props.initial ?? ''
+const email = ref(known.includes('@') ? known : '')
 /** Where the last link went; the form comes back for another try with what was typed. */
 const sent = ref<string>()
 const root = useTemplateRef<HTMLElement>('root')

@@ -19,6 +19,8 @@ const passwords = reactive({ currentPassword: '', newPassword: '' })
 const changed = ref(false)
 const root = useTemplateRef<HTMLElement>('root')
 const { form, busy, error, errors } = useSubmit(async () => {
+  // Some password managers write into a field without telling anybody.
+  for (const name of ['currentPassword', 'newPassword'] as const) passwords[name] = root.value?.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value ?? passwords[name]
   await props.change({ ...passwords })
   Object.assign(passwords, { currentPassword: '', newPassword: '' })
   changed.value = true

@@ -29,7 +29,13 @@ export async function check({ identifier, password }: LoginCredentials): Promise
 export function enter({ id }: User): void {
   useSample().signIn(id)
   signedOut.delete(useSample())
+  typed.delete(useSample())
 }
+
+/** Whoever somebody has typed at the sign-in: they stand there again after a look at the imprint, and not the suggested account. */
+const typed = new WeakMap<object, string>()
+export const rememberTyped = (identifier: string): void => void typed.set(useSample(), identifier)
+export const typedBefore = (): string | undefined => typed.get(useSample())
 
 /** The lists somebody came from are nobody else's business. */
 export function signOut(): void {

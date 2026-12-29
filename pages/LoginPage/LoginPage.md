@@ -56,7 +56,7 @@ Do not load:
 | `login` | `(credentials: LoginCredentials) => Promise<LoginAnswer \| void>` | required | `session.login` plus the navigation to `safeRedirect(route.query.redirect)` (see `LoginForm`, `ui/session.md`) |
 | `providers` | `LoginProvider[]` | `[]` | the redirect logins, hrefs from `session.loginHref` |
 | `layout` | `password \| sso` | `password` | `sso`: providers first, the password form behind a button |
-| `initial` | `{ identifier?: string; password?: string }` | none | stands in the fields already: the name of the last visit, the account of a sample. `forgotPassword` takes an address from it |
+| `initial` | `{ identifier?: string; password?: string }` | none | stands in the fields already: the name of the last visit, the account of a sample. `forgotPassword` takes an address from it, unless somebody else was typed at the sign-in |
 | `next` | `string` | none | the name of the page somebody wanted: "After that you go on to Orders." |
 | `ended` | `boolean` | `false` | the session ended by itself: the sign-in says so under its title, with `next` where it leads. The starter's `onSignedOut` sends `?ended=1` |
 | `notice` | `string` | none | a sentence of your own in that place |
@@ -109,8 +109,8 @@ its button (D52), so the person signs in and changes the password alone. Field n
 - A look decides how the brand and the form share the width (`--ui-sign-in-columns`) and what the small print stands on
   (`--ui-strip`).
 - A form that is done is replaced by what comes next, whose title takes the focus and is read out. Emptied fields would read as wrong ones.
-- `login` may answer after somebody has gone on to "Forgot password?": look at the route before it changes the session or navigates
-  (`SignIn.vue` of the starter sample does).
+- `login` may answer after somebody has gone on to "Forgot password?", and also after they came back: an attempt ends with the screen it
+  was made on, before it changes the session or navigates (`SignIn.vue` of the starter sample does).
 - Never show the server's reason for a failed sign-in; `login` throws one sentence for every
   wrong-credentials case (LoginForm card).
 - `BrandPanel`'s `note` is for the panel; a band on a phone has room for the name and the sentence. What helps somebody
