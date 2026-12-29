@@ -121,6 +121,8 @@
 @media (forced-colors: active) {
   .ui-item[data-current] { forced-color-adjust: none; background: Highlight; }
   .ui-item[data-current], .ui-item[data-current] :is(.ui-item__title, .ui-item__end, .ui-item__lead, .ui-item__note, .ui-item__line[data-second]) { color: HighlightText; }
+  /* What a page puts into a line has inks of its own, made for another ground. */
+  .ui-item[data-current] .ui-item__line { --ui-ink: HighlightText; --ui-ink-2: HighlightText; --ui-muted: HighlightText; }
   .ui-item[data-current] > .ui-item__press:focus-visible::after { outline-color: HighlightText; outline-offset: calc(-1 * var(--ui-space-1)); }
 }
 /* On paper nothing can be ticked or done, as in a Table, and a row stands on one sheet. */
