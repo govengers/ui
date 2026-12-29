@@ -6,6 +6,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Input from '../../ui/Input/Input.vue'
@@ -17,7 +18,7 @@ import { compareVersions, plainVersion, versionLine, type ReleaseLine } from '..
 import { goOnAt, hold } from '../../ui/focus'
 import { formatDate } from '../../ui/format'
 import ReleaseNotes from './ReleaseNotes.vue'
-import { audiencesOf, changesOf, found, noted } from './entries'
+import { audienceIn, audiencesOf, changesOf, found, noted } from './entries'
 import { messages } from './messages'
 
 const props = defineProps<{
@@ -44,10 +45,21 @@ const audience = computed({
   set: (name) => write({ audience: name ?? undefined }),
 })
 const searching = computed(() => query.value.trim() !== '' || audience.value !== null)
-const hits = computed(() => found(lines.value, query.value, audience.value ?? undefined))
+const hits = computed(() => found(lines.value, query.value, audience.value ?? undefined, (group) => t(`ui.group${group}`)))
+// The same people have another name in another language, and the choice stays.
+watch(lines, (now, before) => {
+  const name = textIn(address.value, 'audience')
+  const other = name && audienceIn(now, before, name)
+  if (other && other !== name) write({ audience: other })
+})
 /** What the address names: a line, a release or a change. */
 const target = computed(() => route.hash.slice(1))
 const within = (id: string, line: string): boolean => id === line || id.startsWith(`${line}-`)
+/** The version an address names that this build does not know: a colleague has a newer one. */
+const unknown = computed(() => {
+  const [, named] = /^v(\d+-\d+(?:-\d+)?)/.exec(target.value) ?? []
+  return named && !lines.value.some(({ id }) => within(target.value, id)) ? named.replaceAll('-', '.') : undefined
+})
 const everything = computed(() => textIn(address.value, 'older') !== undefined || lines.value.slice(open).some(({ id }) => within(target.value, id)))
 const shown = computed(() => (searching.value || everything.value ? hits.value : hits.value.slice(0, open)))
 const older = computed(() => lines.value.length - open)
@@ -84,9 +96,11 @@ const upTo = computed(() => {
 })
 
 // ---- What the address names is brought on the page and into sight, and the keyboard goes on there ----
-async function arrive(id: string): Promise<void> {
+/** `typed`: somebody has searched since; after a reload that counts, not the place they came for before it. */
+async function arrive(id: string, typed = false): Promise<void> {
   if (!lines.value.some((line) => within(id, line.id))) return
   if (!document.getElementById(id)) {
+    if (typed) return
     write({ search: undefined, audience: undefined })
     await nextTick()
   }
@@ -95,7 +109,9 @@ async function arrive(id: string): Promise<void> {
   place.scrollIntoView({ block: 'start' })
   hold(titleOf(id) ?? place, true)
 }
-watch(target, arrive, { flush: 'post' })
+watch(target, (id) => void arrive(id), { flush: 'post' })
+// It has come with the new build.
+watch(unknown, (now, before) => { if (before !== undefined && now === undefined) void arrive(target.value) }, { flush: 'post' })
 
 // ---- The list of versions says which of them are on the screen ----
 const inSight = reactive(new Set<string>())
@@ -111,7 +127,7 @@ onMounted(() => {
     sight = new IntersectionObserver((seen) => { for (const { target: line, isIntersecting } of seen) inSight[isIntersecting ? 'add' : 'delete'](line.id) }, { rootMargin: '-20% 0px' })
   }
   look()
-  void arrive(target.value)
+  void arrive(target.value, searching.value)
 })
 onBeforeUnmount(() => sight?.disconnect())
 </script>
@@ -119,12 +135,14 @@ onBeforeUnmount(() => sight?.disconnect())
 <template>
   <Page data-page="help.changelog" class="changelog">
     <PageHeader :title="t('help.changelog.title')" :subtitle="running" />
+    <Banner v-if="unknown">{{ t('help.changelog.unknown', { named: unknown }) }}</Banner>
     <EmptyState v-if="lines.length === 0" kind="first-use" :title="t('help.changelog.empty')" :description="t('help.changelog.emptyText')" />
     <div v-else ref="root" class="changelog__body">
       <div class="changelog__find">
         <Input v-model="query" type="search" name="changes" class="changelog__search" :aria-label="t('help.changelog.search')" :placeholder="t('help.changelog.search')" />
         <Select v-if="audiences.length > 0" v-model="audience" name="audience" class="changelog__audience" :aria-label="t('help.changelog.audience')" :options="audiences" :none="t('help.changelog.everybody')" :placeholder="t('help.changelog.everybody')" />
-        <p class="changelog__count" role="status">{{ searching && hits.length > 0 ? t('help.changelog.found', { n: changesOf(hits).length }, changesOf(hits).length) : '' }}</p>
+        <!-- Nothing found is said by the page, and by this to whoever only hears it. -->
+        <p class="changelog__count" :class="{ 'ui-visually-hidden': hits.length === 0 }" role="status">{{ searching ? t('help.changelog.found', { n: changesOf(hits).length }, changesOf(hits).length) : '' }}</p>
       </div>
       <!-- Before the notes, so that a keyboard needs not go through all of them to get to another version. -->
       <nav v-if="hits.length > 1" class="changelog__versions" :aria-label="t('help.changelog.versions')">

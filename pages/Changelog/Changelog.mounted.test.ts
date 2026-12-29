@@ -1,7 +1,7 @@
 // Changelog mounted (D69): the address brings a change on the page from wherever it is folded away or
 // filtered out, the buttons copy such addresses, and the notes say what is new to this person.
 import { afterEach, expect, test } from 'bun:test'
-import type { Component } from 'vue'
+import { h, reactive, ref, type Component } from 'vue'
 import { releases } from '../../demo/src/fake/changelog'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import Changelog from './Changelog.vue'
@@ -98,6 +98,28 @@ test('search and audience stand in the address, and come back with it', async ()
   await settle(2)
   expect(root.querySelector<HTMLInputElement>('input[name="changes"]')!.value).toBe('number')
   expect(versions(root)).toEqual(some)
+})
+
+test('a link to a version this build does not know yet says so, and leads there once the new build is here', async () => {
+  const given = reactive({ version: '2.3.2' })
+  const root = await open(given)
+  expect(root.querySelector('.ui-banner')).toBeNull()
+  await go('#v2-4-1')
+  expect(root.querySelector('.ui-banner')!.textContent).toContain('leads to 2.4.1, and there are no notes for that here yet')
+  given.version = '2.4.1'
+  await settle(3)
+  expect([root.querySelector('.ui-banner'), document.activeElement?.id]).toEqual([null, 'v2-4-1-title'])
+})
+
+test('what was searched for after a link was followed is there after a reload', async () => {
+  const there = ref(false)
+  view = mount({ render: () => (there.value ? h(Changelog, { releases, version: '2.4.1' }) : null) })
+  const { root, router } = view
+  await router.push('/?search=zebra#v2-4-1')
+  there.value = true
+  await settle()
+  expect(root.querySelector<HTMLInputElement>('input[name="changes"]')!.value).toBe('zebra')
+  expect(root.querySelector('.changelog__count')!.textContent).toBe('No changes')
 })
 
 test('the older ones stay open for the way back, and the keyboard goes on where they begin', async () => {

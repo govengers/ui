@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Release notes: every version, what changed in it and for whom
 intent: [version history, whats new page, changelog page, release notes page, what changed, all changes, permalink]
-uses: [Page, PageHeader, Button, CopyButton, EmptyState, Icon, Input, Select, address, focus, format, listbox, releases, agent]
+uses: [Page, PageHeader, Banner, Button, CopyButton, EmptyState, Icon, Input, Select, address, focus, format, listbox, releases, agent]
 livewire: false
 status: ready
 laws: [jakobs-law, law-of-common-region]
@@ -61,17 +61,18 @@ Do not load:
 | `?search=` `&audience=` | what was searched for, and for whom. Written without a step of its own, so that Back leaves the page, and coming back finds the search |
 | `?older=open` | the older lines are open |
 
-The address opens what is folded, clears a search that hides it, scrolls there and leaves the title, the version or
+The address opens what is folded, clears a search that hides it (after a reload the search stays, for it was typed later), scrolls there and leaves the title, the version or
 the change on a ground of its own; the keyboard goes on from there. The button at the end of a change and beside a
 version copies it, without a search: with a mouse it comes with the pointer or the focus. On a touch screen it stands
 beside every version, and at a change only when the address names it. Do not take bullets out of a release that is
-out: the numbers behind it would move.
+out: the numbers behind it would move. A link to a version this build does not know yet says so, and leads there as soon
+as the notes have it.
 
 ## What stands where
 
 - Security comes first in a release, with the warning sign; then New, Fixed, Changed.
 - Three lines stand open, the older ones come with a press. The search goes through all of them, word by
-  word, over the change, its audience, its link, its version and the name of its line.
+  word, over the change, its audience, its link, its version, the name of its line and the heading over it.
 - From 56rem of the page on, all lines stand in a list beside the notes, those that are found while somebody
   searches. What is on the screen stands out in it. For a keyboard it comes before the notes.
 
@@ -93,5 +94,6 @@ out: the numbers behind it would move.
 ## Gotchas
 
 - The page shows the set of notes it gets. Pick the language in `src/changelog.ts`, not here.
+- In another language the audience has another name: the choice goes along, found by the number of a change that is for it.
 - An audience is a name, compared as it is written: "Admins" and "Administrators" are two.
 - Dates are formatted at local noon, so `2026-11-10` never shows as the 9th west of UTC.

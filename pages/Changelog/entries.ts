@@ -45,11 +45,17 @@ export function noted(lines: readonly ReleaseLine[], running?: string | undefine
 
 export const changesOf = (lines: readonly NotedLine[]): Change[] => lines.flatMap(({ releases }) => releases.flatMap(({ groups }) => groups.flatMap(({ changes }) => changes)))
 
+/** How the notes in another language call the same people: what a change is for tells it. */
+export function audienceIn(lines: readonly NotedLine[], before: readonly NotedLine[], name: string): string | undefined {
+  const ids = new Set(changesOf(before).filter(({ audience }) => audience === name).map(({ id }) => id))
+  return changesOf(lines).find(({ id, audience }) => audience !== undefined && ids.has(id))?.audience
+}
+
 /** Everybody who is named somewhere, in the order of the alphabet. */
 export const audiencesOf = (lines: readonly NotedLine[]): string[] => [...new Set(changesOf(lines).flatMap(({ audience }) => audience ?? []))].sort((left, right) => left.localeCompare(right))
 
-/** What holds every typed word, in itself, its version or the name of its line, and is for `audience`, when there is one. */
-export function found(lines: readonly NotedLine[], query: string, audience?: string | undefined): NotedLine[] {
+/** What holds every typed word, in itself, its version, the name of its line or the heading over it (`nameOf`), and is for `audience`, when there is one. */
+export function found(lines: readonly NotedLine[], query: string, audience?: string | undefined, nameOf: (group: ChangeGroup) => string = (group) => group): NotedLine[] {
   const words = fold(query).split(/\s+/).filter(Boolean)
   if (words.length === 0 && !audience) return [...lines]
   return lines.map((line) => ({
@@ -59,7 +65,7 @@ export function found(lines: readonly NotedLine[], query: string, audience?: str
       groups: release.groups.map(({ group, changes }) => ({
         group,
         changes: changes.filter((change) => {
-          const said = fold([change.text, change.audience, change.lead?.label, release.version, line.title].join(' '))
+          const said = fold([change.text, change.audience, change.lead?.label, release.version, line.title, nameOf(group)].join(' '))
           return (!audience || change.audience === audience) && words.every((word) => said.includes(word))
         }),
       })).filter(({ changes }) => changes.length > 0),

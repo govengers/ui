@@ -2,7 +2,7 @@
 // what a search and an audience leave of it.
 import { describe, expect, test } from 'bun:test'
 import { parseChangelogs } from '../../ui/releases'
-import { audiencesOf, changesOf, found, noted } from './entries'
+import { audienceIn, audiencesOf, changesOf, found, noted } from './entries'
 
 const { lines } = parseChangelogs({
   a: `# 2.4 - Saved filters
@@ -55,6 +55,8 @@ describe('found', () => {
     expect(texts(found(all, 'background export'))).toEqual(['Exports run in the background.'])
     expect(texts(found(all, '2.4.0'))).toEqual(['Save a filter of the café list.', 'Pick the columns.'])
     expect(found(all, 'zebra')).toEqual([])
+    // The heading over it is a word on the page like the others, in the language of the page.
+    expect(texts(found(all, 'sicherheit', undefined, (group) => (group === 'Security' ? 'Sicherheit' : group)))).toEqual(['Sessions end after 12 hours.'])
     expect(found(all, '  ')).toEqual(all)
   })
 

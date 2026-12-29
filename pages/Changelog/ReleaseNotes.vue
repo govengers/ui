@@ -6,7 +6,6 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import CopyButton from '../../ui/CopyButton/CopyButton.vue'
 import Icon from '../../ui/Icon/Icon.vue'
-import type { ChangeGroup } from '../../ui/releases'
 import { formatDate } from '../../ui/format'
 import { highlight } from '../../ui/listbox'
 import type { NotedRelease } from './entries'
@@ -21,7 +20,6 @@ const props = defineProps<{
 
 const { t, locale } = useI18n()
 const router = useRouter()
-const groupLabels: Record<ChangeGroup, string> = { Features: 'ui.groupFeatures', Fixes: 'ui.groupFixes', Changes: 'ui.groupChanges', Security: 'ui.groupSecurity' }
 // Noon local time, so a date-only value never shows as the day before west of UTC.
 const day = computed(() => formatDate(`${props.release.date}T12:00:00`, locale.value))
 const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` }).href, location.href).href
@@ -36,7 +34,7 @@ const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` 
     </header>
     <div class="release__groups">
       <section v-for="{ group, changes } in release.groups" :key="group">
-        <h4 class="release__group"><Icon v-if="group === 'Security'" name="triangle-exclamation-point" size="sm" class="release__warning" />{{ t(groupLabels[group]) }}</h4>
+        <h4 class="release__group"><Icon v-if="group === 'Security'" name="triangle-exclamation-point" size="sm" class="release__warning" />{{ t(`ui.group${group}`) }}</h4>
         <ul class="release__changes">
           <li v-for="{ id, text, audience, lead } in changes" :id="id" :key="id" class="change" :data-target="target === id || undefined">
             <span>
