@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // LedTo: says where a link of an example leads. The page it names belongs to the application the
 // example was cut from, so nothing opens, and a press without an answer reads as a broken link.
-defineProps<{ to: string | undefined; /** Nothing of the site is around the example: a box at the foot of the window, in sight wherever the link stands. */ alone?: boolean }>()
+defineProps<{ to: string | undefined; /** No stage is around the example: a box at the foot of the window, in sight wherever the link stands. */ alone?: boolean }>()
 </script>
 
 <template>

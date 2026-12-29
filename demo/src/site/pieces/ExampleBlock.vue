@@ -38,7 +38,7 @@ const title = computed(() => props.example.title || props.entry.name)
         <p v-else-if="failed" class="failed" role="alert">This example does not start. The console says why.</p>
         <Untouched v-else-if="near"><component :is="view" /></Untouched>
       </div>
-      <LedTo v-if="!framed" class="led" :to="led" />
+      <LedTo v-if="!framed" alone class="led" :to="led" />
       <CodeView class="written" :html="example.template" :copied="pastedOf(entry.name, example)" :whole="example.script || example.style ? wholeOf(example) : undefined" :needs="commandFor(entry.name, example)" :around="aroundOf(example)" :peek="3" :closed="phone" :label="`Copy the ${example.script || example.style ? 'whole file' : 'code'} of “${title}”`" />
     </div>
     <p v-if="example.demoOnly" class="note">It uses what only this site has: its server, its papers, its small helpers. In your project they are your own.</p>
