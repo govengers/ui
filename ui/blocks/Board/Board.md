@@ -137,6 +137,7 @@ the card itself.
 | a card dropped on a column that is cut at the edge | the board goes on until that column is in sight; on a phone it stands at the start then |
 | refused | turns round where it is and flies back |
 | carried by keys | stands at each place at once |
+| a column folded or opened, more or less room for the board | columns and cards stand at once |
 | reduced motion | everything stands at once; a card in a new column is tinted for a moment |
 
 More than 50 cards that would slide at once, or a new set of cards after a filter: no movement.

@@ -67,7 +67,7 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
     // Read all, then write all: one layout, however many cards.
     const is = places(now)
     const moves = !calm(root.value!)
-    const slides: { card: HTMLElement; x: number; y: number }[] = []
+    const slides: { card: HTMLElement; y: number }[] = []
     const came: HTMLElement[] = []
     for (const card of now) {
       const id = idOf(card)
@@ -86,12 +86,13 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
         else fly(card, id, (hanging ?? flights.get(id)?.copy)?.getBoundingClientRect() ?? from.box, to)
         hanging?.remove()
       } else if (from.box.height > 0 && performance.now() - (took.get(id) ?? -Infinity) > 200) {
-        const [x, y] = [from.box.left - to.box.left, from.box.top - to.box.top]
-        if (Math.abs(x) > 1 || Math.abs(y) > 1) slides.push({ card, x, y })
+        // Sideways only its column went, and stands there at once: the card stands in it. In one of another width it is drawn anew.
+        const y = from.box.top - to.box.top
+        if (Math.abs(y) > 1 && Math.abs(from.box.width - to.box.width) < 1) slides.push({ card, y })
       }
     }
     if (slides.length > most) slides.length = 0
-    for (const { card, x, y } of slides) card.style.transform = `translate(${x}px, ${y}px)`
+    for (const { card, y } of slides) card.style.transform = `translate(0, ${y}px)`
     // Without the time of the way in: it stands there already, and would only begin to fade out.
     for (const card of came) card.classList.add('ui-list-enter-from')
     void root.value!.offsetHeight
