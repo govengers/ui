@@ -1607,3 +1607,118 @@ switchable style presets.
   and `just look` makes the picture somebody wants, in the look, width and theme asked for.
   `scripts/demo-browser.ts` is what was shared of the old script. The README has one picture of the
   samples. Amends D15, D16, D46.
+
+### Found in the last round
+
+- **D189 Beside its list an opened record is no step in the history.** D162 counts every opening as
+  a step. That holds for DetailDrawer, where nothing was open before, and for a phone, where the
+  record covers the list and Back has to lead to it. In Panes with room for both, something always
+  stands beside the list. There a choice replaces the address, or whoever has looked through twenty
+  rows presses Back twenty times to leave the page. The page reads `room` of Panes: where it is
+  `narrow`, only one pane fits and going from the list to a record is a `push`, else a `replace`.
+  `demo/src/samples/erp/useBeside.ts` does it for any list of records. Amends D162.
+
+- **D190 Where a record stands now is asked in one place.** Search, toasts, notifications and links
+  in a text all lead to records, and a record moves: in the sample `accounting` a bill is on the
+  desk while it is checked, afterwards among all the others. So an application has one function that
+  answers with the address, and a view does not put one together itself. Otherwise a toast or a
+  search result leads to a list that the record has left. Under `demo/src/samples/` see `placeOf` in
+  `accounting/parts/places.ts`, `recordRoute` in `erp/records.ts` and `addressOf` in
+  `chat/places.ts`. Extends D162.
+
+- **D191 What can be seen already is not told again.** `toast()` shows whatever it is given, so the
+  application checks first whether the news stands on the screen. In the sample `agents` a request
+  that arrives is a toast on other views, but on the desk and on its own run it is only said to a
+  screen reader; the toast goes when somebody has decided. In `chat` a message that is in sight
+  brings no toast. What the person has just caused is no news to them either. The two places to read
+  are `demo/src/samples/agents/news.ts` and `demo/src/samples/chat/notices.ts`. Extends D154.
+
+- **D192 What is on its way is kept for each record, not for the page.** One `busy` for a whole list
+  turns every Button in it, or it swallows the press on the next row without a word. A page with a
+  step in each row holds the ids that run, `const running = reactive(new Set<string>())`. The Button
+  of that row gets `loading`, a second press on it does nothing, and the other rows go on.
+  `pages/WatchDashboard/needs.ts` does this, and `ui/ItemList/usePull.ts` for a row that is pulled
+  aside. `useSubmit` has one `busy` because a form is one thing. Extends D143.
+
+- **D193 What is leaving takes no press.** A row, a bar or a toast that fades is still on the page,
+  for about 120 ms, and its Buttons still work: a second press on the bar of the ticked rows
+  recorded a payment twice. Whoever gives something a way out therefore sets `inert` on it in
+  `@before-leave` of `Transition` or `TransitionGroup`, as the bar of Table, Toast, Panes, Activity,
+  NotificationInbox, ApiKeyManager and FileUpload do. This also keeps the keys and a screen reader
+  out. A script that looks for the rows of a list leaves out those with `inert`, or it gives the
+  focus to one that is about to vanish. Extends D143.
+
+- **D194 What folds is a Disclosure, not a bare `<details>`.** A bare one opens in one frame beside
+  pieces that grow, and its row needs a ground and a ring of its own. Disclosure is a `<details>`
+  too, so find in page and the agent work as before. The table under a Chart, the changes in
+  Activity, the sources under a text in Citation and the steps of an answer in AgentDock use it.
+  Checklist keeps a `<details>` of its own, because its column of signs would have to move behind
+  the arrow. The lines of a report in FeedbackCapture still have one, too. Extends D138.
+
+- **D195 The ring goes by the last key where `:focus-visible` does not.** For a control that
+  somebody tabs to, `:focus-visible` is right. It is not where a piece moves the focus itself:
+  Safari gives no ring to a radio that an arrow key went to, and gives one to a picture that was
+  opened with the mouse, and a menu opened by pointer would have a frame around all of it. Such a
+  piece notes whether a key or the pointer was used last and draws the ring by that: `data-keys` in
+  RadioGroup, SegmentedControl and Spotlight, `data-ring` in Lightbox, `data-unringed` in Menu. A
+  script asks `focusVisible()` in `ui/Tooltip/tooltip.ts`. Extends D9.
+
+- **D196 What a piece says on itself reaches every piece inside it.** Two names leaked. A private
+  custom property such as `--_rule` is inherited, so the lines of a Table changed their colour
+  inside a piece that used the same name. A mark such as `data-wide`, asked for as
+  `[data-wide] .part`, is also found on an ancestor: a mark on AppShell put the ticks of a Table
+  into the wrong line on a phone. So a piece gives every private property it reads a value on its
+  own root (`scripts/tokens.test.ts` holds that for the lines of Table), and a selector names the
+  element it means, `.ui-table__box[data-wide]`. What holds whole pages gets a mark of its own name,
+  `data-wide-bar`. Extends D173.
+
+- **D197 The built stylesheet can say less than the source.** Vite's minifier writes
+  `border-image: none` as `border-image:`, which a browser drops, so the line that should end goes
+  on. This shows only in the built page. Write the long form, `border-image-source: none`.
+  `scripts/site.ts` stops our build when a property in it has no value (`emptied` in
+  `scripts/site/check.ts`). A project that copies a piece has no such check, so the piece itself has
+  to survive the minifier. `light-dark()` (D131) and `:dir()` (D121) are the other two cases that
+  were found. A fault that nobody sees under `just demo` is looked for with `just site`. Extends
+  D131.
+
+- **D198 Paper gets what a ground says, and nothing that is still moving.** Browsers leave out the
+  grounds of a page when they print. Where the ground is the statement, as in the filled part of a
+  bar, a tick or a Switch, the piece sets `print-color-adjust: exact`; a ground that only decorates
+  stays away. A page is laid out anew for paper and printed at the first moment of its animations,
+  so whatever fades in left an empty place; `ui/base.css` turns all animations off there. What is
+  one thing, such as a tile or a card of Directory, gets `break-inside: avoid`. The head of a page
+  stands over it in every look, because in the margin it narrows every sheet. Amends D136.
+
+- **D199 Colours that have to be told apart are measured against each other.** Contrast with the
+  ground says nothing about two colours side by side. So a test holds their distance in OKLab in
+  every look and theme: a chosen row from a hovered one (0.03), the open row from the page (0.035),
+  the bar that counts from the quiet ones (0.1), a Badge for good from one in the accent (0.035).
+  Where a look cannot part two of them, one is drawn in another way: `ledger` has two greens, so its
+  accent Badge is filled (`--ui-badge-accent`). A look derived from a brand gets another `--ui-info`
+  when that is within 35 degrees of the accent's hue, or running would look like chosen. Extends
+  D127, D130.
+
+- **D200 A test plays what jsdom leaves out.** jsdom lays nothing out, moves no radio by an arrow
+  key and fires no `focusout` when the element with the focus is taken off the page. Chrome does
+  that in the middle of Vue's update, which can draw the piece a second time before `onUpdated`, and
+  what `onBeforeUpdate` has remembered must survive it (`MessageRow.vue`). The tests of Board and
+  MessageList send the event themselves. `usePopovers()` in `scripts/test/popover.ts` plays the
+  popover; as in a browser, closed and opened in one go is a single `toggle` event. A green suite
+  says nothing about widths, overlaps and small targets: `just look` and `just touch-probe` do.
+  Extends D69, D174.
+
+- **D201 The history of `main` is part of what is published.** An older copy has no entry in
+  `src/ui/copied.json`, only the commit in its first line. `--update` compares it with the file as
+  that commit had it, read from the checkout or from GitHub, and replaces it when nobody has changed
+  it. There is no list of checksums beside that. So `main` is never rewritten, and a copy is made
+  from a commit that has been pushed. Where a commit cannot be read, every such copy from it counts
+  as changed, and the new version is laid beside it as `.new`. When GitHub does not answer, the
+  command stops before it writes, because that says nothing about the commit. Amends D176.
+
+- **D202 What else has changed since D188.** `demo/src/api/runtime.ts` and `vue.ts` are the files of
+  livewire's release v1.2.0 with one line on top, so the wait for a release in D73 and D83 is over.
+  An upgrade copies both again and edits neither. The pipeline runs the checks, the tests and the
+  build side by side, the tests in four parts on four machines (`--shard`) with four workers each,
+  and the site goes out only when all three have passed. So the command that runs the tests stands
+  in two files, `justfile` and `.github/workflows/ci.yml`, and a change to it goes into both. Amends
+  D73, D83, D174.
