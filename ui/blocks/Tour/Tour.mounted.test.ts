@@ -178,7 +178,7 @@ test('what the keys could not do can still be done by hand', async () => {
   button('Do it for me')!.click()
   await wait(4200)
   expect([heard, words().startsWith('move')]).toEqual([['step 0'], false])
-  page.querySelector('ul')!.dataset['at'] = '1'
+  page.querySelector<HTMLElement>('ul')!.dataset['at'] = '1'
   await wait(700)
   expect(heard).toEqual(['step 0', 'done'])
   end()
