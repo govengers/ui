@@ -43,6 +43,7 @@ test('without the item read a list row offers no result', async () => {
 test('Retry runs a dead job again, and done fires for each run', async () => {
   const done: unknown[] = []
   view = mount(JobProgress as Component, () => ({ target: live['jobs.item'], id: 'job-2', cancel: calls.cancelJob, retry: calls.retryJob, onDone: (job: Job, seen: boolean) => done.push([job.status, seen]) }))
+  view.engine.store.update('jobs', 'job-2', { errorClass: 'permanent' })
   await settle()
   expect(view.root.textContent).toContain('Running it again will fail the same way')
   expect(button('cancelJob')).toBeNull()
@@ -152,7 +153,7 @@ test('another id: until its job is there nothing of the one before can be seen o
   await nextTick()
   expect([button('cancelJob'), view.root.querySelector('.ui-job__wait') !== null]).toEqual([null, true])
   await settle()
-  expect(view.root.textContent).toContain('cus-981')
+  expect(view.root.textContent).toContain('The address service did not answer')
 })
 
 test('a job that the page changes in place ends all the same, and functions of the page stop and repeat it', async () => {
