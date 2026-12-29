@@ -5,7 +5,9 @@ import type { Moment, Run, RunState, State } from '../model'
 import { comes, endOfPlanned, plannedId, type FleetLane } from '../rules/fleet'
 import { isOver, nameOf } from '../rules/runs'
 import { overlapOf, type Planned } from '../rules/schedule'
+import { startOfDay } from '../rules/time'
 import { clock } from '../rules/words'
+import { runMarks } from '../marks'
 
 /** `waiting` is for a person here; a run that waits for a system is still at work, its sentence says for what. */
 export const laneStates: Record<RunState, LaneState> = { working: 'running', waiting: 'running', yours: 'waiting', stuck: 'waiting', done: 'done', stopped: 'done', declined: 'done', failed: 'failed' }
@@ -23,7 +25,7 @@ export interface RowWords {
 export interface Rest { start: Moment; end: Moment; label?: string }
 
 const barOf = (run: Run, text?: string): LaneBar => ({
-  id: run.id, label: run.title, start: run.startedAt, end: isOver(run) ? run.since : undefined, state: laneStates[run.state], note: run.line, ...(text === undefined ? {} : { text }),
+  id: run.id, label: run.title, start: run.startedAt, end: isOver(run) ? run.since : undefined, state: laneStates[run.state], note: run.line, ...(run.state === 'stuck' ? { icon: runMarks.stuck.icon } : {}), ...(text === undefined ? {} : { text }),
   ...(run.state === 'working' && run.progress !== null ? { progress: run.progress.done / run.progress.of } : {}),
 })
 function plannedBar(planned: Planned, state: State, words: RowWords, text?: string): LaneBar {
@@ -39,12 +41,13 @@ function plannedBar(planned: Planned, state: State, words: RowWords, text?: stri
 export function rowsOf(lanes: readonly FleetLane[], state: State, words: RowWords, week: boolean, rest: (lane: FleetLane) => Rest | undefined): LaneRow[] {
   return lanes.map((lane) => {
     const away = rest(lane)
-    const often = (id: string): boolean => lane.planned.filter((each) => each.schedule.id === id).length > 1
+    /** Several of one rule on one day are told apart by their time. */
+    const often = ({ schedule, at }: Planned): boolean => lane.planned.filter((each) => each.schedule.id === schedule.id && startOfDay(each.at) === startOfDay(at)).length > 1
     return {
       id: lane.agent.id, label: lane.agent.name, icon: lane.agent.icon, values: { runs: words.number(lane.began), month: words.euro(lane.spent) },
       bars: [
         ...lane.runs.map((run) => barOf(run, week ? '' : undefined)),
-        ...lane.planned.map((each) => plannedBar(each, state, words, week ? '' : often(each.schedule.id) ? clock(each.at) : undefined)),
+        ...lane.planned.map((each) => plannedBar(each, state, words, week ? '' : often(each) ? clock(each.at) : undefined)),
       ],
       ...(away === undefined ? {} : { away: [away] }),
     }

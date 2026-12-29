@@ -10,7 +10,7 @@ import { formatDateTime } from '../../../../../ui/format'
 import AgentMark from '../parts/AgentMark.vue'
 import { useWords } from '../parts/words'
 import type { Agent, Moment, Run } from '../model'
-import { plannedId, type FleetLane } from '../rules/fleet'
+import { endOfPlanned, plannedId, type FleetLane } from '../rules/fleet'
 import { isOver, isYours } from '../rules/runs'
 import { overlapOf, type Planned } from '../rules/schedule'
 import { get } from '../rules/tables'
@@ -30,7 +30,8 @@ const runItem = (run: Run): ListItem => ({ id: run.id, title: agentOf(run.id).na
 function plannedItem(planned: Planned): ListItem {
   const other = planned.skipped ? undefined : overlapOf(state.value, planned.schedule, planned.at)
   return {
-    id: plannedId(planned), title: get(state.value, 'agents', planned.agent).name, text: planned.skipped ? t('agents.fleet.planned.skipped') : planned.schedule.title, end: time(planned.at),
+    // One that began the evening before is told by its end.
+    id: plannedId(planned), title: get(state.value, 'agents', planned.agent).name, text: planned.skipped ? t('agents.fleet.planned.skipped') : planned.schedule.title, end: planned.at < range.value.from ? t('agents.fleet.until', { time: time(endOfPlanned(planned)) }) : time(planned.at),
     ...(planned.skipped ? { unread: false } : {}), ...(other === undefined ? {} : { note: t('agents.fleet.planned.with', { other: get(state.value, 'agents', other.agent).name }), tone: 'warning' as const }),
   }
 }
@@ -47,12 +48,15 @@ const groups = computed<ItemGroup[]>(() => {
     { id: 'working', label: t('agents.fleet.groups.working'), items: runs.value.filter((run) => !isOver(run) && !isYours(run)).map(runItem) },
   ] : []
   if (view.value === 'week') {
-    // A list per day, today first; the days before it at the end, closed up in their own order.
+    // What comes, a list per day, for that is what one opens the week for; then what is under way, as on the day; the days before at the end.
     const days = new Map<Moment, ListItem[]>()
-    for (const each of planned.value) days.set(startOfDay(each.at), [...(days.get(startOfDay(each.at)) ?? []), plannedItem(each)])
+    for (const each of planned.value) {
+      const on = Math.max(startOfDay(each.at), range.value.from)
+      days.set(on, [...(days.get(on) ?? []), plannedItem(each)])
+    }
     const past = new Map<Moment, ListItem[]>()
     for (const run of earlier.value) past.set(startOfDay(run.startedAt), [...(past.get(startOfDay(run.startedAt)) ?? []), runItem(run)])
-    return [...now, ...[...days].map(([at, items]) => ({ id: `on-${at}`, label: day(at), items })), ...[...past].map(([at, items]) => ({ id: `ran-${at}`, label: t('agents.fleet.groups.ranOn', { day: day(at) }), items, folds: true }))]
+    return [...[...days].map(([at, items]) => ({ id: `on-${at}`, label: day(at), items })), ...now, ...[...past].map(([at, items]) => ({ id: `ran-${at}`, label: t('agents.fleet.groups.ranOn', { day: day(at) }), items, folds: true }))]
   }
   return [...now, { id: 'later', label: t('agents.fleet.groups.later'), items: planned.value.map(plannedItem) }, { id: 'earlier', label: t('agents.fleet.groups.earlier'), items: earlier.value.map(runItem), folds: true }]
 })

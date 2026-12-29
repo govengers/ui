@@ -88,7 +88,7 @@ async function moveTo(to: number): Promise<void> {
         </div>
       </template>
     </form>
-    <Button variant="ghost" size="sm" class="rule" @click="fleet.view.value = 'rules'">{{ t('agents.fleet.planned.change') }}</Button>
+    <Button variant="ghost" size="sm" class="rule" @click="fleet.rule.value = planned.schedule.id">{{ t('agents.fleet.planned.change') }}</Button>
   </div>
 </template>
 

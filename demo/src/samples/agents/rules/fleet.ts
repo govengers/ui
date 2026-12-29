@@ -2,7 +2,7 @@
 import type { Agent, Cents, Id, Moment, Request, Run, State } from '../model'
 import { costsOf } from './costs'
 import { byDue, isPending } from './desk'
-import { isOver, isWorking, isYours } from './runs'
+import { isOver, isWorking } from './runs'
 import { overlapOf, plannedOf, type Planned } from './schedule'
 import { addDays, minute, startOfDay } from './time'
 
@@ -10,7 +10,7 @@ export interface FleetLane {
   agent: Agent
   /** Every run that touches the stretch, in the order they began. */
   runs: Run[]
-  /** What the schedules still bring in it, from now on. */
+  /** What the schedules still bring in it, from now on; also what began the evening before and lasts into it. */
   planned: Planned[]
   /** How many of the runs began in it. */
   began: number
@@ -25,7 +25,7 @@ export const comes = (state: State, { agent }: Pick<Planned, 'agent'>): boolean 
 export const endOfPlanned = ({ at, schedule }: Planned): Moment => at + schedule.minutes * minute
 
 export function lanesOf(state: State, from: Moment, to: Moment, now: Moment): FleetLane[] {
-  const planned = plannedOf(state, Math.max(from, now), to).filter((each) => comes(state, each))
+  const planned = plannedOf(state, Math.max(addDays(from, -1), now), to).filter((each) => comes(state, each) && endOfPlanned(each) > from)
   const spent = new Map(costsOf(state, now).agents.map((each) => [each.agent.id, each.spent]))
   return state.agents.map((agent) => {
     const runs = state.runs.filter((run) => run.agent === agent.id && run.startedAt < to && untilOf(run, now) > from).sort((left, right) => left.startedAt - right.startedAt)
@@ -44,10 +44,8 @@ export function clashesOf(state: State, now: Moment, days = 7): Clash[] {
 }
 
 export interface Glance {
-  /** What waits to be decided, the most urgent first: as many as on the Desk. */
-  yours: Request[]
-  stuck: number
-  working: number
+  /** Runs that cannot go on, the most urgent first, each with the request that would let it. */
+  stuck: { run: Run; request: Request | undefined }[]
   next: Planned | undefined
   /** Who is at work at three in the coming night. */
   tonight: (Planned & { /** It is at work already. */ run?: Id }) | undefined
@@ -63,7 +61,7 @@ export function glanceOf(state: State, now: Moment): Glance {
     return run === undefined ? [] : [{ ...each, run: run.id }]
   }) : []
   return {
-    yours: state.requests.filter(isPending).sort(byDue), stuck: state.runs.filter((run) => run.state === 'stuck').length, working: state.runs.filter((run) => !isOver(run) && !isYours(run)).length,
+    stuck: state.runs.filter((run) => run.state === 'stuck').map((run) => ({ run, request: state.requests.filter((request) => request.run === run.id && isPending(request)).sort(byDue)[0] })),
     next: ahead[0], tonight: [...underWay, ...ahead].find((each) => each.at <= night && endOfPlanned(each) > night), clash: clashesOf(state, now)[0],
   }
 }

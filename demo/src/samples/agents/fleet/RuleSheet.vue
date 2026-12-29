@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // When a task runs by itself, as a sentence that reads as it will run, with its next dates.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
@@ -18,18 +18,20 @@ const { t } = useI18n()
 const { state } = useStore()
 const { act, busy } = useAct()
 
-const rule = ref<Recurrence>()
+/** Shallow: whether it was changed is told by its being the same object. */
+const rule = shallowRef<Recurrence>()
 const event = ref('')
 const on = ref(true)
 const error = ref<string>()
-watch(open, (now) => {
+// Also when the page begins with it: a link names the rule.
+watch(() => [open.value, props.schedule?.id] as const, ([now]) => {
   if (!now || props.schedule === undefined) return
   const { schedule } = props
   rule.value = 'event' in schedule.rule ? undefined : schedule.rule
   event.value = 'event' in schedule.rule ? schedule.rule.event : ''
   on.value = schedule.on
   error.value = undefined
-}, { flush: 'sync' })
+}, { immediate: true })
 const agent = computed(() => (props.schedule ? get(state.value, 'agents', props.schedule.agent).name : ''))
 const touched = computed(() => props.schedule !== undefined && props.schedule.moved.length + props.schedule.skipped.length > 0 && rule.value !== undefined && rule.value !== props.schedule.rule)
 const dirty = computed(() => props.schedule !== undefined && ((rule.value !== undefined && rule.value !== props.schedule.rule) || on.value !== props.schedule.on))

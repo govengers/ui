@@ -31,7 +31,7 @@ const { date, dates } = useWords()
 const { loading, failed, retry } = useReading()
 const wide = useWide('48rem')
 const fleet = useFleet()
-const { view, day, item, range, isNow, hasBefore, step, goToday, now } = fleet
+const { view, day, item, rule, range, isNow, hasBefore, step, goToday, now } = fleet
 
 const lanes = computed(() => lanesOf(state.value, range.value.from, range.value.to, now.value.getTime()))
 const facts = useFacts(fleet, loading, wide)
@@ -81,7 +81,7 @@ useShortcuts(() => t('agents.nav.fleet'), () => view.value === 'rules' ? [] : [
           <h2 v-else>{{ t('agents.fleet.rules.title') }}</h2>
           <SegmentedControl v-model="view" size="sm" name="view" :label="t('agents.fleet.view.label')" :options="views.map((value) => ({ value, label: t(`agents.fleet.view.${value}`) }))" />
         </div>
-        <FleetRules v-if="view === 'rules'" :loading="loading" :error="failed" @retry="retry" />
+        <FleetRules v-if="view === 'rules'" v-model:rule="rule" :loading="loading" :error="failed" @retry="retry" />
         <FleetLanes v-else-if="wide" :lanes="lanes" :fleet="fleet" :loading="loading" :failed="failed" @retry="retry" />
         <FleetList v-else :lanes="lanes" :fleet="fleet" :loading="loading" :failed="failed" @retry="retry" />
         <PauseDialog v-model="pausing" />

@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { textIn, useAddress } from '../../../../../ui/address'
 import { dateOf, dayOf, isDay, plus, weekdayOf, type Day } from '../../../../../ui/dates'
 import type { Id, Moment } from '../model'
+import { useWide } from '../parts/media'
 import { useWords } from '../parts/words'
 import { startOfDay } from '../rules/time'
 
@@ -18,17 +19,22 @@ const mondayOf = (day: Day): Day => plus(day, { days: 1 - weekdayOf(day) })
 export function useFleet() {
   const { query, write } = useAddress()
   const { now } = useWords()
+  const wide = useWide('48rem')
   const today = computed<Day>(() => dayOf(now.value))
 
   const view = computed<FleetView>({
     get: () => views.find((each) => each === textIn(query.value, 'view')) ?? 'day',
-    set: (next) => write({ view: next === 'day' ? undefined : next }),
+    set: (next) => write({ view: next === 'day' ? undefined : next, ...(next === 'rules' ? { item: undefined } : {}) }),
   })
   const day = computed<Day>({
     get: () => { const given = textIn(query.value, 'day'); return isDay(given) && given >= firstDay ? given : today.value },
     set: (next) => write({ day: next === today.value ? undefined : next }),
   })
-  const item = computed<Id | undefined>({ get: () => textIn(query.value, 'item'), set: (next) => write({ item: next }) })
+  /** On a phone it covers the list, and Back leads there; beside the lanes it is no step of its own. */
+  const item = computed<Id | undefined>({ get: () => textIn(query.value, 'item'), set: (next) => write({ item: next }, !wide.value && next !== undefined && item.value === undefined ? 'push' : 'replace') })
+
+  /** The rule that is open to be changed, over the list of them; Back leads to the run or the list it was opened from. */
+  const rule = computed<Id | undefined>({ get: () => textIn(query.value, 'rule'), set: (next) => write({ rule: next, ...(next === undefined ? {} : { view: 'rules', item: undefined }) }, next === undefined ? 'replace' : 'push') })
 
   const span = computed<{ from: Day; to: Day }>(() => {
     if (view.value !== 'week') return { from: day.value, to: plus(day.value, { days: 1 }) }
@@ -46,6 +52,6 @@ export function useFleet() {
   }
   const goToday = (): void => { day.value = today.value }
 
-  return { view, day, item, range, span, today, isNow, hasBefore, step, goToday, now }
+  return { view, day, item, rule, range, span, today, isNow, hasBefore, step, goToday, now }
 }
 export type Fleet = ReturnType<typeof useFleet>

@@ -69,7 +69,7 @@ describe('every state', () => {
 })
 
 describe('what is counted twice', () => {
-  // Side by side, as on a desk: the Fleet has its facts there.
+  // Side by side, as on a desk: the Fleet has its lanes there.
   const narrow = globalThis.matchMedia
   beforeAll(() => { globalThis.matchMedia = ((query: string) => ({ ...narrow(query), matches: query.includes('min-width'), addEventListener: () => undefined, removeEventListener: () => undefined })) as typeof matchMedia })
   afterAll(() => { globalThis.matchMedia = narrow })
@@ -78,18 +78,19 @@ describe('what is counted twice', () => {
     const { root, go } = await openSample('agents')
     const { state, now } = useStore()
     const badge = (): number => Number(text(root.querySelector('nav a[href="/"] .ui-nav-entry__count')) || 0)
-    const fact = (label: string): number => parseInt(text(all(root, '.ui-page-header__fact').find((each) => text(each.querySelector('dt')) === label)?.querySelector('dd')), 10) || 0
+    /** Runs, not decisions: one run can wait for two. */
+    const bars = (state: string): number => all(root, `[data-lane-item][data-state="${state}"]`).length
     const group = (label: string): number => Number(text(all(root, '.ui-item-list__name').find((head) => text(head).startsWith(label))).replace(/\D/g, ''))
     async function agree(): Promise<[number, number]> {
       // Counted when the page stands: the day goes on meanwhile, and on a slow machine a run ends on the way to it.
-      const counted = (): [number, number] => { const { yours, working } = deskOf(state.value, now()); return [yours.length, working.length] }
+      const counted = () => { const { yours, working } = deskOf(state.value, now()); return { yours: yours.length, runs: new Set(yours.map(({ run }) => run.id)).size, working: working.length } }
       await go('/')
-      let [yours, working] = counted()
-      expect([badge(), group('Your turn'), group('Working')]).toEqual([yours, yours, working])
+      let there = counted()
+      expect([badge(), group('Your turn'), group('Working')]).toEqual([there.yours, there.yours, there.working])
       await go('/fleet')
-      ;[yours, working] = counted()
-      expect([badge(), fact('Your turn'), fact('Working')]).toEqual([yours, yours, working])
-      return [yours, working]
+      there = counted()
+      expect([badge(), bars('waiting'), bars('running')]).toEqual([there.yours, there.runs, there.working])
+      return [there.yours, there.working]
     }
     expect(await agree()).toEqual([6, 5])
 

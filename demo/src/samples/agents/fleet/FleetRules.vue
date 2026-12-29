@@ -19,7 +19,9 @@ import { useStore } from '../store'
 import RuleSheet from './RuleSheet.vue'
 import { usePlanned } from './usePlanned'
 
-defineProps<{ loading: boolean; error: boolean }>()
+const props = defineProps<{ loading: boolean; error: boolean }>()
+/** The one that is open to be changed; the address names it. */
+const rule = defineModel<Id | undefined>('rule', { required: true })
 const emit = defineEmits<{ retry: [] }>()
 const { t } = useI18n()
 const { state } = useStore()
@@ -31,9 +33,9 @@ const { ruleText } = usePlanned((answer) => { refused.value = answer })
 const cellStates = computed<CellState[]>(() => [
   // What went well is the ground the rest stands out from: it has no sign.
   { key: 'done', label: t(runMarks.done.word), tone: 'success' },
-  ...(['yours', 'working', 'stopped', 'failed'] as const).map((key) => ({ key, label: t(runMarks[key].word), icon: runMarks[key].icon, ...(key === 'stopped' ? {} : { tone: runMarks[key].tone as 'info' }) })),
+  ...(['yours', 'stuck', 'working', 'stopped', 'failed'] as const).map((key) => ({ key, label: t(runMarks[key].word), icon: runMarks[key].icon, ...(key === 'stopped' ? {} : { tone: runMarks[key].tone as 'info' }) })),
 ])
-const stateOf = ({ state: run }: Run): string => (run === 'stuck' ? 'yours' : run === 'waiting' ? 'working' : run === 'declined' ? 'stopped' : run)
+const stateOf = ({ state: run }: Run): string => (run === 'waiting' ? 'working' : run === 'declined' ? 'stopped' : run)
 interface Row { id: Id; schedule: Schedule; agent: Agent; task: string; when: string; next: string; cells: CellGroup[]; last: number }
 /** In the order of the lanes. */
 const schedules = computed(() => { const order = state.value.agents.map(({ id }) => id); return [...state.value.schedules].sort((left, right) => order.indexOf(left.agent) - order.indexOf(right.agent)) })
@@ -56,9 +58,10 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'on', label: t('agents.fleet.rules.on'), phone: 'figure' },
 ])
 const save = (row: Row) => (on: boolean): Promise<void> => accepted(act('updateSchedule', { schedule: row.id, on }))
-const open = ref(false)
-const edited = ref<Schedule>()
-function edit(row: Row): void { edited.value = row.schedule; open.value = true }
+const open = computed({ get: () => rule.value !== undefined && !props.loading && !props.error, set: (next) => { if (!next) rule.value = undefined } })
+/** Kept while the sheet goes. */
+const edited = computed<Schedule | undefined>((was) => state.value.schedules.find(({ id }) => id === rule.value) ?? was)
+function edit(row: Row): void { rule.value = row.id }
 </script>
 
 <template>

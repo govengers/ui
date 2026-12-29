@@ -17,6 +17,7 @@ async function press(element: Element | null | undefined): Promise<void> {
 const open = (path = '/fleet', show: Showing = 'normal') => openSample('agents', path, { show })
 const bar = (root: ParentNode, id: string) => root.querySelector<HTMLElement>(`[data-lane-item="${id}"]`)
 const facts = (root: ParentNode): Record<string, string> => Object.fromEntries(all(root, '.ui-page-header__fact').map((fact) => [text(fact.querySelector('dt')), text(fact.querySelector('dd'))]))
+const running = (root: ParentNode): number => all(root, '[data-lane-item][data-state="running"]').length
 const undo = (): HTMLElement | undefined => all(document, '.ui-toast button').find((each) => text(each) === 'Undo')
 
 let wide = true
@@ -28,9 +29,11 @@ describe('the Fleet', () => {
   test('answers first what one looks at it for, and has a lane for every agent', async () => {
     const { root } = await open()
     expect(facts(root)).toEqual({
-      'Your turn': '6 decisions, 1 for a stuck run', Working: '5 runs', 'Next by itself': '15:10, Freight checker', Tonight: 'Night watch, 20:00 to 06:00',
+      Stuck: 'Freight checker, since 08:46', Tonight: 'Night watch, 20:00 to 06:00', 'Next by itself': '15:10, Freight checker',
       'Same system at once': '24 Nov, 02:00, Site mechanic and Night watch',
     })
+    // The link leads to what lets it go on, not to whatever is first on the Desk.
+    expect(root.querySelector('.ui-page-header__fact a')?.getAttribute('href')).toBe('/?item=A-321')
     expect(all(root, '[data-lane-row]').map((row) => row.dataset['laneRow'])).toEqual(['refunds', 'invoices', 'timetable', 'site', 'night', 'freight', 'handbook', 'reviews'])
     expect(text(root.querySelector('[data-lane-row="reviews"]'))).toContain('Paused by Oskar Lind, 10 Nov')
   })
@@ -52,6 +55,32 @@ describe('the Fleet', () => {
     const glance = root.querySelector('[data-pane="side"]')!
     expect(text(glance)).toContain('Waits for your yes to 14 refunds')
     expect(all(glance, 'footer a').map((link) => [text(link), link.getAttribute('href')])).toEqual([['Decide now', '/?item=A-322'], ['Open run', '/runs/R-2418']])
+  })
+
+  test('a night belongs to both of its days: the watch of the evening before is drawn until it ends', async () => {
+    const { root, router } = await open('/fleet?day=2026-11-20')
+    const watches = (): (string | undefined)[] => all(root, '[data-lane-row="night"] [data-lane-item]').map((item) => item.dataset['laneItem'])
+    expect(watches()).toEqual(['S-2@2026-11-19T20:00', 'S-2@2026-11-20T20:00'])
+    await router.push('/fleet?day=2026-11-24&item=S-3@2026-11-24T02:00')
+    await settle(8)
+    // What the warning speaks of stands in the lane.
+    expect(text(root.querySelector('[data-pane="side"]'))).toContain('Night watch runs then, too, until 06:00.')
+    expect(watches()).toEqual(['S-2@2026-11-23T20:00', 'S-2@2026-11-24T20:00'])
+  })
+
+  test('from a planned run to its rule: the one that is meant opens, also from a link', async () => {
+    const { root, router } = await open('/fleet?item=S-4@2026-11-19T15:10')
+    await press(named(root.querySelector('[data-pane="side"]')!, 'Change the rule'))
+    expect(router.currentRoute.value.query).toEqual({ view: 'rules', rule: 'S-4' })
+    const sheet = (): string => text(document.querySelector('dialog[open]'))
+    expect(sheet()).toContain('When Freight checker runs')
+    expect(document.querySelectorAll('dialog[open] input').length).toBeGreaterThan(2)
+    await press(named(document.querySelector('dialog[open]')!, 'Cancel'))
+    // Nothing was changed, so nobody is asked.
+    expect(router.currentRoute.value.query).toEqual({ view: 'rules' })
+    const linked = await open('/fleet?view=rules&rule=S-1')
+    expect(linked.router.currentRoute.value.query['rule']).toBe('S-1')
+    expect(sheet()).toMatch(/When .+ runs/)
   })
 
   test('two on one system: said on the bar and beside it, and one press moves the run out of the way', async () => {
@@ -76,7 +105,7 @@ describe('the Fleet', () => {
     await press(root.querySelector('[data-pane="side"] [data-action="skipOnce"]'))
     expect(facts(root)['Next by itself']).toBe('15:10, Freight checker')
     await press(root.querySelector('[data-pane="side"] [data-action="runNow"]'))
-    expect(facts(root)['Working']).toBe('6 runs')
+    expect(running(root)).toBe(6)
   })
 
   test('a pause says what it does, and then nothing comes by itself', async () => {
@@ -125,6 +154,13 @@ describe('the Fleet', () => {
     expect(all(root, 'main h3').map(text)).toEqual(['Your turn', 'Working5', 'Planned2', 'Finished3'])
     await press(root.querySelector('[data-row="S-2@2026-11-19T20:00"] button'))
     expect(router.currentRoute.value.query['item']).toBe('S-2@2026-11-19T20:00')
+    // The week begins with what comes, day by day; tomorrow has the end of tonight in it.
+    await router.push('/fleet?view=week')
+    await settle(8)
+    expect(all(root, 'main h3').map(text).slice(0, 5)).toEqual(['Thursday 19 November2', 'Friday 20 November5', 'Saturday 21 November4', 'Sunday 22 November4', 'Your turn'])
+    await router.push('/fleet?day=2026-11-20')
+    await settle(8)
+    expect(text(root.querySelector('[data-row="S-2@2026-11-19T20:00"]'))).toContain('until 06:00')
     wide = true
   })
 })

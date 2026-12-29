@@ -53,7 +53,7 @@ const rows = computed<LaneRow[]>(() => {
 })
 /** What it did and what it has cost this month: not of days to come, and not beside what is open. */
 const columns = computed(() => item.value === undefined && !props.loading && range.value.from <= words.now.value.getTime() ? [
-  { key: 'runs', label: t('agents.fleet.columns.runs') }, { key: 'month', label: formatDateTime(words.now.value, locale.value, { month: 'long' }) },
+  { key: 'runs', label: t('agents.fleet.columns.runs') }, { key: 'month', label: t('agents.fleet.columns.month', { month: formatDateTime(words.now.value, locale.value, { month: 'short' }) }) },
 ] : [])
 
 const startOf = (move: LaneMove): number => Number(move.shifts[0].start)
