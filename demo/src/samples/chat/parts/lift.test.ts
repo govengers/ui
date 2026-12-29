@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
 import { effectScope, nextTick, ref, type EffectScope } from 'vue'
 import { toast, toasts } from '../../../../../ui/Toast/toast'
 import type { Message } from '../types'
-import { useLift, useRoomForNews, useToastsOver } from './lift'
+import { useLift, useRoomForNews, useRoomForOffer, useToastsOver } from './lift'
 
 let scope: EffectScope
 const last = ref<Message>()
@@ -28,6 +28,22 @@ test('a message that comes in sends it away once it was there long enough to be 
   expect(shown()).toEqual(['Saved'])
 })
 
+test('a conversation that comes to the screen under the offer has room for it, until one leaves', async () => {
+  const at = ref('seun')
+  const room = scope.run(() => useRoomForOffer(() => at.value))!
+  expect(room.value).toBe(false)
+  toast({ message: 'Done', key: 'undo', duration: 10_000 })
+  at.value = 'p1'
+  await nextTick()
+  expect(room.value).toBe(true)
+  toasts.splice(0)
+  await nextTick()
+  expect(room.value).toBe(true)
+  at.value = 'wiebke'
+  await nextTick()
+  expect(room.value).toBe(false)
+})
+
 test('they stand above the field; over the list where there is one to work off, and beside its conversation then', async () => {
   const box = (width: number, height: number): HTMLElement => Object.defineProperties(document.createElement('div'), { offsetWidth: { value: width }, offsetHeight: { value: height } })
   const told: (() => void)[] = []
@@ -36,7 +52,17 @@ test('they stand above the field; over the list where there is one to work off, 
   try {
     const at = (name: string): string => document.documentElement.style.getPropertyValue(`--ui-toast-${name}`)
     const list = ref<HTMLElement>()
-    scope.run(() => { useLift(ref(box(690, 140))); useToastsOver(() => list.value) })
+    const [covers, away] = [ref(true), ref(false)]
+    scope.run(() => { useLift(ref(box(690, 140)), () => ({ covers: covers.value, away: away.value })); useToastsOver(() => list.value) })
+    for (const tell of told) tell()
+    // It covers the tabs of a phone, which toasts clear by themselves.
+    expect(at('lift')).toBe('calc(140px - var(--ui-sticky-bottom))')
+    away.value = true
+    await nextTick()
+    for (const tell of told) tell()
+    expect(at('lift')).toBe('')
+    ;[covers.value, away.value] = [false, false]
+    await nextTick()
     for (const tell of told) tell()
     expect([at('lift'), at('dock'), at('w')]).toEqual(['140px', '', ''])
     list.value = box(352, 800)

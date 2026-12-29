@@ -1,28 +1,31 @@
 // Toasts stand above the field one writes in, however high it has grown (`--ui-toast-lift` on <html>), and
 // not over a thread that stands next to its channel (`--ui-toast-dock`): what one answers there is at its end.
 // In Catch up they stand over the list: there the row was that left, and the next conversation is read at once.
-import { onScopeDispose, watch, type Ref } from 'vue'
+import { onScopeDispose, readonly, ref, watch, type Ref } from 'vue'
 import { dismiss, toasts } from '../../../../../ui/Toast/toast'
-import type { Message } from '../types'
+import type { Id, Message } from '../types'
 
-/** The feet of the conversations on the screen; the one that came last lies over the others. */
-const feet = new Map<HTMLElement, boolean>()
+/** The feet of the conversations on the screen, and how each lies there; the one that came last lies over the others. */
+const feet = new Map<HTMLElement, Lying>()
+/** `beside`: next to its channel. `covers`: over the frame of a phone, its tabs too. `away`: slid out, but still drawn. */
+interface Lying { beside?: boolean | undefined; covers?: boolean | undefined; away?: boolean | undefined }
 /** The list they stand over instead. */
 let column: HTMLElement | undefined
 function settle(): void {
   const { style } = document.documentElement
-  const last = (beside: boolean): HTMLElement | undefined => [...feet].filter(([, aside]) => aside === beside).at(-1)?.[0]
-  const set = (name: string, px: number | undefined): unknown => (px === undefined ? style.removeProperty(name) : style.setProperty(name, `${px}px`))
-  set('--ui-toast-lift', column ? undefined : last(false)?.offsetHeight)
-  set('--ui-toast-dock', last(column === undefined)?.offsetWidth)
-  if (column) style.setProperty('--ui-toast-w', `calc(${column.offsetWidth}px - 2 * var(--ui-space-4))`)
-  else style.removeProperty('--ui-toast-w')
+  const last = (beside: boolean) => [...feet].filter(([, lies]) => !lies.away && Boolean(lies.beside) === beside).at(-1)
+  const set = (name: string, size: string | undefined): unknown => (size === undefined ? style.removeProperty(name) : style.setProperty(name, size))
+  const [over, next] = [last(false), last(column === undefined)]
+  // Toasts clear the tabs of a phone by themselves; where the conversation lies over them, nothing is to be cleared.
+  set('--ui-toast-lift', column || !over ? undefined : over[1].covers ? `calc(${over[0].offsetHeight}px - var(--ui-sticky-bottom))` : `${over[0].offsetHeight}px`)
+  set('--ui-toast-dock', next && `${next[0].offsetWidth}px`)
+  set('--ui-toast-w', column && `calc(${column.offsetWidth}px - 2 * var(--ui-space-4))`)
 }
 
-export function useLift(foot: Readonly<Ref<HTMLElement | null>>, beside: () => boolean = () => false): void {
-  watch([foot, beside], ([element, aside], _, onCleanup) => {
+export function useLift(foot: Readonly<Ref<HTMLElement | null>>, lies: () => Lying = () => ({})): void {
+  watch([foot, () => lies().beside, () => lies().covers, () => lies().away], ([element, beside, covers, away], _, onCleanup) => {
     if (element === null || typeof ResizeObserver === 'undefined') return
-    feet.set(element, aside)
+    feet.set(element, { beside, covers, away })
     const sizes = new ResizeObserver(settle)
     sizes.observe(element)
     onCleanup(() => { sizes.disconnect(); feet.delete(element); settle() })
@@ -38,6 +41,13 @@ export function useToastsOver(list: () => HTMLElement | null | undefined): void 
     sizes.observe(element)
     onCleanup(() => { sizes.disconnect(); column = undefined; settle() })
   }, { flush: 'post', immediate: true })
+}
+
+/** What was put aside brought this conversation to the screen, and the offer to take that back lies over its end: it has room there until one leaves. */
+export function useRoomForOffer(conversation: () => Id): Readonly<Ref<boolean>> {
+  const room = ref(false)
+  watch(conversation, () => { room.value = column === undefined && toasts.some(({ key }) => key === 'undo') }, { immediate: true })
+  return readonly(room)
 }
 
 /** Long enough to have read what was done, in ms. */

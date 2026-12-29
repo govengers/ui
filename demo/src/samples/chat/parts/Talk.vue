@@ -26,7 +26,7 @@ import FirstWords from './FirstWords.vue'
 import HuddleBar from './HuddleBar.vue'
 import { useArrival, useNews } from './arrival'
 import { useLetters } from './letters'
-import { useLift, useRoomForNews } from './lift'
+import { useLift, useRoomForNews, useRoomForOffer } from './lift'
 import FilesLarge from './FilesLarge.vue'
 import MessageActions from './MessageActions.vue'
 import MessageExtras from './MessageExtras.vue'
@@ -53,6 +53,8 @@ const props = defineProps<{
   brief?: boolean | undefined
   /** It stands next to its channel: its head does not name that again, and toasts leave it free. */
   beside?: boolean
+  /** Closed on a phone: it slides out, and is drawn until the next one comes. */
+  away?: boolean
   /** Letters act on the message that has the focus. Without it they are left to the page; `again` where they stand in the overview for the conversation beside it. */
   letters?: boolean | 'again' | undefined
 }>()
@@ -67,8 +69,8 @@ const talk = useTalk(() => props.place)
 const signs = useSigns(() => talk.conversation.value)
 const list = useTemplateRef('list')
 const field = useTemplateRef<InstanceType<typeof Write>>('field')
-useLift(useTemplateRef<HTMLElement>('foot'), () => props.beside)
 useRoomForNews(() => (props.loading.state.value === 'ready' ? talk.messages.value.at(-1) : undefined))
+const offered = useRoomForOffer(() => talk.id.value)
 
 const authorOf = (from: Id): { name: string } => ({ name: personOf(state, from).name })
 const channel = computed(() => { const at = talk.conversation.value; return at?.kind === 'channel' && props.place.thread === undefined ? at : undefined })
@@ -77,6 +79,7 @@ const person = computed(() => (props.place.thread === undefined ? personIn(state
 const { opened: talks } = useTalking()
 const page = useTemplateRef<HTMLElement>('page')
 const covers = useCovers(() => page.value)
+useLift(useTemplateRef<HTMLElement>('foot'), () => ({ beside: props.beside, covers: covers.value, away: props.away }))
 const { news, passed } = useNews({ talk, page, loading: () => props.loading.state.value, newFrom: () => props.newFrom })
 const older = computed(() => (talk.fetching.value ? 'loading' : talk.hidden.value > 0 ? 'more' : undefined))
 
@@ -172,6 +175,7 @@ defineExpose({
       <template #extras="{ message }"><MessageExtras :message="message" :thread="place.thread" :before-new="talk.messages.value[1]?.id === newFrom" @open="large = $event" /></template>
       <template #actions="{ message }"><MessageActions :ref="keep(message.id)" :message="message" :thread="place.thread" @edit="edit(message)" @unread="emit('unread', message.id)" /></template>
       <template #empty><Beginning v-if="channel" :channel="channel" :closed="talk.closed.value !== undefined" @attach="field?.attach()" @write="field?.focus()" /><FirstWords v-else-if="person" :person="person" /><EmptyState v-else icon="message-square" :title="t('chat.talk.empty')" /></template>
+      <template v-if="offered" #end><div class="offered" /></template>
     </MessageList>
     <div ref="foot" class="write">
       <!-- Where the conversation covers the frame, the talk that runs stands over the field; opened, it has the bar at its own foot. -->
@@ -187,6 +191,8 @@ defineExpose({
 .from { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .from :deep(a) { color: inherit; }
 .messages { --ui-messages-p: var(--ui-page-p); flex: 1; min-height: 0; }
+/* As high as a toast on a phone with the gap under it. */
+.offered { height: calc(var(--ui-control-h) + 2 * var(--ui-space-4)); }
 .talking { margin-block-end: var(--ui-space-2); }
 .write { flex: none; padding: var(--ui-space-2) var(--ui-page-p) calc(var(--ui-space-4) + env(safe-area-inset-bottom, 0px)); }
 </style>
