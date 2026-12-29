@@ -56,6 +56,29 @@ export function useRowActs<Row>({ lines, focus, selection, all, current, open }:
     if (((event.shiftKey && selection()) || (event.detail > 1 && (current.value !== undefined || unfolds(element, line)))) && !(event.target as Element).closest('input:not([type="checkbox"]), textarea, [contenteditable]')) event.preventDefault()
   }
 
+  /** The press before this one: when, where, and on which line. */
+  let before: { line: HTMLElement; at: number; x: number; y: number } | undefined
+  /** That line is where it was pressed: nothing has moved. */
+  const stands = ({ line, x, y }: NonNullable<typeof before>): boolean => {
+    const { left, right, top, bottom } = line.getBoundingClientRect()
+    return line.isConnected && x >= left && x <= right && y >= top && y <= bottom
+  }
+  /**
+   * What the first press did may take its row away, and the next one comes up under the pointer: the second half of a double click
+   * is not for that one, or it pays two invoices. By the time between them, as in SwipeRow, for the browser counts the presses of
+   * somebody who works a list off as well. Rows that stood still take every press, and the keys have a `detail` of 0.
+   */
+  function once(event: MouseEvent): void {
+    const line = focus.ownerOf(event.target as Element)
+    if (!line || event.detail === 0) return
+    const { timeStamp: at, clientX: x, clientY: y } = event
+    const half = before !== undefined && line !== before.line && at - before.at < 350 && !stands(before)
+    before = half ? { ...before!, at } : { line, at, x, y }
+    if (!half) return
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
   /** The first press of a double one did it already. */
   let done = false
   function press(event: MouseEvent): void {
@@ -155,5 +178,5 @@ export function useRowActs<Row>({ lines, focus, selection, all, current, open }:
     event.preventDefault()
   }
 
-  return { hold, press, onKey, unfold }
+  return { once, hold, press, onKey, unfold }
 }

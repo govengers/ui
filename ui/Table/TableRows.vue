@@ -95,7 +95,7 @@ const focus = useRowFocus(body, {
   tiles: () => props.tiles,
   home: () => (current.value == null ? undefined : idOf('row', current.value)),
 })
-const { hold, press, onKey, unfold } = useRowActs<Row>({
+const { once, hold, press, onKey, unfold } = useRowActs<Row>({
   lines: () => props.lines, focus, current,
   selection: () => (props.selectable ? props.selection : undefined),
   all: () => { if (props.selection.tickedOf(props.rows.map(props.keyOf)) !== 'all') props.selection.toggleAll(props.rows.map(props.keyOf)) },
@@ -210,7 +210,7 @@ onScopeDispose(() => clearTimeout(timer))
   </tbody>
 
   <component :is="many ? 'tbody' : TransitionGroup" v-else ref="list" class="ui-table__rows" v-bind="many ? {} : slides" role="rowgroup" :data-moves="moves || undefined" :data-selectable="selectable || undefined"
-    @mousedown="hold" @click="press" @keydown="onKey" @focusin="focus.enter">
+    @mousedown="hold" @click.capture="once" @click="press" @keydown="onKey" @focusin="focus.enter">
     <template v-for="line in lines" :key="line.id">
       <tr v-if="line.kind === 'group'" class="ui-table__group" role="row" :data-line="line.id" :data-group="line.group.key" :data-open="line.open || undefined">
         <td v-if="selectable" class="ui-table__select" role="cell" @click.self="selection.toggleAll(line.rows.map(keyOf))">

@@ -1113,3 +1113,33 @@ test('without the boxes no bar acts on rows that were ticked before; with them t
   expect(all('.act:not([inert] *)').length).toBeGreaterThan(0)
   expect(state['selected']).toEqual(['a'])
 })
+
+test('the second half of a double click is not for the row that came up under the pointer; the next press is, and rows that stand still take every one', async () => {
+  const paid: string[] = []
+  let goes = false
+  const { state, row } = show({ onRowClick: ({ id }: Customer) => paid.push(`open ${id}`) }, {
+    actions: ({ row: { id } }) => h('button', { onClick: () => { paid.push(id); if (goes) state['rows'] = (state['rows'] as Customer[]).filter((each) => each.id !== id) } }, 'Mark as paid'),
+  })
+  const press = async (on: Element, timeStamp: number, detail = 1) => {
+    const event = new MouseEvent('click', { bubbles: true, cancelable: true, detail })
+    Object.defineProperty(event, 'timeStamp', { value: timeStamp })
+    on.dispatchEvent(event)
+    await nextTick()
+  }
+  const [first, second, third] = customers.map(({ name }) => name) as [string, string, string]
+  const button = (name: string) => row(name).querySelector('button')!
+  // Nothing has moved: two rows, two presses.
+  await press(button(second), 50_000)
+  await press(button(third), 50_100)
+  expect(paid.splice(0)).toEqual(['b', 'c'])
+  goes = true
+  await press(button(first), 51_000)
+  // On its Button or beside it: neither pays nor opens the one that came up.
+  await press(button(second), 51_200)
+  await press(row(second), 51_400)
+  expect(paid.splice(0)).toEqual(['a'])
+  await press(button(second), 51_800, 2)
+  // The keys mean each of theirs.
+  await press(button(third), 51_850, 0)
+  expect(paid).toEqual(['b', 'c'])
+})

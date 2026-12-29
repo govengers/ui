@@ -150,5 +150,5 @@ export function useRowFocus(body: Readonly<Ref<HTMLElement | null>>, { lines, on
     })
   })
 
-  return { rows, lineAt, goal, focus, drawnAgain, enter, latest }
+  return { rows, lineAt, ownerOf, goal, focus, drawnAgain, enter, latest }
 }

@@ -209,6 +209,8 @@ goes with the focus in it hands it on: a row to the next one, what an open row s
   box have no focus: `wrap`. What a `cell-` slot cuts, it explains itself, and with `width: 0; min-width: 100%` it does
   not widen the column. On a phone a name stands whole.
 - A Button in `bulk` or `actions` may be pressed twice before the answer is there: give it `loading`.
+- Where a press takes its row away, a second one within 350 ms does nothing on the row that came up under the pointer: it may be the other
+  half of a double click, and "Mark as paid" would pay two. Rows that stood still take every press.
 - Rows inside a row have no box and no key ticks them: they go with the row that holds them, and stand on its ground.
 - Give columns a `width`, or they move when the first rows come.
 - Tiles have no sums and no heads: the order stands over them. With `v-if` on `tile` a Button goes there and back.
