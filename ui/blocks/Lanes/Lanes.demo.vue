@@ -55,9 +55,9 @@ const plan = ref<LaneRow[]>([
   { id: 'open', label: 'Opening day', parent: 'opening', bars: [{ id: 'open', label: 'Opening day', at: day(5, 6), after: ['inspection', 'train'], text: 'Saturday, 7 o\'clock' }] },
 ])
 
-// The dock of a warehouse: every lorry has a time, and a door takes one at a time. It opened eight hours ago, whenever you look.
-const opened = Math.floor(Date.now() / hour) * hour - 8 * hour
-const at = (hours: number, minutes = 0): number => opened + (hours - 6) * hour + minutes * minute
+// The dock of a warehouse: every lorry has a time, and a door takes one at a time. It opened seven hours ago, whenever you look.
+const opened = Math.floor(Date.now() / hour) * hour - 7 * hour
+const at = (hours: number, minutes = 0): number => opened + (hours - 7) * hour + minutes * minute
 const clock = (moment: number): string => formatClock(clockText(moment), locale.value)
 const clockNow = useNow('minute')
 /** What a lorry does follows from the time it is: one that is due begins, and is done, while somebody looks. */
@@ -65,9 +65,9 @@ const live = (rows: readonly LaneRow[]): LaneRow[] => rows.map((row) => ({ ...ro
 /** The first word tells one from another; all of it is on the card. */
 const visit = (id: string, label: string, hours: number, minutes: number, long: number, note: string, rest: Partial<LaneBar> = {}): LaneBar => ({ id, label, text: label.split(' ')[0]!, start: at(hours, minutes), end: at(hours, minutes) + long * minute, note, ...rest })
 const doors = ref<LaneRow[]>([
-  { id: 'd1', label: 'Door 1', note: 'goods in', bars: [visit('v1', 'Moorwald Holzwerk', 7, 0, 75, '18 pallets'), visit('v2', 'Radevik Stahl', 9, 0, 120, '6.2 t, crane'), visit('v3', 'Vestrup Motion', 14, 45, 45, '4 pallets'), visit('v4', 'Nettbrook Fasteners', 16, 0, 30, '1 pallet')] },
+  { id: 'd1', label: 'Door 1', note: 'goods in', bars: [visit('v1', 'Moorwald Holzwerk', 7, 0, 75, '18 pallets'), visit('v2', 'Radevik Stahl', 9, 0, 120, '6.2 t, crane'), visit('v3', 'Vestrup Motion', 14, 45, 120, '22 pallets'), visit('v4', 'Nettbrook Fasteners', 17, 0, 30, '1 pallet')] },
   { id: 'd2', label: 'Door 2', note: 'goods in', bars: [visit('v5', 'Tillmark Castors', 7, 30, 45, '3 pallets'), visit('v6', 'Quindel Elektronik', 10, 15, 60, '7 pallets'), visit('v7', 'Karvin Antriebe', 13, 30, 90, '11 pallets'), visit('v13', 'Halden Lacke', 16, 15, 60, '9 drums')] },
-  { id: 'd3', label: 'Door 3', note: 'goods out', away: [{ start: at(15, 30), end: at(17), label: 'Closed for repair' }], bars: [visit('v8', 'Kettwich Drives', 8, 0, 90, 'SO-4121'), visit('v9', 'Solvenna Optics', 13, 30, 75, 'SO-4130'), visit('v10', 'Collection by the parcel service', 17, 30, 30, '112 parcels', { text: 'Parcels', fixed: 'The parcel service has one tour a day' })] },
+  { id: 'd3', label: 'Door 3', note: 'goods out', away: [{ start: at(15), end: at(17), label: 'Closed for repair' }], bars: [visit('v8', 'Kettwich Drives', 8, 0, 90, 'SO-4121'), visit('v9', 'Solvenna Optics', 13, 30, 75, 'SO-4130'), visit('v10', 'Collection by the parcel service', 17, 30, 30, '112 parcels', { text: 'Parcels', fixed: 'The parcel service has one tour a day' })] },
   { id: 'd4', label: 'Door 4', note: 'goods out', bars: [visit('v11', 'Birkmoor Medical', 9, 30, 60, 'SO-4125'), visit('v12', 'Ostrand Logistics', 12, 0, 105, 'SO-4119 and SO-4128'), visit('v14', 'Fennmark Lifts', 15, 0, 75, 'SO-4133')] },
 ])
 /** Two lorries at one door: said with the name and the time, not only in red. */
@@ -76,8 +76,8 @@ function doorTaken({ shifts: [shift] }: LaneMove): string | undefined {
   const row = doors.value.find((each) => each.id === shift.row)!
   const other = row.bars.find((bar) => bar.id !== shift.id && 'start' in bar && bar.start < shift.end && bar.end! > shift.start)
   if (other) return `${row.label} has ${other.label} at that time.`
-  if (Number(shift.start) < at(6) || Number(shift.end) > at(19)) return `The dock is open from ${clock(at(6))} to ${clock(at(19))}.`
-  return row.away?.some((away) => away.start < shift.end && away.end > shift.start) ? `${row.label} is closed for repair from ${clock(at(15, 30))} to ${clock(at(17))}.` : undefined
+  if (Number(shift.start) < at(7) || Number(shift.end) > at(20)) return `The dock is open from ${clock(at(7))} to ${clock(at(20))}.`
+  return row.away?.some((away) => away.start < shift.end && away.end > shift.start) ? `${row.label} is closed for repair from ${clock(at(15))} to ${clock(at(17))}.` : undefined
 }
 
 // A plant that makes benches: one operation a day, five in a row, and so many hours a day at each place.
@@ -146,7 +146,7 @@ const [movePlan, moveDoor, moveOrder, moveBuilding] = [move(plan), move(doors), 
   </section>
   <section>
     <h2>At the dock right now, one lorry per door</h2>
-    <Lanes :rows="live(doors)" label="Doors today" heading="Door" scale="hours" :from="at(6)" :to="at(19)" across :resize="false" :refuse="doorTaken" :move="moveDoor" />
+    <Lanes :rows="live(doors)" label="Doors today" heading="Door" scale="hours" :from="at(7)" :to="at(20)" across :resize="false" :refuse="doorTaken" :move="moveDoor" />
   </section>
   <section>
     <h2>Two weeks in the plant, with the hours each place has</h2>
@@ -175,9 +175,9 @@ const [movePlan, moveDoor, moveOrder, moveBuilding] = [move(plan), move(doors), 
   <section>
     <h2>While it loads, when one row fails, and before there is anything</h2>
     <div class="stack">
-      <Lanes :rows="doors.map((row) => ({ ...row, bars: [] }))" label="Doors, loading" heading="Door" scale="hours" :from="at(6)" :to="at(19)" loading />
-      <Lanes :rows="doors.map((row, index) => (index === 1 && failed ? { ...row, bars: [], error: 'The visits of door 2 could not be read.' } : live([row])[0]!))" label="Doors, one failed" heading="Door" scale="hours" :from="at(6)" :to="at(19)" @retry="failed = false" />
-      <Lanes :rows="visits" label="Visits" heading="Door" scale="hours" :from="at(6)" :to="at(19)"><template #empty><EmptyState kind="first-use" title="No visits today" description="A lorry stands here as soon as it has a door and a time."><template #action><Button @click="visits = [{ id: 'new', label: 'Door 1', bars: [visit('new', 'Moorwald Holzwerk', 16, 0, 45, '18 pallets')] }]">Add a visit</Button></template></EmptyState></template></Lanes>
+      <Lanes :rows="doors.map((row) => ({ ...row, bars: [] }))" label="Doors, loading" heading="Door" scale="hours" :from="at(7)" :to="at(20)" loading />
+      <Lanes :rows="doors.map((row, index) => (index === 1 && failed ? { ...row, bars: [], error: 'The visits of door 2 could not be read.' } : live([row])[0]!))" label="Doors, one failed" heading="Door" scale="hours" :from="at(7)" :to="at(20)" @retry="failed = false" />
+      <Lanes :rows="visits" label="Visits" heading="Door" scale="hours" :from="at(7)" :to="at(20)"><template #empty><EmptyState kind="first-use" title="No visits today" description="A lorry stands here as soon as it has a door and a time."><template #action><Button @click="visits = [{ id: 'new', label: 'Door 1', bars: [visit('new', 'Moorwald Holzwerk', 16, 0, 45, '18 pallets')] }]">Add a visit</Button></template></EmptyState></template></Lanes>
     </div>
   </section>
   <Toast />
