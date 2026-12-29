@@ -14,11 +14,13 @@ import { useCommands, type IssuePatch } from '../commands'
 import { useDirectory } from '../directory'
 import type { Issue } from '../model'
 import { caughtUp } from '../rules/issues'
+import { useLevel } from '../parts/level'
 import { useTalk } from './talk'
 
 const props = withDefaults(defineProps<{ issue: Issue; /** The field that was opened: the caret stands in it. */ first?: 'title' | 'text' }>(), { first: 'text' })
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
+const level = useLevel()
 const { people, firstNameOf } = useDirectory()
 const { updateIssue } = useCommands()
 
@@ -78,21 +80,21 @@ onMounted(() => (props.first === 'title' ? line : editor).value?.focus())
     <Field :label="t('projects.fields.title')" :error="errors['title']" required><Input v-model="title" ref="line" name="title" /></Field>
     <Field :label="t('projects.fields.text')"><MarkdownEditor ref="editor" v-model="text" name="text" :rows="12" :mentions="mentions" @submit="submit()" /></Field>
     <p v-if="error" role="alert" class="error">{{ error }}</p>
-    <section v-if="theirs" class="theirs">
-      <h3>{{ t('projects.issue.theirs') }}</h3>
-      <MarkdownView :source="issue.text ?? ''" />
-    </section>
     <div class="actions">
       <Button type="submit" variant="primary" data-action="updateIssue" :loading="busy">{{ t('projects.issue.save') }}</Button>
       <Button :disabled="busy" @click="close">{{ t('projects.issue.cancel') }}</Button>
     </div>
+    <section v-if="theirs" class="theirs">
+      <component :is="`h${level}`">{{ t('projects.issue.theirs') }}</component>
+      <MarkdownView :source="issue.text ?? ''" :heading-level="level === 2 ? 3 : 4" />
+    </section>
   </form>
 </template>
 
 <style scoped>
 .edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
 .theirs { display: grid; gap: var(--ui-space-2); padding-block: var(--ui-space-4) 0; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-.theirs h3 { font-size: var(--ui-text-md); }
+.theirs :is(h2, h3), .theirs :deep(:is(h3, h4)) { font-size: var(--ui-text-md); }
 .actions { display: flex; gap: var(--ui-space-2); }
 .error { color: var(--ui-danger); font-size: var(--ui-text-sm); }
 </style>
