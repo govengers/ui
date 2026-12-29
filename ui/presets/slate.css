@@ -39,13 +39,15 @@
 
   --ui-nav: var(--ui-chrome);
   --ui-on-nav: light-dark(#1f2a36, #eaf0f6);
-  --ui-nav-muted: light-dark(#2f3b48, #d3dde7);
+  --ui-nav-muted: light-dark(#2f3b48, #dbe4ed);
   --ui-nav-hover: light-dark(#95a7b8, #52667a);
   --ui-on-nav-hover: light-dark(#141c26, #edf2f7);
   /* The area one is in is a row in the ground of the pane, from edge to edge of the column. */
   --ui-nav-current: var(--ui-bg);
   --ui-on-nav-current: var(--ui-ink);
   --ui-nav-weight: var(--ui-weight-semibold);
+  /* The ring of the keyboard, also on the row under the pointer. */
+  --ui-nav-focus: light-dark(#433490, #cec6ff);
   --ui-nav-radius: 0px;
   --ui-nav-inset: 0px;
   --ui-nav-line: light-dark(#8094a7, #5f7387);
@@ -61,9 +63,8 @@
 
   --ui-ink: light-dark(#141c26, #edf2f7);
   --ui-ink-2: light-dark(#33404e, #ccd6e1);
-  --ui-muted: light-dark(#4b5a6a, #b1bfcd);
+  --ui-muted: light-dark(#4b5a6a, #b7c4d1);
   --ui-placeholder: light-dark(#5c6b7b, #a9b7c6);
-  --ui-disabled-ink: light-dark(#8a98a7, #6d7c8c);
 
   --ui-border: light-dark(#9fb0c0, #445465);
   --ui-border-strong: light-dark(#66788b, #8b9bad);
@@ -106,7 +107,6 @@
   --ui-chart-5: light-dark(#ae4fad, #c45d9c);
   --ui-chart-6: light-dark(#5c5e63, #a4adc0);
 
-  --ui-text-sm: 0.8125rem;
   --ui-text-md: 0.9375rem;
   --ui-text-lg: 1rem;
   --ui-text-xl: 1.25rem;
@@ -135,6 +135,8 @@
   --ui-control-h-sm: max(1.75rem, var(--ui-touch-floor));
   --ui-control-h-lg: max(2.5rem, var(--ui-touch-floor));
   --ui-control-px: 0.625rem;
+  /* A menu answers a press on a row of 36px: its own rows are not much lower. */
+  --ui-menu-h: var(--ui-control-h);
   /* As data-density="compact" has it: this look is dense at rest, and compact may not be looser. */
   --ui-row-py: 0.375rem;
   --ui-table-row-min: 2.25rem;

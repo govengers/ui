@@ -44,7 +44,6 @@
   --ui-ink-2: light-dark(#404040, #cecece);
   --ui-muted: light-dark(#5c5c5c, #a6a6a6);
   --ui-placeholder: light-dark(#6e6e6e, #979797);
-  --ui-disabled-ink: light-dark(#a0a0a0, #5e5e5e);
   /* The pen: what somebody wrote or chose, as long as it can be changed. What is only shown there is printed. */
   --ui-field-ink: var(--ui-accent);
 
@@ -70,7 +69,7 @@
   --ui-on-primary: #ffffff;
 
   /* In progress is petrol: blue already means yours. */
-  --ui-danger: light-dark(#c0261d, #ff938a);
+  --ui-danger: light-dark(#b8231b, #ff938a);
   --ui-danger-fill: light-dark(#c0261d, #cc3a32);
   --ui-success: light-dark(#1f7f47, #62c98c);
   --ui-warning: light-dark(#b25f00, #e8a746);

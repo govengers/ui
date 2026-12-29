@@ -102,13 +102,14 @@ export const pairs: Pair[] = [
 
   // Danger is text; the filled Button has colours of its own and stands out from the page by itself.
   // Also in a row that is ticked: "7 days late".
-  ...text('--ui-danger', '--ui-surface', '--ui-bg', '--ui-raised', '--ui-selected'),
+  ...text('--ui-danger', '--ui-surface', '--ui-bg', '--ui-raised', '--ui-surface-2', '--ui-selected'),
   ...text('--ui-on-danger-fill', '--ui-danger-fill', '--ui-danger-fill-hover', '--ui-danger-fill-active'),
   ...mark('--ui-danger-fill', '--ui-surface', '--ui-bg'),
   ...text('--ui-on-danger-soft', '--ui-danger-soft'),
   ...['success', 'warning', 'info'].flatMap(state => [
     ...mark(`--ui-${state}`, '--ui-surface', '--ui-raised', `--ui-${state}-soft`).map(pair => pair.bg.endsWith('-soft') ? { ...pair, min: 2.5 } : pair),
-    ...text(`--ui-${state}-ink`, '--ui-surface', '--ui-bg', '--ui-raised'),
+    // Also in a row under the pointer and in one that is open.
+    ...text(`--ui-${state}-ink`, '--ui-surface', '--ui-bg', '--ui-raised', '--ui-surface-2', '--ui-selected'),
     ...text(`--ui-on-${state}-soft`, `--ui-${state}-soft`),
     ...seen(`--ui-${state}-soft`, 1.08, '--ui-surface'),
     // A tick drawn in the ground's colour on a filled mark.
@@ -144,7 +145,7 @@ export const pairs: Pair[] = [
   { fg: '--ui-on-nav-count', bg: '--ui-nav-count', min: 4.5, under: '--ui-nav' },
   { fg: '--ui-nav-count', bg: '--ui-nav', min: 1.08, optional: true },
   ...text('--ui-on-nav-signal', '--ui-nav-signal'),
-  ...mark('--ui-nav-focus', '--ui-nav'),
+  ...mark('--ui-nav-focus', '--ui-nav', '--ui-nav-hover'),
 
   // Without a ground of its own the current tab stands on the page or its header.
   ...text('--ui-on-tab', '--ui-tab-ground'),
@@ -156,8 +157,10 @@ export const pairs: Pair[] = [
   { fg: '--ui-table-rule', bg: '--ui-table-ground', min: 1.15, optional: true },
   ...text('--ui-on-tab', '--ui-tab-ground').map(pair => ({ ...pair, under: '--ui-bg' })),
   ...['--ui-surface', '--ui-bg'].map((under): Pair => ({ fg: '--ui-on-tab-count', bg: '--ui-tab-ground', min: 4.5, under })),
+  ...text('--ui-ink', '--ui-tab-hover'), ...text('--ui-muted', '--ui-tab-hover'),
 
-  ...mark('--ui-border-strong', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised', '--ui-field-ground'),
+  // The box of a tick stands in an open row, too.
+  ...mark('--ui-border-strong', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised', '--ui-field-ground', '--ui-selected'),
   ...mark('--ui-field-line-hover', '--ui-bg', '--ui-surface', '--ui-raised', '--ui-field-ground'),
   ...mark('--ui-focus', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised'),
   // Chart marks (D115). The status tones reach 3:1 on --ui-surface only, so a chart sits on a Card.

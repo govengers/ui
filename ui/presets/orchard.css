@@ -30,7 +30,7 @@
   --ui-placeholder: light-dark(#75646c, #a89896);
 
   --ui-border: light-dark(#e6dccd, #463a3f);
-  --ui-border-strong: light-dark(#8f7a82, #8d7a80);
+  --ui-border-strong: light-dark(#8f7a82, #8f7c82);
   --ui-divider: light-dark(#eee5d8, #3b3035);
 
   /* The awning: the same plum by day and by night, with a leaf on the area one is in. */
