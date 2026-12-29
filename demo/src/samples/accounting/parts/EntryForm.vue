@@ -3,7 +3,7 @@
 // each with its tax and the amount on the paper. What is left to place is counted, net amounts and tax
 // follow. In an open month it changes the entry; once the month is filed it writes the right one beside
 // the reversal.
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -20,6 +20,7 @@ import { sum } from '../rules/money'
 import { owedTo, partsOf, postParts, type Part } from '../rules/parts'
 import type { Entry, Tax } from '../rules/types'
 import { useAccountOptions } from './accounts'
+import { correctionOf, dropCorrection, keepCorrection, type Draft } from './corrections'
 import EntryTable from './EntryTable.vue'
 import { useWords } from './words'
 
@@ -36,8 +37,6 @@ const { changeEntry, reverseEntry } = useEntryActs()
 const { kept, parts } = partsOf(props.entry.postings)
 const { options } = useAccountOptions(() => parts[0]?.no)
 const target = owedTo(kept)
-/** A row while it is written: the account may be missing, and so may the amount. */
-interface Draft { key: number; no: string | null; tax: Tax; amount: number | null }
 let made = 0
 const draft = (part?: Part): Draft => ({ key: made++, no: part?.no ?? null, tax: part?.tax ?? 'none', amount: part ? side(part.amount) : null })
 /** Income stands in credit: the form shows amounts as the paper does, without a sign. */
@@ -45,7 +44,11 @@ const way = target < 0 ? -1 : 1
 function side(amount: number): number { return amount === 0 ? 0 : amount * way }
 const asks = askedBy(props.entry.id)
 // Who asks wants it taken apart: the second account is there already.
-const rows = ref<Draft[]>([...parts.map(draft), ...(asks && parts.length === 1 ? [draft()] : [])])
+const fresh = (): Draft[] => [...parts.map(draft), ...(asks && parts.length === 1 ? [draft()] : [])]
+const begun = correctionOf(props.entry)
+/** What stands here was typed on an earlier visit. */
+const goesOn = ref(begun !== undefined)
+const rows = ref<Draft[]>(begun ? begun.rows.map(({ no, tax, amount }) => ({ key: made++, no, tax, amount })) : fresh())
 
 const left = computed(() => side(target) - sum(rows.value.map(({ amount }) => amount ?? 0)))
 const taxes = computed(() => (way < 0 ? ['U19', 'U7', 'IGL', 'none'] : ['V19', 'V7', 'none']) as Tax[])
@@ -70,10 +73,20 @@ const wanted = computed((): Part[] => rows.value.filter((row) => row.no !== null
 const postings = computed(() => (left.value === 0 && wanted.value.every(({ no, amount }) => no !== '' && amount !== 0) ? postParts(kept, wanted.value) : undefined))
 const onBank = kept.some(({ no }) => no === '1200')
 /** Money that left the bank did leave it: then the right entry has to follow at once. */
-const right = ref(onBank || asks !== undefined)
+const right = ref(begun?.right ?? (onBank || asks !== undefined))
+// Looking at another entry, or at the invoice it is about, loses nothing of it.
+watch([rows, right], () => keepCorrection(props.entry, { rows: rows.value, right: right.value }), { deep: true })
+async function startOver(): Promise<void> {
+  rows.value = fresh()
+  goesOn.value = false
+  await nextTick()
+  dropCorrection(props.entry.id)
+  first.value?.querySelector('input')?.focus()
+}
 const { form, busy, error } = useSubmit(async () => {
   if (props.reversing) await reverseEntry(props.entry, right.value ? { kept, parts: wanted.value } : undefined)
   else await changeEntry(props.entry, kept, wanted.value)
+  dropCorrection(props.entry.id)
   emit('done')
 })
 </script>
@@ -85,6 +98,7 @@ const { form, busy, error } = useSubmit(async () => {
       <Checkbox v-if="!onBank" v-model="right" name="right" :label="t('accounting.entry.form.right')" />
     </template>
     <template v-if="!reversing || right">
+      <p v-if="goesOn" class="note">{{ t('accounting.entry.form.goesOn') }} <button type="button" class="link" @click="startOver()">{{ t('accounting.entry.form.startOver') }}</button></p>
       <p class="against">{{ t('accounting.entry.form.change', { amount: money(side(target)) }) }}</p>
       <ol ref="list" class="parts">
         <li v-for="(row, index) in rows" :key="row.key">
@@ -110,6 +124,9 @@ const { form, busy, error } = useSubmit(async () => {
 </template>
 
 <style scoped>
+.link { all: unset; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
+.link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+@media (pointer: coarse) { .link { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 .entry-form { display: grid; gap: var(--ui-space-4); }
 .entry-form p { margin: 0; }
 .what, .note { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }

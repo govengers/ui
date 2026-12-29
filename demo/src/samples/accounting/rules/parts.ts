@@ -17,14 +17,18 @@ const taxAccount: Partial<Record<Tax, string>> = { V19: '1576', V7: '1571', U19:
 export function partsOf(postings: readonly Posting[]): { kept: Posting[]; parts: Part[] } {
   const kept = postings.filter(({ no }) => isKept(no))
   const taxed = new Map(postings.filter(({ no }) => isOfTax(no)).map(({ no, amount }) => [no, amount]))
-  const parts = postings.filter(({ no }) => !isKept(no) && !isOfTax(no)).map(({ no, amount }): Part => {
+  const inside = postings.filter(({ no }) => !isKept(no) && !isOfTax(no))
+  const parts = inside.map(({ no, amount, taxed: own }): Part => {
+    if (own) return { no, amount: amount + own.amount, tax: own.tax }
+    // An entry of the previous software says no codes: the account has a usual one, and its tax is there or not.
     const usual = accounts.find((account) => account.no === no)?.tax ?? 'none'
     return { no, amount, tax: taxed.has(taxAccount[usual] ?? '') ? usual : 'none' }
   })
-  for (const tax of new Set(parts.map((part) => part.tax))) {
+  const guessed = parts.filter((_, index) => inside[index]!.taxed === undefined)
+  for (const tax of new Set(guessed.map((part) => part.tax))) {
     if (tax === 'none' || tax === 'IGE' || tax === 'RC') continue
     // The tax is on the document as one amount: the last part takes what rounding leaves.
-    const mine = parts.filter((part) => part.tax === tax)
+    const mine = guessed.filter((part) => part.tax === tax)
     let left = taxed.get(taxAccount[tax]!) ?? 0
     mine.forEach((part, index) => {
       const vat = index === mine.length - 1 ? left : percentOf(part.amount, rateOf(tax))

@@ -15,6 +15,7 @@ import { reversalOf } from '../commands/entries'
 import type { Entry } from '../rules/types'
 import { books, isFiled } from '../state/books'
 import { documentOf } from '../state/documents'
+import { correctionOf } from './corrections'
 import { documentLink } from './entries'
 import EntryForm from './EntryForm.vue'
 import EntryTable from './EntryTable.vue'
@@ -48,10 +49,12 @@ const way = computed((): 'change' | 'reverse' | 'invoice' | 'line' | 'total' | '
 })
 const link = computed(() => documentLink(props.entry))
 const invoice = computed(() => (props.entry.source === 'invoice' ? books.invoices[props.entry.of] : undefined))
-const bill = computed(() => (props.entry.source === 'bill' ? documentOf(props.entry.of) : undefined))
+/** The bill, or the slip somebody paid at the counter. */
+const paper = computed(() => (props.entry.source === 'bill' || props.entry.source === 'receipt' ? documentOf(props.entry.of) : undefined))
 
-const correcting = ref(false)
-watch(() => props.entry.id, () => { correcting.value = false })
+/** The one that was begun stands open again. */
+const correcting = ref(correctionOf(props.entry) !== undefined)
+watch(() => props.entry.id, () => { correcting.value = correctionOf(props.entry) !== undefined })
 const notes = useTemplateRef('notes')
 const correct = useTemplateRef<InstanceType<typeof Button>>('correct')
 const detail = useTemplateRef<HTMLElement>('detail')
@@ -88,9 +91,10 @@ async function stop(): Promise<void> {
       <EntryTable :postings="old.postings" :title="`${date(old.at)}, ${person(old.by)}`" />
     </Disclosure>
 
-    <RouterLink v-if="(invoice || bill) && link" class="paper" :to="link" :aria-label="t(invoice ? 'accounting.entry.toInvoice' : 'accounting.entry.toBill')">
-      <PagePaper thumb :page="bill && pageOf(bill)"><InvoicePaper v-if="invoice" :invoice="invoice" /><DocumentPaper v-else-if="bill" :document="bill" /></PagePaper>
-    </RouterLink>
+    <!-- A slip has no page of its own: here is where it is seen. -->
+    <component :is="link ? RouterLink : 'div'" v-if="invoice || paper" class="paper" :to="link" :aria-label="link && t(invoice ? 'accounting.entry.toInvoice' : 'accounting.entry.toBill')">
+      <PagePaper :thumb="link !== undefined" :page="paper && pageOf(paper)"><InvoicePaper v-if="invoice" :invoice="invoice" /><DocumentPaper v-else-if="paper" :document="paper" /></PagePaper>
+    </component>
   </div>
 </template>
 
@@ -105,6 +109,8 @@ async function stop(): Promise<void> {
 /* What leads on from here needs the reach of a finger, and leaves the lines of the sentence where they are. */
 @media (pointer: coarse) { .link, .way > a { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 .paper { display: block; width: 12rem; outline-offset: 0.1875rem; box-shadow: var(--ui-shadow-sm); }
+/* One that leads to nothing larger is to be read here. */
+div.paper { width: min(100%, 18rem); }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 .buttons:empty { display: none; }
 </style>

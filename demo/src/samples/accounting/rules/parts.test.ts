@@ -29,6 +29,15 @@ test('the slip with stamps: 45.00 without tax, 44.25 with it', () => {
   expect(partsOf(split).parts).toEqual([{ no: '4910', tax: 'none', amount: 4500 }, { no: '4930', tax: 'V19', amount: 4425 }])
 })
 
+// The code was worked out from the account: opened again, the tax went over to the other part.
+test('a part keeps the tax somebody gave it, whatever is usual for its account', () => {
+  const { kept } = partsOf(entries.find(({ id }) => id === 'e-r3')!.postings)
+  const split = [{ no: '4910', tax: 'V19', amount: 4500 }, { no: '4930', tax: 'none', amount: 2425 }, { no: '4930', tax: 'V7', amount: 2000 }] as const
+  const postings = postParts(kept, split)
+  expect(partsOf(postings)).toEqual({ kept, parts: [...split] })
+  expect(sorted(postParts(kept, partsOf(postings).parts))).toEqual(sorted(postings))
+})
+
 test('the whole form: every line once, in its order, with its numbers; most of them blank here', () => {
   expect(wholeForm.map(({ line }) => Number(line))).toEqual([...Array.from({ length: 24 }, (_, index) => index + 13), 38, 39, 40, 41, 42, 43, 44, 46, 47, 49])
   const fields = wholeForm.flatMap((line) => line.fields)

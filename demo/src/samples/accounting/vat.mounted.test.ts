@@ -99,6 +99,29 @@ describe('before it goes out', () => {
   })
 })
 
+test('a correction somebody has begun waits with its entry, until it is saved or begun again', async () => {
+  const { root, go } = await open('/vat?open=38&entry=e-r3')
+  const amount = (at: number): HTMLInputElement => dialog().querySelector<HTMLInputElement>(`[name="parts.${at}.amount"]`)!
+  await press(button(dialog(), 'Split the entry'))
+  await type(amount(0), '44.25')
+  amount(0).blur()
+  await settle(8)
+  await go('/vat?open=38&entry=e-b06')
+  expect(dialog().querySelector('.entry-form')).toBeNull()
+  await go('/reports')
+  await go('/vat?open=38&entry=e-r3')
+  expect(amount(0).value).toBe('44.25')
+  expect(words(dialog())).toContain('It goes on where you left it.')
+  await press(button(dialog(), 'Start over'))
+  expect(amount(0).value).toBe('89.25')
+  await go('/vat?open=38&entry=e-b06')
+  await go('/vat?open=38&entry=e-r3')
+  expect(dialog().querySelector('.entry-form')).toBeNull()
+  // The slip itself stands under its entry: there is no page that shows it once it is booked.
+  expect(words(dialog().querySelector('.paper'))).toContain('89,25')
+  expect(root).toBeTruthy()
+})
+
 describe('filing', () => {
   test('needs the visitor, asks once more, and leaves a receipt nobody can take back', async () => {
     const { root } = await open('/vat')

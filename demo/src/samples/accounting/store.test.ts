@@ -193,9 +193,9 @@ test('asking takes the line out of the list; taking the question back takes the 
 test('a line on an account of its own: another account, a rule, back to the list', () => {
   const start = snapshot()
   const placed = bank.placeLine('t29', { kind: 'account', no: '8400', text: 'Marten Ahlers', tax: 'U19' })
-  expect(books.entries['e-t29']!.postings).toEqual([{ no: '1200', amount: 50000 }, { no: '8400', amount: -42017 }, { no: '1776', amount: -7983 }])
+  expect(books.entries['e-t29']!.postings).toEqual([{ no: '1200', amount: 50000 }, { no: '8400', amount: -42017, taxed: { tax: 'U19', amount: -7983 } }, { no: '1776', amount: -7983 }])
   const changed = bank.changeLineAccount('t29', '8300', 'U7')
-  expect(books.entries['e-t29']!.postings).toEqual([{ no: '1200', amount: 50000 }, { no: '8300', amount: -46729 }, { no: '1771', amount: -3271 }])
+  expect(books.entries['e-t29']!.postings).toEqual([{ no: '1200', amount: 50000 }, { no: '8300', amount: -46729, taxed: { tax: 'U7', amount: -3271 } }, { no: '1771', amount: -3271 }])
   expect(books.entries['e-t29']!.before).toHaveLength(1)
   expect(reason(() => bank.changeLineAccount('t05', '8300'))[0]).toBe('noOwnAccount')
   changed()

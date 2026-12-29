@@ -13,6 +13,7 @@ const en = {
   form: {
     change: 'What stands against {amount}?', right: 'Write the right one at once', account: 'Account', tax: 'Tax', amount: 'Amount with tax', add: 'Add an account', remove: 'Take {account} away', part: 'Account {n}',
     open: 'Still open', save: 'Change the entry', rest: 'Rest',
+    goesOn: 'It goes on where you left it.', startOver: 'Start over',
     answers: '{person} gets this as the answer.', answer: 'Split: {parts}.', answerOne: 'It is on {account} now.', answerPart: '{amount} on {account}',
     reverseText: 'Today, a mirrored entry takes this one back. Both stay in the books, and {month} gets a corrected return if VAT is concerned.', reverse: 'Reverse the entry', reverseWrite: 'Reverse it and write the right one',
   },
@@ -34,6 +35,7 @@ const de: typeof en = {
   form: {
     change: 'Was steht gegen {amount}?', right: 'Gleich richtig buchen', account: 'Konto', tax: 'Steuer', amount: 'Betrag mit Steuer', add: 'Konto hinzufügen', remove: '{account} entfernen', part: 'Konto {n}',
     open: 'Noch offen', save: 'Buchung ändern', rest: 'Rest',
+    goesOn: 'Es geht weiter, wo du aufgehört hast.', startOver: 'Neu beginnen',
     answers: '{person} bekommt das als Antwort.', answer: 'Aufgeteilt: {parts}.', answerOne: 'Es steht jetzt auf {account}.', answerPart: '{amount} auf {account}',
     reverseText: 'Eine Gegenbuchung von heute nimmt diese zurück. Beide bleiben in den Büchern, und der {month} bekommt eine berichtigte Voranmeldung, wenn Steuer betroffen ist.', reverse: 'Buchung stornieren', reverseWrite: 'Stornieren und richtig buchen',
   },

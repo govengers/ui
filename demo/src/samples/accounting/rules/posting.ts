@@ -57,7 +57,7 @@ export function postBill(bill: Bill): Entry {
   return {
     id: `e-${bill.id}`, date: bill.date, text: bill.text, source: 'bill', of: bill.id,
     postings: [
-      { no: bill.account, amount: bill.net },
+      { no: bill.account, amount: bill.net, taxed: { tax: bill.tax, amount: bothWays[bill.tax] ? 0 : bill.vat } },
       ...purchaseTax(bill.tax, bill.net, bill.vat),
       // What the card paid is owed to the card, not to the supplier.
       bill.via === 'card' ? { no: '1730', amount: -billGross(bill) } : { no: '1600', amount: -billGross(bill), item: bill.id },
@@ -75,7 +75,7 @@ function purchaseTax(tax: Tax, net: number, vat: number): Posting[] {
 export function postReceipt(receipt: Receipt): Entry {
   return {
     id: `e-${receipt.id}`, date: receipt.date, text: receipt.text, source: 'receipt', of: receipt.id,
-    postings: [{ no: receipt.account, amount: receipt.net }, ...purchaseTax(receipt.tax, receipt.net, receipt.vat), { no: receipt.paidBy, amount: -(receipt.net + receipt.vat) }],
+    postings: [{ no: receipt.account, amount: receipt.net, taxed: { tax: receipt.tax, amount: bothWays[receipt.tax] ? 0 : receipt.vat } }, ...purchaseTax(receipt.tax, receipt.net, receipt.vat), { no: receipt.paidBy, amount: -(receipt.net + receipt.vat) }],
   }
 }
 
@@ -89,10 +89,10 @@ export function postMatch(match: Exclude<Match, { kind: 'receipt' }>, line: Pick
   }
   if (match.split) return [...match.split]
   const tax = match.tax ?? 'none'
-  if (bothWays[tax] !== undefined) return [{ no: match.no, amount: -line.amount }, ...purchaseTax(tax, -line.amount, 0)]
+  if (bothWays[tax] !== undefined) return [{ no: match.no, amount: -line.amount, taxed: { tax, amount: 0 } }, ...purchaseTax(tax, -line.amount, 0)]
   const vat = taxWithin(-line.amount, rateOf(tax))
   const account = tax in sales ? sales[tax as SalesTax].tax : inputTax[tax]?.no
-  return [{ no: match.no, amount: -line.amount - vat }, ...(vat === 0 || !account ? [] : [{ no: account, amount: vat }])]
+  return [{ no: match.no, amount: -line.amount - vat, taxed: { tax, amount: vat } }, ...(vat === 0 || !account ? [] : [{ no: account, amount: vat }])]
 }
 
 /** The entry of a bank line. A receipt has its own, which already takes the money from the bank. */
@@ -136,6 +136,6 @@ export function mirror(entry: Entry, date: string): Entry {
   return {
     id: `r-${entry.id}`, date, text: entry.text, source: 'correction', of: entry.id, reverses: entry.id,
     taxMonth: entry.taxMonth ?? entry.date.slice(0, 7),
-    postings: entry.postings.map((posting) => ({ ...posting, amount: -posting.amount })),
+    postings: entry.postings.map(({ taxed, ...posting }) => ({ ...posting, amount: -posting.amount, ...(taxed && { taxed: { ...taxed, amount: -taxed.amount } }) })),
   }
 }

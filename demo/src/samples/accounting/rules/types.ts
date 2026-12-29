@@ -12,6 +12,8 @@ export interface Posting {
   amount: number
   /** On 1400 the invoice's number, on 1600 the bill's id: what is open is the sum of these. */
   item?: string
+  /** The tax code it was booked with, and its share of what stands on the tax account: an entry of several parts has one line of tax for all of them. */
+  taxed?: { tax: Tax; amount: number }
 }
 
 /** What an entry was made from. */
