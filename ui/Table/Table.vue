@@ -135,7 +135,8 @@ const body = useTemplateRef('body')
 const here = computed(() => props.rows.map(keyOf))
 const selection = useSelection(selected, () => lines.value.flatMap((line) => (line.kind === 'row' && line.level === 0 ? [line.key] : [])))
 const ticked = computed(() => selection.tickedOf(here.value))
-const selecting = computed(() => selected.value.length > 0)
+/** Without the boxes nobody sees what is ticked, and no bar may act on it. */
+const selecting = computed(() => !!props.selectable && selected.value.length > 0)
 /** Somebody went back into the toolbar, to look for more to tick: it has its place again and the bar stands at the foot, until nothing is ticked. */
 const looking = ref(false)
 const toolbar = useTemplateRef<HTMLElement>('toolbar')

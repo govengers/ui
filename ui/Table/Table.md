@@ -3,7 +3,7 @@ name: Table
 tier: primitive
 group: Lists
 line: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone
-intent: [data grid, thumbnail grid, gallery view, tiles, sortable columns, bulk actions, sticky header, table, data table, list, row selection, row actions, responsive table, two line rows on phone, loading rows, empty state, grouped rows, subtotals, totals row, expandable rows, tree table, master detail list, frozen column, resizable columns, shift select, inline editing, statement, ledger]
+intent: [data grid, thumbnail grid, gallery view, tiles, sortable columns, bulk actions, sticky header, table, data table, list, row selection, row actions, responsive table, two line rows on phone, loading rows, empty state, grouped rows, row grouping, subtotals, aggregation, totals row, expandable rows, row expansion, tree table, master detail list, frozen column, pinned column, resizable columns, column resize, sorting, shift select, inline editing, cell editing, statement, ledger]
 uses: [Button, Checkbox, Icon, Menu, Skeleton, Tooltip, changed, focus, format, selection]
 livewire: false
 status: ready
@@ -80,7 +80,7 @@ A model works unbound too: the table then keeps it.
 | `loadingRows` | `number` | `5` | placeholders; a list passes its page size, so the room is held |
 | `error` | `string` | none | a sentence why the read failed: in place of the rows, or under those from before |
 | `stale` | `string` | none | a sentence why the rows may be old, like a lost connection: quietly under them |
-| `selectable` | `boolean` | `false` | the column of boxes |
+| `selectable` | `boolean` | `false` | the column of boxes; without it no bar stands over what `selected` still holds |
 | `matching` | `number` | none | how many match altogether; with all here ticked, the bar offers them |
 | `capped` | `boolean` | `false` | the server stopped counting at `matching`: "Select all 1,000+" |
 | `groupBy` | `keyof Row \| (row) => string \| number` | none | the key of the group a row is in |

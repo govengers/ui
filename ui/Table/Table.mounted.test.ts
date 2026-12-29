@@ -1017,3 +1017,15 @@ test('what somebody searches for stays in sight while they tick', async () => {
   await nextTick()
   expect(view.root.querySelector('.ui-table')!.getAttribute('data-selecting')).toBe('foot')
 })
+
+test('without the boxes no bar acts on rows that were ticked before; with them they are ticked again', async () => {
+  const { state, all } = show({ selectable: true, selected: ['a'] }, { bulk: () => h('button', { class: 'act' }, 'Delete') })
+  expect(all('.act')).toHaveLength(1)
+  state['selectable'] = false
+  await settle()
+  expect(all('.act:not([inert] *)')).toHaveLength(0)
+  state['selectable'] = true
+  await settle()
+  expect(all('.act:not([inert] *)').length).toBeGreaterThan(0)
+  expect(state['selected']).toEqual(['a'])
+})
