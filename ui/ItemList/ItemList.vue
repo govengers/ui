@@ -76,7 +76,7 @@ const order = computed(() => shown.value.flatMap(({ items }) => items.map(({ id 
 const { pulled, begin, busy, refused, can, again, dismiss } = usePull(root, (id) => { const item = open.value.find((each) => each.id === id); return item && { title: item.title, pulls: props.pulls?.(item) } })
 /** The rows one can go to: not one whose call is on its way. */
 const open = computed(() => shown.value.flatMap((group) => (isFolded(group) ? [] : group.items)).filter(({ id }) => !busy.has(id)))
-useRows(root, { of: () => props.of, ids: () => shown.value.flatMap((group) => [...(group.label ? [`head:${group.id}`] : []), ...(isFolded(group) ? [] : group.items.map(({ id }) => id))]) })
+useRows(root, { of: () => props.of, ids: () => shown.value.flatMap((group) => [...(group.label ? [`head:${group.id}`] : []), ...(isFolded(group) ? [] : group.items.map(({ id }) => id))]), folded: () => shown.value.filter(isFolded).flatMap(({ items }) => items.map(({ id }) => id)) })
 const number = (n: number): string => new Intl.NumberFormat(locale.value).format(n)
 const nothing = computed(() => shown.value.length === 0)
 

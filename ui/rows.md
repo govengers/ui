@@ -50,6 +50,7 @@ Do not load:
 |--------|------|
 | `ids` | a function that gives the ids in their order, the heads of groups among them. Each element has its id in `data-row`, a head also `data-row-head` |
 | `of` | what it is a list of: the tab, the search. With another value it is another list, which is simply there, from its top. Without it a list of which fewer than half the rows stayed is another one |
+| `folded` | the rows in a folded group: they are not in `ids`, and folding many of them is no other list |
 
 ```ts
 const root = useTemplateRef<HTMLElement>('root')

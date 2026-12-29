@@ -122,6 +122,22 @@ test('a new row begins unseen, before it is given the time for its way, and come
   expect(await start(['a', 'b', 'c', 'new'])).toEqual(['ui-list-enter-from', false])
 })
 
+test('a group that folds is no other list, however many rows are in it: it stays where it was scrolled to', async () => {
+  layOut()
+  const open = ref(true)
+  const view = mount(defineComponent(() => {
+    const root = ref<HTMLElement | null>(null)
+    const ids = () => (open.value ? ['head', ...letters, 'last'] : ['head', 'last'])
+    useRows(root, { ids, folded: () => (open.value ? [] : letters) })
+    return () => h('div', { 'data-box': '', style: 'overflow-y: auto' }, h('div', { ref: root }, ids().map((id) => h('p', { key: id, 'data-row': id }, id))))
+  }))
+  const box = view.root.querySelector<HTMLElement>('[data-box]')!
+  box.scrollTop = 20
+  open.value = false
+  await nextTick()
+  expect(box.scrollTop).toBe(20)
+})
+
 test('another list begins at its top and nothing in it moves', async () => {
   layOut()
   const ids = ref([...letters])

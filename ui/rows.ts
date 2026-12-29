@@ -13,6 +13,8 @@ export interface RowsOptions {
    * simply there, from its top. Without this its rows say so: it is another one when fewer than half stayed.
    */
   of?: (() => unknown) | undefined
+  /** The rows in a folded group: not there, and still of this list, however many they are. */
+  folded?: (() => readonly string[]) | undefined
 }
 
 interface Place {
@@ -161,8 +163,8 @@ export function travellers(before: readonly string[], now: readonly string[]): S
  * Keeps the rows in `root` in motion and the reader in place. The root is `position: relative`; the
  * movement is `ui-list` of ui/motion.css. A row that travels has `data-travels` and needs a ground.
  */
-export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () => undefined }: RowsOptions): void {
-  let before: { ids: readonly string[]; of: unknown; places: Map<string, Place>; above: boolean; room: () => void } | undefined
+export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () => undefined, folded = () => [] }: RowsOptions): void {
+  let before: { ids: readonly string[]; all: readonly string[]; of: unknown; places: Map<string, Place>; above: boolean; room: () => void } | undefined
   const going = new Set<HTMLElement>()
   let run = 0
 
@@ -182,7 +184,9 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
   }
 
   const text = (): string => ids().join('\n')
+  const every = (): readonly string[] => [...ids(), ...folded()]
   let had: readonly string[] = [...ids()]
+  let all = every()
   let was: unknown = of()
 
   // Before the page is drawn anew, and after.
@@ -190,12 +194,13 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
     const box = root.value
     if (box) {
       const scroller = scrollerOf(box)
-      before = { ids: had, of: was, places: places(scroller), above: scroller.scrollTop > 0, room: roomOf(box) }
+      before = { ids: had, all, of: was, places: places(scroller), above: scroller.scrollTop > 0, room: roomOf(box) }
       // The columns of such a row are those of the list, and out of the list it has none.
       const next = new Set(ids())
       for (const [id, place] of before.places) if (!next.has(id) && getComputedStyle(place.element).display === 'grid') place.cells = [...place.element.children].map((cell) => cell.getBoundingClientRect())
     }
     had = [...ids()]
+    all = every()
     was = of()
   }, { flush: 'pre' })
   watch([text, of], () => {
@@ -209,8 +214,9 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
     for (const element of rows()) rest(element)
     const [here, there] = [new Set(had), new Set(old.ids)]
     // Many more rows under all the old ones are still that list, though it follows from it by less than half.
-    const stayed = old.ids.filter((id) => here.has(id)).length
-    if (!Object.is(old.of, was) || (was === undefined && stayed * 2 < old.ids.length)) return toTop(box, scroller)
+    const still = new Set(all)
+    const stayed = old.all.filter((id) => still.has(id)).length
+    if (!Object.is(old.of, was) || (was === undefined && stayed * 2 < old.all.length)) return toTop(box, scroller)
     // What was read stays under the eye: the row with the focus, else the first one that is seen whole.
     const { top, bottom } = viewOf(scroller)
     if (old.above) {
@@ -219,7 +225,7 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
       const now = read && elementOf(read.element.dataset['row']!)
       if (now) scroller.scrollTop += Math.round(now.getBoundingClientRect().top - read.top)
     }
-    if (was === undefined && !follows(old.ids, had)) return
+    if (was === undefined && !follows(old.all, all)) return
 
     // Read all, then write all: one layout, however many rows.
     const now = places(scroller)
