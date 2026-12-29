@@ -13,6 +13,7 @@ import Panes from '../../../../../ui/Panes/Panes.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import { useTab } from '../../../../../ui/Tabs/tabs'
+import type { TableSort } from '../../../../../ui/Table/Table.vue'
 import { textIn, useAddress } from '../../../../../ui/address'
 import FacetFilter from '../../../../../ui/blocks/FacetFilter/FacetFilter.vue'
 import { chipText, fromQuery, type FacetClause, type FacetDefinition } from '../../../../../ui/blocks/FacetFilter/facets'
@@ -58,13 +59,14 @@ const found = computed(() => findFiles(state, {
 }))
 const files = computed(() => ofKind(found.value, kind.value))
 const waits = computed(() => loading.state.value === 'loading')
+const ready = computed(() => loading.state.value === 'ready')
 const nothing = computed(() => !waits.value && files.value.length === 0)
 /** Nobody has shared anything yet: there is nothing to look through. */
-const fresh = computed(() => loading.state.value === 'ready' && everything.value.length === 0)
+const fresh = computed(() => ready.value && everything.value.length === 0)
 const versions = computed(() => byVersion(state, files.value))
 /** One of each: an older version stands inside the one that took its place. */
 const counting = computed(() => versions.value.map(({ file }) => file))
-const tabs = computed(() => kinds.map((value) => ({ value, label: t(`chat.files.kinds.${value}`), ...(loading.state.value === 'ready' ? { count: byVersion(state, ofKind(found.value, value)).length } : {}) })))
+const tabs = computed(() => kinds.map((value) => ({ value, label: t(`chat.files.kinds.${value}`), ...(ready.value ? { count: byVersion(state, ofKind(found.value, value)).length } : {}) })))
 
 /** The one beside the list: the address says which, else it is the newest. */
 const current = computed({
@@ -73,6 +75,8 @@ const current = computed({
 })
 const file = computed(() => (current.value === undefined ? undefined : state.files[current.value]))
 const table = useTemplateRef<InstanceType<typeof FileTable>>('table')
+/** How the table is sorted: it stays when one looks at another kind. */
+const sort = ref<TableSort | null>({ key: 'at', direction: 'desc' })
 /** The marked one is gone, removed or taken back: what stood under it takes its place, for a new version the one before it. */
 watch(everything, (now) => {
   const id = textIn(query.value, 'file') ?? table.value?.ids()[0]
@@ -110,8 +114,8 @@ const narrowed = computed(() => clauses.value.map((clause) => chipText(facets.va
 /** What a key is about: the marked row, among the pictures the one with the focus. */
 const meant = (): Id | undefined => (kind.value === 'image' ? document.activeElement?.closest<HTMLElement>('[data-lightbox]')?.dataset['lightbox'] : current.value)
 useShortcuts(() => t('chat.nav.files'), () => [
-  { keys: 'space', label: t('chat.files.look'), run: () => enlarge(current.value), when: current.value !== undefined && !alone.value && kind.value !== 'image' },
-  { keys: 's', label: t('chat.share.act'), run: () => { work.sharing.value = meant() }, when: current.value !== undefined && (kind.value === 'image' || !alone.value) },
+  { keys: 'space', label: t('chat.files.look'), run: () => enlarge(current.value), when: ready.value && current.value !== undefined && !alone.value && kind.value !== 'image' },
+  { keys: 's', label: t('chat.share.act'), run: () => { work.sharing.value = meant() }, when: ready.value && current.value !== undefined && (kind.value === 'image' || !alone.value) },
 ])
 </script>
 
@@ -128,7 +132,7 @@ useShortcuts(() => t('chat.nav.files'), () => [
         <EmptyState v-else-if="nothing" :query="text || undefined" :filters="narrowed"><template #action><Button @click="clear">{{ t('chat.files.clear') }}</Button></template></EmptyState>
         <FileTiles v-else-if="kind === 'image'" :files="files" :label="t('chat.files.kinds.image')" :loading="waits" @large="enlarge" />
         <FileList v-else-if="alone" :files="counting" :label="t('chat.nav.files')" :loading="waits" @large="enlarge" />
-        <FileTable v-else ref="table" v-model="current" :versions="versions" :loading="waits" @large="enlarge" />
+        <FileTable v-else ref="table" v-model="current" v-model:sort="sort" :versions="versions" :loading="waits" @large="enlarge" />
         <FilesLarge v-model="large" :files="walk" :label="t('chat.nav.files')" />
         <FileDialogs :work="work" @added="show" />
         <UploadFiles v-model="uploading" :files="dropped" />

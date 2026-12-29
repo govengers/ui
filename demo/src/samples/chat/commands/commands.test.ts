@@ -6,7 +6,7 @@ import { settle } from '../../../../../scripts/test/mount'
 import { filesIn, standingIn } from '../derive/about'
 import { putAside, waiting, waitingCount } from '../derive/catchup'
 import { canWithdraw, contingencyLeft, leftAfter } from '../derive/decisions'
-import { heldBack } from '../derive/files'
+import { heldBack, olderThan, postedIn, validOf } from '../derive/files'
 import { messagesAt, newsOf, threadTitle } from '../derive/places'
 import { Refused } from '../server'
 import { startTheDay } from '../day'
@@ -195,6 +195,27 @@ describe('files', () => {
     expect(await reason(() => addVersion({ file: 'f1', place: { conversation: 'drawings' }, picked: 'holiday.png', bytes: 1000 }))).toBe('otherType')
     expect(Object.keys(state.files)).toHaveLength(files)
     expect(await reason(() => addVersion({ file: 'f1', place: { conversation: 'drawings' }, picked: 'Plan final.PDF', bytes: 1000 }))).toBe('done')
+  })
+  test('a new version is not taken from another drawing, and is there with its message or not at all', async () => {
+    const place = { conversation: 'drawings' }
+    expect(await reason(() => addVersion({ file: 'f1', place, picked: 'HM-117_section_rev-E.pdf', bytes: 1000 }))).toBe('otherDrawing')
+    const adding = addVersion({ file: 'f1', place, picked: 'HM-204_floor-plan_rev-E.pdf', bytes: 1000 })
+    here!.show('offline')
+    const { id } = await adding
+    const { files, state: way } = messagesAt(state, place).at(-1)!
+    expect([[...files!], way]).toEqual([[id], undefined])
+  })
+  test('a version whose message was deleted is passed over: nobody is sent back to an old plan', async () => {
+    const place = { conversation: 'drawings' }
+    const { id: e } = await addVersion({ file: 'f1', place })
+    const { id: f } = await addVersion({ file: e, place })
+    const undo = deleteMessage({ id: postedIn(state, state.files[e]!.id)[0]!.id })
+    expect([validOf(state, state.files['f2']!).id, validOf(state, state.files[e]!).id]).toEqual([f, f])
+    expect(olderThan(state, state.files[f]!).map(({ id }) => id)).toEqual(['f1', 'f2'])
+    undo()
+    expect(olderThan(state, state.files[f]!).map(({ id }) => id)).toEqual([e, 'f1', 'f2'])
+    removeFile({ file: e })
+    expect(validOf(state, state.files['f1']!).id).toBe(f)
   })
 })
 

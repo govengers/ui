@@ -20,10 +20,12 @@ export interface Sent {
   decision?: Decision | undefined
   /** It does not come from the field, but was written earlier or elsewhere: what stands there now stays there, and what is new there is still unread. */
   keepsDraft?: boolean | undefined
+  /** The server took it together with the file it carries: it is not on its way any more. */
+  arrived?: boolean | undefined
 }
 
 /** Sends a message. The answer deletes it again; `sending` ends when it has arrived or was refused. */
-export function sendMessage({ place, text, files, alsoInChannel, decision, keepsDraft }: Sent): Inverse & { id: Id; sending: Promise<void> } {
+export function sendMessage({ place, text, files, alsoInChannel, decision, keepsDraft, arrived }: Sent): Inverse & { id: Id; sending: Promise<void> } {
   const words = text.trim()
   if (words === '' && !files?.length && decision === undefined) throw new Refused('nothing')
   const channel = state.conversations[place.conversation]
@@ -32,7 +34,7 @@ export function sendMessage({ place, text, files, alsoInChannel, decision, keeps
   const id = newId()
   const back = change((rows) => {
     rows.put('messages', {
-      id, in: place.conversation, from: state.me, at: now(), text: words, state: isOffline() ? 'waiting' : 'sending',
+      id, in: place.conversation, from: state.me, at: now(), text: words, ...(arrived ? {} : { state: isOffline() ? 'waiting' as const : 'sending' as const }),
       ...(place.thread === undefined ? {} : { thread: place.thread }), ...(files?.length ? { files } : {}), ...(decision === undefined ? {} : { decision }), ...(alsoInChannel ? { alsoInChannel: true as const } : {}),
     })
     if (place.thread !== undefined) {
@@ -40,7 +42,8 @@ export function sendMessage({ place, text, files, alsoInChannel, decision, keeps
     }
     if (!keepsDraft && state.drafts[placeId(place)]) rows.drop('drafts', placeId(place))
   })
-  return Object.assign(() => { callOff(id); back() }, { id, sending: deliver(id) })
+  if (arrived) colleaguesHear(id, 'sent')
+  return Object.assign(() => { callOff(id); back() }, { id, sending: arrived ? Promise.resolve() : deliver(id) })
 }
 
 /** Brings a message to the server, or once more after it failed: it keeps its id, so it is never there twice. */

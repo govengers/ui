@@ -72,7 +72,7 @@ const en = {
   share: {
     title: 'Share a file', act: 'Share', to: 'To', where: 'Post in', toHint: 'A person or a channel', text: 'Message', done: 'Shared with {name}', waits: 'Goes to {name} when the connection is back',
     readers: '{n} person will see it | {n} people will see it', readersGuest: '{n} person will see it, {name} as a guest | {n} people will see it, {name} as a guest', guest: '{name} is a guest: {role}',
-    old: 'Newer version from {name}, {when}.', useValid: 'Share rev {revision}', leaves: 'So far only the {n} people of {place} have it.',
+    old: 'Newer version from {name}, {when}.', useValid: 'Use rev {revision}', anyway: 'Share rev {revision} anyway', leaves: 'So far only the {n} people of {place} have it.',
   },
   upload: { open: 'Upload', title: 'Upload files', files: 'Files', missing: 'Choose at least one file.', act: 'Post | Post {n} file | Post {n} files', done: '{n} file posted to {name} | {n} files posted to {name}', waits: '{n} file goes to {name} when the connection is back | {n} files go to {name} when the connection is back' },
   version: { menu: 'New version', title: 'New version, rev {revision}', text: 'Rev {revision} will be marked as replaced in {places}.', file: 'File', named: 'It is posted as {name}.', missing: 'Choose the file.', changed: 'What changed', act: 'Post new version', done: '{name} is the valid one now' },
@@ -108,6 +108,7 @@ const en = {
     tooLarge: 'Larger than {n} MB.',
     otherType: 'The version before is a {type} file. The new one has to be one, too.',
     outdated: 'The file you chose is rev {picked}. The valid one is rev {revision}, and the new one has to come after it.',
+    otherDrawing: 'You chose a file of {picked}, and this is a version of {drawing}. Post it as a file of its own.',
     replaced: 'There is a newer version already.',
     hours: 'The end has to be after the beginning.',
     days: 'At least one day is needed.',
@@ -182,7 +183,7 @@ const de: typeof en = {
   share: {
     title: 'Datei teilen', act: 'Teilen', to: 'An', where: 'Posten in', toHint: 'Eine Person oder ein Kanal', text: 'Nachricht', done: 'Mit {name} geteilt', waits: 'Geht an {name}, sobald die Verbindung wieder da ist',
     readers: '{n} Person sieht es | {n} Personen sehen es', readersGuest: '{n} Person sieht es, {name} als Gast | {n} Personen sehen es, {name} als Gast', guest: '{name} ist Gast: {role}',
-    old: 'Neuere Version von {name}, {when}.', useValid: 'Rev {revision} teilen', leaves: 'Bisher haben es nur die {n} Personen in {place}.',
+    old: 'Neuere Version von {name}, {when}.', useValid: 'Rev {revision} nehmen', anyway: 'Rev {revision} trotzdem teilen', leaves: 'Bisher haben es nur die {n} Personen in {place}.',
   },
   upload: { open: 'Hochladen', title: 'Dateien hochladen', files: 'Dateien', missing: 'Wähle mindestens eine Datei.', act: 'Posten | {n} Datei posten | {n} Dateien posten', done: '{n} Datei an {name} gepostet | {n} Dateien an {name} gepostet', waits: '{n} Datei geht an {name}, sobald die Verbindung wieder da ist | {n} Dateien gehen an {name}, sobald die Verbindung wieder da ist' },
   version: { menu: 'Neue Version', title: 'Neue Version, Rev {revision}', text: 'Rev {revision} wird in {places} als ersetzt markiert.', file: 'Datei', named: 'Sie wird als {name} gepostet.', missing: 'Wähle die Datei.', changed: 'Was sich geändert hat', act: 'Neue Version posten', done: '{name} gilt ab jetzt' },
@@ -218,6 +219,7 @@ const de: typeof en = {
     tooLarge: 'Größer als {n} MB.',
     otherType: 'Die Version davor ist eine {type}-Datei. Die neue muss auch eine sein.',
     outdated: 'Die gewählte Datei ist Rev {picked}. Gültig ist Rev {revision}, und die neue muss danach kommen.',
+    otherDrawing: 'Du hast eine Datei von {picked} gewählt, hier geht es um {drawing}. Poste sie als eigene Datei.',
     replaced: 'Es gibt schon eine neuere Version.',
     hours: 'Das Ende muss nach dem Anfang liegen.',
     days: 'Mindestens ein Tag muss bleiben.',

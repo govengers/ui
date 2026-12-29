@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
 import Lightbox, { type LightboxItem } from '../../../../../ui/blocks/Lightbox/Lightbox.vue'
 import PagePaper from '../../../../../ui/blocks/PageViewer/PagePaper.vue'
 import PageViewer from '../../../../../ui/blocks/PageViewer/PageViewer.vue'
@@ -44,6 +45,7 @@ const pagesOf = (id: Id) => Array.from({ length: drawnOf(id)?.pages ?? 0 }, () =
 
 <template>
   <Lightbox v-model="shown" :items="items" :label="label">
+    <template #actions="{ item, details }"><Button v-if="!details && state.files[item.id]" variant="ghost" :label="t('chat.share.act')" data-action="shareFile" @click="work.sharing.value = item.id"><template #icon><Icon name="send" /></template></Button></template>
     <template #item="{ item, details }">
       <PageViewer v-if="drawnOf(item.id)" :title="item.name" :doc="item.id" :pages="pagesOf(item.id)" zoom="whole" main>
         <template v-if="newerOf(item.id) && !details" #lead>

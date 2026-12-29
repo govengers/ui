@@ -74,7 +74,7 @@ watch(file, clear)
     </div>
     <template #actions="{ close }">
       <Button @click="close">{{ t('ui.cancel') }}</Button>
-      <Button type="submit" variant="primary" data-action="shareFile" :loading="busy">{{ t('chat.share.act') }}</Button>
+      <Button type="submit" :variant="old ? 'secondary' : 'primary'" data-action="shareFile" :loading="busy">{{ old ? t('chat.share.anyway', { revision: revisionOf(item!) ?? '' }) : t('chat.share.act') }}</Button>
     </template>
   </Dialog>
 </template>

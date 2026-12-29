@@ -1,6 +1,6 @@
 // Files: every one belongs to a message, so whoever adds one says where.
 import { change, state, all, type Inverse } from '../state'
-import { filesOfMessage, olderThan, replacedBy, revisionOf } from '../derive/files'
+import { filesOfMessage, replacedBy, revisionOf } from '../derive/files'
 import { answered, mayChange, Refused } from '../server'
 import type { FileItem, FileKind, Id, Place } from '../types'
 import { newId } from './receive'
@@ -48,6 +48,8 @@ export function outdated(old: FileItem, picked: string): string | undefined {
   return before !== undefined && now !== undefined && orderOf(now) <= orderOf(before) ? now.toUpperCase() : undefined
 }
 
+/** "HM-204": the drawing a name belongs to. */
+const drawingOf = (name: string): string | undefined => /^([a-z]+-\d+)(?=[_ .-])/i.exec(name)?.[1]?.toUpperCase()
 /** ".pdf": a new version is a file of the same type, or nobody could read it as the one that takes its place. */
 export const typeOf = (name: string): string => /\.\w+$/.exec(name)?.[0].toLowerCase() ?? ''
 
@@ -57,14 +59,17 @@ export async function addVersion({ file, place, picked, bytes, text = '' }: { fi
   if (old === undefined) throw new Refused('gone')
   if (replacedBy(state, file) !== undefined) throw new Refused('replaced')
   if (picked !== undefined && typeOf(picked) !== typeOf(old.name)) throw new Refused('otherType', { type: typeOf(old.name).slice(1).toUpperCase() })
+  const [mine, theirs] = [drawingOf(old.name), picked === undefined ? undefined : drawingOf(picked)]
+  if (mine !== undefined && theirs !== undefined && mine !== theirs) throw new Refused('otherDrawing', { picked: theirs, drawing: mine })
   const wrong = picked === undefined ? undefined : outdated(old, picked)
   if (wrong !== undefined) throw new Refused('outdated', { picked: wrong, revision: revisionOf(old)! })
   const tenths = bytes === undefined ? old.tenths : sizeOf(bytes)
   await answered()
   const id = newId()
   const { shows: _, pages: __, ...same } = old
+  // File and message go to the server together: no plan is replaced by one that nobody got.
   const back = change((rows) => rows.put('files', { ...same, id, name: nextName(old, picked), from: state.me, at: now(), replaces: old.id, tenths }))
-  return Object.assign(all(back, sendMessage({ place, text, files: [id], keepsDraft: true })), { id })
+  return Object.assign(all(back, sendMessage({ place, text, files: [id], keepsDraft: true, arrived: true })), { id })
 }
 
 /** Takes a file away, from every message that carries it. */
@@ -73,12 +78,11 @@ export function removeFile({ file }: { file: Id }): Inverse {
   const item = state.files[file]
   if (item === undefined) throw new Refused('gone')
   if (item.from !== state.me) throw new Refused('notYours')
-  const newer = Object.values(state.files).find((each) => each.replaces === file)
-  const [older] = olderThan(state, item)
+  const newer = Object.values(state.files).filter((each) => each.replaces === file)
   return change((rows) => {
     rows.drop('files', file)
     // The chain of versions closes over the gap.
-    if (newer !== undefined) rows.patch('files', newer.id, { replaces: older?.id })
+    for (const { id } of newer) rows.patch('files', id, { replaces: item.replaces })
     for (const message of Object.values(state.messages)) {
       if (!filesOfMessage(message).includes(file)) continue
       const without = (files: readonly Id[] = []): Id[] => files.filter((id) => id !== file)

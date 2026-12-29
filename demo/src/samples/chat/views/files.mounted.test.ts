@@ -135,6 +135,39 @@ describe('files', () => {
     expect(said(dialog())).toContain(state.files[tile.dataset['lightbox']!]!.name)
   })
 
+  test('an old plan goes out only when one says so, and large it can be shared without the details', async () => {
+    const { root } = await open('?file=f2')
+    await press(root.querySelector<HTMLElement>('.file .look')!)
+    const large = (): HTMLElement => document.querySelector<HTMLElement>('.ui-lightbox')!
+    const acts = (): number => large().querySelectorAll('[data-action=shareFile]').length
+    expect(acts()).toBe(1)
+    await press(large().querySelector<HTMLElement>('button[aria-pressed]')!)
+    expect(acts()).toBe(1)
+    await press(large().querySelector<HTMLElement>('[data-action=shareFile]')!)
+    const asks = (): HTMLElement => [...document.querySelectorAll<HTMLElement>('dialog[open]')].at(-1)!
+    expect(said(asks().querySelector('[data-action=shareFile]'))).toBe('Share rev C anyway')
+    await press(button(asks(), 'Use rev D'))
+    expect(said(asks().querySelector('[data-action=shareFile]'))).toBe('Share')
+  })
+
+  test('how the table is sorted stays when one looks at another kind', async () => {
+    const { root } = await open()
+    const heads = (): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('th[aria-sort] button, th button')]
+    await press(heads().find((each) => said(each).startsWith('Name'))!)
+    const first = rows(root)[0]
+    const tab = (name: string): HTMLElement => [...root.querySelectorAll<HTMLElement>('[role=tab]')].find((each) => said(each).startsWith(name))!
+    await press(tab('Images'))
+    await press(tab('All'))
+    expect(rows(root)[0]).toBe(first!)
+  })
+
+  test('while the files are not there no key shares one', async () => {
+    await open('', { show: 'loading' })
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', bubbles: true, cancelable: true }))
+    await settle(12)
+    expect(dialog()).toBeNull()
+  })
+
   test('nothing found says so and shows all again with one press', async () => {
     const { root } = await open('?q=zeppelin')
     expect(said(root.querySelector('main'))).toContain('Nothing matches')

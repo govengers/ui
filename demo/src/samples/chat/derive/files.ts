@@ -16,12 +16,15 @@ export const postedIn = (state: State, file: Id): Message[] =>
 
 /** A message carries it. Whoever deletes the only one takes the file back with it. */
 const stands = (state: State, file: Id): boolean => Object.values(state.messages).some((message) => message.deletedAt === undefined && filesOfMessage(message).includes(file))
-/** The newer version, when there is one: this one is not valid any more. */
-export const replacedBy = (state: State, file: Id): FileItem | undefined => Object.values(state.files).find((each) => each.replaces === file && stands(state, each.id))
+/** The newer version, when there is one: this one is not valid any more. One whose message was deleted is passed over, to what came after it. */
+export function replacedBy(state: State, file: Id): FileItem | undefined {
+  const next = Object.values(state.files).filter((each) => each.replaces === file).sort((one, other) => -byTime(one, other))
+  return next.find(({ id }) => stands(state, id)) ?? next.map(({ id }) => replacedBy(state, id)).find((each) => each !== undefined)
+}
 /** Older versions, the newest first. */
 export function olderThan(state: State, file: FileItem): FileItem[] {
   const before = file.replaces === undefined ? undefined : state.files[file.replaces]
-  return before === undefined ? [] : [before, ...olderThan(state, before)]
+  return before === undefined ? [] : [...(stands(state, before.id) ? [before] : []), ...olderThan(state, before)]
 }
 /** The version that counts now: the file itself, or what took its place in the end. */
 export function validOf(state: State, file: FileItem): FileItem {

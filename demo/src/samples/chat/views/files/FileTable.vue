@@ -29,7 +29,7 @@ const placesOf = (file: FileItem): string => {
 }
 const rowOf = (file: FileItem, older: readonly FileItem[] = []): Row => ({ id: file.id, file, name: file.name, from: words.who(file.from), where: placesOf(file), at: file.at, older: older.map((each) => rowOf(each)) })
 
-const sort = ref<TableSort | null>({ key: 'at', direction: 'desc' })
+const sort = defineModel<TableSort | null>('sort', { required: true })
 const rows = computed<Row[]>(() => {
   const all = props.versions.map(({ file, older }) => rowOf(file, older))
   const { key, direction } = sort.value ?? { key: 'at', direction: 'desc' }
