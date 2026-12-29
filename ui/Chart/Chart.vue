@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<{
   categories: ChartCategory[]
   series: ChartSeries[]
   format: (value: number) => string
-  /** For the axis when `format` is long: "€10k" for "€10,000.00". `top` is true for the highest line, where a unit is enough once. */
+  /** For the axis, or over the bars with `values`, when `format` is long: "€10k" for "€10,000.00". `top` is true for the highest line, where a unit is enough once. */
   tickFormat?: ((value: number, top: boolean) => string) | undefined
   /** `sm` beside other things, `figure` for the one wide chart that leads a page. */
   size?: 'sm' | 'md' | 'figure' | undefined
@@ -224,7 +224,7 @@ const texts = computed(() => {
     const value = !props.grouped && totals.value ? totals.value[at] ?? null : valueAt(lane[0]!, at)
     if (value === null) return []
     const tops = lane.map(entry => places.value.get(placeName(entry.key, category.key)) ?? zero.value)
-    return [{ index: at, lane: position, value, text: props.format(value), under: value < 0, place: value < 0 ? Math.min(...tops) : Math.max(...tops) }]
+    return [{ index: at, lane: position, value, text: props.tickFormat ? props.tickFormat(value, false) : props.format(value), under: value < 0, place: value < 0 ? Math.min(...tops) : Math.max(...tops) }]
   }))
   const top = all.reduce<(typeof all)[number] | undefined>((most, each) => (!most || each.value > most.value ? each : most), undefined)
   // What stands at every width: the highest, the lowest below zero, the last. Never two side by side on one side of the line.

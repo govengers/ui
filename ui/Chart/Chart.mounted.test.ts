@@ -422,6 +422,12 @@ test('values: each bar says its own, and the axis and the line above go', () => 
 })
 
 // Twelve results in a narrow chart named 873 and -859 and left out -1,625 and -2,805: each asked for its own width only.
+test('values: with tickFormat the bars are short, the table and the ear have the whole number', () => {
+  const { all, root } = chart({ type: 'bar', values: true, series: [{ ...open, values: [1.25, 2.5, 5.75] }], tickFormat: (value: number) => String(Math.round(value)) })
+  expect(all('.ui-chart-marks__value').map(value => value.textContent!.trim())).toEqual(['1', '3', '6'])
+  expect(root.querySelector('input[type="range"]')!.getAttribute('aria-valuetext')).toContain('5.75 pcs')
+})
+
 test('values: they fit together or not at all, and then the highest, the lowest below zero and the last still stand', async () => {
   const { all, set } = chart({ type: 'bar', values: true, categories: days(1, 7), series: [{ ...paid, values: [8, -8, 27, 52, -28, -1, 34] }] })
   const texts = () => all('.ui-chart-marks__value')

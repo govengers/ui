@@ -68,7 +68,7 @@ Do not load:
 | `categories` | `{ key, label, short? }[]` | required | in order; `key` is stable across pushes, `short` is the axis label |
 | `series` | `ChartSeries[]` | required | below |
 | `format` | `(value: number) => string` | required | the reading, the table and what a screen reader hears; use `format.ts` with the app locale |
-| `tickFormat` | `(value: number, top: boolean) => string` | `format` | the axis, when `format` is long; `top` is true for the highest line, so a unit can stand once |
+| `tickFormat` | `(value: number, top: boolean) => string` | `format` | the axis, or what stands over the bars with `values`, when `format` is long: the table and the ear still get the whole number; `top` is true for the highest line of the axis, so a unit can stand once |
 | `size` | `sm \| md \| figure` | `md` | the plot is 6.5rem, 12rem, or 12 to 20rem by its width with the reading in the size of a headline |
 | `height` | `string` | by `size` | the plot's height, a CSS length; reading, axis and table come on top |
 | `rest` | `{ label, value }` | none | what stands above the plot while nobody reads, the answer of the chart: the total of the period, or "-€4,117, on 31 December" |
