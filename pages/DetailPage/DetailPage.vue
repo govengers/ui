@@ -34,7 +34,7 @@ import CustomerHistory from './CustomerHistory.vue'
 import CustomerOrders from './CustomerOrders.vue'
 import { messages } from './messages'
 import NewOrder from './NewOrder.vue'
-import { useOwn } from './own'
+import { useOwn, usePassing } from './own'
 import StatusDialog from './StatusDialog.vue'
 
 /** The route passes its params as props (`props: true`). `pictures`: their place over the details, for a product whose people know it by sight. */
@@ -93,11 +93,12 @@ async function remove(): Promise<void> {
   await router.push(back.value)
 }
 
+const { passing, late } = usePassing(() => customer.value?.id, () => props.id)
 const actions = computed((): PageAction[] => {
-  const { status, id } = customer.value ?? {}
-  if (status === undefined || missing.value) return []
-  /** The next customer was asked for and the one before still stands there: they can be read, but nothing is done with them any more. */
-  const disabled = id !== props.id
+  if (missing.value) return []
+  // Until somebody is there the header keeps the place of what can be done with most of them: on a phone that is a row of its own.
+  const status = customer.value?.status ?? 'active'
+  const disabled = customer.value === undefined || late.value
   // While the details are open, their Save is the one main Button.
   const primary = !editing.value
   const next: PageAction = status === 'active'
@@ -109,7 +110,7 @@ const actions = computed((): PageAction[] => {
     ...(status === 'churned' ? [] : [{ label: t('customers.detail.to.churned'), icon: 'archive' as const, folded: true, run: () => ask('churned') }]),
     { label: t('customers.detail.delete'), icon: 'trash', danger: true, action: 'deleteCustomer', run: () => void remove() },
   ]
-  return all.map(action => ({ ...action, disabled }))
+  return all.map(action => ({ ...action, disabled, run: () => { if (!passing.value) action.run?.() } }))
 })
 // "New order" stands where "Take off hold" stood: a second press is not meant for it.
 const steady = useSteady(() => actions.value[0]?.label)

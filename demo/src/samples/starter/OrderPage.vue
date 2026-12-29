@@ -23,7 +23,7 @@ import { formatCountry, formatCurrency } from '../../../../ui/format'
 import { errorText } from '../../../../ui/submit'
 import { backTo } from '../../../../ui/way'
 import { useSample } from '../sample'
-import { useOwn } from '../../../../pages/DetailPage/own'
+import { useOwn, usePassing } from '../../../../pages/DetailPage/own'
 import CancelOrder from './CancelOrder.vue'
 import OrderCustomer from './OrderCustomer.vue'
 import OrderLines from './OrderLines.vue'
@@ -45,17 +45,16 @@ const { error, retry } = record
 const missing = computed(() => (error.value instanceof ApiError && error.value.code === 'not_found' ? 'not-found' : error.value !== undefined && order.value === undefined ? 'failed' : undefined))
 const back = computed(() => backTo('orders', router.resolve({ name: 'orders.list' }).path, props.id))
 
-/** The next order was asked for and the one before still stands there: it can be read, but nothing is done with it any more. */
-const passing = computed(() => order.value !== undefined && order.value.id !== props.id)
+const { passing, late } = usePassing(() => order.value?.id, () => props.id)
 const step = computed(() => (order.value && !missing.value ? next(order.value) : undefined))
 const cancelling = ref(false)
 /** Until it is shipped it can go on, or end. */
 const under = computed(() => !missing.value && ['draft', 'open', 'paid'].includes(order.value?.status ?? ''))
 const actions = computed((): PageAction[] => (!under.value ? [] : [
-  ...(step.value === undefined ? [] : [{ label: step.value.label, icon: step.value.icon, action: step.value.action, primary: true, loading: step.value.busy, disabled: passing.value, run: () => void step.value?.run() }]),
-  ...(order.value?.late ? [{ label: t('starter.orders.remind'), icon: 'mail' as const, disabled: passing.value, run: () => void remind(order.value!) }] : []),
-  { label: t('starter.order.cancel'), icon: 'x', danger: true, disabled: passing.value || step.value?.busy, action: 'cancelOrder', run: () => { cancelling.value = true } },
-]))
+  ...(step.value === undefined ? [] : [{ label: step.value.label, icon: step.value.icon, action: step.value.action, primary: true, loading: step.value.busy, run: () => void step.value?.run() }]),
+  ...(order.value?.late ? [{ label: t('starter.orders.remind'), icon: 'mail' as const, run: () => void remind(order.value!) }] : []),
+  { label: t('starter.order.cancel'), icon: 'x', danger: true, disabled: step.value?.busy, action: 'cancelOrder', run: () => { cancelling.value = true } },
+] satisfies PageAction[]).map((action: PageAction) => ({ ...action, disabled: late.value || action.disabled, run: () => { if (!passing.value) action.run?.() } })))
 /** The town; for whoever packs the parcel all of the address, which stands at the end of the page on a phone. */
 const place = computed(() => {
   const { street, postalCode, city, country } = order.value!.goesTo

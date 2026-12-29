@@ -13,6 +13,23 @@ export function useOwn<Data>({ data, error }: Read<Data>, id: () => string): Com
   return computed(() => (foreign.value ? undefined : data.value))
 }
 
+/**
+ * The next record (`id`) was asked for and the one before (`seen`) still stands there: it can be read, but nothing is done
+ * with it any more. `passing` from the first moment, for whoever would run something; `late` once it takes long enough to be
+ * told: actions that go pale and come back with every step only blink.
+ */
+export function usePassing(seen: () => string | undefined, id: () => string): { passing: ComputedRef<boolean>; late: Readonly<Ref<boolean>> } {
+  const passing = computed(() => seen() !== undefined && seen() !== id())
+  const late = ref(false)
+  watch(passing, (now, _, onCleanup) => {
+    late.value = false
+    if (!now) return
+    const timer = setTimeout(() => { late.value = true }, 400)
+    onCleanup(() => clearTimeout(timer))
+  })
+  return { passing, late }
+}
+
 interface Beside<Data, Failure> { data: ComputedRef<Data | undefined>; error: ComputedRef<Failure | undefined>; loading: ComputedRef<boolean> }
 
 /**

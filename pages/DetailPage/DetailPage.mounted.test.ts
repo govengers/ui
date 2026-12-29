@@ -351,6 +351,14 @@ test('the details turn into their form in place: only what was changed is sent, 
   expect(document.activeElement?.textContent?.trim()).toBe('Edit')
 })
 
+test('before the customer is there the head keeps the place of the buttons, and a press does nothing', async () => {
+  const view = await open('/customers/cus-006', {}, createFakeEngine(starter, { latency: 300 }))
+  const main = () => view.root.querySelector<HTMLButtonElement>('.ui-page-header .ui-page-actions__primary button')!
+  expect([view.root.querySelector('.ui-page-header')!.getAttribute('aria-busy'), main().textContent!.trim(), main().disabled]).toEqual(['true', 'New order', true])
+  await until(() => !main().disabled)
+  expect(main().textContent!.trim()).toBe('New order')
+})
+
 test('to the next customer of the list: its name, its figures, and no form that was open for the one before', async () => {
   const all = (await open('/customers')).engine.store.tables.customers
   keepWay('customers', { address: '/customers?tab=active', ids: ['cus-006', 'cus-007'], before: 0, total: 2, size: 25, query: {} })
