@@ -35,6 +35,37 @@ test('a mouse takes over at once, outside the agent\'s own controls only, and no
   expect(taken).toBe(1)
 })
 
+test('the press that takes over goes through before anything may come over the page; a drag has no click and is over soon', async () => {
+  document.body.innerHTML = '<button id="page"></button><input>'
+  const [page, field] = [document.getElementById('page')!, document.querySelector('input')!]
+  const heard: string[] = []
+  page.onclick = () => heard.push('click')
+  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+  const over = () => { heard.length = 0; void Promise.resolve(listener.through()).then(() => heard.push('through')) }
+  listener.on()
+  over()
+  await wait(1)
+  expect(heard).toEqual(['through']) // nobody pressed anything
+  field.focus()
+  send(page, 'pointerdown', { pointerType: 'mouse' })
+  over()
+  field.blur() // the press takes the focus from a field: that is not its end
+  await wait(20)
+  send(page, 'pointerup', { pointerType: 'mouse' })
+  await wait(20)
+  expect(heard).toEqual([])
+  page.click()
+  await wait(5)
+  expect(heard).toEqual(['click', 'through'])
+  send(page, 'pointerdown', { pointerType: 'touch', pointerId: 7 })
+  send(page, 'pointerup', { pointerType: 'touch', pointerId: 7 })
+  over()
+  await wait(20)
+  expect(heard).toEqual([])
+  await wait(320)
+  expect(heard).toEqual(['through'])
+})
+
 test('a finger that scrolls the page is still watching; one that taps takes over', () => {
   document.body.innerHTML = '<p>Text</p>'
   const page = document.querySelector('p')!

@@ -93,13 +93,13 @@ None.
 | `navigate` | `path: string` | a `navigate` step, for a page that does something on the way: then it pushes the route itself. Where nobody listens the cursor does (`router.push`) |
 | `asks` | `waiting: boolean` | it stands at a button and waits for the person; `false` once they answered. A `step` or an end takes it back, too |
 | `done` | none | the last step went through |
-| `stopped` | `index: number` | "Take over", Escape, `stop()`, or the person used the page |
+| `stopped` | `index: number` | "Take over", Escape, `stop()`, or the person used the page: then once their press has gone through, so that a dock that comes back over the page takes nothing from it |
 | `error` | `message: string` | a step did not go through; the sentence it shows at the field |
 
 ## Exposes
 
-`stop()` and `resume()`. `resume()` runs the plan from the step it stopped at; if that step's target is
-gone since, it begins at the click or the page that brings it back. A field the person has changed since they
+`stop()` and `resume()`. `resume()` runs the plan from the step it stopped at. It emits `step` before it looks for the
+target, for a page that lies under the dock until then; if that target is gone since, it begins at the click or the page that brings it back. A field the person has changed since they
 took over, emptied too, keeps what they left: the plan goes on behind it. A press that is still on its way to the
 server is waited for and never sent a second time.
 

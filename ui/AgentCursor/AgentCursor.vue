@@ -251,6 +251,9 @@ async function start(next: DrivePlan, from: number): Promise<void> {
   const field = outcome.kind === 'stopped' && at?.kind === 'fill' ? resolveTarget(at.target) : null
   left = field ? { field, value: valueOf(field) } : undefined
   if (outcome.kind !== 'done') handOver()
+  // Until then the line stays as it is, and nobody is told: the dock of a phone would come between the press and its button.
+  await listener.through()
+  if (driver !== own) return
   // What went wrong is said where it went wrong.
   if (outcome.kind !== 'error' || outcome.failure.why === 'missing') shown.value = undefined
   if (outcome.kind === 'done') {
@@ -292,10 +295,14 @@ function drop(): void {
   open.value = false
 }
 
-function stop(): void {
+async function stop(): Promise<void> {
   if (!waiting) return driver?.stop()
+  const own = plan
   waiting = false
   listener.off()
+  const press = listener.through()
+  if (press) await press
+  if (plan !== own) return
   phase.value = 'stopped'
   shown.value = undefined
   farewell = setTimeout(clear, 10_000)
@@ -310,6 +317,10 @@ async function resume(): Promise<void> {
   if (!plan || running.value) return
   const [again, at] = [plan, current.value]
   if (phase.value === 'done') return start(again, 0)
+  // Told before its button is looked for: on a phone the dock lies over the page until then, and nothing under it can be reached.
+  emit('step', at)
+  await nextTick()
+  if (plan !== again || running.value) return
   const step = again.steps[at]
   let passed = left !== undefined && left.field.isConnected && valueOf(left.field) !== left.value
   theirs ||= passed

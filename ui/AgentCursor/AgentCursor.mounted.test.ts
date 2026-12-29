@@ -1,7 +1,7 @@
 // AgentCursor mounted (D69, D108): what the pause rule reads from a real element, over the clicks a
 // plan makes. The engine's own logic is in cursor.test.ts.
 import { expect, test } from 'bun:test'
-import { ref, shallowRef, type Component } from 'vue'
+import { nextTick, ref, shallowRef, type Component } from 'vue'
 import { answers, key, mount, settle, wait as pass } from '../../scripts/test/mount'
 import type { DrivePlan, DriveStep, DriveTarget } from '../agent/types'
 import AgentCursor from './AgentCursor.vue'
@@ -113,6 +113,41 @@ test('Escape stops the plan and nothing else; Continue takes it up where it stop
   press('Continue')
   await wait()
   expect(bubble()?.textContent).toContain('Pay 1,840.00 EUR')
+})
+
+test('Continue tells the page first: what covers it while nothing runs, the dock of a phone, is gone before the button is looked for', async () => {
+  const goes: string[] = []
+  const { page, told, press, bubble, wait } = stage(buttons, { goal: 'x', steps: [{ kind: 'navigate', path: '/bills' }, ...pay.steps] }, {
+    onNavigate: (path: string) => goes.push(path),
+    onStep: () => void nextTick(() => page.removeAttribute('inert')),
+  })
+  await wait()
+  key(page.querySelector('button')!, 'Escape')
+  await wait()
+  page.setAttribute('inert', '')
+  press('Continue')
+  await wait()
+  expect([told, goes]).toEqual([['stopped 1'], ['/bills']])
+  expect(bubble()?.textContent).toContain('Pay 1,840.00 EUR')
+})
+
+test('a press on another control stops the plan, and nobody is told before the page has had it', async () => {
+  // A test cannot make a trusted event: the listener is handed one.
+  const listen = window.addEventListener
+  const down: ((event: unknown) => void)[] = []
+  window.addEventListener = ((type: string, heard: never, options: never) => { if (type === 'pointerdown') down.push(heard); listen.call(window, type, heard, options) }) as typeof listen
+  const { page, told, bubble, wait } = stage(buttons, pay)
+  await wait()
+  window.addEventListener = listen
+  const other = page.querySelector<HTMLElement>('[data-action="hold"]')!
+  const before: string[][] = []
+  other.addEventListener('click', () => before.push([...told]))
+  for (const heard of down) heard({ type: 'pointerdown', isTrusted: true, pointerType: 'mouse', target: other })
+  await wait()
+  expect([told, bubble()?.textContent]).toEqual([[], expect.stringContaining('Take over')])
+  other.click()
+  await wait()
+  expect([before, told]).toEqual([[[]], ['stopped 0']])
 })
 
 test('the person presses the button itself: the same answer counts, and a refused one is not done', async () => {
