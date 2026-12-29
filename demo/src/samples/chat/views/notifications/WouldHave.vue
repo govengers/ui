@@ -62,7 +62,7 @@ const folded = ref(['quiet'])
 const louder = (id: Id): void => {
   const person = personIn(state, id)
   if (person) letThrough(person.id)
-  else setLevel(id, 'all')
+  else void setLevel(id, 'all')
 }
 </script>
 

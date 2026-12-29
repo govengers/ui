@@ -34,14 +34,16 @@ export function useRules() {
     if (is) void change(t(`chat.notifications.toast.${is.added ? 'let' : 'letNot'}`, { name: words.who(is.value) }), { through })
   }
   const letThrough = (person: Id): void => setThrough([...rules.value.through, person])
+  /** Nothing is chosen, and no channel says otherwise: then no word tells you anything. */
+  const idle = computed(() => rules.value.about === 'none' && !Object.values(rules.value.levels).includes('addressed'))
   function setWords(listened: readonly string[]): void {
     const is = news(rules.value.words, listened)
-    if (is) void change(t(`chat.notifications.toast.${is.added ? 'word' : 'wordNot'}`, { word: is.value }), { words: listened })
+    if (is) void change(t(`chat.notifications.toast.${!is.added ? 'wordNot' : idle.value ? 'wordIdle' : 'word'}`, { word: is.value }), { words: listened })
   }
-  /** `null` gives the channel back to the general rule. */
-  function setLevel(id: Id, level: Level | null): void {
+  /** `null` gives the channel back to the general rule. True when it went through. */
+  function setLevel(id: Id, level: Level | null): Promise<boolean> {
     const name = words.where(id)
-    void act(level === null ? t('chat.notifications.toast.levelNot', { name }) : t('chat.notifications.toast.level', { name, level: t(`chat.about.level.${level}`) }), () => setChannelLevel({ id, level }))
+    return act(level === null ? t('chat.notifications.toast.levelNot', { name }) : t('chat.notifications.toast.level', { name, level: t(`chat.about.level.${level}`) }), () => setChannelLevel({ id, level }))
   }
 
   /** What the settings would have done with the messages since the last visit. */
@@ -50,5 +52,5 @@ export function useRules() {
   /** The price of each choice, before one makes it. */
   const prices = computed(() => Object.fromEntries(levels.map((about) => [about, toldWith(state, rules.value, about)])) as Record<Level, number>)
 
-  return { rules, shown, told, prices, setAbout, setHours, setDays, setThrough, letThrough, setWords, setLevel }
+  return { rules, idle, shown, told, prices, setAbout, setHours, setDays, setThrough, letThrough, setWords, setLevel }
 }

@@ -5,8 +5,8 @@ import type { Id, Message } from '../types'
 import { changeThread } from './thread'
 import { now, waitAt } from './triage'
 
-/** Something has come from a colleague: a message, or the answer to a question of yours. */
-export type Arrival = 'said' | 'answered'
+/** Something has come: a message of a colleague, the answer to a question of yours, or a message of yours back. */
+export type Arrival = 'said' | 'answered' | 'refused'
 const listeners = new Set<(message: Id, what: Arrival) => void>()
 export function onArrival(listener: (message: Id, what: Arrival) => void): Inverse {
   listeners.add(listener)
@@ -17,8 +17,11 @@ export function told(message: Id, what: Arrival): void {
 }
 
 let count = 0
-/** A new id: "x1", "x2". The seed's rows have ids of their own, so none is met twice. */
-export const newId = (): Id => `x${++count}`
+/** A new id: "x1", "x2". The seed's rows have ids of their own, and a channel somebody called so keeps its own. */
+export function newId(): Id {
+  do count += 1; while (state.conversations[`x${count}`] !== undefined)
+  return `x${count}`
+}
 /** Written or received since the visitor came: the browser has it, whatever became of reading the older ones. */
 export const isNew = ({ id }: Pick<Message, 'id'>): boolean => /^x\d+$/.test(id)
 

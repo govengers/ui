@@ -4,9 +4,10 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import type { Ref } from 'vue'
 import { dismiss, toasts } from '../../../../../ui/Toast/toast'
 import { leaveChannel } from '../commands/channels'
-import { receive } from '../commands/receive'
+import { receive, told } from '../commands/receive'
 import { rulesOf, setChannelLevel } from '../commands/settings'
 import { readPlace } from '../commands/triage'
+import { sendMessage } from '../commands/write'
 import { state } from '../state'
 import type { Showing } from '../../sample'
 import { answered, key, labelled, open as openAt, press, said, type, withoutWaiting } from './hands'
@@ -39,7 +40,7 @@ describe('the settings', () => {
     expect(groups(root)).toEqual(['At once3', 'Held until 07:302', 'Would not have told you27'])
     expect([...root.querySelectorAll('.would .ui-item__note')].map(said)).toEqual(['always', 'always', 'asks you'])
     // Who is held can be let through; the time stands behind the name, so that every row ends on one edge.
-    expect([...root.querySelectorAll('.would .ui-item__action')].map(said).filter(Boolean)).toEqual(['Let through', 'Let through', ...Array.from(root.querySelectorAll('.would [data-row^="quiet"]'), () => 'Tell me')])
+    expect([...root.querySelectorAll('.would .ui-item__action')].map(said).filter(Boolean)).toEqual(['Always let through', 'Always let through', ...Array.from(root.querySelectorAll('.would [data-row^="quiet"]'), () => 'Every message')])
     expect([...root.querySelectorAll('.would time')].map(said)).toEqual(['08:22', '08:23', '08:41', '18:12', '18:36'])
     expect([...root.querySelectorAll('input[name="about"]')].map((radio) => said(radio.closest('label')))).toEqual(['Every message27 of 32', 'Mentions, decisions and direct messages5 of 32', 'Nothing2 of 32'])
   })
@@ -61,8 +62,8 @@ describe('the settings', () => {
     expect(toasts.map(({ message }) => message)).toEqual(['You are told nothing, except what comes from Seun'])
     // From Wiebke one person writes, so she is let through; a channel is made louder.
     await press([...root.querySelectorAll<HTMLElement>('.would .ui-item-list__fold')].at(-1))
-    expect(labelled(root, 'Always let Wiebke Ohm through')).toBeTruthy()
-    expect(labelled(root, 'Tell me every message in #deliveries')).toBeTruthy()
+    expect(labelled(root, 'Always let through: Wiebke Ohm')).toBeTruthy()
+    expect(labelled(root, 'Every message in #deliveries')).toBeTruthy()
     expect(aloud(root)).toBe('You are told nothing. What Seun sends you comes at once, at any hour.')
     await press(root.querySelector<HTMLElement>('.ui-token-field button'))
     expect(rulesOf().through).toEqual([])
@@ -71,7 +72,7 @@ describe('the settings', () => {
 
   test('who is held can be let through where the row stands', async () => {
     const { root } = await open()
-    await press(labelled(root, 'Always let Wiebke Ohm through'))
+    await press(labelled(root, 'Always let through: Wiebke Ohm'))
     expect(groups(root).slice(0, 2)).toEqual(['At once4', 'Held until 07:301'])
     expect(aloud(root)).toEndWith('What Seun and Wiebke send you comes at once, at any hour.')
   })
@@ -87,7 +88,7 @@ describe('the settings', () => {
   test('a channel can be louder than the rest, from what one did not hear of, and quiet again', async () => {
     const { root } = await open()
     await press([...root.querySelectorAll<HTMLElement>('.would .ui-item-list__fold')].at(-1))
-    await press(labelled(root, 'Tell me every message in #deliveries'))
+    await press(labelled(root, 'Every message in #deliveries'))
     expect(sum(root)).toStartWith('8 of 32')
     expect(aloud(root)).toContain('#deliveries tells you every message.')
     await press(labelled(root, 'Take away the rule of #deliveries'))
@@ -183,6 +184,25 @@ describe('a notice', () => {
     await press(labelled(document, 'Open'))
     expect(router.currentRoute.value.path).toBe('/c/deliveries')
     expect(router.currentRoute.value.query['m']).toBeTruthy()
+  })
+  test('says at any hour that a message of one\'s own was not taken, and leads to it', async () => {
+    const { router, context } = await openAt('/c/deliveries')
+    state.rules[state.me] = { ...rulesOf(), pausedUntil: '2027-01-19T12:00:00.000' }
+    ;(context.show as Ref<Showing>).value = 'refuse'
+    const { sending } = sendMessage({ place: { conversation: 'deliveries' }, text: 'Ramp 2 is free.' })
+    await router.push('/files')
+    await sending
+    await answered()
+    expect(shown()).toEqual(['Not sent to #deliveries: Ramp 2 is free.'])
+    expect(toasts[0]!.variant).toBe('danger')
+  })
+  test('comes at once with the answer of somebody who is let through, also from where nothing is told', async () => {
+    await openAt('/files')
+    state.rules[state.me] = { ...rulesOf(), about: 'none', through: ['hanne'], hours: ['10:00', '17:30'] }
+    const { id } = sendMessage({ place: { conversation: 'hanne' }, text: '', decision: { title: 'Pay the lifter?', values: [], of: 'hanne', until: '2027-01-19T12:00:00.000', status: 'open' } })
+    told(id, 'answered')
+    await answered()
+    expect(shown()).toEqual(['Hanne Sorby: Pay the lifter?'])
   })
   test('has a short message whole, and the beginning of a long one', async () => {
     await openAt('/channels')

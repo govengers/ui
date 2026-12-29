@@ -16,8 +16,8 @@ import { useAloud } from './aloud'
 import OwnRules from './OwnRules.vue'
 import { levels, useRules } from './rules'
 
-const { t } = useI18n()
-const { rules, shown, prices, setAbout, setHours, setDays, setThrough, setWords } = useRules()
+const { t, locale } = useI18n()
+const { rules, idle, shown, prices, setAbout, setHours, setDays, setThrough, setWords } = useRules()
 const { sentences, dayName } = useAloud()
 
 const about = computed(() => levels.map((value) => ({ value, label: t(`chat.notifications.aboutLevel.${value}`), ...(shown.value.all === 0 ? {} : { detail: t('chat.notifications.of', { n: prices.value[value], all: shown.value.all }) }) })))
@@ -47,18 +47,16 @@ function tick(days: unknown): void {
 const people = computed(() => peopleOf(state).filter(({ id }) => id !== state.me).map((person) => ({ value: person.id, label: person.name, hint: person.role, avatar: true })))
 const wordOf = (text: string): { value: string; label: string } => ({ value: text.trim().toLowerCase(), label: text.trim().toLowerCase() })
 const listened = computed(() => rules.value.words.map(wordOf))
-const wordsHint = computed(() => {
-  const { about: general, levels: own } = rules.value
-  if (general === 'all') return t('chat.notifications.wordsAll')
-  return t(general === 'none' && !Object.values(own).includes('addressed') ? 'chat.notifications.wordsIdle' : 'chat.notifications.wordsHint')
-})
+const wordsHint = computed(() => t(`chat.notifications.${rules.value.about === 'all' ? 'wordsAll' : idle.value ? 'wordsIdle' : 'wordsHint'}`))
+/** What is chosen here holds wherever one is: said where there is more than one place. */
+const places = computed(() => { const names = Object.values(state.workspaces).map(({ name }) => name); return names.length < 2 ? undefined : t('chat.notifications.aboutIn', { places: new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(names) }) })
 </script>
 
 <template>
   <form class="rules" data-action="setNotificationRule" @submit.prevent>
     <p class="aloud"><template v-for="part in sentences" :key="part.key"><Aloud :text="part.text" />{{ ' ' }}</template></p>
 
-    <Field :label="t('chat.notifications.about')" group><RadioGroup name="about" :model-value="rules.about" :options="about" @update:model-value="setAbout($event as Level)" /></Field>
+    <Field :label="t('chat.notifications.about')" :hint="places" group><RadioGroup name="about" :model-value="rules.about" :options="about" @update:model-value="setAbout($event as Level)" /></Field>
 
     <div class="when">
       <Field :label="t('chat.notifications.hours')" :error="turned ? t('chat.refused.hours') : undefined" group>

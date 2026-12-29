@@ -29,15 +29,16 @@ async function add(id: unknown): Promise<void> {
   if (typeof id !== 'string') return
   added.value = id
   await nextTick()
-  list.value?.querySelector<HTMLElement>(`[data-channel="${id}"] button`)?.focus()
+  // The choice, native or our own, not the Button that takes the row away.
+  list.value?.querySelector<HTMLElement>(`[data-channel="${id}"] :is(select, button)`)?.focus()
 }
-function choose(id: Id, level: Level): void {
-  added.value = undefined
-  setLevel(id, level)
+/** One that was refused is still there to be chosen for once more. */
+async function choose(id: Id, level: Level): Promise<void> {
+  if (await setLevel(id, level) && added.value === id) added.value = undefined
 }
 function takeAway(id: Id): void {
   if (id === added.value) added.value = undefined
-  else setLevel(id, null)
+  else void setLevel(id, null)
 }
 </script>
 

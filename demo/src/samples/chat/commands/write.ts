@@ -7,7 +7,7 @@ import { isSettled } from '../derive/decisions'
 import { placeId } from '../derive/places'
 import { firstSentence } from '../derive/text'
 import type { Decision, Id, Mark, Message, Moment, Place, Reaction } from '../types'
-import { newId } from './receive'
+import { newId, told } from './receive'
 import { changeThread } from './thread'
 import { now } from './triage'
 
@@ -50,7 +50,9 @@ export async function deliver(id: Id): Promise<void> {
   try {
     await answered()
   } catch {
-    return set(id, isOffline() ? 'waiting' : 'failed')
+    set(id, isOffline() ? 'waiting' : 'failed')
+    if (!isOffline() && state.messages[id]?.deletedAt === undefined) told(id, 'refused')
+    return
   }
   if (state.messages[id] === undefined) return
   set(id, undefined)

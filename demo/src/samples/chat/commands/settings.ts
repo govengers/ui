@@ -16,7 +16,9 @@ export function setNotificationRule(rule: Partial<Pick<Rules, 'about' | 'hours' 
 export function setChannelLevel({ id, level }: { id: Id; level: Level | null }): Inverse {
   mayChange()
   const { [id]: _, ...rest } = rulesOf().levels
-  return change((rows) => rows.patch('rules', state.me, { levels: level === null ? rest : { ...rest, [id]: level } }))
+  // What it was before it was muted is forgotten: this is what one wants now.
+  const { [id]: __, ...before } = rulesOf().before ?? {}
+  return change((rows) => rows.patch('rules', state.me, { levels: level === null ? rest : { ...rest, [id]: level }, before }))
 }
 /** Quiet, and back to the rule it had before. */
 export function muteChannel({ id, muted }: { id: Id; muted: boolean }): Inverse {

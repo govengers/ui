@@ -1,6 +1,6 @@
 // A notice on the screen for what comes in while one is elsewhere in the application, as the settings under
 // Notifications say. What stands on the screen already, or in the list of Catch up beside it, tells by itself.
-// What comes outside the hours is held and told when they begin, in one notice.
+// What comes outside the hours is held and told when they begin, in one notice. A message of one's own that did not get there is told at any hour.
 import { inject, nextTick, onScopeDispose, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -37,13 +37,18 @@ export function useNotices(): void {
   /** Whether it tells you, and when. An answer to a question of yours is meant for you, whatever it says. */
   function whenOf(message: Message, what: Arrival): 'now' | 'held' | undefined {
     const rules = rulesOf()
+    if (what === 'refused') return 'now'
     if (isPaused(rules, new Date())) return undefined
     if (what === 'said') { const told = tellOf(state, message, rules); return told && (told.until === undefined ? 'now' : 'held') }
-    if (message.from !== state.me || (rules.levels[message.in] ?? rules.about) === 'none') return undefined
+    if (message.from !== state.me) return undefined
+    if (rules.through.includes(message.decision!.of)) return 'now'
+    if ((rules.levels[message.in] ?? rules.about) === 'none') return undefined
     return inHours(words.now(), rules) ? 'now' : 'held'
   }
-  /** The list of Catch up is on the screen: an open conversation covers it on a phone. */
-  const listed = (): boolean => route.name === 'catchUp' && !(phone.value && route.query['open'] !== undefined)
+  /** The list of what waits is on the screen, and this is in it: an open conversation covers it on a phone, and it has those of one workspace. */
+  const listed = (message: Message): boolean => route.name === 'catchUp' && route.query['tab'] === undefined && !(phone.value && route.query['open'] !== undefined) && state.conversations[message.in]?.workspace === state.workspace && addresses(state, message)
+  /** It can be read where it stands: not in a pane that another one covers. */
+  const seen = (id: Id): boolean => [...document.querySelectorAll(`[data-message="${id}"]`)].some((element) => element.closest('[inert]') === null)
 
   async function notice(id: Id, what: Arrival): Promise<void> {
     const message = state.messages[id]
@@ -53,15 +58,16 @@ export function useNotices(): void {
     if (when === 'now') await show(message, what)
   }
   async function show(message: Message, what: Arrival): Promise<void> {
-    if (what === 'said' && listed() && addresses(state, message)) return
+    if (what === 'said' && listed(message)) return
     await nextTick()
-    if (document.querySelector(`[data-message="${message.id}"]`) !== null) return
+    if (seen(message.id)) return
     const place = placeOf(message)
     const direct = state.conversations[message.in]?.kind === 'direct'
     const who = what === 'answered' ? message.decision!.of : message.from
     toast({
       key: `notice ${placeId(place)}`, duration: stays,
-      message: direct ? words.who(who) : t(`chat.notifications.notice.${what}`, { name: words.who(who), place: words.where(message.in) }),
+      ...(what === 'refused' && { variant: 'danger' as const }),
+      message: what === 'refused' ? t('chat.notifications.notice.refused', { place: words.where(message.in) }) : direct ? words.who(who) : t(`chat.notifications.notice.${what}`, { name: words.who(who), place: words.where(message.in) }),
       detail: what === 'answered' ? message.decision!.title : beginningOf(words.line(message)),
       action: { label: t('chat.notifications.notice.show'), run: () => void router.push(addressOf(place, message.id)) },
     })
@@ -79,7 +85,7 @@ export function useNotices(): void {
     const [first, ...more] = waited
     if (first === undefined) return
     if (more.length === 0) return void show(first.message, first.what)
-    if (listed() && waited.every(({ message }) => addresses(state, message))) return
+    if (waited.every(({ message }) => listed(message))) return
     const last = waited.at(-1)!.message
     toast({
       key: 'notice held', duration: stays, message: t('chat.notifications.notice.held', waited.length),
