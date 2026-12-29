@@ -173,7 +173,7 @@ function showNew(): void {
 </template>
 
 <style scoped>
-.ui-activity { --ui-activity-gutter: 1.75rem; container-type: inline-size; display: flex; flex-direction: column; min-width: 0; max-width: 40rem; }
+.ui-activity { --ui-activity-gutter: 1.75rem; container-type: inline-size; display: flex; flex-direction: column; min-width: 0; max-width: var(--ui-content-max); }
 /* It stands where it is: `top` and `bottom` only say in pixels what the bars of the application cover. */
 .ui-activity__edge { height: 0; inset-block: max(0px, var(--ui-sticky-top, 0px)) max(0px, var(--ui-sticky-bottom, 0px)); }
 .ui-activity__day + .ui-activity__day { margin-block-start: var(--ui-space-6); }
