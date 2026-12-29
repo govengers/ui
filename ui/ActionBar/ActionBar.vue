@@ -173,8 +173,7 @@ onBeforeUnmount(() => {
   .ui-action-bar :is(.ui-action-bar__actions, .ui-action-bar__danger) > :deep(*) { max-width: 100%; white-space: normal; }
   .ui-action-bar__actions > :deep(:last-child) { flex: 1 0 auto; max-width: 100%; }
 }
-/* In a panel on a wide screen it is the foot of the panel, whose Buttons are as wide as their words. */
-@media (min-width: 48.0625rem) {
-  :global(:is(.ui-dialog__body, .ui-sheet__body) .ui-action-bar .ui-action-bar__actions > :last-child) { flex: none; }
-}
+/* On a wide screen the Buttons of a narrow form are as wide as their words, too: across a column a quiet "Save" looks like one
+   more field. */
+@media (min-width: 48.0625rem) { .ui-action-bar .ui-action-bar__actions > :deep(:last-child) { flex: none; } }
 </style>
