@@ -73,7 +73,7 @@ there. `width` and `height` at 100%, where the server knows them, say its size b
 
 | Slot | Props | Content |
 |------|-------|---------|
-| `item` | `{ item }` | an item without `src`: a PageViewer, a film. Where it draws nothing (`v-if` for the one kind you know), its type, its name, its size and Download stand there |
+| `item` | `{ item, details }` | an item without `src`: a PageViewer, a film. `details` says that `aside` is open: a warning that stands there is only said over the page while it is not. Where it draws nothing (`v-if` for the one kind you know), its type, its name, its size and Download stand there |
 | `thumb` | `{ item }` | in the strip, for one without a picture: `<PagePaper thumb>` with its first page. Without it, or where it draws nothing, the type stands there |
 | `aside` | `{ item }` | beside it, below it on a phone: who, when, what can be done. Open from 64rem on, else behind Details |
 | `actions` | `{ item }` | ghost Buttons at the top, before Download |

@@ -47,7 +47,7 @@ const props = defineProps<{
 const shown = defineModel<string | undefined>()
 defineSlots<{
   /** What is not a picture: a PageViewer with the document, a film. Where it draws nothing the file says what it is. */
-  item?: (scope: { item: LightboxItem }) => unknown
+  item?: (scope: { item: LightboxItem; /** `aside` is open beside it: what stands there need not be said here. */ details: boolean }) => unknown
   /** In the strip, for one without a picture: its first page drawn small. */
   thumb?: (scope: { item: LightboxItem }) => unknown
   /** Beside it: who took it and when, and what can be done with it. */
@@ -98,7 +98,7 @@ const face = computed(() => ({ name: item.value?.name ?? '', size: item.value?.s
 /** A slot for documents knows nothing of a drawing: with only comments in it there is nothing to see. */
 const drawn = (nodes: unknown): boolean => Array.isArray(nodes) && (nodes as VNode[]).some((node) => node.type !== Comment && (node.type !== Fragment || drawn(node.children)))
 /** What stands on the stage: a picture, what the slot draws, or the file with its Download. */
-const shows = (): 'picture' | 'own' | 'face' => (isPicture.value ? (state.value === 'failed' ? 'face' : 'picture') : drawn(slots.item?.({ item: item.value! })) ? 'own' : 'face')
+const shows = (): 'picture' | 'own' | 'face' => (isPicture.value ? (state.value === 'failed' ? 'face' : 'picture') : drawn(slots.item?.({ item: item.value!, details: details.value })) ? 'own' : 'face')
 const placeholder = computed(() => item.value && (item.value.thumb ?? guesses.value[item.value.id]?.src))
 const state = ref<'loading' | 'there' | 'failed'>('loading')
 /** Whose state it is. Opened again while it still leaves, its picture is there, and says so no second time. */
@@ -232,6 +232,7 @@ function again(): void {
 }
 
 const facts = ref(typeof matchMedia !== 'undefined' && matchMedia('(min-width: 64rem)').matches)
+const details = computed(() => facts.value && slots.aside !== undefined)
 
 const position = computed(() => t('ui.positionOf', { n: props.items.findIndex(({ id }) => id === item.value?.id) + 1, total: props.items.length }))
 /** The focus is in something that can be scrolled to the side: a page of a document that was made larger. */
@@ -292,7 +293,7 @@ useShortcuts(() => props.label, (): Shortcut[] => {
               <img :key="tries" :src="item.src" :alt="item.alt ?? item.name" draggable="false" :data-state="state" @load="loaded" @error="state = 'failed'">
               <span v-if="state === 'loading'" class="ui-lightbox__wait"><Icon name="loader-circle" busy /></span>
             </div>
-            <div v-else :key="`item:${item.id}`" class="ui-lightbox__own"><slot name="item" :item="item" /></div>
+            <div v-else :key="`item:${item.id}`" class="ui-lightbox__own"><slot name="item" :item="item" :details="details" /></div>
           </div>
           <!-- For one finger: the bar of a phone has no room for them, and not every hand can pinch. -->
           <div v-if="shows() === 'picture'" class="ui-lightbox__near">
@@ -304,7 +305,7 @@ useShortcuts(() => props.label, (): Shortcut[] => {
             <Button class="ui-lightbox__step" data-way="on" :label="t('ui.next')" :disabled="at >= items.length - 1" @click="go(1)"><template #icon><Icon name="chevron-right" /></template></Button>
           </template>
         </div>
-        <aside v-if="slots.aside && facts" class="ui-lightbox__aside" :aria-label="t('ui.details')"><slot name="aside" :item="item" /></aside>
+        <aside v-if="details" class="ui-lightbox__aside" :aria-label="t('ui.details')"><slot name="aside" :item="item" /></aside>
       </div>
 
       <ol v-if="items.length > 1" ref="strip" class="ui-lightbox__strip" :aria-label="label">

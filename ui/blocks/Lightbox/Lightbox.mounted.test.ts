@@ -337,3 +337,15 @@ test('a large picture covers its tile as the tile covers itself: the middle, the
   // 400 high becomes 100: a quarter. Of 600, that is 150, and 50 too much: 25 each side, 100 at full size.
   expect(flight).toEqual({ x: -450, y: -250, scale: 0.25, cut: { x: 100, y: 0 } })
 })
+
+test('what is drawn over the page knows whether the details stand beside it', async () => {
+  mountPage({ item: ({ details }: { details: boolean }) => h('p', { class: 'own' }, details ? 'beside' : 'alone'), aside: () => h('p', 'By Petra') })
+  shown.value = 'b'
+  await settle()
+  const own = (): string | null | undefined => dialog().querySelector('.own')?.textContent
+  const before = own()
+  dialog().querySelector<HTMLElement>('button[aria-pressed]')!.click()
+  await settle()
+  expect([before, own()].sort()).toEqual(['alone', 'beside'])
+  expect(dialog().querySelector('.ui-lightbox__aside') !== null).toBe(own() === 'beside')
+})
