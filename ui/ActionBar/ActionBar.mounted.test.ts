@@ -84,7 +84,7 @@ test('saved, it stays under the keyboard that is on it, and goes when the person
   const turn = async (ms = 0) => { jest.advanceTimersByTime(ms); for (let round = 0; round < 4; round++) await nextTick() }
   try {
     const given = reactive<Record<string, unknown>>({ state: 'dirty' })
-    view = mount(defineComponent({ render: () => h('div', [h('input'), h(ActionBar as Component, given, { default: () => h('button', 'Save') })]) }))
+    view = mount(defineComponent({ render: () => h('div', [h('h1', { tabindex: -1 }, 'Order'), h('input'), h(ActionBar as Component, given, { default: () => h('button', 'Save') })]) }))
     await turn()
     // The end of the form is still below.
     see!([{ isIntersecting: true, intersectionRatio: 0.9, boundingClientRect: { bottom: 800 } as DOMRect, rootBounds: { bottom: 799 } as DOMRect }])
@@ -134,11 +134,18 @@ test('the first change does not bring the bar over the field it is made in: the 
   Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 80 })
   try {
     const given = reactive<Record<string, unknown>>({ state: 'clean' })
-    view = mount(defineComponent({ render: () => h('div', { class: 'box', style: 'overflow: auto' }, [h('input'), h(ActionBar as Component, given, { default: () => h('button', 'Save') })]) }))
+    view = mount(defineComponent({ render: () => h('div', { class: 'box', style: 'overflow: auto' }, [h('h1', { tabindex: -1 }, 'Order'), h('input'), h(ActionBar as Component, given, { default: () => h('button', 'Save') })]) }))
     await settle()
     const box = view.root.querySelector<HTMLElement>('.box')!
     box.scrollBy = ((to: ScrollToOptions) => { by.push(to.top!) }) as typeof box.scrollBy
     see!([{ isIntersecting: false, intersectionRatio: 0, boundingClientRect: { bottom: 1200 } as DOMRect, rootBounds: { bottom: 799 } as DOMRect }])
+    // A draft that comes with the page, while the focus is still on its heading: nobody is in a field, nothing moves.
+    view.root.querySelector('h1')!.focus()
+    given['state'] = 'dirty'
+    await settle()
+    given['state'] = 'clean'
+    await settle()
+    expect(by).toEqual([])
     view.root.querySelector('input')!.focus()
     given['state'] = 'dirty'
     await settle()

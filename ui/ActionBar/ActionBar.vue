@@ -88,12 +88,13 @@ onMounted(() => {
   size.observe(bar.value!)
 })
 watch(stays, pad, { flush: 'post' })
-/** The first change brings the bar over the field it is made in: the box scrolls by what it covers of it. */
+/** The first change brings the bar over the field it is made in: the box scrolls by what it covers of it. A draft that is
+    there from the start has no such field: the focus is on the page itself, whose end is far below. */
 watch(stays, async (now) => {
   if (!now) return
   await nextTick()
   const field = document.activeElement
-  if (!padded || !field || !bar.value || bar.value.contains(field) || !padded.contains(field) || !stuck.value) return
+  if (!padded || !field?.matches('input, select, textarea, button, [contenteditable], [role]') || !bar.value || bar.value.contains(field) || !padded.contains(field) || !stuck.value) return
   // Where it will stand: at this moment it is still on its way in.
   const edge = padded === document.documentElement ? window.innerHeight : padded.getBoundingClientRect().bottom
   const hidden = field.getBoundingClientRect().bottom + 12 - (edge - (parseFloat(getComputedStyle(bar.value).bottom) || 0) - bar.value.offsetHeight)
