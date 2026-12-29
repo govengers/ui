@@ -55,7 +55,7 @@ const lead = (id: Id, name: string, at: string): string => t(id === me ? 'docume
       <div class="asked">
         <!-- Somebody who is not on the route themselves has a line of their own in it. -->
         <p v-if="!routeProps(route).askedBy">{{ lead(route.askedBy, route.askedByName, route.at) }} <template v-if="route.version !== data.document.version">{{ t('documents.document.approval.version', { n: route.version }) }}</template></p>
-        <p v-if="route.message" class="message">{{ route.message }}</p>
+        <p v-if="route.message" class="message"><q>{{ route.message }}</q></p>
         <RouterLink v-if="changes && changes.list.length > 0" :to="{ name: 'compare', params: { id: data.document.id }, query: { from: changes.from, to: changes.to } }">{{ t('documents.parts.changes.title', { n: changes.list.length, from: changes.from }, changes.list.length) }}</RouterLink>
       </div>
       <ApprovalRoute v-bind="routeProps(route)">

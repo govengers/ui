@@ -12,6 +12,8 @@ import type { Cents, Day, Field, Id, Moment, Person } from './model/types'
 import type { Effect } from './rules/compare'
 
 export interface Words {
+  /** Words of a sentence that stand alone: "Scanned". */
+  capital(text: string): string
   money(cents: Cents): string
   day(day: Day): string
   /** "Friday" within a week, else "Jan 29", with the year when it is another one. */
@@ -49,6 +51,7 @@ export function useWords(): ComputedRef<Words> {
     const word = (key: string, named: Record<string, unknown> = {}, plural = 1): string => t(`documents.words.${key}`, named, plural)
     const capital = (text: string): string => text.charAt(0).toLocaleUpperCase(lang) + text.slice(1)
     const words: Words = {
+      capital,
       money: (cents) => formatCurrency(cents / 100, lang, 'EUR'),
       day: (day) => formatDate(noon(day), lang),
       soon(day) {

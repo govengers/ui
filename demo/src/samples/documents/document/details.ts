@@ -33,13 +33,12 @@ const breaking = (path: string): string => path.replaceAll(' / ', '\u00a0/ ')
 
 /** `since`: an older version is on the screen, and this has changed from there to the current one. */
 export function useDetails(data: () => DocumentData, since: () => Changes | null): Details {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const words = useWords()
   const { run } = useCommand()
   const folders = useLive(live.folders)
   const facts = useFacts(() => data().document.fields, () => data().names)
   const text = (key: string, named: Record<string, unknown> = {}): string => t(`documents.document.${key}`, named)
-  const capital = (words: string): string => words.charAt(0).toLocaleUpperCase(locale.value) + words.slice(1)
   const companyOptions = partners.map(({ id, name, what }) => ({ value: id, label: name, hint: what }))
 
   /** What stood at its place in the older version; null when it had none. */
@@ -81,7 +80,7 @@ export function useDetails(data: () => DocumentData, since: () => Changes | null
       { key: 'tags', label: text('tags'), value: document.tags.join(', ') || ' ' },
       { key: 'paperCopy', label: text('paperCopy'), value: document.paperCopy, empty: text('noPaper'), edit: { value: document.paperCopy ?? '' } },
       { key: 'kept', label: text('kept'), value: kept.value },
-      { key: 'came', label: text('came'), value: capital(text('cameHow', { source: t(`documents.words.source.${document.source}`), when: words.value.since(document.arrivedAt) })) },
+      { key: 'came', label: text('came'), value: words.value.capital(text('cameHow', { source: t(`documents.words.source.${document.source}`), when: words.value.since(document.arrivedAt) })) },
       { key: 'number', label: text('number'), value: document.id, copy: true },
     ]
   })

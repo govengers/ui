@@ -20,6 +20,7 @@ import type { Id } from '../model/types'
 import AnswerButtons from '../parts/AnswerButtons.vue'
 import HandOverDialog from '../parts/HandOverDialog.vue'
 import OtherDocument from '../parts/OtherDocument.vue'
+import { usePlace, useWayToPage } from '../parts/place'
 import type { DeskItem, FolderRow } from '../world'
 import ApprovePane from './ApprovePane.vue'
 import DuplicatePane from './DuplicatePane.vue'
@@ -45,15 +46,17 @@ const finding = useFinding(() => props.item)
 const approval = useSubmit(() => props.decisions.approve(props.item))
 const discarding = useSubmit(() => props.decisions.discard(props.item))
 const [details, sendingBack, handingOver, beside] = [ref(false), ref(false), ref(false), ref(false)]
+/** The panel covers the page a place is on. */
+const { toPage, arrived } = useWayToPage(usePlace(), details)
 const other = ref<{ id: Id; title: string; marked: string[] }>()
 function openOther(id: Id, marked: string[] = []): void {
   other.value = { id, marked, title: props.item.names[id] ?? '' }
   beside.value = true
 }
 const form = useTemplateRef<{ busy: boolean }>('form')
+/** What can be done with it beside deciding it. With room its name over the page leads to the document itself. */
 const more = computed((): MenuItem[] => [
-  // With room its name over the page leads there.
-  ...(props.narrow ? [{ label: t('documents.desk.openDocument'), icon: 'file-text' as const, to: documentAt(props.item.document.id) }] : []),
+  { label: t('documents.desk.openDocument'), icon: 'file-text', to: documentAt(props.item.document.id) },
   kind.value === 'approve'
     ? { label: t('documents.desk.handOver'), icon: 'send', action: 'handOverStep', run: () => { handingOver.value = true } }
     : { label: t('documents.desk.notOurs'), icon: 'trash-2', action: 'trashDocuments', danger: true, run: () => void discarding.submit() },
@@ -80,11 +83,12 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
   <div class="decision">
     <!-- What else can be done with it stands at the name of the decision: the foot has the answers, in one line. -->
     <PaneHead v-if="!narrow" :title="title">
-      <template v-if="kind === 'approve' || kind === 'file'" #actions><Menu v-if="!gone" :items="more" align="end" :label="t('documents.desk.more')" /></template>
+      <template v-if="!gone && kind === 'approve'" #actions><Button size="sm" variant="ghost" aria-haspopup="dialog" data-action="handOverStep" @click="handingOver = true">{{ t('documents.desk.handOver') }}</Button></template>
+      <template v-else-if="!gone && kind === 'file'" #actions><Button size="sm" variant="ghost" data-action="trashDocuments" :label="t('documents.desk.notOurs')" :loading="discarding.busy.value" @click="discarding.submit"><Icon name="trash-2" /></Button></template>
     </PaneHead>
-    <component :is="narrow ? Sheet : 'div'" v-bind="narrow ? { modelValue: details, title, 'onUpdate:modelValue': (now: boolean) => { details = now } } : { class: 'body' }">
+    <component :is="narrow ? Sheet : 'div'" v-bind="narrow ? { modelValue: details, title, 'onUpdate:modelValue': (now: boolean) => { details = now }, onClose: arrived } : { class: 'body' }">
       <p v-if="kind === 'reading'" class="reading" role="status"><Icon name="loader-circle" busy />{{ t('documents.parts.reading') }}</p>
-      <ApprovePane v-else-if="kind === 'approve'" :item="item" @open="openOther" @shown="details = false" />
+      <ApprovePane v-else-if="kind === 'approve'" :item="item" @open="openOther" @shown="toPage" />
       <DuplicatePane v-else-if="kind === 'duplicate'" :item="item" @compare="openOther(item.document.duplicateOf!)" />
       <FileForm v-else ref="form" :item="item" :customers="customers" :folders="folders" :file="decisions.file" :clips="narrow" />
       <template v-if="narrow && kind === 'file'" #actions><Button type="submit" form="desk-file" variant="primary" data-action="fileDocument" :loading="form?.busy ?? false">{{ t('documents.desk.fileAction') }}</Button></template>

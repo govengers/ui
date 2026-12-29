@@ -14,6 +14,7 @@ export interface Filing {
   partner: Id | null
   date: string
   folder: Id
+  tags: string[]
   amount?: number
   fields?: Partial<Record<FieldKey, string>>
 }

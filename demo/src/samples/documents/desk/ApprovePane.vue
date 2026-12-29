@@ -43,7 +43,7 @@ const facts = computed(() => {
   <div class="asked">
     <div class="who">
       <p>{{ t('documents.desk.asked', { person: route.askedByName, when: words.since(route.at) }) }} <span v-if="!within" :class="{ late: route.overdue }">{{ t('documents.desk.dueLine', { due: words.due(route.due) }) }}</span></p>
-      <p v-if="route.message" class="message">{{ route.message }}</p>
+      <p v-if="route.message" class="message"><q>{{ route.message }}</q></p>
     </div>
     <Checklist v-if="checks.length > 0" :title="t('documents.desk.checks.title')" :checks="checks" @settle="openOther">
       <template #detail="{ check }">

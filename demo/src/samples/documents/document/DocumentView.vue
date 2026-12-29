@@ -29,7 +29,7 @@ import AnswerButtons from '../parts/AnswerButtons.vue'
 import DocumentPages from '../parts/DocumentPages.vue'
 import HandOverDialog from '../parts/HandOverDialog.vue'
 import { useRoom } from '../parts/panes'
-import { providePlace } from '../parts/place'
+import { providePlace, useWayToPage } from '../parts/place'
 import ShareDialog from '../sharing/ShareDialog.vue'
 import { covered, useHome } from '../shell/frame'
 import { useWords } from '../words'
@@ -59,7 +59,7 @@ const { tab, find, note: asked } = of.address
 const page = ref(of.address.page.value)
 const { read, data, version, since, draft, marks } = of
 const link = useMarkLink()
-providePlace(link)
+const place = providePlace(link)
 
 // ---- what one does with it ----
 const decisions = useDecisions({ decided: () => undefined, undone: () => undefined })
@@ -90,16 +90,7 @@ function open(which: DocumentTab): void {
   tab.value = which
   panel.value = narrow.value
 }
-/** Something in the sheet leads to the page under it: its light comes on again once the sheet is gone, and with it the focus. */
-let place: string | undefined
-function toPage(): void {
-  place = link.lit.value
-  panel.value = false
-}
-function relight(): void {
-  if (place !== undefined) link.show(place)
-  place = undefined
-}
+const { toPage, arrived } = useWayToPage(place, panel)
 /** A pin was pressed: its entry beside the page has the focus. */
 async function toNote(id: string): Promise<void> {
   if (!data.value?.notes.some((note) => note.id === id)) return
@@ -173,7 +164,7 @@ onBeforeUnmount(() => { covered.value = false })
           </ActionBar>
         </div>
 
-        <Sheet v-if="narrow" v-model="panel" :title="t('documents.document.panel')" @close="relight">
+        <Sheet v-if="narrow" v-model="panel" :title="t('documents.document.panel')" @close="arrived">
           <template #header><DocumentTabs v-model="tab" :versions="data?.versions.length" /></template>
           <DocumentPanel :of="of" :link="link" :tab="tab" @ask="asking = true" @shown="toPage" />
           <!-- Whoever has read there who else has to agree answers there. -->

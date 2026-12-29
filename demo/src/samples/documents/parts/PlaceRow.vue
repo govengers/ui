@@ -5,7 +5,7 @@ import { usePlace } from './place'
 
 const props = defineProps<{ block: string | null; label: string }>()
 const emit = defineEmits<{ shown: [] }>()
-const { point, show } = usePlace()
+const { of, show } = usePlace()
 function press(): void {
   show(props.block)
   emit('shown')
@@ -13,7 +13,7 @@ function press(): void {
 </script>
 
 <template>
-  <button v-if="block" type="button" class="place" @pointerenter="point(block)" @pointerleave="point(null)" @click="press"><slot /><span class="ui-visually-hidden">. {{ label }}</span></button>
+  <button v-if="block" type="button" class="place" v-bind="of(block)" @click="press"><slot /><span class="ui-visually-hidden">. {{ label }}</span></button>
   <span v-else class="place"><slot /></span>
 </template>
 

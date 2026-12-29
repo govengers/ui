@@ -13,9 +13,11 @@ export interface Asked {
   /** Where it was read from. */
   anchor: string | null
   unsure: Field['unsure']
+  /** It was hard to read when the form opened, and stands first for as long as the form is open. */
+  doubtful: boolean
 }
 export interface FilingForm {
-  answers: { title: string; type: DocumentType | null; partner: Id | null; date: string | null }
+  answers: { title: string; type: DocumentType | null; partner: Id | null; date: string | null; tags: string[] }
   /** What stands in each field of the type, written as in the table: cents, "2027-01-11", text. */
   values: Record<string, string>
   asked: ComputedRef<Asked[]>
@@ -28,13 +30,13 @@ export interface FilingForm {
 }
 
 export function useFiling(document: ShownDocument, given: { customers: () => readonly Id[]; exists: (folder: Id) => boolean }): FilingForm {
-  const answers = reactive({ title: document.title, type: document.type, partner: document.partner, date: document.date })
+  const answers = reactive({ title: document.title, type: document.type, partner: document.partner, date: document.date, tags: [...document.tags] })
   const values = reactive<Record<string, string>>(Object.fromEntries(document.fields.map(({ key, value }) => [key, value])))
   const looked = reactive(new Set<FieldKey>())
   const chosen = ref<Id | null>()
   const asked = computed(() => (answers.type === null ? [] : askedFields[answers.type] ?? []).map((key): Asked => {
     const read = document.fields.find((field) => field.key === key)
-    return { key, kind: fieldKind(key), anchor: read?.anchor ?? null, unsure: looked.has(key) ? undefined : read?.unsure }
+    return { key, kind: fieldKind(key), anchor: read?.anchor ?? null, unsure: looked.has(key) ? undefined : read?.unsure, doubtful: read?.unsure !== undefined }
   }))
   const usual = computed(() => {
     const untouched = answers.type === document.type && answers.partner === document.partner && answers.date === document.date
@@ -50,7 +52,7 @@ export function useFiling(document: ShownDocument, given: { customers: () => rea
     filing() {
       const fields = Object.fromEntries(asked.value.filter(({ key }) => key !== 'amount').map(({ key }) => [key, values[key] ?? '']))
       const money = asked.value.some(({ key }) => key === 'amount') ? amount.value : undefined
-      return { title: answers.title.trim(), type: answers.type!, partner: answers.partner, date: answers.date!, folder: (chosen.value ?? usual.value)!, fields, ...(money === undefined ? {} : { amount: money }) }
+      return { title: answers.title.trim(), type: answers.type!, partner: answers.partner, date: answers.date!, folder: (chosen.value ?? usual.value)!, tags: [...answers.tags], fields, ...(money === undefined ? {} : { amount: money }) }
     },
   }
 }

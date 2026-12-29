@@ -37,7 +37,8 @@ export function useFinding(item: () => DeskItem): ComputedRef<Finding | undefine
     if (checks.length > 0) return { text: t('documents.desk.checks.allPassed', { n: checks.length }, checks.length), icon: 'check' }
     if (task !== 'file') return { text: t('documents.desk.details'), icon: 'info' }
     if (document.duplicateOf !== null) return { text: t('documents.desk.duplicate'), icon: 'triangle-alert', warns: true }
-    const unsure = document.fields.filter((field) => field.unsure !== undefined).length
-    return unsure > 0 ? { text: t('documents.desk.row.unsure', { n: unsure }, unsure), icon: 'triangle-alert', warns: true } : undefined
+    const unsure = document.fields.filter((field) => field.unsure !== undefined)
+    if (unsure.length === 0) return undefined
+    return { text: unsure.length === 1 ? t('documents.desk.checkField', { field: t(`documents.words.field.${unsure[0]!.key}`) }) : t('documents.desk.row.unsure', { n: unsure.length }, unsure.length), icon: 'triangle-alert', warns: true }
   })
 }

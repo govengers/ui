@@ -11,7 +11,7 @@ application is put together and its rules: `documents/README.md`. States of ever
 | Address | The pattern | Pieces | Read |
 |---------|-------------|--------|------|
 | `/desk` | Decisions, one after the other: the pile, the page itself, the answer with its reasons; the next one opens at once. On a phone the list, then the page with a bar that opens the rest | `Panes`, `ItemList`, `PageViewer`, `Checklist`, `ActionBar`, `Sheet` | `desk/DeskView.vue`, `desk/useDesk.ts`, `desk/DecisionPane.vue` |
-| `/desk?doc=DOC-1192` | A form filled in by the machine: only what it could not read is asked, with that spot of the page beside the field | `Field`, `Combobox`, `DateField`, `MoneyInput` | `desk/FileForm.vue`, `desk/PageClip.vue` |
+| `/desk?doc=DOC-1192` | A form filled in by the machine: what it could not read well comes first, with its line of the page enlarged; the rest only has to be agreed with | `Field`, `Combobox`, `DateField`, `MoneyInput`, `TokenField` | `desk/FileForm.vue`, `desk/AskedField.vue`, `desk/PageClip.vue` |
 | `/library/leases` | Folders, their list, one record in small; carried by hand, by key or by menu, many at once; as rows or as pages | `Tree`, `SearchTable`, `FacetFilter`, `FileUpload` | `library/LibraryView.vue`, `library/useCarry.ts`, `library/columns.ts` |
 | `/search?q=pump` | Search in the words of every page: the passages, and the page beside them; a search is an address and can be kept | `FilterBar`, `ItemList` | `search/SearchView.vue`, `search/useSearch.ts` |
 | `/documents/DOC-0412` | A record page around a paper: marks, notes on the page, versions, who agrees, what happened | `PageHeader`, `Panes`, `PageViewer`, `Tabs`, `Activity` | `document/DocumentView.vue`, `document/useActions.ts` |

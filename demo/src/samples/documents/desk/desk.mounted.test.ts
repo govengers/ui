@@ -2,7 +2,7 @@
 // it back to where it was, and what stands beside the page points at the page.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { button, key, marked, openView, press, sized, submit, text, write, type Open } from '../acting'
+import { all, button, key, marked, openView, press, sized, submit, text, write, type Open } from '../acting'
 
 const open = (path = '/desk', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
 let unsized: () => void
@@ -90,6 +90,9 @@ describe('the post', () => {
   test('a field shows its place on the page, the doubtful one says why; filed it is in the folder', async () => {
     const { root, engine } = await open('/desk?doc=DOC-1192')
     expect(text(root.querySelector('.unsure'))).toContain('Read as 2029, the scan is faint. Please check.')
+    // Reading it again is the work, so it stands first, with its line of the page.
+    expect(all('#desk-file input', root)[0]!.getAttribute('name')).toBe('nextInspection')
+    expect(all('#desk-file .strip', root)).toHaveLength(1)
     root.querySelector('[name="object"]')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
     await settle(2)
     expect(marked(root, '[data-lit]')).toEqual(['object'])
@@ -98,6 +101,27 @@ describe('the post', () => {
     expect(text(document.querySelector('.ui-toast'))).toContain('Filed in Sites / Nordhafen')
     expect(document.querySelector('.ui-toast a')!.getAttribute('href')).toEndWith('/library/nordhafen?item=DOC-1192')
     expect(rows(root)).toHaveLength(8)
+  })
+
+  test('the doubtful value stays where it is while it is corrected', async () => {
+    const { root } = await open('/desk?doc=DOC-1192')
+    await write('nextInspection', '1/8/2028')
+    root.querySelector('[name="nextInspection"]')!.dispatchEvent(new FocusEvent('blur'))
+    await settle(4)
+    expect(root.querySelector('#desk-file .unsure')).toBeNull()
+    expect(all('#desk-file input', root)[0]!.getAttribute('name')).toBe('nextInspection')
+    expect(all('#desk-file .strip', root)).toHaveLength(1)
+  })
+
+  test('its tags are read, too, and filed as they stand', async () => {
+    const { root, engine } = await open('/desk?doc=DOC-1192')
+    const field = root.querySelector<HTMLInputElement>('#desk-file [name="tags"]')!
+    expect(text(field.closest('.ui-field'))).toContain('Ammonia')
+    await write('tags', 'Audit 2026')
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await settle(4)
+    await submit('#desk-file')
+    expect(engine.context.shown('documents', 'DOC-1192').tags).toEqual(['Ammonia', 'Audit 2026'])
   })
 
   test('an invoice says who will approve it, by its amount', async () => {
@@ -125,6 +149,38 @@ describe('the post', () => {
     expect(engine.context.tables.documents.find(({ id }) => id === 'DOC-1193')?.trashedAt).not.toBeNull()
     expect(rows(root)).toHaveLength(8)
   })
+})
+
+test('a check and its line belong together: pointed at it lights, at rest it does not, and a press on the line leads back', async () => {
+  const { root } = await open()
+  const line = root.querySelector<HTMLElement>('.asked .ui-checklist .place')!
+  const move = (by: number): boolean => line.dispatchEvent(Object.defineProperties(new MouseEvent('pointermove', { bubbles: true }), { movementX: { value: by }, movementY: { value: 0 } }))
+  move(0)
+  await settle(2)
+  expect(marked(root, '[data-lit]')).toEqual([])
+  move(3)
+  await settle(2)
+  expect(marked(root, '[data-lit]')).toEqual(['line-4'])
+  line.dispatchEvent(new MouseEvent('pointerleave'))
+  await settle(2)
+  expect(marked(root, '[data-lit]')).toEqual([])
+  await press(line)
+  expect(marked(root, '[data-lit]')).toEqual(['line-4'])
+})
+
+test('what else can be done stands beside the name of the decision, not behind a menu of one', async () => {
+  const { root, engine } = await open()
+  const head = (): Element => root.querySelector('[data-pane="side"] .ui-pane-head')!
+  expect(head().querySelector('[aria-haspopup="menu"]')).toBeNull()
+  await press(button('Hand over', head()))
+  expect(text(document.querySelector('dialog[open]'))).toContain('Hand over')
+  document.querySelector<HTMLDialogElement>('dialog[open]')!.close()
+  root.querySelector<HTMLElement>('[data-row="DOC-1191"] .ui-item__press')!.click()
+  while (button('Move to trash', head()) === undefined) await new Promise((resolve) => setTimeout(resolve))
+  await press(button('Move to trash', head()))
+  expect(engine.context.tables.documents.find(({ id }) => id === 'DOC-1191')!.trashedAt).not.toBeNull()
+  await press(button('Undo'))
+  expect(engine.context.tables.documents.find(({ id }) => id === 'DOC-1191')!.trashedAt).toBeNull()
 })
 
 test('the keys go through the pile, and the tabs show one half of it', async () => {

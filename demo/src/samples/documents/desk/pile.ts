@@ -21,7 +21,7 @@ export function usePile(): (items: readonly DeskItem[]) => ItemGroup<PileRow>[] 
   }
   const rowOf = (item: DeskItem): PileRow => {
     const { id, title, from, source, amount } = item.document
-    return { id, title, item, text: from || t(`documents.words.source.${source}`), ...(amount === null ? {} : { end: words.value.money(amount) }), ...noteOf(item) }
+    return { id, title, item, text: from || words.value.capital(t(`documents.words.source.${source}`)), ...(amount === null ? {} : { end: words.value.money(amount) }), ...noteOf(item) }
   }
   return (items) => (['approve', 'file'] as const).map((task) => ({ id: task, label: t(`documents.desk.${task}`), items: items.filter((item) => item.task === task).map(rowOf) }))
 }
