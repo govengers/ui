@@ -127,8 +127,8 @@ onBeforeUnmount(() => { window.removeEventListener('message', hear); for (const 
 .stage[data-wide] .box { width: 100%; max-width: 70rem; }
 /* An example that is narrower than the width it was given stands in the middle, as one that brings its own. */
 .box > :deep(:where(:only-child)) { margin-inline: auto; }
-/* What opens under its button gets the room there. */
-.stage[data-behind] { align-content: start; padding-block-start: max(var(--ui-space-6), 16dvh); }
+/* What opens under its button gets the room there, all of it: a strip above the button would cut the panel. */
+.stage[data-behind] { align-content: start; }
 /* A page brings its own margins and starts at the top. */
 .stage[data-page] { display: block; padding: 0; }
 .stage[data-page] .box { max-width: none; }

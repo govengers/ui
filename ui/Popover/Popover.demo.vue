@@ -24,7 +24,6 @@ const deliveries = ref<Delivery[]>([
   { number: '2612-0156', customer: 'Kletterhalle Überhang', date: '2027-01-15', window: 'afternoon' },
   { number: '2612-0160', customer: 'Tidewater Tools', date: '2027-01-18', window: 'morning' },
   { number: '2612-0163', customer: 'Studio Marlow', date: '2027-01-18', window: 'morning' },
-  { number: '2612-0167', customer: 'Osteria Quattro Mani', date: '2027-01-19', window: 'afternoon' },
 ])
 const windows = [{ value: 'morning', label: '08:00 to 12:00' }, { value: 'afternoon', label: '12:00 to 17:00' }]
 const whenOf = ({ date, window }: Delivery) => `${formatDate(date, locale.value)}, ${windows.find(({ value }) => value === window)!.label}`
