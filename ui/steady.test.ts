@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount } from '../scripts/test/mount'
-import { unread, useSteady } from './steady'
+import { unread, useSteady, useUnread } from './steady'
 
 const later = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -126,4 +126,21 @@ test('a box that took the place of another one waits from its first moment on', 
   await later(unread + 100)
   button.click()
   expect(ran).toBe(1)
+})
+
+test('a key that runs the action from anywhere asks whether it was read', async () => {
+  const label = ref('Submit')
+  let isUnread = (): boolean => false
+  let isFresh = (): boolean => false
+  mount(defineComponent(() => {
+    isUnread = useUnread(() => label.value)
+    isFresh = useUnread(() => label.value, { fresh: true })
+    return () => h('p', label.value)
+  }))
+  expect([isUnread(), isFresh()]).toEqual([false, true])
+  await later(unread + 50)
+  expect(isFresh()).toBe(false)
+  label.value = 'Mark as paid'
+  await nextTick()
+  expect([isUnread(), isFresh()]).toEqual([true, true])
 })

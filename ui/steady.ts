@@ -16,6 +16,22 @@ export interface Steady {
   onSubmitCapture: (event: Event) => void
 }
 
+/** When something else took its place, in the time of performance.now(). Where nothing stood, no press can have been meant for it. */
+function lastChange(what: () => unknown, fresh: boolean): () => number {
+  let changed = fresh ? performance.now() : -Infinity
+  watch(what, (_, before) => { if (before !== undefined) changed = performance.now() }, { flush: 'post' })
+  return () => changed
+}
+
+/**
+ * For a key that runs the action from anywhere on the page, where no box hears it: true while nobody can have read
+ * what it would run now. The arguments are those of `useSteady`.
+ */
+export function useUnread(what: () => unknown, { fresh = false }: { fresh?: boolean } = {}): () => boolean {
+  const changed = lastChange(what, fresh)
+  return () => performance.now() - changed() < unread
+}
+
 /**
  * For the box around the actions: `v-bind="steady"`. `what` names what stands there, for example the
  * labels, or undefined while nothing does; for a moment after something else took its place, presses in the box do nothing. Neither does the second click
@@ -25,14 +41,12 @@ export interface Steady {
 export function useSteady(what: () => unknown, { fresh = false }: { fresh?: boolean } = {}): Steady {
   /** When the press began that is still down, of the pointer and of the keys: let go after a change it was meant for what stood there before. */
   const begun: { pointer?: number | undefined; key?: number | undefined } = {}
-  // Where nothing stood, no press can have been meant for it.
-  let changed = fresh ? performance.now() : -Infinity
-  watch(what, (_, before) => { if (before !== undefined) changed = performance.now() }, { flush: 'post' })
+  const changed = lastChange(what, fresh)
   function swallow(event: Event): void {
     event.preventDefault()
     event.stopPropagation()
   }
-  const isDeaf = (): boolean => performance.now() - changed < unread
+  const isDeaf = (): boolean => performance.now() - changed() < unread
   return {
     onPointerdownCapture: () => { begun.pointer = performance.now() },
     // A press that does nothing takes no focus either: it stays in the field that has just opened, or on
@@ -43,7 +57,7 @@ export function useSteady(what: () => unknown, { fresh = false }: { fresh?: bool
     onClickCapture: (event) => {
       // A click of the keys counts no presses. Each has its own: Shift that goes down meanwhile begins no press of the pointer.
       const by = event.detail > 0 ? 'pointer' : 'key'
-      if (event.detail > 1 || isDeaf() || (begun[by] ?? Infinity) < changed) swallow(event)
+      if (event.detail > 1 || isDeaf() || (begun[by] ?? Infinity) < changed()) swallow(event)
       begun[by] = undefined
     },
     onKeydownCapture: (event) => {

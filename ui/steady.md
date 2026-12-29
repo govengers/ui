@@ -67,6 +67,16 @@ What does nothing in that box:
 | a held Enter or Space on a button | it would press whatever comes next |
 | within that time, Ctrl or Cmd with Enter in a Textarea of a form in the box | it sends the form past every button |
 
+## useUnread
+
+A key that runs the action from anywhere on the page (`mod+enter` of [shortcuts](shortcuts.md)) passes every box.
+`useUnread(what, { fresh })` takes the same arguments and answers the same question for it:
+
+```ts
+const isUnread = useUnread(() => next.value?.label, { fresh: true })
+useShortcuts(group, () => [{ keys: 'mod+enter', label: next.value.label, run: () => { if (!isUnread()) void send() } }])
+```
+
 ## Gotchas
 
 - Is the box inside the form and not around it, hand `steady.onSubmitCapture` to the form.
