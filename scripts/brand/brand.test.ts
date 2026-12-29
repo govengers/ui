@@ -6,7 +6,7 @@ import { readTokens } from '../contrast-core'
 import { problems, type Brand } from './brand'
 import { run } from './derive'
 import { candidates, draft, face, type Seen } from './measure'
-import { distance, hexToOklch, oklchToHex, rgbToOklch } from './oklch'
+import { distance, hexToOklch, hueDistance, oklchToHex, rgbToOklch } from './oklch'
 import { blends, standOff } from './preset'
 
 const sheet = (colours: Brand['colours'], more: Partial<Brand> = {}): string => JSON.stringify({ name: 'test-brand', sources: ['test'], colours, ...more })
@@ -58,9 +58,14 @@ describe('brand derivation', () => {
   test('a red brand gets grey grounds, not pink ones', () => {
     for (const look of looks) for (const token of ['--ui-bg', '--ui-surface', '--ui-chrome']) expect(hexToOklch(light(run(sheet(awkward['red']!), { look: look.preset }).css, token)).c, `${look.preset} ${token}`).toBeLessThan(0.015)
   })
-  test('in progress is never red, amber or green, whatever the brand is', () => {
-    for (const name of ['red', 'green', 'yellow']) expect(light(run(sheet(awkward[name]!)).css, '--ui-info'), name).toBe('#2563eb')
-    expect(light(run(sheet(awkward['violet']!)).css, '--ui-info')).toBe('#5b21b6')
+  test('in progress is never red, amber or green, and never the colour of what is chosen', () => {
+    for (const look of looks) for (const [name, awkwardBrand] of Object.entries(awkward)) {
+      const { css } = run(sheet(awkwardBrand), { look: look.preset })
+      const [info, accent] = [hexToOklch(light(css, '--ui-info')), hexToOklch(light(css, '--ui-accent'))]
+      expect(info.h, `${look.preset} ${name}`).toBeGreaterThan(200)
+      expect(info.h, `${look.preset} ${name}`).toBeLessThan(290)
+      if (accent.c >= 0.04) expect(hueDistance(info.h, accent.h), `${look.preset} ${name}`).toBeGreaterThan(20)
+    }
   })
   test('the structure of the look comes along: tables and page headers, never its colours', () => {
     const { css } = run(sheet(awkward['orange']!), { look: 'signal' })

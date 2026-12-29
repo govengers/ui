@@ -186,10 +186,10 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
     set('--ui-nav-count', scheme, at(hexToOklch(navGround), { l: hexToOklch(navGround).l + (lightInk ? 0.12 : -0.06) }))
     set('--ui-on-nav-count', scheme, lightInk ? '#ffffff' : get('--ui-ink-2', scheme))
 
-    // In progress: the brand's mark, unless its hue already says failed, due or done; then blue.
-    const taken = [27, 65, 105, 150].some(state => hueDistance(markLch.h, state) <= 25) && chromatic(mark)
-    const info = (name: string): string => toHex(resolve(defaults, name, scheme))
-    set('--ui-info', scheme, taken ? info('--ui-info') : accent)
+    // In progress: the look's own colour, or "running" would look like "chosen". Beside a brand of that hue the common blue, then petrol.
+    const petrol = dark ? '#5bc3d8' : '#0c7489'
+    const apart = (hex: string): boolean => !chromatic(accent) || hueDistance(hexToOklch(hex).h, hexToOklch(accent).h) > 35
+    set('--ui-info', scheme, [base, defaults].map(tokens => toHex(resolve(tokens, '--ui-info', scheme))).find(apart) ?? petrol)
     // The mark first, then the look's order; its first colour would be the look's own accent.
     set('--ui-chart-1', scheme, get('--ui-chart', scheme))
     for (const slot of [2, 3, 4, 5, 6]) set(`--ui-chart-${slot}`, scheme, toHex(resolve(base, `--ui-chart-${slot}`, scheme)))
