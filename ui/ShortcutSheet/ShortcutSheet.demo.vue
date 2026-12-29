@@ -34,9 +34,10 @@ const open = ref(false)
   <section>
     <h2>The keys of a page for messages</h2>
     <ShortcutSheet v-model="open" inline />
-  </section>
-  <section>
-    <h2>What the last key did</h2>
-    <p role="status">{{ last || 'Nothing yet. Press one of the keys above.' }}</p>
+    <p role="status" class="last">{{ last ? `The last key: ${last}` : 'Press one of these keys.' }}</p>
   </section>
 </template>
+
+<style scoped>
+.last { margin-block-start: var(--ui-space-4); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+</style>

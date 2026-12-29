@@ -73,6 +73,17 @@ describe('three real cards', () => {
 })
 
 describe('examples', () => {
+  test('a demo calls nothing for its page that no example carries: whoever takes one would miss it without a word', () => {
+    // Not `useI18n({ messages })`: the words of an invented world.
+    const calls = (script: string): string[] => [...script.matchAll(/^use(?!I18n\()[A-Z]\w*\([^\n]*/gm)].map(([line]) => line)
+    const lost = contracts.flatMap(({ name, examples }) => {
+      const demo = ['ui', 'ui/blocks', 'pages'].map(place => join(root, place, name, `${name}.demo.vue`)).find(existsSync) ?? join(root, 'ui', `${name}.demo.vue`)
+      if (!existsSync(demo)) return []
+      const carried = examples.flatMap(({ script }) => calls(script))
+      return calls(readFileSync(demo, 'utf8').split('</script>')[0]!).filter(line => !carried.includes(line)).map(line => `${name}: ${line.slice(0, 80)}`)
+    })
+    expect(lost).toEqual([])
+  })
   const demo = `<script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import Button from './Button.vue'
