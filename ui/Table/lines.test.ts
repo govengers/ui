@@ -81,3 +81,11 @@ test('a row settles the colour of its own line, so a look whose lines end at the
   expect(own).toBeGreaterThan(0)
   expect(group).toBeGreaterThan(own)
 })
+
+test('in a Dialog and a Sheet the rows lie on its ground, and only a look with a second ground for rows has one there', async () => {
+  for (const [file, name] of [['../Dialog/Dialog.vue', 'ui-dialog'], ['../Sheet/Sheet.vue', 'ui-sheet']] as const) {
+    const css = await Bun.file(new URL(file, import.meta.url)).text()
+    expect(css).toContain('--ui-table-ground: var(--ui-raised);')
+    expect(css).toContain(`@container style(--ui-table-stripe: var(--ui-table-ground)) { .${name} { --ui-table-stripe: var(--ui-table-ground); } }`)
+  }
+})

@@ -63,6 +63,9 @@ const pull = usePull(dialog, () => (pulls.value && !props.busy ? 'down' : undefi
   border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   background: var(--ui-raised);
+  /* A table in it lies on its ground, not on a box in the colour of the page. */
+  --ui-table-ground: var(--ui-raised);
+  --ui-table-stripe: color-mix(in srgb, var(--ui-ink) 5%, var(--ui-raised));
   --ui-table-head: var(--ui-table-head-card);
   /* From the ink: a raised ground can have the very grey of the page's own rules. */
   --ui-divider: color-mix(in srgb, var(--ui-ink) 16%, transparent);
@@ -100,4 +103,6 @@ const pull = usePull(dialog, () => (pulls.value && !props.busy ? 'down' : undefi
     border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
   }
 }
+/* Only a look whose tables have a second ground has one here. */
+@container style(--ui-table-stripe: var(--ui-table-ground)) { .ui-dialog { --ui-table-stripe: var(--ui-table-ground); } }
 </style>
