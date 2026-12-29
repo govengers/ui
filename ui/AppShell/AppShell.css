@@ -59,7 +59,12 @@
 /* Two letters and dots name nothing: a phone whose letters are set to twice the size shows the title or none of it. */
 .ui-app-shell[data-size="phone"] .ui-app-shell__brand { flex: 1 1 0; container: ui-shell-brand / inline-size; }
 @container ui-shell-brand (max-width: 3.5rem) { .ui-app-shell__title { position: absolute; clip-path: inset(50%); } }
+/* A brand of the application's own ends where its room does, and not under the Buttons. A ring around it stays whole. */
+.ui-app-shell[data-size="phone"] .ui-app-shell__brand { clip-path: inset(calc(-1 * var(--ui-space-2)) calc(-1 * var(--ui-space-1))); }
 .ui-app-shell__actions { flex: none; display: flex; align-items: center; gap: var(--ui-space-1); margin-inline-start: auto; }
+/* With letters of twice the size five of them are wider than a phone: the air around the icons goes, down to a finger's width. */
+.ui-app-shell[data-size="phone"] .ui-app-shell__actions { gap: min(var(--ui-space-1), 4px); }
+.ui-app-shell[data-size="phone"] .ui-app-shell__actions :deep(.ui-button[data-icon-only]) { min-width: min(var(--_h), max(var(--ui-touch-min), 14vw)); }
 /* The icon of the last one, not its box, stands on the page's edge. */
 .ui-app-shell__line > .ui-app-shell__actions:last-child { margin-inline-end: var(--_pull); }
 .ui-app-shell:is([data-layout="sidebar"], [data-layout="top"]) .ui-app-shell__top { --_on: var(--ui-on-nav); --ui-nav-list-hover: var(--ui-nav-hover); --ui-nav-list-on-hover: var(--ui-on-nav-hover); background: var(--ui-nav); color: var(--ui-on-nav); }
