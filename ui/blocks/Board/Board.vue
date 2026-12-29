@@ -138,7 +138,10 @@ function measure(): void {
 let sized: ResizeObserver | undefined
 onMounted(() => {
   measure()
-  sized = new ResizeObserver(measure)
+  sized = new ResizeObserver(() => {
+    measure()
+    resized()
+  })
   sized.observe(root.value!)
 })
 onBeforeUnmount(() => sized?.disconnect())
@@ -449,7 +452,7 @@ watch(() => drag.lift.value?.by, (now, was) => {
   still = now === 'keyboard' || was === 'keyboard'
   if (was === 'keyboard') void nextTick(() => (still = drag.lift.value?.by === 'keyboard'))
 }, { flush: 'sync' })
-useTravel(root, {
+const { resized } = useTravel(root, {
   layout: () => lanes.value.map((lane) => `${lane.column.key}:${lane.coming.length}:${lane.entries.map((entry) => (entry.kind === 'card' ? entry.item.id : '')).join()}`).join('|'),
   still: () => still,
   dropped: () => dropped,

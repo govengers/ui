@@ -245,7 +245,8 @@ describe('a column that is folded', () => {
     await open()
     const board = view.root.querySelector<HTMLElement>('.ui-board')!
     for (const [token, value] of [['--ui-motion', '1'], ['--ui-duration', '200ms'], ['--ui-ease', 'linear']] as const) board.style.setProperty(token, value)
-    const wide = (key: string): number => (lane(key).hasAttribute('data-folded') ? 20 : 100)
+    let full = 100
+    const wide = (key: string): number => (lane(key).hasAttribute('data-folded') ? 20 : full)
     const [rect, animate] = [Element.prototype.getBoundingClientRect, Element.prototype.animate]
     Element.prototype.getBoundingClientRect = function () {
       const key = this.closest<HTMLElement>('[data-board-column]')?.dataset['boardColumn']
@@ -253,7 +254,7 @@ describe('a column that is folded', () => {
       const [left, width] = [columns.slice(0, Math.max(0, at)).reduce((sum, column) => sum + wide(column.key), 0), key ? wide(key) : 500]
       return { left, right: left + width, width, x: left, top: 0, y: 0, bottom: 40, height: 40, toJSON: () => null }
     }
-    const went: Record<string, unknown> = {}
+    let went: Record<string, unknown> = {}
     Element.prototype.animate = function (frames) {
       went[(this as HTMLElement).dataset['boardColumn'] ?? this.className] = (frames as Keyframe[])[0]!['translate']
       return { finished: Promise.resolve(), cancel: () => undefined } as unknown as Animation
@@ -263,6 +264,13 @@ describe('a column that is folded', () => {
       await nextTick()
       expect(went).toEqual({ parts: '0px 0', stand: '80px 0', ride: '80px 0', ready: '80px 0' })
       expect(view.root.querySelectorAll('.ui-list-move')).toHaveLength(0)
+      // More room, and the page opens the column for it in the same frame: each comes from where it was seen, not from where the new width alone had put it.
+      full = 150
+      TestResizeObserver.reportAll()
+      went = {}
+      folded.value = []
+      await nextTick()
+      expect(went).toEqual({ in: '0px 0', parts: '-50px 0', stand: '-180px 0', ride: '-230px 0', ready: '-280px 0' })
     } finally {
       Element.prototype.getBoundingClientRect = rect
       Element.prototype.animate = animate

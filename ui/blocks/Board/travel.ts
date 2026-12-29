@@ -42,7 +42,8 @@ export function stand(strip: HTMLElement, how: 'finish' | 'cancel' = 'finish'): 
 /** More than these at once is a new picture, no movement anybody could follow. */
 const most = 50
 
-export function useTravel(root: Ref<HTMLElement | null>, { layout, still, dropped, awaited }: Options): void {
+/** `resized`: to be called when the board has got another width, in the same frame. */
+export function useTravel(root: Ref<HTMLElement | null>, { layout, still, dropped, awaited }: Options): { resized: () => void } {
   let before: { cards: Map<string, Place>; columns: Map<string, Span> } | undefined
   const flights = new Map<string, { copy: HTMLElement; end: () => void }>()
   /** New ones that took the place of one on its way, and when: that one goes a moment later, and nothing is to be seen of it. */
@@ -72,12 +73,30 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
     const { left, right } = column.getBoundingClientRect()
     return forward() ? { start: left, end: right - hiddenOf(column) } : { start: right, end: left + hiddenOf(column) }
   }
+  const spans = (): Map<string, Span> => new Map(columns().map((column) => [keyOf(column), spanOf(column)]))
+
+  /** Where the board begins, scrolled as it is: what is kept for later is counted from there. */
+  const origin = (): number => {
+    const strip = root.value?.querySelector('[data-board-strip]')
+    return strip ? strip.getBoundingClientRect().left - strip.scrollLeft : 0
+  }
+  const by = (of: ReadonlyMap<string, Span>, far: number): Map<string, Span> => new Map([...of].map(([key, { start, end }]) => [key, { start: start + far, end: end + far }]))
+  /** Where the columns stand at rest, and, in the frame in which the board got another width, where they stood until then. */
+  let rests: ReadonlyMap<string, Span> = new Map()
+  let left: ReadonlyMap<string, Span> | undefined
+  // A column that is folded or opened for that width begins its way where it was seen last: the browser has set them all to the new width already.
+  function resized(): void {
+    if (!root.value) return
+    left ??= rests
+    rests = by(spans(), -origin())
+    requestAnimationFrame(() => (left = undefined))
+  }
 
   // Before the page is drawn anew, and after.
-  watch(layout, () => (before = still() || !root.value ? undefined : { cards: places(cards()), columns: new Map(columns().map((column) => [keyOf(column), spanOf(column)])) }), { flush: 'pre' })
+  watch(layout, () => (before = still() || !root.value ? undefined : { cards: places(cards()), columns: spans() }), { flush: 'pre' })
   watch(layout, () => {
     if (before && root.value) {
-      const { shifts, go } = columnsFrom(before.columns)
+      const { shifts, go } = columnsFrom(left?.size ? by(left, origin()) : before.columns)
       if (before.cards.size) play(before.cards, shifts)
       go()
     }
@@ -96,8 +115,10 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
     if (strip) stand(strip, 'cancel')
     const way = forward() ? 1 : -1
     // Read all, then write all.
+    const now = spans()
+    rests = by(now, -origin())
     const ways = !strip || !tempo ? [] : columns().flatMap((column) => {
-      const [from, to] = [was.get(keyOf(column)), spanOf(column)]
+      const [from, to] = [was.get(keyOf(column)), now.get(keyOf(column))!]
       const [shift, wider] = from ? [from.start - to.start, way * (to.end - to.start - from.end + from.start)] : [0, 0]
       return Math.abs(shift) > 1 || Math.abs(wider) > 1 ? [{ column, shift, wider }] : []
     })
@@ -146,7 +167,7 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
         if (!moves) card.classList.add('ui-changed')
         else fly(card, id, (hanging ?? flights.get(id)?.copy)?.getBoundingClientRect() ?? from.box, to)
         hanging?.remove()
-      } else if (from.box.height > 0 && performance.now() - (took.get(id) ?? -Infinity) > 200) {
+      } else if (!left && from.box.height > 0 && performance.now() - (took.get(id) ?? -Infinity) > 200) {
         const side = forward() ? 'left' : 'right'
         const [x, y] = [from.box[side] - to.box[side] - (shifts.get(to.column) ?? 0), from.box.top - to.box.top]
         if (Math.abs(x) > 1 || Math.abs(y) > 1) slides.push({ card, x, y })
@@ -201,6 +222,8 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
     Object.assign(copy.style, { transition: 'transform var(--ui-duration-slow) var(--ui-ease), opacity var(--ui-duration-slow) var(--ui-ease-out)', transform: `translate(${to.box.left}px, ${to.box.top}px)`, opacity: to.seen ? '' : '0' })
     void Promise.allSettled((copy.getAnimations?.() ?? []).map((animation) => animation.finished)).then(end)
   }
+
+  return { resized }
 }
 
 /** Scrolls a board sideways: to the start of a column where one has more than half of it, else just so far that the whole column is in sight. */

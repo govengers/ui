@@ -133,6 +133,7 @@ the card itself.
 |------|-----|
 | the others make room and close up | `ui-list-move` |
 | a column folded or opened | every column goes to its new place as a whole, with its cards, in `--ui-duration`; one that gets wider shows its end on the way |
+| a column folded or opened because the board got more or less room | the same, from where the columns were seen last; the cards have their new width at once |
 | a new card | `ui-list-enter`; one's own fades in where it was written, with the room of the number it will get when `cardFacts` gives the others an `id`, and the one from the server takes its place without moving again |
 | a card that changes its column without a hand: menu, undo, somebody else | flies over in `--ui-duration-slow`, above everything; to a place scrolled out of sight it fades on the way |
 | a card dropped on a column that is cut at the edge | the board goes on until that column is in sight; on a phone it stands at the start then |
