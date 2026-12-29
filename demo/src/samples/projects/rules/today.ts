@@ -19,30 +19,14 @@ export type Request =
 /** A comment that names somebody: "@Ines". First names are unique in the company. */
 export const mentions = (text: string | undefined, person: Pick<Person, 'name'>): boolean => new RegExp(`@${person.name.split(' ')[0]}(?![\\p{L}\\d])`, 'u').test(text ?? '')
 
-/** An entry with the name of who wrote it, where the server has looked it up. */
-type Said = Entry & { byName?: string }
-/** The first names somebody wrote to: "@Matteo". */
-const named = (text: string): string[] => [...text.matchAll(/@(\p{L}+)/gu)].map(([, name]) => name!.toLocaleLowerCase())
-
 /**
- * The question to this person that is still open, the oldest first. A comment of theirs answers whoever has asked
- * first, with all they have asked by then, and leaves the questions of others open. One that is written to somebody
- * else ("@Matteo, do you have the second board?") answers nobody.
+ * The question to this person that is still open, the oldest first. Only what was sent as its answer answers it, with
+ * all the same colleague had asked before; any other word of theirs leaves it open.
  */
-export function openQuestion(entries: readonly Said[], person: Person): Entry | undefined {
-  let open: Said[] = []
-  for (const entry of entries) {
-    if (entry.text === undefined) continue
-    if (entry.by !== person.id) {
-      if (mentions(entry.text, person)) open.push(entry)
-      continue
-    }
-    const [first] = open
-    const to = named(entry.text)
-    if (first === undefined || (to.length > 0 && !to.includes((first.byName ?? first.by).split(' ')[0]!.toLocaleLowerCase()))) continue
-    open = open.filter(({ by }) => by !== first.by)
-  }
-  return open[0]
+export function openQuestion(entries: readonly Entry[], person: Person): Entry | undefined {
+  const asked = entries.filter(({ by, text }) => by !== person.id && mentions(text, person))
+  const answered = new Set(entries.filter(({ by }) => by === person.id).map(({ answers }) => answers))
+  return asked.find(({ by }, at) => !asked.slice(at).some((later) => later.by === by && answered.has(later.id)))
 }
 
 /** Why somebody waits for this person at an issue, in their own words. */
@@ -58,13 +42,14 @@ export interface Ask {
  * What an issue asks of this person, the first thing first. A report asks everybody who opens it, until it is
  * answered; a review only its reviewer, a question whom it names.
  */
-export function asksOf({ issue, entries, person }: { issue: Issue | IssueRow; entries: readonly Said[]; person: Person }): Ask[] {
+export function asksOf({ issue, entries, person }: { issue: Issue | IssueRow; entries: readonly Entry[]; person: Person }): Ask[] {
   const asks: Ask[] = []
   const [first] = entries
   if (issue.status === 'triage' && first !== undefined) asks.push({ kind: 'report', by: first.by, at: first.at, text: first.text, told: [first.id] })
   const asked = issue.status === 'review' && issue.reviewer === person.id ? entries.filter(({ change }) => change?.what === 'review' && change.to === person.id).at(-1) : undefined
   if (asked !== undefined) {
-    const by = issue.assignee ?? asked.by
+    // Whoever hands it over asks; what somebody took on themselves is asked by whoever works on it.
+    const by = asked.by === person.id ? issue.assignee ?? asked.by : asked.by
     const note = entries.find((entry) => entry.text !== undefined && entry.by === by && entry.at >= asked.at)
     asks.push({ kind: 'review', by, at: asked.at, text: note?.text, told: [asked.id, ...(note ? [note.id] : [])] })
   }
@@ -73,8 +58,8 @@ export function asksOf({ issue, entries, person }: { issue: Issue | IssueRow; en
   return asks
 }
 
-export function requestsFor({ person, issues, entries, proposals }: { person: Person; issues: readonly (Issue | IssueRow)[]; entries: readonly Said[]; proposals: readonly Proposal[] }): Request[] {
-  const byIssue = new Map<string, Said[]>()
+export function requestsFor({ person, issues, entries, proposals }: { person: Person; issues: readonly (Issue | IssueRow)[]; entries: readonly Entry[]; proposals: readonly Proposal[] }): Request[] {
+  const byIssue = new Map<string, Entry[]>()
   for (const entry of entries) byIssue.set(entry.issue, [...(byIssue.get(entry.issue) ?? []), entry])
   const requests: Request[] = proposals.filter((proposal) => proposal.to === person.id && proposal.answer === undefined).map((proposal) => ({ id: `dates:${proposal.id}`, kind: 'dates', by: proposal.by, at: proposal.at, proposal: proposal.id, phase: proposal.phase }))
   for (const issue of issues.filter(isOpen)) {

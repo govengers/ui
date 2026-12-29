@@ -1,7 +1,8 @@
 // What colleagues do while somebody looks: not at random, but the one thing the day waits for.
 import type { FakeEngine } from '../../../fake/engine'
 import type { IssueRow, Shown, Tables } from '../model'
-import { changeIssue } from './change'
+import { tasksIn, ticked } from '../rules/issues'
+import { changeIssue, note } from './change'
 
 const awaited = new WeakSet<IssueRow>()
 
@@ -14,6 +15,14 @@ export function finishAntenna({ context, step }: Pick<FakeEngine<Tables, Shown>,
   context.after(soon, () => void step(() => {
     const now = open()
     if (now === undefined) return
+    // First the rest of what was to be done for it.
+    let { text } = now
+    for (const [at, task] of tasksIn(text).entries()) {
+      if (task.done) continue
+      text = ticked(text!, at, { ...task, done: true })!
+      note(context, now.id, { change: { what: 'task', text: task.text, done: true } }, 'matteo')
+    }
+    context.update('issues', now.id, { text })
     changeIssue(context, now.id, { status: 'done' }, { by: 'matteo' })
     context.insert('notifications', { id: context.id(), kind: 'done', about: now.id, by: 'matteo', createdAt: context.now(), readAt: null })
   }))

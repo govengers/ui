@@ -8,7 +8,7 @@ import { useDirectory } from '../directory'
 import Mark from '../Mark.vue'
 import Said from '../parts/Said.vue'
 import Who from '../parts/Who.vue'
-import { daysOf } from '../rules/issues'
+import { effortOf } from '../rules/issues'
 import type { Request } from '../rules/today'
 import type { TodayRead } from '../server/reads'
 import { useWords } from '../words'
@@ -47,13 +47,13 @@ function waiting(id: string): string {
     </section>
 
     <section v-if="today.work.length > 0">
-      <h2>{{ t('projects.today.workHead', { day: until }) }}<span class="sum">{{ words.days(daysOf(today.work)) }}</span></h2>
+      <h2>{{ t('projects.today.workHead', { day: until }) }}<span class="sum">{{ words.effort(effortOf(today.work)) }}</span></h2>
       <TransitionGroup name="ui-list" tag="ul">
         <li v-for="item in of('work')" :key="item.key">
           <RouterLink :to="{ query: { item: item.key } }" class="row" :data-row="item.key" :aria-current="item.key === current || undefined" :tabindex="current === undefined || item.key === current ? 0 : -1" @click.capture.prevent.stop="$emit('pick', item.key)">
             <Mark kind="status" :value="item.issue!.status" bare />
             <span class="what">{{ item.issue!.title }}</span>
-            <span class="end">{{ words.days(item.issue!.estimate ?? 0) }}</span>
+            <span class="end">{{ item.issue!.estimate === null ? t('projects.noEstimate') : words.days(item.issue!.estimate) }}</span>
           </RouterLink>
         </li>
       </TransitionGroup>

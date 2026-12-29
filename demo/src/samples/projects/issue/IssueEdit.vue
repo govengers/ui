@@ -29,8 +29,10 @@ const { form, submit, busy, error, errors } = useSubmit(async () => {
     ...(touched.title === undefined || touched.title.trim() === props.issue.title ? {} : { title: touched.title.trim() }),
     ...(touched.text === undefined || touched.text === (props.issue.text ?? '') ? {} : { text: touched.text.trim() === '' ? null : touched.text }),
   }
+  const sent = { ...touched }
   if (Object.keys(patch).length > 0) await updateIssue(props.issue, patch, { onFailure: 'throw' })
-  close()
+  // What was written while it was saved is not saved yet.
+  if (touched.title === sent.title && touched.text === sent.text) close()
 })
 function close(): void {
   delete touched.title
@@ -57,7 +59,7 @@ onMounted(() => (props.first === 'title' ? line : editor).value?.focus())
     <p v-if="error" role="alert" class="error">{{ error }}</p>
     <div class="actions">
       <Button type="submit" variant="primary" data-action="updateIssue" :loading="busy">{{ t('projects.issue.save') }}</Button>
-      <Button @click="close">{{ t('projects.issue.cancel') }}</Button>
+      <Button :disabled="busy" @click="close">{{ t('projects.issue.cancel') }}</Button>
     </div>
   </form>
 </template>

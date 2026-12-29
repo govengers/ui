@@ -41,8 +41,8 @@ const follows = computed(() => {
     </figure>
     <template #answer>
       <Answer :about="request.id" :label="t('projects.request.wordTo', { name: firstNameOf(request.by) })"
-        :first="{ action: 'decideProposal', label: t('projects.request.accept'), run: (text) => decideProposal(proposal, true, text, strict) }"
-        :second="{ action: 'decideProposal', label: t('projects.request.keep'), missing: t('projects.request.keepMissing', { name: firstNameOf(request.by) }), run: (text) => decideProposal(proposal, false, text, strict) }" />
+        :first="{ key: 'datesMoved', action: 'decideProposal', label: t('projects.request.accept'), run: (text) => decideProposal(proposal, true, text, strict) }"
+        :second="{ key: 'datesKept', action: 'decideProposal', label: t('projects.request.keep'), missing: t('projects.request.keepMissing', { name: firstNameOf(request.by) }), run: (text) => decideProposal(proposal, false, text, strict) }" />
     </template>
   </Pane>
 </template>

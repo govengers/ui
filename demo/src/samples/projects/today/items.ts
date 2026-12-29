@@ -12,8 +12,8 @@ export const itemsOf = ({ requests, work, blocked }: Pick<TodayRead, 'requests' 
   ...blocked.map((issue): Item => ({ key: `blocked:${issue.id}`, section: 'blocked', issue })),
 ]
 
-/** What it is about, as talk.ts keeps what was begun on it: the issue, or the request that is about none. */
-export const aboutOf = ({ request, issue }: Item): string => issue?.id ?? (request!.kind === 'dates' ? request!.id : request!.issue)
+/** What it is about, as talk.ts keeps what was begun on it: the issue, or the one request its answer is meant for. */
+export const aboutOf = ({ key, request, issue }: Item): string => issue?.id ?? (request!.kind === 'review' || request!.kind === 'report' ? request!.issue : key)
 
 /** What is shown once this one is answered: the next request, else the one before, else the first of the rest. */
 export function after(items: readonly Item[], key: string): string | undefined {

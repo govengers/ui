@@ -1,21 +1,24 @@
 <script setup lang="ts">
 // The foot of every request: a word, and the answers. All kinds of request are answered the same
 // way and at the same place, so that four answers are four presses. An answer that needs a word
-// says so at the field and waits there: the key then sends that one and no other, until Escape or another
-// answer takes it back. What was typed goes along with any answer, and stays with what it is about until then.
+// says so at the field and waits there: the key then sends that one and no other, also after a refusal, until
+// Escape or another answer takes it back. What was typed goes along with any answer, and stays with what it is about until then.
 // The page sees that the request is gone and brings the next one.
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Field from '../../../../../ui/Field/Field.vue'
 import Textarea from '../../../../../ui/Textarea/Textarea.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useSteady, useUnread } from '../../../../../ui/steady'
-import { useSubmit } from '../../../../../ui/submit'
-import { useTalk } from '../issue/talk'
+import { errorText } from '../../../../../ui/submit'
+import { toast } from '../../../../../ui/Toast/toast'
+import { sends, useTalk } from '../issue/talk'
 import { useShown } from './shown'
 
 export interface Choice {
+  /** Which of them it is, where both send the same call. */
+  key?: string | undefined
   /** The call it sends. */
   action: string
   label: string
@@ -30,45 +33,48 @@ const props = defineProps<{ /** The issue or the request it answers: what was be
 const begun = useTalk().of(props.about)
 
 const field = useTemplateRef<InstanceType<typeof Textarea>>('field')
+const keyOf = ({ key, action }: Choice): string => key ?? action
 const choices = computed(() => [props.first, ...(props.second ? [props.second] : [])])
-/** Which of them, by its place: their words may change while they are read. */
-const chosen = ref<number>()
-const asks = computed(() => begun.pending?.asks)
-/** The one that waits for its word: what is written now is that answer. */
-const waiting = computed(() => (asks.value === undefined ? -1 : choices.value.findIndex(({ missing }) => missing === asks.value)))
+/** The one that waits for its word, or was refused: what is written now is that answer. */
+const waiting = computed(() => choices.value.find((choice) => keyOf(choice) === begun.pending?.key))
+/** The one the key sends. */
+const next = computed(() => waiting.value ?? props.first)
 const written = computed(() => begun.word.trim())
-const { submit, busy, error } = useSubmit(async () => {
-  const { word } = begun
-  await choices.value[chosen.value!]!.run(written.value)
-  Object.assign(begun, { sent: word, word: '', pending: undefined })
-})
 
 // The next request brings its own answers to this place.
 const steady = useSteady(() => props.first.label, { fresh: true })
 const isUnread = useUnread(() => props.first.label, { fresh: true })
 const isShown = useShown()
-async function answer(at: number): Promise<void> {
-  const { action, missing, ready, run } = choices.value[at]!
-  if (busy.value) return
-  begun.pending = missing !== undefined && written.value === '' ? { asks: missing, action, send: run } : undefined
-  if (begun.pending) return field.value?.focus()
+let isHere = true
+onBeforeUnmount(() => { isHere = false })
+async function answer(choice: Choice): Promise<void> {
+  const { action, label, missing, ready, run } = choice
+  if (begun.sending !== undefined) return
+  begun.refused = undefined
+  begun.pending = missing === undefined ? undefined : { key: keyOf(choice), asks: () => missing, action, send: run }
+  if (missing !== undefined && written.value === '') return field.value?.focus()
   if (ready && !ready()) return
-  chosen.value = at
-  await submit()
+  const { word } = begun
+  try {
+    await sends(begun, keyOf(choice), () => run(word.trim()))
+    Object.assign(begun, { sent: word, word: begun.word === word ? '' : begun.word, pending: undefined })
+  } catch (failure) {
+    begun.refused = errorText(failure, t)
+    // Another request stands here by now: it is said where it can be seen, and at the field when somebody comes back.
+    if (!isHere) toast({ variant: 'danger', message: t('projects.request.refused', { answer: label, why: begun.refused }) })
+  }
 }
-/** The one the key sends. */
-const next = computed(() => Math.max(waiting.value, 0))
 useShortcuts(() => t('projects.nav.today'), () => [
-  { keys: 'mod+enter', label: choices.value[next.value]!.label, when: isShown(), run: () => { if (!isUnread()) void answer(next.value) }, inFields: true },
-  { keys: 'escape', label: t('projects.request.withdraw'), when: isShown() && asks.value !== undefined, run: () => { begun.pending = undefined }, inFields: true },
+  { keys: 'mod+enter', label: next.value.label, when: isShown(), run: () => { if (!isUnread()) void answer(next.value) }, inFields: true },
+  { keys: 'escape', label: t('projects.request.withdraw'), when: isShown() && waiting.value !== undefined, run: () => { begun.pending = undefined }, inFields: true },
 ])
 </script>
 
 <template>
   <div class="answer">
-    <Field :label="label" hide-label :error="(written === '' ? asks : undefined) || error || undefined" :hint="written === '' || !second ? undefined : asks"><Textarea ref="field" v-model="begun.word" name="text" :rows="1" :placeholder="label" :readonly="busy" /></Field>
+    <Field :label="label" hide-label :error="begun.refused ?? (written === '' ? waiting?.missing : undefined)" :hint="written === '' || !second ? undefined : waiting?.missing"><Textarea ref="field" v-model="begun.word" name="text" :rows="1" :placeholder="label" :readonly="begun.sending !== undefined" /></Field>
     <div class="choices" v-bind="steady">
-      <Button v-for="(choice, at) in choices" :key="choice.label" :variant="at === next ? 'primary' : 'secondary'" :data-action="choice.action" :loading="busy && chosen === at" :disabled="busy && chosen !== at" :keys="at === next ? 'mod+enter' : undefined" @click="answer(at)">{{ choice.label }}</Button>
+      <Button v-for="choice in choices" :key="keyOf(choice)" :variant="choice === next ? 'primary' : 'secondary'" :data-action="choice.action" :loading="begun.sending === keyOf(choice)" :disabled="begun.sending !== undefined && begun.sending !== keyOf(choice)" :keys="choice === next ? 'mod+enter' : undefined" @click="answer(choice)">{{ choice.label }}</Button>
     </div>
   </div>
 </template>

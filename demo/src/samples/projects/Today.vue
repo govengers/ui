@@ -59,9 +59,9 @@ const focusRow = (key = current.value?.key): void => list.value?.querySelector<H
 /** Beside the list only the entry changes; without room it is a page that Back leaves. */
 async function show(key: string): Promise<void> {
   next.value = undefined
-  if (both.value) return void await router.replace({ query: { item: key } })
-  await router.push({ query: { item: key } })
-  focusEntry()
+  // From one entry to the next is no step for Back, which leads to the list, or to where somebody came from.
+  await (both.value || asked.value !== undefined ? router.replace : router.push)({ query: { item: key } })
+  if (!both.value) focusEntry()
 }
 async function move(step: 1 | -1): Promise<void> {
   const to = items.value[items.value.findIndex(({ key }) => key === current.value?.key) + step]
@@ -70,8 +70,11 @@ async function move(step: 1 | -1): Promise<void> {
   await nextTick()
   if (both.value) focusRow()
 }
+/** To the list, whatever page somebody came from; as a step back where that is the one before. */
 function leave(): void {
-  if (typeof window.history.state?.back === 'string') router.back()
+  const before = window.history.state?.back as unknown
+  const last = typeof before === 'string' ? router.resolve(before) : undefined
+  if (last !== undefined && last.name === route.name && last.query['item'] === undefined) router.back()
   else void router.replace({ query: {} })
 }
 watch(asked, async (now, before) => {

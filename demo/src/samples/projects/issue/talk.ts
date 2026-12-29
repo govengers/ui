@@ -9,8 +9,10 @@ import type { Acceptance } from '../server/reads'
 
 /** An answer that waits for its word. */
 export interface Pending {
+  /** Which answer it is, among those to one request. */
+  key: string
   /** Why the word is needed, said at its field. */
-  asks: string
+  asks: () => string
   /** The call it sends. */
   action: string
   /** Rejects when the server refuses. */
@@ -28,11 +30,13 @@ export interface Begun {
   editing: 'title' | 'text' | null
   /** What was typed there. */
   touched: { title?: string; text?: string }
-  /** The call that is on its way: a press on a Button meanwhile sends nothing. */
+  /** The answer that is on its way: a press on a Button meanwhile sends nothing. */
   sending: string | undefined
+  /** Why the last one was refused, until the next is sent. */
+  refused: string | undefined
 }
 export interface Talk {
-  /** What was begun on this issue, or on a request that is about none (`dates:p1`). */
+  /** What was begun on this issue. An answer to a question (`question:FW-214`) and to a change of dates (`dates:p1`) are apart: what is meant for one colleague never goes to another. */
   of: (id: string) => Begun
   /** Puts the caret into the field for the word; what is written there is `pending`, or a comment. */
   ask: (id: string, pending?: Pending) => void
@@ -50,7 +54,7 @@ export const draftOf = (id: string): string => `lathwork.${id}`
 
 function begin(id: string): Begun {
   const at = draftOf(id)
-  const begun: Begun = reactive({ word: readDraft(at).text, sent: undefined, pending: undefined, given: undefined, editing: null, touched: {}, sending: undefined })
+  const begun: Begun = reactive({ word: readDraft(at).text, sent: undefined, pending: undefined, given: undefined, editing: null, touched: {}, sending: undefined, refused: undefined })
   watch(() => begun.word, (text) => keepDraft(at, { ...readDraft(at), text }), { flush: 'sync' })
   return begun
 }

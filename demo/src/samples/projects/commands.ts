@@ -61,9 +61,15 @@ export function useCommands(directory: Directory = useDirectory()) {
     await change({
       text, onFailure,
       do: async () => (answer = await send(target, parameters, body, atOnce === undefined ? {} : { optimistic: atOnce as Answer })),
-      undo: async ({ undo }: Undo) => (undo === undefined ? undefined : send(calls.undo, {}, { undo })),
+      undo: takeBack,
     })
     return answer
+  }
+
+  /** The way back of what the server answered to, by the token it gave. */
+  const takeBack = async (answer: object): Promise<unknown> => {
+    const { undo } = answer as Partial<Undo>
+    return undo === undefined ? undefined : send(calls.undo, {}, { undo })
   }
 
   /** What a changed field says in the toast, by the field that weighs most; `count` when it is about several. */
@@ -78,9 +84,11 @@ export function useCommands(directory: Directory = useDirectory()) {
     if (patch.project !== undefined) return patch.project === null ? say('noProject', { id }) : say('project', { id, name: projectOf(patch.project) })
     return say('changed', { id })
   }
+  /** Its day and its status are what a sign goes by; the others follow from other issues, and wait for the server. */
+  const signsAfter = ({ signs }: Issue, { due, status }: IssuePatch): Issue['signs'] => (status === 'done' || status === 'cancelled' ? [] : due === undefined || (due !== null && due <= words.today.value) === signs.includes('due') ? signs : due !== null && due <= words.today.value ? [...signs, 'due'] : signs.filter((sign) => sign !== 'due'))
   /** An issue as the lists show it while the server is asked: what was chosen stands there at once. */
   const planned = (issue: Named | Issue, patch: IssuePatch): Issue | undefined => ('signs' in issue ? {
-    ...issue, ...patch,
+    ...issue, ...patch, signs: signsAfter(issue, patch),
     ...(patch.assignee === undefined ? {} : { assigneeName: nameOf(patch.assignee) || null }), ...(patch.project === undefined ? {} : { projectName: projectOf(patch.project) || null }),
   } : undefined)
   const manyChanged = (count: number, patch: IssuePatch): string => changed(t('projects.issues', { n: count }, count), patch, count)
@@ -88,18 +96,21 @@ export function useCommands(directory: Directory = useDirectory()) {
   return {
     /** A failure of a call that is not a command (a read, an upload), in words. */
     explain: (failure: unknown): string => errorText(reasoned(failure), t),
+    /** For a block that sends the call itself and keeps the history. */
+    takeBack,
 
     createIssue: (issue: NewIssue, options?: Options) => run(say('created', { title: issue.title }), calls.createIssue, {}, issue, options),
     updateIssue: (issue: Named | Issue, patch: IssuePatch, options?: Options) => run(changed(issue.id, patch), calls.updateIssue, { id: issue.id }, patch, options, planned(issue, patch)),
     /** It waits for the other one from now on, or no longer. */
-    linkIssues: ({ id, blockedBy }: Named & Pick<Issue, 'blockedBy'>, other: string, remove = false) => run(say(remove ? 'unlinked' : 'waits', { phase: id, other }), calls.updateIssue, { id }, { blockedBy: remove ? blockedBy.filter((each) => each !== other) : [...blockedBy, other] }),
+    linkIssue: ({ id }: Named, other: string, remove = false) => run(say(remove ? 'unlinked' : 'waits', { phase: id, other }), calls.linkIssue, { id }, { other, remove }),
     bulkUpdateIssues: (ids: readonly string[], patch: IssuePatch, options?: Options) => run(ids.length === 1 ? changed(ids[0]!, patch) : manyChanged(ids.length, patch), calls.bulkUpdateIssues, {}, { ids: [...ids], ...patch }, options),
     moveIssue: ({ id }: Named, status: Status, position: number) => run(changed(id, { status }), calls.moveIssue, { id }, { status, position }),
     deleteIssue: ({ id }: Named, options?: Options) => run(say('deleted', { id }), calls.deleteIssue, { id }, undefined, options),
     deleteIssues: (issues: readonly Named[], options?: Options) => run(issues.length === 1 ? say('deleted', { id: issues[0]!.id }) : t('projects.did.deletedMany', { n: issues.length }, issues.length), calls.bulkDeleteIssues, {}, { ids: issues.map(({ id }) => id) }, options),
     /** `task` as it shall be. */
     tickTask: ({ id }: Named, index: number, task: Task) => run(say(task.done ? 'taskDone' : 'taskOpen', { text: task.text }), calls.tickTask, { id }, { index, ...task }),
-    addComment: ({ id }: Named, text: string, options?: Options) => run(say('commented', { id }), calls.addComment, { id }, { text }, options),
+    /** `answers`: the entry with the question it answers. */
+    addComment: ({ id }: Named, text: string, { answers, ...options }: Options & { answers?: string | undefined } = {}) => run(say('commented', { id }), calls.addComment, { id }, { text, ...(answers === undefined ? {} : { answers }) }, options),
 
     approveReview: ({ id }: Named, text = '', options?: Options) => run(say('approved', { id }), calls.approveReview, { id }, { text }, options),
     requestChanges: ({ id, assignee }: Named & Pick<Issue, 'assignee'>, text: string, options?: Options) => run(say('sentBack', { id, name: firstNameOf(assignee) }), calls.requestChanges, { id }, { text }, options),

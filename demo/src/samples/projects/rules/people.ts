@@ -11,8 +11,8 @@ export const daysIn = (person: Person, week: Day): number => (person.away && per
 /** Who takes issues. */
 export const makers = (people: readonly Person[]): Person[] => people.filter((person) => person.team !== null)
 
-/** Who is asked to review: the lead of the team; for the lead's own work the first colleague who is there. */
-export function reviewerFor(assignee: string | null, team: Team, people: readonly Person[], today: Day): string {
-  if (leads[team] !== assignee) return leads[team]
-  return people.find((person) => person.team === team && person.id !== assignee && !(person.away && person.away.from <= today && person.away.to >= today))?.id ?? leads[team]
+/** Who is asked to review: the lead of the team; when the lead works on it, or is the one who asks, the first colleague who is there. */
+export function reviewerFor({ assignee, team, by }: { assignee: string | null; team: Team; by: string }, people: readonly Person[], today: Day): string {
+  if (leads[team] !== assignee && leads[team] !== by) return leads[team]
+  return people.find((person) => person.team === team && person.id !== assignee && person.id !== by && !(person.away && person.away.from <= today && person.away.to >= today))?.id ?? leads[team]
 }

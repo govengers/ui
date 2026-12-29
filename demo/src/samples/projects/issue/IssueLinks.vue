@@ -11,12 +11,14 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import { useCommands } from '../commands'
 import type { IssueRecord } from '../server/reads'
 import { live } from '../world'
+import { useLevel } from '../parts/level'
 import IssueRow from './IssueRow.vue'
 
 const props = defineProps<{ record: IssueRecord }>()
 const { t } = useI18n()
+const level = useLevel()
 const connection = useLiveConnection()
-const { linkIssues } = useCommands()
+const { linkIssue } = useCommands()
 
 const adding = ref(false)
 const field = useTemplateRef<{ focus: () => void }>('field')
@@ -34,31 +36,31 @@ const search: OptionSearch = async (text, signal) => {
 async function add(id: string | number | null): Promise<void> {
   if (id === null) return
   adding.value = false
-  await linkIssues(props.record.issue, String(id))
+  await linkIssue(props.record.issue, String(id))
 }
-const remove = (id: string): unknown => linkIssues(props.record.issue, id, true)
+const remove = (id: string): unknown => linkIssue(props.record.issue, id, true)
 </script>
 
 <template>
   <section class="links">
-    <h2>{{ t('projects.issue.waitsFor') }}<Button v-if="!adding" size="sm" variant="ghost" :label="t('projects.issue.addLink')" @click="begin"><template #icon><Icon name="plus" /></template></Button></h2>
+    <component :is="`h${level}`" class="heading">{{ t('projects.issue.waitsFor') }}<Button v-if="!adding" size="sm" variant="ghost" :label="t('projects.issue.addLink')" @click="begin"><template #icon><Icon name="plus" /></template></Button></component>
     <ul v-if="record.waits.length > 0">
       <IssueRow v-for="issue in record.waits" :key="issue.id" :issue="issue">
-        <Button size="sm" variant="ghost" :label="t('projects.issue.removeLink', { id: issue.id })" data-action="updateIssue" @click="remove(issue.id)"><template #icon><Icon name="x" /></template></Button>
+        <Button size="sm" variant="ghost" :label="t('projects.issue.removeLink', { id: issue.id })" data-action="linkIssue" @click="remove(issue.id)"><template #icon><Icon name="x" /></template></Button>
       </IssueRow>
     </ul>
     <Combobox v-if="adding" ref="field" :model-value="null" :search="search" name="blockedBy" :aria-label="t('projects.issue.addLink')" :placeholder="t('projects.issue.findIssue')" @update:model-value="add" @focusout="adding = false" />
     <p v-else-if="record.waits.length === 0" class="none">{{ t('projects.issue.waitsForNone') }}</p>
   </section>
   <section v-if="record.holds.length > 0" class="links">
-    <h2>{{ t('projects.issue.holdsUp') }}</h2>
+    <component :is="`h${level}`" class="heading">{{ t('projects.issue.holdsUp') }}</component>
     <ul><IssueRow v-for="issue in record.holds" :key="issue.id" :issue="issue" /></ul>
   </section>
 </template>
 
 <style scoped>
 .links { display: grid; gap: var(--ui-space-2); font-size: var(--ui-text-sm); }
-h2 { display: flex; align-items: center; justify-content: space-between; min-height: var(--ui-control-h-sm); font-size: var(--ui-text-md); }
+.heading { display: flex; align-items: center; justify-content: space-between; min-height: var(--ui-control-h-sm); font-size: var(--ui-text-md); }
 ul { display: grid; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: none; }
 .none { color: var(--ui-muted); }
 </style>

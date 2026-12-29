@@ -42,24 +42,25 @@ describe('the answers to what waits in Today', () => {
     expect(other.issue('FW-228').status).toBe('cancelled')
     expect(waiting(other)).toEqual(['review', 'dates', 'question'])
   })
-  test('a comment answers the question', async () => {
+  test('the answer to the question takes it from the list, a word beside it does not', async () => {
     const desk = openDesk()
-    await desk.send('addComment', 'FW-214', { text: '@Tomasz 3 µA are fine for the pilot, not for the series.' })
+    await desk.send('addComment', 'FW-214', { text: '@Tomasz which board was it?' })
+    expect(waiting(desk)).toEqual(['review', 'dates', 'report', 'question'])
+    await desk.send('addComment', 'FW-214', { text: '3 µA are fine for the pilot, not for the series.', answers: 'a5' })
     expect(waiting(desk)).toEqual(['review', 'dates', 'report'])
+    expect((await desk.send('addComment', 'FW-214', { text: 'Yes.', answers: 'nothing' })).refused).toMatchObject({ status: '404' })
   })
 })
 
 describe('the questions in the history', () => {
-  test('a comment answers whoever asked first, not the one who asked after them, nor when it is to somebody else', async () => {
+  test('an answer is for the one question it names; whoever asked after them still waits', async () => {
     const desk = openDesk()
-    const asks = () => desk.read('today').requests.filter(({ kind }) => kind === 'question').map(({ by }) => by)
+    const asks = () => desk.read('today').requests.filter(({ kind }) => kind === 'question')
     desk.engine.context.insert('entries', { id: 'q2', issue: 'FW-214', by: 'jonas', at: '2027-02-10T09:00:00', text: '@Ines shall I order ten more boards?' })
-    expect(asks()).toEqual(['tomasz'])
-    await desk.send('addComment', 'FW-214', { text: '@Matteo do you have the second board?' })
-    expect(asks()).toEqual(['tomasz'])
-    await desk.send('addComment', 'FW-214', { text: 'Fine for the pilot.' })
-    expect(asks()).toEqual(['jonas'])
-    await desk.send('addComment', 'FW-214', { text: '@Jonas yes, ten.' })
+    expect(asks().map(({ by }) => by)).toEqual(['tomasz'])
+    await desk.send('addComment', 'FW-214', { text: 'Fine for the pilot.', answers: 'a5' })
+    expect(asks().map(({ by }) => by)).toEqual(['jonas'])
+    await desk.send('addComment', 'FW-214', { text: 'Yes, ten.', answers: 'q2' })
     expect(asks()).toEqual([])
   })
 })
@@ -90,13 +91,31 @@ describe('the rules an issue follows', () => {
     await desk.send('updateIssue', other.id, { reviewer: 'ines' })
     expect(desk.read('today').requests).toContainEqual(expect.objectContaining({ kind: 'review', issue: other.id }))
   })
-  test('a card that goes back to where it was taken from has the days it had', async () => {
+  test('nothing goes back into Triage, and what is done keeps its cycle', async () => {
     const desk = openDesk()
-    const { started, finished, position } = desk.issue('FW-214')
-    await desk.send('moveIssue', 'FW-214', { status: 'todo', position: 5, started, finished })
-    expect(desk.issue('FW-214').started).toBeNull()
-    await desk.send('moveIssue', 'FW-214', { status: 'doing', position, started, finished })
-    expect(desk.issue('FW-214')).toMatchObject({ started: '2027-01-28', finished: null, position })
+    expect((await desk.send('updateIssue', 'FW-217', { status: 'triage' })).refused).toMatchObject({ reason: 'notReported', issue: 'FW-217' })
+    const done = desk.engine.store.tables.issues.find(({ status, cycle }) => status === 'done' && cycle === 29)!
+    const before = rows(desk)
+    for (const cycle of [null, 30]) expect((await desk.send('bulkUpdateIssues', undefined, { ids: ['FW-219', done.id], cycle })).refused).toMatchObject({ reason: 'finished', issue: done.id })
+    expect(rows(desk)).toEqual(before)
+  })
+  test('a number is given once: not again after its issue was deleted, nor after that was taken back', async () => {
+    const desk = openDesk()
+    await desk.send('deleteIssue', 'FW-228')
+    expect(await desk.send('createIssue', undefined, { title: 'Order the screws', team: 'FW' })).toMatchObject({ id: 'FW-229' })
+    const other = openDesk()
+    await other.undo((await other.send('deleteIssue', 'FW-228')).undo)
+    expect(other.issue('FW-228').status).toBe('triage')
+  })
+  test('two links taken away in one moment are both gone, and one that is there already is there once', async () => {
+    const desk = openDesk()
+    await desk.send('linkIssue', 'FW-217', { other: 'FW-219', remove: false })
+    await desk.send('linkIssue', 'FW-217', { other: 'HW-88', remove: false })
+    await desk.send('linkIssue', 'FW-217', { other: 'HW-88', remove: false })
+    expect(desk.issue('FW-217').blockedBy).toEqual(expect.arrayContaining(['FW-219', 'HW-88']))
+    expect(desk.issue('FW-217').blockedBy.filter((id) => id === 'HW-88')).toHaveLength(1)
+    await Promise.all(['FW-219', 'HW-88'].map((other) => desk.send('linkIssue', 'FW-217', { other, remove: true })))
+    expect(desk.issue('FW-217').blockedBy.filter((id) => ['FW-219', 'HW-88'].includes(id))).toEqual([])
   })
   test('nothing is done while it waits; a finished blocker lets it go on', async () => {
     const desk = openDesk()
@@ -104,6 +123,7 @@ describe('the rules an issue follows', () => {
     expect(desk.issue('FW-214')).toMatchObject({ status: 'doing', blocked: true })
     await desk.send('moveIssue', 'HW-88', { status: 'done', position: 5 })
     expect(desk.issue('FW-214')).toMatchObject({ blocked: false, blockedBy: ['HW-88'] })
+    expect(desk.engine.store.tables.entries.filter(({ issue }) => issue === 'FW-214').at(-1)).toMatchObject({ by: 'ines', change: { what: 'released', issue: 'HW-88' } })
     expect((await desk.send('moveIssue', 'FW-214', { status: 'done', position: 5 })).refused).toBeUndefined()
     expect(desk.issue('FW-221').blocked).toBe(false)
   })
@@ -118,11 +138,11 @@ describe('the rules an issue follows', () => {
     await desk.send('updateIssue', 'FW-217', { status: 'doing' })
     expect(desk.issue('FW-217')).toMatchObject({ started: '2027-02-10', finished: null })
   })
-  test('somebody else\'s work goes to the lead for review', async () => {
+  test('nobody reviews their own work, nor what they have sent there themselves', async () => {
     const desk = openDesk()
     await desk.send('moveIssue', 'FW-214', { status: 'review', position: 5 })
-    expect(desk.issue('FW-214').reviewer).toBe('ines')
-    expect(desk.read('today').requests.at(-1)).toMatchObject({ kind: 'review', by: 'tomasz', issue: 'FW-214' })
+    expect(desk.issue('FW-214')).toMatchObject({ assignee: 'tomasz', reviewer: 'leyla' })
+    expect(waiting(desk)).not.toContain('FW-214')
   })
   test('week and cycle follow each other', async () => {
     const desk = openDesk()

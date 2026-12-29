@@ -31,6 +31,7 @@ import AskedBox from './parts/Asked.vue'
 import IssueHistory from './parts/IssueHistory.vue'
 import Said from './parts/Said.vue'
 import { useAsked } from './parts/asked'
+import { provideLevel } from './parts/level'
 import { useStanding } from './parts/standing'
 import { titled } from './parts/text'
 import { useRoom } from './room'
@@ -51,6 +52,7 @@ const wide = useRoom(page, 52)
 /** A phone has no room for the fields of the plan over the text. */
 const roomy = useRoom(page, 30)
 
+provideLevel(2)
 const talk = useTalk()
 const begun = computed(() => talk.of(props.id))
 
@@ -116,7 +118,7 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
 @container not style(--ui-page-blocks: touch) { .issue[data-panes] > .body { align-self: start; } }
 .body :deep(.ui-card__body) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); }
 /* What takes the focus is not left under the field that stays. */
-.issue :deep(:is(a, button, input)) { scroll-margin-block-end: 6rem; }
+.issue :deep(:is(a, button, input)) { scroll-margin-block-end: 9rem; }
 .side { position: sticky; inset-block-start: calc(var(--ui-sticky-top) + var(--ui-page-p)); display: grid; align-content: start; gap: var(--ui-space-5); }
 /* The title is the way to change it: it looks like one until somebody comes near. */
 .title { margin: 0; padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; text-wrap: balance; cursor: text; }

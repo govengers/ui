@@ -4,7 +4,7 @@ import { worldOf } from '../../../fake/world'
 import { addDays, mondayOf, type Day } from '../days'
 import { priorities, teams, type Cycle, type Gate, type Issue, type Phase, type Priority, type Proposal, type Shown, type ShownEntry, type ShownProject, type Tables, type Team } from '../model'
 import { isRolled, reportCycle, weeksOf, type CycleReport } from '../rules/cycle'
-import { daysOf, isOpen } from '../rules/issues'
+import { effortOf, isOpen, type Effort } from '../rules/issues'
 import { mostRoom, suggest, workload, type Move, type Workload } from '../rules/load'
 import { reportFlow, type FlowReport } from '../rules/pace'
 import { teamLed } from '../rules/people'
@@ -61,12 +61,10 @@ export interface IssueLead {
   /** Days that still fit into the next cycle, negative when it has too many; null without one. */
   room: number | null
   /** The work that is in no cycle. */
-  backlog: Sum
+  backlog: Effort
   /** All open work. A report counts nothing yet: nobody has said that it is work. */
-  open: Sum
+  open: Effort
 }
-/** Days in all, and how many issues nobody has estimated, which count nothing in them. */
-export interface Sum { days: number; blank: number }
 /** What stands beside a cycle and a person where one is chosen: how much is planned, and how much fits. */
 export interface RoomRead {
   cycles: { number: number; state: Cycle['state']; start: Day; end: Day; days: number; capacity: number }[]
@@ -130,8 +128,8 @@ export const reads = {
     return {
       stuck: most === undefined ? null : { id: most[0], holds: most[1] },
       room: planned === undefined ? null : planned.capacity - planned.scope,
-      backlog: { days: daysOf(backlog), blank: backlog.filter(({ estimate }) => estimate === null).length },
-      open: { days: daysOf(open), blank: open.filter(({ estimate, status }) => estimate === null && status !== 'triage').length },
+      backlog: effortOf(backlog),
+      open: effortOf(open),
     }
   }),
   room: read((context): RoomRead => {

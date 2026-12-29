@@ -3,6 +3,7 @@ import { amount, count, finite, flag, listOf, nonEmpty, nullable, oneOf, optiona
 import { worldOf } from '../../../fake/world'
 import { priorities, statuses, teams, type IssueRow, type Shown, type Tables } from '../model'
 import { isEstimate, ticked } from '../rules/issues'
+import { asksOf } from '../rules/today'
 import { changeIssue, note, type Context, type Patch } from './change'
 import { refuse } from './refuse'
 
@@ -16,19 +17,20 @@ const fields = {
 }
 type Id = { id: string }
 
-/** The number after the last one of the team: "FW-229". */
+/** The number after the last one the team has given, also to an issue that is gone: "FW-229". */
 function nextId(context: Context, team: IssueRow['team']): string {
-  const numbers = context.tables.issues.filter((issue) => issue.team === team).map(({ id }) => Number(id.split('-')[1]))
+  const numbers = [...context.tables.issues.map(({ id }) => id), ...context.tables.entries.map(({ issue }) => issue)].filter((id) => id.startsWith(`${team}-`)).map((id) => Number(id.split('-')[1]))
   return `${team}-${Math.max(0, ...numbers) + 1}`
 }
 const below = (context: Context): number => Math.max(0, ...context.tables.issues.map(({ position }) => position)) + 1024
 
-/** With its history; nothing waits for it any more. */
+/** With its history but the line that says so; nothing waits for it any more. */
 function remove(context: Context, id: string): void {
   context.get('issues', id)
   for (const other of context.tables.issues.filter((issue) => issue.blockedBy.includes(id))) context.update('issues', other.id, { blockedBy: other.blockedBy.filter((each) => each !== id) })
   for (const entry of context.tables.entries.filter((each) => each.issue === id)) context.remove('entries', entry.id)
   context.remove('issues', id)
+  note(context, id, { change: { what: 'deleted' } }, context.user)
 }
 
 export const issueCalls = {
@@ -43,12 +45,20 @@ export const issueCalls = {
       })
       note(context, id, { change: { what: 'created' } }, context.user)
       // What it is created with is part of its beginning, not a change of it.
-      return changeIssue(context, id, given as Patch, { silent: true })
+      return changeIssue(context, id, given as Patch, { silent: true, answers: true })
     },
   }),
   updateIssue: call({ upserts: 'issues', body: partial(fields), run: (context, { id }: Id, body) => changeIssue(context, id, body as Patch) }),
-  /** The board: another column, another place in it. `started` and `finished` as the card had them when it was taken: a move that is taken back brings them along. */
-  moveIssue: call({ upserts: 'issues', body: { status: oneOf(statuses), position: finite, started: optional(nullable(day)), finished: optional(nullable(day)) }, run: (context, { id }: Id, { started, finished, ...body }) => changeIssue(context, id, body, { was: { started, finished } }) }),
+  /** The board: another column, another place in it. */
+  moveIssue: call({ upserts: 'issues', body: { status: oneOf(statuses), position: finite }, run: (context, { id }: Id, body) => changeIssue(context, id, body) }),
+  /** It waits for the other one, or no longer: one link, so that two taken away in a moment are both gone. */
+  linkIssue: call({
+    upserts: 'issues', body: { other: nonEmpty, remove: flag },
+    run(context, { id }: Id, { other, remove }) {
+      const { blockedBy } = context.get('issues', id)
+      return changeIssue(context, id, { blockedBy: [...blockedBy.filter((each) => each !== other), ...(remove ? [] : [other])] })
+    },
+  }),
   /** The same change for several, all of them or, when one is refused, none. */
   bulkUpdateIssues: call({
     body: { ids: stringList, ...partial(fields) },
@@ -79,7 +89,10 @@ export const issueCalls = {
     upserts: 'issues', body: { text: nonEmpty },
     run(context, { id }: Id, { text: missing }) {
       if (context.get('issues', id).status !== 'review') refuse('notInReview', { issue: id })
-      note(context, id, { text: missing }, context.user)
+      // What came with the request may have been a question: then this is its answer.
+      const me = context.get('people', context.user)
+      const asked = asksOf({ issue: context.get('issues', id), entries: context.tables.entries.filter(({ issue }) => issue === id), person: me }).find(({ kind }) => kind === 'review')
+      note(context, id, { text: missing, answers: asked?.told.at(-1) }, context.user)
       return changeIssue(context, id, { status: 'doing' })
     },
   }),
@@ -101,12 +114,13 @@ export const issueCalls = {
       return changeIssue(context, id, { status: 'cancelled' }, { answers: true })
     },
   }),
-  /** Also the answer to a question: it leaves the list of whoever was asked. */
+  /** With `answers` it is the answer to that question, which leaves the list of whoever was asked. */
   addComment: call({
-    body: { text: nonEmpty },
-    run(context, { id }: Id, { text: said }) {
+    body: { text: nonEmpty, answers: optional(nonEmpty) },
+    run(context, { id }: Id, { text: said, answers }) {
       context.get('issues', id)
-      note(context, id, { text: said }, context.user)
+      if (answers !== undefined) context.get('entries', answers)
+      note(context, id, { text: said, answers }, context.user)
     },
   }),
   /** Sets a box in the text: by its place, counted from 0, and its words. Asked for twice, it is set once. */

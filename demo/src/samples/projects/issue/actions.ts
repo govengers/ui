@@ -55,11 +55,12 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done
     if (await sends(begun, action, () => send(word.trim())) !== undefined) return then?.()
     begun.word = [word, begun.word].filter((part) => part.trim() !== '').join('\n\n')
   }
-  const withWord = (now: Issue, action: string, asks: string, send: (word: string, options?: { onFailure: 'throw' }) => Promise<unknown>, then?: () => void) => (): void => {
+  /** An answer that needs a word. While it waits for that it is the next step, and no other is. */
+  const withWord = (now: Issue, action: string, asks: () => string, send: (word: string, options?: { onFailure: 'throw' }) => Promise<unknown>, then?: () => void) => (): void => {
     const begun = talk.of(now.id)
     if (begun.sending !== undefined) return
     if (begun.word.trim() !== '') return void answer(now, action, send, then)
-    talk.ask(now.id, { action, asks, send: async (said) => { await send(said, { onFailure: 'throw' }); then?.() } })
+    talk.ask(now.id, { key: action, action, asks, send: async (said) => { await send(said, { onFailure: 'throw' }); then?.() } })
   }
   async function copyLink(id: string): Promise<void> {
     try {
@@ -75,7 +76,7 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done
 
   return {
     // The next step stands where the last one stood, and in a pane the next issue does.
-    steady: useSteady(() => { const now = issue(); return now && `${now.id} ${step.value?.word}` }),
+    steady: useSteady(() => { const now = issue(); return now && `${now.id} ${step.value?.word} ${talk.of(now.id).pending?.key ?? ''}` }),
     actions: computed(() => {
       const now = issue()
       if (now === undefined) return []
@@ -83,12 +84,12 @@ export function useIssueActions(issue: () => Issue | undefined, talk: Talk, done
       if (begun.editing !== null) return []
       const runs = (action: string): { action: string; loading: boolean } => ({ action, loading: begun.sending === action })
       return [
-        ...(step.value?.action === 'approveReview' ? [{ label: t('projects.request.changes'), ...runs('requestChanges'), run: withWord(now, 'requestChanges', t('projects.request.changesMissing', { name: firstNameOf(now.assignee) }), (word, options) => requestChanges(now, word, options)) }] : []),
-        ...(now.status === 'triage' ? [{ label: t('projects.request.decline'), ...runs('declineIssue'), run: withWord(now, 'declineIssue', t('projects.request.declineMissing'), (word, options) => declineIssue(now, word, options), done.answered) }] : []),
+        ...(step.value?.action === 'approveReview' ? [{ label: t('projects.request.changes'), ...runs('requestChanges'), primary: begun.pending?.key === 'requestChanges', run: withWord(now, 'requestChanges', () => t('projects.request.changesMissing', { name: firstNameOf(now.assignee) }), (word, options) => requestChanges(now, word, options)) }] : []),
+        ...(now.status === 'triage' ? [{ label: t('projects.request.decline'), ...runs('declineIssue'), primary: begun.pending?.key === 'declineIssue', run: withWord(now, 'declineIssue', () => t('projects.request.declineMissing'), (word, options) => declineIssue(now, word, options), done.answered) }] : []),
         { label: t('projects.issue.edit'), icon: 'pencil', run: () => { begun.editing = 'text' } },
         { label: t('projects.issue.copyLink'), icon: 'link', folded: true, run: () => void copyLink(now.id) },
         { label: t('projects.issue.delete'), icon: 'trash', danger: true, action: 'deleteIssue', run: () => void remove(now) },
-        ...(step.value ? [{ label: t(`projects.issue.${step.value.word}`), primary: isMine.value, ...runs(step.value.action), run: () => void go() }] : []),
+        ...(step.value ? [{ label: t(`projects.issue.${step.value.word}`), primary: isMine.value && begun.pending === undefined, ...runs(step.value.action), run: () => void go() }] : []),
       ]
     }),
   }

@@ -2,7 +2,7 @@
 // And with a page: the moment somebody takes to read before the next press.
 import { unread } from '../../../../ui/steady'
 import { createClock } from '../../fake/clock'
-import { createFakeEngine, type FakeEngine } from '../../fake/engine'
+import { createFakeEngine, type FakeEngine, type Showing } from '../../fake/engine'
 import type { ErrorBody } from '../../api/runtime'
 import type { Shown, Tables } from './model'
 import { reads } from './server/reads'
@@ -16,6 +16,25 @@ const now = performance.now.bind(performance)
 performance.now = () => now() + ahead
 /** What stands there has been read: a press right after a change does nothing (ui/steady.ts). */
 export const havingRead = (): void => { ahead += unread }
+
+/** Presses something and holds back what it asks of the server, until `answer` lets it through: as it is, or as this state answers. All else goes on. */
+export async function unanswered(engine: FakeEngine<Tables, Shown>, press: () => Promise<unknown>): Promise<(as?: Showing) => void> {
+  const held: (() => void)[] = []
+  const real = globalThis.setTimeout
+  engine.show('slow')
+  const { latency } = engine.context
+  globalThis.setTimeout = ((run: () => void, after?: number, ...rest: unknown[]) => (after === latency ? held.push(run) : real(run, after, ...rest))) as typeof setTimeout
+  try {
+    await press()
+  } finally {
+    globalThis.setTimeout = real
+    engine.show('normal')
+  }
+  return (as = 'normal') => {
+    engine.show(as)
+    for (const run of held) run()
+  }
+}
 
 export interface Desk {
   engine: FakeEngine<Tables, Shown>

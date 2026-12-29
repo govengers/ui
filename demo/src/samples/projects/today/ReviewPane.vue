@@ -3,6 +3,7 @@
 import { useI18n } from 'vue-i18n'
 import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
+import Hangs from '../parts/Hangs.vue'
 import IssueFacts from '../parts/IssueFacts.vue'
 import IssueHistory from '../parts/IssueHistory.vue'
 import IssueText from '../parts/IssueText.vue'
@@ -23,6 +24,7 @@ const strict = { onFailure: 'throw' } as const
 <template>
   <Pane :title="record.issue.title" :issue="record.issue.id" :asked="asked">
     <template #facts><IssueFacts :issue="record.issue" :without="['status', 'assignee']" /></template>
+    <Hangs :record="record" />
     <IssueText :issue="record.issue" />
     <IssueHistory :entries="record.entries" :except="asked?.told" />
     <template #answer>

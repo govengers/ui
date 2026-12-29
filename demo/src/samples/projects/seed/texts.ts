@@ -2,11 +2,6 @@
 export const descriptions: Record<string, string> = {
   'FW-214': `After a dip of the supply below 2.6 V the radio loses its parent. The controller heats on, but the app shows it as offline until somebody cuts the power.
 
-### Steps
-1. Supply at 3.0 V, controller joined to the mesh
-2. Dip to 2.4 V for 200 ms
-3. Wait 60 seconds
-
 ### Measured
 | Board | Dips | Rejoined | Slowest | Sleep |
 |-------|-----:|---------:|--------:|------:|
@@ -18,7 +13,12 @@ export const descriptions: Record<string, string> = {
 - [x] Seen on the bench
 - [x] Cause named
 - [ ] 100 dips on three boards without a loss
-- [ ] Sleep current stays at 14 µA`,
+- [ ] Sleep current stays at 14 µA
+
+### Steps
+1. Supply at 3.0 V, controller joined to the mesh
+2. Dip to 2.4 V for 200 ms
+3. Wait 60 seconds`,
   'FW-209': `A controller without a clock has no schedule: it falls back to 17 °C until it hears the time again. In a power cut at night that is a cold morning.
 
 ### Wanted

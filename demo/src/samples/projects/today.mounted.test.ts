@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 import type { Shown, Tables } from './model'
-import { havingRead } from './testing'
+import { havingRead, unanswered } from './testing'
 
 type Open = OpenSample<Tables, Shown>
 const open = (path = '/', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('projects', path, options)
@@ -171,6 +171,65 @@ describe('an answer that needs a word', () => {
   })
 })
 
+describe('an answer the server takes its time for, or does not take', () => {
+  const statusOf = ({ engine }: Open, id: string): string => engine.store.tables.issues.find((each) => each.id === id)!.status
+  const comments = ({ engine }: Open, id: string): number => engine.store.tables.entries.filter(({ issue, by, text }) => issue === id && by === 'ines' && text !== undefined).length
+
+  test('refused, it is still the one the key sends: never the other one', async () => {
+    const app = await open('/', { show: 'refuse' })
+    await write(app.root, 'The mark is too small.')
+    await press(act(app.root, 'Ask for changes'))
+    expect(statusOf(app, 'FW-209')).toBe('review')
+    expect(act(app.root, 'Ask for changes').dataset['variant'] ?? act(app.root, 'Ask for changes').className).toContain('primary')
+    app.engine.show('normal')
+    havingRead()
+    await key('Enter', { ctrlKey: true })
+    expect(statusOf(app, 'FW-209')).toBe('doing')
+  })
+
+  test('left and come back to while it is on its way, it is not sent twice', async () => {
+    const app = await open('/?item=question:FW-214')
+    await write(app.root, 'Yes, for the pilot.')
+    const before = comments(app, 'FW-214')
+    const answer = await unanswered(app.engine, () => press(act(app.root, 'Send answer')))
+    await press(app.root.querySelector<HTMLElement>('[data-row="work:FW-212"]'))
+    await press(app.root.querySelector<HTMLElement>('[data-row="question:FW-214"]'))
+    expect(act(app.root, 'Send answer').getAttribute('aria-busy')).toBe('true')
+    havingRead()
+    await key('Enter', { ctrlKey: true })
+    await press(act(app.root, 'Send answer'))
+    answer()
+    await settle(10)
+    expect([comments(app, 'FW-214') - before, waiting(app.root)]).toEqual([1, '3'])
+  })
+
+  test('refused after somebody went on, it says so there, and the words are at their request', async () => {
+    const app = await open('/')
+    await write(app.root, 'The mark is too small.')
+    const answer = await unanswered(app.engine, () => press(act(app.root, 'Ask for changes')))
+    await press(app.root.querySelector<HTMLElement>('[data-row="work:FW-212"]'))
+    answer('refuse')
+    await settle(10)
+    expect(said(document.querySelector('.ui-toasts, [data-toasts], .ui-toast'))).toContain('Ask for changes')
+    await press(app.root.querySelector<HTMLElement>('[data-row="review:FW-209"]'))
+    expect(pane(app.root).querySelector('textarea')!.value).toBe('The mark is too small.')
+    expect(pane(app.root).querySelector('[role="alert"], .ui-field__error')).not.toBeNull()
+  })
+
+  test('a word begun at the review is not the answer to a question about the same issue', async () => {
+    const app = await open('/')
+    app.engine.context.insert('entries', { id: 'q9', issue: 'FW-209', by: 'jonas', at: '2027-02-10T09:00:00', text: '@Ines does it need a new display?' })
+    await settle(10)
+    await write(app.root, 'The mark is too small.')
+    await press(app.root.querySelector<HTMLElement>('[data-row="question:FW-209"]'))
+    expect(pane(app.root).querySelector('textarea')!.value).toBe('')
+    await write(app.root, 'No.')
+    await press(act(app.root, 'Send answer'))
+    await press(app.root.querySelector<HTMLElement>('[data-row="review:FW-209"]'))
+    expect([statusOf(app, 'FW-209'), pane(app.root).querySelector('textarea')!.value]).toEqual(['review', 'The mark is too small.'])
+  })
+})
+
 describe('with the keys', () => {
   test('J and K walk through all three lists and take the focus along', async () => {
     const { root } = await open()
@@ -222,6 +281,13 @@ describe('on a phone', () => {
     await router.replace({ query: {} })
     await settle(10)
     expect(isList()).toBe(true)
+  })
+})
+
+describe('what hangs on an answer', () => {
+  test('stands over the matter: what the issue waits for, and what waits for it', async () => {
+    const { root } = await open('/?item=question:FW-214')
+    expect([...pane(root).querySelectorAll('.hangs li')].map(said)).toEqual([expect.stringContaining('HW-88 Rework the antenna match on board rev C') as string, expect.stringContaining('FW-221 Freeze the radio parameter table') as string])
   })
 })
 

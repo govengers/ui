@@ -135,11 +135,14 @@ export type Change =
   | { what: 'due'; from: Day | null; to: Day | null }
   | { what: 'title'; from: string; to: string }
   | { what: 'text' | 'labels' }
-  | { what: 'waits' | 'unlinked'; issue: string }
+  /** `released`: what it waited for is done. */
+  | { what: 'waits' | 'unlinked' | 'released'; issue: string }
+  /** The last line of an issue that is gone: its number is never given again. */
+  | { what: 'deleted' }
   | { what: 'task'; text: string; done: boolean }
 
 /** One line of an issue's history: somebody said something, or changed something. */
-export interface Entry { id: string; issue: string; by: string; at: string; text?: string; change?: Change }
+export interface Entry { id: string; issue: string; by: string; at: string; text?: string; /** The entry with the question it answers. */ answers?: string | undefined; change?: Change }
 
 /** A project's status note, written by its lead. */
 export interface Note { id: string; project: string; by: string; at: string; health: Health; text: string }

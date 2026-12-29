@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 import type { Shown, Tables } from './model'
-import { havingRead } from './testing'
+import { havingRead, unanswered } from './testing'
 
 type Open = OpenSample<Tables, Shown>
 const open = (path: string, options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('projects', path, options)
@@ -107,11 +107,35 @@ describe('the page of an issue', () => {
     expect(app.root.querySelector('form.edit')).toBeNull()
   })
 
+  test('what is corrected while it is saved stays in the field, and is saved next', async () => {
+    const app = await open('/issues/FW-217')
+    await press(app.root.querySelector<HTMLElement>('main h1 button'))
+    const text = (): HTMLTextAreaElement => app.root.querySelector<HTMLTextAreaElement>('.edit [name="text"]')!
+    await type(text(), 'Shorter.')
+    const answer = await unanswered(app.engine, async () => { app.root.querySelector<HTMLFormElement>('form.edit')!.requestSubmit(); await settle(10) })
+    await type(text(), 'Shorter, and right.')
+    answer()
+    await settle(10)
+    expect([stored(app, 'FW-217').text, text().value]).toEqual(['Shorter.', 'Shorter, and right.'])
+    app.root.querySelector<HTMLFormElement>('form.edit')!.requestSubmit()
+    await settle(10)
+    expect([stored(app, 'FW-217').text, app.root.querySelector('form.edit')]).toEqual(['Shorter, and right.', null])
+  })
+
+  test('its headings go down one step at a time', async () => {
+    const { root } = await open('/issues/FW-214')
+    const levels = [...root.querySelectorAll('main :is(h1, h2, h3, h4)')].map((heading) => Number(heading.tagName[1]))
+    expect(levels[0]).toBe(1)
+    for (const [at, level] of levels.entries()) if (at > 0) expect(level - levels[at - 1]!).toBeLessThanOrEqual(1)
+  })
+
   test('approves for the reviewer, and asks for the word when something is missing', async () => {
     const app = await open('/issues/FW-209')
     await press(button('Ask for changes', app.root))
     expect(said(app.root.querySelector('.pending'))).toBe('Say what is missing, Leyla gets it with the issue.')
     expect(document.activeElement).toBe(app.root.querySelector('textarea[name="text"]'))
+    // The answer that was begun is the one that stands out now.
+    expect(said(app.root.querySelector('main header .ui-page-actions__primary'))).toBe('Ask for changes')
     await press(button('Approve', app.root))
     expect(stored(app, 'FW-209').status).toBe('done')
     expect(valueOf(app.root, 'status')).toBe('Done')

@@ -13,6 +13,7 @@ import { priorities, type Priority } from '../model'
 import type { Acceptance, IssueRecord } from '../server/reads'
 import { useWords } from '../words'
 import { live } from '../world'
+import { useLevel } from './level'
 import { useTalk } from '../issue/talk'
 import { isEstimate } from '../rules/issues'
 
@@ -39,6 +40,7 @@ watch(() => props.record.issue.id, (id) => { end?.(); end = talk.plan(id, check)
 onBeforeUnmount(() => end?.())
 
 const { t } = useI18n()
+const level = useLevel()
 const words = useWords()
 const load = useLive(live.workload, () => ({ team: props.record.issue.team }))
 const room = useLive(live.room)
@@ -61,7 +63,7 @@ const people = computed(() => {
 
 <template>
   <section v-if="given" ref="root" class="accept">
-    <h3>{{ t('projects.request.plan') }}</h3>
+    <component :is="`h${level}`" class="heading">{{ t('projects.request.plan') }}</component>
     <div class="fields">
       <Field :label="t('projects.fields.person')"><Select :model-value="given.assignee" name="assignee" :options="people" @update:model-value="set({ assignee: String($event) })" /></Field>
       <Field :label="t('projects.fields.cycle')"><Select :model-value="given.cycle ?? 0" name="cycle" :options="cycles" @update:model-value="set({ cycle: Number($event) || null })" /></Field>
@@ -73,7 +75,7 @@ const people = computed(() => {
 
 <style scoped>
 .accept { container: accept / inline-size; display: grid; gap: var(--ui-space-3); }
-h3 { font-size: var(--ui-text-md); }
+.heading { font-size: var(--ui-text-md); }
 /* Nothing is cut: a name with its room and a cycle with its days need what they have here. */
 .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ui-space-4); }
 .fields > :nth-child(-n + 2) { grid-column: 1 / -1; }

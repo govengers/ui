@@ -8,10 +8,12 @@ import MarkdownView from '../../../../../ui/blocks/Markdown/MarkdownView.vue'
 import { useCommands } from '../commands'
 import type { Issue } from '../model'
 import type { Task } from '../rules/issues'
+import { useLevel } from './level'
 import { partsOf, titled } from './text'
 
 const props = defineProps<{ issue: Pick<Issue, 'id' | 'title' | 'text'> }>()
 const { t } = useI18n()
+const level = useLevel()
 const { tickTask } = useCommands()
 const parts = computed(() => partsOf(props.issue.text ?? ''))
 type Box = Task & { index: number }
@@ -34,9 +36,9 @@ const ticked = (tasks: readonly Box[]): number => tasks.filter(isDone).length
 <template>
   <div class="text">
     <template v-for="(part, at) in parts" :key="at">
-      <MarkdownView v-if="part.kind === 'prose'" :source="part.source" />
+      <MarkdownView v-if="part.kind === 'prose'" :source="part.source" :heading-level="level" />
       <section v-else class="tasks">
-        <h3 v-if="part.heading">{{ part.heading }} <span class="count">{{ t('projects.issue.done', { done: ticked(part.tasks), all: part.tasks.length }) }}</span></h3>
+        <component :is="`h${level}`" v-if="part.heading" class="heading">{{ part.heading }} <span class="count">{{ t('projects.issue.done', { done: ticked(part.tasks), all: part.tasks.length }) }}</span></component>
         <Checkbox v-for="task in part.tasks" :key="task.index" :model-value="isDone(task)" :label="titled(task.text)" :name="`task-${task.index}`" data-action="tickTask" @update:model-value="tick(task)" />
       </section>
     </template>
@@ -49,6 +51,6 @@ const ticked = (tasks: readonly Box[]): number => tasks.filter(isDone).length
 /* All headings as high as that over the boxes: they are parts of one page. */
 .text :deep([data-rank]) { font-size: var(--ui-text-md); }
 .tasks { display: grid; justify-items: start; gap: var(--ui-space-1); }
-h3 { display: flex; align-items: baseline; gap: var(--ui-space-3); margin-block-end: var(--ui-space-1); font-size: var(--ui-text-md); }
+.heading { display: flex; align-items: baseline; gap: var(--ui-space-3); margin-block-end: var(--ui-space-1); font-size: var(--ui-text-md); }
 .count { color: var(--ui-muted); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); letter-spacing: normal; }
 </style>

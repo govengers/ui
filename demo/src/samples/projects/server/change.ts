@@ -5,31 +5,31 @@ import type { Context as ContextOf } from '../../../fake/world'
 import { dayOf, mondayOf, type Day } from '../days'
 import type { Change, Issue, IssueRow, Shown, Status, Tables } from '../model'
 import { weeksOf } from '../rules/cycle'
-import { waitsFor, waitsThrough } from '../rules/issues'
+import { holdsUp, waitsFor, waitsThrough } from '../rules/issues'
 import { reviewerFor } from '../rules/people'
 import { refuse } from './refuse'
 
 export type Context = ContextOf<Tables, Shown>
 export type Patch = Partial<Pick<IssueRow, 'title' | 'text' | 'project' | 'status' | 'assignee' | 'estimate' | 'priority' | 'cycle' | 'week' | 'labels' | 'blockedBy' | 'due' | 'reviewer' | 'position'>>
-type Was = { started?: Day | null | undefined; finished?: Day | null | undefined }
-
 export const today = (context: Context): Day => dayOf(context.clock.now())
 
-export function note(context: Context, issue: string, about: { text: string } | { change: Change }, by: string): void {
+export function note(context: Context, issue: string, about: { text: string; answers?: string | undefined } | { change: Change }, by: string): void {
   context.insert('entries', { id: context.id(), issue, by, at: context.now(), ...about })
 }
 
-/** Changes an issue as `by` asks for, or refuses; what follows from it is changed along. `silent` for a caller that notes one event of its own, `answers` for one that takes a report in or turns it down. `was`: the days it had when a status it goes back to was left. */
-export function changeIssue(context: Context, id: string, patch: Patch, { by = context.user, silent = false, answers = false, was = {} }: { by?: string; silent?: boolean; answers?: boolean; was?: Was } = {}): Issue {
+/** Changes an issue as `by` asks for, or refuses; what follows from it is changed along. `silent` for a caller that notes one event of its own, `answers` for one that takes a report in or turns it down. */
+export function changeIssue(context: Context, id: string, patch: Patch, { by = context.user, silent = false, answers = false }: { by?: string; silent?: boolean; answers?: boolean } = {}): Issue {
   const before = context.get('issues', id)
   const after: IssueRow = { ...before, ...patch }
+  if (patch.status === 'triage' && before.status !== 'triage' && !answers) refuse('notReported', { issue: id })
   if (before.status === 'triage' && !answers && ((patch.status ?? 'triage') !== 'triage' || patch.cycle != null || patch.week != null)) refuse('notAccepted', { issue: id })
   allowed(context, before, after)
   place(context, before, after, patch)
-  if (after.status !== before.status) step(context, before, after, was)
+  if (after.status !== before.status) step(context, before, after, by)
   const changed = Object.fromEntries(Object.entries(after).filter(([field, value]) => JSON.stringify(value) !== JSON.stringify(before[field as keyof IssueRow])))
   if (Object.keys(changed).length > 0) context.update('issues', id, changed)
   if (!silent) for (const change of eventsOf(before, after, patch)) note(context, id, { change }, by)
+  if (after.status === 'done' && before.status !== 'done') for (const other of holdsUp(id, context.tables.issues)) note(context, other, { change: { what: 'released', issue: id } }, by)
   return context.shown('issues', id)
 }
 
@@ -55,6 +55,8 @@ function place(context: Context, before: IssueRow, after: IssueRow, patch: Patch
   else if (patch.status !== undefined && after.cycle === null) after.cycle = cycles.find((cycle) => cycle.state === 'current')?.number ?? null
   else if (patch.week !== undefined && patch.cycle === undefined) after.cycle = patch.week === null ? null : cycles.find((cycle) => weeksOf(cycle).includes(patch.week!))?.number ?? null
   if (after.cycle === before.cycle) return
+  // It was done there, and there it counts.
+  if (after.status === 'done' && before.status === 'done') refuse('finished', { issue: before.id })
   const joins = cycles.find((cycle) => cycle.number === after.cycle)
   if (joins?.state === 'done') refuse('cycleClosed', { cycle: String(joins.number) })
   if (patch.week === undefined) after.week = joins === undefined ? null : weeksOf(joins).find((week) => week >= mondayOf(now)) ?? null
@@ -67,12 +69,12 @@ function place(context: Context, before: IssueRow, after: IssueRow, patch: Patch
 }
 
 /** What a step to another status brings along. */
-function step(context: Context, before: IssueRow, after: IssueRow, was: Was): void {
+function step(context: Context, before: IssueRow, after: IssueRow, by: string): void {
   const now = today(context)
   const begun: readonly Status[] = ['doing', 'review', 'done']
-  after.started = begun.includes(after.status) ? before.started ?? was.started ?? now : null
-  after.finished = after.status === 'done' ? was.finished ?? now : null
-  if (after.status === 'review') after.reviewer ??= reviewerFor(after.assignee, after.team, context.tables.people, now)
+  after.started = begun.includes(after.status) ? before.started ?? now : null
+  after.finished = after.status === 'done' ? now : null
+  if (after.status === 'review') after.reviewer ??= reviewerFor({ ...after, by }, context.tables.people, now)
   if (after.status !== 'done') return
   const others = waitsFor(after, context.tables.issues)
   if (others.length > 0) refuse('waits', { issue: after.id, others: others.join(', ') })

@@ -14,6 +14,10 @@ export interface Reasons {
   notInTriage: { issue: string }
   /** A report becomes work, or is turned down, only by an answer: with a person and an estimate, or with a reason. */
   notAccepted: { issue: string }
+  /** Only what comes from outside waits to be accepted. */
+  notReported: { issue: string }
+  /** What is done counts in the cycle it was done in. */
+  finished: { issue: string }
   /** Somebody has taken the box out of the text. */
   taskGone: { task: string }
   answered: Record<never, string>

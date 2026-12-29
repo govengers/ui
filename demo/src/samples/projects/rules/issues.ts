@@ -5,6 +5,9 @@ import type { IssueRow, Status } from '../model'
 type Estimated = Pick<IssueRow, 'estimate'>
 /** Working days in all; an issue nobody estimated yet counts nothing. */
 export const daysOf = (issues: readonly Estimated[]): number => issues.reduce((sum, issue) => sum + (issue.estimate ?? 0), 0)
+/** Their days and how many of them nobody has estimated: no sum says more than is known. A report is no work yet, so it is neither. */
+export interface Effort { days: number; blank: number }
+export const effortOf = (issues: readonly (Estimated & Pick<IssueRow, 'status'>)[]): Effort => ({ days: daysOf(issues), blank: issues.filter(({ estimate, status }) => estimate === null && status !== 'triage').length })
 export const isOpen = ({ status }: Pick<IssueRow, 'status'>): boolean => status !== 'done' && status !== 'cancelled'
 /** Somebody works on it, or on its review. */
 export const isRunning = ({ status }: Pick<IssueRow, 'status'>): boolean => status === 'doing' || status === 'review'

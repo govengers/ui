@@ -10,9 +10,11 @@ import { to } from '../areas'
 import { useDirectory } from '../directory'
 import type { Entry } from '../model'
 import { useWords } from '../words'
+import { useLevel } from './level'
 
 const props = withDefaults(defineProps<{ entries: readonly Entry[]; except?: readonly string[] | undefined; /** How many of the newest stand open. */ limit?: number | undefined }>(), { limit: 4 })
 const { t } = useI18n()
+const level = useLevel()
 const { nameOf } = useDirectory()
 const words = useWords()
 
@@ -29,7 +31,7 @@ const told = computed(() => props.entries.filter(({ id }) => !props.except?.incl
 
 <template>
   <section v-if="told.length > 0" class="history">
-    <h3>{{ t('projects.issue.history') }}</h3>
+    <component :is="`h${level}`" class="heading">{{ t('projects.issue.history') }}</component>
     <Activity :entries="told" :limit="limit" :label="t('projects.issue.history')">
       <template #text="{ entry }"><MarkdownView class="text" :source="entry.text!" /></template>
     </Activity>
@@ -38,7 +40,7 @@ const told = computed(() => props.entries.filter(({ id }) => !props.except?.incl
 
 <style scoped>
 .history { display: grid; gap: var(--ui-space-3); }
-h3 { font-size: var(--ui-text-md); }
+.heading { font-size: var(--ui-text-md); }
 /* Activity keeps the line breaks of plain text; Markdown makes its own. */
 .text { white-space: normal; }
 </style>

@@ -7,6 +7,7 @@ import { useNow } from '../../../../ui/now'
 import { countWorkdays, dateOf, dayOf, mondayOf, type Day } from './days'
 import { useDirectory, type Directory } from './directory'
 import type { Change } from './model'
+import type { Effort } from './rules/issues'
 import { titled } from './parts/text'
 
 export interface Words {
@@ -20,6 +21,8 @@ export interface Words {
   day(day: Day): string
   /** The same, where it begins a line. */
   Day(day: Day): string
+  /** The days of several issues, and how many of them nobody has estimated: "12 days, 1 not estimated". */
+  effort(effort: Effort): string
   /** Always the date: "12 Feb". */
   date(day: Day): string
   /** "1 – 5 Mar". */
@@ -103,6 +106,7 @@ export function useWords(directory: Directory = useDirectory()): Words {
 
   return {
     today, day, moment, change, days, date: short,
+    effort: ({ days: sum, blank }) => [...(sum > 0 || blank === 0 ? [days(sum)] : []), ...(blank > 0 ? [t('projects.unestimated', { n: blank })] : [])].join(', '),
     ofDays: (count) => t('projects.ofDays', { n: formatNumber(count, locale.value) }, form(count)),
     unit: (count, of = false) => t(of ? 'projects.ofDaysAfter' : 'projects.daysAfter', form(count)),
     Day: (given) => capital(day(given)),
