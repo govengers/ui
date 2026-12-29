@@ -14,8 +14,10 @@ export const filesOfMessage = ({ files = [], call }: Pick<Message, 'files' | 'ca
 export const postedIn = (state: State, file: Id): Message[] =>
   Object.values(state.messages).filter((message) => message.deletedAt === undefined && filesOfMessage(message).includes(file) && isMine(state, message.in)).sort(byTime)
 
+/** A message carries it. Whoever deletes the only one takes the file back with it. */
+const stands = (state: State, file: Id): boolean => Object.values(state.messages).some(({ deletedAt, files }) => deletedAt === undefined && files?.includes(file))
 /** The newer version, when there is one: this one is not valid any more. */
-export const replacedBy = (state: State, file: Id): FileItem | undefined => Object.values(state.files).find((each) => each.replaces === file)
+export const replacedBy = (state: State, file: Id): FileItem | undefined => Object.values(state.files).find((each) => each.replaces === file && stands(state, each.id))
 /** Older versions, the newest first. */
 export function olderThan(state: State, file: FileItem): FileItem[] {
   const before = file.replaces === undefined ? undefined : state.files[file.replaces]
@@ -27,7 +29,7 @@ export function validOf(state: State, file: FileItem): FileItem {
   return newer === undefined ? file : validOf(state, newer)
 }
 /** "D" of HM-204_floor-plan_rev-D.pdf. */
-export const revisionOf = (file: FileItem): string | undefined => /_rev-([\p{L}\d]+)\.\w+$/u.exec(file.name)?.[1]
+export const revisionOf = (file: Pick<FileItem, 'name'>): string | undefined => /_rev-([\p{L}\d]+)\.\w+$/u.exec(file.name)?.[1]
 
 export const bytesOf = (file: FileItem): number => file.tenths * 1024 * 1024 / 10
 /** Megabytes with one decimal, added in tenths. */

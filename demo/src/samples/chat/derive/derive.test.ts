@@ -5,12 +5,12 @@ import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { sharedWith } from './about'
 import { following, keepOrder, others, putAside, waiting } from './catchup'
 import { findRooms, isIn, roomsOf } from './channels'
-import { byVersion, filesOf, findFiles, heldBack, validOf } from './files'
+import { byVersion, filesOf, findFiles, heldBack, replacedBy, validOf } from './files'
 import { laterTimes } from './later'
 import { beforeAt, sectionsOf, spotOf, spotsFor } from './list'
 import { preview } from './notify'
 import { nameOf, threadTitle } from './places'
-import { around, costliestFilter, eachWord, naming, narrows, passageOf, search, searchFiles, searchMessages, searchPeople } from './search'
+import { answeredBy, around, costliestFilter, eachWord, naming, narrows, passageOf, search, searchAnswers, searchFiles, searchMessages, searchPeople } from './search'
 import { firstSentence, hasWord, mentioned, questionIn, sentencesOf } from './text'
 import { moveChannel } from '../commands/channels'
 import { rememberSearch } from '../commands/search'
@@ -184,6 +184,14 @@ describe('all channels', () => {
     state.conversations['quotes'] = { ...state.conversations['quotes']!, members: [] } as never
     expect(roomsOf(state).map(({ id }) => id)).not.toContain('quotes')
   })
+  test('a message that did not get there is not their last one', () => {
+    const last = () => roomsOf(state).find(({ channel }) => channel.id === 'drawings')!.last?.id
+    const before = last()
+    state.messages['x1'] = { id: 'x1', in: 'drawings', from: state.me, at: '2027-01-19T08:55:00.000', text: 'Rev E is out.', state: 'failed' }
+    expect(last()).toBe(before)
+    delete state.messages['x1']!.state
+    expect(last()).toBe('x1')
+  })
   test('are found by name, then by purpose, then by what was said, the newest first', () => {
     expect(findRooms(state, 'glass').map(({ id, by, times }) => [id, by, times])).toEqual([['glass-and-light', 'name', expect.any(Number)], ['harbour-museum', 'said', 2], ['workshop', 'said', 1], ['drawings', 'said', 1]])
     expect(findRooms(state, 'glazing')).toEqual([])
@@ -215,6 +223,13 @@ describe('files', () => {
     expect(names(versions.find(({ file }) => file.id === 'f1')!.older)).toEqual(['HM-204_floor-plan_rev-C.pdf'])
     expect(validOf(state, state.files['f2']!).id).toBe('f1')
   })
+  test('a version whose message was deleted takes the place of nothing', () => {
+    const posted = Object.values(state.messages).filter(({ files }) => files?.includes('f1'))
+    expect(replacedBy(state, 'f2')?.id).toBe('f1')
+    for (const { id } of posted) state.messages[id] = { ...state.messages[id]!, deletedAt: '2027-01-19T08:55:00.000' }
+    expect(replacedBy(state, 'f2')).toBeUndefined()
+    expect(validOf(state, state.files['f2']!).id).toBe('f2')
+  })
   test('are found by name, by sender, by what they show and by where they were posted', () => {
     expect(names(findFiles(state, { text: 'floor plan' }))).toEqual(['HM-204_floor-plan_rev-D.pdf', 'HM-204_floor-plan_rev-C.pdf'])
     expect(names(findFiles(state, { text: 'splintered' }))).toEqual(['crate-2-corner.webp'])
@@ -245,8 +260,21 @@ describe('files', () => {
 
 describe('what a search shows', () => {
   test('words in a table: its row, with the cells side by side', () => {
-    const [found] = searchMessages(state, '1,335.00')
+    const found = searchMessages(state, '1,335.00').find(({ decision }) => decision === undefined)
     expect(passageOf(state, found!, '1,335.00')).toBe('Standard, Tue 26.01., 1,335.00 EUR')
+  })
+  test('words that stand in two sentences: both, with what is between them left out', () => {
+    const [found] = searchMessages(state, 'cutting lifter')
+    if (found !== undefined) expect(passageOf(state, found, 'cutting lifter')).toContain(' … ')
+    const message = { ...state.messages['m1']!, text: 'The lifter is here. Nobody knows more. We are cutting at nine.' }
+    expect(passageOf(state, message, 'cutting lifter')).toBe('The lifter is here. … We are cutting at nine.')
+  })
+  test('a question that was answered: the answer is found with the words of both, where no message has them all', () => {
+    expect(searchMessages(state, 'rail glass')).toEqual([])
+    const found = searchAnswers(state, 'rail glass')
+    expect(found.map(({ text }) => text)).toEqual(['25 mm in front of the glass, see detail 3.'])
+    expect(answeredBy(state, found[0]!)?.text).toContain('rail')
+    expect(searchAnswers(state, 'glass')).toEqual([])
   })
   test('files that are called so come before those of somebody whose name has the letters', () => {
     const names = searchFiles(state, 'HM').map(({ name }) => name)

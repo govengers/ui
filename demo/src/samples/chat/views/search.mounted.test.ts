@@ -2,6 +2,8 @@
 // filter that costs the most when nothing is left.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
+import type { Ref } from 'vue'
+import type { Showing } from '../../sample'
 import { openSample } from '../../testing'
 import { latency } from '../server'
 import { state } from '../state'
@@ -122,10 +124,44 @@ describe('the search', () => {
     expect(rows(root)[0]!.contains(document.activeElement)).toBe(true)
   })
 
-  test('where the words find nothing together each is offered by itself', async () => {
+  test('a question and its answer are found with the words of both, and the row shows both', async () => {
     const { root } = await open('?q=rail%20glass')
+    expect(rows(root)).toHaveLength(1)
+    expect(said(rows(root)[0]!.querySelector('.said'))).toBe('Kofi: “Where do the label rails sit in rev D?” 25 mm in front of the glass, see detail 3.')
+  })
+
+  test('one that was refused leaves the keys in the field, and asks again when the line is back', async () => {
+    const { root, context } = await open('?q=glass')
+    ;(context.show as Ref<Showing>).value = 'offline'
+    field(root).focus()
+    await type(root, 'glass offcuts')
+    key(field(root), 'ArrowDown')
+    await answer()
+    expect(said(root.querySelector('main'))).toContain('The search goes on when it is back.')
+    expect(document.activeElement).toBe(field(root))
+    ;(context.show as Ref<Showing>).value = 'normal'
+    await answer()
+    expect(rows(root)).toHaveLength(1)
+  })
+
+  test('with has:file it looks for files, too; with a reaction only for messages', async () => {
+    const { root, router } = await open('?q=plan&has=file')
+    expect([...root.querySelectorAll('[role=tab]')].map(said)).toHaveLength(2)
+    await router.push('/search?q=plan&has=reaction')
+    await answer()
+    expect(root.querySelectorAll('[role=tab]')).toHaveLength(0)
+  })
+
+  test('an archived channel says so and offers nobody to join it', async () => {
+    const { root } = await open('?q=tender-archive&kind=channels')
+    expect(said(rows(root)[0]!)).toContain('Archived')
+    expect([...root.querySelectorAll('main button')].map(said)).not.toContain('Join')
+  })
+
+  test('where the words find nothing together each is offered by itself', async () => {
+    const { root } = await open('?q=ramp%20glass%20offcuts')
     const offers = [...root.querySelectorAll<HTMLElement>('main .ui-empty-state button')]
-    expect(offers.map(said)).toEqual(['Show 2 with “rail”', 'Show 4 with “glass”'])
+    expect(offers.map(said)).toEqual(['Show 6 with “ramp”', 'Show 4 with “glass”', 'Show 2 with “offcuts”'])
     offers[1]!.click()
     await answer()
     expect(rows(root)).toHaveLength(4)

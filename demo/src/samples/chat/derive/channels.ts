@@ -15,11 +15,17 @@ export interface Room {
 }
 export type RoomView = 'all' | 'archived'
 
-/** Every message by its channel, the oldest first: threads belong to the channel here. */
+/** Nobody has to let you in, and somebody still writes there. */
+export function mayJoin(state: State, id: Id): boolean {
+  const channel = state.conversations[id]
+  return isChannel(channel) && !channel.private && channel.archivedAt === undefined && !isMine(state, id)
+}
+
+/** Every message that got there by its channel, the oldest first: threads belong to the channel here. */
 function messagesByRoom(state: State): Map<Id, Message[]> {
   const rooms = new Map<Id, Message[]>()
   for (const message of Object.values(state.messages).sort(byTime)) {
-    if (message.deletedAt === undefined) void (rooms.get(message.in)?.push(message) ?? rooms.set(message.in, [message]))
+    if (message.deletedAt === undefined && message.state === undefined) void (rooms.get(message.in)?.push(message) ?? rooms.set(message.in, [message]))
   }
   return rooms
 }

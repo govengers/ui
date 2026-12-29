@@ -5,8 +5,8 @@ import { useI18n } from 'vue-i18n'
 import { textIn, useAddress } from '../../../../../../ui/address'
 import { fromQuery, type FacetClause, type FacetDefinition } from '../../../../../../ui/blocks/FacetFilter/facets'
 import { mine } from '../../derive/places'
-import { hasKinds, narrows, searchChannels, searchFiles, searchMessages, searchPeople, type Filters, type HasKind } from '../../derive/search'
-import { answered, Refused, useLoading } from '../../server'
+import { hasKinds, narrows, searchAnswers, searchChannels, searchFiles, searchMessages, searchPeople, type Filters, type HasKind } from '../../derive/search'
+import { answered, isOffline, Refused, useLoading } from '../../server'
 import { state } from '../../state'
 import type { FileItem, Message, Person, Channel } from '../../types'
 import { useWords } from '../../words'
@@ -84,9 +84,12 @@ export function useLooking() {
   })
   onScopeDispose(() => { turn += 1; clearTimeout(timer) })
 
-  /** Ends when what stands in the field has its answer, or none will come. */
-  const settled = (): Promise<void> => new Promise((resolve) => {
-    const stop = watch(() => answer.value === asked.value || refused.value === asked.value, (is) => { if (is) { resolve(); queueMicrotask(() => stop()) } }, { immediate: true, flush: 'post' })
+  // It was said that the search goes on when the line is back.
+  watch(isOffline, (off) => { if (!off && refused.value === asked.value) void ask() })
+
+  /** Ends when what stands in the field has its answer, or none will come: false. */
+  const settled = (): Promise<boolean> => new Promise((resolve) => {
+    const stop = watch(() => answer.value === asked.value || refused.value === asked.value, (is) => { if (is) { resolve(answer.value === asked.value); queueMicrotask(() => stop()) } }, { immediate: true, flush: 'post' })
   })
 
   /** Something is looked for: before that, the last searches stand here. */
@@ -94,15 +97,19 @@ export function useLooking() {
   const found = computed<Found>(() => {
     const { text: what, filters } = answer.value
     if (!looks.value) return { messages: [], files: [], people: [], channels: [] }
+    const messages = searchMessages(state, what, filters, best.value ? 'best' : 'newest')
     return {
-      messages: searchMessages(state, what, filters, best.value ? 'best' : 'newest'),
-      files: filters.has?.length || filters.except?.has?.length ? [] : searchFiles(state, what, filters),
+      messages: messages.length > 0 ? messages : searchAnswers(state, what, filters),
+      files: searchFiles(state, what, filters),
       people: what === '' ? [] : searchPeople(state, what),
       channels: what === '' ? [] : searchChannels(state, what),
     }
   })
-  /** People and channels have no sender and no day: with a filter only messages and files are asked for. */
-  const offered = computed<readonly Kind[]>(() => (clauses.value.length > 0 ? ['messages', 'files'] : kinds))
+  /** People and channels have no sender and no day: with a filter only messages and files are asked for, and with what only a message can have, only messages. */
+  const offered = computed<readonly Kind[]>(() => {
+    const { has = [], except } = asked.value.filters
+    return clauses.value.length === 0 ? kinds : has.some((each) => each !== 'file') || except?.has?.length ? ['messages'] : ['messages', 'files']
+  })
   /** What the address says, else the first that has something. */
   const kind = computed<Kind>({
     get: () => offered.value.find((each) => each === query.value['kind']) ?? offered.value.find((each) => found.value[each].length > 0) ?? 'messages',

@@ -24,7 +24,8 @@ import { chipText } from '../../../../../ui/blocks/FacetFilter/facets'
 import { useAct } from '../act'
 import { joinChannel } from '../commands/channels'
 import { rememberSearch } from '../commands/search'
-import { isMine, placeOf } from '../derive/places'
+import { placeOf } from '../derive/places'
+import { mayJoin } from '../derive/channels'
 import { costliestFilter, eachWord } from '../derive/search'
 import Excerpt from '../parts/Excerpt.vue'
 import FileDetails from '../parts/FileDetails.vue'
@@ -139,7 +140,8 @@ async function enter(event: KeyboardEvent): Promise<void> {
   if (event.isComposing || event.target !== field()) return
   event.preventDefault()
   const typed = text.value
-  await looking.settled()
+  // What still stands there after a refusal was found for other words.
+  if (!await looking.settled()) return
   if (text.value !== typed || document.activeElement !== field()) return
   if (event.key === 'Enter' && looks.value) void quietly(() => rememberSearch({ text: typed }))
   if (rows.value.length > 0) list.value?.focus()
@@ -167,7 +169,7 @@ useShortcuts(() => t('chat.results.title'), () => [{ keys: '/', label: t('chat.r
               </template>
             </FilterBar>
           </div>
-          <Tabs v-if="looks" v-model="kind" :items="tabs" :label="t('chat.results.show')" />
+          <Tabs v-if="looks && offered.length > 1" v-model="kind" :items="tabs" :label="t('chat.results.show')" />
           <p class="ui-visually-hidden" role="status">{{ looks && !busy && !waits && !failed ? t('chat.results.count', found[kind].length) : '' }}</p>
 
           <EmptyState v-if="failed" class="none" kind="failed" :title="error"><template #action><Button @click="looking.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
@@ -193,10 +195,10 @@ useShortcuts(() => t('chat.results.title'), () => [{ keys: '/', label: t('chat.r
         <FileDialogs :work="work" @added="current = $event" />
       </template>
       <template v-if="!alone" #side>
-        <template v-if="!beside || nothing || waits || failed"><PaneHead :title="t('chat.results.around')" /><Skeleton v-if="waits" shape="row" :count="4" /><p v-else class="hint">{{ nothing ? t('chat.results.count', 0) : t('chat.results.aroundText') }}</p></template>
+        <template v-if="!beside || nothing || waits || failed"><PaneHead :title="t('chat.results.around')" /><Skeleton v-if="waits" shape="row" :count="4" /><p v-else-if="!nothing && !failed" class="hint">{{ t('chat.results.aroundText') }}</p></template>
         <Excerpt v-else-if="place" :place="place" :message="beside.kind === 'message' ? beside.id : undefined">
           <template #actions>
-            <Button v-if="beside.kind === 'channel' && !isMine(state, beside.id)" size="sm" data-action="joinChannel" @click="join(beside.id)">{{ t('chat.channels.join') }}</Button>
+            <Button v-if="beside.kind === 'channel' && mayJoin(state, beside.id)" size="sm" data-action="joinChannel" @click="join(beside.id)">{{ t('chat.channels.join') }}</Button>
             <Button size="sm" :to="leadsTo(beside)" :aria-label="t('chat.talk.openIn', { place: words.where(place.conversation) })" @click="open(beside)">{{ t('chat.results.open') }}</Button>
           </template>
         </Excerpt>

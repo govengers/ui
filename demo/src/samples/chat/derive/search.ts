@@ -1,7 +1,7 @@
 // Search over everything you can read: messages, files, people, channels.
 import type { Channel, FileItem, Id, Message, Moment, Person, State } from '../types'
 import { filesOfMessage, findFiles, replacedBy, type FileFilters } from './files'
-import { byTime, isChannel, isMine, nameOf } from './places'
+import { byTime, isChannel, isMine, messagesAt, nameOf, placeOf } from './places'
 import { allows, fold, hasWord, holds, mentioned, sentencesOf } from './text'
 
 export interface Filters {
@@ -20,6 +20,8 @@ export const hasKinds = ['file', 'decision', 'reaction', 'mention'] as const
 export type HasKind = (typeof hasKinds)[number]
 export type FilterName = 'in' | 'from' | 'has' | 'time'
 export interface Results { messages: Message[]; files: FileItem[]; people: Person[]; channels: Channel[] }
+
+const wordsOf = (query: string): string[] => [...new Set(query.trim().split(/\s+/))].filter(Boolean)
 
 /** The name somebody gave the thread that begins with it. */
 const nameGiven = (state: State, { id }: Message): string => state.threads[id]?.title ?? ''
@@ -60,13 +62,32 @@ export const naming = (state: State): Message[] => searchMessages(state, '', { h
 /** The rows of the tables in a text, each with its cells side by side: "Standard, Tue 26.01., 1,335.00 EUR". */
 const rowsIn = (text: string): string[] => text.split('\n').filter((line) => line.trimStart().startsWith('|')).map((line) => line.replace(/[*_`]/g, '').split('|').map((cell) => cell.trim()).filter(Boolean).join(', '))
 
-/** Where the words stand in it: the sentence, the row of a table, the line of a question, or the name of its thread. */
+/** Where the words stand in it: the sentence, the row of a table, the line of a question, or the name of its thread; where no one of them has all of the words, the two that have the most between them. */
 export function passageOf(state: State, message: Message, query: string): string {
   const { text, decision, call } = message
-  const given = nameGiven(state, message)
   const sentences = sentencesOf([text, call?.notes ?? ''].join(' '))
-  const line = decision?.values.map(({ value }) => `${decision.title}: ${value}`).find((each) => holds(query, each)) ?? decision?.title
-  return sentences.find((sentence) => holds(query, sentence)) ?? rowsIn(text).find((row) => holds(query, row)) ?? (given !== '' && holds(query, given) ? given : undefined) ?? line ?? sentences[0] ?? ''
+  const all = [...sentences, ...rowsIn(text), nameGiven(state, message), ...(decision?.values.map(({ value }) => `${decision.title}: ${value}`) ?? [])].filter(Boolean)
+  const words = wordsOf(query)
+  const has = (passage: string, of = words): string[] => of.filter((word) => holds(word, passage))
+  const most = (of: string[]): string | undefined => all.reduce<string | undefined>((best, each) => (has(each, of).length > (best === undefined ? 0 : has(best, of).length) ? each : best), undefined)
+  const first = all.find((each) => holds(query, each)) ?? most(words)
+  if (first === undefined) return decision?.title ?? sentences[0] ?? ''
+  const second = holds(query, first) ? undefined : most(words.filter((word) => !holds(word, first)))
+  return second === undefined ? first : [first, second].sort((one, other) => all.indexOf(one) - all.indexOf(other)).join(' … ')
+}
+/** What a message answers: the one before it at the same place, from somebody else. */
+export function answeredBy(state: State, message: Message): Message | undefined {
+  const all = messagesAt(state, placeOf(message)).filter(({ deletedAt, call }) => deletedAt === undefined && call === undefined)
+  const before = all[all.findIndex(({ id }) => id === message.id) - 1]
+  return before?.from === message.from ? undefined : before
+}
+/** The gap was asked for in one message and given in the next: where no message has all of the words, the answers that have them together with what they answer. */
+export function searchAnswers(state: State, query: string, filters: Filters = {}): Message[] {
+  const words = wordsOf(query)
+  return words.length < 2 ? [] : searchMessages(state, '', filters).filter((message) => {
+    const before = answeredBy(state, message)
+    return before !== undefined && holds(query, spoken(state, before), spoken(state, message)) && words.some((word) => holds(word, spoken(state, message)))
+  })
 }
 
 /** Those that are called so before those that were sent by somebody of that name or show it, valid ones before those that were replaced, then the newest. */
@@ -106,7 +127,7 @@ export function costliestFilter(state: State, query: string, filters: Filters): 
 
 /** Nothing holds all of the words: what each of them finds by itself. */
 export function eachWord(state: State, query: string, filters: Filters): { word: string; found: number }[] {
-  const words = [...new Set(query.trim().split(/\s+/))]
+  const words = wordsOf(query)
   return words.length < 2 ? [] : words.map((word) => ({ word, found: searchMessages(state, word, filters).length })).filter(({ found }) => found > 0)
 }
 
