@@ -6,6 +6,7 @@ export const messages = {
     all: 'All',
     status: { active: 'Active', onHold: 'On hold', churned: 'Churned' },
     late: 'Payment late',
+    onHoldLate: 'On hold, late',
     added: 'New: {period}',
     search: 'Search by name, town or contact',
     noun: 'customer | customers',
@@ -17,7 +18,7 @@ export const messages = {
     firstUseHint: 'Everybody you deliver to stands here, with a picture and the person to ask for.',
     create: 'New customer',
     add: 'Add customer',
-    fields: { name: 'Name', city: 'Town', country: 'Country', contact: 'Who to ask for', email: 'Email' },
+    fields: { name: 'Company', city: 'Town', country: 'Country', contact: 'Who to ask for', email: 'Email' },
     chooseCountry: 'Choose a country',
   } } },
   de: { customers: { directory: {
@@ -26,6 +27,7 @@ export const messages = {
     all: 'Alle',
     status: { active: 'Aktiv', onHold: 'Pausiert', churned: 'Abgewandert' },
     late: 'Zahlung überfällig',
+    onHoldLate: 'Pausiert, überfällig',
     added: 'Neu: {period}',
     search: 'Name, Ort oder Kontakt suchen',
     noun: 'Kunde | Kunden',
@@ -37,7 +39,7 @@ export const messages = {
     firstUseHint: 'Hier steht jeder, den ihr beliefert, mit einem Bild und dem Menschen, nach dem man fragt.',
     create: 'Neuer Kunde',
     add: 'Kunden anlegen',
-    fields: { name: 'Name', city: 'Ort', country: 'Land', contact: 'Kontakt', email: 'E-Mail' },
+    fields: { name: 'Firma', city: 'Ort', country: 'Land', contact: 'Kontakt', email: 'E-Mail' },
     chooseCountry: 'Land auswählen',
   } } },
 }

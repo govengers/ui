@@ -65,6 +65,8 @@ test('a tab shows as many as it counts, stands in the address, and Back undoes i
     expect(tab(label).textContent).toContain(String(names().length))
     expect(names().length).toBeLessThan(everybody)
     // What every card has in common is the tab's to say.
+    // What they owe is not, whatever their status is: also of somebody on hold it is said, and the sign leads to it.
+    if (value === 'onHold') expect(root.querySelectorAll('a.entry__sign').length).toBeGreaterThan(0)
     if (value !== 'active') expect([...root.querySelectorAll('.entry__sign')].filter(sign => sign.textContent!.includes(label))).toEqual([])
   }
   await router.push('/customers')
@@ -89,8 +91,9 @@ test('a late payment is a word and leads to the open orders of that customer: no
   for (const sign of signs) {
     const query = new URL(sign.href, 'http://x').searchParams
     expect(query.get('tab')).toBe('open')
-    expect(engine.context.shown('customers', query.get('customerId')!).late).toBe(true)
-    expect(sign.textContent!.trim()).toBe('Payment late')
+    const customer = engine.context.shown('customers', query.get('customerId')!)
+    expect(customer.late).toBe(true)
+    expect(sign.textContent!.trim()).toBe(customer.status === 'onHold' ? 'On hold, late' : 'Payment late')
   }
 })
 
@@ -119,6 +122,19 @@ test('Enter right after the last letter waits for the answer, and opens nothing 
   await settle(10)
   expect(two.names().length).toBeGreaterThan(1)
   expect(two.router.currentRoute.value.path).toBe('/customers')
+})
+
+test('a link asks for those who carry a tag, as the page of a customer has it: only they are there, and a cross brings everybody back', async () => {
+  const { root, names, engine, router } = await open('/customers?tags=priority')
+  const tagged = engine.store.tables.customers.filter(({ tags }) => tags.includes('priority'))
+  expect(tagged.length).toBeGreaterThan(0)
+  expect(names()).toHaveLength(tagged.length)
+  const chip = root.querySelector('.directory__period')!
+  expect(chip.textContent).toContain('priority')
+  chip.querySelector('button')!.click()
+  await settle(8)
+  expect(router.currentRoute.value.query).toEqual({})
+  expect(names()).toHaveLength(engine.store.tables.customers.length)
 })
 
 test('a link asks for those of a period: the cards and the tabs count them, and a cross brings everybody back', async () => {
@@ -211,22 +227,38 @@ test('more than a hundred come in pages, and the page stands in the address', as
   expect(view.names().at(-1)).toStartWith('Zeltplatz')
 })
 
-test('a new customer: out of the search that would hide it, to its card, with the focus on its name', async () => {
-  const { root, router } = await open('/customers?search=kran')
+async function add(root: HTMLElement, called: string): Promise<void> {
   root.querySelector<HTMLElement>('[data-action="createCustomer"]')!.click()
   await settle(4)
   const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!
-  for (const [name, value] of [['name', 'Obstgarten Lindau'], ['city', 'Lindau'], ['email', 'hallo@obstgarten.example']] as const) type(dialog.querySelector<HTMLInputElement>(`input[name="${name}"]`)!, value)
+  for (const [name, value] of [['name', called], ['city', 'Lindau'], ['email', 'hallo@obstgarten.example']] as const) type(dialog.querySelector<HTMLInputElement>(`input[name="${name}"]`)!, value)
   const country = dialog.querySelector<HTMLSelectElement>('select[name="country"]')!
   country.value = 'DE'
   country.dispatchEvent(new Event('change', { bubbles: true }))
   await nextTick()
   dialog.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   await settle(12)
+}
+
+test('a new customer: out of the search that would hide it, to its card, with the focus on its name', async () => {
+  const { root, router } = await open('/customers?search=kran')
+  await add(root, 'Obstgarten Lindau')
   expect(document.querySelector('dialog[open]')).toBeNull()
   expect(router.currentRoute.value.query['search']).toBeUndefined()
   expect(document.activeElement!.textContent).toContain('Obstgarten Lindau')
   expect(document.activeElement!.closest('[data-fresh]')).not.toBeNull()
+})
+
+test('a new customer whose place is on another page is looked for by its name', async () => {
+  const { root, router, names, engine } = await open()
+  const [first] = engine.store.tables.customers
+  for (let n = 0; n < 25; n++) engine.store.insert('customers', { ...first!, id: `cus-y${n}`, name: `Alm ${n}` })
+  await settle(10)
+  await add(root, 'Zeltplatz Lindau')
+  await pause(1100)
+  await settle(8)
+  expect([router.currentRoute.value.query['search'], names()]).toEqual(['Zeltplatz Lindau', ['Zeltplatz Lindau']])
+  expect(document.activeElement!.textContent).toContain('Zeltplatz Lindau')
 })
 
 test('any list with a definition of its own: words stand as heads, a person has no second name on the card', async () => {

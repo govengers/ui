@@ -32,6 +32,7 @@
 .entry__name { font-size: var(--ui-text-md); overflow-wrap: break-word; hyphens: auto; text-wrap: balance; }
 .entry__link { color: inherit; text-decoration: none; }
 .entry__link::after { content: ""; position: absolute; inset: 0; }
+.entry__ask { display: none; }
 .entry__line { margin-block-start: 0.125rem; color: var(--ui-muted); font-size: var(--ui-text-sm); overflow-wrap: break-word; }
 
 .entry__foot { display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h-sm); margin-block-start: auto; padding: var(--ui-space-2) var(--_pad) var(--ui-space-3); font-size: var(--ui-text-sm); }
@@ -80,6 +81,7 @@
   .entry__words { grid-area: words; min-width: 0; padding: 0; }
   .entry__foot { grid-area: write; min-height: 0; margin: 0; padding: 0; }
   .entry__face, .entry__person { display: none; }
+  .entry__ask { display: block; margin-block-start: 0; color: var(--ui-ink-2); }
   .entry__sign { grid-area: sign; position: relative; inset: auto; max-width: 8rem; }
   .entry:has(.entry__link:active) { background: var(--ui-surface-2); }
 }

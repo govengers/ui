@@ -67,13 +67,15 @@ const periodName = computed(() => {
   // "New: this month", but "New: Dec 1 – 14".
   return word('added', { period: period.value.calendar ? inSentence(days, locale.value) : days })
 })
-function anyTime(): void {
-  write({ [of.added!]: undefined, page: undefined })
+/** So does a word that records carry (`?tags=priority`). */
+const tag = computed(() => (of.tagged === undefined ? undefined : textIn(query.value, of.tagged) || undefined))
+function release(key: string): void {
+  write({ [key]: undefined, page: undefined })
   // The cross goes with what it stood on: on to what leads through all of them.
   void nextTick(() => (root.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>('input[name="search"]')?.focus())
 }
 
-const within = computed(() => (period.value ? rangeToConditions(of.added!, period.value) : []))
+const within = computed(() => [...(period.value ? rangeToConditions(of.added!, period.value) : []), ...(tag.value === undefined ? [] : [{ field: of.tagged!, op: 'hasAny', value: [tag.value] }])])
 const asked = (conditions: unknown[]) => ({ ...(search.value === '' ? {} : { search: search.value }), ...(conditions.length === 0 ? {} : { where: { and: conditions } }) })
 const filter = computed(() => asked([...within.value, ...(view.value === all ? [] : [{ field: of.views!.field, op: 'eq', value: view.value }])]))
 
@@ -99,7 +101,7 @@ if (of.way !== undefined) {
   }, { flush: 'post', immediate: true })
 }
 
-const counts = of.views && useLive(of.views.counts, () => ({ field: of.views!.field, ...(search.value === '' && !period.value ? {} : { filter: asked(within.value) }) }))
+const counts = of.views && useLive(of.views.counts, () => ({ field: of.views!.field, ...(search.value === '' && within.value.length === 0 ? {} : { filter: asked(within.value) }) }))
 const countOf = (value?: string): number | undefined => counts?.data.value?.filter(entry => value === undefined || entry.value === value).reduce((sum, { count }) => sum + count, 0)
 const tabs = computed(() => [
   { value: all, label: word('all'), count: countOf() },
@@ -107,7 +109,7 @@ const tabs = computed(() => [
 ])
 
 /** Nothing there at all: nothing to search or to divide, and one button, in the middle of the page. */
-const firstUse = computed(() => !loading.value && !error.value && items.value.length === 0 && search.value === '' && view.value === all && !period.value)
+const firstUse = computed(() => !loading.value && !error.value && items.value.length === 0 && search.value === '' && view.value === all && within.value.length === 0)
 
 const id = useId()
 const groups = computed(() => grouped(items.value, of.groupOf).map((group, index) => ({ ...group, id: `${id}-${index}` })))
@@ -118,8 +120,9 @@ const entryOf = (item: unknown) => of.entry(item, t, locale.value, view.value ==
 // ---- one left: Enter opens it ----
 const single = computed(() => (search.value !== '' && !stale.value && items.value.length === 1 ? entryOf(items.value[0]) : undefined))
 let opens = false
-function enter(): void {
-  if (typed.value.trim() === '') return
+function enter(event: KeyboardEvent): void {
+  // The Enter that ends a word of an input method is not meant for the page.
+  if (event.isComposing || typed.value.trim() === '') return
   if (typed.value.trim() !== search.value) ask(typed.value)
   opens = true
   void nextTick(openSingle)
@@ -135,7 +138,7 @@ watch(typed, () => (opens = false), { flush: 'sync' })
 function clear(): void {
   typed.value = ''
   clearTimeout(resting)
-  write({ search: undefined, tab: undefined, page: undefined, ...(of.added !== undefined && { [of.added]: undefined }) })
+  write({ search: undefined, tab: undefined, page: undefined, ...Object.fromEntries([of.added, of.tagged].flatMap(key => (key === undefined ? [] : [[key, undefined]]))) })
 }
 
 // ---- a new one: the page goes to its card, out of whatever would hide it ----
@@ -143,16 +146,26 @@ const creating = ref(false)
 const fresh = ref<string>()
 let arriving = false
 let since = 0
-function created(id: string): void {
-  if (search.value !== '' || view.value !== all || period.value) clear()
+let looking: ReturnType<typeof setTimeout> | undefined
+function created(id: string, name?: string): void {
+  if (search.value !== '' || view.value !== all || within.value.length > 0) clear()
   fresh.value = id
   arriving = true
   since = performance.now()
   void nextTick(showFresh)
+  clearTimeout(looking)
+  // Of more than one page this may be another one than its own: once the server has answered the page looks for its name.
+  looking = setTimeout(() => {
+    if (name === undefined || cardOf(id)) return
+    arriving = true
+    typed.value = name
+  }, 800)
 }
+onScopeDispose(() => clearTimeout(looking))
+const cardOf = (id: string) => (root.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
 /** Also a moment later: the answer of the server may put the card in another place, and a moved card loses the focus. */
 function showFresh(): void {
-  const card = fresh.value === undefined ? undefined : (root.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>(`[data-id="${CSS.escape(fresh.value)}"]`)
+  const card = fresh.value === undefined ? undefined : cardOf(fresh.value)
   if (!card || !(arriving || (performance.now() - since < 2000 && document.activeElement === document.body))) return
   arriving = false
   card.querySelector('a')?.focus({ preventScroll: true })
@@ -172,7 +185,8 @@ watch(items, showFresh, { flush: 'post' })
 
     <div v-if="!firstUse" class="directory__tools" role="search">
       <Input v-model="typed" type="search" name="search" class="directory__search" :placeholder="word('search')" :aria-label="word('search')" @keydown.enter.prevent="enter" />
-      <Badge v-if="periodName" removable class="directory__period" @remove="anyTime">{{ periodName }}</Badge>
+      <Badge v-if="periodName" removable class="directory__period" @remove="release(of.added!)">{{ periodName }}</Badge>
+      <Badge v-if="tag" removable class="directory__period" @remove="release(of.tagged!)">{{ tag }}</Badge>
       <p v-if="single" class="directory__opens" role="status"><Kbd keys="enter" /> {{ word('opens', { name: single.name }) }}</p>
       <div v-else-if="groups.length > 1" class="directory__letters"><DirectoryLetters :heads="groups" :label="word('letters')" /></div>
     </div>
@@ -192,8 +206,8 @@ watch(items, showFresh, { flush: 'post' })
           </div>
         </div>
       </template>
-      <EmptyState v-if="items.length === 0 && !firstUse" :query="search" :filters="[...(view === all ? [] : [of.views!.label(view, t)]), ...(periodName ? [periodName] : [])]">
-        <template #action><Button @click="clear">{{ t(view === all && !period ? 'ui.clearSearch' : 'ui.clearFilters') }}</Button></template>
+      <EmptyState v-if="items.length === 0 && !firstUse" :query="search" :filters="[...(view === all ? [] : [of.views!.label(view, t)]), ...(periodName ? [periodName] : []), ...(tag ? [tag] : [])]">
+        <template #action><Button @click="clear">{{ t(view === all && within.length === 0 ? 'ui.clearSearch' : 'ui.clearFilters') }}</Button></template>
       </EmptyState>
       <EmptyState v-else-if="firstUse" kind="first-use" :title="word('firstUse')" :description="word('firstUseHint')">
         <template v-if="of.create" #action><Button variant="primary" :data-action="of.create.action" @click="creating = true">{{ word('create') }}</Button></template>

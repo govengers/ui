@@ -18,7 +18,7 @@ import { useSubmit } from '../../ui/submit'
 import { createCustomer } from './actions'
 
 const open = defineModel<boolean>({ required: true })
-const emit = defineEmits<{ created: [id: string] }>()
+const emit = defineEmits<{ created: [id: string, name: string] }>()
 const { t, locale } = useI18n({ useScope: 'global' })
 const connection = useLiveConnection()
 
@@ -27,16 +27,16 @@ const draft = reactive({ ...blank })
 // REPLACE: the countries the product deals with.
 const countries = computed(() => countryOptions(['AT', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'NL', 'SE', 'US'], locale.value))
 
-let made: string | undefined
+let made: { id: string; name: string } | undefined
 const { form, busy, error, errors, clear } = useSubmit(async (_, once) => {
   // Pressed again after no answer it is the same customer, not a second one.
   const { body, idempotencyKey } = once({ ...draft }, one => prepareCall(calls.createCustomer, one))
   const customer = await connection.value.call(calls.createCustomer, {}, body, { idempotencyKey })
-  made = customer.id
+  made = customer
   open.value = false
 })
 function closed(): void {
-  if (made !== undefined) emit('created', made)
+  if (made !== undefined) emit('created', made.id, made.name)
   made = undefined
 }
 watch(open, (opens) => {
@@ -50,16 +50,17 @@ useAgentAction(createCustomer, params => connection.value.call(calls.createCusto
 
 <template>
   <Dialog v-model="open" :title="t('customers.directory.create')" :form="form" :busy="busy" :error="error" @close="closed">
+    <!-- No autocomplete: the browser would offer the person's own address. -->
     <div class="fields">
-      <Field :label="t('customers.directory.fields.name')" :error="errors['name']" required><Input v-model="draft.name" name="name" autocomplete="organization" /></Field>
+      <Field :label="t('customers.directory.fields.name')" :error="errors['name']" required><Input v-model="draft.name" name="name" autocomplete="off" /></Field>
       <div class="fields__pair">
-        <Field :label="t('customers.directory.fields.city')" :error="errors['city']"><Input v-model="draft.city" name="city" autocomplete="address-level2" /></Field>
+        <Field :label="t('customers.directory.fields.city')" :error="errors['city']"><Input v-model="draft.city" name="city" autocomplete="off" /></Field>
         <Field :label="t('customers.directory.fields.country')" :error="errors['country']" required>
-          <Select :model-value="draft.country || null" name="country" autocomplete="country" :options="countries" :placeholder="t('customers.directory.chooseCountry')" @update:model-value="value => { draft.country = String(value ?? '') }" />
+          <Select :model-value="draft.country || null" name="country" autocomplete="off" :options="countries" :placeholder="t('customers.directory.chooseCountry')" @update:model-value="value => { draft.country = String(value ?? '') }" />
         </Field>
       </div>
-      <Field :label="t('customers.directory.fields.contact')" :error="errors['contact']"><Input v-model="draft.contact" name="contact" autocomplete="name" /></Field>
-      <Field :label="t('customers.directory.fields.email')" :error="errors['email']" required><Input v-model="draft.email" type="email" name="email" autocomplete="email" /></Field>
+      <Field :label="t('customers.directory.fields.contact')" :error="errors['contact']"><Input v-model="draft.contact" name="contact" autocomplete="off" /></Field>
+      <Field :label="t('customers.directory.fields.email')" :error="errors['email']" required><Input v-model="draft.email" type="email" name="email" autocomplete="off" /></Field>
     </div>
     <template #actions="{ close }">
       <Button @click="close">{{ t('ui.cancel') }}</Button>

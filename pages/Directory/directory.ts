@@ -36,6 +36,8 @@ export interface Definition<Item extends { id: string }, Query extends ListQuery
   views?: { field: string; values: readonly string[]; label: (value: string, t: Translate) => string; counts: LiveTarget<Counts, DistinctValue[]> } | undefined
   /** The field with the day a record was added: a link may ask for a period of it, `?createdAt=thisMonth`. */
   added?: string | undefined
+  /** The list of words a record carries: a link may ask for one of them, `?tags=priority`, as the page of a record does. */
+  tagged?: string | undefined
   /** `place`: wide pictures. `face`: square ones, more in a row. */
   shape: 'place' | 'face'
   /** `view` is the tab one is in: a sign that says the same on every card there is none. */

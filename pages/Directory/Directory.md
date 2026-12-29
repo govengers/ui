@@ -63,9 +63,10 @@ Do not load:
 | `groupOf` | the head a record stands under: `letterOf(name)`, or a word like its department |
 | `views` | the tabs: `{ field, values, label, counts }`, `counts` being the list's `distinct` read; without it there are none |
 | `added` | the field with the day a record was added: a link may then ask for a period of it. Without it the address has no such filter |
+| `tagged` | the list of words a record carries: a link may then ask for one of them, `?tags=priority`, as the tags on the page of a record do |
 | `shape` | `place`: wide pictures. `face`: square ones, more in a row |
 | `entry` | the record as an `Entry`: `{ name, to, line, picture, person, email, sign }` |
-| `create` | `{ action, dialog }`: a component with `v-model` and the event `created(id)`; without it there is no button |
+| `create` | `{ action, dialog }`: a component with `v-model` and the event `created(id, name)`: the page goes to its card, out of whatever would hide it, and of more than one page it looks for the name; without it there is no button |
 
 Heads of one letter are cut into the first card and the cards run on. Words stand over cards of their own.
 
@@ -78,7 +79,7 @@ speaks of. It is left out in the tab that says the same.
 
 With `added: 'createdAt'` also `?createdAt=thisMonth`, or any other period [RangePicker](../../ui/blocks/RangePicker/RangePicker.md)
 writes: the way here from "5 new customers" on a start page. There is no control for it; a Badge beside the search names the
-period, and its cross brings everybody back. The tabs count within it.
+period or the word, and its cross brings everybody back. The tabs count within it.
 
 ## States
 

@@ -30,6 +30,8 @@ const broken = ref(false)
     <div class="entry__words">
       <h3 class="entry__name"><RouterLink :to="entry.to" class="entry__link">{{ entry.name }}</RouterLink></h3>
       <p v-if="entry.line" class="entry__line">{{ entry.line }}</p>
+      <!-- On a phone there is no foot: who one writes to stands here. -->
+      <p v-if="entry.person" class="entry__line entry__ask">{{ entry.person.name }}</p>
     </div>
     <div class="entry__foot">
       <template v-if="entry.person">
