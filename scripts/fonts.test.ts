@@ -9,10 +9,13 @@ const ui = join(import.meta.dir, '..', 'ui')
 const read = (...path: string[]): string => readFileSync(join(ui, ...path), 'utf8')
 const names = looks.map(look => look.preset)
 
-interface Face { family: string; file: string | undefined; range: string | undefined; rule: string }
+/** `files`: every one its `src` names, however it is quoted; none for a face of the reader's own system. */
+interface Face { family: string; files: string[]; file: string | undefined; range: string | undefined; rule: string }
+const filesOf = (rule: string): string[] => [...rule.matchAll(/\burl\(\s*(["']?)(.*?)\1\s*\)/g)].map(([, , file]) => file!.replace(/^\.\//, ''))
 const faces = (css: string): Face[] => [...css.matchAll(/@font-face \{([\s\S]*?)\n\}/g)].map(([, rule]) => ({
   family: /font-family: "([^"]+)"/.exec(rule!)![1]!,
-  file: /url\("\.\/([^"]+)"\)/.exec(rule!)?.[1],
+  files: filesOf(rule!),
+  file: filesOf(rule!)[0],
   range: /unicode-range: ([^;]+);/.exec(rule!)?.[1],
   rule: rule!,
 }))
@@ -58,9 +61,11 @@ describe('fonts', () => {
     })
 
     test('the files are there, show the fallback at once, and the Latin one comes last', () => {
-      for (const face of declared) if (face.file) {
-        expect(existsSync(join(ui, 'fonts', face.file)), face.file).toBe(true)
-        expect(face.rule).toContain('font-display: swap')
+      expect(declared.length).toBe(css.match(/@font-face\b/g)!.length)
+      for (const face of declared) {
+        expect(face.files.length > 0 || /\bsrc:\s*local\(/.test(face.rule), face.rule).toBe(true)
+        for (const file of face.files) expect(existsSync(join(ui, 'fonts', file)), file).toBe(true)
+        if (face.file) expect(face.rule).toContain('font-display: swap')
       }
       // Both hold the space: the later rule wins it, and the other file waits for a letter only it has.
       for (const family of new Set(declared.filter(face => face.file).map(face => face.family))) {
