@@ -321,7 +321,7 @@ function onPointermove(event: PointerEvent, row: PaletteRow): void {
       <p v-if="failed" class="ui-command-palette__line" data-failed><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('ui.paletteFailed', { what: failed }) }}</span><Button size="sm" @click="again">{{ t('ui.retry') }}</Button></p>
     </div>
     <!-- Seen beside the list, not read: the option says the same in words. -->
-    <div v-if="$slots.preview" ref="preview" class="ui-command-palette__preview ui-fade-end" tabindex="-1" aria-hidden="true"><div inert><slot name="preview" :pick="marked?.pick" :command="marked?.command" /></div></div>
+    <div v-if="$slots.preview" ref="preview" class="ui-command-palette__preview" tabindex="-1" aria-hidden="true"><div inert><slot name="preview" :pick="marked?.pick" :command="marked?.command" /></div></div>
     <p class="ui-visually-hidden" role="status">{{ spoken }}</p>
     <div class="ui-command-palette__keys" aria-hidden="true">
       <span><Kbd keys="arrowup" /><Kbd keys="arrowdown" />{{ t('ui.paletteMove') }}</span>
