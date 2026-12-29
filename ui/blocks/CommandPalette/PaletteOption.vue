@@ -28,14 +28,13 @@ const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.ro
 </script>
 
 <template>
-  <!-- The keyboard stays in the field: a link that is an option is no stop of the Tab key. -->
+  <!-- A link where it leads somewhere, a Button where it does something. The keyboard stays in the field: neither is a stop of the Tab key. -->
   <component
-    :is="href === undefined ? 'div' : 'a'"
+    :is="href === undefined ? 'button' : 'a'"
     role="option"
     class="ui-palette-option"
-    :href="href"
-    :tabindex="href === undefined ? undefined : -1"
-    :draggable="href === undefined ? undefined : false"
+    v-bind="href === undefined ? { type: 'button' } : { href, draggable: false }"
+    tabindex="-1"
     :aria-selected="active"
     :aria-keyshortcuts="row.keys && ariaKeys(row.keys)"
     :data-action="row.command?.action"
@@ -63,13 +62,16 @@ const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.ro
   display: grid;
   grid-template-columns: subgrid;
   align-items: center;
+  width: 100%;
   min-height: max(2.25rem, var(--ui-control-h-sm));
   padding: var(--ui-space-1) var(--ui-space-2);
   border: var(--ui-border-width) solid transparent;
+  background: none;
   border-radius: max(var(--ui-radius-sm), calc(var(--ui-radius-card) - var(--ui-space-1) - var(--ui-border-width)));
   font-size: var(--ui-text-sm);
   line-height: var(--ui-leading-tight);
   color: inherit;
+  text-align: start;
   text-decoration: none;
   cursor: pointer;
 }

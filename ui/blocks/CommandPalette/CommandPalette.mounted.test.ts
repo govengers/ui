@@ -598,11 +598,16 @@ describe('the dialog', () => {
     }
   })
 
-  test('a row that leads somewhere is a link: with Ctrl it is the browser that opens it, and Tab passes it by', async () => {
+  test('a row that leads somewhere is a link, one that does something a Button: with Ctrl it is the browser that opens a link, Tab passes both by, and a press leaves the focus in the field', async () => {
     jest.useFakeTimers()
     const { root } = show({ groups: [remote('tasks', 'Tasks', async () => [{ id: 't1', label: 'Task plan', to: '/tasks/t1' }, { id: 't2', label: 'Task plain' }])] })
     await type(root, 'pla')
-    expect(options(root).map((option) => [option.tagName, option.getAttribute('href'), option.tabIndex, option.hasAttribute('data-all')])).toEqual([['A', '/tasks/t1', -1, false], ['DIV', null, -1, false]])
+    expect(options(root).map((option) => [option.tagName, option.getAttribute('href'), option.tabIndex, option.hasAttribute('data-all')])).toEqual([['A', '/tasks/t1', -1, false], ['BUTTON', null, -1, false]])
+    for (const option of options(root)) {
+      const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      option.dispatchEvent(down)
+      expect(down.defaultPrevented).toBe(true)
+    }
     const click = async (init: MouseEventInit): Promise<boolean> => {
       const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init })
       // What the browser would do with it: there is no other tab here.

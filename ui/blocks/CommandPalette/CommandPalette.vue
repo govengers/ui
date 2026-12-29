@@ -253,9 +253,9 @@ function onTab(event: KeyboardEvent): void {
   event.preventDefault()
   stops.at((at + (event.shiftKey ? -1 : 1)) % stops.length)?.focus()
 }
-/** A press beside the controls leaves the focus where it is: in the field. */
+/** A press on a row or beside the controls leaves the focus where it is: in the field. */
 function onMousedown(event: MouseEvent): void {
-  if (!(event.target as Element).closest('input, button')) event.preventDefault()
+  if (!(event.target as Element).closest('input, button:not([role="option"])')) event.preventDefault()
 }
 
 // Arrows, Home, End, Enter and Backspace, and Escape inside a level; else Escape is the dialog's own.
