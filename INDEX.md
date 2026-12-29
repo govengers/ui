@@ -202,16 +202,16 @@ pieces, too). No match here:
 - patterns/showing-a-change.md: What moves when something changes, for how long, and what never moves (animation, motion)
 - patterns/showing-figures.md: Which figure answers which question, and where its numbers come from (kpi, which chart)
 - patterns/showing-live-data.md: Loading, failed, empty and stale data, lists and running clocks (websocket, real-time)
-- patterns/working-without-a-backend.md: Clickable data in the browser until there is a server; when one comes, no page changes (mock data, prototype)
+- patterns/working-without-a-backend.md: Clickable data in the browser until there is a livewire server; when it comes, no page changes (mock data, prototype)
 
 ## Not here, use this
 - color picker, colour picker: the native `<input type="color">`
 - rating, stars: `RadioGroup`
 - wysiwyg editor: `Markdown`, with toolbar and preview
-- infinite scroll, virtual list, virtual scroll: `Pagination`, with `cursor` for long lists
+- infinite scroll, virtual list, virtual scroll: `Pagination`: with pages while the total is known, with `mode="cursor"` where nobody counts it
 - carousel, slideshow: `Card`s in a grid with `Pagination`, nothing hidden
 - calendar view: a `Table` with start and end
 - divider, separator: space first, else a border in `--ui-border`
-- stack, flex, layout grid: CSS with `gap: var(--ui-space-4)`; there are no layout components
+- stack, flex, layout grid: CSS with `gap: var(--ui-space-4)`; the column of a page is `Page`, a list beside its open record `Panes`
 - map, video player, code editor, spreadsheet: a library of its own, dressed in the `--ui-*` tokens
 - hero, pricing table, testimonials: none, the collection has no marketing pages

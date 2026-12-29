@@ -384,8 +384,7 @@ describe('card and code', () => {
     const texts = Object.keys(messages.en.ui)
     const lacks = contracts.flatMap(({ name, files, messages: has }) => [...new Set([...files.flatMap(path => /\.(vue|ts)$/.test(path) ? [...read(path).matchAll(/`ui\.(\w+)\$\{/g)] : []).map(([, begin]) => begin!)])]
       .flatMap(begin => texts.filter(key => key.startsWith(begin) && /^[A-Z]/.test(key.slice(begin.length)) && !has.some(text => text.key === `ui.${key}`)).map(key => `${name}: ui.${key}`)))
-    // Begin alike and belong to other pieces.
-    expect(lacks).toEqual(['RangePicker: ui.lastUsed', 'RangePicker: ui.lastUsedAge', 'RangePicker: ui.lastToFirst', 'RangePicker: ui.compareMissing'])
+    expect(lacks).toEqual([])
   })
 
   test('a word beside a quote is no package: what the code imports from npm is what this repository installs', () => {
