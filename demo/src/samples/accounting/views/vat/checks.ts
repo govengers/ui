@@ -44,7 +44,7 @@ export function useChecks() {
         : { key: 'before', state: 'failed' as const, label: t(`${under}.beforeOpen`, { month: monthYear(before.id) }), action: t(`${under}.beforeTo`), to: linkTo('vat', { month: before.id }) }] : []),
       lines === 0
         ? { key: 'lines', state: 'done', label: t(`${under}.linesDone`, { month: nameOf(month) }) }
-        : { key: 'lines', state: 'open', label: t(`${under}.lines`, { n: lines }, lines), text: t(`${under}.linesText`, { month: nameOf(month) }, lines), action: t(`${under}.linesTo`, lines), to: linkTo('bank') },
+        : { key: 'lines', state: 'failed', label: t(`${under}.lines`, { n: lines }, lines), text: t(`${under}.linesText`, { month: nameOf(month) }, lines), action: t(`${under}.linesTo`, lines), to: linkTo('bank') },
       open.length === 0
         ? { key: 'bills', state: 'done', label: t(`${under}.billsDone`, { month: nameOf(month) }) }
         : {

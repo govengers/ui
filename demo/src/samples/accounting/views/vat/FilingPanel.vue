@@ -7,7 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Button from '../../../../../../ui/Button/Button.vue'
 import Checklist from '../../../../../../ui/blocks/Checklist/Checklist.vue'
-import type { Check } from '../../../../../../ui/blocks/Checklist/checklist'
+import { standing, type Check } from '../../../../../../ui/blocks/Checklist/checklist'
 import DescriptionList, { type Description } from '../../../../../../ui/DescriptionList/DescriptionList.vue'
 import { useConfirm } from '../../../../../../ui/Dialog/confirm'
 import Icon from '../../../../../../ui/Icon/Icon.vue'
@@ -52,6 +52,8 @@ const asks = computed(() => !running.value && !mine.value && (period.value?.stat
 const sure = ref(false)
 watch([() => props.month, due], () => { sure.value = false })
 const all = computed((): Check[] => [...(changed.value ? props.checks.filter(({ key, state }) => key.startsWith('question') || state === 'failed') : props.checks), { key: 'mine', state: sure.value ? 'done' : 'open', label: t('accounting.vat.check.mine'), manual: true }])
+/** The one button leads as soon as nothing is in the way; until then what is missing does. */
+const ready = computed(() => standing(all.value).blocking.length === 0)
 const list = useTemplateRef('list')
 const receipt = useTemplateRef<HTMLElement>('receipt')
 const way = useTemplateRef<HTMLElement>('way')
@@ -79,7 +81,7 @@ async function send(): Promise<void> {
     title: corrects ? t('accounting.vat.ask.corrected', named) : without.length > 0 ? t('accounting.vat.ask.without', { month: nameOf(month), n: without.length, amount: money(sum(without.map(billGross))) }, without.length) : t('accounting.vat.ask.title', named),
     text: corrects
       ? t('accounting.vat.ask.late', { now: money(due.value), sent: money(period.value?.figures?.['83'] ?? 0) })
-      : [money_, t('accounting.vat.ask.final', { month: nameOf(month) }), ...(question.value ? [t('accounting.vat.ask.question', { person: person(question.value) })] : [])].join(' '),
+      : [money_, t('accounting.vat.ask.final', { month: nameOf(month) }), ...(question.value ? [t('accounting.vat.ask.question', { person: person(question.value) })] : []), t('accounting.vat.demo')].join(' '),
     action: t(corrects ? 'accounting.vat.correct' : 'accounting.vat.file'), call: corrects ? 'correctReturn' : 'fileReturn',
   })
   if (yes) await go(corrects)
@@ -93,7 +95,7 @@ async function go(corrected: boolean): Promise<void> {
   await nextTick()
   receipt.value?.focus()
 }
-defineExpose({ send, /** The words of the one button, while there is something to send. */ offer: computed(() => (asks.value && !props.loading ? t(changed.value ? 'accounting.vat.correct' : 'accounting.vat.file') : undefined)) })
+defineExpose({ send, ready, /** The words of the one button, while there is something to send. */ offer: computed(() => (asks.value && !props.loading ? t(changed.value ? 'accounting.vat.correct' : 'accounting.vat.file') : undefined)) })
 </script>
 
 <template>
@@ -117,10 +119,7 @@ defineExpose({ send, /** The words of the one button, while there is something t
 
       <div v-if="asks || loading" class="block">
         <Checklist ref="list" :title="t(changed ? 'accounting.vat.check.gone' : 'accounting.vat.check.title')" :checks="loading ? [] : all" :loading="loading" @tick="(_, done) => { sure = done }" @settle="emit('entry', $event.replace('question:', ''))" />
-        <div v-if="!loading" class="send">
-          <Button v-if="!bare" variant="primary" :data-opens="changed ? 'correctReturn' : 'fileReturn'" @click="send()">{{ t(changed ? 'accounting.vat.correct' : 'accounting.vat.file') }}</Button>
-          <p class="quiet">{{ t('accounting.vat.demo') }}</p>
-        </div>
+        <Button v-if="!loading && !bare" class="send" :variant="ready ? 'primary' : 'secondary'" :data-opens="changed ? 'correctReturn' : 'fileReturn'" @click="send()">{{ t(changed ? 'accounting.vat.correct' : 'accounting.vat.file') }}</Button>
       </div>
 
       <div v-else ref="receipt" class="block receipt" tabindex="-1">
@@ -142,10 +141,7 @@ defineExpose({ send, /** The words of the one button, while there is something t
 .block:focus { outline: none; }
 .block > p { margin: 0; color: var(--ui-ink-2); text-wrap: pretty; }
 h2 { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0; font-size: var(--ui-text-lg); text-wrap: balance; }
-.send { display: grid; gap: var(--ui-space-2); }
-.send p { margin: 0; }
 /* Over the form it is as wide as its words; beside it, and on a phone, as wide as the panel. */
-@container (min-width: 40rem) and (max-width: 59.99rem) { .send > :deep(.ui-button) { justify-self: start; } }
-.block .quiet { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+@container (min-width: 40rem) and (max-width: 59.99rem) { .send { justify-self: start; } }
 .after { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3) var(--ui-space-5); }
 </style>

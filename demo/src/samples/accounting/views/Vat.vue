@@ -113,7 +113,7 @@ onBeforeUnmount(() => { looksAt.value = undefined })
         <Switch :model-value="at.blank === '1'" name="blank" class="blank" size="sm" :label="t('accounting.vat.blank')" @update:model-value="at.blank = $event ? '1' : ''" />
       </div>
     </div></div>
-    <ActionBar v-if="narrow && panel?.offer"><Button class="whole" variant="primary" data-opens="fileReturn" @click="panel?.send()">{{ panel?.offer }}</Button></ActionBar>
+    <ActionBar v-if="narrow && panel?.offer"><Button class="whole" :variant="panel.ready ? 'primary' : 'secondary'" data-opens="fileReturn" @click="panel?.send()">{{ panel?.offer }}</Button></ActionBar>
     <EntryDrawer v-model="at.entry" :ids="ids" @close="closed()" />
   </Page>
 </template>
