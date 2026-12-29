@@ -195,6 +195,8 @@ const more = computed(() => [cut.value ? props.label : '', slots.trail ? '' : pr
 /* The number hangs at the corner of the icon and leaves its shape alone; a line of the ground keeps the
    two apart. A sign beside a number takes the other corner. */
 .ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) .ui-nav-entry__corner { --_from: calc(50% + var(--ui-icon-md) / 2 - 0.0625rem); position: absolute; inset-block-start: 0.125rem; inset-inline-start: var(--_from); }
+/* A sign has no ground of its own that would keep them apart: it stands free of the icon, or it reads as a part of it. */
+.ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) .ui-nav-entry__sign { --_from: calc(50% + var(--ui-icon-md) / 2 + 0.125rem); }
 .ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) .ui-nav-entry__sign:has(+ .ui-nav-entry__count) { inset-inline: auto var(--_from); }
 .ui-nav-entry:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__count { min-width: 1.125rem; padding: 0 0.25rem; line-height: 1.125rem; box-shadow: 0 0 0 2px var(--ui-nav-list-ground, var(--ui-bg)); }
 .ui-nav-entry[data-current]:is([data-shape="stack"], [data-shape="tile"]) > .ui-nav-entry__count { box-shadow: 0 0 0 2px var(--ui-nav-list-current, var(--ui-selected-page)); }
