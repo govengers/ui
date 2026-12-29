@@ -4,6 +4,7 @@ import { expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { havingRead, openSample } from '../testing'
 import type { Shown, Tables } from './model'
+import { story } from './story'
 
 // The views come when they are opened; here compiling them would take longer than the story waits.
 await Promise.all([import('./Issues.vue'), import('./Workload.vue'), import('./Cycle.vue'), import('./Timeline.vue')])
@@ -72,3 +73,15 @@ test('in German it asks for the same, with the same figures', async () => {
   expect(steps.at(-2)!.heading).toBe('Test lab am 8. März: 5 Arbeitstage zu wenig')
   expect(all).not.toMatch(/[{}]|\b(?:the|and|move|drag)\b/i)
 }, 30_000)
+
+test('while a page still loads, none of what a step waits for is there: the guide does not go past it', () => {
+  const waits = story.steps.flatMap(({ until }) => (until && 'selector' in until ? [until.selector] : []))
+  expect(waits.length).toBeGreaterThan(4)
+  const root = document.createElement('main')
+  document.body.append(root)
+  for (const page of ['today', 'issues', 'workload', 'cycle', 'timeline']) {
+    root.innerHTML = `<div data-page="${page}"><h1></h1><div class="ui-skeleton"></div></div>`
+    expect([page, waits.filter((selector) => root.querySelector(selector) !== null)]).toEqual([page, []])
+  }
+  root.remove()
+})
