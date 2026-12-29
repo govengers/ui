@@ -41,7 +41,9 @@ withDefaults(defineProps<{ sentence: Sentence; loading?: boolean | undefined; /*
 @media (hover: hover) { .says__so:hover, .says__rest > a:hover { text-decoration-color: currentColor; } }
 @media (pointer: coarse) {
   .says__so, .says__rest > a { padding-block: calc((var(--ui-touch-min) - 1em) / 2); }
-  /* Two links in one sentence may stand one under the other: then each has its height for itself. */
+  /* Two links in one sentence may stand one under the other: then each has its height for itself, and the first word
+     stands where that of the other tiles does. */
+  .says:has(.says__rest > a) { margin-block-start: calc((1lh - var(--ui-touch-min)) / 2); }
   .says:has(.says__rest > a) :is(.says__so, .says__rest > a) { display: inline-block; padding-block: calc((var(--ui-touch-min) - 1lh) / 2); }
 }
 </style>
