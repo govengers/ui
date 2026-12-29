@@ -15,9 +15,10 @@ how it is used. States of every view: `?show=loading`, `empty`, `error`, `offlin
 | `/sales/new` | A form that answers while one types: lines, price, and dates to choose from | `LiveForm`, `LineItems`, `Combobox`, `RadioGroup`, `ActionBar` | `sales/DraftOrder.vue`, `sales/DatePanel.vue` |
 | `/production` | A planning board: drag, or a dialog with the same days for keys and touch; a day by work centre on a phone | `Lanes`, `Meter`, `Tabs`, `SegmentedControl` | `production/PlanPage.vue`, `production/HallBoard.vue`, `production/DayPlan.vue` |
 | `/production/MO-2207` | Work at a machine: one next step with large controls, and what was entered without a connection is kept and sent later | `Card`, `NumberField`, `Banner`, `ActionBar` | `production/OrderPage.vue`, `production/AtWork.vue`, `outbox.ts` |
-| `/receiving/PO-3318` | Count what came against what was ordered: scan, deviations with a reason and photographs, then where everything goes | `Panes`, `Input`, `NumberField`, `FileUpload` | `receiving/ReceivingPage.vue`, `receiving/useBooking.ts` |
+| `/receiving/PO-3318` | Count what came against what was ordered: scan, deviations with a reason and photographs, then where everything goes | `Panes`, `Input`, `NumberField`, `Combobox`, `FileUpload` | `receiving/ReceivingPage.vue`, `receiving/useBooking.ts` |
 | `/purchasing?tab=approve` | Approve with the facts beside it: what it costs, what it is for, what happens without it | `DecisionCard`, `Panes`, `Chart` | `purchasing/ToApprove.vue`, `purchasing/Approval.vue` |
 | `/purchasing` | A proposal one corrects and orders, grouped by supplier | `Table`, `NumberField`, `Checkbox` | `purchasing/ToOrder.vue`, `purchasing/basket.ts` |
+| `/purchasing/PO-3307` | A record whose first sentence is worked out: when it comes, how much later than confirmed, who waits; the drawer in the list begins with the same one | `PageHeader`, `Table`, `Chart`, `Activity` | `purchasing/PurchasePage.vue`, `purchasing/standing.ts` |
 | `/stock?item=AC-650` | One stock from two sides: items as a table, racks as a map; what comes and goes with what is left after it | `SearchTable`, `CellGrid`, `FilterBar`, `DetailDrawer` | `stock/StockItems.vue`, `stock/StockPlaces.vue`, `stock/ItemCard.vue` |
 
 `patterns/building-a-list-page.md`, `building-a-form.md`, `showing-figures.md` and `showing-a-change.md` of the
