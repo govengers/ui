@@ -235,7 +235,7 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
       </div>
       <p v-if="error" class="ui-cell-grid__failed" role="alert">{{ error }} <Button size="sm" variant="ghost" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
       <Reading v-slot="{ cell, at }">
-        <div class="ui-cell-grid__foot" :data-now="at === undefined && !(asked && resting?.cells.length) ? undefined : ''" :style="{ '--at': at ?? 0 }" aria-hidden="true">
+        <div class="ui-cell-grid__foot" :data-quiet="!names || undefined" :data-now="at === undefined && !(asked && resting?.cells.length) ? undefined : ''" :style="{ '--at': at ?? 0 }" aria-hidden="true">
           <!-- It keeps its room while a cell speaks, so nothing below moves. -->
           <ul v-if="resting && resting.cells.length > 0 && (asked || !modelValue)" class="ui-cell-grid__rest" :data-away="cell ? '' : undefined">
             <li v-if="resting.what" data-what>{{ resting.what }}</li>

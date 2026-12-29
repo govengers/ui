@@ -96,6 +96,8 @@ button.ui-cell-grid__cell { cursor: pointer; }
    few that somebody asked for, whose legend stands at the other end of it. */
 .ui-cell-grid__foot { display: grid; align-content: start; min-height: calc(1lh + 0.5rem); margin-block-start: var(--ui-space-2); font-size: var(--ui-text-sm); pointer-events: none; }
 .ui-cell-grid__foot[data-now] { position: sticky; inset-block-end: calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-space-2)); z-index: 2; }
+/* Beside a list that names them, and without a pointer that could rest on a cell, it would only be a hole. */
+@media (pointer: coarse) { .ui-cell-grid__foot[data-quiet] { display: none; } }
 .ui-cell-grid__foot > * { grid-area: 1 / 1; align-self: start; }
 .ui-cell-grid__rest { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-5); margin: 0; padding: 0.25rem 0; list-style: none; color: var(--ui-ink); }
 .ui-cell-grid__rest > :is([data-what], [data-more]) { color: var(--ui-muted); }
