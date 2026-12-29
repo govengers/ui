@@ -17,8 +17,9 @@ const en = {
   files: 'Seun is on. Look something up while you talk: open Files.',
   leave: 'The huddle came along, as it does everywhere. Leave it when you have seen enough.',
   channel: 'Kofi has his number. And the pane? Open the channel the others read.',
-  find: 'Everything is one search away. Open it.',
-  type: 'Which plan counts today? Type rev D.',
+  find: 'And which plan counts today? Open the search.',
+  type: 'Type rev D.',
+  typePhone: 'And which plan counts today? Type rev D.',
   valid: 'The valid plan stands first. Open it where it was posted.',
   validPhone: 'Here it is, and it is the valid one. Open it.',
 }
@@ -40,8 +41,9 @@ const de: typeof en = {
   files: 'Seun ist dran. Schlag etwas nach, während ihr sprecht: Öffne die Dateien.',
   leave: 'Der Huddle ist mitgekommen, wie überallhin. Verlass ihn, wenn du genug gesehen hast.',
   channel: 'Kofi hat seine Zahl. Und die Scheibe? Öffne den Kanal, den die anderen lesen.',
-  find: 'Alles ist eine Suche entfernt. Öffne sie.',
-  type: 'Welcher Plan gilt heute? Tippe rev D.',
+  find: 'Und welcher Plan gilt heute? Öffne die Suche.',
+  type: 'Tippe rev D.',
+  typePhone: 'Und welcher Plan gilt heute? Tippe rev D.',
   valid: 'Der gültige Plan steht oben. Öffne ihn dort, wo er gepostet wurde.',
   validPhone: 'Da ist er, und er gilt. Öffne ihn.',
 }

@@ -133,7 +133,8 @@ function afterMessage(message: Message, after: After, writes: Writes): void {
     return wait === undefined ? undefined : after(wait + 5, () => answerDecision(message.id))
   }
 
-  const height = /\b1[,.]?([01])50\b/.exec(text)?.[1]
+  // "1,050", "1050 mm", "1 050", "1.050", "1050mm".
+  const height = /\b1[,.\s]?([01])50(?!\d)/.exec(text)?.[1]
   if (message.thread === 'p1' && height !== undefined) {
     if (wroteToday('kofi', 'p1')?.text.startsWith(`1,${height}50`)) return nods('kofi')
     return writes('kofi', place, 2, 4, `1,${height}50 it is. 7 to 14 are cut by 11:00.`)

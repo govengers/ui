@@ -51,8 +51,8 @@ export const story: Story = {
     { when: desk, target: { action: 'openSearch' }, say: say('find') },
     { when: desk, target: { field: 'palette' }, value: 'rev D', say: say('type') },
     // With Enter from the field, as one does it, or by a press.
-    { when: desk, target: { selector: '.ui-command-palette [role="option"][data-record="files:f1"]' }, say: say('valid'), until: { selector: '[data-page="chat.channel"] [data-message][aria-current="true"]' } },
-    { when: isPhone, path: '/files', target: { selector: `${files} input[type="search"]` }, value: 'rev D', say: say('type') },
+    { when: desk, target: { selector: '.ui-command-palette [role="option"][data-record="files:f1"]' }, say: say('valid'), until: { selector: '[data-page="chat.channel"] [data-message="m1"][aria-current="true"]' } },
+    { when: isPhone, path: '/files', target: { selector: `${files} input[type="search"]` }, value: 'rev D', say: say('typePhone') },
     { when: isPhone, target: { selector: `${files} [data-lightbox="f1"]` }, say: say('validPhone') },
   ],
 }
