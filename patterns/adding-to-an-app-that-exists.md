@@ -45,10 +45,10 @@ export default defineConfig({
 
 Every colour of the pieces is a `light-dark()`. For browsers that do not know it a build writes a stand-in that is settled once, on
 `<html>`: a part with a theme of its own, a toast or a band, then has dark words on a dark ground, and only in the built page.
-The first browsers that know it, in `vite.config.ts`:
+The first browsers that know it, and the popover every panel is, in `vite.config.ts`:
 
 ```js
-build: { cssTarget: ['chrome123', 'edge123', 'firefox120', 'safari17.5', 'ios17.5'] },
+build: { cssTarget: ['chrome123', 'edge123', 'firefox125', 'safari17.5', 'ios17.5'] },
 ```
 
 ## The entry file

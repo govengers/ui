@@ -145,7 +145,8 @@ The server in the browser can be told to fail, to wait or to have nothing. While
 
 Then open the page again from the navigation: a view that is open keeps what it has. `loading` never answers, `slow` takes two and a half
 seconds, `error` fails every read, `empty` has no rows but those in `keep`, `refuse` turns down every change, `offline` cuts the
-connection. `normal` answers again; what you have changed meanwhile stays changed. A reload is the start.
+connection: an open view keeps what it has, a new one waits, and a `ConnectionBanner` says so where the frame has one (here it has none).
+`normal` answers again; what you have changed meanwhile stays changed. A reload is the start.
 
 ## When the server comes
 
