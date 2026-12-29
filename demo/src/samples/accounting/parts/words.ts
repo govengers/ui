@@ -9,7 +9,7 @@ import { books, Refused, today } from '../state/books'
 import type { Say } from '../state/reason'
 
 /** Which named values of a reason or a refusal are cents, days, months, accounts. */
-const cents = new Set(['amount', 'less', 'open', 'rest', 'should', 'first', 'second', 'before', 'now', 'more'])
+const cents = new Set(['amount', 'less', 'open', 'rest', 'should', 'first', 'second', 'before', 'now', 'more', 'rise'])
 const dayFields = new Set(['date'])
 
 export function useWords() {

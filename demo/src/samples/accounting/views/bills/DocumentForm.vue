@@ -81,9 +81,9 @@ const usual = computed(() => {
   return t(`accounting.bills.field.${last.account === row.value.account ? 'accountLast' : 'accountOther'}`, { date: date(last.date), account: account(last.account) })
 })
 const postings = computed(() => (props.document.kind === 'bill' ? postBill(row.value) : postReceipt({ ...props.document.row, ...change.value })).postings)
-/** Somebody has put a number right, and there is one with it. */
+/** Somebody has put a number right and there is one with it, or has said that this is another bill with the same one. */
 const known = computed(() => {
-  const same = bill.value && ('no' in change.value || 'supplier' in change.value) ? sameNumber(row.value) : undefined
+  const same = bill.value && (bill.value.another || 'no' in change.value || 'supplier' in change.value) ? sameNumber(row.value) : undefined
   return same && t('accounting.bills.field.known', { number: same.no, date: date(same.date), amount: money(billGross(same)) })
 })
 /** The day is not from the paper, but somebody has asked. */
@@ -123,7 +123,7 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
       <output class="sum" name="total">{{ money(total) }}</output>
     </div>
     <p v-if="wrong" class="note wrong" role="status"><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('accounting.refused.totalWrong', { should: money(should) }) }}</span></p>
-    <p v-if="look?.key === 'price'" v-bind="link.of('price')" class="note look"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ say('accounting.bills.look', look) }}</span></p>
+    <p v-if="look?.key === 'price'" v-bind="link.of('price')" class="note look"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ say('accounting.bills.look', look.named?.['qty'] === 0 ? { ...look, key: 'prices' } : look) }}</span></p>
     <template v-if="bill">
       <Field v-bind="link.of('due')" :class="['due', discount ? 'half' : 'whole alone']" :label="t('accounting.bills.field.due')" :hint="was('due') ?? dueFrom" :warning="look?.key === 'noDue' && !('due' in change) ? say('accounting.bills.look', look) : undefined" :error="errors['due']"><DateField region="de" required v-model="due" name="due" :min="row.date" /></Field>
       <div v-if="discount" v-bind="link.of('discount')" class="half given">

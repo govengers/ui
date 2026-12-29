@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import type { Bill, PaperLine, Receipt } from '../rules/types'
 import { slips } from '../seed'
 import { books } from './books'
+import { sum } from '../rules/money'
 import { billGross } from '../rules/posting'
 import { inbox, supplierOf, toCheck } from './derived'
 import type { Say } from './reason'
@@ -42,7 +43,7 @@ export const lastBillOf = (bill: Bill): Bill | undefined => Object.values(books.
 
 /** The same thing on two bills: it begins with the same word and comes in the same unit. Colours of an ink cost the same. */
 const thing = ({ text, unit }: PaperLine): string => `${text.split(/[\s,]/)[0]} ${unit}`
-export interface PriceRise { unit: PaperLine['unit']; before: number; now: number; more: number; last: Bill }
+export interface PriceRise { unit: PaperLine['unit']; before: number; now: number; more: number; last: Bill; /** The lines that are dearer, and how many of the thing they are, if it is one thing at one price. */ lines: PaperLine[]; qty: number | undefined }
 /** A price per unit that is higher than on the supplier's last bill, and what that makes on this one. */
 export function priceRise(bill: Bill): PriceRise | undefined {
   const last = lastBillOf(bill)
@@ -51,7 +52,11 @@ export function priceRise(bill: Bill): PriceRise | undefined {
   const dearer = bill.lines.filter((line) => line.price > (old.get(thing(line)) ?? Infinity))
   const [first] = dearer
   if (first === undefined) return undefined
-  return { unit: first.unit, before: old.get(thing(first))!, now: first.price, more: dearer.reduce((all, line) => all + Math.round(line.qty * (line.price - old.get(thing(line))!)), 0), last }
+  const alike = dearer.every((line) => thing(line) === thing(first) && line.price === first.price)
+  return {
+    unit: first.unit, before: old.get(thing(first))!, now: first.price, more: sum(dearer.map((line) => Math.round(line.qty * (line.price - old.get(thing(line))!)))), last,
+    lines: dearer, qty: alike ? sum(dearer.map(({ qty }) => qty)) : undefined,
+  }
 }
 
 /** The one thing to look at twice, or nothing: then the document is as it always is. */
@@ -59,6 +64,6 @@ export function lookAt(bill: Bill): (Say & { key: 'copy' | 'price' | 'noDue' }) 
   const original = bill.duplicateOf === undefined ? undefined : books.bills[bill.duplicateOf]
   if (original) return { key: 'copy', named: { number: original.no } }
   const rise = priceRise(bill)
-  if (rise) return { key: 'price', named: { unit: rise.unit, before: rise.before, now: rise.now, percent: Math.round((rise.now / rise.before - 1) * 100), more: rise.more, number: rise.last.no, date: rise.last.date } }
+  if (rise) return { key: 'price', named: { unit: rise.unit, before: rise.before, now: rise.now, rise: rise.now - rise.before, qty: rise.qty ?? 0, percent: Math.round((rise.now / rise.before - 1) * 100), more: rise.more, number: rise.last.no, date: rise.last.date } }
   return bill.reading?.noDue && !bill.reading.dueFrom ? { key: 'noDue', named: { days: 14 } } : undefined
 }

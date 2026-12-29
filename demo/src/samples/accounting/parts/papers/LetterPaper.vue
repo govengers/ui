@@ -35,7 +35,7 @@ const inks = ['oklch(70% 0.14 215)', 'oklch(60% 0.24 350)', 'oklch(88% 0.17 98)'
     <p>{{ paper.head.opens }}</p>
     <table>
       <thead><tr><th>{{ paper.words.what }}</th><th>{{ paper.words.qty }}</th><th>{{ paper.words.each }}</th><th>{{ paper.words.sum }}</th></tr></thead>
-      <tbody><tr v-for="(line, index) in paper.lines" :key="index"><td>{{ line.text }}</td><td>{{ line.qty }}</td><td><span :data-mark="index === 0 ? 'price' : undefined">{{ line.each }}</span></td><td>{{ line.sum }}</td></tr></tbody>
+      <tbody><tr v-for="(line, index) in paper.lines" :key="index"><td>{{ line.text }}</td><td>{{ line.qty }}</td><td><span :data-mark="line.dearer ? 'price' : undefined">{{ line.each }}</span></td><td>{{ line.sum }}</td></tr></tbody>
       <tfoot>
         <tr><td colspan="3">{{ paper.words.net }}</td><td><span data-mark="net">{{ paper.net }}</span></td></tr>
         <tr v-if="paper.vat"><td colspan="3">{{ paper.words.vat(paper.rate) }}</td><td><span data-mark="vat">{{ paper.vat }}</span></td></tr>

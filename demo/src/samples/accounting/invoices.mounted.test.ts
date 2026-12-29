@@ -70,7 +70,7 @@ describe('the list', () => {
     const up = days()
     const known = up.filter((day) => day !== undefined).map((day) => day!.split('.').reverse().join())
     expect(known.length).toBeGreaterThan(1)
-    expect([known, up.indexOf(undefined)]).toEqual([known.toSorted(), known.length])
+    expect([known, up.indexOf(undefined)]).toEqual([[...known].sort(), known.length])
     await go('/invoices?sort=-reminder')
     expect(days().indexOf(undefined)).toBe(known.length)
   })

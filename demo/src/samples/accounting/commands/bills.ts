@@ -33,6 +33,7 @@ export function approveBill(id: string, change: BillChange = {}): Back {
   const bill = { ...before, ...change }
   if (supplierOf(bill.supplier) === undefined) throw new Refused('noSupplier')
   if (bill.no.trim() === '') throw new Refused('noNumber')
+  if (bill.date === '' || bill.due === '') throw new Refused('noDate')
   // Somebody corrected it into one that is there already. One that was read twice is asked about before.
   const same = bill.no === before.no && bill.supplier === before.supplier ? undefined : sameNumber(bill)
   if (same) throw new Refused('sameNumber', { number: same.no })
@@ -63,10 +64,10 @@ export function reopenBill(id: string): Back {
   })
 }
 
-/** Same supplier, number and amount, and still not a copy: from now on a bill like any other. */
+/** Same supplier, number and amount, and still not a copy: from now on a bill like any other, that says somebody decided so. */
 export function isAnotherBill(id: string): Back {
   if (originalOf(need('bills', id)) === undefined) throw new Refused('gone')
-  return write((to) => to.patch('bills', id, { duplicateOf: undefined }))
+  return write((to) => to.patch('bills', id, { duplicateOf: undefined, another: true }))
 }
 
 /** Jonas has it, and the visitor wants to look at it after all. */

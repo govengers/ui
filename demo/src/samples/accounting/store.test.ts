@@ -339,7 +339,7 @@ test('an approval can be taken back until money is on its way, and what Jonas ha
 test('what a document needs a look for is read from the books', () => {
   const look = (id: string) => lookAt(books.bills[id]!)
   expect([look('b11'), look('b12')]).toEqual([undefined, undefined])
-  expect(look('b14')).toEqual({ key: 'price', named: { unit: 'tin', before: 3860, now: 4270, percent: 11, more: 4920, number: 'L-20388', date: '2026-11-18' } })
+  expect(look('b14')).toEqual({ key: 'price', named: { unit: 'tin', before: 3860, now: 4270, rise: 410, qty: 12, percent: 11, more: 4920, number: 'L-20388', date: '2026-11-18' } })
   expect([look('b15'), look('b16')]).toEqual([{ key: 'copy', named: { number: 'L-20417' } }, { key: 'noDue', named: { days: 14 } }])
   expect(waitingDocuments.value.map(({ id }) => id)).toEqual(['b11', 'r5', 'b14', 'b15', 'b16'])
   bills.receiveBill('b98')

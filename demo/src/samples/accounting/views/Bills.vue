@@ -31,7 +31,7 @@ import { useWords } from '../parts/words'
 import { books } from '../state/books'
 import { notesOn } from '../state/derived'
 import { lookAt, senderOf } from '../state/documents'
-import { readAgain, reading } from '../state/start'
+import { reading } from '../state/start'
 import AllChecked from './bills/AllChecked.vue'
 import BillsHead from './bills/BillsHead.vue'
 import CopyDesk from './bills/CopyDesk.vue'
@@ -39,13 +39,14 @@ import { questions, typed, useDesk } from './bills/desk'
 import DocumentForm from './bills/DocumentForm.vue'
 import DocumentPages from './bills/DocumentPages.vue'
 import NoBills from './bills/NoBills.vue'
-import { running } from './bills/upload'
+import { queue, running, useUpload } from './bills/upload'
 
 const { t } = useI18n()
 const router = useRouter()
 const { came, say } = useWords()
 const acts = useBillActs()
 offerBillActs(typed)
+const { again, leaveOut } = useUpload()
 const panes = useTemplateRef('panes')
 const { at, groups, current, pane, dealWith: onDesk } = useDesk(() => panes.value?.room)
 
@@ -99,8 +100,8 @@ async function giveBack(): Promise<unknown> {
 /** What the one main button does with this document. `keyed`: what the keys may do unseen, one after the other: to approve, never to throw away. */
 const main = computed((): { label: string; action?: string; keyed?: true; run: () => void } | undefined => {
   if (loading.value || !current.value || mode.value === 'return') return undefined
-  // Nobody can compare the fields with a paper that is not there.
-  if (reading.value === 'failed') return { label: t('accounting.bills.paper.again'), keyed: true, run: () => void readAgain() }
+  // Nobody can compare the fields with a paper that is not there: it says so in its place, with the way to it.
+  if (reading.value === 'failed') return undefined
   if (returned.value) return { label: t('accounting.bills.returned.takeBack'), action: 'takeBackBill', run: () => void acts.takeBackBill(current.value!.id) }
   if (original.value) return { label: t('accounting.bills.copy.discard'), action: 'discardBill', run: () => void discard() }
   if (bill.value) return { label: t('accounting.bills.approveNext'), action: 'approveBill', keyed: true, run: () => form.value?.submit() }
@@ -108,7 +109,7 @@ const main = computed((): { label: string; action?: string; keyed?: true; run: (
 })
 /** The other thing one may do with it, beside the main one. */
 const other = computed(() => {
-  if (!main.value || !bill.value || returned.value || reading.value === 'failed') return undefined
+  if (!main.value || !bill.value || returned.value) return undefined
   return original.value
     ? { label: t('accounting.bills.copy.another'), action: 'isAnotherBill', run: () => void acts.isAnotherBill(bill.value!.id) }
     : { label: t('accounting.bills.ask'), action: undefined, run: askJonas }
@@ -126,9 +127,9 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value?.keyed &&
         <MonthDue of="documents" />
         <ReadFailed />
         <div v-if="running" class="reading">
-          <JobProgress :job="running" variant="inline" :title="t('accounting.bills.upload.title', { name: running.name })" />
-          <p>{{ t('accounting.bills.upload.demo') }}</p>
-          <Button v-if="running.status === 'failed'" size="sm" @click="running = undefined">{{ t('accounting.bills.upload.dismiss') }}</Button>
+          <JobProgress :job="running" variant="inline" :title="t('accounting.bills.upload.title', { name: running.name })" :retry="async () => again()" />
+          <p>{{ queue.length > 0 ? t('accounting.bills.upload.waiting', { n: queue.length }, queue.length) : t('accounting.bills.upload.demo') }}</p>
+          <Button v-if="running.status === 'failed'" size="sm" @click="leaveOut">{{ t(`accounting.bills.upload.${queue.length > 0 ? 'leaveOut' : 'dismiss'}`) }}</Button>
         </div>
         <!-- Beside the list the first one is open; on a phone none is until somebody opens one. -->
         <ItemList :model-value="(room === 'narrow' ? at.id : current?.id) || null" :label="t('accounting.bills.list.label')" :groups="loading ? [] : groups" :loading="loading" :follow="room !== 'narrow'" @update:model-value="at.id = $event ?? ''">
@@ -144,7 +145,8 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value?.keyed &&
         <!-- The fields come first for the keyboard: from the name of a document, Tab leads into them and not through the size of the page. -->
         <div v-if="current && row" class="work" :data-tall="tall || undefined">
           <div class="side">
-            <div class="content">
+            <!-- Somebody writes: the paper goes back to its strip, or it would lie over the field. -->
+            <div class="content" @focusin="tall = false">
               <Skeleton v-if="loading" :lines="9" />
               <CopyDesk v-else-if="original && bill" :bill="bill" :original="original" />
               <PaneForm v-else-if="mode === 'return'" :title="t('accounting.bills.returning.title')" :submit-label="t('accounting.bills.returning.send')" action="returnBill" :send="giveBack" @back="mode = 'check'">

@@ -31,8 +31,8 @@ export function useDesk(room: () => Room | undefined) {
 
   /** "Thursday", and further away "17.12.". */
   const when = (day: string): string => (daysLate(day) > -7 ? due(day) : shortDate(day))
-  /** With what somebody has put right and not approved yet: the list says what the form says. */
-  const asTyped = (document: Document): Document => ({ ...document, row: { ...document.row, ...typed[document.id] } }) as Document
+  /** With what somebody has put right and not approved yet: the list says what the form says. A field that is just empty says nothing yet. */
+  const asTyped = (document: Document): Document => ({ ...document, row: { ...document.row, ...Object.fromEntries(Object.entries(typed[document.id] ?? {}).filter(([, value]) => value !== '')) } }) as Document
   function rowOf(read: Document): Row {
     const document = asTyped(read)
     const { id, row } = document
@@ -45,9 +45,9 @@ export function useDesk(room: () => Room | undefined) {
       ...(late ? { tone: 'danger' as const } : {}),
     }
   }
-  /** By month: a month is what is filed. Those that Jonas has come last. */
+  /** By month: a month is what is filed. Another date counts once it is approved, here as in the head over the list and in the return. Those that Jonas has come last. */
   const groups = computed((): ItemGroup<Row>[] => {
-    const month = (document: Document): string => monthOf(asTyped(document).row.date)
+    const month = ({ row }: Document): string => monthOf(row.date)
     const months = [...new Set(waitingDocuments.value.map(month))].sort()
     return [
       ...months.map((each) => ({ id: each, label: monthYear(each), items: waitingDocuments.value.filter((document) => month(document) === each).map(rowOf) })),

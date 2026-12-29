@@ -71,6 +71,8 @@ export interface Bill extends Omit<seed.Bill, 'status'> {
   lines: readonly seed.PaperLine[]
   /** How it came in; the ones that were there before 01.11. or were typed have none. */
   reading?: Reading
+  /** Another bill has its number, and a person has said that both are to be paid. */
+  another?: true
   /** What the document said in the fields a person corrected. */
   read?: Partial<Record<BillField, string | number>>
 }

@@ -9,7 +9,7 @@ const en = {
   upload: {
     open: 'Upload a document', drop: 'Drop the bill to have it read', title: 'Reading {name}',
     step: { store: 'Storing the file', read: 'Reading number, dates and amounts', supplier: 'Looking for the supplier' },
-    read: 'Read: {party}, {amount}', demo: 'This is a sample: your file stays in the browser and is not read.', dismiss: 'Take it off the list',
+    read: 'Read: {party}, {amount}', demo: 'This is a sample: your file stays in the browser and is not read.', dismiss: 'Take it off the list', waiting: '{n} more waits. | {n} more wait.', leaveOut: 'Go on without it',
   },
   list: {
     label: 'Documents to check', returned: 'With Jonas', answered: 'Jonas answered',
@@ -17,7 +17,7 @@ const en = {
   },
   look: {
     short: { copy: 'Second copy of {number}', price: 'Price up by {percent}\u00a0%', noDue: 'No due date on it' },
-    price: '{now} {unit}. The last bill, {number} of {date}, had {before}. That makes {more} on this one.',
+    price: '{now} {unit}. The last bill, {number} of {date}, had {before}. {qty} × {rise} makes {more} more before VAT.', prices: '{now} {unit}. The last bill, {number} of {date}, had {before}. With the other lines that makes {more} more before VAT.',
     noDue: 'The paper names no day. {days} days are taken, as on the last bills.',
   },
   field: {
@@ -28,7 +28,7 @@ const en = {
   entry: 'Entry', entryLate: '{month} is filed. The entry carries today\'s date, {date}.',
   debit: 'The supplier collects it on {date}.',
   approve: 'Approve', approveNext: 'Approve and next', ask: 'Ask Jonas', discard: 'Discard this document',
-  paper: { label: 'Page of {name}', taller: 'Whole page', shorter: 'Page and fields', failed: 'The document store did not answer.', again: 'Load the document again' },
+  paper: { label: 'Page of {name}', taller: 'Whole page', shorter: 'Page and fields', failed: 'The document store did not answer.' },
   receipt: {
     line: 'Paid by the bank line of {date}, {party}, {amount}.', none: 'No bank line fits this receipt yet.', toBank: 'Show it on the bank page',
     place: 'Place it with the bank line', placeNext: 'Place with the bank line',
@@ -71,7 +71,7 @@ const de: typeof en = {
   upload: {
     open: 'Beleg hochladen', drop: 'Loslassen, dann wird der Beleg gelesen', title: '{name} wird gelesen',
     step: { store: 'Die Datei wird abgelegt', read: 'Nummer, Daten und Beträge werden gelesen', supplier: 'Der Lieferant wird gesucht' },
-    read: 'Gelesen: {party}, {amount}', demo: 'Das ist ein Beispiel: Deine Datei bleibt im Browser und wird nicht gelesen.', dismiss: 'Aus der Liste nehmen',
+    read: 'Gelesen: {party}, {amount}', demo: 'Das ist ein Beispiel: Deine Datei bleibt im Browser und wird nicht gelesen.', dismiss: 'Aus der Liste nehmen', waiting: '{n} weitere wartet. | {n} weitere warten.', leaveOut: 'Ohne diese weiter',
   },
   list: {
     label: 'Belege zu prüfen', returned: 'Bei Jonas', answered: 'Jonas hat geantwortet',
@@ -79,7 +79,7 @@ const de: typeof en = {
   },
   look: {
     short: { copy: 'Zweite Kopie von {number}', price: 'Preis um {percent}\u00a0% gestiegen', noDue: 'Kein Fälligkeitstag darauf' },
-    price: '{now} {unit}. Auf dem letzten Beleg, {number} vom {date}, waren es {before}. Das macht hier {more} aus.',
+    price: '{now} {unit}. Auf dem letzten Beleg, {number} vom {date}, waren es {before}. {qty} × {rise} macht {more} mehr vor Steuer.', prices: '{now} {unit}. Auf dem letzten Beleg, {number} vom {date}, waren es {before}. Mit den anderen Positionen macht das {more} mehr vor Steuer.',
     noDue: 'Auf dem Papier steht kein Tag. Angenommen sind {days} Tage, wie auf den letzten Belegen.',
   },
   field: {
@@ -90,7 +90,7 @@ const de: typeof en = {
   entry: 'Buchung', entryLate: '{month} ist übermittelt. Die Buchung trägt das Datum von heute, {date}.',
   debit: 'Der Lieferant bucht am {date} ab.',
   approve: 'Freigeben', approveNext: 'Freigeben und weiter', ask: 'Jonas fragen', discard: 'Diesen Beleg verwerfen',
-  paper: { label: 'Seite von {name}', taller: 'Ganze Seite', shorter: 'Seite und Felder', failed: 'Die Belegablage hat nicht geantwortet.', again: 'Beleg noch einmal laden' },
+  paper: { label: 'Seite von {name}', taller: 'Ganze Seite', shorter: 'Seite und Felder', failed: 'Die Belegablage hat nicht geantwortet.' },
   receipt: {
     line: 'Bezahlt mit dem Bankumsatz vom {date}, {party}, {amount}.', none: 'Zu diesem Beleg passt noch kein Bankumsatz.', toBank: 'Auf der Bankseite zeigen',
     place: 'Dem Bankumsatz zuordnen', placeNext: 'Dem Bankumsatz zuordnen',

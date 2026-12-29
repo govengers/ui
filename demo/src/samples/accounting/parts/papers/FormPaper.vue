@@ -22,7 +22,7 @@ const paper = computed(() => printed(props.bill))
     <p class="opens">{{ paper.head.opens }}</p>
     <table>
       <thead><tr><th>{{ paper.words.what }}</th><th>{{ paper.words.qty }}</th><th>{{ paper.words.each }}</th><th>{{ paper.words.sum }}</th></tr></thead>
-      <tbody><tr v-for="(line, index) in paper.lines" :key="index"><td>{{ line.text }}</td><td>{{ line.qty }}</td><td><span :data-mark="index === 0 ? 'price' : undefined">{{ line.each }}</span></td><td>{{ line.sum }}</td></tr></tbody>
+      <tbody><tr v-for="(line, index) in paper.lines" :key="index"><td>{{ line.text }}</td><td>{{ line.qty }}</td><td><span :data-mark="line.dearer ? 'price' : undefined">{{ line.each }}</span></td><td>{{ line.sum }}</td></tr></tbody>
     </table>
     <dl class="boxes sums">
       <div><dt>{{ paper.words.net }}</dt><dd><span data-mark="net">{{ paper.net }}</span></dd></div>

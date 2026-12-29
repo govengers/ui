@@ -20,6 +20,17 @@ async function fill(input: HTMLInputElement, text: string): Promise<void> {
   await settle(8)
 }
 
+/** What the dialog of the system for files would answer. */
+async function choosing(names: string[], act: () => Promise<void>): Promise<void> {
+  const own = HTMLInputElement.prototype.click
+  HTMLInputElement.prototype.click = function (this: HTMLInputElement): void {
+    if (this.type !== 'file') return own.call(this)
+    Object.defineProperty(this, 'files', { value: names.map((name) => new File([''], name)) })
+    this.dispatchEvent(new Event('change'))
+  }
+  try { await act() } finally { HTMLInputElement.prototype.click = own }
+}
+
 describe('to check', () => {
   test('one key approves and brings the next, whose name has the focus, and undo brings the document back', async () => {
     const { root, router } = await open('/bills')
@@ -37,7 +48,9 @@ describe('to check', () => {
 
   test('a total that is wrong is said under it and stops; the rate puts the VAT right, and the paper keeps what it says', async () => {
     const { root } = await open('/bills?id=b14')
-    expect(words(root.querySelector('main form'))).toContain('42.70 per tin. The last bill, L-20388 of 18.11.2026, had 38.60. That makes 49.20 on this one.')
+    expect(words(root.querySelector('main form'))).toContain('42.70 per tin. The last bill, L-20388 of 18.11.2026, had 38.60. 12 × 4.10 makes 49.20 more before VAT.')
+    // Both of them are dearer, and both are marked.
+    expect(all(root, '.ui-page-sheet [data-mark="price"]').map(words)).toEqual(['42,70', '42,70'])
     await fill(field(root, 'net'), '463.20')
     expect(words(root.querySelector('main form'))).toContain('Paper: 512.40')
     await send()
@@ -97,6 +110,8 @@ describe('to check', () => {
     expect([field(root, 'net'), words(root.querySelector('main .copy table'))]).toEqual([null as never, 'This oneThe otherCame inscanned, 07.12.by mail, 03.12.Bill numberL-20417L-20417Date03.12.202603.12.2026Total609.76609.76'])
     await press(button(root, 'It is another bill'))
     expect([field(root, 'net').value, button(root, 'Ask Jonas')]).toEqual(['512.40', expect.anything()])
+    // What somebody has decided stands in the bill, and the other one stays in sight of whoever approves it.
+    expect([books.bills['b15']!.another, words(root.querySelector('main form'))]).toEqual([true, expect.stringContaining('Bill L-20417 of this supplier is there already, of 03.12.2026 over 609.76.')])
     await key('z', { ctrlKey: true })
     // The keys go on from one to the next: what they approve one by one they must not throw away.
     await send()
@@ -158,6 +173,47 @@ describe('to check', () => {
     expect(row()).toContain('551.21')
   })
 
+  test('a date that is corrected or just empty moves nothing before it is approved', async () => {
+    const { root } = await open('/bills?id=b11')
+    const heads = (): string[] => all(root, '[data-pane="list"] [data-row^="head"]').map(words)
+    const before = [heads(), words(root.querySelector('[data-pane="list"] .ui-pane-head'))]
+    await fill(field(root, 'date'), '')
+    expect([heads(), words(root.querySelector('[data-pane="list"] .ui-pane-head'))]).toEqual(before)
+    await fill(field(root, 'due'), '')
+    await send()
+    await expect(findAction('approveBill')!.run({ bill: 'b11' })).rejects.toThrow('The date is missing.')
+    await fill(field(root, 'due'), '31.12.2026')
+    await fill(field(root, 'date'), '01.12.2026')
+    expect([heads(), words(root.querySelector('[data-pane="list"] .ui-pane-head'))]).toEqual(before)
+    await send()
+    expect([books.bills['b11']!.stage, books.bills['b11']!.date]).toEqual(['approved', '2026-12-01'])
+  })
+
+  test('a file that fails stops the ones after it, and none of them is lost', async () => {
+    const { root, context } = await open('/bills', { show: 'offline' })
+    const wait = async (): Promise<void> => {
+      context.clock.set(context.clock.now() + 2000)
+      await settle(8)
+    }
+    await choosing(['a.pdf', 'b.pdf', 'c.pdf'], () => press(root.querySelector<HTMLElement>('[data-action="uploadBill"]')))
+    await wait()
+    expect(words(root.querySelector('.reading'))).toContain('2 more wait.')
+    Object.assign(context.show, { value: 'normal' })
+    await press(button(root.querySelector('.reading')!, 'Run again'))
+    for (let turn = 0; turn < 12; turn++) await wait()
+    expect(Object.values(books.bills).filter(({ reading }) => reading?.from === 'upload' && reading.arrived === '2026-12-08')).toHaveLength(3)
+    expect(root.querySelector('.reading')).toBeNull()
+  })
+
+  test('the whole page goes back to its strip when somebody writes', async () => {
+    const { root } = await open('/bills?id=b11')
+    await press(button(root.querySelector('main .paper')!, 'Whole page'))
+    expect(root.querySelector('main .work')!.hasAttribute('data-tall')).toBe(true)
+    field(root, 'no').focus()
+    await settle(4)
+    expect(root.querySelector('main .work')!.hasAttribute('data-tall')).toBe(false)
+  })
+
   test('a number that is there already is said at the field, and it is not posted twice', async () => {
     const { root } = await open('/bills?id=b14')
     await fill(field(root, 'no'), 'l-20388 ')
@@ -179,6 +235,8 @@ describe('to check', () => {
     expect([button(root, 'Approve and next'), button(root, 'Ask Jonas')]).toEqual([undefined as never, undefined as never])
     await send()
     expect(books.bills['b11']!.stage).toBe('check')
+    // It says so where it would stand, and is asked for again there.
+    await press(button(root.querySelector('main .paper')!, 'Retry'))
     await new Promise((resolve) => setTimeout(resolve, 950))
     await settle(8)
     await send()
