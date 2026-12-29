@@ -31,4 +31,4 @@
 /* A name out of the code inside a sentence. */
 .site-words code { color: var(--ui-ink); overflow-wrap: break-word; }
 .site-words code.w { white-space: nowrap; }
-@media (max-width: 24rem) { .site-words code.w { white-space: normal; } }
+@media (max-width: 48rem) { .site-words code.w { white-space: normal; } }
