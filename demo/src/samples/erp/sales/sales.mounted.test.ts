@@ -111,7 +111,7 @@ describe('what is done with an order', () => {
 
   test('one that a search has taken out of sight is still among the chosen', async () => {
     const { root } = await open('/sales?tab=late')
-    const box = (order: string): HTMLInputElement => rowOf(root, order).querySelector<HTMLInputElement>('input[type="checkbox"]')!
+    const box = (order: string): HTMLInputElement => rowOf(root, order)!.querySelector<HTMLInputElement>('input[type="checkbox"]')!
     await press(box('SO-4121'))
     await enter(root.querySelector<HTMLInputElement>('input[type="search"]')!, 'SO-4124')
     await new Promise((resolve) => setTimeout(resolve, 250))
