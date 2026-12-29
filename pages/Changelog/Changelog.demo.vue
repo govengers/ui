@@ -17,5 +17,5 @@ import Changelog from './Changelog.vue'
 <style scoped>
 /* DemoPage spaces every demo <section>; the ones inside the page keep their own room. */
 .frame :deep(section) { margin-bottom: 0; }
-.frame { background: var(--ui-bg); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); }
+.frame { background: var(--ui-bg); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
 </style>
