@@ -52,6 +52,13 @@ export const oversIn = (load: Workload): Over[][] =>
 export const mostRoom = (issues: readonly IssueRow[], people: readonly Person[], team: Team, week: Day): string =>
   makers(people).filter((person) => person.team === team).map((person) => ({ id: person.id, room: daysIn(person, week) - daysOf(inWeek(issues, person.id, week)) })).sort((left, right) => right.room - left.room)[0]!.id
 
+/** The first of these weeks in which a person still has the days for it; the first one where they have them in none. */
+export function weekFor(issue: IssueRow, issues: readonly IssueRow[], people: readonly Person[], weeks: readonly Day[]): Day {
+  const person = people.find(({ id }) => id === issue.assignee)
+  const fits = (week: Day): boolean => person === undefined || daysIn(person, week) - daysOf(inWeek(issues, person.id, week)) >= (issue.estimate ?? 0)
+  return weeks.find(fits) ?? weeks[0]!
+}
+
 export interface Move { issue: string; person: string; week: Day }
 
 /**

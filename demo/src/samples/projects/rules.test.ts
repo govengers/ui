@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { titled } from './parts/text'
 import { countWorkdays, endAfter, mondayOf, shift, workdaysBetween } from './days'
 import { teams } from './model'
-import { headlineOf, without } from './rules/cycle'
+import { headlineOf, isRolled, without } from './rules/cycle'
 import { daysOf } from './rules/issues'
 import { crowdedBy, oversIn, roomIn, withChanges } from './rules/load'
 import { makers } from './rules/people'
@@ -99,7 +99,7 @@ describe('cycle 29', () => {
     expect(read('cycle', { number: '30' })).toMatchObject({ issues: 17, scope: 34, capacity: 67, forecast: null })
     expect(read('cycle', { number: '28' })).toMatchObject({ scope: 69, done: 60, planned: 69, issues: 34 })
     expect(daysOf(inCycle(28))).toBe(60)
-    expect(daysOf(issues.filter((each) => each.rolled === 28))).toBe(9)
+    expect(daysOf(issues.filter((each) => isRolled(each, 28)))).toBe(9)
   })
 })
 

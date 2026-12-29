@@ -3,7 +3,7 @@
 import { worldOf } from '../../../fake/world'
 import { addDays, mondayOf, type Day } from '../days'
 import { priorities, teams, type Cycle, type Gate, type Issue, type Phase, type Priority, type Proposal, type Shown, type ShownEntry, type ShownProject, type Tables, type Team } from '../model'
-import { reportCycle, weeksOf, type CycleReport } from '../rules/cycle'
+import { isRolled, reportCycle, weeksOf, type CycleReport } from '../rules/cycle'
 import { daysOf, isOpen } from '../rules/issues'
 import { mostRoom, suggest, workload, type Move, type Workload } from '../rules/load'
 import { reportFlow, type FlowReport } from '../rules/pace'
@@ -159,7 +159,7 @@ export const reads = {
       report: report(context, cycle, team),
       open: own.filter(isOpen).sort((left, right) => priorities.indexOf(right.priority) - priorities.indexOf(left.priority) || left.position - right.position),
       finished: own.filter((issue) => !isOpen(issue)).sort((left, right) => (right.finished ?? '').localeCompare(left.finished ?? '')),
-      rolled: all.filter((issue) => issue.rolled === cycle.number),
+      rolled: all.filter((issue) => isRolled(issue, cycle.number)),
       next: next === undefined || cycle.state === 'done' ? null : { number: next.number, scope: next.scope, capacity: next.capacity, week: mondayOf(next.start) },
       // Of the cycles before the first issue there is nothing to look at but two sums, which Flow has.
       beside: { before: context.tables.issues.some((issue) => issue.cycle === cycle.number - 1) ? cycle.number - 1 : null, after: after?.number ?? null },

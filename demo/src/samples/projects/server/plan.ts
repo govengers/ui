@@ -3,9 +3,10 @@ import { flag, nonEmpty, oneOf, optional, stringList, text } from '../../../fake
 import { Refusal } from '../../../fake/query'
 import { worldOf } from '../../../fake/world'
 import { addDays } from '../days'
-import { healths, type Shown, type Tables } from '../model'
+import { healths, priorities, type Shown, type Tables } from '../model'
 import { reportCycle, weeksOf } from '../rules/cycle'
 import { isOpen } from '../rules/issues'
+import { weekFor } from '../rules/load'
 import { comesAfter, planOf, push, type Dates, type Push } from '../rules/push'
 import { note, today, type Context } from './change'
 import { refuse } from './refuse'
@@ -140,10 +141,12 @@ export const planCalls = {
       const { scope, done } = reportCycle({ cycle, issues, people, today: today(context) })
       const next = cycles.find((each) => each.state === 'next')
         ?? context.insert('cycles', { id: String(cycle.number + 1), number: cycle.number + 1, start: addDays(cycle.start, 14), end: addDays(cycle.end, 14), state: 'next' })
-      for (const issue of issues.filter((each) => each.cycle === cycle.number && isOpen(each))) {
+      // The most urgent first: it takes the first week in which its person has room, so that who fits into the cycle fits into its weeks.
+      for (const issue of issues.filter((each) => each.cycle === cycle.number && isOpen(each)).sort((left, right) => priorities.indexOf(left.priority) - priorities.indexOf(right.priority))) {
         const back = backlog.includes(issue.id)
         const to = back ? null : next.number
-        context.update('issues', issue.id, { cycle: to, week: back ? null : weeksOf(next)[0]!, rolled: cycle.number, added: null, ...(back ? { status: 'backlog' as const, started: null } : {}) })
+        const week = back ? null : weekFor(issue, context.tables.issues.filter(({ id }) => id !== issue.id), people, weeksOf(next))
+        context.update('issues', issue.id, { cycle: to, week, rolled: [...issue.rolled, { cycle: cycle.number, added: issue.added }], added: null, ...(back ? { status: 'backlog' as const, started: null } : {}) })
         note(context, issue.id, { change: { what: 'cycle', from: cycle.number, to } }, context.user)
       }
       context.update('cycles', id, { state: 'done', planned: scope, done })

@@ -16,7 +16,7 @@ export interface CycleDay {
   /** Where the pace so far leads: from the end of the last full day, where the line of what is done stands, to the last day. */
   forecast: number | null
 }
-/** An issue that joined or left while the cycle ran; `days` is negative for one that left. */
+/** An issue that joined or left while the cycle ran; `days` is negative for one that left. One that did both has two. */
 export interface ScopeChange { issue: string; title: string; at: Day; days: number }
 /** `left` are the days that were still open at the end of a closed cycle and moved on. */
 export interface TeamShare { team: Team | null; issues: number; days: number; done: number; left: number }
@@ -75,11 +75,21 @@ export function weeksOf(cycle: Pick<Cycle, 'start' | 'end'>): Day[] {
 export const capacityOf = (weeks: readonly Day[], people: readonly Person[], team: Team | null = null): number =>
   makers(people).filter((person) => team === null || person.team === team).reduce((sum, person) => sum + weeks.reduce((days, week) => days + daysIn(person, week), 0), 0)
 
-/** Was the issue part of the cycle at the end of that day? One that rolled on from it was, to the end. */
-function heldOn(issue: IssueRow, cycle: number, day: Day): boolean {
-  if (issue.rolled === cycle) return true
-  if (issue.cycle === cycle && (issue.added === null || issue.added <= day)) return true
-  return issue.left.some((stay) => stay.cycle === cycle && stay.at > day && (stay.added === null || stay.added <= day))
+/** Was it still open at the end of that cycle, and moved on? */
+export const isRolled = (issue: Pick<IssueRow, 'rolled'>, cycle: number): boolean => issue.rolled.some((stay) => stay.cycle === cycle)
+/** From when to when an issue was part of a cycle; `added` null: from its beginning, `at` null: to its end, or still. */
+const staysIn = (issue: IssueRow, cycle: number): { added: Day | null; at: Day | null }[] => [
+  ...issue.left.filter((stay) => stay.cycle === cycle),
+  ...issue.rolled.filter((stay) => stay.cycle === cycle).map(({ added }) => ({ added, at: null })),
+  ...(issue.cycle === cycle ? [{ added: issue.added, at: null }] : []),
+]
+const heldOn = (issue: IssueRow, cycle: number, day: Day): boolean => staysIn(issue, cycle).some(({ added, at }) => (added === null || added <= day) && (at === null || at > day))
+/** What it changed in the plan of the cycle, day by day: together with what the cycle began with they are what it holds. */
+function changesOf(issue: IssueRow, cycle: number): ScopeChange[] {
+  const days = new Map<Day, number>()
+  const count = (day: Day | null, by: number): void => { if (day !== null) days.set(day, (days.get(day) ?? 0) + by) }
+  for (const { added, at } of staysIn(issue, cycle)) { count(added, 1); count(at, -1) }
+  return [...days].filter(([, by]) => by !== 0).map(([at, by]) => ({ issue: issue.id, title: issue.title, at, days: by * (issue.estimate ?? 0) }))
 }
 
 export function reportCycle({ cycle, issues, people, today, team = null }: { cycle: Cycle; issues: readonly IssueRow[]; people: readonly Person[]; today: Day; team?: Team | null }): CycleReport {
@@ -104,18 +114,16 @@ export function reportCycle({ cycle, issues, people, today, team = null }: { cyc
     even: Math.round((scopeOn(day) * (index + 1)) / workdays.length * 10) / 10,
     forecast: pace === null || index < gone - 1 ? null : index === gone - 1 ? doneOn(day) : pace[index]!,
   }))
-  const joined = now.filter((issue) => issue.added !== null).map((issue): ScopeChange => ({ issue: issue.id, title: issue.title, at: issue.added!, days: issue.estimate ?? 0 }))
-  const gave = all.flatMap((issue) => issue.left.filter((stay) => stay.cycle === number && issue.cycle !== number).slice(-1).map((stay): ScopeChange => ({ issue: issue.id, title: issue.title, at: stay.at, days: -(issue.estimate ?? 0) })))
   const share = (only: Team | null): TeamShare => {
     const mine = issues.filter((issue) => issue.cycle === number && (only === null || issue.team === only))
-    return { team: only, issues: mine.length, days: daysOf(mine), done: daysOf(mine.filter((issue) => !isOpen(issue))), left: daysOf(issues.filter((issue) => issue.rolled === number && (only === null || issue.team === only))) }
+    return { team: only, issues: mine.length, days: daysOf(mine), done: daysOf(mine.filter((issue) => !isOpen(issue))), left: daysOf(issues.filter((issue) => isRolled(issue, number) && (only === null || issue.team === only))) }
   }
   return {
     number, state, start, end, team, issues: now.length, scope, done, capacity: capacityOf(weeksOf(cycle), people, team), forecast, doneBy, days,
-    planned: days[0] === undefined ? scope : daysOf(all.filter((issue) => issue.rolled === number || (issue.cycle === number && issue.added === null) || issue.left.some((stay) => stay.cycle === number && stay.added === null))),
+    planned: days[0] === undefined ? scope : daysOf(all.filter((issue) => staysIn(issue, number).some(({ added }) => added === null))),
     daysLeft: workdays.length - gone,
     even: Math.round((scope * gone) / Math.max(1, workdays.length)),
-    changes: [...joined, ...gave].sort((left, right) => left.at.localeCompare(right.at)),
+    changes: all.flatMap((issue) => changesOf(issue, number)).sort((left, right) => left.at.localeCompare(right.at)),
     teams: [share(null), share('FW'), share('HW'), share('APP')],
   }
 }

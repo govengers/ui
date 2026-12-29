@@ -39,7 +39,7 @@ export const issueCalls = {
       const id = nextId(context, team)
       context.insert('issues', {
         id, title, team, project: null, status: 'backlog', assignee: null, estimate: null, priority: 'medium', cycle: null, week: null, position: below(context), labels: [], blockedBy: [],
-        started: null, finished: null, due: null, added: null, left: [], rolled: null, reviewer: null, text: null,
+        started: null, finished: null, due: null, added: null, left: [], rolled: [], reviewer: null, text: null,
       })
       note(context, id, { change: { what: 'created' } }, context.user)
       // What it is created with is part of its beginning, not a change of it.

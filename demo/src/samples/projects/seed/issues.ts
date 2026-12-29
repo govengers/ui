@@ -8,7 +8,7 @@ type Extra = Partial<Pick<IssueRow, 'priority' | 'labels' | 'blockedBy' | 'start
 let place = 0
 const row = (cycle: number | null, status: Status) => (id: string, title: string, project: string | null, assignee: string | null, estimate: number | null, week: string | null, extra: Extra = {}): Omit<IssueRow, 'text'> => ({
   id, title, team: id.split('-')[0] as Team, project, status, assignee, estimate, cycle, week, position: ++place * 1024, priority: 'medium', labels: [], blockedBy: [],
-  started: null, finished: null, due: null, added: null, left: [], rolled: null, reviewer: null, ...extra,
+  started: null, finished: null, due: null, added: null, left: [], rolled: [], reviewer: null, ...extra,
 })
 
 const done29 = row(29, 'done'), review = row(29, 'review'), doing = row(29, 'doing'), todo = row(29, 'todo')
@@ -21,9 +21,9 @@ export const issues: Omit<IssueRow, 'text'>[] = [
   review('FW-209', 'Keep the schedule when the clock is lost', 'fw10', 'leyla', 2, w2, { started: '2027-02-05', priority: 'high', labels: ['schedule'], reviewer: 'ines' }),
   doing('FW-211', 'Bring the sleep current down to 14 µA', 'fw10', 'leyla', 2, w2, { started: '2027-02-09', labels: ['power'] }),
   doing('FW-212', 'Detect an open window from the temperature slope', 'fw10', 'ines', 1, w2, { started: '2027-02-09', labels: ['heating'] }),
-  doing('FW-214', 'Radio drops off the mesh after a brown-out', 'fw10', 'tomasz', 3, w2, { started: '2027-01-28', priority: 'urgent', labels: ['radio', 'bug'], blockedBy: ['HW-88'], due: '2027-02-11', rolled: 28 }),
+  doing('FW-214', 'Radio drops off the mesh after a brown-out', 'fw10', 'tomasz', 3, w2, { started: '2027-01-28', priority: 'urgent', labels: ['radio', 'bug'], blockedBy: ['HW-88'], due: '2027-02-11', rolled: [{ cycle: 28, added: null }] }),
   todo('FW-217', 'Frost protection below 5 °C without a schedule', 'fw10', 'ines', 1, w2, { priority: 'high', labels: ['heating'], due: '2027-02-12' }),
-  todo('FW-218', 'Factory reset by holding both keys for 8 seconds', 'fw10', 'ines', 1, w2, { labels: ['service'], rolled: 28 }),
+  todo('FW-218', 'Factory reset by holding both keys for 8 seconds', 'fw10', 'ines', 1, w2, { labels: ['service'], rolled: [{ cycle: 28, added: null }] }),
   todo('FW-219', 'Keep the last 20 faults across a reset', 'fw10', 'tomasz', 2, w2, { labels: ['service'], added: '2027-02-04' }),
   todo('FW-221', 'Freeze the radio parameter table', 'fw10', 'tomasz', 1, w2, { priority: 'high', labels: ['radio'], blockedBy: ['FW-214'], due: '2027-02-12' }),
   doing('HW-88', 'Rework the antenna match on board rev C', 'pilot', 'matteo', 2, w2, { started: '2027-02-03', priority: 'high', labels: ['radio', 'board'], due: '2027-02-10' }),
@@ -38,13 +38,13 @@ export const issues: Omit<IssueRow, 'text'>[] = [
   todo('APP-139', 'Take room names from the floor plan import', 'app', 'priya', 1, w2, { priority: 'low', labels: ['rooms'], added: '2027-02-05' }),
 
   // Cycle 29, done: 22 issues, 38 days
-  done29('HW-82', 'Relay rated for 100,000 cycles', 'pilot', 'henrike', 1, w1, d('01-29', '02-01', { labels: ['board'], rolled: 28 })),
+  done29('HW-82', 'Relay rated for 100,000 cycles', 'pilot', 'henrike', 1, w1, d('01-29', '02-01', { labels: ['board'], rolled: [{ cycle: 28, added: null }] })),
   done29('FW-194', 'Start in under two seconds', 'fw10', 'ines', 2, w1, d('02-01', '02-02', { labels: ['power'] })),
   done29('FW-196', 'Debounce the rotary knob', 'fw10', 'leyla', 1, w1, d('02-01', '02-02', { labels: ['input'] })),
-  done29('HW-81', 'Measure the radiated power of rev B', 'cert', 'bjoern', 2, w1, d('01-28', '02-02', { labels: ['radio', 'test'], rolled: 28 })),
+  done29('HW-81', 'Measure the radiated power of rev B', 'cert', 'bjoern', 2, w1, d('01-28', '02-02', { labels: ['radio', 'test'], rolled: [{ cycle: 28, added: null }] })),
   done29('FW-198', 'Longer watchdog timeout while the flash is erased', 'r3', 'jonas', 1, w1, d('02-02', '02-03', { labels: ['update'] })),
   done29('HW-83', 'Solder profile for the new sensor', 'pilot', 'matteo', 2, w1, d('02-01', '02-03', { labels: ['board'] })),
-  done29('APP-128', 'Cut the start of the app from 3.1 s to 1.4 s', 'app', 'daniel', 2, w1, d('01-29', '02-03', { labels: ['speed'], rolled: 28 })),
+  done29('APP-128', 'Cut the start of the app from 3.1 s to 1.4 s', 'app', 'daniel', 2, w1, d('01-29', '02-03', { labels: ['speed'], rolled: [{ cycle: 28, added: null }] })),
   done29('FW-199', 'Checksum for the settings page', 'fw10', 'tomasz', 2, w1, d('02-01', '02-04', { labels: ['storage'] })),
   done29('HW-84', 'Order 60 housings in traffic white', 'pilot', 'henrike', 1, w1, d('02-02', '02-04', { labels: ['purchasing', 'housing'] })),
   done29('APP-129', 'Invite a second installer', 'app', 'priya', 2, w1, d('02-01', '02-04', { labels: ['accounts'] })),

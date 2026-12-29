@@ -16,7 +16,7 @@ function historyOf(issue: Omit<IssueRow, 'text'>, index: number): Entry[] {
   const by = issue.assignee ?? lead
   const minute = String((index * 17) % 60).padStart(2, '0')
   const all: Omit<Entry, 'id' | 'issue'>[] = [
-    ...(issue.rolled === null ? [] : [{ by: lead, at: `2027-01-29T16:${minute}:00`, change: { what: 'cycle', from: issue.rolled, to: issue.cycle } } as const]),
+    ...issue.rolled.map(({ cycle: from }) => ({ by: lead, at: `2027-01-29T16:${minute}:00`, change: { what: 'cycle', from, to: issue.cycle } } as const)),
     ...(issue.added === null ? [] : [{ by: lead, at: `${issue.added}T11:${minute}:00`, change: { what: 'cycle', from: null, to: issue.cycle } } as const]),
     ...(issue.started === null ? [] : [{ by, at: `${issue.started}T09:${minute}:00`, change: { what: 'status', from: 'todo', to: 'doing' } } as const]),
     ...(issue.reviewer === null ? [] : [{ by, at: `2027-02-09T14:${minute}:00`, change: { what: 'review', to: issue.reviewer } } as const]),

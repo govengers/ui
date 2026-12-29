@@ -22,9 +22,10 @@ const words = useWords()
 const { firstNameOf } = useDirectory()
 const { to, shows } = useOpening()
 
-interface Row { id: string; title: string; person: string; at: string; days: string }
+/** `key`: one that came and went again stands there twice. */
+interface Row { key: string; id: string; title: string; person: string; at: string; days: string }
 const signed = (days: number): string => new Intl.NumberFormat(locale.value, { signDisplay: 'exceptZero' }).format(days)
-const rowOf = ({ id, title, assignee, estimate }: Issue): Row => ({ id, title: `${id} ${title}`, person: firstNameOf(assignee), at: '', days: formatNumber(estimate ?? 0, locale.value) })
+const rowOf = ({ id, title, assignee, estimate }: Issue): Row => ({ key: id, id, title: `${id} ${title}`, person: firstNameOf(assignee), at: '', days: formatNumber(estimate ?? 0, locale.value) })
 
 const view = computed((): { title: string; text?: string | undefined; rows: Row[]; none?: string } => {
   const { report, open, finished } = props.page
@@ -40,10 +41,10 @@ const view = computed((): { title: string; text?: string | undefined; rows: Row[
   const more = report.scope - report.planned
   return {
     title: t(more > 0 ? 'projects.cycle.more' : more < 0 ? 'projects.cycle.less' : 'projects.cycle.same', { days: words.days(more === 0 ? report.planned : Math.abs(more)), start: formatNumber(report.planned, locale.value) }),
-    rows: report.changes.map(({ issue, title, at, days }) => ({ id: issue, title: `${issue} ${title}`, person: '', at: words.day(at), days: signed(days) })),
+    rows: report.changes.map(({ issue, title, at, days }) => ({ key: `${issue} ${at}`, id: issue, title: `${issue} ${title}`, person: '', at: words.day(at), days: signed(days) })),
   }
 })
-shows({ ids: () => view.value.rows.map(({ id }) => id), beside: true })
+shows({ ids: () => [...new Set(view.value.rows.map(({ id }) => id))], beside: true })
 const columns = computed((): TableColumn[] => [
   { key: 'title', label: t('projects.fields.issue'), wrap: true },
   ...(day.value === null ? [{ key: 'at', label: t('projects.cycle.when'), width: '7rem' }] : [{ key: 'person', label: t('projects.fields.person'), width: '7rem' }]),
@@ -54,7 +55,7 @@ const columns = computed((): TableColumn[] => [
 <template>
   <Card class="day" flush :title="view.title" :description="view.text">
     <template v-if="day !== null" #actions><Button size="sm" variant="ghost" @click="day = null">{{ t('projects.cycle.back') }}</Button></template>
-    <Table v-if="view.rows.length > 0" :columns="columns" :rows="view.rows" row-key="id" :caption="view.title" :row-to="({ id }) => to(id)" />
+    <Table v-if="view.rows.length > 0" :columns="columns" :rows="view.rows" row-key="key" :caption="view.title" :row-to="({ id }) => to(id)" />
     <p v-else-if="view.none" class="none">{{ view.none }}</p>
   </Card>
 </template>

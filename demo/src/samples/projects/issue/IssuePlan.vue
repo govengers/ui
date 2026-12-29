@@ -19,7 +19,7 @@ const words = { status: 'status', assignee: 'person', reviewer: 'reviewer', prio
   <dl v-else class="rows">
     <div v-for="field in fields" :key="field">
       <dt>{{ t(`projects.fields.${words[field]}`) }}</dt>
-      <dd><IssuePicker :field="field" :issues="[issue]" keyed /><span v-if="field === 'cycle' && issue.rolled !== null && issue.cycle !== null" class="rolled">{{ t('projects.issue.rolled', { number: issue.rolled }) }}</span></dd>
+      <dd><IssuePicker :field="field" :issues="[issue]" keyed /><span v-if="field === 'cycle' && issue.rolled.length > 0 && issue.cycle !== null" class="rolled">{{ t('projects.issue.rolled', { number: issue.rolled.at(-1)!.cycle }) }}</span></dd>
     </div>
   </dl>
 </template>

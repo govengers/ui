@@ -182,6 +182,30 @@ describe('cycles and phases', () => {
     expect(other.issue('HW-90')).toMatchObject({ status: 'backlog', cycle: null, week: null })
     expect(other.read('cycle').scope).toBe(65)
   })
+  test('what came into the running cycle and went again stands there twice, and the changes add up to what it holds', async () => {
+    const desk = openDesk()
+    await desk.send('updateIssue', 'FW-219', { cycle: 30 })
+    const { changes, scope, planned: first } = desk.read('cycle')
+    expect(changes.filter(({ issue }) => issue === 'FW-219').map(({ at, days }) => [at, days])).toEqual([['2027-02-04', 2], ['2027-02-10', -2]])
+    expect(changes.reduce((sum, { days }) => sum + days, first)).toBe(scope)
+  })
+  test('closed, a cycle keeps what it began with and what changed in it, and the one before keeps what it left', async () => {
+    const desk = openDesk()
+    const [before, last] = [desk.read('cycle'), desk.read('cycle', { number: '28' })]
+    await desk.send('closeCycle', '29', {})
+    const after = desk.read('cycle', { number: '29' })
+    expect([after.planned, after.changes, after.scope]).toEqual([before.planned, before.changes, 70])
+    expect(desk.read('cycle', { number: '28' }).teams).toEqual(last.teams)
+    expect(last.teams[0]!.left).toBeGreaterThan(0)
+  })
+  test('closing plans what goes on into the week in which its person has room', async () => {
+    const desk = openDesk()
+    const open = desk.engine.store.tables.issues.filter(({ cycle, status }) => cycle === 29 && status !== 'done').map(({ id }) => id)
+    await desk.send('closeCycle', '29', { backlog: open.filter((id) => id !== 'FW-219') })
+    expect(desk.issue('FW-219')).toMatchObject({ cycle: 30, week: '2027-02-22' })
+    const { cells } = desk.read('workload').rows.find(({ person }) => person.id === desk.issue('FW-219').assignee)!
+    expect(cells.filter(({ days, free }) => days > free)).toEqual([])
+  })
   test('a phase takes along what waits for it; a booked one only moves when it is rebooked', async () => {
     const desk = openDesk()
     const answer = await desk.send('movePhase', 'fw-radio', { start: '2027-02-01', end: '2027-03-05' })
@@ -202,6 +226,12 @@ describe('cycles and phases', () => {
     await desk.send('planIssue', 'FW-206', { person: null, week: null })
     expect(desk.issue('FW-206')).toMatchObject({ status: 'backlog', cycle: null, week: null, started: null })
     expect(waits()).toContain('FW-206')
+  })
+  test('taken out of its cycle, what was begun is in the backlog as well, not in no list', async () => {
+    const desk = openDesk()
+    expect(desk.issue('FW-214').status).toBe('doing')
+    await desk.send('updateIssue', 'FW-214', { cycle: null })
+    expect(desk.issue('FW-214')).toMatchObject({ status: 'backlog', cycle: null, week: null, started: null })
   })
   test('a slot that was booked is not offered again', async () => {
     const desk = openDesk()
