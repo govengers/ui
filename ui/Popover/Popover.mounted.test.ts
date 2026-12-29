@@ -126,6 +126,23 @@ test('where neither side has room it goes over its trigger, but a panel under a 
   expect(side({ autofocus: false, role: 'menu' })).toBe('over')
 })
 
+test('the menu of a table row stands under the row, not over its second line; that of a row drawn as a card at its button', () => {
+  high(780)
+  const box = (top: number, height: number) => () => ({ left: 16, top, width: 44, height, right: 60, bottom: top + height, x: 16, y: top, toJSON: () => '' })
+  const topOf = (rowHeight: number, role: string): string => {
+    show({ role })
+    const row = document.createElement('tr')
+    row.getBoundingClientRect = box(200, rowHeight)
+    button().closest = ((selector: string) => (selector === 'tr' ? row : null)) as typeof Element.prototype.closest
+    button().getBoundingClientRect = box(222, 44)
+    press(button())
+    const { top } = panel().style
+    view!.unmount()
+    return top
+  }
+  expect([topOf(88, 'menu'), topOf(300, 'menu'), topOf(88, 'dialog')]).toEqual(['292px', '270px', '270px'])
+})
+
 test('what is read as a whole has the page scrolled until it fits beside its trigger', () => {
   high(780)
   /** How far the page goes for a trigger at 370, and where the panel is then. */

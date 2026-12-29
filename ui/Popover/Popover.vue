@@ -122,14 +122,19 @@ onMounted(() => {
   if (open.value && panel.value) stay(panel.value)
 })
 
-/** Where it stands: at the trigger, or at a point in it that moves with it. */
+/** Where it stands: at the trigger, or at a point in it that moves with it. The menu of a table row stands at the row: with a name on
+    two lines that is higher than the button, and what one acts on stays in sight. */
 function place(): Element | Box | null {
   const trigger = anchor()
-  if (!props.at || !trigger) return trigger
+  const row = props.role === 'menu' ? trigger?.closest('tr') : undefined
+  if (!trigger || (!props.at && !row)) return trigger
   if (!trigger.isConnected) return null
   const within = boxed(trigger)
-  const { left, top } = within.getBoundingClientRect()
-  return { left: left + props.at.x, top: top + props.at.y, width: 0, height: 0, within }
+  const { left, top, width, height } = within.getBoundingClientRect()
+  if (props.at) return { left: left + props.at.x, top: top + props.at.y, width: 0, height: 0, within }
+  const line = row!.getBoundingClientRect()
+  // A row drawn as a card is much higher: its menu stays at the button.
+  return line.height < 3 * height ? { left, top: line.top, width, height: line.height, within } : trigger
 }
 
 /** What is read as a whole would lie over its trigger where it fits on neither side. The page goes on until it fits under it,

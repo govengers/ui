@@ -14,7 +14,7 @@ laws: [law-of-uniform-connectedness]
 
 A panel anchored to its trigger, on the native `popover` attribute: a press outside or Escape closes it and
 the focus returns to the trigger. It stands below the trigger, above when only that fits, else on the roomier
-side with content that scrolls, or over the trigger where neither side has room; it follows the trigger while it is open. `Menu` and every block with a
+side with content that scrolls, or over the trigger where neither side has room; the menu of a table row stands under the whole row. It follows the trigger while it is open. `Menu` and every block with a
 custom dropdown (filters, pickers) are built on it.
 
 ## When to use it
