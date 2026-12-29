@@ -143,17 +143,18 @@ span.ui-lanes__title { cursor: default; }
 .ui-lanes[data-tall] .ui-lanes__progress + .ui-lanes__text[data-two] > :is(.ui-lanes__label, .ui-lanes__detail) { line-height: 1.2; }
 /* As much of it as is done: a stronger ground, and its end is a line. */
 .ui-lanes__progress { position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--progress) * 100%); background: color-mix(in srgb, var(--_line) 26%, transparent); border-inline-end: var(--ui-border-width) solid var(--_line); border-start-start-radius: inherit; border-end-start-radius: inherit; }
-.ui-lanes__edge { position: absolute; inset-block: -1px; inline-size: min(0.5rem, 25%); cursor: ew-resize; }
-.ui-lanes__edge[data-edge="start"] { inset-inline-start: -1px; }
-.ui-lanes__edge[data-edge="end"] { inset-inline-end: -1px; }
-.ui-lanes__edge::after { content: ""; position: absolute; inset-block: 25%; inset-inline: 40%; inline-size: 2px; background: var(--_line); opacity: 0; }
+/* It reaches a little past the end, where one aims at it; dates by the menu and the keys are the way without aiming. */
+.ui-lanes__edge { --_past: -0.25rem; position: absolute; inset-block: -1px; inline-size: min(1rem, 30%); cursor: ew-resize; }
+.ui-lanes__edge[data-edge="start"] { inset-inline-start: var(--_past); }
+.ui-lanes__edge[data-edge="end"] { inset-inline-end: var(--_past); }
+.ui-lanes__edge::after { content: ""; position: absolute; inset-block: 25%; inset-inline-start: 45%; inline-size: 2px; background: var(--_line); opacity: 0; }
 @media (hover: hover) { .ui-lanes__bar:hover .ui-lanes__edge::after { opacity: 1; } }
 /* Where the links leave, at the foot of the end: a new one is drawn from here. */
 .ui-lanes__tie { position: absolute; z-index: 1; inset-block-end: -0.5rem; inset-inline-end: -0.1875rem; inline-size: 1rem; block-size: 1rem; cursor: crosshair; opacity: 0; }
 .ui-lanes__tie::after { content: ""; position: absolute; inset: 0.1875rem; background: var(--ui-surface); border: 2px solid var(--ui-accent); border-radius: var(--ui-radius-pill); }
 .ui-lanes__bar[data-mark] .ui-lanes__tie { inset-inline-end: calc(50% - 0.5rem); }
 @media (hover: hover) { .ui-lanes__bar:hover .ui-lanes__tie { opacity: 1; } }
-/* Eight px are no target for a finger: the menu and the keys change an end or a link there. */
+/* Sixteen px are no target for a finger: the menu and the keys change an end or a link there. */
 @media (pointer: coarse) { :is(.ui-lanes__edge, .ui-lanes__tie) { display: none; } }
 
 /* A moment: a square on its tip. Its box is the target, the square is drawn in it. */
