@@ -41,7 +41,8 @@ button.ui-distribution__bin[aria-pressed="true"]:not(:focus-visible) { outline: 
 /* The words stand on top of their line, each in a row of its own. Near the end they move back by what
    is missing, so they never leave the axis; the lines are placed in percent of this box. */
 .ui-distribution__marks { container-type: inline-size; grid-column: 2; grid-row: 1 / 3; position: relative; z-index: 1; margin: 0; padding: 0; list-style: none; color: var(--ui-ink-2); pointer-events: none; }
-.ui-distribution__mark { position: absolute; inset-block: calc(var(--row) * 2lh) 0; inset-inline-start: calc(var(--at) * 1cqi); }
+/* As wide as its line: the words are moved back into the plot, and the box they had would still widen the page. */
+.ui-distribution__mark { position: absolute; inset-block: calc(var(--row) * 2lh) 0; inset-inline-start: calc(var(--at) * 1cqi); inline-size: 0; }
 .ui-distribution__mark::before { content: ""; position: absolute; inset-block: 1.75lh 0; inset-inline-start: -1px; width: 1px; background: var(--ui-ink-2); }
 /* Between two bars there is a gap for it. Through a bar it makes its own. */
 .ui-distribution__mark[data-through]::before { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-surface) calc(var(--ui-card-box) * 100%), var(--ui-bg)); }
@@ -114,7 +115,7 @@ button.ui-distribution__bin[aria-pressed="true"]:not(:focus-visible) { outline: 
     .ui-distribution__item > * { padding-block: calc((var(--_row) - 1lh) / 2); font-size: var(--ui-text-sm); }
 
     .ui-distribution__marks { container-type: normal; }
-    .ui-distribution__mark { position: static; grid-area: calc(var(--after) * 2 + 1) / 1 / auto / -1; display: flex; align-items: center; gap: var(--ui-space-2); padding-block: calc(var(--below) * 2lh + var(--ui-space-1)) var(--ui-space-1); }
+    .ui-distribution__mark { position: static; inline-size: auto; grid-area: calc(var(--after) * 2 + 1) / 1 / auto / -1; display: flex; align-items: center; gap: var(--ui-space-2); padding-block: calc(var(--below) * 2lh + var(--ui-space-1)) var(--ui-space-1); }
     .ui-distribution__mark::before { position: static; flex: 1; order: 1; width: auto; height: 1px; box-shadow: none; }
     .ui-distribution__mark::before { min-width: var(--ui-space-6); }
     .ui-distribution__mark span { width: auto; transform: none; }
