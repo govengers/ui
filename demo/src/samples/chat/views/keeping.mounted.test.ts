@@ -61,6 +61,16 @@ describe('Mark read', () => {
 })
 
 describe('what is written', () => {
+  test('and not sent is not thrown away without a word: the browser asks on the way out', async () => {
+    const { root } = await open('/catch-up?open=seun')
+    const leaves = (): boolean => window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    expect(leaves()).toBe(true)
+    await type(field(main(root)), 'Thursday is fine')
+    expect(leaves()).toBe(false)
+    await type(field(main(root)), '')
+    expect(leaves()).toBe(true)
+  })
+
   test('a reply goes into the channel, too, only from the thread where that was ticked', async () => {
     const { root, router } = await open('/catch-up?open=p1')
     const also = (): HTMLInputElement => root.querySelector<HTMLInputElement>('input[name="alsoInChannel"]')!

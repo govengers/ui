@@ -13,6 +13,11 @@ import type { Id } from './types'
 /** Somebody has begun to write there: nothing may move under their hands. */
 const isWriting = (conversation: Id): boolean => Object.keys(state.drafts).some((id) => id === conversation || state.messages[id]?.in === conversation)
 
+/** What is written and not sent is kept nowhere else: on the way out, and before the tour begins the morning anew, the browser asks. */
+function askFirst(event: BeforeUnloadEvent): void {
+  if (Object.keys(state.drafts).length > 0) event.preventDefault()
+}
+
 export function begin(): void {
   const { show, clock } = useSample()
   const empty = show.value === 'empty'
@@ -30,7 +35,9 @@ export function begin(): void {
     expireDue()
     cancel = clock.after(60_000, everyMinute)
   }
+  window.addEventListener('beforeunload', askFirst)
   onScopeDispose(() => {
+    window.removeEventListener('beforeunload', askFirst)
     stop?.()
     cancel()
   })
