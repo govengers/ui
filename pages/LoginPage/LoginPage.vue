@@ -105,7 +105,8 @@ const foot = computed(() => [
             <span v-else>{{ label }}</span>
           </template>
           <span class="login-page__languages">
-            <button v-for="{ value, label } in languages.filter(({ value }) => value !== locale)" :key="value" type="button" :lang="value" @click="locale = value">{{ label }}</button>
+            <!-- By its place: the button that was pressed stays, and the focus with it. -->
+            <button v-for="({ value, label }, index) in languages.filter(({ value }) => value !== locale)" :key="index" type="button" :lang="value" @click="locale = value">{{ label }}</button>
           </span>
         </footer>
       </main>
@@ -148,7 +149,8 @@ const foot = computed(() => [
 /* In a look whose blocks touch the sign-in is a pane itself: no box in it, and its words stand on the edge of what is below them.
    Asked of the page by its name, because what holds the card is set apart. */
 @container login-page style(--ui-page-blocks: touch) {
-  .login-page .login-page__page > :deep(.ui-card) { --ui-card-box: 0; --ui-card-rule: transparent; }
+  /* The form of the sign-in is the card, the other screens have theirs in a box. */
+  .login-page .login-page__page > :deep(.ui-card), .login-page .login-page__page > :deep(div > .ui-card) { --ui-card-box: 0; --ui-card-rule: transparent; }
   .login-page .login-page__foot { background: none; }
 }
 

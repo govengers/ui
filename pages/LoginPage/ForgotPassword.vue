@@ -9,7 +9,7 @@ import Button from '../../ui/Button/Button.vue'
 import Card from '../../ui/Card/Card.vue'
 import Field from '../../ui/Field/Field.vue'
 import Input from '../../ui/Input/Input.vue'
-import { goOnAt } from '../../ui/focus'
+import { goOnAt, hold } from '../../ui/focus'
 import { useSubmit } from '../../ui/submit'
 
 const props = defineProps<{
@@ -25,12 +25,17 @@ const email = ref([(history.state as { identifier?: unknown } | null)?.identifie
 const sent = ref<string>()
 const root = useTemplateRef<HTMLElement>('root')
 const { form, busy, error, errors } = useSubmit(async () => {
-  await props.reset(email.value.trim())
-  await turn(email.value.trim())
+  const to = email.value.trim()
+  await props.reset(to)
+  sent.value = to
+  await nextTick()
+  // What has happened is read out first, then the way on.
+  const title = root.value?.querySelector<HTMLElement>('.ui-card__title')
+  if (title) hold(title)
 })
 onMounted(() => document.activeElement === document.body && goOnAt(root.value))
-async function turn(to: string | undefined): Promise<void> {
-  sent.value = to
+async function again(): Promise<void> {
+  sent.value = undefined
   await nextTick()
   goOnAt(root.value)
 }
@@ -41,13 +46,13 @@ async function turn(to: string | undefined): Promise<void> {
     <Card v-if="sent" :title="t('auth.forgotPassword.sentTitle')" :description="t('auth.forgotPassword.sent', { email: sent })" as="section">
       <div class="stack">
         <Button variant="primary" block :to="loginRoute">{{ t('auth.forgotPassword.back') }}</Button>
-        <Button variant="ghost" block @click="turn(undefined)">{{ t('auth.forgotPassword.again') }}</Button>
+        <Button variant="ghost" block @click="again">{{ t('auth.forgotPassword.again') }}</Button>
       </div>
     </Card>
     <Card v-else :title="t('auth.forgotPassword.title')" :description="t('auth.forgotPassword.text')" as="section">
       <form class="stack" method="post" v-bind="form">
         <Field :label="t('auth.forgotPassword.email')" :error="errors.email">
-          <Input v-model="email" type="email" name="email" required autocomplete="email" enterkeyhint="send" />
+          <Input v-model="email" type="email" name="email" required autocomplete="email" enterkeyhint="send" :readonly="busy" />
         </Field>
         <Button type="submit" variant="primary" block data-action="requestPasswordReset" :loading="busy">{{ t('auth.forgotPassword.send') }}</Button>
         <Banner v-if="error" variant="danger">{{ error }}</Banner>

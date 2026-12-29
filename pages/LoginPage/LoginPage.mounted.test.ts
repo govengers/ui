@@ -91,8 +91,9 @@ test('forgot: the answer names the address and nothing else, and another try sta
   expect(got).toEqual(['ada@northwind.example'])
   expect(root.querySelector('form')).toBeNull()
   expect(text(root, 'section')).toContain('If ada@northwind.example has an account here, a link is on its way.')
-  expect(document.activeElement?.textContent?.trim()).toBe('Back to sign-in')
-  ;[...root.querySelectorAll('button')].find((button) => button.textContent?.includes('Send it again'))!.click()
+  // What has happened is read out; the next stop is the way back.
+  expect(document.activeElement?.textContent?.trim()).toBe('Look into your inbox')
+  ;[...root.querySelectorAll('button')].find((button) => button.textContent?.includes('Check the address'))!.click()
   await settle(1)
   expect(root.querySelector<HTMLInputElement>('input[name="email"]')?.value).toContain('ada@northwind.example')
 })
@@ -108,7 +109,7 @@ test('forgot: begins with the address that was typed at the sign-in, else with t
   history.replaceState(null, '')
 })
 
-test('change: a refusal stands at its field; done, the form is gone and Continue has the focus', async () => {
+test('change: a refusal stands at its field; done, the form is gone and the title that says so has the focus', async () => {
   const got: unknown[] = []
   const change = async (passwords: { currentPassword: string }): Promise<void> => {
     if (passwords.currentPassword !== 'secret') throw Object.assign(new Error('invalid'), { fields: { currentPassword: 'This is not your current password.' } })
@@ -124,7 +125,31 @@ test('change: a refusal stands at its field; done, the form is gone and Continue
   expect(got).toEqual([{ currentPassword: 'secret', newPassword: 'long enough 12' }])
   expect(root.querySelector('input')).toBeNull()
   expect(text(root, 'h2')).toBe('Password changed')
-  expect([document.activeElement?.textContent?.trim(), document.activeElement?.getAttribute('href')]).toEqual(['Continue', '/orders'])
+  expect([document.activeElement, text(root, 'a[href="/orders"]')]).toEqual([root.querySelector('h2'), 'Continue'])
+})
+
+test('forgot: the address cannot change under the mail that is on its way, and the answer names the one it went to', async () => {
+  let arrive = (): void => undefined
+  const root = await open({ state: 'forgotPassword', reset: () => new Promise<void>((resolve) => { arrive = resolve }) })
+  fill(root, 'email', 'ada@northwind.example')
+  root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  await settle(2)
+  expect(root.querySelector<HTMLInputElement>('input[name="email"]')!.readOnly).toBe(true)
+  fill(root, 'email', 'bo@northwind.example')
+  arrive()
+  await settle(4)
+  expect(text(root, 'section')).toContain('If ada@northwind.example has')
+})
+
+test('the language button keeps the focus: the same press leads back', async () => {
+  const root = await open()
+  const button = root.querySelector<HTMLButtonElement>('footer button')!
+  button.focus()
+  button.click()
+  await settle(2)
+  expect([button.isConnected, document.activeElement === button, button.lang]).toEqual([true, true, 'en'])
+  button.click()
+  await settle(2)
 })
 
 // What holds the card is set apart from the panes, so a question to the nearest parent never finds a look whose blocks touch.

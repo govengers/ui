@@ -10,7 +10,7 @@ import Button from '../../ui/Button/Button.vue'
 import Card from '../../ui/Card/Card.vue'
 import Field from '../../ui/Field/Field.vue'
 import Input from '../../ui/Input/Input.vue'
-import { goOnAt } from '../../ui/focus'
+import { goOnAt, hold } from '../../ui/focus'
 import { useSubmit } from '../../ui/submit'
 
 const props = defineProps<{ change: (passwords: { currentPassword: string; newPassword: string }) => Promise<void>; home: RouteLocationRaw }>()
@@ -23,7 +23,9 @@ const { form, busy, error, errors } = useSubmit(async () => {
   Object.assign(passwords, { currentPassword: '', newPassword: '' })
   changed.value = true
   await nextTick()
-  goOnAt(root.value)
+  // What has happened is read out first, then the way on.
+  const title = root.value?.querySelector<HTMLElement>('.ui-card__title')
+  if (title) hold(title)
 })
 onMounted(() => document.activeElement === document.body && goOnAt(root.value))
 </script>
@@ -36,10 +38,10 @@ onMounted(() => document.activeElement === document.body && goOnAt(root.value))
     <Card v-else :title="t('auth.changePassword.title')" as="section">
       <form class="stack" method="post" v-bind="form">
         <Field :label="t('auth.changePassword.currentPassword')" :error="errors.currentPassword">
-          <Input v-model="passwords.currentPassword" type="password" name="currentPassword" required autocomplete="current-password" />
+          <Input v-model="passwords.currentPassword" type="password" name="currentPassword" required autocomplete="current-password" :readonly="busy" />
         </Field>
         <Field :label="t('auth.changePassword.newPassword')" :hint="t('auth.changePassword.newPasswordHint')" :error="errors.newPassword">
-          <Input v-model="passwords.newPassword" type="password" name="newPassword" required autocomplete="new-password" minlength="12" />
+          <Input v-model="passwords.newPassword" type="password" name="newPassword" required autocomplete="new-password" minlength="12" :readonly="busy" />
         </Field>
         <Button type="submit" variant="primary" block data-action="changePassword" :loading="busy">{{ t('auth.changePassword.submit') }}</Button>
         <Banner v-if="error" variant="danger">{{ error }}</Banner>

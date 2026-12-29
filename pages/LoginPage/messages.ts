@@ -25,7 +25,7 @@ export const messages = {
         back: 'Back to sign-in',
         sentTitle: 'Look into your inbox',
         sent: 'If {email} has an account here, a link is on its way.',
-        again: 'Nothing came? Send it again',
+        again: 'Nothing came? Check the address',
       },
       changePassword: {
         title: 'Change your password',
@@ -63,7 +63,7 @@ export const messages = {
         back: 'Zurück zur Anmeldung',
         sentTitle: 'Schau in dein Postfach',
         sent: 'Wenn {email} hier ein Konto hat, ist der Link unterwegs.',
-        again: 'Nichts angekommen? Noch einmal schicken',
+        again: 'Nichts angekommen? Adresse prüfen',
       },
       changePassword: {
         title: 'Passwort ändern',

@@ -64,8 +64,8 @@ Do not load:
 | `change` | `(passwords: { currentPassword, newPassword }) => Promise<void>` | none | throws an `ApiError` whose `fields` show at the Fields; anything else shows as a sentence under the button (`errorText`). Without it `changePassword` shows the sign-in |
 | `loginRoute` | `RouteLocationRaw` | `{ name: 'auth.login' }` | where "Sign in again" and "Back to sign-in" go. Give it the query of the address (`?redirect=`), or the page somebody wanted is lost on the way over "Forgot password?" |
 | `home` | `RouteLocationRaw` | `/` | where "Continue" goes once the password is changed |
-| `forgot` | `RouteLocationRaw` | none | where "Forgot password?" leads: an address as a string, a route as an object, with the query as above. An email typed as the name stands in that screen already. Without it no such link |
-| `imprint` | `RouteLocationRaw` | none | the same for "Imprint" at the foot |
+| `forgot` | `RouteLocationRaw` | none | where "Forgot password?" leads: an address as a string, a route as an object, with the query as above. With a route, an email typed as the name stands in that screen already; a string is a plain link and brings nothing along. Without it no such link |
+| `imprint` | `RouteLocationRaw` | none | the same for "Imprint" at the foot: with the query, too, and its way back brings it here again |
 | `version` | `string` | none | small, at the foot |
 | `changelog` | `RouteLocationRaw` | none | where the version leads: the release notes |
 
@@ -108,7 +108,9 @@ its button (D52), so the person signs in and changes the password alone. Field n
   both in the project's policy.
 - A look decides how the brand and the form share the width (`--ui-sign-in-columns`) and what the small print stands on
   (`--ui-strip`).
-- A form that is done is replaced by what comes next. Emptied fields would read as wrong ones.
+- A form that is done is replaced by what comes next, whose title takes the focus and is read out. Emptied fields would read as wrong ones.
+- `login` may answer after somebody has gone on to "Forgot password?": look at the route before it changes the session or navigates
+  (`SignIn.vue` of the starter sample does).
 - Never show the server's reason for a failed sign-in; `login` throws one sentence for every
   wrong-credentials case (LoginForm card).
 - `BrandPanel`'s `note` is for the panel; a band on a phone has room for the name and the sentence. What helps somebody
