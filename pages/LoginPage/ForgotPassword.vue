@@ -19,9 +19,9 @@ const props = defineProps<{
   initial?: string | undefined
 }>()
 const { t } = useI18n()
-/** Whoever was typed at the sign-in comes along (LoginForm), and nobody else in their place: a user name leaves the field empty. */
+/** Whoever was typed at the sign-in comes along (LoginForm), and nobody else in their place: a user name, or a field somebody has emptied, leaves this one empty. */
 const typed = (history.state as { identifier?: unknown } | null)?.identifier
-const known = typeof typed === 'string' && typed !== '' ? typed : props.initial ?? ''
+const known = typeof typed === 'string' ? typed : props.initial ?? ''
 const email = ref(known.includes('@') ? known : '')
 /** Where the last link went; the form comes back for another try with what was typed. */
 const sent = ref<string>()

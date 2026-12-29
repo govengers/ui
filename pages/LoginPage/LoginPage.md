@@ -56,7 +56,7 @@ Do not load:
 | `login` | `(credentials: LoginCredentials) => Promise<LoginAnswer \| void>` | required | `session.login` plus the navigation to `safeRedirect(route.query.redirect)` (see `LoginForm`, `ui/session.md`) |
 | `providers` | `LoginProvider[]` | `[]` | the redirect logins, hrefs from `session.loginHref` |
 | `layout` | `password \| sso` | `password` | `sso`: providers first, the password form behind a button |
-| `initial` | `{ identifier?: string; password?: string }` | none | stands in the fields already: the name of the last visit, the account of a sample. `forgotPassword` takes an address from it, unless somebody else was typed at the sign-in |
+| `initial` | `{ identifier?: string; password?: string }` | none | stands in the fields already: the name of the last visit, the account of a sample. `forgotPassword` takes an address from it, unless somebody else was typed at the sign-in or the field was emptied there |
 | `next` | `string` | none | the name of the page somebody wanted: "After that you go on to Orders." |
 | `ended` | `boolean` | `false` | the session ended by itself: the sign-in says so under its title, with `next` where it leads. The starter's `onSignedOut` sends `?ended=1` |
 | `notice` | `string` | none | a sentence of your own in that place |
