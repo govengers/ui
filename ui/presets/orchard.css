@@ -22,7 +22,8 @@
   --ui-surface-2: light-dark(#f3ece1, #3b3035);
   --ui-sunk: light-dark(#efe6d8, #150f12);
   --ui-raised: light-dark(#ffffff, #352a2f);
-  --ui-raised-line: light-dark(#e2d6c6, #55454c);
+  /* By night a menu, the row it is for and the table are three close browns: its edge has to tell them apart. */
+  --ui-raised-line: light-dark(#e2d6c6, #8d7a80);
 
   --ui-ink: light-dark(#2c1a24, #f7ede4);
   --ui-ink-2: light-dark(#51404a, #e6dad3);
@@ -54,8 +55,9 @@
   --ui-nav-weight: var(--ui-weight-semibold);
   --ui-nav-count: light-dark(#fbeef2, #fbeef2);
   --ui-on-nav-count: light-dark(#64194a, #641c4b);
-  --ui-nav-signal: var(--ui-nav-current);
-  --ui-on-nav-signal: var(--ui-on-nav-current);
+  /* A number is nothing one has chosen: at the bell it has the colours it has at an area. */
+  --ui-nav-signal: var(--ui-nav-count);
+  --ui-on-nav-signal: var(--ui-on-nav-count);
   --ui-nav-corner: 1.75rem;
 
   /* Leaf: a tick, a switch that is on, the tab one is in, a chosen row. */
@@ -87,6 +89,8 @@
 
   /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
   --ui-chart: light-dark(#b04b80, #e08db3);
+  /* The one that counts is as dark by day, and as light by night, as it takes beside the grey of the others. */
+  --ui-chart-mark: light-dark(#8a2562, #f5b8d2);
   --ui-chart-1: light-dark(#a53a75, #f3a6cb);
   --ui-chart-2: light-dark(#497c25, #8fc062);
   --ui-chart-3: light-dark(#603200, #bf761f);
@@ -117,15 +121,14 @@
   /* What is chosen wears a leaf, a tab as much as an area: a plate, no line. */
   --ui-tab-line: 0px;
   --ui-tab-rule: 0px;
-  --ui-tab-ground: var(--ui-accent-soft);
-  --ui-on-tab: var(--ui-on-accent-soft);
-  --ui-on-tab-count: var(--ui-on-accent-soft);
+  --ui-tab-ground: light-dark(#cfe6a2, #4a5f2b);
+  --ui-on-tab: light-dark(#294409, #dcefba);
+  --ui-on-tab-count: var(--ui-on-tab);
   --ui-tab-radius: var(--ui-radius-pill);
   --ui-tab-reach: var(--ui-tab-p);
   --ui-tab-hang: 0;
 
   /* Rows have room and no lines but one between two of them. */
-  --ui-table-radius: var(--ui-radius-card);
   --ui-table-inset: var(--ui-space-6);
   --ui-table-text: var(--ui-text-md);
   --ui-table-row-min: 3.5rem;
