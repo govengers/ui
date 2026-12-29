@@ -308,7 +308,8 @@ defineExpose({ open, close, room, isSeen })
     <Pane :ref="part('main')" name="main" :pane="main" :place="places.main" :ways="waysOf('main')" @pointerdown.capture="dismiss"><slot name="main" :room="room" /></Pane>
     <PaneRule v-if="side && $slots.side && places.side === 'beside'" side="side" :pane="side.label" :controls="`${uid}-side`" :value="widths.side" :min="measures.side!.min" :max="limit('side')" :folds="side.folds === true"
       @drag="drag = { name: 'side', width: $event }" @drop="drop('side', $event)" @reset="keep({ side: undefined })" />
-    <Transition name="ui-pane" @before-leave="leave">
+    <!-- A page that hears only now how little room there is takes its details away at once: nobody has seen them. -->
+    <Transition name="ui-pane" :css="moves" @before-leave="leave">
       <Pane v-if="side && $slots.side" :id="`${uid}-side`" :ref="part('side')" name="side" :pane="side" :place="places.side" :ways="waysOf('side')"><slot name="side" :room="room" /></Pane>
     </Transition>
   </div>

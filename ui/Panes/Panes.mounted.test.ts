@@ -2,7 +2,7 @@
 // goes, the line between two by pointer and by keys, and what is remembered. jsdom lays nothing out, so
 // the width comes from here.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { defineComponent, h, reactive, ref, type Component } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref, type Component } from 'vue'
 import { key, mount, settle, unmountAll, wait } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
 import PaneHead from './PaneHead.vue'
@@ -83,6 +83,20 @@ test('a button of the page calls the side one: no head is lent for it, and it ge
   // One at a time, the page may be covered: the way there is in the head.
   await resize(390)
   expect(pane('main').querySelector('[data-opens="side"]')).not.toBeNull()
+})
+
+test('a page that takes its details away because it is on a phone does not show them on their way out', async () => {
+  width = 390
+  const { now, pane } = await panes()
+  now.side = false
+  await nextTick()
+  expect(pane('side')).toBeNull()
+  now.side = true
+  await wait(60)
+  now.side = false
+  await nextTick()
+  // Later on it is seen to go.
+  expect(pane('side')).not.toBeNull()
 })
 
 test('on a phone a press goes on, the arrow goes back, and the focus with them', async () => {
