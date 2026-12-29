@@ -51,6 +51,8 @@ const props = withDefaults(defineProps<{
   way?: string | undefined
   /** What is listed, for a number: `n => t('customers.noun', n)`, "customers". */
   noun?: ((n: number) => string) | undefined
+  /** How many there are, where the page says it over the list already, a tab with its count: so many rows are waited for, and the foot does not say it again. */
+  knownTotal?: number | undefined
   /** While nothing narrows the list and it has no rows. */
   emptyTitle?: string | undefined
   caption?: string | undefined
@@ -185,6 +187,8 @@ function next() {
 
 // Null until the first page.
 const shownTotal = computed(() => total.value ?? null)
+/** All of them, on one page, under a count that stands there already. A search finds fewer, and then the foot says how many. */
+const saidAbove = computed(() => props.knownTotal === shownTotal.value && props.knownTotal <= perPage.value)
 const rows = computed(() => (cursor ? window.value.rows : items.value))
 watch(rows, (value) => emit('rows', value), { immediate: true })
 
@@ -397,7 +401,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
     <span ref="head" class="ui-search-table__head" />
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
     <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
-      :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="size" :error="sentence" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo"
+      :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="Math.max(1, Math.min(size, knownTotal ?? size))" :error="sentence" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo"
       :matching="selectMatching && !old && shownTotal !== null ? counted.sum : undefined" :capped="counted.capped" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :row-attrs="rowAttrs" :density="density" :frameless="frameless">
       <template v-if="searchable || $slots.toolbar || $slots.tools" #toolbar>
         <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="orders" :total="error || counted.capped ? null : shownTotal" :noun="noun?.(shownTotal ?? 0)" :old="reading" @clear="emit('clear')">
@@ -425,7 +429,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
       </template>
     </Table>
     <Pagination v-if="cursor && !(error && rows.length === 0)" mode="cursor" :label="label" :has-previous="window.hasPrevious" :has-next="window.hasNext && !error" :loading="reading" @previous="turn('previous')" @next="turn('next')" />
-    <Pagination v-else-if="!cursor && (shownTotal ?? 0) > 0 && !(error && rows.length === 0)" :page="page" :page-size="perPage" :total="counted.sum" :capped="counted.capped" :noun="noun?.(counted.sum)" :loading="turning" :error="error !== undefined" @update:page="turnTo" @update:page-size="(value) => (limit = value)" />
+    <Pagination v-else-if="!cursor && (shownTotal ?? 0) > 0 && !(error && rows.length === 0) && !saidAbove" :page="page" :page-size="perPage" :total="counted.sum" :capped="counted.capped" :noun="noun?.(counted.sum)" :loading="turning" :error="error !== undefined" @update:page="turnTo" @update:page-size="(value) => (limit = value)" />
   </div>
 </template>
 

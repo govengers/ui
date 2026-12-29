@@ -256,6 +256,27 @@ test('a page that has rows stays, although a capped total puts it past the last 
   expect([view.root.querySelectorAll('.ui-table__row').length, router().currentRoute.value.query['page']]).toEqual([3, '6'])
 })
 
+test('a number that stands over the list is not said again under it, unless a search or a second page makes it another one', async () => {
+  const [known, search, pageSize] = [ref(0), ref(''), ref(100)]
+  const open = (): Mounted => mount(SearchTable as Component, () => ({ target: live.customers, columns: [{ key: 'name', label: 'Name' }], rowKey: 'id', pageSize: pageSize.value, search: search.value, knownTotal: known.value }))
+  table = open()
+  known.value = table.engine.store.tables.customers.length
+  await nextTick()
+  expect(table.root.querySelectorAll('.ui-table__waiting')).toHaveLength(known.value)
+  await settle(8)
+  expect(table.root.querySelectorAll('.ui-table__row')).toHaveLength(known.value)
+  expect(table.root.querySelector('.ui-pagination')).toBeNull()
+  search.value = table.engine.store.tables.customers[0]!.name
+  await settle(8)
+  expect(table.root.querySelector('.ui-pagination')).not.toBeNull()
+  table.unmount()
+  search.value = ''
+  pageSize.value = 25
+  table = open()
+  await settle(8)
+  expect(table.root.querySelector('.ui-pagination')).not.toBeNull()
+})
+
 test('with the cap of the server given, the pager says that there are more, leads on past it and knows the end when it is there', async () => {
   const view = table = mount(SearchTable as Component, () => ({ target: live.customers, columns: [{ key: 'name', label: 'Name' }], rowKey: 'id', pageSize: 3, countCap: 10, noun: () => 'customers' }))
   const all = view.engine.store.tables.customers.length
