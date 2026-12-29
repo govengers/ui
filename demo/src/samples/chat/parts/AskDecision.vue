@@ -18,12 +18,14 @@ import { personOf } from '../derive/places'
 import { state } from '../state'
 import { dayAt, later, momentOf } from '../time'
 import type { Id, Message, Place } from '../types'
+import { useWords } from '../words'
 import DayAndTime from './DayAndTime.vue'
 import { useMoment } from './moment'
 
 const props = defineProps<{ place: Place; /** What stands in the field already: the question, most of the time. */ draft: string; /** The names of what goes along with it, and those files once all have been taken in. */ files: readonly string[]; take: () => Promise<{ files: readonly Id[]; lost: string[] }>; /** One that was refused: it is asked again with what stood in it, and goes when it does. */ again?: Message | undefined }>()
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
+const words = useWords()
 const { ask } = useAct()
 
 /** More than this nobody reads before they answer. */
@@ -101,7 +103,7 @@ const people = computed(() => {
     </div>
     <template #actions="{ close }">
       <Button @click="close">{{ t('ui.cancel') }}</Button>
-      <Button type="submit" variant="primary" data-action="requestDecision" :loading="busy">{{ t('chat.ask.send') }}</Button>
+      <Button type="submit" variant="primary" data-action="requestDecision" :loading="busy">{{ of === null ? t('chat.ask.send') : t('chat.ask.sendTo', { name: words.short(of) }) }}</Button>
     </template>
   </Dialog>
 </template>

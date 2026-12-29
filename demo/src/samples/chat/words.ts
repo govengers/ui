@@ -38,6 +38,8 @@ export function useWords() {
     const near = { '-1': 'tomorrowAt', 0: 'todayAt', 1: 'yesterdayAt' }[days]
     return t(`chat.day.${near ?? 'dayAt'}`, { time: clock(moment), day: day(moment) })
   }
+  /** Of what somebody did: "at 08:52" when that was today. */
+  const done = (moment: Moment): string => (daysBefore(moment, now()) === 0 ? t('chat.day.justAt', { time: clock(moment) }) : at(moment))
   /** The same where nothing stands before it: "Today at 16:00". */
   const begin = (text: string): string => text.charAt(0).toLocaleUpperCase(locale.value) + text.slice(1)
   /** A deadline or a time close by: "10:00", "tomorrow at 07:30", "Fri 22 Jan 12:00". */
@@ -107,9 +109,9 @@ export function useWords() {
       case 'direct': return t(reason.guest ? 'chat.reason.directGuest' : 'chat.reason.direct', reason.count)
       case 'returned': return t('chat.reason.returned', { when: at(reason.at) })
       case 'kept': return reason.at === undefined ? t('chat.reason.keptOpen') : t('chat.reason.kept', { when: at(reason.at) })
-      case 'answered': return t('chat.reason.answered', { when: at(reason.at) })
+      case 'answered': return t('chat.reason.answered', { when: done(reason.at) })
       case 'expired': return t('chat.reason.expired', { time: by(reason.at) })
-      case 'decided': return t(`chat.reason.${reason.status}`, { when: at(reason.at) })
+      case 'decided': return t(`chat.reason.${reason.status}`, { when: done(reason.at) })
     }
   }
   /** What the entry is about, for a toast: "Showcase 7: side panel cracked in transit". */

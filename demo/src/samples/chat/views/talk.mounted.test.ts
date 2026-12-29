@@ -100,6 +100,8 @@ describe('writing', () => {
     await press(pane('main').querySelector('[data-action="requestDecision"]'))
     const title = dialog().querySelector<HTMLInputElement>('input[name="title"]')!
     expect(title.value).toBe('Do we lift the pane in through the garden door?')
+    // The day as people write it in what they send.
+    expect(dialog().querySelector<HTMLInputElement>('input[name="day"]')!.value).toBe('19.01.2027')
     await press(dialog().querySelector('button[type="submit"]'))
     // Nobody was chosen: it says so and stays.
     expect(dialog().querySelector('[aria-invalid="true"]')).toBeTruthy()
@@ -108,6 +110,7 @@ describe('writing', () => {
     await write(who, 'Seun')
     key(who, 'Enter')
     await settle(6)
+    expect(said(dialog().querySelector('button[type="submit"]'))).toBe('Ask Seun')
     await press(dialog().querySelector('button[type="submit"]'))
     expect(state.messages[last().dataset['message']!]!.decision).toMatchObject({ of: 'seun', status: 'open', title: 'Do we lift the pane in through the garden door?' })
   })

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// A moment as two fields: a day and a time, each typed the way people write it. Nothing before today.
+// A moment as two fields: a day and a time, each typed the way the people here write it, 20.01.2027 in either
+// language. Nothing before today.
 import { useI18n } from 'vue-i18n'
 import DateField from '../../../../../ui/DateField/DateField.vue'
 import Field from '../../../../../ui/Field/Field.vue'
@@ -17,7 +18,7 @@ const words = useWords()
 
 <template>
   <div class="two">
-    <Field :label="label ?? t('chat.send.day')" :error="errors['day']" required><DateField v-model="day" name="day" :min="dayOf(words.now())" /></Field>
+    <Field :label="label ?? t('chat.send.day')" :error="errors['day']" required><DateField v-model="day" name="day" region="de" :min="dayOf(words.now())" /></Field>
     <Field :label="t('chat.send.time')" :error="errors['time']" required><TimeField v-model="time" name="time" /></Field>
   </div>
 </template>

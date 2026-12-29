@@ -1,6 +1,6 @@
 // Catch up as a person uses it: what waits says why, an answer is given where it is asked, and
 // everything that leaves the list can be brought back.
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, onTestFinished, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
 import { openSample } from '../../testing'
 import { latency } from '../server'
@@ -91,6 +91,7 @@ describe('what waits', () => {
     expect(waits(root)).toBe('4')
     await approve(root)
     expect([heading(root), waits(root), current(root)]).toEqual(['3 conversations need you', '3', 'Petra Halloran'])
+    expect(said(root.querySelector('.ui-item[data-current] .about'))).toMatch(/^You approved it at \d\d:\d\d$/)
     await press(button(root, 'finishItem'))
     expect([waits(root), current(root)]).toEqual(['3', 'Seun Adeyi'])
   })
@@ -165,6 +166,23 @@ describe('what waits', () => {
     await settle(12)
     expect(waits(root)).toBe('4')
     expect([...root.querySelectorAll('.rows .about')].map(said)).toContain('You asked for this today at 09:52')
+  })
+})
+
+describe('how much room there is', () => {
+  /** jsdom lays nothing out: every element is as wide as this, in px. */
+  function wide(px: number): void {
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => px })
+    onTestFinished(() => { delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth })
+  }
+  test('as soon as both stand beside each other the first one is open', async () => {
+    wide(740)
+    expect(current((await open()).root)).toBe('Petra Halloran')
+  })
+  test('one at a time: nothing is open until somebody opens it, and nobody has the focus yet', async () => {
+    wide(670)
+    const { root } = await open()
+    expect([root.querySelector('.ui-panes')!.getAttribute('data-room'), current(root), document.activeElement]).toEqual(['narrow', '', document.body])
   })
 })
 
