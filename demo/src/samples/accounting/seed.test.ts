@@ -16,11 +16,11 @@ const { entries, lines, bills, invoices } = rows
 const receipts = Object.fromEntries(rows.receipts.map((receipt) => [receipt.id, receipt]))
 const answer = { t29: { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 50000 }] } } as const
 
-/** Everything placed as the guided story does it, and the bill of the cotton board approved. */
+/** Everything reconciled as the guided story does it, and the bill of the cotton board approved. */
 const story = [
   ...entries,
   postReceipt(receipts['r5']!),
-  ...lines.filter((line) => !line.placed).flatMap((line) => {
+  ...lines.filter((line) => !line.reconciled).flatMap((line) => {
     const match = line.match ?? answer.t29
     return match.kind === 'receipt' ? [] : [postLine(line, match)]
   }),
@@ -35,8 +35,8 @@ test('every entry balances, and the account that carried the balances over is em
   expect(sum([...balances(withBill).values()])).toBe(0)
 })
 
-test('ledger plus lines to place is the bank statement', () => {
-  const waiting = lines.filter((line) => !line.placed)
+test('ledger plus lines to reconcile is the bank statement', () => {
+  const waiting = lines.filter((line) => !line.reconciled)
   expect([balanceOf(entries, '1200'), sum(waiting.map((line) => line.amount))]).toEqual([1946896, -175466])
   expect(seed.opening['1200']! + sum(lines.map((line) => line.amount))).toBe(1771430)
   expect([waiting.length, waiting.filter((line) => line.date < '2026-12').length]).toEqual([10, 5])
@@ -84,7 +84,7 @@ test('documents: the tax fits the net, and what was read adds up to it', () => {
   expect(sum(seed.splitOfR3.map((posting) => posting.amount))).toBe(8925)
 })
 
-test('the VAT return for November at the start, with every line placed, and with the last bill', () => {
+test('the VAT return for November at the start, with every line reconciled, and with the last bill', () => {
   const start = vatFigures(entries, '2026-11')
   expect(start).toMatchObject({ 81: 1741300, '81t': 330847, 86: 926000, '86t': 64820, 41: 298000, 89: 318000, '89t': 60420, 46: 14900, 47: 2831, 37: 458918, 66: 131497, 61: 60420, 67: 2831, 83: 264170 })
   expect(start['83']! - start['ledger']!).toBe(-10)

@@ -7,7 +7,7 @@ import { toasts } from '../../../../ui/Toast/toast'
 import { splitOfR3 } from './seed'
 import { ask, askAboutLine, returnBill } from './commands/questions'
 import { changeEntry } from './commands/entries'
-import { placeLine, renewBank } from './commands/bank'
+import { reconcileLine, renewBank } from './commands/bank'
 import { approveBill } from './commands/bills'
 import { books } from './state/books'
 import { notices } from './state/notices'
@@ -101,12 +101,12 @@ describe('colleagues', () => {
   })
 })
 
-test('the toast about a line goes when the line is placed', async () => {
+test('the toast about a line goes when the line is reconciled', async () => {
   const { context } = await open('/reports')
   askAboutLine('t29', 'jonas', 'Who is Marten Ahlers?')
   await answered(context.clock)
   expect(toasts.map(({ message }) => message)).toEqual(['Jonas Wirth answered about Marten Ahlers'])
-  placeLine('t29')
+  reconcileLine('t29')
   await settle(8)
   expect(toasts).toHaveLength(0)
 })

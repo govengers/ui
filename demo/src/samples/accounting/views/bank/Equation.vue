@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The proof over the list: what the books say, plus what has no place yet, is what the bank says.
+// The proof over the list: what the books say, plus what is not reconciled yet, is what the bank says.
 // It holds after every press; only what moved from the middle to the left is shown for a moment.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -9,7 +9,7 @@ import { useWords } from '../../parts/words'
 import { bank } from '../../state/derived'
 
 defineProps<{
-  /** How many lines are not placed, and how many of them wait for an answer. */
+  /** How many lines are not reconciled, and how many of them wait for an answer. */
   open: number
   waiting: number
   /** Those with a proposal nobody has to think about. */
@@ -34,7 +34,7 @@ const moved = computed(() => (before.value === undefined ? undefined : step.valu
     </p>
     <span class="sign" role="img" :aria-label="t('accounting.bank.sum.plus')">+</span>
     <p class="term" :data-done="bank.agrees || undefined">
-      <span class="name">{{ loading ? t('accounting.bank.sum.unknown') : open === 0 ? t('accounting.bank.sum.nothing') : waiting > 0 ? t('accounting.bank.sum.someWait', { n: open, waiting }, open) : clear > 0 && clear < open ? t('accounting.bank.sum.someClear', { n: open, look: open - clear }, open) : t('accounting.bank.sum.toPlace', { n: open }, open) }}</span>
+      <span class="name">{{ loading ? t('accounting.bank.sum.unknown') : open === 0 ? t('accounting.bank.sum.nothing') : waiting > 0 ? t('accounting.bank.sum.someWait', { n: open, waiting }, open) : clear > 0 && clear < open ? t('accounting.bank.sum.someClear', { n: open, look: open - clear }, open) : t('accounting.bank.sum.toReconcile', { n: open }, open) }}</span>
       <span v-if="loading" class="value ui-display wait">&nbsp;<Skeleton width="7ch" /></span>
       <span v-else class="value ui-display">{{ money(bank.open) }}</span>
     </p>

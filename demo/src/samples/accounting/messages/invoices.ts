@@ -29,7 +29,7 @@ const en = {
     overdue: { title: 'Nothing is overdue', next: 'The next one falls due {day}: {customer}, {amount}.', nothing: 'No invoice is open.' },
     open: { title: 'Every invoice is paid', text: 'New ones appear here as soon as they are issued.' },
     draft: { title: 'No draft', text: 'An invoice you have not issued yet waits here.' },
-    paid: { title: 'Nothing is paid yet', text: 'Invoices come here when their money has a place in the books.' },
+    paid: { title: 'Nothing is paid yet', text: 'Invoices come here once their payment is booked.' },
     all: { title: 'No invoices yet', text: 'The first one you write appears here.' },
   },
   detail: {
@@ -41,7 +41,7 @@ const en = {
     title: 'Send a reminder | Send {n} reminders',
     to: 'Letter to', option: '{customer}, reminder {level}', optionOut: '{customer}, does not go out', goes: 'Send this letter', text: 'Text', none: 'No letter is left to send.', whom: '{customer} {amount} EUR', had: 'A letter about {numbers} went out today. Nobody gets two in a day.',
     came: 'Money for {numbers} has come and waits in Bank. Nobody is reminded of it.', cameByHand: 'Money for {numbers} has come and waits in Bank. The letter to {customer} still has your words: read it again before it goes out.', changed: 'What is owed has changed since you opened this. The letters ask for the new amounts.', changedByHand: '{customer} owes {amount} EUR now. Your letter has the new amounts where it had the old ones: read it again before it goes out.', send: 'Send reminder | Send {n} reminders',
-    unknown: '{amount} from {party} came in and has no place yet. Look whether it pays one of these.', unknownMany: '{n} payments, {amount}, came in and have no place yet. Look whether they pay one of these.', look: 'Show in Bank', sent: 'Reminder {level} of {date}',
+    unknown: '{amount} from {party} came in and is not reconciled yet. Look whether it pays one of these.', unknownMany: '{n} payments, {amount}, came in and are not reconciled yet. Look whether they pay one of these.', look: 'Show in Bank', sent: 'Reminder {level} of {date}',
     greeting: 'Dear {customer},',
     first: 'you will have overlooked it: this is still open.',
     again: 'we wrote to you on {date}, and this is still open.',

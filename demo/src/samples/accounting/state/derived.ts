@@ -24,25 +24,25 @@ const lines = computed(() => Object.values(books.lines).sort(newestLast))
 /** The questions on a record and their answers, oldest first. */
 export const notesOn = (table: Note['on']['table'], id: string): Note[] => Object.values(books.notes).filter((note) => note.on.table === table && note.on.id === id).sort((a, b) => a.at.localeCompare(b.at))
 /** The visitor asked and nobody has answered yet. */
-export const isWaiting = (line: Line): boolean => !line.placed && notesOn('lines', line.id).at(-1)?.from === 'nele'
+export const isWaiting = (line: Line): boolean => !line.reconciled && notesOn('lines', line.id).at(-1)?.from === 'nele'
 
 /** What the visitor asked, nobody has answered, and still matters. Their own answer to somebody waits for nobody. */
 export const asked = computed((): Note[] => Object.values(books.notes).filter(({ from, to, id, on }) => {
   if (from !== 'nele' || to === undefined) return false
   const talk = notesOn(on.table, on.id)
   if (talk.at(-1)?.id !== id || talk.at(-2)?.to === 'nele') return false
-  return on.table === 'lines' ? books.lines[on.id]?.placed === false : on.table === 'bills' ? books.bills[on.id]?.stage === 'returned' : books.entries[on.id] !== undefined
+  return on.table === 'lines' ? books.lines[on.id]?.reconciled === false : on.table === 'bills' ? books.bills[on.id]?.stage === 'returned' : books.entries[on.id] !== undefined
 }))
 export const waiting = computed(() => lines.value.filter(isWaiting))
-export const toPlace = computed(() => lines.value.filter((line) => !line.placed && !isWaiting(line)))
+export const toReconcile = computed(() => lines.value.filter((line) => !line.reconciled && !isWaiting(line)))
 /** Money that came in from somebody nobody could name yet. */
-export const unknownPayers = computed(() => lines.value.filter((line) => !line.placed && line.amount > 0 && line.match === undefined))
-export const placed = computed(() => lines.value.filter((line) => line.placed).reverse())
-export const clear = computed(() => toPlace.value.filter((line) => isClear(line) && settles(line) && balanceBehind(line)?.fits !== false))
+export const unknownPayers = computed(() => lines.value.filter((line) => !line.reconciled && line.amount > 0 && line.match === undefined))
+export const reconciled = computed(() => lines.value.filter((line) => line.reconciled).reverse())
+export const clear = computed(() => toReconcile.value.filter((line) => isClear(line) && settles(line) && balanceBehind(line)?.fits !== false))
 
-/** Ledger plus lines without a place is what the bank says: the proof over the list. `apart` is a line the bank has and we do not, or one we have twice. */
+/** Ledger plus the lines that are not reconciled is what the bank says: the proof over the list. `apart` is a line the bank has and we do not, or one we have twice. */
 export const bank = computed(() => {
-  const left = lines.value.filter((line) => !line.placed)
+  const left = lines.value.filter((line) => !line.reconciled)
   const [ledger, open, statement] = [balance('1200'), sum(left.map((line) => line.amount)), books.connections['bank']?.balance ?? 0]
   const apart = statement - ledger - open
   return { ledger, open, statement, apart, asOf: lines.value.at(-1)?.date ?? today(), agrees: left.length === 0 && apart === 0 }
@@ -64,7 +64,7 @@ export function invoiceState(invoice: Invoice): InvoiceState {
 }
 
 /** Money that is on the account already: a bank line pays the invoice and waits for a press in Bank. To the books it is still open. */
-const arrivals = computed(() => new Map(lines.value.filter((line) => !line.placed && settles(line)).flatMap((line) => (line.match?.kind === 'items' ? line.match.items.filter(({ of }) => of === 'invoice').map(({ id, amount }) => [id, { line, amount }] as const) : []))))
+const arrivals = computed(() => new Map(lines.value.filter((line) => !line.reconciled && settles(line)).flatMap((line) => (line.match?.kind === 'items' ? line.match.items.filter(({ of }) => of === 'invoice').map(({ id, amount }) => [id, { line, amount }] as const) : []))))
 export const arrivedFor = (invoice: Pick<Invoice, 'id'>): { line: Line; amount: number } | undefined => arrivals.value.get(invoice.id)
 
 export interface InvoiceRow { row: Invoice; state: InvoiceState; open: number; /** Of that, what has come and is not confirmed yet. */ arrived: number; gross: number; late: number }
@@ -106,10 +106,10 @@ export const aging = computed(() => (['arrived', ...buckets.map(({ key }) => key
 const payable = computed(() => openItems(entries.value, '1600'))
 /** What we still owe on a bill, positive. */
 export const owedOn = (bill: Pick<Bill, 'id'>): number => 0 - (payable.value.get(bill.id) ?? 0)
-/** What lines without a place show, by the invoice or bill they belong to: the money has moved, and the books do not know it yet. */
+/** What the lines that are not reconciled show, by the invoice or bill they belong to: the money has moved, and the books do not know it yet. */
 export const moved = computed(() => {
   const all = new Map<string, number>()
-  for (const { placed, match } of lines.value) if (!placed && match?.kind === 'items') for (const { id, amount } of match.items) all.set(id, (all.get(id) ?? 0) + Math.abs(amount))
+  for (const { reconciled, match } of lines.value) if (!reconciled && match?.kind === 'items') for (const { id, amount } of match.items) all.set(id, (all.get(id) ?? 0) + Math.abs(amount))
   return all
 })
 /** What there is still to pay: what we owe, less what has left the account already. */
@@ -208,16 +208,16 @@ export const outstandingIn = (month: string): Bill[] => outstanding.value.filter
 /** What November (or any month) still misses before its figures are final. */
 export function missingIn(month: string): { lines: number; bills: number } {
   return {
-    lines: lines.value.filter((line) => !line.placed && monthOf(line.date) === month).length,
+    lines: lines.value.filter((line) => !line.reconciled && monthOf(line.date) === month).length,
     bills: outstandingIn(month).length,
   }
 }
-/** What waits elsewhere and belongs on this account: bills nobody has checked, and on the bank its lines without a place. */
+/** What waits elsewhere and belongs on this account: bills nobody has checked, and on the bank the lines that are not reconciled. */
 export function missingOn(no: string, { from, to }: { from: string; to: string }): { bills: Bill[]; lines: Line[] } {
   const inside = ({ date }: { date: string }): boolean => date >= from && date <= to
   return {
     bills: outstanding.value.filter((bill) => bill.account === no && inside(bill)),
-    lines: no === '1200' ? lines.value.filter((line) => !line.placed && inside(line)) : [],
+    lines: no === '1200' ? lines.value.filter((line) => !line.reconciled && inside(line)) : [],
   }
 }
 /** Questions to the visitor nobody has answered. */

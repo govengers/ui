@@ -11,7 +11,7 @@ const en = {
     here: '{what} of {period} is not on these accounts yet. | {what} of {period} are not on these accounts yet.',
     earlier: '{months} is not complete, so {total} may still change. | {months} are not complete, so {total} may still change.',
     earlierToo: '{months} is not complete either, so {total} may change, too. | {months} are not complete either, so {total} may change, too.',
-    toBank: 'Place it | Place them', toBills: 'Check it | Check them', lineOf: 'Place the line | Place the lines', billOf: 'Check the bill | Check the bills',
+    toBank: 'Reconcile it | Reconcile them', toBills: 'Check it | Check them', lineOf: 'Reconcile the line | Reconcile the lines', billOf: 'Check the bill | Check the bills',
   },
   legendBalance: 'At the end of the line the balance on {date}', legendSheet: 'What moved, and below it the balance', unknownBalance: 'Not known',
   chart: 'Result per month {year}, EUR', result: 'Result', amount: 'EUR', soFar: '{month} so far',
@@ -31,7 +31,7 @@ const en = {
     spent: 'Costs, {period}', earned: 'Revenue, {period}', chart: '{account} per month {year}, EUR',
     missing: {
       bills: 'Bill {number} of {supplier} is missing here, {amount} net: it is not checked yet. | {n} bills are missing here, {amount} net: they are not checked yet.',
-      lines: '{n} bank line is missing here, {amount}: it has no place yet. | {n} bank lines are missing here, {amount} in all: they have no place yet.',
+      lines: '{n} bank line is missing here, {amount}: it is not reconciled yet. | {n} bank lines are missing here, {amount} in all: they are not reconciled yet.',
     },
     unknown: { title: 'There is no account {no}', text: 'The nearest ones:' },
     keys: { group: 'Account sheet' },

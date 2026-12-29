@@ -1,5 +1,5 @@
 // What to look at before the return goes out, each with the way to the place that settles it. Lines
-// without a place stop it, because then the figures are wrong; a bill or a question is said and does not.
+// that are not reconciled stop it, because then the figures are wrong; a bill or a question is said and does not.
 import { useI18n } from 'vue-i18n'
 import type { Check } from '../../../../../../ui/blocks/Checklist/checklist'
 import { useEntries } from '../../parts/entries'

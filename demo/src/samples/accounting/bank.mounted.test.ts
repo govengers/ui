@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
-import { placeLine } from './commands/bank'
+import { reconcileLine } from './commands/bank'
 import { recordPayment } from './commands/invoices'
 import { books, write } from './state/books'
 import { openOf } from './state/derived'
@@ -25,22 +25,22 @@ const reverseCard = (): void => void write((to) => to.put('entries', { id: 'fix'
 async function look(root: ParentNode, id: string): Promise<void> {
   await press(act(root, id))
   expect([at(), document.activeElement?.tagName]).toEqual([undefined, 'H2'])
-  await press(pane(root).querySelector<HTMLElement>('[data-action="placeLine"]'))
+  await press(pane(root).querySelector<HTMLElement>('[data-action="reconcileLine"]'))
 }
 
 describe('the minute of the story', () => {
-  test('ten lines find their place, and ledger plus open lines is the bank statement after every press', async () => {
+  test('ten lines are reconciled, and ledger plus open lines is the bank statement after every press', async () => {
     const { root, context } = await open()
     const follows = async (press_: () => Promise<unknown>, ledger: string, rest: string, left: string): Promise<void> => {
       await press_()
       expect(equation(root)).toEqual([ledger, rest, '17,714.30'])
-      expect(tabs(root)[0]).toBe(`To place ${left}`)
+      expect(tabs(root)[0]).toBe(`To reconcile ${left}`)
     }
     await follows(async () => undefined, '19,468.96', '\u22121,754.66', '10')
     expect(words(row(root, 't17'))).toContain('Invoice RE-2026-0187, 2 % discount')
     await follows(() => press(act(root, 't17')), '21,801.36', '\u22124,087.06', '9')
     expect(words(button(root, 'Confirm 5 clear matches'))).toBeTruthy()
-    await follows(() => press(root.querySelector<HTMLElement>('[data-action="placeClearLines"]')), '13,972.27', '3,742.03', '4')
+    await follows(() => press(root.querySelector<HTMLElement>('[data-action="reconcileClearLines"]')), '13,972.27', '3,742.03', '4')
     // What is not certain is confirmed where one sees why.
     expect(['t26', 't32', 't34'].map((id) => words(act(root, id)))).toEqual(['Check', 'Check', 'Check'])
     await follows(() => look(root, 't26'), '13,885.87', '3,828.43', '3')
@@ -50,7 +50,7 @@ describe('the minute of the story', () => {
     await press(button(pane(root), 'Ask someone'))
     expect(pane(root).querySelector('textarea')!.value).toBe('Who is Marten Ahlers? 500.00 came in on 30.11.2026 with the text “Abschlag Speisekarten”.')
     await press(button(pane(root), 'Ask Jonas Wirth'))
-    expect(tabs(root)).toEqual(['To place 0', 'Waiting for an answer 1', 'Placed 31'])
+    expect(tabs(root)).toEqual(['To reconcile 0', 'Waiting for an answer 1', 'Reconciled 31'])
     expect(words(root.querySelector('.ui-empty-state'))).toContain('1 line waits for an answer')
     expect(words(document.activeElement)).toBe('Show it')
     context.clock.set(context.clock.now() + 2000)
@@ -64,12 +64,12 @@ describe('the minute of the story', () => {
 
   test('everything can be taken back, down to the first figure', async () => {
     const { root } = await open()
-    await press(root.querySelector<HTMLElement>('[data-action="placeClearLines"]'))
+    await press(root.querySelector<HTMLElement>('[data-action="reconcileClearLines"]'))
     await look(root, 't32')
     await key('z', { code: 'KeyZ', ctrlKey: true })
     await key('z', { code: 'KeyZ', ctrlKey: true })
     expect(equation(root)).toEqual(['19,468.96', '\u22121,754.66', '17,714.30'])
-    expect(tabs(root)).toEqual(['To place 10', 'Placed 22'])
+    expect(tabs(root)).toEqual(['To reconcile 10', 'Reconciled 22'])
   })
 })
 
@@ -111,19 +111,19 @@ describe('what is certain, and what is not', () => {
     const look = (): string[] => all(root, '[data-row]:has(.look)').map((each) => each.dataset['row']!)
     const doubtful = look()
     expect(doubtful.map((id) => words(row(root, id).querySelector('.look')))).toEqual(['Without a number: Receipt, Diesel, van', 'No match. Who is this?', 'The text says 0129, the invoice is 0192', 'Without a number: Bill 7731-11, Electricity, November instalment'])
-    await press(root.querySelector<HTMLElement>('[data-action="placeClearLines"]'))
+    await press(root.querySelector<HTMLElement>('[data-action="reconcileClearLines"]'))
     expect(all(root, '[data-pane="list"] .ui-item').map((each) => each.closest<HTMLElement>('[data-row]')!.dataset['row'])).toEqual(doubtful)
   })
 
   test('the press for all is there for the lines one sees, and the connection is renewed beside the day it ends', async () => {
     const { root, go } = await open()
-    expect(all(root, '.ui-page-header .ui-page-actions [data-action]').map((each) => each.dataset['action'])).toEqual(['fetchLines', 'placeClearLines'])
-    await go('/?tab=placed')
-    expect(root.querySelector('main [data-action="placeClearLines"]')).toBeNull()
-    expect(words(root.querySelector('.ui-page-header__subtitle'))).toBe('Business account, ending 4471, connected until 14.12.2026. Renew connection')
+    expect(all(root, '.ui-page-header .ui-page-actions [data-action]').map((each) => each.dataset['action'])).toEqual(['fetchLines', 'reconcileClearLines'])
+    await go('/?tab=reconciled')
+    expect(root.querySelector('main [data-action="reconcileClearLines"]')).toBeNull()
+    expect(words(root.querySelector('.ui-page-header__subtitle'))).toBe('Account ending 4471, connected until 14.12.2026. Renew connection')
     await press(root.querySelector<HTMLElement>('.ui-page-header__subtitle button'))
     expect(books.connections['bank']!.until).toBe('2027-06-06')
-    expect(words(root.querySelector('.ui-page-header__subtitle'))).toBe('Business account, ending 4471')
+    expect(words(root.querySelector('.ui-page-header__subtitle'))).toBe('Account ending 4471')
   })
 
   test('the month whose return is due says so at its lines; once they are done the head of the list leads on', async () => {
@@ -139,12 +139,12 @@ describe('what is certain, and what is not', () => {
 
   test('what a search hides is not confirmed along', async () => {
     const { root, go } = await open('/?q=kranspeicher')
-    const clear = (): HTMLElement => root.querySelector<HTMLElement>('[data-action="placeClearLines"]')!
+    const clear = (): HTMLElement => root.querySelector<HTMLElement>('[data-action="reconcileClearLines"]')!
     const seen = all(root, '[data-pane="list"] [data-row]:not([data-row^="head"])').map((each) => each.dataset['row'])
     expect([seen, words(clear())]).toEqual([['t17'], 'Confirm 1 clear match'])
     await press(clear())
     await go('/')
-    expect([tabs(root)[0], words(clear())]).toEqual(['To place 9', 'Confirm 5 clear matches'])
+    expect([tabs(root)[0], words(clear())]).toEqual(['To reconcile 9', 'Confirm 5 clear matches'])
   })
 
   test('what the bank says and the books cannot explain is a term of its own', async () => {
@@ -165,7 +165,7 @@ describe('what is certain, and what is not', () => {
 })
 
 describe('when the proposal is not right', () => {
-  test('the whole amount needs a place, and the form says what is missing', async () => {
+  test('the whole amount has to go somewhere, and the form says what is missing', async () => {
     const { root } = await open('/?line=t29')
     expect(words(pane(root))).toContain('The payer is not a customer, and no open invoice is 500.00.')
     // What one chooses for and the button stay in sight while the list goes on: they are the foot of the pane.
@@ -177,7 +177,7 @@ describe('when the proposal is not right', () => {
     expect(words(pane(root).querySelector('.left'))).toBe('Left of this payment0.00')
     expect(words(zwieback)).toContain('Of RE-2026-0185 remain 690.00It stays open')
     await press(button(pane(root), 'Confirm'))
-    expect(tabs(root)).toEqual(['To place 9', 'Placed 23'])
+    expect(tabs(root)).toEqual(['To reconcile 9', 'Reconciled 23'])
   })
 
   test('two invoices share the money: each gets its own part, and both stay open with the rest', async () => {
@@ -209,7 +209,7 @@ describe('when the proposal is not right', () => {
     const given = pane(root).querySelector<HTMLInputElement>('[name^="given:"]')!
     await type(given, '-500')
     await press(button(pane(root), 'Confirm'))
-    expect([given.validity.valid, tabs(root)[0]]).toEqual([false, 'To place 10'])
+    expect([given.validity.valid, tabs(root)[0]]).toEqual([false, 'To reconcile 10'])
   })
 
   test('what becomes of a rest is asked again for the next document', async () => {
@@ -235,7 +235,7 @@ describe('when the proposal is not right', () => {
 
   test('of a payment for two invoices the one is named that has no room for its part any more', async () => {
     const { root } = await open('/?line=t27')
-    placeLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0189', amount: 50000 }] })
+    reconcileLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0189', amount: 50000 }] })
     await settle(8)
     expect(words(row(root, 't27'))).toContain('Only 35.50 of RE-2026-0189 is still open.')
     expect(words(pane(root).querySelector('.reason'))).toBe('Only 35.50 of RE-2026-0189 is still open.')
@@ -246,23 +246,23 @@ describe('when the proposal is not right', () => {
     await press(all(pane(root), '.choices li').find((each) => words(each).includes('RE-2026-0185'))!.querySelector('input'))
     await press(all(pane(root), 'label').find((each) => words(each).startsWith('It is a discount'))!.querySelector('input'))
     await press(button(pane(root), 'Confirm'))
-    await press(all(root, '[role="tab"]').find((each) => words(each).startsWith('Placed'))!)
+    await press(all(root, '[role="tab"]').find((each) => words(each).startsWith('Reconciled'))!)
     expect(words(row(root, 't29'))).toContain('Invoice RE-2026-0185, 58 % discount')
     await press(press_(root, 't29'))
     expect(words(pane(root).querySelector('.settles'))).toContain('Discount, 58 %')
   })
 
-  test('a link to a line that has its place by now leads to it, not to another one', async () => {
+  test('a link to a line that is reconciled by now leads to it, not to another one', async () => {
     const { root } = await open('/?line=t14')
-    expect([tabs(root).find((each) => each.startsWith('Placed')), words(pane(root).querySelector('h2'))]).toEqual(['Placed 22', 'Edition Queller'])
-    expect(pane(root).querySelector('[data-action="placeLine"]')).toBeNull()
+    expect([tabs(root).find((each) => each.startsWith('Reconciled')), words(pane(root).querySelector('h2'))]).toEqual(['Reconciled 22', 'Edition Queller'])
+    expect(pane(root).querySelector('[data-action="reconcileLine"]')).toBeNull()
   })
 
-  test('the line somebody finds another place for is not confirmed with the others', async () => {
+  test('the line somebody finds another match for is not confirmed with the others', async () => {
     const { root } = await open('/?line=t17')
     await press(button(pane(root), 'Something else'))
     await press(button(root, 'Confirm 5 clear matches'))
-    expect([books.lines['t17']!.placed, tabs(root)[0]]).toEqual([false, 'To place 5'])
+    expect([books.lines['t17']!.reconciled, tabs(root)[0]]).toEqual([false, 'To reconcile 5'])
   })
 
   test('Enter in the search confirms nothing, and what is searched keeps its field', async () => {
@@ -272,7 +272,7 @@ describe('when the proposal is not right', () => {
     await type(search()!, 'M-12/26')
     search()!.focus()
     expect([await key('Enter'), await key('Enter', { isComposing: true })]).toEqual([false, true])
-    for (const id of ['t28', 't34']) placeLine(id)
+    for (const id of ['t28', 't34']) reconcileLine(id)
     await settle(8)
     expect([all(pane(root), '.choices li').length, search()?.value]).toEqual([1, 'M-12/26'])
   })
@@ -287,7 +287,7 @@ describe('when the proposal is not right', () => {
     await press(choice().querySelector('input'))
     expect([all(pane(root), '.choices input[type="checkbox"]').filter((each) => (each as HTMLInputElement).checked).length, words(pane(root).querySelector('.left'))]).toEqual([1, 'Left of this payment0.00'])
     await press(button(pane(root), 'Confirm'))
-    expect([books.receipts['r5']!.status, books.lines['t26']!.placed]).toEqual(['posted', true])
+    expect([books.receipts['r5']!.status, books.lines['t26']!.reconciled]).toEqual(['posted', true])
     const other = await open('/?line=t34')
     await press(button(pane(other.root), 'Something else'))
     expect(all(pane(other.root), '.choices li').some((each) => words(each).includes('Receipt'))).toBe(false)
@@ -316,9 +316,9 @@ describe('when the proposal is not right', () => {
 
   test('several documents each say what stays open on them', async () => {
     const { root } = await open()
-    placeLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 30000 }, { of: 'invoice', id: 'RE-2026-0190', amount: 20000 }] })
+    reconcileLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 30000 }, { of: 'invoice', id: 'RE-2026-0190', amount: 20000 }] })
     await settle(8)
-    await press(all(root, '[role="tab"]').find((each) => words(each).startsWith('Placed'))!)
+    await press(all(root, '[role="tab"]').find((each) => words(each).startsWith('Reconciled'))!)
     await press(press_(root, 't29'))
     expect(words(pane(root).querySelector('.settles'))).toMatch(/Still open on RE-2026-0185890\.00Still open on RE-2026-0190[\d,.]+$/)
   })
@@ -343,17 +343,23 @@ describe('when the proposal is not right', () => {
     await key('Enter')
     await press(button(pane(root), 'Confirm'))
     expect(books.entries['e-t29']?.postings.map(({ no }) => no)).toContain('4970')
-    await go('/?tab=placed&line=t29')
+    await go('/?tab=reconciled&line=t29')
     expect(words(pane(root))).toContain('4970Bank charges')
     await press(button(pane(root), 'Always do this'))
+    expect(words(pane(root).querySelector('form'))).toContain('For new lines. None that waits now contains it.')
+    // Which of the lines that wait it takes is said before it does.
+    write((to) => to.patch('lines', 't27', { match: undefined, how: undefined }))
+    await type(pane(root).querySelector<HTMLInputElement>('input[name="contains"]')!, '0183')
+    expect(words(pane(root).querySelector('form'))).toContain('1 line that waits gets this proposal at once: Edition Queller')
     await press(button(pane(root), 'Add the rule'))
+    expect(books.lines['t27']).toMatchObject({ how: 'rule', match: { no: '4970' } })
     expect(Object.values(books.rules).some(({ account, contains }) => account === '4970' && contains !== 'ENTGELTABSCHLUSS')).toBe(true)
   })
 })
 
 describe('the address', () => {
   test('holds tab, search and line', async () => {
-    const { root, router } = await open('/?tab=placed&q=eider')
+    const { root, router } = await open('/?tab=reconciled&q=eider')
     expect(all(root, '.ui-item').length).toBeGreaterThan(0)
     expect(all(root, '.ui-item').every((each) => /eider/i.test(words(each)))).toBe(true)
     await type(root.querySelector<HTMLInputElement>('input[name="q"]')!, 'no such line')
@@ -368,7 +374,7 @@ describe('the states', () => {
     const { root } = await open('/', { show: 'loading' })
     expect(root.querySelector('.ui-item-list')?.getAttribute('aria-busy')).toBe('true')
     expect(all(root, '.ui-item')).toHaveLength(0)
-    expect(all(root, 'main [data-action="placeClearLines"]')).toHaveLength(0)
+    expect(all(root, 'main [data-action="reconcileClearLines"]')).toHaveLength(0)
   })
 
   test('a company that starts today reads when the first lines come', async () => {
@@ -404,7 +410,7 @@ describe('the states', () => {
   test('a refused change leaves the line where it is and says why', async () => {
     const { root } = await open('/', { show: 'refuse' })
     await press(act(root, 't17'))
-    expect(tabs(root)[0]).toBe('To place 10')
+    expect(tabs(root)[0]).toBe('To reconcile 10')
     expect(words(document.querySelector('.ui-toast'))).not.toBe('')
   })
 })
@@ -412,9 +418,9 @@ describe('the states', () => {
 test('an agent finds the same actions under the names on the buttons, and hears the same refusals', async () => {
   const { root } = await open()
   for (const action of new Set(all(root, '[data-action]').map((each) => each.dataset['action']!))) {
-    if (['placeLine', 'placeClearLines', 'fetchLines'].includes(action)) expect(findAction(action)?.page).toBe('bank.lines')
+    if (['reconcileLine', 'reconcileClearLines', 'fetchLines'].includes(action)) expect(findAction(action)?.page).toBe('bank.lines')
   }
-  await findAction('placeLine')!.run({ line: 't17' })
+  await findAction('reconcileLine')!.run({ line: 't17' })
   await settle(8)
   expect(equation(root)[0]).toBe('21,801.36')
   await findAction('undo')!.run({})

@@ -26,7 +26,7 @@ const { t } = useI18n()
 const { sendReminder } = useInvoiceActs()
 const { lettersFor } = useLetters()
 const { money } = useWords()
-/** Nothing is worse than a reminder to somebody who has paid: money nobody could place is said before the letters go. */
+/** Nothing is worse than a reminder to somebody who has paid: money nobody could reconcile is said before the letters go. */
 const unknown = computed(() => {
   const [first, ...more] = unknownPayers.value
   if (first === undefined) return undefined

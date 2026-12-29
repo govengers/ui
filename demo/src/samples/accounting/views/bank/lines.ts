@@ -1,4 +1,4 @@
-// Which lines are on the screen and which one is meant, from the address: ?tab=placed&q=eider&line=t15.
+// Which lines are on the screen and which one is meant, from the address: ?tab=reconciled&q=eider&line=t15.
 // And what a row says about its line: when, who, what it belongs to, how much.
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -10,12 +10,12 @@ import { monthOf } from '../../rules/money'
 import type { Line, Person } from '../../rules/types'
 import { holds } from '../../search'
 import { books } from '../../state/books'
-import { customerOf, isWaiting, notesOn, overdrawn, placed, settles, toPlace, waiting } from '../../state/derived'
+import { customerOf, isWaiting, notesOn, overdrawn, reconciled, settles, toReconcile, waiting } from '../../state/derived'
 import { doubtOf, proposalOf } from '../../state/reason'
 
-export const tabs = ['toPlace', 'waiting', 'placed'] as const
+export const tabs = ['toReconcile', 'waiting', 'reconciled'] as const
 export type Tab = (typeof tabs)[number]
-const lists = { toPlace, waiting, placed }
+const lists = { toReconcile, waiting, reconciled }
 
 /** `act`: what its button does, for a line that waits for the visitor. What is certain is confirmed from the list; `check` opens the line, for a proposal somebody has to look at. `look`: that, or there is none. */
 export interface Row extends ListItem { line: Line; act?: 'confirm' | 'check' | 'choose'; look: boolean }
@@ -24,8 +24,8 @@ export function useLineList(room: () => Room | undefined) {
   const { t } = useI18n()
   const { money, date, monthYear, person, time, say } = useWords()
   const opens = { key: 'line', room } as const
-  const at = useAddress('bank', { tab: 'toPlace', q: '', line: '' }, opens)
-  const tab = computed((): Tab => tabs.find((each) => each === at.tab) ?? 'toPlace')
+  const at = useAddress('bank', { tab: 'toReconcile', q: '', line: '' }, opens)
+  const tab = computed((): Tab => tabs.find((each) => each === at.tab) ?? 'toReconcile')
 
   /** The proposal, or who was asked; for a proposal that no longer fits, why. */
   function rowOf(line: Line): Row {
@@ -33,16 +33,16 @@ export function useLineList(room: () => Room | undefined) {
     const fits = settles(line)
     const { match } = line
     const doubt = fits ? doubtOf(line) : undefined
-    const over = line.placed ? undefined : overdrawn(line)
+    const over = line.reconciled ? undefined : overdrawn(line)
     const text = asked ? t('accounting.bank.asking.waiting', { person: person(asked.to!), time: time(asked.at) })
       : over ? say('accounting.refused', over)
         : doubt ? say('accounting.bank.doubt', { key: doubt.key, named: { ...doubt.named, ...(doubt.key === 'answer' ? { person: person(String(doubt.named?.['person']) as Person).split(' ')[0]! } : {}), what: say('accounting.bank.proposal', proposalOf(line)) } })
           : say('accounting.bank.proposal', proposalOf(line))
-    return { id: line.id, line, title: line.party, end: money(line.amount), text, look: (!match || !fits || doubt !== undefined) && !line.placed && !asked, ...(line.placed || asked ? {} : { act: !fits ? 'choose' as const : doubt ? 'check' as const : 'confirm' as const }) }
+    return { id: line.id, line, title: line.party, end: money(line.amount), text, look: (!match || !fits || doubt !== undefined) && !line.reconciled && !asked, ...(line.reconciled || asked ? {} : { act: !fits ? 'choose' as const : doubt ? 'check' as const : 'confirm' as const }) }
   }
 
-  /** A link to a line that has its place by now leads to it among the others, and not to another one. Who waits for an answer comes back to the first list by itself. */
-  watch(() => at.line, (id) => { if (books.lines[id]?.placed) at.tab = 'placed' }, { immediate: true })
+  /** A link to a line that is reconciled by now leads to it among the others, and not to another one. Who waits for an answer comes back to the first list by itself. */
+  watch(() => at.line, (id) => { if (books.lines[id]?.reconciled) at.tab = 'reconciled' }, { immediate: true })
   const matches = (line: Line): boolean => (at.q.trim() === '' || holds(at.q, line.party, line.text, money(line.amount), date(line.date), ...namesBehind(line)))
   const shown = computed(() => lists[tab.value].value.filter(matches))
   const groups = computed((): ItemGroup<Row>[] => [...new Set(shown.value.map((line) => monthOf(line.date)))]
@@ -58,10 +58,10 @@ export function useLineList(room: () => Room | undefined) {
   }, { flush: 'sync' })
   // Taken back, a line is up again: that is what one wants to see then. An answer comes back by itself and takes nothing away.
   const done = new Set<string>()
-  watch(toPlace, (now, before) => {
+  watch(toReconcile, (now, before) => {
     for (const { id } of before) if (!now.some((line) => line.id === id)) done.add(id)
     const back = now.filter(({ id, how }) => done.delete(id) && how !== 'answer')
-    if (back[0] && tab.value === 'toPlace' && room() !== 'narrow') at.line = back[0].id
+    if (back[0] && tab.value === 'toReconcile' && room() !== 'narrow') at.line = back[0].id
   })
 
   return { at, tab, shown, groups, current, pane: paneOf(at, opens, () => current.value?.id) }

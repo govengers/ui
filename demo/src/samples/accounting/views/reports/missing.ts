@@ -16,7 +16,7 @@ import { reading } from '../../state/start'
 function missingIn(period: string): { lines: Line[]; bills: Bill[] } {
   const { from, to } = daysOf(period)
   const inside = ({ date }: { date: string }): boolean => date >= from && date <= to
-  return { lines: Object.values(books.lines).filter((line) => !line.placed && inside(line)), bills: outstanding.value.filter(inside) }
+  return { lines: Object.values(books.lines).filter((line) => !line.reconciled && inside(line)), bills: outstanding.value.filter(inside) }
 }
 
 export function useMissing(period: () => string) {

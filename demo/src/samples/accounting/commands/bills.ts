@@ -5,7 +5,7 @@ import { addDays, daysBetween, monthOf, percentOf } from '../rules/money'
 import { discountFrom, postBill, rateOf } from '../rules/posting'
 import type { Bill, BillField, Receipt } from '../rules/types'
 import { sameNumber } from '../state/documents'
-import { mustBeFree, placeLine } from './bank'
+import { mustBeFree, reconcileLine } from './bank'
 
 export type BillChange = Partial<Pick<Bill, 'supplier' | 'no' | 'date' | 'due' | 'net' | 'vat' | 'account'>>
 
@@ -52,7 +52,7 @@ export function approveBill(id: string, typed: BillChange = {}): Back {
   })
 }
 
-/** A line of the statement shows the payment, placed or not: from then on nothing about it can be changed. */
+/** A line of the statement shows the payment, reconciled or not: from then on nothing about it can be changed. */
 export const onStatement = (id: string): boolean => Object.values(books.lines).some(({ pays, match }) => pays === id || (match?.kind === 'items' && match.items.some((item) => item.id === id)))
 
 /** The approval was a mistake: the entry goes, the bill waits to be checked again. Not once money is on its way. */
@@ -106,15 +106,15 @@ export function receiveBill(id = freshId('b')): Back {
 }
 
 /** The bank line a slip in the inbox belongs to. */
-export const lineOfReceipt = (id: string) => Object.values(books.lines).find((line) => !line.placed && line.match?.kind === 'receipt' && line.match.id === id)
+export const lineOfReceipt = (id: string) => Object.values(books.lines).find((line) => !line.reconciled && line.match?.kind === 'receipt' && line.match.id === id)
 /** The slip and its bank line are one job: this does what Confirm does on the Bank page, with the account chosen here. */
-export function placeReceipt(id: string, change: Partial<Pick<Receipt, 'net' | 'vat' | 'account'>> = {}): Back {
+export function matchReceipt(id: string, change: Partial<Pick<Receipt, 'net' | 'vat' | 'account'>> = {}): Back {
   const line = lineOfReceipt(id)
   if (line === undefined) throw new Refused('noLine')
   const receipt = { ...need('receipts', id), ...change }
   mustBeFree(receipt.account)
   if (change.net !== undefined || change.vat !== undefined) mustAddUp(receipt)
-  return together([() => write((to) => to.patch('receipts', id, change)), () => placeLine(line.id)])
+  return together([() => write((to) => to.patch('receipts', id, change)), () => reconcileLine(line.id)])
 }
 
 export function setPayDate(id: string, date: string): Back {

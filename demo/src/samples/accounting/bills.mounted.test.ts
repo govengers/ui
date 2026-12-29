@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
 import { toasts } from '../../../../ui/Toast/toast'
-import { hearAboutLine, unplaceLine } from './commands/bank'
+import { hearAboutLine, unreconcileLine } from './commands/bank'
 import { orderPayments, setPayDate } from './commands/bills'
 import { reverseEntry } from './commands/entries'
 import { askAboutLine, hear } from './commands/questions'
@@ -44,7 +44,7 @@ describe('to check', () => {
     await send()
     expect([title(root), words(document.activeElement), router.currentRoute.value.query['id'], tabs(root)[1]]).toEqual(['Tankstelle Westring', 'Tankstelle Westring', 'r5', 'To pay 5'])
     await send()
-    expect(books.lines['t26']!.placed).toBe(true)
+    expect(books.lines['t26']!.reconciled).toBe(true)
     await key('z', { ctrlKey: true })
     expect(title(root)).toBe('Tankstelle Westring')
     await key('z', { ctrlKey: true })
@@ -190,7 +190,7 @@ describe('to check', () => {
     await type(root.querySelector('main textarea')!, 'Did we get all twelve?')
     await send()
     expect(missingIn('2026-11').bills).toBe(1)
-    await press(root.querySelector<HTMLElement>('[data-action="placeReceipt"]'))
+    await press(root.querySelector<HTMLElement>('[data-action="matchReceipt"]'))
     expect(head()).toContain('1 document of November waits for an answer')
     await go('/vat/2026-11')
     expect(words(root.querySelector('[data-check="bills"]'))).toContain('1 bill is not checked')
@@ -263,11 +263,11 @@ describe('to check', () => {
     expect(words(root.querySelector('.ui-pane-foot [role="alert"]'))).toBe('Bill L-20388 of this supplier is there already.')
   })
 
-  test('a receipt whose VAT does not fit is not placed either', async () => {
+  test('a receipt whose VAT does not fit is not reconciled either', async () => {
     const { root } = await open('/bills?id=r5')
     await fill(field(root, 'vat'), '1.00')
     await send()
-    expect([books.receipts['r5']!.status, books.lines['t26']!.placed, document.activeElement]).toEqual(['inbox', false, field(root, 'vat')])
+    expect([books.receipts['r5']!.status, books.lines['t26']!.reconciled, document.activeElement]).toEqual(['inbox', false, field(root, 'vat')])
   })
 
   test('nothing is approved while its paper is not there', async () => {
@@ -358,7 +358,7 @@ describe('to pay', () => {
 
   test('what the bank has paid already is not offered a second time', async () => {
     const { root } = await open('/bills/pay')
-    unplaceLine('t23')
+    unreconcileLine('t23')
     await settle(8)
     expect(billState(books.bills['b07']!)).toBe('approved')
     expect(rows(root).some((each) => each.includes('L-20388'))).toBe(false)
@@ -386,7 +386,7 @@ describe('to pay', () => {
     const { root } = await open('/bills/pay')
     await send()
     const dialog = all(document, 'dialog').find((each) => words(each.querySelector('h2')).startsWith('Order'))!
-    expect(words(dialog)).toContain('Order 4 payments?From: Business account, ending 4471')
+    expect(words(dialog)).toContain('Order 4 payments?From: Account ending 4471')
     expect(words(dialog.querySelector('tfoot'))).toBe('Total4,899.31')
     await press(button(dialog, 'Order 4,899.31'))
     await new Promise((resolve) => setTimeout(resolve, 1000))
@@ -425,7 +425,7 @@ describe('to pay', () => {
     expect(words(root.querySelector('main .ui-figure'))).toContain('205.92')
   })
 
-  test('what has come for an overdue invoice is not overdue any more, though its line has no place yet', async () => {
+  test('what has come for an overdue invoice is not overdue any more, though its line is not reconciled yet', async () => {
     const { root } = await open('/bills/pay')
     askAboutLine('t29', 'jonas', 'Who is it?')
     hearAboutLine('t29')
@@ -445,6 +445,14 @@ describe('to pay', () => {
 })
 
 describe('all', () => {
+  test('before the first bill each of the three views asks for it, with one button', async () => {
+    const { root, go } = await open('/bills', { show: 'empty' })
+    for (const path of ['/bills', '/bills/pay', '/bills/all']) {
+      await go(path)
+      expect([path, all(root, 'main button').map(words).filter((name) => name === 'Upload a document')]).toEqual([path, ['Upload a document']])
+    }
+  })
+
   test('a bill that was booked again after its month was filed shows the entry that counts', async () => {
     const { go } = await open('/bills/all?id=b10')
     const drawer = (): string => words(document.querySelector('.ui-detail-drawer__panel .booked'))

@@ -59,11 +59,11 @@ const kinds: Readonly<Record<string, Kind>> = {
   },
   lines: {
     icon: areaIcons.bank, to: placeOf.lines,
-    // Those that have their place stand in a list of their own, which is the long one.
-    all: (q, words) => linkTo('bank', {}, { ...(Object.values(books.lines).some((line) => line.placed && isLine(q, line, words)) ? { tab: 'placed' } : {}), q }),
+    // Those that are reconciled stand in a list of their own, which is the long one.
+    all: (q, words) => linkTo('bank', {}, { ...(Object.values(books.lines).some((line) => line.reconciled && isLine(q, line, words)) ? { tab: 'reconciled' } : {}), q }),
     find: (text, words) => Object.values(books.lines).filter((line) => isLine(text, line, words))
-      .sort((a, b) => Number(a.placed) - Number(b.placed) || b.date.localeCompare(a.date))
-      .map((line) => ({ id: line.id, label: line.party, hint: `${words.shortDate(line.date)}, ${line.placed ? line.text : words.t('accounting.search.toPlace')}`, detail: words.money(line.amount), also: [line.text] })),
+      .sort((a, b) => Number(a.reconciled) - Number(b.reconciled) || b.date.localeCompare(a.date))
+      .map((line) => ({ id: line.id, label: line.party, hint: `${words.shortDate(line.date)}, ${line.reconciled ? line.text : words.t('accounting.search.toReconcile')}`, detail: words.money(line.amount), also: [line.text] })),
   },
   customers: {
     icon: 'users', to: (id) => linkTo('invoices', {}, { tab: 'all', q: customerOf(id)?.name ?? '' }),

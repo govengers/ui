@@ -34,15 +34,15 @@ const mode = defineModel<'match' | 'find' | 'ask' | 'rule' | 'account'>('mode', 
 const emit = defineEmits<{ confirm: [] }>()
 const { t } = useI18n()
 const { money, date, month, say } = useWords()
-const { setProposalAside, unplaceLine, withdrawQuestion } = useBankActs()
+const { setProposalAside, unreconcileLine, withdrawQuestion } = useBankActs()
 
 const notes = computed(() => notesOn('lines', props.line.id))
 const waiting = computed(() => isWaiting(props.line))
 const fits = computed(() => settles(props.line))
 /** Why the match fits no more, else why it was proposed. */
-const reason = computed(() => { const over = props.line.placed ? undefined : overdrawn(props.line); return over ? say('accounting.refused', over) : say('accounting.bank.reason', reasonOf(props.line)) })
+const reason = computed(() => { const over = props.line.reconciled ? undefined : overdrawn(props.line); return over ? say('accounting.refused', over) : say('accounting.bank.reason', reasonOf(props.line)) })
 /** Nothing fits: the line opens with what it could belong to. */
-const unknown = computed(() => props.line.match === undefined && !props.line.placed && !waiting.value)
+const unknown = computed(() => props.line.match === undefined && !props.line.reconciled && !waiting.value)
 /** A form stands here, with a foot of its own. */
 const forms = computed(() => mode.value !== 'match' || unknown.value)
 const filed = computed(() => inFiledMonth(props.line))
@@ -54,8 +54,8 @@ const postings = computed(() => {
   return (books.entries[`e-${line.id}`] ?? postLine(line, line.match)).postings
 })
 /** The foot of the pane; a form brings its own. */
-const acts = computed(() => !forms.value && !(filed.value && props.line.placed))
-useShortcuts(() => t('accounting.bank.tabs.label'), () => (acts.value && fits.value && !props.line.placed && !waiting.value ? [{ keys: 'mod+enter', label: t('accounting.bank.confirm'), run: () => emit('confirm') }] : []))
+const acts = computed(() => !forms.value && !(filed.value && props.line.reconciled))
+useShortcuts(() => t('accounting.bank.tabs.label'), () => (acts.value && fits.value && !props.line.reconciled && !waiting.value ? [{ keys: 'mod+enter', label: t('accounting.bank.confirm'), run: () => emit('confirm') }] : []))
 
 const head = useTemplateRef<ComponentPublicInstance>('head')
 const body = ref<HTMLElement | null>(null)
@@ -86,20 +86,20 @@ watch(mode, async (now, was) => {
     <template v-else>
       <SettlementTable v-if="line.match && line.match.kind !== 'account'" :line="line" :match="line.match" />
       <Talk v-if="notes.length > 0" :notes="notes" />
-      <p v-else class="reason">{{ reason }} <button v-if="fits && !line.placed && line.how !== 'hand'" type="button" class="link" data-action="setProposalAside" @click="setProposalAside(line)">{{ t('accounting.bank.notThis') }}</button></p>
+      <p v-else class="reason">{{ reason }} <button v-if="fits && !line.reconciled && line.how !== 'hand'" type="button" class="link" data-action="setProposalAside" @click="setProposalAside(line)">{{ t('accounting.bank.notThis') }}</button></p>
       <EntryTable v-if="postings.length > 0 && !waiting" :postings="postings" :title="t('accounting.bank.entry.title')" :date="line.date" />
-      <p v-if="filed && line.placed" class="closed"><Icon name="lock" size="sm" />{{ t('accounting.filed', { month: month(line.date.slice(0, 7)) }) }}</p>
+      <p v-if="filed && line.reconciled" class="closed"><Icon name="lock" size="sm" />{{ t('accounting.filed', { month: month(line.date.slice(0, 7)) }) }}</p>
     </template>
   </div>
   <PaneFoot v-if="acts" class="foot" :data-keyed="keyed || undefined">
-    <template v-if="line.placed">
-      <Button data-action="unplaceLine" @click="unplaceLine(line)">{{ t('accounting.bank.undo') }}</Button>
+    <template v-if="line.reconciled">
+      <Button data-action="unreconcileLine" @click="unreconcileLine(line)">{{ t('accounting.bank.undo') }}</Button>
       <Button v-if="hasAccount(line)" variant="ghost" @click="mode = 'account'">{{ t('accounting.bank.changeAccount') }}</Button>
       <Button v-if="line.how === 'hand' && hasAccount(line)" variant="ghost" @click="mode = 'rule'">{{ t('accounting.bank.always') }}</Button>
     </template>
     <Button v-else-if="waiting" data-action="withdrawQuestion" @click="withdrawQuestion(line)">{{ t('accounting.bank.asking.withdraw') }}</Button>
     <template v-else>
-      <Button v-if="fits" class="main" :variant="leads ? 'primary' : 'secondary'" data-action="placeLine" :keys="keyed ? 'mod+enter' : undefined" @click="$event.detail < 2 && emit('confirm')">{{ t('accounting.bank.confirm') }}</Button>
+      <Button v-if="fits" class="main" :variant="leads ? 'primary' : 'secondary'" data-action="reconcileLine" :keys="keyed ? 'mod+enter' : undefined" @click="$event.detail < 2 && emit('confirm')">{{ t('accounting.bank.confirm') }}</Button>
       <Button :class="{ main: !fits }" :variant="fits ? 'ghost' : leads ? 'primary' : 'secondary'" data-action="findMatch" @click="mode = 'find'">{{ t(fits ? 'accounting.bank.elsewhere' : 'accounting.bank.choose') }}</Button>
       <Button variant="ghost" data-opens="askAboutLine" @click="mode = 'ask'">{{ t('accounting.bank.ask') }}</Button>
     </template>

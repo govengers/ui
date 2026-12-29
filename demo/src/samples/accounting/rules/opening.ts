@@ -83,8 +83,8 @@ const monthEnd: Entry[] = [
   },
 ]
 
-function placedEntry(line: Line): Entry[] {
-  return !line.placed || line.match === undefined || line.match.kind === 'receipt' ? [] : [postLine(line, line.match)]
+function reconciledEntry(line: Line): Entry[] {
+  return !line.reconciled || line.match === undefined || line.match.kind === 'receipt' ? [] : [postLine(line, line.match)]
 }
 
 /** The tenth of the next month, moved past a weekend; the return went out the working day before. */
@@ -103,7 +103,7 @@ export function startRows(): Rows {
       ...invoices.filter((invoice) => invoice.no !== '' && !isEarly(invoice)).map(postInvoice),
       ...bills.filter((bill) => bill.stage === 'approved').map(postBill),
       ...seed.receipts.filter((receipt) => receipt.status === 'posted').map(postReceipt),
-      ...monthEnd, ...lines.flatMap(placedEntry),
+      ...monthEnd, ...lines.flatMap(reconciledEntry),
     ],
     periods: [
       ...months.map((month): Period => ({ id: month, state: 'filed', filedAt: filedAt[month]!, ticket: `import-${month}`, figures: vatFigures(history, month) })),

@@ -29,7 +29,7 @@ export function proposalOf(line: Line, match = line.match): Say {
 /** Why somebody has to look before they confirm: no number names the document, the number is another one, or a colleague said so.
  *  What is certain has no doubt, so in the list the lines that say one are the ones "Confirm all clear matches" leaves. */
 export function doubtOf(line: Line): Say | undefined {
-  if (line.placed || line.match === undefined) return undefined
+  if (line.reconciled || line.match === undefined) return undefined
   const behind = balanceBehind(line)
   if (behind && !behind.fits) return { key: 'balance', named: { account: behind.no } }
   if (isClear(line)) return undefined
@@ -56,7 +56,7 @@ export function reasonOf(line: Line): Say {
 }
 
 function receiptReason(line: Line): Say {
-  const before = Object.values(books.lines).filter((other) => other.placed && other.party === line.party && other.date < line.date).at(-1)
+  const before = Object.values(books.lines).filter((other) => other.reconciled && other.party === line.party && other.date < line.date).at(-1)
   const receipt = before?.match?.kind === 'receipt' ? books.receipts[before.match.id] : undefined
   return receipt ? { key: 'receiptAgain', named: { amount: -line.amount, date: before!.date, account: receipt.account } } : { key: 'receipt', named: { amount: -line.amount } }
 }

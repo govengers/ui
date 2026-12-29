@@ -6,18 +6,18 @@ import { postLine, postReceipt } from '../rules/posting'
 import { answers } from '../rules/opening'
 import { addDays, sum } from '../rules/money'
 import { isOfItems, isOfTax } from '../rules/ledger'
-import { amountOf, byRule } from '../rules/match'
+import { amountOf, byRule, contains as says } from '../rules/match'
 import type { Line, Match, Person, Tax } from '../rules/types'
 
-/** Gives the line its place in the books, with the proposal or with another match. */
-export function placeLine(id: string, match = need('lines', id).match): Back {
+/** Reconciles the line: posts its entry, with the proposal or with another match. */
+export function reconcileLine(id: string, match = need('lines', id).match): Back {
   const line = need('lines', id)
-  if (line.placed) throw new Refused('placedAlready')
+  if (line.reconciled) throw new Refused('reconciledAlready')
   if (match === undefined) throw new Refused('noMatch')
   fits(line, match)
   const chosen = match === line.match ? {} : { match, how: 'hand' as const }
   return write((to) => {
-    to.patch('lines', id, { ...chosen, placed: true })
+    to.patch('lines', id, { ...chosen, reconciled: true })
     if (match.kind === 'receipt') {
       const receipt = need('receipts', match.id)
       to.patch('receipts', receipt.id, { status: 'posted' })
@@ -57,31 +57,31 @@ function fits(line: Line, match: Match): void {
 const mine = (): { by: Person; at: string } => ({ by: 'nele', at: stamp() })
 
 /** Every proposal that rests on a document number, a rule or an equal balance. One step. */
-export function placeClearLines(ids = clear.value.map((line) => line.id)): Back {
+export function reconcileClearLines(ids = clear.value.map((line) => line.id)): Back {
   if (ids.length === 0) throw new Refused('noneClear')
-  return together(ids.map((id) => () => placeLine(id)))
+  return together(ids.map((id) => () => reconcileLine(id)))
 }
 
 /** The entry goes, the line waits again with the match it had. */
-export function unplaceLine(id: string): Back {
+export function unreconcileLine(id: string): Back {
   const line = need('lines', id)
   const { match } = line
-  if (!line.placed || match === undefined) throw new Refused('notPlaced')
+  if (!line.reconciled || match === undefined) throw new Refused('notReconciled')
   return write((to) => {
     to.drop('entries', match.kind === 'receipt' ? `e-${match.id}` : `e-${id}`)
     if (match.kind === 'receipt') to.patch('receipts', match.id, { status: 'inbox' })
-    to.patch('lines', id, { placed: false })
+    to.patch('lines', id, { reconciled: false })
   })
 }
 
-/** Whether a placed line stands on an account of its own, and not on an invoice or a bill. */
+/** Whether a reconciled line stands on an account of its own, and not on an invoice or a bill. */
 export const hasAccount = (line: Line): boolean => line.match?.kind === 'receipt' || (line.match?.kind === 'account' && line.match.split === undefined)
 
-/** Another account for a line that is placed; date, amount and match stay. */
+/** Another account for a line that is reconciled; date, amount and match stay. */
 export function changeLineAccount(id: string, no: string, tax: Tax = 'none'): Back {
   const line = need('lines', id)
   const { match } = line
-  if (!line.placed || match === undefined || !hasAccount(line)) throw new Refused('noOwnAccount')
+  if (!line.reconciled || match === undefined || !hasAccount(line)) throw new Refused('noOwnAccount')
   mustBeFree(no)
   mustBeOpen(line.date)
   return write((to) => {
@@ -122,6 +122,8 @@ export function hearAboutLine(id: string): Back {
   })
 }
 
+/** The lines that wait without a proposal and would get one from a rule for this word. */
+export const waitingWith = (word: string): Line[] => (word.trim() === '' ? [] : Object.values(books.lines).filter((line) => !line.reconciled && !line.match && line.how !== 'aside' && says(line, word.trim())))
 /** From now on the bank's text decides, and it does at once for the lines that wait without a proposal. */
 export function addRule(contains: string, account: string, tax: Tax = 'none'): Back {
   if (contains.trim() === '') throw new Refused('noText')
@@ -129,10 +131,7 @@ export function addRule(contains: string, account: string, tax: Tax = 'none'): B
   return write((to) => {
     const rule = { id: freshId('rule'), contains: contains.trim(), account, tax }
     to.put('rules', rule)
-    for (const line of Object.values(books.lines)) {
-      const match = line.placed || line.match || line.how === 'aside' ? undefined : byRule(line, [rule])
-      if (match) to.patch('lines', line.id, { match, how: 'rule' })
-    }
+    for (const line of waitingWith(rule.contains)) to.patch('lines', line.id, { match: byRule(line, [rule]), how: 'rule' })
   })
 }
 
@@ -146,7 +145,7 @@ export function fetchLines(): Back {
       const id = `t${Math.max(0, ...Object.keys(books.lines).map((key) => Number(key.slice(1)))) + 1}`
       const saved = order.saved === 0 ? {} : { rest: { why: 'discount' as const, of: bill.id, postings: order.waived } }
       to.put('lines', {
-        id, date: today(), amount: -order.amount, party: supplierOf(bill.supplier)?.name ?? bill.supplier, text: `RG ${bill.no}`, how: 'number', placed: false, pays: bill.id,
+        id, date: today(), amount: -order.amount, party: supplierOf(bill.supplier)?.name ?? bill.supplier, text: `RG ${bill.no}`, how: 'number', reconciled: false, pays: bill.id,
         match: { kind: 'items', items: [{ of: 'bill', id: bill.id, amount: -sum([order.amount, order.saved]) }], ...saved },
       })
     }

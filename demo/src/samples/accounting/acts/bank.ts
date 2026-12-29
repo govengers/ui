@@ -41,14 +41,14 @@ export function useBankActs() {
 
   return {
     fetching, fetchLines,
-    placeLine: (line: Line) => change(say('placed', about(line)), () => command.placeLine(line.id)),
+    reconcileLine: (line: Line) => change(say('reconciled', about(line)), () => command.reconcileLine(line.id)),
     /** With another match than the proposed one; a refusal goes to the form. */
-    placeWith: (line: Line, match: Match | undefined) => change(say('placed', about(line)), () => command.placeLine(line.id, match ?? { kind: 'items', items: [] }), 'throw'),
+    reconcileWith: (line: Line, match: Match | undefined) => change(say('reconciled', about(line)), () => command.reconcileLine(line.id, match ?? { kind: 'items', items: [] }), 'throw'),
     /** All that are certain, or those of them that the page shows. */
-    placeClearLines(ids: readonly string[] = clear.value.map((line) => line.id)) {
-      return change(t('accounting.bank.done.placedMany', { n: ids.length }, ids.length), () => command.placeClearLines([...ids]))
+    reconcileClearLines(ids: readonly string[] = clear.value.map((line) => line.id)) {
+      return change(t('accounting.bank.done.reconciledMany', { n: ids.length }, ids.length), () => command.reconcileClearLines([...ids]))
     },
-    unplaceLine: (line: Line) => change(say('unplaced', about(line)), () => command.unplaceLine(line.id)),
+    unreconcileLine: (line: Line) => change(say('unreconciled', about(line)), () => command.unreconcileLine(line.id)),
     changeLineAccount: (line: Line, no: string, tax: Tax) => change(say('changed', { party: line.party, account: account(no) }), () => command.changeLineAccount(line.id, no, tax), 'throw'),
     setProposalAside: (line: Line) => change(say('aside', about(line)), () => command.setProposalAside(line.id)),
     askAboutLine: (line: Line, to: Person, text: string) => change(say('asked', { person: person(to), party: line.party }), () => askAboutLine(line.id, to, text), 'throw'),

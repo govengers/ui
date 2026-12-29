@@ -35,10 +35,10 @@ export function offerBankActs(): void {
   const { taxFor } = useAccountOptions()
   const { worded } = useActs()
   const lineOf = ({ line }: Given): Line => worded(() => need('lines', String(line)))
-  useAgentAction(bankActions.placeLine, (given) => acts.placeLine(lineOf(given)))
+  useAgentAction(bankActions.reconcileLine, (given) => acts.reconcileLine(lineOf(given)))
   // As its button, which goes when there is nothing to confirm.
-  offerWhile(() => clear.value.length > 0, bankActions.placeClearLines, () => acts.placeClearLines())
-  useAgentAction(bankActions.unplaceLine, (given) => acts.unplaceLine(lineOf(given)))
+  offerWhile(() => clear.value.length > 0, bankActions.reconcileClearLines, () => acts.reconcileClearLines())
+  useAgentAction(bankActions.unreconcileLine, (given) => acts.unreconcileLine(lineOf(given)))
   useAgentAction(bankActions.changeLineAccount, (given) => acts.changeLineAccount(lineOf(given), String(given['account']), taxFor(String(given['account']), lineOf(given).amount)))
   useAgentAction(bankActions.askAboutLine, (given) => acts.askAboutLine(lineOf(given), given['to'] as Person, String(given['question'] ?? '')))
   useAgentAction(bankActions.addRule, ({ contains, account }) => acts.addRule(String(contains ?? ''), String(account), taxFor(String(account), -1)))
@@ -95,7 +95,7 @@ export function offerBillActs(typed: Readonly<Record<string, BillChange>>): void
   useAgentAction(billActions.takeBackBill, (given) => acts.takeBackBill(idOf(given)))
   useAgentAction(billActions.discardBill, (given) => acts.discardBill(idOf(given)))
   useAgentAction(billActions.isAnotherBill, (given) => acts.isAnotherBill(idOf(given)))
-  useAgentAction(billActions.placeReceipt, ({ receipt }) => acts.placeReceipt(worded(() => need('receipts', String(receipt))).id))
+  useAgentAction(billActions.matchReceipt, ({ receipt }) => acts.matchReceipt(worded(() => need('receipts', String(receipt))).id))
 }
 
 export function offerPayActs(): void {

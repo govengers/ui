@@ -49,7 +49,7 @@ describe('the minute', () => {
     // The bill changes what is to be paid.
     expect([seen[11]!.stand[2], seen[13]!.stand[2]]).toEqual(['2,620.31', '2,270.33'])
     expect([1, 2, 3, 5, 8, 9, 11, 12, 13, 14, 19, 20].map((step) => seen[step]!.text)).toEqual([
-      'The VAT return for November is due on Thursday, and 10 bank lines have no reason yet. Ledger plus open lines is always the bank statement, 17,714.30.',
+      'The VAT return for November is due on Thursday, and 10 bank lines are not reconciled yet. Ledger plus open lines is always the bank statement, 17,714.30.',
       '2,332.40 came in for an invoice of 2,380.00. The 47.60 between them are the 2\u00a0% discount this customer was promised. The entry is written already: confirm it.',
       '5 more leave no doubt: a number, a rule or a balance fits. Take them in one press.',
       '500.00 from Marten Ahlers, and nobody here knows him. Do not guess, ask.',

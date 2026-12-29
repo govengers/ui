@@ -1,7 +1,7 @@
 // The guided story: from ten open bank lines to a filed return. Every figure is given by story.ts.
 const en = {
   goal: 'Close November: from ten open bank lines to a filed return',
-  open: 'The VAT return for November is due on {day}, and {n} bank lines have no reason yet. Ledger plus open lines is always the bank statement, {statement}.',
+  open: 'The VAT return for November is due on {day}, and {n} bank lines are not reconciled yet. Ledger plus open lines is always the bank statement, {statement}.',
   discount: '{paid} came in for an invoice of {gross}. The {less} between them are the {percent}\u00a0% discount this customer was promised. The entry is written already: confirm it.',
   clear: '{n} more leave no doubt: a number, a rule or a balance fits. Take them in one press.',
   look: 'The {n} that are left are not certain, and each says why. Check the first one.',

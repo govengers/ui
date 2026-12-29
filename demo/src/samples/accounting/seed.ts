@@ -209,8 +209,8 @@ export type Match =
   | { kind: 'receipt'; id: string }
   | { kind: 'account'; no: string; text: string; split?: { no: string; amount: number }[] }
 export type How = 'number' | 'amount' | 'rule' | 'memory' | 'balance' | 'hand'
-export interface BankLine { id: string; date: string; amount: number; party: string; text: string; match?: Match; how: How; why: string; placed: boolean }
-const t = (id: string, date: string, amount: number, party: string, text: string, how: How, why: string, match?: Match, placed = true): BankLine => ({ id, date, amount, party, text, how, why, placed, ...(match ? { match } : {}) })
+export interface BankLine { id: string; date: string; amount: number; party: string; text: string; match?: Match; how: How; why: string; reconciled: boolean }
+const t = (id: string, date: string, amount: number, party: string, text: string, how: How, why: string, match?: Match, reconciled = true): BankLine => ({ id, date, amount, party, text, how, why, reconciled, ...(match ? { match } : {}) })
 const inv = (...pairs: [string, number][]): Match => ({ kind: 'invoice', items: pairs.map(([no, amount]) => ({ no: `RE-2026-${no}`, amount })) })
 const acc = (no: string, text: string, split?: { no: string; amount: number }[]): Match => ({ kind: 'account', no, text, ...(split ? { split } : {}) })
 

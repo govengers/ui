@@ -79,7 +79,7 @@ async function dealWith(act: () => Promise<boolean>): Promise<boolean> {
   })
   return went
 }
-const approve = (change: BillChange): Promise<unknown> => dealWith(() => (current.value!.kind === 'bill' ? acts.approveBill(current.value!.id, change) : acts.placeReceipt(current.value!.id, change)))
+const approve = (change: BillChange): Promise<unknown> => dealWith(() => (current.value!.kind === 'bill' ? acts.approveBill(current.value!.id, change) : acts.matchReceipt(current.value!.id, change)))
 const discard = (): Promise<unknown> => dealWith(() => acts.discardBill(current.value!.id))
 /** Begun already, or with what stands out about the bill. */
 const question = computed({
@@ -106,7 +106,7 @@ const main = computed((): { label: string; action?: string; keyed?: true; run: (
   if (returned.value) return { label: t('accounting.bills.returned.takeBack'), action: 'takeBackBill', run: () => void acts.takeBackBill(current.value!.id) }
   if (original.value) return { label: t('accounting.bills.copy.discard'), action: 'discardBill', run: () => void discard() }
   if (bill.value) return { label: t('accounting.bills.approveNext'), action: 'approveBill', keyed: true, run: () => form.value?.submit() }
-  return lineOfReceipt(current.value.id) ? { label: t('accounting.bills.receipt.placeNext'), action: 'placeReceipt', keyed: true, run: () => form.value?.submit() } : undefined
+  return lineOfReceipt(current.value.id) ? { label: t('accounting.bills.receipt.matchNext'), action: 'matchReceipt', keyed: true, run: () => form.value?.submit() } : undefined
 })
 /** The other thing one may do with it, beside the main one. */
 const other = computed(() => {

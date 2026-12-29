@@ -47,24 +47,24 @@ const reason = (run: () => unknown): [string, Record<string, string | number>] =
   throw new Error('it was not refused')
 }
 const seedLine = (id: string): number => startRows().lines.find((line) => line.id === id)!.amount
-const figures = (): number[] => [is.bank.value.ledger, is.bank.value.open, is.toPlace.value.length]
+const figures = (): number[] => [is.bank.value.ledger, is.bank.value.open, is.toReconcile.value.length]
 
 /** The story, step by step; every step answers how to take it back. */
 function story(): Back[] {
   const done: Back[] = []
-  done.push(bank.placeLine('t17'))
+  done.push(bank.reconcileLine('t17'))
   expect(figures()).toEqual([2180136, -408706, 9])
-  done.push(bank.placeClearLines())
+  done.push(bank.reconcileClearLines())
   expect(figures()).toEqual([1397227, 374203, 4])
-  done.push(bank.placeLine('t26'))
+  done.push(bank.reconcileLine('t26'))
   expect([...figures(), is.documentsToCheck.value]).toEqual([1388587, 382843, 3, 4])
-  done.push(bank.placeLine('t32'), bank.placeLine('t34'))
+  done.push(bank.reconcileLine('t32'), bank.reconcileLine('t34'))
   expect(figures()).toEqual([1721430, 50000, 1])
   done.push(questions.askAboutLine('t29', 'jonas', 'Who is Marten Ahlers?'))
-  expect([is.toPlace.value.length, is.waiting.value.map((line) => line.id)]).toEqual([0, ['t29']])
+  expect([is.toReconcile.value.length, is.waiting.value.map((line) => line.id)]).toEqual([0, ['t29']])
   bank.hearAboutLine('t29')
-  expect([is.toPlace.value.length, is.waiting.value.length, proposalOf(books.lines['t29']!).key]).toEqual([1, 0, 'invoicePart'])
-  done.push(bank.placeLine('t29'))
+  expect([is.toReconcile.value.length, is.waiting.value.length, proposalOf(books.lines['t29']!).key]).toEqual([1, 0, 'invoicePart'])
+  done.push(bank.reconcileLine('t29'))
   expect(figures()).toEqual([1771430, 0, 0])
   expect(is.figuresOf('2026-11')['83']).toBe(262031)
   done.push(bills.approveBill('b11'))
@@ -87,7 +87,7 @@ test('the guided story shows the figures it promises, and undoing it restores th
 })
 
 test('the counts of the navigation at the start', () => {
-  expect([is.toPlace.value.length, is.overdue.value.length, is.documentsToCheck.value]).toEqual([10, 5, 5])
+  expect([is.toReconcile.value.length, is.overdue.value.length, is.documentsToCheck.value]).toEqual([10, 5, 5])
   expect(is.clear.value.map((line) => line.id)).toEqual(['t17', 't27', 't28', 't30', 't31', 't33'])
   expect(is.aging.value).toEqual([{ key: 'arrived', count: 4, amount: 781230 }, { key: 'notDue', count: 5, amount: 1137695 }, { key: 'days30', count: 3, amount: 251488 }, { key: 'more', count: 2, amount: 100372 }])
   const numbers = (wanted: is.InvoiceState): string[] => is.invoiceRows.value.filter(({ state }) => state === wanted).map(({ row }) => row.no.slice(-3))
@@ -109,28 +109,28 @@ test('a proposal says why, with figures from the books', () => {
   expect(proposalOf(books.lines['t17']!)).toEqual({ key: 'invoiceDiscount', named: { number: 'RE-2026-0187', percent: 2 } })
 })
 
-test('a line is placed once, whole, and only on what is still open', () => {
-  bank.placeLine('t17')
-  expect(reason(() => bank.placeLine('t17'))).toEqual(['placedAlready', {}])
-  expect(reason(() => bank.placeLine('t29'))).toEqual(['noMatch', {}])
+test('a line is reconciled once, whole, and only on what is still open', () => {
+  bank.reconcileLine('t17')
+  expect(reason(() => bank.reconcileLine('t17'))).toEqual(['reconciledAlready', {}])
+  expect(reason(() => bank.reconcileLine('t29'))).toEqual(['noMatch', {}])
   const part = (amount: number) => ({ kind: 'items' as const, items: [{ of: 'invoice' as const, id: 'RE-2026-0185', amount }] })
-  expect(reason(() => bank.placeLine('t29', part(40000)))).toEqual(['restOpen', { rest: 10000 }])
-  expect(reason(() => bank.placeLine('t29', part(119001)))).toEqual(['moreThanOpen', { number: 'RE-2026-0185', open: 119000 }])
+  expect(reason(() => bank.reconcileLine('t29', part(40000)))).toEqual(['restOpen', { rest: 10000 }])
+  expect(reason(() => bank.reconcileLine('t29', part(119001)))).toEqual(['moreThanOpen', { number: 'RE-2026-0185', open: 119000 }])
   const two = (first: number, second: number, id = 'RE-2026-0190') => ({ kind: 'items' as const, items: [{ of: 'invoice' as const, id: 'RE-2026-0185', amount: first }, { of: 'invoice' as const, id, amount: second }] })
-  expect(reason(() => bank.placeLine('t29', two(60000, -10000)))).toEqual(['noAmount', {}])
-  expect(reason(() => bank.placeLine('t29', two(30000, 20000, 'RE-2026-0185')))).toEqual(['noMatch', {}])
+  expect(reason(() => bank.reconcileLine('t29', two(60000, -10000)))).toEqual(['noAmount', {}])
+  expect(reason(() => bank.reconcileLine('t29', two(30000, 20000, 'RE-2026-0185')))).toEqual(['noMatch', {}])
   invoices.recordPayment('RE-2026-0192', 357000)
-  expect([is.settles(books.lines['t32']!), reason(() => bank.placeLine('t32'))]).toEqual([false, ['paidMeanwhile', { number: 'RE-2026-0192' }]])
+  expect([is.settles(books.lines['t32']!), reason(() => bank.reconcileLine('t32'))]).toEqual([false, ['paidMeanwhile', { number: 'RE-2026-0192' }]])
 })
 
 test('what customers owe and what we owe moves only with an invoice or a bill', () => {
   const start = snapshot()
   const refused = (no: string) => ['ofItems', { account: no }] as [string, Record<string, string | number>]
-  expect(reason(() => bank.placeLine('t29', { kind: 'account', no: '1400', text: 'Marten Ahlers' }))).toEqual(refused('1400'))
+  expect(reason(() => bank.reconcileLine('t29', { kind: 'account', no: '1400', text: 'Marten Ahlers' }))).toEqual(refused('1400'))
   expect(reason(() => bank.addRule('Speisekarten', '1400'))).toEqual(refused('1400'))
   expect(reason(() => bills.approveBill('b11', { account: '1600' }))).toEqual(refused('1600'))
-  expect(reason(() => bills.placeReceipt('r5', { account: '1600' }))).toEqual(refused('1600'))
-  bank.placeLine('t29', { kind: 'account', no: '8400', text: 'Marten Ahlers', tax: 'U19' })()
+  expect(reason(() => bills.matchReceipt('r5', { account: '1600' }))).toEqual(refused('1600'))
+  bank.reconcileLine('t29', { kind: 'account', no: '8400', text: 'Marten Ahlers', tax: 'U19' })()
   expect(reason(() => entries.changeEntry('e-r4', [{ no: '1400', amount: 100 }, { no: '1730', amount: -100 }]))).toEqual(refused('1400'))
   expect(snapshot()).toEqual(start)
 })
@@ -139,7 +139,7 @@ test('nobody books on the accounts the VAT of an entry writes on', () => {
   const start = snapshot()
   for (const account of ['1571', '1574', '1576', '1577', '1771', '1774', '1776', '1787']) {
     expect(reason(() => bills.approveBill('b11', { account }))).toEqual(['ofTax', { account }])
-    expect(reason(() => bank.placeLine('t29', { kind: 'account', no: account, text: 'Marten Ahlers' }))).toEqual(['ofTax', { account }])
+    expect(reason(() => bank.reconcileLine('t29', { kind: 'account', no: account, text: 'Marten Ahlers' }))).toEqual(['ofTax', { account }])
   }
   expect(snapshot()).toEqual(start)
 })
@@ -154,7 +154,7 @@ test('an amount that is no whole number of cents reaches no book, whoever sent i
 })
 
 test('a line that settles a balance is certain only as long as it is that balance', () => {
-  // Every one of them, also those that were placed in November: each reason is true.
+  // Every one of them, also those that were reconciled in November: each reason is true.
   for (const { id, how } of Object.values(books.lines)) if (how === 'balance') expect([id, is.balanceBehind(books.lines[id]!)?.fits]).toEqual([id, true])
   expect(reasonOf(books.lines['t06']!)).toEqual({ key: 'vatReturn', named: { month: '2026-10' } })
   entries.changeEntry('payroll-11', books.entries['payroll-11']!.postings.map((posting) => (posting.no === '1740' ? { ...posting, amount: posting.amount - 1 } : posting.no === '4120' ? { ...posting, amount: posting.amount + 1 } : posting)))
@@ -175,7 +175,7 @@ test('several lines are one step: refused together, taken back together', () => 
   const cash = invoices.recordPayment('RE-2026-0183', 132680)
   expect(is.clear.value.map((line) => line.id)).not.toContain('t27')
   const before = snapshot()
-  expect(reason(() => bank.placeClearLines(['t28', 't27']))[0]).toBe('paidMeanwhile')
+  expect(reason(() => bank.reconcileClearLines(['t28', 't27']))[0]).toBe('paidMeanwhile')
   expect(snapshot()).toEqual(before)
   cash()
   expect(snapshot()).toEqual(start)
@@ -206,17 +206,17 @@ test('asking takes the line out of the list; taking the question back takes the 
 
 test('a line on an account of its own: another account, a rule, back to the list', () => {
   const start = snapshot()
-  const placed = bank.placeLine('t29', { kind: 'account', no: '8400', text: 'Marten Ahlers', tax: 'U19' })
+  const reconciled = bank.reconcileLine('t29', { kind: 'account', no: '8400', text: 'Marten Ahlers', tax: 'U19' })
   expect(books.entries['e-t29']!.postings).toEqual([{ no: '1200', amount: 50000 }, { no: '8400', amount: -42017, taxed: { tax: 'U19', amount: -7983 } }, { no: '1776', amount: -7983 }])
   const changed = bank.changeLineAccount('t29', '8300', 'U7')
   expect(books.entries['e-t29']!.postings).toEqual([{ no: '1200', amount: 50000 }, { no: '8300', amount: -46729, taxed: { tax: 'U7', amount: -3271 } }, { no: '1771', amount: -3271 }])
   expect(books.entries['e-t29']!.before).toHaveLength(1)
   expect(reason(() => bank.changeLineAccount('t05', '8300'))[0]).toBe('noOwnAccount')
   changed()
-  const away = bank.unplaceLine('t29')
-  expect(is.toPlace.value).toHaveLength(10)
+  const away = bank.unreconcileLine('t29')
+  expect(is.toReconcile.value).toHaveLength(10)
   away()
-  placed()
+  reconciled()
   const aside = bank.setProposalAside('t28')
   expect(proposalOf(books.lines['t28']!).key).toBe('aside')
   aside()
@@ -236,7 +236,7 @@ test('a filed month refuses every write below the pages, and its return can be c
   story()
   expect(books.periods['2026-11']).toMatchObject({ state: 'filed', ticket: 'demo-2026-11-0001', figures: { 83: 227033 } })
   const filed = ['filed', { month: '2026-11' }] as [string, Record<string, string | number>]
-  expect(reason(() => bank.unplaceLine('t17'))).toEqual(filed)
+  expect(reason(() => bank.unreconcileLine('t17'))).toEqual(filed)
   expect(reason(() => bank.changeLineAccount('t28', '4930'))).toEqual(filed)
   expect(reason(() => entries.changeEntry('e-r3', splitOfR3.concat({ no: '1730', amount: -8925 })))).toEqual(filed)
   expect(reason(() => vat.correctReturn('2026-11'))[0]).toBe('nothingChanged')
@@ -298,7 +298,7 @@ test('before that, an entry is changed in place and keeps what it was', () => {
   expect(reason(() => entries.changeEntry('e-r3', splitOfR3))).toEqual(['unbalanced', { rest: 8925 }])
   expect(reason(() => entries.reverseEntry('e-r3'))[0]).toBe('changeInstead')
   expect(reason(() => entries.changeEntry('m-2026-10', []))[0]).toBe('imported')
-  const back = [bank.placeLine('t26'), entries.changeEntry('e-r3', [...splitOfR3, { no: '1730', amount: -8925 }]), questions.ask({ table: 'entries', id: 'e-r3' }, 'The boxes were 44.25.')]
+  const back = [bank.reconcileLine('t26'), entries.changeEntry('e-r3', [...splitOfR3, { no: '1730', amount: -8925 }]), questions.ask({ table: 'entries', id: 'e-r3' }, 'The boxes were 44.25.')]
   expect(books.entries['e-r3']!.before).toHaveLength(1)
   expect(is.openQuestions.value).toHaveLength(0)
   for (const undo of back.reverse()) undo()
@@ -372,9 +372,9 @@ test('a bill: checked, corrected, sent back, copied, discarded', () => {
   expect(reason(() => bills.approveBill('b15'))).toEqual(['copy', { number: 'L-20417' }])
   expect(reason(() => bills.approveBill('b14', { vat: 9000 }))).toEqual(['totalWrong', { should: 60976 }])
   expect(reason(() => bills.approveBill('b14', { supplier: 'nobody' }))[0]).toBe('noSupplier')
-  const done = [bills.discardBill('b15'), bills.approveBill('b14', { net: 46320, vat: 8801 }), questions.returnBill('b16', 'There is no due date. Please ask them.'), bills.placeReceipt('r5')]
+  const done = [bills.discardBill('b15'), bills.approveBill('b14', { net: 46320, vat: 8801 }), questions.returnBill('b16', 'There is no due date. Please ask them.'), bills.matchReceipt('r5')]
   expect(books.bills['b14']!.read).toEqual({ net: 51240, vat: 9736 })
-  expect([books.lines['t26']!.placed, is.documentsToCheck.value]).toEqual([true, 1])
+  expect([books.lines['t26']!.reconciled, is.documentsToCheck.value]).toEqual([true, 1])
   bills.receiveBill('b99')()
   for (const back of done.reverse()) back()
   expect(snapshot()).toEqual(start)
@@ -386,7 +386,7 @@ test('an approval can be taken back until money is on its way, and what Jonas ha
   expect([is.billState(books.bills['b12']!), books.entries['e-b12'], is.toPay.value.length]).toEqual(['check', undefined, 3])
   done.push(bills.approveBill('b12'), bills.orderPayments(['b12']))
   expect(reason(() => bills.reopenBill('b12'))).toEqual(['orderedAlready', { number: '1101' }])
-  // The rent stands on the statement already, placed or not.
+  // The rent stands on the statement already, reconciled or not.
   expect(reason(() => bills.reopenBill('b13'))).toEqual(['leftAlready', { number: 'M-12/26' }])
   expect(reason(() => bills.reopenBill('b07'))).toEqual(['paidMeanwhile', { number: 'L-20388' }])
   done.push(bills.cancelOrders(['b12']), questions.returnBill('b16', 'When do they want the money?'), bills.takeBackBill('b16'), bills.isAnotherBill('b15'))
@@ -437,7 +437,7 @@ test('payments: the discount as long as it holds, ordered, back from the bank as
   // The payment to the bookbinder goes out on Friday: it is not on the statement today.
   expect(is.clear.value.slice(6).map(({ party, amount, date }) => [party, amount, date])).toEqual([['Kurierdienst Möwe', -25561, '2026-12-08'], ['Farbwerk Lorenz GmbH', -59756, '2026-12-08']])
   expect(reason(() => bills.cancelOrder('b14'))).toEqual(['leftAlready', { number: 'L-20417' }])
-  done.push(bills.cancelOrder('b12'), bank.placeClearLines())
+  done.push(bills.cancelOrder('b12'), bank.reconcileClearLines())
   expect([is.billState(books.bills['b14']!), is.balance('3736'), is.bank.value.statement]).toEqual(['paid', -1025, 1771430 - 59756 - 25561])
   for (const back of done.reverse()) back()
   expect(snapshot()).toEqual(start)
@@ -461,7 +461,7 @@ test('a discount on a purchase whose tax the buyer owes takes both sides of that
     write((to) => to.put('entries', postBill({ ...books.bills[id]!, date: '2026-12-01' })))
     const line = { ...books.lines['t34']!, id: `t-${tax}`, date: '2026-12-08', amount: -98000, match: { kind: 'items' as const, items: [{ of: 'bill' as const, id, amount: -100000 }], rest: { why: 'discount' as const, of: id, postings: discountFrom(books.bills[id]!, 2000) } } }
     write((to) => to.put('lines', line))
-    bank.placeLine(line.id)
+    bank.reconcileLine(line.id)
   }
   const { 83: due, ledger } = is.figuresOf('2026-12')
   expect([is.figuresOf('2026-12')['89t'], is.figuresOf('2026-12')['61'], is.figuresOf('2026-12')['47'], is.figuresOf('2026-12')['67'], due]).toEqual([18620, 18620, 18620, 18620, ledger!])
@@ -469,7 +469,7 @@ test('a discount on a purchase whose tax the buyer owes takes both sides of that
 
 test('what a bank kept is a fee in the history, and of several documents the one it was taken from says so', () => {
   const fee = (of: string) => ({ why: 'fee' as const, of, postings: [{ no: '4970', amount: 500 }] })
-  bank.placeLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 30000 }, { of: 'invoice', id: 'RE-2026-0190', amount: 20500 }], rest: fee('RE-2026-0190') })
+  bank.reconcileLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 30000 }, { of: 'invoice', id: 'RE-2026-0190', amount: 20500 }], rest: fee('RE-2026-0190') })
   const settled = (id: string) => historyOf(books.invoices[id]!).flatMap((each) => ('amount' in each ? [[each.what, each.amount]] : []))
   expect([settled('RE-2026-0185'), settled('RE-2026-0190')]).toEqual([[['paid', 30000]], [['paid', 20000], ['fee', 500]]])
 })

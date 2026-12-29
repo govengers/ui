@@ -31,7 +31,7 @@ const en = {
   paper: { label: 'Page of {name}', taller: 'Whole page', shorter: 'Page and fields', failed: 'The document store did not answer.' },
   receipt: {
     line: 'Paid by the bank line of {date}, {party}, {amount}.', none: 'No bank line fits this receipt yet.', toBank: 'Show it on the bank page',
-    place: 'Place it with the bank line', placeNext: 'Place with the bank line',
+    matchNext: 'Match to the bank line',
   },
   copy: {
     title: 'The same bill twice?', this: 'This one', other: 'The other',
@@ -43,7 +43,7 @@ const en = {
   },
   returned: { title: 'Waits for Jonas Wirth', takeBack: 'Check it myself' },
   done: {
-    approved: 'Approved: {party}, {amount}', placed: 'Placed with its bank line: {party}, {amount}', returned: 'Jonas was asked: {party}', takenBack: 'Back in the list: {party}',
+    approved: 'Approved: {party}, {amount}', matched: 'Matched to its bank line: {party}, {amount}', returned: 'Jonas was asked: {party}', takenBack: 'Back in the list: {party}',
     discarded: 'Discarded: {party}, {number}', kept: '{number} counts as a bill of its own', reopened: 'Back to checking: {party}, {number}', orderCancelled: 'Order cancelled: {party}, {amount}',
   },
   clear: {
@@ -56,7 +56,7 @@ const en = {
     search: 'Search supplier, number, amount', caption: 'All bills', debit: 'Direct debit', column: { supplier: 'Supplier', about: 'For', number: 'Bill', date: 'Date', state: 'State', gross: 'EUR' },
   },
   detail: {
-    check: 'Waits to be checked', toPay: 'To be paid on {date}', debit: 'The supplier collects it on {date}', ordered: 'Leaves the account on {date}', paid: 'Paid on {date}', reversed: 'Reversed on {date}, nothing is owed', moved: 'The bank has paid it. Its line is still to place.',
+    check: 'Waits to be checked', toPay: 'To be paid on {date}', debit: 'The supplier collects it on {date}', ordered: 'Leaves the account on {date}', paid: 'Paid on {date}', reversed: 'Reversed on {date}, nothing is owed', moved: 'The bank has paid it. Its line is still to be reconciled.',
     toCheck: 'Check it', saves: 'Until {date} the discount saves {amount}.', reopen: 'Back to checking', cancelOrder: 'Cancel the order', entry: 'Entry', replaced: 'Written on {date} in place of the first one, which was reversed.', facts: 'As it was approved', read: 'The paper says {was}', readNone: 'The paper names no day',
     happened: { came: { mail: 'Came by mail', scan: 'Scanned', upload: 'Uploaded' }, posted: 'Posted', approved: 'Approved', ordered: '{amount} ordered for {date}', paid: '{amount} paid', discount: '{amount} saved by the discount', fee: '{amount} kept by a bank' },
   },
@@ -94,7 +94,7 @@ const de: typeof en = {
   paper: { label: 'Seite von {name}', taller: 'Ganze Seite', shorter: 'Seite und Felder', failed: 'Die Belegablage hat nicht geantwortet.' },
   receipt: {
     line: 'Bezahlt mit dem Bankumsatz vom {date}, {party}, {amount}.', none: 'Zu diesem Beleg passt noch kein Bankumsatz.', toBank: 'Auf der Bankseite zeigen',
-    place: 'Dem Bankumsatz zuordnen', placeNext: 'Dem Bankumsatz zuordnen',
+    matchNext: 'Dem Bankumsatz zuordnen',
   },
   copy: {
     title: 'Zweimal derselbe Beleg?', this: 'Dieser', other: 'Der andere',
@@ -106,7 +106,7 @@ const de: typeof en = {
   },
   returned: { title: 'Wartet auf Jonas Wirth', takeBack: 'Selbst prüfen' },
   done: {
-    approved: 'Freigegeben: {party}, {amount}', placed: 'Dem Bankumsatz zugeordnet: {party}, {amount}', returned: 'Jonas ist gefragt: {party}', takenBack: 'Wieder in der Liste: {party}',
+    approved: 'Freigegeben: {party}, {amount}', matched: 'Dem Bankumsatz zugeordnet: {party}, {amount}', returned: 'Jonas ist gefragt: {party}', takenBack: 'Wieder in der Liste: {party}',
     discarded: 'Verworfen: {party}, {number}', kept: '{number} zählt als eigener Beleg', reopened: 'Wieder zu prüfen: {party}, {number}', orderCancelled: 'Auftrag storniert: {party}, {amount}',
   },
   clear: {

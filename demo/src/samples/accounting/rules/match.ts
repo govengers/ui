@@ -6,7 +6,7 @@ import type { Bill, Invoice, Line, Match, Receipt, Rule } from './types'
 
 /** Document number, rule or an equal balance: nothing here is a guess. Amount-only matches and answers are looked at one by one. */
 const sure = new Set<Line['how']>(['number', 'rule', 'balance'])
-export const isClear = (line: Line): boolean => !line.placed && line.match !== undefined && sure.has(line.how)
+export const isClear = (line: Line): boolean => !line.reconciled && line.match !== undefined && sure.has(line.how)
 
 /** What of the line a match explains; the rest is still open. */
 export function amountOf(match: Match, line: Pick<Line, 'amount'>, receipts: Readonly<Record<string, Receipt>>): number {
@@ -30,9 +30,10 @@ export function candidates(line: Pick<Line, 'amount'>, open: { invoices: readonl
   return all.sort((a, b) => Math.abs(a.open - line.amount) - Math.abs(b.open - line.amount) || a.date.localeCompare(b.date)).map(({ date: _, ...candidate }) => candidate)
 }
 
+export const contains = (line: Pick<Line, 'text'>, word: string): boolean => line.text.toUpperCase().includes(word.toUpperCase())
 /** The proposal a rule makes for a line that has none. */
 export function byRule(line: Line, rules: readonly Rule[]): Match | undefined {
-  const rule = rules.find(({ contains }) => line.text.toUpperCase().includes(contains.toUpperCase()))
+  const rule = rules.find((each) => contains(line, each.contains))
   return rule && { kind: 'account', no: rule.account, text: line.party, ...(rule.tax === 'none' ? {} : { tax: rule.tax }) }
 }
 

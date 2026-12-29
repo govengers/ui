@@ -17,7 +17,7 @@ export interface About {
 export const about: Readonly<Record<string, About>> = {
   accounting: {
     kind: 'Accounting',
-    scene: 'Ten bank lines have no place in the books yet. When they have one, ledger and bank agree at 17,714.30 EUR.',
+    scene: 'Ten bank lines are not reconciled yet. Once they are, ledger and bank agree at 17,714.30 EUR.',
     attempt: 'Confirm the line of Kulturhaus Kranspeicher: the missing 47.60 is the discount that was agreed.',
     pieces: ['Combobox', 'DetailDrawer', 'CommandPalette', 'RadioGroup', 'ActionBar', 'AppShell', 'Tabs'],
   },

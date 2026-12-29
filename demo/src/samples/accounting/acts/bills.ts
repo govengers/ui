@@ -22,7 +22,7 @@ export function useBillActs() {
       const { net, vat } = { ...books.bills[id], ...fields }
       return change(t('accounting.bills.done.approved', { party: senderOf(documentOf(id)!, fields.supplier), amount: money((net ?? 0) + (vat ?? 0)) }), () => command.approveBill(id, fields), 'throw')
     },
-    placeReceipt: (id: string, fields: Parameters<typeof command.placeReceipt>[1] = {}) => change(say('placed', id), () => command.placeReceipt(id, fields), 'throw'),
+    matchReceipt: (id: string, fields: Parameters<typeof command.matchReceipt>[1] = {}) => change(say('matched', id), () => command.matchReceipt(id, fields), 'throw'),
     returnBill: (id: string, text: string) => change(say('returned', id), () => returnBill(id, text), 'throw'),
     takeBackBill: (id: string) => change(say('takenBack', id), () => command.takeBackBill(id)),
     discardBill: (id: string) => change(say('discarded', id), () => command.discardBill(id)),

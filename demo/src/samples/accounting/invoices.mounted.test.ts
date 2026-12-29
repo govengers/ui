@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
 import { toasts } from '../../../../ui/Toast/toast'
-import { placeLine } from './commands/bank'
+import { reconcileLine } from './commands/bank'
 import { recordPayment, sendReminder } from './commands/invoices'
 import { invoiceTotals } from './rules/posting'
 import { books, write } from './state/books'
@@ -87,7 +87,7 @@ describe('the list', () => {
 
   test('a bank line that is confirmed settles its invoice here', async () => {
     const { root, go } = await open('/?line=t32')
-    await press(root.querySelector<HTMLElement>('[data-pane="main"] [data-action="placeLine"]'))
+    await press(root.querySelector<HTMLElement>('[data-pane="main"] [data-action="reconcileLine"]'))
     await go('/invoices?tab=paid')
     expect(rows(root)[0]).toContain('Harmsen Fährdienst KGRE-2026-019227.11.202604.12.20263,570.00')
     await go('/invoices?tab=all&id=RE-2026-0192')
@@ -102,7 +102,7 @@ describe('money that has come and is not confirmed', () => {
     const link = all(root, 'main tbody a').find((each) => words(each) === 'Money came 04.12., to check')!
     await press(link)
     expect(router.currentRoute.value.query).toEqual({ line: 't32' })
-    await press(root.querySelector<HTMLElement>('[data-pane="main"] [data-action="placeLine"]'))
+    await press(root.querySelector<HTMLElement>('[data-pane="main"] [data-action="reconcileLine"]'))
     await router.push('/invoices?tab=open')
     await settle(8)
     expect(words(root.querySelector('main'))).not.toContain('04.12., to')
@@ -113,7 +113,7 @@ describe('money that has come and is not confirmed', () => {
     const { root, go } = await open('/invoices')
     await press(button(root.querySelector('main .due')!, 'Send 3 reminders'))
     const banner = dialog('Send 3 reminders').querySelector('.ui-banner')
-    expect(words(banner)).toContain('500.00 from Marten Ahlers came in and has no place yet.')
+    expect(words(banner)).toContain('500.00 from Marten Ahlers came in and is not reconciled yet.')
     await go('/')
     write((to) => to.patch('lines', 't29', { how: 'answer', match: { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 50000 }] } }))
     await go('/invoices')
@@ -180,7 +180,7 @@ describe('letters and money that crosses with them', () => {
     const field = (): HTMLTextAreaElement => letters.querySelector('textarea')!
     expect(field().value).toContain('Please transfer 1,508.92 EUR')
     const part = async (): Promise<void> => {
-      placeLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 50000 }] })
+      reconcileLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 50000 }] })
       await settle(8)
     }
     await part()

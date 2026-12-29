@@ -17,7 +17,7 @@ export function useCommands() {
   const { t } = useI18n()
   const router = useRouter()
   const { month } = useWords()
-  const { fetchLines, placeClearLines, renewBank } = useBankActs()
+  const { fetchLines, reconcileClearLines, renewBank } = useBankActs()
   const { pick } = useUpload()
 
   return computed((): PaletteCommand[] => {
@@ -27,7 +27,7 @@ export function useCommands() {
       { id: 'uploadBill', label: t('accounting.bills.upload.open'), icon: 'upload', action: 'uploadBill', words: t('accounting.search.words.upload').split(', '), run: () => void pick().then(() => router.push(linkTo('bills'))) },
       { id: 'fetchLines', label: t('accounting.bank.fetch'), icon: 'refresh-cw', action: 'fetchLines', mutating: true, run: () => { void router.push(linkTo('bank')); void fetchLines() } },
       // In the words of its button, with how many they are: it stands on one tab of one page only.
-      ...(clear.value.length > 0 ? [{ id: 'placeClearLines', label: t('accounting.bank.confirmClear', { n: clear.value.length }, clear.value.length), hint: t('accounting.nav.bank'), icon: 'check' as const, action: 'placeClearLines', mutating: true, run: () => { void router.push(linkTo('bank')); void placeClearLines() } }] : []),
+      ...(clear.value.length > 0 ? [{ id: 'reconcileClearLines', label: t('accounting.bank.confirmClear', { n: clear.value.length }, clear.value.length), hint: t('accounting.nav.bank'), icon: 'check' as const, action: 'reconcileClearLines', mutating: true, run: () => { void router.push(linkTo('bank')); void reconcileClearLines() } }] : []),
       ...(until !== undefined && until <= addDays(today(), 7) ? [{ id: 'renewBank', label: t('accounting.bank.renew'), hint: t('accounting.nav.bank'), icon: 'landmark' as const, mutating: true, run: () => void renewBank() }] : []),
       ...(toRemind.value.length > 0 ? [{ id: 'sendReminder', label: t('accounting.search.remind'), icon: 'mail' as const, action: 'sendReminder', words: t('accounting.search.words.remind').split(', '), to: linkTo('invoices') }] : []),
       ...(toPay.value.length > 0 ? [{ id: 'orderPayments', label: t('accounting.pay.order'), icon: 'wallet' as const, action: 'orderPayments', words: t('accounting.search.words.pay').split(', '), to: linkTo('bills.pay') }] : []),

@@ -15,12 +15,12 @@ describe('one application', () => {
     const agree = async (lines: number, november: number, bills: number, unchecked: number): Promise<void> => {
       await go('/')
       expect(areas(root)).toMatchObject({ Bank: lines === 0 ? '' : String(lines), Bills: String(bills) })
-      if (lines > 0) expect(tab(root, 'To place')).toBe(`To place ${lines}`)
+      if (lines > 0) expect(tab(root, 'To reconcile')).toBe(`To reconcile ${lines}`)
       if (november > 0) expect(main(root)).toContain(`November 2026${november}VAT return due Thursday`)
       await go('/bills')
       expect(tab(root, 'To check')).toBe(`To check ${bills}`)
       await go('/vat/2026-11')
-      expect(main(root)).toContain(november > 0 ? `${november} bank line` : 'Every bank line of November has its place')
+      expect(main(root)).toContain(november > 0 ? `${november} bank line` : 'Every bank line of November is reconciled')
       if (unchecked > 0) expect(main(root)).toContain(`${unchecked} bill`)
       await go('/reports')
       expect(main(root).includes('are missing here') || main(root).includes('is missing here')).toBe(november + unchecked > 0)
@@ -41,7 +41,7 @@ describe('one application', () => {
 
   test('every link of every view leads to a page that knows the record', async () => {
     const { root, router } = await open()
-    const starts = ['/', '/?line=t15&tab=placed', '/?line=t32', '/invoices?tab=all&id=RE-2026-0186', '/invoices/RE-2026-0186', '/bills?id=r5', '/bills?id=b15', '/bills/pay', '/bills/all?id=b05', '/vat/2026-11', '/vat/2026-11?entry=e-r3', '/vat/2026-10', '/reports', '/reports/accounts', '/reports/accounts/1200?entry=e-t15']
+    const starts = ['/', '/?line=t15&tab=reconciled', '/?line=t32', '/invoices?tab=all&id=RE-2026-0186', '/invoices/RE-2026-0186', '/bills?id=r5', '/bills?id=b15', '/bills/pay', '/bills/all?id=b05', '/vat/2026-11', '/vat/2026-11?entry=e-r3', '/vat/2026-10', '/reports', '/reports/accounts', '/reports/accounts/1200?entry=e-t15']
     const links = new Map<string, { name: string; start: string }>()
     for (const start of starts) {
       await router.push(start)

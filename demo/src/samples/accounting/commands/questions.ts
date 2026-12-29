@@ -24,7 +24,7 @@ export function ask({ table, id }: Note['on'], text: string, to?: Person, change
 
 /** The line waits for the answer. */
 export function askAboutLine(id: string, to: Person, text: string): Back {
-  if (need('lines', id).placed) throw new Refused('placedAlready')
+  if (need('lines', id).reconciled) throw new Refused('reconciledAlready')
   return ask({ table: 'lines', id }, text, to)
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // An entry put right the way one thinks about it: what was paid stands, and against it stand accounts,
-// each with its tax and the amount on the paper. What is left to place is counted, net amounts and tax
+// each with its tax and the amount on the paper. What is left is counted, net amounts and tax
 // follow. In an open month it changes the entry; once the month is filed it writes the right one beside
 // the reversal.
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'

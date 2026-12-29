@@ -5,7 +5,7 @@ import { settle } from '../../../../scripts/test/mount'
 import { wait } from '../../fake/clock'
 import { findAction } from '../../../../ui/agent/registry'
 import { toasts } from '../../../../ui/Toast/toast'
-import { hearAboutLine, placeLine } from './commands/bank'
+import { hearAboutLine, reconcileLine } from './commands/bank'
 import { askAboutLine } from './commands/questions'
 import { approveBill, reopenBill } from './commands/bills'
 import { reverseEntry } from './commands/entries'
@@ -19,11 +19,11 @@ const figure = (root: ParentNode): string => words(root.querySelector('.lead .ui
 const line = (root: ParentNode, name: string): HTMLElement => all(root, '[data-kind="line"], [data-kind="sum"]').find((row) => words(row).includes(name))!
 const panel = (root: ParentNode): HTMLElement => root.querySelector<HTMLElement>('.filing')!
 const dialog = (): HTMLElement => all(document, 'dialog[open]').at(-1)!
-/** November as the story leaves it: every bank line placed, the bill checked. */
+/** November as the story leaves it: every bank line reconciled, the bill checked. */
 function november(): void {
   askAboutLine('t29', 'jonas', 'Who is it?')
   hearAboutLine('t29')
-  for (const { id, placed, date } of Object.values(books.lines)) if (!placed && date < '2026-12-01') placeLine(id)
+  for (const { id, reconciled, date } of Object.values(books.lines)) if (!reconciled && date < '2026-12-01') reconcileLine(id)
   approveBill('b11')
 }
 
@@ -39,7 +39,7 @@ describe('before it goes out', () => {
     expect(all(panel(root), '[data-check]').slice(0, 3).map(({ dataset }) => [dataset['check'], dataset['state']])).toEqual([['lines', 'failed'], ['bills', 'warning'], ['question:e-r3', 'warning']])
     expect(button(panel(root), 'File the return').dataset['variant']).toBe('secondary')
     await press(button(panel(root), 'File the return'))
-    expect(words(document.activeElement)).toContain('5 bank lines have no place yet')
+    expect(words(document.activeElement)).toContain('5 bank lines are not reconciled yet')
     expect(document.querySelector('dialog[open]')).toBeNull()
   })
 
@@ -341,7 +341,7 @@ describe('other months and other moments', () => {
 
 test('an agent files with the same refusal the page gives', async () => {
   await open('/vat')
-  await expect(findAction('fileReturn')!.run({ month: '2026-11' })).rejects.toThrow('5 bank lines of November have no place yet.')
+  await expect(findAction('fileReturn')!.run({ month: '2026-11' })).rejects.toThrow('5 bank lines of November are not reconciled yet.')
 })
 
 test('in German the form speaks the language of the form', async () => {

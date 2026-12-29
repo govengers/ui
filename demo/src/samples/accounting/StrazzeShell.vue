@@ -24,7 +24,7 @@ import { useEntries } from './parts/entries'
 import { signsOf, useNotices } from './parts/notices'
 import { useWords } from './parts/words'
 import { resultLink, searchGroups } from './search'
-import { documentsToCheck, overdue, toPlace } from './state/derived'
+import { documentsToCheck, overdue, toReconcile } from './state/derived'
 import { speak } from './state/language'
 import { booksRead, openBooks, reading } from './state/start'
 import { bring, calls, live } from './world'
@@ -44,7 +44,7 @@ watch(notices, (now) => bring(sample.engine, now), { immediate: true })
 const history = useUndo()
 offerWhile(() => history.undoable.value !== undefined, undo, () => history.undo())
 
-const counts = computed(() => (reading.value === 'loading' ? {} : { bank: toPlace.value.length, invoices: overdue.value.length, bills: documentsToCheck.value }))
+const counts = computed(() => (reading.value === 'loading' ? {} : { bank: toReconcile.value.length, invoices: overdue.value.length, bills: documentsToCheck.value }))
 
 const searching = ref(false)
 const entries = useEntries()

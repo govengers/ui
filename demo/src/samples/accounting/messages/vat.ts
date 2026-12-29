@@ -21,7 +21,7 @@ const en = {
   sum: 'VAT',
   check: {
     title: 'Before you file', gone: 'Before you correct',
-    lines: '{n} bank line has no place yet | {n} bank lines have no place yet', linesDone: 'Every bank line of {month} has its place', linesText: 'It belongs to {month}. Without it the figures are not complete. | They belong to {month}. Without them the figures are not complete.', linesTo: 'Place it | Place them',
+    lines: '{n} bank line is not reconciled yet | {n} bank lines are not reconciled yet', linesDone: 'Every bank line of {month} is reconciled', linesText: 'It belongs to {month}. Without it the figures are not complete. | They belong to {month}. Without them the figures are not complete.', linesTo: 'Reconcile it | Reconcile them',
     bills: '{n} bill is not checked | {n} bills are not checked', billsDone: 'Every bill of {month} is checked', billsText: '{supplier}, {amount}, of it {tax} input tax', billsMany: '{amount}, of it {tax} input tax', billsTo: 'Check it | Check them',
     question: '{person} asks about “{what}”', questionDone: '{person} has the answer about “{what}”', questionTo: 'Answer',
     before: 'The return for {month} went out on {date}', beforeOpen: 'The return for {month} is still open', beforeTo: 'Open it',

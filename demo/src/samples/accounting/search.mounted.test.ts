@@ -1,7 +1,7 @@
 // The search over everything: what is found, by which words, and that it leads to where the record
 // stands, in both languages.
 import { expect, test } from 'bun:test'
-import { placeLine } from './commands/bank'
+import { reconcileLine } from './commands/bank'
 import { approveBill } from './commands/bills'
 import { books } from './state/books'
 import { settle } from '../../../../scripts/test/mount'
@@ -62,7 +62,7 @@ test('a minus is typed as the keyboard has it, a bill the bank has paid is not t
   await find('-1504.76')
   expect(labels().some((label) => label.includes('Papierkontor Eider GmbH'))).toBe(true)
   await find('7731-11')
-  expect(labels()[0]).toContain('paid, its bank line is to place')
+  expect(labels()[0]).toContain('paid, bank line to reconcile')
   await find('to pay')
   const found = labels().filter((label) => label.includes(', to pay')).length
   await key('Escape')
@@ -92,7 +92,7 @@ test('an amount is found without its comma, a second copy says of what, and a pi
 
 test('an invoice is found by what is left of it, a bank line by the reference on the statement, and all of them stand on one tab', async () => {
   const { router } = await open('/')
-  placeLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 50000 }] })
+  reconcileLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 50000 }] })
   await find('690.00')
   expect(labels().find((label) => label.startsWith('RE-2026-0185'))).toContain('690.00 open of 1,190.00')
   // Why this one: the transposed number is nowhere else on it.
@@ -100,7 +100,7 @@ test('an invoice is found by what is left of it, a bank line by the reference on
   expect(labels().find((label) => label.includes('Harmsen'))).toContain('0129')
   await find('rg')
   await press(rows().find((row) => row.dataset['all'] === ''))
-  expect(router.currentRoute.value.query).toMatchObject({ tab: 'placed', q: 'rg' })
+  expect(router.currentRoute.value.query).toMatchObject({ tab: 'reconciled', q: 'rg' })
   expect(all(document, 'main tbody tr').length).toBeGreaterThan(1)
 })
 
@@ -109,7 +109,7 @@ test('all clear matches at once, from any page and in the words of the button', 
   await find('confirm 6')
   await choose('Confirm 6 clear matches')
   await settle(20)
-  expect([router.currentRoute.value.path, Object.values(books.lines).filter(({ placed }) => !placed).length]).toEqual(['/', 4])
+  expect([router.currentRoute.value.path, Object.values(books.lines).filter(({ reconciled }) => !reconciled).length]).toEqual(['/', 4])
   await find('confirm')
   expect(labels().some((label) => label.includes('clear match'))).toBe(false)
 })

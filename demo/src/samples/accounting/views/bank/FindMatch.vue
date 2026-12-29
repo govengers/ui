@@ -29,7 +29,7 @@ const props = defineProps<{
 const emit = defineEmits<{ done: []; back: []; ask: [] }>()
 const { t } = useI18n()
 const { money, date, percent } = useWords()
-const { placeWith } = useBankActs()
+const { reconcileWith } = useBankActs()
 const { options, taxFor } = useAccountOptions()
 
 const incoming = computed(() => props.line.amount >= 0)
@@ -55,14 +55,14 @@ function chosenMatch(): Match | undefined {
   const tax = way === 'transfer' ? 'none' : taxFor(no, props.line.amount)
   return { kind: 'account', no, text: props.line.party, ...(tax === 'none' ? {} : { tax }) }
 }
-async function place(): Promise<void> {
-  await placeWith(props.line, chosenMatch())
+async function confirm(): Promise<void> {
+  await reconcileWith(props.line, chosenMatch())
   forgetDraft(props.line.id)
 }
 </script>
 
 <template>
-  <PaneForm :title="t('accounting.bank.find.title')" :submit-label="t('accounting.bank.find.place')" action="placeLine" :quiet="quiet" :send="place" @done="emit('done')" @back="emit('back')">
+  <PaneForm :title="t('accounting.bank.find.title')" :submit-label="t('accounting.bank.confirm')" action="reconcileLine" :quiet="quiet" :send="confirm" @done="emit('done')" @back="emit('back')">
     <Tabs v-model="draft.way" :items="ways" size="sm" :label="t('accounting.bank.find.title')" />
     <template v-if="draft.way === 'documents'">
       <!-- Enter looks for something here and confirms nothing. What is searched keeps its field, however few are left. -->
@@ -86,7 +86,7 @@ async function place(): Promise<void> {
       <Combobox v-model="draft.account" name="account" :options="options" />
     </Field>
     <Field v-else :label="t('accounting.bank.find.between')" group><RadioGroup v-model="draft.between" name="transfer" :options="own" /></Field>
-    <template v-if="draft.way === 'documents'" #sum><p class="left" aria-live="polite"><span>{{ t('accounting.bank.find.unplaced') }}</span><span class="figure">{{ money(missing) }}</span></p></template>
+    <template v-if="draft.way === 'documents'" #sum><p class="left" aria-live="polite"><span>{{ t('accounting.bank.find.unreconciled') }}</span><span class="figure">{{ money(missing) }}</span></p></template>
     <template v-if="first" #other><Button variant="ghost" data-opens="askAboutLine" @click="emit('ask')">{{ t('accounting.bank.ask') }}</Button></template>
   </PaneForm>
 </template>

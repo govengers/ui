@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Nothing is left to place. It says that the books agree, and what comes next: a bill of the month
+// Nothing is left to reconcile. It says that the books agree, and what comes next: a bill of the month
 // that nobody has checked, the return that is due, an answer that is missing.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

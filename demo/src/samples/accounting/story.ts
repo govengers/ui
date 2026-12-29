@@ -10,7 +10,7 @@ import { vatDueOf } from './rules/vat'
 import { lowest } from './rules/cash'
 import { books, isFiled } from './state/books'
 import { cashWith, counted, tickedOf } from './state/cash'
-import { bank, clear, customerOf, figuresOf, openOf, paymentOf, toPay, toPlace } from './state/derived'
+import { bank, clear, customerOf, figuresOf, openOf, paymentOf, toPay, toReconcile } from './state/derived'
 import { begun } from './views/bank/ask'
 
 const month = '2026-11'
@@ -36,9 +36,9 @@ const unknown = (): Named => ({ amount: money(books.lines['t29']!.amount), party
 const at = (selector: string): StoryStep['target'] => ({ selector })
 /** On the page of November, and not of a month somebody has gone to: the sentences are about its figures. */
 const onReturn = (selector: string): StoryStep['target'] => at(`[data-page="vat.return"][data-month="${month}"] ${selector}`)
-const row = (id: string, control = '[data-action="placeLine"]'): StoryStep['target'] => at(`[data-page="bank.lines"] [data-row="${id}"] ${control}`)
+const row = (id: string, control = '[data-action="reconcileLine"]'): StoryStep['target'] => at(`[data-page="bank.lines"] [data-row="${id}"] ${control}`)
 /** Confirm at the foot of the open line. */
-const opened = at('[data-page="bank.lines"] .ui-pane-foot [data-action="placeLine"]')
+const opened = at('[data-page="bank.lines"] .ui-pane-foot [data-action="reconcileLine"]')
 
 /** What was invoiced and is waived with this line. */
 const discount = (id: string): Named => {
@@ -49,9 +49,9 @@ const discount = (id: string): Named => {
 }
 /** What stays open on the invoice this line pays a part of. */
 const restAfter = (id: string): number => {
-  const { match, placed } = books.lines[id]!
+  const { match, reconciled } = books.lines[id]!
   const [first] = match?.kind === 'items' ? match.items : []
-  return first === undefined ? 0 : openOf(first) - (placed ? 0 : first.amount)
+  return first === undefined ? 0 : openOf(first) - (reconciled ? 0 : first.amount)
 }
 
 /** What follows from it: the day the tax goes out, and how low the account gets with the bills that are ticked, reckoned as the page beside it does. */
@@ -64,11 +64,11 @@ const end = (): Named => {
 export const story: Story = {
   goal: storyTexts.en.goal,
   steps: [
-    { path: '/', target: at('[data-page="bank.lines"] .equation'), look: true, say: say('open', () => ({ day: weekday(vatDueOf(month)), n: toPlace.value.length, statement: money(bank.value.statement) })) },
+    { path: '/', target: at('[data-page="bank.lines"] .equation'), look: true, say: say('open', () => ({ day: weekday(vatDueOf(month)), n: toReconcile.value.length, statement: money(bank.value.statement) })) },
     { target: row('t17'), say: say('discount', () => discount('t17')) },
-    { target: at('[data-page="bank.lines"] [data-action="placeClearLines"]'), say: say('clear', () => ({ n: clear.value.length })) },
+    { target: at('[data-page="bank.lines"] [data-action="reconcileClearLines"]'), say: say('clear', () => ({ n: clear.value.length })) },
     // At a desk the first line that is left is open already; from then on the next one opens by itself.
-    { when: small, target: row('t26', '[data-opens="placeLine"]'), say: say('look', () => ({ n: toPlace.value.length })) },
+    { when: small, target: row('t26', '[data-opens="reconcileLine"]'), say: say('look', () => ({ n: toReconcile.value.length })) },
     { path: '/?line=t26', target: opened, say: say('slip') },
     { path: '/?line=t29', target: at('[data-page="bank.lines"] [data-opens="askAboutLine"]'), say: say('ask', unknown) },
     { target: at('[data-page="bank.lines"] [data-action="askAboutLine"]'), say: () => say(begun['t29']?.to === 'ines' ? 'sendInes' : 'send')() },
@@ -76,7 +76,7 @@ export const story: Story = {
     { path: '/?line=t34', target: opened, say: say('power') },
     // It comes back to the first list, also to somebody who went to look where it waits.
     // Whoever asked Ines knows as much as before: the way to Jonas stands in the same place.
-    { path: '/?line=t29', target: at('[data-page="bank.lines"] .ui-pane-foot :is([data-action="placeLine"], [data-opens="askAboutLine"])'), say: () => (books.lines['t29']!.match ? say('answered', () => ({ rest: money(restAfter('t29')) })) : say('notKnown'))() },
+    { path: '/?line=t29', target: at('[data-page="bank.lines"] .ui-pane-foot :is([data-action="reconcileLine"], [data-opens="askAboutLine"])'), say: () => (books.lines['t29']!.match ? say('answered', () => ({ rest: money(restAfter('t29')) })) : say('notKnown'))() },
     { path: '/', target: at('[data-page="bank.lines"] .next a[href*="/vat"]'), say: say('agree', () => ({ statement: money(bank.value.statement) })) },
     { target: onReturn('[data-check="bills"] a'), say: say('return', () => ({ due: due() })) },
     // The button approves whatever is open: only while that is the bill the sentence is about.

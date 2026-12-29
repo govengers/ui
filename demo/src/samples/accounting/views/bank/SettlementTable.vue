@@ -31,10 +31,10 @@ const waivedAs = computed(() => {
   // What was agreed says until when; anything else says how much it is.
   return agreed && share === agreed.percent ? t('accounting.bank.pays.discount', { percent: agreed.percent, date: date(discountUntil(invoice, agreed)) }) : t('accounting.bank.pays.grantedOf', { percent: percent(Math.abs(share)) })
 })
-/** What remains on each document after this line, before or after it was placed. */
+/** What remains on each document after this line, before or after it was reconciled. */
 const remains = computed(() => (settled.value?.items ?? []).flatMap(({ of, id, amount }) => {
   const open = of === 'invoice' ? openOf({ id }) : owedOn({ id })
-  const left = props.line.placed ? open : open - Math.abs(amount)
+  const left = props.line.reconciled ? open : open - Math.abs(amount)
   return left > 0 ? [{ id, left, number: of === 'invoice' ? id : (books.bills[id]?.no ?? id) }] : []
 }))
 </script>

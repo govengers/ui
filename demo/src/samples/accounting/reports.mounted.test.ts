@@ -3,7 +3,7 @@
 // figure comes from the specification, not from the page.
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
-import { hearAboutLine, placeLine } from './commands/bank'
+import { hearAboutLine, reconcileLine } from './commands/bank'
 import { askAboutLine } from './commands/questions'
 import { approveBill } from './commands/bills'
 import { reverseEntry } from './commands/entries'
@@ -17,11 +17,11 @@ afterEach(() => mock.restore())
 const cells = (row: Element | undefined): string[] => all(row ?? document.createElement('tr'), 'th, td').map(words)
 const row = (root: ParentNode, name: string): HTMLElement => all(root, 'tbody tr').find((each) => words(each).includes(name))!
 const foot = (root: ParentNode): string[] => cells(root.querySelector('tfoot tr')!)
-/** November as the story leaves it: every bank line placed, the bill checked. */
+/** November as the story leaves it: every bank line reconciled, the bill checked. */
 async function november(): Promise<void> {
   askAboutLine('t29', 'jonas', 'Who is it?')
   hearAboutLine('t29')
-  for (const { id, placed, date } of Object.values(books.lines)) if (!placed && date < '2026-12-01') placeLine(id)
+  for (const { id, reconciled, date } of Object.values(books.lines)) if (!reconciled && date < '2026-12-01') reconcileLine(id)
   approveBill('b11')
   await settle(8)
 }
@@ -33,7 +33,7 @@ describe('profit and loss', () => {
     expect(words(root.querySelector('.months'))).toContain('699.84 less than in October')
     expect(words(root.querySelector('.driver'))).toBe('3425 Paper from the EU cost 3,180.00 more')
     expect(words(root.querySelector('.ui-banner'))).toContain('November is not complete: 5 bank lines and 1 bill of 1,842.00 net are missing here')
-    expect(['Place the lines', 'Check the bill'].map((name) => button(root, name).getAttribute('href'))).toEqual(['/', '/bills?id=b11'])
+    expect(['Reconcile the lines', 'Check the bill'].map((name) => button(root, name).getAttribute('href'))).toEqual(['/', '/bills?id=b11'])
     await november()
     expect(words(root.querySelector('.months'))).toContain('1,491.42')
     expect(foot(root)).toContain('\u22122,667.35')
@@ -271,9 +271,9 @@ describe('the sheet of an account', () => {
     expect(words(root.querySelector('.months'))).toContain('3,015.00')
   })
 
-  test('the bank says which of its lines have no place, and its balance stands in the last column only', async () => {
+  test('the bank says which of its lines are not reconciled, and its balance stands in the last column only', async () => {
     const { root } = await open('/reports/accounts/1200')
-    expect(words(root.querySelector('.ui-banner'))).toContain('5 bank lines are missing here, +4,595.40 in all: they have no place yet.')
+    expect(words(root.querySelector('.ui-banner'))).toContain('5 bank lines are missing here, +4,595.40 in all: they are not reconciled yet.')
     expect(root.querySelector('.months')).toBeNull()
   })
 

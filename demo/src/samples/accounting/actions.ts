@@ -6,11 +6,11 @@ const line = 'The id of a bank line, t29'
 const account = 'The number of an account, 4970'
 
 export const bankActions = {
-  placeLine: { name: 'placeLine', description: 'Places a bank line where its proposal says: the entry is posted, the invoice or bill is settled.', params: { line }, page: 'bank.lines', mutating: true },
-  placeClearLines: { name: 'placeClearLines', description: 'Places every line whose document number, rule or balance leaves no doubt.', page: 'bank.lines', mutating: true },
-  unplaceLine: { name: 'unplaceLine', description: 'Takes a placed line back, as long as its month is not filed.', params: { line }, page: 'bank.lines', mutating: true },
-  changeLineAccount: { name: 'changeLineAccount', description: 'Books a placed line on another account.', params: { line, account }, page: 'bank.lines', mutating: true },
-  askAboutLine: { name: 'askAboutLine', description: 'Asks a colleague about a line nobody can place. It waits for the answer.', params: { line, to: 'jonas (office) or ines (tax adviser)', question: 'One sentence' }, page: 'bank.lines', mutating: true },
+  reconcileLine: { name: 'reconcileLine', description: 'Reconciles a bank line as it is proposed: the entry is posted, the invoice or bill is settled.', params: { line }, page: 'bank.lines', mutating: true },
+  reconcileClearLines: { name: 'reconcileClearLines', description: 'Reconciles every line whose document number, rule or balance leaves no doubt.', page: 'bank.lines', mutating: true },
+  unreconcileLine: { name: 'unreconcileLine', description: 'Takes a reconciled line back, as long as its month is not filed.', params: { line }, page: 'bank.lines', mutating: true },
+  changeLineAccount: { name: 'changeLineAccount', description: 'Books a reconciled line on another account.', params: { line, account }, page: 'bank.lines', mutating: true },
+  askAboutLine: { name: 'askAboutLine', description: 'Asks a colleague about a line nobody can reconcile. It waits for the answer.', params: { line, to: 'jonas (office) or ines (tax adviser)', question: 'One sentence' }, page: 'bank.lines', mutating: true },
   addRule: { name: 'addRule', description: 'From now on proposes an account for every line whose text contains a word.', params: { contains: 'A word of the text the bank sends', account }, page: 'bank.lines', mutating: true },
   fetchLines: { name: 'fetchLines', description: 'Asks the bank for new lines.', page: 'bank.lines', mutating: true },
 } satisfies Record<string, AgentAction>
@@ -50,7 +50,7 @@ export const billActions = {
   takeBackBill: { name: 'takeBackBill', description: 'Takes a bill back from Jonas, to check it oneself.', params: { bill }, page: 'bills.check', mutating: true },
   discardBill: { name: 'discardBill', description: 'Takes a document out of the list: a second copy, or something that is no bill.', params: { bill }, page: 'bills.check', mutating: true },
   isAnotherBill: { name: 'isAnotherBill', description: 'Says that a bill that looks like a second copy is one of its own.', params: { bill }, page: 'bills.check', mutating: true },
-  placeReceipt: { name: 'placeReceipt', description: 'Places a receipt with the bank line that paid it.', params: { receipt: 'The id of a receipt, r5' }, page: 'bills.check', mutating: true },
+  matchReceipt: { name: 'matchReceipt', description: 'Matches a receipt to the bank line that paid it.', params: { receipt: 'The id of a receipt, r5' }, page: 'bills.check', mutating: true },
 } satisfies Record<string, AgentAction>
 
 export const payActions = {

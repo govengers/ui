@@ -12,7 +12,7 @@ import { placeOf } from './places'
 import { useWords } from './words'
 
 const settled = ({ table, id }: Note['on']): boolean =>
-  table === 'lines' ? books.lines[id]?.placed !== false : table === 'bills' ? books.bills[id]?.stage !== 'check' : books.entries[id] === undefined
+  table === 'lines' ? books.lines[id]?.reconciled !== false : table === 'bills' ? books.bills[id]?.stage !== 'check' : books.entries[id] === undefined
 
 export function useAnswers(): void {
   const { t } = useI18n()

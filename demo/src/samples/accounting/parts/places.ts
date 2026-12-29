@@ -11,12 +11,12 @@ export const placeOf = {
   invoices: invoiceLink,
   lines(id: string): RouteLocationRaw {
     const line = books.lines[id]
-    const tab = line?.placed ? { tab: 'placed' } : line && isWaiting(line) ? { tab: 'waiting' } : {}
+    const tab = line?.reconciled ? { tab: 'reconciled' } : line && isWaiting(line) ? { tab: 'waiting' } : {}
     return linkTo('bank', {}, { ...tab, line: id })
   },
   /** On the desk until it is approved, then among all the others. */
   bills: (id: string): RouteLocationRaw => linkTo(books.bills[id]?.stage === 'approved' ? 'bills.all' : 'bills', {}, { id }),
-  /** On the desk until its bank line is placed, then it is an entry. */
+  /** On the desk until its bank line is reconciled, then it is an entry. */
   receipts: (id: string): RouteLocationRaw => (books.receipts[id]?.status === 'inbox' ? linkTo('bills', {}, { id }) : placeOf.entries(`e-${id}`)),
   /** In the return its month goes into: that is where somebody asks about it. Without VAT on the sheet of its first account. */
   entries(id: string): RouteLocationRaw {

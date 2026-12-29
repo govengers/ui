@@ -22,7 +22,7 @@ function draftOf(id: string): Draft {
   if (!drafts.has(id)) drafts.set(id, reactive<Draft>({ way: 'documents', text: '', given: {}, restIs: 'open', account: null, between: '1730' }))
   return drafts.get(id)!
 }
-/** The line has its place: nothing is left to go on with. */
+/** The line is reconciled: nothing is left to go on with. */
 export const forgetDraft = (id: string): void => { drafts.delete(id) }
 
 export function useFind(line: Ref<Line>) {
