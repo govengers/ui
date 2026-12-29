@@ -84,6 +84,17 @@ test('what has no button is over when it is there, by hand or by the keys of Go;
   expect([card.dataset['at'], story.done.value]).toEqual(['2', true])
 })
 
+test('which steps are told is asked once, when it begins: another page does not begin it again', async () => {
+  let wide = false
+  const goal = 'See it', steps: Story['steps'] = [{ target: { selector: '#card' }, say: 'In the menu', when: () => !wide }, { target: { selector: '#card' }, say: 'On the bar', when: () => wide }]
+  const { story } = stage('<button id="card">Card</button>', steps)
+  await story.start()
+  wide = true
+  expect(planOf({ goal, steps }, story.steps).steps).toMatchObject([{ say: 'In the menu' }])
+  await story.start()
+  expect(planOf({ goal, steps }, story.steps).steps).toMatchObject([{ say: 'On the bar' }])
+})
+
 test('a step whose target never comes says so and can be passed; stopping ends it for good', async () => {
   const { story } = stage('', [{ target: { action: 'gone' }, say: 'Press it' }, { target: { action: 'gone' }, say: 'And this' }])
   await story.start()

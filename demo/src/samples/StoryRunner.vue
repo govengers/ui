@@ -40,7 +40,7 @@ watch(() => props.run.done.value, (done) => { if (done && toasts.length === 0) t
 </script>
 
 <template>
-  <component :is="Tour" v-if="Tour && step" :plan="planOf(story)" acts @done="run.finish()" @close="run.stop()" />
+  <component :is="Tour" v-if="Tour && step" :plan="planOf(story, run.steps)" acts @done="run.finish()" @close="run.stop()" />
   <Spotlight
     v-else
     :target="step?.target ?? null"

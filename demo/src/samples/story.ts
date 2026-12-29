@@ -28,6 +28,8 @@ export interface StoryRun {
   /** The person did it themselves. */
   next(): Promise<void>
   stop(): void
+  /** Those that are told: chosen when it began, whatever `when` says later, on another page. */
+  readonly steps: readonly StoryStep[]
   /** The last step was done elsewhere: in the Tour block, which counts its steps itself. */
   finish(): void
 }
@@ -42,7 +44,7 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
   const done = shallowRef(false)
   const lost = shallowRef(false)
   let turn = 0
-  let steps: StoryStep[] = []
+  let steps: readonly StoryStep[] = []
 
   async function enter(index: number): Promise<void> {
     const mine = ++turn
@@ -92,6 +94,7 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
 
   return {
     current, done, lost, next,
+    get steps() { return steps },
     running: computed(() => current.value !== undefined),
     start() {
       done.value = false
@@ -126,10 +129,10 @@ function act(target: HTMLElement, value: string | undefined): void {
 }
 
 /** The story as the plan the Tour piece runs. */
-export function planOf(story: Story): DrivePlan {
+export function planOf(story: Story, steps: readonly StoryStep[] = stepsOf(story)): DrivePlan {
   return {
     goal: story.goal,
-    steps: stepsOf(story).flatMap((step): DriveStep[] => [...(step.path === undefined ? [] : [{ kind: 'navigate' as const, path: step.path }]), stepOf(step)]),
+    steps: steps.flatMap((step): DriveStep[] => [...(step.path === undefined ? [] : [{ kind: 'navigate' as const, path: step.path }]), stepOf(step)]),
   }
 }
 
