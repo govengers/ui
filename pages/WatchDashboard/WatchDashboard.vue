@@ -27,7 +27,7 @@ import { messages } from './messages'
 import { useSteps, waited } from './needs'
 import { useNeedRows } from './rows'
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   /** `list`: one table, its columns compared from row to row. `panes`: two panes, what stands still or waits for us beside what is late, every reason written out. */
   arrange?: 'list' | 'panes' | undefined
 }>(), { arrange: 'list' })
@@ -77,11 +77,8 @@ const counts = computed(() => ({ late: shown.value?.late ?? 0, stopped: shown.va
 const total = computed(() => (shown.value ? counts.value.late + counts.value.stopped + counts.value.waiting : undefined))
 /** That nothing is late is only true while somebody would say so. */
 const title = computed(() => (total.value === undefined || failed.value || (total.value === 0 && stale.value) ? t('home.watch.title') : t(`home.watch.${shown.value!.whose}`, { count: total.value }, total.value)))
-/** In the list the column says that the amounts are with VAT, on a phone each of them; the panes have no columns. */
-const subtitle = computed(() => {
-  const when = formatDateTime(now.value, locale.value, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
-  return props.arrange === 'panes' ? t('home.watch.withVat', { when }) : when
-})
+/** What stands on a transfer is with VAT: said once, for all the amounts. */
+const subtitle = computed(() => t('home.watch.when', { when: formatDateTime(now.value, locale.value, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) }))
 const icons = { late: 'clock', stopped: 'circle-exclamation-point', waiting: 'user' } as const
 const groups = computed(() => (['stopped', 'waiting', 'late'] as const).map((key) => ({ key, label: t(`home.watch.${key}`), count: counts.value[key] })).filter(({ count }) => count > 0))
 
@@ -90,9 +87,9 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'note', label: t('home.watch.column.note'), wrap: true },
   // Between a phone and this the owner stands under the name, or the step at the end of the row would be out of sight.
   { key: 'owner', label: t('home.watch.column.owner'), from: 45, phone: 'detail' },
-  { key: 'since', label: t('home.watch.column.age'), align: 'end', phone: 'figure' },
+  { key: 'since', label: t('home.watch.column.age'), align: 'end', phone: 'detail' },
   // Without the sum nobody can say that it has been paid, so every screen has it.
-  { key: 'amount', label: t('home.watch.column.amount'), align: 'end', phone: 'detail' },
+  { key: 'amount', label: t('home.watch.column.amount'), align: 'end', phone: 'figure' },
 ])
 const nameOf = ({ act, name }: Need): string => (act === 'retry' && te(`home.watch.job.${name}`) ? t(`home.watch.job.${name}`) : name)
 const rows = computed(() => (failed.value && !kept.value ? [] : shown.value?.items ?? []).map((need) => ({ ...need, name: nameOf(need), note: whyOf(need) })))
@@ -187,7 +184,7 @@ function find({ id }: DayEvent): void {
 .watch__group:is([data-group="late"], [data-group="stopped"]) > .ui-icon { color: var(--ui-danger); }
 .watch__group[data-group="waiting"] > .ui-icon { color: var(--ui-warning); }
 [data-late] { color: var(--ui-danger); }
-/* In the lines of a phone the reason has one of its own: who has it and how much stand under it in every row. */
+/* In the lines of a phone the reason has one of its own: who has it and for how long stand under it in every row. */
 .watch :deep(.ui-table__cell[data-phone="detail"][data-wrap]) { flex-basis: 100%; }
 /* Which order it is, for whoever has the transfer before them: beside its name, or under it. */
 .watch__name { margin-inline-end: var(--ui-space-1); font-weight: var(--ui-weight-medium); }

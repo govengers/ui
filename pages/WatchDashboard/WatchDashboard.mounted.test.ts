@@ -173,8 +173,8 @@ test('every row that is about an order names it and its amount, also in the two 
     const { number, total, vat } = engine.context.rows('orders').find(({ id }) => `order:${id}` === row.dataset['key'])!
     expect(text(row.querySelector('th .watch__number'))).toBe(number)
     // What stands on the transfer: with VAT.
-    const amount = row.querySelector<HTMLElement>('[data-label="With VAT"]')!
-    expect([amount.dataset['phone'], text(amount)]).toEqual(['detail', new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(total + vat)])
+    const amount = row.querySelector<HTMLElement>('[data-label="Amount"]')!
+    expect([amount.dataset['phone'], text(amount)]).toEqual(['figure', new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(total + vat)])
   }
 })
 

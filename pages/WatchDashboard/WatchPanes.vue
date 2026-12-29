@@ -59,11 +59,13 @@ const panes = computed<Pane[]>(() => {
         <template #end="{ item: { need } }">
           <!-- The space is read out: without it the two are one number. -->
           <template v-if="need.amount !== null"><span class="amount">{{ formatCurrency(need.amount, locale, 'EUR') }}</span>{{ ' ' }}</template>
-          <time :datetime="need.since" :title="formatDateTime(need.since, locale)" :data-late="need.group === 'late' || undefined">{{ waited(need.since, locale, now) }}</time>
+          <time class="since" :datetime="need.since" :title="formatDateTime(need.since, locale)" :data-late="need.group === 'late' || undefined">{{ waited(need.since, locale, now) }}</time>
         </template>
-        <!-- On a phone the name has the room of both, and the amount begins the line under it. -->
-        <template #text="{ item: { need, text } }"><span v-if="need.amount !== null" class="sum">{{ formatCurrency(need.amount, locale, 'EUR') }}</span>{{ text }}</template>
-        <template #note="{ item: { need } }"><NeedOwner :owner="need.owner" :me="me" /></template>
+        <template #note="{ item: { need } }">
+          <NeedOwner :owner="need.owner" :me="me" />
+          <!-- On a phone the wait stands here, and the name has its room. -->
+          <span class="wait">{{ t('home.watch.column.age') }}{{ ' ' }}<time :datetime="need.since" :data-late="need.group === 'late' || undefined">{{ waited(need.since, locale, now) }}</time></span>
+        </template>
         <template #action="{ item: { need } }"><NeedStep :need="need" :busy="running.has(need.id)" @take="emit('take', need, need.name)" /></template>
         <template #groupEnd="{ group }"><Button v-if="further(group.id as NeedGroup, group.items.length) > 0" size="sm" variant="ghost" :loading="loading" @click="emit('more', group.id as NeedGroup)">{{ t('home.watch.more', { n: further(group.id as NeedGroup, group.items.length) }) }}</Button></template>
         <template #empty><slot name="empty" /></template>
@@ -92,18 +94,24 @@ const panes = computed<Pane[]>(() => {
   }
 }
 @container ui-item-list (min-width: 40rem) { .pane :deep(.ui-item__action)::before { content: var(--_steps); } }
-.sum { display: none; margin-inline-end: var(--ui-space-2); color: var(--ui-ink); font-family: var(--ui-font-figures); }
-@container ui-item-list (max-width: 26rem) { .amount { display: none; } .sum { display: inline; } }
 /* The amounts stand under each other, however long the wait beside them is. */
-time { display: inline-block; min-width: 4.75rem; text-align: end; }
-/* One thing under the other, all of them begin on one edge. */
-@container ui-item-list (max-width: 16rem) { time { min-width: 0; text-align: start; } }
+.since { display: inline-block; min-width: 4.75rem; text-align: end; }
+.wait { display: none; margin-inline-start: auto; }
+/* As in the lines of the list: name and amount, the reason, and under it who has it and for how long. */
+@container ui-item-list (max-width: 26rem) {
+  .since { display: none; }
+  .wait { display: inline; }
+  .amount { color: var(--ui-ink); }
+  .pane :deep(.ui-item__text), .pane :deep(.ui-item__note) { flex-basis: 100%; }
+  .pane :deep(.ui-item__note) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-3); }
+  .pane :deep(.ui-item__note > .ui-badge[data-hang]) { margin-inline-start: 0; }
+}
 .amount, time { font-family: var(--ui-font-figures); font-size: var(--ui-table-figure-size); }
 [data-late] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 /* Why it stands here is what the page is read for: it is whole, on two lines if it has to be. */
 .pane :deep(.ui-item__text) { white-space: normal; text-wrap: pretty; }
 /* The owner goes under it before the amount and one word have no room: that word broke in the middle. */
-@container ui-item-list (min-width: 16.01rem) { .pane :deep(.ui-item__text) { flex-basis: 7rem; } }
+@container ui-item-list (min-width: 26.01rem) { .pane :deep(.ui-item__text) { flex-basis: 7rem; } }
 /* And so is what it is about: who asks for what is a sentence, and on a phone its last word was the one that is missing. */
 .pane :deep(.ui-item__title) { -webkit-line-clamp: none; }
 
