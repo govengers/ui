@@ -78,8 +78,8 @@ function move(): void {
     </Banner>
     <p v-if="planned.skipped" class="so">{{ t('agents.fleet.planned.skipped') }}</p>
     <div class="acts">
-      <Button data-action="runNow" :loading="doing === 'now'" @click="start(planned)"><template #icon><Icon name="play" /></template>{{ t('agents.fleet.planned.now') }}</Button>
-      <Button data-action="skipOnce" :loading="doing === 'skip'" @click="skip(planned)">{{ t(planned.skipped ? 'agents.fleet.planned.unskip' : 'agents.fleet.planned.skip') }}</Button>
+      <Button data-action="runNow" :loading="doing.includes('now')" @click="start(planned)"><template #icon><Icon name="play" /></template>{{ t('agents.fleet.planned.now') }}</Button>
+      <Button data-action="skipOnce" :loading="doing.includes('skip')" @click="skip(planned)">{{ t(planned.skipped ? 'agents.fleet.planned.unskip' : 'agents.fleet.planned.skip') }}</Button>
       <p v-if="refused?.in === 'acts'" class="refused" role="alert">{{ refused.text }}</p>
     </div>
     <form v-if="!planned.skipped" class="move" @submit.prevent="move">
@@ -89,12 +89,12 @@ function move(): void {
         <Field :label="t('agents.fleet.planned.time')"><TimeField v-model="time" name="time" /></Field>
       </div>
       <p v-if="refused?.in === 'move'" class="refused" role="alert">{{ refused.text }}</p>
-      <Button type="submit" data-action="moveRun" :loading="doing === 'move'">{{ t('agents.fleet.planned.save') }}</Button>
+      <Button type="submit" data-action="moveRun" :loading="doing.includes('move')">{{ t('agents.fleet.planned.save') }}</Button>
       <template v-if="moved">
         <p class="so">{{ t('agents.fleet.planned.moved', { time: when(planned.from) }) }}</p>
         <div class="acts">
-          <Button v-if="every" size="sm" data-action="moveRun" :loading="doing === 'always'" @click="always(planned)">{{ t('agents.fleet.planned.always', { rule: goingOn(ruleText(every)) }) }}</Button>
-          <Button size="sm" variant="ghost" data-action="moveRun" :loading="doing === 'back'" @click="goBack(planned)">{{ t('agents.fleet.planned.back', { time: when(planned.from) }) }}</Button>
+          <Button v-if="every" size="sm" data-action="moveRun" :loading="doing.includes('always')" @click="always(planned)">{{ t('agents.fleet.planned.always', { rule: goingOn(ruleText(every)) }) }}</Button>
+          <Button size="sm" variant="ghost" data-action="moveRun" :loading="doing.includes('back')" @click="goBack(planned)">{{ t('agents.fleet.planned.back', { time: when(planned.from) }) }}</Button>
         </div>
       </template>
     </form>

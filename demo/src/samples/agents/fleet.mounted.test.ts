@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample } from '../testing'
 import type { Showing } from '../sample'
+import { useStore } from './store'
 
 const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
@@ -114,7 +115,7 @@ describe('the Fleet', () => {
     expect(text(side())).toContain('Night watch runs then, too')
   })
 
-  test('on a slow connection the button that was pressed turns, and no other', async () => {
+  test('on a slow connection the button that was pressed turns, and no other; a second press waits for its turn', async () => {
     const { root } = await open('/fleet?item=S-4@2026-11-19T15:10', 'slow')
     await new Promise((resolve) => setTimeout(resolve, 2600))
     await settle(8)
@@ -122,9 +123,15 @@ describe('the Fleet', () => {
     await press(root.querySelector('[data-pane="side"] [data-action="skipOnce"]'))
     expect(turning()).toEqual(['skipOnce'])
     await press(root.querySelector('[data-pane="side"] [data-action="runNow"]'))
-    expect(turning()).toEqual(['skipOnce'])
-    expect(text(root.querySelector('[data-pane="side"] .acts [role="alert"]'))).toBe('Your last press is still on its way.')
-  })
+    expect([...turning()].sort()).toEqual(['runNow', 'skipOnce'])
+    await new Promise((resolve) => setTimeout(resolve, 1700))
+    await settle(8)
+    expect(turning()).toEqual(['runNow'])
+    await new Promise((resolve) => setTimeout(resolve, 1600))
+    await settle(8)
+    expect(all(root, '[data-pane="side"] button[data-state="loading"]')).toEqual([])
+    expect(useStore().state.value.entries.slice(-2).map((entry) => entry.text)).toEqual(['Leaves out: Check the declarations of the next sailing, 19 Nov 15:10', 'Started R-2424 by hand'])
+  }, 15_000)
 
   test('a planned run is left out and comes back, or begins now', async () => {
     const { root } = await open('/fleet?item=S-4@2026-11-19T15:10')

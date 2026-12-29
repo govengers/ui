@@ -232,7 +232,7 @@ describe('while somebody holds live updates, or has no connection', () => {
   const minutes = async ({ context }: Awaited<ReturnType<typeof openSample>>, n: number): Promise<void> => { context.clock.set(context.clock.now() + n * 60_000); await settle(8) }
   const toasts = (): string[] => all(document, '.ui-toast').map(text)
 
-  test('what a colleague has decided meanwhile counts, though it is not shown yet', async () => {
+  test('what a colleague has decided meanwhile counts: whoever presses comes to this moment, and it rests again', async () => {
     const here = await openSample('agents', '/?item=A-317')
     const { root } = here
     const { hold, state } = useStore()
@@ -241,10 +241,10 @@ describe('while somebody holds live updates, or has no connection', () => {
     expect(state.value.requests.find(({ id }) => id === 'A-317')!.state).toBe('pending')
     await press(root.querySelector<HTMLElement>('.ui-pane-foot [data-action="decideRequest"]'))
     expect(text(root.querySelector('[data-pane="main"]'))).toContain('Priya Raman')
-    expect(state.value.requests.find(({ id }) => id === 'A-317')!.state).toBe('pending')
-    hold(false)
-    await settle(8)
     expect(state.value.requests.find(({ id }) => id === 'A-317')).toMatchObject({ state: 'approved', decidedBy: 'priya' })
+    const { entries } = state.value
+    await minutes(here, 6)
+    expect(state.value.entries).toBe(entries)
   })
 
   test('the requests that have come in are said together once they arrive', async () => {

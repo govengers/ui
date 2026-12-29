@@ -41,6 +41,16 @@ describe('the Desk', () => {
     expect(text(root.querySelector('a[aria-current="page"] .ui-nav-entry__count'))).toBe('6')
   })
 
+  test('what a colleague decides while it lies open stays open and says who it was: no other request comes under the pointer', async () => {
+    const { root, router, context } = await open('/?item=A-317')
+    context.clock.set(context.clock.now() + 6 * 60_000)
+    await settle(8)
+    expect(router.currentRoute.value.query['item']).toBe('A-317')
+    expect(root.querySelector<HTMLElement>('[data-request]')?.dataset['request']).toBe('A-317')
+    expect(text(root.querySelector('.decided'))).toContain('Priya Raman')
+    expect(root.querySelector('.ui-pane-foot [data-action="decideRequest"]')).toBeNull()
+  })
+
   test('an open line holds the payment back: it says which one, and the focus is there', async () => {
     const { root } = await open()
     await press(yes(root))

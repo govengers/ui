@@ -23,13 +23,12 @@ export function usePlanned(refused: (answer: Refused | null, press: Press) => vo
   const { clock: watch } = useSample()
   const ruleText = (rule: Rule): string => ('event' in rule ? rule.event : recurrenceText(rule, t, locale.value, { today: dayOf(new Date(watch.now())) }))
 
-  /** The one that is on its way turns; the others say that it is. */
-  const doing = ref<Press>()
+  /** What is on its way: that button turns, and no other. A second press waits for its turn (act.ts). */
+  const doing = ref<readonly Press[]>([])
   async function press(name: Press, answer: () => Promise<Refused | null>): Promise<void> {
-    const isFirst = doing.value === undefined
-    if (isFirst) doing.value = name
+    doing.value = [...doing.value, name]
     refused(await answer(), name)
-    if (isFirst) doing.value = undefined
+    doing.value = doing.value.filter((_, nth) => nth !== doing.value.indexOf(name))
   }
   const start = ({ schedule }: Planned): Promise<void> => press('now', () => act('runNow', { schedule: schedule.id }))
   const skip = ({ schedule, from, skipped }: Planned): Promise<void> => press('skip', () => act('skipOnce', { schedule: schedule.id, at: from, skip: !skipped }))

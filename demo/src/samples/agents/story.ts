@@ -85,8 +85,8 @@ export const story: Story = {
   steps: [
     // The button alone: the tick that stands there afterwards would take the booking in again.
     { target: { selector: '[data-booking="58213"] button[data-action="setRefundLine"]' }, say: say('leaveOut'), path: '/?item=A-322' },
-    // Of this request, and the yes: No opens a form in the same place. Before the odd one is decided about, the button leads to it.
-    { target: { selector: '[data-request="A-322"] ~ .ui-pane-foot .buttons [data-variant="primary"]' }, say: say(toPay) },
+    // Of this request, and the first answer, which is the yes: No opens a form in the same place. Before the odd one is decided about, the button leads to it.
+    { target: { selector: '[data-request="A-322"] ~ .ui-pane-foot .bar > .buttons > :first-child' }, say: say(toPay) },
     { target: { selector: '[data-item="R-2418"] .ui-item__press' }, say: say((state) => (howFar(state) === 'waits' ? 'row' : 'rowOn')) },
     { target: { selector: `${run} header` }, say: say(howFar), look: true },
     { target: { selector: `${run} [data-link="rule"]` }, say: say('rule') },
