@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// WatchDashboard recipe: what is late, has stopped or waits for one of us, the longest first, with whose
+// WatchDashboard recipe: what has stopped, is late or waits for one of us, the longest first, with whose
 // it is and the step that settles it, and under it the last 24 hours. For people who keep something
 // running: they come to act, not to read a figure.
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
@@ -68,11 +68,10 @@ const total = computed(() => (shown.value ? counts.value.late + counts.value.sto
 /** That nothing is late is only true while somebody would say so. */
 const title = computed(() => (total.value === undefined || failed.value || (total.value === 0 && stale.value) ? t('home.watch.title') : t(`home.watch.${shown.value!.whose}`, { count: total.value }, total.value)))
 const icons = { late: 'clock', stopped: 'circle-exclamation-point', waiting: 'user' } as const
-const groups = computed(() => (['late', 'stopped', 'waiting'] as const).map((key) => ({ key, label: t(`home.watch.${key}`), count: counts.value[key] })).filter(({ count }) => count > 0))
+const groups = computed(() => (['stopped', 'late', 'waiting'] as const).map((key) => ({ key, label: t(`home.watch.${key}`), count: counts.value[key] })).filter(({ count }) => count > 0))
 
 const columns = computed<TableColumn[]>(() => [
   { key: 'name', label: t('home.watch.column.name'), wrap: true },
-  { key: 'number', label: t('home.watch.column.number'), figures: true, from: 72 },
   { key: 'note', label: t('home.watch.column.note'), wrap: true },
   { key: 'owner', label: t('home.watch.column.owner'), from: 48, phone: 'detail' },
   { key: 'since', label: t('home.watch.column.age'), align: 'end', phone: 'figure' },
@@ -132,6 +131,7 @@ function find({ id }: DayEvent): void {
       <template #group-actions="{ group, rows: here }">
         <Button v-if="further(group.key as NeedGroup, here.length) > 0" size="sm" variant="ghost" :loading="reading" @click="more(group.key as NeedGroup)">{{ t('home.watch.more', { n: further(group.key as NeedGroup, here.length) }) }}</Button>
       </template>
+      <template #cell-name="{ row }"><span class="watch__name">{{ row.name }}</span>{{ ' ' }}<span v-if="row.number" class="watch__number">{{ row.number }}</span></template>
       <template #cell-owner="{ row }"><NeedOwner :owner="row.owner" :me="me.data.value?.id" /></template>
       <template #cell-since="{ row }"><time :datetime="row.since" :title="formatDateTime(row.since, locale)" :data-late="row.group === 'late' || undefined">{{ waited(row.since, locale, now) }}</time></template>
       <template #cell-amount="{ row }">{{ row.amount === null ? '' : formatCurrency(row.amount, locale, 'EUR') }}</template>
@@ -158,4 +158,9 @@ function find({ id }: DayEvent): void {
 .watch__group:is([data-group="late"], [data-group="stopped"]) > .ui-icon { color: var(--ui-danger); }
 .watch__group[data-group="waiting"] > .ui-icon { color: var(--ui-warning); }
 [data-late] { color: var(--ui-danger); }
+/* In the lines of a phone the reason has one of its own: who has it and how much stand under it in every row. */
+.watch :deep(.ui-table__cell[data-phone="detail"][data-wrap]) { flex-basis: 100%; }
+/* Which order it is, for whoever has the transfer before them: beside its name, or under it. */
+.watch__name { margin-inline-end: var(--ui-space-1); font-weight: var(--ui-weight-medium); }
+.watch__number { display: inline-block; color: var(--ui-muted); font-family: var(--ui-font-figures); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); white-space: nowrap; }
 </style>

@@ -7,21 +7,22 @@ type Context = ContextOf<Tables, Shown>
 
 /** So many of each group are sent when nobody asks for more; the counts are those of all. */
 export const needsPerGroup = 25
-const order: readonly NeedGroup[] = ['late', 'stopped', 'waiting']
+/** What stands still first: it holds up others, is seldom more than one, and mostly nobody has it yet. */
+const order: readonly NeedGroup[] = ['stopped', 'late', 'waiting']
 
 /** The orders, jobs and questions on which somebody has to do something; the ones that wait longest first. `owner: 'me'` is what waits for the reader. */
 export function needsOf(context: Context, { owner, limit }: { owner?: string; limit?: string } = {}): Needs {
   const customers = new Map(context.tables.customers.map((customer) => [customer.id, customer]))
   const users = new Map(context.tables.users.map((user) => [user.id, { id: user.id, name: user.name }]))
   const all: Need[] = []
-  for (const { id, customerId, customerName, number, status, late, held, createdAt, dueAt, paidAt, total } of context.rows('orders')) {
+  for (const { id, customerId, customerName, number, status, late, held, createdAt, dueAt, paidAt, total, vat } of context.rows('orders')) {
     const step = late ? { group: 'late', act: 'pay', since: dueAt } as const
       : status === 'paid' && !held ? { group: 'waiting', act: 'ship', since: paidAt } as const
         : status === 'draft' ? { group: 'waiting', act: 'confirm', since: createdAt } as const : undefined
     if (step === undefined) continue
     const customer = customers.get(customerId)
     all.push({
-      ...step, id: `order:${id}`, record: id, number, name: customerName, since: step.since ?? createdAt, amount: total, route: `/orders/${id}`,
+      ...step, id: `order:${id}`, record: id, number, name: customerName, since: step.since ?? createdAt, amount: Math.round((total + vat) * 100) / 100, route: `/orders/${id}`,
       // What a colleague wrote about the customer explains why nothing has come in; it says nothing about a parcel.
       note: late ? customer?.reason || customer?.note || '' : '', owner: users.get(customer?.owner ?? '') ?? null,
     })

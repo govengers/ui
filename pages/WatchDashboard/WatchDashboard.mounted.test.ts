@@ -18,12 +18,13 @@ test('the title is the sum of the groups, each group counts its rows, and the lo
   const { root, engine } = mount(WatchDashboard as Component)
   await settle(8)
   const counts = heads(root)
-  expect(Object.keys(counts)).toEqual(['late', 'stopped', 'waiting'])
+  // What stands still first: on a phone it was below eight late payments, and nobody had it.
+  expect(Object.keys(counts)).toEqual(['stopped', 'late', 'waiting'])
   expect(titled(root)).toBe(Object.values(counts).reduce((sum, count) => sum + count, 0))
   expect(rowsOf(root)).toHaveLength(titled(root))
   const open = engine.store.tables.orders.filter((order) => order.status === 'open' && order.dueAt! < new Date().toISOString())
   expect(counts['late']).toBe(open.length)
-  const late = rowsOf(root).slice(0, open.length).map((row) => row.querySelector('time')!.dateTime)
+  const late = rowsOf(root).slice(counts['stopped'], counts['stopped']! + open.length).map((row) => row.querySelector('time')!.dateTime)
   expect(late).toEqual([...late].sort())
 })
 
@@ -46,7 +47,7 @@ test('a step moves its row on: paid it waits to be shipped, shipped it is gone, 
   nobodyOnHold(engine)
   await settle(8)
   const { late, waiting, stopped } = heads(root) as Record<'late' | 'waiting' | 'stopped', number>
-  const id = rowsOf(root)[0]!.dataset['key']!
+  const id = root.querySelector<HTMLElement>('.ui-table__row:has([data-action="payOrders"])')!.dataset['key']!
   const row = () => root.querySelector(`[data-key="${id}"]`)
   row()!.querySelector<HTMLButtonElement>('[data-action="payOrders"]')!.click()
   await settle(8)
@@ -66,7 +67,7 @@ test('after a step one goes on with the next row, not with the one that moved do
   const { root, engine } = mount(WatchDashboard as Component)
   nobodyOnHold(engine)
   await settle(8)
-  const [first, second] = rowsOf(root).map((row) => row.dataset['key']) as [string, string]
+  const [first, second] = rowsOf(root).filter((row) => row.querySelector('[data-action="payOrders"]')).map((row) => row.dataset['key']) as [string, string]
   const step = root.querySelector<HTMLButtonElement>(`[data-key="${first}"] [data-action="payOrders"]`)!
   step.focus()
   step.click()
@@ -106,6 +107,20 @@ test('a stopped job has no page: its row is no link, its mark in the strip leads
   expect(document.activeElement).toBe(row.querySelector('[data-action="retryJob"]'))
 })
 
+test('every row that is about an order names it and its amount, also in the two lines of a phone', async () => {
+  const { root, engine } = mount(WatchDashboard as Component)
+  await settle(8)
+  const rows = [...root.querySelectorAll<HTMLElement>('.ui-table__row[data-key^="order:"]')]
+  expect(rows.length).toBeGreaterThan(0)
+  for (const row of rows) {
+    const { number, total, vat } = engine.context.rows('orders').find(({ id }) => `order:${id}` === row.dataset['key'])!
+    expect(text(row.querySelector('th'))).toEndWith(number)
+    // What stands on the transfer: with VAT.
+    const amount = row.querySelector<HTMLElement>('[data-label="With VAT"]')!
+    expect([amount.dataset['phone'], text(amount)]).toEqual(['detail', new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(total + vat)])
+  }
+})
+
 test('its mark also leads there when the group is folded, and when only my own rows are shown', async () => {
   const { root } = mount(WatchDashboard as Component)
   await settle(8)
@@ -131,7 +146,7 @@ test('every step says of which record it is', async () => {
   await settle(8)
   const names = rowsOf(root).map((row) => row.querySelector('.ui-table__actions :is(button, a)')!.getAttribute('aria-label')!)
   expect(new Set(names).size).toBe(names.length)
-  expect(names[0]).toMatch(/^Mark paid, SO-\d+, .+/)
+  expect(names.find((name) => name.startsWith('Mark as paid'))).toMatch(/^Mark as paid, SO-\d+, .+/)
 })
 
 test('until the answer has come the title speaks of the rows that stand there', async () => {
@@ -247,7 +262,8 @@ test('in panes stand the same needs with the same numbers, late in one and the r
   const { root } = mount(Panes)
   await settle(8)
   expect(numbers(root)).toEqual(counts)
-  expect(items(root).map((row) => row.dataset['row'])).toEqual(keys)
+  // The same ones: late has a pane of its own, so it comes first there.
+  expect(items(root).map((row) => row.dataset['row']).sort()).toEqual([...keys].sort())
   expect(titled(root)).toBe(keys.length)
   const panes = [...root.querySelectorAll<HTMLElement>('.ui-item-list')]
   expect(panes.map((pane) => Object.keys(numbers(pane)))).toEqual([['late'], ['stopped', 'waiting']])

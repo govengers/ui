@@ -10,7 +10,7 @@ const props = defineProps<{ need: Need; busy?: boolean | undefined }>()
 const emit = defineEmits<{ take: [] }>()
 const { t } = useI18n()
 const calls = { pay: 'payOrders', ship: 'shipOrders', confirm: 'confirmOrder', retry: 'retryJob' } as const
-/** What it says and of which: eight times "Mark paid" in a list of buttons is nothing to choose from. */
+/** What it says and of which: eight times "Mark as paid" in a list of buttons is nothing to choose from. */
 const name = computed(() => [t(`home.watch.${props.need.act}`), props.need.number, props.need.name].filter(Boolean).join(', '))
 </script>
 

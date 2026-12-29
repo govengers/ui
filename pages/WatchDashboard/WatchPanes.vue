@@ -55,6 +55,7 @@ const panes = computed<Pane[]>(() => {
   <div class="panes" :style="{ '--_steps': longest(panes.flatMap(({ groups }) => groups)) }">
     <Card v-for="pane in panes" :key="pane.key" flush class="pane" :style="{ '--_step': longest(pane.groups) }">
       <ItemList :label="pane.label" :groups="pane.groups" :of="whose" :level="2" :follow="false" :loading="loading" :loading-rows="8" :error="error" @retry="emit('retry')">
+        <template #title="{ item: { need, title } }">{{ title }}{{ ' ' }}<span v-if="need.number" class="number">{{ need.number }}</span></template>
         <template #end="{ item: { need } }">
           <!-- The space is read out: without it the two are one number. -->
           <template v-if="need.amount !== null"><span class="amount">{{ formatCurrency(need.amount, locale, 'EUR') }}</span>{{ ' ' }}</template>
@@ -77,7 +78,9 @@ const panes = computed<Pane[]>(() => {
 /* The words of a row stand where the title of a card stands, and a head that stays has the ground of the card, or of the page where a
    card has none. */
 .pane { min-width: 0; }
-.amount { color: var(--ui-muted); }
+.amount, .number { color: var(--ui-muted); }
+/* Which order it is, for whoever has the transfer before them. */
+.number { display: inline-block; margin-inline-start: var(--ui-space-1); font-family: var(--ui-font-figures); font-weight: var(--ui-weight-normal); white-space: nowrap; }
 /* The rows that will come have a head over them. */
 .pane :deep(.ui-item-list__wait) { padding-block-start: 2.5rem; }
 /* The longest step, unseen, under each: of its pane, and of both where there is room and they may stand one below the other. */

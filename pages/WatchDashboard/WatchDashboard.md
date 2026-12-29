@@ -2,7 +2,7 @@
 name: WatchDashboard
 tier: page
 group: Pages
-line: Start page of what is late, stopped or waiting, and the last day
+line: Start page of what has stopped, is late or waits, and the last day
 intent: [watch list, monitoring, on call, exceptions, incidents, overdue list, control room, triage, operations dashboard, what needs attention, to-do overview]
 uses: [Page, PageHeader, Badge, Button, Card, EmptyState, Icon, ItemList, Menu, SegmentedControl, Skeleton, Table, Tooltip, address, agent, dates, format, now, submit, Toast, undo]
 livewire: true
@@ -12,7 +12,7 @@ laws: [von-restorff-effect, serial-position-effect, zeigarnik-effect]
 
 # WatchDashboard
 
-A start page for people who keep something running. It shows what is late, what has stopped and what
+A start page for people who keep something running. It shows what has stopped, what is late and what
 waits for one of us, from every kind of record in one list: the longest wait first, why it is so, whose it is,
 and the step that settles it at the end of its row. Under it the last 24 hours on one line of time.
 No headline figure, no chart: the title counts what is left to do.
@@ -52,7 +52,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, a long reason on a second line. Where it gets narrow the number goes, on a tablet also the owner, never the reason or the amount: a payment is settled by its sum. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, late and the rest, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
+| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, a long reason on a second line. The number of the order stands behind its name at every width, and so does the amount in its row: a payment is matched by both, so the amount is with VAT, as it is transferred, and its column says so. On a tablet the owner goes, never the reason. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, late and the rest, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
 
 ## What it reads
 
@@ -72,7 +72,7 @@ Do not load:
 | `retry` | `retryJob` | the row leaves; the only step without Undo |
 | `answer` | none | leads to the page where the answer is given |
 
-Each button says in its name what it is about ("Mark paid, SO-10532, Hostel Gleis 4"). The first three go through [undo](../../ui/undo.md) and answer to Ctrl or Cmd and Z. Without a `provideUndo()` in
+Each button says in its name what it is about ("Mark as paid, SO-10532, Hostel Gleis 4"). The first three go through [undo](../../ui/undo.md) and answer to Ctrl or Cmd and Z. Without a `provideUndo()` in
 the application the page brings a history of its own.
 
 ## States
@@ -119,7 +119,7 @@ button of each row carries the same name as `data-action`, the row its need as `
 ## Gotchas
 
 - Only what somebody can settle belongs on it. A warning nobody acts on makes people stop reading the list.
-- Give every need an owner. "Nobody" is shown as such, because that is how things get lost.
+- Give every need an owner. "Nobody" is written as strong as the name of the row, because that is how things get lost.
 - The strip draws one mark per event, and those closer than a finger or a pointer can tell apart are one button. Past about 200 a day let the server count per hour and take a
   [Chart](../../ui/Chart/Chart.md).
 - On wide screens the strip stays at the lower edge, on the ground a look gives it (`--ui-strip`), and sets
