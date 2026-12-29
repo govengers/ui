@@ -73,7 +73,7 @@ export interface Server {
   /** Runs a call; a key seen before gets its first answer again without running it (D16). */
   call(name: string, parameters: Record<string, string>, body: unknown, key: string | undefined): Answer
   receive(name: string, parameters: Record<string, string>, body: unknown, contentType: string | null, key: string | undefined): Promise<Answer>
-  /** Every row of a table under the filter and sort, for an export. */
+  /** Every row of a table under the filter and sort, for an export; without what is there for the search alone. */
   exported(table: string, parameters: Record<string, string>): { columns: string[]; rows: Row[] }
   filterOf(table: string, parameters: Record<string, string>): unknown
   /** The table a target lists or counts, when a stored filter may name it (D13). */
@@ -327,7 +327,7 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
   function exported(table: string, parameters: Record<string, string>): { columns: string[]; rows: Row[] } {
     if (showing === 'error') throw new Refusal('internal')
     const fields = fieldsFor(table)
-    return { columns: fields.map((field) => field.name), rows: select(rows(table), fields, filterOf(table, parameters), parameters['sort'], definitions[table]?.sort ?? [], clock.now()) }
+    return { columns: fields.filter((field) => field.filter || field.sort).map((field) => field.name), rows: select(rows(table), fields, filterOf(table, parameters), parameters['sort'], definitions[table]?.sort ?? [], clock.now()) }
   }
 
   // Stored filters (livewire D13): an unnamed one is deduplicated by its canonical document.

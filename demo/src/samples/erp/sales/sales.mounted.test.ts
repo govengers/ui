@@ -33,6 +33,24 @@ test('the search takes what a customer says on the phone: the thing, or his own 
   for (const said of ['SO 4121', 'so4121']) expect(await found(said)).toEqual(['SO-4121'])
 })
 
+test('the file has the rows that stand there, as they are filtered', async () => {
+  const { root } = await open('/sales?tab=late&search=WB-1500')
+  const files: Blob[] = []
+  const own = { make: URL.createObjectURL, drop: URL.revokeObjectURL }
+  URL.createObjectURL = (file) => `blob:${files.push(file as Blob)}`
+  URL.revokeObjectURL = () => {}
+  try {
+    await press(root.querySelector<HTMLElement>('.ui-page-header button[aria-haspopup]'))
+    await press(button('Export as CSV'))
+    const [head, ...rows] = (await files[0]!.text()).trim().split('\n')
+    // The words that are there for the search alone are nothing to read.
+    expect(head!.split(',')).toEqual(['id', 'customer', 'customerName', 'reference', 'contents', 'items', 'state', 'status', 'promised', 'wanted', 'earliest', 'ships', 'closedAt', 'daysLate', 'total'])
+    expect(rows.map((row) => /SO-\d+/.exec(row)![0])).toEqual(texts(root, 'tbody tr').map((row) => /SO-\d+/.exec(row)![0]))
+  } finally {
+    Object.assign(URL, { createObjectURL: own.make, revokeObjectURL: own.drop })
+  }
+})
+
 test('another tab keeps an order that it has a column for, and no other', async () => {
   const { root } = await open('/sales?sort=-total')
   const drafts = (): string => root.querySelector<HTMLAnchorElement>('.ui-page-header nav a[href*="tab=drafts"]')!.href

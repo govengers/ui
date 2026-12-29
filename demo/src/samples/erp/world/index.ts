@@ -38,7 +38,7 @@ export const erp = define({
   tables: {
     sales: {
       fields: {
-        customer: 'string', customerName: { type: 'string', search: true }, reference: { type: 'string', search: true }, contents: { type: 'string', search: true }, goods: { type: 'string', search: true }, items: 'stringArray', state: { type: 'enum', enum: ['late', 'inProduction', 'planned', 'ready', 'draft', 'shipped', 'cancelled'] },
+        customer: 'string', customerName: { type: 'string', search: true }, reference: { type: 'string', search: true }, contents: { type: 'string', search: true }, goods: { type: 'string', search: true, filter: false, sort: false }, items: 'stringArray', state: { type: 'enum', enum: ['late', 'inProduction', 'planned', 'ready', 'draft', 'shipped', 'cancelled'] },
         status: { type: 'enum', enum: ['draft', 'confirmed', 'shipped', 'cancelled'] }, promised: 'time', wanted: 'time', earliest: 'time', ships: 'time', closedAt: 'time', daysLate: 'int', total: 'float', id: { type: 'string', search: true },
       },
       sort: ['promised'], facets: ['customerName', 'items', 'state'], show: showSales,
@@ -54,7 +54,7 @@ export const erp = define({
     },
     purchases: {
       fields: {
-        id: { type: 'string', search: true }, supplier: 'string', supplierName: { type: 'string', search: true }, contents: { type: 'string', search: true }, goods: { type: 'string', search: true }, items: 'stringArray',
+        id: { type: 'string', search: true }, supplier: 'string', supplierName: { type: 'string', search: true }, contents: { type: 'string', search: true }, goods: { type: 'string', search: true, filter: false, sort: false }, items: 'stringArray',
         status: { type: 'enum', enum: ['approval', 'ordered', 'arrived', 'received', 'returned'] }, overdue: 'int', due: 'time', approveBy: 'time', total: 'float',
       },
       sort: ['due'], facets: ['supplierName', 'status', 'items'], show: showPurchase,
