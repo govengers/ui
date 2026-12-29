@@ -14,7 +14,7 @@ import type { Entry } from './directory'
 defineProps<{
   entry: Entry
   shape: 'place' | 'face'
-  /** "Write to Katja Wessels". */
+  /** "Write to Hotel Kranichhof, orders@kranichhof.example": the mailbox is that of the record, whoever one asks for there. */
   writeLabel: string
 }>()
 /** A picture that did not come leaves its place to the initials. */

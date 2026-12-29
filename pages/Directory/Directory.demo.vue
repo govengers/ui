@@ -26,8 +26,8 @@ const people = directoryOf({
 useI18n({
   useScope: 'global',
   messages: {
-    en: { theatre: { people: { title: 'People', search: 'Search by name or job', noun: 'person | people', letters: 'Jump to a department', write: 'Write to {name}', opens: 'opens {name}', failed: 'The people did not load', back: 'Back {date}', firstUse: 'Nobody here yet', firstUseHint: 'Everybody who works at the theatre stands here.' } } },
-    de: { theatre: { people: { title: 'Menschen', search: 'Name oder Beruf suchen', noun: 'Person | Personen', letters: 'Zu einer Abteilung springen', write: 'An {name} schreiben', opens: 'öffnet {name}', failed: 'Die Menschen konnten nicht geladen werden', back: 'Zurück {date}', firstUse: 'Noch niemand da', firstUseHint: 'Hier steht jeder, der am Theater arbeitet.' } } },
+    en: { theatre: { people: { title: 'People', search: 'Search by name or job', noun: 'person | people', letters: 'Jump to a department', write: 'Write to {name}, {address}', opens: 'opens {name}', failed: 'The people did not load', back: 'Back {date}', firstUse: 'Nobody here yet', firstUseHint: 'Everybody who works at the theatre stands here.' } } },
+    de: { theatre: { people: { title: 'Menschen', search: 'Name oder Beruf suchen', noun: 'Person | Personen', letters: 'Zu einer Abteilung springen', write: 'An {name} schreiben, {address}', opens: 'öffnet {name}', failed: 'Die Menschen konnten nicht geladen werden', back: 'Zurück {date}', firstUse: 'Noch niemand da', firstUseHint: 'Hier steht jeder, der am Theater arbeitet.' } } },
   },
 })
 </script>

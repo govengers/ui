@@ -18,7 +18,7 @@ import { useSubmit } from '../../ui/submit'
 import { createCustomer } from './actions'
 
 const open = defineModel<boolean>({ required: true })
-const emit = defineEmits<{ created: [id: string, name: string] }>()
+const emit = defineEmits<{ created: [id: string] }>()
 const { t, locale } = useI18n({ useScope: 'global' })
 const connection = useLiveConnection()
 
@@ -27,16 +27,16 @@ const draft = reactive({ ...blank })
 // REPLACE: the countries the product deals with.
 const countries = computed(() => countryOptions(['AT', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'NL', 'SE', 'US'], locale.value))
 
-let made: { id: string; name: string } | undefined
+let made: string | undefined
 const { form, busy, error, errors, clear } = useSubmit(async (_, once) => {
   // Pressed again after no answer it is the same customer, not a second one.
   const { body, idempotencyKey } = once({ ...draft }, one => prepareCall(calls.createCustomer, one))
   const customer = await connection.value.call(calls.createCustomer, {}, body, { idempotencyKey })
-  made = customer
+  made = customer.id
   open.value = false
 })
 function closed(): void {
-  if (made !== undefined) emit('created', made.id, made.name)
+  if (made !== undefined) emit('created', made)
   made = undefined
 }
 watch(open, (opens) => {

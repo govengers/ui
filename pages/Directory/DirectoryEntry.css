@@ -65,7 +65,8 @@
 @container directory (max-width: 34rem) {
   .entry, .entry[data-shape="face"] {
     display: grid;
-    grid-template: "picture words sign write" minmax(0, auto) / auto minmax(0, 1fr) auto auto;
+    /* What there is to know about them stands under the name, which has the width it needs. */
+    grid-template: "picture words write" 1fr "picture sign write" auto / auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0 var(--ui-space-3);
     padding-block: var(--ui-space-2);
@@ -82,7 +83,7 @@
   .entry__foot { grid-area: write; min-height: 0; margin: 0; padding: 0; }
   .entry__face, .entry__person { display: none; }
   .entry__ask { display: block; margin-block-start: 0; color: var(--ui-ink-2); }
-  .entry__sign { grid-area: sign; position: relative; inset: auto; max-width: 8rem; }
+  .entry__sign { grid-area: sign; justify-self: start; position: relative; inset: auto; max-width: 100%; margin-block-start: 0.125rem; }
   .entry:has(.entry__link:active) { background: var(--ui-surface-2); }
 }
 /* With large text on a small phone the words get the whole width, under the picture. */

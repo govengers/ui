@@ -61,7 +61,7 @@
 
 /* Rows of a phone: the letter in the margin before the first of them. */
 @container directory (max-width: 34rem) {
-  .directory__cards, .directory__flow[data-heads="letter"] { gap: 0; }
+  .directory__cards, .directory__flow[data-heads="letter"] { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .directory__flow[data-heads="letter"] > .directory__group > .directory__cards > li { padding-inline-start: 1.75rem; }
   .directory__blank { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: var(--ui-space-3); padding-block: var(--ui-space-2); border: 0; border-radius: 0; background: none; box-shadow: none; }
   .directory .directory__blank > .directory__blank-words { min-height: 0; padding: 0; }

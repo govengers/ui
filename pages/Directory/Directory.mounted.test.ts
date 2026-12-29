@@ -5,8 +5,10 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, type Router } from 'vue-router'
 import { createFakeEngine } from '../../demo/src/fake/engine'
+import { starter } from '../../demo/src/fake/starter'
 import { theatre, type TheatrePerson } from '../../demo/src/fake/theatre'
-import { key, mount, settle, type StarterEngine } from '../../scripts/test/mount'
+import { key, mount, settle, until, type StarterEngine } from '../../scripts/test/mount'
+import { toasts } from '../../ui/Toast/toast'
 import { backTo, forgetWays, wayOf } from '../../ui/way'
 import Directory from './Directory.vue'
 import { directoryOf, grouped, letterOf, type DirectoryOf } from './directory'
@@ -38,6 +40,8 @@ const type = (field: HTMLInputElement, text: string): void => {
   field.value = text
   field.dispatchEvent(new Event('input', { bubbles: true }))
 }
+/** jsdom has none. */
+globalThis.scrollTo = () => {}
 const pause = (milliseconds: number) => new Promise(done => setTimeout(done, milliseconds))
 
 test('a name stands under its letter without its accent, a number under #', () => {
@@ -227,11 +231,60 @@ test('more than a hundred come in pages, and the page stands in the address', as
   expect(view.names().at(-1)).toStartWith('Zeltplatz')
 })
 
-async function add(root: HTMLElement, called: string): Promise<void> {
+test('a page past the last one is the last one, and never a directory without anybody', async () => {
+  const { root, names, router, engine } = await open('/customers?page=7')
+  expect(names()).toHaveLength(engine.store.tables.customers.length)
+  expect(router.currentRoute.value.fullPath).toBe('/customers')
+  expect(root.textContent).not.toContain('No customers yet')
+})
+
+test('a search that is taken back keeps its field while the answer is on its way: nobody is told that there are no customers', async () => {
+  const { root, field, engine, names } = await open('/customers?search=quince')
+  const input = field()
+  input.focus()
+  engine.show('loading')
+  type(input, '')
+  await pause(230)
+  await settle(8)
+  expect(root.textContent).not.toContain('No customers yet')
+  expect(document.activeElement).toBe(input)
+  expect(root.querySelector('.ui-empty-state')!.textContent).toContain('quince')
+  expect(names()).toEqual([])
+})
+
+test('the letter says whose mailbox it is, not whom one asks for there', async () => {
+  const { root, engine } = await open('/customers?search=mirabelle')
+  const customer = engine.store.tables.customers.find(({ name }) => name === 'Boulangerie Mirabelle')!
+  expect(root.querySelector('.entry__write')!.getAttribute('aria-label')).toBe(`Write to Boulangerie Mirabelle, ${customer.email}`)
+})
+
+test('in the tab of those on hold a late payment is said, with the way to it', async () => {
+  const { root, names, engine } = await open('/customers?tab=onHold')
+  const late = engine.store.tables.customers.filter(({ id, status }) => status === 'onHold' && engine.context.shown('customers', id).late)
+  expect(late.length).toBeGreaterThan(0)
+  expect(names().length).toBeGreaterThanOrEqual(late.length)
+  expect(root.querySelectorAll('a.entry__sign')).toHaveLength(late.length)
+})
+
+test('Enter for a word of an input method opens nobody, and neither does an answer that comes after the field was left', async () => {
+  const { root, field, router } = await open('/customers?search=kranichhof')
+  field().focus()
+  key(field(), 'Enter', { isComposing: true })
+  await settle(4)
+  expect(router.currentRoute.value.path).toBe('/customers')
+  type(field(), 'boulangerie mirabelle')
+  key(field(), 'Enter')
+  root.querySelector<HTMLElement>('[role="tab"]')!.focus()
+  await settle(10)
+  expect(router.currentRoute.value.path).toBe('/customers')
+})
+
+/** Fills in the dialog and sends it. */
+async function add(root: HTMLElement, customer: Record<'name' | 'city' | 'email', string>): Promise<void> {
   root.querySelector<HTMLElement>('[data-action="createCustomer"]')!.click()
   await settle(4)
   const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!
-  for (const [name, value] of [['name', called], ['city', 'Lindau'], ['email', 'hallo@obstgarten.example']] as const) type(dialog.querySelector<HTMLInputElement>(`input[name="${name}"]`)!, value)
+  for (const [name, value] of Object.entries(customer)) type(dialog.querySelector<HTMLInputElement>(`input[name="${name}"]`)!, value)
   const country = dialog.querySelector<HTMLSelectElement>('select[name="country"]')!
   country.value = 'DE'
   country.dispatchEvent(new Event('change', { bubbles: true }))
@@ -240,25 +293,81 @@ async function add(root: HTMLElement, called: string): Promise<void> {
   await settle(12)
 }
 
-test('a new customer: out of the search that would hide it, to its card, with the focus on its name', async () => {
-  const { root, router } = await open('/customers?search=kran')
-  await add(root, 'Obstgarten Lindau')
+test('a new customer on another page is told of, with the way to it', async () => {
+  toasts.length = 0
+  const { root, engine, router, names } = await open()
+  const [first] = engine.store.tables.customers
+  for (let n = 0; n < 25; n++) engine.store.insert('customers', { ...first!, id: `cus-x${n}`, name: `Aalhof ${n}` })
+  await settle(10)
+  await add(root, { name: 'Zürich Kaffee', city: 'Zürich', email: 'hallo@kaffee.example' })
+  await pause(1300)
+  expect(names()).not.toContain('Zürich Kaffee')
+  const told = toasts.at(-1)!
+  expect(told.message).toBe('Zürich Kaffee is a customer now')
+  told.action!.run()
+  await settle(4)
+  expect(router.currentRoute.value.name).toBe('customers.detail')
+})
+
+test('a new customer: to its card, with the focus on its name', async () => {
+  const { root } = await open()
+  await add(root, { name: 'Obstgarten Lindau', city: 'Lindau', email: 'hallo@obstgarten.example' })
   expect(document.querySelector('dialog[open]')).toBeNull()
-  expect(router.currentRoute.value.query['search']).toBeUndefined()
   expect(document.activeElement!.textContent).toContain('Obstgarten Lindau')
   expect(document.activeElement!.closest('[data-fresh]')).not.toBeNull()
 })
 
-test('a new customer whose place is on another page is looked for by its name', async () => {
-  const { root, router, names, engine } = await open()
-  const [first] = engine.store.tables.customers
-  for (let n = 0; n < 25; n++) engine.store.insert('customers', { ...first!, id: `cus-y${n}`, name: `Alm ${n}` })
+test('a new customer whom the search hides: the search stays, and a toast leads there', async () => {
+  toasts.length = 0
+  const { root, router, names } = await open('/customers?tab=active&search=kran')
+  const before = names()
+  await add(root, { name: 'Obstgarten Lindau', city: 'Lindau', email: 'hallo@obstgarten.example' })
+  await until(() => toasts.length > 0)
+  expect(router.currentRoute.value.query).toEqual({ tab: 'active', search: 'kran' })
+  expect(names()).toEqual(before)
+  expect(toasts.at(-1)!.message).toBe('Obstgarten Lindau is a customer now')
+})
+
+/** A server that gives no more than so many to a page. */
+const giving = (maximum: number): StarterEngine => createFakeEngine({ ...starter, tables: { ...starter.tables, customers: { ...starter.tables.customers!, maximum } } }, { latency: 0 })
+
+test('where the server gives fewer to a page than were asked for, everybody can still be reached', async () => {
+  const { root, names, router, engine } = await open('/customers', { engine: giving(50) })
+  const all = engine.store.tables.customers.length
+  expect(names()).toHaveLength(50)
+  const next = root.querySelector<HTMLButtonElement>('.ui-pagination [aria-label="Next"]')!
+  next.focus()
+  next.click()
   await settle(10)
-  await add(root, 'Zeltplatz Lindau')
-  await pause(1100)
-  await settle(8)
-  expect([router.currentRoute.value.query['search'], names()]).toEqual(['Zeltplatz Lindau', ['Zeltplatz Lindau']])
-  expect(document.activeElement!.textContent).toContain('Zeltplatz Lindau')
+  expect(router.currentRoute.value.query['page']).toBe('2')
+  expect(names()).toHaveLength(all - 50)
+  // One reads on at the first of them, not at the pager under them.
+  expect(document.activeElement).toBe(root.querySelector('.directory__letter'))
+  expect(wayOf('customers')).toMatchObject({ before: 50, size: 50, total: all })
+})
+
+test('the last one of a page is not the only one: Enter opens nobody', async () => {
+  const { root, router, engine, names } = await open('/customers', { engine: giving(2) })
+  const [first] = engine.store.tables.customers
+  for (let n = 0; n < 3; n++) engine.store.insert('customers', { ...first!, id: `cus-x${n}`, name: `Zeltplatz ${n}` })
+  await router.push('/customers?search=Zeltplatz&page=2')
+  await settle(10)
+  expect(names()).toHaveLength(1)
+  expect(root.querySelector('.directory__opens')).toBeNull()
+  key(root.querySelector('input[name="search"]')!, 'Enter')
+  await settle(6)
+  expect(router.currentRoute.value.path).toBe('/customers')
+})
+
+test('until the customers of another tab are there, the ones on screen keep what is to be known about them', async () => {
+  const { root, engine } = await open()
+  const held = () => [...root.querySelectorAll('.entry__sign')].filter(sign => sign.textContent!.includes('On hold')).length
+  const before = held()
+  expect(before).toBeGreaterThan(0)
+  engine.show('loading')
+  ;[...root.querySelectorAll<HTMLElement>('[role="tab"]')].find(tab => tab.textContent!.includes('On hold'))!.click()
+  await settle(6)
+  expect(held()).toBe(before)
 })
 
 test('any list with a definition of its own: words stand as heads, a person has no second name on the card', async () => {

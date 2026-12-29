@@ -23,16 +23,20 @@ function look(): void {
   asked = requestAnimationFrame(() => {
     if (went && Math.abs((document.getElementById(went.id)?.getBoundingClientRect().top ?? 1e6) - went.top) < 8) return
     went = undefined
+    const rtl = row.value !== null && getComputedStyle(row.value).direction === 'rtl'
     const boxes = props.heads.flatMap(({ key, id }) => {
       const head = document.getElementById(id)
-      return head ? [{ key, top: head.getBoundingClientRect().top, left: head.getBoundingClientRect().left, end: head.parentElement!.getBoundingClientRect().bottom }] : []
+      if (!head) return []
+      const [{ top, left, right }, box] = [head.getBoundingClientRect(), head.parentElement!.getBoundingClientRect()]
+      // Its card counts as gone when all but the last quarter of it is.
+      return [{ key, top, start: rtl ? -right : left, end: box.bottom, near: Math.min(box.height / 4, 64) }]
     })
-    const below = line() + 32
-    let index = Math.max(0, boxes.filter(({ top }) => top <= below).length - 1)
+    const edge = line()
+    let index = Math.max(0, boxes.filter(({ top, near }) => top <= edge + near).length - 1)
     // The first card in sight counts: a letter that begins inside its row comes after the one the row began with.
     const first = boxes[index]
-    const start = Math.min(...boxes.map(({ left }) => left)) + 8
-    while (first && first.end > below && index > 0 && boxes[index]!.top === first.top && boxes[index]!.left > start) index -= 1
+    const edgeOfRow = Math.min(...boxes.map(({ start }) => start)) + 8
+    while (first && first.end > edge + first.near && index > 0 && boxes[index]!.top === first.top && boxes[index]!.start > edgeOfRow) index -= 1
     at.value = boxes[index]?.key
   })
 }

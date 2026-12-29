@@ -66,12 +66,13 @@ Do not load:
 | `tagged` | the list of words a record carries: a link may then ask for one of them, `?tags=priority`, as the tags on the page of a record do |
 | `shape` | `place`: wide pictures. `face`: square ones, more in a row |
 | `entry` | the record as an `Entry`: `{ name, to, line, picture, person, email, sign }` |
-| `create` | `{ action, dialog }`: a component with `v-model` and the event `created(id, name)`: the page goes to its card, out of whatever would hide it, and of more than one page it looks for the name; without it there is no button |
+| `create` | `{ action, dialog }`: a component with `v-model` and the event `created(id)`; without it there is no button |
 
 Heads of one letter are cut into the first card and the cards run on. Words stand over cards of their own.
 
 `sign` is for what somebody has to see before the call: on hold, a payment that is late. With `to` it leads to what it
-speaks of. It is left out in the tab that says the same.
+speaks of. In the tab that says the same the next thing worth knowing has its place: a customer on hold who owes something.
+`email` is the mailbox of the record: the button says its address and never that it writes to `person`, who is only whom to ask for.
 
 ## Address
 
@@ -88,11 +89,12 @@ period or the word, and its cross brings everybody back. The tabs count within i
 | loading | the shapes of ten cards, or of rows |
 | failure | "did not load" with Retry; when cards are there already, a Banner over them |
 | stale | the cards before stay (`aria-busy`) |
-| nobody yet | what will stand here and the button for the first one; no search and no tabs |
+| nobody yet | what the first one needs and the button for it; no search and no tabs. Only the answer to no question at all says so: while a search is taken back, the field and the words before stay |
 | nothing found | the search and the tab in words, and the button that clears them |
 | one found | Enter in the search opens it, and the line beside it says so |
 | no picture, or one that did not come | the initials on a ground of their own, the same one as on an Avatar |
-| more than 100 | pages of a hundred; the letters are those of the page |
+| more than 100 | pages of a hundred, or of as many as the server gives; the letters are those of the page, and a new page is read from its first card on |
+| a page past the last one | the last one, also in the address |
 
 ## Keys
 
@@ -100,11 +102,12 @@ period or the word, and its cross brings everybody back. The tabs count within i
 |------|------|
 | `Tab` | the tabs, the search, the letters (one stop), then name and mail of every card |
 | `ArrowLeft`, `ArrowRight`, `Home`, `End` | from letter to letter; Enter goes there and takes the focus along |
-| `Enter` in the search | opens the one that is left |
+| `Enter` in the search | opens the one that is left of all pages, also when the answer comes a moment later; not when the field was left meanwhile, nor for the word of an input method |
 
 ## Motion
 
-A new card shines once in the colour of a selection; the page goes to it without a glide. Cards stay put under the pointer.
+A new card shines once in the colour of a selection; the page goes to it without a glide. One that belongs on another page, or
+that the search or the tab hides, is told of in a Toast with the way to it; what was asked for stays. Cards stay put under the pointer.
 
 ## Agent
 

@@ -2,10 +2,10 @@
 // Directory recipe (D126): people and places one knows by face or by name, as pictures under their
 // letter, with a search, a way to every letter and one press to write to somebody. A list that is
 // compared by columns is a ListPage. What it lists stands in customers.directory.ts.
-import { computed, nextTick, onScopeDispose, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useLive, useLiveList } from '@/api/vue'
+import { useLive, useLiveConnection, useLiveList } from '@/api/vue'
 import Badge from '../../ui/Badge/Badge.vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
@@ -19,6 +19,7 @@ import Pagination from '../../ui/Pagination/Pagination.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import Tabs from '../../ui/Tabs/Tabs.vue'
 import { useTab } from '../../ui/Tabs/tabs'
+import { toast } from '../../ui/Toast/toast'
 import { textIn, useAddress } from '../../ui/address'
 import { fromQuery, labelOf, rangeToConditions } from '../../ui/blocks/RangePicker/range'
 import { useFailure } from '../../ui/failure'
@@ -37,6 +38,7 @@ const of = props.of ?? customers
 const { t, locale } = useI18n({ useScope: 'global', messages })
 const word = (key: string, values: Record<string, unknown> = {}): string => t(`${of.page}.${key}`, values)
 const router = useRouter()
+const connection = useLiveConnection()
 const root = useTemplateRef<InstanceType<typeof Page>>('root')
 
 // ---- what is asked for stands in the address: a link, a reload and the way back find the same cards ----
@@ -72,8 +74,9 @@ const tag = computed(() => (of.tagged === undefined ? undefined : textIn(query.v
 function release(key: string): void {
   write({ [key]: undefined, page: undefined })
   // The cross goes with what it stood on: on to what leads through all of them.
-  void nextTick(() => (root.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>('input[name="search"]')?.focus())
+  void nextTick(toSearch)
 }
+const toSearch = (): void => (root.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>('input[name="search"]')?.focus()
 
 const within = computed(() => [...(period.value ? rangeToConditions(of.added!, period.value) : []), ...(tag.value === undefined ? [] : [{ field: of.tagged!, op: 'hasAny', value: [tag.value] }])])
 const asked = (conditions: unknown[]) => ({ ...(search.value === '' ? {} : { search: search.value }), ...(conditions.length === 0 ? {} : { where: { and: conditions } }) })
@@ -85,10 +88,27 @@ const list = useLiveList(of.list, { filter: filter.value, sort: of.sort, limit: 
 const { items, error, loading, stale, retry } = list
 const { failure, trying } = useFailure(list)
 const total = computed(() => list.total.value ?? 0)
+const pages = computed(() => list.pages.value ?? 1)
+/** How many the server gives to a page: fewer than were asked for where its limit is lower. Every page but the last is full, and the last one stands behind the full ones. */
+const per = ref(size)
 list.page.value = pageAsked.value
-watch(filter, value => (list.filter.value = value))
-watch(pageAsked, value => (list.page.value = value))
-const turn = (page: number): void => { write({ page: page === 1 ? undefined : String(page) }); scrollTo({ top: 0, behavior: 'instant' }) }
+watch([filter, pageAsked], ([value]) => {
+  list.filter.value = value
+  // Another question begins at its first page; an address can ask for another one of it, on the way back for example.
+  void nextTick(() => (list.page.value = pageAsked.value))
+})
+/** On the next page one reads on at its first card: the pager that was pressed is far below it. */
+let turned: Element | null = null
+function turn(page: number): void {
+  write({ page: page === 1 ? undefined : String(page) })
+  scrollTo({ top: 0, behavior: 'instant' })
+  turned = document.activeElement
+}
+watch([items, stale], () => {
+  if (turned === null || stale.value) return
+  if ([turned, document.body].includes(document.activeElement as HTMLElement)) document.getElementById(groups.value[0]?.id ?? '')?.focus({ preventScroll: true })
+  turned = null
+}, { flush: 'post' })
 
 if (of.way !== undefined) {
   const { way } = of
@@ -97,7 +117,7 @@ if (of.way !== undefined) {
   watch([items, list.total, stale, () => route.fullPath], () => {
     // On the way out the address is that of the next page already.
     if (stale.value || error.value || route.path !== path) return
-    keepWay(way, { address: route.fullPath, ids: items.value.map(({ id }) => id), before: (list.page.value - 1) * size, total: list.total.value ?? null, size, query: { filter: filter.value, sort: of.sort } })
+    keepWay(way, { address: route.fullPath, ids: items.value.map(({ id }) => id), before: (list.page.value - 1) * per.value, total: list.total.value ?? null, size: per.value, query: { filter: filter.value, sort: of.sort } })
   }, { flush: 'post', immediate: true })
 }
 
@@ -108,21 +128,33 @@ const tabs = computed(() => [
   ...(of.views?.values ?? []).map(value => ({ value, label: of.views!.label(value, t), count: countOf(value) })),
 ])
 
+/** What the cards on screen, or that there are none, belong to: while another question is on its way that is still the one before. */
+const answered = shallowRef({ search: search.value, view: view.value, filters: [] as string[], total: 0 })
+watch([items, list.total, stale, loading, error], () => {
+  if (loading.value || stale.value || error.value) return
+  answered.value = { search: search.value, view: view.value, filters: [...(view.value === all ? [] : [of.views!.label(view.value, t)]), ...(periodName.value ? [periodName.value] : []), ...(tag.value ? [tag.value] : [])], total: total.value }
+  // Past the last page, by an old link or because its last card has gone: on to the page that is the last one now.
+  if (items.value.length === 0) return total.value > 0 ? write({ page: pages.value > 1 ? String(pages.value) : undefined }) : undefined
+  if (pages.value > 1) per.value = pageAsked.value < pages.value ? items.value.length : Math.round((total.value - items.value.length) / (pageAsked.value - 1))
+}, { immediate: true })
+const empty = computed(() => items.value.length === 0 && answered.value.total === 0)
 /** Nothing there at all: nothing to search or to divide, and one button, in the middle of the page. */
-const firstUse = computed(() => !loading.value && !error.value && items.value.length === 0 && search.value === '' && view.value === all && within.value.length === 0)
+const firstUse = computed(() => !loading.value && !error.value && empty.value && answered.value.search === '' && answered.value.filters.length === 0)
 
 const id = useId()
 const groups = computed(() => grouped(items.value, of.groupOf).map((group, index) => ({ ...group, id: `${id}-${index}` })))
 /** Cards run on from letter to letter, the first of each has its letter cut into its corner; a word stands over cards of its own. */
 const heads = computed(() => (groups.value.every(({ key }) => key.length === 1) ? 'letter' : 'word'))
-const entryOf = (item: unknown) => of.entry(item, t, locale.value, view.value === all ? undefined : view.value)
+const entryOf = (item: unknown) => of.entry(item, t, locale.value, answered.value.view === all ? undefined : answered.value.view)
 
-// ---- one left: Enter opens it ----
-const single = computed(() => (search.value !== '' && !stale.value && items.value.length === 1 ? entryOf(items.value[0]) : undefined))
+// ---- one left: Enter opens it, as long as somebody waits for it in the field ----
+const single = computed(() => (search.value !== '' && !stale.value && total.value === 1 && items.value.length === 1 ? entryOf(items.value[0]) : undefined))
 let opens = false
 function enter(event: KeyboardEvent): void {
-  // The Enter that ends a word of an input method is not meant for the page.
-  if (event.isComposing || typed.value.trim() === '') return
+  // The Enter that takes a word an input method offers is not for the page.
+  if (event.isComposing || event.keyCode === 229) return
+  event.preventDefault()
+  if (typed.value.trim() === '') return
   if (typed.value.trim() !== search.value) ask(typed.value)
   opens = true
   void nextTick(openSingle)
@@ -140,32 +172,39 @@ function clear(): void {
   clearTimeout(resting)
   write({ search: undefined, tab: undefined, page: undefined, ...Object.fromEntries([of.added, of.tagged].flatMap(key => (key === undefined ? [] : [[key, undefined]]))) })
 }
+/** The button goes with what it stood under. */
+function startOver(): void {
+  clear()
+  void nextTick(toSearch)
+}
 
-// ---- a new one: the page goes to its card, out of whatever would hide it ----
+// ---- a new one: the page goes to its card; where a search, a tab or another page hides it, what one had asked for stays and a toast leads to it ----
 const creating = ref(false)
 const fresh = ref<string>()
 let arriving = false
 let since = 0
-let looking: ReturnType<typeof setTimeout> | undefined
-function created(id: string, name?: string): void {
-  if (search.value !== '' || view.value !== all || within.value.length > 0) clear()
+function created(id: string): void {
   fresh.value = id
-  arriving = true
+  // A search or a tab may not want it: then its card is only there until the server has said so.
+  arriving = answered.value.search === '' && answered.value.filters.length === 0
   since = performance.now()
   void nextTick(showFresh)
-  clearTimeout(looking)
-  // Of more than one page this may be another one than its own: once the server has answered the page looks for its name.
-  looking = setTimeout(() => {
-    if (name === undefined || cardOf(id)) return
-    arriving = true
-    typed.value = name
-  }, 800)
+  void tellElsewhere(id)
 }
-onScopeDispose(() => clearTimeout(looking))
-const cardOf = (id: string) => (root.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
+async function tellElsewhere(id: string): Promise<void> {
+  // For a second the runtime shows what a call made, whether it belongs there or not.
+  await new Promise(done => setTimeout(done, 1200))
+  if (items.value.some(item => item.id === id)) return
+  arriving = false
+  const { items: [item] } = await connection.value.query(of.list, { filter: { where: { field: 'id', op: 'eq', value: id } }, limit: 1 }).catch(() => ({ items: [] }))
+  if (!item) return
+  const { name, to } = entryOf(item)
+  toast({ message: word('created', { name }), variant: 'success', action: { label: word('open'), run: () => void router.push(to) } })
+  if (document.activeElement === document.body) toSearch()
+}
 /** Also a moment later: the answer of the server may put the card in another place, and a moved card loses the focus. */
 function showFresh(): void {
-  const card = fresh.value === undefined ? undefined : cardOf(fresh.value)
+  const card = fresh.value === undefined ? undefined : (root.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>(`[data-id="${CSS.escape(fresh.value)}"]`)
   if (!card || !(arriving || (performance.now() - since < 2000 && document.activeElement === document.body))) return
   arriving = false
   card.querySelector('a')?.focus({ preventScroll: true })
@@ -184,7 +223,7 @@ watch(items, showFresh, { flush: 'post' })
     </PageHeader>
 
     <div v-if="!firstUse" class="directory__tools" role="search">
-      <Input v-model="typed" type="search" name="search" class="directory__search" :placeholder="word('search')" :aria-label="word('search')" @keydown.enter.prevent="enter" />
+      <Input v-model="typed" type="search" name="search" class="directory__search" :placeholder="word('search')" :aria-label="word('search')" @keydown.enter="enter" @focusout="opens = false" />
       <Badge v-if="periodName" removable class="directory__period" @remove="release(of.added!)">{{ periodName }}</Badge>
       <Badge v-if="tag" removable class="directory__period" @remove="release(of.tagged!)">{{ tag }}</Badge>
       <p v-if="single" class="directory__opens" role="status"><Kbd keys="enter" /> {{ word('opens', { name: single.name }) }}</p>
@@ -198,7 +237,7 @@ watch(items, showFresh, { flush: 'post' })
     <EmptyState v-if="error && items.length === 0" kind="failed" :title="word('failed')" :description="errorText(error, t)">
       <template #action><Button @click="retry()">{{ t('ui.retry') }}</Button></template>
     </EmptyState>
-    <Skeleton v-else :loading="loading">
+    <Skeleton v-else :loading="loading || (items.length === 0 && total > 0)">
       <template #shape>
         <div class="directory__list">
           <div class="directory__cards">
@@ -206,8 +245,8 @@ watch(items, showFresh, { flush: 'post' })
           </div>
         </div>
       </template>
-      <EmptyState v-if="items.length === 0 && !firstUse" :query="search" :filters="[...(view === all ? [] : [of.views!.label(view, t)]), ...(periodName ? [periodName] : []), ...(tag ? [tag] : [])]">
-        <template #action><Button @click="clear">{{ t(view === all && within.length === 0 ? 'ui.clearSearch' : 'ui.clearFilters') }}</Button></template>
+      <EmptyState v-if="empty && !firstUse" :query="answered.search" :filters="answered.filters">
+        <template #action><Button @click="startOver">{{ t(answered.filters.length === 0 ? 'ui.clearSearch' : 'ui.clearFilters') }}</Button></template>
       </EmptyState>
       <EmptyState v-else-if="firstUse" kind="first-use" :title="word('firstUse')" :description="word('firstUseHint')">
         <template v-if="of.create" #action><Button variant="primary" :data-action="of.create.action" @click="creating = true">{{ word('create') }}</Button></template>
@@ -218,14 +257,14 @@ watch(items, showFresh, { flush: 'post' })
           <ul class="directory__cards">
             <li v-for="(item, index) in group.items" :key="item.id" :data-id="item.id" :data-fresh="item.id === fresh || undefined">
               <h2 v-if="heads === 'letter' && index === 0" :id="group.id" class="directory__letter" tabindex="-1">{{ group.key }}</h2>
-              <DirectoryEntry :entry="entryOf(item)" :shape="of.shape" :write-label="word('write', { name: entryOf(item).person?.name ?? entryOf(item).name })" />
+              <DirectoryEntry :entry="entryOf(item)" :shape="of.shape" :write-label="word('write', { name: entryOf(item).name, address: entryOf(item).email })" />
             </li>
           </ul>
         </section>
       </div></div>
     </Skeleton>
 
-    <Pagination v-if="total > size" :page="pageAsked" :page-size="size" :page-sizes="[size]" :total="total" :noun="t(`${of.page}.noun`, total)" :loading="stale" @update:page="turn" />
+    <Pagination v-if="pages > 1" :page="pageAsked" :page-size="per" :page-sizes="[per]" :total="total" :noun="t(`${of.page}.noun`, total)" :loading="stale" @update:page="turn" />
     <component :is="of.create.dialog" v-if="of.create" v-model="creating" @created="created" />
   </Page>
 </template>
