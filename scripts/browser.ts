@@ -1,4 +1,4 @@
-// A browser for `look`, `screenshots`, `touch-probe` and `look-distance` in a Linux container: the
+// A browser for `look`, `touch-probe` and `look-distance` in a Linux container: the
 // same fonts on every machine, and the way out when the font service of macOS hangs every local
 // Chromium. Apple's `container` CLI, so macOS on Apple silicon only; elsewhere the scripts use the
 // installed Chrome, or any Playwright server named in UI_BROWSER_WS.

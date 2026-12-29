@@ -1598,3 +1598,12 @@ switchable style presets.
   weeks added up by the server (D117); that a browser never sums a page of a list still holds. There
   is no D105: it was withdrawn in the round that wrote it, and the number stays unused. Amends D31,
   D32, D34, D44, D45, D62, D87, D117.
+
+- **D188 No pictures of the pieces in the repository.** `screenshots/` held two for each demo and
+  is gone, and with it `just screenshots` and the step of the pipeline that asked for them. A
+  picture was only checked for being there, so most were older than the piece they showed, and a
+  reader could not tell. New ones for 133 demos in one look of eight would have cost about 17 MB in
+  every clone at each change of a token. The site shows every piece as it is today, in all looks,
+  and `just look` makes the picture somebody wants, in the look, width and theme asked for.
+  `scripts/demo-browser.ts` is what was shared of the old script. The README has one picture of the
+  samples. Amends D15, D16, D46.

@@ -25,7 +25,6 @@ govengers/ui: a change here would be lost with the next copy.
 |----------|-----|
 | reports already `groomed: <date>` | done |
 | `INDEX.md` | generated; regenerate after card changes |
-| `screenshots/` | re-rendered by `maintain-collection`, never groomed |
 
 ## Stages
 

@@ -24,7 +24,6 @@ jobs:
       - run: bun run contrast
       - run: bun run lint
       - run: bun scripts/template-check.ts
-      - run: bun scripts/screenshots.ts --check
       # A test that waits for real time may come late on a small runner: it gets a second try, here and not in `just test`.
       - run: bun test --parallel=4 --no-isolate --timeout=30000 --retry=2 scripts ui pages demo/src
       # The pages, then the files for agents (scripts/site.ts), which fails on a dead address or a file too long.

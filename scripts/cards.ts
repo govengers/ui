@@ -1,5 +1,5 @@
 // The cards (D10): what each component, block, page and pattern says about itself in its front
-// matter. `readCards` is the list the index, the screenshots, the site and the published files share;
+// matter. `readCards` is the list the index, the demos in a browser, the site and the published files share;
 // `readContract` in contract.ts reads one card, its code and its demo to the end.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'

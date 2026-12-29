@@ -1,16 +1,14 @@
-// Renders every piece that has a demo in the default preset, light and dark, into screenshots/
-// (D15). `--check` only verifies that every such screenshot exists (D46). Uses the system Chrome
-// through Playwright, falling back to Playwright's Chromium, against the Vite dev server.
-// The demo server, the browser and the demo routes are shared with scripts/touch-probe.ts (D87).
+// The demos in a browser, for the scripts that look at them (look, look-distance, touch-probe, brand/extract):
+// the demo server, the browser and which card has which demo. Pictures are not kept in the repository, `just look`
+// makes them when somebody wants to see something (D188).
 
 import { spawn, type ChildProcess } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Browser } from '@playwright/test'
 import { readCards, type Card } from './cards'
 
 const root = join(import.meta.dir, '..')
-const out = join(root, 'screenshots')
 
 /** The demo next to the card, if any; a composable has a card and a demo but no .vue. */
 export function demoPath(card: Card): string | null {
@@ -34,10 +32,6 @@ export function demoCards(argv: string[]): Card[] {
   const cards = readCards(root).filter(card => demoPath(card) && (only === undefined || card.name === only))
   if (cards.length === 0) throw new Error(`no demo named "${only}"`)
   return cards
-}
-
-export function expectedFiles(cards: Card[]): string[] {
-  return cards.filter(demoPath).flatMap(card => ['light', 'dark'].map(scheme => join(out, `${card.name}.${scheme}.png`)))
 }
 
 /** Until the server answers with its page; not longer than it lives. */
@@ -81,38 +75,3 @@ export async function launchBrowser(): Promise<Browser> {
  * catch those placeholders still hidden.
  */
 export const stillStyle = ':root { --ui-loading-delay: 0ms; } .ui-skeleton, .ui-skeleton *, .ui-table__loading, .ui-table__loading td { animation: none !important; transition: none !important; }'
-
-async function render(cards: Card[]): Promise<void> {
-  mkdirSync(out, { recursive: true })
-  await withDemoServer(async base => {
-    const browser = await launchBrowser()
-    try {
-      const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 })
-      for (const card of cards) {
-        for (const scheme of ['light', 'dark'] as const) {
-          await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
-          await page.goto(`${base}${route(card)}?bare=1`, { waitUntil: 'networkidle' })
-          await page.locator(drawnDemo).first().waitFor()
-          await page.addStyleTag({ content: stillStyle })
-          await page.locator('article.demo').screenshot({ path: join(out, `${card.name}.${scheme}.png`) })
-          console.log(`${card.name}.${scheme}.png`)
-        }
-      }
-    } finally {
-      await browser.close()
-    }
-  })
-}
-
-if (import.meta.main) {
-  if (process.argv.includes('--check')) {
-    const missing = expectedFiles(readCards(root)).filter(file => !existsSync(file))
-    if (missing.length > 0) {
-      console.error(`missing screenshots (run \`just screenshots\`):\n${missing.map(file => '  ' + file.replace(root + '/', '')).join('\n')}`)
-      process.exit(1)
-    }
-    console.log('every demo has its light and dark screenshot')
-  } else {
-    await render(demoCards(process.argv))
-  }
-}

@@ -3,7 +3,7 @@
 // It only opens the pages it is given and reads computed styles: no form, no click, no download.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { launchBrowser } from '../screenshots'
+import { launchBrowser } from '../demo-browser'
 import { candidates, draft, type Seen } from './measure'
 
 const root = join(import.meta.dir, '..', '..')

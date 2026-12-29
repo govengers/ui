@@ -3,11 +3,11 @@
 // names the exceptions the criterion allows, `known` the targets that were too small when the probe
 // was written, with their measured size. The run fails on any other offender, on a known target
 // that shrank below its recorded size, and, over every demo, on an entry that matches nothing.
-// Local only, like the screenshots (D46, D69). `--only=<Name>` probes one demo, `--all` lists the
+// Local only, like every look in a browser (D46, D69). `--only=<Name>` probes one demo, `--all` lists the
 // known and exempt targets too.
 
 import type { Page } from '@playwright/test'
-import { demoCards, drawnDemo, launchBrowser, route, withDemoServer } from './screenshots'
+import { demoCards, drawnDemo, launchBrowser, route, withDemoServer } from './demo-browser'
 
 type Density = 'comfortable' | 'compact'
 /** Width and height in CSS px. */

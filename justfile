@@ -7,7 +7,7 @@ install:
     bun install
 
 # Everything CI runs, the build with the address of the published site.
-ci: check index-check contrast lint template-check screenshots-check test
+ci: check index-check contrast lint template-check test
     DEMO_BASE=/ui/ bun run build
 
 # Type-check every component, page, script and the demo.
@@ -60,14 +60,6 @@ site port="4173":
 copy *args:
     @bun scripts/copy.ts {{ args }}
 
-# Render every component, block and page in the default preset, light and dark, into screenshots/: just screenshots --only=Button for one.
-screenshots *args:
-    bun scripts/screenshots.ts {{ args }}
-
-# Fail when a demo has no picture in screenshots/.
-screenshots-check:
-    bun scripts/screenshots.ts --check
-
 # List every control of every demo under 44 by 44 px on a touch screen, both densities (D87). Local, not in CI.
 touch-probe *args:
     bun scripts/touch-probe.ts {{args}}
@@ -92,6 +84,6 @@ look *args:
 look-distance *args:
     @bun scripts/look-distance.ts {{ args }}
 
-# The browser of look, look-distance, screenshots and touch-probe in a container, with the same fonts everywhere: eval "$(just browser)", then just browser stop. macOS on Apple silicon only.
+# The browser of look, look-distance and touch-probe in a container, with the same fonts everywhere: eval "$(just browser)", then just browser stop. macOS on Apple silicon only.
 browser *args:
     @bun scripts/browser.ts {{ args }}

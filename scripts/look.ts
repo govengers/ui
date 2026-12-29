@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import type { Browser, Page } from '@playwright/test'
 import { inspect, type Inspection } from './look-inspect'
-import { launchBrowser, stillStyle, withDemoServer } from './screenshots'
+import { launchBrowser, stillStyle, withDemoServer } from './demo-browser'
 
 const root = join(import.meta.dir, '..')
 

@@ -4,7 +4,7 @@
 Everything from stages 02 and 03.
 
 ## Process
-A pattern, a note or a text has no picture and no controls: 1, 5 and 7. A token or a look: 1, 2, 3, 5 and 7.
+A pattern, a note or a text has no picture and no controls: 1, 5 and 6. A token or a look: 1, 2, 3, 5 and 6.
 
 1. `just index` writes `INDEX.md` and says what a card lacks. `bun run check`, `just lint`, `just test`: clean. `scripts/contract.test.ts` holds the card against the code.
 2. `just contrast`: every look in both themes, the known pairs and each rule that sets a colour and its ground by tokens. A colour on the ground of something around it, a mix
@@ -20,8 +20,7 @@ A pattern, a note or a text has no picture and no controls: 1, 5 and 7. A token 
    without its imports is for your eye), and type-checks, lints and builds them, that one also under stricter
    settings than ours. All pieces lie there together: `scripts/contract.test.ts` is what says that `uses` misses one. Another recipe: `just copy <Name> --to` a project
    and check it there.
-6. `just screenshots --only=<Name>` for the pictures in the repository, `just screenshots-check` for one that is missing.
-7. One commit for each piece, `<Name>: <what it does>`, naming the paths. No attribution of any kind.
+6. One commit for each piece, `<Name>: <what it does>`, naming the paths. No attribution of any kind.
 
 ## Output
 ```

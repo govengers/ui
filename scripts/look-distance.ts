@@ -13,7 +13,7 @@
 // photograph or a second pane: it names the pairs to lay side by side and look at.
 import type { Browser } from '@playwright/test'
 import { knownLooks, stayed } from './look'
-import { launchBrowser, withDemoServer } from './screenshots'
+import { launchBrowser, withDemoServer } from './demo-browser'
 
 export interface Box { kind: 'text' | 'box' | 'rule'; x: number; y: number; width: number; height: number; /** What a text says, unless it is one of the navigation. */ says?: string | undefined }
 
