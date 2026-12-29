@@ -75,7 +75,7 @@ watch([main, phone], ([now, list]) => { if (now !== undefined || !list) shown.va
 const pane = computed<PaneName>({
   get: () => (side.value !== undefined || huddling.value || looking.value ? 'side' : asked.value === '' && phone.value ? 'list' : 'main'),
   set(name) {
-    if (name === 'list' && asked.value !== '') back('/chats')
+    if (name === 'list' && asked.value !== '') leave()
     else if (name === 'main' && side.value !== undefined) back(addressOf({ conversation: side.value.conversation }))
     else if (name === 'main' && huddling.value) closeTalk()
     looking.value = name === 'side' && side.value === undefined && !huddling.value
@@ -97,7 +97,19 @@ watch(huddling, (now, was) => { if (was && !now && route.query['side'] === 'hudd
 function back(to: RouteLocationRaw): void {
   const before: unknown = history.state?.back
   if (typeof before === 'string' && router.resolve(before).path === router.resolve(to).path) router.back()
-  else void router.push(to)
+  else void router.replace(to) // Nobody comes back to what they closed; before it is where they came from.
+}
+
+/** Where it was opened from, when that was no other conversation: the results of a search, the files, all channels. There leads the way back, and it says so. */
+const from = computed(() => {
+  void route.fullPath
+  const before: unknown = history.state?.back
+  const at = typeof before === 'string' ? router.resolve(before) : undefined
+  return at === undefined || /^\/[cd]\//.test(at.path) ? undefined : at
+})
+function leave(): void {
+  if (from.value !== undefined) router.back()
+  else void router.push('/chats')
 }
 
 // ---- reading ----
@@ -180,7 +192,7 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
   <Page width="fill" :data-page="`chat.${page}`" :data-title="side ? `${words.titleOf(side)}, ${words.where(side.conversation)}` : undefined">
     <EmptyState v-if="asked !== '' && known === undefined" kind="not-found" page :title="t('chat.talk.unknown')" :description="t('chat.talk.unknownText')"><template #action><Button variant="primary" :to="{ name: 'channels' }">{{ t('chat.channels.browse') }}</Button><Button :to="{ name: 'catchUp' }">{{ t('chat.nav.catchUp') }}</Button></template></EmptyState>
     <Panes
-      v-else ref="panes" v-model="pane" covers="opened" remember="chat.conversation" :list="phone ? { label: t('chat.nav.chats'), size: 16 } : undefined"
+      v-else ref="panes" v-model="pane" covers="opened" remember="chat.conversation" :list="phone ? { label: t(from?.meta.title as string | undefined ?? 'chat.nav.chats'), size: 16 } : undefined"
       :main="{ label: shown ? words.where(shown.conversation) : t('chat.nav.conversations'), bare: true }" :side="beside"
     >
       <template v-if="phone" #list><PaneHead :title="t('chat.nav.chats')" :level="main ? 2 : 1"><template #actions><Button size="sm" :to="{ name: 'channels' }">{{ t('chat.channels.browse') }}</Button></template></PaneHead><ConversationList class="chats" /></template>

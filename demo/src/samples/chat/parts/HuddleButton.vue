@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { ariaKeys } from '../../../../../ui/shortcuts'
-import { isMine } from '../derive/places'
+import { mayWrite } from '../derive/places'
 import { state } from '../state'
 import { useTalking } from '../talking'
 import type { Id } from '../types'
@@ -14,10 +14,7 @@ const props = defineProps<{ conversation: Id; /** Its sign alone. */ short?: boo
 const { t } = useI18n()
 const talking = useTalking()
 /** Where you may write you may talk. */
-const may = computed(() => {
-  const at = state.conversations[props.conversation]
-  return isMine(state, props.conversation) && !(at?.kind === 'channel' && (at.archivedAt !== undefined || at.postOnly?.includes(state.me) === false))
-})
+const may = computed(() => mayWrite(state, props.conversation))
 const runsHere = computed(() => talking.talk.value?.id === props.conversation && talking.talk.value.state !== 'unanswered')
 </script>
 
