@@ -5,12 +5,12 @@ import type { Context as ContextOf } from './world'
 
 type Context = ContextOf<Tables, Shown>
 
-/** So many of each group are sent; the counts are those of all. */
+/** So many of each group are sent when nobody asks for more; the counts are those of all. */
 export const needsPerGroup = 25
 const order: readonly NeedGroup[] = ['late', 'stopped', 'waiting']
 
 /** The orders, jobs and questions on which somebody has to do something; the ones that wait longest first. `owner: 'me'` is what waits for the reader. */
-export function needsOf(context: Context, { owner }: { owner?: string } = {}): Needs {
+export function needsOf(context: Context, { owner, limit }: { owner?: string; limit?: string } = {}): Needs {
   const customers = new Map(context.tables.customers.map((customer) => [customer.id, customer]))
   const users = new Map(context.tables.users.map((user) => [user.id, { id: user.id, name: user.name }]))
   const all: Need[] = []
@@ -37,7 +37,7 @@ export function needsOf(context: Context, { owner }: { owner?: string } = {}): N
   const of = (group: NeedGroup): Need[] => asked.filter((need) => need.group === group)
   return {
     late: of('late').length, stopped: of('stopped').length, waiting: of('waiting').length,
-    items: order.flatMap((group) => of(group).slice(0, needsPerGroup)),
+    items: order.flatMap((group) => of(group).slice(0, Number(limit) || needsPerGroup)),
   }
 }
 

@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page of what is late, stopped or waiting, and the last day
 intent: [watch list, monitoring, on call, exceptions, incidents, overdue list, control room, triage, operations dashboard, what needs attention, to-do overview]
-uses: [Page, PageHeader, Badge, Button, Card, EmptyState, Icon, ItemList, SegmentedControl, Skeleton, Table, Tooltip, address, agent, dates, format, now, submit, Toast, undo]
+uses: [Page, PageHeader, Badge, Button, Card, EmptyState, Icon, ItemList, Menu, SegmentedControl, Skeleton, Table, Tooltip, address, agent, dates, format, now, submit, Toast, undo]
 livewire: true
 status: ready
 laws: [von-restorff-effect, serial-position-effect, zeigarnik-effect]
@@ -35,7 +35,7 @@ No headline figure, no chart: the title counts what is left to do.
 |------|------|-----|
 | this card | always | the contract |
 | `WatchDashboard.vue`, `needs.ts`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the list, the steps, the words |
-| `NeedOwner.vue`, `NeedStep.vue` | to change them | whose it is, the button at the end of a row; both arrangements have them |
+| `NeedOwner.vue`, `NeedStep.vue`, `rows.ts` | to change them | whose it is, the button at the end of a row, where the focus goes on when rows change; both arrangements have them |
 | `WatchPanes.vue` | only for `arrange="panes"` | the two panes |
 | `DayStrip.vue`, `day.ts` | to change the strip | the lanes and the keys; the places on the line |
 | the cards of `Table`, `PageHeader`, `SegmentedControl`, `undo` | when their props show up here | what the composed pieces do |
@@ -52,13 +52,13 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, a long reason on a second line. What a narrow screen gives up is the number and the amount, never the reason. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, late and the rest, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
+| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, a long reason on a second line. Where it gets narrow the number goes, on a tablet also the owner, never the reason or the amount: a payment is settled by its sum. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, late and the rest, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
 
 ## What it reads
 
 | Piece | Read | Notes |
 |-------|------|-------|
-| Title and list | `useLive(live.needs, () => ({ owner: 'me' }))`, without `owner` for everyone | the server gathers, sorts and counts: `{ late, stopped, waiting, items }`, the first 25 of each group; the counts are those of all |
+| Title and list | `useLive(live.needs, () => ({ owner: 'me', limit: 25 }))`, without `owner` for everyone | the server gathers, sorts and counts: `{ late, stopped, waiting, items }`, the first `limit` of each group; the counts are those of all |
 | One row | `Need` | `{ id, group, act, record, number, name, note, since, owner, amount, route }`; `act` says which step settles it |
 | Strip | `useLive(live.lastDay)` | `DayEvent[]`: `{ id, kind, at, name, number, amount, route }` since this time yesterday |
 | "You" | `useLive(live.me)` | the signed-in user's id; what waits for the reader has a Badge, the names of the others are plain |
@@ -67,12 +67,12 @@ Do not load:
 
 | `act` | Call | Afterwards |
 |-------|------|-----------|
-| `pay` | `payOrders` | the order is no longer late and waits to be shipped: its row moves down |
+| `pay` | `payOrders` | the order is no longer late and waits to be shipped: its row moves down, the focus stays in its place, on the row that is there now |
 | `ship`, `confirm` | `shipOrders`, `confirmOrder` | the row leaves |
 | `retry` | `retryJob` | the row leaves; the only step without Undo |
 | `answer` | none | leads to the page where the answer is given |
 
-The first three go through [undo](../../ui/undo.md) and answer to Ctrl or Cmd and Z. Without a `provideUndo()` in
+Each button says in its name what it is about ("Mark paid, SO-10532, Hostel Gleis 4"). The first three go through [undo](../../ui/undo.md) and answer to Ctrl or Cmd and Z. Without a `provideUndo()` in
 the application the page brings a history of its own.
 
 ## States
@@ -80,10 +80,10 @@ the application the page brings a history of its own.
 | State | Shown |
 |-------|-------|
 | loading | bars for the title, rows of the Table, a bar in every lane |
-| failure | the list and the strip say it in their own place, each with its own Retry; the title then counts nothing |
-| stale | under the rows, which stay |
+| failure | the list or the strip says it in its own place, with a Retry for it; when neither came there is one for both. The title then counts nothing |
+| stale | under the rows, which stay. Where there are none, "nothing is late" is no longer said for certain: the title counts nothing, and neither does the strip |
 | empty | "Nothing is late, nothing has stopped"; the strip says since when nothing came in. A pane that is empty beside a full one stays, with a line of its own, so nothing jumps |
-| many | 25 rows of a group, its real count in the head, and a link to all of them |
+| many | 25 rows of a group, its real count in the head, and a Button for the next 25; the focus goes to the first of them |
 
 ## Address
 
@@ -97,6 +97,7 @@ the application the page brings a history of its own.
 | `ArrowUp`, `ArrowDown`, `ArrowRight`, `ArrowLeft`, `Enter` | in the list, as in [Table](../../ui/Table/Table.md); in a pane as in [ItemList](../../ui/ItemList/ItemList.md) |
 | `ArrowLeft`, `ArrowRight`, `Home`, `End` | in the strip: earlier, later, the first, the last |
 | `ArrowUp`, `ArrowDown` | in the strip: the nearest mark in the next lane |
+| `Enter` | in the strip: to the record; on marks too close to be hit one by one, a [Menu](../../ui/Menu/Menu.md) of them |
 
 ## Agent
 
@@ -109,16 +110,17 @@ button of each row carries the same name as `data-action`, the row its need as `
 2. Serve `needs` and `lastDay` as reads of your own: decide what counts as late, stopped and waiting, and name for each the one step
    that settles it. Types: `Need`, `Needs`, `DayEvent` in `demo/src/fake/data.ts`.
 3. In `needs.ts` the calls behind the steps, in `messages.ts` the words of the groups, the reasons, the steps and the lanes.
-4. In `WatchDashboard.vue` the lists behind a group (`lists`) and what `whyOf` says for the normal case.
+4. In `WatchDashboard.vue` what `whyOf` says for the normal case, and how many rows a group begins with (`each`).
 5. The hours in which people work: `:hours="[7, 16]"` on `DayStrip`.
 
 ## Gotchas
 
 - Only what somebody can settle belongs on it. A warning nobody acts on makes people stop reading the list.
 - Give every need an owner. "Nobody" is shown as such, because that is how things get lost.
-- The strip draws one mark per event. Past about 200 a day let the server count per hour and take a
+- The strip draws one mark per event, and those closer than a finger or a pointer can tell apart are one button. Past about 200 a day let the server count per hour and take a
   [Chart](../../ui/Chart/Chart.md).
 - On wide screens the strip stays at the lower edge, on the ground a look gives it (`--ui-strip`), and sets
-  `--ui-toast-lift`; under 48rem it is the last section of the page.
+  `--ui-toast-lift` and the `scroll-padding` of the page, so that neither a toast nor the row with the focus is under it; with
+  other lanes the two heights in `DayStrip.vue` change, too. Under 48rem it is the last section of the page.
 - Under a day the wait is in full hours, from then on in days of the calendar: the number fits the date beside it and
   the "days late" of the lists. Count them the same way in yours.

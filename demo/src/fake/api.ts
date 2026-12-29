@@ -172,9 +172,10 @@ export interface CustomerHistoryQuery extends ItemParameters {
   limit?: string
 }
 
-/** `owner: 'me'`: only what waits for the reader. */
+/** `owner: 'me'`: only what waits for the reader. `limit`: so many of each group, 25 without it. */
 export interface NeedsQuery {
   owner?: 'me'
+  limit?: number
 }
 
 /** The billing details: only the finance team may read them, so the demo always answers 403 forbidden. */

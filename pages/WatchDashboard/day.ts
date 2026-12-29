@@ -37,3 +37,14 @@ export function nightsOf(now: number, [opens, closes]: readonly [number, number]
     .map(([to, until, from, since]) => ({ start: Math.max(0, placeOf(wall(from!, since!), now)), end: Math.min(100, placeOf(wall(to!, until!), now)) }))
     .filter(({ start, end }) => end > start)
 }
+
+/** Marks with less than `gap` to the one before are one thing to press: beside each other no finger tells them apart. */
+export function bunchesOf<Mark extends { place: number }>(marks: readonly Mark[], gap: number): Mark[][] {
+  const out: Mark[][] = []
+  for (const mark of [...marks].sort((one, other) => one.place - other.place)) {
+    const last = out.at(-1)
+    if (last && mark.place - last.at(-1)!.place < gap) last.push(mark)
+    else out.push([mark])
+  }
+  return out
+}

@@ -56,6 +56,18 @@ test('a step moves its row on: paid it waits to be shipped, shipped it is gone, 
   expect(titled(root)).toBe(late + stopped + waiting)
 })
 
+test('after a step one goes on with the next row, not with the one that moved down under another step', async () => {
+  const { root } = mount(WatchDashboard as Component)
+  await settle(8)
+  const [first, second] = rowsOf(root).map((row) => row.dataset['key']) as [string, string]
+  const step = root.querySelector<HTMLButtonElement>(`[data-key="${first}"] [data-action="payOrders"]`)!
+  step.focus()
+  step.click()
+  await settle(8)
+  expect(root.querySelector(`[data-key="${first}"] [data-action="shipOrders"]`)).not.toBeNull()
+  expect([document.activeElement?.closest<HTMLElement>('[data-key]')?.dataset['key'], (document.activeElement as HTMLElement).dataset['action']]).toEqual([second, 'payOrders'])
+})
+
 test('Mine leaves what waits for the reader, and stands in the address', async () => {
   const { root } = mount(WatchDashboard as Component)
   await settle(8)
@@ -75,6 +87,56 @@ test('a stopped job has no page: its row is no link, its mark in the strip leads
   expect(row.querySelector('th a')).toBeNull()
   root.querySelector<HTMLButtonElement>('[data-kind="stopped"] button')!.click()
   expect(document.activeElement).toBe(row.querySelector('[data-action="retryJob"]'))
+})
+
+test('its mark also leads there when the group is folded, and when only my own rows are shown', async () => {
+  const { root } = mount(WatchDashboard as Component)
+  await settle(8)
+  const step = () => root.querySelector('[data-key^="job:"] [data-action="retryJob"]')
+  const mark = () => root.querySelector<HTMLButtonElement>('[data-kind="stopped"] button')!
+  root.querySelector<HTMLButtonElement>('[data-group="stopped"] [aria-expanded]')!.click()
+  await settle(2)
+  expect(step()).toBeNull()
+  mark().click()
+  await settle(4)
+  expect(document.activeElement).toBe(step())
+  root.querySelector<HTMLInputElement>('[name="whose"][value="mine"]')!.click()
+  await settle(8)
+  expect(step()).toBeNull()
+  mark().click()
+  await settle(8)
+  expect(root.querySelector<HTMLInputElement>('[name="whose"][value="everyone"]')!.checked).toBe(true)
+  expect(document.activeElement).toBe(step())
+})
+
+test('every step says of which record it is', async () => {
+  const { root } = mount(WatchDashboard as Component)
+  await settle(8)
+  const names = rowsOf(root).map((row) => row.querySelector('.ui-table__actions :is(button, a)')!.getAttribute('aria-label')!)
+  expect(new Set(names).size).toBe(names.length)
+  expect(names[0]).toMatch(/^Mark paid, SO-\d+, .+/)
+})
+
+test('until the answer has come the title speaks of the rows that stand there', async () => {
+  const { root, engine } = mount(WatchDashboard as Component)
+  await settle(8)
+  const before = text(root.querySelector('h1'))
+  engine.show('loading')
+  root.querySelector<HTMLInputElement>('[name="whose"][value="mine"]')!.click()
+  await settle(4)
+  expect([text(root.querySelector('h1')), rowsOf(root).length]).toEqual([before, titled(root)])
+})
+
+test('without a connection nobody says that nothing is late', async () => {
+  const { root, engine } = mount(WatchDashboard as Component)
+  engine.show('empty')
+  await settle(8)
+  expect(text(root.querySelector('h1'))).toBe('Nothing needs attention')
+  engine.show('offline')
+  await settle(4)
+  expect(text(root.querySelector('h1'))).toBe('What needs attention')
+  expect(text(root.querySelector('.ui-empty-state'))).toContain('Connection lost')
+  expect(root.querySelector('.day__quiet')).toBeNull()
 })
 
 test('the strip is one stop for Tab, and the arrows follow the time', async () => {
@@ -100,17 +162,18 @@ test('nothing to do and nothing to read are told apart', async () => {
   await settle(8)
   expect(root.querySelector('.ui-empty-state')).toBeNull()
   expect(text(root.querySelector('.ui-table__failed'))).toContain('could not be loaded')
-  expect(text(root.querySelector('.day__words'))).toContain('could not be loaded')
+  // Nothing came at all: said once, and one press asks for the list and for the day.
+  expect(root.querySelector('.day')).toBeNull()
   engine.show('empty')
   await settle(2)
-  root.querySelector<HTMLButtonElement>('.ui-table__failed button')!.click()
   press(root, 'Retry')
   await settle(8)
+  expect(text(root.querySelector('.day__quiet'))).toContain('Nothing has come in')
   expect(text(root.querySelector('h1'))).toBe('Nothing needs attention')
   expect(root.querySelector('.ui-empty-state')).not.toBeNull()
 })
 
-test('with more than the server sends, a group says how many there are and leads to all of them', async () => {
+test('with more than the server sends, a group says how many there are, and the rest comes into the same list', async () => {
   const { root, engine } = mount(WatchDashboard as Component)
   await settle(8)
   const { orders } = engine.store.tables
@@ -119,7 +182,18 @@ test('with more than the server sends, a group says how many there are and leads
   await settle(8)
   expect(heads(root)['late']).toBeGreaterThan(60)
   expect(rowsOf(root).filter((row) => row.querySelector('[data-late]'))).toHaveLength(needsPerGroup)
-  expect(root.querySelector('[data-group="late"] .ui-table__actions a')!.getAttribute('href')).toBe('/orders?tab=open')
+  const late = () => rowsOf(root).filter((row) => row.querySelector('[data-late]'))
+  const before = late().map((row) => row.dataset['key'])
+  const more = root.querySelector<HTMLButtonElement>('[data-group="late"] .ui-table__actions button')!
+  expect(text(more)).toBe('Show 25 more')
+  more.focus()
+  more.click()
+  await settle(8)
+  expect(late().map((row) => row.dataset['key']).slice(0, needsPerGroup)).toEqual(before)
+  expect(late()).toHaveLength(2 * needsPerGroup)
+  // One reads on at the first of them.
+  expect(document.activeElement?.closest<HTMLElement>('[data-key]')).toBe(late()[needsPerGroup]!)
+  expect(text(root.querySelector('[data-group="late"] .ui-table__actions button'))).toBe(`Show ${heads(root)['late']! - 2 * needsPerGroup} more`)
 })
 
 test('how long something waits is one unit, never less than a minute, and days go by the calendar', () => {
@@ -212,7 +286,7 @@ test('in panes a failure and nothing to do are said once', async () => {
   expect(root.textContent).not.toContain('last known data')
   engine.show('empty')
   await settle(2)
-  for (const again of root.querySelectorAll<HTMLButtonElement>('.ui-item-list__none button, .day__words button')) again.click()
+  press(root, 'Retry')
   await settle(8)
   expect(root.querySelectorAll('.ui-empty-state')).toHaveLength(1)
   expect(text(root.querySelector('h1'))).toBe('Nothing needs attention')

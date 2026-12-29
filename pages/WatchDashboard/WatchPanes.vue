@@ -18,8 +18,8 @@ const props = defineProps<{
   rows: readonly (Need & { note: string })[]
   /** How many there are of each, also of those that are not here. */
   counts: Readonly<Record<NeedGroup, number>>
-  /** Where all of a group stand. */
-  lists: Readonly<Partial<Record<NeedGroup, string>>>
+  /** How many more of a group come with the next press, for the number of rows that are here. */
+  further: (group: NeedGroup, here: number) => number
   /** Whose are shown: with another value they are other rows. */
   whose: string
   me: string | undefined
@@ -28,7 +28,7 @@ const props = defineProps<{
   error?: string | undefined
   stale?: string | undefined
 }>()
-const emit = defineEmits<{ take: [need: Need, name: string]; retry: [] }>()
+const emit = defineEmits<{ take: [need: Need, name: string]; more: [group: NeedGroup]; retry: [] }>()
 const { t, locale } = useI18n()
 const now = useNow()
 
@@ -60,9 +60,11 @@ const panes = computed<Pane[]>(() => {
           <template v-if="need.amount !== null"><span class="amount">{{ formatCurrency(need.amount, locale, 'EUR') }}</span>{{ ' ' }}</template>
           <time :datetime="need.since" :title="formatDateTime(need.since, locale)" :data-late="need.group === 'late' || undefined">{{ waited(need.since, locale, now) }}</time>
         </template>
+        <!-- On a phone the name has the room of both, and the amount begins the line under it. -->
+        <template #text="{ item: { need, text } }"><span v-if="need.amount !== null" class="sum">{{ formatCurrency(need.amount, locale, 'EUR') }}</span>{{ text }}</template>
         <template #note="{ item: { need } }"><NeedOwner :owner="need.owner" :me="me" /></template>
         <template #action="{ item: { need } }"><NeedStep :need="need" :busy="running.has(need.id)" @take="emit('take', need, need.name)" /></template>
-        <template #groupEnd="{ group }"><Button v-if="(counts[group.id as NeedGroup] ?? 0) > group.items.length && lists[group.id as NeedGroup]" size="sm" variant="ghost" :to="lists[group.id as NeedGroup]">{{ t('home.watch.all') }}</Button></template>
+        <template #groupEnd="{ group }"><Button v-if="further(group.id as NeedGroup, group.items.length) > 0" size="sm" variant="ghost" :loading="loading" @click="emit('more', group.id as NeedGroup)">{{ t('home.watch.more', { n: further(group.id as NeedGroup, group.items.length) }) }}</Button></template>
         <template #empty><slot name="empty" /></template>
       </ItemList>
       <p v-if="stale && pane === panes.at(-1)" class="stale" role="status">{{ stale }}</p>
@@ -88,8 +90,8 @@ const panes = computed<Pane[]>(() => {
   }
 }
 @container ui-item-list (min-width: 40rem) { .pane :deep(.ui-item__action)::before { content: var(--_steps); } }
-/* A name is worth more than an amount: on a phone it has the room of both. */
-@container ui-item-list (max-width: 26rem) { .amount { display: none; } }
+.sum { display: none; margin-inline-end: var(--ui-space-2); color: var(--ui-ink); font-family: var(--ui-font-figures); }
+@container ui-item-list (max-width: 26rem) { .amount { display: none; } .sum { display: inline; } }
 /* The amounts stand under each other, however long the wait beside them is. */
 time { display: inline-block; min-width: 4.75rem; text-align: end; }
 /* One thing under the other, all of them begin on one edge. */

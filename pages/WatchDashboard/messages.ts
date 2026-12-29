@@ -9,7 +9,7 @@ export const messages = {
     clear: 'Nothing is late, nothing has stopped', clearHint: 'What is late, breaks off or waits for one of us stands here by itself.',
     clearMine: 'You are done', clearMineHint: 'What waits for the others stands under Everyone.',
     late: 'Late', stopped: 'Stopped', waiting: 'Waiting for us', none: { late: 'Nothing is late.', waiting: 'Nothing waits.' },
-    all: 'All in Orders',
+    more: 'Show {n} more',
     column: { name: 'What', number: 'Number', note: 'Why', owner: 'Owner', age: 'For', amount: 'Net total' },
     you: 'You', nobody: 'Nobody',
     due: 'Payment was due on {date}', paid: 'Paid {when}, ready to leave', draft: 'Draft of {date}, not confirmed', broke: 'Stopped at {time}, {error}',
@@ -20,6 +20,7 @@ export const messages = {
       title: 'Last 24 hours', placed: 'Orders', paid: 'Payments', shipped: 'Parcels', stopped: 'Stopped',
       quiet: 'Nothing has come in or gone out since {since}.', failed: 'The last 24 hours could not be loaded.',
       mark: { placed: '{when}, order {number} from {name}, {amount}', paid: '{when}, {name} paid {number}, {amount}', shipped: '{when}, {number} left for {name}, {amount}', stopped: '{when}, order {number} was cancelled, {name}', job: '{when}, {name} stopped' },
+      bunch: { placed: '{n} orders, {from} to {to}', paid: '{n} payments, {from} to {to}', shipped: '{n} parcels, {from} to {to}', stopped: '{n} stopped, {from} to {to}' },
     },
   } } },
   de: { home: { watch: {
@@ -31,7 +32,7 @@ export const messages = {
     clear: 'Nichts ist überfällig, nichts steht still', clearHint: 'Was überfällig wird, abbricht oder auf uns wartet, erscheint hier von selbst.',
     clearMine: 'Du bist fertig', clearMineHint: 'Was auf die anderen wartet, steht unter Alle.',
     late: 'Überfällig', stopped: 'Angehalten', waiting: 'Wartet auf uns', none: { late: 'Nichts ist überfällig.', waiting: 'Nichts wartet.' },
-    all: 'Alle Bestellungen',
+    more: '{n} weitere zeigen',
     column: { name: 'Was', number: 'Nummer', note: 'Warum', owner: 'Zuständig', age: 'Dauer', amount: 'Netto' },
     you: 'Du', nobody: 'Niemand',
     due: 'Zahlung war am {date} fällig', paid: 'Bezahlt {when}, versandbereit', draft: 'Entwurf vom {date}, nicht bestätigt', broke: 'Um {time} abgebrochen, {error}',
@@ -42,6 +43,7 @@ export const messages = {
       title: 'Letzte 24 Stunden', placed: 'Bestellungen', paid: 'Zahlungen', shipped: 'Pakete', stopped: 'Angehalten',
       quiet: 'Seit {since} ist nichts ein- oder ausgegangen.', failed: 'Die letzten 24 Stunden konnten nicht geladen werden.',
       mark: { placed: '{when}, Bestellung {number} von {name}, {amount}', paid: '{when}, {name} hat {number} bezahlt, {amount}', shipped: '{when}, {number} ging an {name}, {amount}', stopped: '{when}, Bestellung {number} wurde storniert, {name}', job: '{when}, {name} abgebrochen' },
+      bunch: { placed: '{n} Bestellungen, {from} bis {to}', paid: '{n} Zahlungen, {from} bis {to}', shipped: '{n} Pakete, {from} bis {to}', stopped: '{n} angehalten, {from} bis {to}' },
     },
   } } },
 }
