@@ -1,19 +1,27 @@
 // What a limit would have done this month, worked out from the runs before anybody sets it.
-import type { Id, Moment, Run, State } from '../model'
+import type { Id, Moment, Run, State, Step } from '../model'
 import { minute, startOfMonth } from './time'
 
 export const limits = ['perRun', 'minutes', 'sameStep'] as const
 export type Limit = (typeof limits)[number]
 
-/** How often the step that was done most often was done, by run; runs without kept steps did each once. */
+/**
+ * How often a run has begun each step so far, step by step: the same is what sets out to do the same, whatever
+ * came of it. The limit, what it would have done and how far a run came all count by this.
+ */
+export function timesOf(steps: readonly Step[]): { step: Step; nth: number }[] {
+  const counts = new Map<string, number>()
+  return steps.filter(({ kind }) => kind !== 'message').map((step) => {
+    const nth = (counts.get(step.doing) ?? 0) + 1
+    counts.set(step.doing, nth)
+    return { step, nth }
+  })
+}
+/** How often the step that was begun most often was begun, by run; runs without kept steps did each once. */
 function repeats(state: State): Map<Id, number> {
-  const counts = new Map<Id, Map<string, number>>()
-  for (const { run, kind, done } of state.steps) {
-    if (kind === 'message') continue
-    const own = counts.get(run) ?? new Map<string, number>()
-    counts.set(run, own.set(done, (own.get(done) ?? 0) + 1))
-  }
-  return new Map([...counts].map(([run, own]) => [run, Math.max(...own.values())]))
+  const steps = new Map<Id, Step[]>()
+  for (const step of state.steps) { const own = steps.get(step.run); if (own) own.push(step); else steps.set(step.run, [step]) }
+  return new Map([...steps].map(([run, own]) => [run, Math.max(0, ...timesOf(own).map(({ nth }) => nth))]))
 }
 const measure: Record<Limit, (state: State) => (run: Run) => number> = {
   perRun: () => (run) => run.cost,

@@ -1,3 +1,10 @@
+<script lang="ts">
+import { draftsOf } from '../parts/drafts'
+
+/** The step somebody is writing: it stands there again after a look at the trace. */
+const useStep = draftsOf(() => ({ open: false, text: '' }))
+</script>
+
 <script setup lang="ts">
 // The plan of a run. What has not begun can be moved, taken out and put back, and a step can be added.
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
@@ -17,7 +24,7 @@ import { useStore } from '../store'
 
 const props = defineProps<{ run: Run; loading: boolean }>()
 const { t } = useI18n()
-const { act } = useAct()
+const { act, busy } = useAct()
 const { lostSince } = useStore()
 const works = computed(() => isWorking(props.run))
 /** No turning mark without news. */
@@ -45,23 +52,24 @@ function itemsFor(key: string): MenuItem[] {
   ]
 }
 
-const adding = ref(false)
-const text = ref('')
+const draft = useStep(() => props.run.id)
 const field = useTemplateRef<InstanceType<typeof Input>>('field')
 const opener = useTemplateRef<InstanceType<typeof Button>>('opener')
 async function open(): Promise<void> {
-  adding.value = true
+  draft.value.open = true
   await nextTick()
   field.value?.focus()
 }
 async function close(): Promise<void> {
-  adding.value = false
-  text.value = ''
+  Object.assign(draft.value, { open: false, text: '' })
   await nextTick()
   ;(opener.value?.$el as HTMLElement | undefined)?.focus()
 }
 async function add(): Promise<void> {
-  if (await edit({ run: props.run.id, add: text.value })) await close()
+  const { value: own } = draft
+  const sent = own.text
+  // While a slow answer was on its way somebody may have begun the next one, or gone to another run.
+  if (await edit({ run: props.run.id, add: sent }) && own.text === sent) await (own === draft.value ? close() : Object.assign(own, { open: false, text: '' }))
 }
 </script>
 
@@ -71,9 +79,9 @@ async function add(): Promise<void> {
       <template v-if="works" #end="{ check }"><Menu v-if="itemsFor(check.key).length > 0" :items="itemsFor(check.key)" :label="t('agents.run.plan.change', { step: check.label })" /></template>
     </Checklist>
     <template v-if="works && !loading">
-      <form v-if="adding" novalidate @submit.prevent="add" @keydown.esc.stop="close">
-        <Input ref="field" v-model="text" name="step" size="sm" autocomplete="off" :aria-label="t('agents.run.plan.new')" :placeholder="t('agents.run.plan.new')" />
-        <Button type="submit" size="sm" data-action="editPlan">{{ t('agents.run.plan.add') }}</Button>
+      <form v-if="draft.open" novalidate @submit.prevent="add" @keydown.esc.stop="close">
+        <Input ref="field" v-model="draft.text" name="step" size="sm" autocomplete="off" :aria-label="t('agents.run.plan.new')" :placeholder="t('agents.run.plan.new')" />
+        <Button type="submit" size="sm" data-action="editPlan" :loading="busy">{{ t('agents.run.plan.add') }}</Button>
       </form>
       <Button v-else ref="opener" variant="ghost" size="sm" class="more" @click="open"><template #icon><Icon name="plus" /></template>{{ t('agents.run.plan.addStep') }}</Button>
       <p v-if="refused" role="alert">{{ refused.text }}</p>

@@ -10,7 +10,7 @@ import { ruleOf } from '../rules/schedule'
 import { day, minute } from '../rules/time'
 import { useStore } from '../store'
 
-export function useTimes(): (run: Run) => { key: 'worked' | 'waits'; label: string; value: string }[] {
+export function useTimes(): (run: Run) => { key: 'worked' | 'waits'; label: string; value: string; tone?: 'warning' }[] {
   const { t } = useI18n()
   const { state } = useStore()
   const { now, lasted, span, when } = useWords()
@@ -25,9 +25,10 @@ export function useTimes(): (run: Run) => { key: 'worked' | 'waits'; label: stri
     const due = dueOf(run)
     const so = now.value.getTime() - run.since
     const waited = so < day ? lasted(so) : span(so)
+    const late = due === null ? 0 : now.value.getTime() - due
     return [
       { key: 'worked', label: t('agents.run.worked'), value: worked },
-      { key: 'waits', label: t('agents.run.waits'), value: due === null ? waited : t('agents.run.waitsDue', { time: waited, due: when(due) }) },
+      { key: 'waits', label: t('agents.run.waits'), ...(due === null ? { value: waited } : late < minute ? { value: t('agents.run.waitsDue', { time: waited, due: when(due) }) } : { value: t('agents.run.waitsLate', { time: waited, due: when(due), late: span(late) }), tone: 'warning' as const }) },
     ]
   }
 }

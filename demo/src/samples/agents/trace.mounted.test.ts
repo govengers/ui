@@ -76,7 +76,7 @@ describe('the trace of a run', () => {
     const { root } = await open('/runs/R-2334/trace')
     await press(named(root, 'Limit repeated steps'))
     const dialog = document.querySelector('dialog[open]')!
-    expect(text(dialog.querySelector('form > p'))).toBe('This month it would have stopped R-2334 at €9.85 instead of €31.40.')
+    expect(text(dialog.querySelector('form > p'))).toBe('This month it would have stopped R-2334 at €10.57 instead of €31.40.')
     await press(dialog.querySelector('[data-action="setLimit"]'))
     expect(text(root.querySelector('.finding'))).toContain('From now on it stops when it does the same step more than 12 times.')
     await press(all(document, '.ui-toast button').find((each) => text(each) === 'Undo'))
@@ -88,7 +88,8 @@ describe('the trace of a run', () => {
     expect(text(side(root))).toContain('€27.36, 87.1% of the run')
     await router.push('/runs/R-2334/trace?step=R-2334.19')
     await settle(8)
-    expect(text(side(root)?.querySelector('.ui-pane-head'))).toContain('14 of 38')
+    // The keys go through all of them, so the head counts all of them too.
+    expect(text(side(root)?.querySelector('.ui-pane-head'))).toContain('Step 19 of 51, 14 of 38 alike')
     expect(text(side(root))).toContain('1 of 54 failed: "pays with a voucher"')
     await key('j')
     expect(router.currentRoute.value.query['step']).toBe('R-2334.20')
@@ -97,6 +98,31 @@ describe('the trace of a run', () => {
     await key('Escape')
     expect(router.currentRoute.value.query['step']).toBeUndefined()
     expect(router.currentRoute.value.name).toBe('runs.trace')
+  })
+
+  test('the first and the last step are an end, and say so', async () => {
+    const { root, router } = await open('/runs/R-2334/trace?step=R-2334.1')
+    const ends = (): (string | null)[] => all(side(root)!, '.ui-pane-head button').slice(0, 2).map((each) => each.getAttribute('aria-disabled') ?? String((each as HTMLButtonElement).disabled))
+    expect(ends()).toEqual(['true', 'false'])
+    await router.push('/runs/R-2334/trace?step=R-2334.51')
+    await settle(8)
+    expect(ends()).toEqual(['false', 'true'])
+  })
+
+  test('the search looks through every line that came back, says when there is nothing, and goes along', async () => {
+    const { root, go, router } = await open('/runs/R-2419/trace?q=RefundTooHigh')
+    const field = root.querySelector<HTMLInputElement>('input[name="q"]')!
+    expect(field.value).toBe('RefundTooHigh')
+    await go('/runs/R-2334/trace?q=nothing%20within%20the%20wait%20time')
+    expect(text(root.querySelector('.found'))).toBe('32 steps')
+    await go('/runs/R-2334/trace?q=zeppelin')
+    expect(root.querySelector('.steps')).toBeNull()
+    expect(text(root.querySelector('.ui-empty-state'))).toContain('zeppelin')
+    await press(named(root, 'Clear the search'))
+    expect(lanes(root)).toHaveLength(4)
+    await go('/runs/R-2334/trace?q=1500&order=longest&step=R-2334.24')
+    await press(all(side(root)!, 'a').find((each) => text(each) === 'Show in the activity'))
+    expect(router.currentRoute.value.query).toEqual({ q: '1500', order: 'longest', step: 'R-2334.24' })
   })
 
   test('the step that runs is named by what it is doing; stopped, nothing runs any more', async () => {
@@ -138,7 +164,7 @@ describe('the trace of a run', () => {
     expect(router.currentRoute.value.query['order']).toBe('longest')
     expect(lanes(root)[0]).toBe('R-2418.6')
     await go('/runs/R-2418/trace?q=58213')
-    expect(text(root.querySelector('.found'))).toBe('6 steps')
+    expect(text(root.querySelector('.found'))).toBe('8 steps')
   })
 
   test('a handful of steps is read, not searched: no field before the first of them', async () => {

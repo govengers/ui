@@ -1,7 +1,7 @@
 // The limits of an agent while one of its runs works: over one of them the run stops and asks whether it may go on.
 import { request } from '../data/requests'
 import type { Id, Moment, Run, State } from '../model'
-import { limits, type Limit } from '../rules/limits'
+import { limits, timesOf, type Limit } from '../rules/limits'
 import { turn } from '../rules/runs'
 import { add, find, get, nextId } from '../rules/tables'
 import { minute } from '../rules/time'
@@ -17,10 +17,8 @@ const measured: Record<Limit, (state: State, run: Run, at: Moment, limit: number
   perRun: (_, { cost }, __, limit) => ({ value: cost, over: `It has cost ${euros(cost)}, its limit is ${euros(limit)}.` }),
   minutes: (_, run, at, limit) => ({ value: worked(run, at) / minute, over: `It has worked for more than ${limit} minutes, its limit.` }),
   sameStep(state, { id }, _, limit) {
-    const counts = new Map<string, number>()
-    for (const { run, kind, doing } of state.steps) if (run === id && kind !== 'message') counts.set(doing, (counts.get(doing) ?? 0) + 1)
-    const [most, value] = [...counts].reduce((first, each) => (each[1] > first[1] ? each : first), ['', 0] as [string, number])
-    return { value, over: `It has begun "${most}" ${value} times, its limit is ${limit}.` }
+    const most = timesOf(state.steps.filter(({ run }) => run === id)).reduce((first, each) => (first === undefined || each.nth > first.nth ? each : first), undefined as ReturnType<typeof timesOf>[number] | undefined)
+    return { value: most?.nth ?? 0, over: `It has begun "${most?.step.doing}" ${most?.nth} times, its limit is ${limit}.` }
   },
 }
 

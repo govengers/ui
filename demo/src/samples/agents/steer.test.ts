@@ -49,6 +49,11 @@ describe('the plan of a run', () => {
     expect(did(over, 'R-2420').slice(-2)).toEqual(['Released 31 invoices', 'Tell Priya'])
     expect(get(over, 'runs', 'R-2420')).toMatchObject({ state: 'done', line: '31 of 31 matched and released', results: 31 })
   })
+  test('what is added comes before the review, so that it is reviewed too', () => {
+    const added = run(start, 'editPlan', { run: 'R-2419', add: 'Tell Oskar' })
+    expect(planOf(added, 'R-2419').slice(-2)).toEqual(['open: Tell Oskar', 'open: Ask for a review'])
+    expect(asks(after(added, 140), 'R-2419').did).toEndWith('As you told it: "Tell Oskar".')
+  })
   test('without the release nothing is released, and it says so', () => {
     const over = after(run(start, 'editPlan', { run: 'R-2420', drop: stepId(start, 'R-2420', 'Release what agrees') }), 120)
     expect(get(over, 'runs', 'R-2420')).toMatchObject({ state: 'done', line: '31 of 31 matched, none released' })
@@ -82,6 +87,16 @@ describe('a word to a run', () => {
     expect(said('Do not wake Oskar')).toMatchObject({ done: 'Found no step to leave out', back: 'Still to do: "Try a payment on the test site", "Write the change note", "Ask for a review".' })
     expect(said('Stop')).toMatchObject({ done: 'Goes on' })
   })
+  test('that forbids to leave something out keeps it, and brings it back', () => {
+    expect(said('Do not skip the change note').plan).toEqual(planOf(start, 'R-2419'))
+    expect(said('Don\'t leave the change note out')).toMatchObject({ done: 'Keeps "Write the change note"' })
+    const without = run(start, 'editPlan', { run: 'R-2419', drop: stepId(start, 'R-2419', 'Write the change note') })
+    expect(understand(get(without, 'runs', 'R-2419'), 'Never skip the change note').plan).toEqual(get(start, 'runs', 'R-2419').plan)
+    expect(said('Don\'t forget to tell Oskar').plan).toContain('open: Don\'t forget to tell Oskar')
+  })
+  test('that can be read two ways changes nothing and says so', () => {
+    expect(said('Do not ask for a review without a change note')).toMatchObject({ done: 'Changed nothing in the plan', plan: planOf(start, 'R-2419') })
+  })
   test('is a step of its own otherwise, right after the present one', () => {
     expect(said('Keep the old names in the notes').plan.slice(4, 6)).toEqual(['doing: Run the checkout tests', 'open: Keep the old names in the notes'])
   })
@@ -93,8 +108,13 @@ describe('a word to a run', () => {
     expect(did(over, 'R-2419')).toContain('Tell Oskar about the refunds')
     expect(asks(over, 'R-2419').did).toEndWith('As you told it: "Tell Oskar about the refunds".')
   })
-  test('two at once are both read', () => {
-    const over = after(run(start, 'steerRun', { run: 'R-2419', text: 'Tell Oskar\nSkip the change note' }), 140)
+  test('two of them are both read, and each of them once', () => {
+    const two = run(run(start, 'steerRun', { run: 'R-2419', text: 'Tell Oskar' }), 'steerRun', { run: 'R-2419', text: 'Skip the change note' }, 1)
+    expect(get(two, 'runs', 'R-2419').told!.text).toBe('Tell Oskar\nSkip the change note')
+    const read = after(run(start, 'steerRun', { run: 'R-2419', text: 'Tell Oskar' }), 40)
+    expect(get(read, 'runs', 'R-2419').told).toBeNull()
+    expect(get(run(read, 'steerRun', { run: 'R-2419', text: 'Skip the change note' }, 40), 'runs', 'R-2419').told!.text).toBe('Skip the change note')
+    const over = after(two, 140)
     expect(planOf(over, 'R-2419')).toEqual(expect.arrayContaining(['done: Tell Oskar', 'dropped: Write the change note']))
   })
   test('that comes at once can take out the step it interrupts, and the run goes on with the next', () => {

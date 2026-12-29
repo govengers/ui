@@ -107,4 +107,4 @@ export function month(today: readonly Run[]): Run[] {
 }
 
 /** R-2334, the one that cost €31.40: nobody had set a limit, and Jonas stopped it by hand. */
-const stopped = (run: Run): Run => ({ ...run, state: 'stopped', since: run.startedAt + 3 * hour + 44 * minute, line: 'Stopped by Jonas Eide after 38 test runs' })
+const stopped = (run: Run): Run => ({ ...run, state: 'stopped', since: run.startedAt + 3 * hour + 44 * minute, line: 'Stopped by Jonas Eide, the test still failed' })

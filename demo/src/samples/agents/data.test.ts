@@ -243,7 +243,7 @@ test('what a tool gave back in full agrees with its sentence', () => {
 })
 
 test('a limit on the same step names the runs it would have ended, and what they had cost by then', () => {
-  expect(endedBy(state, 'site', 12).map(({ run, cents }) => [run.id, cents])).toEqual([['R-2334', 985]])
+  expect(endedBy(state, 'site', 12).map(({ run, cents }) => [run.id, cents])).toEqual([['R-2334', 1057]])
   expect(endedBy(state, 'site', 38)).toEqual([])
 })
 

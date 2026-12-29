@@ -1,13 +1,14 @@
 // The measured side of a run: its steps as rows on a time axis, repeated ones under one, and what stands out.
 import type { Cents, Id, Moment, Run, State, Step } from '../model'
 import { stepsFor } from '../data/steps'
+import { timesOf } from './limits'
 import { isOver, isWorking } from './runs'
 import { get } from './tables'
 import { costOf } from './tokens'
 
 export interface TraceRow { id: Id; name: string; steps: Step[]; at: Moment; seconds: number; cents: number; failed: boolean }
 
-/** What an agent does in an ordinary run, by share of its time and of its cost; for the month's runs, of which only the sums are kept. */
+/** The steps of the month's runs, of which times and sums are kept and nothing they were asked. The sample does not write out a few hundred of them: they come from the time and the cost of the run, the same ones every time. */
 const usual: Record<Id, [text: string, time: number, cost: number][]> = {
   refunds: [['Found the bookings', 1, 1], ['Looked for later bookings', 5, 1], ['Worked out each amount', 3, 5], ['Paid the refunds', 6, 0], ['Wrote to the guests', 2, 2]],
   invoices: [['Read the invoices', 2, 3], ['Compared them with orders and deliveries', 14, 6], ['Released what agrees', 1, 0]],
@@ -67,19 +68,12 @@ export function findingOf(run: Run, rows: readonly TraceRow[]): Finding {
   return longest !== undefined && total > 600 && longest.seconds > total * 0.5 ? { kind: 'longest', row: longest, share: longest.seconds / total } : { kind: 'nothing' }
 }
 
-/** The runs of an agent that a limit on the same step would have ended early, and what they had cost by then. */
+/** The runs of an agent that a limit on the same step would have ended early, and what they had cost by then: it asks when it has begun the step once too often (play/guard.ts). */
 export function endedBy(state: State, agent: Id, times: number): { run: Run; cents: Cents }[] {
   return state.runs.filter((run) => run.agent === agent).flatMap((run) => {
-    const count = new Map<string, number>()
-    let cents = 0
-    for (const step of state.steps) {
-      if (step.run !== run.id || step.kind === 'message') continue
-      const nth = (count.get(step.done) ?? 0) + 1
-      if (nth > times) return [{ run, cents: Math.round(cents) }]
-      count.set(step.done, nth)
-      cents += costOf(step) * 100
-    }
-    return []
+    const steps = timesOf(state.steps.filter((step) => step.run === run.id))
+    const over = steps.findIndex(({ nth }) => nth > times)
+    return over < 0 ? [] : [{ run, cents: Math.round(steps.slice(0, over + 1).reduce((sum, { step }) => sum + costOf(step) * 100, 0)) }]
   })
 }
 /** A run under a euro of which steps cost parts of a cent: rounded they would not add up to it. */

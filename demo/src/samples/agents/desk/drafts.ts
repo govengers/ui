@@ -1,8 +1,5 @@
-// What somebody has begun on a request and not sent yet: an answer, a reason, a comment. It stands there again
-// when they come back from another request, for as long as the page is open.
-import { computed, reactive, type ComputedRef } from 'vue'
-import type { Id } from '../model'
-import { useStore } from '../store'
+// What somebody has begun on a request: an answer, a reason, a comment.
+import { draftsOf } from '../parts/drafts'
 
 export interface Draft {
   /** The digits, or an own answer. */
@@ -13,16 +10,4 @@ export interface Draft {
   own: string
   comment: string
 }
-const drafts = new WeakMap<object, Map<Id, Draft>>()
-
-export function useDraft(request: () => Id): ComputedRef<Draft> {
-  const store = useStore()
-  const all = drafts.get(store) ?? new Map<Id, Draft>()
-  drafts.set(store, all)
-  return computed(() => {
-    const id = request()
-    const draft = all.get(id) ?? reactive<Draft>({ text: '', open: null, reason: '', own: '', comment: '' })
-    all.set(id, draft)
-    return draft
-  })
-}
+export const useDraft = draftsOf<Draft>(() => ({ text: '', open: null, reason: '', own: '', comment: '' }))

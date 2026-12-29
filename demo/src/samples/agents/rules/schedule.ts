@@ -4,7 +4,7 @@ import { nextDates, type Occurrence, type RuleDay } from '../../../../../ui/bloc
 import type { Id, Moment, Recurrence, Run, Schedule, State } from '../model'
 import { clock } from './words'
 
-const occurrence = (at: Moment): Required<Occurrence> => ({ day: dayOf(new Date(at)), time: clock(at) })
+const occurrence = (at: Moment): { day: Day; time: string } => ({ day: dayOf(new Date(at)), time: clock(at) })
 const momentOf = ({ day, time = '00:00' }: Occurrence): Moment => new Date(`${day}T${time}`).getTime()
 
 /** Every moment the rule gives in [from, to), without what was changed by hand. */

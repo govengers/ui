@@ -76,7 +76,33 @@ describe('a run', () => {
     field.dispatchEvent(new Event('input', { bubbles: true }))
     await settle(4)
     await press(root.querySelector<HTMLElement>('.plan form button'))
-    expect(plan().at(-1)).toBe('Tell Oskar')
+    expect(plan().slice(-2)).toEqual(['Tell Oskar', 'Ask for a review'])
+  })
+
+  test('a step somebody is writing stands there again after a look at the trace', async () => {
+    const { root, go } = await openSample('agents', '/runs/R-2419')
+    const field = (): HTMLInputElement | null => root.querySelector<HTMLInputElement>('input[name="step"]')
+    await press(named(root, 'Step'))
+    field()!.value = 'Tell Osk'
+    field()!.dispatchEvent(new Event('input', { bubbles: true }))
+    await go('/runs/R-2419/trace')
+    await go('/runs/R-2419')
+    expect(field()?.value).toBe('Tell Osk')
+    await go('/runs/R-2420')
+    expect(field()).toBeNull()
+  })
+
+  test('what it has not read stays in sight while it stands still, and can be taken back', async () => {
+    const { root } = await openSample('agents', '/runs/R-2419')
+    const field = root.querySelector<HTMLTextAreaElement>('textarea[name="message"]')!
+    field.value = 'Tell Oskar'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(4)
+    await press(root.querySelector<HTMLElement>('.tell [data-action="steerRun"]'))
+    await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="stopRun"]'))
+    expect(text(root.querySelector('.told p'))).toBe('It reads this when it goes onTell Oskar')
+    await press(named(root, 'Take back'))
+    expect(root.querySelector('.told')).toBeNull()
   })
 
   test('stopped, it keeps what it changed; it goes on where it was', async () => {
@@ -141,13 +167,21 @@ describe('a run', () => {
     expect(text(root.querySelector('.plan .ui-checklist__count'))).toBe('1 of 3 done')
     await router.push('/runs/R-2417')
     await settle(8)
-    expect(head(root)).toContain('Goes on inR-2424')
+    expect(head(root)).toContain('Goes on inR-2424, working')
     expect(root.querySelector('[data-action="retryFrom"]')).toBeNull()
     await press(all(root, '[data-entry] a').find((each) => text(each) === 'R-2424'))
     expect(router.currentRoute.value.params['id']).toBe('R-2424')
     await press(all(document, 'button').filter((each) => text(each) === 'Undo').at(-1))
     expect(router.currentRoute.value.params['id']).toBe('R-2417')
     expect(head(root)).not.toContain('Goes on in')
+  })
+
+  test('a second try does not hide where it was solved', async () => {
+    const { root, go } = await openSample('agents', '/runs/R-2334/trace?step=R-2334.3')
+    await press(root.querySelector<HTMLElement>('[data-action="retryFrom"]'))
+    await go('/runs/R-2334')
+    expect(head(root)).toContain('Goes on inR-2337, done')
+    expect(head(root)).toContain('Tried again inR-2424, working')
   })
 
   test('without a connection nothing turns: it says when it was seen last', async () => {

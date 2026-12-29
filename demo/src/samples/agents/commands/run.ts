@@ -19,7 +19,9 @@ export const steerRun: Command<{ run: Id; text: string; now?: boolean }> = (stat
   if (text.trim() === '') return refuse('empty', undefined, 'message')
   const run = running(state, id)
   if (run === undefined) return refuse('over')
-  const told = log(set(state, 'runs', id, { told: { text: text.trim(), by: you(state), at } }), at, `${toldIt}${text.trim()}`, { run: id })
+  // What it has not read yet goes along: it reads both at once.
+  const words = run.told === null ? text.trim() : `${run.told.text}\n${text.trim()}`
+  const told = log(set(state, 'runs', id, { told: { text: words, by: you(state), at } }), at, `${toldIt}${text.trim()}`, { run: id })
   // Read as soon as a step ends (rules/runs.ts, hear). Until then it stands over the field with its own way back: no toast.
   if (!now) return done(told)
   const step = lastStep(state, id)
@@ -106,7 +108,10 @@ export const editPlan: Command<PlanEdit> = (state, edit, at) => {
   const change = (plan: PlanStep[], text: string) => done(log(set(state, 'runs', run.id, { plan }), at, text, { run: run.id }), 'plan')
   if ('add' in edit) {
     if (edit.add.trim() === '') return refuse('empty', undefined, 'step')
-    return change([...run.plan, { id: `${run.id}/${run.plan.length + 1}`, text: edit.add.trim(), state: 'open', byYou: true }], `Added to the plan: ${edit.add.trim()}`)
+    // At the end, but before what has to come last: after the review nothing of it would be reviewed.
+    let at = run.plan.length
+    while (run.plan[at - 1]?.state === 'open' && run.plan[at - 1]!.needed !== undefined) at--
+    return change([...run.plan.slice(0, at), { id: `${run.id}/${run.plan.length + 1}`, text: edit.add.trim(), state: 'open', byYou: true }, ...run.plan.slice(at)], `Added to the plan: ${edit.add.trim()}`)
   }
   const id = 'drop' in edit ? edit.drop : 'take' in edit ? edit.take : edit.move
   const from = run.plan.findIndex((step) => step.id === id)

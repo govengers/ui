@@ -5,6 +5,7 @@ import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { textIn, useAddress } from '../../../../../ui/address'
 import Button from '../../../../../ui/Button/Button.vue'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Input from '../../../../../ui/Input/Input.vue'
 import { useNow } from '../../../../../ui/now'
@@ -21,7 +22,7 @@ import { useStore } from '../store'
 import Finding from './Finding.vue'
 import KindSide from './KindSide.vue'
 import StepSide from './StepSide.vue'
-import { inKind, kindOf, matching, orders, rowsOf, stepOf, type Order } from './rows'
+import { inKind, kindOf, matching, orders, rowsOf, stepOf, textsOf, type Order } from './rows'
 
 const props = defineProps<{ run: Run; loading: boolean }>()
 const { t } = useI18n()
@@ -39,7 +40,9 @@ const kinds = computed(() => traceOf(steps.value, end.value))
 const wide = useWide('48rem')
 const order = computed<Order>({ get: () => orders.find((each) => each === textIn(query.value, 'order')) ?? 'time', set: (next) => write({ order: next === 'time' ? undefined : next }) })
 const find = computed({ get: () => textIn(query.value, 'q') ?? '', set: (next) => write({ q: next || undefined }) })
-const found = computed(() => (find.value.trim() === '' ? undefined : matching(steps.value, find.value)))
+const searches = computed(() => find.value.trim() !== '')
+const texts = computed(() => (searches.value ? textsOf(state.value, props.run, steps.value) : undefined))
+const found = computed(() => texts.value && matching(texts.value, find.value))
 /** A handful is read faster than searched; whoever comes with a word gets the field with it. */
 const cameWith = find.value !== ''
 const many = computed(() => cameWith || steps.value.length > 12)
@@ -50,6 +53,11 @@ async function search(): Promise<void> {
   searching.value = true
   await nextTick()
   field.value?.focus()
+}
+/** The words go, and whoever searched stays in the field. */
+function clear(): void {
+  find.value = ''
+  void search()
 }
 const marked = computed(() => (found.value === undefined ? undefined : [...found.value].flatMap((id) => [inKind(id), `one:${id}`])))
 
@@ -116,17 +124,18 @@ useShortcuts(() => t('agents.run.trace'), () => [
         <SegmentedControl v-model="order" size="sm" name="order" :label="t('agents.trace.order')" :options="orders.map((value) => ({ value, label: t(`agents.trace.orders.${value}`) }))" />
         <Button v-if="many && !wide && !searching && find === ''" size="sm" :label="t('agents.trace.find')" @click="search"><template #icon><Icon name="search" /></template></Button>
         <Input v-else-if="many" ref="field" v-model="find" type="search" name="q" size="sm" class="find" :aria-label="t('agents.trace.find')" :placeholder="t('agents.trace.find')"><template #prefix><Icon name="search" size="sm" /></template></Input>
-        <span v-if="found" class="found" role="status">{{ t('agents.trace.found', { n: found.size }, found.size) }}</span>
+        <span v-if="found && found.size > 0" class="found" role="status">{{ t('agents.trace.found', { n: found.size }, found.size) }}</span>
         <Button v-if="failures > 0 && !loading" size="sm" variant="ghost" keys="n" @click="nextFailure">{{ t('agents.trace.failures', { n: failures }, failures) }}</Button>
       </div>
+      <EmptyState v-if="found?.size === 0 && !loading" :query="find"><template #action><Button size="sm" @click="clear">{{ t('agents.trace.clear') }}</Button></template></EmptyState>
       <Lanes
-        v-model:folded="folded" v-model:view="view" class="steps" scale="elapsed" :label="t('agents.trace.title')" :heading="t('agents.trace.step')" :rows="drawn" :from="run.startedAt" :to="end"
+        v-else v-model:folded="folded" v-model:view="view" class="steps" scale="elapsed" :label="t('agents.trace.title')" :heading="t('agents.trace.step')" :rows="drawn" :from="run.startedAt" :to="end"
         :columns="columns" :selected="selected" v-bind="marked ? { marked } : {}" :loading="loading"
         @open="(item) => choose(stepOf(item.id))" @open-row="(row) => openRow(row.id)"
       />
     </template>
     <template v-if="isOpen && !loading" #side>
-      <StepSide v-if="chosen && kind" :run="run" :step="chosen" :kind="kind" :until="end" @go="go" />
+      <StepSide v-if="chosen && kind" :run="run" :step="chosen" :kind="kind" :place="steps.indexOf(chosen)" :all="steps.length" :until="end" @go="go" />
       <KindSide v-else-if="kind" :run="run" :kind="kind" :until="end" @choose="choose" />
     </template>
   </Panes>

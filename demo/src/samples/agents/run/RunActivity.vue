@@ -10,7 +10,7 @@ import Panes from '../../../../../ui/Panes/Panes.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Activity from '../../../../../ui/blocks/Activity/Activity.vue'
 import type { Run } from '../model'
-import { goesOnIn, isWorking } from '../rules/runs'
+import { goesOnIn, isWorking, isYours } from '../rules/runs'
 import { isKept, stepsOf } from '../rules/trace'
 import { useStore } from '../store'
 import FileLines from './FileLines.vue'
@@ -18,6 +18,7 @@ import OutputLines from './OutputLines.vue'
 import RunFiles from './RunFiles.vue'
 import RunPlan from './RunPlan.vue'
 import TellBox from './TellBox.vue'
+import ToldLine from './ToldLine.vue'
 import type { RunEntry } from './entries'
 import { useFollow } from './follow'
 import { useEntries } from './useEntries'
@@ -33,7 +34,7 @@ const works = computed(() => isWorking(props.run))
 const entries = useEntries(() => props.run)
 /** Where trying again makes sense: at the last thing that went wrong, as long as neither the run itself nor somebody else has done it since. */
 const lastFailure = computed(() => {
-  if (works.value || goesOnIn(state.value, props.run.id)) return undefined
+  if (works.value || goesOnIn(state.value, props.run.id).length > 0) return undefined
   const steps = stepsOf(state.value, props.run)
   const failed = steps.filter((step) => step.state === 'failed').at(-1)
   return failed === undefined || steps.slice(steps.indexOf(failed)).some((step) => step.state === 'done' && step.doing === failed.doing) ? undefined : failed.id
@@ -44,8 +45,15 @@ async function retry(step: string): Promise<void> { refused.value = (await tryFr
 const pane = ref<'main' | 'side'>('main')
 const counted = computed(() => props.run.plan.filter((step) => step.state !== 'dropped'))
 const done = computed(() => counted.value.filter((step) => step.state === 'done').length)
-/** What it does now says the line over it; on a phone the bar of the plan says how far it is and what comes. */
-const next = computed(() => props.run.plan.find((step) => step.state === 'open')?.text)
+/** What it does now says the line over it; on a phone the bar of the plan says how far it is and what comes, or where it stands and for whom. */
+const ahead = computed(() => {
+  const { plan, state: now } = props.run
+  const stands = plan.find((step) => step.state === 'doing')?.text
+  if (stands !== undefined && isYours(props.run)) return t('agents.run.planYours', { step: stands })
+  if (stands !== undefined && now === 'stopped') return t('agents.run.planStopped', { step: stands })
+  const next = plan.find((step) => step.state === 'open')?.text
+  return next === undefined || !works.value ? undefined : t('agents.run.planNext', { step: next })
+})
 const hasSide = computed(() => props.run.plan.length + props.run.files.length > 0)
 
 /** One that is asked for by its address may be an old one: then all of them stand there. */
@@ -82,7 +90,7 @@ useShortcuts(() => t('agents.run.activity'), () => [
 <template>
   <Panes v-model="pane" :main="{ label: t('agents.run.activity'), min: 26 }" :side="{ label: t(run.plan.length > 0 ? 'agents.desk.run.plan' : 'agents.run.files'), size: 20, min: 16, max: 28 }" covers="opened" remember="agents.run">
     <template #main="{ room }">
-      <PaneHead v-if="room === 'narrow' && hasSide" :title="t('agents.run.planAt', { done, of: counted.length })" v-bind="next === undefined ? {} : { subtitle: t('agents.run.planNext', { step: next }) }" />
+      <PaneHead v-if="room === 'narrow' && hasSide" :title="t('agents.run.planAt', { done, of: counted.length })" v-bind="ahead === undefined ? {} : { subtitle: ahead }" />
       <div ref="story" class="story">
         <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
         <Activity class="log" :entries="loading ? [] : entries" :loading="loading" :limit="limit" :label="t('agents.desk.run.so')">
@@ -95,7 +103,7 @@ useShortcuts(() => t('agents.run.activity'), () => [
         </Activity>
         <p v-if="!loading && !isKept(state, run)" class="gone">{{ t('agents.trace.gone') }}</p>
       </div>
-      <PaneFoot v-if="works && !loading"><TellBox ref="tell" :run="run" /></PaneFoot>
+      <PaneFoot v-if="(works || run.told) && !loading"><TellBox v-if="works" ref="tell" :run="run" /><ToldLine v-else :run="run" /></PaneFoot>
     </template>
     <template v-if="hasSide" #side="{ room }">
       <PaneHead v-if="room === 'narrow'" :title="run.title" />

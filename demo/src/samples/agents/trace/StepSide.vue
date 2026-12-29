@@ -2,6 +2,7 @@
 // One step: when, how long, for how much and by which model, what it was asked and what came back.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import DescriptionList from '../../../../../ui/DescriptionList/DescriptionList.vue'
 import { formatDateTime } from '../../../../../ui/format'
@@ -22,9 +23,10 @@ import { useRetry } from '../run/useRetry'
 import { useStore } from '../store'
 import KeepCase from './KeepCase.vue'
 
-const props = defineProps<{ run: Run; step: Step; kind: TraceRow; until: Moment }>()
+const props = defineProps<{ run: Run; step: Step; kind: TraceRow; /** Where it stands among all steps of the run, and how many those are: the keys go through these. */ place: number; all: number; until: Moment }>()
 defineEmits<{ go: [by: 1 | -1] }>()
 const { t, locale } = useI18n()
+const route = useRoute()
 const { state } = useStore()
 const { retry: tryFrom, busy } = useRetry()
 const { took, share, number, percent } = useWords()
@@ -45,7 +47,12 @@ const tokens = computed(() => {
     { key: 'written', label: t('agents.trace.written'), value: number(written) },
   ]
 })
-const nth = computed(() => props.kind.steps.indexOf(props.step) + 1)
+const where = computed(() => {
+  const [n, of] = [props.place + 1, props.kind.steps.length]
+  return of > 1 ? t('agents.trace.again', { n, all: props.all, nth: props.kind.steps.indexOf(props.step) + 1, of }) : t('agents.trace.place', { n, all: props.all })
+})
+/** At an end the button says so. */
+const end = (is: boolean, reason: string) => (is ? { disabled: true, reason: t(reason) } : {})
 const output = computed(() => outputOf(state.value, props.run, props.step))
 const kept = computed(() => isKept(state.value, props.run))
 const refused = ref<Refused | null>(null)
@@ -57,10 +64,10 @@ const keptAs = computed(() => state.value.cases.find((each) => each.from === pro
 </script>
 
 <template>
-  <PaneHead :title="step.state === 'running' ? step.doing : step.done" v-bind="kind.steps.length > 1 ? { subtitle: t('agents.desk.of', { done: nth, of: kind.steps.length }) } : {}">
+  <PaneHead :title="step.state === 'running' ? step.doing : step.done" :subtitle="where">
     <template #actions>
-      <Button size="sm" variant="ghost" :label="t('agents.run.keys.previous')" keys="k" @click="$emit('go', -1)"><template #icon><Icon name="chevron-up" /></template></Button>
-      <Button size="sm" variant="ghost" :label="t('agents.run.keys.next')" keys="j" @click="$emit('go', 1)"><template #icon><Icon name="chevron-down" /></template></Button>
+      <Button size="sm" variant="ghost" :label="t('agents.run.keys.previous')" keys="k" v-bind="end(place === 0, 'agents.trace.firstStep')" @click="$emit('go', -1)"><template #icon><Icon name="chevron-up" /></template></Button>
+      <Button size="sm" variant="ghost" :label="t('agents.run.keys.next')" keys="j" v-bind="end(place === all - 1, 'agents.trace.lastStep')" @click="$emit('go', 1)"><template #icon><Icon name="chevron-down" /></template></Button>
     </template>
   </PaneHead>
   <div class="step" :data-step="step.id">
@@ -76,7 +83,7 @@ const keptAs = computed(() => state.value.cases.find((each) => each.from === pro
   </div>
   <PaneFoot v-if="kept">
     <p v-if="refused" class="refused" role="alert">{{ refused.text }}</p>
-    <Button size="sm" :to="linkTo('runs.detail', { id: run.id }, { step: step.id })!" replace>{{ t('agents.run.inActivity') }}</Button>
+    <Button size="sm" :to="{ name: 'runs.detail', params: { id: run.id }, query: { ...route.query, step: step.id } }" replace>{{ t('agents.run.inActivity') }}</Button>
     <Button v-if="!isWorking(run)" size="sm" data-action="retryFrom" :loading="busy" @click="retry">{{ t('agents.run.retry') }}</Button>
     <!-- One box for both: the focus goes from the button that is gone to the link in its place, and not to "Try from here". -->
     <span class="case">

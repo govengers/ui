@@ -14,8 +14,8 @@ export const isOver = (run: Run): boolean => !isYours(run) && !isWorking(run)
 export const restsSince = (run: Run | undefined): Moment | undefined => (run !== undefined && (run.state === 'stopped' || run.limit === 'asked') ? run.since : undefined)
 /** A run that was stopped and has something left to do; without its changes there is nothing it could go on with. */
 export const canContinue = (state: State, run: Run): boolean => run.state === 'stopped' && state.cues.some((cue) => cue.run === run.id)
-/** The run that somebody began from a step of this one, the last of them. */
-export const goesOnIn = (state: State, id: Id): Run | undefined => state.runs.filter((run) => run.continues === id).at(-1)
+/** The runs that somebody began from this one, in their order. */
+export const goesOnIn = (state: State, id: Id): Run[] => state.runs.filter((run) => run.continues === id)
 
 /** A new state, with the sentence that says what it means. */
 export function turn(state: State, id: Id, to: RunState, line: string, at: Moment, patch: Partial<Run> = {}): State {

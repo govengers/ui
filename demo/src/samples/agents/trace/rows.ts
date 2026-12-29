@@ -1,6 +1,7 @@
 // The steps of a run as Lanes takes them: one row for each kind of step, the repeated ones folded under it.
 import type { LaneBar, LaneRow, LaneState } from '../../../../../ui/blocks/Lanes/lanes'
-import type { Id, Moment, Step } from '../model'
+import type { Id, Moment, Run, State, Step } from '../model'
+import { outputOf } from '../rules/outputs'
 import { costOf } from '../rules/tokens'
 import { secondsOf, type TraceRow } from '../rules/trace'
 
@@ -39,8 +40,10 @@ export function rowsOf(kinds: readonly TraceRow[], order: Order, now: Moment, go
     ]
   })
 }
-/** What a search finds: in the name of a step, in what it was asked and in what came back. */
-export function matching(steps: readonly Step[], query: string): Set<Id> {
+/** What a search looks through, by step: its name, what it was asked, and all that came back. */
+export const textsOf = (state: State, run: Run, steps: readonly Step[]): Map<Id, string> =>
+  new Map(steps.map((step) => [step.id, [nameOf(step), step.asked, step.back, ...(outputOf(state, run, step) ?? []).map(({ text }) => text)].join(' ').toLowerCase()]))
+export function matching(texts: ReadonlyMap<Id, string>, query: string): Set<Id> {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  return new Set(steps.filter((step) => { const text = `${step.done} ${step.asked} ${step.back}`.toLowerCase(); return words.every((word) => text.includes(word)) }).map(({ id }) => id))
+  return new Set([...texts].filter(([, text]) => words.every((word) => text.includes(word))).map(([id]) => id))
 }
