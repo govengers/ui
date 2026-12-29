@@ -85,6 +85,7 @@ Do not load:
 |------|------|
 | `Tab` | through the marks, then the button behind them |
 | Arrows, `Home`, `End` | through the marks on offer, up and down by rows of two |
+| A letter, on a mark on offer | begins a word of one's own |
 | `Escape` | closes the marks on offer |
 
 ## Motion

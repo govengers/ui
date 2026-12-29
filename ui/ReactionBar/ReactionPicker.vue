@@ -55,9 +55,14 @@ function focusMark(index: number): void {
 }
 /** Marks in a row. */
 const across = 2
-/** One stop of the Tab key; the arrows walk, up and down by rows. */
+/** One stop of the Tab key; the arrows walk, up and down by rows. Whoever types writes a word: the field takes the letter. */
 function onKeydown(event: KeyboardEvent): void {
   const { key } = event
+  if (field.value && /^\S$/u.test(key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    // It is no shortcut of the page then.
+    event.stopPropagation()
+    return field.value.focus()
+  }
   const count = offered.value.length
   const rtl = getComputedStyle(grid.value!).direction === 'rtl'
   const along = key === (rtl ? 'ArrowLeft' : 'ArrowRight') ? 'ArrowDown' : key === (rtl ? 'ArrowRight' : 'ArrowLeft') ? 'ArrowUp' : key

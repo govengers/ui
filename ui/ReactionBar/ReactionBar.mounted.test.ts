@@ -53,6 +53,19 @@ test('the marks on offer are one stop of the Tab key; the arrows go along and by
   expect(toggled).toEqual(['question'])
 })
 
+test('a letter on a mark on offer begins a word, and is no shortcut of the page', async () => {
+  const { view } = await mountBar([{ mark: 'agree', names: ['Bo'] }])
+  view.root.querySelector('[popover]')!.removeAttribute('popover')
+  const mark = view.root.querySelector<HTMLButtonElement>('.ui-reaction-picker__mark')!
+  let heard = 0
+  view.root.addEventListener('keydown', () => { heard += 1 })
+  mark.focus()
+  mark.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))
+  expect([document.activeElement, heard]).toEqual([mark, 1])
+  key(mark, 'u')
+  expect([document.activeElement, heard]).toEqual([view.root.querySelector('form input'), 1])
+})
+
 test('a word goes out trimmed, an empty one not at all', async () => {
   const { view, toggled } = await mountBar([{ mark: 'agree', names: ['Bo'] }])
   const form = view.root.querySelector('form')!
