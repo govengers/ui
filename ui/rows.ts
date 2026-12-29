@@ -2,7 +2,7 @@
 // it is on the screen, also when something came or went above it. The other rows slide to their new
 // places, one that is gone fades where it stood, a new one comes in, and one that changes its group
 // travels there. Every row is looked at, only what can be seen is moved.
-import { onScopeDispose, ref, watch, type Ref } from 'vue'
+import { onScopeDispose, ref, watch, type ObjectDirective, type Ref } from 'vue'
 
 export interface RowsOptions {
   /** The rows in their order, the heads of groups among them. Each has its id in `data-row`. */
@@ -285,6 +285,22 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
     going.add(ghost)
     return ghost
   }
+}
+
+const stood = new WeakMap<HTMLElement, DOMRect>()
+/**
+ * `v-within` on a `<TransitionGroup name="ui-list">`: its rows slide only to another place in the list. Vue compares where they are in the
+ * window, so when the page got shorter at its foot all of them would slide, though nothing in the list has changed.
+ */
+export const vWithin: ObjectDirective<HTMLElement> = {
+  beforeUpdate: (list) => { stood.set(list, list.getBoundingClientRect()) },
+  updated: (list) => {
+    const [was, now] = [stood.get(list)!, list.getBoundingClientRect()]
+    if (was.left === now.left && was.top === now.top) return
+    // Vue measures the rows right after this, and before anything is drawn: so long the list stands where it stood.
+    list.style.transform = `translate(${was.left - now.left}px, ${was.top - now.top}px)`
+    void Promise.resolve().then(() => { list.style.transform = '' })
+  },
 }
 
 /** Out of the flow, and still where it was. */

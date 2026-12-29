@@ -24,7 +24,8 @@ file, `ui/rows.ts`; [ItemList](ItemList/ItemList.md) and [Tree](Tree/Tree.md) ha
 
 ## Use something else when
 
-- A short list without groups that never scrolls: `<TransitionGroup name="ui-list">` with [motion.css](tokens.md).
+- A short list without groups that never scrolls: `<TransitionGroup name="ui-list">` with [motion.css](tokens.md), and with `v-within`
+  from here where it can stand at the foot of a page.
 - Rows that people put in order: [drag](drag.md).
 - Whether it should move at all: [Showing a change](../patterns/showing-a-change.md).
 
@@ -61,6 +62,7 @@ useRows(root, { ids: () => groups.value.flatMap(({ id, items }) => [`head:${id}`
 | `reveal(row, glide?)` | scrolls the box around a row until the row is seen whole, clear of its `scroll-margin`; the page stays. `glide` for the eye to follow, never for a key |
 | `useMark(current, foreign?)` | the marked row, `{ marked, mark(id, held) }`: ahead of the model while a key is held, and the model follows when the key is let go, another one is pressed, or after 150 ms. `foreign(id)` when the page marked another one itself |
 | `park(row, on)` | takes the controls in a row out of Tab's way, and with `on` puts them back: in the row Tab goes to |
+| `vWithin` | `v-within` on a `<TransitionGroup tag="ul" name="ui-list">`: its rows slide only to another place in the list. Without it they also slide when the page got shorter and the whole list stands elsewhere |
 | `scrollerOf(element)` | the box that scrolls it, or the page |
 | `follows(before, now)` | whether at least half of the longer list is in both: less than that is another list |
 

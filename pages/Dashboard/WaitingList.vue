@@ -24,6 +24,7 @@ import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../ui/Icon/Icon.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import { rememberFocus } from '../../ui/focus'
+import { vWithin } from '../../ui/rows'
 
 const props = defineProps<{
   items: readonly Waiting[]
@@ -41,7 +42,7 @@ watch(() => props.items.map(({ key, late }) => key + (late ? ' late' : '')).join
 
 <template>
   <!-- What is done goes at once and the others move up: out of the list it would have lost the columns they share. -->
-  <TransitionGroup v-if="items.length > 0" tag="ul" name="ui-list" class="waiting" :aria-busy="items.some(({ count }) => count === undefined) || undefined" @leave="(_row, done) => done()">
+  <TransitionGroup v-if="items.length > 0" v-within tag="ul" name="ui-list" class="waiting" :aria-busy="items.some(({ count }) => count === undefined) || undefined" @leave="(_row, done) => done()">
     <li v-for="(item, index) in items" :key="item.key">
       <!-- The first has a second line as a rule: what of it is late. -->
       <Skeleton v-if="item.count === undefined" :lines="index === 0 ? 2 : 1" class="waiting__shape" :width="`${widths[index % 4]}%`" />

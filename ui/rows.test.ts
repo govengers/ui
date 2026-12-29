@@ -1,9 +1,9 @@
 // rows: which change is a change of the same list, who travels and who only makes room, what hangs in the
 // page while a row fades, and that the row being read stays where it is. How it moves is a browser check.
 import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
+import { defineComponent, h, nextTick, onUpdated, ref, withDirectives, type Ref } from 'vue'
 import { mount } from '../scripts/test/mount'
-import { follows, reveal, travellers, useMark, useRows } from './rows'
+import { follows, reveal, travellers, useMark, useRows, vWithin } from './rows'
 
 const letters = [...'abcdefghij']
 
@@ -182,4 +182,17 @@ test('the mark is ahead of the model while a key is held; the model has it befor
   mark('e', true)
   await new Promise((resolve) => setTimeout(resolve, 180))
   expect(pair()).toEqual(['e', 'e'])
+})
+
+test('v-within: while Vue measures the rows the list stands where it stood, and afterwards where it stands', async () => {
+  const at = ref(80)
+  let measured: string | undefined
+  Element.prototype.getBoundingClientRect = () => ({ left: 0, top: Number(document.querySelector('ul')!.dataset['at']) }) as DOMRect
+  const { root } = mount(defineComponent(() => {
+    onUpdated(() => { measured = root.querySelector('ul')!.style.transform })
+    return () => withDirectives(h('ul', { 'data-at': at.value }), [[vWithin]])
+  }))
+  at.value = 150
+  await nextTick()
+  expect([measured, root.querySelector('ul')!.style.transform]).toEqual(['translate(0px, -70px)', ''])
 })

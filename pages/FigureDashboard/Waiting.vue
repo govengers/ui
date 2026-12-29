@@ -17,6 +17,7 @@ import { formatCurrency, formatNumber } from '../../ui/format'
 import { useFailure } from '../../ui/failure'
 import { rememberFocus } from '../../ui/focus'
 import { useNow } from '../../ui/now'
+import { vWithin } from '../../ui/rows'
 
 const { t, locale } = useI18n()
 const now = useNow()
@@ -78,7 +79,7 @@ defineExpose({
     <EmptyState v-else-if="orders.items.value.length === 0" kind="all-clear" :title="t('home.figure.noneWaiting')" />
     <template v-else>
       <!-- `role` because Safari drops a list without bullets. -->
-      <TransitionGroup tag="ul" class="entries" role="list" :aria-label="t('home.figure.waiting')" name="ui-list" @leave="(_row, done) => done()">
+      <TransitionGroup v-within tag="ul" class="entries" role="list" :aria-label="t('home.figure.waiting')" name="ui-list" @leave="(_row, done) => done()">
         <li v-for="order in orders.items.value" :key="order.id" class="entry">
           <span class="entry__name"><RouterLink :to="`/orders/${order.id}`">{{ order.customerName }}<span class="ui-visually-hidden">, {{ order.number }}</span></RouterLink></span>
           <span class="entry__facts"><span>{{ order.number }}</span><span :data-late="order.late || undefined">{{ when(order) }}</span></span>

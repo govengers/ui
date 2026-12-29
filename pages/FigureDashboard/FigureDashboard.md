@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page around one leading figure, without boxes
 intent: [headline figure, single metric, revenue page, dashboard, financial overview, annual figures, year by month, comparison with the year before, account book, receivables, start page without cards]
-uses: [Page, PageHeader, Badge, BarList, Button, Card, Chart, EmptyState, Skeleton, Table, dates, due, failure, focus, format, now, agent]
+uses: [Page, PageHeader, Badge, BarList, Button, Card, Chart, EmptyState, Skeleton, Table, dates, due, failure, focus, format, now, rows, agent]
 livewire: true
 status: ready
 laws: [von-restorff-effect, law-of-proximity]
