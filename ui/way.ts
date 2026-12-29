@@ -73,15 +73,17 @@ export function backTo(list: string, usual: string, id?: string): string {
   const [address = '', hash] = way.address.split(/#(.*)/s)
   // At the first question mark: a search may hold others.
   const [path = '', search = ''] = address.split(/\?(.*)/s)
-  const query = new URLSearchParams(search)
   const at = id === undefined ? -1 : way.ids.indexOf(id)
+  if (at < 0) return way.address
+  // All others stay as they were written: `?archived` alone is another thing than `?archived=`.
+  let parts = search === '' ? [] : search.split('&')
+  const is = (key: string) => (part: string): boolean => part === key || part.startsWith(`${key}=`)
   // A list without pages (`size` 0) has previews all the same.
-  if (at >= 0 && query.has('item')) query.set('item', id!)
-  if (at >= 0 && way.size > 0) {
+  parts = parts.map((part) => (is('item')(part) ? `item=${encodeURIComponent(id!)}` : part))
+  if (way.size > 0) {
     const page = Math.floor((way.before + at) / way.size) + 1
-    if (page > 1) query.set('page', String(page))
-    else query.delete('page')
+    const said = page > 1 ? [`page=${page}`] : []
+    parts = parts.some(is('page')) ? parts.flatMap((part) => (is('page')(part) ? said : [part])) : [...parts, ...said]
   }
-  const text = query.toString()
-  return `${path}${text === '' ? '' : `?${text}`}${hash === undefined ? '' : `#${hash}`}`
+  return `${path}${parts.length === 0 ? '' : `?${parts.join('&')}`}${hash === undefined ? '' : `#${hash}`}`
 }

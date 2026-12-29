@@ -57,5 +57,8 @@ test('back to the list as it was left, on the page of the record', () => {
   expect([backTo('customers', '/customers', 'd'), backTo('customers', '/customers', 'z')]).toEqual(['/customers?item=d', '/customers?item=c'])
   // A question in the search, and the place on the page.
   keepWay('customers', way({ address: '/customers?search=who?&page=2#north' }))
-  expect(backTo('customers', '/customers', 'c')).toBe('/customers?search=who%3F&page=2#north')
+  expect(backTo('customers', '/customers', 'c')).toBe('/customers?search=who?&page=2#north')
+  // A key without a value stays one.
+  keepWay('customers', { ...wayOf('customers')!, address: '/customers?archived&q=a+b' })
+  expect([backTo('customers', '/customers'), backTo('customers', '/customers', 'c')]).toEqual(['/customers?archived&q=a+b', '/customers?archived&q=a+b&page=2'])
 })

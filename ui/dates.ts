@@ -136,7 +136,7 @@ export function formatBetween({ from, to }: Days, locale: string, options: Intl.
 }
 
 /** January to December. */
-export function monthNames(locale: string, month: 'long' | 'short' = 'long'): string[] {
+export function monthNames(locale: string, month: 'long' | 'short' | 'narrow' = 'long'): string[] {
   return Array.from({ length: 12 }, (_, index) => formatDay(`2026-${two(index + 1)}-01`, locale, { month }))
 }
 
