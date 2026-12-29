@@ -76,6 +76,8 @@ const commands = computed<PaletteCommand[]>(() => [
 ])
 ```
 
+- `search` answers `{ results, total }` when there are more than it shows. Then `all` makes a row that leads to them; without `all`
+  the heading says it: "Runs, 6 of 62".
 - `hint` stands behind the name and tells records apart; `detail` stands at the end of the row: an amount, what is set.
 - `also` is what else the server looks in, the email or the contact. Where a record was found by one of these, that one stands in
   place of the hint; without it a row says nothing about why it is there.

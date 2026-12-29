@@ -62,7 +62,7 @@ describe('the order of the list', () => {
     { id: 'new', label: 'New order' }, { id: 'send', label: 'Send reminders', mutating: true }, { id: 'theme', label: 'Theme', items: [{ id: 'dark', label: 'Dark' }, { id: 'light', label: 'Light' }] },
     { id: 'orders', label: 'Orders', group: 'Go to' },
   ]
-  const offer = ({ text = '', ...more }: Partial<Offer> & { text?: string }): Offer => ({ typed: text, answered: text, groups, found: [], recent: [], commands, words: { recent: 'Recent', commands: 'Commands', all: (n) => `All ${n}` }, ...more })
+  const offer = ({ text = '', ...more }: Partial<Offer> & { text?: string }): Offer => ({ typed: text, answered: text, groups, found: [], recent: [], commands, words: { recent: 'Recent', commands: 'Commands', all: (n) => `All ${n}`, part: (n, total) => `${n} of ${total}` }, ...more })
   const found = (key: string, label: string, late = false, total = 1) => ({ key, total, late, results: [{ id: '1', label }] })
   const shown = (more: Parameters<typeof offer>[0]): string[] => listOf(offer(more)).sections.map(({ label, rows }) => `${label ?? '-'}: ${rows.map((row) => row.label).join(', ')}`)
 
@@ -88,6 +88,10 @@ describe('the order of the list', () => {
   test('the first few of many lead to all of them', () => {
     const [section] = listOf(offer({ text: 'zur', found: [found('customers', 'Zur Linde', false, 12)] })).sections
     expect(section!.rows.map(({ label, to }) => [label, to])).toEqual([['Zur Linde', undefined], ['All 12', '/customers?search=zur']])
+  })
+
+  test('where no list has all of them the heading says that there are more', () => {
+    expect(shown({ text: 'send', found: [found('files', 'Sending.pdf', false, 12)] })[0]).toBe('Files, 1 of 12: Sending.pdf')
   })
 
   test('a record that was found by something its row does not show, shows that', () => {

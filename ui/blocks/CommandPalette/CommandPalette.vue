@@ -88,7 +88,7 @@ watch(open, (now) => {
 const commands = computed(() => [...placesOf(props.nav, t('ui.paletteGoTo')), ...props.commands, ...pageCommands(boundActions(), props.commands)])
 const offer = computed(() => listOf({
   typed: typed.value, answered: answered.value, groups: props.groups, found: search.found.value, recent: recent.value, commands: commands.value, level: level.value,
-  words: { recent: t('ui.recent'), commands: t('ui.paletteCommands'), all: (n) => t('ui.paletteAll', { n }) },
+  words: { recent: t('ui.recent'), commands: t('ui.paletteCommands'), all: (n) => t('ui.paletteAll', { n }), part: (n, total) => t('ui.positionOf', { n, total }) },
 }))
 const settled = computed(() => !waiting.value && search.open.value.length === 0 && search.failed.value.length === 0)
 const nothing = computed(() => answered.value !== '' && offer.value.sections.length === 0 && settled.value)

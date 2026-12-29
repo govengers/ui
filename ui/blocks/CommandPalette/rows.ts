@@ -46,7 +46,7 @@ export interface Offer {
   commands: readonly PaletteCommand[]
   /** The command whose choices are shown, one level down. */
   level?: PaletteCommand | undefined
-  words: { recent: string; commands: string; all: (n: number) => string }
+  words: { recent: string; commands: string; all: (n: number) => string; part: (n: number, total: number) => string }
 }
 
 /** So many commands beside what was found; above it fewer, so that the first records are in sight. */
@@ -80,7 +80,7 @@ export function listOf(offer: Offer): PaletteList {
   const matching = (text: string): PaletteCommand[] => matchCommands([...commands, ...choices(commands, text)], text)
   const does = (text: string, limit: number): PaletteSection =>
     ({ key: 'commands', label: words.commands, rows: matching(text).slice(0, limit).map((command) => ({ ...rowOf(command), before: command.group })) })
-  const records = (late: boolean): PaletteSection[] => found.filter((each) => each.late === late).map((each) => recordSection(each, groups, answered, words.all))
+  const records = (late: boolean): PaletteSection[] => found.filter((each) => each.late === late).map((each) => recordSection(each, groups, answered, words))
 
   // A place somebody names stands above the records and follows every letter: it is known here, and what
   // the server finds comes in below it.
@@ -104,11 +104,14 @@ function reason({ label, hint, detail }: PaletteResult, also: PaletteResult['als
   return unseen.length === 0 ? undefined : also?.find((each) => each && unseen.some((word) => fold(each).includes(word))) ?? undefined
 }
 
-function recordSection({ key, results, total }: FoundGroup, groups: readonly PaletteGroup[], answered: string, all: (n: number) => string): PaletteSection {
+function recordSection({ key, results, total }: FoundGroup, groups: readonly PaletteGroup[], answered: string, words: Offer['words']): PaletteSection {
   const group = groups.find((each) => each.key === key)
   const rows = results.map(({ also, ...result }: PaletteResult): PaletteRow => ({ ...result, hint: reason(result, also, answered) ?? result.hint, id: `${key}:${result.id}`, icon: result.icon ?? group?.icon, pick: { group: key, ...result } }))
-  if (group?.all && total > results.length) rows.push({ id: `${key}/all`, label: all(total), to: group.all(answered) })
-  return { key, label: group?.label ?? key, rows }
+  const label = group?.label ?? key
+  if (total <= results.length) return { key, label, rows }
+  // More than these: a row leads to all of them, or the heading says it, or nobody would know.
+  if (!group?.all) return { key, label: `${label}, ${words.part(results.length, total)}`, rows }
+  return { key, label, rows: [...rows, { id: `${key}/all`, label: words.all(total), to: group.all(answered) }] }
 }
 
 /** Among the recent ones no heading says what a row is. */
