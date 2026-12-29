@@ -34,7 +34,7 @@ chosen stays visible and says why.
 | this card | always | the contract |
 | `Calendar.vue`, `CalendarMonth.vue`, `CalendarMark.vue`, `CalendarYears.vue`, `calendar.ts` | to use it: skip; to change it: read | the choosing, one month, the dot, the months of a year, the grid |
 | `ui/dates.md` | when days are counted or written | days as texts |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

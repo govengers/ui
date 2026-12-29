@@ -37,7 +37,7 @@ entry of the current area carries one mark, and a record keeps the area it belon
 | `ShellAreas.vue`, `ShellTabs.vue`, `ShellAccount.vue`, `size.ts` | to change it | the row of the top bar, the phone's tabs, the person; the width, the folded column, the page's place |
 | the card of [NavList](../NavList/NavList.md) | to fill `nav` | what an entry can say, and which one is current |
 | the card of `Menu` | to fill the account's menu | its items |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

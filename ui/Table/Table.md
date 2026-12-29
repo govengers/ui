@@ -50,7 +50,7 @@ figure right, the rest muted under them; a matrix keeps its columns.
 | `lines.ts`, `useRowActs.ts`, `useRowFocus.ts`, `useRoom.ts`, `useWidths.ts`, `moves.ts` | to change what it does | one job each |
 | `Table.css`, `rows.css`, `rows.phone.css`, `tiles.css` | to change the layout | frame, rows, rows in two lines, rows as tiles |
 | the cards of `Checkbox`, `Menu`, `Tooltip`, `focus`, `selection` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

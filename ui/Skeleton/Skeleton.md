@@ -35,7 +35,7 @@ if somebody saw the shape.
 |------|------|-----|
 | this card | always | the contract |
 | `Skeleton.vue` | to use it: skim; to change it: read | the behaviour |
-| `ui/tokens.css` | only when changing the look or the delay | `--ui-skeleton`, `--ui-loading-delay`, the card tokens |
+| `ui/tokens.md` | only when changing the look or the delay | `--ui-skeleton`, `--ui-loading-delay`, the card tokens |
 
 Do not load:
 

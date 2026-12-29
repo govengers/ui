@@ -37,7 +37,7 @@ the number on the bell is the one the rows say, from the press on. On a phone it
 | `inbox.ts` | always | the types of a row and its signs |
 | `NotificationInbox.vue`, `useInbox.ts`, `InboxList.vue`, `InboxRow.vue` | to change it | the bell and its panel, reading and counting, the rows |
 | the cards of `Popover`, `Sheet`, `EmptyState` | when their props show up here | what the parts do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

@@ -35,7 +35,7 @@ and covers no work. All changes, also those of versions that were skipped, are o
 | this card | always | the contract |
 | `ui/releases.md` | always | how the files are written, and how an item leads somewhere |
 | `WhatsNew.vue`, `WhatsNewItem.vue`, `whatsNew.ts` | to change it | the panel and the dialog, one change, what was seen |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

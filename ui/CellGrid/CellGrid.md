@@ -36,7 +36,7 @@ or the focus stands below, in line with it; at rest that line names the few that
 |------|------|-----|
 | this card | always | the contract |
 | `CellGrid.vue`, `CellGrid.css`, `cells.ts` | to use it: skim; to change it: read | the behaviour |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

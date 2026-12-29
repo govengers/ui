@@ -39,7 +39,7 @@ mark while it works and into a tick when it went through, and keeps its width an
 | the cards of `Icon`, `Kbd`, `Tooltip` | when their props show up here | what the composed pieces do |
 | [`shortcuts`](../shortcuts.md) | with `keys` | the notation, and what listens to them |
 | [`submit`](../submit.md) | when the press sends something | `loading`, `done` and the error come from there |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

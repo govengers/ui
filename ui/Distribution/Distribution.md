@@ -35,7 +35,7 @@ is open at its end.
 |------|------|-----|
 | this card | always | the contract |
 | `Distribution.vue`, `Distribution.css`, `distribution.ts` | to use it: skim; to change it: read | the behaviour |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

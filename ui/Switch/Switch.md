@@ -47,7 +47,7 @@ filled shape, so the two are told apart without the colour.
 | this card | always | the contract |
 | `Switch.vue` | to use it: skim; to change it: read | the behaviour |
 | the card of `submit` | when the sentence of a refusal matters | how a failure becomes words |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

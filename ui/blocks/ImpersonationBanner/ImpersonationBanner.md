@@ -34,7 +34,7 @@ slot.
 | this card | always | the contract |
 | `ImpersonationBanner.vue` | to use it: skim; to change it: read | the behaviour |
 | `ui/session.md` | wiring `identity`, `stop`, starting one | where they come from |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

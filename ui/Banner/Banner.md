@@ -39,7 +39,7 @@ is. It makes room when it comes and gives it back when it goes.
 | this card | always | the contract |
 | `Banner.vue` | to use it: skim; to change it: read | the behaviour |
 | the cards of `Button`, `Icon`, `focus` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

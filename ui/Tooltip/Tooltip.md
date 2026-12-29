@@ -41,7 +41,7 @@ tooltip is never the only place of a fact.
 | `Tooltip.vue`, `tooltip.ts` | to use it: skim; to change it: read | the behaviour, the times |
 | `CutTip.vue` | for a list or a table of your own whose rows cut their texts | one Tooltip for all rows: `root`, and selectors for a `row`, the `cell` it hangs at and its `text` |
 | `ui/place.ts`, `ui/focus.ts` | only when changing where the panel goes or whom it describes | copy them too |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

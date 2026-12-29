@@ -48,7 +48,7 @@ keys. A pair as the model gives two thumbs on one track. The value stands beside
 | this card | always | the contract |
 | `Slider.vue`, `thumbs.ts` | to use it: skim; to change it: read | the drawing; what a pointer and a key do |
 | the card of `Field` | when its props show up here | label, hint and error |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

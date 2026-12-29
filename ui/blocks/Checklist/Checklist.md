@@ -37,7 +37,7 @@ work: every step in its order, and with `compact` one line, "Run the checkout te
 | this card | always | the contract |
 | `checklist.ts` | always | the types, and the rule what stands in the way |
 | `Checklist.vue`, `CheckRow.vue` | to change it | the list, one line of it |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

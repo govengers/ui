@@ -36,7 +36,7 @@ a reload, and is left with one press.
 | this card | always | the contract |
 | `Tour.vue`, `walk.ts`, `tour.ts` | to use it: skim; to change it: read | the behaviour; `walk.ts` is when it goes on, `tour.ts` the stops of a plan and what is remembered |
 | the cards of `Spotlight`, `agent` | when their props show up here | the drawing; what a step is |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

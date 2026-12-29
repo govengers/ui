@@ -34,7 +34,7 @@ call, the clock and the agent belong to the page.
 |------|------|-----|
 | this card | always | the contract |
 | `CallBar.vue` | to change it: read | all of it |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

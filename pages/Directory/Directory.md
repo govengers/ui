@@ -36,7 +36,7 @@ the letter cut into its corner. The search and the way to every letter stay in r
 | `Directory.vue`, `NewCustomer.vue`, `actions.ts` | to use it: skim; to change it: read | search, tabs, pages, the dialog |
 | `DirectoryEntry.vue`, `DirectoryLetters.vue` | to change the card or the way to the letters | one record; the marked letter |
 | the cards of `PageHeader`, `Tabs`, `EmptyState`, `address`, `way` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

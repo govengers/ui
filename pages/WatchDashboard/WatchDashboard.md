@@ -39,7 +39,7 @@ No headline figure, no chart: the title counts what is left to do.
 | `WatchPanes.vue` | only for `arrange="panes"` | the two panes |
 | `DayStrip.vue`, `day.ts` | to change the strip | the lanes and the keys; the places on the line |
 | the cards of `Table`, `PageHeader`, `SegmentedControl`, `undo` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

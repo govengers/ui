@@ -39,7 +39,7 @@ back; it decides nothing.
 | this card | always | the contract |
 | `steps.ts` | always | the type of a step |
 | `Steps.vue` | to change it | the bar, the line and the list |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

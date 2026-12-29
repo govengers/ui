@@ -36,7 +36,7 @@ its areas with it; an application takes it for its own list beside them.
 | `NavList.vue`, `nav.ts` | to use it: skim; to change it: read | the behaviour; `nav.ts` holds the types and which entry is current |
 | `NavEntry.vue`, `NavName.vue`, `NavFlyout.vue`, `travel.ts` | to change it | one entry, the name of a group, a group on the rail, the mark's way |
 | the cards of `Icon`, `Popover`, `Tooltip` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

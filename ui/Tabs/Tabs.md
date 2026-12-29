@@ -42,7 +42,7 @@ shows that it goes on.
 | this card | always | the contract |
 | `Tabs.vue`, `TabPanel.vue`, `tabs.ts` | to use it: skim; to change it: read | the behaviour |
 | the card of `Menu` | only when changing the menu of all tabs | what the composed piece does |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

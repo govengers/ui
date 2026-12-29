@@ -35,7 +35,7 @@ input. It works over an open dialog, scrolls its target into view and stays at i
 | this card | always | the contract |
 | `Spotlight.vue`, `stage.ts`, `spotlight.ts` | to use it: skim; to change it: read | the behaviour; `stage.ts` holds everything at its target, `spotlight.ts` is the geometry without a DOM |
 | the cards of `Button`, `Icon`, `agent`, `focus` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

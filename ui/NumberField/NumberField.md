@@ -36,7 +36,7 @@ never changes it. It reads `1.234,5` and `1234.5` in every language and writes i
 | `NumberField.vue` | to use it: skim; to change it: read | the behaviour |
 | `steps.ts` | to change how it steps, rounds to packs or repeats | plain functions, tested |
 | the cards of `amount`, `Field` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

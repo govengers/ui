@@ -39,7 +39,7 @@ up, being checked or refused, in the same height, so nothing moves when it is th
 | `FileSheet.vue` | a file without a picture in a small place of your own | its type on a sheet of paper, as wide as you make it |
 | `FileFace.vue` | where a file would be shown and there is nothing to show | what it is, why, and Download |
 | `FileTile.vue` | only to change it | the row and the tile |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

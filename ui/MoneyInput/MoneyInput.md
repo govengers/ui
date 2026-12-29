@@ -33,7 +33,7 @@ amounts when they leave. Only typing changes it: no wheel, no arrows.
 | `MoneyInput.vue` | to use it: skim; to change it: read | the behaviour |
 | the card of `amount` | to read or write amounts elsewhere (a pasted table) | the same rules without the field |
 | the cards of `Input`, `Field` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

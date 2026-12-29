@@ -36,7 +36,7 @@ themselves, or takes over. The first press or key outside its own line stops it,
 | this card | always | the contract |
 | `AgentCursor.vue`, `cursor.ts`, `takeover.ts` | to use it: skim; to change it: read | the behaviour; `cursor.ts` is the engine without a DOM, `takeover.ts` what counts as taking over |
 | the cards of `Spotlight`, `agent` | when their props show up here | the drawing, the steps and what a control can take |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

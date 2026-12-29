@@ -34,7 +34,7 @@ A screen reader hears "Copied" or "Copy failed", and no toast is needed.
 | this card | always | the contract |
 | `CopyButton.vue` | to use it: skim; to change it: read | the behaviour |
 | the cards of `Button`, `Icon` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

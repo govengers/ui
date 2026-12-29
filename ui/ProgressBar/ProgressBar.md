@@ -34,7 +34,7 @@ long. It never shows a share it was not told, and it never stands at 100% while 
 |------|------|-----|
 | this card | always | the contract |
 | `ProgressBar.vue` | only to change it | the bar |
-| `ui/tokens.css` | only when changing the look | `--ui-track`, `--ui-info` |
+| `ui/tokens.md` | only when changing the look | `--ui-track`, `--ui-info` |
 
 Do not load:
 

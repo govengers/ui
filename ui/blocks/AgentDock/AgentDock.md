@@ -41,7 +41,7 @@ thread, [Composer](../Composer/Composer.md) writes to it.
 | `AgentSteps.vue`, `AgentRunning.vue`, `AgentPlan.vue`, `AgentApproval.vue`, `AgentReplies.vue`, `AgentModes.vue` | that part | one file each |
 | `asking.ts`, `plans.ts`, `edge.ts` | what is sent, how a plan runs, the width | one file each |
 | the cards of `Composer`, `MessageList`, `Citation`, `DecisionCard`, `Tour`, `AgentCursor` | when their behaviour shows here | what the parts do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

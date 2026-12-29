@@ -42,7 +42,7 @@ are in sight: the notice ends above it, or hangs under it where there is no top 
 | this card | always | the contract |
 | `ConnectionBanner.vue`, `connection.ts` | to use it: skim; to change it: read | what is shown, and how the cause is found |
 | the card of `Button` | when its props show up here | what the composed piece does |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the connection |
 
 Do not load:

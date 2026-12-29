@@ -36,7 +36,7 @@ without sending" beside it. Two Buttons that look like one, a tab stop each.
 | `SplitButton.vue` | to use it: skim; to change it: read | the shape of the two |
 | the card of `Menu` | to write `items` | an entry and what it may have |
 | the card of `Button` | when `loading`, `done` or `reason` show up here | what they do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

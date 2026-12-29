@@ -34,7 +34,7 @@ asked. `compact` is one row of faces for the cell of a table; a press on it open
 | this card | always | the contract |
 | `route.ts` | always | the types, and the rules of a route |
 | `ApprovalRoute.vue`, `RouteFace.vue`, `RouteWhen.vue` | to change it | the route, the face with its sign, since when and until when |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

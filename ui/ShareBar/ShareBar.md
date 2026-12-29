@@ -33,7 +33,7 @@ to 100; what is less than one percent says "<1%" and is not in that sum. With `v
 |------|------|-----|
 | this card | always | the contract |
 | `ShareBar.vue`, `ShareBar.css`, `shares.ts` | to use it: skim; to change it: read | the behaviour |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

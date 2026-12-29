@@ -34,7 +34,7 @@ Button that helps. It stands at the edge where the content would begin, as conte
 | this card | always | the contract |
 | `EmptyState.vue` | to use it: skim; to change it: read | the behaviour |
 | the cards of `Icon`, `focus` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

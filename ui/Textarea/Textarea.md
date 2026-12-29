@@ -33,7 +33,7 @@ Put it inside a `Field` for label, hint, error and count; it looks like `Input`.
 | this card | always | the contract |
 | `Textarea.vue` | to use it: skim; to change it: read | the behaviour |
 | the cards of `Field` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

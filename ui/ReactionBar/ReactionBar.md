@@ -36,7 +36,7 @@ they take the ink of every look and say what they mean at work, which an emoji d
 | this card | always | the contract |
 | `reactions.ts` | to add a mark or bring your own: skim | the types and the eight marks |
 | `ReactionBar.vue`, `ReactionPicker.vue` | to change it: read | the bar; the button with the marks on offer |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

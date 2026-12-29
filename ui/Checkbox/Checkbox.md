@@ -48,7 +48,7 @@ every look, because a circle means "one of these". Box and words are the click t
 | this card | always | the contract |
 | `Checkbox.vue`, `CheckboxGroup.vue` | to use it: skim; to change it: read | the behaviour |
 | the cards of `Icon`, `Field` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

@@ -41,7 +41,7 @@ draws it, `OptionPanel` opens it beside a field or, on a phone, as a sheet from 
 | `coming.ts` | for several with `create` or `search`: skim | words that are shown at once and become values when the server has answered |
 | `OptionList.vue`, `OptionPanel.vue` | to use them: skim; to change them: read | what is drawn and where |
 | the card of `listbox` | always | `ListOption`, what a row can hold |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

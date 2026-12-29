@@ -37,7 +37,7 @@ Everything is live.
 | this card | always | the contract |
 | `Dashboard.vue`, `OrdersPlaced.vue`, `WaitingList.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
 | the cards of `Page`, `PageHeader`, `Card`, `Figure`, `Chart`, `Table`, `JobProgress`, `EmptyState` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 | `patterns/showing-figures.md` | when swapping or adding a figure | which figure takes which piece |
 
 Do not load:

@@ -36,7 +36,7 @@ invoices only the late one stands out.
 | this card | always | the contract |
 | `Badge.vue` | to use it: skim; to change it: read | the behaviour |
 | [`focus`](../focus.md) | when changing how one is taken away | where the focus goes |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

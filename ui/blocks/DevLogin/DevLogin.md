@@ -37,7 +37,7 @@ below; `templates/project/LoginRoute.vue` does exactly that.
 | `DevLogin.vue` | to use it: skim; to change it: read | the behaviour |
 | the cards of `Avatar`, `Button`, `Input`, `Kbd`, `Skeleton` | when their props show up here | what the composed pieces do |
 | `ui/session.md` | wiring `users` and `login` | where both come from |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

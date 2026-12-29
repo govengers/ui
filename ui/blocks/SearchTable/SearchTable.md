@@ -49,7 +49,7 @@ is a sibling block: the page passes its document in as `filter`.
 | `SearchTable.vue`, `searchTable.ts`, `useListAddress.ts` | to use it: skim; to change it: read | the behaviour |
 | `useWalk.ts` | to change the steps from record to record | where the open one stands, over the edge of a page, and when it is gone |
 | the cards of `Table`, `FilterBar`, `Pagination`, `Menu`, `EmptyState` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:

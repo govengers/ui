@@ -37,7 +37,7 @@ high as a line of text.
 | this card | always | the contract |
 | `ProgressRing.vue` | to use it: skim; to change it: read | the behaviour |
 | `ui/ShareBar/shares.ts` | when changing it | how a percentage is written near 0 and 100 |
-| `ui/tokens.css` | only when changing the look | `--ui-chart`, `--ui-border-strong` |
+| `ui/tokens.md` | only when changing the look | `--ui-chart`, `--ui-border-strong` |
 
 Do not load:
 

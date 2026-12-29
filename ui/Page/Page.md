@@ -36,7 +36,7 @@ component's root is a `Page` carrying `data-page` (D23); `ui-lint` checks both.
 | this card | always | the contract |
 | `Page.vue` | to use it: skim; to change it: read | the behaviour |
 | `panes.css` | to change how the blocks of a page touch | what is a pane, and where its lines run |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

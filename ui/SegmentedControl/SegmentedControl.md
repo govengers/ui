@@ -44,7 +44,7 @@ keys move the choice and a form can post it. As high as a `Button` and an `Input
 | this card | always | the contract |
 | `SegmentedControl.vue` | to use it: skim; to change it: read | the behaviour |
 | the cards of `Icon`, `Field` | for the names of icons; in a form | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

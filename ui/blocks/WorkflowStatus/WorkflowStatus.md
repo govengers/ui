@@ -41,7 +41,7 @@ record was sent back, it says by whom and why.
 | `workflow.ts` | always | the types, and how states become steps |
 | `WorkflowStatus.vue`, `WorkflowAsk.vue` | to change it | the block, the question before a transition |
 | the card of `undo` | with a transition that can be taken back | the root of the application needs `provideUndo()` |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:

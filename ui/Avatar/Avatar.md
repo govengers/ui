@@ -37,7 +37,7 @@ picture fades in over them, so a slow or a broken one leaves no hole.
 | `Avatar.vue` | to use it: skim; to change it: read | the behaviour |
 | `initials.ts` | only when a name gets the wrong letters or ground | copy it along, the piece needs it |
 | the card of `Icon` | when an agent needs another sign | the names of the icons |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

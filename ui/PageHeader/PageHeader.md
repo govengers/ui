@@ -36,7 +36,7 @@ have scrolled away.
 | this card | always | the contract |
 | `PageHeader.vue`, `PageActions.vue` | to use it: skim; to change it: read | the header, the row of actions |
 | the cards of `Breadcrumb`, `Menu`, `fit` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

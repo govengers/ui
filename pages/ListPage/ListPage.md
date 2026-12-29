@@ -36,7 +36,7 @@ arrow keys go on, Enter and a double press lead to its page. Everything one sees
 | `NewCustomer.vue`, `FirstCustomer.vue` | when the fields of a new one change | the form in its Dialog; the page before the first one |
 | the cards of `SearchTable`, `DetailDrawer`, `FacetFilter`, `ColumnsPicker`, `way`, `undo` | when their props show up here | what the composed pieces do |
 | the cards of `Page`, `PageHeader`, `Tabs`, `Badge`, `Button`, `DescriptionList`, `Dialog`, `EmptyState`, `Field`, `Figure`, `Icon`, `Input`, `Menu`, `Select`, `Skeleton`, `Table`, `Toast`, `agent`, `format`, `now`, `shortcuts`, `submit` | only when something about them is unclear | the same |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

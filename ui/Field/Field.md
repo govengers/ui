@@ -39,7 +39,7 @@ no form shows a browser's bubble.
 | `validity.ts` | to change what is said about a wrong value, or when | the one place for it |
 | `field.css` | to write a control of your own: read | the box every control has in common |
 | the card of `Icon` | when its props show up here | what the composed piece does |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

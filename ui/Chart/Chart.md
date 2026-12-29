@@ -39,7 +39,7 @@ same numbers stand below in a table. 0 is on the scale, but for lines with `fit`
 | `Chart.vue`, `ChartReading.vue`, `ChartMarks.vue`, `ChartTable.vue` | to change it: read | the scale and the layout, what is read above the plot, what is drawn, the table |
 | `reading.ts`, `glide.ts` | to change how it is read or how it moves: read | pointer and keys; from old numbers to new ones |
 | `Chart.css`, `ChartMarks.css`, `Chart.key.css`, `Chart.tones.css` | only when changing the look | the layout, the marks, a mark in small beside its name, the tones |
-| `ui/tokens.css` | only when changing the look | `--ui-chart`, `--ui-chart-mark`, `--ui-chart-quiet`, `--ui-chart-1` to `-6`, `--ui-chart-grid` |
+| `ui/tokens.md` | only when changing the look | `--ui-chart`, `--ui-chart-mark`, `--ui-chart-quiet`, `--ui-chart-1` to `-6`, `--ui-chart-grid` |
 
 Do not load:
 

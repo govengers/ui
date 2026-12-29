@@ -34,7 +34,7 @@ tile or in a table cell, and answers "up or down lately", never "how much".
 | this card | always | the contract |
 | `Sparkline.vue` | to use it: skim; to change it: read | the behaviour |
 | `ui/Chart/chart.ts`, `ui/Chart/Chart.tones.css` | when changing it | the runs between gaps and the tones it shares with Chart |
-| `ui/tokens.css` | only when changing the look | `--ui-chart-mark`, `--ui-chart-quiet`, `--ui-border-strong` |
+| `ui/tokens.md` | only when changing the look | `--ui-chart-mark`, `--ui-chart-quiet`, `--ui-border-strong` |
 
 Do not load:
 

@@ -33,7 +33,7 @@ name of the field. The page never reloads under somebody's hands.
 |------|------|-----|
 | this card | always | the contract |
 | `UpdateHint.vue`, `updateHint.ts`, `unsaved.ts` | to change it | the Button and its panel, when the server is asked, what a reload would lose |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

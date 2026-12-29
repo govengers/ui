@@ -40,7 +40,7 @@ enough. Leaving in the middle asks first.
 | `Stepper.vue`, `elsewhere.ts`, `StepReview.vue`, `LeaveSteps.vue` | to change it | the frame, what is wrong in another step, the review, the question before leaving |
 | `../LiveForm/leaveGuard.ts` | copy it along | asks before the router leaves; without a router it does nothing |
 | `ui/submit.md` | for `check` and `run` | how a refusal is written: `fields` by name |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

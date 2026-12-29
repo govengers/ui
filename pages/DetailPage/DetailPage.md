@@ -35,7 +35,7 @@ status: "New order", "Take off hold", "Reactivate". What is rarer or cannot be t
 | the file of one part (below) | when that part changes | each reads for itself and stands alone |
 | the cards of `PageHeader`, `RecordNav`, `LiveForm`, `Activity`, `undo`, `way` | when their props show up here | what the composed pieces do |
 | the cards of `Page`, `ActionBar`, `Avatar`, `Badge`, `Banner`, `Button`, `Card`, `Combobox`, `DescriptionList`, `Dialog`, `EmptyState`, `Field`, `Figure`, `Icon`, `Input`, `NumberField`, `OptionList`, `Select`, `Sheet`, `Skeleton`, `Sparkline`, `Table`, `Textarea`, `Toast`, `TokenField`, `agent`, `format`, `shortcuts`, `steady`, `submit`, `DetailForm` | only when something about them is unclear | the same |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

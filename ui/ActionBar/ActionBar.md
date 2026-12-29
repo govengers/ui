@@ -36,7 +36,7 @@ goes back to the end of the form. A form nobody touched asks for nothing.
 |------|------|-----|
 | this card | always | the contract |
 | `ActionBar.vue` | to use it: skim; to change it: read | the behaviour |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

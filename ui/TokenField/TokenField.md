@@ -50,7 +50,7 @@ once, turns until the answer is there, and the text is free for the next one.
 | the card of `listbox` | always | `ListOption`, what a row and a token can hold |
 | the card of `OptionList` | to change the open list | the rows, the search, the panel, and what is on its way (`coming.ts`) |
 | the card of `Field` | when its props show up here | label, hint and error |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

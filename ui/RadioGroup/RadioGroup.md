@@ -51,7 +51,7 @@ choice people compare. Emits the chosen option's own value, a number stays a num
 | this card | always | the contract |
 | `RadioGroup.vue` | to use it: skim; to change it: read | the behaviour |
 | the card of `Field` | when its props show up here | the legend, hint and error around the group |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

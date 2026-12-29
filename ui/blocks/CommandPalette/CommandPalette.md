@@ -37,7 +37,7 @@ below what stands there already, so nobody presses a row that has just moved. On
 | `palette.ts` | always | the types of a group and a command |
 | `CommandPalette.vue`, `rows.ts`, `search.ts` | to change it | the dialog, the order of the rows, the searching |
 | the cards of `Kbd`, `shortcuts`, `agent` | when their props show up here | the notation of keys, the actions of a page |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

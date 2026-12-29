@@ -33,7 +33,7 @@ stand there, and what has no room is behind "...", so that every level is within
 |------|------|-----|
 | this card | always | the contract |
 | `Breadcrumb.vue`, `CrumbText.vue` | to use it: skim; to change it: read | the behaviour |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

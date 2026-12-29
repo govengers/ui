@@ -39,7 +39,7 @@ it stands against the year before, and which months fell below it: the ones some
 | `FigureDashboard.vue`, `Waiting.vue`, `messages.ts` | to use it: skim; to change it: read | the figure, its line and the ranking; the orders that wait; the words |
 | `YearAccount.vue` | with `arrange="account"`: read | the columns of the account and its sum |
 | the cards of `Chart`, `BarList`, `Card`, `PageHeader` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

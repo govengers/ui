@@ -43,7 +43,7 @@ of a spreadsheet and people after an `@`. Two dependencies: `marked` renders, `d
 | `MarkdownEditor.vue` | to edit markdown | the box |
 | `editing.ts`, `paste.ts`, `pictures.ts`, `mentions.ts`, `caret.ts` | only when changing the editor | text logic without a DOM, what a paste becomes, uploads, the `@`, where a letter stands |
 | the cards of `Button`, `CopyButton`, `Field`, `Menu`, `Tabs` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

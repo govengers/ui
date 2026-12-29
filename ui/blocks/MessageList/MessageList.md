@@ -39,7 +39,7 @@ below it. It holds no messages and calls no server: it draws what it gets and sa
 | `MessageDays.vue`, `MessageRows.vue`, `context.ts`, `said.ts` | to change it: skim | the days, the memoised rows, what the rows hear from the list, what is read out |
 | `reading.ts` | the place of the reader | what keeps the line, the way to the end |
 | `walk.ts` | the keys | one stop of the Tab key, arrows, actions |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

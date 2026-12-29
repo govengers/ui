@@ -36,7 +36,7 @@ scopes as permissions, optional expiry, last use); the app declares the three li
 | this card | always | the contract |
 | `ApiKeyManager.vue`, `ApiKeyCreate.vue`, `apiKeys.ts` | to use it: skim; to change it: read | the behaviour |
 | the cards of `Badge`, `Banner`, `Button`, `Checkbox`, `CopyButton`, `Dialog`, `EmptyState`, `Field`, `Icon`, `Input`, `Kbd`, `Select`, `Skeleton`, `format` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:

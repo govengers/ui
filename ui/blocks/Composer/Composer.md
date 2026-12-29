@@ -37,7 +37,7 @@ nothing, and with a `draftKey`, and only with one, what was written and not sent
 | `Composer.vue` | to change it | the box and the keys |
 | `sending.ts` | when it sends | one call at a time, Stop, what waits |
 | `signs.ts`, `files.ts`, `draft.ts` | the lists, dropped files, the draft | one file each |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

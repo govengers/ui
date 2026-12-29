@@ -38,7 +38,7 @@ An icon that adds nothing to its word stays away.
 |------|------|-----|
 | this card | always | the contract and the names |
 | `Icon.vue`, `icons.ts` | to use it: skim; to change it: read | the behaviour and the drawings |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

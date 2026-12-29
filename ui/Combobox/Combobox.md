@@ -60,7 +60,7 @@ const searchCustomers: OptionSearch = async (text, signal) => {
 | `Combobox.vue` | to use it: skim; to change it: read | the field and what leaving it means |
 | the card of `listbox` | always | `ListOption`, what a row can hold |
 | the card of `OptionList` | to change the open list | the rows, the search and the panel |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

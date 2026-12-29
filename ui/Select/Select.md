@@ -41,7 +41,7 @@ do not hold it.
 | this card | always | the contract |
 | `Select.vue` | to use it: skim; to change it: read | the behaviour; its box and states are `field.css` of Field |
 | the cards of `Icon`, `Field`, `Button` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

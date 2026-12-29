@@ -36,7 +36,7 @@ the actions. With `to` the whole card is a link and the Buttons in it still are 
 | this card | always | the contract |
 | `Card.vue` | to use it: skim; to change it: read | the behaviour |
 | the card of `Icon` | only when changing the sign of a link card | names and sizes |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

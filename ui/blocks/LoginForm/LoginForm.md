@@ -39,7 +39,7 @@ moves nothing; what is no field's fault (locked, offline, too many tries) stands
 | `LoginForm.vue`, `LoginCode.vue`, `login.ts` | to use it: skim; to change it: read | the card, the second step, the codes and their sentences |
 | the cards of `Card`, `Banner`, `Button`, `Field`, `Input` | when their props show up here | what the composed pieces do |
 | `ui/session.md` | wiring `login` and `providers` | where both come from |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

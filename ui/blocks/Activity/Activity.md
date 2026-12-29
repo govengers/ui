@@ -36,7 +36,7 @@ of their own; else it stands at the end.
 | this card | always | the contract |
 | `activity.ts` | always | the types |
 | `Activity.vue`, `ActivityRow.vue`, `arrivals.ts` | to change it | the list, one entry, which entries stand open and which wait |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

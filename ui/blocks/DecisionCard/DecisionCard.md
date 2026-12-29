@@ -35,7 +35,7 @@ who gave it and when, and the values stay above it.
 | this card | always | the contract |
 | `decision.ts` | always | the types |
 | `DecisionCard.vue`, `DecisionAbout.vue`, `DecisionChosen.vue`, `DecisionCard.css` | to change it | the card, what it is about, the answers once one is given, its look |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

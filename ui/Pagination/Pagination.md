@@ -36,7 +36,7 @@ and in a narrow panel the page stands between the arrows and opens the way to an
 | `PageJump.vue`, `PageSize.vue` | only to change the panel for any page or the choice of rows | copy them along, the piece needs them |
 | `pages.ts` | only when changing which pages are offered | copy it along, the piece needs it |
 | the cards of `Select`, `Popover`, `Field` | when their props show up here | what the composed pieces do |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 

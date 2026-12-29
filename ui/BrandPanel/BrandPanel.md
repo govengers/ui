@@ -37,7 +37,7 @@ never stretched, in a strip of 5rem as in half a screen.
 | this card | always | the contract |
 | `BrandPanel.vue` | to use it: skim; to change it: read | the behaviour |
 | `ui/presets/<preset>.css`, `--ui-brand-pattern` | for a drawing of your own | what the drawing is |
-| `ui/tokens.css` | only when changing the look | `--ui-chrome`, `--ui-on-chrome`, `--ui-brand-mark`, `--ui-brand-small`, `--ui-brand-parts` |
+| `ui/tokens.md` | only when changing the look | `--ui-chrome`, `--ui-on-chrome`, `--ui-brand-mark`, `--ui-brand-small`, `--ui-brand-parts` |
 
 Do not load:
 

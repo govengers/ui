@@ -35,7 +35,7 @@ somebody else is a new number and nothing more.
 | this card | always | the contract |
 | `Figure.vue` | to use it: skim; to change it: read | the behaviour |
 | the card of `changed` | for the difference after an action | `own()` marks what the person did |
-| `ui/tokens.css` | only when changing the look | the tokens it reads |
+| `ui/tokens.md` | only when changing the look | the tokens it reads |
 
 Do not load:
 
