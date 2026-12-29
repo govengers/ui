@@ -33,8 +33,17 @@ async function aim(): Promise<void> {
 }
 // Inside a panel that is still closed it has no size: it aims again when it gets one.
 const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => void aim())
-onMounted(() => { void aim(); if (strip.value) observer?.observe(strip.value) })
-onScopeDispose(() => observer?.disconnect())
+/** The typeface of the page comes later, and every line stands elsewhere in it. */
+const settled = (): void => void aim()
+onMounted(() => {
+  settled()
+  if (strip.value) observer?.observe(strip.value)
+  document.fonts?.addEventListener('loadingdone', settled)
+})
+onScopeDispose(() => {
+  observer?.disconnect()
+  document.fonts?.removeEventListener('loadingdone', settled)
+})
 watch(() => [props.paper, props.block], aim)
 </script>
 
