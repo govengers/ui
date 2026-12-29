@@ -13,7 +13,7 @@ import { useCommands } from '../commands'
 import PromiseDates from '../sales/PromiseDates.vue'
 import type { FixKind } from '../rules/fixes'
 import { useWords } from '../words'
-import { live } from '../world'
+import { live, type FilterOf } from '../world'
 import type { HeldUp, ShortageDetail, ShortageRow } from '../world/reads'
 import BalanceChart from './BalanceChart.vue'
 import CauseLine from './CauseLine.vue'
@@ -48,8 +48,10 @@ const places = computed(() => {
 
 /** The orders that waited before the last step here. They stay on the screen with their new dates: those are the customers one can tell now. */
 const waited = ref<HeldUp[]>([])
+const those = (): FilterOf<'sales'> => ({ where: { and: [{ field: 'id', op: 'in', value: waited.value.map(({ id }) => id) }] } })
+const since = useLiveList(live.sales, { filter: those(), limit: 50 })
 watch(() => props.detail.item, () => { waited.value = props.detail.orders }, { immediate: true })
-const since = useLiveList(live.sales, () => ({ filter: { where: { and: [{ field: 'id' as const, op: 'in' as const, value: waited.value.map(({ id }) => id) }] } }, limit: 50 }))
+watch(waited, () => { since.filter.value = those() })
 const orders = computed((): HeldUp[] => (props.detail.shortage !== null ? props.detail.orders : waited.value.flatMap((order) => {
   const now = since.items.value.find(({ id }) => id === order.id)
   return now?.ships ? [{ ...order, promised: now.promised ?? order.promised, then: { ships: now.ships, late: now.daysLate } }] : []
