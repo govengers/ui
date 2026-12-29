@@ -35,9 +35,10 @@ export function useDraft(at: () => string, named: (id: string) => void) {
     lines.value = toFields(row.value.lines, `${row.value.id}-${Date.now()}`)
     savedAt.value = failed.value = ''
   }
-  function save(): void {
+  /** True when nothing is left to save. */
+  function save(): boolean {
     clearTimeout(timer)
-    if (timer === undefined) return
+    if (timer === undefined) return true
     timer = undefined
     const first = row.value.id === 'new'
     if (first) row.value = { ...row.value, id: freshId('draft') }
@@ -46,10 +47,12 @@ export function useDraft(at: () => string, named: (id: string) => void) {
       savedAt.value = stamp()
       failed.value = ''
       if (first && at() === 'new') named(row.value.id)
+      return true
     } catch (failure) {
       if (first) row.value = { ...row.value, id: 'new' }
       failed.value = sentence(failure)
       timer = setTimeout(save, 5 * pause)
+      return false
     }
   }
   // Another draft, or one that is back in the books after an Undo; not the id this one has just been given,
@@ -59,9 +62,9 @@ export function useDraft(at: () => string, named: (id: string) => void) {
     save()
     load()
   }, { immediate: true, flush: 'sync' })
-  // In the other language the lines from the seed say something else (state/language.ts).
+  // In the other language the lines from the seed say something else (state/language.ts). What could not be saved stays as it was written.
   const { locale } = useI18n()
-  watch(locale, () => { save(); load() }, { flush: 'post' })
+  watch(locale, () => { if (save()) load() }, { flush: 'post' })
   function change(what: DraftChange): void {
     if (what.customer !== undefined) {
       row.value.lines.forEach(({ tax }, index) => { if (tax !== 'IGL') inland.set(lines.value[index]!.id, tax) })
@@ -72,7 +75,7 @@ export function useDraft(at: () => string, named: (id: string) => void) {
     clearTimeout(timer)
     timer = setTimeout(save, pause)
   }
-  onBeforeUnmount(save)
+  onBeforeUnmount(() => { save() })
 
   return {
     /** What the paper shows. */

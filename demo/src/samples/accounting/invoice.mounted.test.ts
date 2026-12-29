@@ -189,7 +189,6 @@ describe('issuing', () => {
     const { root } = page
     await issue(root)
     expect(words(question())).toContain('Issue RE-2026-0196?')
-    expect(words(question())).toContain('buero@kranspeicher.example')
     expect(words(question())).toContain('4,571.60 EUR, due 07.01.2027')
     await press(button(question()!, 'Issue and send'))
     expect(at(page)).toBe('/invoices/RE-2026-0196')
@@ -198,6 +197,21 @@ describe('issuing', () => {
     expect(toasts.at(-1)?.message).toBe('RE-2026-0196 is on its way to Kulturhaus Kranspeicher e.V.')
     expect(books.entries['e-RE-2026-0196']?.postings.find(({ no }) => no === '1400')?.amount).toBe(457160)
     expect(words(root.querySelector('main'))).toContain('Issued and sent, Nele Ohlendiek')
+  })
+
+  test('this one goes to another address, and the history says to which', async () => {
+    const { root } = await open('/invoices/draft-1')
+    await issue(root)
+    const mail = question()!.querySelector<HTMLInputElement>('[name="mail"]')!
+    expect(mail.value).toBe('buero@kranspeicher.example')
+    await type(mail, 'nobody')
+    await press(button(question()!, 'Issue and send'))
+    expect(question()).not.toBeNull()
+    await type(mail, 'kasse@kranspeicher.example')
+    await press(button(question()!, 'Issue and send'))
+    const issued = books.invoices['RE-2026-0196']!
+    expect([issued.to?.mail, books.customers[issued.customer]!.mail]).toEqual(['kasse@kranspeicher.example', 'buero@kranspeicher.example'])
+    expect(words(root.querySelector('main'))).toContain('Issued and sent to kasse@kranspeicher.example, Nele Ohlendiek')
   })
 
   test('and the next one: a blank page with the name to begin with', async () => {
@@ -250,6 +264,23 @@ describe('a draft', () => {
     expect(words(page.root.querySelector('.saved'))).toStartWith('Not saved.')
     expect(words(paper(page.root))).toContain('Thank you.')
     Object.assign(page.context.show, { value: 'normal' })
+    await new Promise((resolve) => setTimeout(resolve, 3100))
+    await settle(8)
+    expect(books.invoices['draft-1']?.note).toBe('Thank you.')
+  })
+
+  test('what is not in the books is not issued, and another language does not put the old words over it', async () => {
+    const { root, context } = await open('/invoices/draft-1', { show: 'offline' })
+    const speaks = (language: string): void => { (root as unknown as { __vue_app__: { config: { globalProperties: { $i18n: { locale: string } } } } }).__vue_app__.config.globalProperties.$i18n.locale = language }
+    await type(field(root, 'note'), 'Thank you.')
+    await issue(root)
+    expect(question()).toBeNull()
+    expect(toasts.at(-1)?.message).toStartWith('Not saved.')
+    speaks('de')
+    await settle(8)
+    expect(field(root, 'note').value).toBe('Thank you.')
+    speaks('en')
+    context.show.value = 'normal'
     await new Promise((resolve) => setTimeout(resolve, 3100))
     await settle(8)
     expect(books.invoices['draft-1']?.note).toBe('Thank you.')

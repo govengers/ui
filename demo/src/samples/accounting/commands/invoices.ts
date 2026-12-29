@@ -74,14 +74,14 @@ export function nextNumber(): string {
   return `RE-${today().slice(0, 4)}-${String(last + 1).padStart(4, '0')}`
 }
 
-/** Gives the draft its number and posts it. Final for the visitor: it is asked before, and taken back only by a cancellation. */
-export function issueInvoice(id: string, { send = true } = {}): Back {
+/** Gives the draft its number and posts it. `mail`: where this one goes, if not where the customer gets their mail. Final for the visitor: it is asked before, and taken back only by a cancellation. */
+export function issueInvoice(id: string, { send = true, mail }: { send?: boolean; mail?: string | undefined } = {}): Back {
   const invoice = draft(id)
   const [problem] = draftProblems(invoice)
   if (problem) throw new Refused(problem.reason, problem.named)
   const no = nextNumber()
   const { dueByHand: _, ...rest } = invoice
-  const issued: Invoice = { ...rest, id: no, no, to: customerOf(rest.customer)!, ...(send ? { sent: today() } : {}) }
+  const issued: Invoice = { ...rest, id: no, no, to: { ...customerOf(rest.customer)!, ...(send && mail?.trim() ? { mail: mail.trim() } : {}) }, ...(send ? { sent: today() } : {}) }
   return write((to) => {
     to.drop('invoices', id)
     to.put('invoices', issued)

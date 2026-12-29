@@ -18,6 +18,7 @@ import Panes, { type PaneName } from '../../../../../ui/Panes/Panes.vue'
 import { useMarkLink } from '../../../../../ui/blocks/PageViewer/pages'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import SplitButton from '../../../../../ui/SplitButton/SplitButton.vue'
+import { toast } from '../../../../../ui/Toast/toast'
 import { backTo } from '../../../../../ui/way'
 import { offerInvoiceActs } from '../acts/agent'
 import { useInvoiceActs } from '../acts/invoices'
@@ -55,6 +56,10 @@ const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const pane = ref<PaneName>('main')
 /** One at a time, over the whole screen: a phone. */
 const alone = computed(() => panes.value?.room === 'narrow')
+/** The paper has no room beside the lines and is called over them. */
+const calls = computed(() => !unknown.value && panes.value?.room === 'medium')
+const paperSeen = computed(() => pane.value === 'side')
+const callPaper = (): void => { if (paperSeen.value) panes.value?.close('side'); else panes.value?.open('side') }
 /** In rem: what the lines leave once their words stand in one row. Where they had no columns beside 26 of it, it is called over them. */
 const paper = ref(28)
 onMounted(() => {
@@ -81,8 +86,9 @@ const ways = computed((): MenuEntry[] => (['another', 'keep'] as const).map((way
 })))
 async function ask(way: Way): Promise<void> {
   if (!(await form.value?.check())) return
-  draft.save()
-  issue.value?.show(draft.row.value, way)
+  // The question is about what the books have. It stands at the head why they do not have it.
+  if (draft.save()) issue.value?.show(draft.row.value, way)
+  else toast({ message: t('accounting.invoice.notSaved', { why: draft.failed.value }), variant: 'danger' })
 }
 async function done(number: string, way: Way): Promise<void> {
   await router.replace(way === 'another' ? { params: { id: 'new' } } : invoiceLink(number))
@@ -105,17 +111,18 @@ useShortcuts(() => t('accounting.invoice.title'), () => (issued.value || unknown
 const { actions: doings } = useInvoiceDoings(() => issued.value)
 /** An issued one has its number in the address: nothing to wait for. */
 const title = computed(() => (id.value === 'new' || id.value.startsWith('draft') ? t('accounting.invoice.title') : id.value))
-const actions = computed((): PageAction[] => (loading.value || unknown.value ? [] : issued.value ? doings.value : []))
-const status = computed(() => (issued.value ? '' : draft.savedAt.value ? t('accounting.invoice.saved', { time: time(draft.savedAt.value) }) : t('accounting.state.invoice.draft')))
+const actions = computed((): PageAction[] => (loading.value || unknown.value || !issued.value ? [] : [...(calls.value ? [{ label: t('accounting.invoice.panes.paper'), icon: 'file-text' as const, run: callPaper }] : []), ...doings.value]))
+const status = computed(() => (issued.value ? '' : draft.failed.value ? t('accounting.invoice.notSaved', { why: draft.failed.value }) : draft.savedAt.value ? t('accounting.invoice.saved', { time: time(draft.savedAt.value) }) : t('accounting.state.invoice.draft')))
 </script>
 
 <template>
   <Page width="fill" data-page="invoices.detail" class="invoice-page">
     <PageHeader :title="title" :back="back" :back-label="t('accounting.title.invoices')" :actions="actions" :sticky="false">
       <template #status>
-        <span v-if="!issued && !loading && !unknown" class="saved" :data-failed="draft.failed.value !== '' || undefined" role="status">{{ draft.failed.value ? t('accounting.invoice.notSaved', { why: draft.failed.value }) : status }}</span>
+        <span v-if="!issued && !loading && !unknown" class="saved" :data-failed="draft.failed.value !== '' || undefined" role="status">{{ status }}</span>
       </template>
       <template v-if="!issued && !unknown && !loading" #actions>
+        <Button v-if="calls" data-opens="side" :aria-expanded="paperSeen" @click="callPaper"><template #icon><Icon name="file-text" /></template>{{ t('accounting.invoice.panes.paper') }}</Button>
         <Button v-if="!isBlank" data-action="discardDraft" @click="discard"><template #icon><Icon name="trash" /></template>{{ t('accounting.invoice.discard') }}</Button>
         <SplitButton :items="ways" :menu-label="t('accounting.invoice.issue.other')" keys="mod+enter" data-action="issueInvoice" @click="ask('send')">{{ t('accounting.invoice.issue.send') }}</SplitButton>
       </template>
@@ -127,10 +134,11 @@ const status = computed(() => (issued.value ? '' : draft.savedAt.value ? t('acco
     </EmptyState>
     <Panes
       v-else ref="panes" v-model="pane" covers="always" remember="strazze.invoice"
-      :main="{ label: t('accounting.invoice.panes.form'), min: 49.25, of: issued?.id ?? 'draft' }" :side="{ label: t('accounting.invoice.panes.paper'), size: paper, min: 26, max: 52, bare: true }"
+      :main="{ label: t('accounting.invoice.panes.form'), min: 49.25, of: issued?.id ?? 'draft' }" :side="{ label: t('accounting.invoice.panes.paper'), size: paper, min: 26, max: 52, bare: true, called: 'page' }"
     >
       <template #main>
-        <PaneHead v-if="alone" :title="title" :subtitle="status" :level="1">
+        <PaneHead v-if="alone" :title="title" :level="1">
+          <template v-if="status" #subtitle><span class="saved" :data-failed="draft.failed.value !== '' || undefined" role="status">{{ status }}</span></template>
           <template #lead><Button variant="ghost" class="back" :label="t('accounting.title.invoices')" :to="back"><template #icon><Icon name="arrow-left" /></template></Button></template>
           <template v-if="!issued && !loading && !isBlank" #actions><Button variant="ghost" :label="t('accounting.invoice.discard')" data-action="discardDraft" @click="discard"><template #icon><Icon name="trash" /></template></Button></template>
         </PaneHead>
@@ -153,7 +161,7 @@ const status = computed(() => (issued.value ? '' : draft.savedAt.value ? t('acco
 
 <style scoped>
 .saved { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.saved[data-failed] { color: var(--ui-danger); }
+.saved[data-failed] { color: var(--ui-danger); white-space: normal; }
 .back { margin-inline-start: calc((var(--ui-icon-md) - var(--ui-control-h)) / 2); }
 .foot { justify-content: space-between; }
 .sum { display: grid; margin: 0; line-height: var(--ui-leading-tight); }

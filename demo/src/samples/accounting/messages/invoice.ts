@@ -24,7 +24,7 @@ const en = {
     send: 'Issue and send', another: 'Issue, send and write another', keep: 'Issue without sending', only: 'Issue',
     anotherHint: 'A blank one opens after it', keepHint: 'To print it, or send it later', other: 'Other ways to issue',
     title: 'Issue {number}?', final: 'From then on it can only be cancelled, not changed.', goOn: 'Go on writing',
-    to: 'To', mail: 'By mail', noMail: 'Not sent', as: 'As', eInvoice: 'PDF with the e-invoice in it (ZUGFeRD)', total: 'Total', totalDue: '{amount} EUR, due {date}',
+    to: 'To', mail: 'By mail', mailTo: 'By mail to', noMail: 'Not sent', as: 'As', eInvoice: 'PDF with the e-invoice in it (ZUGFeRD)', total: 'Total', totalDue: '{amount} EUR, due {date}',
   },
 }
 
@@ -53,7 +53,7 @@ const de: typeof en = {
     send: 'Ausstellen und senden', another: 'Ausstellen, senden und die nächste', keep: 'Ausstellen, ohne zu senden', only: 'Ausstellen',
     anotherHint: 'Danach öffnet sich eine leere', keepHint: 'Zum Drucken, oder um sie später zu senden', other: 'Anders ausstellen',
     title: '{number} ausstellen?', final: 'Danach lässt sie sich nur noch stornieren, nicht mehr ändern.', goOn: 'Weiterschreiben',
-    to: 'An', mail: 'Per Mail', noMail: 'Wird nicht versendet', as: 'Als', eInvoice: 'PDF mit der E-Rechnung darin (ZUGFeRD)', total: 'Gesamt', totalDue: '{amount} EUR, fällig am {date}',
+    to: 'An', mail: 'Per Mail', mailTo: 'Per Mail an', noMail: 'Wird nicht versendet', as: 'Als', eInvoice: 'PDF mit der E-Rechnung darin (ZUGFeRD)', total: 'Gesamt', totalDue: '{amount} EUR, fällig am {date}',
   },
 }
 

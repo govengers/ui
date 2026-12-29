@@ -2,11 +2,12 @@
 import { sum } from '../rules/money'
 import type { Bill, Invoice, Person, Reading } from '../rules/types'
 import { books } from './books'
-import { entries } from './derived'
+import { customerOf, entries } from './derived'
 
 /** `at`: the moment, where the books know it. */
 export type Happened = { on: string; at?: string | undefined; by?: Person | undefined } & (
-  | { what: 'issued' | 'sent' | 'issuedSent' }
+  /** `mail`: where it went, if not where the customer gets their mail. */
+  | { what: 'issued' | 'sent' | 'issuedSent'; mail?: string | undefined }
   | { what: 'reminded'; level: number }
   /** Money or a discount that made the open amount smaller; `from` is the bank line, if there is one. */
   | { what: 'paid' | 'discount'; amount: number; from?: string | undefined }
@@ -30,9 +31,10 @@ function settlementsOf(no: '1400' | '1600', id: string): Happened[] {
 export function historyOf(invoice: Invoice): Happened[] {
   if (invoice.no === '') return []
   const cancellation = Object.values(books.invoices).find(({ cancels }) => cancels === invoice.id)
+  const mail = invoice.to?.mail === customerOf(invoice.customer)?.mail ? undefined : invoice.to?.mail
   return [
-    { on: invoice.date, what: invoice.sent === invoice.date ? 'issuedSent' as const : 'issued' as const, by: books.entries[`e-${invoice.id}`]?.by, at: books.entries[`e-${invoice.id}`]?.at },
-    ...(invoice.sent && invoice.sent !== invoice.date ? [{ on: invoice.sent, what: 'sent' as const }] : []),
+    { on: invoice.date, what: invoice.sent === invoice.date ? 'issuedSent' as const : 'issued' as const, mail: invoice.sent === invoice.date ? mail : undefined, by: books.entries[`e-${invoice.id}`]?.by, at: books.entries[`e-${invoice.id}`]?.at },
+    ...(invoice.sent && invoice.sent !== invoice.date ? [{ on: invoice.sent, what: 'sent' as const, mail }] : []),
     ...(invoice.reminders ?? []).map((on, index) => ({ on, what: 'reminded' as const, level: index + 1 })),
     ...settlementsOf('1400', invoice.id),
     ...(cancellation ? [{ on: cancellation.date, what: 'cancelled' as const, with: cancellation.no, by: books.entries[`e-${cancellation.id}`]?.by, at: books.entries[`e-${cancellation.id}`]?.at }] : []),

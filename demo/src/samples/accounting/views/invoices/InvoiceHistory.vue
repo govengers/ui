@@ -17,7 +17,7 @@ const { t } = useI18n()
 const { money, date, time, person } = useWords()
 const { letterOf } = useLetters()
 const history = computed(() => historyOf(props.invoice))
-const says = (each: Happened): string => t(`accounting.invoices.happened.${each.what}`, {
+const says = (each: Happened): string => 'mail' in each && each.mail ? t(`accounting.invoices.happened.${each.what}To`, { mail: each.mail }) : t(`accounting.invoices.happened.${each.what}`, {
   ...(each.what === 'reminded' ? { level: each.level } : {}), ...(each.what === 'paid' || each.what === 'discount' ? { amount: money(each.amount) } : {}), ...(each.what === 'cancelled' ? { number: each.with } : {}),
 })
 </script>

@@ -35,7 +35,7 @@ const en = {
     late: '{days}, due {date}', due: 'Due {date}', settled: 'Paid in full on {date}', draft: 'Not issued yet', part: 'Part of {amount}, the rest is paid', cancelledBy: 'Cancelled by {number}', cancels: 'Cancels {number}',
     owesInAll: '{amount} in {n} open invoices of this customer', arrived: '{amount} came in on {date}. Confirm it in Bank', history: 'History', paper: 'Invoice {number} as the customer gets it', entry: 'Entry',
   },
-  happened: { issued: 'Issued', sent: 'Sent', issuedSent: 'Issued and sent', reminded: 'Reminder {level} sent', paid: '{amount} paid', discount: '{amount} discount granted', cancelled: 'Cancelled with {number}', fromBank: 'bank line' },
+  happened: { issued: 'Issued', sent: 'Sent', issuedSent: 'Issued and sent', sentTo: 'Sent to {mail}', issuedSentTo: 'Issued and sent to {mail}', reminded: 'Reminder {level} sent', paid: '{amount} paid', discount: '{amount} discount granted', cancelled: 'Cancelled with {number}', fromBank: 'bank line' },
   letter: {
     title: 'Send a reminder | Send {n} reminders',
     to: 'Letter to', option: '{customer}, reminder {level}', optionOut: '{customer}, does not go out', goes: 'Send this letter', text: 'Text', none: 'No letter is left to send.',
@@ -104,7 +104,7 @@ const de: typeof en = {
     late: '{days}, fällig am {date}', due: 'Fällig am {date}', settled: 'Vollständig bezahlt am {date}', draft: 'Noch nicht ausgestellt', part: 'Teil von {amount}, der Rest ist bezahlt', cancelledBy: 'Storniert durch {number}', cancels: 'Storniert {number}',
     owesInAll: '{amount} in {n} offenen Rechnungen dieses Kunden', arrived: '{amount} sind am {date} eingegangen. Bei Bank bestätigen', history: 'Verlauf', paper: 'Rechnung {number}, wie sie der Kunde bekommt', entry: 'Buchung',
   },
-  happened: { issued: 'Ausgestellt', sent: 'Versendet', issuedSent: 'Ausgestellt und versendet', reminded: '{level}. Mahnung versendet', paid: '{amount} bezahlt', discount: '{amount} Skonto gewährt', cancelled: 'Storniert mit {number}', fromBank: 'Bankumsatz' },
+  happened: { issued: 'Ausgestellt', sent: 'Versendet', issuedSent: 'Ausgestellt und versendet', sentTo: 'Versendet an {mail}', issuedSentTo: 'Ausgestellt und versendet an {mail}', reminded: '{level}. Mahnung versendet', paid: '{amount} bezahlt', discount: '{amount} Skonto gewährt', cancelled: 'Storniert mit {number}', fromBank: 'Bankumsatz' },
   letter: {
     title: 'Mahnung senden | {n} Mahnungen senden',
     to: 'Brief an', option: '{customer}, {level}. Mahnung', optionOut: '{customer}, geht nicht raus', goes: 'Diesen Brief senden', text: 'Text', none: 'Es ist kein Brief mehr zu senden.',

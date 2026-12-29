@@ -18,11 +18,11 @@ const { t } = useI18n()
 const { money, date, quantity, country } = useWords()
 const say = (key: string, named: Record<string, string | number> = {}): string => t(`accounting.invoices.paper.${key}`, named)
 
-const { customer, totals, notes, pages } = useInvoicePages(() => props.invoice)
+const { customer, totals, pages } = useInvoicePages(() => props.invoice)
 const page = computed(() => pages.value[props.number - 1] ?? pages.value[0]!)
-const isLast = computed(() => props.number >= pages.value.length)
-const lines = computed(() => props.invoice.lines.slice(page.value.from, page.value.to).map((line, index) => ({ ...line, at: page.value.from + index })))
-const carriedOn = computed(() => pages.value[props.number]?.carried ?? 0)
+const lines = computed(() => page.value.rows.map((row) => ({ ...props.invoice.lines[row.at]!, ...row })))
+/** The lines, or one of them, go on over the page. */
+const carriedOn = computed(() => (page.value.sums ? 0 : pages.value[props.number]?.carried ?? 0))
 
 /** The number is written into its place once it is there. */
 const { changed } = useChanged(() => props.invoice.no)
@@ -54,25 +54,25 @@ const facts = computed(() => [
     </template>
     <header v-else class="again"><span>{{ company.name }}</span><span>{{ say(invoice.cancels ? 'cancellation' : 'invoice') }} {{ invoice.no }}</span></header>
 
-    <table>
+    <table v-if="lines.length > 0 || page.carried !== 0 || number === 1">
       <thead><tr><th>{{ say('no') }}</th><th>{{ say('text') }}</th><th>{{ say('qty') }}</th><th>{{ say('price') }}</th><th>{{ say('tax') }}</th><th>{{ say('net') }}</th></tr></thead>
       <tbody>
         <tr v-if="page.carried !== 0" class="carried"><td /><td colspan="4">{{ say('carried') }}</td><td>{{ money(page.carried) }}</td></tr>
-        <tr v-for="line in lines" :key="line.at" :data-mark="`line-${line.at}`"><td>{{ line.at + 1 }}</td><td>{{ line.text }}</td><td>{{ line.qty === 0 ? '' : quantity(line) }}</td><td>{{ line.price === 0 ? '' : money(line.price) }}</td><td>{{ rateOf(line.tax) }} %</td><td>{{ line.qty * line.price === 0 ? '' : money(lineSum(line)) }}</td></tr>
+        <template v-for="line in lines" :key="line.at">
+          <tr v-if="line.goesOn"><td /><td colspan="5">{{ line.text }}</td></tr>
+          <tr v-else :data-mark="`line-${line.at}`"><td>{{ line.at + 1 }}</td><td>{{ line.text }}</td><td>{{ line.qty === 0 ? '' : quantity(line) }}</td><td>{{ line.price === 0 ? '' : money(line.price) }}</td><td>{{ rateOf(line.tax) }} %</td><td>{{ line.qty * line.price === 0 ? '' : money(lineSum(line)) }}</td></tr>
+        </template>
         <tr v-if="invoice.lines.length === 0" class="none"><td /><td colspan="5">{{ say('noLines') }}</td></tr>
-        <tr v-if="!isLast" class="carried"><td /><td colspan="4">{{ say('carry') }}</td><td>{{ money(carriedOn) }}</td></tr>
+        <tr v-if="carriedOn !== 0" class="carried"><td /><td colspan="4">{{ say('carry') }}</td><td>{{ money(carriedOn) }}</td></tr>
       </tbody>
     </table>
 
-    <template v-if="isLast">
-      <dl class="sums">
-        <div><dt>{{ say('netTotal') }}</dt><dd>{{ money(totals.net) }}</dd></div>
-        <div v-for="{ tax, net, vat } in totals.byTax" :key="tax"><dt>{{ say('vat', { rate: rateOf(tax), net: money(net) }) }}</dt><dd>{{ money(vat) }}</dd></div>
-        <div class="total" data-mark="total"><dt>{{ say('total') }}</dt><dd>{{ money(totals.gross) }}</dd></div>
-      </dl>
-      <p v-if="invoice.note" class="note" data-mark="note">{{ invoice.note }}</p>
-      <p v-for="note in notes" :key="note" class="note">{{ note }}</p>
-    </template>
+    <dl v-if="page.sums" class="sums">
+      <div><dt>{{ say('netTotal') }}</dt><dd>{{ money(totals.net) }}</dd></div>
+      <div v-for="{ tax, net, vat } in totals.byTax" :key="tax"><dt>{{ say('vat', { rate: rateOf(tax), net: money(net) }) }}</dt><dd>{{ money(vat) }}</dd></div>
+      <div class="total" data-mark="total"><dt>{{ say('total') }}</dt><dd>{{ money(totals.gross) }}</dd></div>
+    </dl>
+    <p v-for="note in page.notes" :key="note.at" class="note" :data-mark="invoice.note && note.at === 0 && page.sums ? 'note' : undefined">{{ note.text }}</p>
 
     <i v-if="number === 1" class="fold" /><i v-if="number === 1" class="fold" data-second />
     <footer>

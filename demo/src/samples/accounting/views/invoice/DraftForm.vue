@@ -152,7 +152,7 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
       <p v-if="wrong['lines']" class="error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ wrong['lines'] }}</p>
     </div>
 
-    <Field class="note" :label="t('accounting.invoice.field.note')" optional v-bind="link.of('note')">
+    <Field :label="t('accounting.invoice.field.note')" optional v-bind="link.of('note')">
       <Textarea name="note" :rows="2" :model-value="invoice.note ?? ''" @update:model-value="emit('change', { note: String($event) })" />
     </Field>
   </form>
@@ -163,11 +163,10 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
 .draft { display: grid; gap: var(--ui-space-6); container-type: inline-size; }
 .top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); align-items: start; }
 .lines { display: grid; gap: var(--ui-space-2); }
-.edit { all: unset; position: relative; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
+.edit { all: unset; position: relative; cursor: pointer; white-space: nowrap; color: var(--ui-link); text-decoration: underline; }
 .edit:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
-@media (pointer: coarse) { .edit::after { content: ''; position: absolute; inset: 0 calc(var(--ui-space-3) * -1); } }
+@media (pointer: coarse) { .edit::after { content: ''; position: absolute; inset: calc((var(--ui-touch-min) - 1lh) / -2) calc(var(--ui-space-3) * -1); } }
 .error { display: flex; align-items: center; gap: var(--ui-space-1); margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
-.note { max-width: var(--ui-content-max); }
 @container (min-width: 20rem) {
   .top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .customer { grid-column: 1 / -1; }
