@@ -26,7 +26,7 @@ export const messages = {
           draft: 'drafts to confirm | draft to confirm | drafts to confirm',
           onHold: 'customers are on hold | customer is on hold | customers are on hold',
           none: 'Nothing waits for you',
-          noneHint: 'Every order is paid and on its way, and no customer is on hold.',
+          noneHint: 'Nothing is unpaid, unsent or unconfirmed, and no customer is on hold.',
         },
         recent: {
           title: 'Newest orders',
@@ -69,7 +69,7 @@ export const messages = {
           draft: 'Entwürfe zu bestätigen | Entwurf zu bestätigen | Entwürfe zu bestätigen',
           onHold: 'Kunden sind gesperrt | Kunde ist gesperrt | Kunden sind gesperrt',
           none: 'Nichts wartet auf dich',
-          noneHint: 'Jede Bestellung ist bezahlt und unterwegs, und kein Kunde ist gesperrt.',
+          noneHint: 'Nichts ist unbezahlt, unversandt oder unbestätigt, und kein Kunde ist gesperrt.',
         },
         recent: {
           title: 'Neueste Bestellungen',
