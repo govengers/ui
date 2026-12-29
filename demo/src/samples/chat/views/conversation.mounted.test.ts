@@ -68,6 +68,7 @@ describe('a channel', () => {
     const { root } = await open(`/c/harbour-museum/t/${question().thread!}`)
     const under = (): string => said(talks(root)[1]!.querySelector('.ui-pane-head__subtitle'))
     expect(under()).toMatch(/^Thread, \d+ people/)
+    expect(under()).not.toContain('harbour-museum')
     await decideRequest({ id: question().id, status: 'approved' })
     await settle(12)
     expect(under()).toMatch(/^Approved: /)

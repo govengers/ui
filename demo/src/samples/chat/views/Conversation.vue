@@ -172,7 +172,7 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
         <div v-else class="none"><h1 class="ui-visually-hidden">{{ t('chat.nav.chats') }}</h1>{{ t('chat.catchUp.choose') }}</div>
       </template>
       <template v-if="beside" #side>
-        <Talk v-if="side" ref="sideTalk" letters="again" :level="single ? 1 : 2" :beside="panes?.room === 'wide'" @out="out" :place="side" :loading="loading" :new-from="inSide.newFrom.value" :go-to="meant" @read="inSide.newFrom.value = undefined" @unread="unread(side, $event, inSide)">
+        <Talk v-if="side" ref="sideTalk" letters="again" :level="single ? 1 : 2" :beside="panes != null && !single" @out="out" :place="side" :loading="loading" :new-from="inSide.newFrom.value" :go-to="meant" @read="inSide.newFrom.value = undefined" @unread="unread(side, $event, inSide)">
           <template #actions><Button variant="ghost" :label="t(follows ? 'chat.thread.follow' : 'chat.thread.followNot')" :data-off="!follows || undefined" data-action="followThread" @click="follow"><template #icon><Icon :name="follows ? 'bell' : 'bell-off'" /></template></Button></template>
         </Talk>
         <HuddlePane v-else-if="huddling" @write="talks.main.value?.write()" />
