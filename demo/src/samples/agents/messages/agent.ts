@@ -75,7 +75,7 @@ export const agent = {
       pace: 'In diesem Tempo {cost} bis zum {day}.', reached: 'In diesem Tempo ist es am {day} aufgebraucht, und der Monat endet bei {cost}.', used: 'Es war am {day} aufgebraucht. In diesem Tempo endet der Monat bei {cost}.',
     },
     runs: { change: 'Ändern', never: 'Er läuft nur, wenn ihm jemand eine Aufgabe gibt.', last: 'Die letzten {n} von {of} Läufen in diesem Monat', caption: 'Letzte Läufe von {agent}', run: 'Lauf', result: 'Was herauskam', started: 'Begonnen', cost: 'Kosten' },
-    history: { version: 'hat Version {n} live gestellt', live: 'jetzt live', compare: 'Anders als Version {n}', restore: 'Als Entwurf nehmen', approved: 'hat genehmigt: {object}', declined: 'hat abgelehnt: {object}', answered: 'hat beantwortet: {object}', empty: 'Mit ihm ist noch nichts geschehen.' },
+    history: { version: 'hat Version {n} live gestellt', live: 'jetzt live', compare: 'Anders als Version {n}', restore: 'Als Entwurf nehmen', instead: 'Statt Entwurf {n} nehmen', approved: 'hat genehmigt: {object}', declined: 'hat abgelehnt: {object}', answered: 'hat beantwortet: {object}', empty: 'Mit ihm ist noch nichts geschehen.' },
     draftBar: {
       title: 'Entwurf {version}: {n} Änderung | Entwurf {version}: {n} Änderungen', untested: 'Nicht live. Teste ihn zuerst.', changed: 'Geändert seit dem Test um {time}.', running: 'Der Test läuft.', tested: 'Um {time} getestet, {n} von {of} richtig.', free: 'Nicht live. Es gibt keine Fälle zum Testen.',
       see: 'Änderungen ansehen', discard: 'Verwerfen', remove: 'Agent löschen', more: 'Mehr zum Entwurf', test: 'Entwurf testen, {cost}', toTest: 'Zum Test',

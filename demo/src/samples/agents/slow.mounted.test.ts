@@ -74,12 +74,13 @@ test('a budget that was refused stays in the field and can be sent again', async
   const cell = root.querySelector('[name="budget.site"]')!.closest('td')!
   const again = () => [...cell.querySelectorAll('button')].find((button) => text(button) === 'Retry')
   expect([get(state(), 'agents', 'site').budget, root.querySelector<HTMLInputElement>('[name="budget.site"]')!.value, again() !== undefined]).toEqual([16000, '120.00', true])
+  expect([text(cell.querySelector('[role="alert"]')), text(root.querySelector('.refused'))]).toEqual(['Not saved.', 'Site mechanic: The server did not take it. Nothing was changed, try again in a moment.'])
   ;(context.show as Ref<Showing>).value = 'normal'
   await settle(4)
   again()!.click()
   await settle(8)
   expect([get(state(), 'agents', 'site').budget, again()]).toEqual([12000, undefined])
-  expect(cell.querySelector('[role="alert"]')).toBeNull()
+  expect(root.querySelector('.ui-table [role="alert"]')).toBeNull()
 })
 
 test('a task that did not get through stays in its dialog, and nobody is led to another run', async () => {

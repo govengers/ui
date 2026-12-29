@@ -86,12 +86,12 @@ const heading = computed(() => (day.value === null ? t('agents.costs.caption') :
 
 <template>
   <Table ref="table" v-model:sort="sort" :columns="columns" :rows="loading ? [] : sorted" row-key="id" :caption="heading" :loading="loading" :loading-rows="8" v-bind="isNow ? { onRowClick: (row: CostRow) => { open = row.id } } : {}">
-    <template #toolbar><div class="bar"><h2 aria-live="polite">{{ heading }}</h2><Button v-if="day !== null" size="sm" @click="day = null">{{ t('agents.costs.wholeMonth') }}</Button><span v-else-if="mode === 'month' && !loading" class="key" aria-hidden="true">{{ t('agents.costs.key', { day: longDay(lastDay) }) }}</span></div></template>
+    <template #toolbar><div class="bar"><h2 aria-live="polite">{{ heading }}</h2><Button v-if="day !== null" size="sm" @click="day = null">{{ t('agents.costs.wholeMonth') }}</Button><span v-else-if="mode === 'month' && !loading" class="key" aria-hidden="true">{{ t('agents.costs.key', { day: longDay(lastDay) }) }}</span><p v-for="row in rows.filter(({ id }) => errors[id])" :key="row.id" class="refused" role="alert">{{ row.agent.name }}: {{ errors[row.id] }}</p></div></template>
     <template #cell-agent="{ row }"><AgentCell :agent="row.agent" /></template>
     <template #cell-spent="{ row }">{{ euro(row.spent) }}</template>
     <template #cell-meter="{ row }"><Meter class="used" show="bar" size="sm" :label="t('agents.costs.usedBy', { agent: row.agent.name })" :value="row.spent" :limit="limitOf(row)" :format="euro" :reach="reach" :warn-at="1" v-bind="row.pace === null ? {} : { mark: { value: row.pace, label: t('agents.costs.paceMark', { cost: euro(row.pace) }) } }" /></template>
     <template #cell-budget="{ row }">
-      <Field v-if="mode === 'month'" class="budget" :label="t('agents.costs.budgetOf', { agent: row.agent.name })" hide-label :error="errors[row.id]"><MoneyInput :model-value="limitOf(row)" size="sm" hide-currency :min="1" :name="`budget.${row.id}`" data-action="setBudget" @update:model-value="typed[row.id] = $event" @change="settle(row, $event)" /></Field>
+      <Field v-if="mode === 'month'" class="budget" :label="t('agents.costs.budgetOf', { agent: row.agent.name })" hide-label :error="errors[row.id] && t('agents.costs.notSaved')"><MoneyInput :model-value="limitOf(row)" size="sm" hide-currency :min="1" :name="`budget.${row.id}`" data-action="setBudget" @update:model-value="typed[row.id] = $event" @change="settle(row, $event)" /></Field>
       <Button v-if="mode === 'month' && errors[row.id]" size="sm" variant="ghost" @click="settle(row, limitOf(row))">{{ t('ui.retry') }}</Button>
       <template v-if="mode === 'past'">{{ against(row.spent, row.budget!) }}</template>
     </template>
@@ -119,6 +119,7 @@ const heading = computed(() => (day.value === null ? t('agents.costs.caption') :
 [data-strain] { color: var(--ui-warning-ink); }
 [data-strain="over"] { color: var(--ui-danger); }
 .bar { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--ui-space-3); min-block-size: var(--ui-control-h-sm); }
+.refused { flex-basis: 100%; margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 /* What the tick under a bar stands for, once for all of them. */
 .key { display: inline-flex; align-items: center; gap: var(--ui-space-2); margin-inline-start: auto; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .key::before { content: ''; inline-size: max(2px, calc(2 * var(--ui-border-width))); block-size: calc(var(--ui-space-2) * 0.75); background: var(--ui-ink); }
