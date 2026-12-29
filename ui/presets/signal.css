@@ -49,7 +49,7 @@
   --ui-on-current-count: var(--ui-on-primary);
   --ui-current-line: var(--ui-border-strong);
   --ui-button-on-line: var(--ui-border-strong);
-  --ui-text-selection: light-dark(color-mix(in srgb, #f2b200 80%, transparent), color-mix(in srgb, #ffcc00 20%, transparent));
+  --ui-text-selection: light-dark(color-mix(in srgb, #f2b200 80%, var(--ui-surface)), color-mix(in srgb, #ffcc00 20%, var(--ui-surface)));
 
   --ui-ink: light-dark(#141414, #f7f8f8);
   --ui-ink-2: light-dark(#2f3436, #dde1e2);
@@ -72,8 +72,8 @@
   --ui-accent-hover: light-dark(#474d50, #e6eaeb);
   --ui-accent-active: light-dark(#5c6366, #ffffff);
   --ui-on-accent: light-dark(#ffffff, #141414);
-  --ui-accent-soft: light-dark(#ffe683, #ffcc00);
-  --ui-on-accent-soft: light-dark(#141414, #141414);
+  --ui-accent-soft: var(--ui-selected);
+  --ui-on-accent-soft: light-dark(#141414, #ffe683);
   /* The black ring by day is the line a Button has anyway: a yellow band inside it says which. */
   --ui-focus: light-dark(#141414, #ffcc00);
   --ui-focus-band: 0 0 0 2px light-dark(var(--ui-primary), transparent);
@@ -126,8 +126,6 @@
 
   /* Neighbours, all of 1 to 3 and all of 4 to 6 stay apart for colour-blind eyes. */
   --ui-chart: light-dark(#141414, #f7f8f8);
-  /* Yellow on white is no mark; at night it is, and says "here". */
-  --ui-chart-mark: light-dark(#141414, #ffcc00);
   --ui-chart-quiet: light-dark(#747b7f, #90979b);
   --ui-chart-1: light-dark(#141414, #f7f8f8);
   --ui-chart-2: light-dark(#2368b8, #79b8f7);
@@ -142,7 +140,8 @@
   --ui-radius-card: 0px;
   --ui-radius-badge: 0px;
   --ui-shadow-sm: none;
-  --ui-shadow-md: none;
+  /* None, but as one: it also stands in lists of shadows, where the word "none" takes the others along. */
+  --ui-shadow-md: 0 0 0 transparent;
   --ui-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.4);
   --ui-icon-sm: 1.125rem;
   --ui-icon-stroke: 2.25;
@@ -170,9 +169,11 @@
   --ui-avatar-ground: color-mix(in srgb, var(--ui-muted) 38%, var(--ui-surface));
   --ui-avatar-tint: 0%;
 
-  --ui-tab-ground: var(--ui-nav-current);
-  --ui-on-tab: var(--ui-on-nav-current);
-  --ui-on-tab-count: var(--ui-on-nav-current);
+  /* A tab is the head of what stands under it, black as that of a table. In yellow it was the third one beside the area
+     and the Button, and the eye had to choose. */
+  --ui-tab-ground: var(--ui-chrome);
+  --ui-on-tab: var(--ui-on-chrome);
+  --ui-on-tab-count: var(--ui-on-chrome);
   --ui-tab-reach: var(--ui-space-3);
   --ui-tab-hang: 0;
 
@@ -180,7 +181,7 @@
   --ui-table-frame: 0px;
   --ui-table-head: var(--ui-chrome);
   --ui-table-head-scheme: dark;
-  /* The column that gives the order is the white one; yellow is kept for the area, the tab and the Button. */
+  /* The column that gives the order is the white one; yellow is kept for the area and the Button. */
   --ui-on-table-head: color-mix(in srgb, var(--ui-on-chrome) 78%, var(--ui-chrome));
   --ui-on-table-head-active: var(--ui-on-chrome);
   --ui-font-table-head: var(--ui-font-display);

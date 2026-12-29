@@ -29,7 +29,7 @@ measures it, and copies the instruction for a coding agent.
 | `orchard` | Clubs, communities and shops, where people look for a face or a place. | top | planting plan | MosaicDashboard with `pictures` | Directory |
 
 `signal` has four rules, and a page of yours keeps them: a strong line of 2 px stands around what can be pressed and
-around nothing else; only headings and what can be pressed are set in the condensed bold face; yellow says "here"
+around nothing else; only headings, the figure that leads and what can be pressed are set in the condensed bold face; yellow says "here"
 or "press this", never "attention" (that is orange), so what is only a number, at an area or at the bell, is white; and a
 state is a sign, solid in its colour, so colour stands nowhere else and what is normal has none. What the application
 itself says, a Banner, a Toast, a lost connection, the head of a Dialog, is a black board. Its start page is
