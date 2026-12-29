@@ -11,6 +11,6 @@ const { pick } = useUpload()
 
 <template>
   <EmptyState kind="first-use" :title="t('accounting.bills.none.title')" :description="t('accounting.bills.none.text')">
-    <template #action><Button variant="primary" @click="pick()">{{ t('accounting.bills.upload.open') }}</Button></template>
+    <template #action><Button variant="primary" data-action="uploadBill" @click="pick()">{{ t('accounting.bills.upload.open') }}</Button></template>
   </EmptyState>
 </template>

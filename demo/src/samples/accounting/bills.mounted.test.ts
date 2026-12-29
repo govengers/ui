@@ -447,7 +447,7 @@ describe('to pay', () => {
 describe('all', () => {
   test('a bill that was booked again after its month was filed shows the entry that counts', async () => {
     const { go } = await open('/bills/all?id=b10')
-    const drawer = (): string => words(document.querySelector('.ui-detail-drawer__panel .entry'))
+    const drawer = (): string => words(document.querySelector('.ui-detail-drawer__panel .booked'))
     expect(drawer()).toContain('4955')
     write((to) => to.patch('periods', '2026-11', { state: 'filed' }))
     reverseEntry('e-b10', { text: 'Bookkeeping support', postings: books.entries['e-b10']!.postings.map((each) => (each.no === '4955' ? { ...each, no: '4930' } : each)) })

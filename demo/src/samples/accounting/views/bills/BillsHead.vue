@@ -8,10 +8,11 @@ import PageHeader from '../../../../../../ui/PageHeader/PageHeader.vue'
 import type { PageAction } from '../../../../../../ui/PageHeader/PageActions.vue'
 import Tabs from '../../../../../../ui/Tabs/Tabs.vue'
 import { linkTo } from '../../routes'
+import { books } from '../../state/books'
 import { billRows, toPay } from '../../state/derived'
 import { waitingDocuments } from '../../state/documents'
 import { reading } from '../../state/start'
-import { accept, useUpload } from './upload'
+import { accept, running, useUpload } from './upload'
 
 const props = defineProps<{ view: 'bills' | 'bills.pay' | 'bills.all'; actions?: readonly PageAction[] }>()
 const { t } = useI18n()
@@ -22,7 +23,9 @@ const counts = computed(() => ({ bills: waitingDocuments.value.length, 'bills.pa
 const words = { bills: 'check', 'bills.pay': 'pay', 'bills.all': 'all' } as const
 const tabs = computed(() => (Object.keys(words) as (keyof typeof words)[]).map((value) => ({ value, label: t(`accounting.bills.tabs.${words[value]}`), to: linkTo(value), ...(loading.value ? {} : { count: counts.value[value] }) })))
 
-const all = computed((): PageAction[] => [{ label: t('accounting.bills.upload.open'), icon: 'upload', action: 'uploadBill', run: pick }, ...(props.actions ?? [])])
+/** Before the first document the page itself asks for it, with this button (NoBills). */
+const asks = computed(() => !loading.value && running.value === undefined && Object.keys(books.bills).length === 0 && Object.keys(books.receipts).length === 0)
+const all = computed((): PageAction[] => [...(asks.value ? [] : [{ label: t('accounting.bills.upload.open'), icon: 'upload' as const, action: 'uploadBill', run: pick }]), ...(props.actions ?? [])])
 </script>
 
 <template>

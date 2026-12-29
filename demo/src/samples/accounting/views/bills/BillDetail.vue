@@ -3,13 +3,13 @@
 // entry behind it, and its paper. For the views that show bills which are checked.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink } from 'vue-router'
 import PagePaper from '../../../../../../ui/blocks/PageViewer/PagePaper.vue'
 import Button from '../../../../../../ui/Button/Button.vue'
 import { useBillActs } from '../../acts/bills'
 import { onStatement } from '../../commands/bills'
 import Field from '../../../../../../ui/Field/Field.vue'
 import EntryTable from '../../parts/EntryTable.vue'
+import History from '../../parts/History.vue'
 import DocumentPaper from '../../parts/papers/DocumentPaper.vue'
 import { pageOf } from '../../parts/papers/page'
 import { useWords } from '../../parts/words'
@@ -23,7 +23,7 @@ import PayDay from './PayDay.vue'
 
 const props = defineProps<{ bill: Bill }>()
 const { t } = useI18n()
-const { money, date, due, time, account, person } = useWords()
+const { money, date, due, time, account } = useWords()
 const { reopenBill, cancelOrders } = useBillActs()
 
 const state = computed(() => billState(props.bill))
@@ -72,20 +72,12 @@ const entry = computed(() => entryFor(props.bill.id))
       <Button v-else-if="order" data-action="cancelOrder" @click="cancelOrders([bill.id])">{{ t('accounting.bills.detail.cancelOrder') }}</Button>
       <Button v-else-if="!onStatement(bill.id)" data-action="reopenBill" @click="reopenBill(bill.id)">{{ t('accounting.bills.detail.reopen') }}</Button>
     </div>
-    <section v-if="history.length > 0">
-      <h3>{{ t('accounting.bills.detail.history') }}</h3>
-      <ol class="history">
-        <li v-for="(each, index) in history" :key="index">
-          <span class="day">{{ date(each.on) }}</span>
-          <span>{{ says(each) }}<template v-if="each.what === 'paid' && each.from">, <RouterLink :to="placeOf.lines(each.from)">{{ t('accounting.bills.detail.happened.fromBank') }}</RouterLink></template><template v-if="each.by">, {{ person(each.by) }}</template></span>
-        </li>
-      </ol>
-    </section>
+    <History :rows="history" :says="says" />
     <section v-if="corrected.length > 0">
       <h3>{{ t('accounting.bills.detail.facts') }}</h3>
-      <dl class="history"><div v-for="each in corrected" :key="each.field"><dt class="day">{{ each.label }}</dt><dd>{{ each.now }}. {{ each.was }}.</dd></div></dl>
+      <dl class="facts"><div v-for="each in corrected" :key="each.field"><dt>{{ each.label }}</dt><dd>{{ each.now }}. {{ each.was }}.</dd></div></dl>
     </section>
-    <section v-if="entry" class="entry">
+    <section v-if="entry" class="booked">
       <EntryTable :postings="entry.postings" :title="t('accounting.bills.detail.entry')" />
       <p v-if="entry.source === 'correction'">{{ t('accounting.bills.detail.replaced', { date: date(entry.date) }) }}</p>
     </section>
@@ -102,10 +94,11 @@ const entry = computed(() => entryFor(props.bill.id))
 .day-field { max-inline-size: 16rem; }
 .acts { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 h3 { margin: 0 0 var(--ui-space-2); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
-.entry { display: grid; gap: var(--ui-space-2); }
-.entry p { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.history { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ui-space-1); font-size: var(--ui-text-sm); }
-.history > * { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); }
-.history dd { margin: 0; }
-.day { color: var(--ui-muted); }
+/* Not `entry`: that is the name of the root of EntryTable, which a scoped style reaches. */
+.booked { display: grid; gap: var(--ui-space-2); }
+.booked p { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.facts { margin: 0; display: grid; gap: var(--ui-space-1); font-size: var(--ui-text-sm); }
+.facts > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); }
+.facts dt { color: var(--ui-muted); }
+.facts dd { margin: 0; }
 </style>

@@ -46,6 +46,8 @@ const en = {
     vatDue: 'The VAT return for {month} is due', bankEnds: 'The bank connection ends on {date}', bankEndsText: 'Renew it, and new bank lines keep coming in.',
     arrived: '{n} document came in | {n} documents came in', overdue: 'Invoice {number} is overdue', overdueText: '{customer}, {open} open, due on {date}',
   },
+  /** What happened to an invoice or a bill, and which bank line it came with. */
+  history: { title: 'History', fromBank: 'bank line' },
   show: 'Show',
   filed: '{month} is filed',
   /** Over the two lists of work: what the month whose return is due still misses. */
@@ -172,6 +174,7 @@ const de: typeof en = {
     vatDue: 'Die USt-Voranmeldung für {month} ist fällig', bankEnds: 'Die Bankverbindung endet am {date}', bankEndsText: 'Verlängere sie, dann kommen weiter neue Bankumsätze.',
     arrived: '{n} Beleg ist eingegangen | {n} Belege sind eingegangen', overdue: 'Rechnung {number} ist überfällig', overdueText: '{customer}, {open} offen, fällig am {date}',
   },
+  history: { title: 'Verlauf', fromBank: 'Bankumsatz' },
   show: 'Zeigen',
   filed: '{month} ist übermittelt',
   monthDue: {

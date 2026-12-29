@@ -57,8 +57,8 @@ const en = {
   },
   detail: {
     check: 'Waits to be checked', toPay: 'To be paid on {date}', debit: 'The supplier collects it on {date}', ordered: 'Leaves the account on {date}', paid: 'Paid on {date}', reversed: 'Reversed on {date}, nothing is owed', moved: 'The bank has paid it. Its line is still to place.',
-    toCheck: 'Check it', saves: 'Until {date} the discount saves {amount}.', reopen: 'Back to checking', cancelOrder: 'Cancel the order', history: 'So far', entry: 'Entry', replaced: 'Written on {date} in place of the first one, which was reversed.', facts: 'As it was approved', read: 'The paper says {was}', readNone: 'The paper names no day',
-    happened: { came: { mail: 'Came by mail', scan: 'Scanned', upload: 'Uploaded' }, posted: 'Posted', approved: 'Approved', ordered: '{amount} ordered for {date}', paid: '{amount} paid', discount: '{amount} saved by the discount', fee: '{amount} kept by a bank', fromBank: 'bank line' },
+    toCheck: 'Check it', saves: 'Until {date} the discount saves {amount}.', reopen: 'Back to checking', cancelOrder: 'Cancel the order', entry: 'Entry', replaced: 'Written on {date} in place of the first one, which was reversed.', facts: 'As it was approved', read: 'The paper says {was}', readNone: 'The paper names no day',
+    happened: { came: { mail: 'Came by mail', scan: 'Scanned', upload: 'Uploaded' }, posted: 'Posted', approved: 'Approved', ordered: '{amount} ordered for {date}', paid: '{amount} paid', discount: '{amount} saved by the discount', fee: '{amount} kept by a bank' },
   },
   keys: { group: 'Bills', approve: 'Approve and go on' },
 }
@@ -120,8 +120,8 @@ const de: typeof en = {
   },
   detail: {
     check: 'Wartet auf die Prüfung', toPay: 'Zu bezahlen am {date}', debit: 'Der Lieferant bucht am {date} ab', ordered: 'Geht am {date} vom Konto ab', paid: 'Bezahlt am {date}', reversed: 'Storniert am {date}, nichts ist offen', moved: 'Die Bank hat ihn bezahlt. Der Umsatz ist noch zuzuordnen.',
-    toCheck: 'Prüfen', saves: 'Bis zum {date} spart das Skonto {amount}.', reopen: 'Noch einmal prüfen', cancelOrder: 'Auftrag stornieren', history: 'Bisher', entry: 'Buchung', replaced: 'Am {date} anstelle der ersten gebucht, die storniert wurde.', facts: 'So freigegeben', read: 'Auf dem Papier steht {was}', readNone: 'Auf dem Papier steht kein Tag',
-    happened: { came: { mail: 'Per Mail gekommen', scan: 'Gescannt', upload: 'Hochgeladen' }, posted: 'Gebucht', approved: 'Freigegeben', ordered: '{amount} beauftragt für den {date}', paid: '{amount} bezahlt', discount: '{amount} durch Skonto gespart', fee: '{amount} Gebühr einer Bank', fromBank: 'Bankumsatz' },
+    toCheck: 'Prüfen', saves: 'Bis zum {date} spart das Skonto {amount}.', reopen: 'Noch einmal prüfen', cancelOrder: 'Auftrag stornieren', entry: 'Buchung', replaced: 'Am {date} anstelle der ersten gebucht, die storniert wurde.', facts: 'So freigegeben', read: 'Auf dem Papier steht {was}', readNone: 'Auf dem Papier steht kein Tag',
+    happened: { came: { mail: 'Per Mail gekommen', scan: 'Gescannt', upload: 'Hochgeladen' }, posted: 'Gebucht', approved: 'Freigegeben', ordered: '{amount} beauftragt für den {date}', paid: '{amount} bezahlt', discount: '{amount} durch Skonto gespart', fee: '{amount} Gebühr einer Bank' },
   },
   keys: { group: 'Belege', approve: 'Freigeben und weiter' },
 }
