@@ -121,13 +121,13 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
 <template>
   <Page ref="page" width="fill" data-page="desk">
     <DropOverlay :title="t('documents.library.dropDesk')" v-bind="takes" @files="uploads.add($event)" />
+    <UploadRows v-if="coming.length > 0" :uploads="uploads" :entries="coming" />
     <PageHeader :title="t('documents.desk.title')" :actions="actions" :sticky="false">
       <template v-if="!narrow" #actions><Tabs :items="tabs" :model-value="half" size="sm" :label="t('documents.desk.waiting')" /></template>
       <template v-if="narrow" #tabs><Tabs :items="tabs" :model-value="half" :label="t('documents.desk.waiting')" /></template>
     </PageHeader>
     <EmptyState v-if="read.error.value && !read.data.value" kind="failed" :title="t('documents.desk.failed')" :description="errorText(read.error.value, t)"><template #action><Button @click="read.retry()">{{ t('ui.retry') }}</Button></template></EmptyState>
     <Banner v-else-if="read.error.value" variant="danger">{{ t('documents.desk.stale') }} {{ errorText(read.error.value, t) }}<template #action><Button size="sm" @click="read.retry()">{{ t('ui.retry') }}</Button></template></Banner>
-    <UploadRows v-if="coming.length > 0" :uploads="uploads" :entries="coming" />
 
     <EmptyState v-if="items.length === 0 && read.data.value" class="nothing" kind="all-clear" :title="nothing.title" :description="nothing.text">
       <template v-if="half !== 'all' && all.length > 0" #action><Button :to="addressOf(route, { show: 'all' })">{{ t('documents.desk.showRest', { n: all.length }, all.length) }}</Button></template>

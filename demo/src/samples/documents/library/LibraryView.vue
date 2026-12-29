@@ -220,6 +220,7 @@ useShortcuts(() => t('documents.library.keys.group'), () => [
       <DropOverlay :title="id === null ? t('documents.library.dropDesk') : t('documents.library.dropHere', { folder: pathText(folders, id) })" v-bind="takes" :disabled="!accepting" @files="uploads.add($event)" />
       <Sheet v-if="narrow" v-model="jumping" :title="t('documents.library.folders')"><FolderTree ref="tree" :library="library" @chosen="jumping = false" /></Sheet>
     </div>
+    <UploadRows v-if="coming.length > 0" :uploads="uploads" :entries="coming" />
     <!-- On a phone the folders are rows of the list: there the library itself is the page at the top. -->
     <PageHeader :title="gone || (narrow && id === null) ? t('documents.library.title') : name" :loading="unnamed && 'title'" :trail="gone || (narrow && id === null) ? undefined : library.trail.value" :actions="actions" :sticky="false">
       <template v-if="folder && folder.missing.length > 0" #subtitle><StillMissing :missing="folder.missing" :folders="folders" /></template>
@@ -231,7 +232,6 @@ useShortcuts(() => t('documents.library.keys.group'), () => [
         <EmptyState v-else-if="gone" kind="not-found" :title="t('documents.library.noFolder')" :description="t('documents.library.noFolderHint')"><template #action><Button :to="folderPlace(null)">{{ t('documents.library.toLibrary') }}</Button></template></EmptyState>
         <template v-else>
           <FolderRows v-if="narrow && inside.length > 0" :folders="inside" />
-          <UploadRows v-if="coming.length > 0" :uploads="uploads" :entries="coming" />
           <DocumentList ref="list" v-model:current="current" v-model:selected="selected" v-model:view="view" :library="library" :actions="actionsOf" :row-attrs="rowAttrs" @click="onPress"
             @rows="rows = $event" @open="read($event)" @move="askWhere" @tag="askTags" @share="share" @trash="shelf.trash($event)" @restore="shelf.restore($event)" @upload="pick" />
         </template>

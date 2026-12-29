@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Files on their way into the folder, over its rows: how far each one is, or why it could not be taken.
+// Files on their way into the folder: how far each one is, or why it could not be taken. They lie over the lower
+// corner of the page: nothing of what is being read moves for a file that is there after a second.
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
@@ -13,7 +14,7 @@ const stateOf = ({ status }: Entry): 'waiting' | 'sending' | undefined => (statu
 </script>
 
 <template>
-  <TransitionGroup name="ui-list" tag="ul" class="uploads" @before-leave="(row) => row.setAttribute('inert', '')">
+  <TransitionGroup name="ui-list" tag="ul" class="uploads" data-toasts-above @before-leave="(row) => row.setAttribute('inert', '')">
     <li v-for="entry in entries" :key="entry.key">
       <FileTile bare :name="entry.name" :size="entry.size" :type="entry.type" :state="stateOf(entry)" :progress="entry.progress" :error="entry.error">
         <template #actions>
@@ -26,5 +27,25 @@ const stateOf = ({ status }: Entry): 'waiting' | 'sending' | undefined => (statu
 </template>
 
 <style scoped>
-.uploads { position: relative; display: grid; margin: 0 0 var(--ui-space-4); padding: 0 0 var(--ui-space-2); list-style: none; border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+:global(.ui-page:has(> .uploads)) { position: relative; }
+.uploads {
+  position: absolute;
+  inset-block-end: var(--ui-space-4);
+  inset-inline-start: var(--ui-space-4);
+  z-index: var(--ui-z-sticky);
+  box-sizing: border-box;
+  display: grid;
+  width: min(24rem, 100% - 2 * var(--ui-space-4));
+  max-height: 50%;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--ui-space-2) var(--ui-space-4);
+  border: var(--ui-border-width) solid var(--ui-raised-line);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-raised);
+  box-shadow: var(--ui-shadow-md);
+  list-style: none;
+  animation: uploads-in var(--ui-duration) var(--ui-ease-out) backwards;
+}
+@keyframes uploads-in { from { opacity: 0; translate: 0 var(--ui-travel-lg); } }
 </style>
