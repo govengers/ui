@@ -57,6 +57,7 @@ const names: Names = {
   country: code => formatCountry(code, locale.value),
   money: value => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 }),
   exact: value => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }),
+  owed: value => formatCurrency(value, locale.value, 'EUR'),
   age: at => formatAge(at, locale.value, now.value),
   day: at => formatDate(at, locale.value),
 }
@@ -78,17 +79,15 @@ const filter = computed(() => toFilterDocument(clauses.value, { base: base.value
 /** What the filters and the search leave of these. */
 const searched = (conditions: unknown[]) => toFilterDocument(clauses.value, { base: where(conditions), search: search.value, facets: facetList.value }) as CustomersFilter
 
+const ticked = (keys: readonly TableKey[]): CustomersFilter => ({ where: { field: 'id', op: 'in', value: keys.map(String) } })
+
 // The counts of the views: one distinct read on status under everything but the view.
 const counts = useLive(live['customers.distinct'], () => ({ field: 'status' as const, filter: searched([]) }))
 const countOf = (status: CustomerStatus | undefined): number | undefined =>
   counts.error.value ? undefined : counts.data.value?.filter(entry => status === undefined || entry.value === status).reduce((sum, entry) => sum + entry.count, 0)
-// The server adds up what is in the list, on its later pages too.
-const sums = useLive(live.customersSum, () => ({ filter: searched(view.value) }))
 /** What is worth knowing about all of them, whatever the view leaves: the sentence under the title. */
 const fresh = useLiveList(live.customers, { filter: where(rangeToConditions('createdAt', calendarRange('thisMonth'))) as CustomersFilter, limit: 1 })
 const sentence = computed(() => (fresh.total.value === undefined ? undefined : t('customers.list.fresh', { month: formatDateTime(now.value, locale.value, { month: 'long' }) }, fresh.total.value)))
-/** Never under rows it does not belong to: after another filter there is none until its own has come. Offline the last rows stay, and so does their sum. */
-const sum = computed(() => (sums.error.value || (sums.stale.value && status.value === 'open') ? undefined : sums.data.value))
 /** Before the first customer there is nothing to search, to filter or to take away: known once the read has answered for no filter at all. */
 const firstUse = ref(false)
 watch([counts.data, counts.stale], () => {
@@ -104,6 +103,21 @@ const ids = computed(() => customers.value.map(row => row.id))
 const open = ref<TableKey | null>(null)
 const save = (id: string, key: string, value: string) => connection.value.call(calls.updateCustomer, { id }, { [key]: value })
 const selected = ref<TableKey[]>([])
+
+// The server adds up what is in the list, on its later pages too; while some are ticked, those: the foot is about what one is choosing.
+const sums = useLive(live.customersSum, () => ({ filter: selected.value.length > 0 ? ticked(selected.value) : searched(view.value) }))
+/** Never under rows it does not belong to: after another filter there is none until its own has come. Offline the last rows stay, and so does their sum. */
+const sum = computed(() => (sums.error.value || (sums.stale.value && status.value === 'open') ? undefined : sums.data.value))
+const earned = computed(() => columnChoice.shown.value.some(({ key }) => key === 'revenue'))
+/** What the foot adds up. In two lines the figures have no heads: there (`alone`) it names the one across from it. */
+function footText(old: boolean, alone = false): string {
+  const n = selected.value.length
+  if (n > 0) return t('customers.list.totalTicked', { n }, n)
+  // With all of them on one page the sum is that of the rows over it, and the pager says how many.
+  const all = old ? 0 : sum.value?.customers ?? 0
+  if (alone ? all > 0 : all > customers.value.length) return t(alone ? 'customers.list.revenueOf' : 'customers.list.total', { n: formatNumber(all, locale.value) }, all)
+  return t('customers.list.net', { what: t(alone ? 'customers.list.fields.revenue' : 'ui.tableTotal') })
+}
 
 const exporting = ref(false)
 async function exportCsv(scope: CustomersFilter): Promise<void> {
@@ -225,18 +239,17 @@ function onRows(rows: Customer[]): void {
           <template #cell-owner="{ row }">{{ names.owner(row.owner) }}</template>
           <template #cell-activeAt="{ row }"><template v-if="row.lastOrderAt">{{ names.age(row.lastOrderAt) }}</template><span v-else class="none">{{ t('customers.list.noOrder', { age: names.age(row.activeAt) }) }}</span></template>
           <!-- Nothing to pay is an empty cell: a text without letters, for with no text at all the table would write 0. -->
-          <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t('customers.list.late') }}</span>{{ names.money(row.waiting) }}</span><template v-else>{{ '' }}</template></template>
-          <template #cell-revenue="{ row }">{{ names.money(row.revenue) }}</template>
+          <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t('customers.list.late') }}</span>{{ names.owed(row.waiting) }}</span><template v-else>{{ '' }}</template></template>
+          <template #cell-revenue="{ row }">{{ names.owed(row.revenue) }}</template>
           <template #cell-createdAt="{ row }">{{ names.day(row.createdAt) }}</template>
-          <!-- With all of them on one page the sum is that of the rows over it, and the pager says how many. -->
-          <template #total-name="{ old }">{{ sum && !old && sum.customers > customers.length ? t('customers.list.total', { n: formatNumber(sum.customers, locale) }, sum.customers) : t('ui.tableTotal') }}</template>
-          <template #total-waiting="{ old }">{{ sum && !old && names.money(sum.waiting) }}</template>
-          <template #total-revenue="{ old }">{{ sum && !old && names.money(sum.revenue) }}</template>
+          <template #total-name="{ old }"><span :class="{ wide: earned }">{{ footText(old) }}</span><span v-if="earned" class="narrow">{{ footText(old, true) }}</span></template>
+          <template #total-waiting="{ old }">{{ sum && !old && names.owed(sum.waiting) }}</template>
+          <template #total-revenue="{ old }">{{ sum && !old && names.owed(sum.revenue) }}</template>
           <template #bulk="{ selected: keys }">
             <Menu :items="users.items.value.map(user => ({ label: user.name, action: 'updateCustomer', run: () => void handOver(keys, user.id) }))">
               <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" @click="toggle"><template #icon><Icon name="user" /></template>{{ t('customers.list.actions.handOver') }}</Button></template>
             </Menu>
-            <Button size="sm" :loading="exporting" @click="exportCsv({ where: { field: 'id', op: 'in', value: keys.map(String) } })"><template #icon><Icon name="download" /></template>{{ t('customers.list.exportSelected') }}</Button>
+            <Button size="sm" :loading="exporting" @click="exportCsv(ticked(keys))"><template #icon><Icon name="download" /></template>{{ t('customers.list.exportSelected') }}</Button>
             <Button size="sm" variant="danger-quiet" data-action="deleteCustomer" @click="remove(keys.map(key => ({ id: String(key), name: known.get(String(key))?.name })))"><template #icon><Icon name="trash" /></template>{{ t('customers.list.actions.delete') }}</Button>
           </template>
         </SearchTable>
@@ -252,10 +265,12 @@ function onRows(rows: Customer[]): void {
 <style scoped>
 /* What is as usual steps back, so that a status somebody has to see is found without reading the column. */
 .none, .usual.usual { color: var(--ui-muted); }
+.narrow { display: none; }
 .waiting { display: inline-flex; align-items: baseline; gap: 0.5ch; }
 /* In two lines there is room for the status that is not as usual only, and the sum follows its name. */
 @container (max-width: 34rem) {
-  .usual { display: none; }
+  .usual, .wide { display: none; }
+  .narrow { display: inline; }
   .waiting { flex-direction: row-reverse; }
 }
 .late { font-family: var(--ui-font-sans); font-size: var(--ui-table-text); color: var(--ui-danger); font-weight: var(--ui-weight-medium); }

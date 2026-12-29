@@ -58,10 +58,12 @@ export const defaultSort: TableSort = { key: 'activeAt', direction: 'desc' }
 export interface Names {
   owner: (id: string) => string
   country: (code: string) => string
-  /** Whole euros, for a column that is compared. */
+  /** Whole euros, for the steps of a filter. */
   money: (value: number) => string
   /** With the cents, where there are any: what one tells the customer. */
   exact: (value: number) => string
+  /** Always with the cents: a column adds up, and says what the orders of a customer say. */
+  owed: (value: number) => string
   /** "3 days ago", from a week on the date. */
   age: (at: string) => string
   day: (at: string) => string

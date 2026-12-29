@@ -319,7 +319,7 @@ test('a view is one press, keeps the filters and begins at the first page; its n
 
 test('the foot is the sum of every customer the view and the filters leave, not of the rows on this page', async () => {
   const view = await open('/customers', 90)
-  const euro = (value: number) => new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value)
+  const euro = (value: number) => new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(value)
   const foot = () => [...view.root.querySelectorAll('.ui-table__foot .ui-table__cell[data-align="end"]')].map((cell) => cell.textContent!.trim())
   const sums = async (filter?: CustomersFilter) => {
     const { waiting, revenue } = await getCustomersSum(view.pair.value.client, filter === undefined ? {} : { filter })
@@ -330,4 +330,15 @@ test('the foot is the sum of every customer the view and the filters leave, not 
   await view.router.push('/customers?tab=churned&country=DE')
   await settle(8)
   expect(foot()).toEqual(await sums({ where: { and: [{ field: 'status', op: 'eq', value: 'churned' }, { field: 'country', op: 'eq', value: 'DE' }] } }))
+  // While some are ticked it is about those, and says so.
+  await view.router.push('/customers')
+  await settle(8)
+  const boxes = view.root.querySelectorAll<HTMLInputElement>('[data-key] input[type="checkbox"]')
+  const keys = [...view.root.querySelectorAll<HTMLElement>('[data-key]')].slice(0, 2).map((row) => row.dataset['key']!)
+  for (const box of [boxes[0]!, boxes[1]!]) {
+    box.click()
+    await settle(8)
+  }
+  expect(foot()).toEqual(await sums({ where: { field: 'id', op: 'in', value: keys } }))
+  expect(view.root.querySelector('.ui-table__foot')!.textContent).toContain('Total of the 2 selected, net')
 })
