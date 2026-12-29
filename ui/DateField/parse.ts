@@ -82,7 +82,8 @@ const latin = (text: string): string => text.replace(/[\u200e\u200f\u061c]/g, ''
 })
 
 export function parseDay(text: string, { locale, region = locale, today = now(), ...limits }: Reading): Day | undefined {
-  const typed = fold(latin(text)).replace(/(\d\.?)(?=\p{L}{3})/gu, '$1 ').replace(/[,\s]+/g, ' ').trim()
+  // "28.12.2026 г.": the word for the year that Bulgarian and Macedonian write behind it.
+  const typed = fold(latin(text)).replace(/(\d\.?)(?=\p{L}{3})/gu, '$1 ').replace(/[,\s]+/g, ' ').trim().replace(/(\d{4}) ?г\.?$/, '$1')
   if (typed === '') return undefined
   if (isDay(typed)) return typed
   const day = said(typed, locale, today, limits) ?? written(typed, locale, region, today, limits)
@@ -205,7 +206,7 @@ export const twelveHours = (locale: string): boolean => !latin(formatClock('21:1
     at, "5" is the one `after` it where nothing says which half of the day is meant. */
 export function parseTime(text: string, locale = 'en', after?: string): string | undefined {
   // The points of "p.m." say nothing. A space between figures is a colon: "12 5 pm" is not 1:25.
-  const typed = fold(latin(text)).trim().replace(/\.(?!\d)/g, '').replace(/(\d)(?:\s+|\s*uhr\s*)(?=\d)/g, '$1:').replace(/\s+/g, '').replace(/uhr$|h$/, '')
+  const typed = fold(latin(text)).trim().replace(/\.(?!\d)/g, '').replace(/(\d)(?:\s+|\s*uhr\s*)(?=\d)/g, '$1:').replace(/\s+/g, '').replace(/(\d)(?:uhr|h)$/, '$1')
   const [, hours, minutes = '00', half] = /^(\d{1,2})(?:[:.,h]?(\d{2}))?(a|am|p|pm)?$/.exec(typed) ?? []
   if (hours === undefined) return inWords(typed, locale)
   let hour = Number(hours)
@@ -218,13 +219,15 @@ export function parseTime(text: string, locale = 'en', after?: string): string |
   return at(hour)
 }
 
-/** "오후 9:30", "9:30 م": with the word the language of the page has for that half of the day, or that part of it. */
+/** "오후 9:30", "9:30 م": with the word the language of the page has for that half of the day, or that part of it.
+    "21:30 ч.": with the one it puts behind every time. */
 function inWords(typed: string, locale: string): string | undefined {
+  const round = twelveHours(locale) ? 12 : 24
   for (let hour = 0; hour < 24; hour++) {
     const two = String(hour).padStart(2, '0')
     const word = fold(latin(formatClock(`${two}:00`, locale))).replace(/[\s\d:.]/g, '')
     const [, hours, minutes = '00'] = word && typed.includes(word) ? /^(\d{1,2})(?:[:.]?([0-5]\d))?$/.exec(typed.replace(word, '')) ?? [] : []
-    if (hours && Number(hours) <= 12 && Number(hours) % 12 === hour % 12) return `${two}:${minutes}`
+    if (hours && Number(hours) <= round && Number(hours) % round === hour % round) return `${two}:${minutes}`
   }
   return undefined
 }

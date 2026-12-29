@@ -95,7 +95,7 @@ test('a distance counts from the other end of a span, where there is one', () =>
 })
 
 test('what a field writes it can read again, in other alphabets and with their words for the half of the day', () => {
-  for (const locale of ['en', 'de', 'th-TH', 'ar-EG', 'fa-IR', 'ko-KR', 'ja-JP', 'es-MX', 'zh-TW', 'sq-AL', 'en-US-u-hc-h24']) {
+  for (const locale of ['en', 'de', 'th-TH', 'ar-EG', 'fa-IR', 'ko-KR', 'ja-JP', 'es-MX', 'zh-TW', 'sq-AL', 'bg-BG', 'mk-MK', 'so-SO', 'en-US-u-hc-h24']) {
     expect([locale, parseDay(formatDay('2026-12-28', locale), { locale, today: '2026-12-28' })]).toEqual([locale, '2026-12-28'])
     for (const time of ['09:30', '21:30', '00:05', '00:45', '12:00']) expect([locale, parseTime(formatClock(time, locale), locale)]).toEqual([locale, time])
   }
