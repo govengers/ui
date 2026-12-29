@@ -100,4 +100,4 @@ name, and the focus of the Button that ended it goes there.
 - To pause and go on, move `startedAt` by the length of the pause; the bar counts from there. Ended while it was held, `until` stays as it was: the pause is no work.
 - `label` names the call and not its state ("Call with Bo Li"): the bar says "Reconnecting" itself, and again when the line is back.
 - At the foot of the column (`navFooter` of [AppShell](../../AppShell/AppShell.md)) it keeps the inks of the page: the ground is its own.
-- Where the name and the controls have no room beside each other, in a column of 12rem, the controls go under it. A long name takes three lines and the `note` two before they are cut.
+- Where the name and the controls have no room beside each other, in a sidebar of 16rem, the controls go under it, and the bar keeps its height when a short `note` comes and goes. A long name takes three lines and the `note` two before they are cut.

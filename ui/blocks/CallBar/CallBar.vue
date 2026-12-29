@@ -120,8 +120,8 @@ onBeforeUnmount(() => {
 <style scoped>
 /* It brings its own ground: in the navFooter of AppShell it takes the inks of the page back. */
 .ui-call-bar { --ui-button-ghost-ink: initial; --_muted: var(--ui-page-muted, var(--ui-muted)); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1); min-width: 0; padding: var(--ui-space-1); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); color: var(--ui-ink); }
-/* In a narrow column the controls go under the name, which would be broken into pieces beside them. */
-.ui-call-bar__open { flex: 1 1 8rem; min-width: 0; min-height: var(--ui-control-h); display: flex; align-items: center; gap: var(--ui-space-2); padding: 0 var(--ui-space-2); border: 0; border-radius: max(0px, calc(var(--ui-radius-card) - var(--ui-space-1))); background: none; color: inherit; text-align: start; }
+/* In a narrow column the controls go under the name: beside them it would be broken into pieces, and the bar would grow each time somebody speaks. */
+.ui-call-bar__open { flex: 1 1 10.5rem; min-width: 0; min-height: var(--ui-control-h); display: flex; align-items: center; gap: var(--ui-space-2); padding: 0 var(--ui-space-2); border: 0; border-radius: max(0px, calc(var(--ui-radius-card) - var(--ui-space-1))); background: none; color: inherit; text-align: start; }
 @media (hover: hover) {
   button.ui-call-bar__open:hover { background: var(--ui-surface-2); }
 }
