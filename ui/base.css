@@ -34,7 +34,7 @@ body {
 
 h1, h2, h3, h4, p { margin: 0; }
 h1, h2, h3, h4 { line-height: var(--ui-leading-tight); text-wrap: balance; }
-h1, h2, h3, h4, .ui-display { font-family: var(--ui-font-display); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); }
+h1, h2, h3, h4, .ui-display { font-family: var(--ui-font-display); font-weight: var(--ui-weight-display); letter-spacing: min(0px, max(var(--ui-tracking-display), 1.4375rem - 1em)); }
 
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }

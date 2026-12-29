@@ -71,9 +71,9 @@
 /* Another one lies over it (data-under, ui/modal.ts): one ground is enough, or the page goes black. A
    sheet under a sheet from the same edge comes out a little, so that one sees there are two. */
 :is(.ui-modal, .ui-sheet)[data-under][open]:not([data-closing])::backdrop { opacity: 0; }
-.ui-sheet[data-side="right"][data-under="right"][open]:not([data-closing]) { translate: calc(-1 * var(--ui-space-8)); }
-.ui-sheet[data-side="left"][data-under="left"][open]:not([data-closing]) { translate: var(--ui-space-8); }
-.ui-sheet[data-side="bottom"][data-under="bottom"][open]:not([data-closing]) { translate: 0 calc(-1 * var(--ui-space-3)); }
+.ui-sheet[data-side="right"][data-under="right"][open]:not([data-closing]) { translate: calc(-1 * var(--ui-motion) * var(--ui-space-8)); }
+.ui-sheet[data-side="left"][data-under="left"][open]:not([data-closing]) { translate: calc(var(--ui-motion) * var(--ui-space-8)); }
+.ui-sheet[data-side="bottom"][data-under="bottom"][open]:not([data-closing]) { translate: 0 calc(-1 * var(--ui-motion) * var(--ui-space-3)); }
 :is(.ui-modal, .ui-sheet)[data-closing] { pointer-events: none; }
 /* After the [open] rules: starting styles win by order, not by specificity. */
 @starting-style {
