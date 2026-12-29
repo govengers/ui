@@ -395,9 +395,10 @@ describe('one invoice', () => {
 
   test('one that could not be duplicated says so, and stays open', async () => {
     const { router } = await open('/invoices?tab=open&id=RE-2026-0189', { show: 'refuse' })
-    await findAction('duplicateInvoice')!.run({ invoice: 'RE-2026-0189' })
-    await settle(8)
+    await press(button(drawer(), 'Duplicate'))
     expect([words(document.querySelector('.ui-toast')), router.currentRoute.value.name]).toEqual([expect.stringContaining('RE-2026-0189 was not duplicated'), 'invoices'])
+    // An agent has no toast to read: it gets the reason as its answer.
+    await expect((async () => findAction('duplicateInvoice')!.run({ invoice: 'RE-2026-0189' }))()).rejects.toThrow()
   })
 
   test('paid at the counter: it leaves the overdue ones, and comes back with Undo', async () => {

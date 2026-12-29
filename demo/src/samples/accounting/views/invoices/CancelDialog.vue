@@ -15,7 +15,7 @@ import type { Invoice } from '../../rules/types'
 
 const { t } = useI18n()
 const { money } = useWords()
-const { cancelInvoice, duplicateInvoice } = useInvoiceActs()
+const { cancelInvoice, openDuplicate } = useInvoiceActs()
 
 const open = ref(false)
 const again = ref(false)
@@ -24,7 +24,7 @@ const { form, busy, error, clear } = useSubmit(async () => {
   const { number } = asked.value
   cancelInvoice(number)
   open.value = false
-  if (again.value) await duplicateInvoice(number)
+  if (again.value) await openDuplicate(number)
 })
 defineExpose({
   show(invoice: Invoice): void {

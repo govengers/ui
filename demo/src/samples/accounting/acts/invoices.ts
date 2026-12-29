@@ -17,17 +17,19 @@ export function useInvoiceActs() {
   const say = (key: string, named: Record<string, string> = {}): string => t(`accounting.invoices.done.${key}`, named)
   const customer = (id: string): string => customerOf(books.invoices[id]?.customer ?? '')?.name ?? ''
 
-  /** A draft with today's date and the lines of this one, and there to it; answers its id. */
-  async function duplicateInvoice(id: string): Promise<string | undefined> {
+  /** A draft with today's date and the lines of this one; answers its id. */
+  function duplicateInvoice(id: string): string {
     const made = freshId('draft')
-    try {
-      run(() => command.createDraft(made, need('invoices', id)))
-    } catch (failure) {
-      toast({ message: say('notDuplicated', { number: id }), detail: sentence(failure), variant: 'danger', ...(isTemporary(failure) ? { action: { label: t('ui.retry'), run: () => void duplicateInvoice(id) } } : {}) })
-      return undefined
-    }
-    await router.push(invoiceLink(made))
+    run(() => command.createDraft(made, need('invoices', id)))
     return made
+  }
+  /** The same for a button that has nowhere to put a refusal, and there to the draft. */
+  async function openDuplicate(id: string): Promise<void> {
+    try {
+      await router.push(invoiceLink(duplicateInvoice(id)))
+    } catch (failure) {
+      toast({ message: say('notDuplicated', { number: id }), detail: sentence(failure), variant: 'danger', ...(isTemporary(failure) ? { action: { label: t('ui.retry'), run: () => void openDuplicate(id) } } : {}) })
+    }
   }
 
   return {
@@ -62,7 +64,7 @@ export function useInvoiceActs() {
         return () => { back(); void router.push(invoiceLink(id)) }
       })
     },
-    duplicateInvoice,
+    duplicateInvoice, openDuplicate,
     /** What these come to, open. */
     owed: (ids: readonly string[]): number => sum(ids.map((id) => openOf({ id }))),
   }

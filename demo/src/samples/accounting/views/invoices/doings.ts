@@ -14,7 +14,7 @@ import type InvoiceDialogs from './InvoiceDialogs.vue'
 
 export function useInvoiceDoings(of: () => Invoice | undefined = () => undefined) {
   const { t } = useI18n()
-  const { duplicateInvoice, sendInvoice } = useInvoiceActs()
+  const { openDuplicate, sendInvoice } = useInvoiceActs()
   const dialogs = useTemplateRef<InstanceType<typeof InvoiceDialogs>>('dialogs')
   const say = (key: string): string => t(`accounting.invoices.${key}`)
   const remind = (ids: readonly (string | number)[]): void => dialogs.value?.remind(ids.map((id) => books.invoices[id]!))
@@ -32,7 +32,7 @@ export function useInvoiceDoings(of: () => Invoice | undefined = () => undefined
       ...(came ? [{ label: say('confirmInBank'), icon: areaIcons.bank, primary: sent !== undefined, to: placeOf.lines(came.line.id) }] : []),
       ...(canRemind(invoice) ? [{ label: say('remindOne'), icon: 'send' as const, action: 'sendReminder', primary: sent !== undefined, run: () => remind([id]) }] : []),
       ...(owes && !came ? [{ label: say('paidCash'), icon: 'wallet' as const, action: 'recordPayment', run: () => dialogs.value?.pay(invoice) }] : []),
-      ...(cancels ? [] : [{ label: say('duplicate'), icon: 'copy' as const, action: 'duplicateInvoice', run: () => void duplicateInvoice(id) }]),
+      ...(cancels ? [] : [{ label: say('duplicate'), icon: 'copy' as const, action: 'duplicateInvoice', run: () => void openDuplicate(id) }]),
       ...(owes && !came && openOf(invoice) === invoiceTotals(invoice).gross ? [{ label: say('cancel'), icon: 'ban' as const, danger: true, action: 'cancelInvoice', run: () => dialogs.value?.cancel(invoice) }] : []),
     ]
   }
