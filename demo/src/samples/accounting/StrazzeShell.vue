@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // The frame of Strazze: the counts of what waits, search over everything, whoever is signed in, and
 // the keys that lead from area to area. It opens the books before any view asks for them.
-import { computed, ref, watch } from 'vue'
+import { computed, effectScope, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import type { Account } from '../../../../ui/AppShell/AppShell.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import CommandPalette from '../../../../ui/blocks/CommandPalette/CommandPalette.vue'
+import type { PaletteCommand } from '../../../../ui/blocks/CommandPalette/palette'
 import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import NotificationInbox from '../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
 import { useShortcuts, type Keys } from '../../../../ui/shortcuts'
@@ -41,14 +42,24 @@ const { rows: notices } = useNotices()
 watch(notices, (now) => bring(sample.engine, now), { immediate: true })
 
 const history = useUndo()
-useAgentAction(undo, () => history.undo())
+// Offered while there is something to take back, to the search and to an assistant.
+watch(() => history.undoable.value !== undefined, (can, _, stop) => {
+  if (!can) return
+  const offer = effectScope(true)
+  offer.run(() => useAgentAction(undo, () => history.undo()))
+  stop(() => offer.stop())
+}, { immediate: true })
 
 const counts = computed(() => (reading.value === 'loading' ? {} : { bank: toPlace.value.length, invoices: overdue.value.length, bills: documentsToCheck.value }))
 
 const searching = ref(false)
 const entries = useEntries()
 const groups = computed(() => searchGroups({ ...words, title: entries.title, t }))
-const doings = useCommands()
+const commands = useCommands()
+const doings = computed((): PaletteCommand[] => {
+  const last = history.undoable.value
+  return [...(last === undefined ? [] : [{ id: 'undo', label: t('ui.undo'), hint: last, icon: 'undo-2' as const, keys: 'mod+z', action: 'undo', mutating: true, run: () => void history.undo() }]), ...commands.value]
+})
 function go({ group, id }: { group: string; id: string }): void {
   void router.push(resultLink(group, id))
 }

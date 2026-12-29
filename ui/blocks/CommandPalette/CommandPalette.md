@@ -52,7 +52,7 @@ Do not load:
 |------|------|---------|-------|
 | `groups` | `PaletteGroup[]` | `[]` | the kinds of records, in their order; `searchGroup` builds one from a list read |
 | `nav` | `NavEntry[]` | `[]` | the same list as `AppShell`'s: its areas stand first, under "Go to". An entry may have `keys` |
-| `commands` | `PaletteCommand[]` | `[]` | things to do, and places that are in no navigation; what the open page bound with `useAgentAction` comes by itself |
+| `commands` | `PaletteCommand[]` | `[]` | things to do, and places that are in no navigation; what the open page bound with `useAgentAction` comes by itself, called what the button with that `data-action` says |
 | `otherwise` | `(text: string) => PaletteCommand[]` | none | what to do with a text nothing matches: "Create the customer ..." |
 | `v-model:open` | `boolean` | `false` | the keys, Escape and Cancel drive it too |
 | `hotkey` | `Chord` | `mod+k` | opens and closes it, also from a field; `''` for none. It is in the list behind "?" |

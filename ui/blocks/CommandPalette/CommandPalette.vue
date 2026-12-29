@@ -25,7 +25,7 @@ import { usePaletteSearch } from './search'
 const props = withDefaults(defineProps<{
   /** The kinds of records it searches, in their order. */
   groups?: readonly PaletteGroup[] | undefined
-  /** Things to do, and places that are in no navigation; what the open page bound with `useAgentAction` comes by itself. */
+  /** Things to do, and places that are in no navigation; what the open page bound with `useAgentAction` comes by itself, in the words of its button there. */
   commands?: readonly PaletteCommand[] | undefined
   /** The areas of the application, the same list as AppShell's: they stand first, under "Go to". */
   nav?: readonly PaletteNav[] | undefined
@@ -85,7 +85,8 @@ watch(open, (now) => {
   search.reset()
 }, { flush: 'sync' })
 
-const commands = computed(() => [...placesOf(props.nav, t('ui.paletteGoTo')), ...props.commands, ...pageCommands(boundActions(), props.commands)])
+// What the page can do is read off its buttons whenever it opens.
+const commands = computed(() => [...placesOf(props.nav, t('ui.paletteGoTo')), ...props.commands, ...(open.value || props.inline ? pageCommands(boundActions(), props.commands) : [])])
 const offer = computed(() => listOf({
   typed: typed.value, answered: answered.value, groups: props.groups, found: search.found.value, recent: recent.value, commands: commands.value, level: level.value,
   words: { recent: t('ui.recent'), commands: t('ui.paletteCommands'), all: (n) => t('ui.paletteAll', { n }), part: (n, total) => t('ui.positionOf', { n, total }) },

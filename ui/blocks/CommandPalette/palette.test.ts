@@ -20,6 +20,14 @@ describe('commands', () => {
     expect(pageCommands(actions, [{ id: 'new', label: 'New customer', action: 'createCustomer' }]).map(({ label, action: call }) => [label, call])).toEqual([['Export customers', 'exportCustomers']])
   })
 
+  test('an action is called what its button on the page says, in the language of the page; its name and description still find it', () => {
+    document.body.innerHTML = '<form data-action="exportCustomers"><p>A form</p></form><button data-action="exportCustomers"><svg></svg> Kunden\n exportieren <span class="ui-kbd"><kbd>Strg</kbd></span></button><button data-action="print" aria-label="Drucken"></button>'
+    const [first, second, third] = pageCommands([action('exportCustomers', 'Downloads the list.'), action('print', 'Prints it.'), action('undo', 'Takes the last change back.')])
+    document.body.innerHTML = ''
+    expect([first!.label, first!.hint, second!.label, third!.label, third!.hint]).toEqual(['Kunden exportieren', undefined, 'Drucken', 'Undo', 'Takes the last change back.'])
+    expect([fit(first!, 'kund'), fit(first!, 'export customers'), fit(first!, 'downloads')]).toEqual([3, 1, 1])
+  })
+
   test('the one that is called just that comes before all that begin so, or the list would be cut before it', () => {
     const commands = ['Order again', 'Order a sample', 'Order history', 'Order form', 'Order'].map((label) => ({ id: label, label }))
     expect(matchCommands(commands, 'order')[0]!.label).toBe('Order')

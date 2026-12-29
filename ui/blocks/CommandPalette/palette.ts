@@ -149,11 +149,22 @@ export function humanize(name: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-/** What the open page bound with `useAgentAction`, as commands: those that need nothing more to be said. */
-export function pageCommands(actions: readonly BoundAction[], known: readonly PaletteCommand[] = []): PaletteCommand[] {
+/** What the button of an action says on the page: its name in the words of whoever reads it. Undefined where the page shows none. */
+export function saidOnPage(action: string): string | undefined {
+  const button = [...document.querySelectorAll<HTMLElement>('button[data-action], a[data-action], [role^="menuitem"][data-action]')].find(({ dataset }) => dataset['action'] === action)
+  const words = button?.cloneNode(true) as HTMLElement | undefined
+  for (const keys of words?.querySelectorAll('.ui-kbd') ?? []) keys.remove()
+  return (button?.getAttribute('aria-label') ?? words?.textContent)?.replace(/\s+/g, ' ').trim() || undefined
+}
+
+/** What the open page bound with `useAgentAction`, as commands: those that need nothing more to be said. The description is written for a model: it is read where the page has no words of its own, and found by everywhere. */
+export function pageCommands(actions: readonly BoundAction[], known: readonly PaletteCommand[] = [], said = saidOnPage): PaletteCommand[] {
   return actions
     .filter(({ name, params }) => Object.keys(params ?? {}).length === 0 && !known.some(({ action }) => action === name))
-    .map(({ name, description, mutating, run }) => ({ id: `action:${name}`, label: humanize(name), hint: description, action: name, mutating, run: () => run({}) }))
+    .map(({ name, description, mutating, run }) => {
+      const label = said(name)
+      return { id: `action:${name}`, label: label ?? humanize(name), hint: label === undefined ? description : undefined, words: [humanize(name), description], action: name, mutating, run: () => run({}) }
+    })
 }
 
 const wordsOf = (text: string): string[] => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean)
