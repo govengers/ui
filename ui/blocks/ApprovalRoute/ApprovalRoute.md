@@ -4,7 +4,7 @@ tier: block
 group: Records
 line: Who has to agree, in which order, whose turn it is and since when
 intent: [approval chain, approval workflow, sign-off, approvers, four-eyes principle, release, who has to approve, waiting for, handed over]
-uses: [Avatar, due, format, HoverCard, Icon, now]
+uses: [Avatar, due, format, HoverCard, Icon, now, tempo]
 livewire: false
 status: ready
 laws: [goal-gradient-effect, serial-position-effect]
@@ -84,7 +84,8 @@ None: the decision itself is a [DecisionCard](../DecisionCard/DecisionCard.md) b
 ## Motion
 
 When a step agrees, its sign grows in, the way to the next step fills in `--ui-duration-slow` and the ring
-appears around the next face. Nothing moves on the first paint.
+appears around the next face. What it took is said no longer: that line fades where it stood, and the people below it come up in
+`--ui-duration`. Nothing moves on the first paint.
 
 ## Texts
 

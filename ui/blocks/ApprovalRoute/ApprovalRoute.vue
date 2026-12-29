@@ -2,13 +2,14 @@
 // ApprovalRoute: who has to agree, in which order, and where it stands: the people in steps, what each
 // of them decided and said, whose turn it is and since when. `compact` is one row of faces for a
 // table cell: a button named by the whole sentence, with the route itself on a card beside it.
-import { computed } from 'vue'
+import { computed, onBeforeUpdate, onUpdated, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import HoverCard from '../../HoverCard/HoverCard.vue'
 import Icon from '../../Icon/Icon.vue'
 import { doneAt, dueIn } from '../../due'
 import { formatAge } from '../../format'
 import { useNow } from '../../now'
+import { tempoOf } from '../../tempo'
 import { facesOf, heldSince, isDone, namesOf, shownIn, standingOf, waitingFor, type RoutePerson, type RouteStep, type StepState } from './route'
 import RouteFace from './RouteFace.vue'
 import RouteWhen from './RouteWhen.vue'
@@ -87,6 +88,30 @@ const sentence = computed(() => {
   return [step, back.value && t('ui.routeBack', { by: returned.value }), who].filter(Boolean).join('. ')
 })
 
+// An answer takes a line away over some people and gives one to others: they go to their new places with what is said about them.
+const route = ref<HTMLElement | null>(null)
+const stood = new Map<Element, { top: number; turn: boolean }>()
+const people = (): HTMLElement[] => [...route.value?.querySelectorAll<HTMLElement>('.ui-approval-route__person') ?? []]
+const topOf = (element: Element): number => element.getBoundingClientRect().top - route.value!.getBoundingClientRect().top
+onBeforeUpdate(() => {
+  stood.clear()
+  for (const person of people()) stood.set(person, { top: topOf(person), turn: person.hasAttribute('data-turn') })
+})
+onUpdated(() => {
+  const tempo = route.value && tempoOf(route.value)
+  if (!tempo) return
+  const id = 'ui-approval-route'
+  for (const person of people()) for (const running of person.getAnimations()) if (running.id === id) running.cancel()
+  // Read all, then write all.
+  const ways = people().map((person) => ({ person, by: (stood.get(person)?.top ?? topOf(person)) - topOf(person) }))
+  for (const { person, by } of ways) {
+    if (Math.abs(by) <= 1) continue
+    person.animate([{ translate: `0 ${by}px` }, { translate: '0 0' }], { ...tempo, id })
+    // Since when it is theirs is a new line: it waits until there is room for it, below the route something of the page stands already.
+    if (person.hasAttribute('data-turn') && !stood.get(person)?.turn) person.querySelector('.ui-approval-route__state')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 0.6 * tempo.duration, delay: 0.4 * tempo.duration, easing: tempo.easing, fill: 'backwards' })
+  }
+})
+
 /** In a cell: at most so many steps and faces of a step. Those that are done go first, those far ahead are a number. */
 const [room, faces] = [4, 3]
 const hidden = computed(() => (props.steps.length > room ? Math.min(props.steps.length - room + 1, standing.value.at) : 0))
@@ -112,7 +137,7 @@ const ahead = computed(() => props.steps.length - hidden.value - inCell.value.le
     </template>
   </HoverCard>
 
-  <div v-else class="ui-approval-route" :data-state="finished ? 'done' : standing.states[standing.at]">
+  <div v-else ref="route" class="ui-approval-route" :data-state="finished ? 'done' : standing.states[standing.at]">
     <ol class="ui-approval-route__steps" :aria-label="t('ui.route')">
       <li v-if="askedBy" class="ui-approval-route__step" data-state="done">
         <div class="ui-approval-route__person" :data-turn="back || undefined">
@@ -125,9 +150,11 @@ const ahead = computed(() => props.steps.length - hidden.value - inCell.value.le
         </div>
       </li>
       <li v-for="(step, index) in rows" :key="index" class="ui-approval-route__step" :data-state="standing.states[index]" :aria-current="standing.states[index] === 'waiting' ? 'step' : undefined">
-        <p v-if="ruleOf(step)" class="ui-approval-route__rule">
-          {{ ruleOf(step) }}<template v-if="together(step) && standing.states[index] === 'waiting'">. <RouteWhen :parts="askedOf(undefined)" :until="until" /></template>
-        </p>
+        <Transition name="ui-approval-route__rule">
+          <p v-if="ruleOf(step)" class="ui-approval-route__rule">
+            {{ ruleOf(step) }}<template v-if="together(step) && standing.states[index] === 'waiting'">. <RouteWhen :parts="askedOf(undefined)" :until="until" /></template>
+          </p>
+        </Transition>
         <div v-if="step.people.length === 0" class="ui-approval-route__person"><Icon name="circle-dashed" class="ui-approval-route__empty" /><div class="ui-approval-route__words"><p class="ui-approval-route__state"><RouteWhen :parts="[step.title ? `${step.title}: ${t('ui.routeNobody')}` : t('ui.routeNobody')]" :until="index === standing.at ? until : undefined" /></p></div></div>
         <div v-for="person in shownIn(step)" :key="person.name" class="ui-approval-route__person" :data-turn="(standing.states[index] === 'waiting' && !person.answer) || undefined">
           <RouteFace :name="person.name" :src="person.src" :state="faceOf(person, standing.states[index]!)" />
@@ -186,6 +213,9 @@ const ahead = computed(() => props.steps.length - hidden.value - inCell.value.le
 .ui-approval-route__empty { width: 1.75rem; height: 1.75rem; color: var(--ui-border-strong); }
 .ui-approval-route__comment { max-width: var(--ui-measure); margin-block-start: var(--ui-space-1); color: var(--ui-ink); white-space: pre-line; text-wrap: pretty; }
 .ui-approval-route__rule { position: relative; margin-block-end: calc(-1 * var(--ui-space-1)); padding-inline-start: calc(1.75rem + var(--ui-space-3)); color: var(--ui-muted); }
+/* What it took is said no longer: it fades where it stood, while the people come up to its place. */
+.ui-approval-route__rule-leave-active { position: absolute; inset-inline: 0; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.ui-approval-route__rule-leave-to { opacity: 0; }
 .ui-approval-route__title { color: var(--ui-muted); }
 .ui-approval-route__withdrawn { margin-block-start: var(--ui-space-3); }
 .ui-approval-route__actions { display: flex; gap: var(--ui-space-2); }

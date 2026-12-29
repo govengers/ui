@@ -41,6 +41,32 @@ test('the person whose turn it is, since when, until when, and what can be done 
   expect(text(view.root.querySelector('[aria-current="step"]'))).toContain('Ruth Zellmer')
 })
 
+test('a line that goes with an answer lets the people come up to their new places', async () => {
+  const steps = ref(before)
+  const view = mount(ApprovalRoute as Component, () => ({ steps: steps.value }))
+  await settle()
+  const route = view.root.querySelector<HTMLElement>('.ui-approval-route')!
+  for (const [token, value] of [['--ui-motion', '1'], ['--ui-duration', '200ms']] as const) route.style.setProperty(token, value)
+  const people = [...route.querySelectorAll<HTMLElement>('.ui-approval-route__person')]
+  const went: unknown[] = []
+  Object.assign(route, { getBoundingClientRect: () => ({ top: 0 }) })
+  const { animate } = Element.prototype
+  Element.prototype.animate = function (frames) {
+    went.push([people.indexOf(this as HTMLElement), ...Object.values((frames as Keyframe[])[0]!)])
+    return {} as Animation
+  }
+  for (const [index, person] of people.entries()) {
+    // Everything under the line stands higher once it is on its way out.
+    person.getBoundingClientRect = () => ({ top: 60 * index + (index > 0 && route.querySelector('.ui-approval-route__rule:not([class*="leave"])') ? 29 : 0) }) as DOMRect
+    person.getAnimations = () => []
+  }
+  steps.value = before.map((step, index) => (index === 1 ? { people: step.people.map((person) => ({ ...person, answer: 'approved' as const, at: hours(0) })) } : step))
+  await settle()
+  Element.prototype.animate = animate
+  // The last one is the line that says since when it is theirs.
+  expect(went).toEqual([[1, '0 29px'], [2, '0 29px'], [3, '0 29px'], [-1, 0]])
+})
+
 test('sent back, the one who asked has it', async () => {
   const view = mount(ApprovalRoute as Component, () => ({ steps: [{ people: [{ name: 'Aylin Demir', answer: 'sentBack', at: hours(2), comment: 'The reading is missing.' }] }], askedBy: { name: 'Jonas Eide' } }))
   await settle()
