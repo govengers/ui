@@ -3,11 +3,14 @@
 import { computed, type ComputedRef } from 'vue'
 import type { Entry } from '../../../../../ui/blocks/FileUpload/uploads'
 import { useUploads, type Uploads } from '../../../../../ui/blocks/FileUpload/useUploads'
-import type { Id } from '../model/types'
+import type { DocumentRow } from '../model/types'
 import { uploads as targets } from '../world'
 import { acceptedTypes, largestFile } from '../world/calls/post'
 
 export const takes = { accept: acceptedTypes, maxSize: largestFile }
+
+/** What the archive says of a file that has come: the folder may be another one than the one on the screen by then. */
+export type Made = Pick<DocumentRow, 'id' | 'title' | 'folder'>
 
 export interface Files {
   uploads: Uploads
@@ -15,10 +18,10 @@ export interface Files {
   coming: ComputedRef<Entry[]>
   pick(): void
 }
-export function useFiles(folder: () => Id | undefined, done: (made: { id: Id; title: string }) => void): Files {
+export function useFiles(folder: () => string | undefined, done: (made: Made) => void): Files {
   const uploads = useUploads(() => {
     const into = folder()
-    return { upload: targets.uploadDocument, params: into === undefined ? {} : { folder: into }, ...takes, done: (answer) => done(answer as { id: Id; title: string }) }
+    return { upload: targets.uploadDocument, params: into === undefined ? {} : { folder: into }, ...takes, done: (answer) => done(answer as unknown as Made) }
   })
   return {
     uploads,

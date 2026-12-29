@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The filing plan as a tree: opened, made, renamed where the name stands, and a place to drop documents.
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import Menu, { type MenuEntry } from '../../../../../ui/Menu/Menu.vue'
@@ -61,17 +61,11 @@ defineExpose({
   /** The folder, or the trash, under a point: where documents would land. */
   at: (x: number, y: number) => tree.value?.at(x, y, (to) => to === trashId || (to !== null && to !== allId && folderOf(to)?.locked !== true)),
 })
-const again = ref(false)
-watch(() => read.data.value, () => { again.value = false })
-function retry(): void {
-  again.value = true
-  read.retry()
-}
 </script>
 
 <template>
   <Tree ref="tree" v-model="current" v-model:expanded="opened" :label="t('documents.library.folders')" :nodes="nodes" :follow="false" :target="target" :rename="rename" :create="create" :check="check"
-    :loading="read.loading.value || again" :error="read.error.value && t('documents.library.failed', { reason: errorText(read.error.value, t) })" @retry="retry" @open="emit('chosen')">
+    :loading="read.loading.value" :error="read.error.value && t('documents.library.failed', { reason: errorText(read.error.value, t) })" @retry="read.retry()" @open="emit('chosen')">
     <template #end="{ node }"><Menu v-if="isFolder(node)" :items="menu(node)" :label="t('documents.library.folderActions', { folder: node.label })" /></template>
   </Tree>
 </template>

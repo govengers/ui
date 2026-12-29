@@ -82,6 +82,13 @@ const waiting = computed(() => wide.value && beside.value === '' && loading.valu
 /** What was ticked before the list was narrowed is still ticked, and is no row any more. */
 const seen = new Map<Id, ShownDocument>()
 watch(rows, (all) => { for (const row of all) seen.set(row.id, row) }, { flush: 'sync' })
+/** A filter or another page has taken the open one out of the list: beside it lies something of the list again. What a link opened was never in it, and stays. */
+let listed: { of: Id | null; ids: Id[] } = { of: null, ids: [] }
+watch(rows, (all) => {
+  const before = listed
+  listed = { of: id.value, ids: all.map((row) => row.id) }
+  if (item.value !== null && before.of === id.value && before.ids.includes(item.value) && !listed.ids.includes(item.value)) current.value = null
+})
 const known = (document: Id): ShownDocument | undefined => rows.value.find((row) => row.id === document) ?? seen.get(document)
 watch(id, () => {
   selected.value = []
@@ -153,9 +160,11 @@ const carry = useCarry({ rows: () => rows.value, selected: () => selected.value,
 const rowAttrs = computed(() => (narrow.value || trash.value ? undefined : (document: ShownDocument) => carry.item(document.id)))
 
 // ---- Files ----
-const { uploads, coming, pick } = useFiles(() => (id.value === null || trash.value ? undefined : id.value), ({ id: made, title }) => {
-  if (id.value !== null) current.value = made
-  else toast({ message: t('documents.library.uploadedDesk', { title }), action: { label: t('documents.shell.nav.desk'), run: () => void router.push({ name: 'desk', query: { doc: made } }) } })
+const { uploads, coming, pick } = useFiles(() => (id.value === null || trash.value ? undefined : id.value), ({ id: made, title, folder: into }) => {
+  // On a slow line the person has gone on to another folder by then: it is said where it lies, and nothing opens.
+  if (into === null) toast({ message: t('documents.library.uploadedDesk', { title }), action: { label: t('documents.shell.nav.desk'), run: () => void router.push({ name: 'desk', query: { doc: made } }) } })
+  else if (id.value === into) current.value = made
+  else toast({ message: t('documents.library.uploadedTo', { title, folder: pathText(folders.value, into) }), action: { label: t('documents.library.show'), run: () => void router.push(folderPlace(into, query.value, made)) } })
 })
 /** Files and folders can go into it. */
 const accepting = computed(() => !trash.value && !gone.value && folder.value?.locked !== true)
@@ -172,12 +181,15 @@ const actions = computed<PageAction[]>(() => [
 ])
 
 const there = computed(() => current.value !== null)
+/** With the keyboard among the folders, a key is not meant for the document beside the list. */
+const inTree = ref(false)
+const answers = computed(() => chosen().length > 0 && !trash.value && !inTree.value)
 useShortcuts(() => t('documents.library.keys.group'), () => [
   { keys: 'j', label: t('documents.library.keys.next'), run: () => step(1), when: there.value, repeat: true },
   { keys: 'k', label: t('documents.library.keys.previous'), run: () => step(-1), when: there.value, repeat: true },
-  { keys: 'm', label: t('documents.library.keys.move'), run: () => askWhere(chosen()), when: chosen().length > 0 && !trash.value },
-  { keys: 't', label: t('documents.library.keys.tag'), run: () => askTags(chosen()), when: chosen().length > 0 && !trash.value },
-  { keys: ['delete', 'backspace'], label: t('documents.library.keys.trash'), run: () => void shelf.trash(chosen()), when: chosen().length > 0 && !trash.value },
+  { keys: 'm', label: t('documents.library.keys.move'), run: () => askWhere(chosen()), when: answers.value },
+  { keys: 't', label: t('documents.library.keys.tag'), run: () => askTags(chosen()), when: answers.value },
+  { keys: ['delete', 'backspace'], label: t('documents.library.keys.trash'), run: () => void shelf.trash(chosen()), when: answers.value },
   { keys: 'v', label: t('documents.library.keys.pages'), run: () => { view.value = view.value === 'list' ? 'pages' : 'list' }, when: !trash.value },
   { keys: 'n', label: t('documents.library.keys.newFolder'), run: addFolder, when: accepting.value },
   { keys: 'u', label: t('documents.library.keys.upload'), run: pick, when: accepting.value },
@@ -190,16 +202,16 @@ useShortcuts(() => t('documents.library.keys.group'), () => [
       <carry.Words />
       <PickFor ref="mover" :label="t('documents.library.move')" :options="places" shortcut="m" @take="(to) => void shelf.move(about, to)" />
       <PickFor ref="tagger" several :label="t('documents.library.tagWith')" :options="tagOptions" :create="(text) => ({ value: text, label: text })" shortcut="t" @change="(add, remove) => void shelf.tag(about, add, remove)" />
-      <ShareDialog v-model="sharing" :documents="shared" />
+      <ShareDialog v-model="sharing" :documents="shared.map(({ id, title }) => ({ id, title }))" />
       <DropOverlay :title="id === null ? t('documents.library.dropDesk') : t('documents.library.dropHere', { folder: pathText(folders, id) })" v-bind="takes" :disabled="!accepting" @files="uploads.add($event)" />
       <Sheet v-if="narrow" v-model="jumping" :title="t('documents.library.folders')"><FolderTree ref="tree" :library="library" @chosen="jumping = false" /></Sheet>
     </div>
     <!-- On a phone the folders are rows of the list: there the library itself is the page at the top. -->
     <PageHeader :title="gone || (narrow && id === null) ? t('documents.library.title') : name" :loading="unnamed && 'title'" :trail="gone || (narrow && id === null) ? undefined : library.trail.value" :actions="actions" :sticky="false">
-      <template v-if="folder && folder.missing.length > 0" #subtitle><StillMissing :missing="folder.missing" /></template>
+      <template v-if="folder && folder.missing.length > 0" #subtitle><StillMissing :missing="folder.missing" :folders="folders" /></template>
     </PageHeader>
     <Panes ref="panes" v-model="pane" :list="narrow ? undefined : { label: t('documents.library.folders'), size: 18, min: least.list, folds: true }" :main="{ label: name, min: least.main, of: id }" :side="{ label: t('documents.library.preview'), size: facts, min: least.side, folds: true, closes: narrow, of: current }" covers="opened" remember="documents.library">
-      <template #list><FolderTree ref="tree" :library="library" :target="carry.target.value" /></template>
+      <template #list><FolderTree ref="tree" :library="library" :target="carry.target.value" @focusin="inTree = true" @focusout="inTree = false" /></template>
       <template #main>
         <LockedFolder v-if="folder?.locked" :key="folder.id" :folder="folder" />
         <EmptyState v-else-if="gone" kind="not-found" :title="t('documents.library.noFolder')" :description="t('documents.library.noFolderHint')"><template #action><Button :to="folderPlace(null)">{{ t('documents.library.toLibrary') }}</Button></template></EmptyState>

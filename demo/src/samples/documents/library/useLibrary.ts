@@ -62,7 +62,8 @@ export function useLibrary(): Library {
     unnamed: computed(() => read.data.value === undefined && !read.error.value && id.value !== null && !trash.value),
     gone: computed(() => read.data.value !== undefined && id.value !== null && !trash.value && folder.value === undefined),
     name: computed(() => (trash.value ? t('documents.library.trash') : id.value === null ? t('documents.library.all') : folder.value?.name ?? t('documents.library.title'))),
-    trail: computed(() => (id.value === null ? [{ label: t('documents.library.title') }] : [{ label: t('documents.library.title'), to: folderPlace(null, route.query) }, ...pathOf(folders.value, id.value).slice(0, -1).map((above) => ({ label: above.name, to: folderPlace(above.id, route.query) }))])),
+    // Without the folders nobody knows its name: it is called by that of the library then, which is not said twice.
+    trail: computed(() => (id.value === null ? [{ label: t('documents.library.title') }] : read.data.value === undefined && !trash.value && read.error.value ? [] : [{ label: t('documents.library.title'), to: folderPlace(null, route.query) }, ...pathOf(folders.value, id.value).slice(0, -1).map((above) => ({ label: above.name, to: folderPlace(above.id, route.query) }))])),
     count: computed(() => (trash.value ? counts.data.value?.trash : id.value === null ? all.value : folder.value?.count ?? undefined)),
     inside: computed(() => (trash.value ? [] : folders.value.filter(({ parent }) => parent === id.value))),
     nodes: computed((): TreeNode[] => (read.data.value === undefined ? [] : [

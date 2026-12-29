@@ -110,6 +110,28 @@ describe('the way through the folders', () => {
     await settle(12)
     expect(head()).toBe('')
   })
+  test('one that was filed in the wrong folder is not simply there: the folder of its year says where it lies', async () => {
+    const { engine } = await open('/library/invoices-2026')
+    const november = engine.context.tables.documents.find(({ title: name }) => name === 'Electricity November 2026')!.id
+    await engine.fetch('/api/v1/calls/moveDocuments', { method: 'POST', body: JSON.stringify({ documents: [november], folder: 'offers' }) })
+    await settle(12)
+    const head = document.querySelector('.ui-page-header__subtitle')!
+    expect(text(head)).toBe('Electricity December 2026 is still missing. It lies on your desk. Electricity November 2026 is filed in Contracts / Offers.')
+    expect(all('a', head).at(-1)!.getAttribute('href')).toEndWith(`/library/offers?item=${november}`)
+  })
+  test('what a search takes out of the list does not stay beside it; what a link opened stays', async () => {
+    const { router } = await open('/library/offers')
+    const [, second, third] = rows()
+    await press(row(second!))
+    expect(beside()).toBe(second!)
+    document.querySelector<HTMLInputElement>('[type="search"]')!.focus()
+    await write(third!)
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    await settle(12)
+    expect(rows()).not.toContain(second!)
+    expect(beside()).toBe(rows()[0]!)
+    expect(router.currentRoute.value.query['item']).toBeUndefined()
+  })
   test('a folder that is not there says so', async () => {
     await open('/library/nowhere')
     expect(text(document.querySelector('[data-pane="main"]'))).toContain('There is no such folder')
@@ -117,6 +139,19 @@ describe('the way through the folders', () => {
 })
 
 describe('putting in order', () => {
+  test('a key pressed among the folders is not meant for the document beside the list', async () => {
+    const { engine } = await open('/library/offers')
+    const trashed = (): number => engine.context.tables.documents.filter(({ trashedAt }) => trashedAt !== null).length
+    const before = trashed()
+    folder('offers').focus()
+    await key('Delete')
+    await key('m')
+    expect(trashed()).toBe(before)
+    expect(option('Suppliers')).toBeUndefined()
+    all('.ui-table__row').find((each) => text(each).includes('Offer'))!.focus()
+    await key('m')
+    expect(option('Suppliers')).toBeDefined()
+  })
   test('M moves what is ticked, the counts follow, and Undo brings it back', async () => {
     const { engine } = await open('/library/offers')
     const [first, second] = rows()
