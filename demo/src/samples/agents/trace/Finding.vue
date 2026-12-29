@@ -38,7 +38,7 @@ const limiting = ref(false)
   <div class="finding">
     <Skeleton v-if="loading" width="min(100%, 34rem)" />
     <template v-else>
-      <p><strong>{{ text }}</strong><span v-if="usual !== undefined">{{ t('agents.trace.usual', { agent: agent.name, cost: euro(usual) }) }}</span><span v-if="finding.kind === 'repeated' && agent.sameStep !== null">{{ t('agents.trace.limited', { n: agent.sameStep }) }}</span></p>
+      <p :data-found="finding.kind !== 'nothing' || undefined"><strong>{{ text }}</strong><span v-if="usual !== undefined">{{ t('agents.trace.usual', { agent: agent.name, cost: euro(usual) }) }}</span><span v-if="finding.kind === 'repeated' && agent.sameStep !== null">{{ t('agents.trace.limited', { n: agent.sameStep }) }}</span></p>
       <Button v-if="finding.kind === 'repeated'" :variant="agent.sameStep === null ? 'primary' : 'secondary'" @click="limiting = true">{{ t(agent.sameStep === null ? 'agents.trace.limit' : 'agents.trace.changeLimit') }}</Button>
     </template>
     <LimitDialog v-model="limiting" :agent="agent" />
@@ -48,6 +48,9 @@ const limiting = ref(false)
 <style scoped>
 .finding { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-3) var(--ui-space-6); min-block-size: var(--ui-control-h); }
 p { flex: 1 1 24rem; margin: 0; display: grid; gap: var(--ui-space-1); max-inline-size: var(--ui-content-max); text-wrap: pretty; }
+/* It is what the view is for: it leads over the rows it was worked out from. That there is none does not. */
 strong { font-weight: var(--ui-weight-semibold); }
+[data-found] > strong { font-size: var(--ui-text-xl); line-height: var(--ui-leading-tight); }
+@media (max-width: 47.99rem) { [data-found] > strong { font-size: var(--ui-text-lg); } }
 span { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>
