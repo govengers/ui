@@ -3,8 +3,9 @@
 import type { RouteLocationRaw } from 'vue-router'
 import type { PaletteGroup, PaletteResult } from '../../../../ui/blocks/CommandPalette/palette'
 import type { IconName } from '../../../../ui/Icon/icons'
+import { inSentence } from '../../../../ui/format'
 import { fold } from '../../../../ui/listbox'
-import { areaIcons } from './marks'
+import { areaIcons, billMarks, invoiceMarks, type Mark } from './marks'
 import { placeOf } from './parts/places'
 import type { useEntries } from './parts/entries'
 import type { Words } from './parts/words'
@@ -23,21 +24,24 @@ export const holds = (text: string, ...in_: (string | undefined)[]): boolean => 
 const most = 5
 
 type Speech = Words & Pick<ReturnType<typeof useEntries>, 'title'> & { t: (key: string, named?: Record<string, unknown>) => string }
+/** What still waits says so, what is settled is the plain case: two bills of one supplier are told apart. */
+const waits = ({ word }: Mark, { t, locale }: Speech): string => inSentence(t(word), locale.value)
 interface Kind { icon: IconName; to: (id: string) => RouteLocationRaw; find: (text: string, words: Speech) => PaletteResult[]; all?: (text: string) => RouteLocationRaw }
 
 const kinds: Readonly<Record<string, Kind>> = {
   invoices: {
     icon: areaIcons.invoices, to: placeOf.invoices, all: (q) => linkTo('invoices', {}, { tab: 'all', q }),
-    find: (text, { money, t }) => invoiceRows.value.filter(({ row, gross }) => holds(text, row.no, customerOf(row.customer)?.name, money(gross), ...row.lines.map((line) => line.text)))
-      .map(({ row, gross }) => ({ id: row.id, label: row.no || t('accounting.search.draft'), hint: customerOf(row.customer)?.name, detail: money(gross) })).reverse(),
+    find: (text, words) => invoiceRows.value.filter(({ row, gross }) => holds(text, row.no, customerOf(row.customer)?.name, words.money(gross), ...row.lines.map((line) => line.text)))
+      .map(({ row, gross, state }) => ({ id: row.id, label: row.no || words.t('accounting.search.draft'), hint: [customerOf(row.customer)?.name, ['open', 'overdue', 'cancelled'].includes(state) && waits(invoiceMarks[state], words)].filter(Boolean).join(', '), detail: words.money(gross) })).reverse(),
   },
   bills: {
     icon: areaIcons.bills, to: placeOf.bills, all: (q) => linkTo('bills.all', {}, { q }),
     // With the receipts that still lie in the list. Later they are entries.
-    find: (text, { money }) => [
-      ...billRows.value.map(({ row }) => ({ document: { kind: 'bill' as const, id: row.id, row }, no: row.no })),
-      ...inbox.value.map((row) => ({ document: { kind: 'receipt' as const, id: row.id, row }, no: undefined })),
-    ].map(({ document, no }) => ({ id: document.id, label: senderOf(document), hint: [no, document.row.text].filter(Boolean).join(', '), detail: money(grossOf(document)) }))
+    find: (text, words) => [
+      ...billRows.value.map(({ row, state }) => ({ document: { kind: 'bill' as const, id: row.id, row }, no: row.no, state })),
+      ...inbox.value.map((row) => ({ document: { kind: 'receipt' as const, id: row.id, row }, no: undefined, state: 'check' as const })),
+    ].sort((a, b) => Number(a.state === 'paid') - Number(b.state === 'paid'))
+      .map(({ document, no, state }) => ({ id: document.id, label: senderOf(document), hint: [no, state !== 'paid' && waits(billMarks[state], words), document.row.text].filter(Boolean).join(', '), detail: words.money(grossOf(document)) }))
       .filter(({ label, hint, detail }) => holds(text, label, hint, detail)),
   },
   lines: {

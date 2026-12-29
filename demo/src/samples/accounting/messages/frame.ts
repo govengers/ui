@@ -14,7 +14,7 @@ const en = {
     /** Other words somebody types for a command. */
     words: { invoice: 'write an invoice, create', upload: 'scan, receipt, bill', remind: 'overdue, letter', pay: 'pay, bills, transfer', file: 'tax, submit' },
   },
-  account: { light: 'Light theme', dark: 'Dark theme', shortcuts: 'Keyboard shortcuts', startOver: 'Start over' },
+  account: { light: 'Light theme', dark: 'Dark theme', shortcuts: 'Keyboard shortcuts', around: 'Show me around', startOver: 'Start over' },
   keys: { go: 'Go to', goTo: 'Go to {area}' },
   people: { nele: 'Nele Ohlendiek', jonas: 'Jonas Wirth', ines: 'Ines Petersen' },
   roles: { nele: 'Managing director', jonas: 'Office', ines: 'Tax adviser' },
@@ -124,7 +124,7 @@ const de: typeof en = {
     remind: 'Mahnungen senden', file: 'USt-Voranmeldung für {month} übermitteln',
     words: { invoice: 'Rechnung schreiben, anlegen', upload: 'scannen, Kassenbeleg, Eingangsrechnung', remind: 'überfällig, mahnen', pay: 'bezahlen, überweisen', file: 'Steuer, abgeben' },
   },
-  account: { light: 'Helles Design', dark: 'Dunkles Design', shortcuts: 'Tastenkürzel', startOver: 'Von vorn beginnen' },
+  account: { light: 'Helles Design', dark: 'Dunkles Design', shortcuts: 'Tastenkürzel', around: 'Rundgang', startOver: 'Von vorn beginnen' },
   keys: { go: 'Gehe zu', goTo: 'Gehe zu {area}' },
   people: { nele: 'Nele Ohlendiek', jonas: 'Jonas Wirth', ines: 'Ines Petersen' },
   roles: { nele: 'Geschäftsführerin', jonas: 'Büro', ines: 'Steuerberaterin' },

@@ -36,6 +36,14 @@ test('every kind of record is found, by name, number, amount and what it is abou
   }
 })
 
+test('two bills of one supplier are told apart: the one that waits comes first and says so', async () => {
+  await open('/')
+  await find('eider')
+  expect(labels().slice(0, 2)).toEqual(['Papierkontor Eider GmbH261254, to check, Cotton board, 12 packs2,191.98', 'Papierkontor Eider GmbH261187, Uncoated 120 g, 18 packs1,504.76'])
+  await find('zwieback')
+  expect(labels()[0]).toContain('Café Zwieback, overdue')
+})
+
 test('what can be done stands there under the words of the buttons, and only when it can be done', async () => {
   const { router } = await open('/')
   await find('write an invoice')

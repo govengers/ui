@@ -29,7 +29,11 @@ import { openBooks, reading } from './state/start'
 import { bring, calls, live } from './world'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
-const { t, locale } = useI18n()
+const { t, locale, getLocaleMessage, setLocaleMessage } = useI18n({ useScope: 'global' })
+// The company is in Kiel: in English, too, the day comes before the month and the clock has 24 hours, in every
+// piece on the page.
+setLocaleMessage('en-GB', getLocaleMessage('en'))
+if (locale.value === 'en') locale.value = 'en-GB'
 const router = useRouter()
 const sample = useSample()
 const words = useWords()
@@ -58,12 +62,13 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => doings.value.flatMap(({ ke
 useShortcuts(() => t('accounting.keys.go'), () => props.nav.map(({ name, label }) => ({ keys: letters[name]!, label: t('accounting.keys.goTo', { area: label }), run: () => void router.push({ name }) })))
 
 const { theme, dark, shortcutsOpen } = sample
-const other = computed(() => (locale.value === 'de' ? 'en' : 'de'))
+const other = computed(() => (locale.value === 'de' ? 'en-GB' : 'de'))
 const account = computed<Account>(() => ({ name: words.person('nele'), detail: t('accounting.roles.nele'), menu: [
   { label: t(dark.value ? 'accounting.account.light' : 'accounting.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
-  { label: { en: 'English', de: 'Deutsch' }[other.value], icon: 'globe', run: () => { locale.value = other.value } },
+  { label: { 'en-GB': 'English', de: 'Deutsch' }[other.value], icon: 'globe', run: () => { locale.value = other.value } },
   { label: t('accounting.account.shortcuts'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
   { label: '-' },
+  { label: t('accounting.account.around'), icon: 'route', run: () => sample.showAround() },
   { label: t('accounting.account.startOver'), icon: 'undo-2', run: () => sample.startOver() },
 ] }))
 </script>
