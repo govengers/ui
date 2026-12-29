@@ -86,18 +86,27 @@ const near = 48
  * Out of the way: at the lower edge, on a phone at the upper one, because the thumb works below; on the other one where the target is,
  * or so near that the bubble would hide what stands right beside it, the field a button changes.
  * What is said there already stays readable: at the lower edge the bubble stands above the toasts, and at both beside `others`, the
- * bubbles that stood there before it, the earliest first.
+ * bubbles that stood there before it, the earliest first. `clear` is what is spoken of beside the target: where the bubble would lie
+ * on it, it stands over it at the end of the screen, except on a phone, where it is as wide as the screen.
  */
-export function dockBubble(target: Box | null, bubble: Size, view: Box, toasts?: Box | undefined, others: readonly Box[] = []): Spot {
+export function dockBubble(target: Box | null, bubble: Size, view: Box, toasts?: Box | undefined, others: readonly Box[] = [], clear?: Box | undefined, rtl = false): Spot {
   const left = view.left + (view.width - bubble.width) / 2
   const upper = { top: view.top + bubbleEdge, left, side: undefined }
-  const lower = { top: view.top + view.height - bubble.height - bubbleEdge, left, side: undefined }
+  const low = view.top + view.height - bubble.height - bubbleEdge
+  const lower = { top: low, left, side: undefined }
   const highest = upper.top
-  for (const other of toasts ? [toasts, ...others] : others) if (overlap({ ...lower, ...bubble }, other)) lower.top = Math.max(highest, other.top - bubble.height - bubbleEdge)
+  const over = (spot: Spot, taken: readonly Box[]): void => { for (const other of taken) if (overlap({ ...spot, ...bubble }, other)) spot.top = Math.max(highest, other.top - bubble.height - bubbleEdge) }
+  const edge = toasts ? [toasts, ...others] : others
+  over(lower, edge)
   for (const other of others) if (overlap({ ...upper, ...bubble }, other)) upper.top = other.top + other.height + bubbleEdge
   const [first, second] = view.width < narrow ? [upper, lower] : [lower, upper]
   const around = target && { ...target, top: target.top - near, height: target.height + 2 * near }
-  return around && overlap({ ...first, ...bubble }, around) ? second : first
+  const hides = (spot: Spot, what: Box | null | undefined): boolean => !!what && overlap({ ...spot, ...bubble }, what)
+  const usual = hides(first, around) ? second : first
+  if (!clear || view.width < narrow || !hides(usual, clear)) return usual
+  const aside = { top: low, side: undefined, left: rtl ? view.left + bubbleEdge : view.left + view.width - bubble.width - bubbleEdge }
+  over(aside, [...edge, clear])
+  return hides(aside, clear) || hides(aside, around) ? usual : aside
 }
 
 /** The ring around a target, `pad` px outside it and never cut off by the edge of the screen. */

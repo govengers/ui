@@ -122,12 +122,12 @@ test('a target that comes later than one waits for it is found all the same', as
 })
 
 test('the plan for the Tour block has the same steps', () => {
-  expect(planOf({ goal: 'See it', steps: [{ target: { action: 'pay' }, say: 'Pay it', path: '/orders' }, { target: { field: 'q' }, say: 'Type', value: 'x' }, { target: { page: 'home' }, say: 'Look', look: true }, { target: { page: 'home' }, say: 'Undo', from: { page: 'home' }, keys: ['Mod+z'], until: { action: 'pay' } }, { target: { page: 'paid' }, say: 'Mara pays', wait: true }] })).toEqual({
+  expect(planOf({ goal: 'See it', steps: [{ target: { action: 'pay' }, say: 'Pay it', path: '/orders' }, { target: { field: 'q' }, say: 'Type', value: 'x' }, { target: { page: 'home' }, say: 'Look', look: true }, { target: { page: 'home' }, say: 'Undo', from: { page: 'home' }, clear: { action: 'pay' }, keys: ['Mod+z'], until: { action: 'pay' } }, { target: { page: 'paid' }, say: 'Mara pays', wait: true }] })).toEqual({
     goal: 'See it',
     steps: [
       { kind: 'navigate', path: '/orders' }, { kind: 'click', target: { action: 'pay' }, say: 'Pay it' },
       { kind: 'fill', target: { field: 'q' }, value: 'x', say: 'Type' }, { kind: 'spotlight', target: { page: 'home' }, say: 'Look' },
-      { kind: 'keys', target: { page: 'home' }, keys: ['Mod+z'], until: { action: 'pay' }, from: { page: 'home' }, say: 'Undo' },
+      { kind: 'keys', target: { page: 'home' }, keys: ['Mod+z'], until: { action: 'pay' }, from: { page: 'home' }, clear: { action: 'pay' }, say: 'Undo' },
       { kind: 'wait', target: { page: 'paid' }, say: 'Mara pays' },
     ],
   })

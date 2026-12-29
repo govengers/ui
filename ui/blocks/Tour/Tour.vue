@@ -120,7 +120,7 @@ watch([index, over, sight, nextLabel], async () => {
 <template>
   <Spotlight
     ref="spotlight" :open="over || (stop !== undefined && !parting)" :target="strayed ? null : stop?.target ?? null" :text="words" :missing-text="missing"
-    :step="stop && stop.until !== 'there' && count.total > 1 ? count.step : undefined" :total="count.total" :wide="stop?.until === 'done'" :close-label="t(over ? 'ui.close' : 'ui.tourLeave')"
+    :step="stop && stop.until !== 'there' && count.total > 1 ? count.step : undefined" :total="count.total" :wide="stop?.until === 'done'" :clear="stop?.clear" :close-label="t(over ? 'ui.close' : 'ui.tourLeave')"
     :can-next="answers" :can-back="back !== undefined && !waits" @next="next" @back="goBack" @close="close" @acted="acted" @found="see"
   >
     <template #actions>

@@ -15,6 +15,8 @@ export interface TourStop {
   keys?: readonly string[] | undefined
   /** The thing where the keys begin. */
   from?: DriveTarget | undefined
+  /** What the card leaves free beside the target. */
+  clear?: DriveTarget | undefined
   /** For a field: what the plan would write. */
   value?: string | undefined
 }
@@ -27,7 +29,7 @@ export function stopsOf(plan: DrivePlan): TourStop[] {
   for (const step of plan.steps) {
     if (step.kind === 'navigate') path = step.path
     else {
-      stops.push({ target: step.target, text: step.ask ?? step.say ?? '', until: untils[step.kind], ...(path === undefined ? {} : { path }), ...(step.kind === 'fill' ? { value: step.value } : step.kind === 'keys' ? { brings: step.until, keys: step.keys, ...(step.from ? { from: step.from } : {}) } : step.kind === 'click' && step.until ? { brings: step.until } : {}) })
+      stops.push({ target: step.target, text: step.ask ?? step.say ?? '', until: untils[step.kind], ...(path === undefined ? {} : { path }), ...(step.kind === 'fill' ? { value: step.value } : step.kind === 'keys' ? { brings: step.until, keys: step.keys, ...(step.from ? { from: step.from } : {}), ...(step.clear ? { clear: step.clear } : {}) } : step.kind === 'click' && step.until ? { brings: step.until } : {}) })
       path = undefined
     }
   }

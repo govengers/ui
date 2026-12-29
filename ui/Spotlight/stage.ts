@@ -38,6 +38,8 @@ export interface StageOptions {
   target: () => DriveTarget | null
   side: () => Side | undefined
   speed: () => number
+  /** What the bubble at the edge of the screen leaves free beside the target. */
+  clear: () => DriveTarget | undefined
   /** The bubble keeps out of the way: beside the target, and at the lower edge without one. */
   low: () => boolean
   /** The bubble leaves the place around the target free, too: it stands at the edge of the screen. */
@@ -68,6 +70,7 @@ export function useStage(options: StageOptions) {
   let surround: HTMLElement | null = null
   /** What stands in one line with it and can be pressed as well. */
   let neighbours: readonly HTMLElement[] = []
+  let spared: HTMLElement | null = null
   /** Where ring, light and pointer stood when they set off, and where they stand. */
   let from: Marks | undefined
   let at: Marks | undefined
@@ -159,6 +162,8 @@ export function useStage(options: StageOptions) {
     if (element?.isConnected && time - asked < again) return
     asked = time
     const now = target ? resolveTarget(target) : null
+    const free = options.clear()
+    spared = free ? resolveTarget(free) : null
     if (now === element) return
     element = now
     if (!now) return
@@ -274,7 +279,7 @@ export function useStage(options: StageOptions) {
     const others = options.others().map(other => other.getBoundingClientRect())
     // Beside a panel, or a field of a form, so that what comes next stays in sight; on a phone over it, where no keyboard comes up.
     const usual = aside || goal?.around || (element && inForm(element)) ? (phone ? 'top' : 'right') : undefined
-    const { top, left, side: went } = !beside ? dockBubble(goal?.ring ?? null, size, view, document.querySelector('.ui-toast')?.getBoundingClientRect(), others) : placeBubble(goal?.ring ?? null, size, view, {
+    const { top, left, side: went } = !beside ? dockBubble(goal?.ring ?? null, size, view, document.querySelector('.ui-toast')?.getBoundingClientRect(), others, spared?.getBoundingClientRect(), rtl) : placeBubble(goal?.ring ?? null, size, view, {
       side: options.side() ?? side ?? usual,
       usual, others,
       around: goal?.around,

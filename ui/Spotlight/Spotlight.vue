@@ -42,6 +42,8 @@ const props = withDefaults(defineProps<{
   acting?: boolean | undefined
   /** What is asked for goes over more of the page than the target, a card that is moved: the page stays bright, and the bubble stands at its edge. */
   wide?: boolean | undefined
+  /** With `wide`: what else the sentence speaks of. The bubble does not lie on it. */
+  clear?: DriveTarget | undefined
   /** The agent's pointer lies on the target. */
   pointer?: boolean | undefined
   /** How fast ring and pointer travel; 1 is the look's own time. */
@@ -89,6 +91,7 @@ const stage = useStage({
   target: () => props.target,
   side: () => props.placement,
   speed: () => props.speed,
+  clear: () => props.clear,
   low: () => props.acting === true,
   edge: () => props.wide === true,
   others: () => stack.slice(0, stack.indexOf(bubble)).flatMap(({ value }) => value ?? []),

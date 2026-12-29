@@ -150,10 +150,10 @@ export function planOf(story: Story, steps: readonly StoryStep[] = stepsOf(story
   }
 }
 
-function stepOf({ target, say: words, wait, look, until, keys, from, value }: StoryStep): DriveStep {
+function stepOf({ target, say: words, wait, look, until, keys, from, clear, value }: StoryStep): DriveStep {
   const say = typeof words === 'string' ? words : words()
   if (wait) return { kind: 'wait', target, say }
   if (look) return { kind: 'spotlight', target, say }
-  if (until && keys) return { kind: 'keys', target, keys, until, ...(from ? { from } : {}), say }
+  if (until && keys) return { kind: 'keys', target, keys, until, ...(from ? { from } : {}), ...(clear ? { clear } : {}), say }
   return value === undefined ? { kind: 'click', target, say, ...(until ? { until } : {}) } : { kind: 'fill', target, value, say }
 }

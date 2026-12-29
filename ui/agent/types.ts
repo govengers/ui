@@ -56,8 +56,9 @@ export type DriveStep =
    * Keys on the target, for what has no button: a card that is moved, Undo. Named as `KeyboardEvent.key` has them, `Space`
    * for the space bar, `Shift+` and `Mod+` (Ctrl, on a Mac Command) before one. Done once `until` is there, by whatever way.
    * `from`: the thing at the place the keys begin at. Where somebody has put it elsewhere, Undo brings it back there first.
+   * `clear`: what the sentence speaks of elsewhere on the page. The card of a Tour does not lie on it.
    */
-  | ({ kind: 'keys'; target: DriveTarget; keys: readonly string[]; until: DriveTarget; from?: DriveTarget } & Said)
+  | ({ kind: 'keys'; target: DriveTarget; keys: readonly string[]; until: DriveTarget; from?: DriveTarget; clear?: DriveTarget } & Said)
 
 /** A step that stands at a place on the page. */
 export type PlacedStep = Exclude<DriveStep, { kind: 'navigate' }>

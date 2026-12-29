@@ -17,6 +17,8 @@ const byHand = (key: 'review' | 'hand' | 'undo') => (): string => say(phone() ? 
 const card = '[data-board-card="FW-214"]'
 const fault = 'button[data-load-item="FW-219"]'
 const headline = '[data-page="timeline"] .headline'
+/** The row of the test lab, which both steps on the timeline are about. */
+const lab = { selector: '[data-page="timeline"] [data-lane-row]:has([data-lane-item="ce-lab"])' }
 /** A row has left its page. While the page loads it has no rows at all, and nothing has been done yet. */
 const without = (page: string, row: string): string => `[data-page="${page}"]:has([data-row]):not(:has([data-row="${row}"]))`
 
@@ -33,11 +35,11 @@ export const story: Story = {
     // The address holds what is ticked: whatever else was, the figures that are said are those of this one.
     { path: '/cycles/29?out=APP-138', target: { selector: '[data-page="cycle"] h1' }, say: say('forecast'), look: true },
     { target: { action: 'bulkUpdateIssues' }, say: say('move'), until: { selector: without('cycle', 'APP-138') } },
-    { path: '/timeline', when: () => !phone(), target: { selector: '[data-lane-item="fw-radio"]' }, say: say('slip'), keys: ['Space', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Space'], until: { selector: `${headline}[data-short]` } },
+    { path: '/timeline', when: () => !phone(), target: { selector: '[data-lane-item="fw-radio"]' }, say: say('slip'), clear: lab, keys: ['Space', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Space'], until: { selector: `${headline}[data-short]` } },
     { path: '/timeline?phase=fw-radio', when: phone, target: { action: 'later' }, say: say('slipPhone'), keys: ['Enter', 'Enter', 'Enter'], until: { selector: '.margin[data-short]' } },
     { when: phone, target: { action: 'movePhase' }, say: say('slipSave') },
     // Only the dates of the seed are the ones it speaks of in the end.
-    { path: '/timeline', target: { selector: headline }, say: byHand('undo'), keys: ['Mod+z'], until: { selector: `${headline}[data-margin="5"]` } },
+    { path: '/timeline', target: { selector: headline }, say: byHand('undo'), clear: lab, keys: ['Mod+z'], until: { selector: `${headline}[data-margin="5"]` } },
     { target: { selector: '.ui-shell-account' }, say: say('yours'), look: true },
   ],
 }

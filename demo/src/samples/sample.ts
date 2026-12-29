@@ -89,6 +89,8 @@ export interface StoryStep {
   keys?: readonly string[]
   /** The thing where the keys begin: put elsewhere by the visitor, Undo brings it back there before Go presses them. */
   from?: DriveTarget
+  /** With `keys`: what the words speak of elsewhere on the page. The card does not lie on it. */
+  clear?: DriveTarget
   /** Only then it is part of the story: another way on a phone. Asked when the story begins. */
   when?: () => boolean
   /** For a field: what Go writes into it, `yes` for a tick. The step waits for a change of the field, and one that is as it says already is done. */

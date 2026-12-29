@@ -106,6 +106,16 @@ test('dockBubble: beside the line that stands there already, above the toasts un
   expect(dockBubble(null, bubble, view, undefined, [box(100, 100, 300, 120)]).top).toBe(668)
 })
 
+test('dockBubble: what is spoken of beside the target stays free: over it at the end of the screen, clear of the toasts', () => {
+  const [head, row, toast] = [box(20, 20, 400, 44), box(690, 0, 1000, 36), box(740, 700, 280, 48)]
+  expect(dockBubble(head, bubble, view, toast, [], row)).toEqual({ top: 690 - bubble.height - 12, left: 1000 - bubble.width - 12, side: undefined })
+  expect(dockBubble(head, bubble, view, toast, [], row, true).left).toBe(12)
+  // Nothing is in the way, or no place is better: it stands where it always does.
+  expect(dockBubble(head, bubble, view, toast, [], box(300, 0, 1000, 36))).toEqual(dockBubble(head, bubble, view, toast))
+  expect(dockBubble(head, bubble, view, toast, [], box(0, 0, 1000, 800))).toEqual(dockBubble(head, bubble, view, toast))
+  expect(dockBubble(null, bubble, phone, undefined, [], box(12, 0, 390, 36)).top).toBe(12)
+})
+
 test('placeBubble: not on the line that is said at the edge already, but on the usual side, else on another one that is free', () => {
   const [target, around, line] = [box(500, 600, 120, 40), box(200, 300, 420, 380), box(720, 400, 360, 60)]
   const card = { width: 240, height: 136 }

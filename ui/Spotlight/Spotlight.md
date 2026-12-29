@@ -62,6 +62,7 @@ Do not load:
 | `missingText` | `string` | `ui.notHereYet` | what it says while the target is not there |
 | `acting` | `boolean` | `false` | somebody else acts (AgentCursor): one line instead of a card, nothing dimmed, the focus stays |
 | `wide` | `boolean` | `false` | what is asked for goes over more of the page than the target, a card that is moved: nothing dimmed, the bubble at the edge of the screen |
+| `clear` | `DriveTarget` | none | with `wide`: what else the sentence speaks of, the row in which the result shows. Where the bubble would lie on it, it stands over it at the end of the screen; not on a phone |
 | `pointer` | `boolean` | `false` | draws the agent's pointer on the target |
 | `speed` | `number` | `1` | how fast ring and pointer travel |
 

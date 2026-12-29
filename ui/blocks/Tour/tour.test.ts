@@ -23,6 +23,13 @@ test('going somewhere belongs to the stop after it; the person reads what they a
   ])
 })
 
+test('what is moved by keys brings along where it begins and what the card leaves free', () => {
+  const [bar, lab, late] = [{ selector: '#freeze' }, { selector: '#lab' }, { selector: '.late' }]
+  expect(stopsOf({ goal: 'Move it', steps: [{ kind: 'keys', target: bar, keys: ['ArrowRight'], until: late, from: bar, clear: lab, say: 'Pull it.' }] })).toEqual([
+    { target: bar, text: 'Pull it.', until: 'done', brings: late, keys: ['ArrowRight'], from: bar, clear: lab },
+  ])
+})
+
 test('waiting is not counted', () => {
   const stops = stopsOf(plan)
   expect([0, 1, 2, 3].map(index => countOf(stops, index))).toEqual([{ step: 1, total: 3 }, { step: 2, total: 3 }, { step: 2, total: 3 }, { step: 3, total: 3 }])
