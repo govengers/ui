@@ -63,14 +63,14 @@ export function calendarRange(key: CalendarKey, at: Day = today(), firstDay: Wee
   return { ...days[key](), calendar: key }
 }
 
-/** What of a range lies between two days: without its name when it is shorter, undefined when nothing does. */
+/** What of a range lies between two days: a named one keeps its name, for it grows with the limit. Undefined when nothing does. */
 export function clipRange(range: TimeRange, min?: Day | undefined, max?: Day | undefined, now: Date = clock()): TimeRange | undefined {
   const { from, to } = range
   if ((!min && !max) || isAnyTime(range)) return range
   if ([from, to].some((side) => side !== '' && !isDay(side))) return clipMoments(range, min ? midnight(min) : undefined, max ? midnight(plus(max, { days: 1 })) : undefined, now)
   const [first, last] = [min && String(from) < min ? min : String(from), max && (to === '' || String(to) > max) ? max : String(to)]
   if ((max && first > max) || (min && last !== '' && last < min)) return undefined
-  return first === from && last === to ? range : { from: first, to: last }
+  return first === from && last === to ? range : { ...range, from: first, to: last }
 }
 
 /** The same between two midnights. One that moves is kept as long as it touches what may be. */
@@ -201,8 +201,19 @@ export function inOrder(range: TimeRange): TimeRange {
 }
 
 // ---- the range before and after ----
+/** All days of a name, also where a limit has cut some off: the one before "this month" is a month, on the 10th as well. */
+function whole(range: TimeRange): TimeRange {
+  const { from, to, calendar = '' } = range
+  if (typeof from !== 'string' || typeof to !== 'string' || !isDay(from) || !isDay(to)) return range
+  const unit = /(Month|Quarter|Year)$/.exec(calendar)?.[1]?.toLowerCase() as 'month' | 'quarter' | 'year' | undefined
+  if (unit) return { from: startOf(from, unit), to: endOf(to, unit) }
+  if (calendar === 'last12Months') return { from: plus(startOf(to, 'month'), { months: -11 }), to: endOf(to, 'month') }
+  return calendar.endsWith('Week') ? { from, to: plus(from, { days: 6 }) } : range
+}
+
 /** The same length further on or back: the month before a month, the seven days before seven days. Undefined for a range with an open or a moving side. */
-export function shiftRange({ from, to }: TimeRange, by: number): TimeRange | undefined {
+export function shiftRange(range: TimeRange, by: number): TimeRange | undefined {
+  const { from, to } = whole(range)
   if (typeof from !== 'string' || typeof to !== 'string' || !isDay(from) || !isDay(to)) return undefined
   if (from === startOf(from, 'month') && to === endOf(to, 'month')) {
     const months = (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7)) + 1
@@ -216,10 +227,10 @@ export function shiftRange({ from, to }: TimeRange, by: number): TimeRange | und
 export function comparedRange(range: TimeRange, comparison: Comparison): TimeRange | undefined {
   if (comparison === 'none') return undefined
   if (comparison === 'previous') return shiftRange(range, -1)
-  const { from, to } = range
+  const { from, to } = whole(range)
   if (typeof from !== 'string' || typeof to !== 'string' || !isDay(from) || !isDay(to)) return undefined
   const year = { years: -1 }
   // Whole months end where the month ended then; one day stays one day.
-  const whole = from === startOf(from, 'month') && to === endOf(to, 'month')
-  return { from: plus(from, year), to: whole ? endOf(plus(startOf(to, 'month'), year), 'month') : plus(to, year) }
+  const months = from === startOf(from, 'month') && to === endOf(to, 'month')
+  return { from: plus(from, year), to: months ? endOf(plus(startOf(to, 'month'), year), 'month') : plus(to, year) }
 }

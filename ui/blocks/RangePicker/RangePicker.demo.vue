@@ -51,6 +51,7 @@ const invoices = ([
 ] as const).map(([number, name, amount, created, due]) => ({ number, name, amount, created: plus(now, { days: created }), due: plus(now, { days: due }) }))
 const open = computed(() => invoices.filter((invoice) => inside(invoice.created, created.value) && inside(invoice.due, due.value)).sort((a, b) => a.due.localeCompare(b.due)))
 const season = startOf(now, 'year')
+const sailed = ref<TimeRange>(calendarRange('thisMonth'))
 
 // Opened on load, so that one sees what is in it; not while somebody is typing already.
 onMounted(() => setTimeout(() => matchMedia('(min-width: 62rem)').matches && document.activeElement === document.body && void preview.value?.open(), 300))
@@ -88,7 +89,7 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 62rem)').matches && doc
   </section>
   <section>
     <h2>A range of your own among the choices</h2>
-    <RangePicker v-model="range" :presets="['thisMonth', 'lastMonth', { key: 'season', label: `The season, ${daysBetween(plus(season, { months: 3 }), plus(season, { months: 9 }))} days`, range: { from: plus(season, { months: 3 }), to: plus(season, { months: 9, days: -1 }) } }]" :max="now" />
+    <RangePicker v-model="sailed" :presets="['thisMonth', 'lastMonth', { key: 'season', label: `The season, ${daysBetween(plus(season, { months: 3 }), plus(season, { months: 9 }))} days`, range: { from: plus(season, { months: 3 }), to: plus(season, { months: 9, days: -1 }) } }]" :max="now" />
   </section>
 </template>
 

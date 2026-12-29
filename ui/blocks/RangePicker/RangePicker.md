@@ -57,7 +57,7 @@ Do not load:
 | `required` | `boolean` | `false` | always a range with both ends: no "Any time", no cross. One end alone changes nothing until the other is there |
 | `steps` | `boolean` | `false` | an arrow on each side: the month before, the seven days before. They stand still while the name changes |
 | `comparison` | `none \| previous \| year` | not offered | v-model:comparison: what the range is compared with |
-| `min`, `max` | `Day` | none | the first and the last day. A quick choice, or a range from the address, is cut to them, and is not offered when nothing is left; a step with an arrow stays a whole month. With a `min` from today on, the calendar begins with this month |
+| `min`, `max` | `Day` | none | the first and the last day. A quick choice, a range from the address and a named one in the v-model are cut to them and keep their name: with `max` today "This month" ends today, and tomorrow it has a day more. What has no day between them is not offered. A step with an arrow and the range it is compared with stay whole months. With a `min` from today on, the calendar begins with this month |
 | `firstDay` | `1` to `7` | the language's | 1 is Monday; also where "this week" begins |
 | `syncQuery` | `boolean \| string` | `false` | reads and writes `?t=`; a text is another name for it: two pickers in one list |
 
@@ -74,7 +74,7 @@ Do not load:
 | `anyTime`, `isAnyTime(range)` | no range |
 | `calendarRange('thisMonth')`, `relativeRange('-7d')` | a range to start with |
 | `shiftRange(range, -1)`, `comparedRange(range, comparison)` | the one before, the one it is compared with; undefined for an open range |
-| `clipRange(range, min, max)` | what of it lies between two days; undefined when nothing does. One that moves is kept while it touches them |
+| `clipRange(range, min, max)` | what of it lies between two days, under its name; undefined when nothing does. One that moves is kept while it touches them |
 | `labelOf(range, t, locale)` | its name, for a heading or an export |
 | `toQuery(range)`, `fromQuery(text)` | its text in an address: `thisMonth`, `2026-12-01..2026-12-14`, `..2026-06-30`, `-7d`; it reads `any`, too |
 

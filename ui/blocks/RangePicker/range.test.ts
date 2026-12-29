@@ -104,6 +104,15 @@ test('the range before, the range after, a year earlier', () => {
   expect(days(comparedRange({ from: '2025-02-28', to: '2025-02-28' }, 'year'))).toBe('2024-02-28..2024-02-28')
 })
 
+test('a name that a limit has cut keeps its word, and the ones before and after it are whole', () => {
+  const cut = (key: CalendarKey): TimeRange => clipRange(named(key), undefined, today)!
+  expect(cut('thisMonth')).toEqual({ from: '2026-12-01', to: today, calendar: 'thisMonth' })
+  const days = (range: TimeRange | undefined) => range && toQuery(range)
+  for (const key of ['thisWeek', 'thisMonth', 'thisQuarter', 'thisYear', 'last12Months', 'last7Days'] as const) {
+    expect([key, days(shiftRange(cut(key), -1)), days(comparedRange(cut(key), 'year'))]).toEqual([key, days(shiftRange(named(key), -1)), days(comparedRange(named(key), 'year'))])
+  }
+})
+
 test('instantOf and sameRange', () => {
   expect([instantOf('', now), instantOf({ relative: '-2h' }, now).getTime(), instantOf({ relative: '+1w' }, now).getTime(), instantOf('2026-12-28', now).getHours()]).toEqual([now, now.getTime() - 7_200_000, now.getTime() + 604_800_000, 0])
   // The name counts: this month is another range in January, December is not.

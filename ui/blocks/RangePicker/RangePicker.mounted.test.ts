@@ -172,7 +172,8 @@ test('steps go by the length of the range and end at the limits; the comparison 
   await settle(1)
   before.click()
   await settle(1)
-  expect([view.sent, after.disabled, trigger(view).getAttribute('aria-label')]).toEqual([['2026-11-01..2026-11-30', '2026-10-01..2026-10-31'], false, 'Time range: October 2026, compared with Sep 2026'])
+  // At first the month that is not over is cut to its limit.
+  expect([view.sent, after.disabled, trigger(view).getAttribute('aria-label')]).toEqual([['thisMonth', '2026-11-01..2026-11-30', '2026-10-01..2026-10-31'], false, 'Time range: October 2026, compared with Sep 2026'])
   await panel(view)
   view.root.querySelectorAll<HTMLInputElement>('input[type="radio"]')[2]!.click()
   await settle(1)
@@ -260,7 +261,31 @@ test('no quick choice and no address leads past the limits', async () => {
   expect(options.map((option) => option.textContent!.replace(/\s/g, ' ').trim())).toEqual(['Any time', 'TodayDec 28', 'This monthDec 28 – 31'])
   options[2]!.click()
   await settle(1)
-  expect(view.range.value).toEqual({ from: '2026-12-28', to: '2026-12-31' })
+  expect(view.range.value).toEqual({ from: '2026-12-28', to: '2026-12-31', calendar: 'thisMonth' })
+})
+
+test('a name that is cut to the limits says one thing everywhere, chosen by the page or by a press, and grows with them', async () => {
+  const max = ref('2026-12-28')
+  const range = ref<TimeRange>(calendarRange('thisMonth', '2026-12-28'))
+  const view = mount(() => h(RangePicker, { 'modelValue': range.value, 'max': max.value, 'steps': true, 'presets': ['thisMonth', 'lastMonth'], 'onUpdate:modelValue': (next: TimeRange) => (range.value = next) }))
+  await drawn()
+  const says = (): unknown[] => [trigger(view).textContent!.trim(), view.root.querySelector('[data-range="thisMonth"]')!.textContent!.replace(/\s/g, ' ').trim(), fields(view), view.root.querySelector('.ui-calendar__line')!.textContent!.trim()]
+  await panel(view)
+  const cut = ['This month', 'This monthDec 1 – 28', ['12/01/2026', '12/28/2026'], '28 days']
+  expect(says()).toEqual(cut)
+  view.root.querySelector<HTMLElement>('[data-range="lastMonth"]')!.click()
+  await settle(1)
+  view.root.querySelector<HTMLElement>('[data-range="thisMonth"]')!.click()
+  await settle(1)
+  expect(says()).toEqual(cut)
+  setClock(at(2026, 11, 29, 0, 1))
+  max.value = '2026-12-29'
+  await settle(1)
+  expect(range.value).toEqual({ from: '2026-12-01', to: '2026-12-29', calendar: 'thisMonth' })
+  // The month before a month is a month.
+  view.root.querySelector<HTMLButtonElement>('[aria-label="The time before"]')!.click()
+  await settle(1)
+  expect(toQuery(range.value)).toBe('2026-11-01..2026-11-30')
 })
 
 test('the last hour goes until now, counts no days, and while another day is typed no choice holds', async () => {
@@ -354,6 +379,12 @@ test('a list that begins with a range says so when it is cleared, and begins wit
   await again.router.push('/')
   await settle(1)
   expect(again.range.value).toEqual(fortnight)
+})
+
+test('a page that begins with a name writes it into no address, however the limit cuts it', async () => {
+  const view = await open({ syncQuery: true, max: '2026-12-28' }, calendarRange('thisMonth', '2026-12-28'))
+  await settle(1)
+  expect([view.range.value.to, view.router.currentRoute.value.query]).toEqual(['2026-12-28', {}])
 })
 
 test('a report takes no link with one end', async () => {

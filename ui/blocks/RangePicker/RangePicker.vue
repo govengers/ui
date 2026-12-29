@@ -15,7 +15,7 @@ import { useNow } from '../../now'
 import Popover from '../../Popover/Popover.vue'
 import Sheet from '../../Sheet/Sheet.vue'
 import { useMedia, usePhone } from '../../media'
-import { anyTime, calendarRange, clipRange, comparedRange, dayPresets, fromQuery, isAnyTime, labelOf, logPresets, shiftRange, toQuery, type Comparison, type RangePreset, type TimeRange } from './range'
+import { anyTime, calendarRange, clipRange, comparedRange, dayPresets, fromQuery, isAnyTime, labelOf, logPresets, shiftRange, toQuery, type CalendarKey, type Comparison, type RangePreset, type TimeRange } from './range'
 import RangePanel from './RangePanel.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -104,11 +104,16 @@ const beside = computed(() => ([-1, 1] as const).map((by) => {
   return range && !(props.min && String(range.to) < props.min) && !(props.max && String(range.from) > props.max) ? range : undefined
 }))
 
+/** The days a name has now, as far as they may be. */
+function daysOf(key: CalendarKey): TimeRange {
+  const range = calendarRange(key, today.value, first.value)
+  return clipRange(range, props.min, props.max) ?? range
+}
 // "Today" is another day after midnight, and "this month" another month: a list that stays open goes along.
-watch([today, first], () => {
+watch([today, first, () => props.min, () => props.max], () => {
   const key = props.modelValue.calendar
   if (!key) return
-  const range = calendarRange(key, today.value, first.value)
+  const range = daysOf(key)
   if (range.from !== props.modelValue.from || range.to !== props.modelValue.to) emit('update:modelValue', range)
 }, { immediate: true })
 
@@ -125,14 +130,15 @@ if (props.syncQuery) {
   }
   // The address wins on load when it names a range; one without means the initial v-model, and any time is then a word.
   const start = props.modelValue
-  const begun = (): TimeRange => (start.calendar ? calendarRange(start.calendar, today.value, first.value) : start)
+  const begun = (): TimeRange => (start.calendar ? daysOf(start.calendar) : start)
   const initial = read()
   if (initial) emit('update:modelValue', initial)
   watch(() => query.value[key], () => {
     const range = read() ?? begun()
     if (toQuery(range) !== toQuery(props.modelValue)) emit('update:modelValue', range)
   })
-  watch(() => props.modelValue, (range) => write({ [key]: toQuery(range) || (isAnyTime(start) ? undefined : 'any') }))
+  // The same name with other days, cut to a limit or after midnight, is no news for it.
+  watch(() => toQuery(props.modelValue), (text) => write({ [key]: text || (isAnyTime(start) ? undefined : 'any') }))
 }
 </script>
 
