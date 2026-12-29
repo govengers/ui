@@ -24,8 +24,8 @@ export function useStation(making: () => Making | undefined, step: () => MakingS
   return {
     used: computed(() => Math.round((worked.value / hour) * (step()?.stations ?? 1) * 10) / 10),
     doneAt: computed(() => {
-      const { made } = step()
-      const left = making().row.quantity - made
+      const made = step()?.made ?? 0
+      const left = (making()?.row.quantity ?? 0) - made
       if (made === 0 || left === 0 || worked.value === 0 || at.value?.paused !== null) return undefined
       return new Date(now.value.getTime() + round((worked.value / made) * left)).toISOString()
     }),
