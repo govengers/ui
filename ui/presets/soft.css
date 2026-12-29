@@ -94,7 +94,8 @@
   /* Darker than the page, as in the navigation: a paler plate beside the white one was hardly another one. */
   --ui-tab-hover: light-dark(#dededf, #232327);
   --ui-tab-radius: var(--ui-radius-pill);
-  --ui-tab-shadow: var(--ui-shadow-sm);
+  /* With a hairline: in a Card or a Sheet the white plate lies on white. */
+  --ui-tab-shadow: inset 0 0 0 var(--ui-border-width) var(--ui-divider), var(--ui-shadow-sm);
   --ui-tab-inset: var(--ui-space-1);
   --ui-tab-p: var(--ui-space-4);
   --ui-tab-reach: var(--ui-tab-p);
