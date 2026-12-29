@@ -126,6 +126,8 @@ names `facets`, `live['clients.presence']` when it names `presence`, and `downlo
 - Rules: `nonEmpty`, `text`, `email`, `amount`, `count`, `finite`, `flag`, `time`, `stringList`, `oneOf([...])`, `nullable(rule)`,
   `optional(rule)`, `listOf({...})`, and `partial({...})` for an update.
 - Refuse with `throw new Refusal('conflict')` from `./query`. What a call changed before that is taken back.
+- The way back comes by itself: a call that changed rows answers `{ undo }` with what else it answers, and `calls.undo` takes that. It is what
+  `undo` of a `change` hands back ([undo](../ui/undo.md)).
 - `context.after(ms, run)` for what happens later by itself: a file that is scanned, a colleague who answers.
 - `upload({ contentTypes, maximum, run })` beside the calls; the starting `data.ts` has one.
 
@@ -152,7 +154,8 @@ connection: an open view keeps what it has, a new one waits, and a `ConnectionBa
 
 livewire's generator writes `api.ts`, `types.ts`, `filters.ts`, `runtime.ts` and `vue.ts` into `src/api/`. A page finds everything
 where it was when the server declares its reads, calls and types under the names in `data.ts` (`invoices`, `createInvoice`,
-`Invoice`): `bun run check` names what is missing. Then `node copy.mjs start <look> --livewire --name "<Product>"` in the same folder brings
+`Invoice`): `bun run check` names what is missing. `undo` is one of the calls: the server notes what a call has changed, answers a
+token for it and puts those rows back. One that does not do that has the opposite call in the place of `calls.undo`. Then `node copy.mjs start <look> --livewire --name "<Product>"` in the same folder brings
 the frame with the sign-in and all it needs. What is yours stays; `main.ts`, `App.vue` and `router.ts` of the frame lie beside yours as
 `.new`: take them over, keep your routes and your navigation. Then `src/mock/` and `src/api/pair.ts` can go. Another kind of server: keep the primitives, which take plain props ([Table](../ui/Table/Table.md),
 [Pagination](../ui/Pagination/Pagination.md)), and send calls through [submit](../ui/submit.md).

@@ -73,6 +73,10 @@ const archiveAll = (receipts: Receipt[]) => change({
 })
 ```
 
+Best the server gives the way back itself: the call answers a token, `{ undo }`, and `undo: ({ undo }) => call(calls.undo, {}, { undo })` hands it
+back. It alone knows what the call did on the side and what somebody else has changed since; the opposite call with the old value
+writes over that. The server in the browser answers one for every call ([Working without a backend](../patterns/working-without-a-backend.md)).
+
 `change` answers true when it went through: what follows (opening the next one) comes after it, not inside `do`:
 `if (await archive(receipt)) openNext()`.
 `together(items, act, takeBack)` makes one step of many calls: all happen or none, and after `clear()` no further call goes out. When one is refused, the others are taken
@@ -88,7 +92,7 @@ arrived all the same, and Retry sends it with the same one: the server answers w
 |------|------|
 | `undo()`, `redo()` | what the keys do: for buttons in a top bar |
 | `undoable`, `redoable` | the text of the next step (under a dialog of what was done in it), or undefined: disables the button and completes its name, `t('ui.undoOf', { change })` |
-| `clear()` | forgets everything: what came before can no longer be taken back |
+| `clear()` | forgets everything: what came before can no longer be taken back. Call it when another person signs in, and after what nobody can take back (rows destroyed for good): an older step could ask for one of them |
 
 ## Keys
 
