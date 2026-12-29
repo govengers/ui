@@ -66,7 +66,8 @@ const order = computed({
 
 const columns = computed<TableColumn[]>(() => {
   const label = (key: string): string => t(`documents.approvals.column.${key}`)
-  const [document, way] = [{ key: 'title', label: label('document') }, { key: 'steps', label: label('route'), width: '12rem', from: byDate.value ? 54 : 42, hideOnPhone: true }]
+  // The route gives way before a name breaks into three lines: with a record open it stands there in words.
+  const [document, way] = [{ key: 'title', label: label('document') }, { key: 'steps', label: label('route'), width: '12rem', from: byDate.value ? 60 : 50, hideOnPhone: true }]
   if (kind.value === 'finished') return [document, way, { key: 'askedByName', label: label('asked'), width: '10rem', from: 50 }, { key: 'finishedAt', label: label('finished'), figures: true, width: '11rem', sortable: 'desc', kind: 'date', phone: 'figure' }]
   return [
     document, ...(byDate.value ? [{ key: 'waiting', label: label('waiting'), width: '11rem' }] : []), way,
@@ -129,7 +130,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
     <DetailDrawer v-model="open" :walk="list?.walk" :item="current" :target="live['routes.item']" :title="(row) => row.title" :to="current && documentAt(current.document, { tab: 'approval' })" :gone="t('documents.approvals.gone')" sync-query>
       <template #list>
         <SearchTable :key="`${kind} ${order}`" ref="list" v-model:open="open" :target="live.routes" :filter="filter" :columns="columns" row-key="id" :default-sort="defaultSort" :group-by="kind === 'finished' || byDate ? undefined : 'holder'"
-          :row-actions="menuOf" searchable :search-label="t('documents.approvals.search')" :caption="t('documents.approvals.title')" :noun="(n) => t('documents.approvals.noun', n)" sync-query>
+          :row-actions="menuOf" searchable :search-label="t('documents.approvals.search')" :caption="t('documents.approvals.title')" :noun="(n) => t('documents.approvals.noun', n)" :known-total="head.data.value?.[kind]" sync-query>
           <template v-if="kind === 'finished'" #toolbar><RangePicker v-model="range" required :presets="['thisMonth', 'thisYear', 'lastYear']" /></template>
           <template v-else #tools>
             <SegmentedControl v-model="order" name="order" :label="t('documents.approvals.view.label')" :options="[{ value: 'people', label: t('documents.approvals.view.people') }, { value: 'date', label: t('documents.approvals.view.date') }]" />
@@ -138,7 +139,8 @@ useShortcuts(() => t('documents.approvals.title'), () => [
           <template #group="{ rows }"><span class="person"><Avatar v-for="person in rows[0]!.waiting" :key="person.id" :name="person.name" size="sm" aria-hidden="true" />{{ rows[0]!.mine ? t('documents.approvals.withYou') : rows[0]!.waiting.map(({ name }) => name).join(', ') }}</span></template>
           <template #group-actions="{ rows }">
             <Button v-if="rows[0]!.mine" size="sm" variant="ghost" :to="{ name: 'desk', query: { pile: 'approve' } }">{{ t('documents.approvals.decideHere') }}</Button>
-            <Button v-else size="sm" variant="ghost" data-action="remindApprovers" :disabled="!rows.some(canRemind)" :aria-label="t('documents.approvals.remindAllOf', { people: rows[0]!.waiting.map(({ name }) => name).join(', '), n: rows.length })" @click="acts.remindAll(rows)">{{ t('documents.approvals.remindAll') }}</Button>
+            <!-- Whoever is late is called first: that Button has a ground, the others are words. -->
+            <Button v-else size="sm" :variant="rows.some(({ overdue }) => overdue) ? 'secondary' : 'ghost'" data-action="remindApprovers" :disabled="!rows.some(canRemind)" :aria-label="rows.some(canRemind) ? t('documents.approvals.remindAllOf', { people: rows[0]!.waiting.map(({ name }) => name).join(', '), n: rows.length }) : rows.map(remindedAt)[0]" @click="acts.remindAll(rows)">{{ t(`documents.approvals.${rows.some(canRemind) ? 'remindAll' : 'remindedAll'}`) }}</Button>
           </template>
 
           <template #cell-title="{ row }"><DocumentCell :page="row.page" :title="row.title" :note="row.amount === null ? row.from : `${row.from}, ${words.money(row.amount)}`" /></template>
@@ -161,8 +163,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
       </template>
 
       <template #status="{ item }">
-        <Badge v-if="item.overdue" variant="danger">{{ words.due(item.due) }}</Badge>
-        <Badge v-else-if="item.state === 'sentBack' || item.state === 'withdrawn'" :variant="item.state === 'sentBack' ? 'warning' : 'neutral'">{{ t(`documents.approvals.state.${item.state}`) }}</Badge>
+        <Badge v-if="item.state === 'sentBack' || item.state === 'withdrawn'" :variant="item.state === 'sentBack' ? 'warning' : 'neutral'">{{ t(`documents.approvals.state.${item.state}`) }}</Badge>
       </template>
       <template #default="{ item }"><RouteRecord :route="item" @read="show(item)" /></template>
       <template #actions="{ item }">

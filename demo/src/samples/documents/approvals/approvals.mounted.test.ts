@@ -25,6 +25,18 @@ test('by person, the longest wait first; what is late is said once', async () =>
   expect(titles(root)).toEqual(['Storage agreement 2027', 'Insurance renewal 2027'])
 })
 
+test('whoever is late has the Button one sees first; reminded, it says so, and the record beside the list tells the delay once', async () => {
+  const { root } = await openView('/approvals?item=route-DOC-1177')
+  const remind = (): HTMLButtonElement[] => [...root.querySelectorAll<HTMLButtonElement>('[data-action="remindApprovers"]')]
+  expect(remind().map(({ dataset }) => dataset['variant'])).toEqual(['secondary', 'ghost', 'ghost'])
+  expect(text(record(root))).toContain('Asked Jan 4, due yesterday')
+  expect(record(root).querySelector('.ui-badge')).toBeNull()
+  expect([...record(root).querySelectorAll('dt')].map(text)).toEqual(['From', 'Asked by'])
+  await press(remind()[0])
+  expect([text(remind()[0]), remind()[0]!.disabled, remind()[0]!.getAttribute('aria-label')]).toEqual(['Reminded', true, expect.stringMatching(/^Reminded today, 9:1\d/)])
+  expect(text(remind()[1])).toBe('Remind')
+})
+
 test('one reminder a day, for one or for all that somebody has', async () => {
   const { root, engine } = await openView('/approvals?item=route-DOC-1177')
   expect(text(record(root))).toContain('Do we have 260 places')
