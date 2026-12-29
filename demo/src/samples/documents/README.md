@@ -11,7 +11,7 @@ which pattern of the collection: `../documents.md`.
 | `model/` | the rows as types, people, companies, folders, the fields of a document, days | `types.ts`, `askedFields`, `pathText`, `partnerOf`, `me` |
 | `papers/` | what is printed, as data | `sheetsOf(paper)`: the pages; `textOf(paper)`: their blocks with page and id |
 | `seed/` | the 683 documents, routes, shares, searches | nothing: it is the server's |
-| `rules/` | keeping, approving, comparing, checking, finding, and which version counts; pure functions | `whyKept`, `changesBetween`, `passagesOf`, `stepsOfInvoice`, `stillInForce` |
+| `rules/` | keeping, approving, comparing, checking, finding, which version counts, what a folder is missing; pure functions | `whyKept`, `changesBetween`, `passagesOf`, `stepsOfInvoice`, `stillInForce`, `missingIn` |
 | `world/` | the server: tables, reads, calls, uploads, refusals | `live.<read>`, `calls.<name>`, `uploads.uploadDocument`, the types of what they answer |
 | `sheets/` | one component for each kind of page, each sender with its own letterhead | `Sheet.vue`: one page at any width, `marked`, `pointed` |
 | `parts/` | what several views share | below |

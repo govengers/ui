@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { openArchive } from '../testing'
 import { checksOf } from './checks'
 import { changesBetween, effectOf, placesOf } from './compare'
+import { missingIn } from './complete'
 import { stillInForce } from './force'
 import { recognise } from './recognise'
 import { keepUntil } from './retention'
@@ -56,6 +57,19 @@ describe('comparing versions', () => {
   })
   test('two places in a clause stay two', () => {
     expect(placesOf('The rent is 17,650.00 EUR from 1 April 2022.', 'The rent is 17,900.00 EUR from 1 April 2027.')).toEqual([{ before: '17,650.00', after: '17,900.00', lead: '', tail: 'EUR' }, { before: '2022', after: '2027', lead: '1 April', tail: '' }])
+  })
+})
+
+describe('whether a folder is complete', () => {
+  const { documents } = archive.engine.context.tables
+  test('of everything that comes every month one bill is missing, and it lies on the desk', () => expect(missingIn(documents, '2027-01-12')).toEqual([{ title: 'Electricity December 2026', folder: 'invoices-2026', waiting: 'DOC-1189' }]))
+  test('a month that is not over yet has nothing to miss; a letter that came once does not come again', () => expect(missingIn(documents, '2026-06-15')).toEqual([]))
+  const logs = (...months: string[]) => months.map((month, index) => ({ id: `DOC-${index}`, title: `Log ${month}`, partner: null, folder: 'logs', trashedAt: null }))
+  const half = ['January 2026', 'February 2026', 'March 2026', 'April 2026', 'May 2026', 'June 2026']
+  test('a gap in the middle is one, too', () => expect(missingIn(logs(...half, 'August 2026'), '2026-09-02').map(({ title }) => title)).toEqual(['Log July 2026']))
+  test('what has not come for a quarter has ended', () => {
+    expect(missingIn(logs(...half), '2026-09-02').map(({ title }) => title)).toEqual(['Log July 2026', 'Log August 2026'])
+    expect(missingIn(logs(...half), '2026-11-02')).toEqual([])
   })
 })
 

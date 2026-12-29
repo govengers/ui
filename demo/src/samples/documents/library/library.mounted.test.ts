@@ -101,6 +101,14 @@ describe('the way through the folders', () => {
     await go('/library/contracts?item=DOC-0412')
     expect(facts()).toContain('Folder')
   })
+  test('a folder that gets the same papers every month says which one is missing, until it is filed', async () => {
+    const { engine } = await open('/library/invoices-2026')
+    const head = (): string => text(document.querySelector('.ui-page-header__subtitle'))
+    expect(head()).toBe('Electricity December 2026 is still missing. It lies on your desk.')
+    await engine.fetch('/api/v1/calls/fileDocument?id=DOC-1189', { method: 'POST', body: JSON.stringify({ type: 'invoice', folder: 'invoices-2026', partner: 'cityworks', date: '2026-12-31', amount: 4_185_631 }) })
+    await settle(12)
+    expect(head()).toBe('')
+  })
   test('a folder that is not there says so', async () => {
     await open('/library/nowhere')
     expect(text(document.querySelector('[data-pane="main"]'))).toContain('There is no such folder')

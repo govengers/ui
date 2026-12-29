@@ -10,6 +10,7 @@ import { dayOf } from '../model/time'
 import { isOpen, waitingFor } from '../rules/approval'
 import { checksOf, type Check } from '../rules/checks'
 import { changesBetween, type Change } from '../rules/compare'
+import { missingIn, type Missing } from '../rules/complete'
 import { classOf, isDue, keepUntil, nextDue, retentionClasses } from '../rules/retention'
 import { recordKey, recordOf, sheetsOf } from '../papers'
 import { pageOfLine } from '../papers/destruction'
@@ -63,6 +64,8 @@ export interface FolderRow extends Folder {
   keeper: { name: string; askedAt: Moment | null } | null
   /** What a list of it has to show: a column that is the same in every row says nothing. */
   has: { types: DocumentType[]; senders: number; /** Not all of them are simply filed. */ states: boolean }
+  /** What comes every month and has not been filed for one that is over, the oldest first. */
+  missing: Missing[]
 }
 export interface SearchHit {
   document: ShownDocument
@@ -158,7 +161,9 @@ export const reads = {
     const finished = routes.filter(({ finishedAt }) => finishedAt !== null && dayOf(finishedAt).startsWith(year))
     return { open: open.length, asked: open.filter(({ askedBy }) => askedBy === context.user).length, finished: finished.length, late: open.filter(({ overdue }) => overdue), longest: open[0] ?? null }
   }),
-  folders: read(({ tables, user }): FolderRow[] => {
+  folders: read((context): FolderRow[] => {
+    const { tables, user } = context
+    const missing = missingIn(tables.documents, today(context))
     const inside = new Map<Id, DocumentRow[]>()
     for (const document of tables.documents) if (document.folder !== null && document.trashedAt === null) inside.set(document.folder, [...inside.get(document.folder) ?? [], document])
     return tables.folders.map((folder): FolderRow => {
@@ -169,6 +174,7 @@ export const reads = {
         ...folder, locked, own: inside.get(folder.id)?.length ?? 0, count: locked ? null : all.length,
         keeper: keeper === undefined ? null : { name: personOf(keeper).name, askedAt: folder.askedAt ?? null },
         has: { types: [...new Set(all.flatMap(({ type }) => type ?? []))], senders: new Set(all.map(({ partner, owner }) => partner ?? owner)).size, states: all.some(({ state, hold }) => hold !== null || (state !== 'approved' && state !== 'filed')) },
+        missing: locked ? [] : missing.filter((each) => each.folder === folder.id),
       }
     })
   }),

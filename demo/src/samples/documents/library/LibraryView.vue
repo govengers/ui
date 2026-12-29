@@ -37,6 +37,7 @@ import FolderRows from './FolderRows.vue'
 import FolderTree from './FolderTree.vue'
 import LockedFolder from './LockedFolder.vue'
 import PreviewWait from './PreviewWait.vue'
+import StillMissing from './StillMissing.vue'
 import { useCarry } from './useCarry'
 import { useLibrary } from './useLibrary'
 import { useShelf } from './useShelf'
@@ -194,7 +195,9 @@ useShortcuts(() => t('documents.library.keys.group'), () => [
       <Sheet v-if="narrow" v-model="jumping" :title="t('documents.library.folders')"><FolderTree ref="tree" :library="library" @chosen="jumping = false" /></Sheet>
     </div>
     <!-- On a phone the folders are rows of the list: there the library itself is the page at the top. -->
-    <PageHeader :title="gone || (narrow && id === null) ? t('documents.library.title') : name" :loading="unnamed && 'title'" :trail="gone || (narrow && id === null) ? undefined : library.trail.value" :actions="actions" :sticky="false" />
+    <PageHeader :title="gone || (narrow && id === null) ? t('documents.library.title') : name" :loading="unnamed && 'title'" :trail="gone || (narrow && id === null) ? undefined : library.trail.value" :actions="actions" :sticky="false">
+      <template v-if="folder && folder.missing.length > 0" #subtitle><StillMissing :missing="folder.missing" /></template>
+    </PageHeader>
     <Panes ref="panes" v-model="pane" :list="narrow ? undefined : { label: t('documents.library.folders'), size: 18, min: least.list, folds: true }" :main="{ label: name, min: least.main, of: id }" :side="{ label: t('documents.library.preview'), size: facts, min: least.side, folds: true, closes: narrow, of: current }" covers="opened" remember="documents.library">
       <template #list><FolderTree ref="tree" :library="library" :target="carry.target.value" /></template>
       <template #main>
