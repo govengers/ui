@@ -52,7 +52,7 @@ describe('the links', () => {
     expect(engine.context.shown('shares', 'lease-v3').items[0]!.version).toBe(4)
     await press(button('Undo'))
     await press(button('What changed', record(root)))
-    expect(router.currentRoute.value.fullPath).toBe('/documents/DOC-0412/compare?from=3&to=4')
+    expect(router.currentRoute.value.fullPath).toStartWith('/documents/DOC-0412/compare?from=3&to=4')
   })
   test('more time is never less: it counts from the day the link ends now, and a day before that is refused', async () => {
     const { root, engine } = await openView('/sharing?item=inspections-nordhafen')

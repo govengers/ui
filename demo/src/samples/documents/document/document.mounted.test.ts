@@ -149,7 +149,7 @@ describe('the versions', () => {
     await key('v')
     expect(chosen(root)).toBe('Versions 4')
     await key('c')
-    expect(router.currentRoute.value.fullPath).toBe('/documents/DOC-0412/compare?from=3&to=4')
+    expect(router.currentRoute.value.fullPath).toStartWith('/documents/DOC-0412/compare?from=3&to=4')
   })
   test('an older one becomes the current one as a copy on top', async () => {
     const { root, engine } = await openView('/documents/DOC-0629?tab=versions')

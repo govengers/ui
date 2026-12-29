@@ -45,7 +45,10 @@ test('one that leads to a page has a link for a new tab: with a key held down th
   const { now, row } = await tree({}, { nodes: [{ id: 'books', label: 'Books', to: '/books' }, { id: 'old', label: 'Old' }] })
   const link = row('books').querySelector('a')!
   expect([link.getAttribute('href'), link.tabIndex, row('old').querySelector('a')]).toEqual(['/books', -1, null])
-  const click = (init: MouseEventInit = {}): boolean => link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...init }))
+  // What the browser would do, noted and not done: here it has no other tab.
+  let follows: boolean | undefined
+  link.addEventListener('click', (event) => { follows = !event.defaultPrevented; event.preventDefault() })
+  const click = (init: MouseEventInit = {}): boolean => { link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...init })); return follows! }
   expect(click({ metaKey: true })).toBe(true)
   await settle()
   expect([now.current, now.opened]).toEqual([null, []])
