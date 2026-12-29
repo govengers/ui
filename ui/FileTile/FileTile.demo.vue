@@ -119,11 +119,13 @@ const actions = (file: Paper): MenuEntry[] => [
 
 <style scoped>
 .job { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-5) var(--ui-space-6); max-width: 68rem; }
-.shown { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-block-size: 18rem; padding: var(--ui-space-4); border-radius: var(--ui-radius-card); background: var(--ui-sunk); overflow: clip; }
-.shown:has(> img) { aspect-ratio: 3 / 2; min-block-size: 0; padding: 0; }
+/* One height for every kind of file: the tiles under it stay under the finger that chooses the next one. */
+.shown { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; aspect-ratio: 3 / 2; inline-size: 100%; min-block-size: 18rem; padding: var(--ui-space-4); border-radius: var(--ui-radius-card); background: var(--ui-sunk); overflow: clip; }
+.shown:has(> img) { padding: 0; }
 .shown > img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.paper { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--ui-space-4); inline-size: 100%; }
-.paper > :first-child { inline-size: min(14rem, 100%); }
+.paper { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); justify-items: center; gap: var(--ui-space-4); block-size: 100%; min-block-size: 0; }
+/* As high as there is room, and as wide as paper then is. */
+.paper > :first-child { block-size: 100%; inline-size: auto; }
 .page { align-self: start; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); align-content: start; gap: var(--ui-space-5) var(--ui-space-4); max-width: 68rem; }
 @media (min-width: 60rem) { .job { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
