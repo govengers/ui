@@ -41,7 +41,8 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'id', label: t('erp.production.columns.order'), sortable: true, phone: 'title' },
   { key: 'name', label: t('erp.production.columns.makes'), sortable: true, kind: 'text', from: 34 },
   { key: 'customerName', label: t('erp.production.columns.customer'), sortable: true, kind: 'text', from: 52 },
-  { key: 'op', label: t('erp.production.columns.step'), from: 62 },
+  // Before a date and how late it is break into two lines, in the longer words of German: where the work stands is on the board, too.
+  { key: 'op', label: t('erp.production.columns.step'), from: 69 },
   { key: 'state', label: t('erp.production.columns.state'), sortable: true },
   { key: 'starts', label: t('erp.production.columns.starts'), sortable: true, kind: 'date', figures: true, from: 70 },
   { key: 'ships', label: t('erp.production.columns.ships'), sortable: true, kind: 'date', figures: true },

@@ -5,7 +5,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Lanes from '../../../../../ui/blocks/Lanes/Lanes.vue'
 import type { LaneItem, LaneRow } from '../../../../../ui/blocks/Lanes/lanes'
-import { dayOf, plus, today } from '../../../../../ui/dates'
+import { dayOf, daysBetween, plus, today } from '../../../../../ui/dates'
 import RecordLink from '../RecordLink.vue'
 import { useMedia } from '../../../../../ui/media'
 import { useWords } from '../words'
@@ -25,10 +25,15 @@ watch(() => (props.lines ?? []).map((line) => line.made).join(), () => { folded.
 const narrow = useMedia('(max-width: 44rem)')
 /** From today, or from the first step if that was before. */
 const start = computed(() => rows.value.flatMap((row) => row.bars).map((bar) => String('start' in bar ? bar.start : bar.at)).reduce((first, day) => (day < first ? day : first), today()))
-/** Room behind the last truck for how late it is. */
-const end = computed(() => { const last = props.order.trucks.map(({ ships }) => ships).sort().at(-1) ?? props.order.ships; return last === null ? undefined : plus(dayOf(new Date(last)), { days: 5 }) })
-/** All of it is in sight at once; who wants it wider can have it. */
-const zoom = ref(0.4)
+/** Room behind the last truck for how late it is, and behind the part that decides for its words: the longer the way, the narrower its days and the more of them. */
+const end = computed(() => {
+  const last = props.order.trucks.map(({ ships }) => ships).sort().at(-1) ?? props.order.ships
+  if (last === null) return undefined
+  const day = dayOf(new Date(last))
+  return plus(day, { days: Math.max(9, Math.round(daysBetween(start.value, day) * 0.4)) })
+})
+/** All of it is in sight at once, as long as a day has room for the line around it (12 px); who wants it wider can have it. */
+const zoom = ref(0.26)
 /** Beside the facts of a delivery it has less room than a page, and is still the picture; as a table on request. */
 const view = ref<'lanes' | 'table' | undefined>('lanes')
 /** What a row is about, if it has a page: the production order of a bench, a part. The name of a row that folds is the button that folds it, and holds no link: its order stands under the items, too. */
