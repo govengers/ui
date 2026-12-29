@@ -70,7 +70,7 @@ const account = computed<Account>(() => ({ name: words.person('nele'), detail: t
 </script>
 
 <template>
-  <SampleShell :title="title" :nav="nav" :counts="counts" :account="account">
+  <SampleShell :title="title" wide :nav="nav" :counts="counts" :account="account">
     <template #banners><ConnectionBanner /></template>
     <template #actions>
       <Button variant="ghost" :label="t('accounting.search.open')" keys="mod+k" @click="searching = true"><template #icon><Icon name="search" /></template></Button>

@@ -69,7 +69,7 @@ const account = computed<Account>(() => ({
 </script>
 
 <template>
-  <SampleShell :title="title" :nav="nav" :counts="counts" :account="account">
+  <SampleShell :title="title" wide :nav="nav" :counts="counts" :account="account">
     <template #brand><span class="brand"><strong class="ui-display">Stillage</strong><span>Tarnholt</span></span></template>
     <template #actions>
       <Button class="search" variant="ghost" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template><span class="wide">{{ t('erp.search.open') }}</span> <Kbd v-if="look.shell !== 'sidebar'" class="wide" keys="mod+k" hint /></Button>

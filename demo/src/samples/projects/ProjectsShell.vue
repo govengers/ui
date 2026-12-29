@@ -90,7 +90,7 @@ useActions(useCommands(directory), create)
 </script>
 
 <template>
-  <AppShell :title="title" :nav="nav" :layout="look.shell" :account="account" :dock-collapsed="showing" remember="lathwork.nav">
+  <AppShell :title="title" wide :nav="nav" :layout="look.shell" :account="account" :dock-collapsed="showing" remember="lathwork.nav">
     <template #actions>
       <Button variant="ghost" :label="t('projects.frame.search')" keys="mod+k" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
       <Button variant="ghost" :label="t('projects.frame.newIssue')" keys="c" @click="create()"><template #icon><Icon name="plus" /></template></Button>

@@ -75,7 +75,7 @@ const commands = computed(() => [
 </script>
 
 <template>
-  <AppShell :title="title" :nav="items" :account="account" :layout="sample.look.value.shell">
+  <AppShell :title="title" wide :nav="items" :account="account" :layout="sample.look.value.shell">
     <template #actions>
       <Button v-if="state.agents.length > 0" class="live" variant="ghost" data-action="hold" :label="t(held ? 'agents.live.go' : 'agents.live.hold')" @click="hold(!held)"><template #icon><Icon :name="held ? 'play' : 'radio'" /></template></Button>
       <Button v-if="state.agents.length > 0" variant="ghost" :label="t('agents.task.new')" keys="c" @click="asking = true"><template #icon><Icon name="plus" /></template></Button>
