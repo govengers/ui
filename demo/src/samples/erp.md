@@ -10,7 +10,7 @@ how it is used. States of every view: `?show=loading`, `empty`, `error`, `offlin
 | Address | The pattern | Pieces | Read |
 |---------|-------------|--------|------|
 | `/?part=AC-650` | A morning's worklist: what is short, what hangs on it, fixes to tick with their effect worked out before the press; the next one opens by itself | `Panes`, `ItemList`, `Chart`, `Checkbox` | `shortages/ShortagesPage.vue`, `shortages/useShortage.ts` |
-| `/sales?tab=late` | A list with tabs, filters, marking several, a look at the record beside it | `SearchTable`, `Tabs`, `FacetFilter`, `DetailDrawer` | `sales/OrdersPage.vue` |
+| `/sales?tab=late` | A list with tabs, filters, marking several, a look at the record beside it; what is not under this tab says under which it is | `SearchTable`, `Tabs`, `FacetFilter`, `DetailDrawer` | `sales/OrdersPage.vue` |
 | `/sales/SO-4121` | A record that begins with the answer (when it ships, why) and proves it on an axis of days, on a phone as a list | `Lanes`, `ItemList`, `RecordNav`, `Activity` | `sales/RunningOrder.vue`, `sales/WhyThisDate.vue` |
 | `/sales/new` | A form that answers while one types: lines, price, and dates to choose from | `LiveForm`, `LineItems`, `Combobox`, `RadioGroup`, `ActionBar` | `sales/DraftOrder.vue`, `sales/DatePanel.vue` |
 | `/production` | A planning board: drag, or a dialog with the same days for keys and touch; a day by work centre on a phone | `Lanes`, `Meter`, `Tabs`, `SegmentedControl` | `production/PlanPage.vue`, `production/HallBoard.vue`, `production/DayPlan.vue` |
