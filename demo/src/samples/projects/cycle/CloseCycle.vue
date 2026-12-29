@@ -51,7 +51,8 @@ const crowded = computed(() => {
 const note = computed(() => {
   const fits = spare.value < 0 ? [] : [spare.value === 0 ? t('projects.cycle.exact') : t('projects.cycle.spare', { days: words.days(spare.value) }, spare.value === 1 ? 1 : 2)]
   const names = crowded.value.map(({ person, days, free }) => t('projects.cycle.of', { name: firstNameOf(person.id), days: formatNumber(days, locale.value), free: formatNumber(free, locale.value) }))
-  return [...fits, ...(names.length === 0 ? [] : [t('projects.cycle.tooMuch', { names: new Intl.ListFormat(locale.value).format(names) })])].join(' ') || undefined
+  const people = load.data.value === undefined && load.error.value ? [t('projects.cycle.crowdedUnread')] : names.length === 0 ? [] : [t('projects.cycle.tooMuch', { names: new Intl.ListFormat(locale.value).format(names) })]
+  return [...fits, ...people].join(' ') || undefined
 })
 const title = computed(() => {
   const n = props.page.open.length

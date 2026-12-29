@@ -35,7 +35,7 @@ describe('the running cycle', () => {
     const wish = (): string => said(app.root.querySelector('.wish')).split('.')[0]!
     await tick(app, 'APP-138')
     // One figure in the title, over the list, in the chart and in the bar.
-    expect([headline(app), wish()]).toEqual(['At this pace 54 of 67 days will be done on Friday', 'Another 13 days must go for the rest to be done on Friday'])
+    expect([headline(app), wish()]).toEqual(['Without APP-138, 54 of 67 days will be done on Friday', 'Another 13 days must go for the rest to be done on Friday'])
     expect(said(app.root.querySelector('.burn-up'))).toContain('38 of 67 days done')
     expect([said(app.root.querySelector('.burn-up')).includes('13 days left open'), app.root.querySelector('.outcome > p')!.className]).toEqual([true, 'ui-visually-hidden'])
     expect(app.router.currentRoute.value.query['out']).toBe('APP-138')
@@ -61,9 +61,37 @@ describe('the running cycle', () => {
     expect(stored(app, 'FW-219').cycle).toBe(30)
   })
 
+  test('says what cannot be done any more once what it waits for goes', async () => {
+    const app = await open('/cycles/29?out=HW-90')
+    const stuck = (): string => said(app.root.querySelector('.stuck'))
+    expect(stuck()).toBe('')
+    await tick(app, 'HW-88')
+    expect(stuck()).toBe('HW-91 and FW-214 wait for what goes, and stay open.')
+    await tick(app, 'FW-214')
+    expect(stuck()).toBe('FW-221 and HW-91 wait for what goes, and stay open.')
+  })
+
+  test('two pulled aside one right after the other both go', async () => {
+    const app = await open('/cycles/29')
+    let at = 1000
+    const send = (target: EventTarget, type: string, x: number): void => {
+      const event = new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: 20 })
+      Object.defineProperty(event, 'timeStamp', { value: at += 100 })
+      target.dispatchEvent(event)
+    }
+    for (const id of ['HW-90', 'APP-139']) {
+      Object.defineProperty(row(app, id), 'offsetWidth', { value: 300 })
+      send(row(app, id).querySelector('.ui-item__press')!, 'pointerdown', 200)
+      for (const x of [120, 40, 40]) send(window, 'pointermove', x)
+      send(window, 'pointerup', 40)
+    }
+    await settle(20)
+    expect(['HW-90', 'APP-139'].map((id) => stored(app, id).cycle)).toEqual([30, 30])
+  })
+
   test('a team has its own pace, and its own ticks', async () => {
     const app = await open('/cycles/29?team=FW&out=APP-138,FW-219')
-    expect(headline(app)).toBe('At this pace 23 of 29 days will be done on Friday')
+    expect(headline(app)).toBe('Without FW-219, 23 of 29 days will be done on Friday')
     expect(said(app.root.querySelector('.outcome'))).toContain('Then 6 days will be open')
     await press(button('Move to cycle 30', app.root))
     expect([stored(app, 'FW-219').cycle, stored(app, 'APP-138').cycle, app.router.currentRoute.value.query['out']]).toEqual([30, 29, 'APP-138'])
@@ -124,7 +152,7 @@ describe('the other cycles', () => {
     expect(app.root.querySelectorAll('[role="meter"]').length).toBeGreaterThan(9)
     const [first] = app.engine.store.tables.issues.filter(({ cycle }) => cycle === 30)
     await tick(app, first!.id)
-    expect([headline(app), said(app.root.querySelector('.course'))]).toEqual([`${34 - first!.estimate!} of 67 days are planned`, expect.stringContaining(`${33 + first!.estimate!} days are free in this cycle.`) as never])
+    expect([headline(app), said(app.root.querySelector('.course'))]).toEqual([`Without ${first!.id}, ${34 - first!.estimate!} of 67 days are planned`, expect.stringContaining(`${33 + first!.estimate!} days are free in this cycle.`) as never])
     expect(button('Move to the backlog', app.root)).toBeTruthy()
   })
   test('a closed one shows what became of its issues, one before only its sums', async () => {

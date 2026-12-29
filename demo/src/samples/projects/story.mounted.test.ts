@@ -41,11 +41,12 @@ test('every figure of the story is the one on the page, and what was done stands
   const { steps, root, go, context, issue, phase } = await tell()
   expect(steps.map(({ heading }) => heading)).toEqual([
     'Four things wait for you', 'Two issues wait for HW-88', 'One issue waits for FW-214', 'Tomasz and Priya have more this week than fits',
-    'At this pace 60 of 70 days will be done on Friday', 'At this pace 60 of 67 days will be done on Friday', 'At this pace 60 of 67 days will be done on Friday',
+    'At this pace 54 of 70 days will be done on Friday', 'Without APP-138, 54 of 67 days will be done on Friday', 'Without APP-138, 54 of 67 days will be done on Friday',
     'Test lab on 8 March: 5 working days to spare', 'Test lab on 8 March: 5 working days short', 'Test lab on 8 March: 5 working days to spare',
   ])
   const sentence = (part: string): string => steps.find(({ text }) => text.includes(part))!.text
-  expect([sentence('forecast'), sentence('given way')]).toEqual([expect.stringContaining('60 of 67 days'), expect.stringContaining('5 working days too early')])
+  // 70 less 54 are 16, and 67 less 54 are 13.
+  expect([sentence('stay open'), sentence('given way')]).toEqual([expect.stringContaining('13 days stay open on Friday instead of 16'), expect.stringContaining('5 working days too early')])
 
   expect(['FW-209', 'HW-88', 'FW-214', 'FW-219', 'APP-138'].map(issue).map(({ status, assignee, cycle }) => [status, assignee, cycle])).toEqual([
     ['done', 'leyla', 29], ['done', 'matteo', 29], ['review', 'tomasz', 29], ['todo', 'jonas', 29], ['todo', 'priya', 30],
@@ -67,7 +68,7 @@ test('in German it asks for the same, with the same figures', async () => {
   const { steps } = await tell('de')
   const all = steps.map(({ text }) => text).join(' ')
   expect(steps).toHaveLength(10)
-  expect(all).toContain('60 von 67 Tagen')
+  expect(all).toContain('13 Tage offen statt 16')
   expect(all).toMatch(/Strg\sZ|⌘\sZ/)
   expect(steps.at(-2)!.heading).toBe('Test lab am 8. März: 5 Arbeitstage zu wenig')
   expect(all).not.toMatch(/[{}]|\b(?:the|and|move|drag)\b/i)

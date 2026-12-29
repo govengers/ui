@@ -148,6 +148,8 @@ export const en = {
     // The first line of the page, by where the cycle stands (rules/cycle.ts).
     title: {
       behind: 'At this pace {done} of {scope} will be done {when}', onPlan: 'At this pace all {scope} will be done {when}', allDone: 'All {scope} are done', starts: '{scope} are planned, the forecast starts tomorrow',
+      // With something ticked, before anything is moved.
+      without: { behind: 'Without {issues}, {done} of {scope} will be done {when}', onPlan: 'Without {issues}, all {scope} will be done {when}', allDone: 'Without {issues}, all {scope} are done', ahead: 'Without {issues}, {done} of {capacity} are planned' },
       ahead: '{done} of {capacity} are planned', closed: '{done} of {scope} were done', sums: '{done} of {scope} were done', empty: 'Nothing is planned for cycle {number} yet', noneOfTeam: 'No {team} issue is in cycle {number}',
     },
     about: 'Cycle {number}, {dates}', left: '{n}\u00a0working days left | {n}\u00a0working day left | {n}\u00a0working days left', movedOn: '{days} moved on to cycle {number}',
@@ -155,7 +157,7 @@ export const en = {
     sumsTitle: 'Only the sums of this cycle are known', sumsText: 'Lathwork has the issues from cycle 28 on. Of the cycles before, it was told what was planned and what was done.', toFlow: 'Compare all cycles',
     emptyText: 'Move issues over from the backlog, or write down the first one.', othersText: 'The other teams have {issues} in it.', showAll: 'Show all teams',
 
-    chart: 'Days of work in cycle {number}', by: 'Day', when: 'When', done: 'Done', forecast: 'At this pace', planned: 'Planned', then: 'Then', today: 'Today', stayOpen: '{days} left open', movedOnGap: '{days} moved on',
+    chart: 'Days of work in cycle {number}', by: 'Day', when: 'When', done: 'Done', forecast: 'At this pace', planned: 'Planned', then: 'What stays', today: 'Today', stayOpen: '{days} left open', movedOnGap: '{days} moved on',
     soFar: '{done} of {scope} done', pace: 'after {gone} of {n} working days, an even pace would have {even}', full: 'in {n} working days',
 
     more: '{days} more than the {start} at the start', less: '{days} less than the {start} at the start', same: '{days}, as at the start',
@@ -163,6 +165,7 @@ export const en = {
 
     wait: 'What can wait?', waitText: '{days} must go for the rest to be done {when}. Cycle {number} has room for {room}.', another: 'Another {days}', waitFull: '{days} must go for the rest to be done {when}. Cycle {number} is full already.', waitNone: 'Nothing has to go. Cycle {number} has room for {room}.', waitEarly: 'Cycle {number} has room for {room}.',
     waits: 'waits for {others}', rest: 'Then {days} will be open {when}.', restDone: 'Then the rest is done {when}.', restNone: 'Then nothing is left in this cycle.', move: 'Move to cycle {number}', toBacklogMove: 'Move to the backlog', otherWays: 'Other ways to move them', later: 'Later',
+    stuck: '{ids} waits for what goes, and stays open. | {ids} wait for what goes, and stay open.', crowdedUnread: 'Who would have too much could not be read.',
     crowded: '{names} would have {days} of {free} in the week of {week}.', crowdedMore: '{names} would have more than fits in the week of {week}.', nothingOpen: 'Nothing is open any more.',
     plan: 'What is planned', plannedText: 'What does not fit goes back to the backlog.', week: 'Week of {day}', outcome: 'What became of it', moved: 'Moved on', nowIn: 'now in cycle {number}', nowBacklog: 'now in the backlog',
     byTeam: 'By team', openNow: 'Left over', room: 'Who has room', roomText: '{days} are free in this cycle. | {days} is free in this cycle. | {days} are free in this cycle.', roomNone: 'Nothing is free in this cycle.', roomOver: '{days} more than fits.', roomMeter: '{name} in cycle {number}', toWorkload: 'Plan by week',
@@ -235,13 +238,13 @@ export const en = {
   },
   story: {
     goal: 'Carry the radio freeze through a day, and still keep the date of the test lab',
-    approve: 'Four things wait for you. Leyla’s change comes first: approve it, and it leaves the list.',
+    approve: 'The radio has to be ready for the test lab on 8 March, and four things wait for you. Leyla’s change comes first: approve it.',
     antenna: 'In review has room again. Matteo is about to finish the antenna, HW-88.',
     review: 'Matteo is done, so nothing holds FW-214 up any more. Drag it to In review.', reviewPhone: 'Matteo is done, so nothing holds FW-214 up any more. Hold it and carry it to In review.',
     hand: 'Tomasz has two days more than fits, Jonas has two free. Drag FW-219 down to Jonas, in this week.', handPhone: 'Tomasz has two days more than fits, Jonas has two free. Hold FW-219 and carry it down to Jonas, in this week.',
-    tick: 'Not everything will be done by Friday. Tick APP-138: it can wait.', forecast: 'Without it the forecast is 60 of 67 days on Friday. Nothing has moved yet.', move: 'Now move it to the next cycle.',
+    tick: 'Not everything will be done by Friday. Tick APP-138: it can wait.', forecast: 'Without it 13 days stay open on Friday instead of 16. Nothing has moved yet.', move: 'Now move it to the next cycle.',
     slip: 'The test lab is booked for 8 March. Pull the end of Radio freeze three weeks to the right, to 5 March.', slipPhone: 'The test lab is booked for 8 March. What if the radio freeze takes three weeks more? Press “A week later” three times.', slipSave: 'The lab would come five working days too early. Move it anyway.',
     undo: 'Two phases have given way, and the lab comes 5 working days too early. Take it back with {keys}.', undoPhone: 'The lab comes 5 working days too early now. Take it back with Undo.',
-    yours: 'This menu has eight looks, and what you have done stays in each of them. It is yours now. A reload starts over.',
+    yours: 'The lab keeps its day, with five working days to spare. This menu has eight looks, and what you have done stays in each of them. A reload starts over.',
   },
 }

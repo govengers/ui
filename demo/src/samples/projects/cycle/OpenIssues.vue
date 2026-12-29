@@ -69,9 +69,16 @@ const rest = computed(() => {
   return forecast !== null && forecast < scope ? t('projects.cycle.rest', { days: words.days(scope - forecast), when: words.on(end.value) }) : t('projects.cycle.restDone', { when: words.on(doneBy ?? end.value) })
 })
 const chosen = computed(() => daysOf(props.ticked))
+/** What stays and waits for something that goes: no pace gets it done in this cycle. */
+const stuck = computed(() => {
+  const going = props.ticked.map(({ id }) => id)
+  const ids = !begun.value ? [] : (props.page?.open ?? []).filter((issue) => !going.includes(issue.id) && issue.waitsFor.some((id) => going.includes(id))).map(({ id }) => id)
+  return ids.length === 0 ? '' : t('projects.cycle.stuck', { ids: new Intl.ListFormat(locale.value).format(ids) }, ids.length)
+})
 /** Issues that move go into the first week of the next cycle: does it fit the people? */
 const crowd = computed(() => {
-  if (load.data.value === undefined || next.value === undefined) return undefined
+  if (load.data.value === undefined) return load.error.value && t('projects.cycle.crowdedUnread')
+  if (next.value === undefined) return undefined
   const { week } = next.value
   const all = crowdedBy(load.data.value, props.ticked, week)
   const [one] = all
@@ -89,16 +96,17 @@ const list = useTemplateRef<{ focus: (id?: string) => void }>('list')
 shows({ ids: () => groups.value.flatMap(({ items }) => items.map(({ id }) => id)), focus: (id) => list.value?.focus(id) })
 const moving = ref(false)
 async function send(ids: readonly string[], patch: IssuePatch): Promise<boolean> {
-  if (ids.length === 0 || moving.value) return false
-  moving.value = true
   const done = await bulkUpdateIssues(ids, patch)
-  moving.value = false
   if (done !== undefined) selected.value = selected.value.filter((id) => !ids.includes(id))
   return done !== undefined
 }
 /** What is ticked. The button goes with the ticks, so the focus goes to the list. */
 async function move(patch: IssuePatch): Promise<void> {
-  if (await send(own.value, patch)) list.value?.focus()
+  if (own.value.length === 0 || moving.value) return
+  moving.value = true
+  const went = await send(own.value, patch)
+  moving.value = false
+  if (went) list.value?.focus()
 }
 /** To the next cycle, to the one that runs, to the backlog: the first one is the usual one. */
 const ways = computed(() => {
@@ -128,6 +136,7 @@ const pulls = (item: IssueItem): ItemPulls | undefined => {
         <template #bulk>
           <div v-if="rest && next" class="outcome">
             <p aria-live="polite" :class="{ 'ui-visually-hidden': beside }">{{ rest }}</p>
+            <p v-if="stuck" class="stuck" aria-live="polite">{{ stuck }}</p>
             <Meter :label="t('projects.cycle.other', { number: next.number })" :value="next.scope" :limit="next.capacity" :preview="next.scope + chosen" :unit="words.unit" :note="crowd" />
           </div>
           <SplitButton :items="ways.slice(1)" :menu-label="t('projects.cycle.otherWays')" data-action="bulkUpdateIssues" :loading="moving" @click="usual.run">{{ usual.label }}</SplitButton>
@@ -145,4 +154,5 @@ const pulls = (item: IssueItem): ItemPulls | undefined => {
 /* Over the words and the Button of the bar, as wide as it is. */
 .outcome { order: -1; flex: 1 0 100%; display: grid; gap: var(--ui-space-2); padding-block: var(--ui-space-2); padding-inline-end: var(--ui-space-2); }
 .outcome > p { font-weight: var(--ui-weight-semibold); }
+.outcome > .stuck { color: var(--ui-warning-ink); font-size: var(--ui-text-sm); font-weight: inherit; text-wrap: pretty; }
 </style>

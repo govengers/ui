@@ -4,11 +4,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
+import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Card from '../../../../../ui/Card/Card.vue'
 import Meter from '../../../../../ui/Meter/Meter.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import { to } from '../areas'
+import { useCommands } from '../commands'
 import { teams, type Issue, type Team } from '../model'
 import Who from '../parts/Who.vue'
 import type { CycleReport } from '../rules/cycle'
@@ -20,6 +22,7 @@ import { live } from '../world'
 const props = defineProps<{ /** Without what is ticked. */ report: CycleReport; ticked: readonly Issue[] }>()
 const { t } = useI18n()
 const words = useWords()
+const { explain } = useCommands()
 const load = useLive(live.workload, () => ({ team: props.report.team ?? undefined }))
 
 const rows = computed(() => (load.data.value ? roomIn(load.data.value, props.report.number) : []))
@@ -34,7 +37,8 @@ const without = (person: string, days: number): number => days - daysOf(props.ti
 <template>
   <Card :title="t('projects.cycle.room')" :description="text">
     <template v-if="to('workload')" #actions><Button size="sm" variant="ghost" :to="to('workload')!">{{ t('projects.cycle.toWorkload') }}</Button></template>
-    <Skeleton v-if="rows.length === 0" shape="row" :lines="1" :count="6" aria-busy="true" />
+    <Banner v-if="load.error.value && rows.length === 0" variant="danger">{{ explain(load.error.value) }}<template #action><Button size="sm" data-action="retry" @click="load.retry()">{{ t('ui.retry') }}</Button></template></Banner>
+    <Skeleton v-else-if="rows.length === 0" shape="row" :lines="1" :count="6" aria-busy="true" />
     <section v-for="group in shown" :key="group.team" class="team">
       <h3 v-if="shown.length > 1">{{ t(`projects.teams.${group.team}`) }}</h3>
       <ul>

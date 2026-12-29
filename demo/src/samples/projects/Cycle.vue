@@ -32,6 +32,7 @@ import { useNewIssue } from './newIssue'
 import { useRoom } from './room'
 import { headlineOf, without } from './rules/cycle'
 import { daysOf } from './rules/issues'
+import { useSettled } from './settled'
 import { useWords } from './words'
 import { live } from './world'
 
@@ -43,12 +44,14 @@ const { explain } = useCommands()
 const counts = useLive(live.issueCounts)
 
 const team = useTab('team', ['all', ...teams])
-const { data: page, error, retry } = useLive(live.cyclePage, () => ({ number: props.number || undefined, team: team.value === 'all' ? undefined : team.value }))
+const read = useLive(live.cyclePage, () => ({ number: props.number || undefined, team: team.value === 'all' ? undefined : team.value }))
+const { error, retry } = read
+const page = useSettled(read, () => `${props.number} ${team.value}`)
 const report = computed(() => page.value?.report)
 const shown = computed(() => Number(props.number || report.value?.number || counts.data.value?.cycles.current || 0))
 const head = computed(() => (report.value ? headlineOf(report.value, words.today.value) : undefined))
 /** Written on the page of a cycle an issue belongs to it, as long as something can still be put into it. */
-const create = useNewIssue(() => (report.value === undefined || report.value.state === 'done' ? undefined : { cycle: shown.value }))
+const create = useNewIssue(() => { const { current, next } = counts.data.value?.cycles ?? {}; return [current, next].includes(shown.value) ? { cycle: shown.value } : undefined })
 const gone = computed(() => (error.value as { status?: number } | null | undefined)?.status === 404)
 
 // What somebody has chosen stands in the address: the way back from an issue, and a link to a
@@ -75,12 +78,15 @@ const title = computed(() => {
   const { number, done, scope, capacity, forecast, doneBy, end } = after.value
   const says = headlineOf(after.value, words.today.value)
   const plain = (days: number): string => formatNumber(days, locale.value)
-  const name = `projects.cycle.title.${says}`
+  const n = ticked.value.length
+  const without = n > 0 && ['behind', 'onPlan', 'allDone', 'ahead'].includes(says)
+  const name = `projects.cycle.title.${without ? 'without.' : ''}${says}`
+  const issues = n === 1 ? ticked.value[0]!.id : t('projects.issues', { n }, n)
   if (says === 'empty' || says === 'noneOfTeam') return t('projects.cycle.other', { number })
-  if (says === 'ahead') return t(name, { done: plain(scope), capacity: words.ofDays(capacity) })
+  if (says === 'ahead') return t(name, { issues, done: plain(scope), capacity: words.ofDays(capacity) })
   // "54 of 70 days", or "All 70 days".
-  if (['behind', 'closed', 'sums'].includes(says)) return t(name, { done: plain(says === 'behind' ? forecast! : done), scope: words.ofDays(scope), when: words.on(end) })
-  return t(name, { scope: words.days(scope), when: words.on(doneBy ?? end) })
+  if (['behind', 'closed', 'sums'].includes(says)) return t(name, { issues, done: plain(says === 'behind' ? forecast! : done), scope: words.ofDays(scope), when: words.on(end) })
+  return t(name, { issues, scope: words.days(scope), when: words.on(doneBy ?? end) })
 })
 const subtitle = computed(() => {
   if (report.value === undefined || head.value === undefined) return undefined

@@ -144,6 +144,7 @@ export const de: Same<typeof en> = {
   cycle: {
     title: {
       behind: 'In diesem Tempo sind {when} {done} von {scope} fertig', onPlan: 'In diesem Tempo sind {when} alle {scope} fertig', allDone: 'Alle {scope} sind fertig', starts: '{scope} sind geplant, die Prognose beginnt morgen',
+      without: { behind: 'Ohne {issues} sind {when} {done} von {scope} fertig', onPlan: 'Ohne {issues} sind {when} alle {scope} fertig', allDone: 'Ohne {issues} sind alle {scope} fertig', ahead: 'Ohne {issues} sind {done} von {capacity} geplant' },
       ahead: '{done} von {capacity} sind geplant', closed: '{done} von {scope} wurden fertig', sums: '{done} von {scope} wurden fertig', empty: 'Für Zyklus {number} ist noch nichts geplant', noneOfTeam: 'Keine {team}-Aufgabe ist in Zyklus {number}',
     },
     about: 'Zyklus {number}, {dates}', left: 'noch\u00a0{n}\u00a0Arbeitstage | noch\u00a0{n}\u00a0Arbeitstag | noch\u00a0{n}\u00a0Arbeitstage', movedOn: '{days} gingen in Zyklus {number}',
@@ -151,7 +152,7 @@ export const de: Same<typeof en> = {
     sumsTitle: 'Von diesem Zyklus sind nur die Summen bekannt', sumsText: 'Lathwork hat die Aufgaben ab Zyklus 28. Von den Zyklen davor weiß es, was geplant war und was fertig wurde.', toFlow: 'Alle Zyklen vergleichen',
     emptyText: 'Hol Aufgaben aus dem Backlog oder schreib die erste auf.', othersText: 'Die anderen Teams haben {issues} darin.', showAll: 'Alle Teams zeigen',
 
-    chart: 'Arbeitstage in Zyklus {number}', by: 'Tag', when: 'Wann', done: 'Fertig', forecast: 'In diesem Tempo', planned: 'Geplant', then: 'Dann', today: 'Heute', stayOpen: '{days} bleiben\u00a0offen', movedOnGap: '{days} verschoben',
+    chart: 'Arbeitstage in Zyklus {number}', by: 'Tag', when: 'Wann', done: 'Fertig', forecast: 'In diesem Tempo', planned: 'Geplant', then: 'Was bleibt', today: 'Heute', stayOpen: '{days} bleiben\u00a0offen', movedOnGap: '{days} verschoben',
     soFar: '{done} von {scope} fertig', pace: 'nach {gone} von {n} Arbeitstagen, gleichmäßig wären es\u00a0{even}', full: 'in {n} Arbeitstagen',
 
     more: '{days} mehr als die {start} am Anfang', less: '{days} weniger als die {start} am Anfang', same: '{days}, wie am Anfang',
@@ -159,6 +160,7 @@ export const de: Same<typeof en> = {
 
     wait: 'Was kann warten?', waitText: '{days} müssen heraus, damit der Rest {when} fertig ist. In Zyklus {number} ist Platz für {room}.', another: 'Weitere {days}', waitFull: '{days} müssen heraus, damit der Rest {when} fertig ist. Zyklus {number} ist schon voll.', waitNone: 'Es muss nichts heraus. In Zyklus {number} ist Platz für {room}.', waitEarly: 'In Zyklus {number} ist Platz für {room}.',
     waits: 'wartet auf {others}', rest: 'Dann bleiben {when} {days} offen.', restDone: 'Dann ist der Rest {when} fertig.', restNone: 'Dann ist in diesem Zyklus nichts mehr übrig.', move: 'In Zyklus {number} verschieben', toBacklogMove: 'Ins Backlog verschieben', otherWays: 'Andere Ziele', later: 'Später',
+    stuck: '{ids} wartet auf etwas davon und bleibt offen. | {ids} warten auf etwas davon und bleiben offen.', crowdedUnread: 'Wer damit zu viel hätte, ließ sich nicht lesen.',
     crowded: 'In der Woche ab {week} hätte {names} {days} von {free}.', crowdedMore: 'In der Woche ab {week} hätten {names} mehr, als passt.', nothingOpen: 'Es ist nichts mehr offen.',
     plan: 'Was geplant ist', plannedText: 'Was nicht passt, geht zurück ins Backlog.', week: 'Woche ab {day}', outcome: 'Was daraus wurde', moved: 'Verschoben', nowIn: 'jetzt in Zyklus {number}', nowBacklog: 'jetzt im Backlog',
     byTeam: 'Nach Team', openNow: 'Übrig', room: 'Wer noch Platz hat', roomText: '{days} sind in diesem Zyklus frei. | {days} ist in diesem Zyklus frei. | {days} sind in diesem Zyklus frei.', roomNone: 'In diesem Zyklus ist nichts frei.', roomOver: '{days} mehr, als passt.', roomMeter: '{name} in Zyklus {number}', toWorkload: 'Nach Wochen planen',
@@ -231,13 +233,13 @@ export const de: Same<typeof en> = {
   },
   story: {
     goal: 'Bring den Radio freeze durch den Tag und halte trotzdem den Termin im Prüflabor',
-    approve: 'Vier Dinge warten auf dich. Leylas Änderung ist zuerst dran: Gib sie frei, dann ist sie von der Liste.',
+    approve: 'Bis zum Prüflabor am 8. März muss das Radio fertig sein, und vier Dinge warten auf dich. Leylas Änderung ist zuerst dran: Gib sie frei.',
     antenna: 'Im Review ist wieder Platz. Matteo ist gleich mit der Antenne fertig, HW-88.',
     review: 'Matteo ist fertig, FW-214 wartet auf nichts mehr. Zieh es ins Review.', reviewPhone: 'Matteo ist fertig, FW-214 wartet auf nichts mehr. Halte es gedrückt und trag es ins Review.',
     hand: 'Tomasz hat zwei Tage mehr, als passt, Jonas hat zwei frei. Zieh FW-219 nach unten zu Jonas, in diese Woche.', handPhone: 'Tomasz hat zwei Tage mehr, als passt, Jonas hat zwei frei. Halte FW-219 gedrückt und trag es nach unten zu Jonas, in diese Woche.',
-    tick: 'Bis Freitag wird nicht alles fertig. Hak APP-138 an: Das kann warten.', forecast: 'Ohne APP-138 sagt die Prognose für Freitag 60 von 67 Tagen. Noch ist nichts verschoben.', move: 'Verschieb es jetzt in den nächsten Zyklus.',
+    tick: 'Bis Freitag wird nicht alles fertig. Hak APP-138 an: Das kann warten.', forecast: 'Ohne APP-138 bleiben am Freitag 13 Tage offen statt 16. Noch ist nichts verschoben.', move: 'Verschieb es jetzt in den nächsten Zyklus.',
     slip: 'Das Prüflabor ist für den 8. März gebucht. Zieh das Ende von Radio freeze drei Wochen nach rechts, auf den 5. März.', slipPhone: 'Das Prüflabor ist für den 8. März gebucht. Was, wenn Radio freeze drei Wochen länger dauert? Drück dreimal „Eine Woche später“.', slipSave: 'Das Labor käme fünf Arbeitstage zu früh. Verschieb es trotzdem.',
     undo: 'Zwei Phasen sind mitgerückt, und das Labor kommt jetzt 5 Arbeitstage zu früh. Nimm es mit {keys} zurück.', undoPhone: 'Das Labor kommt jetzt 5 Arbeitstage zu früh. Nimm es mit „Rückgängig“ zurück.',
-    yours: 'In diesem Menü stehen acht Looks, und was du getan hast, bleibt in jedem. Es gehört jetzt dir. Neu laden beginnt von vorn.',
+    yours: 'Das Labor behält seinen Tag, mit fünf Arbeitstagen Puffer. In diesem Menü stehen acht Looks, und was du getan hast, bleibt in jedem. Neu laden beginnt von vorn.',
   },
 }
