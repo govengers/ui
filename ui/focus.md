@@ -77,3 +77,5 @@ async function remove(file: File) {
 - "The same control" is the one with the same `data-action`, else the one in the same position: in a row with other buttons
   that is another one. It chooses by place, not by meaning. Where something else is meant (the field for the next entry),
   focus that instead.
+- The page scrolls to what takes the focus where that is out of sight. What stands in a bar that stays (`position: sticky`) and
+  can be seen moves nothing: the browser itself would scroll to where the bar would be without that.

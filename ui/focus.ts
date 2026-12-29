@@ -58,8 +58,21 @@ export function firstStop(box: HTMLElement): HTMLElement | undefined {
   return first
 }
 
+/** It stands in a bar that stays at an edge, and is in sight there. The browser scrolls to where the bar would stand if it did not stay. */
+function staysInSight(target: HTMLElement): boolean {
+  const { top, bottom } = target.getBoundingClientRect()
+  let stays = false
+  for (let at: Element | null = target; at; at = at.parentElement) {
+    const { position, overflowY } = getComputedStyle(at)
+    const seen = at === document.documentElement ? { top: 0, bottom: at.clientHeight } : /auto|scroll/.test(overflowY) ? at.getBoundingClientRect() : undefined
+    if (seen && (top < seen.top || bottom > seen.bottom)) return false
+    stays ||= position === 'sticky'
+  }
+  return stays
+}
+
 /** Focuses it; a heading, a box or the main part takes the focus only while it holds it. `still`: the page does not scroll to it. */
-export function hold(target: HTMLElement, still = false): void {
+export function hold(target: HTMLElement, still = staysInSight(target)): void {
   if (!target.matches(controls) && !target.hasAttribute('tabindex')) {
     target.tabIndex = -1
     // Unless it has become a stop of its own meanwhile.
@@ -191,7 +204,7 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
   function move(): void {
     const target = settled() ? null : next()
     // Under a finger the page stays where it is.
-    if (target) hold(target, touch)
+    if (target) hold(target, touch || undefined)
   }
 
   return () => {
@@ -256,7 +269,7 @@ export function handFocusOn(part: Element | null | undefined): (() => void) | un
       instead &&= next !== after
       if (next === part || !drawn(next)) continue
       const target = stops(next, touch)[0] ?? (!usable(next) || next.matches(said) || !next.textContent?.trim() ? undefined : next)
-      if (target) return hold(target, touch)
+      if (target) return hold(target, touch || undefined)
       if (instead && !next.matches(said) && parent) return hold(parent, true)
     }
     back()

@@ -18,6 +18,42 @@ beforeEach(() => {
     </main>`
 })
 
+describe('the page under the focus', () => {
+  const sees = (element: HTMLElement, top: number, bottom: number): void => void (element.getBoundingClientRect = () => ({ top, bottom, left: 0, right: 100, width: 100, height: bottom - top }) as DOMRect)
+  /** What the browser was told when the focus went from a button that is gone to the one in its place. */
+  const told = (): unknown => {
+    at('#new').focus()
+    const back = rememberFocus()
+    const next = at('#new').cloneNode(true) as HTMLElement
+    sees(next, 700, 740)
+    let said: unknown
+    const focus = next.focus.bind(next)
+    next.focus = (options) => { said = options?.preventScroll; focus(options) }
+    at('#new').replaceWith(next)
+    back()
+    expect(document.activeElement).toBe(next)
+    return said
+  }
+  test('stands still for what stays at the foot of a pane, and goes to what is out of sight or scrolls along', () => {
+    const [pane, foot] = [document.createElement('div'), document.createElement('footer')]
+    pane.style.overflowY = 'auto'
+    foot.style.position = 'sticky'
+    sees(pane, 0, 760)
+    pane.append(foot)
+    at('#main').prepend(pane)
+    foot.append(at('#new'))
+    Object.defineProperty(document.documentElement, 'clientHeight', { value: 800, configurable: true })
+    expect(told()).toBe(true)
+    // Behind the lower edge of the pane, and in no bar at all.
+    sees(pane, 0, 600)
+    expect(told()).toBe(false)
+    sees(pane, 0, 760)
+    foot.style.position = ''
+    expect(told()).toBe(false)
+    delete (document.documentElement as unknown as Record<string, unknown>)['clientHeight']
+  })
+})
+
 describe('the element that held the focus', () => {
   test('is still there: it gets the focus back', () => {
     at('#delete2').focus()
