@@ -231,7 +231,7 @@ describe('the orders list', () => {
     const { root, go } = await open('/', { look: 'soft' })
     const links = (): HTMLAnchorElement[] => [...root.querySelectorAll<HTMLAnchorElement>('main .says__so')]
     for (let rounds = 0; rounds < 40 && links().length < 5; rounds++) await settle(4) // the start page is loaded on its own
-    const sentences = links().slice(0, 3).map((link) => ({ says: Number(/^\d+/.exec(link.textContent!)![0]), to: link.getAttribute('href')! }))
+    const sentences = links().filter((link) => /^\d/.test(link.textContent!)).slice(0, 3).map((link) => ({ says: Number(/^\d+/.exec(link.textContent!)![0]), to: link.getAttribute('href')! }))
     expect(sentences.map(({ to }) => to)).toEqual(['/orders?tab=paid', '/orders?createdAt=thisMonth', '/customers?createdAt=thisMonth'])
     for (const { says, to } of sentences) {
       await go(to)
