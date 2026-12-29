@@ -1,8 +1,9 @@
 // Two versions against each other: the landlord changed five clauses, each with what it comes to, and
 // what goes back begins with the change that is open.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { nextTick } from 'vue'
 import { settle } from '../../../../../scripts/test/mount'
-import { all, button, key, openView, press, said, submit, text, wide } from '../acting'
+import { all, button, comes, key, openView, press, pushed, said, submit, text, wide } from '../acting'
 
 let narrow: () => void
 const under = document.elementFromPoint
@@ -37,10 +38,10 @@ test('of a clause that went or came the list says what it says', async () => {
   expect(change('7 Roof')).toMatch(/Added.*needs the tenant.s written consent\./)
 })
 
-test('it opens at the first change, so the line that stays at the top says of what, and has both answers', async () => {
+test('it opens at the first change, so the line that stays at the top says which two and of what, and has both answers', async () => {
   const { root } = await openView('/documents/DOC-0412/compare?from=3&to=4')
   const bar = root.querySelector('.ui-page-bar')!
-  expect(text(bar.querySelector('.ui-page-bar__title'))).toBe('Lease Ostertor cold hall: what changed')
+  expect(text(bar.querySelector('.ui-page-bar__title'))).toBe('Version 3 to 4, Lease Ostertor cold hall')
   await press(button('Send back', bar))
   expect(text(dialog())).toContain('Send back Lease Ostertor cold hall')
 })
@@ -66,13 +67,7 @@ test('a version that comes meanwhile does not take the place of the one that is 
   const { root, router, engine } = await openView('/documents/DOC-0412/compare')
   expect(router.currentRoute.value.query).toMatchObject({ from: '3', to: '4' })
   await key('r')
-  const { size, paper } = engine.context.tables.versions.find(({ id }) => id === 'DOC-0412/3')!
-  engine.context.insert('versions', { id: 'DOC-0412/5', document: 'DOC-0412', number: 5, by: 'marta', at: engine.context.now(), size, paper, note: '' })
-  const route = engine.context.tables.routes.find(({ document: of, state }) => of === 'DOC-0412' && state === 'open')!
-  engine.context.update('routes', route.id, { version: 5 })
-  engine.context.update('documents', 'DOC-0412', { version: 5 })
-  await engine.fetch('/api/v1/calls/markAllNotificationsRead', { method: 'POST' })
-  await settle(12)
+  await comes(engine)
   expect(text(root.querySelector('[name="to"]'))).toStartWith('Newer version: Version 4')
   expect(button('Approve version 4', root)).toBeUndefined()
   expect(said()).toContain('Version 5 of Lease Ostertor cold hall has just come')
@@ -84,9 +79,15 @@ test('a version that comes meanwhile does not take the place of the one that is 
 })
 
 test('a version that is not there is said, not quietly another one', async () => {
-  const { root, router } = await openView('/documents/DOC-0412/compare?from=3&to=9')
+  const { root, router, engine } = await openView('/documents/DOC-0412/compare?from=3&to=9')
   expect(text(root)).toContain('This document has no version 9. These are versions 3 and 4.')
-  expect(router.currentRoute.value.query['to']).toBe('9')
+  // These two stay, like any other pair: the next one to come does not take the place of the one before the eyes.
+  expect(router.currentRoute.value.query).toMatchObject({ from: '3', to: '4' })
+  await comes(engine)
+  expect(text(root)).toContain('This document has no version 9. These are versions 3 and 4.')
+  expect(button('Compare 4 and 5')).toBeDefined()
+  await press(button('Compare 4 and 5'))
+  expect(text(root)).not.toContain('This document has no version 9.')
 })
 
 test('the older one stands first, whichever way round the address or a choice has them', async () => {
@@ -187,7 +188,32 @@ test('a refused approval is said where the button is, not over a text that has g
   const route = engine.context.tables.routes.find(({ document: of, state }) => of === 'DOC-0412' && state === 'open')!
   engine.context.update('routes', route.id, { version: 5 })
   await press(button('Approve version 4', root))
-  expect(said()).toContain('Lease Ostertor cold hall still waits for you')
+  expect(said()).toContain('Nothing was saved for Lease Ostertor cold hall')
+})
+
+test('while the approval is on its way nothing else is answered, and its refusal is said', async () => {
+  const { root, engine } = await openView('/documents/DOC-0412/compare?from=3&to=4')
+  engine.context.update('routes', engine.context.tables.routes.find(({ document: of, state }) => of === 'DOC-0412' && state === 'open')!.id, { version: 5 })
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  button('Approve version 4', root).click()
+  await nextTick()
+  expect((button('Send back', root) as HTMLButtonElement).disabled).toBe(true)
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true }))
+  await settle(12)
+  expect(dialog()).toBeUndefined()
+  expect(said()).toContain('has a version 5 by now')
+})
+
+test('a reason that is being written stays when the question is taken back, and says who did it', async () => {
+  const { engine } = await openView('/documents/DOC-0412/compare?from=3&to=4')
+  await key('r')
+  const route = engine.context.tables.routes.find(({ document: of, state }) => of === 'DOC-0412' && state === 'open')!
+  engine.context.update('routes', route.id, { state: 'withdrawn', finishedAt: engine.context.now() })
+  engine.context.update('documents', 'DOC-0412', { state: 'draft' })
+  await pushed(engine)
+  expect(dialog().querySelector('textarea')!.value).toStartWith('2 Rent')
+  await submit('dialog[open] form')
+  expect(text(dialog())).toContain('Marta Wieczorek withdrew Lease Ostertor cold hall')
 })
 
 test('who has gone on while the approval is under way is not led away', async () => {

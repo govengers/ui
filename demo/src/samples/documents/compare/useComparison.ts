@@ -1,6 +1,6 @@
 // Two versions of a document held against each other: which two is in the address, their texts come as
 // parts that keep their name through every version, and what a change comes to is said with it.
-import { computed, watch, type ComputedRef, type WritableComputedRef } from 'vue'
+import { computed, ref, watch, type ComputedRef, type Ref, type WritableComputedRef } from 'vue'
 import { useLive, type LiveRead } from '@/api/vue'
 import { textIn, useAddress } from '../../../../../ui/address'
 import type { DiffBlock } from '../../../../../ui/blocks/Diff/diff'
@@ -19,8 +19,8 @@ export interface Comparison {
   choose(side: 'from' | 'to', version: number): void
   /** These two, whichever is the older one. */
   hold(one: number, other: number): void
-  /** The number the address asks for and the document does not have. */
-  notThere: ComputedRef<number | undefined>
+  /** The number the address asked for and the document does not have, until another pair is chosen. */
+  notThere: Ref<number | undefined>
   changes: ComputedRef<Change[]>
   /** The part of the text whose change is looked at: the way back, or a link from the document, leads to it. */
   change: WritableComputedRef<string | undefined>
@@ -40,7 +40,7 @@ export function useComparison(id: () => Id): Comparison {
   const numberOf = (side: 'from' | 'to'): number | undefined => Number(textIn(query.value, side)) || undefined
   const versionOf = (wanted: number | undefined): ShownVersion | undefined => data.value?.versions.find(({ number }) => number === wanted)
   const asked = (side: 'from' | 'to'): ShownVersion | undefined => versionOf(numberOf(side))
-  const notThere = computed(() => (data.value === undefined ? undefined : [numberOf('from'), numberOf('to')].find((wanted) => wanted !== undefined && versionOf(wanted) === undefined)))
+  const notThere = ref<number>()
   /** The older one of the two first, whichever side it was chosen on. Without a word in the address, or with the same one twice: the one after against the one before it. */
   const pair = computed((): [from: ShownVersion | undefined, to: ShownVersion | undefined] => {
     const versions = data.value?.versions ?? []
@@ -56,7 +56,17 @@ export function useComparison(id: () => Id): Comparison {
     write({ from: String(Math.min(one, other)), to: String(Math.max(one, other)), ...more })
   }
   // Which two it is, is said once: a version that comes while they are read does not take the place of the one before the eyes.
-  watch(pair, ([older, newer]) => { if (older !== undefined && newer !== undefined && older !== newer && notThere.value === undefined) hold(older.number, newer.number) }, { immediate: true })
+  // Also in place of one that is not there, or the next version to come would take its place.
+  let held: string | undefined
+  watch(pair, ([older, newer]) => {
+    if (older === undefined || newer === undefined) return
+    const wanted = [numberOf('from'), numberOf('to')].find((number) => number !== undefined && versionOf(number) === undefined)
+    const now = `${id()}/${older.number}/${newer.number}`
+    if (wanted !== undefined) notThere.value = wanted
+    else if (now !== held) notThere.value = undefined
+    held = now
+    if (older !== newer) hold(older.number, newer.number)
+  }, { immediate: true })
 
   const changes = computed(() => (from.value?.paper && to.value?.paper ? changesBetween(from.value.paper, to.value.paper) : []))
   /** What each change comes to, by the block it stands at; of a clause that came or went what it says. */

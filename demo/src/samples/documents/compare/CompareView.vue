@@ -66,7 +66,7 @@ function decided(): void {
   void router.push(typeof back === 'string' && back.startsWith('/desk') ? { name: 'desk' } : documentAt(props.id))
 }
 /** The answers stay in sight while the text goes past: a refusal does, too. Only the dialog has a place of its own for it. */
-const decisions = useDecisions({ decided, undone: () => undefined, open: () => sendingBack.value })
+const decisions = useDecisions({ decided, undone: () => undefined, place: () => (sendingBack.value ? 'dialog' : undefined) })
 const approval = useSubmit(() => decisions.approve(task.value!))
 const sendingBack = ref(false)
 const quote = ref<string>()
@@ -83,6 +83,8 @@ function sendBack(): void {
 watch(() => [props.id, data.value?.document.version] as const, ([id, number], [before, last]) => {
   if (id !== before || last === undefined || number === undefined || number <= last || !here) return
   const read = to.value!.number
+  // The first one that there is to compare with: it is on the screen already.
+  if (read === number) return
   toast({ key: 'compare-newer', message: t('documents.compare.come', { n: number, title: data.value!.document.title }), ...(data.value!.task ? { detail: t('documents.compare.comeWaits') } : {}), action: { label: t('documents.compare.comeShow', { a: read, b: number }), run: () => hold(read, number) } })
 })
 /** One text on a phone: the way through it and the answer are where the thumb is, in place of the areas. */
@@ -94,15 +96,19 @@ onBeforeUnmount(() => { covered.value = false })
 const approve = computed(() => t('documents.desk.approveVersion', { n: to.value?.number }))
 const actions = computed((): PageAction[] => (task.value === null || narrow.value ? [] : [
   { label: approve.value, primary: true, action: 'approveDocument', loading: approval.busy.value, run: () => void approval.submit() },
-  { label: t('documents.desk.sendBack'), run: sendBack },
+  { label: t('documents.desk.sendBack'), disabled: approval.busy.value, run: sendBack },
 ]))
-const free = computed(() => task.value !== null && !sendingBack.value)
+const free = computed(() => task.value !== null && !sendingBack.value && !approval.busy.value)
 useShortcuts(() => t('documents.document.keys.group'), () => [
   { keys: 'a', label: t('documents.document.keys.approve'), run: () => void approval.submit(), when: free.value },
   { keys: 'r', label: t('documents.document.keys.sendBack'), run: sendBack, when: free.value },
 ])
-/** The line that stays at the top once the page is scrolled, as it is from the start, says of what. */
 const title = computed(() => (data.value ? t('documents.compare.of', { title: data.value.document.title }) : t('documents.compare.title')))
+/** The line that stays at the top once the page is scrolled, as it is from the start, says which two and of what: in one text nothing else does. */
+const line = computed(() => (data.value && from.value && to.value && from.value !== to.value ? t('documents.compare.line', { a: from.value.number, b: to.value.number, title: data.value.document.title }) : title.value))
+/** The page of the document one came from, as one left it: the version, the tab, the place. */
+const { back } = router.options.history.state
+const origin = typeof back === 'string' && back.split('?')[0] === router.resolve(documentAt(props.id)).path ? back : undefined
 const missing = computed(() => (read.error.value as { status?: number } | undefined)?.status === 404)
 </script>
 
@@ -110,7 +116,7 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
   <Page ref="page" width="full" data-page="compare" :data-title="data && title" :class="{ answered: narrow && task }">
     <EmptyState v-if="missing" kind="not-found" page :title="t('documents.document.notFound', { id })" :description="t('documents.document.notFoundText')"><template #action><Button :to="{ name: 'desk' }">{{ t('documents.document.toDesk') }}</Button></template></EmptyState>
     <template v-else>
-      <PageHeader :title="title" :back="documentAt(id)" :back-label="data?.document.title ?? id" :actions="actions"><template #title>{{ t('documents.compare.title') }}</template></PageHeader>
+      <PageHeader :title="line" :back="origin ?? documentAt(id)" :back-label="data?.document.title ?? id" :actions="actions"><template #title>{{ t('documents.compare.title') }}</template></PageHeader>
       <!-- On paper there is no way back that would name it. -->
       <p v-if="data" class="of" aria-hidden="true">{{ data.document.title }}</p>
       <Banner v-if="notThere && from && to" variant="info">{{ t('documents.compare.notThere', { n: notThere, a: from.number, b: to.number }) }}</Banner>
@@ -131,8 +137,7 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
         <template v-if="from && to" #same>{{ t('documents.compare.same', { a: from.number, b: to.number }) }} {{ from.size === to.size ? '' : t('documents.compare.sizes', { a: formatBytes(from.size, locale), b: formatBytes(to.size, locale) }) }} <template v-if="to.note">{{ t('documents.compare.why', { person: to.byName, text: to.note }) }}</template></template>
       </Diff>
       <ActionBar v-if="narrow && task" class="answers"><AnswerButtons :approve="approve" :busy="approval.busy.value" @approve="approval.submit" @send-back="sendBack" /></ActionBar>
-      <!-- With what is written in it, also when a newer version has come meanwhile: the answer is refused then, and says why. -->
-      <SendBackDialog v-if="data?.task?.route && (task || sendingBack)" v-model="sendingBack" :item="data.task" :send-back="decisions.sendBack" :quote="quote" />
+      <SendBackDialog v-model="sendingBack" :item="task ?? undefined" :send-back="decisions.sendBack" :quote="quote" />
     </template>
   </Page>
 </template>
