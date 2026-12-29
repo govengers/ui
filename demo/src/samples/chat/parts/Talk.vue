@@ -249,4 +249,6 @@ defineExpose({
 .offered { height: calc(var(--ui-control-h) + 2 * var(--ui-space-4)); }
 .talking { margin-block-end: var(--ui-space-2); }
 .write { flex: none; padding: var(--ui-space-2) var(--ui-page-p) calc(var(--ui-space-4) + env(safe-area-inset-bottom, 0px)); }
+/* On paper nobody writes or answers. */
+@media print { .write, .urgent > :last-child { display: none; } }
 </style>
