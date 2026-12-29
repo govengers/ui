@@ -73,7 +73,7 @@ watch(steps, (all) => {
 
 const skill = '.well-known/agent-skills/govengers-ui/SKILL.md'
 void read(skill).then((text) => { if (text !== undefined) sizes.set(skill, bytes(text)) })
-const install = `npx skills add ${home.replace(/\/$/, '')}`
+const install = `bunx skills add ${home.replace(/\/$/, '')}`
 const base = import.meta.env.BASE_URL
 const size = (name: string): string => (sizes.has(name) ? formatBytes(sizes.get(name)!, 'en') : '')
 const of = computed(() => kinds.find(({ value }) => value === kind.value)?.of)

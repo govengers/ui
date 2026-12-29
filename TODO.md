@@ -11,7 +11,7 @@ What nobody has tried yet, the faults that are known, and ideas: one line each, 
 - 23.12.2026 What a script cannot type: an IME (Combobox, Composer), a password manager (LoginForm), a paste from a real spreadsheet (LineItems), a file dragged from the desktop (FileUpload).
 - 29.12.2026 Arabic and Hebrew. Pages from right to left were looked at with English and German words.
 - 29.12.2026 A real livewire server. Demos, samples and new projects run on the one in the browser, the sign-in of `templates/project` ran against a stand-in.
-- 29.12.2026 `npx skills add` and shadcn's CLI on the published files, and the scripts that need a browser (`look`, `touch-probe`, `brand-read`) on Linux and Windows.
+- 29.12.2026 `bunx skills add` and shadcn's CLI on the published files, and the scripts that need a browser (`look`, `touch-probe`, `brand-read`) on Linux and Windows.
 
 ## Known faults
 

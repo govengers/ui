@@ -128,7 +128,7 @@ export function agentsMarkdown({ commit }: Collection): string {
       '- with `--livewire` in place of the data in the browser: sign-in, session, notifications, release notes. It runs once the generator of govengers/livewire has written `src/api/` from your server, and the server has the calls the command names',
     ].join('\n'),
     '## Keep the skill',
-    `\`npx skills add ${home.replace(/\/$/, '')}\` installs it for the agents that know skills, or put the file into \`.claude/skills/govengers-ui/SKILL.md\` or \`.agents/skills/govengers-ui/SKILL.md\` yourself.`,
+    `\`bunx skills add ${home.replace(/\/$/, '')}\` installs it for the agents that know skills, or put the file into \`.claude/skills/govengers-ui/SKILL.md\` or \`.agents/skills/govengers-ui/SKILL.md\` yourself.`,
     '## What it should not do',
     ['- Install a component library or import from this site.', '- Write a colour, a font or a time as a value instead of a `--ui-*` token.', '- Invent a piece or a prop. What is missing stands in not-here.md, with what to take.', '- Change the look of one page.'].join('\n'),
     `Built from commit ${commit}.`,
