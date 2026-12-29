@@ -157,3 +157,11 @@ test('letters that make a word in an input method copy nothing', async () => {
   await settle(1)
   expect(write).not.toHaveBeenCalled()
 })
+
+test('a name that is too long for one column takes two, so that it stays in one line', async () => {
+  const { root, find } = open()
+  await find('warning')
+  expect(root.querySelector<HTMLElement>('[data-icon="triangle-exclamation-point"]')!.dataset['long']).toBe('true')
+  await find('truck')
+  expect(root.querySelector<HTMLElement>('[data-icon="truck"]')!.dataset['long']).toBeUndefined()
+})

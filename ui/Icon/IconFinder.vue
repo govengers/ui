@@ -156,6 +156,7 @@ function clear(): void {
         <div class="finder__icons">
           <button
             v-for="item in group.items" :key="item.name" type="button" class="finder__icon" :data-icon="item.name" :data-copied="done(item.name) || undefined"
+            :data-long="item.name.length + (item.name === best ? 3 : 0) > 14 || undefined"
             :aria-label="named ? undefined : `${item.name}, ${item.use}`" :tabindex="item.name === tabStop ? 0 : -1"
             @click="copy(item.name)" @focus="stop = item.name; point(item.name)" @pointerenter="$event.pointerType === 'mouse' && point(item.name)"
           >
@@ -190,9 +191,11 @@ function clear(): void {
 .finder__icons { display: flex; flex-wrap: wrap; }
 /* The arrow keys bring no icon up behind the head. */
 .finder__icon { scroll-margin-block-start: 6rem; display: inline-flex; align-items: center; justify-content: center; gap: var(--ui-space-2); min-width: var(--_cell); min-height: var(--_cell); padding: 0; border: 0; border-radius: var(--ui-radius-control); background: none; color: var(--ui-ink); font-size: var(--ui-text-sm); transition: background-color var(--ui-duration-fast) var(--ui-ease); }
-/* With their names they stand in columns, two on a phone; a long name takes a second line. */
+/* With their names they stand in columns, two on a phone; a long name takes two of them. */
 .finder__wall[data-named] .finder__icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100% / 2), 1fr)); }
 .finder__wall[data-named] .finder__icon { justify-content: start; padding-inline: var(--_inset) var(--ui-space-2); line-height: var(--ui-leading-tight); text-align: start; }
+.finder__wall[data-named] .finder__icon[data-long] { grid-column: span 2; }
+.finder__icon > .ui-swap { flex: none; }
 .finder__wall[data-named] .finder__icon > :nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
 /* The one that Enter copies. */
 .finder__enter { color: var(--ui-muted); }
