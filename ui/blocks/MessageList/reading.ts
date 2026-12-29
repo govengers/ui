@@ -204,11 +204,16 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
     halt(box.value)
   }
 
-  /** To the end at once: opening, sending, Jump to latest. */
-  function toEnd(): void {
+  /** To the end: at once, as for opening and Jump to latest, or up to a screen in a glide (`along`), for what one has just sent. */
+  function toEnd(glides = false): void {
     sent = false
     leaveRoom()
-    arrive()
+    if (!glides) return arrive()
+    halt(box.value)
+    atEnd.value = true
+    // The room that was kept may have gone, and the browser moved the place up with it: that was no reader.
+    if (box.value) lastTop = box.value.scrollTop
+    along()
   }
 
   /** Where the list goes by itself: to the end, or no further than the row that was sent to the top. */

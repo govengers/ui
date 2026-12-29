@@ -156,7 +156,10 @@ test('a reader at the end goes along, also when something there gets shorter, 1 
     list.value = [...list.value, say('m42', 'ines')]
     await nextTick(); await nextTick()
     screen.report()
-    await frames(6)
+    await frames(2)
+    expect(screen.top).toBeGreaterThan(1699) // what one sends oneself takes the same way
+    expect(screen.top).toBeLessThan(1900)
+    await frames(60)
     expect(screen.top).toBe(1900)
     expect(jump(view) === null).toBe(true)
   } finally {

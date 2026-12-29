@@ -124,7 +124,7 @@ On a device with a touch screen every message has a Button at the end of its fir
 ## Motion
 
 One message that arrives where the reader is looking fades in and rises by a line's edge; several at once stand there. The
-list goes along with it, and with an answer that grows, never upwards and never by a jump; only more than a screen at once is no way
+list goes along with it, also with one's own, and with an answer that grows, never upwards and never by a jump; only more than a screen at once is no way
 anybody could follow. `show()` glides to its message in `--ui-duration` over up to a screen; beyond it, and where a link leads right after the opening, the list stands there at once. The message is tinted for a moment, and what comes to lie
 under a pointer that rests gets neither ground nor actions until the pointer moves. What the reader presses there and that gets shorter, a question that is answered, gives way under itself: the room stays below it until the next message comes or the reader goes up. The way back to the end
 leads there at once; it stands on a line of its own under the messages, more than a screen above the end, in `turns` and while there are new ones (`newFrom`) as soon as more than a line is out of sight. That line goes with the press: it fades over the end of the list, which has its room already. With reduced motion everything stands at once; the tint stays.

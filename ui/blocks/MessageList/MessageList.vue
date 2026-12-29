@@ -172,7 +172,7 @@ watch([() => props.messages.slice(), () => props.loading], async ([messages], [,
   if (mine) {
     unseen.value = 0
     if (props.variant === 'turns') toTop(row(came.filter(own).at(-1)!.id))
-    else toEnd()
+    else toEnd(true)
   }
   // Whole now, and not before: each is said once. More than a few are counted.
   const table = (n: number): string => t('ui.messageTable', { n })
@@ -280,7 +280,7 @@ function onAnimationend(event: AnimationEvent): void {
 
 defineExpose({
   /** To the newest message. */
-  toEnd,
+  toEnd: () => toEnd(),
   /** To one message, with the focus on it: from a search, a link, the first new one. `false` leaves the focus where it is: in a list beside it. */
   show(id: string, focus = true): boolean {
     const element = row(id)
