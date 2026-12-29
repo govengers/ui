@@ -35,7 +35,7 @@ export function useLineList(room: () => Room | undefined) {
     const doubt = fits ? doubtOf(line) : undefined
     const text = asked ? t('accounting.bank.asking.waiting', { person: person(asked.to!), time: time(asked.at) })
       : !line.placed && match?.kind === 'items' && !fits ? t('accounting.refused.paidMeanwhile', { number: match.items[0]?.id ?? '' })
-        : doubt ? t(`accounting.bank.doubt.${doubt.key}`, { ...doubt.named, ...(doubt.key === 'answer' ? { person: person(String(doubt.named?.['person']) as Person) } : {}), what: say('accounting.bank.proposal', proposalOf(line)) })
+        : doubt ? t(`accounting.bank.doubt.${doubt.key}`, { ...doubt.named, ...(doubt.key === 'answer' ? { person: person(String(doubt.named?.['person']) as Person).split(' ')[0] } : {}), what: say('accounting.bank.proposal', proposalOf(line)) })
           : say('accounting.bank.proposal', proposalOf(line))
     return { id: line.id, line, title: line.party, end: money(line.amount), text, look: (!match || !fits || doubt !== undefined) && !line.placed && !asked, ...(line.placed || asked ? {} : { act: fits ? 'confirm' as const : 'choose' as const }) }
   }
