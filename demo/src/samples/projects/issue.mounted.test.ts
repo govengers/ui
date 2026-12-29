@@ -39,8 +39,24 @@ describe('the page of an issue', () => {
     expect(said(root.querySelector('main header'))).toContain('In progress for 10 days, waits for HW-88')
     expect(['status', 'assignee', 'estimate', 'due', 'cycle', 'labels'].map((name) => valueOf(root, name))).toEqual(['In progress', 'Tomasz Wieczorek', '3 days', 'Tomorrow', 'Cycle 29', 'radio, bug'])
     expect([...root.querySelectorAll('.links li p')].map(said)).toEqual(['HW-88 Rework the antenna match on board rev CMatteo, due today', 'FW-221 Freeze the radio parameter tableTomasz, due Friday'])
-    expect(said(root.querySelector('.late'))).toStartWith('10 days already, while 85 of 100 issues are done within 5 days.')
+    expect(root.querySelector('main header a[href*="HW-88"]')).toBeTruthy()
+    expect(said(root.querySelector('.late'))).toStartWith('85 of 100 issues are done within 5 days.')
     expect(said(root.querySelector('.history'))).toContain('Reproduced on 3 of 5 boards')
+  })
+
+  test('begins with what somebody asks of this person, and the history does not say it again', async () => {
+    const app = await open('/issues/FW-214')
+    expect(app.root.querySelector('.body .ui-card__body')!.firstElementChild).toBe(app.root.querySelector('.asked'))
+    expect(said(app.root.querySelector('.asked'))).toContain('Tomasz asks a question')
+    expect(said(app.root.querySelector('.asked'))).toContain('Do we accept that for the pilot?')
+    expect(said(app.root.querySelector('.history'))).not.toContain('Do we accept that for the pilot?')
+    // His work is his to hand over: nothing here is the one thing for her to press.
+    expect(app.root.querySelector('main header .ui-page-actions__primary')).toBeNull()
+    await app.go('/issues/FW-209')
+    expect(said(app.root.querySelector('.asked'))).toContain('Leyla asks for your review')
+    expect(said(app.root.querySelector('.history'))).not.toContain('for a review')
+    await app.go('/issues/FW-217')
+    expect(app.root.querySelector('.asked')).toBeNull()
   })
 
   test('changes a value where it stands, and takes it back', async () => {
@@ -74,7 +90,7 @@ describe('the page of an issue', () => {
   test('counts days in German as they are said behind "seit" and "nach"', async () => {
     const { root } = await open('/issues/FW-214', { locale: 'de' })
     expect(said(root.querySelector('main header'))).toContain('Seit 10 Tagen in Arbeit, wartet auf HW-88')
-    expect(said(root.querySelector('.side'))).toContain('Schon 10 Tage, während 85 von 100 Aufgaben nach 5 Tagen erledigt sind.')
+    expect(said(root.querySelector('.side'))).toContain('85 von 100 Aufgaben sind nach 5 Tagen erledigt.')
   })
 
   test('sends only the field that was edited, and a press on the title opens it', async () => {
@@ -94,7 +110,7 @@ describe('the page of an issue', () => {
   test('approves for the reviewer, and asks for the word when something is missing', async () => {
     const app = await open('/issues/FW-209')
     await press(button('Ask for changes', app.root))
-    expect(said(app.root.querySelector('.missing'))).toBe('Say what is missing, Leyla gets it with the issue.')
+    expect(said(app.root.querySelector('.pending'))).toBe('Say what is missing, Leyla gets it with the issue.')
     expect(document.activeElement).toBe(app.root.querySelector('textarea[name="text"]'))
     await press(button('Approve', app.root))
     expect(stored(app, 'FW-209').status).toBe('done')
@@ -102,7 +118,27 @@ describe('the page of an issue', () => {
     expect(button('Reopen', app.root)).toBeTruthy()
   })
 
-  test('takes a report in, and declines one with a word', async () => {
+  test('a word that was asked for is the answer, also when it is sent from the field; put away, it is a comment', async () => {
+    const app = await open('/issues/FW-209')
+    const field = (): HTMLTextAreaElement => app.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!
+    const send = async (text: string): Promise<void> => {
+      await type(field(), text)
+      field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }))
+      await settle(10)
+    }
+    await press(button('Ask for changes', app.root))
+    await press(button('Write a comment instead', app.root))
+    expect(app.root.querySelector('.pending')).toBeNull()
+    await send('Nice.')
+    expect(stored(app, 'FW-209').status).toBe('review')
+    await press(button('Ask for changes', app.root))
+    await send('The mark is too small.')
+    expect(stored(app, 'FW-209').status).toBe('doing')
+    expect(app.engine.store.tables.entries.filter(({ issue, by }) => issue === 'FW-209' && by === 'ines').map(({ text }) => text).filter(Boolean)).toEqual(['Nice.', 'The mark is too small.'])
+    expect([field().value, app.root.querySelector('.pending')]).toEqual(['', null])
+  })
+
+  test('accepts a report with its plan, and declines one with a word', async () => {
     const app = await open('/issues/FW-228')
     await press(button('Decline', app.root))
     expect(stored(app, 'FW-228').status).toBe('triage')
@@ -111,8 +147,8 @@ describe('the page of an issue', () => {
     expect(stored(app, 'FW-228').status).toBe('cancelled')
     expect(said([...app.root.querySelectorAll('.history [data-entry]')].at(-1))).toBeTruthy()
     await press(button('Undo'))
-    await press(button('Take it in', app.root))
-    expect(stored(app, 'FW-228').status).toBe('backlog')
+    await press(button('Accept', app.root))
+    expect(stored(app, 'FW-228')).toMatchObject({ status: 'todo', assignee: 'jonas', cycle: 30 })
   })
 
   test('a comment answers the question and takes it off Today', async () => {

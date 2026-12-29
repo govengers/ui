@@ -26,6 +26,13 @@ async function key(name: string, on: Element = document.activeElement ?? documen
   on.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))
   await settle(10)
 }
+async function choose(root: ParentNode | null, name: string, value: string): Promise<void> {
+  const field = root!.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!
+  field.value = value
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  field.dispatchEvent(new Event('change', { bubbles: true }))
+  await settle(10)
+}
 const option = (words: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((each) => said(each).includes(words))!
 
 describe('the board', () => {
@@ -156,7 +163,7 @@ describe('the reports', () => {
 
   test('say what came in and when, and nothing that nobody has decided yet', async () => {
     const { root } = await open('/issues?tab=triage')
-    expect(said(root.querySelector('main h1'))).toBe('Three reports wait to be taken in')
+    expect(said(root.querySelector('main h1'))).toBe('Three reports wait to be accepted')
     expect(heads(root)).toEqual(['Number', 'Issue', 'Reported'])
     expect(root.querySelector('[name="by"]')).toBeNull()
     expect(root.querySelector('tfoot')).toBeNull()
@@ -167,8 +174,10 @@ describe('the reports', () => {
     const pane = (): HTMLElement => document.querySelector<HTMLElement>('.ui-detail-beside, dialog[open]')!
     const title = (): string => said(pane().querySelector('h2'))
     expect(title()).toBe('Display flickers at 10 % brightness')
-    await press(button('Take it in', pane()))
-    expect([stored(app, 'FW-228').status, title()]).toEqual(['backlog', 'Wall plate creaks when pressed'])
+    // As on Today: who has room gets it, in the cycle that is planned now.
+    await press(button('Accept', pane()))
+    expect(stored(app, 'FW-228')).toMatchObject({ status: 'todo', assignee: 'jonas', estimate: 1, cycle: 30 })
+    expect(title()).toBe('Wall plate creaks when pressed')
     await press(button('Decline', pane()))
     expect(said(pane().querySelector('[role="alert"]'))).toBe('Say why, support passes it on.')
     const word = pane().querySelector<HTMLTextAreaElement>('textarea[name="text"]')!
@@ -177,7 +186,9 @@ describe('the reports', () => {
     await settle(10)
     await press(button('Decline', pane()))
     expect([stored(app, 'HW-97').status, title()]).toEqual(['cancelled', 'Rooms are out of order after an import'])
-    await press(button('Take it in', pane()))
+    await choose(pane(), 'cycle', '0')
+    await press(button('Accept', pane()))
+    expect(stored(app, 'APP-145')).toMatchObject({ status: 'backlog', cycle: null, assignee: expect.any(String) as string })
     expect(pane()).toBeNull()
     expect(said(app.root.querySelector('main h1'))).toBe('Every report is answered')
   })

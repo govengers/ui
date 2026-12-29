@@ -2,7 +2,7 @@
 import { addDays, type Day } from '../days'
 import type { Person, Team } from '../model'
 
-/** The lead of each team: takes in its reports and reviews its work. */
+/** The lead of each team: accepts its reports and reviews its work. */
 export const leads: Record<Team, string> = { FW: 'ines', HW: 'henrike', APP: 'priya' }
 export const teamLed = (person: string): Team | undefined => (Object.keys(leads) as Team[]).find((team) => leads[team] === person)
 

@@ -7,6 +7,7 @@ import { useNow } from '../../../../ui/now'
 import { countWorkdays, dateOf, dayOf, mondayOf, type Day } from './days'
 import { useDirectory, type Directory } from './directory'
 import type { Change } from './model'
+import { titled } from './parts/text'
 
 export interface Words {
   /** "1 day", "2.5 days". */
@@ -125,6 +126,6 @@ export function useWords(directory: Directory = useDirectory()): Words {
       return weeks === 0 ? t('projects.thisWeek') : weeks === 1 ? t('projects.nextWeek') : t('projects.weekOf', { day: short(monday) })
     },
     weekday: (given) => intl({ weekday: 'long' }).format(dateOf(given)),
-    filled: (text) => text.replace(/\{(\d{4}-\d{2}-\d{2})\}/g, (_, given: Day) => short(given)),
+    filled: (text) => titled(text.replace(/\{(\d{4}-\d{2}-\d{2})\}/g, (_, given: Day) => short(given))),
   }
 }

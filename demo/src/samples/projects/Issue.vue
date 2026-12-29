@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One issue on a page of its own: what it says and what was said on the left, its plan and what hangs
-// on it on the right. Where there is less room it is one column, the same as the pane beside the board.
+// One issue on a page of its own: what somebody asks of the person, what it says and what was said on the
+// left, its plan and what hangs on it on the right. Where there is less room it is one column, the same as the pane beside the board.
 import { computed, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -25,8 +25,11 @@ import IssueComment from './issue/IssueComment.vue'
 import IssueLinks from './issue/IssueLinks.vue'
 import IssuePlan from './issue/IssuePlan.vue'
 import { provideTalk } from './issue/talk'
+import AcceptFields from './parts/AcceptFields.vue'
+import AskedBox from './parts/Asked.vue'
 import IssueHistory from './parts/IssueHistory.vue'
 import Said from './parts/Said.vue'
+import { useAsked } from './parts/asked'
 import { useStanding } from './parts/standing'
 import { titled } from './parts/text'
 import { useRoom } from './room'
@@ -40,6 +43,7 @@ const { sentenceOf } = useStanding()
 const { data: record, error, retry } = useLive(live.issue, () => ({ id: props.id }))
 
 const issue = computed(() => (record.value?.issue.id === props.id ? record.value.issue : undefined))
+const asked = useAsked(() => (issue.value ? record.value : undefined))
 const gone = computed(() => (error.value as { status?: number } | null | undefined)?.status === 404)
 const page = useTemplateRef<HTMLElement>('page')
 const wide = useRoom(page, 52)
@@ -60,7 +64,7 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
     <PageHeader :title="gone ? t('projects.nav.issue') : issue?.title ?? id" :back="up" :back-label="t('projects.nav.issues')" :subtitle="issue && sentenceOf(issue)" :loading="!issue && !error" :actions="actions" v-bind="steady">
       <template #nav><RecordNav of="issues" :id="id" :to="(other) => to('issue', { params: { id: other } })!" /></template>
       <template v-if="issue" #title><button type="button" class="title" @click="talk.editing = 'title'">{{ titled(issue.title) }}</button></template>
-      <template v-if="issue" #subtitle><Said :text="sentenceOf(issue)" /></template>
+      <template v-if="issue" #subtitle><Said :text="sentenceOf(issue)" leads /></template>
       <template v-if="issue" #status><span class="id">{{ id }}</span><CopyButton v-if="wide" :value="id" :label="t('projects.issue.copyId')" icon-only /></template>
     </PageHeader>
     <EmptyState v-if="gone" kind="not-found" :title="t('projects.issue.gone', { id })" :description="t('projects.issue.goneText')"><template #action><Button :to="up">{{ t('projects.nav.issues') }}</Button></template></EmptyState>
@@ -69,9 +73,10 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
       <Card class="body">
         <template v-if="record && issue">
           <template v-if="wide">
-            <IssueBody :issue="issue" />
-            <IssueHistory :entries="record.entries" :limit="20" />
-            <IssueComment :record="record" />
+            <AskedBox v-if="asked" :asked="asked" />
+            <IssueBody v-if="issue.status !== 'triage' || issue.text || talk.editing" :issue="issue" />
+            <IssueHistory :entries="record.entries" :except="asked?.told" :limit="20" />
+            <IssueComment :record="record" stays />
           </template>
           <IssueBrief v-else :record="record" :limit="20" stays :folds="!roomy" />
         </template>
@@ -79,7 +84,8 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
       </Card>
       <aside v-if="wide" :aria-label="t('projects.issue.plan')">
         <div class="side">
-          <template v-if="record && issue">
+          <AcceptFields v-if="record && issue?.status === 'triage'" v-model="talk.given" :record="record" />
+          <template v-else-if="record && issue">
             <IssuePlan :issue="issue" />
             <IssueAge :issue="issue" />
             <IssueLinks :record="record" />
@@ -93,12 +99,15 @@ useShortcuts(() => t('projects.nav.issue'), () => actions.value.filter(({ primar
 
 <style scoped>
 .issue { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--ui-page-p); }
-.issue[data-panes] { grid-template-columns: minmax(0, 1fr) 20rem; align-items: stretch; }
+/* All in the wide column ends where the history does; the plan takes what is left of a wide screen. */
+.issue { --issue-line: 40rem; }
+.issue[data-panes] { grid-template-columns: minmax(0, 1fr) clamp(20rem, 100% - var(--issue-line) - 3.5rem, 28rem); align-items: stretch; }
+.issue[data-panes] > .body :deep(.ui-card__body) > * { max-width: var(--issue-line); }
 /* A short text has a low card; where the blocks touch it goes down to the end of the row. */
 @container not style(--ui-page-blocks: touch) { .issue[data-panes] > .body { align-self: start; } }
 .body :deep(.ui-card__body) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); }
 /* What takes the focus is not left under the field that stays. */
-.issue:not([data-panes]) :deep(:is(a, button, input)) { scroll-margin-block-end: 5rem; }
+.issue :deep(:is(a, button, input)) { scroll-margin-block-end: 6rem; }
 .side { position: sticky; inset-block-start: calc(var(--ui-sticky-top) + var(--ui-page-p)); display: grid; align-content: start; gap: var(--ui-space-5); }
 /* The title is the way to change it: it looks like one until somebody comes near. */
 .title { margin: 0; padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: start; text-wrap: balance; cursor: text; }

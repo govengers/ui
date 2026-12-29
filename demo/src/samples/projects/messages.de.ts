@@ -74,7 +74,7 @@ export const de: Same<typeof en> = {
     status: '{id} ist jetzt „{to}“ | {id} ist jetzt „{to}“ | {id} sind jetzt „{to}“', inReview: '{id} ist im Review | {id} ist im Review | {id} sind im Review', done: '{id} ist erledigt | {id} ist erledigt | {id} sind erledigt', assigned: '{id} geht an {name} | {id} geht an {name} | {id} gehen an {name}', unassigned: '{id} gehört jetzt niemandem | {id} gehört jetzt niemandem | {id} gehören jetzt niemandem',
     toCycle: '{id} ist jetzt in Zyklus {number} | {id} ist jetzt in Zyklus {number} | {id} sind jetzt in Zyklus {number}', toBacklog: '{id} liegt jetzt im Backlog | {id} liegt jetzt im Backlog | {id} liegen jetzt im Backlog', estimated: '{id}: {days}', priority: '{id}: Priorität {to}', due: '{id} ist fällig: {day} | {id} ist fällig: {day} | {id} sind fällig: {day}', noDue: '{id} hat keinen Termin mehr | {id} hat keinen Termin mehr | {id} haben keinen Termin mehr',
     project: '{id} gehört zu {name} | {id} gehört zu {name} | {id} gehören zu {name}', noProject: '{id} gehört zu keinem Projekt mehr | {id} gehört zu keinem Projekt mehr | {id} gehören zu keinem Projekt mehr', taskDone: 'Abgehakt: {text}', taskOpen: 'Wieder offen: {text}',
-    approved: '{id} ist freigegeben', sentBack: '{id} geht zurück an {name}', accepted: '{id} geht an {name}, Zyklus {number}', declined: '{id} ist abgelehnt',
+    approved: '{id} ist freigegeben', sentBack: '{id} geht zurück an {name}', accepted: '{id} geht an {name}, Zyklus {number}', acceptedLater: '{id} geht an {name}, ins Backlog', declined: '{id} ist abgelehnt',
     datesMoved: '{phase} ist jetzt am {dates}', datesKept: '{phase} behält den Termin',
     phaseMoved: '{phase} ist jetzt {dates}', linked: '{phase} beginnt nach {other}', waits: '{phase} wartet jetzt auf {other}', unlinked: '{phase} wartet nicht mehr auf {other}', signed: 'Du hast „{gate}“ unterschrieben', noted: 'Deine Notiz steht bei {project}',
     phaseCreated: '{phase} steht im Plan von {project}', phaseRenamed: 'Sie heißt jetzt {phase}', phaseDone: '{phase} ist fertig', phaseOpen: '{phase} ist noch nicht fertig', phaseDeleted: '{phase} ist aus dem Plan',
@@ -118,7 +118,7 @@ export const de: Same<typeof en> = {
     word: 'Kommentar schreiben', wordTo: 'Ein Wort an {name}', answer: '{name} antworten',
     approve: 'Freigeben', changes: 'Änderungen erbitten', changesMissing: 'Schreib, was fehlt. {name} bekommt es mit der Aufgabe.',
     accept: 'Termin annehmen', keep: 'Alten Termin behalten', keepMissing: 'Schreib, warum der Termin bleibt. {name} plant mit deiner Antwort.',
-    takeIn: 'Annehmen', decline: 'Ablehnen', declineMissing: 'Schreib den Grund, der Support gibt ihn weiter.', plan: 'Wer sie übernimmt, und wann',
+    acceptIt: 'Annehmen', decline: 'Ablehnen', declineMissing: 'Schreib den Grund, der Support gibt ihn weiter.', plan: 'Wer sie übernimmt, und wann',
     free: '{name}, {days} frei', full: '{name}, nichts frei', away: '{name}, abwesend',
     answerSend: 'Antwort senden', answerMissing: 'Schreib zuerst die Antwort.',
     datesTitle: '{phase}: {after} statt {before}', now: 'Jetzt', asked: 'Gewünscht',
@@ -127,11 +127,11 @@ export const de: Same<typeof en> = {
   },
   issue: {
     open: 'Ganze Seite öffnen', done: '{done} von {all} erledigt', rolled: 'kam aus Zyklus {number}', noText: 'Noch keine Beschreibung.', write: 'Schreiben', edit: 'Bearbeiten', save: 'Speichern', cancel: 'Abbrechen', plan: 'Planung', planOf: 'Planung von {id}',
-    history: 'Verlauf', comment: 'Kommentar schreiben',
+    history: 'Verlauf', comment: 'Kommentar schreiben', onlyComment: 'Doch nur einen Kommentar schreiben',
     waitsFor: 'Wartet auf', waitsForNone: 'Nichts. Es kann weitergehen.', holdsUp: 'Hält auf', addLink: 'Aufgabe hinzufügen, auf die sie wartet', findIssue: 'Aufgabe finden', removeLink: 'Wartet nicht mehr auf {id}',
-    takeIn: 'Annehmen', start: 'Beginnen', review: 'Um Review bitten', approve: 'Freigeben', reopen: 'Wieder öffnen', stillWaits: '{id} wartet auf {others}.', startAnyway: 'Trotzdem beginnen',
+    accept: 'Annehmen', start: 'Beginnen', review: 'Um Review bitten', approve: 'Freigeben', reopen: 'Wieder öffnen', stillWaits: '{id} wartet auf {others}.', startAnyway: 'Trotzdem beginnen',
     copyId: 'Nummer kopieren', copyLink: 'Link kopieren', linkCopied: 'Der Link zu {id} ist kopiert', linkFailed: 'Der Browser hat das Kopieren nicht erlaubt', delete: 'Aufgabe löschen',
-    age: 'Schon {days}, während 85 von 100 Aufgaben nach {most} erledigt sind.', gone: '{id} gibt es nicht', goneText: 'Sie wurde vielleicht gelöscht, oder der Link ist beim Kopieren abgeschnitten worden.',
+    age: '85 von 100 Aufgaben sind nach {most} erledigt.', gone: '{id} gibt es nicht', goneText: 'Sie wurde vielleicht gelöscht, oder der Link ist beim Kopieren abgeschnitten worden.',
   },
   cycle: {
     title: {

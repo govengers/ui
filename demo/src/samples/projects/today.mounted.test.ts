@@ -64,7 +64,7 @@ describe('what waits', () => {
     expect(tables.phases.find(({ id }) => id === tables.proposals[0]!.phase)).toMatchObject({ start: '2027-03-01', end: '2027-03-05' })
     expect([chosen(root), waiting(root)]).toEqual(['report:FW-228', '2'])
 
-    await press(act(root, 'Take it in'))
+    await press(act(root, 'Accept'))
     expect(issue('FW-228')).toMatchObject({ status: 'todo', assignee: 'jonas', estimate: 1, cycle: 30, priority: 'medium' })
     expect([chosen(root), waiting(root)]).toEqual(['question:FW-214', '1'])
 

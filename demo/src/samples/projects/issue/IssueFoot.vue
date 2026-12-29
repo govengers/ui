@@ -10,7 +10,7 @@ import { useIssueActions } from './actions'
 import { useTalk } from './talk'
 
 const props = defineProps<{ issue: Issue }>()
-const emit = defineEmits<{ deleted: []; /** A report was taken in or declined. */ answered: [] }>()
+const emit = defineEmits<{ deleted: []; /** A report was accepted or declined. */ answered: [] }>()
 const { actions, steady } = useIssueActions(() => props.issue, useTalk(), { deleted: () => emit('deleted'), answered: () => emit('answered') })
 
 const isRare = ({ action, danger }: PageAction): boolean => action === undefined || danger === true

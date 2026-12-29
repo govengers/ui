@@ -1,12 +1,12 @@
-// The one step that comes next for an issue, the same on every view: take it in, begin, hand over,
+// The one step that comes next for an issue, the same on every view: accept it, begin, hand over,
 // approve, or open it again.
 import type { Issue, Status } from '../model'
 
 export interface Step {
   /** The key of its word under `projects.issue`. */
-  word: 'takeIn' | 'start' | 'review' | 'approve' | 'reopen'
+  word: 'accept' | 'start' | 'review' | 'approve' | 'reopen'
   /** The call it sends. */
-  action: 'updateIssue' | 'approveReview'
+  action: 'updateIssue' | 'approveReview' | 'acceptIssue'
   /** The status it leads to. */
   to: Status
 }
@@ -19,7 +19,6 @@ export function nextStep({ status, reviewer }: Pick<Issue, 'status' | 'reviewer'
     case 'review': return reviewer === person ? { word: 'approve', action: 'approveReview', to: 'done' } : undefined
     case 'done':
     case 'cancelled': return { word: 'reopen', action: 'updateIssue', to: 'todo' }
-    // Into the backlog; who gives it a cycle at the same time takes it in with that (server/change.ts).
-    case 'triage': return { word: 'takeIn', action: 'updateIssue', to: 'backlog' }
+    case 'triage': return { word: 'accept', action: 'acceptIssue', to: 'todo' }
   }
 }

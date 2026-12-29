@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The history of an issue as Activity shows it, the oldest first, so that it ends where the next word
-// is written. `except` is an entry that stands somewhere else on the page already.
+// is written. `except` are entries that stand somewhere else on the page already.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Activity from '../../../../../ui/blocks/Activity/Activity.vue'
@@ -11,12 +11,12 @@ import { useDirectory } from '../directory'
 import type { Entry } from '../model'
 import { useWords } from '../words'
 
-const props = withDefaults(defineProps<{ entries: readonly Entry[]; except?: string | undefined; /** How many of the newest stand open. */ limit?: number | undefined }>(), { limit: 4 })
+const props = withDefaults(defineProps<{ entries: readonly Entry[]; except?: readonly string[] | undefined; /** How many of the newest stand open. */ limit?: number | undefined }>(), { limit: 4 })
 const { t } = useI18n()
 const { nameOf } = useDirectory()
 const words = useWords()
 
-const told = computed(() => props.entries.filter(({ id }) => id !== props.except).map(({ id, at, by, text, change }): ActivityEntry => {
+const told = computed(() => props.entries.filter(({ id }) => !props.except?.includes(id)).map(({ id, at, by, text, change }): ActivityEntry => {
   // An issue it names is a link; the words keep its place.
   const other = change?.what === 'waits' || change?.what === 'unlinked' ? change : undefined
   return {

@@ -136,7 +136,7 @@ const headline = computed(() => {
           <div v-if="current && today" :key="current.key" class="entry" :data-arrives="current.key === next || undefined">
             <ReviewPane v-if="current.request?.kind === 'review'" v-model="drafts[current.key]" :request="current.request" :record="today.records[current.request.issue]!" />
             <DatesPane v-else-if="current.request?.kind === 'dates'" v-model="drafts[current.key]" :request="current.request" :proposal="today.dates[current.request.proposal]!" />
-            <ReportPane v-else-if="current.request?.kind === 'report'" v-model="drafts[current.key]" :request="current.request" :record="today.records[current.request.issue]!" :plan="today.plan" />
+            <ReportPane v-else-if="current.request?.kind === 'report'" v-model="drafts[current.key]" :record="today.records[current.request.issue]!" />
             <QuestionPane v-else-if="current.request?.kind === 'question'" v-model="drafts[current.key]" :request="current.request" :record="today.records[current.request.issue]!" />
             <WorkPane v-else-if="current.issue" :record="today.records[current.issue.id]!" />
           </div>

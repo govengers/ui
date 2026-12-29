@@ -6,7 +6,7 @@ import Checkbox from '../../../../../ui/Checkbox/Checkbox.vue'
 import MarkdownView from '../../../../../ui/blocks/Markdown/MarkdownView.vue'
 import { useCommands } from '../commands'
 import type { Issue } from '../model'
-import { partsOf } from './text'
+import { partsOf, titled } from './text'
 
 const props = defineProps<{ issue: Pick<Issue, 'id' | 'title' | 'text'> }>()
 const { t } = useI18n()
@@ -21,7 +21,7 @@ const ticked = (tasks: readonly { done: boolean }[]): number => tasks.filter(({ 
       <MarkdownView v-if="part.kind === 'prose'" :source="part.source" />
       <section v-else class="tasks">
         <h3 v-if="part.heading">{{ part.heading }} <span class="count">{{ t('projects.issue.done', { done: ticked(part.tasks), all: part.tasks.length }) }}</span></h3>
-        <Checkbox v-for="task in part.tasks" :key="task.index" :model-value="task.done" :label="task.text" :name="`task-${task.index}`" data-action="toggleTask" @update:model-value="toggleTask(issue, task.index, task)" />
+        <Checkbox v-for="task in part.tasks" :key="task.index" :model-value="task.done" :label="titled(task.text)" :name="`task-${task.index}`" data-action="toggleTask" @update:model-value="toggleTask(issue, task.index, task)" />
       </section>
     </template>
   </div>

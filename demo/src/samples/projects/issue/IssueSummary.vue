@@ -19,7 +19,7 @@ const plan = computed(() => t('projects.issue.planOf', { id: props.issue.id }))
 <template>
   <div class="summary">
     <button type="button" class="press" aria-haspopup="dialog" :aria-label="plan" data-action="issuePlan" @click="open = true"><Icon name="chevron-right" size="sm" /></button>
-    <IssueFacts :issue="issue" :without="['id', 'cycle', 'project']" />
+    <IssueFacts :issue="issue" :without="['id', 'status', 'cycle', 'project']" />
     <Sheet v-model="open" :title="plan" :dirty="false">
       <div class="plan"><IssuePlan :issue="issue" /><IssueAge :issue="issue" /></div>
     </Sheet>

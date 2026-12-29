@@ -9,9 +9,10 @@ import { errorText } from '../../../../ui/submit'
 import { useUndo } from '../../../../ui/undo'
 import type { Day } from './days'
 import { useDirectory, type Directory } from './directory'
-import type { Cycle, Gate, Health, Issue, IssueRow, Phase, Priority, Project, Status } from './model'
+import type { Cycle, Gate, Health, Issue, IssueRow, Phase, Project, Status } from './model'
 import type { Move } from './rules/load'
 import type { ProposalRead } from './server/dates'
+import type { Acceptance } from './server/reads'
 import { useWords } from './words'
 import { calls } from './world'
 
@@ -100,7 +101,7 @@ export function useCommands(directory: Directory = useDirectory()) {
 
     approveReview: ({ id }: Named, text = '', options?: Options) => run(say('approved', { id }), calls.approveReview, { id }, { text }, options),
     requestChanges: ({ id, assignee }: Named & Pick<Issue, 'assignee'>, text: string, options?: Options) => run(say('sentBack', { id, name: firstNameOf(assignee) }), calls.requestChanges, { id }, { text }, options),
-    acceptIssue: ({ id }: Named, given: { assignee: string; estimate: number; cycle: number; priority: Priority; text?: string }, options?: Options) => run(say('accepted', { id, name: firstNameOf(given.assignee), number: given.cycle }), calls.acceptIssue, { id }, given, options),
+    acceptIssue: ({ id }: Named, given: Acceptance & { text?: string }, options?: Options) => run(say(given.cycle === null ? 'acceptedLater' : 'accepted', { id, name: firstNameOf(given.assignee), number: given.cycle }), calls.acceptIssue, { id }, { ...given, estimate: given.estimate ?? 1 }, options),
     declineIssue: ({ id }: Named, reason: string, options?: Options) => run(say('declined', { id }), calls.declineIssue, { id }, { reason }, options),
     decideProposal: ({ id, phaseName, start, end }: Pick<ProposalRead, 'id' | 'phaseName' | 'start' | 'end'>, accept: boolean, word?: string, options?: Options) => run(say(accept ? 'datesMoved' : 'datesKept', { phase: phaseName, dates: words.span(start, end) }), calls.decideProposal, { id }, { accept, ...(word === undefined ? {} : { word }) }, options),
 

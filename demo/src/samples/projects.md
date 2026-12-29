@@ -12,7 +12,7 @@ or `ui/blocks/<Name>/`, its card says how it is used. States of every view: `?sh
 |---------|-------------|--------|------|
 | `/` | An inbox of questions: list and record side by side, answered with one press, the next one takes its place, the count goes along; on a phone the record covers the list | `PageHeader`, `Markdown`, `Textarea`, `NumberField`, `Kbd` | `Today.vue`, `today/items.ts`, `today/Answer.vue` |
 | `/issues` | A board with limits and a list of the same filter; tabs, filters and the open record in the address, a record beside the list or as a page | `Board`, `Table`, `FilterBar`, `FacetFilter`, `ColumnsPicker`, `ValuePicker`, `DetailDrawer` | `Issues.vue`, `issues/view.ts`, `issues/IssuesBoard.vue`, `issues/IssuesList.vue` |
-| `/issues/FW-214` | A record: every field changed where it stands, text with ticks, links to what it waits for, history and comments in one line of time | `Composer`, `Combobox`, `Markdown`, `Activity`, `RecordNav`, `Sheet` | `Issue.vue`, `issue/IssuePlan.vue`, `issue/actions.ts` |
+| `/issues/FW-214` | A record: what somebody asks of you stands on top and the field for the answer is always there; every fact changed where it stands, links to what it waits for, history and comments in one line of time | `Composer`, `Combobox`, `Markdown`, `Activity`, `RecordNav`, `Sheet` | `Issue.vue`, `parts/Asked.vue`, `issue/IssueComment.vue`, `issue/actions.ts` |
 | `/cycles/29` | A forecast that is the title; what is ticked is drawn in the chart before it is moved | `Chart`, `ItemList`, `Meter`, `SplitButton`, `Dialog` | `Cycle.vue`, `rules/cycle.ts`, `cycle/OpenIssues.vue` |
 | `/timeline` | Bars that push each other, tried in the hand before anything is saved, with the margin of a booked date as the title; a list on a phone | `Lanes`, `Panes`, `DateField`, `Checklist` | `Timeline.vue`, `rules/push.ts`, `timeline/plan.ts`, `timeline/PhasePane.vue` |
 | `/workload` | Who has how much in which week, moved by hand or by a suggestion that is looked at first | `LoadGrid`, `Tabs`, `Sheet` | `Workload.vue`, `rules/load.ts`, `workload/SuggestMoves.vue` |
@@ -30,6 +30,8 @@ or `ui/blocks/<Name>/`, its card says how it is used. States of every view: `?sh
 | One sign and one word for a state | `marks.ts`, `Mark.vue`, `parts/standing.ts` |
 | Days, spans and "due today", in both languages | `words.ts`; outside a component `told.ts` |
 | A press that means one thing only: not twice, not the next record that slid under it | `useSteady` in `issue/actions.ts`, `parts/step.ts` |
+| An answer that needs a word: the field asks for it, and what is sent from it is that answer | `issue/talk.ts` |
+| One question, or one small form, the same in the inbox, beside a list and on the page | `rules/today.ts` (`asksOf`), `parts/Asked.vue`, `parts/AcceptFields.vue` |
 | Beside, or as a page: by the room of the part, not by the device | `room.ts`, `issue/opening.ts` |
 | Letters on a card or a row, and in the list behind `?` | `issues/keys.ts` (`useShortcuts`) |
 | Ask before what cannot be taken back; Undo for everything else | `cycle/CloseCycle.vue`, `useUndo` in `commands.ts` |

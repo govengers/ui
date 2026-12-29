@@ -14,7 +14,7 @@ export const entries: Entry[] = [
   { id: 'a8', issue: 'FW-209', by: 'leyla', at: '2027-02-09T16:49:00', text: 'Without a clock the controller now repeats the last full day it knows. I left it without power for 26 hours: the schedule came back 40 seconds after the first contact with the mesh.' },
   { id: 'a9', issue: 'HW-88', by: 'matteo', at: '2027-02-09T17:20:00', text: 'Two boards reworked, return loss 14 dB across the band. The last measurement runs this morning.' },
   { id: 'a10', issue: 'APP-131', by: 'daniel', at: '2027-02-09T11:02:00', change: { what: 'review', to: 'priya' } },
-  { id: 'a11', issue: 'FW-228', by: 'support', at: '2027-02-10T08:05:00', text: 'From support: two installers report that the display flickers at the lowest brightness. Both units have board rev B and firmware 0.9.4.' },
+  { id: 'a11', issue: 'FW-228', by: 'support', at: '2027-02-10T08:05:00', text: 'Two installers report that the display flickers at the lowest brightness. Both units have board rev B and firmware 0.9.4.' },
   { id: 'a14', issue: 'HW-97', by: 'support', at: '2027-02-09T13:40:00', text: 'An installer hears a creak at two of eight units when the middle key is pressed. All eight sit on plaster, none on wood.' },
   { id: 'a15', issue: 'APP-145', by: 'support', at: '2027-02-09T10:12:00', text: 'After the import of a floor plan the rooms are in the order they were drawn in, not by floor. The customer has 31 rooms.' },
   { id: 'a12', issue: 'APP-139', by: 'priya', at: '2027-02-05T11:36:00', change: { what: 'cycle', from: null, to: 29 } },

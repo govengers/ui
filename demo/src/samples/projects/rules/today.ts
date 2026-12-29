@@ -26,19 +26,42 @@ export function openQuestion(entries: readonly Entry[], person: Person): Entry |
   return said.slice(answered + 1).find((entry) => mentions(entry.text, person))
 }
 
+/** Why somebody waits for this person at an issue, in their own words. */
+export interface Ask {
+  kind: 'review' | 'report' | 'question'
+  by: string
+  at: string
+  text?: string | undefined
+  /** The entries of its history that say the same. */
+  told: string[]
+}
+/**
+ * What an issue asks of this person, the first thing first. A report asks everybody who opens it, until it is
+ * answered; a review only its reviewer, a question whom it names.
+ */
+export function asksOf({ issue, entries, person }: { issue: Issue | IssueRow; entries: readonly Entry[]; person: Person }): Ask[] {
+  const asks: Ask[] = []
+  const [first] = entries
+  if (issue.status === 'triage' && first !== undefined) asks.push({ kind: 'report', by: first.by, at: first.at, text: first.text, told: [first.id] })
+  const asked = issue.status === 'review' && issue.reviewer === person.id ? entries.filter(({ change }) => change?.what === 'review' && change.to === person.id).at(-1) : undefined
+  if (asked !== undefined) {
+    const by = issue.assignee ?? asked.by
+    const note = entries.find((entry) => entry.text !== undefined && entry.by === by && entry.at >= asked.at)
+    asks.push({ kind: 'review', by, at: asked.at, text: note?.text, told: [asked.id, ...(note ? [note.id] : [])] })
+  }
+  const question = openQuestion(entries, person)
+  if (question !== undefined && !asks.some(({ told }) => told.includes(question.id))) asks.push({ kind: 'question', by: question.by, at: question.at, text: question.text, told: [question.id] })
+  return asks
+}
+
 export function requestsFor({ person, issues, entries, proposals }: { person: Person; issues: readonly (Issue | IssueRow)[]; entries: readonly Entry[]; proposals: readonly Proposal[] }): Request[] {
   const byIssue = new Map<string, Entry[]>()
   for (const entry of entries) byIssue.set(entry.issue, [...(byIssue.get(entry.issue) ?? []), entry])
   const requests: Request[] = proposals.filter((proposal) => proposal.to === person.id && proposal.answer === undefined).map((proposal) => ({ id: `dates:${proposal.id}`, kind: 'dates', by: proposal.by, at: proposal.at, proposal: proposal.id, phase: proposal.phase }))
   for (const issue of issues.filter(isOpen)) {
-    const told = byIssue.get(issue.id) ?? []
-    const { id, title } = issue
-    const asked = issue.status === 'review' && issue.reviewer === person.id ? told.filter((entry) => entry.change?.what === 'review' && entry.change.to === person.id).at(-1) : undefined
-    if (asked !== undefined) requests.push({ id: `review:${id}`, kind: 'review', by: issue.assignee ?? asked.by, at: asked.at, issue: id, title })
-    const reported = issue.status === 'triage' && leads[issue.team] === person.id ? told[0] : undefined
-    if (reported !== undefined) requests.push({ id: `report:${id}`, kind: 'report', by: reported.by, at: reported.at, issue: id, title })
-    const question = openQuestion(told, person)
-    if (question !== undefined && reported === undefined) requests.push({ id: `question:${id}`, kind: 'question', by: question.by, at: question.at, issue: id, title })
+    // Reports wait for whoever leads the team; with its answer a question in it is answered, too.
+    const asks = asksOf({ issue, entries: byIssue.get(issue.id) ?? [], person }).filter(({ kind }) => kind !== 'report' || leads[issue.team] === person.id)
+    for (const { kind, by, at } of asks[0]?.kind === 'report' ? asks.slice(0, 1) : asks) requests.push({ id: `${kind}:${issue.id}`, kind, by, at, issue: issue.id, title: issue.title })
   }
   return requests.sort((left, right) => left.at.localeCompare(right.at))
 }

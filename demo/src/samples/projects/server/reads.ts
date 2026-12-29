@@ -2,7 +2,7 @@
 // change, on every screen that shows it.
 import { worldOf } from '../../../fake/world'
 import { addDays, mondayOf, type Day } from '../days'
-import { priorities, teams, type Cycle, type Gate, type Issue, type Phase, type Proposal, type Shown, type ShownEntry, type ShownProject, type Tables, type Team } from '../model'
+import { priorities, teams, type Cycle, type Gate, type Issue, type Phase, type Priority, type Proposal, type Shown, type ShownEntry, type ShownProject, type Tables, type Team } from '../model'
 import { reportCycle, weeksOf, type CycleReport } from '../rules/cycle'
 import { daysOf, isOpen } from '../rules/issues'
 import { mostRoom, suggest, workload, type Move, type Workload } from '../rules/load'
@@ -21,8 +21,10 @@ const teamOf = (given: string | undefined): Team | null => teams.find((team) => 
 const cycleOf = (context: Context, given: string | undefined): Cycle => (given === undefined ? context.tables.cycles.find((cycle) => cycle.state === 'current') : context.tables.cycles.find((cycle) => cycle.id === given)) ?? context.get('cycles', given)
 const report = (context: Context, cycle: Cycle, team: Team | null = null): CycleReport => reportCycle({ cycle, issues: context.tables.issues, people: context.tables.people, today: today(context), team })
 
+/** What a report is accepted with: who takes it, how long, when; without a cycle it stands in the backlog. */
+export interface Acceptance { assignee: string; estimate: number | null; cycle: number | null; priority: Priority }
 /** One issue with its text, its history from the oldest entry on, what it waits for and what it holds up. */
-export interface IssueRecord { issue: Issue; entries: ShownEntry[]; waits: Issue[]; holds: Issue[] }
+export interface IssueRecord { issue: Issue; entries: ShownEntry[]; waits: Issue[]; holds: Issue[]; /** For a report: who of its team has room, and in which cycle. What its form begins with. */ plan: Acceptance | null }
 export interface TodayRead {
   requests: Request[]
   /** The person's own open issues of the running cycle, the next one first. */
@@ -35,8 +37,6 @@ export interface TodayRead {
   /** Everything the pane shows of the entries above, so that walking through them never waits. */
   records: Record<string, IssueRecord>
   dates: Record<string, ProposalRead>
-  /** Who of the team has room for a report, and in which cycle: what its form begins with. */
-  plan: { cycle: number; assignee: string } | null
 }
 /** The page of a cycle: its figures, its issues and the cycle that takes what does not fit. */
 export interface CyclePage {
@@ -67,7 +67,7 @@ export interface IssueLead {
 }
 /** What stands beside a cycle and a person where one is chosen: how much is planned, and how much fits. */
 export interface RoomRead {
-  cycles: { number: number; state: Cycle['state']; end: Day; days: number; capacity: number }[]
+  cycles: { number: number; state: Cycle['state']; start: Day; end: Day; days: number; capacity: number }[]
   /** By person and week: the days they have left, negative when they have too many; null while they are away. */
   people: Record<string, Record<Day, number | null>>
 }
@@ -88,18 +88,16 @@ export const reads = {
     const issues = context.rows('issues')
     const cycle = context.tables.cycles.find((each) => each.state === 'current')
     const team = teamLed(person.id) ?? null
-    const { entries, people, proposals, cycles } = context.tables
+    const { entries, proposals } = context.tables
     const requests = requestsFor({ person, issues, entries, proposals })
     // What is in review is with somebody else.
     const work = issues.filter((issue) => issue.assignee === person.id && isOpen(issue) && issue.status !== 'review' && cycle !== undefined && issue.cycle === cycle.number).sort((left, right) => urgency(left) - urgency(right) || left.position - right.position)
     const blocked = issues.filter((issue) => issue.blocked && isOpen(issue) && issue.cycle === cycle?.number && (team === null ? issue.assignee === person.id : issue.team === team)).sort((left, right) => urgency(left) - urgency(right))
     const shown = new Set([...requests.flatMap((request) => (request.kind === 'dates' ? [] : [request.issue])), ...work.map(({ id }) => id), ...blocked.map(({ id }) => id)])
-    const next = cycles.find((each) => each.state === 'next')
     return {
       requests, work, blocked, team, until: cycle?.end ?? null,
       records: Object.fromEntries([...shown].map((id) => [id, recordOf(context, id)])),
       dates: Object.fromEntries(requests.flatMap((request) => (request.kind === 'dates' ? [[request.proposal, consequences(context, request.proposal)]] : []))),
-      plan: next === undefined || team === null ? null : { cycle: next.number, assignee: mostRoom(issues, people, team, weeksOf(next)[0]!) },
     }
   }),
   issue: read((context, { id }: { id: string }): IssueRecord => recordOf(context, id)),
@@ -134,8 +132,8 @@ export const reads = {
     const load = workload({ issues: context.rows('issues'), people: context.tables.people, weeks: weeksAhead(context) })
     return {
       cycles: context.tables.cycles.filter((cycle) => cycle.state !== 'done').map((cycle) => {
-        const { number, state, end, scope, capacity } = report(context, cycle)
-        return { number, state, end, days: scope, capacity }
+        const { number, state, start, end, scope, capacity } = report(context, cycle)
+        return { number, state, start, end, days: scope, capacity }
       }),
       people: Object.fromEntries(load.rows.map(({ person, cells }) => [person.id, Object.fromEntries(cells.map(({ week, days, free }) => [week, free === 0 ? null : free - days]))])),
     }
@@ -195,5 +193,12 @@ function weeksAhead(context: Context): { week: Day; cycle: number | null }[] {
 function recordOf(context: Context, id: string): IssueRecord {
   const issue = context.shown('issues', id)
   const shown = (ids: readonly string[]): Issue[] => ids.map((each) => context.shown('issues', each))
-  return { issue, entries: context.rows('entries').filter((entry) => entry.issue === id), waits: shown(issue.waitsFor), holds: shown(issue.holdsUp) }
+  return { issue, entries: context.rows('entries').filter((entry) => entry.issue === id), waits: shown(issue.waitsFor), holds: shown(issue.holdsUp), plan: issue.status === 'triage' ? acceptance(context, issue.team) : null }
+}
+
+/** One day for whoever of the team has the most room when the next cycle begins; the support gives no estimate. */
+function acceptance(context: Context, team: Team): Acceptance {
+  const { issues, people, cycles } = context.tables
+  const next = cycles.find((cycle) => cycle.state === 'next')
+  return { assignee: mostRoom(issues, people, team, next ? weeksOf(next)[0]! : mondayOf(today(context))), estimate: 1, cycle: next?.number ?? null, priority: 'medium' }
 }

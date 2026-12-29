@@ -9,9 +9,8 @@ import IssuePicker from '../parts/IssuePicker.vue'
 
 const props = defineProps<{ issue: Issue; line?: boolean | undefined }>()
 const { t } = useI18n()
-/** Who looks at it counts while somebody does. A report has only what helps to take it in: where it goes comes after. */
-const report = ['assignee', 'priority', 'estimate', 'labels'] as const
-const fields = computed(() => props.issue.status === 'triage' ? report : planFields.filter((field) => field !== 'reviewer' || props.issue.status === 'review'))
+/** Who looks at it counts while somebody does. */
+const fields = computed(() => planFields.filter((field) => field !== 'reviewer' || props.issue.status === 'review'))
 const words = { status: 'status', assignee: 'person', reviewer: 'reviewer', priority: 'priority', estimate: 'days', due: 'due', cycle: 'cycle', project: 'project', labels: 'labels' } as const
 </script>
 

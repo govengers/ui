@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Said only where it is true: in progress for longer than 85 of 100 issues took. A press leads to the
-// report that shows how long they take, once there is one.
+// Said only where it is true: it takes longer than 85 of 100 issues did. For how long stands in the
+// sentence about it; this is what that is measured by, and the way to the report that shows it.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
@@ -17,7 +17,7 @@ const words = useWords()
 const flow = useLive(live.flow, () => ({}))
 const says = computed(() => {
   const usual = flow.data.value?.most
-  return props.issue.signs.includes('long') && props.issue.age !== null && usual != null ? { days: words.days(props.issue.age), most: words.ofDays(usual) } : undefined
+  return props.issue.signs.includes('long') && usual != null ? { most: words.ofDays(usual) } : undefined
 })
 </script>
 
@@ -26,6 +26,6 @@ const says = computed(() => {
 </template>
 
 <style scoped>
-.late { padding: var(--ui-space-3); border-radius: var(--ui-radius-control); background: var(--ui-warning-soft); color: var(--ui-on-warning-soft); font-size: var(--ui-text-sm); text-wrap: pretty; }
+.late { color: var(--ui-muted); font-size: var(--ui-text-sm); text-wrap: pretty; }
 .late > a { color: inherit; }
 </style>

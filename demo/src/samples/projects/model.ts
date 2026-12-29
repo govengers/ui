@@ -121,7 +121,7 @@ export interface Issue extends IssueRow {
 /** What an event says; the words are in messages.ts, so that it reads in every language. */
 export type Change =
   | { what: 'created' }
-  | { what: 'accepted'; to: string; estimate: number; cycle: number }
+  | { what: 'accepted'; to: string; estimate: number; cycle: number | null }
   | { what: 'status'; from: Status; to: Status }
   | { what: 'review'; to: string }
   | { what: 'assignee'; from: string | null; to: string | null }
