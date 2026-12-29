@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { cellKey, cellsOf, due, reachOf, roomWith, scaleOf, stepped, stopsOf, sumOf, unplanned, walk, type LoadItem, type LoadPeriod, type LoadRow } from './load'
+import { cellKey, cellsOf, due, legible, reachOf, roomWith, scaleOf, stepped, stopsOf, sumOf, unplanned, walk, type LoadItem, type LoadPeriod, type LoadRow } from './load'
 
 const periods: LoadPeriod[] = [{ key: 'w6', label: 'This week', now: true }, { key: 'w7', label: 'Next week' }]
 const rows: LoadRow[] = [{ id: 'tom', label: 'Tomasz', capacity: 4 }, { id: 'leyla', label: 'Leyla', capacity: { w6: 4, w7: 0 } }, { id: 'jonas', label: 'Jonas', capacity: 4 }]
@@ -62,6 +62,22 @@ test('up to the line always to scale; what goes beyond the strip is pressed toge
   expect([0, 4, 12, 20].map(full)).toEqual([0, 0.5, 0.75, 1])
   expect([0, 10].map(scaleOf(10, 0, 10))).toEqual([0, 1])
 })
+test('a thing too short for its number takes room from its longer neighbour, behind the line from what is free there', () => {
+  const need = { before: 0.2, behind: 0.25 }
+  const near = (ends: number[]): number[] => ends.map((end) => Math.round(end * 1000) / 1000)
+  // The sum ends where it did, and what lends stays the longer one and has room for its own.
+  expect(near(legible([0, 0.4, 0.5], [need, need], 0.6))).toEqual([0, 0.3, 0.5])
+  expect(near(legible([0, 0.1, 0.5, 0.8], [need, need, need], 0.8))).toEqual([0, 0.2, 0.5, 0.8])
+  expect(near(legible([0, 0.24, 0.34], [need, need], 0.6))).toEqual([0, 0.24, 0.34])
+  // Not from one that the line cuts: how much of it is too much is what it says.
+  expect(near(legible([0, 0.1, 0.7], [need, need], 0.5))).toEqual([0, 0.1, 0.7])
+  // Cut by the line, most of it behind; and what comes after it goes on.
+  expect(near(legible([0, 0.3, 0.5, 0.6], [need, need, need], 0.35))).toEqual([0, 0.3, 0.6, 0.85])
+  expect(near(legible([0, 0.4, 0.95, 1], [need, need, need], 0.35))).toEqual([0, 0.4, 0.95, 1])
+  // One nobody has an amount for, or whose name is long, asks for nothing.
+  expect(legible([0, 0.4, 0.4], [need, { before: 0, behind: 0 }], 0.6)).toEqual([0, 0.4, 0.4])
+})
+
 test('sums, and what is left for a thing where it stands and elsewhere', () => {
   const cells = cellsOf({ rows, periods, items })
   expect(sumOf(cells.values(), (cell) => cell.period === 'w6')).toEqual({ load: 8, capacity: 12 })

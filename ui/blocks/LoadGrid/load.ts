@@ -167,6 +167,32 @@ export function scaleOf(reach: number, capacity: number, total: number): (amount
   return (amount) => (amount <= capacity ? amount : capacity + (amount - capacity) * press) / reach
 }
 
+/**
+ * The ends of the things in a strip, 0 to 1, moved so that a short one has the room its number needs, for a box without
+ * a name says nothing. Before the line it takes that from its longer neighbour, which stays the longer one; the sum
+ * ends where it did. Behind the line it pushes on what comes after it, as far as the strip goes.
+ */
+export function legible(ends: readonly number[], needs: readonly { before: number; behind: number }[], line: number): number[] {
+  const out = [...ends]
+  const size = (at: number): number => (at in needs ? out[at + 1]! - out[at]! : 0)
+  needs.forEach(({ before }, at) => {
+    const lack = before - size(at)
+    if (lack <= 0 || out[at + 1]! > line) return
+    const from = size(at - 1) > size(at + 1) || !(out[at + 2]! <= line) ? at - 1 : at + 1
+    if (lack > Math.min(size(from) - (needs[from]?.before ?? 0), (size(from) - size(at)) / 2)) return
+    if (from < at) out[at]! -= lack
+    else out[at + 1]! += lack
+  })
+  needs.forEach(({ behind }, at) => {
+    const [from, to] = [Math.max(out[at]!, line), out[at + 1]!]
+    const lack = behind - (to - from)
+    // Cut by the line, its number stands on the longer side.
+    if (lack <= 0 || to <= line || from - out[at]! > to - from + 1e-6 || lack > 1 - out.at(-1)!) return
+    for (let next = at + 1; next < out.length; next++) out[next]! += lack
+  })
+  return out
+}
+
 export function sumOf(cells: Iterable<Cell>, belongs: (cell: Cell) => boolean): Sum {
   const sum = { load: 0, capacity: 0 }
   for (const cell of cells) if (belongs(cell)) {

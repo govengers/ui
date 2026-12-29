@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import { loadKey } from './context'
-import { scaleOf, type Cell } from './load'
+import { legible, scaleOf, type Cell, type LoadItem } from './load'
 import LoadPiece from './LoadPiece.vue'
 
 const props = defineProps<{
@@ -41,24 +41,38 @@ const parts = computed(() => {
     }),
   ]
 })
-/** What it would have with the one in the hand: what fits, and what of it does not. */
-const would = computed(() => {
-  if (props.more === undefined || props.target) return []
-  const { load: from, capacity } = props.cell
-  const [line, to] = [Math.max(from, capacity), from + props.more]
-  return [{ from, to: Math.min(line, to), over: false }, { from: line, to, over: true }].filter((part) => part.to > part.from)
-    .map(({ from: start, to: end, over: much }) => ({ over: much, style: { '--at': scale.value(start), '--size': scale.value(end) - scale.value(start) } }))
-})
 /** Only more than the strip is long changes how it is drawn. */
 const total = computed(() => Math.max(load.reach.value, parts.value.reduce((sum, part) => sum + part.size, 0) + (props.target ? 0 : props.more ?? 0)))
 const scale = computed(() => scaleOf(load.reach.value, props.cell.capacity, total.value))
-const drawn = computed(() => { let none = 0; return parts.value.map((part) => {
-  const [from, to] = [scale.value(part.at), scale.value(part.at + part.size)]
-  // The share of what is seen of it, which behind the line is not to scale.
-  const over = part.over > 0 ? Math.min(1, (to - Math.max(from, scale.value(props.cell.capacity))) / Math.max(to - from, 1e-6)) : 0
-  const unknown = part.size === 0
-  return { ...part, over, unknown, key: `${part.item.id}${part.as === 'button' ? '' : part.as}`, style: { '--at': from, '--size': to - from, ...(unknown ? { '--nth': none++ } : {}) } }
-}) })
+/** What its number needs of the strip, with its sign; behind the line it stands on hatching and needs a ground, too. In px, as in LoadPiece.css. */
+function needs(item: LoadItem): { before: number; behind: number } {
+  const { length } = item.number ?? item.text ?? item.label
+  if (length > 6 || item.amount === 0 || load.strip.value === 0) return { before: 0, behind: 0 }
+  const [number, sign] = [length <= 3 ? 30 : 55, item.problem !== undefined || !!item.fixed || item.icon !== undefined]
+  return { before: (number + (sign ? 20 : 0)) / load.strip.value, behind: (number + (sign ? 34 : 4)) / load.strip.value }
+}
+const drawn = computed(() => {
+  let none = 0
+  const line = scale.value(props.cell.capacity)
+  const ends = legible([0, ...parts.value.map((part) => scale.value(part.at + part.size))], parts.value.map(({ item }) => needs(item)), line)
+  return parts.value.map((part, nth) => {
+    const [from, to] = [ends[nth]!, ends[nth + 1]!]
+    // The share of what is seen of it, which behind the line is not to scale.
+    const over = part.over > 0 ? Math.min(1, (to - Math.max(from, line)) / Math.max(to - from, 1e-6)) : 0
+    const unknown = part.size === 0
+    return { ...part, over, unknown, key: `${part.item.id}${part.as === 'button' ? '' : part.as}`, style: { '--at': from, '--size': to - from, ...(unknown ? { '--nth': none++ } : {}) } }
+  })
+})
+/** What it would have with the one in the hand: what fits, and what of it does not. It begins where the last thing ends. */
+const would = computed(() => {
+  if (props.more === undefined || props.target) return []
+  const { load: from, capacity, parts: here } = props.cell
+  const [line, to] = [Math.max(from, capacity), from + props.more]
+  const end = drawn.value[here.length - 1]?.style
+  const pushed = end ? Math.max(0, end['--at'] + end['--size'] - scale.value(from)) : 0
+  return [{ from, to: Math.min(line, to), over: false }, { from: line, to, over: true }].filter((part) => part.to > part.from)
+    .map(({ from: start, to: stop, over: much }) => ({ over: much, style: { '--at': scale.value(start) + pushed, '--size': scale.value(stop) - scale.value(start) } }))
+})
 
 /** The one with nothing behind it: only there a number has room beside its thing. */
 const last = computed(() => (would.value.length > 0 ? -1 : drawn.value.length - 1))

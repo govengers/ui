@@ -68,7 +68,7 @@ const days = computed((): LoadPeriod[] => [0, 1, 2, 3, 4].map((index) => { const
 const machines: LoadRow[] = [{ id: 'saw', label: 'Panel saw', capacity: 8 }, { id: 'cnc', label: 'Router', capacity: 16 }, { id: 'edge', label: 'Edge bander', capacity: 8 }, { id: 'press', label: 'Veneer press', capacity: { d0: 8, d1: 8, d2: 0, d3: 8, d4: 8 }, away: { d2: 'Service' } }]
 const run = (id: string, amount: number, row: string, day: number): LoadItem => ({ id: `${row}${id}`, label: given.value.find((each) => each.id === id)!.label, text: id, amount, row, period: `d${day}` })
 const runs = ref<LoadItem[]>([
-  run('412', 3, 'saw', 0), run('416', 4, 'saw', 0), run('419', 5, 'saw', 1), run('424', 2.5, 'saw', 1), run('427', 6, 'saw', 1), run('431', 3, 'saw', 2), run('433', 2, 'saw', 3), run('436', 7, 'saw', 4),
+  run('412', 3, 'saw', 0), run('416', 4, 'saw', 0), run('419', 5, 'saw', 1), run('424', 2.5, 'saw', 1), run('427', 6, 'saw', 1), run('431', 4, 'saw', 2), run('433', 2, 'saw', 3), run('436', 7, 'saw', 4),
   run('412', 6, 'cnc', 0), run('416', 9, 'cnc', 0), run('419', 7, 'cnc', 1), run('427', 12, 'cnc', 2), run('424', 5, 'cnc', 2), run('431', 6, 'cnc', 3), run('436', 11, 'cnc', 4),
   run('412', 4, 'edge', 1), run('416', 3, 'edge', 1), run('424', 2, 'edge', 2), run('431', 5, 'edge', 3), run('427', 6, 'edge', 3), run('433', 3, 'edge', 4),
   run('419', 6, 'press', 0), run('427', 7, 'press', 3), run('435', 4, 'press', 4),

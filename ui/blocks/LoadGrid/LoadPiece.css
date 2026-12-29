@@ -93,6 +93,7 @@
 }
 /* On the hatching a word and a mark need a ground. */
 .ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words { gap: 0; padding-inline: var(--ui-space-1); }
+.ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words::before { margin-inline-end: 0; }
 .ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words > :is(span, :deep(svg)) { padding-inline: calc(var(--ui-space-1) / 2); background: linear-gradient(var(--_ground), var(--_ground)) center / 100% 1.25em no-repeat; }
 @container ui-load-text (inline-size < 4.5rem) {
   .ui-load__piece[data-over="text"]:not([data-way="went"], [data-lifted="pointer"]) .ui-load__words:not(:has(> svg)) { padding-inline: 0; }

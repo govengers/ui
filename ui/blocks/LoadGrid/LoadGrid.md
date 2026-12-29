@@ -75,16 +75,16 @@ Do not load:
 | `error` | `string` | none | nothing could be loaded: a sentence over it, with another try |
 | `v-model:period` | `string` | the one with `now` | where there is room for one period only, its key |
 
-A thing is `{ id, label, amount, row?, period?, text?, number?, state?, fixed?, problem?, note?, icon? }`. From 4.5 rem on
-its `label` stands on it, cut with an ellipsis, so let it begin with what tells it apart; on a shorter one stands
-`text`, a number or a short name, and where not even that fits nothing, never half of it: the last one of a cell
-has its number behind it then, and the sum of the cell, pressed, lists all of them by name. Is `text` a key with a
-part the row says anyway, "FW-214" among the people of the firmware, give the rest as `number`, "214": under
-3.5 rem, and beside a mark under 5, it stands there alone. `state` is
-`planned` (hollow), `running` (the colour of work in progress) or `done` (filled). `fixed` is true, or why:
-"The hotel is closed only in that week". What is fixed or done cannot be moved. `problem` has a
-warning sign, or the thing's own `icon`, the one it has for this everywhere else. Without a `row` or a `period`
-it is not planned yet.
+A thing is `{ id, label, amount, row?, period?, text?, number?, state?, fixed?, problem?, note?, icon? }`. From 4.5
+rem on its `label` stands on it, cut with an ellipsis, so let it begin with what tells it apart; on a shorter one
+stands `text`, a number or a short name. Is it too short even for a number of up to six letters, a longer neighbour
+gives it the few px it lacks, or the free strip behind the line; where there is nothing to give nothing stands on it,
+never half a number: the last one of a cell has its number behind it then, and the sum of the cell, pressed, lists all
+of them by name. Is `text` a key with a part the row says anyway, "FW-214" among the people of the firmware, give the
+rest as `number`, "214": under 3.5 rem, and beside a mark under 5, it stands there alone. `state` is `planned`
+(hollow), `running` (the colour of work in progress) or `done` (filled). `fixed` is true, or why: "The hotel is closed
+only in that week". What is fixed or done cannot be moved. `problem` has a warning sign, or the thing's own `icon`,
+the one it has for this everywhere else. Without a `row` or a `period` it is not planned yet.
 
 A move is `{ id, from, to }`, each side `{ row, period }`; `from` is null for what was not planned, `to` is null
 for what goes out of the plan.
@@ -173,7 +173,8 @@ step of a move and its outcome are said in an assertive live region.
   stands over the strip, 58 px. The red figures say "over" then, and by how much is said to a screen reader and on the strip.
 - A period does not get narrower than 9 rem: then it scrolls sideways and the names stay.
 - One scale has an end. What goes beyond 2.5 times the largest capacity is pressed together behind the line, so that
-  each thing can still be seen and taken; up to the line it is always to scale, and the sum is always right.
+  each thing can still be seen and taken; up to the line it is to scale, but for the few px a short thing takes for its
+  number, and the sum is always right.
 - The width of a thing says how much it is, so a small one is a small target: 20 px for half a day of five
   on a phone, 44 high. That is meant; do not stretch it. A finger that taps one under 44 px gets the list of its cell,
   where each thing has a line of its own.
