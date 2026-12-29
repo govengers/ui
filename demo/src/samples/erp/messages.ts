@@ -135,7 +135,7 @@ export const messages = {
         for: 'for {order}', until: { hall: 'by {day}', contract: 'by {day}', price: 'dearer from {day}' },
         ask: 'Order {quantity} {name}?', askItems: 'Order these {n} items?', askService: 'Order this service?', approve: 'Approve {amount}', return: 'Send back', why: 'What should {by} change?', reasons: ['Later is early enough.', 'Order less of it.', 'Get a second offer.'], decided: '{order} has been decided', others: 'What else waits',
         verdict: {
-          hall: 'Approved by {by} it is here in time for {op} of {order} on {day}. After that {order} waits.', needed: '{op} of {order} needs it on {day}, and it is here in time.', late: '{order} needs it on {day} and has to wait until {until}, even if it goes out today.', customer: '{order} for {customer} hangs on it.',
+          hall: 'Approved by {by}, it is here in time for {op} of {order} on {day}.', needed: '{op} of {order} needs it on {day}, and it is here in time.', late: '{order} needs it on {day} and has to wait until {until}, even if it goes out today.', customer: '{order} for {customer} hangs on it.',
           nobody: 'No order waits for it.', left: 'Without it {quantity} are left on {day}.', lasts: 'With it there is enough for one more working day. | With it there is enough for {n} more working days.', service: 'A service, not a part: no order waits for it.',
         },
         /** How an order stands, in the first sentence of its page. */
@@ -332,7 +332,7 @@ export const messages = {
         for: 'für {order}', until: { hall: 'bis {day}', contract: 'bis {day}', price: 'teurer ab {day}' },
         ask: '{quantity} {name} bestellen?', askItems: 'Diese {n} Artikel bestellen?', askService: 'Diese Dienstleistung bestellen?', approve: '{amount} genehmigen', return: 'Zurückgeben', why: 'Was soll {by} ändern?', reasons: ['Später reicht auch.', 'Bestell weniger davon.', 'Hol ein zweites Angebot ein.'], decided: '{order} ist schon entschieden', others: 'Was noch wartet',
         verdict: {
-          hall: 'Bis {by} genehmigt ist sie rechtzeitig da: {op} von {order} braucht sie am {day}. Danach wartet {order}.', needed: '{op} von {order} braucht sie am {day}, und sie ist rechtzeitig da.', late: '{order} braucht sie am {day} und wartet bis {until}, auch wenn sie heute rausgeht.', customer: '{order} für {customer} hängt daran.',
+          hall: 'Bis {by} genehmigt ist sie rechtzeitig da: {op} von {order} braucht sie am {day}.', needed: '{op} von {order} braucht sie am {day}, und sie ist rechtzeitig da.', late: '{order} braucht sie am {day} und wartet bis {until}, auch wenn sie heute rausgeht.', customer: '{order} für {customer} hängt daran.',
           nobody: 'Kein Auftrag wartet darauf.', left: 'Ohne sie sind am {day} noch {quantity} da.', lasts: 'Mit ihr reicht es einen Arbeitstag länger. | Mit ihr reicht es {n} Arbeitstage länger.', service: 'Eine Dienstleistung, kein Teil: Kein Auftrag wartet darauf.',
         },
         now: {

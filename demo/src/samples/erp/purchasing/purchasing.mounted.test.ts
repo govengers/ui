@@ -58,7 +58,7 @@ describe('what needs a yes', () => {
     const { root } = await open('/purchasing?tab=approve')
     expect(line(root)).toBe('3 orders over the limit wait for you, €17,576.00. The first one needs an answer by 19 Jan.')
     expect(texts(root, '.ui-item-list [data-row]').map((row) => row.split('€')[0])).toEqual(['Moorwald Holzwerk', 'Ebersroth Coatings', 'Radevik Stahl'])
-    expect(text(root, '.verdict')).toBe('Approved by 19 Jan it is here in time for Assembly of MO-2218 on 29 Jan. After that MO-2218 waits. SO-4139 for Kettwich Drives hangs on it.')
+    expect(text(root, '.verdict')).toBe('Approved by 19 Jan, it is here in time for Assembly of MO-2218 on 29 Jan. SO-4139 for Kettwich Drives hangs on it.')
     expect(text(root, '[data-dearer]')).toBe('€188.60 last time, +4.2%')
     // Said once: the question names what comes, the Button what it costs, the sentence until when.
     expect(text(root, '.ui-decision-card__title')).toBe('Order these 2 items?')
