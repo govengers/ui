@@ -21,7 +21,8 @@ const columns = computed((): TableColumn[] => [
   { key: 'filed', label: t('documents.retention.column.filed'), align: 'end', width: '6.5rem', hideOnPhone: true },
   { key: 'next', label: t('documents.retention.column.next'), width: '14rem', from: 40 },
 ])
-const rows = computed(() => (props.loading ? [] : retentionClasses.map(({ id, years, starts }) => {
+// Without an answer there is nothing to count: a nought would say that the archive is empty.
+const rows = computed(() => (props.loading || props.data.groups.length === 0 ? [] : retentionClasses.map(({ id, years, starts }) => {
   const { filed = 0, next } = props.data.groups.find((group) => group.id === id) ?? {}
   return {
     id, name: t(`documents.retention.class.${id}`), of: t(`documents.retention.of.${id}`),

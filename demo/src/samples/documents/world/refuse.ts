@@ -29,6 +29,8 @@ export interface Reasons {
   /** Reminded today already. */
   reminded: { person: string; at: Moment }
   notDue: { document: string }
+  /** One run at a time. */
+  destroying: Record<never, string>
   shareEnded: { title: string }
   endsPast: Record<never, string>
   noEnd: Record<never, string>

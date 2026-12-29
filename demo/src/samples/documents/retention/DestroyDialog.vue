@@ -39,10 +39,10 @@ watch(open, (is) => {
 </script>
 
 <template>
-  <Dialog v-model="open" variant="danger" :title="t('documents.retention.ask.title', { n: number, title: documents[0]?.title ?? '' }, number)" :description="t('documents.retention.ask.text')" :form="form" :busy="busy" :error="error">
+  <Dialog v-model="open" variant="danger" :title="t('documents.retention.ask.title', { n: number, title: documents[0]?.title ?? '' }, number)" :description="t('documents.retention.ask.text')" :form="form" :busy="busy" :error="error" :dirty="false">
     <div class="fields">
-      <Disclosure v-if="number > 1" quiet :label="kinds(documents)">
-        <ul class="which" tabindex="0" :aria-label="kinds(documents)"><li v-for="document in documents" :key="document.id"><span>{{ document.title }}</span><span>{{ [document.from, document.date && words.day(document.date)].filter(Boolean).join(', ') }}</span></li></ul>
+      <Disclosure v-if="number > 1" open quiet :label="kinds(documents)">
+        <ul class="which" tabindex="0" :aria-label="kinds(documents)"><li v-for="document in documents" :key="document.id"><span>{{ document.title }}</span><span>{{ [document.id, document.from, document.date && words.day(document.date)].filter(Boolean).join(', ') }}</span></li></ul>
       </Disclosure>
       <p v-else-if="documents[0]">{{ [documents[0].from, documents[0].date && words.day(documents[0].date)].filter(Boolean).join(', ') }}</p>
       <p v-if="paper">{{ t('documents.retention.ask.paper', { list: paper }) }}</p>
@@ -61,7 +61,7 @@ watch(open, (is) => {
 .fields { display: grid; gap: var(--ui-space-4); }
 .fields p { margin: 0; }
 /* As many as one screen of a phone holds beside the question; the rest scrolls. */
-.which { max-block-size: 36dvh; overflow: auto; margin: 0; padding: 0; border-block: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); list-style: none; }
+.which { max-block-size: 28dvh; overflow: auto; margin: 0; padding: 0; border-block: var(--ui-border-width) solid var(--ui-divider); font-size: var(--ui-text-sm); list-style: none; }
 .which:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .which > li { display: grid; padding-block: var(--ui-space-2); }
 .which > li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }

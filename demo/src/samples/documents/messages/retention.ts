@@ -11,7 +11,7 @@ export const retention = {
     column: { document: 'Document', from: 'From', date: 'Date', reason: 'Reason', since: 'On hold since', until: 'Kept until', kind: 'Kind', years: 'Kept for', starts: 'Counted from', filed: 'Filed now', next: 'Due next', destroyed: 'Destroyed', by: 'Decided by' },
     documents: 'One document | {n} documents',
     keepLonger: 'Keep longer', placeHold: 'Put on hold', release: 'Release', read: 'Read it',
-    advice: '{kinds}. Tick what has to stay.',
+    advice: 'Tick what has to stay. The rest is destroyed together.',
     destroy: 'Destroy {n}', destroyMany: 'Destroy {n}…',
     fact: { from: 'From', date: 'Date', amount: 'Amount', place: 'Folder', paper: 'On paper', until: 'Kept until', rule: 'Because of', reason: 'On hold', by: 'By' },
     keep: {
@@ -30,14 +30,14 @@ export const retention = {
     running: 'Destroying one document | Destroying {n} documents', at: '{done} of {n}. What is gone stays gone.', stop: 'Stop',
     unknown: 'It is not known whether something is being destroyed',
     after: {
-      done: 'One document is destroyed | {n} documents are destroyed', stopped: 'Stopped: {n} are destroyed, {left} are still here', none: 'Stopped before the first one was destroyed', nothing: 'Nothing was destroyed',
-      stayed: 'One stayed: it was put on hold or kept longer meanwhile. | {n} stayed: they were put on hold or kept longer meanwhile.',
+      done: 'One file is destroyed | {n} files are destroyed', stopped: 'Stopped: {n} are destroyed, {left} are still here', none: 'Stopped before the first one was destroyed', nothing: 'Nothing was destroyed',
+      stayed: 'One stayed, because of what somebody did meanwhile: | {n} stayed, because of what somebody did meanwhile:', shred: 'Still to be shredded: {list}',
       text: '{title} names each of them. It is filed and kept until {day}.', open: 'Open the record',
     },
     nothing: 'Nothing to decide until {day}', nothingText: 'Then one document is due. | Then {n} documents are due.', nothingAtAll: 'Nothing to decide',
     noHold: 'Nothing is on hold', noHoldText: 'What is on hold stays, whatever its time. Put a document on hold while a claim or an audit is open.',
     noRecords: 'Nothing has been destroyed yet',
-    rulesNote: 'Set by {company}, not legal advice.', starts: { yearEnd: 'End of the year on the document', contractEnd: 'End of the year in which it ends', none: '' }, counted: { yearEnd: 'From the end of its year', contractEnd: 'From the end of the year in which it ends' }, next: '{n} on {day}',
+    rulesNote: 'Set by {company}, not legal advice.', starts: { yearEnd: 'End of the year on the document', contractEnd: 'End of the year in which it ends', none: '' }, counted: { yearEnd: 'From the end of its year', contractEnd: 'From the end of the year in which it ends' }, next: '{n} after {day}',
     gone: 'This document is not here any more',
   },
   de: {
@@ -51,7 +51,7 @@ export const retention = {
     column: { document: 'Dokument', from: 'Von', date: 'Datum', reason: 'Grund', since: 'Gesperrt seit', until: 'Aufzubewahren bis', kind: 'Art', years: 'Frist', starts: 'Gerechnet ab', filed: 'Abgelegt', next: 'Als Nächstes fällig', destroyed: 'Vernichtet', by: 'Entschieden von' },
     documents: 'Ein Dokument | {n} Dokumente',
     keepLonger: 'Länger aufbewahren', placeHold: 'Löschsperre setzen', release: 'Sperre aufheben', read: 'Lesen',
-    advice: '{kinds}. Hak an, was bleiben muss.',
+    advice: 'Hak an, was bleiben muss. Der Rest wird zusammen vernichtet.',
     destroy: '{n} vernichten', destroyMany: '{n} vernichten…',
     fact: { from: 'Von', date: 'Datum', amount: 'Betrag', place: 'Ordner', paper: 'Auf Papier', until: 'Aufzubewahren bis', rule: 'Wegen', reason: 'Löschsperre', by: 'Gesetzt von' },
     keep: {
@@ -70,14 +70,14 @@ export const retention = {
     running: 'Ein Dokument wird vernichtet | {n} Dokumente werden vernichtet', at: '{done} von {n}. Was weg ist, bleibt weg.', stop: 'Anhalten',
     unknown: 'Es ist nicht bekannt, ob gerade etwas vernichtet wird',
     after: {
-      done: 'Ein Dokument ist vernichtet | {n} Dokumente sind vernichtet', stopped: 'Angehalten: {n} sind vernichtet, {left} sind noch da', none: 'Angehalten, bevor das erste vernichtet war', nothing: 'Es wurde nichts vernichtet',
-      stayed: 'Eines ist geblieben, inzwischen mit einer Löschsperre oder einer längeren Frist. | {n} sind geblieben, inzwischen mit einer Löschsperre oder einer längeren Frist.',
+      done: 'Eine Datei ist vernichtet | {n} Dateien sind vernichtet', stopped: 'Angehalten: {n} sind vernichtet, {left} sind noch da', none: 'Angehalten, bevor das erste vernichtet war', nothing: 'Es wurde nichts vernichtet',
+      stayed: 'Eines ist geblieben, weil inzwischen jemand etwas geändert hat: | {n} sind geblieben, weil inzwischen jemand etwas geändert hat:', shred: 'Noch zu schreddern: {list}',
       text: '{title} nennt jedes davon. Es ist abgelegt und wird bis {day} aufbewahrt.', open: 'Protokoll öffnen',
     },
     nothing: 'Nichts zu entscheiden bis {day}', nothingText: 'Dann ist ein Dokument fällig. | Dann sind {n} Dokumente fällig.', nothingAtAll: 'Nichts zu entscheiden',
     noHold: 'Kein Dokument hat eine Löschsperre', noHoldText: 'Mit einer Löschsperre bleibt ein Dokument auch dann, wenn seine Frist um ist. Setz eine, solange ein Schaden oder eine Prüfung offen ist.',
     noRecords: 'Noch wurde nichts vernichtet',
-    rulesNote: 'Festgelegt von {company}, keine Rechtsberatung.', starts: { yearEnd: 'Ende des Jahres auf dem Dokument', contractEnd: 'Ende des Jahres, in dem er endet', none: '' }, counted: { yearEnd: 'Ab Ende des Jahres auf dem Dokument', contractEnd: 'Ab Ende des Jahres, in dem er endet' }, next: '{n} am {day}',
+    rulesNote: 'Festgelegt von {company}, keine Rechtsberatung.', starts: { yearEnd: 'Ende des Jahres auf dem Dokument', contractEnd: 'Ende des Jahres, in dem er endet', none: '' }, counted: { yearEnd: 'Ab Ende des Jahres auf dem Dokument', contractEnd: 'Ab Ende des Jahres, in dem er endet' }, next: '{n} nach dem {day}',
     gone: 'Dieses Dokument gibt es nicht mehr',
   },
 }

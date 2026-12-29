@@ -13,7 +13,7 @@ import type { RetentionData, ShownDocument } from '../world'
 import { useKinds } from './kinds'
 import type { Act } from './useKeeping'
 
-const props = defineProps<{ data: RetentionData; loading?: boolean; error?: string | undefined; menuOf: (document: ShownDocument) => MenuItem[] }>()
+const props = defineProps<{ data: RetentionData; /** It is known that no other run goes on: before that nothing can be destroyed. */ ready: boolean; loading?: boolean; error?: string | undefined; menuOf: (document: ShownDocument) => MenuItem[] }>()
 const emit = defineEmits<{ keep: [act: Act, documents: ShownDocument[]]; destroy: [documents: ShownDocument[]]; retry: [] }>()
 /** The one beside the list. */
 const open = defineModel<TableKey | null>('open', { required: true })
@@ -26,8 +26,8 @@ const columns = computed((): TableColumn[] => {
   const label = (key: string): string => t(`documents.retention.column.${key}`)
   return [
     { key: 'title', label: label('document'), wrap: true },
-    { key: 'from', label: label('from'), width: '9rem', from: 42 },
-    { key: 'date', label: label('date'), figures: true, width: '8rem' },
+    { key: 'from', label: label('from'), width: '9rem', phone: 'detail' },
+    { key: 'date', label: label('date'), figures: true, width: '8rem', phone: 'detail' },
   ]
 })
 const groups = computed(() => [...new Set(props.data.decide.map(({ retention }) => retention!))].map((key) => {
@@ -44,6 +44,8 @@ const chosen = (keys: readonly TableKey[]): ShownDocument[] => props.data.decide
 </script>
 
 <template>
+  <!-- Everywhere else a tick means "take this one": what it means here stands before the first box. -->
+  <p v-if="data.decide.length > 0" class="advice">{{ t('documents.retention.advice') }}</p>
   <Table
     v-model:selected="selected" v-model:folded="folded" :current="open ?? undefined" :columns="columns" :rows="data.decide" row-key="id" :row-name="nameOf" :caption="t('documents.retention.tabs.decide')"
     selectable one-stop group-by="retention" :groups="groups" :loading="loading" :loading-rows="12" :error="error"
@@ -51,18 +53,19 @@ const chosen = (keys: readonly TableKey[]): ShownDocument[] => props.data.decide
   >
     <template #group="{ group }">{{ group.label }}<span class="years">{{ yearsOf(group.key) }}</span></template>
     <template #cell-date="{ row }">{{ row.date && words.day(row.date) }}</template>
-    <template #actions="{ row }"><Menu :items="menuOf(row)" /></template>
+    <template #actions="{ row }"><Menu :items="menuOf(row)" :label="t('ui.actionsFor', { row: nameOf(row) })" /></template>
     <template #bulk="{ selected: keys }">
       <Button size="sm" data-action="extendRetention" @click="emit('keep', 'longer', chosen(keys))">{{ t('documents.retention.keepLonger') }}</Button>
       <Button size="sm" data-action="placeHold" @click="emit('keep', 'hold', chosen(keys))">{{ t('documents.retention.placeHold') }}</Button>
     </template>
   </Table>
-  <ActionBar v-if="data.decide.length > 0 && selected.length === 0">
-    <template #lead>{{ t('documents.retention.advice', { kinds: kinds(data.decide) }) }}</template>
+  <ActionBar v-if="ready && data.decide.length > 0 && selected.length === 0">
+    <template #lead>{{ kinds(data.decide) }}</template>
     <Button variant="danger-quiet" data-action="destroyDocuments" @click="emit('destroy', data.decide)">{{ t('documents.retention.destroyMany', { n: data.decide.length }) }}</Button>
   </ActionBar>
 </template>
 
 <style scoped>
+.advice { margin: 0 0 var(--ui-space-3); color: var(--ui-ink-2); }
 .years { margin-inline-start: var(--ui-space-2); color: var(--ui-ink-2); font-weight: 400; font-size: var(--ui-text-sm); }
 </style>

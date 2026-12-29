@@ -123,7 +123,7 @@ const menuOf = (document: ShownDocument): MenuItem[] => [
       <EmptyState v-else-if="kind === 'decide' && clear" kind="all-clear" v-bind="clear" />
       <DetailDrawer v-if="!(kind === 'decide' && (running || clear))" v-model="open" :ids="ids" :item="item" :target="live['documents.item']" :title="(row) => row.title" :to="(id) => documentAt(String(id))" :gone="t('documents.retention.gone')" sync-query>
         <template #list>
-          <DecideList v-if="kind === 'decide'" v-model:open="open" v-model:selected="selected" :data="data" :loading="read.loading.value" :error="error" :menu-of="menuOf" @keep="keep" @destroy="destroy" @retry="read.retry" />
+          <DecideList v-if="kind === 'decide'" v-model:open="open" v-model:selected="selected" :data="data" :ready="destruction.data.value !== undefined && destruction.error.value === undefined" :loading="read.loading.value" :error="error" :menu-of="menuOf" @keep="keep" @destroy="destroy" @retry="read.retry" />
           <HeldList v-else-if="kind === 'hold'" v-model:open="open" :data="data" :loading="read.loading.value" :error="error" @release="keep('release', [$event])" @retry="read.retry" />
           <RecordList v-else v-model:open="open" :data="data" :loading="read.loading.value" :error="error" @retry="read.retry" />
         </template>

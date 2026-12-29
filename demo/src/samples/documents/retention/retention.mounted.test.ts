@@ -95,7 +95,7 @@ test('destroying wants the number, cannot be undone, and leaves a record that op
   expect(text(dialog())).toContain('This cannot be undone.')
   expect(text(dialog())).toContain('1 set of annual accounts, 16 letters and 36 vouchers')
   expect([...dialog().querySelectorAll('.which li')].map(text)).toHaveLength(53)
-  expect(text(dialog().querySelector('.which li'))).toBe('Annual accounts 2015Dr. Hartig, 14 Jun 2016')
+  expect(text(dialog().querySelector('.which li'))).toBe('Annual accounts 2015DOC-0001, Dr. Hartig, 14 Jun 2016')
   expect(text(dialog())).toContain('Shred the paper, too: Annual accounts 2015 in binder A, tab 1')
   expect((document.activeElement as HTMLElement).getAttribute('name')).toBe('confirm')
   await write('confirm', '35', dialog())
@@ -105,7 +105,9 @@ test('destroying wants the number, cannot be undone, and leaves a record that op
   await submit('dialog[open] form')
   expect(text(root.querySelector('.running'))).toContain('Destroying 53 documents')
   await until(() => root.querySelector('.after') !== null)
-  expect(text(root.querySelector('.after'))).toContain('53 documents are destroyed')
+  expect(text(root.querySelector('.after'))).toContain('53 files are destroyed')
+  // The paper is still in its binder: that is said where one reads it, not only on the small page.
+  expect(text(root.querySelector('.after .shred'))).toBe('Still to be shredded: Annual accounts 2015 in binder A, tab 1')
   expect(text(root)).toContain('Nothing to decide until 31 Dec 2027')
   expect(tabs(root)).toEqual(['To decide 0', 'On hold 2', 'Rules', 'Records 2'])
   expect(button('Undo')).toBeUndefined()
@@ -118,7 +120,8 @@ test('destroying wants the number, cannot be undone, and leaves a record that op
 
 test('the bar says what the red Button is about, and while it runs the record is written beside it, line by line', async () => {
   const { root, engine } = await openView('/retention')
-  expect(text(root.querySelector('.ui-action-bar'))).toContain('1 set of annual accounts, 16 letters and 36 vouchers. Tick what has to stay.')
+  expect(text(root.querySelector('.ui-action-bar'))).toContain('1 set of annual accounts, 16 letters and 36 vouchers')
+  expect(text(root.querySelector('.advice'))).toBe('Tick what has to stay. The rest is destroyed together.')
   await press(root.querySelector<HTMLElement>('.ui-action-bar button'))
   await write('confirm', '53', dialog())
   await submit('dialog[open] form')
@@ -146,8 +149,14 @@ test('stopped, what is gone has its record and the rest is still there to decide
   expect(rows(root)).toHaveLength(53 - done)
 }, 15_000)
 
+test('rules that could not be read say so and count nothing', async () => {
+  const { root } = await openView('/retention?tab=rules', { show: 'error' })
+  expect(rows(root)).toHaveLength(0)
+  expect(button('Retry', root)).toBeTruthy()
+})
+
 test('the rules say what is kept how long and when the next ones come up', async () => {
   const { root } = await openView('/retention?tab=rules')
-  expect(text(rows(root)[0])).toBe('VouchersInvoices, bank statementsFrom the end of its year8 yearsEnd of the year on the document42448 on 31 Dec 2027')
+  expect(text(rows(root)[0])).toBe('VouchersInvoices, bank statementsFrom the end of its year8 yearsEnd of the year on the document42448 after 31 Dec 2027')
   expect(text(root)).toContain('Set by Velbrink Cold Storage GmbH, not legal advice.')
 })

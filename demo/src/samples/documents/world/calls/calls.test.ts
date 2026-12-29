@@ -249,6 +249,23 @@ describe('the end of a document', () => {
     await archive.send('destroyDocuments', undefined, { documents: [letter!.id] })
     archive.wait(1000)
     expect(facts()).not.toHaveProperty('paper')
+    expect(facts()).toMatchObject({ rule: 'End of the retention period on 31 December 2026' })
+    // One that had been on hold for years was due long before the others.
+    const [one, two] = archive.read('retention').decide
+    archive.engine.context.update('documents', one!.id, { date: '2015-03-02' })
+    await archive.send('destroyDocuments', undefined, { documents: [one!.id, two!.id] })
+    archive.wait(1000)
+    expect(facts()).toMatchObject({ rule: 'End of the retention period, at the latest on 31 December 2026' })
+  })
+  test('one run at a time; a link ends with the last document that was shared in it', async () => {
+    const archive = openArchive()
+    const [first, second] = archive.read('retention').decide
+    const { id, token } = await archive.send('createShareLink', undefined, { documents: [first!.id], forWhom: 'Auditor', ends: '2027-02-11' }) as { id: string; token: string }
+    await archive.send('destroyDocuments', undefined, { documents: [first!.id] })
+    expect((await archive.send('destroyDocuments', undefined, { documents: [second!.id] })).refused).toMatchObject({ reason: 'destroying' })
+    archive.wait(1000)
+    expect(archive.engine.context.shown('shares', id)).toMatchObject({ active: false, items: [] })
+    expect((await archive.send('openShare', token, {})).refused).toMatchObject({ reason: 'shareEnded' })
   })
 })
 

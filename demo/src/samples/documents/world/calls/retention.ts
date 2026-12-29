@@ -2,7 +2,7 @@
 // that has no way back; it runs document by document and leaves a record, also of a run that was stopped.
 import { nonEmpty } from '../../../../fake/rules'
 import type { Destruction, Id } from '../../model/types'
-import { classOf, isDue, mayGo } from '../../rules/retention'
+import { classOf, isDue, keepUntil, mayGo } from '../../rules/retention'
 import { recordKey } from '../../papers'
 import { gone, written } from '../record'
 import { refuse } from '../refuse'
@@ -31,10 +31,15 @@ function goOn(context: Context, id: Id): void {
 }
 function destroy(context: Context, job: Id, id: Id): void {
   const document = context.get('documents', id)
-  gone.set(job, [...(gone.get(job) ?? []), { number: id, title: document.title, date: document.date ?? '', rule: classNames[classOf(document.type)?.id ?? 'inUse'], ...(document.paperCopy === null ? {} : { place: document.paperCopy }) }])
+  gone.set(job, [...(gone.get(job) ?? []), { number: id, title: document.title, date: document.date ?? '', rule: classNames[classOf(document.type)?.id ?? 'inUse'], until: keepUntil(document, today(context))!, ...(document.paperCopy === null ? {} : { place: document.paperCopy }) }])
+  if (document.paperCopy !== null) context.update('destructions', job, { shred: [...context.get('destructions', job).shred, { title: document.title, place: document.paperCopy }] })
   context.remove('documents', id)
   for (const table of ['versions', 'routes', 'notes', 'activity'] as const) for (const row of context.tables[table].filter((each) => each.document === id)) context.remove(table, row.id)
-  for (const share of context.tables.shares.filter(({ documents }) => documents.some((shared) => shared.id === id))) context.update('shares', share.id, { documents: share.documents.filter((shared) => shared.id !== id) })
+  // A link to nothing is no link: it ends with the last document in it.
+  for (const share of context.tables.shares.filter(({ documents }) => documents.some((shared) => shared.id === id))) {
+    const left = share.documents.filter((shared) => shared.id !== id)
+    context.update('shares', share.id, { documents: left, ...(left.length === 0 && share.revokedAt === null ? { revokedAt: context.now() } : {}) })
+  }
 }
 function finish(context: Context, id: Id, status: 'completed' | 'stopped'): Destruction {
   if (!gone.has(id)) return context.update('destructions', id, { status })!
@@ -84,12 +89,13 @@ export const retentionCalls = {
   destroyDocuments: call({
     body: { documents: ids },
     run(context, _: Record<never, string>, { documents }): Destruction {
+      if (context.tables.destructions.some(({ status }) => status === 'running')) refuse('destroying', {})
       for (const id of documents) {
         const document = context.get('documents', id)
         if (document.hold !== null) refuse('held', { document: document.title, hold: document.hold.reason })
         if (!isDue(document, today(context))) refuse('notDue', { document: document.title })
       }
-      const job = context.insert('destructions', { id: context.id(), documents: [...documents], done: 0, stayed: [], status: 'running', record: null, startedAt: context.now() })
+      const job = context.insert('destructions', { id: context.id(), documents: [...documents], done: 0, stayed: [], shred: [], status: 'running', record: null, startedAt: context.now() })
       goOn(context, job.id)
       return job
     },

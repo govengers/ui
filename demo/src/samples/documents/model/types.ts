@@ -232,10 +232,12 @@ export interface Destruction {
   documents: Id[]
   /** So many it has come to: they are gone, or they stayed. */
   done: number
-  /** These it came to and left alone: somebody had put them on hold meanwhile, or kept them longer. */
+  /** These it came to and left alone: somebody had put them on hold meanwhile, kept them longer or asked for an approval. */
   stayed: Id[]
   /** Stopped: what was gone by then has its record, the rest is where it was. */
   status: 'running' | 'stopped' | 'completed'
+  /** What of the gone lies on paper as well: somebody has to go to the binder. */
+  shred: { title: string; place: string }[]
   /** The record it leaves; null while it runs, and when it was stopped before the first one. */
   record: Id | null
   startedAt: Moment
