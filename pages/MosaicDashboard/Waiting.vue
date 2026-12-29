@@ -53,7 +53,8 @@ const total = computed(() => props.orders.total.value ?? 0)
 </template>
 
 <style scoped>
-.rows { --ui-list-p: var(--ui-card-p); margin-inline: calc(-1 * var(--ui-card-p)); }
+/* In a box the rows go to its edge. Where a tile is none their lines end with the text, and only the ground of a row reaches past it. */
+.rows { --ui-list-p: calc(var(--ui-card-p) * var(--ui-card-box)); --ui-list-out: calc(var(--ui-space-2) * (1 - var(--ui-card-box))); margin-inline: calc(-1 * var(--ui-list-p)); }
 .more { display: inline-block; margin-block-start: var(--ui-space-3); color: var(--ui-ink); font-size: var(--ui-text-sm); }
 @media (pointer: coarse) { .more { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block-start: 0; } }
 </style>
