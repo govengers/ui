@@ -1,6 +1,7 @@
 // The search over everything: what is found, by which words, and that it leads to where the record
 // stands, in both languages.
 import { expect, test } from 'bun:test'
+import { placeLine } from './commands/bank'
 import { approveBill } from './commands/bills'
 import { books } from './state/books'
 import { settle } from '../../../../scripts/test/mount'
@@ -72,7 +73,7 @@ test('a minus is typed as the keyboard has it, a bill the bank has paid is not t
 test('what the page can do is offered in the language of the page, with its count', async () => {
   await open('/', { locale: 'de' })
   await find('bestätigen')
-  expect(labels()).toContain('6 eindeutige Treffer bestätigen')
+  expect(labels()[0]).toStartWith('6 eindeutige Treffer bestätigen')
 })
 
 test('an amount is found without its comma, a second copy says of what, and a pick says how it stands now', async () => {
@@ -87,6 +88,30 @@ test('an amount is found without its comma, a second copy says of what, and a pi
   await find('')
   expect(labels()[0]).toStartWith('Papierkontor Eider GmbH')
   expect(labels()[0]).not.toContain('to check')
+})
+
+test('an invoice is found by what is left of it, a bank line by the reference on the statement, and all of them stand on one tab', async () => {
+  const { router } = await open('/')
+  placeLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 50000 }] })
+  await find('690.00')
+  expect(labels().find((label) => label.startsWith('RE-2026-0185'))).toContain('690.00 open of 1,190.00')
+  // Why this one: the transposed number is nowhere else on it.
+  await find('0129')
+  expect(labels().find((label) => label.includes('Harmsen'))).toContain('0129')
+  await find('rg')
+  await press(rows().find((row) => row.dataset['all'] === ''))
+  expect(router.currentRoute.value.query).toMatchObject({ tab: 'placed', q: 'rg' })
+  expect(all(document, 'main tbody tr').length).toBeGreaterThan(1)
+})
+
+test('all clear matches at once, from any page and in the words of the button', async () => {
+  const { router } = await open('/reports')
+  await find('confirm 6')
+  await choose('Confirm 6 clear matches')
+  await settle(20)
+  expect([router.currentRoute.value.path, Object.values(books.lines).filter(({ placed }) => !placed).length]).toEqual(['/', 4])
+  await find('confirm')
+  expect(labels().some((label) => label.includes('clear match'))).toBe(false)
 })
 
 test('the beginning of a word does not start what changes something, and while the books are read nothing in them is found', async () => {
@@ -117,5 +142,5 @@ test('a company that starts today is offered no reminders, payments or return', 
   await open('/', { show: 'empty' })
   await find('')
   expect(labels().join('|')).toContain('New invoice')
-  expect(labels().join('|')).not.toMatch(/Send reminders|Order payments/)
+  expect(labels().join('|')).not.toMatch(/Send reminders|Order payments|VAT return|clear match/)
 })

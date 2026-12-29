@@ -11,6 +11,7 @@ import { placeOf } from './parts/places'
 import type { useEntries } from './parts/entries'
 import type { Words } from './parts/words'
 import { linkTo } from './routes'
+import type { Line } from './rules/types'
 import { sum } from './rules/money'
 import { amountOfEntry } from './rules/posting'
 import { accounts, suppliers } from './seed'
@@ -35,13 +36,16 @@ type Speech = Words & Pick<ReturnType<typeof useEntries>, 'title'> & { t: (key: 
 const waits = ({ word }: Mark, { t, locale }: Pick<Speech, 't' | 'locale'>): string => inSentence(t(word), locale.value)
 /** What a bill waits for, in a word. One the bank has paid already waits for nobody but its line. */
 export const waitsFor = (id: string, state: BillState, words: Pick<Speech, 't' | 'locale'>): string => (state === 'approved' && moved.value.has(id) ? inSentence(words.t('accounting.state.bill.moved'), words.locale.value) : waits(billMarks[state], words))
-interface Kind { icon: IconName; to: (id: string) => RouteLocationRaw; find: (text: string, words: Speech) => PaletteResult[]; all?: (text: string) => RouteLocationRaw }
+interface Kind { icon: IconName; to: (id: string) => RouteLocationRaw; find: (text: string, words: Speech) => PaletteResult[]; all?: (text: string, words: Speech) => RouteLocationRaw }
+
+const isLine = (text: string, line: Line, { money, date }: Pick<Speech, 'money' | 'date'>): boolean => holds(text, line.party, line.text, money(line.amount), date(line.date))
 
 const kinds: Readonly<Record<string, Kind>> = {
   invoices: {
     icon: areaIcons.invoices, to: placeOf.invoices, all: (q) => linkTo('invoices', {}, { tab: 'all', q }),
-    find: (text, words) => invoiceRows.value.filter(({ row, gross }) => holds(text, row.no, customerOf(row.customer)?.name, words.money(gross), ...row.lines.map((line) => line.text)))
-      .map(({ row, gross, state }) => ({ id: row.id, label: row.no || words.t('accounting.search.draft'), hint: [customerOf(row.customer)?.name, ['open', 'overdue', 'cancelled'].includes(state) && waits(invoiceMarks[state], words)].filter(Boolean).join(', '), detail: words.money(gross) })).reverse(),
+    // Also by what is left of it: that is the amount a customer asks about.
+    find: (text, words) => invoiceRows.value.filter(({ row, gross, open }) => holds(text, row.no, customerOf(row.customer)?.name, words.money(gross), open === 0 ? '' : words.money(open), ...row.lines.map((line) => line.text)))
+      .map(({ row, gross, open, state }) => ({ id: row.id, label: row.no || words.t('accounting.search.draft'), hint: [customerOf(row.customer)?.name, ['open', 'overdue', 'cancelled'].includes(state) && waits(invoiceMarks[state], words)].filter(Boolean).join(', '), detail: open > 0 && open < gross ? words.t('accounting.search.openOf', { open: words.money(open), gross: words.money(gross) }) : words.money(gross) })).reverse(),
   },
   bills: {
     icon: areaIcons.bills, to: placeOf.bills, all: (q) => linkTo('bills.all', {}, { q }),
@@ -55,9 +59,11 @@ const kinds: Readonly<Record<string, Kind>> = {
   },
   lines: {
     icon: areaIcons.bank, to: placeOf.lines,
-    find: (text, { money, date, shortDate, t }) => Object.values(books.lines).filter((line) => holds(text, line.party, line.text, money(line.amount), date(line.date)))
+    // Those that have their place stand in a list of their own, which is the long one.
+    all: (q, words) => linkTo('bank', {}, { ...(Object.values(books.lines).some((line) => line.placed && isLine(q, line, words)) ? { tab: 'placed' } : {}), q }),
+    find: (text, words) => Object.values(books.lines).filter((line) => isLine(text, line, words))
       .sort((a, b) => Number(a.placed) - Number(b.placed) || b.date.localeCompare(a.date))
-      .map((line) => ({ id: line.id, label: line.party, hint: `${shortDate(line.date)}, ${line.placed ? line.text : t('accounting.search.toPlace')}`, detail: money(line.amount) })),
+      .map((line) => ({ id: line.id, label: line.party, hint: `${words.shortDate(line.date)}, ${line.placed ? line.text : words.t('accounting.search.toPlace')}`, detail: words.money(line.amount), also: [line.text] })),
   },
   customers: {
     icon: 'users', to: (id) => linkTo('invoices', {}, { tab: 'all', q: customerOf(id)?.name ?? '' }),
@@ -96,7 +102,7 @@ export const searchGroups = (words: Speech, coming?: Promise<void>): PaletteGrou
     return { results: found.slice(0, most), total: found.length }
   }
   return {
-    key, icon, label: words.t(`accounting.search.${key}`), all, ...(coming ? {} : { now: (id: string) => find('', words).find((result) => result.id === id) }),
+    key, icon, label: words.t(`accounting.search.${key}`), all: all && ((text: string) => all(text, words)), ...(coming ? {} : { now: (id: string) => find('', words).find((result) => result.id === id) }),
     search: (_connection, text) => (coming ? coming.then(() => look(text)) : look(text)),
   }
 })
