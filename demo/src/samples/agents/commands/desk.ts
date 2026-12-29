@@ -67,23 +67,19 @@ export const decideRequest: Command<Decision> = (state, decision, at) => {
 function settle(state: State, request: Request, as: RequestState, answer: string, at: Moment, reason: string | null = null): State {
   return set(state, 'requests', request.id, { state: as, decidedBy: you(state), decidedAt: at, answer, reason })
 }
-/** What has been paid before the run ends stays paid, and counts. */
-function creditPaid(state: State, { run, body }: Request): State {
-  const paid = body.kind === 'question' && body.stopped ? get(state, 'requests', body.stopped.request).body : undefined
-  return paid?.kind === 'payments' ? set(state, 'runs', run, { results: get(state, 'runs', run).results + paid.paid }) : state
-}
 
 type Answering = (state: State, request: Request, decision: Decision, at: Moment) => Outcome
 const decline: Answering = (state, request, { reason = '' }, at) => {
   if (reason.trim() === '') return refuse('reason', undefined, 'reason')
-  const settled = creditPaid(settle(state, request, 'declined', 'decline', at, reason), request)
+  const settled = settle(state, request, 'declined', 'decline', at, reason)
   const logged = log(settled, at, `Declined: ${request.short.replace('{n} ', '')}`, { run: request.run })
   if (request.body.kind === 'question' && isHeld(request.body)) return done(countAsked(stopHere(logged, request, at), request, 'declined'), 'declined', { title: request.short })
   const left = waitingOf(logged, request.run)
   const letter = logged.cues.find((cue) => cue.run === request.run && cue.given['wait'] !== undefined)
   const line = request.body.kind === 'question' && request.body.stopped !== undefined ? 'Stopped, the other refunds were not paid' : declinedLine[request.body.kind]
-  // Another question of this run, or a letter it has written, goes on without this one.
-  const next = left > 0 ? turn(logged, request.run, 'yours', still(line, left), at) : letter !== undefined ? turn(logged, request.run, 'waiting', String(letter.given['wait']), at) : turn(logged, request.run, 'declined', line, at)
+  // Another question of this run, a yes that is being carried out, or a letter it has written, goes on without this one.
+  const soon = logged.cues.find((cue) => cue.run === request.run && cue.given['soon'] !== undefined)
+  const next = left > 0 ? turn(logged, request.run, 'yours', still(line, left), at) : soon !== undefined ? turn(logged, request.run, 'working', String(soon.given['soon']), at) : letter !== undefined ? turn(logged, request.run, 'waiting', String(letter.given['wait']), at) : turn(logged, request.run, 'declined', line, at)
   return done(countAsked(next, request, 'declined'), 'declined', { title: request.short.replace('{n} ', '') })
 }
 const declinedLine: Record<Request['body']['kind'], string> = {
@@ -103,7 +99,7 @@ interface Then {
 /** The run goes on: its line at once, what it does and what came of it when the ten seconds are over. */
 function goOn(state: State, request: Request, at: Moment, line: string, { results = 0, ...then }: Then): State {
   const waits = waitingOf(state, request.run)
-  const next = plan(state, at + grace, 'carryOut', request.run, { ...then, results })
+  const next = plan(state, at + grace, 'carryOut', request.run, { ...then, results, soon: line })
   // Two requests of one run: the run stays with the person until the last one is answered, and what was decided is done all the same.
   return waits > 0 ? turn(next, request.run, 'yours', still(line, waits), at) : turn(next, request.run, 'working', line, at)
 }

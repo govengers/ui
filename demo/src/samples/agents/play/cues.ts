@@ -148,12 +148,13 @@ export const handlers: Record<string, Handler> = {
     const rest = { request: request.id }
     // Whoever is not paid is not written to.
     if (lines.length === 0) return onward(set(asked, 'runs', run!, { plan: get(asked, 'runs', run!).plan.map((step) => (step.text === 'Write to the guests' && !step.byYou ? { ...step, state: 'dropped' } : step)) }), run!, at, { ...rest, line: paidLine([], '') })
-    const all = { ...rest, line: paidLine(lines, 'no guest was written to'), results: lines.length }
+    const all = { ...rest, line: paidLine(lines, 'no guest was written to') }
     if (line === undefined) return onward(asked, run!, at, all)
     // The one it was unsure about, paid all the same.
     if (line.doubt !== null) return bankRefuses(asked, request, line, lines, at)
     const paid = request.body.paid + 1
-    let next = set(asked, 'requests', request.id, { body: { ...request.body, paid } })
+    // Each counts as it is paid: what is stopped in the middle has paid some.
+    let next = set(set(asked, 'requests', request.id, { body: { ...request.body, paid } }), 'runs', run!, { results: get(asked, 'runs', run!).results + 1 })
     // At the first one, and where it goes on after a stop.
     if (paid === 1 || given['on'] !== undefined) {
       const left = lines.slice(paid - 1)
@@ -174,7 +175,7 @@ export const handlers: Record<string, Handler> = {
   },
 
   /** What somebody has said yes to, once it can no longer be taken back. */
-  carryOut(state, { at, run, given: { doing, done, seconds, step, ...end } }) {
+  carryOut(state, { at, run, given: { doing, done, seconds, step, soon: _, ...end } }) {
     const what = { doing: String(doing), done: String(done), seconds: Number(seconds) }
     // Something else of this run still waits for a person: it does this one thing meanwhile, and only then it counts.
     const waits = waitingOf(state, run!)

@@ -212,6 +212,9 @@ describe('the search', () => {
     expect(await find('requests', 'refund 58201')).toEqual(['A-322'])
     expect(await find('runs', 'Karin Holt')).toEqual(['R-2418'])
     expect(await find('runs', 'Karin Holt 58202')).toEqual([])
+    // The day stands beside a run, so it can be typed.
+    const dated = searchGroups(() => state.value, (key) => key, (at) => (at === state.value.runs[0]!.startedAt ? '3 Nov, 08:14' : '')).find(({ key }) => key === 'runs')!.search(undefined as never, '3 Nov', new AbortController().signal) as PaletteAnswer
+    expect(dated.results.map(({ id }) => id)).toContain(state.value.runs[0]!.id)
     // A word that is what was typed stands before one that has it inside.
     const winds = answer('tests', 'wind').results
     expect(winds.map(({ label }) => label).indexOf('Billed before it came')).toBe(winds.length - 1)
@@ -289,6 +292,22 @@ describe('while somebody holds live updates, or has no connection', () => {
     commit({ ...state.value, agents: state.value.agents.map((agent) => ({ ...agent, live: 1 })) })
     await settle(4)
     expect(button()).not.toBeNull()
+  })
+
+  test('a task that is done again has the address it had', async () => {
+    const { root } = await openSample('agents', '/costs')
+    const { state } = useStore()
+    await press(root.querySelector<HTMLElement>('[aria-label^="New task"]'))
+    const field = document.querySelector<HTMLTextAreaElement>('dialog[open] [name="task"]')!
+    field.value = 'Which sailings are full on Friday?'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(4)
+    await press(document.querySelector<HTMLElement>('dialog[open] [data-action="startTask"]'))
+    const { id } = state.value.runs.at(-1)!
+    await press(all(document, '.ui-toast button').filter((each) => text(each) === 'Undo').at(-1))
+    expect(state.value.runs.some((each) => each.id === id)).toBe(false)
+    await press(all(document, '.ui-toast button').filter((each) => text(each) === 'Redo').at(-1))
+    expect(state.value.runs.at(-1)).toMatchObject({ id, title: 'Which sailings are full on Friday?' })
   })
 
   test('Undo and Redo wait for the connection, too', async () => {

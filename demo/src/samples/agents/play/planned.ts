@@ -3,8 +3,8 @@
 import { programmes } from '../data/programmes'
 import type { Cue, Id, Moment, PlanStep, Run, Schedule, State } from '../model'
 import { rightTo } from '../rules/rights'
-import { endStep, finish, hear, log, nextStep, planTo, turn } from '../rules/runs'
-import { nextRun } from '../rules/schedule'
+import { endStep, finish, hear, isWorking, log, nextStep, planTo, turn } from '../rules/runs'
+import { nextRun, ruleOf } from '../rules/schedule'
 import { add, drop, get, nextId, set } from '../rules/tables'
 import { minute, second } from '../rules/time'
 import { mayNot } from './guard'
@@ -40,8 +40,10 @@ export function planned(state: State, { at, given }: Cue): State {
   const onward = planNext(state, id, at)
   const [fleet] = state.fleet
   const paused = fleet!.paused ?? get(state, 'agents', schedule.agent).paused
-  if (paused === null) return begin(onward, schedule, at, null).state
-  return log(onward, { at, by: schedule.agent, agent: schedule.agent, run: null, text: `Left out, it was paused: ${schedule.title}` })
+  // Two of the same at once would do the same twice: a watch whose hour was changed while it watches.
+  const isAtWork = state.runs.some((run) => run.agent === schedule.agent && isWorking(run) && ruleOf(state, run)?.id === id)
+  if (paused === null && !isAtWork) return begin(onward, schedule, at, null).state
+  return log(onward, { at, by: schedule.agent, agent: schedule.agent, run: null, text: `Left out, ${paused === null ? 'the one before was still at work' : 'it was paused'}: ${schedule.title}` })
 }
 
 /** A stage of a planned run is over: the next one. */

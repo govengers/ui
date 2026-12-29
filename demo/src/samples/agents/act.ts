@@ -6,6 +6,7 @@ import { errorText } from '../../../../ui/submit'
 import { useUndo } from '../../../../ui/undo'
 import { useSample } from '../sample'
 import { commands, perform, type CommandName, type InputOf, type Performed, type Refusal, type Said, type TakeBack } from './commands'
+import type { State } from './model'
 import { useStore } from './store'
 import { useWords } from './parts/words'
 
@@ -34,13 +35,16 @@ export function useAct() {
   const say = (refusal: Refusal): Refused => ({ text: sentenceOf(refusal), at: refusal.at })
   /** Undo and Redo ask the server, too. */
   function reach(): void { if (lostSince.value !== null) throw sentence(t('agents.refused.offline', { time: time(lostSince.value) })) }
-  function goBack(way: TakeBack): void {
+  /** Gives the numbers it has left behind. */
+  function goBack(way: TakeBack): State['gone'] {
     reach()
     // While live updates are held the runs have gone on all the same: money that has left does not come back because nobody has looked.
     catchUp()
     const before = way(state.value, now())
     if (before === undefined) throw sentence(t('agents.refused.tooLate'))
+    const { gone } = state.value
     commit(before)
+    return before.gone.filter((each) => !gone.includes(each))
   }
 
   /**
@@ -74,18 +78,20 @@ export function useAct() {
       commit(outcome.state)
       return null
     }
-    // Runs again when it is done again: from the state as it is then.
+    // Runs again when it is done again: from the state as it is then, and what it makes has the numbers it had.
+    let left: State['gone'] = []
     try {
       await change({
         text: sentenceOf(outcome.said),
         do() {
           reach()
+          if (left.length > 0) commit({ ...state.value, gone: state.value.gone.filter((each) => !left.includes(each)) })
           const again = run()
           if ('refused' in again) throw sentence(say(again.refused).text)
           commit(again.state)
           return again.undo
         },
-        undo: goBack,
+        undo(way) { left = goBack(way) },
         onFailure: 'throw',
       })
       return null

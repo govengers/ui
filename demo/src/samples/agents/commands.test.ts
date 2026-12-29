@@ -12,6 +12,7 @@ import { amountOf, deskOf } from './rules/desk'
 import { stepsOn } from './rules/caseSteps'
 import { kept } from './rules/fares'
 import { glanceOf } from './rules/fleet'
+import { workedIn } from './rules/limits'
 import { nextRun } from './rules/schedule'
 import { get } from './rules/tables'
 import { changesOf } from './rules/changes'
@@ -58,6 +59,8 @@ describe('paying refunds', () => {
     const end = wait(state, 60)
     expect(get(end, 'runs', 'R-2418')).toMatchObject({ state: 'done', line: '13 paid, €702.60, all guests written to', results: 13 })
     expect(costsOf(end, opening).agents.find((each) => each.agent.id === 'refunds')).toMatchObject({ results: 75 })
+    // Stopped in the middle, what has been paid counts.
+    expect(get(run(wait(state, 15), 'stopRun', { run: 'R-2418' }, opening + 15 * second).state, 'runs', 'R-2418')).toMatchObject({ state: 'stopped', results: 3 })
     expect(get(end, 'agents', 'refunds').tools.find((tool) => tool.id === 'pay')!.asked).toEqual({ approved: 41, changed: 7, declined: 2 })
   })
 
@@ -113,6 +116,10 @@ describe('the other requests', () => {
     expect(get(one, 'runs', 'R-2410')).toMatchObject({ state: 'yours', line: 'Waits 10 seconds, then releases €18,423.00, 1 still waits for you', results: 25 })
     // Counted once it has happened, not with the yes.
     expect(get(wait(one, 15), 'runs', 'R-2410')).toMatchObject({ state: 'yours', line: '26 matched and released, 1 still waits for you', results: 26 })
+    // A no to the other one does not end what the yes has begun.
+    const no = run(one, 'decideRequest', { request: 'A-318', answer: 'decline', reason: 'later' }, opening + 4 * second).state
+    expect(get(no, 'runs', 'R-2410')).toMatchObject({ state: 'working', line: 'Waits 10 seconds, then releases €18,423.00' })
+    expect(get(wait(no, 30), 'runs', 'R-2410')).toMatchObject({ state: 'done', line: '26 matched and released', results: 26 })
     const both = run(one, 'decideRequest', { request: 'A-318', answer: 'approve', text: '0926' }).state
     expect(get(both, 'runs', 'R-2410').state).toBe('working')
     expect(get(wait(both, 30), 'runs', 'R-2410')).toMatchObject({ state: 'done', results: 27 })
@@ -241,6 +248,23 @@ describe('the fleet', () => {
     // Stopped at 2, the fleet rests from 5 to 20, it is let go on at 10 and rests with the fleet until 20.
     const within = run(run(run(run(paying, 'stopRun', { run: 'R-2418' }, at(2)).state, 'pauseFleet', {}, at(5)).state, 'continueRun', { run: 'R-2418' }, at(10)).state, 'resumeFleet', {}, at(20)).state
     expect(first(within)).toBe(at(10 + 18))
+  })
+  test('a pause that is taken back was no work, as one that is ended', () => {
+    const [from, to] = [opening + 5 * second, opening + 125 * second]
+    const paused = run(start, 'pauseFleet', {}, from)
+    const [back, on] = [paused.undo(advance(paused.state, to), to)!, run(advance(paused.state, to), 'resumeFleet', {}, to).state]
+    for (const id of ['R-2419', 'R-2420', 'R-2423']) expect(workedIn(get(back, 'runs', id), to)).toBe(workedIn(get(on, 'runs', id), to))
+    expect(back.steps).toEqual(on.steps)
+    expect(back.cues).toEqual(on.cues)
+  })
+  test('a watch whose hour is changed while it watches gets no second one beside it', () => {
+    const at = nov(19, '20:01')
+    const moved = run(advance(start, at), 'updateSchedule', { schedule: 'S-2', rule: { every: 'day', days: [], times: ['21:00'] } }, at).state
+    const watches = (state: State) => state.runs.filter((each) => each.agent === 'night' && each.state === 'working')
+    const later = advance(moved, nov(19, '21:05'))
+    expect(watches(later).map(({ startedAt }) => startedAt)).toEqual([nov(19, '20:00')])
+    expect(later.entries.at(-1)!.text).toBe('Left out, the one before was still at work: Watch the booking site')
+    expect(watches(advance(moved, nov(20, '21:05'))).map(({ startedAt }) => startedAt)).toEqual([nov(20, '21:00')])
   })
   test('a run that was left out cannot be brought back once its time has passed', () => {
     const from = nov(19, '15:10')
@@ -493,6 +517,22 @@ describe('teaching the Refund clerk', () => {
   })
 })
 
+test('a version stays once a run works by it: publishing it cannot be taken back any more', () => {
+  const published = run(run(start, 'setTool', { agent: 'site', tool: 'merge', mode: 'alone', upTo: null }).state, 'publishDraft', { agent: 'site' })
+  const [before, during] = [nov(24, '01:59'), nov(24, '02:01')]
+  expect(get(published.undo(advance(published.state, before), before)!, 'agents', 'site').live).toBe(get(start, 'agents', 'site').live)
+  const later = advance(published.state, during)
+  expect(later.runs.at(-1)).toMatchObject({ agent: 'site', state: 'working', version: get(later, 'agents', 'site').live })
+  expect(published.undo(later, during)).toBeUndefined()
+})
+
+test('a task that was taken back leaves its address to nobody else', () => {
+  const task = (state: State, text: string) => run(state, 'startTask', { agent: 'site', text })
+  const first = task(start, 'Check the van fares')
+  const second = task(first.undo(first.state)!, 'Check the car fares')
+  expect(second.state.runs.at(-1)!.id).not.toBe(first.state.runs.at(-1)!.id)
+})
+
 test('taking everything back restores the start, whatever was done in between', () => {
   // With the notice to the guests written, which is the only document that can be sent.
   const start = wait(run(startState(opening), 'sendMessage', { thread: 'T-1', text: 'Write to the guests' }).state, 12)
@@ -523,7 +563,8 @@ test('taking everything back restores the start, whatever was done in between', 
     if (before === undefined) throw new Error('something would not go back')
     state = before
   }
-  for (const table of Object.keys(start) as (keyof State)[]) expect([table, JSON.stringify(state[table]) === JSON.stringify(start[table])]).toEqual([table, true])
+  // The numbers of what is not there any more are remembered, so that none is given twice.
+  for (const table of (Object.keys(start) as (keyof State)[]).filter((each) => each !== 'gone')) expect([table, JSON.stringify(state[table]) === JSON.stringify(start[table])]).toEqual([table, true])
 })
 
 test('an invoice goes out by the right it needs: what agrees by one, a difference by the other', () => {
