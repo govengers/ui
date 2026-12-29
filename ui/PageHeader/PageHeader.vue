@@ -87,7 +87,8 @@ const fits = useFit(row, box => {
   const row = box.clientWidth - own - (always.value ? more + gap : 0)
   // The half pixel that howManyFit forgives is one too much for a row that wraps.
   const beside = row - kept.value - (parseFloat(getComputedStyle(box).columnGap) || 0) - 0.5
-  below.value = hasPrimary.value && (margin || howManyFit({ ...all, room: beside }) === 0)
+  // There an action has one place, on every page and also while it is not the primary one. Beside the page's own it shares their rows.
+  below.value = margin ? hasPrimary.value || !slots.actions : hasPrimary.value && howManyFit({ ...all, room: beside }) === 0
   return { ...all, room: below.value || margin ? row : beside }
 })
 const count = computed(() => Math.max(0, fits.value - (hasPrimary.value ? 1 : 0)))

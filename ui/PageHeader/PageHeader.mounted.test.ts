@@ -185,6 +185,24 @@ test('in the margin the actions have a row under the title: one alone is no menu
   expect(row(view.root)).toEqual(['Export'])
 })
 
+test('in the margin an action stands under the title also when it is not the primary one: it does not jump when that changes', async () => {
+  const props = reactive({ title: 'Orders', actions: [action('New order', { primary: true })] })
+  Element.prototype.getBoundingClientRect = function () { return { width: 100, height: 40 } as DOMRect }
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 280 })
+  view = mount(defineComponent({ render: () => h(PageHeader as Component, props) }))
+  const root = view.root
+  const below = () => root.querySelector('.ui-page-header__actions')!.hasAttribute('data-below')
+  root.querySelector<HTMLElement>('.ui-page-header__row')!.style.setProperty('--_margin-rows', '1')
+  TestResizeObserver.last!.report()
+  await settle()
+  expect(below()).toBe(true)
+  props.actions = [action('New order')]
+  await settle()
+  TestResizeObserver.last!.report()
+  await settle()
+  expect(below()).toBe(true)
+})
+
 test('an action runs from its Button and from the menu, and its name is in the page once', async () => {
   pressed.length = 0
   const root = await wide(330)
