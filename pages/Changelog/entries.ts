@@ -53,21 +53,26 @@ export const audienceOf = (lines: readonly NotedLine[], key: string | undefined)
 /** Everybody who is named somewhere, in the order of the alphabet. */
 export const audiencesOf = (lines: readonly NotedLine[]): string[] => [...new Set(changesOf(lines).flatMap(({ audience }) => audience ?? []))].sort((left, right) => left.localeCompare(right))
 
-/** What holds every typed word, in itself, its version, the name of its line or the heading over it (`nameOf`), and is for `audience`, when there is one. */
+/**
+ * What holds every typed word, in itself, its version, the name of its line or the heading over it (`nameOf`), and is
+ * for `audience`, when there is one. What is said under the name of a line is about all of it: it counts where no change does.
+ */
 export function found(lines: readonly NotedLine[], query: string, audience?: string | undefined, nameOf: (group: ChangeGroup) => string = (group) => group): NotedLine[] {
   const words = fold(query).split(/\s+/).filter(Boolean)
   if (words.length === 0 && !audience) return [...lines]
-  return lines.map((line) => ({
+  const within = (line: NotedLine, about = ''): NotedLine => ({
     ...line,
     releases: line.releases.map((release) => ({
       ...release,
       groups: release.groups.map(({ group, changes }) => ({
         group,
         changes: changes.filter((change) => {
-          const said = fold([change.text, change.audience, change.lead?.label, release.version, line.title, nameOf(group)].join(' '))
+          const said = fold([change.text, change.audience, change.lead?.label, release.version, line.title, about, nameOf(group)].join(' '))
           return (!audience || change.audience === audience) && words.every((word) => said.includes(word))
         }),
       })).filter(({ changes }) => changes.length > 0),
     })).filter(({ groups }) => groups.length > 0),
-  })).filter(({ releases }) => releases.length > 0)
+  })
+  const some = ({ releases }: NotedLine): boolean => releases.length > 0
+  return lines.map((line) => [within(line), within(line, line.intro)].find(some)).filter((line) => line !== undefined)
 }

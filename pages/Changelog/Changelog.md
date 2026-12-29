@@ -34,7 +34,7 @@ own. Static: the notes ship with the bundle, no read (D62).
 |------|------|-----|
 | this card | always | the contract |
 | `ui/releases.md` | you write the notes | the file format: groups, audiences, links |
-| `Changelog.vue`, `ReleaseNotes.vue`, `entries.ts`, `messages.ts`, `actions.ts` | to change it | the page, one release, what is found, every word, nothing for the agent |
+| `Changelog.vue`, `ReleaseNotes.vue`, `entries.ts`, `marked.ts`, `messages.ts`, `actions.ts` | to change it | the page, one release, what is found, the marks in it, every word, nothing for the agent |
 
 Do not load:
 
@@ -65,14 +65,15 @@ The address opens what is folded, clears a search that hides it (after a reload 
 the change on a ground of its own; the keyboard goes on from there. The button at the end of a change and beside a
 version copies it, without a search: with a mouse it comes with the pointer or the focus. On a touch screen it stands
 beside every version, and at a change only when the address names it. Do not take bullets out of a release that is
-out: the numbers behind it would move. A link to a version this build does not know yet says so, and leads there as soon
+out: the numbers behind it would move. A link to a version this build does not know yet leads to the sentence that says so, and to the version as soon
 as the notes have it.
 
 ## What stands where
 
 - Security comes first in a release, with the warning sign; then New, Fixed, Changed.
 - Three lines stand open, the older ones come with a press. The search goes through all of them, word by
-  word, over the change, its audience, its link, its version, the name of its line and the heading over it.
+  word, over the change, its audience, its link, its version, the name of its line and the heading over it, and marks what
+  it found. What is said under the name of a line finds all of it, where no change of it holds the words.
 - From 56rem of the page on, all lines stand in a list beside the notes, those that are found while somebody
   searches. What is on the screen stands out in it. For a keyboard it comes before the notes.
 

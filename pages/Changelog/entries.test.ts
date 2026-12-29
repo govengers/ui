@@ -7,6 +7,8 @@ import { audienceKey, audienceOf, audiencesOf, changesOf, found, noted } from '.
 const { lines } = parseChangelogs({
   a: `# 2.4 - Saved filters
 
+Filters and columns that stay.
+
 ## 2.4.1 - 2026-11-10
 
 ### Fixes
@@ -22,6 +24,8 @@ const { lines } = parseChangelogs({
 - **Accounting:** Pick the columns.
 `,
   b: `# 2.3 - Background jobs
+
+Nobody waits for a long one any more.
 
 ## 2.3.0 - 2026-10-06
 
@@ -49,10 +53,13 @@ describe('noted', () => {
 
 describe('found', () => {
   const all = noted(lines)
-  test('every word, anywhere in the change, its audience, its link, its version or the name of its line', () => {
+  test('every word, anywhere in the change, its audience, its link, its version, the name of its line or what is said under it', () => {
     expect(texts(found(all, 'cafe filter'))).toEqual(['Save a filter of the café list.'])
     expect(texts(found(all, 'administrators'))).toEqual(['Sessions end after 12 hours.'])
     expect(texts(found(all, 'background export'))).toEqual(['Exports run in the background.'])
+    expect(texts(found(all, 'nobody waits'))).toEqual(['Exports run in the background.'])
+    // Said of the whole line, and in a change of it: the change is what was looked for.
+    expect(texts(found(all, 'columns'))).toEqual(['Pick the columns.'])
     expect(texts(found(all, '2.4.0'))).toEqual(['Save a filter of the café list.', 'Pick the columns.'])
     expect(found(all, 'zebra')).toEqual([])
     // The heading over it is a word on the page like the others, in the language of the page.

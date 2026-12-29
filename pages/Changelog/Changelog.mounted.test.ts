@@ -17,7 +17,7 @@ afterEach(() => {
 })
 
 async function open(props: Record<string, unknown> = {}): Promise<HTMLElement> {
-  HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) { seen.push(this.id) }
+  HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) { seen.push(this.id || this.className) }
   view = mount(Changelog as Component, () => ({ releases, version: '2.4.1', ...props }))
   await settle()
   return view.root
@@ -47,7 +47,7 @@ test('the three newest lines stand open; a press, a search and an address reach 
   expect(versions(root)).toEqual(['2.4.1', '2.4.0', '2.3.2', '2.3.0', '2.2.0'])
   await search(root, 'invoice')
   expect(versions(root)).toEqual(['2.1.0', '2.0.0'])
-  expect(texts(root, 'mark')).toEqual(['invoice', 'Invoice'])
+  expect(texts(root, 'mark')).toEqual(['invoice', 'invoice', 'Invoice'])
   expect(texts(root, '.changelog__count')).toEqual(['2 changes'])
 
   // Folded away and filtered out at once: the address clears both.
@@ -61,11 +61,12 @@ test('the three newest lines stand open; a press, a search and an address reach 
   expect(texts(root, '[data-target]')).toEqual(['Search across customers and orders with one key.'])
 })
 
-test('an address nobody knows changes nothing', async () => {
+test('an address nobody knows changes nothing, and a version nobody knows leads to the line that says so', async () => {
   const root = await open()
-  await go('#v9-9-9')
   await go('#elsewhere')
   expect(seen).toEqual([])
+  await go('#v9-9-9')
+  expect(seen).toEqual(['changelog__unknown'])
   expect(root.querySelector('[data-target]')).toBeNull()
 })
 
@@ -115,6 +116,8 @@ test('a version that was never written about says so, and of a change that is no
   const root = await open()
   await go('#v2-3-1')
   expect(root.querySelector('.ui-banner')!.textContent).toContain('leads to 2.3.1, and there are no notes for that.')
+  // Not to the line it would belong to: the sentence would be out of sight.
+  expect(seen).toEqual(['changelog__unknown'])
   await go('#v2-3-2-99')
   expect([root.querySelector('.ui-banner'), document.activeElement?.id]).toEqual([null, 'v2-3-2-title'])
 })

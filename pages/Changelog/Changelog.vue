@@ -19,6 +19,7 @@ import { goOnAt, hold } from '../../ui/focus'
 import { formatDate } from '../../ui/format'
 import ReleaseNotes from './ReleaseNotes.vue'
 import { audienceKey, audienceOf, audiencesOf, changesOf, found, noted } from './entries'
+import { Marked } from './marked'
 import { messages } from './messages'
 
 const props = defineProps<{
@@ -61,6 +62,7 @@ const everything = computed(() => textIn(address.value, 'older') !== undefined |
 const shown = computed(() => (searching.value || everything.value ? hits.value : hits.value.slice(0, open)))
 const older = computed(() => lines.value.length - open)
 const root = ref<HTMLElement>()
+const notice = ref<HTMLElement>()
 const titleOf = (id: string | undefined): HTMLElement | null => document.getElementById(`${id}-title`)
 async function unfold(): Promise<void> {
   const next = lines.value[open]?.id
@@ -95,6 +97,8 @@ const upTo = computed(() => {
 // ---- What the address names is brought on the page and into sight, and the keyboard goes on there ----
 /** `typed`: somebody has searched since; after a reload that counts, not the place they came for before it. */
 async function arrive(id: string, typed = false): Promise<void> {
+  // No place of its own: that is what it says, over the notes, and nothing is shown in its stead.
+  if (unknown.value) return void notice.value?.scrollIntoView({ block: 'center' })
   if (!lines.value.some((line) => within(id, line.id))) return
   if (!document.getElementById(id)) {
     if (typed) return
@@ -133,7 +137,7 @@ onBeforeUnmount(() => sight?.disconnect())
 <template>
   <Page data-page="help.changelog" class="changelog">
     <PageHeader :title="t('help.changelog.title')" :subtitle="running" />
-    <Banner v-if="unknown">{{ unknown }}</Banner>
+    <div v-if="unknown" ref="notice" class="changelog__unknown"><Banner>{{ unknown }}</Banner></div>
     <EmptyState v-if="lines.length === 0" kind="first-use" :title="t('help.changelog.empty')" :description="t('help.changelog.emptyText')" />
     <div v-else ref="root" class="changelog__body">
       <div class="changelog__find">
@@ -148,8 +152,8 @@ onBeforeUnmount(() => sight?.disconnect())
       </nav>
       <div class="changelog__notes">
         <section v-for="line in shown" :id="line.id" :key="line.id" class="changelog__line" :data-target="target === line.id || undefined" :aria-labelledby="`${line.id}-title`">
-          <h2 :id="`${line.id}-title`" class="changelog__title">{{ line.title }} <span class="changelog__number">{{ line.line }}</span></h2>
-          <p v-if="line.intro" class="changelog__intro">{{ line.intro }}</p>
+          <h2 :id="`${line.id}-title`" class="changelog__title"><Marked :text="line.title" :query="query" /> <span class="changelog__number">{{ line.line }}</span></h2>
+          <p v-if="line.intro" class="changelog__intro"><Marked :text="line.intro" :query="query" /></p>
           <template v-for="release in line.releases" :key="release.id">
             <ReleaseNotes :release="release" :query="query" :target="target" />
             <p v-if="release.version === upTo" class="changelog__seen">{{ t('help.changelog.seen') }}</p>
@@ -173,6 +177,7 @@ onBeforeUnmount(() => sight?.disconnect())
 .changelog__audience { flex: 1 1 min(11rem, 100%); min-width: 0; }
 .changelog__count { flex-basis: 100%; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .changelog__count:empty { position: absolute; }
+.changelog__notes :deep(mark) { border-radius: 2px; background: var(--ui-selected); color: inherit; }
 
 .changelog__line { padding-block-start: var(--ui-space-8); scroll-margin-top: var(--ui-sticky-top); }
 .changelog__title { font-size: var(--ui-text-xl); line-height: var(--ui-leading-tight); text-wrap: balance; }

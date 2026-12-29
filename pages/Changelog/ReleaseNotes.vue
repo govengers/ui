@@ -7,8 +7,8 @@ import { RouterLink, useRouter } from 'vue-router'
 import CopyButton from '../../ui/CopyButton/CopyButton.vue'
 import Icon from '../../ui/Icon/Icon.vue'
 import { formatDate } from '../../ui/format'
-import { highlight } from '../../ui/listbox'
 import type { NotedRelease } from './entries'
+import { Marked } from './marked'
 
 const props = defineProps<{
   release: NotedRelease
@@ -40,10 +40,10 @@ const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` 
         <ul class="release__changes">
           <li v-for="{ id, text, audience, lead } in changes" :id="id" :key="id" class="change" :data-target="target === id || undefined">
             <span>
-              <strong v-if="audience" class="change__audience"><component :is="match ? 'mark' : 'span'" v-for="({ text: run, match }, nth) in highlight(audience, query)" :key="nth">{{ run }}</component>: </strong>
-              <template v-if="text !== lead?.label"><component :is="match ? 'mark' : 'span'" v-for="({ text: run, match }, nth) in highlight(text, query)" :key="nth">{{ run }}</component>{{ ' ' }}</template>
-              <a v-if="lead && /^https?:/.test(lead.to)" class="change__lead" :href="lead.to" target="_blank" rel="noopener">{{ lead.label }}</a>
-              <RouterLink v-else-if="lead" class="change__lead" :to="lead.to">{{ lead.label }}</RouterLink>
+              <strong v-if="audience" class="change__audience"><Marked :text="audience" :query="query" />: </strong>
+              <template v-if="text !== lead?.label"><Marked :text="text" :query="query" />{{ ' ' }}</template>
+              <a v-if="lead && /^https?:/.test(lead.to)" class="change__lead" :href="lead.to" target="_blank" rel="noopener"><Marked :text="lead.label" :query="query" /></a>
+              <RouterLink v-else-if="lead" class="change__lead" :to="lead.to"><Marked :text="lead.label" :query="query" /></RouterLink>
             </span>
             <CopyButton class="copy" icon="link" icon-only :value="address(id)" :label="t('help.changelog.copyChange', { version: release.version, change: beginning(text) })" />
           </li>
@@ -65,7 +65,6 @@ const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` 
 .change { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--ui-space-2); margin-inline: calc(-1 * var(--ui-space-2)); padding: var(--ui-space-1) var(--ui-space-2); line-height: var(--ui-leading); overflow-wrap: break-word; text-wrap: pretty; }
 .change__audience { font-weight: var(--ui-weight-semibold); }
 .change__lead { position: relative; font-weight: var(--ui-weight-medium); white-space: nowrap; }
-.change mark { border-radius: 2px; background: var(--ui-selected); color: inherit; }
 
 /* What the address names: out of the way of the bar above, on a ground that stays as long as the address does. */
 .release, .change { scroll-margin-top: calc(var(--ui-sticky-top) + var(--ui-space-4)); }
