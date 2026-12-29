@@ -19,12 +19,14 @@ export interface RowWords {
   moved(time: string): string
   clash(other: string): string
   skipped: string
+  /** On the bar of a run that cannot go on, in place of its title. */
+  stuck: string
   /** Why nothing that is planned begins now; undefined while the fleet works. */
   rests: string | undefined
 }
 export interface Rest { start: Moment; end: Moment; label?: string }
 
-const barOf = (run: Run, text?: string): LaneBar => ({
+const barOf = (run: Run, text: string | undefined): LaneBar => ({
   id: run.id, label: run.title, start: run.startedAt, end: isOver(run) ? run.since : undefined, state: laneStates[run.state], note: run.line, ...(run.state === 'stuck' ? { icon: runMarks.stuck.icon } : {}), ...(text === undefined ? {} : { text }),
   ...(run.state === 'working' && run.progress !== null ? { progress: run.progress.done / run.progress.of } : {}),
 })
@@ -46,7 +48,7 @@ export function rowsOf(lanes: readonly FleetLane[], state: State, words: RowWord
     return {
       id: lane.agent.id, label: lane.agent.name, icon: lane.agent.icon, values: { runs: words.number(lane.began), month: words.euro(lane.spent) },
       bars: [
-        ...lane.runs.map((run) => barOf(run, week ? '' : undefined)),
+        ...lane.runs.map((run) => barOf(run, week ? '' : run.state === 'stuck' ? words.stuck : undefined)),
         ...lane.planned.map((each) => plannedBar(each, state, words, week ? '' : often(each) ? clock(each.at) : undefined)),
       ],
       ...(away === undefined ? {} : { away: [away] }),

@@ -8,6 +8,7 @@ import type { LaneBar, LaneItem, LaneMove, LaneRow } from '../../../../../ui/blo
 import type { MenuItem } from '../../../../../ui/Menu/menu'
 import { formatDateTime } from '../../../../../ui/format'
 import { accepted, useAct } from '../act'
+import { runMarks } from '../marks'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import { plannedId, type FleetLane } from '../rules/fleet'
@@ -35,7 +36,7 @@ const byId = computed(() => new Map(props.lanes.flatMap((lane) => lane.planned.m
 const paused = computed(() => state.value.fleet[0]!.paused)
 const texts = {
   number: words.number, euro: words.euro, when: words.when,
-  moved: (time: string) => t('agents.fleet.planned.moved', { time }), get skipped() { return t('agents.fleet.planned.skipped') },
+  moved: (time: string) => t('agents.fleet.planned.moved', { time }), get skipped() { return t('agents.fleet.planned.skipped') }, get stuck() { return t(runMarks.stuck.word) },
   clash: (other: string) => t('agents.fleet.planned.with', { other }),
   get rests() { return paused.value === null ? undefined : t('agents.fleet.pausedAll', { time: words.when(paused.value.at) }) },
 }

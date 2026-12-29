@@ -34,6 +34,10 @@ describe('the Fleet', () => {
     })
     // The link leads to what lets it go on, not to whatever is first on the Desk.
     expect(root.querySelector('.ui-page-header__fact a')?.getAttribute('href')).toBe('/?item=A-321')
+    // One fact leads, and the bar it speaks of says so itself.
+    expect(all(root, '.ui-page-header__fact dd[data-tone]').map(text)).toEqual(['Freight checker, since 08:46'])
+    expect(text(bar(root, 'R-2417'))).toBe('Stuck')
+    expect(bar(root, 'R-2417')?.getAttribute('aria-label')).toStartWith('13:20 to Tarnholm: 12 declarations')
     expect(all(root, '[data-lane-row]').map((row) => row.dataset['laneRow'])).toEqual(['refunds', 'invoices', 'timetable', 'site', 'night', 'freight', 'handbook', 'reviews'])
     expect(text(root.querySelector('[data-lane-row="reviews"]'))).toContain('Paused by Oskar Lind, 10 Nov')
   })
@@ -116,6 +120,7 @@ describe('the Fleet', () => {
     await press(dialog.querySelector('[data-action="pauseFleet"]'))
     expect(facts(root)['Next by itself']).toBe('Nothing, the fleet is paused')
     expect(facts(root)['Tonight']).toBe('No night watch')
+    expect(all(root, '.ui-page-header__fact dd[data-tone]').map(text)).toContain('No night watch')
     // What was planned says so itself; that all of them rest is said once, over the page.
     expect(bar(root, 'S-4@2026-11-19T15:10')?.getAttribute('aria-label')).toContain('Skipped, Paused since 09:42')
     expect(all(root, '.ui-lanes__away').map(text).filter(Boolean)).toEqual(['Paused by Oskar Lind, 10 Nov'])
