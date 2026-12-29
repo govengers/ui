@@ -13,7 +13,9 @@ export interface FlowReport {
   /** Half of the issues, and 85 of 100, are done within so many days; null while there are too few to say so. */
   half: number | null
   most: number | null
-  /** Open and older than 85 of 100, the oldest first. */
+  /** So many really were done within `most` days: the figure somebody can count in the bars. */
+  within: number
+  /** Open and older than 85 of 100, the oldest first; all that is open while there are too few to say so. */
   late: Issue[]
   /** Of all teams: the cycles that were begun. `issues`: 0 where only the sums are known. */
   cycles: { number: number; issues: number; done: number; left: number }[]
@@ -45,7 +47,8 @@ export function reportFlow(issues: readonly Issue[], cycles: readonly Pick<Cycle
     spread: Array.from({ length: longest }, (_, index) => ({ days: index + 1, finished: of(done, index + 1), running: of(running, index + 1) })),
     half: within(ages, 0.5),
     most,
-    late: most === null ? [] : running.filter((issue) => issue.age! > most).sort((left, right) => right.age! - left.age!),
+    within: ages.filter((age) => age <= (most ?? 0)).length,
+    late: running.filter((issue) => most === null || issue.age! > most).sort((left, right) => right.age! - left.age!),
     cycles: cycles.filter((cycle) => cycle.state !== 'next').map(({ number }) => {
       const { issues, scope, done } = sums(number)
       return { number, issues, done, left: scope - done }

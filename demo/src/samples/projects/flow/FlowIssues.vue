@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Below the bars: what is open for longer than 85 of 100 took, the oldest first, and what holds it up.
+// Below the bars: what is open for longer than 85 of 100 took, the oldest first, and what holds it up; all that
+// is open while too few are finished to say what takes long.
 // With a bar chosen it is the issues of that bar, with how much was planned for them.
 import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -10,13 +11,14 @@ import { useDirectory } from '../directory'
 import { useOpening } from '../issue/opening'
 import type { Issue } from '../model'
 import { isOpen } from '../rules/issues'
+import { formatNumber } from '../../../../../ui/format'
 import type { FlowReport } from '../rules/pace'
 import { useWords } from '../words'
 
 const props = defineProps<{ flow: FlowReport | undefined; team: string }>()
 /** The key of the chosen bar. */
 const days = defineModel<string | null>('days', { required: true })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { firstNameOf } = useDirectory()
 const words = useWords()
 const { open, to, shows } = useOpening()
@@ -39,14 +41,14 @@ const list = useTemplateRef<{ focus: (id: string) => void }>('list')
 shows({ ids: () => groups.value.flatMap(({ items }) => items.map(({ id }) => id)), focus: (id) => list.value?.focus(id) })
 const most = computed(() => props.flow?.most ?? null)
 const title = computed(() => (props.flow === undefined ? t('projects.flow.back') : days.value !== null ? t('projects.flow.took', { days: words.ofDays(Number(days.value)) }) : most.value === null ? t('projects.flow.open') : t('projects.flow.late', { days: words.ofDays(most.value) })))
+const about = computed(() => (props.flow === undefined || days.value !== null || most.value === null ? undefined : t('projects.flow.lateText', { done: formatNumber(props.flow.within, locale.value), of: formatNumber(props.flow.finished, locale.value) })))
 </script>
 
 <template>
-  <!-- With too few finished issues nothing can be said to take long. -->
-  <Card v-if="flow === undefined || most !== null || days !== null" class="issues" flush :title="title" :description="flow !== undefined && days === null ? t('projects.flow.lateText') : undefined">
-    <template v-if="days !== null && most !== null" #actions><Button size="sm" variant="ghost" @click="days = null">{{ t('projects.flow.back') }}</Button></template>
+  <Card v-if="flow === undefined || most !== null || days !== null || flow.late.length > 0" class="issues" flush :title="title" :description="about">
+    <template v-if="days !== null" #actions><Button size="sm" variant="ghost" @click="days = null">{{ t(most === null ? 'projects.flow.open' : 'projects.flow.back') }}</Button></template>
     <ItemList ref="list" :label="title" :groups="groups" :of="`${team} ${days}`" :loading="flow === undefined" :loading-rows="3" :model-value="open" :follow="false">
-      <template #empty>{{ t('projects.flow.lateNone') }}</template>
+      <template #empty>{{ days === null ? t('projects.flow.lateNone') : t('projects.flow.tookNone', { days: words.days(Number(days)) }) }}</template>
     </ItemList>
   </Card>
 </template>

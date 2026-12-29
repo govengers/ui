@@ -16,9 +16,8 @@ const route = useRoute()
 const words = useWords()
 const flow = useLive(live.flow, () => ({}))
 const says = computed(() => {
-  const { most, finished, spread } = flow.data.value ?? {}
-  if (!props.issue.signs.includes('long') || most == null) return undefined
-  return { most: words.days(most), all: finished, n: spread!.reduce((sum, { days, finished }) => sum + (days <= most ? finished.length : 0), 0) }
+  const { most, finished, within } = flow.data.value ?? {}
+  return props.issue.signs.includes('long') && most != null ? { most: words.days(most), all: finished, n: within } : undefined
 })
 </script>
 

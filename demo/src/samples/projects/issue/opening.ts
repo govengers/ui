@@ -29,12 +29,15 @@ export function provideOpening(asPage: () => boolean): Opening {
   const { query } = useAddress()
   const open = ref<string | null>(null)
   const lists = shallowReactive<Shown[]>([])
-  const listOf = (id: string | null): Shown | undefined => (id === null ? undefined : lists.find(({ ids }) => ids().includes(id)))
+  /** The list one goes on in: an issue may stand in two, and a step does not lead from one into the other. */
+  let from: Shown | undefined
+  const listOf = (id: string | null): Shown | undefined => (id === null ? undefined : [...from ? [from] : [], ...lists].find(({ ids }) => ids().includes(id)))
   /** The one it was opened with, and the one that was open last: only after a step the focus has to follow. */
   let first: string | null = null
   let last: string | null = null
   watch(open, (now, before) => {
     if (before === null) first = now
+    if (now === null) from = undefined
     if (now !== null) last = now
   }, { flush: 'sync' })
 
@@ -46,10 +49,13 @@ export function provideOpening(asPage: () => boolean): Opening {
       else lists.unshift(list)
       onScopeDispose(() => lists.splice(lists.indexOf(list), 1))
     },
-    walk: computed(() => ({
-      ...walkOf(listOf(open.value)?.ids() ?? [], open.value, (id) => { open.value = String(id) }),
-      focus: () => { if (last !== null && last !== first) listOf(last)?.focus?.(last) },
-    })),
+    walk: computed(() => {
+      const list = listOf(open.value)
+      return {
+        ...walkOf(list?.ids() ?? [], open.value, (id) => { from = list; open.value = String(id) }),
+        focus: () => { if (last !== null && last !== first) listOf(last)?.focus?.(last) },
+      }
+    }),
   }
   provide(key, opening)
   return opening

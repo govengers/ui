@@ -161,10 +161,10 @@ export const de: Same<typeof en> = {
     closeCancel: 'Weiterlaufen lassen', closeTable: 'Offene Aufgaben von Zyklus {number}', spare: 'Passt, {days} bleiben frei. | Passt, {days} bleibt frei. | Passt, {days} bleiben frei.', exact: 'Passt genau.', tooMuch: 'Zu viel für {names}.', of: '{name} ({days}\u00a0von\u00a0{free})',
   },
   flow: {
-    title: 'Die Hälfte der Aufgaben ist in {half} fertig, 85 von 100 in {most}', few: 'Bisher sind {issues} fertig', none: 'Es ist noch nichts fertig', noneText: 'Nach {n} fertigen Aufgaben steht hier, wie lange eine dauert und welche offene länger braucht.',
+    title: 'Die Hälfte der Aufgaben ist in {half} fertig, {done} von {of} in {most}', few: 'Bisher sind {issues} fertig', none: 'Es ist noch nichts fertig', noneText: 'Nach {n} fertigen Aufgaben steht hier, wie lange eine dauert und welche offene länger braucht.',
     since: '{issues} fertig seit {day}', teams: 'Teams', allTeams: 'Alle Teams',
-    label: 'Arbeitstage, bis eine Aufgabe fertig ist', axis: 'Arbeitstage', counted: 'Fertig', open: 'Jetzt offen', half: 'Die Hälfte in {days}', most: '85 von 100 in {days}', tooFew: 'Zu wenige fertige Aufgaben für eine Aussage ({n} von {enough}).',
-    late: 'Seit mehr als {days} offen', lateText: '85 von 100 Aufgaben waren bis dahin fertig.', lateNone: 'Im Moment dauert nichts so lange.', took: 'Aufgaben von {days}', back: 'Was zu lange dauert', planned: '{days} geplant', doing: 'in Arbeit', review: 'im Review bei {name}',
+    label: 'Arbeitstage, bis eine Aufgabe fertig ist', axis: 'Arbeitstage', counted: 'Fertig', open: 'Jetzt offen', half: 'Die Hälfte in {days}', most: '{done} von {of} in {days}', tooFew: 'Zu wenige fertige Aufgaben für eine Aussage ({n} von {enough}).',
+    late: 'Seit mehr als {days} offen', lateText: '{done} von {of} Aufgaben waren bis dahin fertig.', tookNone: 'Keine Aufgabe hat {days} gebraucht, und keine ist gerade {days} offen.', lateNone: 'Im Moment dauert nichts so lange.', took: 'Aufgaben von {days}', back: 'Was zu lange dauert', planned: '{days} geplant', doing: 'in Arbeit', review: 'im Review bei {name}',
     cycles: 'Alle Teams schaffen {days} im Zyklus', cyclesText: 'Im Durchschnitt der letzten drei', chart: 'Fertige und nicht fertige Tage je Zyklus', done: 'Fertig', left: 'Nicht fertig', average: 'Durchschnitt', toCycle: 'Aufgaben ansehen', toCycleLong: 'Aufgaben ansehen, Zyklus {number}',
   },
   timeline: {

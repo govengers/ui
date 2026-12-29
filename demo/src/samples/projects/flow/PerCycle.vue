@@ -14,7 +14,8 @@ import { to } from '../areas'
 import type { FlowReport } from '../rules/pace'
 import { useWords } from '../words'
 
-const props = defineProps<{ flow: FlowReport | undefined }>()
+const props = defineProps<{ flow: FlowReport | undefined; /** Why it could not be read. */ error?: string | undefined }>()
+const emit = defineEmits<{ retry: [] }>()
 const { t, locale } = useI18n()
 const words = useWords()
 
@@ -37,7 +38,7 @@ const known = (key: string): boolean => cycles.value.some(({ number, issues }) =
 
 <template>
   <Card :title="average === null ? t('projects.flow.chart') : t('projects.flow.cycles', { days: words.days(average) })" :description="average === null ? undefined : t('projects.flow.cyclesText')">
-    <Chart type="bar" whole height="10rem" :label="t('projects.flow.chart')" :by="t('projects.nav.cycle')" :categories="categories" :series="series" :marks="marks" :format="words.days" :tick-format="(value) => formatNumber(value, locale)" :picked="picked" :loading="flow === undefined" @update:picked="pick">
+    <Chart type="bar" whole height="10rem" :label="t('projects.flow.chart')" :by="t('projects.nav.cycle')" :categories="categories" :series="series" :marks="marks" :format="words.days" :tick-format="(value) => formatNumber(value, locale)" :picked="picked" :loading="flow === undefined && !error" :error="error" @retry="emit('retry')" @update:picked="pick">
       <template #reading="{ category }"><RouterLink v-if="to('cycle') && known(category.key)" class="to" :to="to('cycle', { params: { number: category.key } })!" :aria-label="t('projects.flow.toCycleLong', { number: category.key })">{{ t('projects.flow.toCycle') }}</RouterLink></template>
     </Chart>
   </Card>

@@ -13,6 +13,13 @@ const rows = ({ root }: Open): string[] => [...root.querySelectorAll<HTMLElement
 const bars = ({ root }: Open): string[] => [...root.querySelectorAll('.ui-distribution__count')].map(said)
 const bar = ({ root }: Open, days: number): HTMLElement => root.querySelectorAll<HTMLElement>('button.ui-distribution__bin')[days - 1]!
 
+/** jsdom lays nothing out. */
+function asWideAs(px: number): void {
+  const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => px })
+  onUnmountAll(() => Object.defineProperty(Element.prototype, 'clientWidth', own))
+}
+
 async function press(element: HTMLElement | null | undefined): Promise<void> {
   expect(element).toBeTruthy()
   await new Promise((resolve) => setTimeout(resolve, 2))
@@ -23,12 +30,21 @@ async function press(element: HTMLElement | null | undefined): Promise<void> {
 describe('how long an issue takes', () => {
   test('stands in the headline, in the bars and in the list of what takes longer', async () => {
     const app = await open()
-    expect(headline(app)).toBe('Half of the issues are done within 3 days, 85 of 100 within 5')
+    expect(headline(app)).toBe('Half of the issues are done within 3 days, 51 of 56 within 5')
     expect(said(app.root.querySelector('main'))).toContain('56 issues finished since 18 Jan')
     expect(bars(app)).toEqual(['5', '17', '12', '12', '5', '2', '1', '0', '2', '0'])
     expect([title(app), rows(app)]).toEqual(['Open for more than 5 days', ['FW-214', 'HW-88', 'APP-131']])
     expect(said(app.root.querySelector('.issues'))).toContain('waits for HW-88')
     expect(said(app.root.querySelector('.issues'))).toContain('with Priya for review')
+  })
+
+  test('without room for the names each bar says how many are open there, and an empty one says that nothing took so long', async () => {
+    asWideAs(390)
+    const app = await open()
+    const last = [...app.root.querySelectorAll('.ui-distribution__column')].at(-1)!
+    expect([said(last.querySelector('.ui-visually-hidden')), said(last.querySelector('.ui-distribution__item'))]).toEqual(['10 days: Finished 0, Open now 1', '1'])
+    await press(bar(app, 8))
+    expect(said(app.root.querySelector('.issues'))).toContain('No issue took 8 days, and none is open for 8 days now.')
   })
 
   test('a bar shows its issues, the open ones first, and lets go of them', async () => {
@@ -43,7 +59,7 @@ describe('how long an issue takes', () => {
 
   test('a team has its own figures; the cycles are those of all', async () => {
     const app = await open('/reports/flow?team=HW')
-    expect(headline(app)).toBe('Half of the issues are done within 3 days, 85 of 100 within 4')
+    expect(headline(app)).toBe('Half of the issues are done within 3 days, 15 of 17 within 4')
     expect(rows(app)).toEqual(['HW-88'])
     expect(said(app.root.querySelector('.cycles'))).toContain('All teams finish 59 days a cycle')
     expect(app.root.querySelector('.cycles a')!.getAttribute('href')).toContain('/cycles/29')
@@ -71,10 +87,7 @@ describe('how long an issue takes', () => {
   })
 
   test('an issue of the list opens over the page, and there the next of the list follows', async () => {
-    // jsdom lays nothing out: here there is room for it.
-    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
-    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 1100 })
-    onUnmountAll(() => Object.defineProperty(Element.prototype, 'clientWidth', own))
+    asWideAs(1100)
     const app = await open()
     const shown = (): unknown => app.router.currentRoute.value.query['item']
     const rowLink = (id: string): HTMLElement => app.root.querySelector<HTMLElement>(`.issues [data-row="${id}"] .ui-item__press`)!
@@ -87,6 +100,12 @@ describe('how long an issue takes', () => {
     key(document.activeElement!, 'j')
     await settle(10)
     expect([shown(), rows(app)]).toEqual(['HW-88', ['FW-214', 'HW-88', 'APP-131']])
+    // Opened from the bars it goes on through all that are open, also past one that stands in the list, too.
+    await press(document.querySelector<HTMLElement>('dialog[open] button[aria-label="Close"]'))
+    await press([...app.root.querySelectorAll<HTMLElement>('.ui-distribution__item a')].find((link) => said(link) === 'FW-206'))
+    const steps: unknown[] = []
+    for (let step = 0; step < 4; step++) { key(document.activeElement!, 'k'); await settle(10); steps.push(shown()) }
+    expect(new Set(steps).size).toBe(4)
   })
 
   test('says so when there are too few to say something', async () => {
@@ -95,7 +114,9 @@ describe('how long an issue takes', () => {
     await settle(10)
     expect(headline(app)).toBe('4 issues are finished so far')
     expect(said(app.root.querySelector('.ui-distribution'))).toContain('Too few finished issues for a statement (4 of 10).')
-    expect([app.root.querySelector('.ui-distribution__mark'), app.root.querySelector('.issues')]).toEqual([null, null])
+    expect(app.root.querySelector('.ui-distribution__mark')).toBeNull()
+    // What takes long is not known yet; what is open is, the oldest first.
+    expect([title(app), rows(app)[0], said(app.root.querySelector('.issues')).includes('were done by then')]).toEqual(['Open now', 'FW-214', false])
   })
 })
 
@@ -106,5 +127,5 @@ test('states: nothing finished yet, a fault that can be tried again, German', as
   const failed = await open('/reports/flow', { show: 'error' })
   expect(failed.root.querySelector('main [data-action="retry"]')).toBeTruthy()
   const german = await open('/reports/flow', { locale: 'de' })
-  expect(headline(german)).toBe('Die Hälfte der Aufgaben ist in 3 Tagen fertig, 85 von 100 in 5')
+  expect(headline(german)).toBe('Die Hälfte der Aufgaben ist in 3 Tagen fertig, 51 von 56 in 5')
 })

@@ -36,7 +36,7 @@ const { query, write } = useAddress()
 const body = useTemplateRef<HTMLElement>('body')
 /** With less an issue is a page of its own. */
 const wide = useRoom(body, 40)
-/** With less the bars lie, and what is open has no room beside them: the list below names it, and a bar that is pressed. */
+/** With less the bars lie, and what is open has no room for its names: how many there are stands at each bar, and a press shows them. */
 const two = useRoom(body, 56)
 const { to: toIssue, shows } = provideOpening(() => !wide.value)
 
@@ -48,12 +48,14 @@ const counts = useLive(live.issueCounts)
 const finished = computed(() => all.data.value?.spread.flatMap((each) => each.finished))
 
 const bins = computed(() => (flow.value?.spread ?? []).map(({ days, finished }) => ({ key: String(days), to: days, label: words.days(days), short: String(days), count: finished.length })))
+/** "51 of 56". */
+const share = computed(() => ({ done: formatNumber(flow.value?.within ?? 0, locale.value), of: formatNumber(flow.value?.finished ?? 0, locale.value) }))
 const marks = computed(() => {
   const { half, most } = flow.value ?? {}
-  return half == null || most == null ? [] : [{ value: half, label: t('projects.flow.half', { days: words.ofDays(half) }) }, { value: most, label: t('projects.flow.most', { days: words.ofDays(most) }) }]
+  return half == null || most == null ? [] : [{ value: half, label: t('projects.flow.half', { days: words.ofDays(half) }) }, { value: most, label: t('projects.flow.most', { ...share.value, days: words.ofDays(most) }) }]
 })
-const running = computed(() => (two.value ? flow.value?.spread ?? [] : []).flatMap(({ days, running }) => running.map(({ id }) => ({ key: id, label: id, value: days, to: toIssue(id) }))))
-shows({ ids: () => running.value.map(({ key }) => key), beside: true })
+const running = computed(() => (flow.value?.spread ?? []).flatMap(({ days, running }) => running.map(({ id }) => ({ key: id, label: id, value: days, to: toIssue(id) }))))
+shows({ ids: () => (two.value ? running.value.map(({ key }) => key) : []), beside: true })
 /** The chosen bar, as long as this team has it. */
 const chosen = computed({
   get: () => bins.value.find(({ key }) => key === textIn(query.value, 'days'))?.key ?? null,
@@ -66,7 +68,7 @@ const title = computed(() => {
   if (flow.value === undefined) return t('projects.nav.flow')
   const { finished, half, most } = flow.value
   if (half === null || most === null) return t('projects.flow.few', { issues: issues(finished) }, finished)
-  return t('projects.flow.title', { half: words.ofDays(half), most: formatNumber(most, locale.value) })
+  return t('projects.flow.title', { ...share.value, half: words.ofDays(half), most: formatNumber(most, locale.value) })
 })
 const subtitle = computed(() => (flow.value?.since ? t('projects.flow.since', { issues: issues(flow.value.finished), day: words.day(flow.value.since) }) : undefined))
 const note = computed(() => (flow.value && flow.value.half === null ? t('projects.flow.tooFew', { n: flow.value.finished, enough }) : undefined))
@@ -85,10 +87,10 @@ const tabs = computed(() => (['all', ...teams] as const).map((value) => ({ value
       <Banner v-if="error && !flow" variant="danger">{{ explain(error) }}<template #action><Button size="sm" data-action="retry" @click="retry()">{{ t('ui.retry') }}</Button></template></Banner>
       <div v-else ref="body" class="flow" data-panes :data-two="two || undefined">
         <Card class="spread">
-          <Distribution v-model="chosen" :label="t('projects.flow.label')" :axis="t('projects.flow.axis')" :counted="t('projects.flow.counted')" :open-label="two ? t('projects.flow.open') : undefined" :bins="bins" :marks="marks" :open="running" :note="note" height="clamp(8rem, 21dvh, 16rem)" :loading="loading" :error="error ? explain(error) : undefined" @retry="retry()" />
+          <Distribution v-model="chosen" :label="t('projects.flow.label')" :axis="t('projects.flow.axis')" :counted="t('projects.flow.counted')" :open-label="t('projects.flow.open')" :open-as="two ? 'names' : 'count'" :bins="bins" :marks="marks" :open="running" :note="note" height="clamp(8rem, 21dvh, 16rem)" :loading="loading" :error="error ? explain(error) : undefined" @retry="retry()" />
         </Card>
         <FlowIssues v-model:days="chosen" :flow="flow" :team="team" />
-        <PerCycle class="cycles" :flow="all.data.value" />
+        <PerCycle class="cycles" :flow="all.data.value" :error="all.error.value ? explain(all.error.value) : undefined" @retry="all.retry()" />
       </div>
       <IssuePane />
     </template>
