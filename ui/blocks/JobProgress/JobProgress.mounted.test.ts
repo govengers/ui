@@ -278,7 +278,7 @@ test('JobTray counts what runs, says once what ended off the screen, and leads t
   // A page that shows it is as good as the list: nothing is left to be looked at, and its Toast goes.
   watching.value = true
   await settle()
-  expect(view.root.querySelector('button')).toBeNull()
+  expect(view.root.querySelector('button')!.textContent!.trim()).toBe('Background jobs')
   expect(toasts).toHaveLength(0)
   // One that is on the screen says it itself.
   jobs.value = [row({ id: 'c' })]
@@ -467,6 +467,12 @@ test('with the tray open, one that fails further down in its list is told, and s
     watched.filter(([element]) => element.textContent!.includes('Report 2')).at(-1)![1](shows(1))
     await settle()
     expect(trigger()?.textContent).toContain('1 finished')
+    await press()
+    // Nothing is new any more, and what failed can still be looked up.
+    expect(trigger()!.textContent!.trim()).toBe('Background jobs')
+    await press()
+    expect(view.root.querySelector('.ui-job-tray')!.textContent).toContain('Report 2')
+    jobs.value = []
     await press()
     expect(trigger()).toBeNull()
   } finally {

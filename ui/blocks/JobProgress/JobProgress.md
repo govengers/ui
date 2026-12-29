@@ -82,9 +82,10 @@ application lists it in `generate.Options.Enums`. A status it does not know show
 | `title` | `(job) => string` | required | |
 | `target`, `cancel`, `retry`, `resultRoute`, `resultLabel`, `outcome` | as above | none | handed to its rows; the Toast leads to the result, too |
 
-It is there only while something runs or ended since one last looked, in its list or on a page where the job is on the
-screen, by half at least: of one far down in a list the Toast tells all the same, and it counts as finished until one has
-scrolled to it. The Toast says the `outcome`, too, as a warning where it is one, and goes once its row is seen. A job that
+It says how many run, else how many ended since one last looked, and is called "Background jobs" when there is nothing new: the
+list, with the one that failed and the results of before, is in reach as long as `jobs` has any. Looked at is one in its list or
+on a page where the job is on the screen, by half at least: of one far down in a list the Toast tells all the same, and it counts
+as finished until one has scrolled to it. The Toast says the `outcome`, too, as a warning where it is one, and goes once its row is seen. A job that
 newer ones have pushed out of `jobs` is no longer counted.
 
 ## What it says

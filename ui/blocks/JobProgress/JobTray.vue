@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // JobTray: what goes on in the background, for the bar at the top of every page: how many run, all of
 // them behind a press, and a word when one ends that is not on the screen. So one can start something
-// long, leave the page and still hear of it. It is not there while there is nothing to say.
+// long, leave the page and still hear of it. It is quiet while there is nothing to say, and not there without a job.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
@@ -90,11 +90,11 @@ async function toResult(job: JobLike): Promise<void> {
 </script>
 
 <template>
-  <Popover v-if="open || running.length > 0 || unseen.length > 0" v-model="open" :title="t('ui.jobsTitle')" align="end">
+  <Popover v-if="open || jobs.length > 0" v-model="open" :title="t('ui.jobsTitle')" align="end">
     <template #trigger="{ expanded, toggle }">
       <Button variant="ghost" size="sm" v-bind="expanded" @click="toggle">
-        <template #icon><Icon :name="running.length > 0 ? 'loader-circle' : failed ? 'circle-exclamation-point' : 'check'" :busy="running.length > 0" class="ui-job-tray__sign" :data-failed="failed || undefined" /></template>
-        {{ running.length > 0 ? t('ui.jobsRunning', { n: running.length }) : t('ui.jobsReady', { n: unseen.length }) }}
+        <template #icon><Icon :name="running.length > 0 ? 'loader-circle' : failed ? 'circle-exclamation-point' : unseen.length > 0 ? 'check' : 'list-checks'" :busy="running.length > 0" class="ui-job-tray__sign" :data-failed="failed || undefined" /></template>
+        {{ running.length > 0 ? t('ui.jobsRunning', { n: running.length }) : unseen.length > 0 ? t('ui.jobsReady', { n: unseen.length }) : t('ui.jobsTitle') }}
       </Button>
     </template>
     <ul v-if="open && jobs.length > 0" class="ui-job-tray">
