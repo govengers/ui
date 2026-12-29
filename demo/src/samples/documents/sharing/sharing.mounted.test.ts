@@ -22,7 +22,7 @@ describe('the links', () => {
     const { root, go } = await openView('/sharing')
     expect(names(root)).toEqual(['Brunnhuber Eiskrem, quality', 'Lohrmann & Sohn', 'Dr. Pauline Hartig, tax adviser', 'Prüfbüro Eckwardt'])
     // Under each what they see, and what keeps it from others where something does.
-    expect(rows(root).map((each) => text(each.querySelector('.words')))).toEqual(['Brunnhuber Eiskrem, qualityTemperature logs Ostertor, December', 'Lohrmann & SohnLighting plan hall 2', 'Dr. Pauline Hartig, tax adviserAnnual accounts 2025With a password, to read only', 'Prüfbüro EckwardtInspection reports Nordhafen, 4 documents'])
+    expect(rows(root).map((each) => text(each.querySelector('.words')))).toEqual(['Brunnhuber Eiskrem, qualityTemperature logs Ostertor, December', 'Lohrmann & SohnLighting plan hall 2', 'Dr. Pauline Hartig, tax adviserAnnual accounts 2025Password, to read only', 'Prüfbüro EckwardtInspection reports Nordhafen, 4 documents'])
     // Four are seen at once: neither a field to look for one nor a line that counts them again.
     expect(root.querySelector('input[type="search"], .ui-pagination')).toBeNull()
     expect(text(root.querySelector('.ui-page-header'))).toContain('7 documents can be seen from outside. One link ends tomorrow: Brunnhuber Eiskrem, quality.')
