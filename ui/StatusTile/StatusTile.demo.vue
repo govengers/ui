@@ -33,8 +33,8 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
         <Sparkline type="bar" :values="days" :ends="['1 December', `today, ${euro(2_960)}`]" :label="`Revenue per day from 1 to 18 December: strongest in the last week with up to ${euro(4_120)}, ${euro(2_960)} today`" />
       </StatusTile>
       <StatusTile label="Orders" :value="214" :compare="{ value: 196, label: before }" better="more" :to="{ path: '/orders', query: december }"><Sparkline type="bar" :values="orders" :ends="['1 Dec', 'today, 12']" label="Orders per day from 1 to 18 December: up to 18, 12 today" /></StatusTile>
-      <StatusTile label="Sent back" :value="3" :compare="{ value: 5, label: before }" better="less" :to="{ path: '/orders', query: { ...december, tab: 'returned' } }" />
-      <StatusTile label="Average order" :value="225.75" :format="cents" :compare="{ value: 219.49, label: before }" better="more" :to="{ path: '/orders', query: december }" />
+      <StatusTile size="sm" label="Sent back" :value="3" :compare="{ value: 5, label: before }" better="less" :to="{ path: '/orders', query: { ...december, tab: 'returned' } }" />
+      <StatusTile size="sm" label="Average order" :value="225.75" :format="cents" :compare="{ value: 219.49, label: before }" better="more" :to="{ path: '/orders', query: december }" />
     </div>
   </section>
   <section>

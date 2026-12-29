@@ -99,7 +99,8 @@ in the slot stays a Button. Retry has `data-action="retry"` and is named "Retry:
 - `to` without the filter leads to another number than the tile shows. The list has to count the same rows: a tile for 1 to
   18 December sends both days, not the month.
 - A word on every tile is a word on none: no "On track", no green dot for the normal case.
-- A long amount gets smaller, never cut. From seven digits on leave the cents to the list behind it.
+- A long amount gets smaller, never cut, each in its own tile: where a short number and a long one stand side by side in
+  little room, `size="sm"` on both gives them one size. From seven digits on leave the cents to the list behind it.
 - Tiles in one row: a course in one of them and not in the others is fine, it stands at the foot.
 - When everything on a page is read at once, one Banner with one Retry is calmer than five: then `missing` instead of
   `error`.
