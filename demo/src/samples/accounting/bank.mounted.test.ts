@@ -93,22 +93,63 @@ describe('by keyboard', () => {
   })
 })
 
+describe('what is certain, and what is not', () => {
+  test('the lines that say why somebody has to look are the ones the one press for all leaves', async () => {
+    const { root } = await open()
+    const look = (): string[] => all(root, '[data-row]:has(.look)').map((each) => each.dataset['row']!)
+    const doubtful = look()
+    expect(doubtful.map((id) => words(row(root, id).querySelector('.look')))).toEqual(['Without a number: Receipt, Diesel, van', 'No match. Who is this?', 'The text says 0129, the invoice is 0192', 'Without a number: Bill 7731-11, Electricity, November instalment'])
+    await press(root.querySelector<HTMLElement>('[data-action="placeClearLines"]'))
+    expect(all(root, '[data-pane="list"] .ui-item').map((each) => each.closest<HTMLElement>('[data-row]')!.dataset['row'])).toEqual(doubtful)
+  })
+
+  test('the press for all is there for the lines one sees, and the connection is renewed beside the day it ends', async () => {
+    const { root, go } = await open()
+    expect(all(root, '.ui-page-header .ui-page-actions [data-action]').map((each) => each.dataset['action'])).toEqual(['fetchLines', 'placeClearLines'])
+    await go('/?tab=placed')
+    expect(root.querySelector('main [data-action="placeClearLines"]')).toBeNull()
+    expect(words(root.querySelector('.ui-page-header__subtitle'))).toBe('Business account, ending 4471, connected until 14.12.2026. Renew connection')
+    await press(root.querySelector<HTMLElement>('.ui-page-header__subtitle button'))
+    expect(books.connections['bank']!.until).toBe('2027-06-06')
+    expect(words(root.querySelector('.ui-page-header__subtitle'))).toBe('Business account, ending 4471')
+  })
+
+  test('the month whose return is due says so at its lines; once they are done the head of the list leads on', async () => {
+    const { root } = await open()
+    expect(words(row(root, 'head:2026-11'))).toBe('November 20265VAT return due Thursday')
+    expect(words(root.querySelector('[data-pane="list"] .ui-pane-head'))).toBe('')
+    for (const id of ['t17', 't26', 't27', 't28']) await press(act(root, id))
+    await press(button(pane(root), 'Ask someone'))
+    await press(button(pane(root), 'Ask Jonas Wirth'))
+    expect(words(root.querySelector('[data-pane="list"] .ui-pane-head'))).toBe('VAT for November, due Thursday1 bank line of November waits for an answer')
+  })
+
+  test('the difference under the ledger is that of the last press', async () => {
+    const { root } = await open()
+    await press(act(root, 't17'))
+    await press(act(root, 't26'))
+    expect(words(root.querySelector('.equation .moved'))).toBe('\u221286.40')
+  })
+})
+
 describe('when the proposal is not right', () => {
   test('the whole amount needs a place, and the form says what is missing', async () => {
     const { root } = await open('/?line=t29')
-    await press(button(pane(root), 'Choose'))
+    expect(words(pane(root))).toContain('The payer is not a customer, and no open invoice is 500.00.')
+    // What one chooses for and the button stay in sight while the list goes on: they are the foot of the pane.
+    expect(words(pane(root).querySelector('.ui-pane-foot'))).toBe('Still open500.00ConfirmAsk someone')
     await press(button(pane(root), 'Confirm'))
     expect(words(pane(root).querySelector('[role="alert"]'))).toBe('Choose what this line belongs to first.')
     const zwieback = all(pane(root), '.choices li').find((each) => words(each).includes('RE-2026-0185'))!
     await press(zwieback.querySelector('input'))
     expect(words(pane(root).querySelector('.left'))).toBe('Still open0.00')
+    expect(words(zwieback)).toContain('Of RE-2026-0185 remain 690.00It stays open')
     await press(button(pane(root), 'Confirm'))
     expect(tabs(root)).toEqual(['To place 9', 'Placed 23'])
   })
 
   test('two invoices share the money: each gets its own part, and both stay open with the rest', async () => {
     const { root } = await open('/?line=t29')
-    await press(button(pane(root), 'Choose'))
     const choice = (number: string): HTMLElement => all(pane(root), '.choices li').find((each) => words(each).includes(number))!
     const field = (number: string): HTMLInputElement => choice(number).querySelector<HTMLInputElement>(`[name="given:${number}"]`)!
     const left = (): string => words(pane(root).querySelector('.left'))
@@ -134,7 +175,6 @@ describe('when the proposal is not right', () => {
 
   test('a line goes to an account, gets another one, and a rule for the next time', async () => {
     const { root, go } = await open('/?line=t29')
-    await press(button(pane(root), 'Choose'))
     await press(button(pane(root), 'Account'))
     const field = pane(root).querySelector<HTMLInputElement>('input[role="combobox"], input[name="account"]')!
     field.focus()
@@ -212,5 +252,5 @@ test('an agent finds the same actions under the names on the buttons, and hears 
 test('in German every figure is written the German way', async () => {
   const { root } = await open('/', { locale: 'de' })
   expect(all(root, '.equation .value').map(words)).toEqual(['19.468,96', '\u22121.754,66', '17.714,30'])
-  expect(words(root)).toContain('USt November, fällig Donnerstag5 Bankumsätze vom November zuzuordnen')
+  expect(words(root)).toContain('USt-Voranmeldung fällig Donnerstag')
 })

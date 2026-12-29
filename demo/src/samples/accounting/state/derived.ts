@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { accounts, suppliers } from '../seed'
 import { balanceOf, openItems } from '../rules/ledger'
 import { amountOf, isClear } from '../rules/match'
-import { addDays, daysBetween, monthOf, sum } from '../rules/money'
+import { addDays, addMonths, daysBetween, monthOf, sum } from '../rules/money'
 import { billGross, invoiceTotals } from '../rules/posting'
 import { results } from '../rules/result'
 import type { Bill, Customer, Invoice, Line, Note } from '../rules/types'
@@ -133,6 +133,8 @@ export function settles(line: Line): boolean {
 }
 
 // ---- Result, periods ----------------------------------------------------------------------------
+/** The month before this one: the VAT return for it is the next that is due. */
+export const monthDue = computed(() => addMonths(monthOf(today()), -1))
 export const result = computed(() => results(entries.value))
 /** The fields of the VAT return as the books stand now. What was sent stands in the period. */
 export const figuresOf = (month: string): Figures => vatFigures(entries.value, month)

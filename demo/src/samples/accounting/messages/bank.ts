@@ -27,6 +27,8 @@ const en = {
     invoicesTwo: 'Invoices {first} and {second}',
     invoicesMany: '{count} invoices',
   },
+  /** What makes a proposal one to look at, on its row. */
+  doubt: { noNumber: 'Without a number: {what}', swapped: 'The text says {written}, the invoice is {meant}', answer: '{person}: {what}' },
   reason: {
     aside: 'You set the proposal aside. Choose what this line belongs to.',
     unknownPayer: 'The payer is not a customer, and no open invoice is {amount}.',
@@ -123,6 +125,7 @@ const de: typeof en = {
     invoicesTwo: 'Rechnungen {first} und {second}',
     invoicesMany: '{count} Rechnungen',
   },
+  doubt: { noNumber: 'Ohne Nummer: {what}', swapped: 'Im Text steht {written}, die Rechnung ist {meant}', answer: '{person}: {what}' },
   reason: {
     aside: 'Du hast den Vorschlag verworfen. Wähle, wozu dieser Umsatz gehört.',
     unknownPayer: 'Der Zahler ist kein Kunde, und keine offene Rechnung lautet über {amount}.',

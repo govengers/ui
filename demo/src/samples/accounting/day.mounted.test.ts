@@ -16,7 +16,7 @@ describe('one application', () => {
       await go('/')
       expect(areas(root)).toMatchObject({ Bank: lines === 0 ? '' : String(lines), Bills: String(bills) })
       if (lines > 0) expect(tab(root, 'To place')).toBe(`To place ${lines}`)
-      if (november > 0) expect(main(root)).toContain(`${november} bank line`)
+      if (november > 0) expect(main(root)).toContain(`November 2026${november}VAT return due Thursday`)
       await go('/bills')
       expect(tab(root, 'To check')).toBe(`To check ${bills}`)
       await go('/vat/2026-11')

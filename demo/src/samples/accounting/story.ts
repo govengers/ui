@@ -26,6 +26,10 @@ const say = (key: Key, named: () => Named = () => ({})) => (): string => {
   const values = named()
   return storyTexts[lang()][key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ''))
 }
+/** One thing at a time, or so narrow that the list and what is open need not stand side by side in every look. */
+const phone = (): boolean => matchMedia('(max-width: 42rem)').matches
+const small = (): boolean => matchMedia('(max-width: 75rem)').matches
+const unknown = (): Named => ({ amount: money(books.lines['t29']!.amount), party: books.lines['t29']!.party })
 const at = (selector: string): StoryStep['target'] => ({ selector })
 const row = (id: string, control = '[data-action="placeLine"]'): StoryStep['target'] => at(`[data-page="bank.lines"] [data-row="${id}"] ${control}`)
 
@@ -52,8 +56,9 @@ export const story: Story = {
     { target: row('t26'), say: say('slip') },
     { target: row('t32'), say: say('swapped', () => ({ written: '0129', meant: '0192' })) },
     { target: row('t34'), say: say('power') },
-    { target: row('t29', '.ui-item__press'), say: say('unknown', () => ({ amount: money(books.lines['t29']!.amount), party: books.lines['t29']!.party })) },
-    { target: at('[data-page="bank.lines"] [data-pane="main"] .ui-pane-foot > :last-child'), say: say('ask') },
+    // At a desk the last line that is left is open already.
+    { when: small, target: row('t29', '.ui-item__press'), say: say('unknown', unknown) },
+    { target: at('[data-page="bank.lines"] [data-opens="askAboutLine"]'), say: () => (small() ? say('ask') : say('askAtDesk', unknown))() },
     { target: at('[data-page="bank.lines"] [data-action="askAboutLine"]'), say: say('send') },
     // It comes back to the first list, also to somebody who went to look where it waits.
     { path: '/', target: row('t29'), say: say('answered', () => ({ rest: money(restAfter('t29')) })) },
@@ -65,6 +70,6 @@ export const story: Story = {
     { target: at('[data-page="vat.return"] [data-opens="fileReturn"]'), say: say('file') },
     { target: at('dialog[open] [data-action="fileReturn"]'), say: say('yes') },
     { target: at('[data-page="vat.return"] .receipt'), look: true, say: say('receipt') },
-    { path: '/bills/pay', target: at('[data-page="bills.pay"] .direct'), look: true, say: say('end', () => ({ due: due(), date: date(vatDueOf(month)) })) },
+    { path: '/bills/pay', target: at('[data-page="bills.pay"] .direct'), look: true, say: () => say(phone() ? 'endPhone' : 'end', () => ({ due: due(), date: date(vatDueOf(month)) }))() },
   ],
 }

@@ -24,6 +24,7 @@ import { lineOfReceipt, originalOf, type BillChange } from '../commands/bills'
 import MonthDue from '../parts/MonthDue.vue'
 import DocumentPaper from '../parts/papers/DocumentPaper.vue'
 import { pageOf } from '../parts/papers/page'
+import PaneForm from '../parts/PaneForm.vue'
 import ReadFailed from '../parts/ReadFailed.vue'
 import Talk from '../parts/Talk.vue'
 import { useWords } from '../parts/words'
@@ -39,7 +40,6 @@ import DocumentForm from './bills/DocumentForm.vue'
 import DocumentPages from './bills/DocumentPages.vue'
 import NoBills from './bills/NoBills.vue'
 import { running } from './bills/upload'
-import PaneForm from './bank/PaneForm.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -102,11 +102,7 @@ const other = computed(() => {
     ? { label: t('accounting.bills.copy.another'), action: 'isAnotherBill', run: () => void acts.isAnotherBill(bill.value!.id) }
     : { label: t('accounting.bills.ask'), action: undefined, run: askJonas }
 })
-const asking = useTemplateRef<ComponentPublicInstance>('asking')
-useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.value === 'return' ? [{
-  keys: 'mod+enter', label: main.value ? t('accounting.bills.keys.approve') : t('accounting.bills.returning.title'), inFields: true,
-  run: () => (main.value ? main.value.run() : (asking.value?.$el as HTMLFormElement | undefined)?.requestSubmit()),
-}] : []))
+useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value ? [{ keys: 'mod+enter', label: t('accounting.bills.keys.approve'), inFields: true, run: () => main.value!.run() }] : []))
 </script>
 
 <template>
@@ -140,7 +136,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
             <div class="content">
               <Skeleton v-if="loading" :lines="9" />
               <CopyDesk v-else-if="original && bill" :bill="bill" :original="original" />
-              <PaneForm v-else-if="mode === 'return'" ref="asking" :title="t('accounting.bills.returning.title')" :submit-label="t('accounting.bills.returning.send')" action="returnBill" :send="giveBack" @back="mode = 'check'">
+              <PaneForm v-else-if="mode === 'return'" :title="t('accounting.bills.returning.title')" :submit-label="t('accounting.bills.returning.send')" action="returnBill" :send="giveBack" @back="mode = 'check'">
                 <Field :label="t('accounting.bills.returning.what')"><Textarea v-model="question" name="question" :rows="4" autofocus /></Field>
               </PaneForm>
               <template v-else>
@@ -179,6 +175,9 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
 .side { container: desk / inline-size; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
 .content { flex: 1; padding: var(--ui-space-4) var(--ui-space-5); }
 .foot { padding-inline: var(--ui-space-5); }
+/* The question to Jonas brings a foot of its own, for the whole width. */
+.content:has(> .pane-form) { --_pane-p: var(--ui-space-5); display: flex; flex-direction: column; padding: var(--_pane-p); }
+.content:has(> .pane-form) :deep(.ui-pane-foot) { padding-inline: var(--ui-space-5); }
 /* No room for both: the paper is a strip that stays while the fields pass under it. */
 @container ui-pane (max-width: 47rem) {
   .work { display: flex; flex-direction: column; overflow-y: auto; }
@@ -188,7 +187,8 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
   .side { flex: 1 0 auto; overflow: visible; border: 0; }
   .content { padding-inline: var(--ui-page-p); }
   .content :deep(:is(input, button, textarea)) { scroll-margin-block: calc(36dvh + var(--ui-space-8)) calc(var(--ui-control-h) + var(--ui-space-8)); }
-  .foot { padding-inline: var(--ui-page-p); }
+  .content:has(> .pane-form) { --_pane-p: var(--ui-page-p); }
+  .foot, .content:has(> .pane-form) :deep(.ui-pane-foot) { padding-inline: var(--ui-page-p); }
   .foot .main { flex: 1; }
 }
 .talk { margin-block-end: var(--ui-space-4); }

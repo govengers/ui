@@ -1,6 +1,7 @@
 // Why a line is matched the way it is, in words. A reason is a key below `accounting.reason` and what
 // it names; every figure in it is read from the books at that moment. Nothing here says how sure it is.
 import { addDays, sum } from '../rules/money'
+import { isClear } from '../rules/match'
 import type { Line, Match, MatchItem } from '../rules/types'
 import { books } from './books'
 import { customerOf, entries, notesOn } from './derived'
@@ -22,6 +23,16 @@ export function proposalOf(line: Line, match = line.match): Say {
   if (second !== undefined) return { key: match.items.length > 2 ? 'invoicesMany' : 'invoicesTwo', named: { first: short(first.id), second: short(second.id), count: match.items.length } }
   if (match.rest?.why === 'discount') return { key: 'invoiceDiscount', named: { number: first.id, percent: percentOn(first) } }
   return { key: isPart(first) ? 'invoicePart' : 'invoice', named: { number: first.id } }
+}
+
+/** Why somebody has to look before they confirm: no number names the document, the number is another one, or a colleague said so.
+ *  What is certain has no doubt, so in the list the lines that say one are the ones "Confirm all clear matches" leaves. */
+export function doubtOf(line: Line): Say | undefined {
+  if (line.placed || line.match === undefined || isClear(line)) return undefined
+  const answer = line.how === 'answer' ? notesOn('lines', line.id).at(-1) : undefined
+  if (answer) return { key: 'answer', named: { person: answer.from } }
+  const written = swappedIn(line)
+  return written === undefined ? { key: 'noNumber' } : { key: 'swapped', named: { written, meant: short(line.match.kind === 'items' ? line.match.items[0]!.id : '') } }
 }
 
 const openBefore = (item: MatchItem): number => sum(entries.value.flatMap((entry) => (entry.of === item.id || entry.id === 'opening' ? entry.postings.filter((posting) => posting.item === item.id && posting.amount > 0).map((posting) => posting.amount) : [])))
@@ -67,10 +78,16 @@ function invoiceReason(line: Line, match: Extract<Match, { kind: 'items' }>): Sa
     const discount = customerOf(invoice.customer)?.discount
     return { key: 'discount', named: { less: sum(match.rest.postings.map(({ amount }) => amount)), percent: discount?.percent ?? 0, date: addDays(invoice.date, discount?.days ?? 0) } }
   }
-  const written = /(?<!\d)(\d{4})(?!\d)/g
-  const wrong = [...line.text.matchAll(written)].map(([, digits]) => digits!).find((digits) => digits !== '2026' && isSwapped(digits, short(first!.id)))
+  const wrong = swappedIn(line)
   if (wrong !== undefined) return { key: 'swapped', named: { number: first!.id, written: wrong } }
   return { key: line.how === 'amount' ? 'invoiceAmount' : 'invoiceNumber', named: { number: first!.id } }
+}
+
+/** The number of the bank's text that is the one of the invoice with two digits swapped. */
+function swappedIn({ text, match }: Line): string | undefined {
+  const [first] = match?.kind === 'items' ? match.items : []
+  if (first?.of !== 'invoice') return undefined
+  return [...text.matchAll(/(?<!\d)(\d{4})(?!\d)/g)].map(([, digits]) => digits!).find((digits) => digits !== '2026' && isSwapped(digits, short(first.id)))
 }
 
 /** 0129 for 0192: two neighbours changed places. */

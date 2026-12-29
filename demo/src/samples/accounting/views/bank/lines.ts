@@ -7,17 +7,17 @@ import type { Room } from '../../../../../../ui/Panes/panes'
 import { paneOf, useAddress } from '../../parts/address'
 import { useWords } from '../../parts/words'
 import { monthOf } from '../../rules/money'
-import type { Line } from '../../rules/types'
+import type { Line, Person } from '../../rules/types'
 import { holds } from '../../search'
 import { books } from '../../state/books'
 import { customerOf, isWaiting, notesOn, placed, settles, toPlace, waiting } from '../../state/derived'
-import { proposalOf } from '../../state/reason'
+import { doubtOf, proposalOf } from '../../state/reason'
 
 export const tabs = ['toPlace', 'waiting', 'placed'] as const
 export type Tab = (typeof tabs)[number]
 const lists = { toPlace, waiting, placed }
 
-/** `act`: what its button does, for a line that waits for the visitor. `look`: there is no proposal. */
+/** `act`: what its button does, for a line that waits for the visitor. `look`: there is no proposal, or one that somebody has to look at. */
 export interface Row extends ListItem { line: Line; act?: 'confirm' | 'choose'; look: boolean }
 
 export function useLineList(room: () => Room | undefined) {
@@ -32,10 +32,12 @@ export function useLineList(room: () => Room | undefined) {
     const asked = isWaiting(line) ? notesOn('lines', line.id).at(-1) : undefined
     const fits = settles(line)
     const { match } = line
+    const doubt = fits ? doubtOf(line) : undefined
     const text = asked ? t('accounting.bank.asking.waiting', { person: person(asked.to!), time: time(asked.at) })
       : !line.placed && match?.kind === 'items' && !fits ? t('accounting.refused.paidMeanwhile', { number: match.items[0]?.id ?? '' })
-        : say('accounting.bank.proposal', proposalOf(line))
-    return { id: line.id, line, title: line.party, end: money(line.amount), text, look: !match && !asked, ...(line.placed || asked ? {} : { act: fits ? 'confirm' as const : 'choose' as const }) }
+        : doubt ? t(`accounting.bank.doubt.${doubt.key}`, { ...doubt.named, ...(doubt.key === 'answer' ? { person: person(String(doubt.named?.['person']) as Person) } : {}), what: say('accounting.bank.proposal', proposalOf(line)) })
+          : say('accounting.bank.proposal', proposalOf(line))
+    return { id: line.id, line, title: line.party, end: money(line.amount), text, look: (!match || !fits || doubt !== undefined) && !line.placed && !asked, ...(line.placed || asked ? {} : { act: fits ? 'confirm' as const : 'choose' as const }) }
   }
 
   const matches = (line: Line): boolean => (at.q.trim() === '' || holds(at.q, line.party, line.text, money(line.amount), date(line.date), ...namesBehind(line)))

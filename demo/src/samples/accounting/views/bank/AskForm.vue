@@ -8,7 +8,7 @@ import Textarea from '../../../../../../ui/Textarea/Textarea.vue'
 import { useBankActs } from '../../acts/bank'
 import { useWords } from '../../parts/words'
 import type { Line, Person } from '../../rules/types'
-import PaneForm from './PaneForm.vue'
+import PaneForm from '../../parts/PaneForm.vue'
 
 const props = defineProps<{ line: Line }>()
 const emit = defineEmits<{ done: []; back: [] }>()

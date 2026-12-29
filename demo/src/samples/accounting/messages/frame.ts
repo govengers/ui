@@ -50,8 +50,9 @@ const en = {
   filed: '{month} is filed',
   /** Over the two lists of work: what the month whose return is due still misses. */
   monthDue: {
-    title: 'VAT for {month}, due {day}',
+    title: 'VAT for {month}, due {day}', short: 'VAT return due {day}',
     lines: '{n} bank line of {month} to place | {n} bank lines of {month} to place',
+    linesWait: '{n} bank line of {month} waits for an answer | {n} bank lines of {month} wait for an answer',
     documents: '{n} document of {month} to check | {n} documents of {month} to check',
     linesNext: 'Documents done, {n} bank line to place | Documents done, {n} bank lines to place',
     documentsNext: 'Bank lines done, {n} document to check | Bank lines done, {n} documents to check',
@@ -169,8 +170,9 @@ const de: typeof en = {
   show: 'Zeigen',
   filed: '{month} ist übermittelt',
   monthDue: {
-    title: 'USt {month}, fällig {day}',
+    title: 'USt {month}, fällig {day}', short: 'USt-Voranmeldung fällig {day}',
     lines: '{n} Bankumsatz vom {month} zuzuordnen | {n} Bankumsätze vom {month} zuzuordnen',
+    linesWait: '{n} Bankumsatz vom {month} wartet auf eine Antwort | {n} Bankumsätze vom {month} warten auf eine Antwort',
     documents: '{n} Beleg vom {month} zu prüfen | {n} Belege vom {month} zu prüfen',
     linesNext: 'Belege fertig, {n} Bankumsatz offen | Belege fertig, {n} Bankumsätze offen',
     documentsNext: 'Umsätze fertig, {n} Beleg zu prüfen | Umsätze fertig, {n} Belege zu prüfen',

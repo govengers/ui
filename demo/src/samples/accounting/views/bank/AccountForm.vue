@@ -11,7 +11,7 @@ import { useAccountOptions } from '../../parts/accounts'
 import { wordFor } from '../../rules/match'
 import type { Line } from '../../rules/types'
 import { books } from '../../state/books'
-import PaneForm from './PaneForm.vue'
+import PaneForm from '../../parts/PaneForm.vue'
 
 const props = defineProps<{ line: Line; rule: boolean }>()
 const emit = defineEmits<{ done: []; back: [] }>()

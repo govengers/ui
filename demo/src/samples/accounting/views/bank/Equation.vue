@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The proof over the list: what the books say, plus what has no place yet, is what the bank says.
 // It holds after every press; only what moved from the middle to the left is shown for a moment.
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Skeleton from '../../../../../../ui/Skeleton/Skeleton.vue'
 import { useChanged } from '../../../../../../ui/changed'
@@ -17,7 +17,10 @@ defineProps<{
 const { t } = useI18n()
 const { money, shortDate } = useWords()
 const { before } = useChanged(() => bank.value.ledger)
-const moved = computed(() => (before.value === undefined ? undefined : bank.value.ledger - before.value))
+/** What the last press did, also when the one before it is still shown: lines are confirmed by the second. */
+const step = ref(0)
+watch(() => bank.value.ledger, (now, was) => { step.value = now - was })
+const moved = computed(() => (before.value === undefined ? undefined : step.value))
 </script>
 
 <template>
@@ -25,7 +28,7 @@ const moved = computed(() => (before.value === undefined ? undefined : bank.valu
     <p class="term">
       <span class="name">{{ t('accounting.bank.sum.ledger') }}</span>
       <span v-if="loading" class="value ui-display wait">&nbsp;<Skeleton width="7ch" /></span>
-      <output v-else class="value ui-display">{{ money(bank.ledger) }}<span v-if="moved" class="moved" aria-hidden="true">{{ money(moved, { signed: true }) }}</span></output>
+      <output v-else class="value ui-display">{{ money(bank.ledger) }}<span v-if="moved" :key="bank.ledger" class="moved" aria-hidden="true">{{ money(moved, { signed: true }) }}</span></output>
     </p>
     <span class="sign" role="img" :aria-label="t('accounting.bank.sum.plus')">+</span>
     <p class="term" :data-done="bank.agrees || undefined">

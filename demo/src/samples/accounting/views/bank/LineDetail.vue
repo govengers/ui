@@ -39,6 +39,10 @@ const { setProposalAside, unplaceLine, withdrawQuestion } = useBankActs()
 const notes = computed(() => notesOn('lines', props.line.id))
 const waiting = computed(() => isWaiting(props.line))
 const fits = computed(() => settles(props.line))
+/** Nothing fits: the line opens with what it could belong to. */
+const unknown = computed(() => props.line.match === undefined && !props.line.placed && !waiting.value)
+/** A form stands here, with a foot of its own. */
+const forms = computed(() => mode.value !== 'match' || unknown.value)
 const filed = computed(() => inFiledMonth(props.line))
 /** What was posted, or what Confirm would post: the same rules make both. */
 const postings = computed(() => {
@@ -47,14 +51,14 @@ const postings = computed(() => {
   if (line.match.kind === 'receipt') return (books.entries[`e-${line.match.id}`] ?? postReceipt(books.receipts[line.match.id]!)).postings
   return (books.entries[`e-${line.id}`] ?? postLine(line, line.match)).postings
 })
-/** The foot of the pane; a form brings its own buttons. */
-const acts = computed(() => mode.value === 'match' && !(filed.value && props.line.placed))
+/** The foot of the pane; a form brings its own. */
+const acts = computed(() => !forms.value && !(filed.value && props.line.placed))
 useShortcuts(() => t('accounting.bank.tabs.label'), () => (acts.value && fits.value && !props.line.placed && !waiting.value ? [{ keys: 'mod+enter', label: t('accounting.bank.confirm'), run: () => emit('confirm') }] : []))
 
 const head = useTemplateRef<ComponentPublicInstance>('head')
 const body = ref<HTMLElement | null>(null)
 /** In a form the first thing to choose, else the name: a second Enter must not confirm what nobody has seen. */
-const focus = (): void => (mode.value === 'match' ? (head.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>('h2') : body.value?.querySelector<HTMLElement>('form :is(input:not([type="search"]), textarea, [role="tab"][aria-selected="true"])'))?.focus({ preventScroll: true })
+const focus = (into = false): void => (mode.value === 'match' && !into ? (head.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>('h2') : body.value?.querySelector<HTMLElement>('form :is(input:not([type="search"]), textarea, [role="tab"][aria-selected="true"])'))?.focus({ preventScroll: true })
 defineExpose({ focus })
 // A form takes the place of the buttons it was opened with, and gives it back: the focus goes along. Not when another line did it, which the list was used for.
 watch(mode, async (now, was) => {
@@ -66,10 +70,14 @@ watch(mode, async (now, was) => {
 
 <template>
   <PaneHead ref="head" :title="line.party"><template #subtitle><span lang="de">{{ line.text }}</span></template></PaneHead>
-  <div ref="body" class="detail">
+  <div ref="body" class="detail" :data-forms="forms || undefined">
     <p class="amount"><span class="ui-display">{{ money(line.amount) }}</span> {{ t(line.amount < 0 ? 'accounting.bank.wentOut' : 'accounting.bank.cameIn', { date: date(line.date) }) }}</p>
 
-    <FindMatch v-if="mode === 'find'" :line="line" @done="mode = 'match'" @back="mode = 'match'" />
+    <template v-if="mode === 'find' || (mode === 'match' && unknown)">
+      <Talk v-if="unknown && notes.length > 0" :notes="notes" />
+      <p v-else-if="unknown" class="reason">{{ say('accounting.bank.reason', reasonOf(line)) }}</p>
+      <FindMatch :line="line" :first="unknown" :quiet="!leads && mode === 'match'" @done="mode = 'match'" @back="mode = 'match'" @ask="mode = 'ask'" />
+    </template>
     <AskForm v-else-if="mode === 'ask'" :line="line" @done="mode = 'match'" @back="mode = 'match'" />
     <AccountForm v-else-if="mode === 'rule' || mode === 'account'" :key="mode" :line="line" :rule="mode === 'rule'" @done="mode = 'match'" @back="mode = 'match'" />
 
@@ -91,7 +99,7 @@ watch(mode, async (now, was) => {
     <template v-else>
       <Button v-if="fits" class="main" :variant="leads ? 'primary' : 'secondary'" data-action="placeLine" :keys="keyed ? 'mod+enter' : undefined" @click="$event.detail < 2 && emit('confirm')">{{ t('accounting.bank.confirm') }}</Button>
       <Button :class="{ main: !fits }" :variant="fits ? 'ghost' : leads ? 'primary' : 'secondary'" data-action="findMatch" @click="mode = 'find'">{{ t(fits ? 'accounting.bank.elsewhere' : 'accounting.bank.choose') }}</Button>
-      <Button variant="ghost" @click="mode = 'ask'">{{ t('accounting.bank.ask') }}</Button>
+      <Button variant="ghost" data-opens="askAboutLine" @click="mode = 'ask'">{{ t('accounting.bank.ask') }}</Button>
     </template>
   </PaneFoot>
 </template>
@@ -99,6 +107,8 @@ watch(mode, async (now, was) => {
 <style scoped>
 /* A line of a table one can follow from the name to the figure. */
 .detail { display: grid; gap: var(--ui-space-5); align-content: start; max-inline-size: 40rem; padding-block-end: var(--ui-space-6); }
+/* As high as the pane: the foot of the form is that of the pane. */
+.detail[data-forms] { flex: 1; display: flex; flex-direction: column; max-inline-size: none; padding-block-end: 0; }
 .amount { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .amount .ui-display { margin-inline-end: var(--ui-space-2); color: var(--ui-ink); font-size: var(--ui-text-xl); white-space: nowrap; }
 .reason { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }

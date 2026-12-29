@@ -25,9 +25,10 @@ import { useBankActs } from '../acts/bank'
 import MonthDue from '../parts/MonthDue.vue'
 import { useWords } from '../parts/words'
 import { daysBetween } from '../rules/money'
+import { vatDueOf } from '../rules/vat'
 import type { Line } from '../rules/types'
 import { books, isFiled, today } from '../state/books'
-import { clear, placed, toPlace, waiting } from '../state/derived'
+import { clear, monthDue, placed, toPlace, waiting } from '../state/derived'
 import { reading } from '../state/start'
 import Equation from './bank/Equation.vue'
 import LineDetail from './bank/LineDetail.vue'
@@ -35,7 +36,7 @@ import { tabs, useLineList, type Row, type Tab } from './bank/lines'
 import NextWork from './bank/NextWork.vue'
 
 const { t } = useI18n()
-const { date, time, shortDate, monthYear } = useWords()
+const { date, time, shortDate, monthYear, due } = useWords()
 const { fetching, fetchLines, placeClearLines, placeLine, renewBank } = useBankActs()
 offerBankActs()
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
@@ -53,13 +54,17 @@ const counts = computed((): Record<Tab, number> => ({ toPlace: toPlace.value.len
 /** Nobody was asked: the tab for answers comes with the first question. */
 const tabItems = computed(() => tabs.filter((value) => value !== 'waiting' || counts.value.waiting > 0 || tab.value === value).map((value) => ({ value, label: t(`accounting.bank.tabs.${value}`), ...(loading.value ? {} : { count: counts.value[value] }) })))
 
-/** On a phone it stands under the thumb, at the foot of the list. Beside an open form it steps back: that has the filled button. */
-const main = computed((): PageAction | undefined => (clear.value.length === 0 || loading.value ? undefined : { label: t('accounting.bank.confirmClear', { n: clear.value.length }, clear.value.length), action: 'placeClearLines', primary: mode.value === 'match', run: () => void placeClear() }))
+/** For the lines one sees. On a phone it stands under the thumb, at the foot of the list. Beside an open form it steps back: that has the filled button. */
+const main = computed((): PageAction | undefined => (tab.value !== 'toPlace' || clear.value.length === 0 || loading.value ? undefined : { label: t('accounting.bank.confirmClear', { n: clear.value.length }, clear.value.length), action: 'placeClearLines', primary: mode.value === 'match', run: () => void placeClear() }))
 const actions = computed((): PageAction[] => [
   { label: t('accounting.bank.fetch'), icon: 'refresh-cw', action: 'fetchLines', loading: fetching.value, disabled: loading.value, run: () => void fetchLines() },
-  ...(endsSoon.value ? [{ label: t('accounting.bank.renew'), action: 'renewBank', run: () => void renewBank() }] : []),
+  // Where the header has a line for it, it stands beside the day it is about.
+  ...(endsSoon.value && narrow.value ? [{ label: t('accounting.bank.renew'), action: 'renewBank', run: () => void renewBank() }] : []),
   ...(main.value && !narrow.value ? [main.value] : []),
 ])
+
+/** The month whose return is due says so itself; once its lines are done, the head of the list says what is next. */
+const dueHere = computed(() => groups.value.some(({ id }) => id === monthDue.value))
 
 const list = useTemplateRef('list')
 const detail = useTemplateRef('detail')
@@ -88,6 +93,8 @@ async function openWith(line: Line, form: 'find' | 'ask'): Promise<void> {
   at.line = line.id
   await nextTick()
   mode.value = form
+  await nextTick()
+  detail.value?.focus(true)
 }
 const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined ? undefined : {
   ...(act === 'confirm' ? { right: { label: t('accounting.bank.confirm'), icon: 'check' as const, run: () => confirm(line) } } : {}),
@@ -97,7 +104,8 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
 
 <template>
   <Page width="fill" data-page="bank.lines">
-    <PageHeader :title="t('accounting.title.bank')" :subtitle="narrow ? undefined : t(endsSoon ? 'accounting.bank.accountUntil' : 'accounting.bank.account', { date: date(connection.until) })" :actions="actions">
+    <PageHeader :title="t('accounting.title.bank')" :actions="actions">
+      <template v-if="!narrow" #subtitle>{{ t(endsSoon ? 'accounting.bank.accountUntil' : 'accounting.bank.account', { date: date(connection.until) }) }}<template v-if="endsSoon">. <button type="button" class="renew" data-action="renewBank" @click="renewBank()">{{ t('accounting.bank.renew') }}</button></template></template>
       <template #tabs><Tabs v-model="at.tab" :items="tabItems" :label="t('accounting.bank.tabs.label')" /></template>
     </PageHeader>
 
@@ -109,7 +117,7 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
     </div>
     <Panes v-else ref="panes" v-model="pane" covers="opened" remember="strazze.bank" :list="{ label: t('accounting.bank.tabs.label'), size: 52, min: 26, max: 60 }" :main="{ label: current?.party ?? t('accounting.bank.tabs.label'), of: current?.id, min: 30 }">
       <template #list="{ room }">
-        <MonthDue of="lines" />
+        <MonthDue v-if="tab === 'toPlace' && !loading && !dueHere" of="lines" />
         <Banner v-if="reading === 'failed'" variant="danger">
           {{ t('accounting.bank.silent', { date: date(connection.fetchedAt), time: time(connection.fetchedAt) }) }}
           <template #action><Button size="sm" :loading="fetching" @click="fetchLines()">{{ t('ui.retry') }}</Button></template>
@@ -127,7 +135,7 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
           <template #end="{ item }"><span class="figure">{{ item.end }}</span></template>
           <template #text="{ item }"><span :class="{ look: item.look }">{{ item.text }}</span></template>
           <template #action="{ item }"><Button v-if="item.act" size="sm" variant="ghost" :data-action="item.act === 'confirm' ? 'placeLine' : 'findMatch'" :aria-label="`${t(`accounting.bank.${item.act}`)}, ${item.title}`" @click="item.act === 'confirm' ? confirm(item.line) : openWith(item.line, 'find')">{{ t(`accounting.bank.${item.act}`) }}</Button></template>
-          <template #groupEnd="{ group }"><Icon v-if="isFiled(group.id)" name="lock" size="sm" :label="t('accounting.filed', { month: monthYear(group.id) })" /></template>
+          <template #groupEnd="{ group }"><Icon v-if="isFiled(group.id)" name="lock" size="sm" :label="t('accounting.filed', { month: monthYear(group.id) })" /><span v-else-if="group.id === monthDue && tab === 'toPlace'" class="due">{{ t('accounting.monthDue.short', { day: due(vatDueOf(group.id)) }) }}</span></template>
         </ItemList>
         <PaneFoot v-if="room === 'narrow' && main"><Button class="whole" variant="primary" :data-action="main.action" @click="main.run?.()">{{ main.label }}</Button></PaneFoot>
       </template>
@@ -144,11 +152,17 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
 .alone { display: grid; gap: var(--ui-space-6); align-content: start; padding-block-end: var(--ui-space-5); overflow-y: auto; }
 .proof { padding: var(--ui-space-4) var(--ui-page-p); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 /* It holds after every press, so it stays in sight while the list goes under it. In a narrow pane its three lines stand below each other and take more. */
-.proof[data-stays] { position: sticky; inset-block-start: var(--ui-pane-head-h); z-index: 2; box-sizing: border-box; min-block-size: calc(2 * var(--ui-space-4) + 1.5 * (var(--ui-text-sm) + var(--ui-text-2xl)) + var(--ui-space-1)); background: var(--ui-list-ground); }
-.proof[data-stays] ~ .lines { --ui-sticky-top: calc(var(--ui-pane-head-h) + 2 * var(--ui-space-4) + 1.5 * (var(--ui-text-sm) + var(--ui-text-2xl)) + var(--ui-space-1)); }
+.proof[data-stays] { position: sticky; inset-block-start: var(--ui-sticky-top); z-index: 2; box-sizing: border-box; min-block-size: calc(2 * var(--ui-space-4) + 1.5 * (var(--ui-text-sm) + var(--ui-text-2xl)) + var(--ui-space-1)); background: var(--ui-list-ground); }
+.ui-pane-head ~ .proof[data-stays] ~ .lines { --_due: var(--ui-pane-head-h); }
+.proof[data-stays] ~ .lines { --ui-sticky-top: calc(var(--_due, 0px) + 2 * var(--ui-space-4) + 1.5 * (var(--ui-text-sm) + var(--ui-text-2xl)) + var(--ui-space-1)); }
 .search { padding: var(--ui-space-3) var(--ui-page-p) 0; }
 .day { min-inline-size: 5ch; }
 .figure { font-family: var(--ui-font-figures); }
+/* A link in a sentence, for something that is done here. */
+.renew { all: unset; position: relative; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
+.renew:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+@media (pointer: coarse) { .renew::after { content: ''; position: absolute; inset: calc((var(--ui-touch-min) - 1lh) / -2) calc(-1 * var(--ui-space-2)); } }
+.due { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .look { color: var(--ui-warning-ink); }
 .whole { flex: 1; }
 </style>

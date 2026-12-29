@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// An entry as a bookkeeper reads it: accounts, debit, credit, and both sums over the double rule that
-// says it is closed. For a proposal, a posted entry, a correction.
+// An entry as a bookkeeper reads it: accounts, debit and credit. With several postings on both sides both
+// sums stand over the double rule that says it is closed; else one side is the sum of the other already.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -23,6 +23,7 @@ const { money, accountName } = useWords()
 const rows = computed(() => [...props.postings].sort((a, b) => Number(a.amount < 0) - Number(b.amount < 0)))
 /** In a narrow drawer "19 %" goes to the next line as one. */
 const nameOf = (no: string): string => accountName(no).replace(/ %/g, '\u00A0%')
+const adds = computed(() => [1, -1].every((side) => props.postings.filter(({ amount }) => Math.sign(amount) === side).length > 1))
 const debit = computed(() => sum(props.postings.map(({ amount }) => Math.max(amount, 0))))
 </script>
 
@@ -38,7 +39,7 @@ const debit = computed(() => sum(props.postings.map(({ amount }) => Math.max(amo
         <td class="figure">{{ row.amount < 0 ? money(-row.amount) : '' }}</td>
       </tr>
     </tbody>
-    <tfoot>
+    <tfoot v-if="adds">
       <tr><td /><td class="figure"><span class="closed">{{ money(debit) }}</span></td><td class="figure"><span class="closed">{{ money(debit) }}</span></td></tr>
     </tfoot>
   </table>
