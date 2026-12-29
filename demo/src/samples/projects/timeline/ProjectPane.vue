@@ -15,7 +15,7 @@ import Textarea from '../../../../../ui/Textarea/Textarea.vue'
 import { useSubmit } from '../../../../../ui/submit'
 import { useCommands } from '../commands'
 import { useDirectory } from '../directory'
-import IssueRow from '../issue/IssueRow.vue'
+import Linked from '../issue/Linked.vue'
 import Mark from '../Mark.vue'
 import { marks } from '../marks'
 import { healths, type Health } from '../model'
@@ -97,7 +97,7 @@ const { form, busy, error, errors } = useSubmit(async () => {
       <Skeleton v-if="issues.loading.value && !issues.data.value" shape="text" :count="3" />
       <p v-else-if="issues.error.value" role="alert" class="error">{{ explain(issues.error.value) }}</p>
       <p v-else-if="open.length === 0" class="quiet">{{ t(project.days > 0 ? 'projects.project.openNone' : 'projects.project.noDays') }}</p>
-      <ul v-else><IssueRow v-for="issue in open" :key="issue.id" :issue="issue" /></ul>
+      <ul v-else><Linked v-for="issue in open" :key="issue.id" :to="issue" /></ul>
     </section>
   </div>
 </template>

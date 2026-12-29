@@ -23,8 +23,8 @@ const report = (context: Context, cycle: Cycle, team: Team | null = null): Cycle
 
 /** What a report is accepted with: who takes it, how long, when; without a cycle it stands in the backlog. */
 export interface Acceptance { assignee: string; estimate: number | null; cycle: number | null; priority: Priority }
-/** One issue with its text, its history from the oldest entry on, what it waits for and what it holds up. */
-export interface IssueRecord { issue: Issue; entries: ShownEntry[]; waits: Issue[]; holds: Issue[]; /** For a report: who of its team has room, and in which cycle. What its form begins with. */ plan: Acceptance | null }
+/** One issue with its text, its history from the oldest entry on, what it waits for and what it holds up: other issues, and gates that ask for it. */
+export interface IssueRecord { issue: Issue; entries: ShownEntry[]; waits: Issue[]; holds: Issue[]; gates: Gate[]; /** For a report: who of its team has room, and in which cycle. What its form begins with. */ plan: Acceptance | null }
 export interface TodayRead {
   requests: Request[]
   /** The person's own open issues of the running cycle, the next one first. */
@@ -198,7 +198,7 @@ function weeksAhead(context: Context): { week: Day; cycle: number | null }[] {
 function recordOf(context: Context, id: string): IssueRecord {
   const issue = context.shown('issues', id)
   const shown = (ids: readonly string[]): Issue[] => ids.map((each) => context.shown('issues', each))
-  return { issue, entries: context.rows('entries').filter((entry) => entry.issue === id), waits: shown(issue.waitsFor), holds: shown(issue.holdsUp), plan: issue.status === 'triage' ? acceptance(context, issue.team) : null }
+  return { issue, entries: context.rows('entries').filter((entry) => entry.issue === id), waits: shown(issue.waitsFor), holds: shown(issue.holdsUp), gates: isOpen(issue) ? context.tables.gates.filter(({ needs }) => needs.some((need) => need.issue === id)) : [], plan: issue.status === 'triage' ? acceptance(context, issue.team) : null }
 }
 
 /** One day for whoever of the team has the most room when the next cycle begins; the support gives no estimate. */

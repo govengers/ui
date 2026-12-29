@@ -262,6 +262,17 @@ describe('the page of an issue', () => {
     expect(app.root.querySelector('.edit')).toBeNull()
   })
 
+  test('says which release waits for it, and leads there', async () => {
+    const app = await open('/issues/FW-221')
+    const links = [...app.root.querySelectorAll('.links')].at(-1)!
+    expect(said(links)).toBe('Holds up Release for pilotPilot build, 26 Feb')
+    await press(links.querySelector('a'))
+    expect(app.router.currentRoute.value.query['gate']).toBe('g-pilot')
+    await app.router.push('/?item=blocked:FW-221')
+    await settle(10)
+    expect(said(app.root.querySelector('.hangs'))).toContain('Holds up Release for pilot 26 Feb')
+  })
+
   test('a report is not accepted with days that are none', async () => {
     const app = await open('/issues/FW-228')
     const days = app.root.querySelector<HTMLInputElement>('.accept [name="estimate"]')!

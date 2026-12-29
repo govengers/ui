@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// What an issue waits for, and what waits for it. Links are added and taken away here; a circle is
+// What an issue waits for, and what waits for it, a release, too. Links are added and taken away here; a circle is
 // refused in words.
 import { nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -14,7 +14,7 @@ import { isOpen } from '../rules/issues'
 import type { IssueRecord } from '../server/reads'
 import { live } from '../world'
 import { useLevel } from '../parts/level'
-import IssueRow from './IssueRow.vue'
+import Linked from './Linked.vue'
 
 const props = defineProps<{ record: IssueRecord }>()
 const { t } = useI18n()
@@ -47,16 +47,16 @@ const remove = (id: string): unknown => linkIssue(props.record.issue, id, true)
   <section class="links">
     <component :is="`h${level}`" class="heading">{{ t('projects.issue.waitsFor') }}<Button v-if="!adding" size="sm" variant="ghost" :label="t('projects.issue.addLink')" @click="begin"><template #icon><Icon name="plus" /></template></Button></component>
     <ul v-if="record.waits.length > 0">
-      <IssueRow v-for="issue in record.waits" :key="issue.id" :issue="issue">
+      <Linked v-for="issue in record.waits" :key="issue.id" :to="issue">
         <Button size="sm" variant="ghost" :label="t('projects.issue.removeLink', { id: issue.id })" data-action="linkIssue" @click="remove(issue.id)"><template #icon><Icon name="x" /></template></Button>
-      </IssueRow>
+      </Linked>
     </ul>
     <Combobox v-if="adding" ref="field" :model-value="null" :search="search" name="blockedBy" :aria-label="t('projects.issue.addLink')" :placeholder="t('projects.issue.findIssue')" @update:model-value="add" @focusout="afterPress(() => { adding = false })" />
     <p v-else-if="record.waits.length === 0 && record.issue.blockedBy.length > 0 && isOpen(record.issue)" class="none">{{ t('projects.issue.waitsForNone') }}</p>
   </section>
-  <section v-if="record.holds.length > 0" class="links">
+  <section v-if="record.holds.length + record.gates.length > 0" class="links">
     <component :is="`h${level}`" class="heading">{{ t('projects.issue.holdsUp') }}</component>
-    <ul><IssueRow v-for="issue in record.holds" :key="issue.id" :issue="issue" /></ul>
+    <ul><Linked v-for="other in [...record.holds, ...record.gates]" :key="other.id" :to="other" /></ul>
   </section>
 </template>
 

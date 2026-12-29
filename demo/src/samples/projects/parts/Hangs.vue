@@ -18,7 +18,7 @@ const facts = ({ assignee, due }: Issue): string => [firstNameOf(assignee), due 
 </script>
 
 <template>
-  <ul v-if="record.waits.length + record.holds.length > 0" class="hangs">
+  <ul v-if="record.waits.length + record.holds.length + record.gates.length > 0" class="hangs">
     <li v-for="other in record.waits" :key="other.id" data-waits>
       <Icon name="ban" size="sm" />
       <p>{{ t('projects.issue.waitsFor') }} <RouterLink :to="to('issue', { params: { id: other.id } })!">{{ other.id }} {{ other.title }}</RouterLink> <span>{{ facts(other) }}</span></p>
@@ -26,6 +26,10 @@ const facts = ({ assignee, due }: Issue): string => [firstNameOf(assignee), due 
     <li v-for="other in record.holds" :key="other.id">
       <Icon name="link" size="sm" />
       <p>{{ t('projects.issue.holdsUp') }} <RouterLink :to="to('issue', { params: { id: other.id } })!">{{ other.id }} {{ other.title }}</RouterLink> <span>{{ facts(other) }}</span></p>
+    </li>
+    <li v-for="gate in record.gates" :key="gate.id">
+      <Icon name="diamond" size="sm" />
+      <p>{{ t('projects.issue.holdsUp') }} <RouterLink :to="to('timeline', { query: { gate: gate.id } })!">{{ gate.name }}</RouterLink> <span>{{ words.day(gate.date) }}</span></p>
     </li>
   </ul>
 </template>
