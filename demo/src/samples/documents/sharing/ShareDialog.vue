@@ -41,10 +41,13 @@ const today = computed(() => dayOf(now.value.getTime()))
 // ---- which documents ----
 const chosen = ref<ListOption[]>([])
 const found = new Map<string, ListOption>()
+/** The version of each that the person saw. A newer one that comes while this is open is not shared unseen. */
+const versionOf = new Map<Id, number>()
 const search: OptionSearch = async (text, signal) => {
   const page = await connection.value.query(live.documents, { filter: { ...(text ? { search: text } : {}), where: { and: [{ field: 'state', op: 'notIn', value: ['incoming', 'reading'] }, { field: 'trashedAt', op: 'isNull', value: true }] } }, limit: 20 }, { signal })
   const options = page.items.map(({ id, title, from, date }): ListOption => ({ value: id, label: title, hint: [from, date && words.value.soon(date)].filter(Boolean).join(', ') }))
   for (const option of options) found.set(String(option.value), option)
+  for (const { id, version } of page.items) if (!versionOf.has(id)) versionOf.set(id, version)
   return { options, ...(page.total === undefined ? {} : { total: page.total }) }
 }
 const ids = computed({
@@ -96,7 +99,7 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   let made: { id: Id; token: string } | undefined
   const done = await run({
     text: t('documents.sharing.done.made', { who: forWhom.value.trim() }), onFailure: 'throw', call: calls.createShareLink, params: {},
-    body: { documents: ids.value.map(String), ...(only.value?.version === undefined ? {} : { version: only.value.version }), ...(props.like && which.value === 'before' ? { like: props.like.id } : {}), ...(ids.value.length > 1 ? { title: name.value.trim() } : {}), forWhom: forWhom.value.trim(), ends: ends.value, password: locked.value ? password.value.trim() : null, download: download.value, note: note.value.trim() },
+    body: { documents: ids.value.map(String), versions: Object.fromEntries(ids.value.flatMap((id) => { const version = versionOf.get(String(id)); return version === undefined ? [] : [[id, version]] })), ...(props.like && which.value === 'before' ? { like: props.like.id } : {}), ...(ids.value.length > 1 ? { title: name.value.trim() } : {}), forWhom: forWhom.value.trim(), ends: ends.value, password: locked.value ? password.value.trim() : null, download: download.value, note: note.value.trim() },
     answered: (answer) => { made = { id: String(answer['id']), token: String(answer['token']) } },
   })
   if (!done || made === undefined) return
@@ -108,6 +111,8 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
 watch(open, (is) => {
   if (!is) return
   link.value = undefined
+  versionOf.clear()
+  for (const { id, version } of props.documents ?? []) if (version !== undefined) versionOf.set(id, version)
   chosen.value = (props.documents ?? []).map(({ id, title }) => ({ value: id, label: title }))
   name.value = props.like?.title ?? (chosen.value.length > 1 ? chosen.value[0]!.label : '')
   forWhom.value = props.like?.forWhom ?? ''

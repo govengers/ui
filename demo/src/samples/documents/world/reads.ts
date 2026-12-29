@@ -202,7 +202,7 @@ export const reads = {
       history: historyOf(context, document), shares: context.rows('shares').filter(({ documents }) => documents.some((shared) => shared.id === id)), names: titles(context, linked(document)),
     }
   }),
-  changes: read(({ tables }, { id, from, to }: { id: string; from: string; to: string }) => ({ changes: changesOf(tables, id, Number(from), Number(to)) })),
+  changes: read(({ tables }, { id, from, to }: { id: string; from: string; to: string }) => ({ id, from: Number(from), to: Number(to), changes: changesOf(tables, id, Number(from), Number(to)) })),
   /** `filter` is a filter document of the documents, as JSON; its `search` are the words. `limit`: so many documents, the counts are those of all. */
   search: read((context, { q = '', filter = '{}', order = 'best', limit = '20' }: { q?: string; filter?: string; order?: string; limit?: string }): SearchResult => {
     // Without a question there is no answer.

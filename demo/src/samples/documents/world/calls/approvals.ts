@@ -12,13 +12,22 @@ import { aDay, call, ids, note, openRoute, routeToDecide } from './shared'
 
 const stateOf: Partial<Record<Route['state'], DocumentState>> = { open: 'inApproval', sentBack: 'sentBack', done: 'approved' }
 
+/**
+ * The day an agreed version ends on; undefined where nothing says one. A file that nobody has read still has the day of
+ * the version before in its fields: until somebody writes in what it says, nobody knows.
+ */
+function endOf({ get, tables }: Context, { document: id, version: number }: Route): string | null | undefined {
+  const version = get('versions', `${id}/${number}`)
+  const written = tables.activity.some(({ document, what, field, at }) => document === id && what === 'changed' && field === 'term' && at >= version.at)
+  if (number > 1 && version.paper === null && !written) return null
+  return get('documents', id).fields.find(({ key }) => key === 'term')?.value
+}
 function save(context: Context, route: Route): object {
   context.update('routes', route.id, route)
-  const { type, fields } = context.get('documents', route.document)
-  const ends = fields.find(({ key }) => key === 'term')?.value
+  const { type } = context.get('documents', route.document)
   // From now on this version counts, and with it the day it ends on.
-  const agreed = route.state === 'done' && ends !== undefined && classOf(type)?.starts === 'contractEnd'
-  context.update('documents', route.document, { state: stateOf[route.state] ?? 'draft', ...(agreed ? { endsOn: ends } : {}) })
+  const agreed = route.state === 'done' && classOf(type)?.starts === 'contractEnd' ? endOf(context, route) : undefined
+  context.update('documents', route.document, { state: stateOf[route.state] ?? 'draft', ...(agreed === undefined ? {} : { endsOn: agreed }) })
   return { document: route.document, waiting: waitingFor(route) }
 }
 /** One answer of `by`; also what a colleague does by themselves (world/index.ts). */

@@ -169,6 +169,31 @@ describe('versions', () => {
     await archive.send('approveDocument', 'DOC-0412', {})
     expect(archive.document('DOC-0412')).toMatchObject({ state: 'approved', endsOn: '2030-03-31' })
   })
+  test('what is corrected in a draft does not move the end of the version in force; approved it does', async () => {
+    const archive = openArchive()
+    await archive.send('sendBackDocument', 'DOC-0412', { reason: 'One year more.' })
+    await archive.send('updateDocument', 'DOC-0412', { fields: { term: '2033-03-31' } })
+    expect(archive.document('DOC-0412')).toMatchObject({ inForce: 1, endsOn: '2027-03-31' })
+    await archive.send('askForApproval', 'DOC-0412', { people: ['ines'], due: '2027-01-20' })
+    await archive.send('approveDocument', 'DOC-0412', {})
+    expect(archive.document('DOC-0412')).toMatchObject({ inForce: null, endsOn: '2033-03-31' })
+  })
+  test('the end of a file that nobody has read is not that of the version before it', async () => {
+    const approved = async (write?: string): Promise<unknown> => {
+      const archive = openArchive()
+      const { context } = archive.engine
+      await archive.send('withdrawApproval', 'DOC-0412')
+      archive.wait(1000)
+      context.insert('versions', { id: 'DOC-0412/5', document: 'DOC-0412', number: 5, by: 'marta', at: context.now(), size: 1, paper: null, note: '' })
+      context.update('documents', 'DOC-0412', { version: 5 })
+      if (write) await archive.send('updateDocument', 'DOC-0412', { fields: { term: write } })
+      await archive.send('askForApproval', 'DOC-0412', { people: ['ines'], due: '2027-01-20' })
+      await archive.send('approveDocument', 'DOC-0412', {})
+      return archive.document('DOC-0412').endsOn
+    }
+    expect(await approved()).toBeNull()
+    expect(await approved('2034-03-31')).toBe('2034-03-31')
+  })
   test('a new one of a contract that is signed leaves the signed one in force until it is approved; with that its end is the new one', async () => {
     const archive = openArchive()
     expect(archive.document('DOC-0412')).toMatchObject({ inForce: 1, endsOn: '2027-03-31' })
@@ -297,13 +322,14 @@ describe('the end of a document', () => {
 })
 
 describe('sharing', () => {
-  test('a single document is shared in the version that was on the screen', async () => {
+  test('each document is shared in the version that was on the screen', async () => {
     const archive = openArchive()
     const link = { documents: ['DOC-0412'], forWhom: 'Kanzlei Osterkamp', ends: '2027-01-31' }
     const shared = async (body: object): Promise<unknown> => (await archive.send('createShareLink', undefined, { ...link, ...body }))['documents']
-    expect(await shared({ version: 1 })).toEqual([{ id: 'DOC-0412', version: 1 }])
+    expect(await shared({ versions: { 'DOC-0412': 1 } })).toEqual([{ id: 'DOC-0412', version: 1 }])
+    expect(await shared({ documents: ['DOC-0412', 'DOC-0988'], versions: { 'DOC-0412': 3, 'DOC-0988': 6 }, title: 'Both' })).toEqual([{ id: 'DOC-0412', version: 3 }, { id: 'DOC-0988', version: 6 }])
     expect(await shared({})).toEqual([{ id: 'DOC-0412', version: 4 }])
-    expect((await archive.send('createShareLink', undefined, { ...link, version: 9 })).refused).toBeDefined()
+    expect((await archive.send('createShareLink', undefined, { ...link, versions: { 'DOC-0412': 9 } })).refused).toBeDefined()
   })
   test('a link has an end, shows its visits and says when it is out of date', async () => {
     const archive = openArchive()

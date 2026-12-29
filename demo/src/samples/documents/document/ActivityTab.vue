@@ -64,7 +64,8 @@ watch(() => added.value !== undefined && noteOf(added.value) !== undefined, asyn
 /* The pin as it stands on the page. */
 .pin { display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem; padding: 0; border: 0; border-radius: var(--ui-radius-pill); background: var(--ui-accent); color: var(--ui-on-accent); font: inherit; font-size: var(--ui-text-xs); font-weight: var(--ui-weight-semibold); font-variant-numeric: tabular-nums; cursor: pointer; }
 .pin[data-settled] { background: var(--ui-surface-3); color: var(--ui-ink-2); }
-.pin[data-lit] { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+/* Lit it keeps its ground: on that of the other lit entries nobody could read its number. */
+.pin[data-mark-of][data-lit] { background: var(--ui-accent); color: var(--ui-on-accent); outline: 2px solid var(--ui-accent); outline-offset: 1px; box-shadow: none; }
 .pin:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @media (pointer: coarse) { .pin { position: relative; } .pin::after { content: ''; position: absolute; inset: -.625rem; } }
 .settled { color: var(--ui-muted); }

@@ -3,7 +3,7 @@ import { anything, count, nonEmpty, nullable, oneOf, optional, stringList, text,
 import { named, withValues } from '../../model/fields'
 import { documentTypes, type ChangedValue, type DocumentRow, type FieldKey, type Version } from '../../model/types'
 import { factBefore } from '../../rules/compare'
-import { settled } from '../../rules/force'
+import { settled, stillInForce } from '../../rules/force'
 import { classOf } from '../../rules/retention'
 import { changesOf } from '../reads'
 import { refuse } from '../refuse'
@@ -35,16 +35,17 @@ function addVersion(context: Context, document: DocumentRow, version: Pick<Versi
   return { number }
 }
 
+/** The day in its fields is the day it ends. While an older version is still in force it ends on the day of that one, whatever the draft says (approvals.ts). */
+const ends = ({ get, tables }: Context, id: string): boolean => stillInForce(get('documents', id), tables.versions) === null
 /** What the archive has read counts with the version it is read from: with an older one on top, its rent, its end and its notice. */
 function readAgain(context: Context, document: DocumentRow, number: number): void {
   const changes = changesOf(context.tables, document.id, number, document.version)?.list ?? []
   const facts = Object.fromEntries(document.fields.flatMap((field) => { const before = factBefore(field, changes); return before === undefined ? [] : [[field.key, before?.value ?? '']] })) as Partial<Record<FieldKey, string>>
-  const { state, type } = context.get('documents', document.id)
+  const { type } = context.get('documents', document.id)
   context.update('documents', document.id, {
     fields: withValues(document.fields, facts),
     ...(facts.amount === undefined ? {} : { amount: facts.amount === '' ? null : Number(facts.amount) }),
-    // One that waits for an approval ends on the day of the one in force, until then (approvals.ts).
-    ...(facts.term === undefined || !settled({ state }) || classOf(type)?.starts !== 'contractEnd' ? {} : { endsOn: facts.term || null }),
+    ...(facts.term === undefined || !ends(context, document.id) || classOf(type)?.starts !== 'contractEnd' ? {} : { endsOn: facts.term || null }),
   })
 }
 
@@ -64,7 +65,7 @@ export const documentCalls = {
         ...own, ...(tags === undefined ? {} : { tags }), fields: withValues(before.fields, { ...named(before.fields, before.partner, own.partner), ...fields }),
         // Two values the archive reckons with stand on the row as well.
         ...(fields.amount === undefined ? {} : { amount: fields.amount === '' ? null : Number(fields.amount) }),
-        ...(fields.term === undefined || kept?.starts !== 'contractEnd' ? {} : { endsOn: fields.term === '' ? null : fields.term }),
+        ...(fields.term === undefined || kept?.starts !== 'contractEnd' || !ends(context, id) ? {} : { endsOn: fields.term === '' ? null : fields.term }),
       } as Partial<DocumentRow>)
       const say = (field: ChangedValue, from: string, to: string): void => { if (from !== to) note(context, id, 'changed', { field, from, to }) }
       for (const [key, value] of Object.entries(own)) say(key as ChangedValue, String(before[key as keyof DocumentRow] ?? ''), String(value ?? ''))

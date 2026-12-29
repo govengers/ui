@@ -29,8 +29,13 @@ const { form, busy, error, errors } = useSubmit(async () => {
     text: t('documents.document.note.done', { n: number }), onFailure: 'throw',
     call: calls.addNote, params: { id: props.document }, body: at, answered: (answer) => { id = String(answer['id']) },
   })
-  if (done && id !== undefined) emit('added', id)
+  if (!done || id === undefined) return
+  sent.value = true
+  emit('added', id)
 })
+/** On its way, or not in the list yet: what is written now would belong to no note. */
+const sent = ref(false)
+const fixed = computed(() => busy.value || sent.value)
 const box = ref<HTMLElement>()
 const focus = (): void => void nextTick(() => box.value?.querySelector('textarea')?.focus())
 onMounted(focus)
@@ -39,14 +44,14 @@ watch([() => props.draft.x, () => props.draft.y, () => props.draft.page], focus)
 </script>
 
 <template>
-  <div ref="box" class="note" @keydown.esc.stop="written.trim() === '' && emit('close')">
+  <div ref="box" class="note" @keydown.esc.stop="written.trim() === '' && !fixed && emit('close')">
     <form v-bind="form" @keydown.enter="($event.metaKey || $event.ctrlKey) && ($event.currentTarget as HTMLFormElement).requestSubmit()">
       <Field :label="place ? t('documents.document.note.on', { n: draft.number, place }) : t('documents.document.note.title', { n: draft.number })" :error="errors['text'] ?? error" required>
-        <Textarea v-model="written" name="text" :rows="3" :placeholder="t('documents.document.note.placeholder')" />
+        <Textarea v-model="written" name="text" :rows="3" :readonly="fixed" :placeholder="t('documents.document.note.placeholder')" />
       </Field>
       <div class="acts">
-        <Button size="sm" variant="ghost" @click="emit('close')">{{ t('documents.document.note.cancel') }}</Button>
-        <Button size="sm" type="submit" data-action="addNote" :loading="busy" :aria-keyshortcuts="ariaKeys('mod+enter')">{{ t('documents.document.note.add') }}</Button>
+        <Button size="sm" variant="ghost" :disabled="fixed" @click="emit('close')">{{ t('documents.document.note.cancel') }}</Button>
+        <Button size="sm" type="submit" data-action="addNote" :loading="fixed" :aria-keyshortcuts="ariaKeys('mod+enter')">{{ t('documents.document.note.add') }}</Button>
       </div>
     </form>
   </div>

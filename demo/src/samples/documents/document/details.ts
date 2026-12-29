@@ -15,8 +15,9 @@ import { factBefore } from '../rules/compare'
 import { classOf } from '../rules/retention'
 import { useCommand } from '../useCommand'
 import { useWords } from '../words'
-import { calls, live, type Changes, type DocumentData } from '../world'
+import { calls, live, type DocumentData } from '../world'
 import { documentAt } from './address'
+import type { FactsOf } from './useDocument'
 
 /** Who it is from, or with whom: what the page calls the company of the document. */
 const companies: readonly FieldKey[] = ['supplier', 'landlord', 'customer', 'insurer', 'sender']
@@ -31,8 +32,8 @@ export interface Details {
 /** A path goes on in the next line after its stroke, never before it. */
 const breaking = (path: string): string => path.replaceAll(' / ', '\u00a0/ ')
 
-/** `since`: an older version is on the screen, and this has changed from there to the current one. */
-export function useDetails(data: () => DocumentData, since: () => Changes | null): Details {
+/** `of`: which version the facts are about. */
+export function useDetails(data: () => DocumentData, of: () => FactsOf): Details {
   const { t } = useI18n()
   const words = useWords()
   const { run } = useCommand()
@@ -43,7 +44,8 @@ export function useDetails(data: () => DocumentData, since: () => Changes | null
 
   /** What stood at its place in the older version, said as the current one is; null when it had none. */
   function then({ value }: Fact, field: Field): string | null {
-    const before = factBefore(field, since()?.list ?? [])
+    const about = of()
+    const before = factBefore(field, about.state === 'then' ? about.changes : [])
     if (before == null) return before === null ? null : value
     return before.value === '' ? before.words : words.value.value({ ...field, value: before.value })
   }

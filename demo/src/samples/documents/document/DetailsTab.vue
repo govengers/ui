@@ -6,24 +6,35 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useLive } from '@/api/vue'
 import type { MarkLink } from '../../../../../ui/blocks/PageViewer/pages'
+import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import DateField from '../../../../../ui/DateField/DateField.vue'
 import DescriptionList, { type Description } from '../../../../../ui/DescriptionList/DescriptionList.vue'
 import MoneyInput from '../../../../../ui/MoneyInput/MoneyInput.vue'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
+import { errorText } from '../../../../../ui/submit'
 import ValuePicker from '../../../../../ui/ValuePicker/ValuePicker.vue'
 import { useRouteActs } from '../approvals/useRouteActs'
 import { fieldKind } from '../model/fields'
 import { me } from '../model/people'
-import { live, type Changes, type DocumentData } from '../world'
+import { live, type DocumentData } from '../world'
 import { useDetails } from './details'
+import type { FactsOf } from './useDocument'
 
-const props = defineProps<{ data: DocumentData; /** The number of the version on the screen. */ version: number; since: Changes | null; link: MarkLink }>()
+const props = defineProps<{ data: DocumentData; /** The number of the version on the screen. */ version: number; facts: FactsOf; link: MarkLink }>()
 const emit = defineEmits<{ shown: [] }>()
 const { t } = useI18n()
-const { read, archive, save, tag } = useDetails(() => props.data, () => props.since)
+const { read, archive, save, tag } = useDetails(() => props.data, () => props.facts)
 const { withdraw } = useRouteActs()
 
 const older = computed(() => props.version !== props.data.document.version)
+/** Of which version the values are, where that is not plain. */
+const said = computed(() => {
+  const { facts, version: n } = props
+  if (facts.state === 'unknown') return t('documents.document.unknown', { n })
+  if (facts.state === 'now' && facts.from !== undefined) return t('documents.document.notRead', { n, from: facts.from })
+  return older.value && facts.state !== 'failed' ? t('documents.document.then', { n }) : undefined
+})
 const running = computed(() => props.data.routes.find(({ state }) => state === 'open'))
 const fixed = computed(() => older.value || running.value !== undefined || props.data.document.trashedAt !== null)
 
@@ -41,8 +52,10 @@ function show(anchor: string): void {
   <div class="details">
     <section v-if="read.length > 0">
       <h3>{{ t('documents.document.read') }}</h3>
-      <p v-if="older" class="fixed">{{ t('documents.document.then', { n: version }) }}</p>
-      <DescriptionList :items="read" beside :columns="1" :save="fixed ? undefined : save">
+      <p v-if="said" class="fixed">{{ said }}</p>
+      <Skeleton v-if="facts.state === 'waiting'" :lines="4" />
+      <Banner v-else-if="facts.state === 'failed'" variant="danger">{{ t('documents.document.factsFailed', { n: version }) }} {{ errorText(facts.error, t) }}<template #action><Button size="sm" @click="facts.retry">{{ t('ui.retry') }}</Button></template></Banner>
+      <DescriptionList v-else-if="facts.state !== 'unknown'" :items="read" beside :columns="1" :save="fixed ? undefined : save">
         <template v-for="fact in read" :key="fact.key" #[`value-${fact.key}`]>
           <span class="value">
             <RouterLink v-if="fact.to" :to="fact.to">{{ fact.value }}</RouterLink>

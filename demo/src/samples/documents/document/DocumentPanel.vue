@@ -18,7 +18,7 @@ defineEmits<{ /** Something was asked for on the page. */ shown: []; /** Somebod
 const { t } = useI18n()
 const data = computed(() => props.of.data.value)
 const version = computed(() => props.of.version.value)
-const since = computed(() => props.of.since.value)
+const facts = computed(() => props.of.facts.value)
 const draft = computed({ get: () => props.of.draft.value, set: (now: DraftNote | undefined) => { props.of.draft.value = now } })
 const waiting = computed(() => ['type', 'date', 'folder', 'owner', 'kept', 'came'].map((key) => ({ key, label: t(`documents.document.${key}`) })))
 </script>
@@ -26,7 +26,7 @@ const waiting = computed(() => ['type', 'date', 'folder', 'owner', 'kept', 'came
 <template>
   <TabPanel tabs="document" :value="tab" class="panel">
     <DescriptionList v-if="!data || !version" :items="waiting" beside :columns="1" loading />
-    <DetailsTab v-else-if="tab === 'details'" :data="data" :version="version.number" :since="since" :link="link" @shown="$emit('shown')" />
+    <DetailsTab v-else-if="tab === 'details'" :data="data" :version="version.number" :facts="facts" :link="link" @shown="$emit('shown')" />
     <VersionsTab v-else-if="tab === 'versions'" :data="data" :version="version" @show="of.show" @shown="$emit('shown')" />
     <ApprovalTab v-else-if="tab === 'approval'" :data="data" @ask="$emit('ask')" @shown="$emit('shown')" />
     <ActivityTab v-else v-model:draft="draft" :data="data" :version="version" :link="link" @shown="$emit('shown')" />

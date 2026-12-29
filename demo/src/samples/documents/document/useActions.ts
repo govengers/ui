@@ -20,8 +20,8 @@ export interface DocumentActions {
   restore(): Promise<boolean>
 }
 
-/** `approve` answers the question that waits; `deciding`: its call runs. `apart`: the answer stands in a bar of its own. */
-export function useActions(data: () => DocumentData | undefined, version: () => ShownVersion | undefined, { approve, deciding, apart }: { approve: () => void; deciding: () => boolean; apart: () => boolean }): DocumentActions {
+/** `approve` answers the question that waits; `deciding`: its call runs. `asked`: it is for this person to answer, now. `apart`: the answers stand in a bar of their own. */
+export function useActions(data: () => DocumentData | undefined, version: () => ShownVersion | undefined, { approve, deciding, asked, apart }: { approve: () => void; deciding: () => boolean; asked: () => boolean; apart: () => boolean }): DocumentActions {
   const { t } = useI18n()
   const words = useWords()
   const { run } = useCommand()
@@ -52,9 +52,9 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
     const ask = { label: t('documents.approvals.ask'), primary: true, action: 'askForApproval', run: dialog('ask') }
     /** What comes next for whoever wrote it. What was sent back needs another version first. */
     const ownDraft = state === 'draft' && owner === me
-    const decide: PageAction[] = known.task === null || apart() ? [] : [
+    const decide: PageAction[] = !asked() || apart() ? [] : [
       { label: approveLabel.value, primary: true, action: 'approveDocument', loading: deciding(), run: approve },
-      { label: t('documents.desk.sendBack'), run: dialog('sendBack') },
+      { label: t('documents.desk.sendBack'), disabled: deciding(), run: dialog('sendBack') },
     ]
     return [
       ...decide,
@@ -64,7 +64,7 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
       ...(proof ? [] : [{ label: text('actions.newVersion'), icon: 'upload' as const, action: 'uploadVersion', folded: known.task !== null, run: dialog('newVersion') }]),
       ...(onDesk ? [] : [{ label: older.value === undefined ? text('actions.share') : text('actions.shareVersion', { n: older.value }), icon: 'link' as const, action: 'createShareLink', folded: known.task !== null, run: dialog('share') }]),
       version()?.file ? { label: text('actions.download'), icon: 'download', folded: true, run: download } : { label: text('actions.print'), icon: 'printer', folded: true, run: () => window.print() },
-      ...(known.task === null ? [] : [{ label: t('documents.approvals.handOver'), icon: 'send' as const, folded: true, action: 'handOverStep', run: dialog('handOver') }]),
+      ...(!asked() ? [] : [{ label: t('documents.approvals.handOver'), icon: 'send' as const, folded: true, action: 'handOverStep', disabled: deciding(), run: dialog('handOver') }]),
       ...(ownDraft || onDesk || proof || state === 'inApproval' ? [] : [{ ...ask, primary: false, icon: 'list-checks' as const, folded: true }]),
       ...(proof || state === 'inApproval' ? [] : [{ label: text('actions.rename'), icon: 'pencil' as const, folded: true, action: 'updateDocument', run: dialog('rename') }]),
       {

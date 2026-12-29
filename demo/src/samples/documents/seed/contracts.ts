@@ -34,7 +34,7 @@ const lease: Given = {
   endsOn: '2027-03-31', paper: 'lease:4',
   fields: [field('landlord', 'tessmer', 'from'), field('rent', terms.rent, '2.1'), field('rentBefore', leaseTerms[3]!.rent), field('term', terms.until, '3.1'), field('notice', 'six months', '4.1')],
   versions: [
-    version(1, 'marta', '2022-03-12 11:05', 'Signed, runs until 31 March 2027', 'lease:1', { agreed: true }), version(2, 'ines', '2026-11-18 14:32', 'First draft for the time after', 'lease:2'),
+    version(1, 'marta', '2022-03-12 11:05', 'Signed, runs until 31 March 2027', 'lease:1', { agreed: true }), version(2, 'ines', '2026-11-18 14:32', 'First renewal draft for April 2027 onward', 'lease:2'),
     version(3, 'ines', '2026-12-10 09:48', 'Our proposal, sent to the landlord', 'lease:3'), version(4, 'marta', '2027-01-07 16:20', 'Came back from the landlord with changes', 'lease:4'),
   ],
   route: { askedBy: 'marta', at: '2027-01-08 09:12', due: '2027-01-20', message: 'Please read what they changed. The option is gone.', since: '2027-01-08 09:12', steps: [

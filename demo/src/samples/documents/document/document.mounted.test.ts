@@ -1,8 +1,11 @@
 // A document as Ines reads it: what waits for her opens with the question, everything else with what it
 // is. Values, versions and notes are tied to their place on the page, and every change can be taken back.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { nextTick } from 'vue'
 import { settle } from '../../../../../scripts/test/mount'
-import { all, button, key, marked, openView, press, said, sized, submit, text, wide, write } from '../acting'
+import { Refusal } from '../../../fake/query'
+import { all, button, comes, key, marked, openView, press, said, sized, submit, text, wide, write } from '../acting'
+import { reads } from '../world/reads'
 
 let narrow: () => void
 beforeEach(() => { narrow = wide() })
@@ -81,6 +84,15 @@ describe('a value and its place on the page', () => {
     expect(text(root.querySelector('[data-mark="with"]'))).toContain(text(value(root, 'Customer').querySelector('.value')).split('.')[0]!)
     lay()
   })
+  test('a press on the page leads to its entry, also when another tab is open', async () => {
+    const lay = sized('2.1')
+    const { root } = await openView('/documents/DOC-0412?tab=activity')
+    root.querySelector('.ui-page-sheet')!.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 400, clientY: 500 }))
+    await settle(8)
+    lay()
+    expect(chosen(root)).toBe('Details')
+    expect(text(document.activeElement)).toStartWith('€19,136.00')
+  })
   test('a document on the desk is filed there: its folder is no value to change', async () => {
     const { root } = await openView('/documents/DOC-1191?tab=details')
     expect(value(root, 'Folder').querySelector('[data-part="edit"]')).toBeNull()
@@ -128,6 +140,45 @@ describe('the versions', () => {
     expect(text(value(root, 'Runs until'))).toContain('31 Mar 2027')
     expect(text(value(root, 'Rent a month'))).toContain('€17,650.00')
     expect(text(value(root, 'Notice'))).toContain('twelve months')
+  })
+  test('one that comes meanwhile does not take the place of the one that is read, and nobody answers for it unseen', async () => {
+    const { root, engine } = await openView('/documents/DOC-0412')
+    await press(button('Share', root) ?? button('More', root))
+    if (dialog() === undefined) await press(button('Share'))
+    await comes(engine)
+    await write('forWhom', 'Kanzlei Osterkamp', dialog())
+    await submit('dialog[open] form')
+    expect(engine.context.tables.shares.at(-1)!.documents).toEqual([{ id: 'DOC-0412', version: 4 }])
+    await press(button('Done', dialog()))
+    expect(text(root)).toContain('Version 5 has come while you were reading version 4.')
+    expect([button('Approve', root), button('Approve version 5', root), button('Send back', root)]).toEqual([undefined, undefined, undefined] as never)
+    await key('a')
+    expect(engine.context.shown('documents', 'DOC-0412').waitingFor).toContain('Ines Kollmar')
+    await press(button('Show version 5', root))
+    expect(text(root)).not.toContain('has come while you were reading')
+    expect(button('Approve', root)).toBeDefined()
+  })
+  test('the facts of a file that nobody has read are called what they are: those of the version before', async () => {
+    const { root, engine } = await openView('/documents/DOC-0412?tab=details')
+    await comes(engine, null)
+    // The one that is read has its own.
+    expect(text(panel(root))).not.toContain('nobody has read')
+    await press(button('Show version 5', root))
+    expect(text(panel(root))).toContain('Version 5 came as a file that nobody has read. These values are from version 4')
+    await press(tab(root, 'Versions'))
+    await press(row(root, 'Version 3'))
+    await press(tab(root, 'Details'))
+    expect(text(value(root, 'Rent a month'))).toContain('€18,400.00')
+  })
+  test('before it is known what an older one says, nothing else is said in its name', async () => {
+    const { changes } = reads
+    ;(reads as { changes: unknown }).changes = () => { throw new Refusal('internal') }
+    const { root } = await openView('/documents/DOC-0412?version=1&tab=details')
+    expect(text(panel(root))).not.toContain('19,136')
+    expect(text(panel(root))).toContain('What version 1 says could not be loaded.')
+    ;(reads as { changes: unknown }).changes = changes
+    await press(button('Retry', panel(root)))
+    expect(text(value(root, 'Rent a month'))).toContain('€17,650.00')
   })
   test('the one on the screen is the one that is shared, and the button says so', async () => {
     const { root, engine } = await openView('/documents/DOC-0412?version=1')
@@ -227,6 +278,22 @@ describe('notes', () => {
     expect(engine.context.tables.notes.at(-1)).toMatchObject({ document: 'DOC-0412', version: 4, page: 1, x: 0.5, y: 0.5, text: 'Four of the docks have no leveller.' })
     expect(document.querySelector('[name="text"]')).toBeNull()
     expect(text(document.activeElement)).toStartWith('3')
+  })
+  test('while it is sent nothing can be added to it that would be lost', async () => {
+    const { root } = await openView('/documents/DOC-0412')
+    await key('n')
+    Range.prototype.getBoundingClientRect = () => page
+    const sheet = root.querySelector<HTMLElement>('.ui-page-sheet')!
+    sheet.getBoundingClientRect = () => page
+    sheet.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 400, clientY: 500 }))
+    await settle(8)
+    await write('text', 'Four of the docks have no leveller.')
+    document.querySelector('.note form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await nextTick()
+    await nextTick()
+    expect(document.querySelector<HTMLTextAreaElement>('[name="text"]')!.readOnly).toBe(true)
+    await settle(8)
+    expect(document.querySelector('[name="text"]')).toBeNull()
   })
   test('one that is begun belongs to the version it was put on', async () => {
     const { root } = await openView('/documents/DOC-0412?version=3')

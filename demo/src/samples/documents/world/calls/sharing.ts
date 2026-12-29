@@ -1,6 +1,6 @@
 // Links for people outside, and the searches somebody wants to keep.
-import { anything, count, flag, nonEmpty, nullable, oneOf, optional, text } from '../../../../fake/rules'
-import type { SearchClause } from '../../model/types'
+import { anything, flag, nonEmpty, nullable, oneOf, optional, text } from '../../../../fake/rules'
+import type { Id, SearchClause } from '../../model/types'
 import { mayOpen } from '../../model/folders'
 import { hasPage } from '../../papers'
 import type { ShownNotification } from '../news'
@@ -25,18 +25,17 @@ export function visit(context: Context, id: string): SharedContent {
 
 export const sharingCalls = {
   createShareLink: call({
-    body: { documents: ids, /** Of one document the one that was on the screen; without it they see the current one. */ version: optional(count), like: optional(nonEmpty), title: optional(nonEmpty), forWhom: nonEmpty, ends: nullable(aDay), password: optional(nullable(nonEmpty)), download: optional(flag), note: optional(text) },
-    run(context, _: Record<never, string>, { documents, version: wanted, like, title, forWhom, ends, password = null, download = true, note = '' }) {
+    body: { documents: ids, /** The version of each that was on the screen; without it they see the current one. */ versions: optional(anything<Record<Id, number>>()), like: optional(nonEmpty), title: optional(nonEmpty), forWhom: nonEmpty, ends: nullable(aDay), password: optional(nullable(nonEmpty)), download: optional(flag), note: optional(text) },
+    run(context, _: Record<never, string>, { documents, versions = {}, like, title, forWhom, ends, password = null, download = true, note = '' }) {
       // Without an end only the management may share.
       if (ends === null) refuse('noEnd', {})
       if (ends! < today(context)) refuse('endsPast', {})
       const rows = documents.map((id) => context.get('documents', id))
       for (const { folder } of rows) if (!mayOpen(context.tables.folders, folder, context.user)) refuse('locked', { folder: context.get('folders', folder!).name })
-      const [only] = rows
-      if (wanted !== undefined && rows.length === 1) context.get('versions', `${only!.id}/${wanted}`)
+      for (const [id, number] of Object.entries(versions)) context.get('versions', `${id}/${number}`)
       // `like`: a link that ended is made once more, with what they saw then.
       const before = like === undefined ? [] : context.get('shares', like).documents
-      const shared = rows.map(({ id, version }) => before.find((each) => each.id === id) ?? { id, version: rows.length === 1 ? wanted ?? version : version })
+      const shared = rows.map(({ id, version }) => before.find((each) => each.id === id) ?? { id, version: versions[id] ?? version })
       if (!download) refuseFiles(context, shared)
       return context.insert('shares', { id: context.id(), token: token(context), title: title ?? rows[0]!.title, documents: shared, forWhom: forWhom.trim(), by: context.user, at: context.now(), ends: ends!, password, download, note, revokedAt: null, visits: [] })
     },
