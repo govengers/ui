@@ -8,11 +8,12 @@ import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Input from '../../../../ui/Input/Input.vue'
-import { density, look } from '../appearance'
-import { phone } from '../screen'
+import { density, look, motion } from '../appearance'
+import { coarse, narrow, phone, still } from '../screen'
 import { darkNow } from './dark'
+import { sources } from './inspect'
 import TokenGroup from './TokenGroup.vue'
-import { kindOf, type Kind } from './values'
+import { kindOf, type Worth } from './values'
 import XRay from './XRay.vue'
 
 // What somebody looks for stands in the address: "every token with radius" can be sent.
@@ -30,33 +31,45 @@ function all(): void {
 }
 /** Without its tags, for the search. */
 const words = (html: string): string => html.replace(/<[^>]+>/g, '')
+const idOf = (title: string): string => title.toLowerCase().replace(/\W+/g, '-')
 const groups = computed(() => {
   // As a stylesheet writes it, and as the names here are copied: `var(--ui-ink)`.
   const wanted = search.value.toLowerCase().trim().replace(/^var\(\s*(--[\w-]*)\s*\)?;?$/, '$1').split(/\s+/).filter(Boolean)
   const fits = (text: string): boolean => wanted.every((word) => text.toLowerCase().includes(word))
-  const name = wanted.length === 1 && tokenGroups.some(({ rows }) => rows.some(({ names }) => names.includes(wanted[0]!))) ? wanted[0] : undefined
-  return tokenGroups.map((group) => ({ ...group, id: group.title.toLowerCase().replace(/\W+/g, '-'), rows: group.rows.filter((row) => (name ? row.names.includes(name) : fits(`${group.title} ${row.names.join(' ')} ${words(row.use)}`))).map((row) => (name ? { ...row, names: [name] } : row)) })).filter(({ rows }) => rows.length > 0)
+  if (wanted.length === 0) return tokenGroups.map((group) => ({ ...group, id: idOf(group.title), close: 0 }))
+  const all = tokenGroups.flatMap(({ rows }) => rows.flatMap(({ names }) => names))
+  const exact = wanted.length === 1 && all.includes(wanted[0]!)
+  // Tokens whose names say it stand first, and alone; then the rows whose words do.
+  return tokenGroups.map((group) => {
+    const rows = group.rows.flatMap((row) => {
+      const names = row.names.filter((name) => (exact ? name === wanted[0] : fits(name)))
+      if (names.length > 0) return [{ ...row, names, close: 0 }]
+      return !exact && fits(`${group.title} ${row.names.join(' ')} ${words(row.use)}`) ? [{ ...row, close: 1 }] : []
+    }).sort((a, b) => a.close - b.close)
+    return { ...group, id: idOf(group.title), rows, close: rows[0]?.close ?? 1 }
+  }).filter(({ rows }) => rows.length > 0).sort((a, b) => a.close - b.close)
 })
 const total = tokenGroups.reduce((sum, { rows }) => sum + rows.reduce((all, { names }) => all + names.length, 0), 0)
 
 // What each token is worth on this screen: asked of the browser, so look, theme, density and pointer count.
 // A token that is no colour leaves the letters of the probe in the colour of what is around it, and nobody uses that one.
-const values = shallowRef<Record<string, { text: string; kind: Kind }>>({})
+const values = shallowRef<Record<string, Worth>>({})
 const nobody = 'rgb(1, 2, 3)'
 const probe = ref<HTMLElement>()
 function read(): void {
   if (!probe.value) return
   const root = getComputedStyle(document.documentElement)
   const own = getComputedStyle(probe.value)
+  const source = sources(document)
   values.value = Object.fromEntries(tokenGroups.flatMap(({ rows }) => rows.flatMap(({ names }) => names)).map((name) => {
     const raw = root.getPropertyValue(name).trim()
     probe.value!.style.color = `var(${name})`
     const colour = own.color !== nobody
-    return [name, { text: colour ? own.color : raw, kind: kindOf(name, colour) }]
+    return [name, { text: colour && !/currentcolor/i.test(raw) ? own.color : raw, kind: kindOf(name, colour), from: source(name) }]
   }))
 }
 onMounted(read)
-watch([look, density, darkNow], () => void nextTick(read))
+watch([look, density, darkNow, motion, phone, narrow, coarse, still], () => void nextTick(read))
 </script>
 
 <template>

@@ -12,3 +12,7 @@ function matches(query: string) {
 export const phone = matches('(max-width: 48rem)')
 /** Where a column beside the text has no room. */
 export const narrow = matches('(max-width: 64rem)')
+/** Fingers: controls are larger. */
+export const coarse = matches('(pointer: coarse)')
+/** The system asks for less motion; whether the person said otherwise here says `motion`. */
+export const still = matches('(prefers-reduced-motion: reduce)')

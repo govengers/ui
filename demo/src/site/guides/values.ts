@@ -1,6 +1,9 @@
 // How a token's value reads for a person, and how it is drawn.
 export type Kind = 'ground' | 'ink' | 'line' | 'space' | 'height' | 'radius' | 'shadow' | 'face' | 'size' | 'weight' | 'time' | 'curve' | 'icon' | 'plain'
 
+/** What the browser says a token is worth here and now, how it is drawn, and the token it is declared as. */
+export interface Worth { text: string; kind: Kind; from?: string | undefined }
+
 /**
  * How a token is drawn. Its name says most of it; whether it is a colour at all says the browser
  * (`colour`): `--ui-chrome-scheme` is a word, `--ui-nav-edge` a length, `--ui-link` a colour.
@@ -12,12 +15,6 @@ export function kindOf(name: string, colour?: boolean): Kind {
   if (colour === true && !painted) return /link|-word/.test(name) ? 'ink' : /-(edge|border|rule)$/.test(name) ? 'line' : 'ground'
   return kind
 }
-
-/**
- * The token another one takes its value from here and now. A phone and a dense page have declarations of
- * their own (`--ui-page-p`), so of those it may name (`namedBy`) only one worth the same on this screen counts.
- */
-export const takes = (name: string, named: readonly string[], worth: (name: string) => string | undefined): string | undefined => named.find((other) => worth(other) !== undefined && worth(other) === worth(name))
 
 function byName(name: string): Kind {
   const own = name.slice('--ui-'.length)

@@ -2,15 +2,15 @@
 // Point at anything in the running application and read which tokens it wears. The picture is one button:
 // without a pointer its arrow keys, and the two arrows beside it, go through all of its parts; the words
 // lead to the ones most asked for.
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
-import { hex, takes } from './values'
+import { hex } from './values'
 import { density, look, theme } from '../appearance'
 import { phone } from '../screen'
-import { reader, type Worn } from './inspect'
+import { reader, sources, type Worn } from './inspect'
 import LiveView from './LiveView.vue'
-import { groundOf, namedBy } from './presets'
+import { groundOf } from './presets'
 import TokenName from './TokenName.vue'
 
 const spots = [
@@ -25,6 +25,8 @@ const spots = [
 ]
 const live = useTemplateRef('live')
 const read = shallowRef<(element: Element) => Worn[]>()
+/** The token another one is declared as, in the application itself. */
+const source = shallowRef<(token: string) => string | undefined>(() => undefined)
 const worn = shallowRef<Worn[]>([])
 const box = ref<{ left: string; top: string; width: string; height: string }>()
 /** What stays when the pointer leaves: the part, and its word when one of the buttons led to it. */
@@ -55,6 +57,7 @@ function every(): Element[] {
 }
 const at = ref<{ now: number; of: number }>()
 function press(event: KeyboardEvent): void {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const by = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as const)[event.key as 'ArrowRight']
   if (!by) return
   event.preventDefault()
@@ -77,8 +80,8 @@ function show(element: Element, label = ''): void {
   const by = live.value.scale
   box.value = { left: `${left * by}px`, top: `${top * by}px`, width: `${width * by}px`, height: `${height * by}px` }
   worn.value = read.value(element)
-  const words = [element.textContent, element.getAttribute('aria-label'), element.getAttribute('placeholder'), element.getAttribute('alt')].map((text) => (text ?? '').trim().replace(/\s+/g, ' ')).find(Boolean)
-  name.value = label || (words ?? 'A part without words').slice(0, 40)
+  const said = [element.textContent, element.getAttribute('aria-label'), element.getAttribute('placeholder'), element.getAttribute('alt')].map((text) => (text ?? '').trim().replace(/\s+/g, ' ')).find(Boolean)
+  name.value = label || (said ?? 'A part without words').slice(0, 40)
 }
 function under(event: PointerEvent): Element | undefined {
   const { left, top } = (event.currentTarget as HTMLElement).getBoundingClientRect()
@@ -117,22 +120,23 @@ function again(): void {
     const document = live.value?.inside()
     if (!document) return
     read.value = reader(document)
+    source.value = sources(document)
     there.value = spots.filter((spot) => find(spot.at) !== undefined)
     if (pressed && kept.value?.element.isConnected && seen(kept.value.element)) back()
     else go((pressed ? there.value.find(({ label }) => label === kept.value?.label) : undefined) ?? there.value.find(({ label }) => label === 'Main button') ?? there.value[0] ?? spots[2]!)
   }, wait))
 }
+const words = useTemplateRef('words')
+// Where the words are one row, the one that is on comes into it; the page stays where it is.
+watch(kept, () => {
+  const on = words.value?.querySelector<HTMLElement>('[aria-pressed="true"]')
+  if (on) words.value!.scrollTo({ left: on.offsetLeft - words.value!.offsetLeft - 24 })
+}, { flush: 'post' })
 const screen = useTemplateRef('screen')
 const size = new ResizeObserver(() => { back(); again() })
 onMounted(() => size.observe(screen.value!))
 onBeforeUnmount(() => { size.disconnect(); soon.forEach(clearTimeout) })
-/** The token this one takes its value from, asked of the application itself. */
-function source(token: string): string | undefined {
-  const document = live.value?.inside()
-  const root = document?.defaultView?.getComputedStyle(document.documentElement)
-  return root && takes(token, namedBy(look.value, token), (name) => root.getPropertyValue(name))
-}
-const shown = computed(() => worn.value.map(({ part, token, value }) => ({ part, token, from: source(token), text: part === 'Letters' ? value.split(',')[0]!.replaceAll('"', '') : hex(value).replace(/^([\d.]+)px$/, '$1 px').replace(/^#.*0px 0px.*$/, ''), colour: ['Ground', 'Ink', 'Line'].includes(part) ? value : undefined })))
+const shown = computed(() => worn.value.map(({ part, token, value }) => ({ part, token, from: source.value(token), text: part === 'Letters' ? value.split(',')[0]!.replaceAll('"', '') : hex(value).replace(/^([\d.]+)px$/, '$1 px').replace(/^#.*0px 0px.*$/, ''), colour: ['Ground', 'Ink', 'Line'].includes(part) ? value : undefined })))
 </script>
 
 <template>
@@ -142,7 +146,7 @@ const shown = computed(() => worn.value.map(({ part, token, value }) => ({ part,
       <button type="button" class="glass" aria-label="Parts of the application, arrow keys go from one to the next" @pointermove="move" @click="keep($event as PointerEvent)" @keydown="press"><span v-if="box" class="mark" :style="box" /></button>
     </div>
     <div class="reading">
-      <div class="spots" role="group" aria-label="Part of the application">
+      <div ref="words" class="spots ui-fade-x" role="group" aria-label="Part of the application">
         <Button v-for="spot in there" :key="spot.label" size="sm" :aria-pressed="kept?.label === spot.label" @click="pressed = true; go(spot)">{{ spot.label }}</Button>
       </div>
       <div class="walk">
@@ -180,5 +184,14 @@ dd { display: grid; margin: 0; }
 .value code { color: var(--ui-ink-2); }
 i { display: inline-block; margin-inline-end: var(--ui-space-1); vertical-align: -0.1em; width: 0.875rem; height: 0.875rem; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: var(--ui-radius-sm); }
 @media (max-width: 64rem) { .xray { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 48rem) { .screen { aspect-ratio: 39 / 60; } }
+@media (max-width: 48rem) {
+  /* The part and what it wears on one screen: the picture leaves room for the answer. */
+  .xray { gap: var(--ui-space-3); }
+  .screen { aspect-ratio: auto; height: min(34rem, 54svh); }
+  .reading { grid-template-columns: minmax(0, 1fr) auto; gap: var(--ui-space-3); }
+  .reading > :last-child { grid-column: 1 / -1; }
+  .walk > span { display: none; }
+  .spots { flex-wrap: nowrap; margin-block: -2px; padding-block: 2px; overflow-x: auto; }
+  .spots > * { flex: none; }
+}
 </style>

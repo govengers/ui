@@ -8,7 +8,8 @@ import { looks } from '../../looks'
 import { blocksOf } from './blocks'
 import { figures } from './figures'
 import { order, situations } from './situations'
-import { groundFor, hex, kindOf, points, takes } from './values'
+import { sources, weight } from './inspect'
+import { groundFor, hex, kindOf, points } from './values'
 import { words } from './words'
 
 const root = join(import.meta.dir, '..', '..', '..', '..')
@@ -38,10 +39,18 @@ describe('what the guides know at build time', () => {
     expect(['--ui-chrome-scheme', '--ui-nav-edge', '--ui-nav-drop', '--ui-nav-corner'].map((name) => kindOf(name, false))).toEqual(['plain', 'plain', 'plain', 'radius'])
     expect(['--ui-link', '--ui-field-ground', '--ui-button-word', '--ui-bg', '--ui-border'].map((name) => kindOf(name, true))).toEqual(['ink', 'ground', 'ink', 'ground', 'line'])
   })
-  test('of the tokens one may name, the one counts that is worth the same on this screen', () => {
-    const worth = (name: string): string | undefined => ({ '--ui-page-p': '1.5rem', '--ui-space-4': '1rem', '--ui-space-6': '1.5rem' })[name]
-    expect(takes('--ui-page-p', ['--ui-space-4', '--ui-space-6'], worth)).toBe('--ui-space-6')
-    expect(takes('--ui-page-p', ['--ui-space-4', '--ui-gone'], worth)).toBeUndefined()
+  test('ids weigh more than classes, classes more than elements, and :where() nothing', () => {
+    expect([':where(.ui-card)', 'button', '.ui-button', '.ui-button:hover', '.a:not(.b, #c)', ':is(h1, .x)::before', "[data-look='a,b'] > p", 'tr:nth-child(2n + 1)'].map(weight)).toEqual([0, 1, 100, 200, 10100, 101, 101, 101])
+  })
+  test('a token is what the declaration that wins says it is, not one that happens to be worth the same', () => {
+    const style = document.createElement('style')
+    style.textContent = ":root { --ui-x: var(--ui-a); --ui-y: 1rem; --ui-z: var(--ui-a) } :root[data-look='own'] { --ui-x: var(--ui-b) } :root { --ui-x: var(--ui-c); --ui-z: color-mix(in srgb, var(--ui-a), red) }"
+    document.head.append(style)
+    document.documentElement.dataset['look'] = 'own'
+    const source = sources(document)
+    expect(['--ui-x', '--ui-y', '--ui-z', '--ui-gone'].map(source)).toEqual(['--ui-b', undefined, undefined, undefined])
+    style.remove()
+    delete document.documentElement.dataset['look']
   })
   test('an ink is drawn on a ground there is', () => {
     const declared = readTokens(readFileSync(join(root, 'ui', 'tokens.css'), 'utf8'))

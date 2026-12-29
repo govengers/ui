@@ -2,16 +2,16 @@
 // The tokens of one purpose, each drawn, with what it is for and its value on this screen.
 import { look } from '../appearance'
 import MotionBoard from './MotionBoard.vue'
-import { namedBy, tokensOf } from './presets'
+import { tokensOf } from './presets'
 import TokenDrawing from './TokenDrawing.vue'
 import TokenName from './TokenName.vue'
-import { hex, kindOf, takes, type Kind } from './values'
+import { hex, kindOf, type Worth } from './values'
 import type { TokenGroup } from './virtual'
 
 const props = defineProps<{
   group: TokenGroup
   /** What the browser says each token is worth here and now, and how it is drawn. */
-  values: Record<string, { text: string; kind: Kind }>
+  values: Record<string, Worth>
   /** With its introduction, when it is not what a search left of it. */
   whole?: boolean
 }>()
@@ -19,6 +19,9 @@ const props = defineProps<{
 /** "1.5rem" is 24 px to a person; a colour is its hex; a stack of faces is its first. */
 function said(name: string): string {
   const { text: raw, kind } = props.values[name] ?? { text: '', kind: 'plain' }
+  // Taken from the words it stands among: it has no value of its own.
+  const share = /currentcolor\s*(\d+)?/i.exec(raw)
+  if (share) return share[1] ? `${share[1]} % of the text colour` : 'the text colour'
   if (kind === 'ground' || kind === 'ink' || kind === 'line') return hex(raw)
   if (raw === '') return 'empty'
   if (kind === 'face') return raw.split(',')[0]!.replaceAll('"', '')
@@ -30,8 +33,7 @@ function said(name: string): string {
   if (raw.startsWith('.')) return `0${raw}`
   return raw.replace(/(\d)(px|ms)$/, '$1 $2')
 }
-/** "takes --ui-accent": whoever changes that one changes both. */
-const from = (name: string): string | undefined => takes(name, namedBy(look.value, name), (other) => props.values[other]?.text)
+const from = (name: string): string | undefined => props.values[name]?.from
 /** A scale stands beside itself; anything else is a line of a list. */
 const scale = (names: string[]): boolean => names.length > 4 && names.every((name) => kindOf(name) !== 'plain')
 </script>
