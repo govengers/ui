@@ -110,7 +110,7 @@ const paletteOpen = ref(false)
     <Button v-if="signOutState === 'slow'" @click="reload">{{ t('ui.reload') }}</Button>
   </div>
   <RouterView v-else-if="route.meta.public" />
-  <AppShell v-else title="%NAME%" layout="%LAYOUT%" :nav="nav" :account="account">
+  <AppShell v-else title="%NAME%" layout="%LAYOUT%" wide :nav="nav" :account="account">
     <template #banners>
       <!-- A session that changes hands ends its connection for a moment: only one without a person is signed out. -->
       <ConnectionBanner :signed-in="session.identity.value !== null" />

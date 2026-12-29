@@ -57,7 +57,7 @@ const account = computed<Account>(() => ({
 </script>
 
 <template>
-  <AppShell title="%NAME%" layout="%LAYOUT%" :nav="nav" :account="account">
+  <AppShell title="%NAME%" layout="%LAYOUT%" wide :nav="nav" :account="account">
     <RouterView />
   </AppShell>
   <FeedbackCapture v-if="feedback.users" v-model="feedbackOpen" :send="calls.createFeedback" :version="version" />
