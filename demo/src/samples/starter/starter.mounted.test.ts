@@ -114,6 +114,33 @@ describe('the orders list', () => {
     expect(root.querySelector('.ui-page [data-action="shipOrders"]')!.matches(':disabled, [aria-disabled="true"]')).toBe(true)
   })
 
+  test('an order that is held stays held when a search takes its row away', async () => {
+    const { root, engine, go } = await open('/')
+    const held = engine.context.rows('orders').find((order) => order.held && order.status === 'open')!
+    engine.store.update('orders', held.id, { status: 'paid', paidAt: engine.context.now() })
+    const others = engine.context.rows('orders').filter((order) => order.status === 'paid' && !order.held)
+    await go('/orders?tab=paid')
+    root.querySelector<HTMLInputElement>('thead input[type="checkbox"]')!.click()
+    await settle(4)
+    await go(`/orders?tab=paid&search=${others[0]!.number}`)
+    await until(() => root.querySelectorAll('tbody tr').length === 1)
+    expect(text(root, '.ui-table__bar')).toContain('One stays: its customer is on hold')
+    await press(root.querySelector<HTMLElement>('.ui-page [data-action="shipOrders"]'))
+    await settle(8)
+    expect([others.map(({ id }) => engine.context.get('orders', id).status), engine.context.get('orders', held.id).status]).toEqual([others.map(() => 'shipped'), 'paid'])
+  })
+
+  test('nobody reads that everything is paid of orders that nobody was asked to pay', async () => {
+    const { root, engine, go } = await open('/')
+    const [draft, shipped] = (['draft', 'shipped'] as const).map((status) => engine.context.rows('orders').find((order) => order.status === status)!)
+    await go(`/orders?search=${draft!.number}`)
+    await until(() => root.querySelectorAll('tbody tr').length === 1)
+    expect(text(root, '.ui-page-header__subtitle')).toBe('')
+    await go(`/orders?search=${shipped!.number}`)
+    await until(() => text(root, '.ui-page-header__subtitle') !== '')
+    expect(text(root, '.ui-page-header__subtitle')).toBe('Everything is paid.')
+  })
+
   test('the link of a row says whose order it is and which, also where only the name is seen', async () => {
     const { root, engine } = await open('/orders')
     const row = root.querySelector<HTMLElement>('tbody tr')!
@@ -398,6 +425,55 @@ describe('the order record', () => {
     engine.show('normal')
   })
 
+  test('says where the parcel went also when the customer cannot be read', async () => {
+    const { root, engine, go } = await open('/')
+    const shipped = engine.context.rows('orders').find((each) => each.status === 'shipped')!
+    engine.store.remove('customers', shipped.customerId)
+    await go(`/orders/${shipped.id}`)
+    await until(() => Boolean(button(root, 'Retry')))
+    expect(text(root, '.columns')).toContain(shipped.shippedTo!.street)
+  })
+
+  test('a draft has a total, and nothing to pay yet', async () => {
+    const { root, engine, go } = await open('/')
+    await go(`/orders/${engine.context.rows('orders').find((each) => each.status === 'draft')!.id}`)
+    expect(text(root, 'tfoot .gross')).toStartWith('Total')
+    await press(root.querySelector<HTMLElement>('[data-action="confirmOrder"]'))
+    expect(text(root, 'tfoot .gross')).toStartWith('To pay')
+  })
+
+  test('is not cancelled while it is on its way to the next step, nor sent there twice', async () => {
+    const { root, engine, go } = await open('/')
+    const [order, other] = engine.context.rows('orders').filter((each) => each.status === 'open')
+    await go(`/orders/${order!.id}`)
+    engine.show('slow')
+    await press(root.querySelector<HTMLElement>('[data-action="payOrders"]'))
+    expect(root.querySelector('[data-action="cancelOrder"]')!.matches(':disabled, [aria-disabled="true"]')).toBe(true)
+    engine.show('normal')
+    await until(() => engine.context.get('orders', order!.id).status === 'paid')
+    await go('/orders?tab=open')
+    engine.show('slow')
+    const pay = (): HTMLElement => root.querySelector<HTMLElement>(`tbody tr[data-key="${other!.id}"] [role="menuitem"][data-action="payOrders"]`)!
+    await press(pay())
+    expect(pay().getAttribute('aria-disabled')).toBe('true')
+    engine.show('normal')
+  })
+
+  test('one that was not cancelled after all says so where the person is by then', async () => {
+    const { root, engine, go } = await open('/')
+    const order = engine.context.rows('orders').find((each) => each.status === 'open')!
+    await go(`/orders/${order.id}`)
+    await press(button(root, 'Cancel order'))
+    const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!
+    await write(dialog, 'textarea', 'Ordered twice.')
+    // Somebody ships it a moment earlier.
+    engine.store.update('orders', order.id, { status: 'shipped' })
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    void go('/orders')
+    await until(() => [...document.querySelectorAll('.ui-toast')].some((each) => each.textContent!.includes(`Order ${order.number} was not cancelled`)))
+    expect(engine.context.get('orders', order.id).status).toBe('shipped')
+  })
+
   test('is not cancelled without a reason', async () => {
     const { root, engine, go } = await open('/')
     const order = engine.context.rows('orders').find((each) => each.status === 'open')!
@@ -514,6 +590,23 @@ describe('in and out', () => {
     expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/orders/ord-0614')
   })
 
+  test('the imprint leads back to the forgotten password with the address somebody has put in, and so does the sign-in after it', async () => {
+    const { root, router } = await open('/login')
+    const field = (name: string): string | undefined => root.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.value
+    // An empty field is an answer, too: nobody else is put in their place.
+    await write(root, 'input[name="identifier"]', '')
+    await press(link(root, 'Forgot password?'))
+    expect([router.currentRoute.value.path, field('email')]).toEqual(['/auth/forgot', ''])
+    await write(root, 'input[name="email"]', 'mirela@ostermoor.example')
+    await press(link(root, 'Imprint'))
+    await press(root.querySelector<HTMLElement>('.ui-page-header a'))
+    expect([router.currentRoute.value.fullPath, field('email')]).toEqual(['/auth/forgot', 'mirela@ostermoor.example'])
+    await press(link(root, 'Back to sign-in'))
+    expect([field('identifier'), field('password')]).toEqual(['mirela@ostermoor.example', ''])
+    // Nor does the page say that somebody else's account stands there.
+    expect(text(root, '.login-page')).not.toContain('is filled in')
+  })
+
   test('whoever goes on to a forgotten password while the sign-in runs stays there', async () => {
     const { root, router } = await open('/')
     await signOut(root)
@@ -590,23 +683,6 @@ test('the round points at the order that is late, and says that it is paid once 
   await go(`/orders/${id}`)
   expect(paid!()).toBeNull()
   await press(pay!())
-  test('the imprint leads back to the forgotten password with the address somebody has put in, and so does the sign-in after it', async () => {
-    const { root, router } = await open('/login')
-    const field = (name: string): string | undefined => root.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.value
-    // An empty field is an answer, too: nobody else is put in their place.
-    await write(root, 'input[name="identifier"]', '')
-    await press(link(root, 'Forgot password?'))
-    expect([router.currentRoute.value.path, field('email')]).toEqual(['/auth/forgot', ''])
-    await write(root, 'input[name="email"]', 'mirela@ostermoor.example')
-    await press(link(root, 'Imprint'))
-    await press(root.querySelector<HTMLElement>('.ui-page-header a'))
-    expect([router.currentRoute.value.fullPath, field('email')]).toEqual(['/auth/forgot', 'mirela@ostermoor.example'])
-    await press(link(root, 'Back to sign-in'))
-    expect([field('identifier'), field('password')]).toEqual(['mirela@ostermoor.example', ''])
-    // Nor does the page say that somebody else's account stands there.
-    expect(text(root, '.login-page')).not.toContain('is filled in')
-  })
-
   expect(paid!()?.textContent).toContain('Paid')
   document.documentElement.lang = 'de'
   expect((sample.story!.steps[0]!.say as () => string)()).toContain('Bestellungen')

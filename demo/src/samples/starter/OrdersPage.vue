@@ -2,7 +2,7 @@
 // Every order, one tab per step, built like the ListPage recipe: a preview beside the list, the filters, the
 // order and the page in the address, so a link from a customer (?customerId=) or from a colleague opens the
 // same rows. What an order is made of lives in orders.list.ts; a new one goes on at its own page.
-import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, ref, shallowReactive, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useLive, useLiveList } from '@/api/vue'
@@ -99,8 +99,8 @@ const reading = computed(() => (!waiting.loose.value && !waiting.refused.value) 
 const sentence = computed(() => {
   const [open, past] = [waiting.loose.value, late.loose.value]
   if (!open || !past) return undefined
-  // Nothing was found, or a filter has chosen another step: that says nothing about who has paid.
-  if (open.orders === 0) return countOf() === 0 || clauses.value.some(({ key }) => key === 'status') ? undefined : t('starter.orders.allPaid')
+  // A filter has chosen another step, or left nothing that was ever paid: that says nothing about who has.
+  if (open.orders === 0) return clauses.value.some(({ key }) => key === 'status') || !(countOf('paid') || countOf('shipped')) ? undefined : t('starter.orders.allPaid')
   if (tab.value === 'open') return t('starter.orders.late', past.orders)
   return t(past.orders > 0 ? 'starter.orders.toCome' : 'starter.orders.toComeInTime', { total: money(open.total), late: money(past.total) })
 })
@@ -121,8 +121,11 @@ watch(tab, () => {
   search.value = ''
 })
 
+/** Whose customer was on hold when their row was last here: a tick stays when a search takes its row away. */
+const held = shallowReactive(new Map<TableKey, boolean>())
+watch(rows, (now) => { for (const row of now) held.set(row.id, row.held) })
 /** Paid orders whose customer is on hold stay where they are, and the others go. */
-const staying = computed(() => (tab.value === 'paid' ? rows.value.filter(({ id, held }) => held && selected.value.includes(id)).map(({ id }) => id) : []))
+const staying = computed(() => (tab.value === 'paid' ? selected.value.filter((id) => held.get(id)).map(String) : []))
 /** What is held against a transfer: what the ticked ones come to with their VAT, as long as all of them are here. */
 function pickedText(words: string, picked: readonly Order[]): string {
   if (tab.value === 'open' && picked.length === selected.value.length) return t('starter.orders.picked', { words, total: money(grossOf(picked)) })
@@ -179,7 +182,7 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
         <!-- Beside the list a press on a row shows it there, with all that its menu has: the names get the room of the menus.
              Where there is no room for that, a press leads to the order. -->
         <SearchTable :key="tab ?? 'all'" ref="list" v-model:selected="selected" v-model:search="search" :target="live.orders" way="orders" :filter="filter" :columns="columns(t, tab, oneCustomer)" row-key="id" :default-sort="defaultSort(tab)"
-          :open="beside || open !== null ? open : undefined" :row-to="row => detail(row.id)" :row-actions="beside && open !== null ? undefined : rowMenu" :selectable="bulk !== undefined" :noun="n => t('starter.orders.noun', n)" :search-label="t('starter.orders.search')" :caption="t('starter.orders.title')" :empty-title="t(`starter.orders.empty.${tab ?? 'all'}`)"
+          :open="beside || open !== null ? open : undefined" :row-to="row => detail(row.id)" :row-actions="beside && open !== null ? undefined : rowMenu" :selectable="bulk !== undefined" :noun="n => t('starter.orders.noun', n)" :search-label="t('starter.orders.search')" :caption="t('starter.orders.title')" :empty-title="t(`starter.orders.empty.${tab ?? 'all'}`)" :known-total="countOf(tab)"
           searchable sync-query @update:open="id => (open = id ?? null)" @rows="items => (rows = items)">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['orders.distinct']" :base-filter="only(tab)" :search="search" sync-query /></template>
           <!-- On a phone the customer is what one looks for: the name stands in the first line and the number in the second. -->
@@ -192,9 +195,10 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
           <template #cell-shippedAt="{ row }"><span class="narrow">{{ t('starter.orders.shippedAt') }}&nbsp;</span><OrderDay :at="row.shippedAt" /></template>
           <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
           <template #cell-gross="{ row }">{{ formatCurrency(grossOf([row]), locale, row.currency) }}</template>
-          <template v-if="overdue" #total-dueAt><span class="overdue narrow">{{ overdue }}</span></template>
-          <template v-if="summed" #total-total>{{ sum.exact.value && money(sum.exact.value.total) }}</template>
-          <template v-if="tab === 'open'" #total-gross>{{ sum.exact.value && money(grossOf([sum.exact.value])) }}<span v-if="overdue" class="overdue wide under">{{ overdue }}</span></template>
+          <!-- Under rows of the search before, no sum of the next one. -->
+          <template v-if="overdue" #total-dueAt="{ old }"><span v-if="!old" class="overdue narrow">{{ overdue }}</span></template>
+          <template v-if="summed" #total-total="{ old }">{{ sum.exact.value && !old ? money(sum.exact.value.total) : '' }}</template>
+          <template v-if="tab === 'open'" #total-gross="{ old }">{{ sum.exact.value && !old ? money(grossOf([sum.exact.value])) : '' }}<span v-if="overdue && !old" class="overdue wide under">{{ overdue }}</span></template>
           <template #selection="{ words, rows: picked }">{{ pickedText(words, picked) }}</template>
           <template #bulk><Button v-if="bulk" size="sm" variant="primary" :data-action="bulk.action" :loading="running" :disabled="staying.length === selected.length" @click="runBulk"><template #icon><Icon :name="bulk.icon" /></template>{{ bulk.label }}</Button></template>
         </SearchTable>

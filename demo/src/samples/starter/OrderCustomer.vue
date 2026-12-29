@@ -8,7 +8,7 @@ import { live, type Order } from '@/fake/api'
 import Avatar from '../../../../ui/Avatar/Avatar.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import DescriptionList, { type Description } from '../../../../ui/DescriptionList/DescriptionList.vue'
-import { formatCountry } from '../../../../ui/format'
+import { formatCountry, phoneHref } from '../../../../ui/format'
 import { errorText } from '../../../../ui/submit'
 
 /** One component per customer (`:key`): the address of the one before never stands beside the order of the next. */
@@ -18,13 +18,16 @@ const { data: customer, error, retry } = useLive(live['customers.item'], () => (
 
 const facts = computed((): Description[] => {
   const { name, contact, phone, email, note, status, reason } = customer.value ?? {}
-  const { street, postalCode, city, country } = props.order.shippedTo ?? customer.value ?? {}
-  const address = customer.value && [street, `${postalCode} ${city}`, formatCountry(country!, locale.value)].filter(Boolean).join('\n')
+  const at = props.order.shippedTo ?? customer.value
+  const address = at && [at.street, `${at.postalCode} ${at.city}`, formatCountry(at.country, locale.value)].filter(Boolean).join('\n')
+  const where: Description = { key: 'address', label: t(props.order.shippedTo ? 'starter.order.shippedTo' : 'starter.order.address'), value: address, copy: [name, address].filter(Boolean).join('\n') }
+  // Where it went is known without the customer.
+  if (!customer.value && error.value) return [where]
   return [
     { key: 'contact', label: t('starter.order.contact'), value: contact },
-    { key: 'phone', label: t('starter.order.phone'), value: phone, empty: t('starter.order.noPhone'), href: phone && `tel:${phone.replace(/[^+\d]/g, '')}`, copy: Boolean(phone) },
+    { key: 'phone', label: t('starter.order.phone'), value: phone, empty: t('starter.order.noPhone'), href: phone && phoneHref(phone), copy: Boolean(phone) },
     { key: 'email', label: t('starter.order.email'), value: email, href: `mailto:${email}`, copy: true },
-    { key: 'address', label: t(props.order.shippedTo ? 'starter.order.shippedTo' : 'starter.order.address'), value: address, copy: `${name}\n${address}` },
+    where,
     ...(status !== 'active' && reason ? [{ key: 'reason', label: t(`starter.order.why.${status}`), value: reason }] : []),
     ...(note ? [{ key: 'note', label: t('starter.order.note'), value: note }] : []),
   ]
@@ -33,12 +36,12 @@ const facts = computed((): Description[] => {
 
 <template>
   <p v-if="error && !customer" class="failed" role="alert">{{ errorText(error, t) }} <Button size="sm" @click="retry">{{ t('ui.retry') }}</Button></p>
-  <DescriptionList v-else :items="facts" :columns="1" :loading="!customer">
+  <DescriptionList v-if="customer || !error || order.shippedTo" :items="facts" :columns="1" :loading="!customer && !error">
     <template #value-contact><span class="contact"><Avatar :name="customer!.contact" :src="customer!.contactPicture ?? undefined" size="sm" aria-hidden="true" />{{ customer!.contact }}</span></template>
   </DescriptionList>
 </template>
 
 <style scoped>
 .contact { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
-.failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); }
+.failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); &:not(:last-child) { margin-block-end: var(--ui-space-4); } }
 </style>

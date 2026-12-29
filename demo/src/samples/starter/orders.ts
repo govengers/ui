@@ -92,7 +92,12 @@ export function useOrderActions(): OrderActions {
     const { id, number, status } = order
     const stepOf = (label: string, icon: IconName, action: string, act: () => Promise<boolean>): NextStep => ({
       label, icon, action, busy: running.has(id),
-      run: () => { running.add(id); return act().finally(() => running.delete(id)) },
+      // A menu that is opened again meanwhile does not send it twice.
+      run: async () => {
+        if (running.has(id)) return false
+        running.add(id)
+        return act().finally(() => running.delete(id))
+      },
     })
     if (status === 'draft') return stepOf(t('starter.order.confirm'), 'check', 'confirmOrder', () => confirm(order))
     // The list and the customer say what an order is worth, without VAT: what has to be on the account is said where that is confirmed.

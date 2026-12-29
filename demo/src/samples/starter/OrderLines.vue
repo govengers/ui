@@ -34,7 +34,7 @@ const sums = computed(() => amounts(props.order.lines ?? []))
         <tr><td class="price" /><th scope="row" colspan="2">{{ t('starter.order.net') }}</th><td class="end">{{ money(sums.net) }}</td></tr>
         <tr v-for="tax in sums.taxes" :key="tax.rate"><td class="price" /><th scope="row" colspan="2">{{ t('starter.order.vat', { rate: tax.rate, base: money(tax.base) }) }}</th><td class="end">{{ money(tax.tax) }}</td></tr>
         <tr v-if="sums.taxes.length === 0"><td class="price" /><th scope="row" colspan="2">{{ t('starter.order.noVat', { country: formatCountry(order.country, locale) }) }}</th><td class="end">{{ money(0) }}</td></tr>
-        <tr class="gross"><td class="price" /><th scope="row" colspan="2">{{ t(`starter.order.${order.status === 'cancelled' ? (order.paidAt === null ? 'grossCancelled' : 'grossBack') : order.paidAt === null ? 'gross' : 'grossPaid'}`) }}</th><td class="end">{{ money(sums.gross) }}</td></tr>
+        <tr class="gross" :data-paid="(order.paidAt !== null && order.status !== 'cancelled') || undefined"><td class="price" /><th scope="row" colspan="2">{{ t(`starter.order.${order.status === 'cancelled' ? (order.paidAt === null ? 'grossCancelled' : 'grossBack') : order.status === 'draft' ? 'grossDraft' : order.paidAt === null ? 'gross' : 'grossPaid'}`) }}</th><td class="end">{{ money(sums.gross) }}</td></tr>
       </tfoot>
     </table>
   </div>

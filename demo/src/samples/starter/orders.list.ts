@@ -63,7 +63,7 @@ export function rowActions(t: Translate, { next, remind }: Pick<OrderActions, 'n
     return [
       { label: t('starter.orders.open'), icon: 'arrow-right', to: { name: 'orders.detail', params: { id: order.id } } },
       { label: t('starter.orders.openCustomer'), icon: 'user', to: { name: 'customers.detail', params: { id: order.customerId } } },
-      ...(step ? [{ label: '-' }, { label: step.label, icon: step.icon, action: step.action, run: () => void step.run() }] : []),
+      ...(step ? [{ label: '-' }, { label: step.label, icon: step.icon, action: step.action, disabled: step.busy, run: () => void step.run() }] : []),
       ...(order.late ? [{ label: t('starter.orders.remind'), icon: 'mail' as const, run: () => void remind(order) }] : []),
     ]
   }

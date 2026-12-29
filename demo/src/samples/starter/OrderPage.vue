@@ -48,7 +48,7 @@ const under = computed(() => !missing.value && ['draft', 'open', 'paid'].include
 const actions = computed((): PageAction[] => (!under.value ? [] : [
   ...(step.value === undefined ? [] : [{ label: step.value.label, icon: step.value.icon, action: step.value.action, primary: true, loading: step.value.busy, disabled: passing.value, run: () => void step.value?.run() }]),
   ...(order.value?.late ? [{ label: t('starter.orders.remind'), icon: 'mail' as const, disabled: passing.value, run: () => void remind(order.value!) }] : []),
-  { label: t('starter.order.cancel'), icon: 'x', danger: true, disabled: passing.value, action: 'cancelOrder', run: () => { cancelling.value = true } },
+  { label: t('starter.order.cancel'), icon: 'x', danger: true, disabled: passing.value || step.value?.busy, action: 'cancelOrder', run: () => { cancelling.value = true } },
 ]))
 // "Mark as shipped" stands where "Mark as paid" stood: a second press is not meant for it.
 const steady = useSteady(() => step.value?.label)
@@ -58,7 +58,7 @@ const steady = useSteady(() => step.value?.label)
   <Page data-page="orders.detail">
     <PageHeader :title="order ? t('starter.order.title', { number: order.number }) : t('starter.orders.number')" :loading="!order && !missing" :back="back" :back-label="t('starter.orders.title')" :actions="actions" v-bind="steady">
       <template #nav><RecordNav of="orders" :id="id" :target="live.orders" :to="other => ({ name: 'orders.detail', params: { id: other } })" /></template>
-      <template v-if="order && !missing" #subtitle><i18n-t keypath="starter.order.of" scope="global"><template #amount>{{ formatCurrency(order.total + order.vat, locale, order.currency) }}</template><template #name><RouterLink class="customer" :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></template></i18n-t></template>
+      <template v-if="order && !missing" #subtitle><i18n-t keypath="starter.order.of" scope="global"><template #amount>{{ formatCurrency(order.total + order.vat, locale, order.currency) }}</template><template #name><RouterLink :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></template></i18n-t></template>
     </PageHeader>
 
     <EmptyState v-if="missing" :kind="missing" :title="missing === 'not-found' ? t('starter.order.notFound') : undefined" :description="missing === 'not-found' ? t('starter.order.notFoundHint') : errorText(error, t)">
@@ -95,9 +95,4 @@ const steady = useSteady(() => step.value?.label)
 .lines { padding-block-end: calc(var(--ui-card-p) - var(--ui-space-2)); }
 /* Where a Card carries its title in a margin, all of them stand in one. */
 @container style(--ui-card-title: beside) { .columns { grid-template-columns: minmax(0, 1fr); gap: inherit; } }
-/* A finger gets a whole target; the line stays as high as it is. */
-@media (pointer: coarse) {
-  .customer { position: relative; display: inline-block; }
-  .customer::after { content: ""; position: absolute; inset: calc((1lh - var(--ui-touch-min)) / 2) 0; }
-}
 </style>
