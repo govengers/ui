@@ -76,6 +76,13 @@ function recolour(tokens: Map<string, string>, colour: string): Map<string, Both
       let share = 0.05
       while (share < 0.5 && (ratio(mixed(share), surface) < 1.18 || ratio(mixed(share), raised) < 1.06)) share += 0.01
       set('--ui-selected', scheme, mixed(share))
+      // Under selected text: enough of it to be seen on every ground, and no more than the ink on it allows.
+      if ((tokens.get('--ui-text-selection') ?? '').includes('var(--ui-accent)')) {
+        const ink = hexOf(tokens, '--ui-ink', scheme)
+        let part = 0.13
+        while (part < 0.6 && grounds.some(ground => ratio(mixed(part), ground) < 1.17) && ratio(ink, mixed(part + 0.01)) >= 4.52) part += 0.01
+        set('--ui-text-selection', scheme, mixed(part))
+      }
     }
     // The colour itself, in both themes: words on it are all that has to be read.
     if (buttonHue(tokens) !== undefined) {
