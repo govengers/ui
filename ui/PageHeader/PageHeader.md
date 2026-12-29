@@ -61,7 +61,8 @@ Do not load:
 
 `PageAction` is a `MenuItem` (`label`, `icon`, `action`, `to`, `run`, `disabled`, `danger`) with `primary`
 (one at most: at the end of the row, the last to fold), `quiet` (the primary one keeps its place and looks like the others,
-while the next step is somewhere else: a field that asks for a word), `loading` and `folded` (always in the menu). The
+while the next step is somewhere else: a field that asks for a word), `also` (on the first of the others: the second answer
+to one question, such as "Ask for changes" beside "Approve"; where the title leaves room for one of the two alone, both take the row under it), `loading` and `folded` (always in the menu). The
 order is the priority: the last one folds first. One with `danger` is always in the menu, under a line, and never
 the primary one; so is one with `items` or `checked`, as a Button shows neither. When not even the primary one has room beside the title, the actions take a row under it.
 

@@ -62,11 +62,12 @@ const up = computed(() => levels.value.at(-1))
 const row = ref<HTMLElement | null>(null)
 /** What the title keeps: its own width in one line, up to a share of the row. */
 const kept = ref<number>()
-/** Not even the primary one has room beside the title: the actions take a row of their own. */
+/** Not even the primary one has room beside the title, or not the other answer that belongs to it: the actions take a row of their own. */
 const below = ref(false)
 let natural = 0
 const primary = computed(() => primaryOf(props.actions))
 const hasPrimary = computed(() => !!primary.value)
+const paired = computed(() => !!props.actions.find(action => action !== primary.value)?.also)
 const always = computed(() => props.actions.some(action => action !== primary.value && staysFolded(action)))
 // With another word it is measured anew, beside the title.
 watch(() => primary.value?.label, () => { natural = 0; below.value = false })
@@ -88,7 +89,9 @@ const fits = useFit(row, box => {
   // The half pixel that howManyFit forgives is one too much for a row that wraps.
   const beside = row - kept.value - (parseFloat(getComputedStyle(box).columnGap) || 0) - 0.5
   // There an action has one place, on every page and also while it is not the primary one. Beside the page's own it shares their rows.
-  below.value = margin ? hasPrimary.value || !slots.actions : hasPrimary.value && howManyFit({ ...all, room: beside }) === 0
+  // Two answers are parted only where the row under it could not hold both either.
+  const together = paired.value && howManyFit({ ...all, room: row }) > 1 ? 2 : 1
+  below.value = margin ? hasPrimary.value || !slots.actions : hasPrimary.value && howManyFit({ ...all, room: beside }) < together
   return { ...all, room: below.value || margin ? row : beside }
 })
 const count = computed(() => Math.max(0, fits.value - (hasPrimary.value ? 1 : 0)))

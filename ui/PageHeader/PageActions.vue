@@ -13,6 +13,8 @@ export interface PageAction extends MenuItem {
   primary?: boolean | undefined
   /** With `primary`: for now the next step is somewhere else, such as a field that asks for a word. It keeps its place and looks like the others. */
   quiet?: boolean | undefined
+  /** The other answer beside the primary one: approve, or send it back. The first in the list. Where the title leaves room for one of the two alone, both stand in a row under it. */
+  also?: boolean | undefined
   loading?: boolean | undefined
   /** Always in the menu: seldom used. One with `danger` is there without it. */
   folded?: boolean | undefined
@@ -47,7 +49,7 @@ const danger = computed(() => others.value.filter(action => action.danger))
 const menu = computed<MenuItem[]>(() => {
   const calm = [...props.tight && primary.value ? [primary.value] : [], ...beside.value.slice(props.count), ...always.value]
   return [...calm, ...(calm.length > 0 && danger.value.length > 0 ? [{ label: '-' }] : []), ...danger.value]
-    .map(({ primary: _, quiet: __, folded: ___, loading, ...item }: PageAction): MenuItem => ({ ...item, disabled: item.disabled || loading }))
+    .map(({ primary: _, quiet: __, folded: ___, also: ____, loading, ...item }: PageAction): MenuItem => ({ ...item, disabled: item.disabled || loading }))
 })
 
 // An action that is done and gone leaves its place to its neighbour: the second half of a double click is not meant for that one.

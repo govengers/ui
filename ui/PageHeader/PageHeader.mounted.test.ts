@@ -148,6 +148,16 @@ test('when not even the primary one fits beside the title, they take a row of th
   expect(row(narrow)).toEqual(['Edit', 'Approve'])
 })
 
+test('two answers to one question stay in sight together, in a row of their own where the title leaves room for one', async () => {
+  const [approve, edit, ...others] = actions
+  const both = [approve!, { ...edit!, label: 'Send back', also: true }, ...others]
+  const root = await wide(330, { actions: both })
+  expect([root.querySelector('.ui-page-header__actions')!.hasAttribute('data-below'), row(root)]).toEqual([true, ['Send back', '...', 'Approve']])
+  view!.unmount()
+  const roomy = await wide(450, { actions: both })
+  expect(roomy.querySelector('.ui-page-header__actions')!.hasAttribute('data-below')).toBe(false)
+})
+
 test('they come back beside the title when there is room again', async () => {
   let room = 150
   const root = await wide(room, { actions: actions.slice(0, 1) })
