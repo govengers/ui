@@ -56,10 +56,16 @@ export function mount(component: Component, props: () => Record<string, unknown>
   const app = createApp({ render: () => h(component, props(), slots) })
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] })
   let mounted = false
+  // Vue unmounts no application that never came: what was set up before one of them threw (a listener on the document) is ended here.
+  const begun: { bum?: (() => void)[] | null; scope: { stop(): void } }[] = []
+  app.mixin({ created(this: { $: (typeof begun)[number] }) { if (!mounted) begun.push(this.$) } })
   // Once only: the test, its file's afterEach and the harness may each ask. Known before the piece is drawn: one that throws on its way leaves nothing behind either.
   const unmount = (): void => {
     if (!live.delete(unmount)) return
-    try { if (mounted) app.unmount() } finally {
+    try {
+      if (mounted) app.unmount()
+      else for (const { bum, scope } of begun.reverse()) { bum?.forEach((end) => end()); scope.stop() }
+    } finally {
       pair.value.end()
       root.remove()
     }
@@ -67,6 +73,7 @@ export function mount(component: Component, props: () => Record<string, unknown>
   live.add(unmount)
   app.use(createI18n({ legacy: false, locale: 'en', fallbackLocale: 'en', messages })).use(router).use(livePlugin(pair)).mount(root)
   mounted = true
+  begun.length = 0
   // Vue drops an event of the millisecond in which its listener came, meant for one that is on its way
   // through the page: a test that presses right after mounting would press nothing, now and then.
   Bun.sleepSync(1)

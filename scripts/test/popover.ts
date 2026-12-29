@@ -6,7 +6,16 @@ import { afterAll, afterEach, beforeAll } from 'bun:test'
 const state = new WeakMap<Element, { from: Element | null }>()
 const opened = new Set<HTMLElement>()
 
-export const isShown = (element: Element): boolean => state.has(element)
+export const isShown = (element: Element): boolean => (leave(), state.has(element))
+
+/** One that was taken off the page is closed without a word, and stays closed when it comes back. */
+function leave(): void {
+  for (const gone of opened) if (!gone.isConnected) {
+    opened.delete(gone)
+    state.delete(gone)
+    gone.style.display = 'none'
+  }
+}
 
 /** Told a moment later; what changes back and forth until then is one event, from the first state to the last. */
 const pending = new WeakMap<Element, { newState: string; oldState: string }>()
@@ -22,9 +31,8 @@ function tell(element: HTMLElement, newState: 'open' | 'closed'): void {
 }
 
 function show(this: HTMLElement): void {
+  leave()
   if (state.has(this)) return
-  // One that was taken off the page is closed without a word.
-  for (const gone of opened) if (!gone.isConnected) opened.delete(gone)
   if (this.getAttribute('popover') !== 'manual') for (const other of [...opened]) if (other.getAttribute('popover') !== 'manual' && !other.contains(this)) other.hidePopover()
   state.set(this, { from: document.activeElement })
   opened.add(this)
@@ -52,10 +60,13 @@ export function usePopovers(): void {
     proto.showPopover = show
     proto.hidePopover = hide
     Element.prototype.matches = function (this: Element, selector: string): boolean {
-      return selector === ':popover-open' ? state.has(this) : own.matches.call(this, selector)
+      return selector === ':popover-open' ? isShown(this) : own.matches.call(this, selector)
     }
   })
-  afterEach(() => opened.clear())
+  afterEach(() => {
+    for (const element of opened) state.delete(element)
+    opened.clear()
+  })
   afterAll(() => {
     proto.showPopover = own.show
     proto.hidePopover = own.hide

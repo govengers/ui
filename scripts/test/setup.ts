@@ -70,8 +70,21 @@ globals['ResizeObserver'] = TestResizeObserver
 // Animation frames are one timeout each, on whatever clock the test runs. jsdom runs its frames on
 // one Node interval that it starts on demand and keeps while work is pending: started under a
 // test's fake timers, it dies with them, and no frame runs again for the rest of the run.
-view['requestAnimationFrame'] = globals['requestAnimationFrame'] = (callback: FrameRequestCallback) => setTimeout(() => callback(performance.now()), 16)
-view['cancelAnimationFrame'] = globals['cancelAnimationFrame'] = (handle: number) => clearTimeout(handle)
+const frames = new Map<unknown, () => void>()
+view['requestAnimationFrame'] = globals['requestAnimationFrame'] = (callback: FrameRequestCallback) => {
+  const run = (): void => { frames.delete(handle); callback(performance.now()) }
+  const handle = setTimeout(run, 16)
+  frames.set(handle, run)
+  return handle
+}
+view['cancelAnimationFrame'] = globals['cancelAnimationFrame'] = (handle: ReturnType<typeof setTimeout>) => { frames.delete(handle); clearTimeout(handle) }
+/** What was asked for the next frame has its turn now, in the test that asked, not in the next one. Not dropped: a module may wait for it before it asks again. */
+function lastFrames(): unknown[] {
+  return [...frames].flatMap(([handle, run]) => {
+    clearTimeout(handle as number)
+    try { run(); return [] } catch (failure) { return [failure] }
+  })
+}
 
 // Every test ends in the same state, whatever it or its file left behind (runs after the file's own
 // afterEach): timers are real, nothing holds focus, views it did not unmount are unmounted (their
@@ -84,7 +97,7 @@ afterEach(async () => {
   const active = dom.window.document.activeElement
   if (active instanceof dom.window.HTMLElement && active !== dom.window.document.body) active.blur()
   const [{ unmountAll }, { toasts }, { disown }, { forget }] = await Promise.all([import('./mount'), import('../../ui/Toast/toast'), import('../../ui/changed'), import('../../ui/Tooltip/tooltip')])
-  const failed = unmountAll()
+  const failed = [...unmountAll(), ...lastFrames()]
   dom.window.document.body.replaceChildren()
   // A press the test never let go of: ui/Field/validity.ts waits for its end, and is one for the whole run.
   dom.window.dispatchEvent(new dom.window.Event('blur'))

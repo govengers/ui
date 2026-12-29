@@ -11,7 +11,10 @@ let view: Mounted | undefined
 afterEach(() => {
   view?.unmount()
   view = undefined
+  Reflect.deleteProperty(document.documentElement, 'clientHeight')
 })
+/** How high the screen is, until the test ends. */
+const high = (px: number): void => void Object.defineProperty(document.documentElement, 'clientHeight', { value: px, configurable: true })
 
 type Scope = { toggle: () => void; expanded: Record<string, unknown> }
 const trigger = ({ toggle, expanded }: Scope) => h('button', { type: 'button', id: 'trigger', ...expanded, onClick: toggle }, 'Move')
@@ -108,7 +111,7 @@ test('Escape in the panel, with the focus lost to nowhere before it opened, ends
 })
 
 test('where neither side has room it goes over its trigger, but a panel under a field somebody types in does not', () => {
-  Object.defineProperty(document.documentElement, 'clientHeight', { value: 390, configurable: true })
+  high(390)
   const side = (props: Record<string, unknown>): string | undefined => {
     show(props)
     button().getBoundingClientRect = () => ({ left: 16, top: 170, width: 80, height: 44, right: 96, bottom: 214, x: 16, y: 170, toJSON: () => '' })
@@ -121,11 +124,10 @@ test('where neither side has room it goes over its trigger, but a panel under a 
   expect(side({ autofocus: false })).toBe('bottom')
   view!.unmount()
   expect(side({ autofocus: false, role: 'menu' })).toBe('over')
-  delete (document.documentElement as unknown as Record<string, unknown>)['clientHeight']
 })
 
 test('what is read as a whole has the page scrolled until it fits beside its trigger', () => {
-  Object.defineProperty(document.documentElement, 'clientHeight', { value: 780, configurable: true })
+  high(780)
   /** How far the page goes for a trigger at 370, and where the panel is then. */
   const scrolls = (props: Record<string, unknown>, reaches: Record<string, number>): unknown[] => {
     show(props)
@@ -147,7 +149,6 @@ test('what is read as a whole has the page scrolled until it fits beside its tri
   // At the end of a page there is nothing below to scroll to.
   expect(scrolls({ whole: true }, { start: 330, end: 720 })).toEqual(['start', 'end', 'top'])
   expect(scrolls({}, { start: 16, end: 720 })).not.toContain('start')
-  delete (document.documentElement as unknown as Record<string, unknown>)['clientHeight']
 })
 
 test('what is built only while it is open gets the focus, too, unless somebody took it elsewhere', async () => {

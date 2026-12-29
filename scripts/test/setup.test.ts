@@ -1,7 +1,8 @@
 // The reset of setup.ts: what one test leaves behind, the next one does not see. In a run that
 // shuffles the order the second test may come first; it then finds the clean start it checks.
 import { expect, jest, test } from 'bun:test'
-import { defineComponent, h, onBeforeUnmount } from 'vue'
+import { join } from 'node:path'
+import { defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
 import { toast, toasts } from '../../ui/Toast/toast'
 import { isOwn, own } from '../../ui/changed'
 import { mount, onUnmountAll, unmountAll } from './mount'
@@ -84,7 +85,9 @@ test('a document is put back as it was: its classes, its head, its language, its
   document.head.append(document.createElement('style'))
   document.documentElement.dataset['theme'] = 'dark'
   history.replaceState(null, '', '/apps?item=3')
+  Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 390 })
   putBack()
+  expect(document.documentElement.clientHeight).toBe(0)
   expect([document.body.clientWidth, navigator.onLine, document.head.childElementCount, document.documentElement.outerHTML.slice(0, 6), location.href]).toEqual([0, true, 0, '<html>', 'https://app.example/'])
 })
 
@@ -93,9 +96,41 @@ test('a view that fails on its way out stops none of the others, and one that ne
   onUnmountAll(() => { ended += 1 })
   onUnmountAll(() => { throw new Error('gone') })
   onUnmountAll(() => { ended += 1 })
-  expect(() => mount(() => { throw new Error('never drawn') })).toThrow('never drawn')
+  // The one that throws has a child beside it which listens to the document already.
+  let heard = 0
+  const Listens = defineComponent(() => {
+    const listen = (): void => { heard += 1 }
+    document.addEventListener('ping', listen)
+    onBeforeUnmount(() => document.removeEventListener('ping', listen))
+    watch(late, listen, { flush: 'sync' })
+    return () => h('i')
+  })
+  const late = ref(0)
+  expect(() => mount(() => [h(Listens), h(() => { throw new Error('never drawn') })])).toThrow('never drawn')
   expect(unmountAll().map((failure) => (failure as Error).message)).toEqual(['gone'])
-  expect([ended, document.body.childElementCount]).toEqual([2, 0])
+  document.dispatchEvent(new Event('ping'))
+  late.value += 1
+  expect([ended, document.body.childElementCount, heard]).toEqual([2, 0, 0])
+})
+
+const framed: string[] = []
+let asked = false
+test('a frame that is asked for in the last moment of a test', () => {
+  requestAnimationFrame(() => { framed.push('drawn'); localStorage.setItem('width', '300') })
+  cancelAnimationFrame(requestAnimationFrame(() => framed.push('taken back')))
+  expect(framed).toEqual([])
+  asked = true
+})
+test('has its turn before the next one', async () => {
+  expect([framed, localStorage.length]).toEqual([asked ? ['drawn'] : [], 0])
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  expect([framed, localStorage.length]).toEqual([asked ? ['drawn'] : [], 0])
+})
+
+test('between two files of one process everything is put back', () => {
+  const { exitCode, stderr } = Bun.spawnSync([process.execPath, 'test', 'scripts/test/pristine-1.test.ts', 'scripts/test/pristine-2.test.ts'], { cwd: join(import.meta.dir, '..', '..'), stderr: 'pipe', stdout: 'pipe' })
+  expect(stderr.toString()).toContain('2 pass')
+  expect(exitCode).toBe(0)
 })
 
 test('a test ends while a call of the person is still under way', () => {
