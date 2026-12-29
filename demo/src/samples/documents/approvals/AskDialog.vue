@@ -46,7 +46,7 @@ const search: OptionSearch = async (text, signal) => {
   for (const row of page.items) found.set(row.id, row)
   const options = page.items.map(({ id, title, from, date, state, waitingFor }) => (state === 'inApproval'
     ? { value: id, label: title, hint: t('documents.approvals.askDialog.already', { person: words.value.people(staff.filter(({ name }) => waitingFor?.split(', ').includes(name))) }), disabled: true }
-    : { value: id, label: title, hint: [from, date && words.value.soon(date)].filter(Boolean).join(', ') }))
+    : { value: id, label: title, hint: [state === 'sentBack' && t('documents.words.state.sentBack'), from, date && words.value.soon(date)].filter(Boolean).join(', ') }))
   return { options, ...(page.total === undefined ? {} : { total: page.total }) }
 }
 /** An invoice has an order of its own. */

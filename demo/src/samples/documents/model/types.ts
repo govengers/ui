@@ -118,13 +118,15 @@ export interface Decision {
   answer: 'approved' | 'sentBack'
   comment?: string
 }
+/** Who gave a step to whom, and why; `before`: how it had come to them. */
+export interface HandedOver { person: Id; to: Id; reason: string; at: Moment; before?: HandedOver }
 export interface Step {
   people: Id[]
   /** One of them is enough, or all of them. */
   rule: 'one' | 'all'
   decisions: Decision[]
   /** `to` has the place of `person` now; the others of the step have what they had. */
-  handedFrom?: { person: Id; to: Id; reason: string; at: Moment }
+  handedFrom?: HandedOver
 }
 export interface Route {
   id: Id

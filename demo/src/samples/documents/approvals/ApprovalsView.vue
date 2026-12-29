@@ -119,8 +119,9 @@ const remindedAt = ({ remindedAt: at }: ShownRoute): string => t('documents.appr
 function menuOf(row: ShownRoute, withRemind = true): MenuItem[] {
   if (row.finishedAt !== null) return [{ label: t('documents.approvals.read'), icon: 'file-text', run: () => show(row) }]
   return [
+    { label: t('documents.approvals.read'), icon: 'file-text', run: () => show(row) },
     ...(row.mine ? [{ label: t('documents.approvals.decide'), icon: 'inbox' as const, to: desk(row) }] : []),
-    ...(isMine(row) && !row.mine ? [{ label: t('documents.approvals.correct'), icon: 'file-text' as const, to: correct(row) }] : []),
+    ...(isMine(row) && !row.mine ? [{ label: t('documents.approvals.correct'), icon: 'reply' as const, to: correct(row) }] : []),
     ...(!isMine(row) && withRemind ? [{ label: t('documents.approvals.remindPerson', { people: words.value.people(row.waiting) }), icon: 'bell' as const, action: 'remindApprover', disabled: row.remindedToday, ...(row.remindedToday ? { hint: remindedAt(row) } : {}), run: () => void acts.remind(row) }] : []),
     ...(row.state === 'open' ? row.waiting.map((person) => ({ label: row.waiting.length > 1 ? t(person.id === me ? 'documents.approvals.handOverOwn' : 'documents.approvals.handOverFrom', { person: person.name }) : t('documents.approvals.handOver'), icon: 'send' as const, action: 'handOverStep', run: () => handOver(row, person) })) : []),
     { label: t('documents.approvals.withdraw'), icon: 'undo-2', action: 'withdrawApproval', hint: t('documents.approvals.withdrawHint'), run: () => void acts.withdraw(row) },
@@ -155,7 +156,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
             <Button v-if="rows.some(({ mine }) => mine)" size="sm" variant="ghost" :to="{ name: 'desk', query: { pile: 'approve' } }">{{ t('documents.approvals.decideHere') }}</Button>
             <Button v-else-if="isMine(rows[0]!)" size="sm" variant="ghost" :to="correct(rows[0]!)">{{ t('documents.approvals.correct') }}</Button>
             <!-- Whoever has been late longest is called first: that is the Button of the page, the others are words. -->
-            <Button v-else size="sm" :variant="rows.some(({ id }) => id === firstLate) ? 'primary' : rows.some(({ overdue }) => overdue) ? 'secondary' : 'ghost'" data-action="remindApprovers" :disabled="!rows.some(canRemind)" :aria-label="rows.some(canRemind) ? t('documents.approvals.remindAllOf', { people: words.people(rows[0]!.waiting), n: rows.filter(canRemind).length }, rows.filter(canRemind).length) : rows.map(remindedAt)[0]" @click="acts.remindAll(rows)">{{ t(`documents.approvals.${!rows.some(canRemind) ? 'remindedAll' : rows.every(canRemind) ? 'remindAll' : 'remindLeft'}`, { n: rows.filter(canRemind).length }) }}</Button>
+            <Button v-else size="sm" :variant="rows.some(({ id }) => id === firstLate) ? 'primary' : rows.some(({ overdue }) => overdue) ? 'secondary' : 'ghost'" data-action="remindApprovers" :disabled="!rows.some(canRemind)" :aria-label="rows.some(canRemind) ? t('documents.approvals.remindAllOf', { people: words.people(rows[0]!.waiting), n: rows.filter(canRemind).length }, rows.filter(canRemind).length) : rows.map(remindedAt)[0]" @click="acts.remindAll(rows)">{{ t(`documents.approvals.${!rows.some(canRemind) ? 'remindedAll' : rows.length === 1 ? 'remindAll' : 'remindLeft'}`, { n: rows.filter(canRemind).length }) }}</Button>
           </template>
 
           <template #cell-title="{ row }"><DocumentCell :page="row.page" :title="row.title" :note="row.amount === null ? row.from : `${row.from}, ${words.money(row.amount)}`" /></template>
@@ -165,7 +166,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
             <Badge v-if="row.state === 'sentBack'" variant="warning">{{ t('documents.approvals.back') }}</Badge>
             <time v-else :datetime="row.since" :title="words.since(row.since)">{{ words.lasting(row.since) }}</time>
           </template>
-          <template #cell-due="{ row }"><span class="due" :data-late="row.overdue || undefined"><Icon v-if="row.overdue" name="triangle-exclamation-point" size="sm" />{{ words.until(row.due) }}</span><span class="lasting">{{ words.lasting(row.since) }}</span></template>
+          <template #cell-due="{ row }"><span class="due" :data-late="row.overdue || undefined"><Icon v-if="row.overdue" name="triangle-exclamation-point" size="sm" />{{ words.until(row.due) }}</span><span class="lasting">{{ row.state === 'sentBack' ? t('documents.approvals.back') : t('documents.approvals.lasting', { time: words.lasting(row.since) }) }}</span></template>
           <template #cell-askedByName="{ row }">{{ words.person(personOf(row.askedBy)) }}</template>
           <template #cell-finishedAt="{ row }"><Badge v-if="row.state === 'withdrawn'" variant="neutral">{{ t('documents.approvals.state.withdrawn') }}</Badge><template v-else><span class="when">{{ words.when(row.finishedAt!) }}</span><span class="day">{{ words.until(dayOf(row.finishedAt!)) }}</span></template></template>
 

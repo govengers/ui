@@ -36,7 +36,8 @@ test('whoever is late has the Button one sees first; reminded, it says so, and t
   expect([...record(root).querySelectorAll('dt')].map(text)).toEqual(['From', 'Asked by'])
   await press(remind()[0])
   expect([text(remind()[0]), remind()[0]!.disabled, remind()[0]!.getAttribute('aria-label')]).toEqual(['Reminded', true, expect.stringMatching(/^Reminded today, 09:1\d/)])
-  expect(text(remind()[1])).toBe('Remind')
+  // More than one is said on the Button: a word to Marta is about all she has.
+  expect(text(remind()[1])).toBe('Remind about 3')
   expect(button('Ask for approval', root).dataset['variant']).toBe('primary')
 })
 
@@ -133,6 +134,11 @@ test('of two who have it one hands over: the other keeps the time and the answer
   expect(route().since).toBe(since)
   expect(routeSteps(route())[0]!.people.map(({ name, handedFrom }) => [name, handedFrom?.name])).toEqual([['Marta Wieczorek', 'Ines Kollmar'], ['Leyla Sandkamp', undefined]])
   await archive.send('handOverStep', 'DOC-1177', { from: 'henrik', to: 'leyla', reason: 'Away' })
+  // Handed on once more, the first time is not forgotten.
+  archive.wait(60_000)
+  await archive.send('handOverStep', 'DOC-1177', { from: 'leyla', to: 'jonas', reason: 'She is ill' })
+  const { id: storage } = archive.document('DOC-1177')
+  expect(archive.read('document', { id: storage }).history.filter(({ what }) => what === 'handedOver').map(({ by, to, said: why }) => [by, to, why])).toEqual([['Leyla Sandkamp', 'Jonas Behrends', 'She is ill'], ['Henrik Aldag', 'Leyla Sandkamp', 'Away']])
   expect(archive.engine.context.shown('routes', 'route-DOC-1177').since > since).toBe(true)
 })
 

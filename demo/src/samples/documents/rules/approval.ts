@@ -1,6 +1,6 @@
 // A route: people in steps, one or all of a step have to agree, then the next step begins. Sent back
 // it waits for whoever asked. Every function answers a new route and changes nothing.
-import type { Cents, Decision, Id, Moment, Route, Step } from '../model/types'
+import type { Cents, Decision, HandedOver, Id, Moment, Route, Step } from '../model/types'
 
 const agreed = ({ rule, people, decisions }: Step): boolean => {
   const approvals = decisions.filter(({ answer }) => answer === 'approved').length
@@ -33,8 +33,10 @@ export function handOver(route: Route, from: Id, to: Id, reason: string, at: Mom
   const open = currentStep(route)
   // Whoever else has it has had it all the time.
   const alone = waitingFor(route).every((person) => person === from)
-  return { ...route, ...(alone ? { since: at, remindedAt: null } : {}), steps: route.steps.map((step, index) => (index === open ? { ...step, people: step.people.map((person) => (person === from ? to : person)), handedFrom: { person: from, to, reason, at } } : step)) }
+  return { ...route, ...(alone ? { since: at, remindedAt: null } : {}), steps: route.steps.map((step, index) => (index === open ? { ...step, people: step.people.map((person) => (person === from ? to : person)), handedFrom: { person: from, to, reason, at, ...(step.handedFrom ? { before: step.handedFrom } : {}) } } : step)) }
 }
+/** Every time a step was handed over, the last one first. */
+export const handovers = ({ handedFrom }: Pick<Step, 'handedFrom'>): HandedOver[] => (handedFrom ? [handedFrom, ...handovers({ handedFrom: handedFrom.before })] : [])
 export const isOpen = ({ state }: Pick<Route, 'state'>): boolean => state === 'open' || state === 'sentBack'
 export const stepsOf = (people: readonly Id[]): Step[] => people.map((person) => ({ people: [person], rule: 'one', decisions: [] }))
 
