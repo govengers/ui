@@ -13,7 +13,8 @@ The request: a new piece, a change to one, a token, a look, a text, an icon, a p
    meaning only with its name. Texts are added in `en` and `de`.
 4. A new token needs two uses, or one use that every look answers differently. A new icon is pasted from Lucide into `ui/Icon/icons.ts`, in the
    alphabet, with its meaning in `names.ts` and its line under `## Names` in `Icon.md` (its test prints the list). A new npm package needs a decision with its reason.
-5. A convention changes: a new numbered entry at the end of `docs/design.md`, never an edit of an old one.
+5. A convention changes: a new numbered entry at the end of `docs/design.md`, never an edit of an old one. A piece that gets its third exception for one more view needs
+   another rule instead: measure it in every view and look first (`ConnectionBanner`, D203).
 
 ## Output
 ```

@@ -21,7 +21,8 @@ The place; the closest existing piece as the pattern.
 4. A block over live data imports only from `@/api/runtime` and `@/api/vue`; descriptors come as props, and one that is kept in a ref stands in a `shallowRef`; loading is
    `!error && loading`. One whose rows the page has anyway takes them as plain props and has no livewire in it (`Activity`, `Composer`).
 5. Logic that branches goes into a `.ts` beside it with a test. What a person meets through events (focus after an action, keys, what is emitted, what is
-   remembered) goes into `<Name>.mounted.test.ts` on `scripts/test/mount.ts`.
+   remembered) goes into `<Name>.mounted.test.ts` on `scripts/test/mount.ts`. For what comes in its own time a test waits with `until()` from there, and it lets the server answer itself: a wait
+   of so many ms holds here and fails on a slow machine.
 6. A look changes where things stand by a token that names a form (`--ui-card-box`, `--ui-header-place`), which the piece reads with `@container style()`:
    its default draws what was there, and no piece knows the name of a look. Where the markup differs, the page recipe takes a prop (`arrange` of
    `WatchDashboard`), and `demo/src/looks.ts` and the table in `patterns/choosing-a-look.md` say which look sets it.
