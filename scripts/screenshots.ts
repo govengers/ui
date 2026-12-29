@@ -25,6 +25,9 @@ export function route(card: Card): string {
   return `/${dir}/${card.name}`
 }
 
+/** Something of a demo that can be seen, not only its name: one that is empty or does not load is none. */
+export const drawnDemo = 'article.demo > :not(h1):visible'
+
 /** The cards that have a demo, narrowed to one name by `--only=<Name>`; a name without a demo is an error, not an empty run. */
 export function demoCards(argv: string[]): Card[] {
   const only = argv.find(argument => argument.startsWith('--only='))?.slice(7)
@@ -89,7 +92,7 @@ async function render(cards: Card[]): Promise<void> {
         for (const scheme of ['light', 'dark'] as const) {
           await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
           await page.goto(`${base}${route(card)}?bare=1`, { waitUntil: 'networkidle' })
-          await page.locator('article.demo').waitFor()
+          await page.locator(drawnDemo).first().waitFor()
           await page.addStyleTag({ content: stillStyle })
           await page.locator('article.demo').screenshot({ path: join(out, `${card.name}.${scheme}.png`) })
           console.log(`${card.name}.${scheme}.png`)

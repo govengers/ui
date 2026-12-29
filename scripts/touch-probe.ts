@@ -7,7 +7,7 @@
 // known and exempt targets too.
 
 import type { Page } from '@playwright/test'
-import { demoCards, launchBrowser, route, withDemoServer } from './screenshots'
+import { demoCards, drawnDemo, launchBrowser, route, withDemoServer } from './screenshots'
 
 type Density = 'comfortable' | 'compact'
 /** Width and height in CSS px. */
@@ -109,7 +109,7 @@ function offenders(page: Page, path: string, density: Density): Promise<Offender
     const out: Offender[] = []
     for (const element of document.querySelectorAll(`article.demo :is(${targets})`)) {
       // The demonstrator's own heading and card link are not part of the piece.
-      if (element.closest('article.demo > header')) continue
+      if (element.closest('article.demo > :is(header, h1)')) continue
       if (!element.checkVisibility({ checkVisibilityCSS: true })) continue
       const box = element.getBoundingClientRect()
       if (box.width === 0 || box.height === 0 || unseen(element, box)) continue
@@ -138,14 +138,14 @@ if (import.meta.main) {
   const everyDemo = !process.argv.some(argument => argument.startsWith('--only='))
   const found = await withDemoServer(async base => {
     const browser = await launchBrowser()
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
-    const page = await context.newPage()
     const all: Offender[] = []
     try {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+      const page = await context.newPage()
       for (const card of cards) {
         const path = route(card)
         await page.goto(`${base}${path}?bare=1`, { waitUntil: 'networkidle' })
-        await page.locator('article.demo').waitFor()
+        await page.locator(drawnDemo).first().waitFor()
         if (!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) throw new Error('the context does not match (pointer: coarse); the probe would measure the fine-pointer sizes')
         for (const density of densities) {
           await page.evaluate(value => {

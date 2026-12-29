@@ -78,12 +78,15 @@ export function knownLooks(): string[] {
   return [...presets, ...brands].sort()
 }
 
-/** Every combination, in the order the flags name them. A page whose address names its look (`app/ledger/`) is taken in that look only. */
+/** Every combination, in the order the flags name them. A page whose address names its look (`app/ledger/`, `?look=`) or its theme is taken in that one only: it would be the same picture under another name. */
 export function plan(paths: readonly string[], widths: readonly number[], themes: readonly string[], looks: readonly string[], known: readonly string[] = []): Shot[] {
   return paths.flatMap(raw => {
     const path = raw.replace(/^\/+/, '')
-    const own = known.find(look => look === /^app\/([^/?#]+)/.exec(path)?.[1])
-    return (own ? [own] : looks).flatMap(look => themes.flatMap(theme => widths.map(width => ({ path, width, theme, look }))))
+    const said = new URL(path, 'http://page').searchParams
+    const own = known.find(look => look === (said.get('look') ?? /^app\/([^/?#]+)/.exec(path)?.[1]))
+    // `auto` follows the screen, and the screen is what `--themes` sets.
+    const lit = ['light', 'dark'].filter(theme => theme === said.get('theme'))
+    return (own ? [own] : looks).flatMap(look => (lit.length > 0 ? lit : themes).flatMap(theme => widths.map(width => ({ path, width, theme, look }))))
   })
 }
 
@@ -154,6 +157,18 @@ async function faces(page: Page): Promise<Pick<Seen, 'fonts' | 'standIns'>> {
     return { fonts, standIns }
   } finally {
     await cdp.detach().catch(() => {})
+  }
+}
+
+/** What `work` gives, or an error once it takes longer: an expression may wait for something that never comes. */
+export async function within<T>(ms: number, work: Promise<T>, why: string): Promise<T> {
+  let late: ReturnType<typeof setTimeout> | undefined
+  // Given up on, it may still fail when its page closes.
+  work.catch(() => {})
+  try {
+    return await Promise.race([work, new Promise<never>((_, refuse) => { late = setTimeout(() => refuse(new Error(why)), ms) })])
+  } finally {
+    clearTimeout(late)
   }
 }
 
@@ -229,7 +244,7 @@ async function take(browser: Browser, base: string, shot: Shot, options: Options
       const target = page.locator(options[action]).first()
       if (action !== 'do' && await target.count() === 0) throw new Error(`no element matches --${action}=${options[action]}`)
       try {
-        await (action === 'do' ? page.evaluate(options.do) : action === 'press' ? target.click({ timeout: 4000 }) : target.hover({ timeout: 4000 }))
+        await (action === 'do' ? within(8000, page.evaluate(options.do), 'it was not done after 8 s') : action === 'press' ? target.click({ timeout: 4000 }) : target.hover({ timeout: 4000 }))
       } catch (error) {
         const reason = /Timeout/.test(String(error)) ? 'the element is hidden, or something lies over it' : String(error).split('\n')[0]!.replace(/^Error: /, '')
         throw new Error(`--${action}: ${reason}`)

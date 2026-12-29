@@ -19,6 +19,8 @@ export interface Box { kind: 'text' | 'box' | 'rule'; x: number; y: number; widt
 
 const screens = { start: '', list: 'customers', record: 'customers/cus-002', orders: 'orders', settings: 'settings', 'sign-in': 'login' } as const
 type Screen = keyof typeof screens
+/** A page that came. The one that says there is none has a name, too, and its few boxes would pass for a look of its own. */
+const arrived = '[data-page]:not([data-page="missing"])'
 
 /** Runs in the page: what is drawn on the screen, by kind. */
 function drawn(): Box[] {
@@ -88,7 +90,7 @@ async function starter(browser: Browser, base: string): Promise<Address> {
   try {
     for (const address of addresses) {
       await page.goto(`${base}/${address('neutral', '')}`, { waitUntil: 'load', timeout: 20000 })
-      if (await page.locator('[data-page]').first().waitFor({ timeout: 5000 }).then(() => true, () => false)) return address
+      if (await page.locator(arrived).first().waitFor({ timeout: 5000 }).then(() => true, () => false)) return address
     }
   } finally { await page.close() }
   throw new Error(`no starter application at ${addresses.map(address => address('neutral', '')).join(' or ')}`)
@@ -101,7 +103,7 @@ async function measure(browser: Browser, address: Address, base: string, look: s
     try {
       const page = await context.newPage()
       await page.goto(`${base}/${address(look, screens[screen])}`, { waitUntil: 'load', timeout: 20000 })
-      await page.locator('[data-page]').first().waitFor({ timeout: 20000 }).catch(() => { throw new Error(`${look}: ${screen} did not come: ${page.url()}`) })
+      await page.locator(arrived).first().waitFor({ timeout: 20000 }).catch(() => { throw new Error(`${look}: ${screen} did not come: ${page.url()}`) })
       await page.addStyleTag({ content: '* { font-family: "Liberation Sans", Arial, sans-serif !important; letter-spacing: normal !important; }' })
       await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {})
       await page.waitForTimeout(500)

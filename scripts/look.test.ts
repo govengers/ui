@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { address, fileName, knownLooks, parse, plan, report, standIns, themesOf, widthsOf, type Seen } from './look'
+import { address, fileName, knownLooks, parse, plan, report, standIns, themesOf, widthsOf, within, type Seen } from './look'
 
 const seen = (more: Partial<Seen> = {}): Seen => ({ path: 'ui/Button', width: 1280, theme: 'light', look: 'neutral', file: 'ui-Button.png', errors: [], fonts: [], standIns: [], notes: [], ...more })
 
@@ -17,6 +17,18 @@ test('plan makes every combination, fileName one safe name each', () => {
 test('an address that names its look is taken once, in that look', () => {
   const shots = plan(['app/ledger/orders', 'app/starter/', 'ui/Button'], [1280], ['light'], ['neutral', 'soft'], ['ledger', 'neutral', 'soft'])
   expect(shots.map(({ path, look }) => `${path} ${look}`)).toEqual(['app/ledger/orders ledger', 'app/starter/ neutral', 'app/starter/ soft', 'ui/Button neutral', 'ui/Button soft'])
+})
+
+test('an address that names its look or its theme is taken in that one only, one that follows the system in all', () => {
+  const taken = (path: string): string[] => plan([path], [1280], ['light', 'dark'], ['neutral', 'soft'], ['ledger', 'neutral', 'soft']).map(({ look, theme }) => `${look} ${theme}`)
+  expect(taken('ui/Button?theme=dark&look=ledger')).toEqual(['ledger dark'])
+  expect(taken('ui/Button?theme=dark')).toEqual(['neutral dark', 'soft dark'])
+  expect(taken('ui/Button?theme=auto&look=gone')).toEqual(['neutral light', 'neutral dark', 'soft light', 'soft dark'])
+})
+
+test('what never comes is given up on', async () => {
+  const failed = (work: Promise<unknown>): Promise<string> => within(20, work, 'too late').then(String, ({ message }: Error) => message)
+  expect(await Promise.all([failed(new Promise(() => {})), failed(Promise.resolve('there')), failed(Promise.reject(new Error('broken')))])).toEqual(['too late', 'there', 'broken'])
 })
 
 test('the address carries what differs from the usual and keeps what the path says', () => {

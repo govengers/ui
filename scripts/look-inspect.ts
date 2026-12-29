@@ -152,7 +152,7 @@ export function inspect(): Inspection {
   for (const { element, name, text } of content) if (text && Number.parseFloat(styleOf(element).fontSize) < 11.9) push(small, name, 5)
 
   const main = document.querySelector('main') ?? document.body
-  const inside = content.filter(({ element }) => main.contains(element) && !element.closest('article.demo > header'))
+  const inside = content.filter(({ element }) => main.contains(element) && !element.closest('article.demo > :is(header, h1)'))
   const said = inside.filter(({ text }) => text).map(({ element }) => element.textContent!.trim()).join(' ').replace(/\s+/g, ' ')
   const missing = inside.length === 0
     ? `nothing to see in ${describe(main)}`
