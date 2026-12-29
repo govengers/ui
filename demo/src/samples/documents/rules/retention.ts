@@ -32,9 +32,11 @@ export function keepUntil(document: Kept, today: Day): Day | null {
   return `${yearOf(start) + rule.years}-12-31`
 }
 
-type Archived = Kept & Pick<DocumentRow, 'folder' | 'trashedAt'>
-/** Its time is over: it stands in the retention view until somebody decides. */
-export const isDue = (document: Archived, today: Day): boolean => document.folder !== null && document.trashedAt === null && (keepUntil(document, today) ?? '9999') < today
+type Archived = Kept & Pick<DocumentRow, 'folder' | 'trashedAt' | 'state'>
+/** Its time is over: it stands in the retention view until somebody decides. What is being approved is in use, and waits until that is over. */
+export const isDue = (document: Archived, today: Day): boolean => document.folder !== null && document.trashedAt === null && document.state !== 'inApproval' && document.state !== 'sentBack' && (keepUntil(document, today) ?? '9999') < today
+/** Due, and nobody has a hold on it: this may be destroyed. */
+export const mayGo = (document: Archived & Pick<DocumentRow, 'hold'>, today: Day): boolean => document.hold === null && isDue(document, today)
 
 /** What falls due at the end of the next year that brings something. */
 export function nextDue(documents: readonly Archived[], today: Day): { day: Day; count: number } | null {

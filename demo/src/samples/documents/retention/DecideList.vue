@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Whatever may go, by kind, the kinds with the fewest first: there no document is like the other, and
-// twelve bank statements are looked through in one go. A tick takes one out of the rest: longer, on
-// hold. Without a tick the Button at the foot is about all of them, and says which kinds those are.
+// twelve bank statements are looked through in one go. A tick means one thing, that it has to stay: longer,
+// or on hold. What is left is destroyed together, by the Button at the foot, which says which kinds those are.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
@@ -35,15 +35,17 @@ const groups = computed(() => [...new Set(props.data.decide.map(({ retention }) 
   return { key, label: t(`documents.retention.class.${key}`), years: t('documents.retention.keptFor', { years: t('documents.retention.years', { n: years }, years) }) }
 }))
 const yearsOf = (key: TableKey): string => groups.value.find((group) => group.key === key)?.years ?? ''
-/** On a phone the kinds come first, and one opens what one wants to look through. */
+/** On a phone the kinds come first, open where there is hardly anything in them; the others one opens to look through. */
 const folded = ref<TableKey[]>([])
-if (window.matchMedia?.('(max-width: 40rem)').matches) watch(() => props.data.decide.length > 0, (there) => { if (there) folded.value = groups.value.map(({ key }) => key) }, { immediate: true })
+if (window.matchMedia?.('(max-width: 40rem)').matches) watch(() => props.data.decide.length > 0, (there) => { if (there) folded.value = groups.value.map(({ key }) => key).filter((key) => props.data.decide.filter(({ retention }) => retention === key).length > 3) }, { immediate: true })
+/** Two companies wish a merry Christmas in the same words. */
+const nameOf = ({ title, from, date }: ShownDocument): string => [title, from, date && words.value.day(date)].filter(Boolean).join(', ')
 const chosen = (keys: readonly TableKey[]): ShownDocument[] => props.data.decide.filter(({ id }) => keys.includes(id))
 </script>
 
 <template>
   <Table
-    v-model:selected="selected" v-model:folded="folded" :current="open ?? undefined" :columns="columns" :rows="data.decide" row-key="id" :caption="t('documents.retention.tabs.decide')"
+    v-model:selected="selected" v-model:folded="folded" :current="open ?? undefined" :columns="columns" :rows="data.decide" row-key="id" :row-name="nameOf" :caption="t('documents.retention.tabs.decide')"
     selectable one-stop group-by="retention" :groups="groups" :loading="loading" :loading-rows="12" :error="error"
     @update:current="open = $event ?? null" @row-click="open = $event.id" @retry="emit('retry')"
   >
@@ -53,7 +55,6 @@ const chosen = (keys: readonly TableKey[]): ShownDocument[] => props.data.decide
     <template #bulk="{ selected: keys }">
       <Button size="sm" data-action="extendRetention" @click="emit('keep', 'longer', chosen(keys))">{{ t('documents.retention.keepLonger') }}</Button>
       <Button size="sm" data-action="placeHold" @click="emit('keep', 'hold', chosen(keys))">{{ t('documents.retention.placeHold') }}</Button>
-      <Button size="sm" variant="danger-quiet" data-action="destroyDocuments" @click="emit('destroy', chosen(keys))">{{ t('documents.retention.destroyMany', { n: keys.length }) }}</Button>
     </template>
   </Table>
   <ActionBar v-if="data.decide.length > 0 && selected.length === 0">

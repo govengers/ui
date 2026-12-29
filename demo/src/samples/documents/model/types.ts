@@ -226,7 +226,10 @@ export interface Destruction {
   id: Id
   /** What was to go. */
   documents: Id[]
+  /** So many it has come to: they are gone, or they stayed. */
   done: number
+  /** These it came to and left alone: somebody had put them on hold meanwhile, or kept them longer. */
+  stayed: Id[]
   /** Stopped: what was gone by then has its record, the rest is where it was. */
   status: 'running' | 'stopped' | 'completed'
   /** The record it leaves; null while it runs, and when it was stopped before the first one. */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One document beside the list, to decide about it: its page as large as there is room, and why its time
-// is over or why it stays.
+// One document beside the list, to decide about it: why its time is over or why it stays, then its page as
+// large as there is room, then the rest of what is known.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DescriptionList, { type Description } from '../../../../../ui/DescriptionList/DescriptionList.vue'
@@ -24,12 +24,17 @@ const rule = computed(() => {
   const years = classOf(type)?.years
   return years == null ? '' : `${t(`documents.retention.class.${retention}`)}, ${t('documents.retention.years', { n: years }, years)}`
 })
-const facts = computed((): Description[] => {
-  const { id, folder, hold, keepUntil, from, date, amount, path, paperCopy } = props.document
-  const fact = (key: string, value: string | null, more: Partial<Description> = {}): Description[] => (value ? [{ key, label: t(`documents.retention.fact.${key}`), value, ...more }] : [])
+const fact = (key: string, value: string | null, more: Partial<Description> = {}): Description[] => (value ? [{ key, label: t(`documents.retention.fact.${key}`), value, ...more }] : [])
+const why = computed((): Description[] => {
+  const { hold, keepUntil } = props.document
   return [
     ...fact('reason', hold && hold.reason), ...fact('by', hold && `${words.value.person(personOf(hold.by))}, ${words.value.day(dayOf(hold.at))}`),
     ...fact('until', keepUntil && words.value.day(keepUntil)), ...fact('rule', rule.value),
+  ]
+})
+const facts = computed((): Description[] => {
+  const { id, folder, from, date, amount, path, paperCopy } = props.document
+  return [
     ...fact('from', from), ...fact('date', date && words.value.day(date)), ...fact('amount', amount === null ? null : words.value.money(amount)), ...fact('place', path, { to: folderPlace(folder, {}, id) }), ...fact('paper', paperCopy),
   ]
 })
@@ -37,11 +42,14 @@ const facts = computed((): Description[] => {
 
 <template>
   <div class="kept">
-    <PageButton :page="document" :label="t('documents.retention.read')" @click="$emit('read')" />
-    <DescriptionList :items="facts" :columns="1" />
+    <DescriptionList :items="why" :columns="1" beside />
+    <PageButton class="page" :page="document" :label="t('documents.retention.read')" @click="$emit('read')" />
+    <DescriptionList :items="facts" :columns="1" beside />
   </div>
 </template>
 
 <style scoped>
 .kept { display: grid; gap: var(--ui-space-4); }
+/* On a phone the page leaves room for what is said about it. */
+@media (max-width: 40rem) { .page { max-inline-size: 32dvh; } }
 </style>

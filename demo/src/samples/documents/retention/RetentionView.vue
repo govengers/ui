@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useLive } from '@/api/vue'
+import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import type { MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
@@ -117,6 +118,8 @@ const menuOf = (document: ShownDocument): MenuItem[] => [
     <RulesTable v-if="kind === 'rules'" :data="data" :loading="read.loading.value" :error="error" @retry="read.retry" />
     <div v-else class="view">
       <Destruction v-if="kind === 'decide' && destruction.data.value && (running || destruction.data.value.last)" :data="destruction.data.value" :next="clear && [clear.title, clear.description].filter(Boolean).join('. ')" />
+      <!-- Whether one is running is not known: that comes before another one is begun. -->
+      <EmptyState v-else-if="kind === 'decide' && destruction.error.value && !read.error.value" kind="failed" :title="t('documents.retention.unknown')" :description="errorText(destruction.error.value, t)"><template #action><Button @click="destruction.retry()">{{ t('ui.retry') }}</Button></template></EmptyState>
       <EmptyState v-else-if="kind === 'decide' && clear" kind="all-clear" v-bind="clear" />
       <DetailDrawer v-if="!(kind === 'decide' && (running || clear))" v-model="open" :ids="ids" :item="item" :target="live['documents.item']" :title="(row) => row.title" :to="(id) => documentAt(String(id))" :gone="t('documents.retention.gone')" sync-query>
         <template #list>

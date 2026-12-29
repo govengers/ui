@@ -13,9 +13,9 @@ const row = (root: ParentNode, title: string): HTMLElement => rows(root).find((e
 const tabs = (root: ParentNode): string[] => [...root.querySelectorAll('.ui-tabs a')].map(text)
 const record = (root: ParentNode): string => text(root.querySelector('.ui-detail-beside:not(.ui-detail-beside-leave-active) h2'))
 const dialog = (): HTMLElement => [...document.querySelectorAll<HTMLElement>('dialog[open]')].at(-1)!
-/** The clock of the application runs by itself; three seconds and a bit are enough for all of them. */
+/** The clock of the application runs by itself; six seconds and a bit are enough for all of them. */
 async function until(there: () => boolean): Promise<void> {
-  for (let turn = 0; turn < 80 && !there(); turn += 1) {
+  for (let turn = 0; turn < 140 && !there(); turn += 1) {
     await new Promise((resolve) => setTimeout(resolve, 60))
     await settle(4)
   }
@@ -70,7 +70,7 @@ test('two are kept longer, to the end of a year; the ticks go with them', async 
   const { root } = await openView('/retention')
   for (const title of ['Way across the yard', 'Alarm of 12 August']) await press(row(root, title).querySelector<HTMLElement>('input'))
   expect(root.querySelector('.ui-action-bar')).toBeNull()
-  expect(button('Destroy 2…', root)).toBeTruthy()
+  expect(button('Destroy 2…', root)).toBeUndefined()
   await press(root.querySelector<HTMLElement>('[data-action="extendRetention"]'))
   await write('reason', 'The audit has asked for them', dialog())
   await submit('dialog[open] form')
@@ -93,7 +93,9 @@ test('destroying wants the number, cannot be undone, and leaves a record that op
   const { root, engine, router } = await openView('/retention')
   await press(root.querySelector<HTMLElement>('.ui-action-bar button'))
   expect(text(dialog())).toContain('This cannot be undone.')
-  expect(text(dialog())).toContain('1 set of annual accounts, 16 letters and 36 vouchers.')
+  expect(text(dialog())).toContain('1 set of annual accounts, 16 letters and 36 vouchers')
+  expect([...dialog().querySelectorAll('.which li')].map(text)).toHaveLength(53)
+  expect(text(dialog().querySelector('.which li'))).toBe('Annual accounts 2015Dr. Hartig, 14 Jun 2016')
   expect(text(dialog())).toContain('Shred the paper, too: Annual accounts 2015 in binder A, tab 1')
   expect((document.activeElement as HTMLElement).getAttribute('name')).toBe('confirm')
   await write('confirm', '35', dialog())
@@ -146,6 +148,6 @@ test('stopped, what is gone has its record and the rest is still there to decide
 
 test('the rules say what is kept how long and when the next ones come up', async () => {
   const { root } = await openView('/retention?tab=rules')
-  expect(text(rows(root)[0])).toBe('VouchersInvoices, bank statements8 yearsEnd of the year on the document42448 on 31 Dec 2027')
+  expect(text(rows(root)[0])).toBe('VouchersInvoices, bank statementsFrom the end of its year8 yearsEnd of the year on the document42448 on 31 Dec 2027')
   expect(text(root)).toContain('Set by Velbrink Cold Storage GmbH, not legal advice.')
 })

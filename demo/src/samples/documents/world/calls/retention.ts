@@ -2,7 +2,7 @@
 // that has no way back; it runs document by document and leaves a record, also of a run that was stopped.
 import { nonEmpty } from '../../../../fake/rules'
 import type { Destruction, Id } from '../../model/types'
-import { classOf, isDue } from '../../rules/retention'
+import { classOf, isDue, mayGo } from '../../rules/retention'
 import { recordKey } from '../../papers'
 import { gone, written } from '../record'
 import { refuse } from '../refuse'
@@ -10,26 +10,28 @@ import { today, type Context } from '../shown'
 import { aDay, call, ids, newDocument, note } from './shared'
 
 const classNames = { vouchers: 'Vouchers, 8 years', letters: 'Letters, 6 years', accounts: 'Annual accounts, 10 years', contracts: 'Contracts, 6 years', logs: 'Temperature logs, 3 years', records: 'Records, 10 years', inUse: '' } as const
-/** All of them in about three seconds, however many there are. */
+/** One after the other, so that each line of the record is seen to be written and Stop still finds something to stop; all of them in about six seconds, however many there are. */
 const stepTime = 110
-const steps = 27
+const steps = 54
 
 function goOn(context: Context, id: Id): void {
   context.after(stepTime, () => {
     const job = context.tables.destructions.find((each) => each.id === id)
     if (job?.status !== 'running') return
     const next = job.documents.slice(job.done, job.done + Math.ceil(job.documents.length / steps))
-    // Somebody may have put it on hold since.
-    for (const document of next) if (context.tables.documents.some((each) => each.id === document && each.hold === null)) destroy(context, id, document)
+    // Somebody may have put it on hold since, or kept it longer: what holds before the run holds before each of them.
+    const goes = (document: Id): boolean => context.tables.documents.some((each) => each.id === document && mayGo(each, today(context)))
+    const stayed = next.filter((document) => !goes(document))
+    for (const document of next) if (!stayed.includes(document)) destroy(context, id, document)
     const done = job.done + next.length
-    context.update('destructions', id, { done })
+    context.update('destructions', id, { done, stayed: [...job.stayed, ...stayed] })
     if (done < job.documents.length) goOn(context, id)
     else finish(context, id, 'completed')
   })
 }
 function destroy(context: Context, job: Id, id: Id): void {
   const document = context.get('documents', id)
-  gone.set(job, [...(gone.get(job) ?? []), { number: id, title: document.title, date: document.date ?? '', rule: classNames[classOf(document.type)?.id ?? 'inUse'] }])
+  gone.set(job, [...(gone.get(job) ?? []), { number: id, title: document.title, date: document.date ?? '', rule: classNames[classOf(document.type)?.id ?? 'inUse'], ...(document.paperCopy === null ? {} : { place: document.paperCopy }) }])
   context.remove('documents', id)
   for (const table of ['versions', 'routes', 'notes', 'activity'] as const) for (const row of context.tables[table].filter((each) => each.document === id)) context.remove(table, row.id)
   for (const share of context.tables.shares.filter(({ documents }) => documents.some((shared) => shared.id === id))) context.update('shares', share.id, { documents: share.documents.filter((shared) => shared.id !== id) })
@@ -87,7 +89,7 @@ export const retentionCalls = {
         if (document.hold !== null) refuse('held', { document: document.title, hold: document.hold.reason })
         if (!isDue(document, today(context))) refuse('notDue', { document: document.title })
       }
-      const job = context.insert('destructions', { id: context.id(), documents: [...documents], done: 0, status: 'running', record: null, startedAt: context.now() })
+      const job = context.insert('destructions', { id: context.id(), documents: [...documents], done: 0, stayed: [], status: 'running', record: null, startedAt: context.now() })
       goOn(context, job.id)
       return job
     },

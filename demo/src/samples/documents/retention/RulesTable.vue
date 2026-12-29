@@ -17,7 +17,7 @@ const words = useWords()
 const columns = computed((): TableColumn[] => [
   { key: 'name', label: t('documents.retention.column.kind') },
   { key: 'years', label: t('documents.retention.column.years'), wrap: true, width: '10rem', phone: 'figure' },
-  { key: 'starts', label: t('documents.retention.column.starts'), wrap: true, width: '14rem', from: 50 },
+  { key: 'starts', label: t('documents.retention.column.starts'), wrap: true, width: '14rem', from: 50, hideOnPhone: true },
   { key: 'filed', label: t('documents.retention.column.filed'), align: 'end', width: '6.5rem', hideOnPhone: true },
   { key: 'next', label: t('documents.retention.column.next'), width: '14rem', from: 40 },
 ])
@@ -26,7 +26,7 @@ const rows = computed(() => (props.loading ? [] : retentionClasses.map(({ id, ye
   return {
     id, name: t(`documents.retention.class.${id}`), of: t(`documents.retention.of.${id}`),
     years: years === null ? t('documents.retention.inUse') : t('documents.retention.years', { n: years }, years),
-    starts: years === null ? '' : t(`documents.retention.starts.${starts}`), filed: formatNumber(filed, locale.value),
+    starts: years === null ? '' : t(`documents.retention.starts.${starts}`), counted: years === null ? '' : t(`documents.retention.counted.${starts}`), filed: formatNumber(filed, locale.value),
     next: next ? t('documents.retention.next', { n: next.count, day: words.value.day(next.day) }) : '',
   }
 })))
@@ -35,7 +35,7 @@ const rows = computed(() => (props.loading ? [] : retentionClasses.map(({ id, ye
 <template>
   <div class="rules">
     <Table :columns="columns" :rows="rows" row-key="id" :caption="t('documents.retention.tabs.rules')" :loading="loading" :loading-rows="7" :error="error" @retry="$emit('retry')">
-      <template #cell-name="{ row }"><span class="kind">{{ row.name }}<span v-if="row.of">{{ row.of }}</span></span></template>
+      <template #cell-name="{ row }"><span class="kind">{{ row.name }}<span v-if="row.of">{{ row.of }}</span><span v-if="row.counted" class="counted">{{ row.counted }}</span></span></template>
     </Table>
     <p>{{ t('documents.retention.rulesNote', { company: company.name }) }}</p>
   </div>
@@ -45,5 +45,8 @@ const rows = computed(() => (props.loading ? [] : retentionClasses.map(({ id, ye
 .rules { display: grid; gap: var(--ui-space-4); }
 .rules p { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .kind { display: grid; font-weight: var(--ui-weight-semibold); }
+/* Where the column has no room it stands under the name: a contract counts from another day than a letter. */
+.counted { display: none; }
+@container (max-width: 50rem) { .kind > .counted { display: block; } }
 .kind > span { color: var(--ui-ink-2); font-weight: 400; font-size: var(--ui-text-sm); }
 </style>

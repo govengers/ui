@@ -7,6 +7,7 @@ import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import ProgressBar from '../../../../../ui/ProgressBar/ProgressBar.vue'
 import { formatNumber } from '../../../../../ui/format'
+import { goOnAt } from '../../../../../ui/focus'
 import { useSubmit } from '../../../../../ui/submit'
 import { documentAt } from '../document/address'
 import PageThumb from '../parts/PageThumb.vue'
@@ -26,15 +27,16 @@ const running = computed(() => props.data.running)
 const last = computed(() => props.data.last)
 const headline = computed(() => {
   if (running.value) return t('documents.retention.running', { n: number(running.value.documents.length) }, running.value.documents.length)
-  const { status, done, left } = last.value!
-  return done === 0 ? t('documents.retention.after.none') : status === 'stopped' ? t('documents.retention.after.stopped', { n: number(done), left: number(left) }) : t('documents.retention.after.done', { n: number(done) }, done)
+  const { status, gone, left } = last.value!
+  return gone === 0 ? t(`documents.retention.after.${status === 'stopped' ? 'none' : 'nothing'}`) : status === 'stopped' ? t('documents.retention.after.stopped', { n: number(gone), left: number(left) }) : t('documents.retention.after.done', { n: number(gone) }, gone)
 })
 /** It came to its end before one's eyes: the focus is with the sentence that says so. */
 const heading = useTemplateRef('heading')
 watch(() => running.value?.id, async (now, before) => {
   if (now !== undefined || before === undefined) return
   await nextTick()
-  heading.value?.focus({ preventScroll: true })
+  goOnAt(heading.value)
+  heading.value?.scrollIntoView({ block: 'nearest' })
 })
 </script>
 
@@ -42,7 +44,7 @@ watch(() => running.value?.id, async (now, before) => {
   <section class="destruction" :class="running ? 'running' : 'after'" :data-large="running !== null || next !== undefined || undefined">
     <div class="row">
       <div class="words">
-        <h2 ref="heading" tabindex="-1">{{ headline }}</h2>
+        <h2 ref="heading">{{ headline }}</h2>
         <template v-if="running">
           <ProgressBar class="bar" size="md" :label="headline" :value="running.done / running.documents.length" />
           <p class="at">{{ t('documents.retention.at', { done: number(running.done), n: number(running.documents.length) }) }}</p>
@@ -50,6 +52,7 @@ watch(() => running.value?.id, async (now, before) => {
           <p v-if="error" role="alert">{{ error }}</p>
         </template>
         <template v-else>
+          <p v-if="last!.stayed.length > 0">{{ t('documents.retention.after.stayed', { n: number(last!.stayed.length) }, last!.stayed.length) }}</p>
           <template v-if="last!.paper">
             <p>{{ t('documents.retention.after.text', { title: last!.paper.title, day: words.day(last!.paper.keepUntil!) }) }}</p>
             <Button :to="documentAt(last!.paper.id)">{{ t('documents.retention.after.open') }}</Button>
@@ -69,7 +72,7 @@ watch(() => running.value?.id, async (now, before) => {
 .row { display: grid; gap: var(--ui-space-6); }
 .words { display: grid; align-content: start; justify-items: start; gap: var(--ui-space-3); max-inline-size: 34rem; }
 .words p { margin: 0; color: var(--ui-ink-2); }
-h2 { margin: 0; outline: none; font-family: var(--ui-font-headline); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
+h2 { margin: 0; border-radius: var(--ui-radius-sm); font-family: var(--ui-font-headline); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
 .destruction[data-large] h2 { font-size: var(--ui-text-xl); }
 .bar { inline-size: 100%; }
 .at { font-variant-numeric: tabular-nums; }
