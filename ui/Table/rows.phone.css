@@ -27,7 +27,7 @@
 
   .ui-table__cell.ui-table__cell, .ui-table__name.ui-table__name { height: auto; min-width: 0; padding: 0; border: 0; }
   /* With large text the figure goes to a line of its own, at the same edge. */
-  .ui-table__cell[data-phone="title"], .ui-table__foot .ui-table__name { order: 1; flex: 1 1 6rem; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
+  .ui-table__cell[data-phone="title"], .ui-table__foot .ui-table__name { order: 1; flex: 1 1 6rem; white-space: normal; overflow-wrap: anywhere; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
   :is([data-grouped] .ui-table__row, .ui-table__row[data-level]) > .ui-table__cell:is([data-phone="title"], [data-phone="figure"]) { font-weight: var(--ui-weight-normal); }
   .ui-table__cell[data-phone="figure"] { order: 2; flex: none; max-width: 100%; margin-inline-start: auto; font-size: var(--ui-text-md); font-weight: var(--ui-weight-medium); text-align: end; }
   .ui-table__foot .ui-table__cell[data-phone="figure"] { font-weight: var(--ui-weight-semibold); }
@@ -46,7 +46,7 @@
   .ui-table__cell[data-phone="detail"] > :deep(.ui-badge[data-hang]) { margin-inline-start: 0; }
   .ui-table__cell[data-phone="none"], .ui-table__cell[data-phone="detail"]:empty { display: none; }
   /* No pointer rests on a name here to ask for the rest of it, so it is not cut. */
-  .ui-table__cell[data-phone="title"] .ui-table__text { display: block; -webkit-line-clamp: none; line-clamp: none; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
+  .ui-table__cell[data-phone="title"] .ui-table__text { display: block; -webkit-line-clamp: none; line-clamp: none; white-space: normal; text-wrap: balance; }
   .ui-table__row[data-state="selected"] .ui-table__cell[data-phone="detail"] { color: inherit; }
 
   /* For a screen reader each value still has the name of its column. */
