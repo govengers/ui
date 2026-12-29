@@ -105,7 +105,7 @@ function sentence({ shown }: Drawn): string {
     ...(names(shown.after) === '' ? [] : [t('ui.lanesAfter', { names: names(shown.after) })]),
     ...(names(waiting) === '' ? [] : [t('ui.lanesHoldsUp', { names: names(waiting) })]),
     ...conflictsOf(shown.id).map((each) => words.conflict(each, lanes)),
-    ...[lanes.spareText(shown.id)].filter((text) => text !== ''),
+    ...[lanes.spareText(shown.id, props.draft !== undefined)].filter((text) => text !== ''),
     ...(typeof item.fixed === 'string' ? [item.fixed] : []),
   ].join(', ')
 }

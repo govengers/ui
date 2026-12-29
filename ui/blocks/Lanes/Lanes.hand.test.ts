@@ -514,6 +514,8 @@ describe('room to spare', () => {
     bar('wall').focus()
     for (const [name, init] of [[' ', {}], ['ArrowRight', { shiftKey: true }]] as const) { key(bar('wall'), name, init); await settle(1) }
     expect([said('pour'), said('walls')]).toEqual(['4 days', '4 days'])
+    // The bar in the hand says the same as the column, not what was left before.
+    expect(bar('wall').getAttribute('aria-label')).toContain('4 working days to spare before Inspection')
   })
   test('how far it may go before something fixed is said with the bar, and none where nothing fixed follows', () => {
     const { bar } = show({ move: () => undefined })

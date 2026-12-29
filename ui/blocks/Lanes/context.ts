@@ -33,7 +33,7 @@ export interface LanesContext {
   conflicts: ComputedRef<ReadonlyMap<string, readonly Conflict[]>>
   loadText: (load: number, capacity?: number) => string
   /** "5 working days to spare before Inspection", or nothing. */
-  spareText: (id: string) => string
+  spareText: (id: string, held?: boolean) => string
   menuOf: (item: Shown) => MenuItem[]
   columns: () => readonly LaneColumn[]
   /** The bars a row adds up: its own, or those of the rows in it. */

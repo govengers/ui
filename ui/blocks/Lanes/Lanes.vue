@@ -390,10 +390,11 @@ const margins = computed(() => {
   }
   return found
 })
-const spareText = (id: string): string => {
+/** `held`: its row is one something moves in now, so it says what is left then, as the heading does. */
+const spareText = (id: string, held = false): string => {
   const booked = margins.value.get(lineOf.value.get(id) ?? '')?.find((margin) => margin.id === id)
   if (booked) return booked.text
-  const [item, limit] = [items.value.get(id), limits.value.get(id)]
+  const [item, limit] = held ? [shownNow.value.get(id), limitsNow.value.get(id)] : [items.value.get(id), limits.value.get(id)]
   return item && limit && counts(item) ? words.spare(roomUntil(item, limit, calendar.value), nameOf(limit.before, id)) : ''
 }
 
