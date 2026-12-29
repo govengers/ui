@@ -175,13 +175,12 @@ describe('the timeline', () => {
     expect(alone.moved).toEqual([])
     expect(alone.conflicts.map(({ phase, days }) => [phase, days])).toEqual([['fw-rc', 5], ['ce-scan', 5]])
   })
-  test('what was moved alone stays so when something else is moved, and a new link moves only the one it is about', () => {
+  test('what was moved alone stays so when something else is moved', () => {
     const left = phases.map((phase) => (phase.id === 'fw-radio' ? { ...phase, end: '2027-02-26' } : phase))
     const other = push(left, { id: 'pi-build', start: '2027-02-15', end: '2027-03-01' })
     expect(other.moved.map(({ id }) => id)).not.toContain('fw-rc')
     expect(other.conflicts.map(({ phase }) => phase)).toEqual(expect.arrayContaining(['fw-rc', 'ce-scan']))
     const radio = left.find(({ id }) => id === 'fw-radio')!
-    expect(push(left, radio, { only: 'ce-scan' }).moved.map(({ id }) => id)).toEqual(['ce-scan'])
     expect(push(left, radio).moved.map(({ id }) => id)).toEqual(['fw-rc', 'ce-scan'])
   })
   test('what has begun does not give way', () => {

@@ -3,7 +3,7 @@ import { flag, nonEmpty, oneOf, optional, stringList, text } from '../../../fake
 import { Refusal } from '../../../fake/query'
 import { worldOf } from '../../../fake/world'
 import { addDays } from '../days'
-import { healths, priorities, type Shown, type Tables } from '../model'
+import { healths, priorities, type Gate, type Shown, type Tables } from '../model'
 import { reportCycle, weeksOf } from '../rules/cycle'
 import { isOpen } from '../rules/issues'
 import { weekFor } from '../rules/load'
@@ -15,6 +15,7 @@ const { call } = worldOf<Tables, Shown>()
 type Id = { id: string }
 
 const gateOf = (context: Context, id: string) => context.tables.gates.find((gate) => gate.id === id)
+const isSigned = (gate: Pick<Gate, 'signers'>): boolean => gate.signers.every(({ at }) => at !== null)
 /** New dates for a phase or a gate, and for everything that has to give way. */
 function reschedule(context: Context, change: Dates, how: Parameters<typeof push>[2] = {}): Push {
   const result = push(planOf(context.tables, today(context)), change, how)
@@ -51,7 +52,7 @@ export const planCalls = {
     body: { date: nonEmpty },
     run(context, { id }: Id, { date }) {
       const gate = context.get('gates', id)
-      if (gate.signers.every(({ at }) => at !== null)) refuse('gateSigned', { gate: gate.name })
+      if (isSigned(gate)) refuse('gateSigned', { gate: gate.name })
       return reschedule(context, { id, start: date, end: date })
     },
   }),
@@ -77,14 +78,15 @@ export const planCalls = {
   deletePhase: call({
     run(context, { id }: Id) {
       const { phases, gates, proposals } = context.tables
-      context.get('phases', id)
+      const { name, fixed, done } = context.get('phases', id)
+      if (fixed && !done) refuse('phaseKept', { phase: name })
       for (const phase of phases.filter(({ after }) => after.includes(id))) context.update('phases', phase.id, { after: phase.after.filter((each) => each !== id) })
       for (const gate of gates.filter(({ needs }) => needs.some(({ phase }) => phase === id))) context.update('gates', gate.id, { needs: gate.needs.filter(({ phase }) => phase !== id) })
       for (const proposal of proposals.filter(({ phase }) => phase === id)) context.remove('proposals', proposal.id)
       context.remove('phases', id)
     },
   }),
-  /** This phase starts after the other one from now on, or no longer does; a gate asks for it, or no longer. */
+  /** This phase starts after the other one from now on, or no longer does; a gate asks for it, or no longer. No dates change: what begins too early now is seen in the plan, and somebody decides what goes. */
   linkPhases: call({
     body: { after: nonEmpty, remove: optional(flag) },
     run(context, { id }: Id, { after, remove }) {
@@ -92,16 +94,14 @@ export const planCalls = {
       const other = context.get('phases', after)
       const gate = gateOf(context, id)
       if (gate) {
+        if (isSigned(gate)) refuse('gateSigned', { gate: gate.name })
         const rest = gate.needs.filter((need) => need.phase !== after)
-        context.update('gates', id, { needs: remove ? rest : [...rest, { text: other.name, phase: after }] })
-        return remove ? undefined : reschedule(context, other, { only: id })
+        return void context.update('gates', id, { needs: remove ? rest : [...rest, { text: other.name, phase: after }] })
       }
       const phase = context.get('phases', id)
       if (remove) return void context.update('phases', id, { after: phase.after.filter((each) => each !== after) })
       if (id === after || comesAfter(context.tables.phases, after, id)) refuse('phaseCircle', { phase: phase.name, other: other.name })
-      if (phase.after.includes(after)) return undefined
-      context.update('phases', id, { after: [...phase.after, after] })
-      return reschedule(context, other, { only: id })
+      if (!phase.after.includes(after)) context.update('phases', id, { after: [...phase.after, after] })
     },
   }),
   /** The answer to a change of dates somebody asked for; a no comes with a word. */

@@ -4,6 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 import type { Shown, Tables } from './model'
+import { unanswered } from './testing'
 
 type Open = OpenSample<Tables, Shown>
 const open = (query = '', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('projects', `/timeline${query}`, options)
@@ -100,6 +101,42 @@ test('dates that are tried stay when a colleague saves others meanwhile, and tha
   page.engine.context.update('phases', 'fw-radio', { end: '2027-02-19' })
   await settle(10)
   expect([end(), said(side.querySelector('.follows'))]).toEqual([tried, 'It has begun, so only its last day moves.'])
+})
+
+test('while dates are tried in the pane no bar is moved: it would be saved among dates nobody has saved', async () => {
+  const page = await open('?phase=fw-radio')
+  const side = pane(page.root)!
+  for (let week = 0; week < 2; week++) await press(button('A week later', side))
+  bar(page.root, 'ce-scan').focus()
+  await keys(' ', 'ArrowRight', ' ')
+  expect(phase(page, 'ce-scan')).toMatchObject({ start: '2027-02-22' })
+  expect(said(page.root.querySelector('.ui-lanes'))).toContain('Radio freeze stands on dates that are not saved. Save them or put them back first.')
+  await press(button('Put it back', side))
+  bar(page.root, 'ce-scan').focus()
+  await keys(' ', 'ArrowRight', ' ')
+  expect(phase(page, 'ce-scan')).toMatchObject({ start: '2027-03-01' })
+})
+
+test('moved from its menu, the heading goes along before the server has answered', async () => {
+  const page = await open()
+  bar(page.root, 'fw-radio').focus()
+  await settle(3)
+  bar(page.root, 'fw-radio').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+  await settle(6)
+  const answer = await unanswered(page.engine, async () => {
+    await press([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => /^End later by 1 week/.test(said(item))))
+  })
+  expect([heading(page.root), phase(page, 'fw-radio')?.end]).toEqual(['Test lab on 8 March: 5 working days to spare', '2027-02-12'])
+  answer()
+  await settle(12)
+  expect(phase(page, 'fw-radio')?.end).toBe('2027-02-19')
+})
+
+test('a slot that is booked outside is not deleted here', async () => {
+  const { root } = await open('?phase=ce-lab')
+  await press(button(/^Actions/, pane(root)!) ?? pane(root)!.querySelector<HTMLElement>('[aria-haspopup]'))
+  const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map(said)
+  expect([items.includes('Rename'), items.includes('Delete phase')]).toEqual([true, false])
 })
 
 test('what runs does not end in the past, by hand either', async () => {

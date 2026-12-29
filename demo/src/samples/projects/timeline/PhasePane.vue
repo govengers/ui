@@ -100,8 +100,8 @@ function putBack(): void {
 const actions = computed(() => [
   { label: t('projects.phase.rename'), icon: 'pencil' as const, action: 'updatePhase', run: () => emit('rename') },
   ...(props.phase.done ? [{ label: t('projects.phase.open'), icon: 'undo-2' as const, action: 'updatePhase', run: () => void finishPhase(props.phase, false) }] : []),
-  { label: '-' },
-  { label: t('projects.phase.delete'), icon: 'trash' as const, danger: true, action: 'deletePhase', run: () => void deletePhase(props.phase) },
+  // A slot somebody outside has kept for us does not go with a press here.
+  ...(props.phase.fixed && !props.phase.done ? [] : [{ label: '-' }, { label: t('projects.phase.delete'), icon: 'trash' as const, danger: true, action: 'deletePhase', run: () => void deletePhase(props.phase) }]),
 ])
 </script>
 

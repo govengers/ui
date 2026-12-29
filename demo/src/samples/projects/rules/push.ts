@@ -56,12 +56,12 @@ function giveWay(plan: ReadonlyMap<string, Step>, counts: (before: string, step:
 
 /**
  * What follows from new dates for one phase, for what waits for it and for what waits for that; a conflict somebody left
- * elsewhere stays as it was left. `alone` moves nothing else and shows the conflict, `only` lets just this one give way at first.
+ * elsewhere stays as it was left. `alone` moves nothing else and shows the conflict.
  */
-export function push(steps: readonly Step[], change: Dates, { alone = false, only }: { alone?: boolean | undefined; only?: string | undefined } = {}): Push {
+export function push(steps: readonly Step[], change: Dates, { alone = false }: { alone?: boolean | undefined } = {}): Push {
   const plan = new Map(steps.map((step) => [step.id, { ...step }]))
   Object.assign(plan.get(change.id) ?? {}, { start: change.start, end: change.end })
-  const moved = alone ? new Set() : giveWay(plan, (before, step, pushed) => step.id !== change.id && (before === change.id ? only === undefined || only === step.id : pushed.has(before)))
+  const moved = alone ? new Set() : giveWay(plan, (before, step, pushed) => step.id !== change.id && (before === change.id || pushed.has(before)))
   const after = [...plan.values()]
   return {
     moved: after.filter(({ id }) => moved.has(id)).map(({ id, start, end }) => ({ id, start, end })),

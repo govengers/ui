@@ -59,7 +59,8 @@ const healthOf = (id: string) => projects.value.find((project) => project.id ===
 const lastOf = (row: LaneRow): string | undefined => {
   const own = thingIn(row.id)
   if (own !== undefined) return plan.endOf(own)
-  return projects.value.find(({ id }) => id === row.id)?.phases.map(({ id }) => plan.endOf(id) ?? '').sort().at(-1)
+  const project = projects.value.find(({ id }) => id === row.id)
+  return project && [...project.phases, ...project.gates].map(({ id }) => plan.endOf(id) ?? '').sort().at(-1)
 }
 const isMoved = (row: LaneRow): boolean => plan.isMoved(thingIn(row.id) ?? '')
 
@@ -117,18 +118,28 @@ useNewIssue(() => opened.value && { project: opened.value.project.id })
 
 // ---- Moving ----
 
-const preview = (move: LaneMove | undefined): void => hand.hold(move?.shifts.map(({ id, start, end }): Dates => ({ id, start: String(start), end: String(end) })))
-function move({ id, shifts: [shift], alone }: LaneMove): Promise<unknown> {
+const datesOf = ({ shifts }: LaneMove): Dates[] => shifts.map(({ id, start, end }) => ({ id, start: String(start), end: String(end) }))
+const preview = (move: LaneMove | undefined): void => hand.hold(move && datesOf(move))
+function move(put: LaneMove): Promise<unknown> {
+  const { id, shifts: [shift], alone } = put
+  // From the menu and the dialog nothing was in the hand before.
+  hand.hold(datesOf(put))
   const gate = gates.value.find((each) => each.id === id)
   const strict = { onFailure: 'throw' } as const
   return hand.save(() => (gate ? moveGate(gate, String(shift.end), strict) : movePhase({ id, name: nameOf(id) }, { start: String(shift.start), end: String(shift.end), ...(alone ? { alone } : {}) }, strict)))
 }
-/** What runs cannot have ended, and nothing begins after a gate: the server says no to both, and here it is said before. */
+/** The bars stand on the dates that are tried in the pane: another move would be saved among dates nobody has saved. And what runs cannot have ended. */
 const refuse = ({ id, shifts: [{ end }] }: LaneMove): string | undefined => {
+  const [tried] = plan.tried.value
+  if (tried) return t('projects.timeline.trying', { phase: nameOf(tried.id) })
   const phase = phases.value.find((each) => each.id === id)
   return phase !== undefined && stateOf(phase, words.today.value) === 'running' && String(end) < phase.end && String(end) < words.today.value ? t('projects.phase.earliest') : undefined
 }
-const refuseLink = ({ after }: Pick<LaneLink, 'id' | 'after'>): string | undefined => (gates.value.some(({ id }) => id === after) ? t('projects.refused.afterGate', { gate: nameOf(after) }) : undefined)
+/** Nothing begins after a gate, and what everybody has signed asks for nothing new. */
+const refuseLink = ({ id, after }: Pick<LaneLink, 'id' | 'after'>): string | undefined => {
+  if (gates.value.some((gate) => gate.id === after)) return t('projects.refused.afterGate', { gate: nameOf(after) })
+  return gates.value.find((gate) => gate.id === id)?.signers.every(({ at }) => at !== null) ? t('projects.refused.gateSigned', { gate: nameOf(id) }) : undefined
+}
 const link = ({ id, after, cut }: LaneLink): unknown => linkPhases({ id, name: nameOf(id) }, { id: after, name: nameOf(after) }, cut, { onFailure: 'throw' })
 
 // ---- What to do about it ----

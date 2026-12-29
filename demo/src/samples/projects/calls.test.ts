@@ -301,6 +301,14 @@ describe('cycles and phases', () => {
     await desk.send('movePhase', 'ce-lab', { start: '2027-04-19', end: '2027-04-30', rebook: true })
     expect(desk.read('plan').conflicts).toEqual([])
     expect((await desk.send('linkPhases', 'fw-core', { after: 'fw-rc' })).refused).toMatchObject({ reason: 'phaseCircle' })
+    expect((await desk.send('deletePhase', 'ce-lab')).refused).toMatchObject({ reason: 'phaseKept' })
+  })
+  test('a link moves nothing: what begins too early then is seen, and somebody decides', async () => {
+    const desk = openDesk()
+    const { start, end } = desk.engine.context.get('phases', 'ce-scan')
+    await desk.send('linkPhases', 'ce-scan', { after: 'fw-rc' })
+    expect(desk.engine.context.get('phases', 'ce-scan')).toMatchObject({ start, end })
+    expect(desk.read('plan').conflicts.map(({ phase, after }) => [phase, after])).toEqual([['ce-scan', 'fw-rc']])
   })
   test('an issue with nobody, or in no week, is not planned yet; out of the plan it is in the backlog', async () => {
     const desk = openDesk()
@@ -354,6 +362,7 @@ describe('cycles and phases', () => {
     expect(day('g-pilot')).toBe('2027-03-12')
     expect((await desk.send('moveGate', 'g-design', { date: '2027-03-12' })).refused).toMatchObject({ reason: 'gateSigned' })
     expect((await desk.send('linkPhases', 'fw-rc', { after: 'g-pilot' })).refused).toMatchObject({ reason: 'afterGate' })
+    expect((await desk.send('linkPhases', 'g-design', { after: 'fw-radio' })).refused).toMatchObject({ reason: 'gateSigned' })
     await desk.send('linkPhases', 'g-pilot', { after: 'fw-radio', remove: true })
     expect(desk.engine.context.get('gates', 'g-pilot').needs.some(({ phase }) => phase === 'fw-radio')).toBe(false)
   })
