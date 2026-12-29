@@ -32,7 +32,8 @@ const props = withDefaults(defineProps<{
   of?: string | number | undefined
   /** `false`: the arrow keys move the focus alone and Enter opens, where the row opens a page of its own. */
   follow?: boolean | undefined
-  selectable?: boolean | undefined
+  /** Rows can be ticked; `'only'`: that is all one does with them, so a press on a row ticks it. */
+  selectable?: boolean | 'only' | undefined
   loading?: boolean | undefined
   loadingRows?: number | undefined
   /** Why it could not be read, as a sentence. Rows from before stay. */
@@ -163,7 +164,7 @@ watch([shown, order], () => {
 
 // ---- Ticking ----
 const selection = useSelection(selected, () => open.value.map(({ id }) => id))
-const ticking = computed(() => props.selectable === true && selected.value.length > 0)
+const ticking = computed(() => Boolean(props.selectable) && selected.value.length > 0)
 const has = (id: string): boolean => selection.chosen.value.has(id)
 /** Ticked, and not to be seen: under another search, in a folded group. What is done with them is done with these, too. */
 const away = computed(() => { const here = new Set(open.value.map(({ id }) => id)); return selected.value.filter((id) => !here.has(id)).length })
@@ -224,6 +225,7 @@ watch(() => waiting.value.length, () => {
 // ---- Presses and keys ----
 function press(item: Item, event: MouseEvent): void {
   const mod = event.ctrlKey || event.metaKey
+  if (props.selectable === 'only') return tick(item.id, event.shiftKey)
   if (props.selectable && (event.shiftKey || (mod && item.to === undefined))) {
     event.preventDefault()
     return tick(item.id, event.shiftKey)
@@ -258,7 +260,7 @@ useShortcuts(() => props.label, () => [
     { keys: ['shift+arrowdown', 'shift+j'], label: t('ui.itemExtendDown'), repeat: true, run: (event) => step(event, 1, true) },
     { keys: ['shift+arrowup', 'shift+k'], label: t('ui.itemExtendUp'), repeat: true, run: (event) => step(event, -1, true) },
     { keys: 'mod+a', label: t('ui.selectAll'), run: () => { selected.value = [...new Set([...selected.value, ...open.value.map(({ id }) => id)])] } },
-    { keys: 'escape', label: t('ui.itemUntick'), when: ticking.value, run: clear },
+    { keys: 'escape', label: t('ui.itemUntick'), when: ticking.value && props.selectable !== 'only', run: clear },
   ] satisfies Shortcut[] : []),
 ], { scope: root })
 

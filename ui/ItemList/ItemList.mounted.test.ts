@@ -562,6 +562,23 @@ test('twice on the same row is meant, also when the rows were read anew between 
   expect(now.opened).toEqual(['b', 'b', 'b'])
 })
 
+test('where ticking is all one does, a press on the row does it, and the row is the box', async () => {
+  const { now, row, press } = list({ groups: [{ id: '', label: '', items: ['a', 'b', 'c', 'd'].map((id) => item(id, { to: '/x', icon: 'check' })) }], current: null, more: { selectable: 'only' } })
+  await settle()
+  expect([press('b').tagName, press('b').getAttribute('role'), press('b').getAttribute('aria-checked')]).toEqual(['BUTTON', 'checkbox', 'false'])
+  click(press('b')); await settle()
+  expect([now.selected, now.opened, now.current, press('b').getAttribute('aria-checked')]).toEqual([['b'], [], null, 'true'])
+  // The drawn box is there from the start and is no second control.
+  expect([row('a').hasAttribute('data-swaps'), row('a').querySelector('.ui-item__check')!.hasAttribute('inert')]).toEqual([false, true])
+  click(press('d'), { shiftKey: true }); await settle()
+  expect(now.selected).toEqual(['b', 'c', 'd'])
+  press('d').focus()
+  expect(key(press('d'), 'Escape').defaultPrevented).toBe(false)
+  expect(now.selected).toEqual(['b', 'c', 'd'])
+  click(press('d')); await settle()
+  expect(now.selected).toEqual(['b', 'c'])
+})
+
 test('the arrow keys go on from the box of a row, too', async () => {
   const { row, press, at } = list({ more: { selectable: true } })
   await settle()

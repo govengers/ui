@@ -16,6 +16,9 @@ const props = defineProps<{
   stop: boolean
   /** Undefined: rows cannot be ticked. */
   ticked: boolean | undefined
+  /** To tick it is all one does with it: the row itself is the box, the one that is drawn
+   *  only shows it, and no ground does: where most are ticked, one under all of them says nothing. */
+  chosen: boolean
 }>()
 const emit = defineEmits<{ press: [event: MouseEvent]; tick: [range: boolean] }>()
 const slots = defineSlots<{
@@ -28,7 +31,7 @@ const slots = defineSlots<{
 }>()
 const { t } = useI18n()
 
-const tag = computed(() => (props.item.to === undefined ? 'button' : RouterLink))
+const link = computed(() => props.item.to !== undefined && !props.chosen)
 const led = computed(() => slots.lead !== undefined || props.item.icon !== undefined)
 const second = computed(() => slots.text !== undefined || slots.note !== undefined || Boolean(props.item.text || props.item.note))
 
@@ -43,8 +46,8 @@ onUpdated(parkAll)
 </script>
 
 <template>
-  <li ref="row" class="ui-item" :data-row="item.id" :data-current="current || undefined" :data-ticked="ticked || undefined" :data-unread="item.unread" :data-swaps="(led && ticked !== undefined) || undefined" :data-still="item.still || undefined">
-    <component :is="tag" class="ui-item__press" v-bind="item.to === undefined ? { type: 'button' } : { to: item.to }" :tabindex="stop ? 0 : -1" :aria-current="current ? 'true' : undefined" :aria-disabled="item.still || undefined" @click="item.still || emit('press', $event)">
+  <li ref="row" class="ui-item" :data-row="item.id" :data-current="current || undefined" :data-ticked="(ticked && !chosen) || undefined" :data-unread="item.unread" :data-swaps="(led && ticked !== undefined && !chosen) || undefined" :data-still="item.still || undefined">
+    <component :is="link ? RouterLink : 'button'" class="ui-item__press" v-bind="link ? { to: item.to } : { type: 'button', ...(chosen ? { 'role': 'checkbox', 'aria-checked': ticked } : {}) }" :tabindex="stop ? 0 : -1" :aria-current="current ? 'true' : undefined" :aria-disabled="item.still || undefined" @click="item.still || emit('press', $event)">
       <span v-if="led" class="ui-item__lead"><slot name="lead" :item="item"><Icon :name="item.icon!" /></slot></span>
       <span class="ui-item__lines">
         <span class="ui-item__line">
@@ -59,7 +62,7 @@ onUpdated(parkAll)
       </span>
     </component>
     <!-- After the row, so that Tab comes to the row first; it stands before it all the same. -->
-    <Checkbox v-if="ticked !== undefined" class="ui-item__check" size="sm" :model-value="ticked" :label="t('ui.selectRow', { row: item.title })" hide-label
+    <Checkbox v-if="ticked !== undefined" class="ui-item__check" size="sm" :model-value="ticked" :label="t('ui.selectRow', { row: item.title })" hide-label :inert="chosen || undefined"
       @click.capture="shift = $event.shiftKey" @update:model-value="emit('tick', shift)" />
     <span v-if="$slots.action" class="ui-item__action"><slot name="action" :item="item" /></span>
   </li>

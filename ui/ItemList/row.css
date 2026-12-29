@@ -78,6 +78,9 @@
 /* ---- what is chosen ---- */
 .ui-item[data-ticked] { background: color-mix(in srgb, var(--ui-selected) 55%, var(--_ground)); }
 @media (hover: hover) { .ui-item:not([data-current], [data-still]):hover { background: var(--ui-surface-2); } .ui-item[data-ticked]:not([data-current]):hover { background: color-mix(in srgb, var(--ui-selected) 80%, var(--_ground)); } }
+/* Ticked ones under each other are one area, not a stack of plates. */
+.ui-item[data-ticked]:not([data-current]):has(+ .ui-item[data-ticked]:not([data-current])) { border-end-start-radius: 0; border-end-end-radius: 0; }
+.ui-item[data-ticked]:not([data-current]) + .ui-item[data-ticked]:not([data-current]) { border-start-start-radius: 0; border-start-end-radius: 0; }
 .ui-item:not([data-current], [data-still]):has(> .ui-item__press:active) { background: var(--ui-surface-3); }
 .ui-item[data-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-item[data-current] :is(.ui-item__title, .ui-item__end, .ui-item__lead, .ui-item__line[data-second]) { color: inherit; }

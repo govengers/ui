@@ -14,7 +14,7 @@ defineProps<{
   marked: string | null | undefined
   /** The row that Tab goes to. */
   stop: string | undefined
-  selectable: boolean | undefined
+  selectable: boolean | 'only' | undefined
   has: (id: string) => boolean
   rowAttrs: ((item: Item) => Record<string, unknown>) | undefined
 }>()
@@ -27,7 +27,7 @@ const filled = (): (typeof names)[number][] => names.filter((name) => slots[name
 
 <template>
   <ul :aria-label="label">
-    <ItemRow v-for="item in items" :key="item.id" v-memo="[item, marked === item.id, stop === item.id, selectable, has(item.id), filled().join(), rowAttrs ? {} : 0, locale]" v-bind="rowAttrs?.(item)" :item="item" :current="marked === item.id" :stop="stop === item.id" :ticked="selectable ? has(item.id) : undefined"
+    <ItemRow v-for="item in items" :key="item.id" v-memo="[item, marked === item.id, stop === item.id, selectable, has(item.id), filled().join(), rowAttrs ? {} : 0, locale]" v-bind="rowAttrs?.(item)" :item="item" :current="marked === item.id" :stop="stop === item.id" :ticked="selectable ? has(item.id) : undefined" :chosen="selectable === 'only'"
       @press="emit('press', item, $event)" @tick="emit('tick', item.id, $event)">
       <template v-for="name in filled()" #[name]><slot :name="name" :item="item" /></template>
     </ItemRow>

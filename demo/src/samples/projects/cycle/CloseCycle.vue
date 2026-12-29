@@ -31,8 +31,13 @@ const itemOf = useIssueItems()
 const { firstNameOf } = useDirectory()
 const load = useLive(live.workload)
 
-const goes = ref<string[]>([])
-watch(open, (now) => { if (now) goes.value = props.page.open.map(({ id }) => id) }, { immediate: true })
+/** The unticked ones: what somebody else puts into the cycle while one looks goes on like the others. */
+const stays = ref<readonly string[]>([])
+watch(open, (now) => { if (now) stays.value = [] })
+const goes = computed({
+  get: () => props.page.open.map(({ id }) => id).filter((id) => !stays.value.includes(id)),
+  set: (ids) => { stays.value = props.page.open.map(({ id }) => id).filter((id) => !ids.includes(id)) },
+})
 const report = computed(() => props.page.report)
 const next = computed(() => props.page.next ?? { number: report.value.number + 1, scope: 0, capacity: report.value.capacity, week: undefined })
 const days = computed(() => daysOf(props.page.open.filter(({ id }) => goes.value.includes(id))))
@@ -58,11 +63,10 @@ const text = computed(() => {
     ? t('projects.cycle.closeTextDone', { scope: words.days(scope), next: next.value.number })
     : t('projects.cycle.closeText', { done: formatNumber(done, locale.value), scope: words.ofDays(scope), next: next.value.number })
 })
-/** In a dialog a row is only its box: nothing leads away from it. */
-const items = computed(() => props.page.open.map((issue: Issue) => ({ ...itemOf(issue), to: undefined })))
+const items = computed(() => props.page.open.map((issue: Issue) => itemOf(issue)))
 
 const { submit, busy, error } = useSubmit(async () => {
-  const answer = await closeCycle({ id: String(report.value.number), number: report.value.number }, props.page.open.map(({ id }) => id).filter((id) => !goes.value.includes(id)), { onFailure: 'throw' })
+  const answer = await closeCycle({ id: String(report.value.number), number: report.value.number }, props.page.open.map(({ id }) => id).filter((id) => stays.value.includes(id)), { onFailure: 'throw' })
   open.value = false
   if (answer !== undefined) emit('closed', (answer as unknown as { cycle: number }).cycle)
 })
@@ -70,7 +74,7 @@ const { submit, busy, error } = useSubmit(async () => {
 
 <template>
   <Dialog v-model="open" :title="title" :description="text" :busy="busy" :error="error">
-    <ItemList v-if="items.length > 0" v-model:selected="goes" class="leftover" :label="t('projects.cycle.closeTable', { number: report.number })" :items="items" selectable :follow="false" />
+    <ItemList v-if="items.length > 0" v-model:selected="goes" class="leftover" :label="t('projects.cycle.closeTable', { number: report.number })" :items="items" selectable="only" :follow="false" />
     <template #actions="{ close }">
       <Meter v-if="items.length > 0" class="takes" :label="t('projects.cycle.other', { number: next.number })" :value="next.scope" :limit="next.capacity" :preview="next.scope + days" :unit="words.unit" :note="note" />
       <Button @click="close">{{ t('projects.cycle.closeCancel') }}</Button>

@@ -99,7 +99,15 @@ test('closing sends the ticked issues on and the rest to the backlog, and undo o
   expect(said(dialog.querySelector('h2'))).toBe('Close cycle 29 with 19 issues open?')
   // It fits as a whole, and three people would have too much all the same.
   expect(said(dialog)).toContain('Fits with 1 day to spare. Too much for Tomasz (10 of 8), Leyla (9 of 4) and Daniel (9 of 8).')
-  await press(dialog.querySelector<HTMLElement>('[data-row="HW-90"] input[type="checkbox"]'))
+  // The row is the box. What a colleague adds meanwhile goes on like the others.
+  await press(dialog.querySelector<HTMLElement>('[data-row="HW-90"] .ui-item__press'))
+  app.engine.context.update('issues', 'FW-227', { cycle: 29, status: 'todo' })
+  await settle(10)
+  await press(button('1 new', dialog))
+  const box = (id: string): string | null => dialog.querySelector(`[data-row="${id}"] [role="checkbox"]`)!.getAttribute('aria-checked')
+  expect([box('HW-90'), box('FW-227')]).toEqual(['false', 'true'])
+  app.engine.context.update('issues', 'FW-227', { cycle: 30 })
+  await settle(10)
   await press(button('Close cycle', dialog))
   expect([app.router.currentRoute.value.path, headline(app)]).toEqual(['/cycles/30', '65 of 67 days are planned'])
   expect(document.activeElement?.tagName).toBe('MAIN')
