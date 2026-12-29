@@ -130,7 +130,7 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
       <template #cell-amount="{ row }">{{ row.amount === null ? '' : words.money(row.amount) }}</template>
       <!-- Without the names of the columns two days in a line say what they are. -->
       <template #cell-date="{ row }">{{ row.date && (row.endsOn && (narrow || view === 'pages') ? t('documents.library.of', { day: words.day(row.date) }) : words.day(row.date)) }}</template>
-      <template #cell-trashedAt="{ row }">{{ row.trashedAt && words.since(row.trashedAt) }}</template>
+      <template #cell-trashedAt="{ row }">{{ row.trashedAt && words.when(row.trashedAt) }}</template>
 
       <template #bulk="{ selected: keys }">
         <Button v-if="trash" size="sm" data-action="restoreDocuments" @click="emit('restore', keys.map(String))">{{ t('documents.library.restore') }}</Button>

@@ -20,7 +20,7 @@ export function columnsOf({ has: { types, senders, states }, nested, trash = fal
     { key: 'title', label: word('title'), sortable: true, kind: 'text' },
     senders > 1 && { key: 'from', label: word('from'), sortable: true, kind: 'text', from: 30 },
     paid && !ends && { key: 'number', label: word('number'), sortable: true, figures: true, from: 50, hideOnPhone: true },
-    nested && { key: 'path', label: word('path'), sortable: true, kind: 'text', ...(trash ? {} : { from: 52, hideOnPhone: true }) },
+    nested && { key: 'path', label: word('path'), sortable: true, kind: 'text', from: 52, ...(trash ? {} : { hideOnPhone: true }) },
     // Without room for it NameCell says it under the name.
     states && !trash && { key: 'state', label: word('state'), sortable: true, from: 50 },
     ends && { key: 'endsOn', label: word('endsOn'), sortable: true, kind: 'date', figures: true, from: 36 },

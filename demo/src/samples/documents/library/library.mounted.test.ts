@@ -78,6 +78,9 @@ describe('the way through the folders', () => {
       await go('/library/leases')
       expect(heads()).toContain('Runs until')
       expect(text(row('Lease Ostertor cold hall').querySelector('.lines'))).toContain('Waits for you')
+      // Nothing is pushed out of the trash: where a document lay says the preview.
+      await go('/library/trash')
+      expect(heads()).toEqual(['Select all', 'Name', 'From', 'In the trash since', 'Actions'])
     } finally { restore() }
   })
   test('on a phone the day of a contract and the day it ends say which is which', async () => {
