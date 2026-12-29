@@ -37,6 +37,8 @@ describe('the published files', () => {
     // A contrast of a colour that is another one by name is found under that one, not left out.
     for (const look of collection.looks) expect(text(`looks/${look.preset}.md`).split('## Contrast, measured')[1]!.split('\n## ')[0]!.match(/^\| `/gm), look.preset).toHaveLength(12)
     for (const sample of collection.samples) for (const address of [`apps/${sample.id}.md`, `app/${sample.id}/index.html`]) expect(files.has(address), address).toBe(true)
+    // An address whose last part may be left out has a page without it.
+    for (const address of ['accounting/vat', 'documents/library', 'erp/receiving']) expect(files.has(`app/${address}.html`), address).toBe(true)
     for (const address of ['index.html', 'components.html', 'looks.html', 'patterns.html', 'foundations.html', 'apps.html', 'agents.html', '404.html']) expect(files.has(address), address).toBe(true)
   })
 

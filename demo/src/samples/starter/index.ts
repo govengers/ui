@@ -48,7 +48,7 @@ const sample: Sample = {
   routes: [
     ...views.map((view) => ({ ...view, beforeEnter: signedInOnly }) as RouteRecordRaw),
     { path: '/login', name: 'auth.login', component: () => import('./SignIn.vue'), meta: { bare: true, title: 'starter.signIn.title' } },
-    { path: '/auth/forgot', name: 'auth.forgot', component: () => import('./SignIn.vue'), props: { state: 'forgotPassword' }, meta: { bare: true } },
+    { path: '/auth/forgot', name: 'auth.forgot', component: () => import('./SignIn.vue'), props: { state: 'forgotPassword' }, meta: { bare: true, title: 'starter.signIn.forgot' } },
     { path: '/deleted', name: 'deleted', component: () => import('./DeletedView.vue'), beforeEnter: deletedOnly, meta: { bare: true } },
     { path: '/imprint', name: 'imprint', component: () => import('./Imprint.vue'), meta: { bare: true } },
   ],

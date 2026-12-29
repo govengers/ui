@@ -18,7 +18,7 @@ export const messages = {
         paidByHand: 'Paid. What you do here can be taken back for ten seconds: with Undo in the message.',
       },
       signIn: {
-        title: 'Sign in',
+        title: 'Sign in', forgot: 'Forgot your password?',
         line: 'Customers, orders and what is still to be paid.',
         note: 'Cannot get in? Jonas in the office is there from 7:30, extension 12.',
         out: 'You are signed out.',
@@ -152,7 +152,7 @@ export const messages = {
         paidByHand: 'Bezahlt. Was du hier tust, lässt sich zehn Sekunden lang zurücknehmen: mit „Rückgängig“ in der Meldung.',
       },
       signIn: {
-        title: 'Anmelden',
+        title: 'Anmelden', forgot: 'Passwort vergessen?',
         line: 'Kunden, Bestellungen und was noch zu zahlen ist.',
         note: 'Du kommst nicht hinein? Jonas im Büro ist ab 7:30 da, Durchwahl 12.',
         out: 'Du bist abgemeldet.',

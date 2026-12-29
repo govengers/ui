@@ -64,7 +64,8 @@ function fileOf(collection: Collection, folder: string, guess: string): string {
 function titleOf(sample: Sample, route: RouteRecordRaw, file: string): string {
   const key = route.meta?.['title']
   const said = typeof key === 'string' ? key.split('.').reduce<unknown>((at, part) => (at as Record<string, unknown> | undefined)?.[part], sample.messages.en) : undefined
-  return typeof said === 'string' ? said : String(route.name ?? basename(file, '.vue')).split('.').map((part, index) => (index === 0 ? part[0]!.toUpperCase() + part.slice(1) : part)).join(', ')
+  // Its name, then: of three letters it is an abbreviation (VAT).
+  return typeof said === 'string' ? said : String(route.name ?? basename(file, '.vue')).split('.').map((part, index) => (part.length <= 3 ? part.toUpperCase() : index === 0 ? part[0]!.toUpperCase() + part.slice(1) : part)).join(', ')
 }
 
 /** Every piece the file imports, itself or through another file of the sample; a recipe counts as one. */

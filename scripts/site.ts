@@ -79,7 +79,9 @@ function pages(collection: Collection, applications: readonly Application[], of:
     ...collection.looks.map(look => ({ ...plain(`looks/${look.preset}`), title: `${look.preset[0]!.toUpperCase()}${look.preset.slice(1)}, a look` })),
     ...applications.flatMap(({ entry, views }) => {
       const page = plain(`app/${entry.id}/`, `apps/${entry.id}.md`)
-      return [page, ...views.filter(view => view.path !== '/' && !view.path.includes(':')).map(view => ({ ...page, route: `app/${entry.id}${view.path}`, title: `${view.title}, ${entry.name}` }))]
+      // `/vat/:month?` opens without its last part, too. What needs a record has no file: 404.html draws it.
+      const open = views.map(view => ({ ...view, path: view.path.replace(/\/:\w+(\([^)]*\))?\?$/, '') })).filter(({ path }) => path !== '/' && path !== '' && !path.includes(':'))
+      return [page, ...open.map(view => ({ ...page, route: `app/${entry.id}${view.path}`, title: `${view.title}, ${entry.name}` }))]
     }),
   ]
 }
