@@ -30,20 +30,25 @@ export function conflictsIn(steps: readonly Step[]): Conflict[] {
   }))
 }
 
-/** What follows from new dates for one phase; `alone` moves nothing else and shows the conflict. */
-export function push(steps: readonly Step[], change: Dates, alone = false): Push {
+/**
+ * What follows from new dates for one phase, for what waits for it and for what waits for that; a conflict somebody left
+ * elsewhere stays as it was left. `alone` moves nothing else and shows the conflict, `only` lets just this one give way at first.
+ */
+export function push(steps: readonly Step[], change: Dates, { alone = false, only }: { alone?: boolean | undefined; only?: string | undefined } = {}): Push {
   const plan = new Map(steps.map((step) => [step.id, { ...step }]))
   Object.assign(plan.get(change.id) ?? {}, { start: change.start, end: change.end })
+  const moved = new Set([change.id])
   // A chain is as long as there are steps; a plan with a circle ends here instead of never.
   for (let round = 0, again = !alone; again && round < steps.length; round++) {
     again = false
     for (const step of plan.values()) {
       if (step.fixed || step.done || step.id === change.id) continue
-      const last = lastOf(step.after.flatMap((id) => plan.get(id)?.end ?? []))
+      const last = lastOf(step.after.flatMap((id) => (moved.has(id) && (id !== change.id || only === undefined || only === step.id) ? plan.get(id)!.end : [])))
       if (last === undefined || beginsAfter(step, last) <= step.start) continue
       const length = countWorkdays(step.start, step.end)
       step.start = beginsAfter(step, last)
       step.end = endAfter(step.start, length)
+      moved.add(step.id)
       again = true
     }
   }

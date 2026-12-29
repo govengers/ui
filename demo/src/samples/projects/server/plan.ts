@@ -16,8 +16,8 @@ type Id = { id: string }
 
 const gateOf = (context: Context, id: string) => context.tables.gates.find((gate) => gate.id === id)
 /** New dates for a phase or a gate, and for everything that has to give way. */
-function reschedule(context: Context, change: Dates, alone = false): Push {
-  const result = push(planOf(context.tables), change, alone)
+function reschedule(context: Context, change: Dates, how: Parameters<typeof push>[2] = {}): Push {
+  const result = push(planOf(context.tables), change, how)
   for (const { id, start, end } of [change, ...result.moved]) {
     if (gateOf(context, id)) context.update('gates', id, { date: end })
     else context.update('phases', id, { start, end })
@@ -42,7 +42,7 @@ export const planCalls = {
       if (phase.fixed && !rebook) refuse('phaseBooked', { phase: phase.name })
       // The slot is taken now, and nobody knows of another one yet.
       if (phase.fixed && start === phase.fixed.next) context.update('phases', id, { fixed: { why: phase.fixed.why, cost: phase.fixed.cost, currency: phase.fixed.currency } })
-      return reschedule(context, { id, start, end }, alone)
+      return reschedule(context, { id, start, end }, { alone })
     },
   }),
   /** Another day for a gate. Nothing waits for it, so nothing else moves; once everybody has signed it stands. */
@@ -93,14 +93,14 @@ export const planCalls = {
       if (gate) {
         const rest = gate.needs.filter((need) => need.phase !== after)
         context.update('gates', id, { needs: remove ? rest : [...rest, { text: other.name, phase: after }] })
-        return remove ? undefined : reschedule(context, other)
+        return remove ? undefined : reschedule(context, other, { only: id })
       }
       const phase = context.get('phases', id)
       if (remove) return void context.update('phases', id, { after: phase.after.filter((each) => each !== after) })
       if (id === after || comesAfter(context.tables.phases, after, id)) refuse('phaseCircle', { phase: phase.name, other: other.name })
       if (phase.after.includes(after)) return undefined
       context.update('phases', id, { after: [...phase.after, after] })
-      return reschedule(context, other)
+      return reschedule(context, other, { only: id })
     },
   }),
   /** The answer to a change of dates somebody asked for; a no comes with a word. */

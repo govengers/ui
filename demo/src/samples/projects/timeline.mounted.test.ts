@@ -68,11 +68,16 @@ describe('can the radio freeze slip?', () => {
     expect(heading(root)).toBe('Test lab on 8 March: 5 working days short')
     expect(said(side.querySelector('.follows'))).toContain('Release candidate and Pre-scan in house move along.')
     expect(bar(root, 'fw-radio').getAttribute('aria-label')).toContain('5 Mar')
+    // What waits for it is measured from the dates that are tried, and so is what is left of it.
+    expect([said(side.querySelector('.behind')), said(side.querySelector('.state'))]).toEqual([expect.stringMatching(/^Release candidate.*the day after/) as never, expect.stringContaining('18 working days left') as never])
     await press(button('Put it back', side))
     expect([heading(root), phase(page, 'fw-radio')?.end]).toEqual(['Test lab on 8 March: 5 working days to spare', '2027-02-12'])
     await press(button('A week later', side))
     await press(button('Move it', side))
     expect([phase(page, 'fw-radio')?.end, button('Move it', side)]).toEqual(['2027-02-19', undefined])
+    // It runs: it can end a week earlier once, but not in the past.
+    await press(button('A week earlier', side))
+    expect(button(/^A week earlier/, side)!.getAttribute('aria-disabled')).toBe('true')
   })
 })
 
@@ -117,6 +122,24 @@ test('a new phase is open at once; deleted, it is gone from the address too', as
   await press(button('More for Hand-over'))
   await press([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((entry) => said(entry) === 'Delete phase'))
   expect([page.engine.store.tables.phases.some((each) => each.name === 'Hand-over'), page.router.currentRoute.value.query]).toEqual([false, {}])
+})
+
+test('a link that is refused keeps the dates open with the reason, and moves nothing', async () => {
+  const page = await open()
+  bar(page.root, 'fw-rc').focus()
+  await keys('d')
+  const dialog = document.querySelector<HTMLElement>('dialog[open]')!
+  const field = dialog.querySelector<HTMLInputElement>('input[name="after"]')!
+  field.focus()
+  field.value = 'Release for pilot'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(6)
+  await keys('Enter')
+  dialog.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  await settle(12)
+  expect(document.querySelector('dialog[open]')).toBe(dialog)
+  expect(said(dialog)).toContain('“Release for pilot” is a gate. A phase starts after another phase.')
+  expect(phase(page, 'fw-rc')).toMatchObject({ after: ['fw-radio'], start: '2027-02-22' })
 })
 
 test('a gate says what is still open, who signs and that it waits', async () => {

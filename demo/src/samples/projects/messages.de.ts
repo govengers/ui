@@ -179,7 +179,7 @@ export const de: Same<typeof en> = {
   },
   phase: {
     dates: 'Termin', start: 'Erster Tag', end: 'Letzter Tag', weekend: 'Am Wochenende arbeitet niemand.', earlier: 'Eine Woche früher', later: 'Eine Woche später', move: 'Verschieben', back: 'Zurücksetzen',
-    begun: 'Sie läuft schon, deshalb lässt sich nur ihr letzter Tag verschieben.', answer: 'Antworten',
+    begun: 'Sie läuft schon, deshalb lässt sich nur ihr letzter Tag verschieben.', earliest: 'Sie läuft, also kann sie nicht vor heute enden.', answer: 'Antworten',
     after: 'Beginnt nach', afterNone: 'Nichts. Sie kann jederzeit beginnen.', holds: 'Hält auf', holdsNone: 'Nichts wartet auf sie.', addAfter: 'Phase hinzufügen, nach der sie beginnt', find: 'Phase finden', unlink: 'Beginnt nicht mehr nach {phase}',
     ends: 'endet {day}', next: '{days} später', nextNone: 'am Tag danach', tooEarly: '{days} zu früh', clash: '{phase} endet {days} zu spät dafür.',
     done: 'Als fertig markieren', open: 'Doch nicht fertig', rename: 'Umbenennen', name: 'Name', save: 'Speichern', delete: 'Phase löschen', cancel: 'Abbrechen', actions: 'Mehr zu {phase}',

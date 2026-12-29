@@ -113,7 +113,7 @@ export function useCommands(directory: Directory = useDirectory()) {
     renamePhase: ({ id }: Pick<Phase, 'id'>, name: string, options?: Options) => run(say('phaseRenamed', { phase: name }), calls.updatePhase, { id }, { name }, options),
     finishPhase: ({ id, name }: Pick<Phase, 'id' | 'name'>, done = true) => run(say(done ? 'phaseDone' : 'phaseOpen', { phase: name }), calls.updatePhase, { id }, { done }),
     deletePhase: ({ id, name }: Pick<Phase, 'id' | 'name'>, options?: Options) => run(say('phaseDeleted', { phase: name }), calls.deletePhase, { id }, undefined, options),
-    linkPhases: ({ id, name }: Pick<Phase, 'id' | 'name'>, after: Pick<Phase, 'id' | 'name'>, remove = false) => run(say(remove ? 'unlinked' : 'linked', { phase: name, other: after.name }), calls.linkPhases, { id }, { after: after.id, remove }),
+    linkPhases: ({ id, name }: Pick<Phase, 'id' | 'name'>, after: Pick<Phase, 'id' | 'name'>, remove = false, options?: Options) => run(say(remove ? 'unlinked' : 'linked', { phase: name, other: after.name }), calls.linkPhases, { id }, { after: after.id, remove }, options),
     signGate: ({ id, name }: Pick<Gate, 'id' | 'name'>) => run(say('signed', { gate: name }), calls.signGate, { id }, undefined),
     postUpdate: ({ id, name }: Pick<Project, 'id' | 'name'>, health: Health, text: string, options?: Options) => run(say('noted', { project: name }), calls.postUpdate, { id }, { health, text }, options),
     /** To somebody, to another week, or with null out of the plan; the toast names what changes. */

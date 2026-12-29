@@ -18,6 +18,7 @@ import { useCommands } from './commands'
 import { addDays, countWorkdays, mondayOf } from './days'
 import { useDirectory } from './directory'
 import Mark from './Mark.vue'
+import { useNewIssue } from './newIssue'
 import { chainOf, type Dates } from './rules/push'
 import GatePane from './timeline/GatePane.vue'
 import NewPhase from './timeline/NewPhase.vue'
@@ -111,6 +112,9 @@ watch([() => opened.value?.id, () => read.value !== undefined], async ([id, here
   lanes.value?.querySelector(`[data-lane-row="${kind === 'project' ? id : rowOf(id)}"]`)?.scrollIntoView({ block: 'nearest' })
 }, { immediate: true })
 
+/** An issue that is written with a project open is about it. */
+useNewIssue(() => opened.value && { project: opened.value.project.id })
+
 // ---- Moving ----
 
 const preview = (move: LaneMove | undefined): void => hand.hold(move?.shifts.map(({ id, start, end }): Dates => ({ id, start: String(start), end: String(end) })))
@@ -119,7 +123,7 @@ function move({ id, shifts: [shift], alone }: LaneMove): Promise<unknown> {
   const strict = { onFailure: 'throw' } as const
   return hand.save(() => (gate ? moveGate(gate, String(shift.end), strict) : movePhase({ id, name: nameOf(id) }, { start: String(shift.start), end: String(shift.end), ...(alone ? { alone } : {}) }, strict)))
 }
-const link = ({ id, after, cut }: LaneLink): unknown => linkPhases({ id, name: nameOf(id) }, { id: after, name: nameOf(after) }, cut)
+const link = ({ id, after, cut }: LaneLink): unknown => linkPhases({ id, name: nameOf(id) }, { id: after, name: nameOf(after) }, cut, { onFailure: 'throw' })
 
 // ---- What to do about it ----
 

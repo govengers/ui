@@ -39,7 +39,7 @@ const clash = computed(() => {
 })
 const worked = (days: number): string => t('projects.request.slackDays', { n: days }, days)
 const about = computed(() => {
-  const { start, end, done } = props.phase
+  const { start, end, done } = { ...props.phase, ...tried.value }
   const left = countWorkdays(words.today.value, end)
   return !done && start <= words.today.value && left > 0 ? t('projects.timeline.left', { days: worked(left) }) : worked(countWorkdays(start, end))
 })
@@ -68,6 +68,8 @@ function shift(days: 7 | -7): void {
   if (!begun.value) start.value = addDays(start.value, days)
   end.value = addDays(end.value, days)
 }
+/** What runs ends today at the earliest. */
+const earliest = computed(() => begun.value && end.value !== null && addDays(end.value, -7) < words.today.value)
 const weekend = (day: Day): string | undefined => (isWorkday(day) ? undefined : t('projects.phase.weekend'))
 const weeks = useTemplateRef<HTMLElement>('weeks')
 /** The Button that was pressed goes away with the answer; the ones before it stay. */
@@ -112,7 +114,7 @@ const actions = computed(() => [
         <Field :label="t('projects.phase.end')" :error="start !== null && end !== null && end < start ? t('projects.phase.backwards') : undefined"><DateField v-model="end" name="end" :min="begun ? words.today.value : start ?? undefined" :blocked="weekend" /></Field>
       </div>
       <div ref="weeks" class="weeks">
-        <Button size="sm" data-action="earlier" @click="shift(-7)"><template #icon><Icon name="arrow-left" /></template>{{ t('projects.phase.earlier') }}</Button>
+        <Button size="sm" data-action="earlier" :disabled="earliest" :reason="t('projects.phase.earliest')" @click="shift(-7)"><template #icon><Icon name="arrow-left" /></template>{{ t('projects.phase.earlier') }}</Button>
         <Button size="sm" data-action="later" @click="shift(7)"><template #icon><Icon name="arrow-right" /></template>{{ t('projects.phase.later') }}</Button>
       </div>
       <div class="follows" aria-live="polite">

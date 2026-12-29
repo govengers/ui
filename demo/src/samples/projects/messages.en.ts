@@ -183,7 +183,7 @@ export const en = {
   },
   phase: {
     dates: 'Dates', start: 'First day', end: 'Last day', weekend: 'Nobody works on a weekend.', earlier: 'A week earlier', later: 'A week later', move: 'Move it', back: 'Put it back',
-    begun: 'It has begun, so only its last day moves.', answer: 'Answer',
+    begun: 'It has begun, so only its last day moves.', earliest: 'It runs, so it cannot end before today.', answer: 'Answer',
     after: 'Starts after', afterNone: 'Nothing. It can start at any time.', holds: 'Holds up', holdsNone: 'Nothing waits for it.', addAfter: 'Add a phase it starts after', find: 'Find a phase', unlink: 'No longer starts after {phase}',
     ends: 'ends {day}', next: '{days} later', nextNone: 'the day after', tooEarly: '{days} too early', clash: '{phase} ends {days} too late for it.',
     done: 'Mark as done', open: 'Not done yet', rename: 'Rename', name: 'Name', save: 'Save', delete: 'Delete phase', cancel: 'Cancel', actions: 'More for {phase}',

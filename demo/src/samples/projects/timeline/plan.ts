@@ -23,7 +23,9 @@ export interface Plan {
   /** The plan with these dates: what the rows are made of. */
   drawn: ComputedRef<PlanRead | undefined>
   /** A bar in the hand and all that gives way to it; Lanes moves these by itself. */
-  hand: Hand<readonly Dates[]>
+  hand: Hand<Dates>
+  /** The steps with what is tried and what is in the hand: what stands beside a date asks here. */
+  now: ComputedRef<Step[]>
   /** Whether it stands elsewhere than what is saved, tried or in the hand. */
   isMoved: (id: string) => boolean
   margin: ComputedRef<Margin | null>
@@ -47,7 +49,7 @@ export function providePlan(): Plan {
   const gates = computed(() => read.value?.projects.flatMap((project) => project.gates) ?? [])
   const steps = computed(() => planOf({ phases: phases.value, gates: gates.value }))
   const tried = ref<readonly Dates[]>([])
-  const hand = useHand<readonly Dates[]>(() => read.value)
+  const hand = useHand<Dates>(() => read.value)
   const now = computed(() => withDates(withDates(steps.value, tried.value), hand.inHand.value ?? []))
   const drawn = computed(() => read.value && { ...read.value, projects: read.value.projects.map((project) => ({
     ...project, phases: withDates(project.phases, tried.value),
@@ -75,7 +77,7 @@ export function providePlan(): Plan {
     }
   }
   const plan: Plan = {
-    read, error, retry, phases, gates, steps, tried, drawn, hand, nameOf, long, list, sayMargin, follow,
+    read, error, retry, phases, gates, steps, now, tried, drawn, hand, nameOf, long, list, sayMargin, follow,
     margin: computed(() => marginOf(now.value)),
     isMoved: (id) => [...tried.value, ...hand.inHand.value ?? []].some((each) => each.id === id),
     endOf: (id) => now.value.find((step) => step.id === id)?.end,
