@@ -87,14 +87,14 @@ describe('the way through the folders', () => {
     const restore = wide(390)
     try {
       await open('/library/leases')
-      expect(text(row('Lease Ostertor cold hall'))).toContain('until Mar 31, 2027')
-      expect(text(row('Lease Ostertor cold hall'))).toContain('dated Jan 7, 2027')
+      expect(text(row('Lease Ostertor cold hall'))).toContain('until 31 Mar 2027')
+      expect(text(row('Lease Ostertor cold hall'))).toContain('dated 7 Jan 2027')
     } finally { restore() }
   })
   test('beside a lease in negotiation stands the version that counts, and not the folder that is open', async () => {
     const { go } = await open('/library/leases?item=DOC-0412')
     const facts = (): string[] => all('[data-pane="side"] dt').map(text)
-    expect(text(document.querySelector('[data-pane="side"]'))).toContain('Version 1, until Mar 31, 2027')
+    expect(text(document.querySelector('[data-pane="side"]'))).toContain('Version 1, until 31 Mar 2027')
     expect(facts()).toContain('In force')
     expect(facts()).not.toContain('Runs until')
     expect(facts()).not.toContain('Folder')
