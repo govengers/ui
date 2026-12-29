@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import Combobox from '../../../../../../ui/Combobox/Combobox.vue'
 import DateField from '../../../../../../ui/DateField/DateField.vue'
 import Field from '../../../../../../ui/Field/Field.vue'
+import Icon from '../../../../../../ui/Icon/Icon.vue'
 import LineItems, { type Line } from '../../../../../../ui/blocks/LineItems/LineItems.vue'
 import type { MarkLink } from '../../../../../../ui/blocks/PageViewer/pages'
 import Skeleton from '../../../../../../ui/Skeleton/Skeleton.vue'
@@ -148,7 +149,7 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
 
     <div class="lines" @focusin="lit($event, true)" @input="onType" @focusout="link.lit.value = undefined" @pointerover="lit($event, false)" @pointerleave="link.lit.value = focused()">
       <LineItems v-model="lines" :of="paper" :units="units" :taxes="taxes" :items="items" :defaults="defaults" :errors="errors" :label="t('accounting.invoice.lines')" :loading="loading" />
-      <p v-if="wrong['lines']" class="error" role="alert">{{ wrong['lines'] }}</p>
+      <p v-if="wrong['lines']" class="error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ wrong['lines'] }}</p>
     </div>
 
     <Field class="note" :label="t('accounting.invoice.field.note')" optional v-bind="link.of('note')">
@@ -165,7 +166,7 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
 .edit { all: unset; position: relative; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
 .edit:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @media (pointer: coarse) { .edit::after { content: ''; position: absolute; inset: 0 calc(var(--ui-space-3) * -1); } }
-.error { margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
+.error { display: flex; align-items: center; gap: var(--ui-space-1); margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 .note { max-width: var(--ui-content-max); }
 @container (min-width: 20rem) {
   .top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
