@@ -154,7 +154,7 @@ describe('the count', () => {
     await new Promise((resolve) => setTimeout(resolve, 5_500))
     expect(engine.store.tables.purchases.find((each) => each.id === 'PO-3318')?.lines[0]?.received).toBe(50)
     expect(engine.store.tables.history.filter((entry) => entry.kind === 'booked' && entry.records.includes('PO-3318'))).toHaveLength(1)
-  })
+  }, 20_000)
 
   test('what is more than ordered is named for every item of it', async () => {
     const { root } = await open('/receiving/PO-3312')
