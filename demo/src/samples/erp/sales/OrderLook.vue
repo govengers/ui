@@ -21,7 +21,7 @@ const { t } = useI18n()
 const words = useWords()
 const chain = useLive(live.chain, () => ({ id: props.order.id }))
 const answer = useAnswer(() => props.order, chain.data)
-const part = computed(() => decisive(chain.data.value ?? [])?.part)
+const part = computed(() => decisive(chain.data.value ?? [], props.order.because)?.part)
 </script>
 
 <template>

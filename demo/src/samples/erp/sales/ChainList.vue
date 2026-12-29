@@ -26,7 +26,7 @@ function partItem(id: string, part: ShownMissing, late: boolean): ListItem {
   }
 }
 const groups = computed((): ItemGroup[] => {
-  const cause = decisive(props.lines ?? [])
+  const cause = decisive(props.lines ?? [], props.order.because)
   const lines = props.lines ?? []
   const folds = lines.filter((line) => line.steps.length > 0).length > 1
   const found = lines.map((line, index): ItemGroup => ({

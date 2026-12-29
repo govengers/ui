@@ -24,6 +24,8 @@ export interface SalesInput {
  */
 function resized(draft: Draft, id: string, same: readonly [SalesLine, ...SalesLine[]], quantity: number): SalesLine[] {
   const [first] = same
+  // What has left stays as it was delivered.
+  if (first.gone) return [...same]
   if (first.made === undefined) return [{ ...first, quantity }]
   const begun = same.filter((line) => draft.state.production.some((each) => each.id === line.made && each.made.saw > 0))
   let left = quantity - sum(begun, (line) => line.quantity)
@@ -100,19 +102,24 @@ function confirm(state: State, id: string, choice: Choice, days?: readonly numbe
 
 export function shipSalesOrder(state: State, { id }: { id: string }): Draft {
   const order = orderOf(state, id)
-  const { state: now, ship } = plan(state).sales.find((each) => each.order.id === id)!
-  if (now !== 'ready') throw new Refused(order.status === 'confirmed' ? 'notReady' : 'notOpen', { order: id, ...(ship === null ? {} : { day: ship }) })
+  const trucks = plan(state).sales.find((each) => each.order.id === id)!.trucks.filter(({ gone }) => !gone)
+  const ready = trucks.filter((truck) => truck.ready)
+  if (order.status !== 'confirmed') throw new Refused('notOpen', { order: id })
+  if (ready.length === 0) throw new Refused('notReady', { order: id, day: Math.min(...trucks.map(({ ship }) => ship)) })
+  const leaves = (line: SalesLine): boolean => !line.gone && ready.some(({ wish }) => wish === (line.promised ?? order.promised ?? 0))
   const draft = new Draft(state)
-  for (const line of order.lines) if (line.made === undefined && !isMade(line.item)) take(draft, line.item, line.quantity)
+  for (const line of order.lines) if (leaves(line) && line.made === undefined && !isMade(line.item)) take(draft, line.item, line.quantity)
+  if (ready.length < trucks.length) return draft.add({ table: 'sales', id, set: { lines: order.lines.map((line) => (leaves(line) ? { ...line, gone: true as const } : line)) } }).note('shippedPart', [id])
   return draft.add({ table: 'sales', id, set: { status: 'shipped' } }).note('shipped', [id])
 }
 
-/** A draft goes; an order is called off, and what is made for it is made for stock, after every customer. */
+/** A draft goes; an order is called off, and what is made for it is made for stock, after every customer. What has left already stays sold. */
 export function cancelSalesOrder(state: State, { id }: { id: string }): Draft {
   const order = orderOf(state, id)
   if (order.status === 'draft') return new Draft(state).add({ table: 'sales', remove: id })
   if (order.status !== 'confirmed') throw new Refused('notOpen', { order: id })
-  const draft = new Draft(state).add({ table: 'sales', id, set: { status: 'cancelled' } }).note('cancelled', [id])
-  for (const line of order.lines) if (line.made !== undefined) draft.add({ table: 'production', id: line.made, set: { order: undefined } }).note('forStock', [line.made])
+  const gone = order.lines.filter((line) => line.gone)
+  const draft = new Draft(state).add({ table: 'sales', id, set: gone.length > 0 ? { status: 'shipped', lines: gone } : { status: 'cancelled' } }).note('cancelled', [id])
+  for (const line of order.lines) if (line.made !== undefined && !line.gone) draft.add({ table: 'production', id: line.made, set: { order: undefined } }).note('forStock', [line.made])
   return draft
 }

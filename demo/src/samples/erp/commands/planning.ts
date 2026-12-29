@@ -23,27 +23,31 @@ export function applyFixes(state: State, { item, fixes }: { item: string; fixes:
 }
 
 /** `was` says which delivery of an order is meant, where it has two; the other one keeps its day. */
-export function promiseNewDates(state: State, { orders }: { orders: readonly { id: string; day: number; was?: number | undefined }[] }): Draft {
+export function promiseNewDates(state: State, { orders }: { orders: readonly { id: string; day: number; was?: number | undefined; /** The day it would have shipped when the new one was chosen. */ ships?: number | undefined }[] }): Draft {
   const forecast = plan(state)
   const draft = new Draft(state)
   for (const id of new Set(orders.map((order) => order.id))) {
     const each = forecast.sales.find(({ order }) => order.id === id)
     if (each === undefined || each.order.status !== 'confirmed') throw new Refused('notOpen', { order: id })
-    const { order, trucks } = each
+    const { order } = each
+    const [trucks, alone] = [each.trucks.filter(({ gone }) => !gone), each.trucks.length < 2]
     const asked = orders.filter((one) => one.id === id)
     // Each date is given to the delivery it was asked for, by the day it has now: two that are moved in one go never meet on the way.
-    const given = new Map(trucks.length < 2
+    const given = new Map(alone
       ? [[order.promised ?? 0, asked.at(-1)!.day]]
       : asked.flatMap(({ was, day }) => (was === undefined ? trucks.map(({ wish }) => [wish, day] as const) : [[was, day] as const])))
     for (const [wish, day] of given) {
-      const truck = trucks.length < 2 ? { ship: each.ship ?? 0 } : trucks.find((one) => one.wish === wish)
+      const truck = alone ? { ship: each.ship ?? 0 } : trucks.find((one) => one.wish === wish)
       if (truck === undefined) throw new Refused('offerGone', { order: id })
+      // The plan has moved since: an order that is on time again, or later still, is not promised what somebody chose for another day.
+      const seen = asked.find(({ was }) => was === wish || was === undefined)?.ships
+      if (seen !== undefined && seen !== truck.ship) throw new Refused('offerGone', { order: id })
       if (day < truck.ship) throw new Refused('tooEarly', { order: id, day: truck.ship })
       draft.note('promised', [id], { from: wish, day })
     }
-    const wishes = order.lines.map((line) => { const wish = trucks.length < 2 ? order.promised ?? 0 : line.promised ?? order.promised ?? 0; return given.get(wish) ?? wish })
-    const alone = new Set(wishes).size === 1
-    draft.add({ table: 'sales', id, set: { promised: Math.max(...wishes), lines: order.lines.map(({ promised: _, ...line }, index) => (alone ? line : { ...line, promised: wishes[index]! })) } })
+    const wishes = order.lines.map((line) => { const wish = alone ? order.promised ?? 0 : line.promised ?? order.promised ?? 0; return line.gone ? wish : given.get(wish) ?? wish })
+    const together = new Set(wishes).size === 1
+    draft.add({ table: 'sales', id, set: { promised: Math.max(...wishes), lines: order.lines.map(({ promised: _, ...line }, index) => (together ? line : { ...line, promised: wishes[index]! })) } })
   }
   return draft
 }

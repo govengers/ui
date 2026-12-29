@@ -37,11 +37,10 @@ export function board({ tables }: Context): Board {
       const relief = reliefFor(tables, cell)
       return { op: cell.op, day: dateOf(cell.day), hours: cell.hours, capacity: cell.capacity, over: round(cell.hours - cell.capacity), relief: relief === undefined ? null : { ...relief, day: dateOf(relief.day) } }
     }),
-    promises: sales.filter(({ order }) => order.status === 'confirmed').flatMap(({ order, state, ship, late, wish }) => {
+    promises: sales.filter(({ order }) => order.status === 'confirmed').flatMap(({ order, trucks }) => {
       const customer = tables.customers.find((each) => each.id === order.customer)?.name ?? ''
       // Two deliveries are two dates; what comes from stock goes with the first.
-      const dates = [...new Set(order.lines.map((line) => line.promised ?? order.promised ?? 0))].sort((left, right) => left - right)
-      return dates.map((day): Leaving => ({ id: order.id, customer, short: customer.split(' ')[0]!, day: dateOf(day), ships: dateOf(ship ?? day), late: span(wish, wish + late), ready: state === 'ready', made: order.lines.filter((line) => line.made !== undefined && (line.promised ?? order.promised ?? 0) === day).map((line) => line.made!) }))
+      return trucks.filter(({ gone }) => !gone).map(({ wish: day, ship, ready }): Leaving => ({ id: order.id, customer, short: customer.split(' ')[0]!, day: dateOf(day), ships: dateOf(ship), late: span(day, ship), ready, made: order.lines.filter((line) => line.made !== undefined && !line.gone && (line.promised ?? order.promised ?? 0) === day).map((line) => line.made!) }))
     }),
     release: open.filter(({ order }) => notReleasable(tables, order) === undefined).map(({ order }) => order.id),
   }

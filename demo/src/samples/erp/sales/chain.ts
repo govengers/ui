@@ -26,10 +26,11 @@ function partRow(part: ShownMissing, parent: string, late: boolean, { t, words }
   return { id: `${parent} ${part.item}`, parent, label: part.name, note: words.say('erp.why.short', { missing: String(part.missing), needed: String(part.needed) }), bars: marks }
 }
 
-/** The part that makes it late, if one does: the last to come of those a step waits for. */
-export function decisive(lines: readonly ShownChainLine[]): { line: ShownChainLine; part: ShownMissing } | undefined {
-  const late = [...lines].sort((left, right) => right.ships.localeCompare(left.ships)).find((line) => line.late > 0 && line.missing.length > 0)
-  const part = late && [...late.missing].sort((left, right) => right.day.localeCompare(left.day))[0]
+/** The part that makes it late, if one does: of the line that is late the most the last to come of those that are reason enough (`because`, as the plan has it). */
+export function decisive(lines: readonly ShownChainLine[], because: SalesRow['because']): { line: ShownChainLine; part: ShownMissing } | undefined {
+  const reasons = (line: ShownChainLine): ShownMissing[] => line.missing.filter(({ item }) => because.some((each) => each.item === item))
+  const late = [...lines].sort((left, right) => right.late - left.late || right.ships.localeCompare(left.ships)).find((line) => line.late > 0 && reasons(line).length > 0)
+  const part = late && reasons(late).sort((left, right) => right.day.localeCompare(left.day))[0]
   return late && part && { line: late, part }
 }
 
@@ -37,14 +38,14 @@ export function decisive(lines: readonly ShownChainLine[]): { line: ShownChainLi
 export const headOf = ({ item, made, name, quantity }: ShownChainLine, lines: readonly ShownChainLine[]): string => [...(made !== null && lines.filter((line) => line.item === item).length > 1 ? [made] : []), `${quantity} ${name}`].join(', ')
 
 /** The rows of more than two production orders are a long way down: at first only the one that decides the date is open. */
-export function closedAtFirst(lines: readonly ShownChainLine[]): string[] {
+export function closedAtFirst(lines: readonly ShownChainLine[], because: SalesRow['because']): string[] {
   const ways = lines.filter((line) => line.steps.length > 0)
   if (ways.length < 3) return []
-  const open = decisive(lines)?.line ?? ways.reduce((last, line) => (line.ships > last.ships ? line : last))
+  const open = decisive(lines, because)?.line ?? ways.reduce((last, line) => (line.ships > last.ships ? line : last))
   return ways.filter((line) => line !== open).map((line) => `line-${lines.indexOf(line)}`)
 }
 
-type Order = Pick<SalesRow, 'promised' | 'ships' | 'daysLate'>
+type Order = Pick<SalesRow, 'promised' | 'ships' | 'daysLate' | 'because'>
 export interface Truck { ships: string; promised: string; late: number; /** Places in `lines` of what is on it. */ lines: number[] }
 /** One truck takes all of an order; of one that was split each part has its own day. */
 export function trucksOf(lines: readonly ShownChainLine[], order: Order): Truck[] {
@@ -59,7 +60,7 @@ export function trucksOf(lines: readonly ShownChainLine[], order: Order): Truck[
 
 export function chainRows(lines: readonly ShownChainLine[], order: Order, text: ChainText): LaneRow[] {
   const { t, words } = text
-  const cause = decisive(lines)
+  const cause = decisive(lines, order.because)
   const rows: LaneRow[] = []
   /** What has to be done before a line can be loaded. */
   const last = lines.map((): string[] => [])

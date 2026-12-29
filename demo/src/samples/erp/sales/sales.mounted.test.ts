@@ -14,7 +14,7 @@ test('the tabs count what the lists show, and the open ones add up', async () =>
   expect(tabs(root)).toEqual(['Open 13', 'Late 5', 'Ready to ship 1', 'Drafts 1', 'Shipped 10'])
   expect(root.querySelectorAll('tbody tr')).toHaveLength(13)
   expect(engine.context.rows('sales').filter((order) => order.status === 'confirmed').reduce((sum, order) => sum + order.total, 0)).toBe(111_012.7)
-  expect(read(rowOf(root, 'SO-4121'))).toContain('Promised 19 Jan28 Jan9 days late€11,792.80')
+  expect(read(rowOf(root, 'SO-4121'))).toContain('Promised 19 Jan28 Jan9 days late7741-Aretz8 WB-1500, 8 DR-4€11,792.80')
   await go('/sales?tab=late')
   expect(texts(root, 'tbody tr').map((row) => /SO-\d+/.exec(row)![0])).toEqual(['SO-4121', 'SO-4124', 'SO-4125', 'SO-4130', 'SO-4127'])
 })
@@ -28,7 +28,7 @@ test('the search takes what a customer says on the phone: the thing, or his own 
     return texts(root, 'tbody tr').flatMap((row) => /SO-\d+/.exec(row) ?? [])
   }
   expect(await found('mobile test table')).toEqual(['SO-4117', 'SO-4124', 'SO-4133'])
-  expect(await found('1500 x 750')).toEqual(['SO-4121', 'SO-4125', 'SO-4127', 'SO-4139'])
+  for (const said of ['1500 x 750', '1500 × 750', '1500x750']) expect(await found(said)).toEqual(['SO-4121', 'SO-4125', 'SO-4127', 'SO-4139'])
   expect(await found('4500018266')).toEqual(['SO-4118'])
   for (const said of ['SO 4121', 'so4121']) expect(await found(said)).toEqual(['SO-4121'])
 })
@@ -128,6 +128,40 @@ describe('what is done with an order', () => {
     expect(engine.context.shown('sales', 'SO-4124').daysLate).toBe(0)
     expect(tabs(root)).toContain('Late 3')
     expect(root.querySelectorAll('tbody input:checked')).toHaveLength(0)
+  })
+
+  test('what is on time again by the time it is sent is not promised a later day', async () => {
+    const { root, engine } = await open('/sales?tab=late')
+    await press(rowOf(root, 'SO-4121')!.querySelector<HTMLElement>('.ui-table__actions button'))
+    await press(button('Promise a new date', document))
+    const promise = (): HTMLElement => document.querySelector<HTMLElement>('#promise-dates')!
+    expect(promise().querySelector('input')!.value).toBe('28/01/2027')
+    await engine.fetch('/api/v1/calls/applyFixes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: 'AC-650', fixes: [{ key: 'transfer' }, { key: 'express' }, { key: 'later' }] }) })
+    await settle(12)
+    promise().dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle(12)
+    expect(engine.context.shown('sales', 'SO-4121').promised).toStartWith('2027-01-19')
+    expect(read(promise())).toStartWith('None of them is late any more.')
+    expect(document.querySelector('[data-action="promiseNewDates"]')).toBeNull()
+  })
+
+  test('pressed twice an order is shipped once, and nothing is refused', async () => {
+    const { root, engine } = await open('/sales?tab=ready')
+    const before = engine.store.tables.history.filter(({ kind }) => kind === 'shipped').length
+    await press(rowOf(root, 'SO-4141'))
+    engine.show('slow')
+    const ship = (): HTMLElement | null => document.querySelector<HTMLElement>('.ui-detail-drawer__panel [data-action="shipSalesOrder"]')
+    await press(ship())
+    ship()?.click()
+    await new Promise((resolve) => setTimeout(resolve, 2600))
+    expect(engine.store.tables.history.filter(({ kind }) => kind === 'shipped')).toHaveLength(before + 1)
+    expect(texts(document, '.ui-toast')).toHaveLength(1)
+    expect(read(document.querySelector('.ui-toast'))).toContain('SO-4141 shipped.')
+  }, 10_000)
+
+  test('the box of a row says whose order it is', async () => {
+    const { root } = await open('/sales?tab=late')
+    expect(read(rowOf(root, 'SO-4121')!.querySelector('input[type="checkbox"]')!.closest('label'))).toContain('SO-4121, Kettwich Drives')
   })
 
   test('one that a search has taken out of sight is still among the chosen', async () => {

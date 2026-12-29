@@ -99,12 +99,16 @@ test.each([
   ['moveOperation', { op: 'saw', day: day('01-14') }, 'MO-2207', { reason: 'started' }],
   ['releaseProduction', { orders: [{ id: 'MO-2209' }, { id: 'MO-2212' }] }, undefined, { reason: 'tooSoon', order: 'MO-2212', day: day('01-18') }],
   ['promiseNewDates', { orders: [{ id: 'SO-4121', promised: day('01-25') }] }, undefined, { reason: 'tooEarly', order: 'SO-4121', day: day('01-28') }],
+  // The day it would ship is another one than when somebody chose the new date.
+  ['promiseNewDates', { orders: [{ id: 'SO-4121', promised: day('01-29'), ships: day('01-27') }] }, undefined, { reason: 'offerGone' }],
   ['placePurchase', { supplier: 'vestrup', lines: [{ item: 'AC-650', quantity: 23 }] }, undefined, { reason: 'pack', quantity: '10', least: '20' }],
   ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 95, damaged: false }], rest: 'close' }, 'PO-3318', { reason: 'noRoom', bin: 'A-05-1', quantity: '90' }],
   ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-03-2', quantity: 5, damaged: false }], rest: 'close' }, 'PO-3318', { reason: 'otherItem', item: 'AC-650' }],
   ['moveStock', { from: 'C-03-1', to: 'E-04-1', quantity: 5 }, undefined, { reason: 'notReleased', bin: 'C-03-1' }],
   ['correctStock', { bin: 'A-04-2', item: 'CS-125', quantity: 5, before: 0, reason: 'Found' }, undefined, { reason: 'otherItem' }],
   ['correctStock', { bin: 'A-05-3', quantity: 5, reason: 'Found' }, undefined, { reason: 'gone' }],
+  // While somebody counted, the last of it was taken away.
+  ['correctStock', { bin: 'A-05-3', item: 'CS-125', quantity: 5, before: 8, reason: 'Counted' }, undefined, { reason: 'booksMoved', bin: 'A-05-3', quantity: '0' }],
   ['registerArrival', { dock: 2 }, 'PO-3309', { reason: 'dockTaken', order: 'PO-3318' }],
   ['registerArrival', { dock: 3 }, 'PO-3318', { reason: 'notOnTheWay' }],
   // A date is confirmed as somebody saw it: a plan that has moved since is no yes.
@@ -160,6 +164,30 @@ describe('what a change does to the others', () => {
     expect(trucks()).toMatchObject([{ promised: day('02-04') }, { promised: day('02-08') }])
     const { status, body } = await call('promiseNewDates', { orders: [{ id: 'SO-4140', was: day('02-01'), promised: day('02-10') }] })
     expect([status, body.fields?.['reason']]).toEqual([409, 'offerGone'])
+  })
+
+  test('of two deliveries the one that is ready leaves alone, and calling the order off keeps what has left', async () => {
+    const [chairs, lamps] = engine.store.tables.sales.find(({ id }) => id === 'SO-4141')!.lines
+    engine.context.update('sales', 'SO-4141', { promised: 14, lines: [{ ...chairs!, promised: 1 }, { ...lamps!, quantity: 60, promised: 14 }] })
+    const order = () => engine.context.shown('sales', 'SO-4141')
+    const stock = (item: string): number => engine.context.shown('items', item).hall
+    const before = [stock('DR-4'), stock('LL-12')]
+    expect(order()).toMatchObject({ state: 'ready', promised: day('01-13'), trucks: [{ ready: true, gone: false }, { ready: false, gone: false }] })
+    const { body } = await call('shipSalesOrder', undefined, 'SO-4141')
+    expect(body.done.map(({ kind }) => kind)).toEqual(['shippedPart'])
+    expect([stock('DR-4'), stock('LL-12')]).toEqual([before[0]! - 4, before[1]!])
+    expect(order()).toMatchObject({ status: 'confirmed', promised: day('02-01'), lines: [{ gone: true }, { gone: false }], trucks: [{ gone: true }, { gone: false }] })
+    expect((await call('shipSalesOrder', undefined, 'SO-4141')).body.fields).toMatchObject({ reason: 'notReady' })
+    await call('cancelSalesOrder', undefined, 'SO-4141')
+    expect(order()).toMatchObject({ status: 'shipped', lines: [{ item: 'DR-4', quantity: 4 }] })
+    await call('undo', { undo: body.undo })
+  })
+
+  test('the date of an order waits for what every one of its lines needs, not only for the last one', async () => {
+    const open = async (lines: string): Promise<string[]> => (await read<ShownOffers>('offers', { lines, wanted: '' })).waitsFor.filter(({ open }) => open).map(({ part }) => part)
+    const [benches, tables] = [await open('WB-1500:24'), await open('PT-1800:10')]
+    expect([benches.length > 0, tables.length > 0]).toEqual([true, true])
+    expect(await open('WB-1500:24,PT-1800:10')).toEqual(expect.arrayContaining([...benches, ...tables]))
   })
 
   test('two lines of one thing from stock are not promised the same pieces', async () => {

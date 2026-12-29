@@ -14,6 +14,7 @@ import { backTo } from '../../../../../ui/way'
 import { live } from '../world'
 import { contentOf, type DraftContent } from './draft'
 import DraftOrder from './DraftOrder.vue'
+import LostDraft from './LostDraft.vue'
 import OrderSkeleton from './OrderSkeleton.vue'
 import RunningOrder from './RunningOrder.vue'
 
@@ -51,6 +52,15 @@ watch(gone, (now) => {
   void router.replace({ params: { id: 'new' } })
 })
 
+/** What somebody was writing when the draft was no draft any more: it stands in a banner until he takes it along or lets it go. */
+const lost = shallowRef<{ id: string; content: DraftContent }>()
+watch(() => props.id, (id) => { if (id !== lost.value?.id) lost.value = undefined })
+function takeAlong(): void {
+  kept.value = { id: 'new', content: lost.value!.content }
+  form.value += 1
+  void router.push({ params: { id: 'new' } })
+}
+
 const writes = computed(() => (isNew.value ? like.value === undefined || shown.value !== undefined || gone.value : shown.value ? shown.value.state === 'draft' : kept.value?.id === props.id && !gone.value))
 const start = computed(() => (props.id === kept.value?.id ? kept.value.content : isNew.value && shown.value ? contentOf(shown.value, true) : undefined))
 // The form and the page of the running order take each other's place: the button that did it is gone.
@@ -62,10 +72,11 @@ watch(writes, async (_, before) => {
 </script>
 
 <template>
-  <DraftOrder v-if="writes" :key="form" :order="isNew ? undefined : shown" :start="start" @kept="keep" />
-  <RunningOrder v-else-if="shown && !gone" :key="shown.id" :order="shown" />
+  <DraftOrder v-if="writes" :key="form" :order="isNew ? undefined : shown" :start="start" @kept="keep" @lost="lost = { id, content: $event }" />
+  <RunningOrder v-else-if="shown && !gone" :key="shown.id" :order="shown"><LostDraft v-if="lost" :order="id" @take="takeAlong" /></RunningOrder>
   <Page v-else data-page="sales.detail">
     <PageHeader :title="isNew ? t('erp.draft.title') : id" :back="backTo('sales', '/sales', id)" :back-label="t('erp.order.title')" :loading="!order.error.value" />
+    <LostDraft v-if="lost" :order="id" @take="takeAlong" />
     <EmptyState v-if="gone" kind="not-found" :title="t('erp.order.gone', { order: id })" :description="t('erp.why.goneText')">
       <template #action><Button :to="{ name: 'sales.list' }">{{ t('erp.why.toList') }}</Button></template>
     </EmptyState>

@@ -45,7 +45,7 @@ export interface ProductionOrder {
   running?: { op: Op; since: string; paused?: { at: string; reason: string } | undefined; /** Ms it has stood still so far, pauses that are over. */ rested?: number } | undefined
 }
 
-export interface SalesLine { item: string; quantity: number; price: number; made?: string; /** Where this line has a date of its own (two deliveries). */ promised?: number }
+export interface SalesLine { item: string; quantity: number; price: number; made?: string; /** Where this line has a date of its own (two deliveries). */ promised?: number; /** It has left with the first of them. */ gone?: true }
 export type SalesStatus = 'draft' | 'confirmed' | 'shipped' | 'cancelled'
 export interface SalesOrder { id: string; customer: string; /** The number of the order at the customer's, which he names on the phone. */ reference?: string; status: SalesStatus; promised: number | null; wanted: number | null; by: string; lines: SalesLine[] }
 

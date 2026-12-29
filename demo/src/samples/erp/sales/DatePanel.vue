@@ -54,7 +54,7 @@ const reason = computed(() => {
       <template #action><Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></template>
     </EmptyState>
     <div v-else-if="offers" class="panel">
-      <p class="when" aria-live="polite"><strong class="ui-display"><MovingDate :date="offers.ship" /></strong><span>{{ against }}</span></p>
+      <p class="when" aria-live="polite" :data-behind="behind || undefined"><strong class="ui-display"><MovingDate :date="offers.ship" /></strong><span>{{ behind ? t('erp.draft.again') : against }}</span></p>
       <Field v-if="offers.offers.length > 1" group :label="t('erp.draft.offer')"><RadioGroup v-model="choice" name="choice" :options="options" /></Field>
       <div class="why">
         <h3>{{ t('erp.draft.decided') }}</h3>
@@ -74,6 +74,8 @@ const reason = computed(() => {
 .panel { display: grid; gap: var(--ui-space-5); }
 .when { display: grid; margin: 0; }
 .when strong { font-size: var(--ui-text-2xl); line-height: var(--ui-leading-tight); }
+/* The date of what stood there before. */
+.when[data-behind] strong { opacity: 0.4; }
 .when > span, .why p { color: var(--ui-ink-2); }
 .why h3 { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-md); }
 .why p { margin: 0; }

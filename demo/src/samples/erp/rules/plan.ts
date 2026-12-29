@@ -40,7 +40,7 @@ export function coverage(state: State, item: string): Coverage {
 
   const made = state.production.flatMap((order) => bomOf(order.item).filter((line) => line.part === item && order.day[line.op] > 0 && !isDone(order, line.op))
     .map((line) => ({ order: order.id, op: line.op, need: order.day[line.op], quantity: round(line.per * (order.quantity - order.made[line.op])), covered: 0, last: order.order === undefined })))
-  const sold = state.sales.filter(({ status }) => status === 'confirmed').flatMap((order) => order.lines.filter((line) => line.item === item && line.made === undefined)
+  const sold = state.sales.filter(({ status }) => status === 'confirmed').flatMap((order) => order.lines.filter((line) => line.item === item && line.made === undefined && !line.gone)
     .map((line) => ({ order: order.id, op: 'pack' as Op, need: line.promised ?? order.promised ?? 0, quantity: line.quantity, covered: 0, last: false })))
   // Whoever needs it first gets it first; what is made for stock comes after every customer.
   const demands = [...made, ...sold].sort((left, right) => Number(left.last) - Number(right.last) || left.need - right.need || left.order.localeCompare(right.order)).map(({ last: _, ...demand }) => demand)
@@ -68,14 +68,15 @@ export interface Wait { part: string; op: Op; until: number }
 /** A production order as it will really go: the day of each operation once its parts are there. */
 export interface Forecast { order: ProductionOrder; day: Record<Op, number>; ship: number; waits: Wait[] }
 export type SalesState = Exclude<SalesStatus, 'confirmed'> | 'ready' | 'late' | 'inProduction' | 'planned'
+export interface Load { wish: number; ship: number; /** Packed, all of it: it could leave today. */ ready: boolean; /** It has left. */ gone: boolean }
 export interface OrderForecast {
   order: SalesOrder; state: SalesState; ship: number | null
   /** Working days after the promised date. */
   late: number
   /** The day that was promised for what is late the most: an order that leaves with two trucks has two. */
   wish: number
-  /** What leaves together: one day that was promised, and the day it will be. An order that was split has two. */
-  trucks: { wish: number; ship: number }[]
+  /** What leaves together: one day that was promised, and the day it will be. An order that was split has two, and each leaves when its own goods are ready. */
+  trucks: Load[]
   /** The parts that are, each on its own, reason enough for being late. */
   because: string[]
   total: number
@@ -121,33 +122,40 @@ export function plan(state: State): Plan {
     const total = sum(order.lines, (line) => line.quantity * line.price)
     const promised = order.promised ?? 0
     if (order.status === 'draft' || order.status === 'cancelled') return { order, state: order.status, ship: null, late: 0, wish: promised, trucks: [], because: [], total }
-    if (order.status === 'shipped') return { order, state: 'shipped', ship: promised, late: 0, wish: promised, trucks: [{ wish: promised, ship: promised }], because: [], total }
+    if (order.status === 'shipped') return { order, state: 'shipped', ship: promised, late: 0, wish: promised, trucks: [{ wish: promised, ship: promised, ready: false, gone: true }], because: [], total }
     const because = new Set<string>()
-    const trucks = new Map<number, number>()
+    const trucks: Load[] = []
+    /** Puts a line on its truck: it leaves with the last of what is on it. */
+    const load = (wish: number, day: number, ready: boolean, gone = false): void => {
+      const truck = trucks.find((each) => each.wish === wish && each.gone === gone)
+      if (truck === undefined) trucks.push({ wish, ship: Math.max(wish, day), ready, gone })
+      else Object.assign(truck, { ship: Math.max(truck.ship, day), ready: truck.ready && ready })
+    }
     let ship = promised
     let [late, missed] = [0, promised]
-    let ready = true
     let started = false
     for (const line of order.lines) {
       const wish = line.promised ?? promised
+      if (line.gone) {
+        load(wish, wish, false, true)
+        continue
+      }
       const made = line.made === undefined ? undefined : byId.get(line.made)
       if (made === undefined) {
         const covered = lineCover.get(`${order.id} ${line.item}`) ?? 0
-        trucks.set(wish, Math.max(trucks.get(wish) ?? wish, covered))
-        ready &&= covered <= 0
+        load(wish, covered, covered <= 0)
         ship = Math.max(ship, covered)
         if (covered - wish > late) [late, missed] = [covered - wish, wish]
         if (covered > wish) because.add(line.item)
         continue
       }
-      trucks.set(wish, Math.max(trucks.get(wish) ?? wish, made.ship))
-      ready &&= isFinished(made.order)
+      load(wish, made.ship, isFinished(made.order))
       started ||= made.order.made.saw > 0
       ship = Math.max(ship, made.ship)
       if (made.ship - wish > late) [late, missed] = [made.ship - wish, wish]
       for (const wait of made.waits) if (shipOf(made.order, daysWith(made.order, [wait])) > wish) because.add(wait.part)
     }
-    return { order, state: late > 0 ? 'late' : ready ? 'ready' : started ? 'inProduction' : 'planned', ship, late, wish: missed, trucks: [...trucks].map(([wish, day]) => ({ wish, ship: day })).sort((left, right) => left.wish - right.wish), because: late > 0 ? [...because] : [], total }
+    return { order, state: late > 0 ? 'late' : trucks.some((truck) => truck.ready) ? 'ready' : started ? 'inProduction' : 'planned', ship, late, wish: missed, trucks: trucks.sort((left, right) => left.wish - right.wish || Number(right.gone) - Number(left.gone)), because: late > 0 ? [...because] : [], total }
   })
 
   return { coverage: cover, production, sales, load: loadOf(state) }

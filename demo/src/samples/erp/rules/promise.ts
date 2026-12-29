@@ -43,10 +43,15 @@ const byDay = (line: Wish): Wish[] => {
   const most = isMade(line.item) ? dayOfWork(line.item) : line.quantity
   return Array.from({ length: Math.ceil(line.quantity / most) }, (_, index) => ({ ...line, quantity: Math.min(most, line.quantity - index * most) }))
 }
-/** Puts a production order for each day of work into the plan; answers the lines with their numbers and the day all of it can leave. */
+/**
+ * Puts a production order for each day of work into the plan; answers the lines with their numbers and the day all of it can
+ * leave. `waitsFor`: what the line waits for that decides the day, then whatever else has to be ordered for the others.
+ */
 export function book(draft: Draft, order: string, lines: readonly Wish[]): { lines: SalesLine[]; ship: number; waitsFor: Needed[] } {
   let ship = 0
   let waitsFor: Needed[] = []
+  const toBuy = new Map<string, Needed>()
+  const note = (parts: readonly Needed[]): void => { for (const part of parts) if (part.open && part.day >= (toBuy.get(part.part)?.day ?? 0)) toBuy.set(part.part, part) }
   // Two lines of one item are not both served from the same pieces.
   const sold = new Map<string, number>()
   const booked = lines.flatMap(byDay).map((line): SalesLine => {
@@ -54,21 +59,23 @@ export function book(draft: Draft, order: string, lines: readonly Wish[]): { lin
       const need = (sold.get(line.item) ?? 0) + line.quantity
       sold.set(line.item, need)
       const { day, open } = freeFrom(draft.state, line.item, need)
+      note([{ part: line.item, day, open }])
       if (day >= ship) [ship, waitsFor] = [day, day > 0 ? [{ part: line.item, day, open }] : waitsFor]
       return { item: line.item, quantity: line.quantity, price: line.price }
     }
     const answer = promise(draft.state, line.item, line.quantity)
+    note(answer.waitsFor)
     if (answer.ship >= ship) [ship, waitsFor] = [answer.ship, answer.waitsFor]
     const id = nextId('MO', draft.state.production)
     draft.add({ table: 'production', insert: { id, item: line.item, quantity: line.quantity, order, day: firstDays(answer.assemble), made: { saw: 0, weld: 0, coat: 0, assemble: 0, pack: 0 }, released: false } })
     return { item: line.item, quantity: line.quantity, price: line.price, made: id }
   })
-  return { lines: booked, ship, waitsFor }
+  return { lines: booked, ship, waitsFor: [...waitsFor, ...[...toBuy.values()].filter(({ part }) => !waitsFor.some((each) => each.part === part))] }
 }
 
 /** The lines of an order by what was ordered: one item for one day at one price, however many production orders it has. */
-export function ordered<Line extends { item: string; price?: number; promised?: unknown }>(lines: readonly Line[]): [Line, ...Line[]][] {
-  const kindOf = ({ item, price, promised }: Line): string => [item, price, promised].join(' ')
+export function ordered<Line extends { item: string; price?: number; promised?: unknown; gone?: unknown }>(lines: readonly Line[]): [Line, ...Line[]][] {
+  const kindOf = ({ item, price, promised, gone }: Line): string => [item, price, promised, gone].join(' ')
   return [...new Set(lines.map(kindOf))].map((kind) => lines.filter((line) => kindOf(line) === kind) as [Line, ...Line[]])
 }
 

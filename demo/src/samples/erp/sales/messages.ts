@@ -10,7 +10,7 @@ export const sales = {
       stepNote: '{made} of {quantity} done', hours: '{hours} h', short: '{missing} of {needed} missing', notOrdered: 'not ordered yet',
       from: 'From', from_none: 'Not in stock',
       quantity: 'Quantity', price: 'Price', sum: 'Amount', change: 'Change quantities', again: 'Order again',
-      failed: 'The order could not be read', failedText: 'Nothing is lost. Try it again in a moment.', chainFailed: 'What the order waits for could not be read.', goneText: 'The number may be mistyped, or the draft was discarded.', toList: 'All sales orders',
+      failed: 'The order could not be read', failedText: 'Nothing is lost. Try it again in a moment.', planned: 'No part holds it up: its work is planned for that day.', customerFailed: 'Whom to call and where it goes could not be read.', chainFailed: 'What the order waits for could not be read.', goneText: 'The number may be mistyped, or the draft was discarded.', toList: 'All sales orders',
       earliest: 'Confirmed now it ships on {day}.', earliestHead: 'Could ship', after: '{n} day after the wish | {n} days after the wish',
     },
     change: {
@@ -28,7 +28,7 @@ export const sales = {
       failed: 'The date could not be worked out', failedHint: 'The order can be saved as a draft in the meantime.',
       unsaved: 'Not saved yet', saved: 'Draft, saved', changed: 'Draft with changes',
       save: 'Save draft', discard: 'Discard draft', confirm: 'Confirm order for {day}', confirmSplit: 'Confirm for {day} and {later}', confirmPlain: 'Confirm order',
-      listsFailed: 'Customers and items could not be read. What you have written stays.', noDate: 'Without a date the order can only be saved as a draft.', needLine: 'Add an item first.', working: 'The date is being worked out again. Look at it first.',
+      listsFailed: 'Customers and items could not be read. What you have written stays.', again: 'The date is being worked out again.', holds: 'The date holds if one part is ordered today. | The date holds if {n} parts are ordered today.', confirmed: '{order} was confirmed or discarded by somebody else.', keepMine: 'Take my changes into a new order', noDate: 'Without a date the order can only be saved as a draft.', needLine: 'Add an item first.', working: 'The date is being worked out again. Look at it first.',
     },
   },
   de: {
@@ -41,7 +41,7 @@ export const sales = {
       stepNote: '{made} von {quantity} fertig', hours: '{hours} h', short: '{missing} von {needed} fehlen', notOrdered: 'nicht bestellt',
       from: 'Woher', from_none: 'Nicht am Lager',
       quantity: 'Menge', price: 'Preis', sum: 'Betrag', change: 'Mengen ändern', again: 'Noch einmal bestellen',
-      failed: 'Der Auftrag ließ sich nicht laden', failedText: 'Nichts ist verloren. Versuch es gleich noch einmal.', chainFailed: 'Worauf der Auftrag wartet, ließ sich nicht laden.', goneText: 'Vielleicht ist die Nummer vertippt, oder der Entwurf wurde verworfen.', toList: 'Alle Kundenaufträge',
+      failed: 'Der Auftrag ließ sich nicht laden', failedText: 'Nichts ist verloren. Versuch es gleich noch einmal.', planned: 'Es liegt an keinem Teil: Die Arbeit ist erst für diesen Tag geplant.', customerFailed: 'Ansprechpartner und Lieferort ließen sich nicht laden.', chainFailed: 'Worauf der Auftrag wartet, ließ sich nicht laden.', goneText: 'Vielleicht ist die Nummer vertippt, oder der Entwurf wurde verworfen.', toList: 'Alle Kundenaufträge',
       earliest: 'Jetzt bestätigt geht er am {day} raus.', earliestHead: 'Möglich', after: '{n} Tag nach dem Wunsch | {n} Tage nach dem Wunsch',
     },
     change: {
@@ -59,7 +59,7 @@ export const sales = {
       failed: 'Der Termin ließ sich nicht berechnen', failedHint: 'Der Auftrag lässt sich solange als Entwurf speichern.',
       unsaved: 'Noch nicht gespeichert', saved: 'Entwurf, gespeichert', changed: 'Entwurf mit Änderungen',
       save: 'Entwurf speichern', discard: 'Entwurf verwerfen', confirm: 'Bestätigen für {day}', confirmSplit: 'Bestätigen für {day} und {later}', confirmPlain: 'Auftrag bestätigen',
-      listsFailed: 'Kunden und Artikel ließen sich nicht laden. Was du geschrieben hast, bleibt stehen.', noDate: 'Ohne Termin lässt sich der Auftrag nur als Entwurf speichern.', needLine: 'Füge zuerst einen Artikel hinzu.', working: 'Der Termin wird gerade neu berechnet. Sieh ihn dir erst an.',
+      listsFailed: 'Kunden und Artikel ließen sich nicht laden. Was du geschrieben hast, bleibt stehen.', again: 'Der Termin wird neu berechnet.', holds: 'Der Termin hält, wenn heute ein Teil bestellt wird. | Der Termin hält, wenn heute {n} Teile bestellt werden.', confirmed: '{order} wurde von jemand anderem bestätigt oder verworfen.', keepMine: 'Meine Änderungen in einen neuen Auftrag', noDate: 'Ohne Termin lässt sich der Auftrag nur als Entwurf speichern.', needLine: 'Füge zuerst einen Artikel hinzu.', working: 'Der Termin wird gerade neu berechnet. Sieh ihn dir erst an.',
     },
   },
 }

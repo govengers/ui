@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // An order that is being written: who, what, until when, and beside it the date the plan can hold,
 // worked out with every change. Confirming saves what stands here in the same step.
-import { computed, nextTick, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useLive } from '@/api/vue'
@@ -30,10 +30,11 @@ import DatePanel, { type Choice } from './DatePanel.vue'
 import { askOf, blank, bodyOf, contentOf, isOpen, isUnpriced, most, sameDraft, type DraftContent } from './draft'
 import LeaveDraft from './LeaveDraft.vue'
 import { useOrders } from './useOrders'
+import { useSlow } from './useSlow'
 
 const props = defineProps<{ order?: SalesRow | undefined; /** What the form begins with, where that is not the saved draft. */ start?: DraftContent | undefined }>()
 /** It has a number now, and this stood in the form. */
-const emit = defineEmits<{ kept: [id: string, content: DraftContent] }>()
+const emit = defineEmits<{ kept: [id: string, content: DraftContent]; /** Somebody else has confirmed or discarded it in the middle of a change: this was written and is nowhere. */ lost: [content: DraftContent] }>()
 const { t } = useI18n()
 const words = useWords()
 const router = useRouter()
@@ -59,8 +60,12 @@ const offers = useLive(live.offers, () => askOf(draft))
 const choice = ref<Choice>('all')
 const empty = computed(() => askOf(draft).lines === '')
 const offered = computed(() => (empty.value ? null : offers.data.value))
+/** The date that stands there is of what stood in the form before: said as soon as that takes longer than a blink. */
+const behind = useSlow(() => !empty.value && offers.stale.value)
 const agreed = computed(() => offered.value?.offers.find((offer) => offer.choice === choice.value)?.deliveries.map(({ day }) => words.value.day(day)))
-const confirmLabel = computed(() => (offers.error.value || !agreed.value ? t('erp.draft.confirmPlain') : agreed.value.length > 1 ? t('erp.draft.confirmSplit', { day: agreed.value[0], later: agreed.value[1] }) : t('erp.draft.confirm', { day: agreed.value[0] })))
+/** What the date on the button hangs on: said beside it, for on a phone the panel is a scroll away. Whoever promises the wish at his own risk is told there. */
+const toOrder = computed(() => (behind.value || choice.value === 'wish' ? 0 : offered.value?.waitsFor.filter((part) => part.open).length ?? 0))
+const confirmLabel = computed(() => (offers.error.value || behind.value || !agreed.value ? t('erp.draft.confirmPlain') : agreed.value.length > 1 ? t('erp.draft.confirmSplit', { day: agreed.value[0], later: agreed.value[1] }) : t('erp.draft.confirm', { day: agreed.value[0] })))
 const weekend = (day: Day): string | undefined => (weekdayOf(day) > 5 ? t('erp.draft.weekend') : undefined)
 
 /** A line without a number that can be made, or without a price, is refused at its field before anything is sent. */
@@ -76,8 +81,15 @@ function checkLines(): void {
 
 /** The number a new order was given, until its record is here: what is sent next is about the same one. */
 const given = ref<string>()
-watch(() => props.order?.id, () => { given.value = undefined })
-let leaving = false
+/** It is being discarded: nobody is asked whether to keep it. */
+const leaving = ref(false)
+/** What was sent last and went through. A new order has it before its record is here: as long as nothing else is written, nothing would be lost. */
+const sent = shallowRef<DraftContent>()
+const safe = computed(() => sent.value !== undefined && sameDraft(draft, sent.value))
+watch(() => props.order?.id, () => {
+  given.value = undefined
+  sent.value = undefined
+})
 /** Sends what stands here and says which order it became. */
 async function store(name: 'saveSalesOrder' | 'confirmSalesOrder', body: object): Promise<void> {
   const content = structuredClone({ ...draft, lines: draft.lines.map((line) => ({ ...line })) })
@@ -87,7 +99,8 @@ async function store(name: 'saveSalesOrder' | 'confirmSalesOrder', body: object)
     if (id !== undefined && !props.order) emit('kept', id, content)
     given.value = id ??= String(first?.data['order'])
   } } as Parameters<typeof send>[1])
-  leaving = true
+  // Before the new one gets its address: that is no leaving.
+  sent.value = content
   emit('kept', id!, content)
 }
 const confirming = useSubmit(async () => {
@@ -140,14 +153,16 @@ const busy = computed(() => confirming.busy.value || saving.busy.value)
 watch(draft, () => { if (!busy.value) { confirming.clear(); saving.clear() } })
 const problem = computed(() => confirming.error.value || saving.error.value)
 
+onBeforeUnmount(() => { if (props.order && dirty.value && !busy.value && !leaving.value && !safe.value) emit('lost', structuredClone({ ...draft, lines: draft.lines.map((line) => ({ ...line })) })) })
+
 // Whoever begins a new one begins with the customer. A finger is not given a keyboard it did not ask for.
 onMounted(() => { if (!props.order && !props.start && matchMedia('(pointer: fine)').matches) who.value?.focus() })
 
 const { cancel } = useOrders(() => undefined)
 async function discard(): Promise<void> {
-  leaving = true
+  leaving.value = true
   if (await cancel(props.order!)) void router.push({ name: 'sales.list' })
-  else leaving = false
+  else leaving.value = false
 }
 const actions = computed((): PageAction[] => (props.order ? [{ label: t('erp.draft.discard'), icon: 'trash', danger: true, action: 'cancelSalesOrder', run: () => void discard() }] : []))
 useShortcuts(() => t('erp.draft.title'), () => [
@@ -155,7 +170,7 @@ useShortcuts(() => t('erp.draft.title'), () => [
   { keys: 'mod+s', label: t('erp.draft.save'), run: () => void save(), inFields: true },
 ])
 const leave = useTemplateRef<{ ask: () => Promise<boolean> }>('leave')
-useLeaveGuard(computed(() => dirty.value), computed(() => (leaving ? () => Promise.resolve(true) : leave.value?.ask)))
+useLeaveGuard(computed(() => dirty.value), computed(() => (leaving.value || safe.value ? () => Promise.resolve(true) : leave.value?.ask)))
 const title = computed(() => (props.order ? `${props.order.id}, ${props.order.customerName}` : t('erp.draft.title')))
 </script>
 
@@ -186,11 +201,11 @@ const title = computed(() => (props.order ? `${props.order.id}, ${props.order.cu
           </Card>
         </div>
         <div class="order-column order-column--stays">
-          <DatePanel v-model="choice" :offers="offered" :wanted="draft.wanted !== null" :open="open.length > 0" :loading="!empty && offers.loading.value" :behind="!empty && offers.stale.value" :error="!empty && offers.error.value !== undefined" @retry="offers.retry" />
+          <DatePanel v-model="choice" :offers="offered" :wanted="draft.wanted !== null" :open="open.length > 0" :loading="!empty && offers.loading.value" :behind="behind" :error="!empty && offers.error.value !== undefined" @retry="offers.retry" />
         </div>
       </div>
       <ActionBar>
-        <template #lead><span v-if="problem" class="problem" role="alert">{{ problem }}</span><template v-else>{{ t(order ? (dirty ? 'erp.draft.changed' : 'erp.draft.saved') : 'erp.draft.unsaved') }}</template></template>
+        <template #lead><span v-if="problem" class="problem" role="alert">{{ problem }}</span><template v-else>{{ t(order ? (dirty ? 'erp.draft.changed' : 'erp.draft.saved') : 'erp.draft.unsaved') }}<span v-if="toOrder > 0" class="holds">{{ words.say('erp.draft.holds', {}, toOrder) }}</span></template></template>
         <Button data-action="saveSalesOrder" :loading="saving.busy.value" :disabled="confirming.busy.value || (order !== undefined && !dirty)" keys="mod+s" @click="save">{{ t('erp.draft.save') }}</Button>
         <Button type="submit" variant="primary" data-action="confirmSalesOrder" :loading="confirming.busy.value" :disabled="saving.busy.value" :aria-keyshortcuts="ariaKeys('mod+enter')">{{ confirmLabel }}</Button>
       </ActionBar>
@@ -206,6 +221,7 @@ const title = computed(() => (props.order ? `${props.order.id}, ${props.order.cu
 .room { container-type: inline-size; }
 .who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12rem) 12rem; gap: var(--ui-space-4); }
 .problem { color: var(--ui-danger); }
+.holds { display: block; color: var(--ui-ink-2); }
 @container (max-width: 44rem) { .who { grid-template-columns: minmax(0, 1fr) 12rem; } .who > :first-child { grid-column: 1 / -1; } }
 @container (max-width: 26rem) { .who { grid-template-columns: minmax(0, 1fr); } }
 </style>

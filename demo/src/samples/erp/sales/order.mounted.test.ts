@@ -173,6 +173,36 @@ describe('a draft', () => {
     expect(engine.store.tables.sales).toHaveLength(before + 1)
   }, 10_000)
 
+  test('saved as a new one, what is written after it is asked for before it is lost', async () => {
+    const { root, router } = await open('/sales/new?like=SO-4116')
+    await press(act(root, 'saveSalesOrder'))
+    expect(router.currentRoute.value.path).toBe('/sales/SO-4142')
+    const reference = root.querySelector<HTMLInputElement>('[name="reference"]')!
+    reference.value = '4711'
+    reference.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(2)
+    void router.push('/stock')
+    await settle(12)
+    expect(router.currentRoute.value.path).toBe('/sales/SO-4142')
+    expect(texts(document, 'dialog[open], [role="dialog"]').join(' ')).toContain('SO-4142')
+  })
+
+  test('confirmed by somebody else, what was being written goes into a new order and is not lost', async () => {
+    const { root, engine, router } = await open('/sales/SO-4140')
+    const reference = (): HTMLInputElement => root.querySelector<HTMLInputElement>('[name="reference"]')!
+    reference().value = '4711'
+    reference().dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(2)
+    await engine.fetch('/api/v1/calls/confirmSalesOrder?id=SO-4140', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ choice: 'all' }) })
+    await settle(12)
+    expect(read(root.querySelector('.answer h2'))).toStartWith('Ships on 4 Feb')
+    const banner = root.querySelector<HTMLElement>('.ui-banner')!
+    expect(read(banner)).toContain('SO-4140')
+    await press(banner.querySelector('button'))
+    expect(router.currentRoute.value.path).toBe('/sales/new')
+    expect(reference().value).toBe('4711')
+  })
+
   test('keeps the number the customer gave it, and one that is ordered again has none yet', async () => {
     const { root, engine, go } = await open('/sales/SO-4140')
     const field = (): HTMLInputElement => root.querySelector<HTMLInputElement>('[name="reference"]')!

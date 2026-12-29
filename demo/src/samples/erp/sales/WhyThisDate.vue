@@ -20,7 +20,7 @@ const { t } = useI18n()
 const words = useWords()
 const rows = computed(() => chainRows(props.lines ?? [], props.order, { t, words: words.value }))
 const folded = ref<string[]>([])
-watch(() => (props.lines ?? []).map((line) => line.made).join(), () => { folded.value = closedAtFirst(props.lines ?? []) }, { immediate: true })
+watch(() => (props.lines ?? []).map((line) => line.made).join(), () => { folded.value = closedAtFirst(props.lines ?? [], props.order.because) }, { immediate: true })
 /** A time axis needs room; without it the same is a list. */
 const narrow = useMedia('(max-width: 44rem)')
 /** From today, or from the first step if that was before. */

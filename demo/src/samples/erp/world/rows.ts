@@ -31,13 +31,15 @@ const contentsOf = (lines: readonly { item: string; quantity: number }[]): strin
 interface Context { tables: Tables }
 
 /** What leaves together: the day that was promised, the day it will be. */
-export interface Truck { promised: string; ships: string; /** Days after the promise. */ late: number }
-/** The one delivery an order is asked about: the one that is late the most, else the last. Its two days belong together. */
-export const oneOf = ({ late, wish, ship, order }: Pick<OrderForecast, 'late' | 'wish' | 'ship' | 'order'>): { promised: number | null | undefined; ships: number | null } =>
-  (late > 0 ? { promised: wish, ships: wish + late } : { promised: order.promised, ships: ship })
-export const trucksOf = ({ trucks }: Pick<OrderForecast, 'trucks'>, { dateOf, span }: Calendar): Truck[] => trucks.map(({ wish, ship }) => ({ promised: dateOf(wish), ships: dateOf(ship), late: span(wish, ship) }))
+export interface Truck { promised: string; ships: string; /** Days after the promise. */ late: number; /** Packed: it could leave today. */ ready: boolean; /** It has left. */ gone: boolean }
+/** The one delivery an order is asked about: the one that is late the most, else the one that could leave now, else the last. Its two days belong together. */
+export function oneOf({ late, wish, ship, order, trucks }: Pick<OrderForecast, 'late' | 'wish' | 'ship' | 'order' | 'trucks'>): { promised: number | null | undefined; ships: number | null } {
+  const packed = trucks.find(({ ready }) => ready)
+  return late > 0 ? { promised: wish, ships: wish + late } : packed && trucks.length > 1 ? { promised: packed.wish, ships: packed.ship } : { promised: order.promised, ships: ship }
+}
+export const trucksOf = ({ trucks }: Pick<OrderForecast, 'trucks'>, { dateOf, span }: Calendar): Truck[] => trucks.map(({ wish, ship, ready, gone }) => ({ promised: dateOf(wish), ships: dateOf(ship), late: span(wish, ship), ready, gone }))
 
-export interface ShownLine { item: string; name: string; quantity: number; price: number; sum: number; /** The production orders it comes from; none for goods from stock. */ made: string[]; promised: string | null }
+export interface ShownLine { item: string; name: string; quantity: number; price: number; sum: number; /** The production orders it comes from; none for goods from stock. */ made: string[]; promised: string | null; /** It has left with the first of two deliveries. */ gone: boolean }
 export interface SalesRow {
   id: string; customer: string; customerName: string; /** Their number for it. */ reference: string | null; contents: string; /** The names of what is in it and its numbers, as somebody types them. */ goods: string; items: string[]; state: SalesState; status: SalesOrder['status']
   promised: string | null; wanted: string | null; ships: string | null
@@ -69,13 +71,13 @@ export function showSales({ tables }: Context): (order: SalesOrder) => SalesRow 
     const earliest = order.status === 'draft' && order.lines.length > 0 ? offersFor(tables, order.lines, null).ship : null
     return {
       id: order.id, customer: order.customer, customerName: tables.customers.find((each) => each.id === order.customer)?.name ?? '', reference: order.reference ?? null,
-      contents: contentsOf(order.lines), goods: [...order.lines.map(({ item }) => itemOf(item).name.replace('×', 'x')), ...typed(order.id), ...typed(order.reference ?? '')].join(', '), items: order.lines.map((line) => line.item), state, status: order.status,
+      contents: contentsOf(order.lines), goods: [...order.lines.flatMap(({ item }) => { const { name } = itemOf(item); return [name, name.replaceAll('×', 'x'), name.replaceAll(' × ', 'x')] }), ...typed(order.id), ...typed(order.reference ?? '')].join(', '), items: order.lines.map((line) => line.item), state, status: order.status,
       promised: date(one.promised), wanted: date(order.wanted), ships: date(one.ships), closedAt, daysLate: order.status === 'shipped' && closedAt !== null ? span(order.promised ?? 0, dayOf(closedAt)) : span(wish, wish + late), earliest: date(earliest), daysAfter: earliest === null || order.wanted === null ? 0 : span(order.wanted, earliest),
       trucks: trucksOf({ trucks }, calendar), because: because.map((item) => ({ item, name: itemOf(item).name })), total, by: nameOf(order.by),
       lines: ordered(order.lines).map((same) => {
-        const [{ item, price, promised }] = same
+        const [{ item, price, promised, gone = false }] = same
         const quantity = sum(same, (line) => line.quantity)
-        return { item, name: itemOf(item).name, quantity, price, sum: round(quantity * price), made: same.flatMap((line) => line.made ?? []), promised: date(promised) }
+        return { item, name: itemOf(item).name, quantity, price, sum: round(quantity * price), made: same.flatMap((line) => line.made ?? []), promised: date(promised), gone }
       }),
     }
   }

@@ -24,22 +24,32 @@ const send = useCommands()
 interface Late extends Truck { id: string; customer: string; date: Day | null; /** The other truck of the same order keeps its day. */ part: boolean }
 const rows = ref<Late[]>([])
 const weekend = (day: Day): string | undefined => (weekdayOf(day) > 5 ? t('erp.promise.weekend') : undefined)
-const count = computed(() => rows.value.length)
-
 /** The day the plan can hold: what stands in the field until somebody writes another one. */
 const holds = ({ ships }: Truck): Day => dayOf(new Date(ships))
+const count = computed(() => rows.value.length)
+/** Each late delivery with the day the plan can hold now; a later one that somebody has chosen already stays. */
+function fill(): void {
+  const chosen = new Map(rows.value.filter((row) => row.date !== holds(row)).map((row) => [`${row.id} ${row.promised}`, row.date]))
+  rows.value = props.orders.flatMap(({ id, customer, trucks }) => trucks.filter(({ late }) => late > 0).map((truck) => {
+    const date = chosen.get(`${id} ${truck.promised}`)
+    return { ...truck, id, customer, part: trucks.length > 1, date: date && date > holds(truck) ? date : holds(truck) }
+  }))
+}
+
 const dirty = computed(() => rows.value.some((row) => row.date !== holds(row)))
 
 const { form, busy, error, clear } = useSubmit(async () => {
-  const orders = rows.value.map(({ id, date, part, promised }) => ({ id, promised: date === null ? '' : new Date(`${date}T12:00`).toISOString(), ...(part && { was: promised }) }))
-  await send('promiseNewDates', { body: { orders }, count: orders.length, onFailure: 'throw' })
+  const orders = rows.value.map(({ id, date, part, promised, ships }) => ({ id, promised: date === null ? '' : new Date(`${date}T12:00`).toISOString(), ships, ...(part && { was: promised }) }))
+  // Refused because the plan has moved: the dates of now stand there, and what is on time again is not asked for any more.
+  await send('promiseNewDates', { body: { orders }, count: orders.length, onFailure: 'throw' }).catch((failure: unknown) => { fill(); throw failure })
   open.value = false
   emit('done')
 })
 watch(open, (is) => {
   if (!is) return
   clear()
-  rows.value = props.orders.flatMap(({ id, customer, trucks }) => trucks.filter(({ late }) => late > 0).map((truck) => ({ ...truck, id, customer, part: trucks.length > 1, date: holds(truck) })))
+  rows.value = []
+  fill()
 }, { immediate: true })
 </script>
 
@@ -50,11 +60,12 @@ watch(open, (is) => {
         <p><strong>{{ row.customer }}</strong><span>{{ words.say(row.part ? 'erp.promise.wasPart' : 'erp.promise.was', { day: row.promised, ships: row.ships }) }}</span></p>
         <Field :label="t('erp.promise.date', { order: row.id })" required><DateField v-model="row.date" :name="row.part ? `${row.id}.${dayOf(new Date(row.promised))}` : row.id" :min="holds(row)" :blocked="weekend" /></Field>
       </div>
+      <p v-if="count === 0">{{ t('erp.promise.none') }}</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </form>
     <template #actions>
       <Button :disabled="busy" @click="open = false">{{ t('erp.promise.keep') }}</Button>
-      <Button type="submit" form="promise-dates" variant="primary" data-action="promiseNewDates" :loading="busy">{{ t('erp.promise.send', { n: count }, count) }}</Button>
+      <Button v-if="count > 0" type="submit" form="promise-dates" variant="primary" data-action="promiseNewDates" :loading="busy">{{ t('erp.promise.send', { n: count }, count) }}</Button>
     </template>
   </Dialog>
 </template>

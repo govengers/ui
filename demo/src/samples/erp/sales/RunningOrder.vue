@@ -33,7 +33,7 @@ const answer = useAnswer(() => props.order, chain.data)
 const running = computed(() => props.order.status === 'confirmed')
 /** Only what is made has a way to look at. */
 const made = computed(() => running.value && props.order.lines.some((line) => line.made.length > 0) || (chain.data.value ?? []).some((line) => line.missing.length > 0))
-const part = computed(() => decisive(chain.data.value ?? [])?.part)
+const part = computed(() => decisive(chain.data.value ?? [], props.order.because)?.part)
 
 /** Late is what the date says; beside the title stands how far it is. What is ready or gone says it itself. */
 const stage = computed(() => {
@@ -57,6 +57,7 @@ const actions = computed(() => menu.value(props.order))
       <template #nav><RecordNav of="sales" :id="order.id" :target="live.sales" :to="(id) => ({ name: 'sales.detail', params: { id } })" /></template>
       <template v-if="made" #status><Badge :variant="salesMarks[stage].tone" :plain="salesMarks[stage].tone === 'neutral' || undefined">{{ t(salesMarks[stage].word) }}</Badge></template>
     </PageHeader>
+    <slot />
 
     <div class="order-columns" data-panes>
       <div class="order-column">

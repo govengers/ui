@@ -28,7 +28,7 @@ const columns = computed((): TableColumn[] => [
   <Table :columns="columns" :rows="rows" row-key="key" :caption="t('erp.why.lines')">
     <template #cell-name="{ row }">{{ row.name }}<template v-if="row.promised">, {{ words.day(row.promised) }}</template> <small><RecordLink :id="row.item" /></small></template>
     <template #cell-quantity="{ row }">{{ words.quantity(row.quantity, 'pcs') }}</template>
-    <template #cell-from="{ row }"><RecordLinks v-if="row.from.length > 0" :ids="row.from" /><template v-else-if="chain">{{ t('erp.why.from_none') }}</template></template>
+    <template #cell-from="{ row }"><template v-if="row.gone">{{ t('erp.sales.shipped') }}</template><RecordLinks v-else-if="row.from.length > 0" :ids="row.from" /><template v-else-if="chain">{{ t('erp.why.from_none') }}</template></template>
     <template #cell-price="{ row }">{{ words.money(row.price) }}</template>
     <template #cell-sum="{ row }">{{ words.money(row.sum) }}</template>
     <template #total-sum>{{ words.money(order.total) }}</template>

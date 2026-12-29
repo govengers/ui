@@ -23,11 +23,11 @@ const words = useWords()
 const send = useCommands()
 
 /** One field for each thing that was ordered, however many production orders it has. */
-const things = computed(() => props.order.lines.map(({ item, name, quantity, price, made, promised }) => {
+const things = computed(() => props.order.lines.map(({ item, name, quantity, price, made, promised, gone }) => {
   const begun = props.lines.filter((line) => line.begun && line.made !== null && made.includes(line.made))
   const least = begun.reduce((total, line) => total + line.quantity, 0)
   return {
-    item, quantity, price, least: Math.max(1, least), label: promised === null ? name : `${name}, ${words.value.day(promised)}`,
+    item, quantity, price, /** It has left: nothing to change. */ gone, least: Math.max(1, least), label: promised === null ? name : `${name}, ${words.value.day(promised)}`,
     hint: least === 0 ? undefined : t('erp.change.begun', { quantity: words.value.quantity(least, 'pcs'), order: words.value.list(begun.map((line) => line.made!)) }),
   }
 }))
@@ -65,9 +65,11 @@ watch(quantities, () => { if (!busy.value) clear() }, { deep: true })
 <template>
   <Dialog v-model="open" :title="t('erp.change.title', { id: order.id })" :busy="busy" :dirty="changed">
     <form id="change-quantities" class="rows" v-bind="form">
-      <Field v-for="(thing, index) in things" :key="index" :label="thing.label" :hint="thing.hint" row>
-        <NumberField v-model="quantities[index]!" :name="`quantity.${index}`" :min="thing.least" :max="most" :unit="words.unit('pcs')" required />
-      </Field>
+      <template v-for="(thing, index) in things" :key="index">
+        <Field v-if="!thing.gone" :label="thing.label" :hint="thing.hint" row>
+          <NumberField v-model="quantities[index]!" :name="`quantity.${index}`" :min="thing.least" :max="most" :unit="words.unit('pcs')" required />
+        </Field>
+      </template>
       <p v-if="would.error.value" class="answer" data-bad>{{ t('erp.change.failed') }} <Button size="sm" @click="would.retry">{{ t('ui.retry') }}</Button></p>
       <p v-else-if="would.data.value" class="answer" :data-bad="bad || undefined" :data-behind="would.stale.value || undefined" :aria-busy="would.stale.value || undefined" aria-live="polite">{{ answer }}</p>
       <p v-if="error && !would.error.value" class="answer" data-bad role="alert">{{ error }}</p>

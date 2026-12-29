@@ -31,7 +31,7 @@ const missingOf = (state: State, item: string, order: string): Missing[] => allo
 
 export function chainOf(state: State, order: SalesOrder): ChainLine[] {
   const forecasts = new Map(plan(state).production.map((each) => [each.order.id, each]))
-  return order.lines.map((line) => {
+  return order.lines.filter((line) => !line.gone).map((line) => {
     const wish = line.promised ?? order.promised ?? 0
     const made = line.made === undefined ? undefined : forecasts.get(line.made)
     if (made === undefined) {

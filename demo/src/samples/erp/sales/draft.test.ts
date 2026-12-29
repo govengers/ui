@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import type { SalesRow, ShownLine } from '../world/rows'
 import { askOf, contentOf, isOpen } from './draft'
 
-const line = (item: string, quantity: number, promised: string | null = null): ShownLine => ({ item, name: item, quantity, price: 10, sum: quantity * 10, made: [], promised })
+const line = (item: string, quantity: number, promised: string | null = null): ShownLine => ({ item, name: item, quantity, price: 10, sum: quantity * 10, made: [], gone: false, promised })
 const row = { customer: 'rimsdal', wanted: '2027-02-01T12:00:00.000Z', lines: [line('WB-2000', 3, '2027-02-01'), line('PS-6', 6, '2027-02-01'), line('WB-2000', 3, '2027-02-04')] } as unknown as SalesRow
 
 test('the same order once more has one line for what left with two trucks, and no date yet', () => {

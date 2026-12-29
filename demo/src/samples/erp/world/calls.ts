@@ -65,8 +65,8 @@ export const calls = {
     run: (context, _, { item, fixes }) => carryOut(context, () => planning.applyFixes(context.tables, { item, fixes: fixes.map((fix) => fix.key) })),
   }),
   promiseNewDates: call({
-    body: { orders: listOf({ id: nonEmpty, promised: time, was: optional(time) }) },
-    run: (context, _, { orders }) => carryOut(context, () => planning.promiseNewDates(context.tables, { orders: orders.map(({ id, promised, was }) => ({ id, day: day(promised), was: was === undefined ? undefined : day(was) })) })),
+    body: { orders: listOf({ id: nonEmpty, promised: time, was: optional(time), ships: optional(time) }) },
+    run: (context, _, { orders }) => carryOut(context, () => planning.promiseNewDates(context.tables, { orders: orders.map(({ id, promised, was, ships }) => ({ id, day: day(promised), was: was === undefined ? undefined : day(was), ships: ships === undefined ? undefined : day(ships) })) })),
   }),
   moveOperation: call({
     body: { op: oneOf(ops), day: time },

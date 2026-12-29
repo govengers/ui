@@ -30,7 +30,7 @@ export interface Send {
 export const refusal = (sentence: string): Error => Object.assign(new Error(sentence), { status: 409 })
 
 /** What a call did instead of what it is named after: above the limit an order is not placed but asked for. */
-const otherwise: Record<string, string> = { asked: 'askApproval', askedWhen: 'askWhen' }
+const otherwise: Record<string, string> = { asked: 'askApproval', askedWhen: 'askWhen', shippedPart: 'shippedPart' }
 
 /** `const send = useCommands(); await send('approvePurchase', { id })`: true when it went through. */
 export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
