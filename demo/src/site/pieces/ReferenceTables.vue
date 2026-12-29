@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Props, events, slots and keys as the card of the piece says them, with the words the card has around
 // each table: the shape of a type, an example, what the component exposes.
-import { computed } from 'vue'
+import { computed, h } from 'vue'
+import { partsOf } from './code'
 import type { Piece } from './types'
 import './code.css'
 
@@ -12,11 +13,14 @@ const components = computed(() => {
   const names = [...new Set(props.piece.props.map(({ of }) => of))]
   return names.map(of => ({ of, rows: props.piece.props.filter(prop => prop.of === of) }))
 })
+/** What a cell says, its code set apart from its words. */
+const CellWords = ({ text }: { text: string }) => partsOf(text).map((part, _, all) => (part.code ? h('code', all.length === 1 ? { class: 'alone' } : {}, part.text) : part.text))
+CellWords.props = ['text']
 /** Most slots hand nothing over: then the column stays away. */
 const gives = computed(() => props.piece.slots.some(({ scope }) => handed(scope)))
 const handed = (scope: string): boolean => scope !== '' && scope !== 'none'
 /** `'sm' | 'md'` reads better in parts that may wrap. */
-const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.split('|').map(part => part.trim()))
+const parts = (type: string): string[] => (/[({<`]/.test(type) ? [type] : type.split('|').map(part => part.trim()))
 </script>
 
 <template>
@@ -32,8 +36,8 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
           <tbody>
             <tr v-for="prop in rows" :id="`prop-${of && of !== piece.name ? `${of}-` : ''}${prop.name}`" :key="prop.name">
               <th scope="row"><code>{{ prop.name }}</code></th>
-              <td class="type"><template v-for="(part, index) in parts(prop.type)" :key="part"><span v-if="index > 0" class="or" aria-hidden="true">|</span><code>{{ part }}</code></template></td>
-              <td class="usual" :data-none="prop.default === '-' || undefined"><span v-if="prop.required" class="needed">required</span><code v-else-if="prop.default">{{ prop.default }}</code></td>
+              <td class="type"><template v-for="(part, index) in parts(prop.type)" :key="part"><span v-if="index > 0" class="or" aria-hidden="true">|</span><CellWords :text="part" /></template></td>
+              <td class="usual" :data-none="prop.default === '-' || undefined"><span v-if="prop.required" class="needed">required</span><span v-else-if="prop.default"><CellWords :text="prop.default" /></span></td>
               <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
               <td class="words" v-html="prop.meaning" />
             </tr>
@@ -55,7 +59,7 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
         <tbody>
           <tr v-for="event in piece.events" :key="`${event.of}:${event.name}`">
             <th scope="row"><code>{{ event.name }}</code><small v-if="event.of" class="of">{{ event.of }}</small></th>
-            <td class="type"><code v-if="event.payload && event.payload !== 'none'">{{ event.payload }}</code></td>
+            <td class="type"><CellWords v-if="event.payload && event.payload !== 'none'" :text="event.payload" /></td>
             <td class="words" v-html="event.when" />
           </tr>
         </tbody>
@@ -74,7 +78,7 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
         <tbody>
           <tr v-for="slot in piece.slots" :key="`${slot.of}:${slot.name}`">
             <th scope="row"><code>{{ slot.name }}</code><small v-if="slot.of" class="of">{{ slot.of }}</small></th>
-            <td v-if="gives" class="type"><code v-if="handed(slot.scope)">{{ slot.scope }}</code></td>
+            <td v-if="gives" class="type"><CellWords v-if="handed(slot.scope)" :text="slot.scope" /></td>
             <td class="words" v-html="slot.content" />
           </tr>
         </tbody>
@@ -114,7 +118,9 @@ tbody th { font-weight: var(--ui-weight-semibold); white-space: nowrap; }
 tbody th code { font-weight: inherit; }
 .of { display: block; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .type { min-width: 7rem; max-width: 15rem; }
-.type code { display: inline-block; max-width: 100%; color: var(--ui-ink-2); }
+.type, .type :deep(code) { color: var(--ui-ink-2); }
+/* Of several that may be, each stays in one piece; in a sentence it goes on in the line. */
+.type :deep(.alone) { display: inline-block; max-width: 100%; }
 .or { margin-inline: 0.4em; color: var(--ui-border-strong); }
 .needed { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 .words { min-width: 16rem; color: var(--ui-ink-2); text-wrap: pretty; }

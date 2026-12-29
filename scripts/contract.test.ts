@@ -44,6 +44,8 @@ describe('three real cards', () => {
     expect(combobox.events.map(({ name }) => name)).toEqual(['update:modelValue', 'select'])
     expect(combobox.events[1]!.payload).toBe('ListOption')
     expect(combobox.keys.find(({ keys }) => keys === 'Enter')!.does).toStartWith('List closed: submits the form. List open: chooses the active option')
+    // A cell that stays empty is not begun: "In the text: . On a token: goes on".
+    expect(contract('TokenField').keys.find(({ keys }) => keys === 'a letter')!.does).toBe('On a token: goes on in the text')
     expect(combobox.props.find(({ name }) => name === 'modelValue')).toMatchObject({ type: 'string | number | null', kind: 'other', default: 'null' })
     expect(combobox.messages.find(({ key }) => key === 'ui.clear')).toEqual({ key: 'ui.clear', en: 'Clear', de: 'Leeren' })
     // One that the code puts together stands on the card, and a copy brings it.

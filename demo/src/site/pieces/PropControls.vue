@@ -35,7 +35,7 @@ function usual(prop: PageProp): string {
   if (prop.required && typeof own(prop) === 'string') return String(own(prop))
   const code = bound(prop)
   if (code) return code
-  const said = prop.default?.replace(/^'(.*)'$/, '$1')
+  const said = prop.default?.replaceAll('`', '').replace(/^'(.*)'$/, '$1')
   const word = said?.startsWith('ui.') ? said.slice(3).split('.').reduce<unknown>((part, key) => (part as Record<string, unknown> | undefined)?.[key], messages.en.ui) : said
   return typeof word === 'string' && !['', '-'].includes(word) ? word : 'not set'
 }
@@ -51,7 +51,8 @@ function change(prop: PageProp, value: unknown): void {
   set.value = value === own(prop) || (empty && (prop.required || own(prop) === undefined)) ? rest : { ...rest, [prop.name]: value }
   emit('changed', prop.name)
 }
-const short = (values: readonly { value: string }[]): boolean => values.length <= 4 && values.map(({ value }) => value).join('').length <= 22
+/** All parts are as wide as the longest word; on a phone it breaks sooner. */
+const short = (values: readonly { value: string }[]): boolean => values.length <= 4 && values.map(({ value }) => value).join('').length <= 22 && (!phone.value || Math.max(...values.map(({ value }) => value.length)) * values.length < 24)
 const shown = computed(() => props.props.map(prop => ({ prop, options: [...(open(prop) ? [unset] : []), ...(prop.values ?? [])].map(value => ({ value, label: value === unset ? bound(prop) ?? unset : value })) })))
 /** On a phone the code would be a screen and a half away: the first six, and what is set. */
 const whole = ref(false)
@@ -74,7 +75,7 @@ const hidden = computed(() => shown.value.length - parts.value.flat().length)
         <SegmentedControl v-if="prop.kind === 'enum' && short(options)" size="sm" :label="prop.name" :options="options" :model-value="String(valueOf(prop) ?? unset)" @update:model-value="value => change(prop, value)" />
         <Select v-else-if="prop.kind === 'enum'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :options="options" :model-value="(valueOf(prop) as string | undefined) ?? unset" @update:model-value="value => change(prop, value)" />
         <Combobox v-else-if="prop.kind === 'icon'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :options="names" placeholder="not set" :model-value="(valueOf(prop) as string | undefined) ?? null" @update:model-value="value => change(prop, value)" />
-        <NumberField v-else-if="prop.kind === 'number'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :placeholder="bound(prop) ?? prop.default" :model-value="(valueOf(prop) as number | undefined) ?? null" @update:model-value="value => change(prop, value ?? undefined)" />
+        <NumberField v-else-if="prop.kind === 'number'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :placeholder="bound(prop) ?? prop.default?.replaceAll('`', '')" :model-value="(valueOf(prop) as number | undefined) ?? null" @update:model-value="value => change(prop, value ?? undefined)" />
         <Input v-else-if="prop.kind !== 'boolean'" :id="id(prop.name)" size="sm" :name="id(prop.name)" :placeholder="usual(prop)" :model-value="String(valueOf(prop) ?? '')" @update:model-value="value => change(prop, value)" />
       </div>
     </template>

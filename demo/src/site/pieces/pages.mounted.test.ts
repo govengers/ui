@@ -139,6 +139,18 @@ describe('the controls beside the stage', () => {
     expect(shown(view)).toContain('label="Message Morning round"')
     expect(field(view, 'label').placeholder).toBe('Message Morning round')
   })
+  test('what stands for an empty field is a text without the marks of the card', () => {
+    expect(field(open('ui/NumberField'), 'digits').placeholder).toBe('those of step')
+  })
+  test('a stage as narrow as a tablet or a phone is high enough for a list that opens as a sheet', async () => {
+    const height = async (path: string, stage: string): Promise<string> => {
+      const view = open(path)
+      await view.router.push({ path: `/${path}`, query: { stage } })
+      await nextTick()
+      return view.root.querySelector('iframe')!.style.height
+    }
+    expect([await height('ui/TokenField', ''), await height('ui/TokenField', '768'), await height('ui/ValuePicker', '768'), await height('ui/Button', '768')]).toEqual(['340px', '520px', '520px', '240px'])
+  })
   test('nothing can be set that the example does not answer', () => {
     const names = (path: string): string[] => [...open(path).root.querySelectorAll('.control code')].map(each => each.textContent)
     expect(names('ui/Table')).not.toContain('matching')

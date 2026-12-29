@@ -125,6 +125,8 @@ onBeforeUnmount(() => { window.removeEventListener('message', hear); for (const 
 .box { width: fit-content; min-width: min(100%, 18rem); max-width: 100%; }
 .box[data-roomy] { width: min(100%, 44rem); }
 .stage[data-wide] .box { width: 100%; max-width: 70rem; }
+/* An example that is narrower than the width it was given stands in the middle, as one that brings its own. */
+.box > :deep(:where(:only-child)) { margin-inline: auto; }
 /* What opens under its button gets the room there. */
 .stage[data-behind] { align-content: start; padding-block-start: max(var(--ui-space-6), 16dvh); }
 /* A page brings its own margins and starts at the top. */

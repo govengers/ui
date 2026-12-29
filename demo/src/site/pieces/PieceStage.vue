@@ -8,6 +8,7 @@ import Icon from '../../../../ui/Icon/Icon.vue'
 import Select from '../../../../ui/Select/Select.vue'
 import { density, look, looks, motion, theme, titleOf } from '../appearance'
 import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.vue'
+import { phone } from '../screen'
 import { sayTurned, stageAddress, untouched, type FromStage, type StageState, type ToStage, type Turned } from './stage-frame'
 import type { Entry } from './types'
 
@@ -58,8 +59,10 @@ const frame = ref<HTMLIFrameElement>()
 const ready = ref(false)
 const content = ref(0)
 const page = computed(() => props.entry.tier === 'page')
+/** Up to 48rem a long list opens as a sheet from the bottom, which takes its height from the screen it is on. */
+const sheets = computed(() => props.entry.opens && (width.value !== 'full' || small.value))
 /** Room for what opens below its trigger, and the screen of a phone where the width is that of one. */
-const least = computed(() => (width.value === '390' ? 520 : props.entry.behind === 'press' ? 480 : props.entry.opens ? 340 : 240))
+const least = computed(() => (width.value === '390' || sheets.value ? 520 : props.entry.behind === 'press' ? 480 : props.entry.opens ? 340 : 240))
 const height = computed(() => (page.value ? 680 : Math.min(820, Math.max(least.value, content.value + 48))))
 
 function tell(): void {
@@ -76,9 +79,11 @@ watch(() => [props.entry.path, props.example], () => { run.value = 0 })
 /** A tablet is offered where there is more room than it takes; narrower, the full width is that of a tablet. */
 const stage = ref<HTMLElement>()
 const roomy = ref(true)
+const small = ref(phone.value)
 const sizes = new ResizeObserver(([entry]) => {
   if (!entry) return
   roomy.value = entry.contentRect.width >= 800
+  small.value = entry.contentRect.width <= 768
   if (!roomy.value && width.value === '768') width.value = 'full'
 })
 const widths = computed(() => [{ value: 'full', label: 'Full' }, ...(roomy.value ? [{ value: '768', label: '768' }] as const : []), { value: '390', label: '390' }] as const)

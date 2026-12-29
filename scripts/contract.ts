@@ -197,12 +197,12 @@ function slotsOf(parts: ReadonlyMap<string, string>, files: readonly string[]): 
   return rowsOf(parts, files, 'Slot').map(({ row, ...slot }) => ({ ...slot, scope: plain(row['Props'] ?? row['Scope']), content: row['Content'] ?? '' }))
 }
 
-/** The table of `## Keys`; a second column of its own (list open, list closed) goes into the sentence. */
+/** The table of `## Keys`; a second column of its own (list open, list closed) goes into the sentence, unless the key does nothing there. */
 function keysOf(parts: ReadonlyMap<string, string>): Key[] {
   const text = [...parts].find(([title]) => /^Keys\b/.test(title))?.[1]
   return table(text).map(row => {
     const [first, ...rest] = Object.entries(row)
-    return { keys: first![1], does: rest.length === 1 ? rest[0]![1] : rest.map(([head, cell]) => `${head}: ${cell}`).join('. ') }
+    return { keys: first![1], does: rest.length === 1 ? rest[0]![1] : rest.filter(([, cell]) => cell !== '').map(([head, cell]) => `${head}: ${cell}`).join('. ') }
   })
 }
 

@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 import { parse } from 'vue/compiler-sfc'
 import { collect } from '../../../../scripts/pieces/data'
-import { chosenIn, inLines, pastedOf, rewrite, textOf, wholeOf } from './code'
+import { chosenIn, inLines, partsOf, pastedOf, rewrite, textOf, wholeOf } from './code'
 
 const all = collect(join(import.meta.dir, '..', '..', '..', '..'))
 const button = all.piece('ui/Button')
@@ -60,4 +60,10 @@ describe('the code beside the stage', () => {
     expect(errors).toEqual([])
     expect(descriptor.template?.content).toContain('size="lg"')
   })
+})
+
+test('a cell of a card is code as a whole, or a sentence with code in it: no mark is left', () => {
+  expect(partsOf('string | null')).toEqual([{ text: 'string | null', code: true }])
+  expect(partsOf('those of `step`')).toEqual([{ text: 'those of ', code: false }, { text: 'step', code: true }])
+  expect(partsOf('`none`, else `ui.notSet`').map(({ text, code }) => [text, code])).toEqual([['none', true], [', else ', false], ['ui.notSet', true]])
 })

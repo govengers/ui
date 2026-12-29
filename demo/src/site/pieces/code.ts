@@ -7,6 +7,10 @@ const signs: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', 
 export const textOf = (html: string): string => html.replace(/<[^>]+>/g, '').replace(/&(?:amp|lt|gt|quot);/g, sign => signs[sign]!)
 export const escape = (text: string): string => text.replace(/[&<>"]/g, sign => Object.keys(signs).find(key => signs[key] === sign)!)
 
+/** A cell of a card's table in its parts: all of it is code, unless marks in it say which words are ("those of `step`"). */
+export const partsOf = (cell: string): { text: string; code: boolean }[] =>
+  cell.includes('`') ? cell.split('`').map((text, index) => ({ text, code: index % 2 === 1 })).filter(({ text }) => text !== '') : [{ text: cell, code: true }]
+
 export const kebab = (name: string): string => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
 export const camel = (name: string): string => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
 

@@ -160,7 +160,7 @@ const always = (root: string, { name, uses, files }: Contract): boolean =>
   || files.some(file => /\.(vue|ts)$/.test(file) && listens(readFileSync(join(root, file), 'utf8')))
 const alone = (root: string, contract: Contract, example: Example | undefined): boolean => always(root, contract) || listens(example?.script ?? '')
 
-const opens = ({ name, uses, group }: Contract): boolean => group === 'Overlays' || ['Popover', 'Menu', 'place', 'modal', 'Combobox', 'Dialog', 'Sheet'].some(each => uses.includes(each) && name !== 'Tooltip')
+const opens = ({ name, uses, group }: Contract): boolean => group === 'Overlays' || ['Popover', 'Menu', 'place', 'modal', 'OptionList', 'Combobox', 'Dialog', 'Sheet'].some(each => uses.includes(each) && name !== 'Tooltip')
 
 /**
  * Props without a control beside the stage, because the first example cannot answer them: a selection
