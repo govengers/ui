@@ -121,5 +121,5 @@ The button is named "Columns"; every row carries `data-column="<key>"`, its box 
   the phone hides nothing on the desk.
 - Reset becomes Undo until something else is changed, also when the list was closed in between.
 - The last column cannot be taken away. From 13 columns on they are found by typing; while a search is on the grip offers
-  only the start and the end, and the search is empty after it.
+  only the start and the end, and the search is empty after it. The panel keeps its width from the first letter on.
 - A blocked or full `localStorage` keeps the choice until the page is left, silently.

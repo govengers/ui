@@ -177,7 +177,7 @@ test('opened with a key the first box has the focus, and the column of the order
   expect(row(view, 'since').querySelector('label')?.textContent?.replace(/\s+/g, ' ')).toContain('The list is in this order: newest first')
 })
 
-test('while a search leaves fewer columns the list keeps its room, so the field over it does not move', async () => {
+test('while a search leaves fewer columns the list keeps its room and its width, so the field over it does not move', async () => {
   const view = mount(defineComponent({
     setup: () => {
       const choice = useColumns(Array.from({ length: 13 }, (_, at) => ({ key: `c${at}`, label: `Column ${at}` })))
@@ -190,6 +190,10 @@ test('while a search leaves fewer columns the list keeps its room, so the field 
   await settle()
   const list = view.root.querySelector<HTMLElement>('.ui-columns-list__rows')!
   Object.defineProperty(list, 'offsetHeight', { value: 520 })
+  const all = list.parentElement!
+  Object.defineProperty(all, 'offsetWidth', { value: 261 })
+  const across = (): string => all.style.getPropertyValue('--_across')
+  expect(across()).toBe('')
   const field = view.root.querySelector<HTMLInputElement>('input[type="search"]')!
   const search = async (text: string): Promise<string> => {
     field.value = text
@@ -197,6 +201,7 @@ test('while a search leaves fewer columns the list keeps its room, so the field 
     await settle()
     return list.style.height
   }
-  expect(await search('12')).toBe('520px')
-  expect(await search('')).toBe('')
+  expect([await search('12'), across()]).toEqual(['520px', '261px'])
+  // The sign that empties the field is on its way out for a moment: the width stays.
+  expect([await search(''), across()]).toEqual(['', '261px'])
 })

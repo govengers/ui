@@ -42,7 +42,14 @@ const many = 12
 const text = ref('')
 /** While a search leaves fewer of them, their room stays: a panel over its button would shrink towards it, and take the field from under the eyes. */
 const room = ref<string>()
-watch(() => text.value.trim() !== '', (narrowed) => { room.value = narrowed ? `${list.value?.offsetHeight}px` : undefined })
+/** The same across: a shorter list, or the sign that empties the field, would give a panel at the end of its button another edge at the start. */
+const across = ref<string>()
+const root = ref<HTMLElement | null>(null)
+watch(() => text.value.trim() !== '', (narrowed) => {
+  room.value = narrowed ? `${list.value?.offsetHeight}px` : undefined
+  // It stays when the text goes: the sign is on its way out for a moment longer.
+  across.value ??= `${root.value?.offsetWidth}px`
+})
 const found = computed(() => (text.value.trim() ? matchOptions(all.value, text.value) : all.value))
 
 // ---- to put in order ----
@@ -124,7 +131,7 @@ const count = computed(() => t('ui.columnsShown', { n: number(on.value.length), 
 </script>
 
 <template>
-  <div class="ui-columns-list">
+  <div ref="root" class="ui-columns-list" :style="{ '--_across': across }">
     <Input v-if="all.length > many" v-model="text" type="search" size="sm" :placeholder="t('ui.search')" :aria-label="t('ui.searchIn', { name: t('ui.columns') })" />
     <div ref="list" class="ui-columns-list__rows ui-fade-end" :style="{ height: room }" role="group" :aria-label="t('ui.columns')" :aria-describedby="`${id}-keys`" @keydown.capture="onKeydown" @focusin="enter">
       <TransitionGroup name="ui-list" @before-leave="(row) => row.setAttribute('inert', '')">
@@ -177,7 +184,7 @@ const count = computed(() => t('ui.columnsShown', { n: number(on.value.length), 
 .ui-columns-list__nothing { padding: var(--ui-space-3); color: var(--ui-muted); }
 /* In a panel the rows scroll between the search and the foot. */
 :global(.ui-popover__body:has(> .ui-columns-list)) { display: flex; flex-direction: column; }
-:global(.ui-popover__body > .ui-columns-list) { flex: 0 1 auto; min-height: 0; }
+:global(.ui-popover__body > .ui-columns-list) { flex: 0 1 auto; width: var(--_across, auto); min-height: 0; }
 :global(.ui-popover__body > .ui-columns-list > .ui-columns-list__rows) { min-height: 8rem; overflow: hidden auto; overscroll-behavior: contain; }
 /* What is here, and the way back; it stays while the rows scroll. */
 .ui-columns-list__foot { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; min-height: var(--ui-control-h); margin-block-start: var(--ui-space-1); padding-inline: var(--ui-space-3) var(--ui-space-1); background: var(--ui-raised); border-block-start: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-variant-numeric: tabular-nums; }
