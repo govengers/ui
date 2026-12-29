@@ -11,6 +11,8 @@ import Skeleton from '../Skeleton/Skeleton.vue'
 import { idOf, type GroupLine, type Line, type RowLine } from './lines'
 import { isOwn } from '../changed'
 import { arrivals, follows, limit, stays } from './moves'
+import { roomOf } from '../rows'
+import { tempoOf } from '../tempo'
 import { isDay, phoneRoles, textOf, valueOf, type PhoneRole, type TableColumn, type TableGroup, type TableKey } from './table'
 import TableCells from './TableCells.vue'
 import { useRowActs } from './useRowActs'
@@ -168,6 +170,7 @@ const moves = ref(false)
 watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([now, count], [was, had]) => {
   const first = focus.rows()[was.findIndex((id, index) => id !== now[index])]
   moves.value = count === had && follows(was, now) && (!first || first.getBoundingClientRect().bottom >= 0)
+  if (moves.value) void nextTick(along())
   if (!isOwn()) return
   const own = arrivals(was, now, performance.now() - left.at < shown ? left.rows : 0)
   const here = new Set(now)
@@ -178,6 +181,22 @@ watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([
   clearTimeout(timer)
   timer = setTimeout(() => (arrived.value = new Set()), shown)
 })
+const foot = useTemplateRef<HTMLElement>('foot')
+let sliding: Animation | undefined
+/** The sums, and what stands under the table, go with the rows. Call it before the rows change, and what it gives when they have. */
+function along(): () => void {
+  const box = body.value?.closest<HTMLElement>('.ui-table__box')
+  const room = box && roomOf(box)
+  const from = foot.value?.getBoundingClientRect().top
+  return () => {
+    const sums = foot.value
+    sliding?.cancel()
+    const by = sums && from !== undefined ? from - sums.getBoundingClientRect().top : 0
+    const tempo = Math.abs(by) > 1 ? tempoOf(sums!) : undefined
+    if (tempo) sliding = sums!.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], tempo)
+    room?.()
+  }
+}
 /** A row that goes is gone at once. */
 const slides = computed(() => ({ tag: 'tbody', name: moves.value ? 'ui-list' : 'ui-still', css: moves.value, onLeave: (_row: Element, done: () => void) => done() }))
 /** How long, in ms. */
@@ -241,7 +260,7 @@ onScopeDispose(() => clearTimeout(timer))
     </template>
   </component>
 
-  <tfoot v-if="rows.length > 0 && !noTotal && !tiles && summed()" class="ui-table__foot" role="rowgroup">
+  <tfoot v-if="rows.length > 0 && !noTotal && !tiles && summed()" ref="foot" class="ui-table__foot" role="rowgroup">
     <tr role="row">
       <td v-if="selectable" class="ui-table__select" role="cell" />
       <td v-if="opens" class="ui-table__opener" role="cell" />

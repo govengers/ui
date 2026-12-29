@@ -1143,3 +1143,29 @@ test('the second half of a double click is not for the row that came up under th
   await press(button(third), 51_850, 0)
   expect(paid).toEqual(['b', 'c'])
 })
+
+test('the sums and what stands under the table go with the rows when one comes, goes or opens', async () => {
+  const { state, all } = show({}, { 'total-owed': () => '€250' })
+  const asked: string[] = []
+  const rect = Element.prototype.getBoundingClientRect
+  const rows = () => all('.ui-table__row').length
+  Object.assign(Element.prototype, {
+    getBoundingClientRect(this: Element) { return { left: 0, top: this.tagName === 'TFOOT' ? rows() * 40 : 0, bottom: 40, height: (rows() + 1) * 40 } as DOMRect },
+    animate(this: Element, frames: Keyframe[]) {
+      asked.push(`${this.className}: ${frames.map((frame) => frame['transform'] ?? frame['height']).join(' to ')}`)
+      return { cancel: () => undefined }
+    },
+  })
+  for (const [token, value] of [['--ui-motion', '1'], ['--ui-duration', '200ms']] as const) document.documentElement.style.setProperty(token, value)
+  state['rows'] = customers.slice(1)
+  await nextTick()
+  await nextTick()
+  // Another list is there at once.
+  state['rows'] = [{ id: 'x', name: 'Xaver', city: 'Köln', owed: 1 }]
+  await nextTick()
+  await nextTick()
+  Element.prototype.getBoundingClientRect = rect
+  delete (Element.prototype as Partial<Element>).animate
+  document.documentElement.removeAttribute('style')
+  expect(asked).toEqual(['ui-table__foot: translateY(40px) to none', 'ui-table__box: 200px to 160px'])
+})

@@ -4,7 +4,7 @@ tier: primitive
 group: Lists
 line: Rows to compare: sort, group, sum, open, tick and edit in place, in two lines on a phone
 intent: [data grid, thumbnail grid, gallery view, tiles, sortable columns, bulk actions, sticky header, table, data table, list, row selection, row actions, responsive table, two line rows on phone, loading rows, empty state, grouped rows, row grouping, subtotals, aggregation, totals row, expandable rows, row expansion, tree table, master detail list, frozen column, pinned column, resizable columns, column resize, sorting, shift select, inline editing, cell editing, statement, ledger]
-uses: [Button, Checkbox, Icon, Menu, Skeleton, Tooltip, changed, focus, format, selection]
+uses: [Button, Checkbox, Icon, Menu, Skeleton, Tooltip, changed, focus, format, rows, selection, tempo]
 livewire: false
 status: ready
 laws: [fittss-law, law-of-common-region, law-of-similarity, occams-razor]
@@ -168,7 +168,8 @@ With `oneStop` Tab goes to the row it left, through that row's controls and out 
 ## Motion
 
 - Rows slide to new places and a new one fades in, while at least half of the list stays, it has 50 rows or fewer
-  (`moves.ts`) and the change is on the screen. Another page, a first load and most filters swap at once.
+  (`moves.ts`) and the change is on the screen. The sums and what stands under the table go with them ([rows](../rows.md)). Another page, a
+  first load and most filters swap at once.
 - A row the person's own act brought, created or put back by an undo, is tinted for a moment
   ([changed](../changed.md)); one that somebody else added only fades in, and so does the one that comes up from the next page after a delete.
 - Once a row was ticked the columns of a table with sums stay where they stand, whatever the foot adds up then; another list, or
