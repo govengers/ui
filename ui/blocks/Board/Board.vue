@@ -26,7 +26,7 @@ import { aim, entries, group, neighbour, place, resolve, sameSpot, settle, stand
 import type { BoardContext } from './context'
 import { useMoves } from './moves'
 import { useNewCards } from './newcards'
-import { bring, glide, restOn, reveal, useTravel } from './travel'
+import { bring, glide, restOn, reveal, stand, useTravel } from './travel'
 
 const props = withDefaults(defineProps<{
   /** The board-wide list read, e.g. `live.tasks`; its items carry the column and rank fields. */
@@ -148,6 +148,7 @@ function goTo(key: string, focused = false): void {
   unfold(key)
   void nextTick(() => {
     const box = columnBox(key)
+    if (strip.value) stand(strip.value)
     box?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: glide(box) })
     if (!focused) return
     const stop = ['[data-board-open]:not([tabindex="-1"])', '[data-board-grip]:not([tabindex="-1"])', '[data-board-new]', '[data-board-fold]', '[data-board-title]']

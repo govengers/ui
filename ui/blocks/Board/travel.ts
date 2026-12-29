@@ -2,6 +2,7 @@
 // up, one that changes its column travels there above everything, also when somebody else moved it or
 // the server sent it back. Places change in one frame, the picture follows (`ui-list-move`, motion.css).
 import { onScopeDispose, watch, type Ref } from 'vue'
+import { tempoOf } from '../../tempo'
 
 interface Place {
   column: string
@@ -9,6 +10,8 @@ interface Place {
   /** Not scrolled out of its column or out of the board. */
   seen: boolean
 }
+/** Where a column is seen at this moment, also on its way: from its start to its end, the way one reads. */
+interface Span { start: number; end: number }
 interface Options {
   /** What stands where, as text: a new one is a change of places. */
   layout: () => string
@@ -24,11 +27,23 @@ const calm = (element: Element): boolean => getComputedStyle(element).getPropert
 /** How something is scrolled to: `instant` also beats a page that scrolls smoothly by itself. */
 export const glide = (element: Element): ScrollBehavior => (calm(element) ? 'instant' : 'smooth')
 
+/** The name of a column on its way, and the room around one, in px. */
+const [slide, ring] = ['board-column', -4]
+/** How much of the end of a column its way still covers, in px. */
+function hiddenOf(column: HTMLElement): number {
+  const sides = /inset\(([^r)]*)/.exec(getComputedStyle(column).clipPath ?? '')?.[1]?.trim().split(/\s+/).map(parseFloat) ?? []
+  return Math.max(0, sides[1] ?? 0, sides[3] ?? 0)
+}
+/** The columns are at their places at once: for what measures where they stand. */
+export function stand(strip: HTMLElement, how: 'finish' | 'cancel' = 'finish'): void {
+  for (const column of strip.children) for (const running of column.getAnimations?.() ?? []) if (running.id === slide) running[how]()
+}
+
 /** More than these at once is a new picture, no movement anybody could follow. */
 const most = 50
 
 export function useTravel(root: Ref<HTMLElement | null>, { layout, still, dropped, awaited }: Options): void {
-  let before: Map<string, Place> | undefined
+  let before: { cards: Map<string, Place>; columns: Map<string, Span> } | undefined
   const flights = new Map<string, { copy: HTMLElement; end: () => void }>()
   /** New ones that took the place of one on its way, and when: that one goes a moment later, and nothing is to be seen of it. */
   const took = new Map<string, number>()
@@ -50,24 +65,70 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
     }))
   }
 
+  const columns = (): HTMLElement[] => [...root.value?.querySelectorAll<HTMLElement>('[data-board-column]') ?? []]
+  const keyOf = (column: HTMLElement): string => column.dataset['boardColumn'] ?? ''
+  const forward = (): boolean => getComputedStyle(root.value!).direction !== 'rtl'
+  function spanOf(column: HTMLElement): Span {
+    const { left, right } = column.getBoundingClientRect()
+    return forward() ? { start: left, end: right - hiddenOf(column) } : { start: right, end: left + hiddenOf(column) }
+  }
+
   // Before the page is drawn anew, and after.
-  watch(layout, () => (before = still() ? undefined : places(cards())), { flush: 'pre' })
+  watch(layout, () => (before = still() || !root.value ? undefined : { cards: places(cards()), columns: new Map(columns().map((column) => [keyOf(column), spanOf(column)])) }), { flush: 'pre' })
   watch(layout, () => {
-    if (before?.size) play(before)
+    if (before && root.value) {
+      const { shifts, go } = columnsFrom(before.columns)
+      if (before.cards.size) play(before.cards, shifts)
+      go()
+    }
     before = undefined
   }, { flush: 'post' })
   onScopeDispose(() => {
     for (const { end } of [...flights.values()]) end()
   })
 
-  function play(was: ReadonlyMap<string, Place>): void {
+  /**
+   * One column was folded or opened, and all of them have another place and another width. Each goes there as a whole, with its cards,
+   * and is seen only as wide as it was at first: so the gaps between them stay, and none lies over the next. `shifts`: how far each has to go.
+   */
+  function columnsFrom(was: ReadonlyMap<string, Span>): { shifts: ReadonlyMap<string, number>; go: () => void } {
+    const [strip, tempo] = [root.value!.querySelector<HTMLElement>('[data-board-strip]'), tempoOf(root.value!)]
+    if (strip) stand(strip, 'cancel')
+    const way = forward() ? 1 : -1
+    // Read all, then write all.
+    const ways = !strip || !tempo ? [] : columns().flatMap((column) => {
+      const [from, to] = [was.get(keyOf(column)), spanOf(column)]
+      const [shift, wider] = from ? [from.start - to.start, way * (to.end - to.start - from.end + from.start)] : [0, 0]
+      return Math.abs(shift) > 1 || Math.abs(wider) > 1 ? [{ column, shift, wider }] : []
+    })
+    function go(): void {
+      if (ways.length === 0) return
+      // No bar for scrolling comes for what looks out at the end meanwhile, and nothing snaps to a column on its way.
+      const fits = strip!.scrollWidth <= strip!.clientWidth
+      Object.assign(strip!.style, { scrollSnapType: 'none', overflowX: fits ? 'hidden' : '' })
+      const slides = ways.map(({ column, shift, wider }) => {
+        const edge = getComputedStyle(column).borderRadius
+        // Around it there is room for the ring of the focus.
+        const clip = (by: number): string => `inset(${ring}px ${way > 0 ? by : ring}px ${ring}px ${way > 0 ? ring : by}px round ${edge})`
+        return column.animate([{ translate: `${shift}px 0`, ...(wider > 1 && { clipPath: clip(wider) }) }, { translate: '0 0', ...(wider > 1 && { clipPath: clip(ring) }) }], { ...tempo!, id: slide })
+      })
+      const mine = ++slid
+      const settle = (): void => { if (mine === slid) Object.assign(strip!.style, { scrollSnapType: '', overflowX: '' }) }
+      void Promise.all(slides.map((one) => one.finished)).then(settle, settle)
+    }
+    return { shifts: new Map(ways.map(({ column, shift }) => [keyOf(column), shift])), go }
+  }
+  let slid = 0
+
+  /** `shifts`: so far the column of a card is on its way with it, which is no way of its own. */
+  function play(was: ReadonlyMap<string, Place>, shifts: ReadonlyMap<string, number>): void {
     const now = cards()
     if (now.filter((card) => was.has(idOf(card))).length * 2 < Math.max(was.size, now.length)) return
     for (const card of now) rest(card)
     // Read all, then write all: one layout, however many cards.
     const is = places(now)
     const moves = !calm(root.value!)
-    const slides: { card: HTMLElement; y: number }[] = []
+    const slides: { card: HTMLElement; x: number; y: number }[] = []
     const came: HTMLElement[] = []
     for (const card of now) {
       const id = idOf(card)
@@ -86,13 +147,13 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
         else fly(card, id, (hanging ?? flights.get(id)?.copy)?.getBoundingClientRect() ?? from.box, to)
         hanging?.remove()
       } else if (from.box.height > 0 && performance.now() - (took.get(id) ?? -Infinity) > 200) {
-        // Sideways only its column went, and stands there at once: the card stands in it. In one of another width it is drawn anew.
-        const y = from.box.top - to.box.top
-        if (Math.abs(y) > 1 && Math.abs(from.box.width - to.box.width) < 1) slides.push({ card, y })
+        const side = forward() ? 'left' : 'right'
+        const [x, y] = [from.box[side] - to.box[side] - (shifts.get(to.column) ?? 0), from.box.top - to.box.top]
+        if (Math.abs(x) > 1 || Math.abs(y) > 1) slides.push({ card, x, y })
       }
     }
     if (slides.length > most) slides.length = 0
-    for (const { card, y } of slides) card.style.transform = `translate(0, ${y}px)`
+    for (const { card, x, y } of slides) card.style.transform = `translate(${x}px, ${y}px)`
     // Without the time of the way in: it stands there already, and would only begin to fade out.
     for (const card of came) card.classList.add('ui-list-enter-from')
     void root.value!.offsetHeight
@@ -144,6 +205,7 @@ export function useTravel(root: Ref<HTMLElement | null>, { layout, still, droppe
 
 /** Scrolls a board sideways: to the start of a column where one has more than half of it, else just so far that the whole column is in sight. */
 export function bring(strip: HTMLElement, column: HTMLElement, behavior: ScrollBehavior): void {
+  stand(strip)
   const box = strip.getBoundingClientRect()
   const way = getComputedStyle(strip).direction === 'rtl' ? -1 : 1
   const [head, foot] = way > 0 ? ['left', 'right'] as const : ['right', 'left'] as const

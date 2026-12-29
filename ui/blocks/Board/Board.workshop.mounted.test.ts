@@ -239,6 +239,37 @@ describe('columns that show less', () => {
   })
 })
 
+describe('a column that is folded', () => {
+  /** jsdom lays nothing out: columns of 100 px, folded 20, no gap, and a card is as wide as its column. */
+  test('takes the others along as a whole: they go to their places with their cards, and no card goes a way of its own', async () => {
+    await open()
+    const board = view.root.querySelector<HTMLElement>('.ui-board')!
+    for (const [token, value] of [['--ui-motion', '1'], ['--ui-duration', '200ms'], ['--ui-ease', 'linear']] as const) board.style.setProperty(token, value)
+    const wide = (key: string): number => (lane(key).hasAttribute('data-folded') ? 20 : 100)
+    const [rect, animate] = [Element.prototype.getBoundingClientRect, Element.prototype.animate]
+    Element.prototype.getBoundingClientRect = function () {
+      const key = this.closest<HTMLElement>('[data-board-column]')?.dataset['boardColumn']
+      const at = columns.findIndex((column) => column.key === key)
+      const [left, width] = [columns.slice(0, Math.max(0, at)).reduce((sum, column) => sum + wide(column.key), 0), key ? wide(key) : 500]
+      return { left, right: left + width, width, x: left, top: 0, y: 0, bottom: 40, height: 40, toJSON: () => null }
+    }
+    const went: Record<string, unknown> = {}
+    Element.prototype.animate = function (frames) {
+      went[(this as HTMLElement).dataset['boardColumn'] ?? this.className] = (frames as Keyframe[])[0]!['translate']
+      return { finished: Promise.resolve(), cancel: () => undefined } as unknown as Animation
+    }
+    try {
+      heading('parts').click()
+      await nextTick()
+      expect(went).toEqual({ parts: '0px 0', stand: '80px 0', ride: '80px 0', ready: '80px 0' })
+      expect(view.root.querySelectorAll('.ui-list-move')).toHaveLength(0)
+    } finally {
+      Element.prototype.getBoundingClientRect = rect
+      Element.prototype.animate = animate
+    }
+  })
+})
+
 describe('in the order of the list', () => {
   const fixed = { rankField: undefined, sort: ['due'], moveArgs: ({ id }: Repair, { column }: Placement) => ({ parameters: { id }, body: { stage: column } }) }
   test('a card lands where the list has it, wherever it is let go, and only its column can be changed', async () => {
