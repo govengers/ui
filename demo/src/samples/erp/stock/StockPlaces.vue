@@ -95,8 +95,8 @@ const drag = useDrag<string>({
   step: (key, lift) => next(key, lift.ids[0], lift.spot ?? lift.ids[0]),
   drop: ({ ids: [from], spot: to }) => {
     const bin = placeOf(from)!.bin!
-    // Not all of it fits: how much goes is asked, and the place is there already.
-    if (roomIn(all.value, from, to) >= bin.quantity) return move(from, to, bin.quantity)
+    // Not all of it fits, or it is not what was lifted: how much goes is asked, and the place is there already.
+    if (bin.quantity === inHand && roomIn(all.value, from, to) >= bin.quantity) return move(from, to, bin.quantity)
     ask({ from, to })
     return false
   },
@@ -112,6 +112,9 @@ function next(key: StepKey, from: string, at: string): string | undefined {
   return at
 }
 const lifted = computed(() => drag.lift.value?.ids[0])
+/** How much was there when it was lifted: what somebody else adds or takes meanwhile does not go along unseen. */
+let inHand = 0
+watch(lifted, (id) => { if (id !== undefined) inHand = placeOf(id)?.bin?.quantity ?? 0 }, { flush: 'sync' })
 /** With something in the hand only the places with room for it stand out. */
 const shown = computed(() => (lifted.value === undefined ? hits.value : all.value.map(({ id }) => id).filter((id) => id === lifted.value || accepts(lifted.value!, id))))
 const attrsOf = ({ key }: { key: string }): Record<string, unknown> => (placeOf(key)?.bin === undefined ? {} : drag.item(key, { keys: true }))

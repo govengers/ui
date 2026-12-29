@@ -31,29 +31,32 @@ const counted = ref<number | null>(null)
 const reason = ref('')
 const other = ref('')
 /** What the books said when the counting began. Somebody else may take from the place in the meantime. */
-let before = 0
-watch(open, (is) => {
-  if (!is) return
-  const { bin } = props.place
-  found.value = bin === undefined
-  ;[item.value, counted.value, before, reason.value, other.value] = [bin?.item ?? null, bin?.quantity ?? null, books.value, reasons.value[0]!, '']
-}, { immediate: true })
+const before = ref(0)
 const unit = computed(() => (item.value === null ? 'pcs' : itemOf(item.value).unit))
 const amount = computed(() => words.value.quantity(counted.value ?? 0, unit.value))
 const most = computed(() => props.place.bin?.capacity ?? (item.value === null ? undefined : itemOf(item.value).perBin))
 const least = computed(() => (!found.value ? 0 : unit.value === 'pcs' ? 1 : 0.1))
 
-const { form, busy, error, errors } = useSubmit(async () => {
-  const said = before
+const { form, busy, error, errors, clear } = useSubmit(async () => {
+  const said = before.value
   // Refused, the number of now is in the sentence: whoever sends it again has read it.
-  before = books.value
-  await send('correctStock', { body: { bin: props.place.id, ...(found.value ? { item: item.value! } : {}), quantity: counted.value ?? 0, before: said, reason: reason.value === 'other' ? other.value : t(`erp.stock.reasons.${reason.value}`) }, onFailure: 'throw' })
+  before.value = books.value
+  await send('correctStock', { body: { bin: props.place.id, item: item.value!, quantity: counted.value ?? 0, before: said, reason: reason.value === 'other' ? other.value : t(`erp.stock.reasons.${reason.value}`) }, onFailure: 'throw' })
   open.value = false
 })
+watch(open, (is) => {
+  if (!is) return
+  clear()
+  const { bin } = props.place
+  found.value = bin === undefined
+  ;[item.value, counted.value, before.value, reason.value, other.value] = [bin?.item ?? null, bin?.quantity ?? null, books.value, reasons.value[0]!, '']
+}, { immediate: true })
+/** Something would be lost: closing asks first. */
+const dirty = computed(() => counted.value !== (found.value ? null : before.value) || reason.value !== reasons.value[0] || (found.value && item.value !== null))
 </script>
 
 <template>
-  <Dialog v-model="open" :title="t(found ? 'erp.stock.foundTitle' : 'erp.stock.countTitle', { place: place.id })" :description="found && books === 0 ? t('erp.stock.booksEmpty') : t('erp.stock.booksSay', { quantity: words.quantity(books, unit) })" :busy="busy">
+  <Dialog v-model="open" :title="t(found ? 'erp.stock.foundTitle' : 'erp.stock.countTitle', { place: place.id })" :description="found && books === 0 ? t('erp.stock.booksEmpty') : t('erp.stock.booksSay', { quantity: words.quantity(books, unit), name: place.bin?.name ?? '' })" :busy="busy" :dirty="dirty">
     <form id="count-stock" class="fields" v-bind="form">
       <Field v-if="found" :label="t('erp.stock.foundItem')" :error="errors['item']" required><Combobox v-model="item" name="item" :options="items.map(({ id, name }) => ({ value: id, label: name, hint: id }))" :placeholder="t('erp.stock.foundItemHint')" /></Field>
       <Field :label="t('erp.stock.counted')" :hint="found && most ? t('erp.stock.most', { quantity: words.quantity(most, unit) }) : undefined" :error="errors['quantity']" required><NumberField v-model="counted" name="quantity" :min="least" :max="most" :max-digits="unit === 'pcs' ? 0 : 1" :unit="words.unit(unit)" /></Field>

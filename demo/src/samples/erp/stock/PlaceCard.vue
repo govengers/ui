@@ -22,6 +22,8 @@ const words = useWords()
 const bin = computed(() => props.place.bin)
 const amount = (value: number): string => words.value.quantity(value, bin.value?.unit ?? 'pcs')
 const room = computed(() => Math.max(0, Math.round(((bin.value?.capacity ?? 0) - (bin.value?.quantity ?? 0) - props.place.coming.reduce((sum, each) => sum + each.quantity, 0)) * 100) / 100))
+/** More on the truck than there will be room for: somebody counted more in than the books had. */
+const tooMuch = computed(() => Math.round(((bin.value?.quantity ?? 0) + props.place.coming.reduce((sum, each) => sum + each.quantity, 0) - (bin.value?.capacity ?? Infinity)) * 100) / 100)
 const left = computed(() => Math.round(((bin.value?.quantity ?? 0) - (bin.value?.claims ?? []).reduce((sum, claim) => sum + claim.quantity, 0)) * 100) / 100)
 const measured = computed(() => {
   const lot = bin.value?.measured
@@ -39,6 +41,7 @@ const facts = computed((): Description[] => (bin.value === undefined ? [] : [
     <section v-if="place.coming.length > 0">
       <h3>{{ t('erp.stock.onItsWay') }}</h3>
       <p v-for="each in place.coming" :key="each.id"><RecordText :text="words.say('erp.stock.brings', { quantity: each.quantity, unit: each.unit, itemName: each.name, from: each.from, day: each.day })" /></p>
+      <p v-if="tooMuch > 0" class="over">{{ t('erp.stock.tooMuch', { quantity: amount(tooMuch) }) }}</p>
     </section>
     <EmptyState v-if="!known && error" kind="failed" :title="t('erp.stock.failed')"><template #action><Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></template></EmptyState>
     <Skeleton v-else-if="!known" :lines="4" />
@@ -76,4 +79,5 @@ strong[data-good="false"] { color: var(--ui-danger); }
 ul { margin: 0; padding: 0; list-style: none; }
 li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: var(--ui-space-3); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-variant-numeric: tabular-nums lining-nums; }
 .note { color: var(--ui-muted); }
+.over { color: var(--ui-warning-ink); }
 </style>

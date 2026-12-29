@@ -37,6 +37,6 @@ const tabs = computed(() => [{ value: 'items', label: t('erp.stock.tab.items'), 
       <template #tabs><Tabs :items="tabs" :model-value="view" :label="t('erp.stock.title')" /></template>
     </PageHeader>
     <StockPlaces v-if="view === 'places'" :coming="figures.data.value?.coming ?? []" />
-    <StockItems v-else />
+    <StockItems v-else :until="figures.data.value?.until" />
   </Page>
 </template>

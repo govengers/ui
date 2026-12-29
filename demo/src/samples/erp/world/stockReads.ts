@@ -10,13 +10,13 @@ import { visitCalendar } from './rows'
 
 interface Context { tables: Tables }
 
-export interface StockFigures { all: number; /** Of them in stock. */ items: number; bins: number; value: number; /** The places of the lots that wait for their release. */ waiting: string[]; /** What the truck brings to a place tomorrow. */ coming: Arrival[] }
+export interface StockFigures { all: number; /** Of them in stock. */ items: number; bins: number; value: number; /** The places of the lots that wait for their release. */ waiting: string[]; /** What the truck brings to a place tomorrow. */ coming: Arrival[]; /** The last day the plan looks ahead to. */ until: string }
 export interface Arrival { id: string; item: string; name: string; unit: string; quantity: number; from: string; to: string; done: boolean; day: string }
 export function stock({ tables: { bins, items, transfers } }: Context): StockFigures {
   const { dateOf } = visitCalendar()
   return {
     coming: transfers.filter(({ done, to }) => !done && warehouseOf(to) !== undefined).map((each) => ({ ...each, name: itemOf(each.item).name, unit: itemOf(each.item).unit, day: dateOf(each.due) })),
-    all: items.length, items: new Set(bins.map((bin) => bin.item)).size, bins: bins.length, value: round(sum(bins, (bin) => round(bin.quantity * itemOf(bin.item).cost))), waiting: bins.filter((bin) => bin.state === 'inspection').map((bin) => bin.id).sort() }
+    until: dateOf(days.at(-1)!), all: items.length, items: new Set(bins.map((bin) => bin.item)).size, bins: bins.length, value: round(sum(bins, (bin) => round(bin.quantity * itemOf(bin.item).cost))), waiting: bins.filter((bin) => bin.state === 'inspection').map((bin) => bin.id).sort() }
 }
 
 export interface Movement {

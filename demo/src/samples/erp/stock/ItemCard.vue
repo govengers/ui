@@ -59,7 +59,7 @@ const facts = computed((): Description[] => {
 <template>
   <div class="card">
     <section class="lead">
-      <p><strong :data-short="lead.short || undefined">{{ lead.text }}</strong> {{ t('erp.stock.reservedOf', { stock: amount(item.inStock), reserved: amount(item.reserved), order: amount(item.onOrder) }) }}{{ away.length > 0 ? ` ${t('erp.stock.ofIt', { parts: words.list(away) })}` : '' }}</p>
+      <p><strong :data-short="lead.short || undefined">{{ lead.text }}</strong> {{ t('erp.stock.reservedOf', { stock: amount(item.inStock), reserved: amount(item.reserved), order: amount(item.onOrder) }) }}{{ [''].concat(away).join(' ') }}</p>
       <Button v-if="lead.short && !item.made" size="sm" :to="shortageRoute(item.id)">{{ t('erp.why.help') }}</Button>
       <Button v-else-if="shown?.proposed" size="sm" to="/purchasing">{{ t('erp.act.openProposal') }}</Button>
     </section>
@@ -102,7 +102,9 @@ p { margin: 0; }
 .lead strong { display: block; font-size: var(--ui-text-lg); }
 .lead strong[data-short], .short { color: var(--ui-danger); }
 ul { margin: 0; padding: 0; list-style: none; }
-li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: var(--ui-space-3); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-variant-numeric: tabular-nums lining-nums; }
+/* The whole line leads to the place. */
+li { position: relative; display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-3); min-height: var(--ui-touch-min); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); font-variant-numeric: tabular-nums lining-nums; }
+li :deep(.record)::after { content: ""; position: absolute; inset: 0; }
 .note { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .who { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
 /* Its text stands in line with everything else. */

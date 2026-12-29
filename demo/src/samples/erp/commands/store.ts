@@ -72,10 +72,12 @@ export function moveStock(state: State, { from, to, quantity }: { from: string; 
 }
 
 /** `before` is what the books said to the one who counted: when they have moved on since, his number says something else. */
-export function correctStock(state: State, { bin: place, item, quantity, before, reason }: { bin: string; /** What was found where the books have nothing. */ item?: string | undefined; quantity: number; before?: number | undefined; reason: string }): Draft {
+export function correctStock(state: State, { bin: place, item, quantity, before, reason }: { bin: string; /** What was counted: another thing may lie there by now. In a place the books call empty it is what was found. */ item?: string | undefined; quantity: number; before?: number | undefined; reason: string }): Draft {
   const bin = state.bins.find((each) => each.id === place)
   if (bin === undefined) {
     if (item === undefined) throw new Refused('gone', { order: place })
+    // Somebody has taken the rest while it was counted: what he counted is not there any more.
+    if ((before ?? 0) !== 0) throw new Refused('booksMoved', { bin: place, quantity: 0, unit: itemOf(item).unit })
     if (reason.trim() === '') throw new Refused('reasonMissing')
     if (quantity <= 0) throw new Refused('nothingCounted')
     const draft = new Draft(state)

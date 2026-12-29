@@ -16,11 +16,14 @@ import type { ItemRow } from '../world/rows'
 import ItemCard from './ItemCard.vue'
 import { isMadeToOrder, outlookStates } from './outlook'
 
+const props = defineProps<{ /** The last day the plan looks ahead to. */ until: string | undefined }>()
 const { t, locale } = useI18n()
 const words = useWords()
 const list = useTemplateRef('list')
 const open = ref<TableKey | null>(null)
 const states = computed(() => outlookStates(t))
+/** The days of the strip: today and the working days the plan knows. */
+const next = computed(() => (props.until === undefined ? '' : words.value.say('erp.stock.next', { day: props.until })))
 const columns = computed((): TableColumn[] => [
   { key: 'name', label: t('erp.stock.item'), sortable: true, kind: 'text', wrap: true },
   { key: 'places', label: t('erp.stock.places'), hideOnPhone: true, from: 64 },
@@ -28,7 +31,7 @@ const columns = computed((): TableColumn[] => [
   { key: 'reserved', label: t('erp.stock.reserved'), align: 'end', hideOnPhone: true, from: 46 },
   { key: 'free', label: t('erp.stock.free'), align: 'end', phone: 'figure' },
   { key: 'onOrder', label: t('erp.stock.onOrder'), align: 'end', hideOnPhone: true, from: 58 },
-  { key: 'outlook', label: t('erp.stock.next'), hideOnPhone: true, from: 52 },
+  { key: 'outlook', label: next.value, hideOnPhone: true, from: 52 },
   { key: 'lastsUntil', label: t('erp.stock.lasts'), kind: 'date', sortable: true },
   { key: 'value', label: t('erp.stock.value'), sortable: true, align: 'end', hideOnPhone: true, from: 74 },
 ])
@@ -46,7 +49,7 @@ const strip = (item: ItemRow) => [{ key: item.id, cells: item.outlook.map((state
         <template #cell-reserved="{ row }"><span :class="{ none: row.reserved === 0 }">{{ number(row.reserved) }}</span></template>
         <template #cell-free="{ row }"><span :class="{ none: row.free === 0 }">{{ number(row.free) }}<span class="named">&nbsp;{{ words.unit(row.unit) }} {{ t('erp.stock.isFree') }}</span></span></template>
         <template #cell-onOrder="{ row }"><span :class="{ none: row.onOrder === 0 }">{{ number(row.onOrder) }}</span></template>
-        <template #cell-outlook="{ row }"><CellGrid v-if="!isMadeToOrder(row)" show="cells" :label="t('erp.stock.next')" :groups="strip(row)" :states="states" /><span v-else /></template>
+        <template #cell-outlook="{ row }"><CellGrid v-if="!isMadeToOrder(row)" show="cells" :label="next" :groups="strip(row)" :states="states" /><span v-else /></template>
         <template #cell-lastsUntil="{ row }"><span v-if="row.lastsUntil" class="ends"><span class="named">{{ t('erp.stock.lasts') }}</span> {{ words.day(row.lastsUntil) }}</span><template v-else-if="row.lowFrom">{{ row.outlook[0] === 'low' ? t('erp.stock.lastsLowNow') : words.say('erp.stock.lastsLow', { day: row.lowFrom }) }}</template><span v-else class="none">{{ t(isMadeToOrder(row) ? 'erp.stock.lastsMade' : 'erp.stock.lastsAll') }}</span></template>
         <template #cell-value="{ row }"><span :class="{ none: row.value === 0 }">{{ words.money(row.value) }}</span></template>
         <template #empty><EmptyState kind="first-use" :title="t('erp.stock.noItems')" /></template>
