@@ -17,10 +17,11 @@ Open it: `just demo`, `/app/agents/`. `?look=`, `?theme=`, `?show=loading|empty|
 | `/fleet?view=rules` | `fleet/` | rules in a table with a switch in the row and the rest in a sheet | Table, Switch, CellGrid, RecurrenceField, Sheet |
 | `/runs/:id` | `run/` | a log that grows and is followed, a plan that is changed while it is worked on, a word to whoever works | Activity, Checklist, Composer |
 | `/runs/:id/trace` | `trace/` | where time and money went, the finding first, what repeats as one row | Lanes, CellGrid, DescriptionList |
-| `/chat/:id` | `chat/` | question and answer with sources, versions of a document beside it, tries, a verdict | MessageList, AgentAnswer, Composer, FileTile, Diff |
+| `/chat/:id` | `chat/` | question and answer with sources, versions of a document beside it (two tables are compared as a table, `TableChanges.vue`), tries, a verdict | MessageList, AgentAnswer, Composer, FileTile, Diff |
 | `/agents/:id` | `agent/` | settings as a draft: change, see what it would have done, test, publish | Tabs, SegmentedControl, MarkdownEditor, Meter |
-| `/tests/:id` | `tests/` | a verdict that never hides what got worse, every case at once, those to look at below | CellGrid, Table, ProgressBar |
-| `/costs` | `costs/` | one figure, what stands out, a chart that filters the table under it, a budget typed in its row | Figure, Meter, Chart, PeriodPicker, Table |
+| `/tests` | `tests/` | how good each agent is as marks in a row, and below by name what is still wrong | Table, CellGrid with `show="cells"` |
+| `/tests/:id` | `tests/` | a verdict that never hides what got worse and is larger than the name of the page, every case at once, those to look at below | CellGrid, Table, ProgressBar |
+| `/costs` | `costs/` | one figure, what stands out, a chart that filters the table under it, a budget that is a figure until somebody changes it | Figure, Meter, Chart, PeriodPicker, Table |
 | everywhere | `TillerwayShell.vue`, `news.ts`, `search.ts` | search over all records, shortcuts, Undo, live updates that rest, a toast for what comes by itself | AppShell, CommandPalette, ConnectionBanner, Toast |
 
 ## How it is put together
@@ -48,6 +49,9 @@ Open it: `just demo`, `/app/agents/`. `?look=`, `?theme=`, `?show=loading|empty|
   publish); a typed check where money leaves for a new account.
 - Every rule can be tried on the past before it holds: "12 of 13 would have gone out alone."
 - The way back is part of the view: an answered request leads to the rule that asked, a test case to the run it was kept from.
+- A fact stands in one place: what the list says of an agent its page does not say again, what a table names the cells above it do
+  not (`names`), what waits on the Desk is said beside the document or in the answer, never in both.
+- Rows stand by what was observed, not by what is set: a row does not jump away under the hand that has just switched it.
 - On a phone a view is another one, not a narrower one: the Fleet is a list, a pane covers the screen, the decision stands at the foot.
 
 ## Before you change it
