@@ -37,10 +37,11 @@ const columns = computed((): TableColumn[] => [
   { key: 'sum', label: t('erp.buy.sum'), align: 'end' },
 ])
 
-/** Something of it has to go out today. */
-const isUrgent = (supplier: string): boolean => rows.value.some((line) => line.supplier === supplier && line.today)
-const reason = (line: Row): string => (line.reason === 'short' ? t('erp.shortages.on', { quantity: words.value.quantity(line.missing, line.unit), day: words.value.day(line.day) }) : dayOf(new Date(line.day)) === today() ? t('erp.stock.lastsLowNow') : t('erp.stock.lastsLow', { day: words.value.day(line.day) }))
+/** Something that goes along has to go out today. */
+const isUrgent = (supplier: string): boolean => rows.value.some((line) => line.supplier === supplier && line.today && pickOf(line).take)
+const reason = (line: Row): string => (line.reason === 'short' ? t(line.grows ? 'erp.shortages.grows' : 'erp.shortages.from', { quantity: words.value.quantity(line.missing, line.unit), day: words.value.day(line.day) }) : dayOf(new Date(line.day)) === today() ? t('erp.stock.lastsLowNow') : t('erp.stock.lastsLow', { day: words.value.day(line.day) }))
 const sumOf = (line: Row): string => { const { quantity, take } = pickOf(line); return take && quantity !== null ? words.value.money(quantity * line.price) : '' }
+const toQuantity = (item: string): void => document.querySelector<HTMLElement>(`[data-page="purchasing"] [name="quantity-${item}"]`)?.focus()
 /** Freight, and how near one is to going without. */
 function freightOf(supplier: string): string {
   const { goods, freight, missing } = orders.value.get(supplier)!
@@ -53,7 +54,7 @@ function freightOf(supplier: string): string {
   <EmptyState v-if="read.error.value && !read.data.value" kind="failed" :title="t('erp.buy.failed')" :description="t('erp.shortages.failedText')"><template #action><Button @click="read.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
   <EmptyState v-else-if="read.data.value && rows.length === 0" kind="all-clear" :title="t('erp.buy.nothingRunsLow')" :description="t('erp.buy.nothingRunsLowText')" />
   <Table v-else :columns="columns" :rows="rows" row-key="id" group-by="supplier" :groups="groups" group-totals-only :loading="read.data.value === undefined" :loading-rows="6" :caption="t('erp.buy.tab.order')">
-    <template #total-sum="{ group }"><PlaceOrder v-if="group" :order="orders.get(String(group.key))!" :urgent="isUrgent(String(group.key))" :freight="freightOf(String(group.key))" @placed="forget" /></template>
+    <template #total-sum="{ group }"><PlaceOrder v-if="group" :order="orders.get(String(group.key))!" :urgent="isUrgent(String(group.key))" :freight="freightOf(String(group.key))" @placed="forget" @missing="toQuantity" /></template>
     <template #total-missing="{ group }"><span class="freight">{{ freightOf(String(group!.key)) }}</span></template>
     <template #cell-name="{ row }"><span class="item"><Checkbox :model-value="pickOf(row).take" :name="`take-${row.item}`" :label="row.name" @update:model-value="set(row.item, { take: $event === true })" /><small><RecordLink :id="row.item" /></small></span>
       <!-- With less room for columns it stands under the name, with the day. -->

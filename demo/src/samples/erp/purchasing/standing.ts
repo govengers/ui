@@ -16,23 +16,32 @@ export function verdict({ order, hangs, reach, days }: Purchase, words: Words): 
   const [stock] = reach
   if (stock === undefined) return say('service')
   // The end of what the plan knows, not the lowest day: that one no order of today can change any more.
-  return [say('nobody'), say('left', { quantity: stock.before.at(-1), unit: stock.unit, day: days.at(-1) }), stock.lasts === null ? '' : say('lasts', {}, stock.lasts)].join(' ').trim()
+  // A gap it does not close is said, or the picture under it looks like a reason for a yes.
+  const least = Math.min(...stock.after)
+  return [
+    say('nobody'), say('left', { quantity: stock.before.at(-1), unit: stock.unit, day: days.at(-1) }), stock.lasts === null ? '' : say('lasts', {}, stock.lasts),
+    least < 0 ? say('gap', { quantity: -least, unit: stock.unit, day: days[stock.after.indexOf(least)] }) : '',
+  ].filter(Boolean).join(' ')
 }
 
 export function standing(purchase: Purchase, words: Words): string {
-  const { order, hangs } = purchase
+  const { order, hangs, delays } = purchase
   const say = (key: string, facts = {}, count?: number): string => words.say(`erp.buy.now.${key}`, facts, count)
   const { status, arrivedAt, dock, announced, due, overdue, moved } = order
   if (status === 'received') return say('received', { day: arrivedAt ?? '', time: words.time(arrivedAt ?? '') })
   if (status === 'approval') return verdict(purchase, words)
   if (status === 'returned') return say('returned')
 
+  // The express part, and the rest that stays: one day would say too little.
+  const parts = [...new Set(order.lines.filter((line) => line.received < line.quantity).map((line) => line.due))].sort()
   const comes = status === 'arrived' ? say('arrived', { dock: dock ?? '', time: words.time(arrivedAt ?? '') })
     : announced !== null ? say('window', { from: announced[0], to: announced[1] })
+    : order.lines.length === 0 ? words.say('erp.buy.verdict.service')
     : overdue > 0 ? say('overdue', { day: due ?? '' }, overdue)
+    : parts.length > 1 ? say('parts', { days: words.list(parts.map(words.day)) })
     : moved > 0 ? say('later', { day: due ?? '' }, moved) : say('comes', { day: due ?? '' })
-  const late = new Set(hangs.flatMap(({ until, sale }) => (until !== null && sale !== null && sale.daysLate > 0 ? [sale.id] : [])))
-  if (late.size > 0) return `${comes} ${say('late', {}, late.size)}`
+  if (order.lines.length === 0) return comes
+  if (delays.length > 0) return `${comes} ${say('late', {}, delays.length)}`
   // Somebody waits without a customer noticing: the list below names who.
   if (hangs.some(({ until }) => until !== null)) return comes
   return `${comes} ${hangs.length > 0 ? say('inTime') : words.say('erp.buy.verdict.nobody')}`

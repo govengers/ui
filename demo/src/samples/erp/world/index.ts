@@ -52,7 +52,7 @@ export const erp = define({
     },
     purchases: {
       fields: {
-        id: { type: 'string', search: true }, supplier: 'string', supplierName: { type: 'string', search: true }, contents: { type: 'string', search: true }, items: 'stringArray',
+        id: { type: 'string', search: true }, supplier: 'string', supplierName: { type: 'string', search: true }, contents: { type: 'string', search: true }, goods: { type: 'string', search: true }, items: 'stringArray',
         status: { type: 'enum', enum: ['approval', 'ordered', 'arrived', 'received', 'returned'] }, overdue: 'int', due: 'time', approveBy: 'time', total: 'float',
       },
       sort: ['due'], facets: ['supplierName', 'status', 'items'], show: showPurchase,

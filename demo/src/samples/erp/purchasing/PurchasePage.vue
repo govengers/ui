@@ -11,6 +11,7 @@ import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader, { type Fact } from '../../../../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
+import { backTo } from '../../../../../ui/way'
 import RecordHistory from '../RecordHistory.vue'
 import { useWords } from '../words'
 import { live } from '../world'
@@ -28,7 +29,7 @@ const purchase = computed(() => (read.data.value?.order.id === props.id ? read.d
 const missing = computed(() => read.error.value !== undefined && 'code' in read.error.value && read.error.value.code === 'not_found')
 
 const tones = { approval: 'warning', ordered: undefined, arrived: 'info', received: 'success', returned: 'danger' } as const
-const back = computed(() => (purchase.value?.order.status === 'approval' ? '/purchasing?tab=approve' : '/purchasing?tab=open'))
+const back = computed(() => (purchase.value?.order.status === 'approval' ? '/purchasing?tab=approve' : backTo('purchases', '/purchasing?tab=open', props.id)))
 const actions = computed(() => (purchase.value === undefined ? [] : steps.value(purchase.value.order).map((step, index) => ({ ...step, primary: index === 0 }))))
 /** When it comes and who waits because of it: the answer before the figures. */
 const line = computed(() => purchase.value && standing(purchase.value, words.value))
@@ -36,7 +37,7 @@ const facts = computed((): Fact[] => {
   const order = purchase.value?.order
   return [
     { label: t('erp.buy.total'), value: order && words.value.money(order.total) },
-    { label: t('erp.buy.orderedBy'), value: order?.by }, { label: t('erp.receive.contact'), value: purchase.value && `${purchase.value.contact}, ${purchase.value.city}` },
+    { label: t('erp.buy.orderedBy'), value: order?.by }, { label: t('erp.receive.contact'), value: purchase.value && `${purchase.value.contact}, ${purchase.value.city.replaceAll(' ', '\u00a0')}` },
   ]
 })
 </script>

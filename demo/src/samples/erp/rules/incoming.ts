@@ -1,9 +1,9 @@
 // What a purchase order brings: who could not go on as planned without it, what the stock looks like
 // with it and without it, and in which places it finds room.
 import { itemOf } from '../data/catalogue'
-import type { Bin, Op, PurchaseOrder, State } from '../data/model'
+import type { Bin, Op, PurchaseLine, PurchaseOrder, State } from '../data/model'
 import { places } from '../data/places'
-import { coverage, horizon, round, sum, type Coverage } from './plan'
+import { coverage, horizon, plan, round, sum, type Coverage } from './plan'
 import { placeFor, roomFor, type Held } from './stock'
 
 /** The state as if this order had never been placed; what is in the racks from it is taken out again. */
@@ -31,6 +31,17 @@ function coveredOn({ stock, supplies, demands }: Coverage): Map<string, number> 
   }))
 }
 
+export const itemsOf = ({ lines }: Pick<PurchaseOrder, 'lines'>): string[] => [...new Set(lines.map((line) => line.item))]
+/** The day it would be here if all went well: the one that was confirmed first, and today for what is overdue or stands at the gate. */
+const wellOn = ({ status }: PurchaseOrder, { due, was = due }: PurchaseLine): number => (status === 'arrived' ? 0 : Math.max(0, was))
+/** The customer orders that are late, or later, because it is not here on that day: not those that wait for something else anyway. */
+export function delayedBy(state: State, order: PurchaseOrder): string[] {
+  if (order.lines.every((line) => wellOn(order, line) === line.due)) return []
+  const well = { ...order, lines: order.lines.map((line) => ({ ...line, due: wellOn(order, line) })) }
+  const before = new Map(plan({ ...state, purchases: state.purchases.map((each) => (each.id === order.id ? well : each)) }).sales.map((sale) => [sale.order.id, sale.late]))
+  return plan(state).sales.filter((sale) => sale.late > (before.get(sale.order.id) ?? 0)).map((sale) => sale.order.id)
+}
+
 export interface Hang {
   /** The order that needs it, for this operation, on this day. */
   order: string; op: Op; need: number
@@ -42,7 +53,8 @@ export interface Hang {
 export function hangsOn(state: State, order: PurchaseOrder): Hang[] {
   const [before, after] = [without(state, order), approved(state, order)]
   const hangs = new Map<string, Hang>()
-  for (const { item } of order.lines) {
+  // An order that comes in parts has two lines of one item, and one need of it.
+  for (const item of itemsOf(order)) {
     const cover = coverage(after, item)
     const [there, missing] = [coveredOn(cover), coveredOn(coverage(before, item))]
     for (const demand of cover.demands) {

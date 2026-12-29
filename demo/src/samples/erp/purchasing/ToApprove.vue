@@ -66,9 +66,11 @@ watch(nothing, (now) => { if (now && document.activeElement === document.body) d
 
 const approval = useTemplateRef('approval')
 const root = computed(() => (panes.value?.$el as HTMLElement | undefined) ?? null)
+/** On a phone the order is behind the list: a letter never answers what nobody has read. */
+const isRead = (): boolean => open.value !== undefined && (panes.value?.isSeen('main') ?? false)
 useShortcuts(() => t('erp.buy.tab.approve'), () => [
-  { keys: 'a', label: t('erp.buy.keys.approve'), when: open.value !== undefined, run: () => approval.value?.approve() },
-  { keys: 'r', label: t('erp.buy.return'), when: open.value !== undefined, run: () => approval.value?.decline() },
+  { keys: 'a', label: t('erp.buy.keys.approve'), when: isRead(), run: () => approval.value?.approve() },
+  { keys: 'r', label: t('erp.buy.return'), when: isRead(), run: () => approval.value?.decline() },
 ], { scope: root })
 </script>
 

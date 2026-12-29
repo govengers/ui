@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The order to one supplier as it stands: one press sends it out. It stands where the sums of the items
 // stand and says what they come to with the freight; above the limit it asks for a yes instead.
-import { computed, ref } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import { errorText } from '../../../../../ui/submit'
@@ -11,7 +11,7 @@ import { useWords } from '../words'
 import type { BasketOrder } from './basket'
 
 const props = defineProps<{ order: BasketOrder; /** Something of it has to go out today. */ urgent: boolean; /** What the freight costs, for where its column is not. */ freight: string }>()
-const emit = defineEmits<{ placed: [items: string[]] }>()
+const emit = defineEmits<{ placed: [items: string[]]; /** This one is ticked and has no quantity. */ missing: [item: string] }>()
 const { t } = useI18n()
 const words = useWords()
 const send = useCommands()
@@ -21,10 +21,16 @@ const label = computed(() => t(asks.value ? 'erp.buy.askFor' : 'erp.buy.orderIte
 const busy = ref(false)
 /** Why it did not go out; ticks and quantities stay. */
 const refused = ref<string>()
+watch(() => JSON.stringify(props.order), () => { refused.value = undefined })
+const id = useId()
 async function place(): Promise<void> {
   if (busy.value) return
-  const { supplier, lines } = props.order
+  const { supplier, lines, empty } = props.order
   refused.value = undefined
+  if (empty !== undefined) {
+    refused.value = t('erp.buy.noQuantity', { name: empty.name })
+    return emit('missing', empty.item)
+  }
   busy.value = true
   try {
     await send('placePurchase', { body: { supplier, lines: lines.map(({ item, quantity }) => ({ item, quantity })) }, onFailure: 'throw' })
@@ -39,14 +45,17 @@ async function place(): Promise<void> {
 <template>
   <span class="place">
     <span v-if="refused" class="refused" role="alert">{{ refused }}</span>
+    <span v-if="asks" :id="id" class="limit">{{ t('erp.buy.aboveLimit', { limit: words.money(approvalLimit) }) }}</span>
     <span class="freight">{{ freight }}</span>
-    <Button size="sm" :variant="urgent ? 'primary' : 'secondary'" data-action="placePurchase" :loading="busy" :disabled="order.lines.length === 0" :title="asks ? t('erp.buy.aboveLimit', { limit: words.money(approvalLimit) }) : undefined" @click="place">{{ label }}</Button>
+    <Button size="sm" :variant="urgent ? 'primary' : 'secondary'" data-action="placePurchase" :loading="busy" :disabled="order.lines.length === 0 && order.empty === undefined" :aria-describedby="asks ? id : undefined" @click="place">{{ label }}</Button>
   </span>
 </template>
 
 <style scoped>
 .place { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-1) var(--ui-space-4); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
-.refused { flex-basis: 100%; color: var(--ui-danger); white-space: normal; }
+.refused, .limit { flex-basis: 100%; white-space: normal; }
+.refused { color: var(--ui-danger); }
+.limit { color: var(--ui-ink-2); }
 /* Without a column of its own it stands under the button, and on a phone beside it, under the name of the supplier. */
 .freight { order: 1; flex: 1 1 100%; max-width: 12rem; color: var(--ui-ink-2); text-wrap: balance; white-space: normal; }
 @container (min-width: 54rem) { .freight { display: none; } }

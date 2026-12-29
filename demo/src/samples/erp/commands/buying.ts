@@ -46,7 +46,8 @@ export function returnPurchase(state: State, { id, reason }: { id: string; reaso
 /** Only a question: the plan stays as it is until the supplier answers. Of what is overdue one asks when it comes at all. */
 export function askEarlierDate(state: State, { id }: { id: string }): Draft {
   const order = orderOf(state, id)
-  if (order.status !== 'ordered') throw new Refused('notOnTheWay', { order: id })
+  // A service comes with nobody's truck.
+  if (order.status !== 'ordered' || order.lines.length === 0) throw new Refused('notOnTheWay', { order: id })
   const isOverdue = order.lines.some((line) => line.due < 0 && (line.received ?? 0) < line.quantity)
   return new Draft(state).note(isOverdue ? 'askedWhen' : 'askedEarlier', [id], { supplier: order.supplier })
 }

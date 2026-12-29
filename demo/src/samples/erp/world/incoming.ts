@@ -3,7 +3,7 @@
 import { itemOf } from '../data/catalogue'
 import type { Entry, Op, PurchaseOrder, Tables } from '../data/model'
 import { proposals, supplierOf, totalOf } from '../rules/buying'
-import { hangsOn, reachOf } from '../rules/incoming'
+import { delayedBy, hangsOn, itemsOf, reachOf } from '../rules/incoming'
 import { days, plan, round, sum } from '../rules/plan'
 import { notFound } from '../../../fake/query'
 import { showPurchase, visitCalendar, type PurchaseRow } from './rows'
@@ -89,6 +89,8 @@ export function deliveries({ tables }: Context): Delivery[] {
 
 export interface Purchase {
   order: PurchaseRow; contact: string; city: string; hangs: ShownHang[]
+  /** The customer orders that are late because it comes later than confirmed. */
+  delays: string[]
   /** What it does to the stock of each of its items, day by day. */
   reach: { item: string; name: string; unit: string; safety: number; before: number[]; after: number[]; lasts: number | null }[]
   days: string[]
@@ -98,8 +100,8 @@ export function purchase({ tables }: Context, { id }: { id: string }): Purchase 
   const found = tables.purchases.find((each) => each.id === id) ?? notFound()
   const { contact, city } = supplierOf(found.supplier)
   return {
-    order: showPurchase({ tables })(found), contact, city, hangs: hangsOf({ tables }, found), days: days.map(dateOf),
-    reach: found.lines.map(({ item }) => ({ ...reachOf(tables, found, item), name: itemOf(item).name, unit: itemOf(item).unit, safety: itemOf(item).safety })),
+    order: showPurchase({ tables })(found), contact, city, hangs: hangsOf({ tables }, found), delays: delayedBy(tables, found), days: days.map(dateOf),
+    reach: itemsOf(found).map((item) => ({ ...reachOf(tables, found, item), name: itemOf(item).name, unit: itemOf(item).unit, safety: itemOf(item).safety })),
   }
 }
 
@@ -110,7 +112,7 @@ export function approvals(context: Context): Purchase[] {
 
 export interface Buying {
   /** `today`: how many cannot wait until tomorrow. */
-  toOrder: { items: number; total: number; today: number; first: string | null }
+  toOrder: { items: number; today: number; first: string | null }
   toApprove: { orders: number; total: number; first: string | null }
   open: { orders: number; total: number; overdue: number }
   suppliers: { all: number; worst: { name: string; onTime: number } }
@@ -121,10 +123,11 @@ export function buying({ tables }: Context): Buying {
   const wanted = proposals(tables)
   const [asked, sent] = [tables.purchases.filter((each) => each.status === 'approval'), tables.purchases.filter((each) => each.status === 'ordered' || each.status === 'arrived')]
   const show = showPurchase({ tables })
-  const until = asked.flatMap((each) => show(each).decideBy ?? []).sort()
+  // The day a price goes up is a day too late.
+  const until = asked.flatMap((each) => { const { decideBy, decideWhy } = show(each); return decideWhy === 'price' ? dateOf(each.decide!.day - 1) : decideBy ?? [] }).sort()
   const worst = [...tables.suppliers].map((each) => ({ name: each.name, onTime: Math.round((1 - each.lateDeliveries / each.deliveries) * 100) })).sort((left, right) => left.onTime - right.onTime)[0]!
   return {
-    toOrder: { items: wanted.length, total: sum(wanted, (each) => each.amount), today: wanted.filter((each) => each.orderBy === 0).length, first: wanted.length === 0 ? null : dateOf(Math.min(...wanted.map((each) => each.orderBy))) },
+    toOrder: { items: wanted.length, today: wanted.filter((each) => each.orderBy === 0).length, first: wanted.length === 0 ? null : dateOf(Math.min(...wanted.map((each) => each.orderBy))) },
     toApprove: { orders: asked.length, total: sum(asked, totalOf), first: until[0] ?? null },
     open: { orders: sent.length, total: sum(sent, totalOf), overdue: sent.filter((each) => show(each).overdue > 0).length },
     suppliers: { all: tables.suppliers.length, worst },

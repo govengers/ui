@@ -1,29 +1,39 @@
 <script setup lang="ts">
 // Who needs what is in a purchase order: the production and customer orders that could not go on as
 // planned without it, the first one first, each with the day and what it holds up.
-import { computed } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Button from '../../../../ui/Button/Button.vue'
 import RecordLink from './RecordLink.vue'
 import { useWords } from './words'
 import type { ShownHang } from './world/incoming'
 
-const props = withDefaults(defineProps<{ hangs: readonly ShownHang[]; /** The rest is said as a number. */ limit?: number }>(), { limit: 4 })
+const props = withDefaults(defineProps<{ hangs: readonly ShownHang[]; /** The rest is a number that shows them. */ limit?: number }>(), { limit: 4 })
 const { t } = useI18n()
 const words = useWords()
 /** One more takes no more room than the line that says so. */
-const shown = computed(() => (props.hangs.length <= props.limit + 1 ? props.hangs : props.hangs.slice(0, props.limit)))
+const all = ref(false)
+const list = useTemplateRef('list')
+async function showAll(): Promise<void> {
+  const from = shown.value.length
+  all.value = true
+  await nextTick()
+  // The button is gone: the first one it brought has the focus.
+  list.value?.children[from]?.querySelector<HTMLElement>('a')?.focus()
+}
+const shown = computed(() => (all.value || props.hangs.length <= props.limit + 1 ? props.hangs : props.hangs.slice(0, props.limit)))
 const needs = ({ parts, op, day }: ShownHang): string => t('erp.hangs.needs', { parts: words.value.list(parts.map((part) => (props.hangs.some((hang) => hang.parts.length > 1) ? `${words.value.quantity(part.quantity, part.unit)} ${part.name}` : words.value.quantity(part.quantity, part.unit)))), op: words.value.fact('op', op), day: words.value.day(day) })
 </script>
 
 <template>
-  <ul class="hangs" :data-waits="shown.some((hang) => hang.until !== null) || undefined">
+  <ul ref="list" class="hangs" :data-waits="shown.some((hang) => hang.until !== null) || undefined">
     <li v-for="hang in shown" :key="`${hang.order} ${hang.op}`">
       <span class="who"><RecordLink :id="hang.order" /><template v-if="hang.makes">, {{ hang.makes.quantity }} {{ hang.makes.name }}</template></span>
       <span class="needs">{{ needs(hang) }}</span>
       <span v-if="hang.until" class="until" :data-late="(hang.sale?.daysLate ?? 0) > 0 || undefined">{{ t('erp.hangs.until', { day: words.day(hang.until) }) }}</span>
       <span v-if="hang.sale" class="sale"><RecordLink v-if="hang.sale.id !== hang.order" :id="hang.sale.id" /> {{ hang.sale.customer }}</span>
     </li>
-    <li v-if="hangs.length > shown.length" class="rest">{{ t('erp.hangs.more', { n: hangs.length - shown.length }) }}</li>
+    <li v-if="hangs.length > shown.length" class="rest"><Button size="sm" variant="ghost" @click="showAll">{{ t('erp.hangs.more', { n: hangs.length - shown.length }) }}</Button></li>
   </ul>
 </template>
 

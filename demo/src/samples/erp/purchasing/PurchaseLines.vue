@@ -13,16 +13,19 @@ const props = defineProps<{ purchase: Purchase }>()
 const { t, locale } = useI18n()
 const words = useWords()
 
-interface Line { key: string; name: string; item: string | null; quantity: string; price: number | null; last: number | null; received: string | null; sum: number }
+interface Line { key: string; name: string; item: string | null; quantity: string; due: string; price: number | null; last: number | null; received: string | null; sum: number }
 const rows = computed((): Line[] => [
-  ...props.purchase.order.lines.map((line): Line => {
+  ...props.purchase.order.lines.map((line, index): Line => {
     const unit = props.purchase.reach.find((each) => each.item === line.item)?.unit ?? 'pcs'
-    return { key: line.item, name: line.name, item: line.item, quantity: words.value.quantity(line.quantity, unit), price: line.price, last: line.last === line.price ? null : line.last, received: line.received > 0 && line.received < line.quantity ? words.value.quantity(line.received, unit) : null, sum: line.sum }
+    return { key: `${line.item} ${index}`, due: line.received < line.quantity ? words.value.day(line.due) : '', name: line.name, item: line.item, quantity: words.value.quantity(line.quantity, unit), price: line.price, last: line.last === line.price ? null : line.last, received: line.received > 0 && line.received < line.quantity ? words.value.quantity(line.received, unit) : null, sum: line.sum }
   }),
-  ...props.purchase.order.charges.map(({ kind, text, amount }): Line => ({ key: kind, name: text ?? t(`erp.buy.charge.${kind}`), item: null, quantity: '', price: null, last: null, received: null, sum: amount })),
+  ...props.purchase.order.charges.map(({ kind, text, amount }): Line => ({ key: kind, name: text ?? t(`erp.buy.charge.${kind}`), item: null, quantity: '', due: '', price: null, last: null, received: null, sum: amount })),
 ])
+/** An order that comes in parts: which of them comes when. */
+const inParts = computed(() => props.purchase.order.status !== 'received' && new Set(props.purchase.order.lines.map((line) => line.due)).size > 1)
 const columns = computed((): TableColumn[] => [
   { key: 'name', label: t('erp.buy.item'), wrap: true },
+  ...(inParts.value ? [{ key: 'due', label: t('erp.buy.due') }] : []),
   ...(props.purchase.order.lines.length === 0 ? [] : [{ key: 'quantity', label: t('erp.buy.quantity'), align: 'end' as const }, { key: 'price', label: t('erp.buy.price'), align: 'end' as const }]),
   { key: 'sum', label: t('erp.buy.sum'), align: 'end' },
 ])

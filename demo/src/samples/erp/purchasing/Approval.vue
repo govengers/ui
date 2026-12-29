@@ -10,6 +10,7 @@ import { useWords } from '../words'
 import type { Purchase } from '../world/incoming'
 import PurchaseFacts from './PurchaseFacts.vue'
 import { verdict } from './standing'
+import { useWritten } from './written'
 
 const props = defineProps<{ purchase: Purchase; decide: (decision: Decision) => Promise<unknown> }>()
 const { t, tm, rt } = useI18n()
@@ -24,6 +25,10 @@ const question = computed((): string => {
 })
 const reasons = computed(() => (tm('erp.buy.reasons') as unknown[]).map((each) => rt(each as string)))
 
+/** A reason that was begun is there again after a look at another order. */
+const begun = useWritten()
+const written = computed({ get: () => begun[order.value.id] ?? '', set: (text) => { begun[order.value.id] = text } })
+
 const card = useTemplateRef('card')
 defineExpose({ approve: () => card.value?.approve(), decline: () => card.value?.decline() })
 </script>
@@ -33,7 +38,7 @@ defineExpose({ approve: () => card.value?.approve(), decline: () => card.value?.
     ref="card" bare stays :title="question"
     :by="{ name: order.by }" :asked-at="order.sentAt ?? undefined" :due="order.decideWhy === 'contract' ? order.decideBy?.slice(0, 10) : undefined"
     :approve-label="t('erp.buy.approve', { amount: words.money(order.total) })" :decline-label="t('erp.buy.return')"
-    reason="required" :reason-label="t('erp.buy.why', { by: order.by })" :reasons="reasons" :decide="decide" action="decidePurchase"
+    reason="required" :reason-label="t('erp.buy.why', { by: order.by })" v-model:written="written" :reasons="reasons" :decide="decide" action="approvePurchase" decline-action="returnPurchase"
   ><p class="verdict"><RecordText :text="verdict(purchase, words)" /></p><PurchaseFacts :purchase="purchase" /></DecisionCard>
 </template>
 

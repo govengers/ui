@@ -12,8 +12,8 @@ export interface Proposal {
   reason: 'short' | 'safety'
   /** How much is missing, or the reserve that is not kept. */
   missing: number
-  /** The first day it is missing. */
-  day: number
+  /** The first day it is missing, and whether it is less on that day than in the end. */
+  day: number; grows: boolean
   /** The supplier's free-delivery sum is reached by this line alone. */
   freeFreight: boolean
 }
@@ -41,7 +41,7 @@ export function proposalFor(state: State, item: string): Proposal | undefined {
   const zero = cover.balance.findIndex((value) => value < 0)
   const day = zero >= 0 && cover.supplies.every((supply) => supply.day < zero) ? zero : below
   const amount = round(quantity * cost)
-  return { item, supplier, quantity, amount, day, orderBy: Math.max(0, day - lead), reason: end < 0 ? 'short' : 'safety', missing: end < 0 ? -end : safety, freeFreight: amount >= supplierOf(supplier).freeFreight }
+  return { item, supplier, quantity, amount, day, orderBy: Math.max(0, day - lead), reason: end < 0 ? 'short' : 'safety', missing: end < 0 ? -end : safety, grows: end < 0 && -cover.balance[day]! < -end, freeFreight: amount >= supplierOf(supplier).freeFreight }
 }
 
 export const proposals = (state: State): Proposal[] => items.flatMap((item) => proposalFor(state, item.id) ?? [])

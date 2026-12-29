@@ -122,7 +122,7 @@ export function showProduction({ tables }: Context): (order: ProductionOrder) =>
 
 export interface ShownPurchaseLine { item: string; name: string; quantity: number; price: number; sum: number; due: string; was: string | null; received: number; /** The price last paid. */ last: number }
 export interface PurchaseRow {
-  id: string; supplier: string; supplierName: string; contents: string; items: string[]; status: PurchaseStatus; overdue: number; due: string | null; total: number; by: string
+  id: string; supplier: string; supplierName: string; contents: string; /** What it brings by name, for the search. */ goods: string; items: string[]; status: PurchaseStatus; overdue: number; due: string | null; total: number; by: string
   note: string | null; returned: string | null; dock: number | null; arrivedAt: string | null; announced: [string, string] | null; lines: ShownPurchaseLine[]; charges: { kind: Charge['kind']; text: string | null; amount: number }[]
   /** The last day its approval helps in time: an order waits for one of its parts. */
   approveBy: string | null
@@ -155,7 +155,7 @@ export function showPurchase({ tables }: Context): (order: PurchaseOrder) => Pur
     const by = needed.length === 0 ? null : Math.min(...needed)
     const date = (day: number | undefined): string | null => (day === undefined ? null : dateOf(day))
     return {
-      id: order.id, supplier: order.supplier, supplierName: supplierOf(order.supplier).name, contents: order.lines.length > 0 ? contentsOf(order.lines) : order.charges.map((charge) => charge.text?.[language.value] ?? '').join(', '), items: order.lines.map((line) => line.item),
+      id: order.id, supplier: order.supplier, supplierName: supplierOf(order.supplier).name, contents: order.lines.length > 0 ? contentsOf(order.lines) : order.charges.map((charge) => charge.text?.[language.value] ?? '').join(', '), goods: [...order.lines.map((line) => itemOf(line.item).name), ...order.charges.map((charge) => charge.text?.[language.value] ?? '')].join(', '), items: [...new Set(order.lines.map((line) => line.item))],
       status: order.status, overdue: order.status === 'ordered' && first !== null && first < 0 ? -first : 0, due: first === null ? null : dateOf(first), total: totalOf(order), by: nameOf(order.by),
       note: order.note?.[language.value] ?? null, returned: order.returned ?? null, dock: order.dock ?? null, arrivedAt: order.arrivedAt ?? null, announced: order.announced ?? null, charges: order.charges.map(({ kind, text, amount }) => ({ kind, text: text?.[language.value] ?? null, amount })),
       lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), due: dateOf(line.due), was: line.was === undefined ? null : dateOf(line.was), received: line.received ?? 0, last: itemOf(line.item).cost })),
