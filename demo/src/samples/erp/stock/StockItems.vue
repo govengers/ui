@@ -26,14 +26,14 @@ const states = computed(() => outlookStates(t))
 const next = computed(() => (props.until === undefined ? '' : words.value.say('erp.stock.next', { day: props.until })))
 const columns = computed((): TableColumn[] => [
   { key: 'name', label: t('erp.stock.item'), sortable: true, kind: 'text', wrap: true },
-  { key: 'places', label: t('erp.stock.places'), hideOnPhone: true, from: 64 },
-  { key: 'inStock', label: t('erp.stock.inStock'), align: 'end' },
-  { key: 'reserved', label: t('erp.stock.reserved'), align: 'end', hideOnPhone: true, from: 46 },
-  { key: 'free', label: t('erp.stock.free'), align: 'end', phone: 'figure' },
-  { key: 'onOrder', label: t('erp.stock.onOrder'), align: 'end', hideOnPhone: true, from: 58 },
-  { key: 'outlook', label: next.value, hideOnPhone: true, from: 52 },
-  { key: 'lastsUntil', label: t('erp.stock.lasts'), kind: 'date', sortable: true },
-  { key: 'value', label: t('erp.stock.value'), sortable: true, align: 'end', hideOnPhone: true, from: 74 },
+  { key: 'places', label: t('erp.stock.places'), width: '12rem', hideOnPhone: true, from: 64 },
+  { key: 'inStock', label: t('erp.stock.inStock'), width: '6rem', align: 'end' },
+  { key: 'reserved', label: t('erp.stock.reserved'), width: '5rem', align: 'end', hideOnPhone: true, from: 46 },
+  { key: 'free', label: t('erp.stock.free'), width: '3.25rem', align: 'end', phone: 'figure' },
+  { key: 'onOrder', label: t('erp.stock.onOrder'), width: '5.25rem', align: 'end', hideOnPhone: true, from: 58 },
+  { key: 'outlook', label: next.value, width: '10rem', hideOnPhone: true, from: 52 },
+  { key: 'lastsUntil', label: t('erp.stock.lasts'), width: '9rem', kind: 'date', sortable: true },
+  { key: 'value', label: t('erp.stock.value'), width: '6.75rem', sortable: true, align: 'end', hideOnPhone: true, from: 74 },
 ])
 const number = (value: number): string => formatNumber(value, locale.value)
 const strip = (item: ItemRow) => [{ key: item.id, cells: item.outlook.map((state, day) => ({ key: String(day), label: t(`erp.stock.outlook.${state}`), state })) }]

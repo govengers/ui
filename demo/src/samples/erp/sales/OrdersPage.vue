@@ -81,14 +81,14 @@ const elsewhere = computed(() => items.value.find(({ value, count = 0 }) => valu
 /** What has left or was called off has its day: the promise is history. */
 const over = computed(() => tab.value === 'shipped' || tab.value === 'cancelled')
 const columns = computed<TableColumn[]>(() => [
-  { key: 'id', label: t('erp.order.number'), sortable: true, hideOnPhone: true },
+  { key: 'id', label: t('erp.order.number'), width: '6.25rem', sortable: true, hideOnPhone: true },
   { key: 'customerName', label: t('erp.order.customer'), sortable: true, kind: 'text', wrap: true },
-  ...(tab.value === 'drafts' ? [{ key: 'wanted', label: t('erp.order.wanted'), sortable: true, kind: 'date' as const, hideOnPhone: true }, { key: 'earliest', label: t('erp.why.earliestHead'), sortable: true, kind: 'date' as const }] : over.value ? [{ key: 'closedAt', label: t(`erp.sales.${tab.value}`), sortable: true, kind: 'date' as const }] : [{ key: 'promised', label: t('erp.order.promised'), sortable: true, kind: 'date' as const }]),
-  ...(tab.value === 'open' || tab.value === 'late' ? [{ key: 'ships', label: t('erp.order.ships'), sortable: true, kind: 'date' as const, phone: 'figure' as const }] : []),
+  ...(tab.value === 'drafts' ? [{ key: 'wanted', label: t('erp.order.wanted'), width: '6.75rem', sortable: true, kind: 'date' as const, hideOnPhone: true }, { key: 'earliest', label: t('erp.why.earliestHead'), width: '13.25rem', sortable: true, kind: 'date' as const }] : over.value ? [{ key: 'closedAt', label: t(`erp.sales.${tab.value}`), width: '10.5rem', sortable: true, kind: 'date' as const }] : [{ key: 'promised', label: t('erp.order.promised'), width: '6.25rem', sortable: true, kind: 'date' as const }]),
+  ...(tab.value === 'open' || tab.value === 'late' ? [{ key: 'ships', label: t('erp.order.ships'), width: '10rem', sortable: true, kind: 'date' as const, phone: 'figure' as const }] : []),
   // What the caller asks for stands beside his name; what else is known of it comes after.
-  { key: 'reference', label: t('erp.order.reference'), hideOnPhone: true, from: 60 },
-  { key: 'contents', label: t('erp.order.contents'), hideOnPhone: true, wrap: true, from: 56 },
-  { key: 'total', label: t('erp.order.total'), sortable: true, align: 'end', ...(tab.value === 'open' || tab.value === 'late' ? { phone: 'detail' as const } : {}) },
+  { key: 'reference', label: t('erp.order.reference'), width: '8rem', hideOnPhone: true, from: 60 },
+  { key: 'contents', label: t('erp.order.contents'), width: '11rem', hideOnPhone: true, wrap: true, from: 56 },
+  { key: 'total', label: t('erp.order.total'), width: '6.5rem', sortable: true, align: 'end', ...(tab.value === 'open' || tab.value === 'late' ? { phone: 'detail' as const } : {}) },
 ])
 
 // ---- what to do with them ----

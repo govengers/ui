@@ -25,10 +25,10 @@ const search = ref('')
 const filter = { where: { and: [{ field: 'status', op: 'in', value: ['ordered', 'arrived'] }] } } as FilterOf<'purchases'>
 const columns = computed((): TableColumn[] => [
   { key: 'supplierName', label: t('erp.buy.supplier'), sortable: true, kind: 'text' },
-  { key: 'id', label: t('erp.buy.order'), sortable: true },
-  { key: 'contents', label: t('erp.buy.contents'), phone: 'detail', wrap: true, from: 46 },
-  { key: 'due', label: t('erp.buy.due'), sortable: true, kind: 'date' },
-  { key: 'total', label: t('erp.buy.total'), sortable: true, align: 'end' },
+  { key: 'id', label: t('erp.buy.order'), width: '5.5rem', sortable: true },
+  { key: 'contents', label: t('erp.buy.contents'), width: '12.25rem', phone: 'detail', wrap: true, from: 46 },
+  { key: 'due', label: t('erp.buy.due'), width: '18.25rem', sortable: true, kind: 'date' },
+  { key: 'total', label: t('erp.buy.total'), width: '6rem', sortable: true, align: 'end' },
 ])
 </script>
 

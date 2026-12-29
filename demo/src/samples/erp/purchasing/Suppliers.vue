@@ -22,10 +22,10 @@ const open = ref<TableKey | null>(null)
 
 const columns = computed((): TableColumn[] => [
   { key: 'name', label: t('erp.buy.supplier'), sortable: true, kind: 'text' },
-  { key: 'onTime', label: t('erp.buy.onTime'), sortable: true, align: 'end' },
-  { key: 'late', label: t('erp.buy.lastTwelve'), hideOnPhone: true, from: 40 },
-  { key: 'open', label: t('erp.buy.onTheWay'), sortable: 'desc', align: 'end', phone: 'detail' },
-  { key: 'freeFreight', label: t('erp.buy.freeFrom'), sortable: true, align: 'end', hideOnPhone: true, from: 50 },
+  { key: 'onTime', label: t('erp.buy.onTime'), width: '5.75rem', sortable: true, align: 'end' },
+  { key: 'late', label: t('erp.buy.lastTwelve'), width: '9.25rem', hideOnPhone: true, from: 40 },
+  { key: 'open', label: t('erp.buy.onTheWay'), width: '10rem', sortable: 'desc', align: 'end', phone: 'detail' },
+  { key: 'freeFreight', label: t('erp.buy.freeFrom'), width: '10rem', sortable: true, align: 'end', hideOnPhone: true, from: 50 },
 ])
 /** Every row on the scale of the latest delivery of all, or a day would look like a week. */
 const scale: [number, number] = [0, 8]
