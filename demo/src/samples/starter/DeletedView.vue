@@ -4,16 +4,19 @@ import { onMounted, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
-import { goOnAt } from '../../../../ui/focus'
+import { hold } from '../../../../ui/focus'
 import { useSample } from '../sample'
 import Outside from './Outside.vue'
 import { companyName } from './session'
 
 const { t } = useI18n()
 const { startOver } = useSample()
-// The question that led here gave the focus back to a button that is gone.
+// The question that led here gave the focus back to a button that is gone. First what has happened, then the way on.
 const page = useTemplateRef('page')
-onMounted(() => goOnAt((page.value?.$el as Element | undefined)?.querySelector('main')))
+onMounted(() => {
+  const title = (page.value?.$el as Element | undefined)?.querySelector<HTMLElement>('h1')
+  if (title) hold(title, true)
+})
 </script>
 
 <template>

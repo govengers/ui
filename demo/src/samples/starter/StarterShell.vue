@@ -39,13 +39,20 @@ const counts = computed(() => ({ 'orders.list': waiting.data.value?.orders }))
 
 const searching = ref(false)
 const groups = computed(() => [
-  searchGroup({ key: 'customers', label: t('starter.nav.customers'), target: live.customers, result: (customer) => ({ id: customer.id, label: customer.name, hint: customer.city, also: [customer.contact, customer.email] }) }),
-  searchGroup({ key: 'orders', label: t('starter.nav.orders'), target: live.orders, result: (order) => ({ id: order.id, label: order.number, hint: order.customerName, detail: formatCurrency(order.total, locale.value, order.currency) }) }),
+  searchGroup({ key: 'customers', label: t('starter.nav.customers'), target: live.customers, result: (customer) => ({ id: customer.id, label: customer.name, hint: customer.city, also: [customer.contact, customer.email] }), all: (q) => ({ name: 'customers.list', query: { q } }) }),
+  searchGroup({ key: 'orders', label: t('starter.nav.orders'), target: live.orders, result: (order) => ({ id: order.id, label: order.number, hint: order.customerName, detail: formatCurrency(order.total, locale.value, order.currency) }), all: (q) => ({ name: 'orders.list', query: { q } }) }),
 ])
 const go = ({ group, id }: { group: string; id: string }): void => void router.push({ name: `${group}.detail`, params: { id } })
 
 const signs: Partial<Record<Notification['kind'], IconName>> = { request: 'circle-question-mark', customer: 'building-complex', payment: 'credit-card', export: 'download' }
 const signsOf = ({ by, kind, due }: Notification): NotificationSigns => ({ by: by === null ? undefined : { name: by }, icon: signs[kind], failed: kind === 'import', due })
+
+/** Whoever has something unsaved is asked first, and stays signed in when they stay. */
+async function leave(): Promise<void> {
+  if (await router.push({ name: 'auth.login' })) return
+  signOut()
+  forgetChanges()
+}
 
 const { version, latest, releases, reload } = useRelease()
 
@@ -57,7 +64,7 @@ const account = computed<Account>(() => ({ name: me.data.value?.name ?? '', src:
   { label: t('starter.account.shortcuts'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
   { label: t('ui.whatsNew'), icon: 'star', to: { name: 'help.changelog' } },
   { label: '-' },
-  { label: t('starter.account.signOut'), icon: 'log-out', run: () => { signOut(); forgetChanges(); void router.push({ name: 'auth.login' }) } },
+  { label: t('starter.account.signOut'), icon: 'log-out', run: () => void leave() },
 ] }))
 </script>
 

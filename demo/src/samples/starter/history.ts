@@ -9,7 +9,7 @@ Every order shows where it stands, and what has to happen next.
 ## 2.3.1 - 2026-11-03
 
 ### Fixes
-- The date an order was shipped follows the time zone of the company, not that of the computer.
+- An order that was cancelled says on its page when that was, and why.
 - **Shipping:** Two people can mark orders as shipped at the same time.
 
 ## 2.3.0 - 2026-10-20
@@ -20,7 +20,7 @@ Every order shows where it stands, and what has to happen next.
 - **Shipping:** Orders that are paid stand together under “To ship”. [Look at them](/orders?tab=paid)
 
 ### Changes
-- Cancelling asks for the reason, and the customer reads it.
+- Cancelling asks for the reason, and it stays with the order.
 `,
     '/changelog/2.2.md': `# 2.2 - Your way of working
 
@@ -72,7 +72,7 @@ Jede Bestellung zeigt, wo sie steht und was als Nächstes zu tun ist.
 ## 2.3.1 - 2026-11-03
 
 ### Fixes
-- Das Versanddatum richtet sich nach der Zeitzone der Firma, nicht nach der des Computers.
+- Eine stornierte Bestellung sagt auf ihrer Seite, wann das war und warum.
 - **Versand:** Zwei Leute können gleichzeitig Bestellungen als versandt markieren.
 
 ## 2.3.0 - 2026-10-20
@@ -83,7 +83,7 @@ Jede Bestellung zeigt, wo sie steht und was als Nächstes zu tun ist.
 - **Versand:** Bezahlte Bestellungen stehen zusammen unter „Zu versenden“. [Ansehen](/orders?tab=paid)
 
 ### Changes
-- Wer storniert, nennt den Grund, und der Kunde liest ihn.
+- Wer storniert, nennt den Grund, und der bleibt bei der Bestellung.
 `,
     '/changelog/2.2.md': `# 2.2 - So arbeitest du
 

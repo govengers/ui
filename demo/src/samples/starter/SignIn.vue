@@ -11,7 +11,7 @@ import { safeRedirect } from '../../../../ui/session'
 import roastery from '../../pictures/roastery.webp'
 import { useSample } from '../sample'
 import { useRelease } from './release'
-import { companyName, isSignedOut, signIn, suggested } from './session'
+import { check, companyName, enter, isSignedOut, suggested } from './session'
 
 defineProps<{ state?: 'login' | 'forgotPassword' }>()
 const { t } = useI18n({ useScope: 'global' })
@@ -24,11 +24,14 @@ const [person, colleague] = suggested()
 /** Where the person was going when the sign-in came in between, and what the navigation calls it. */
 const target = computed(() => router.resolve(safeRedirect(route.query['redirect'])))
 const next = computed(() => {
-  const title = [...target.value.matched].reverse().find(({ meta }) => meta['title'])?.meta['title']
+  const title = [...target.value.matched].reverse().map(({ meta }) => meta['title'] ?? meta['area']).find(Boolean)
   return route.query['redirect'] && title ? t(String(title)) : undefined
 })
 async function login(credentials: LoginCredentials): Promise<void> {
-  await signIn(credentials)
+  const person = await check(credentials)
+  // Whoever has gone on to "Forgot password?" meanwhile is not pulled in.
+  if (route.name !== 'auth.login') return
+  enter(person)
   await router.replace(target.value)
 }
 async function reset(): Promise<void> {
@@ -40,10 +43,12 @@ async function reset(): Promise<void> {
   <LoginPage
     :state="state" :name="companyName" :login="login" :reset="reset" :initial="{ identifier: person.email, password: 'secret' }"
     :next="next" :notice="next ? undefined : isSignedOut() ? t('starter.signIn.out') : undefined"
-    :forgot="{ name: 'auth.forgot', query: route.query }" :login-route="{ name: 'auth.login', query: route.query }" :imprint="{ name: 'imprint' }" :version="version"
+    :forgot="{ name: 'auth.forgot', query: route.query }" :login-route="{ name: 'auth.login', query: route.query }" :imprint="{ name: 'imprint', query: route.query }" :version="version"
   >
     <template #after>
       <p class="how">{{ state === 'forgotPassword' ? t('starter.signIn.noMail') : t('starter.signIn.how', { name: person.name.split(' ')[0], other: colleague.email }) }}</p>
+      <!-- Where the panel of the brand has no room, or the look has none, whoever cannot get in finds it here. -->
+      <p class="how" :class="{ beside: look.pattern !== 'none' }">{{ t('starter.signIn.note') }}</p>
     </template>
     <template v-if="look.pattern !== 'none'" #aside="{ shape }">
       <BrandPanel :shape="shape" :name="companyName" :line="t('starter.signIn.line')" :note="shape === 'panel' ? t('starter.signIn.note') : undefined" :image="look.preset === 'soft' ? roastery : undefined" />
@@ -53,4 +58,5 @@ async function reset(): Promise<void> {
 
 <style scoped>
 .how { color: var(--ui-muted); font-size: var(--ui-text-sm); line-height: var(--ui-leading); text-wrap: pretty; }
+@container login-page (min-width: 56rem) { .beside { display: none; } }
 </style>

@@ -2,8 +2,9 @@
 // second time from the rows, and is the same on every other page that shows it.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { Order, Shown, Tables } from '../../fake/data'
-import { settle } from '../../../../scripts/test/mount'
+import { settle, until } from '../../../../scripts/test/mount'
 import { formatCurrency, formatDate } from '../../../../ui/format'
+import { resolveTarget } from '../../../../ui/agent/types'
 import { openSample, type OpenSample } from '../testing'
 import { amounts } from './orders'
 
@@ -23,6 +24,13 @@ async function press(element: HTMLElement | null | undefined): Promise<void> {
   await settle(8)
 }
 
+const write = async (scope: ParentNode, selector: string, value: string): Promise<void> => {
+  const input = scope.querySelector<HTMLInputElement>(selector)!
+  input.value = value
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(2)
+}
+
 describe('the orders list', () => {
   test('counts and sums what is in the tables, in the tabs, at the foot and in the navigation', async () => {
     const { root, engine, go } = await open('/orders')
@@ -35,13 +43,55 @@ describe('the orders list', () => {
     expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-nav-entry__count')).toBe(String(waiting.length))
     // What is still to come in is said over every step; beside the orders that wait the foot has the amounts, and the head counts.
     const head = (): string | undefined => text(root, '.ui-page-header__subtitle')
-    expect(head()).toBe(`${euro(sum(waiting))} is still to come in, ${euro(sum(late))} of it is late.`)
+    expect(head()).toBe(`${euro(sum(waiting))} net is still to come in, ${euro(sum(late))} of it is late.`)
     await go('/orders?tab=paid')
-    expect(head()).toBe(`${euro(sum(waiting))} is still to come in, ${euro(sum(late))} of it is late.`)
+    expect(head()).toBe(`${euro(sum(waiting))} net is still to come in, ${euro(sum(late))} of it is late.`)
     await go('/orders?tab=open')
     expect(head()).toBe(`${late.length} of them are late.`)
     expect(text(root, 'tfoot')).toContain(`${euro(sum(late))} of it late`)
     expect(text(root, 'tfoot')).toEndWith(euro(sum(waiting)))
+  })
+
+  test('the head speaks of the rows below it: a filter counts there, too', async () => {
+    const { root, engine, go } = await open('/orders?tab=open')
+    const waiting = engine.context.rows('orders').filter(({ status }) => status === 'open')
+    const intime = waiting.find((order) => !order.late && !waiting.some((other) => other.late && other.customerId === order.customerId))!
+    const late = waiting.find((order) => order.late && waiting.filter(({ customerId }) => customerId === order.customerId).length === 1)!
+    const head = (): string => text(root, '.ui-page-header__subtitle')
+    await go(`/orders?tab=open&customerId=${intime.customerId}`)
+    expect(head()).toBe('None of them is late.')
+    await go(`/orders?tab=open&customerId=${late.customerId}`)
+    expect(head()).toBe('One of them is late.')
+  })
+
+  test('the rows name their customer until all of them are of the one that was chosen', async () => {
+    const { root, engine, go } = await open('/orders')
+    const names = (): string[] => texts(root, 'thead th')
+    expect(names()).toContain('Customer')
+    engine.show('slow')
+    await go('/orders?customerId=cus-006')
+    expect(new Set([...root.querySelectorAll<HTMLElement>('tbody tr')].map((row) => engine.context.get('orders', row.dataset['key']!).customerId)).size).toBeGreaterThan(1)
+    expect(names()).toContain('Customer')
+    engine.show('normal')
+    await go('/orders?customerId=cus-007')
+    await until(() => !names().includes('Customer'))
+    expect(root.querySelectorAll('tbody tr').length).toBeGreaterThan(0)
+  })
+
+  test('what is ticked while others are being paid stays ticked', async () => {
+    const { root, engine } = await open('/orders?tab=open')
+    const boxes = (): HTMLInputElement[] => [...root.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')]
+    const keys = [...root.querySelectorAll<HTMLElement>('tbody tr')].map((row) => row.dataset['key']!)
+    const { number } = engine.context.get('orders', keys[0]!)
+    boxes()[0]!.click()
+    await settle(4)
+    root.querySelector<HTMLElement>('.ui-page [data-action="payOrders"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+    boxes()[1]!.click()
+    await settle(12)
+    expect(engine.context.get('orders', keys[0]!).status).toBe('paid')
+    expect(engine.context.get('orders', keys[1]!).status).toBe('open')
+    expect([...root.querySelectorAll<HTMLElement>('tbody tr')].filter((row) => row.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).map((row) => row.dataset['key'])).toEqual([keys[1]!])
+    expect([...document.querySelectorAll('.ui-toast')].map((each) => each.textContent).join()).toContain(`Order ${number} marked as paid`)
   })
 
   test('has no sum under all of them, for drafts, what was cancelled and what was paid come to nothing together; the sentence leads to those that wait', async () => {
@@ -165,7 +215,7 @@ describe('an order beside the list', () => {
 
   test('a press on a row shows it with its articles, and its next step is done there, once', async () => {
     const { root, engine, router } = await open('/orders?tab=open')
-    const row = root.querySelector<HTMLElement>('tbody tr')!
+    const row = [...root.querySelectorAll<HTMLElement>('tbody tr')].find((each) => !engine.context.rows('orders').find(({ id }) => id === each.dataset['key'])!.held)!
     await press(row.querySelector<HTMLElement>('td:nth-of-type(3)'))
     const order = engine.context.get('orders', row.dataset['key']!)
     const beside = (): HTMLElement => root.querySelector<HTMLElement>('aside')!
@@ -198,10 +248,10 @@ describe('the order record', () => {
 
   test('shows them, goes one step on, and every place that counts follows', async () => {
     const { root, engine, go } = await open('/')
-    const order = engine.context.rows('orders').find((each) => each.late && each.vat > 0)! as Order
+    const order = engine.context.rows('orders').find((each) => each.late && !each.held && each.vat > 0)! as Order
     await go(`/orders/${order.id}`)
     expect(document.title).toBe(`Order ${order.number} - Ostermoor Coffee`)
-    expect(text(root, '.ui-page-header__subtitle')).toBe(order.customerName)
+    expect(text(root, '.ui-page-header__subtitle')).toBe(`${euro(order.total + order.vat)} from ${order.customerName}`)
     expect(texts(root, 'tbody tr')).toHaveLength(order.lines!.length)
     expect(text(root, 'tfoot')).toContain(euro(order.total))
     expect(text(root, 'tfoot .gross')).toContain(euro(order.total + order.vat))
@@ -257,7 +307,7 @@ describe('the order record', () => {
     await go(`/orders/${order.id}`)
     await press(button(root, 'Cancel order'))
     const status = (): string => engine.context.get('orders', order.id).status
-    const form = document.querySelector<HTMLFormElement>('#order-cancel')!
+    const form = document.querySelector<HTMLFormElement>('dialog[open] form')!
     form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     await settle(4)
     expect(status()).toBe('open')
@@ -337,14 +387,74 @@ describe('the start pages', () => {
   })
 })
 
+describe('in and out', () => {
+  const signOut = async (root: ParentNode): Promise<void> => {
+    await press(button(root, /^Account, /))
+    await press([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes('Sign out')))
+  }
+  const link = (root: ParentNode, words: string): HTMLElement | undefined => [...root.querySelectorAll('a')].find((each) => each.textContent?.includes(words))
+
+  test('whoever keeps editing when they are asked about it is still signed in', async () => {
+    const { root, go, router } = await open('/settings')
+    await write(root, 'input[name="companyName"]', 'Half a na')
+    await signOut(root)
+    expect(router.currentRoute.value.path).toBe('/settings')
+    await press(button(document, 'Keep editing'))
+    void go('/orders')
+    await settle(4)
+    await press(button(document, /without saving|^Leave/i))
+    expect(router.currentRoute.value.path).toBe('/orders')
+  })
+
+  test('the way over the imprint keeps the page that was wanted, and the sign-in says which area it is', async () => {
+    const { root, go, router } = await open('/')
+    await signOut(root)
+    expect(text(root, '.login-page')).toContain('You are signed out.')
+    await go('/orders/ord-0614')
+    expect(text(root, '.login-page')).toContain('After that you go on to Orders.')
+    await press(link(root, 'Imprint'))
+    await press(root.querySelector<HTMLElement>('.ui-page-header a'))
+    expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/orders/ord-0614')
+  })
+
+  test('whoever goes on to a forgotten password while the sign-in runs stays there', async () => {
+    const { root, router } = await open('/')
+    await signOut(root)
+    root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await press(link(root, 'Forgot password?'))
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    await settle(8)
+    expect(router.currentRoute.value.path).toBe('/auth/forgot')
+    expect(text(root, 'section h2')).toBe('Forgot your password?')
+  })
+
+  test('nobody reads that everything is gone while it is all there', async () => {
+    const { router } = await open('/deleted')
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+})
+
+test('the round points at the order that is late, and says that it is paid once it is', async () => {
+  const { sample, engine, go } = await open('/')
+  const [first, tab, late, pay, paid] = sample.story!.steps.map(({ target }) => () => resolveTarget(target))
+  expect(first!()?.getAttribute('href')).toBe('/orders')
+  await go('/orders')
+  expect(tab!()?.getAttribute('href')).toContain('tab=open')
+  expect(tab!()!.closest('nav')).not.toBeNull()
+  await go('/orders?tab=open')
+  const id = late!()!.getAttribute('href')!.split('/').at(-1)!
+  expect(engine.context.get('orders', id)).toMatchObject({ status: 'open' })
+  await go(`/orders/${id}`)
+  expect(paid!()).toBeNull()
+  await press(pay!())
+  expect(paid!()?.textContent).toContain('Paid')
+  document.documentElement.lang = 'de'
+  expect((sample.story!.steps[0]!.say as () => string)()).toContain('Bestellungen')
+  document.documentElement.lang = 'en'
+})
+
 test('the settings change the application they stand in, and deleting the workspace leads out of it', async () => {
   const { root, engine, router, go } = await open('/settings', { look: 'ledger' })
-  const write = async (scope: ParentNode, selector: string, value: string): Promise<void> => {
-    const input = scope.querySelector<HTMLInputElement>(selector)!
-    input.value = value
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    await settle(2)
-  }
   await write(root, 'input[name="companyName"]', 'Northwind Beans')
   expect(text(root, '.ui-app-shell__brand')).toContain('Ostermoor Coffee')
   root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
@@ -379,13 +489,51 @@ test('nothing in the workspace reads as nothing, not as an error', async () => {
   expect(text(root, 'main')).toContain('There is no order at this address')
 })
 
-test('what the server refuses stands on the page as a sentence, and nothing has changed', async () => {
-  const { root, engine } = await open('/orders/ord-0614', { show: 'refuse' })
+test('what the server refuses names its order in a toast, also when the next one stands there by then, and nothing has changed', async () => {
+  const { root, engine, go } = await open('/orders/ord-0614', { show: 'refuse' })
+  const { number } = engine.store.tables.orders.find(({ id }) => id === 'ord-0614')!
   await press(button(root, 'Mark as paid'))
-  expect(text(root, 'main [role="alert"]')).toBe('Something went wrong on the server. Try again in a moment.')
   expect(engine.store.tables.orders.find(({ id }) => id === 'ord-0614')?.status).toBe('open')
+  await go('/orders/ord-0613')
+  const said = [...document.querySelectorAll('.ui-toast')].map((each) => each.textContent).join()
+  expect(said).toContain(`Order ${number} marked as paid`)
+  expect(said).toContain('Something went wrong on the server. Try again in a moment.')
+  expect(root.querySelector('main [role="alert"]')).toBeNull()
+})
+
+describe('an order of somebody on hold', () => {
+  test('is paid and waits: the page says why and leads to the customer, the list and the server hold it back', async () => {
+    const { root, engine, go } = await open('/')
+    const order = engine.context.rows('orders').find((each) => each.held && each.status === 'open')!
+    const { reason } = engine.store.tables.customers.find(({ id }) => id === order.customerId)!
+    await go(`/orders/${order.id}`)
+    await press(root.querySelector<HTMLElement>('[data-action="payOrders"]'))
+    expect(text(root, '[aria-current="step"]')).toStartWith('To ship')
+    expect(root.querySelector('[data-action="shipOrders"]')).toBeNull()
+    expect(text(root, '.ui-banner')).toBe(`${order.customerName} is on hold. Nothing is shipped to them until somebody takes them off hold.`)
+    expect(root.querySelector('.ui-banner a')!.getAttribute('href')).toContain(`/customers/${order.customerId}`)
+    expect(text(root, '.columns')).toContain(reason)
+    await go('/orders?tab=paid')
+    expect(texts(root, 'tbody tr').find((row) => row.includes(order.number))).toContain('Customer on hold')
+    engine.store.update('customers', order.customerId, { status: 'active', reason: '' })
+    await go(`/orders/${order.id}`)
+    await press(root.querySelector<HTMLElement>('[data-action="shipOrders"]'))
+    expect(engine.store.tables.orders.find(({ id }) => id === order.id)!.status).toBe('shipped')
+  })
+})
+
+test('an order that was paid says what has to go back when it is cancelled, and Escape asks before the reason is lost', async () => {
+  const { root, engine } = await open('/orders?tab=paid')
+  const order = engine.context.rows('orders').find((each) => each.status === 'paid' && !each.held)!
+  await press([...root.querySelectorAll<HTMLElement>('tbody a')].find((link) => link.getAttribute('href')?.includes(order.id)))
   await press(button(root, 'Cancel order'))
-  expect(root.querySelector('main .ui-page > [role="alert"]')).toBeNull()
+  const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!
+  const amount = euro(order.total + order.vat)
+  expect(dialog.textContent).toContain(`the ${amount} that ${order.customerName} paid have to go back`)
+  await write(dialog, 'textarea', 'Out of stock.')
+  dialog.dispatchEvent(new Event('cancel', { cancelable: true }))
+  await settle(4)
+  expect([dialog.open, dialog.querySelector('textarea')!.value]).toEqual([true, 'Out of stock.'])
 })
 
 test('beside an open order its next step is the only main button', async () => {

@@ -4,7 +4,7 @@ import type { RouteLocationNormalized, RouteLocationRaw, RouteRecordRaw } from '
 import { starter } from '../../fake/starter'
 import type { Sample } from '../sample'
 import { messages } from './messages'
-import { companyName, signedInOnly } from './session'
+import { companyName, deletedOnly, signedInOnly } from './session'
 import StarterShell from './StarterShell.vue'
 import { story } from './story'
 
@@ -14,11 +14,12 @@ function periodToFilter({ path, query: { t, ...query } }: RouteLocationNormalize
 }
 
 // The names and paths the page recipes link to.
-// The records are children of their list: the area stays marked in the navigation on them.
+// The records are children of their list: the area stays marked in the navigation on them, and the sign-in says it leads there.
 const views: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: () => import('./HomeView.vue'), meta: { title: 'starter.nav.home' } },
   {
     path: '/customers',
+    meta: { area: 'starter.nav.customers' },
     children: [
       { path: '', name: 'customers.list', component: () => import('./CustomersView.vue'), meta: { title: 'starter.nav.customers' } },
       { path: ':id', name: 'customers.detail', component: () => import('./CustomerView.vue'), props: true },
@@ -26,6 +27,7 @@ const views: RouteRecordRaw[] = [
   },
   {
     path: '/orders',
+    meta: { area: 'starter.nav.orders' },
     children: [
       { path: '', name: 'orders.list', component: () => import('./OrdersPage.vue'), beforeEnter: periodToFilter, meta: { title: 'starter.nav.orders' } },
       { path: ':id', name: 'orders.detail', component: () => import('./OrderPage.vue'), props: true },
@@ -47,7 +49,7 @@ const sample: Sample = {
     ...views.map((view) => ({ ...view, beforeEnter: signedInOnly }) as RouteRecordRaw),
     { path: '/login', name: 'auth.login', component: () => import('./SignIn.vue'), meta: { bare: true, title: 'starter.signIn.title' } },
     { path: '/auth/forgot', name: 'auth.forgot', component: () => import('./SignIn.vue'), props: { state: 'forgotPassword' }, meta: { bare: true } },
-    { path: '/deleted', name: 'deleted', component: () => import('./DeletedView.vue'), meta: { bare: true } },
+    { path: '/deleted', name: 'deleted', component: () => import('./DeletedView.vue'), beforeEnter: deletedOnly, meta: { bare: true } },
     { path: '/imprint', name: 'imprint', component: () => import('./Imprint.vue'), meta: { bare: true } },
   ],
   messages,
