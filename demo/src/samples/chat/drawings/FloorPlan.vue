@@ -1,13 +1,28 @@
 <script setup lang="ts">
-// HM-204, the floor plan of the exhibition: page 1 is the sheet with title block and detail, pages 2
-// and 3 are the galleries from closer by. Ink on paper in both themes.
+// HM-204, the floor plan of the exhibition: page 1 is the whole of it with revisions and detail, pages 2 and 3
+// are one gallery each, with the free widths between the showcases. Ink on paper in both themes.
 import { computed, useId } from 'vue'
-import { building, casesOf, entrance, moved, pages, partition, ramp, route, sevenAt, sheet, size, windows, type Revision } from './plan'
+import { building, casesOf, entrance, gapsOf, moved, pages, partition, ramp, route, sevenAt, sheet, size, windows, type Revision } from './plan'
 
 const props = withDefaults(defineProps<{ revision: Revision; page?: number }>(), { page: 1 })
 const page = computed(() => pages[props.page - 1] ?? pages[0]!)
 const view = computed(() => page.value.view)
+const gallery = computed(() => page.value.gallery)
+/** A little of the next room is seen beyond the wall between them, then the drawing breaks off. */
+const beyond = 110
+const shown = computed(() => {
+  const { from, to } = gallery.value ?? { from: building.x, to: building.x + building.width }
+  return { x: from > building.x + building.wall ? from - beyond : 0, end: to < building.x + building.width - building.wall ? to + beyond : sheet.width }
+})
+const breaks = computed(() => [shown.value.x, shown.value.end].filter((x) => x > 0 && x < sheet.width))
 const cases = computed(() => casesOf(props.revision))
+/** In millimetres, as on every drawing. */
+const measure = (centimetres: number): string => (centimetres * 10).toLocaleString('en-GB')
+/** Where the free widths stand: before the showcases, clear of the trolley route. */
+const chain = 540
+/** What a revision changed is written stronger than what it left. */
+const changed = ({ from, to }: { from: number; to: number }): boolean => props.revision === 'D' && (to === now.x || from === now.x + size)
+const gaps = computed(() => (gallery.value ? gapsOf(props.revision, gallery.value.from, gallery.value.to) : []))
 const inner = { x: building.x + building.wall, y: building.y + building.wall, width: building.width - 2 * building.wall, height: building.height - 2 * building.wall }
 const south = building.y + building.height
 
@@ -24,7 +39,9 @@ const changes = [
 ]
 const listed = computed(() => changes.filter(({ rev }) => rev <= props.revision))
 const block = { x: 2820, y: 2130, width: 1280, height: 740 }
-const dimensions = [{ from: building.x, to: partition.x, text: '12,400' }, { from: partition.x, to: building.x + building.width, text: '20,000' }]
+/** The title block of a gallery is one line along the foot of its frame. */
+const strip = computed(() => ({ x: view.value.x + sheet.margin, y: view.value.y + view.value.height - sheet.margin - 190, width: view.value.width - 2 * sheet.margin, height: 190 }))
+const dimensions = [{ from: building.x, to: partition.x, text: measure(partition.x - building.x) }, { from: partition.x, to: building.x + building.width, text: measure(building.x + building.width - partition.x) }]
 
 // Each copy of the drawing has its own patterns and marks: another one may stand in a part of the page that is not shown.
 const id = useId()
@@ -37,14 +54,16 @@ const ink = (name: string): string => `url(#${id}-${name})`
       <pattern :id="`${id}-wall`" width="24" height="24" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M 0 0 V 24" class="hatch" /></pattern>
       <marker :id="`${id}-arrow`" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 Z" class="solid" /></marker>
       <marker :id="`${id}-tick`" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9"><path d="M 1 9 L 9 1" class="tick" /></marker>
+      <clipPath :id="`${id}-shown`"><rect :x="shown.x" :y="view.y" :width="shown.end - shown.x" :height="view.height" /></clipPath>
       <clipPath :id="`${id}-detail`"><circle :cx="detail.x" :cy="detail.y" :r="detail.r" /></clipPath>
     </defs>
     <rect :x="view.x" :y="view.y" :width="view.width" :height="view.height" class="paper" />
 
+    <g :clip-path="ink('shown')">
     <!-- walls -->
     <path class="wall" fill-rule="evenodd" :d="`M ${building.x} ${building.y} h ${building.width} v ${building.height} h ${-building.width} Z M ${inner.x} ${inner.y} v ${inner.height} h ${inner.width} v ${-inner.height} Z`" />
-    <rect class="wall" :x="partition.x - 15" :y="inner.y" width="30" :height="partition.opening.y - inner.y" />
-    <rect class="wall" :x="partition.x - 15" :y="partition.opening.y + partition.opening.height" width="30" :height="south - building.wall - partition.opening.y - partition.opening.height" />
+    <rect class="wall" :x="partition.x - partition.wall / 2" :y="inner.y" :width="partition.wall" :height="partition.opening.y - inner.y" />
+    <rect class="wall" :x="partition.x - partition.wall / 2" :y="partition.opening.y + partition.opening.height" :width="partition.wall" :height="south - building.wall - partition.opening.y - partition.opening.height" />
     <g v-for="opening in windows" :key="opening.x">
       <rect class="gap" :x="opening.x" :y="building.y" :width="opening.width" :height="building.wall" />
       <path class="line" :d="`M ${opening.x} ${building.y + building.wall / 2} h ${opening.width}`" />
@@ -67,8 +86,31 @@ const ink = (name: string): string => `url(#${id}-${name})`
     <text class="room" x="1420" y="800">Gallery 1</text>
     <text class="room" x="2600" y="1070">Gallery 2</text>
     <text class="small" :x="ramp.x + building.wall + 40" :y="ramp.y + ramp.height / 2 + 90">Ramp 2</text>
+    </g>
 
-    <template v-if="page === pages[0]">
+    <template v-if="gallery">
+      <path v-for="x in breaks" :key="x" class="thin" :d="`M ${x} ${building.y - 50} V 1080 l -26 14 l 52 28 l -26 14 V ${south + 50}`" />
+      <!-- between the showcases, from wall to wall -->
+      <path class="thin" :d="`M ${gallery.from} ${chain} H ${gallery.to}`" />
+      <g v-for="gap in gaps" :key="gap.from">
+        <path class="thin" :d="`M ${gap.from} ${chain} H ${gap.to}`" :marker-start="ink('tick')" :marker-end="ink('tick')" />
+        <text class="between" :class="{ strong: changed(gap) }" :x="(gap.from + gap.to) / 2" :y="chain - 18" text-anchor="middle">{{ measure(gap.to - gap.from) }}</text>
+      </g>
+      <path class="thin" :d="`M ${gallery.from} ${south + 40} v 90 M ${gallery.to} ${south + 40} v 90`" />
+      <path class="thin" :d="`M ${gallery.from} ${south + 100} H ${gallery.to}`" :marker-start="ink('tick')" :marker-end="ink('tick')" />
+      <text class="small" :x="(gallery.from + gallery.to) / 2" :y="south + 76" text-anchor="middle">{{ measure(gallery.to - gallery.from) }}</text>
+
+      <rect class="frame" :x="strip.x" :y="view.y + sheet.margin" :width="strip.width" :height="view.height - 2 * sheet.margin" />
+      <path class="line" :d="`M ${strip.x} ${strip.y} h ${strip.width}`" />
+      <text class="title" :x="strip.x + 40" :y="strip.y + 120">{{ page.title }}</text>
+      <g v-for="({ name, value }, index) in [{ name: 'Drawing', value: 'HM-204' }, { name: 'Rev', value: revision }, { name: 'Scale', value: page.scale }, { name: 'Sheet', value: `${props.page} / ${pages.length}` }]" :key="name">
+        <path class="line" :d="`M ${strip.x + strip.width - 1240 + index * 310} ${strip.y} v ${strip.height}`" />
+        <text class="caption" :x="strip.x + strip.width - 1210 + index * 310" :y="strip.y + 56">{{ name }}</text>
+        <text class="title" :x="strip.x + strip.width - 1210 + index * 310" :y="strip.y + 146">{{ value }}</text>
+      </g>
+    </template>
+
+    <template v-else>
       <g v-for="{ from, to, text } in dimensions" :key="text">
         <path class="thin" :d="`M ${from} ${south + 40} v 90 M ${to} ${south + 40} v 90`" />
         <path class="thin" :d="`M ${from} ${south + 100} H ${to}`" :marker-start="ink('tick')" :marker-end="ink('tick')" />
@@ -110,7 +152,7 @@ const ink = (name: string): string => `url(#${id}-${name})`
         <text class="small" :x="block.x + 370" :y="block.y + 62 + index * 62">{{ text }}</text>
       </g>
       <path class="line" :d="`M ${block.x} ${block.y + 230} h ${block.width} M ${block.x} ${block.y + 540} h ${block.width} M ${block.x + 780} ${block.y + 540} V ${block.y + block.height} M ${block.x + 1010} ${block.y + 540} V ${block.y + block.height}`" />
-      <text class="title" :x="block.x + 40" :y="block.y + 330">Floor plan, galleries 1 and 2</text>
+      <text class="title" :x="block.x + 40" :y="block.y + 330">{{ page.title }}</text>
       <text class="small" :x="block.x + 40" :y="block.y + 410">Harbour Museum, permanent exhibition</text>
       <text class="small" :x="block.x + 40" :y="block.y + 480">Norrholt Exhibition Works, drawn by M. Brisk</text>
       <text class="caption" :x="block.x + 40" :y="block.y + 596">Drawing</text><text class="title" :x="block.x + 40" :y="block.y + 686">HM-204</text>
@@ -142,5 +184,6 @@ text { fill: currentColor; }
 .title { font-size: 72px; font-weight: var(--ui-weight-semibold); }
 .small { font-size: 42px; }
 .caption { font-size: 36px; }
+.between { font-size: 34px; }
 .strong { font-weight: var(--ui-weight-semibold); }
 </style>
