@@ -108,6 +108,12 @@ watch(() => props.checks.map(({ key, state }) => [key, state] as const), (_, bef
 function leave(check: Check): void {
   if (!check.manual && sent.value === check.key) sent.value = undefined
 }
+/** In sight it stays where it is; what lies outside, or under a toast on a phone, comes to the middle. */
+function show(row: HTMLElement): void {
+  const { left, top, width, height } = row.getBoundingClientRect()
+  const seen = row.contains(document.elementFromPoint?.(left + width / 2, top + height / 2) ?? null)
+  row.scrollIntoView({ block: seen ? 'nearest' : 'center' })
+}
 /** Takes the person to the first thing that stands in the way; false when nothing does. What is not known yet does. */
 async function toFirst(): Promise<boolean> {
   stopped.value = inTheWay.value
@@ -126,7 +132,7 @@ async function toFirst(): Promise<boolean> {
   const row = [...root.value?.querySelectorAll<HTMLElement>('[data-check]') ?? []].find(({ dataset }) => dataset['check'] === first.key)
   const target = first.manual ? row?.querySelector('input') : row
   target?.focus({ preventScroll: true })
-  row?.scrollIntoView({ block: 'nearest' })
+  if (row) show(row)
   return true
 }
 defineExpose({ toFirst })

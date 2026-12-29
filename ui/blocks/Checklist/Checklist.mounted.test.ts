@@ -75,6 +75,22 @@ test('toFirst takes the person to what stands in the way, and asks for the box a
   expect(text(root.querySelector('.ui-checklist__count'))).toBe('Nothing in the way, 1 warning')
 })
 
+// On a phone the "Undo" of the page before lay over the box one was sent to.
+test('what is in the way comes to the middle when something lies over it, and stays when it is in sight', async () => {
+  const { root, toFirst } = await setup()
+  const row = root.querySelector<HTMLElement>('[data-check="pallets"]')!
+  const blocks: unknown[] = []
+  row.scrollIntoView = (how) => { blocks.push((how as ScrollIntoViewOptions).block) }
+  const real = document.elementFromPoint
+  try {
+    for (const top of [row.querySelector('button'), document.body]) {
+      document.elementFromPoint = () => top
+      await toFirst()
+    }
+  } finally { document.elementFromPoint = real }
+  expect(blocks).toEqual(['nearest', 'center'])
+})
+
 test('who wanted to go on sees why not, until nothing is in the way any more', async () => {
   const { root, set, toFirst } = await setup()
   const count = () => root.querySelector<HTMLElement>('.ui-checklist__count > span')!
