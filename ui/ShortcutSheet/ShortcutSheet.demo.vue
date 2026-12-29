@@ -12,19 +12,15 @@ useShortcuts('Messages', [
   { keys: ['k', 'arrowup'], label: 'Previous conversation', run: does('Previous conversation') },
   { keys: 'r', label: 'Reply', run: does('Reply') },
   { keys: 'e', label: 'Mark as done', run: does('Mark as done') },
-  { keys: 'l', label: 'Later', run: does('Later') },
 ])
 useShortcuts('While writing', [
   { keys: 'mod+enter', label: 'Send', run: does('Send'), inFields: true },
-  { keys: 'mod+shift+enter', label: 'Send and mark as done', run: does('Send and mark as done'), inFields: true },
 ])
 useShortcuts('Go to', [
   { keys: 'g i', label: 'Inbox', run: does('Inbox') },
   { keys: 'g f', label: 'Files', run: does('Files') },
-  { keys: 'g p', label: 'People', run: does('People') },
 ])
 useShortcuts(() => t('ui.shortcutsEverywhere'), [
-  { keys: 'mod+k', label: 'Search', run: does('Search'), inFields: true },
   { keys: ['mod+shift+z', 'ctrl+y'], label: 'Redo', run: does('Redo') },
 ])
 // The list stands here already: its keys, which would open it, say only what they are. Closed, it takes them itself.

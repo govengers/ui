@@ -87,7 +87,8 @@ const pull = usePull(dialog, () => (pulls.value && !props.busy ? 'down' : undefi
 .ui-dialog[data-size="xl"] { max-width: 64rem; }
 /* What it holds has headings of its own. */
 .ui-dialog:is([data-size="lg"], [data-size="xl"]) { --ui-dialog-title: var(--ui-text-xl); }
-.ui-dialog[data-inline] { position: static; margin: 0; box-shadow: none; }
+/* The page scrolls it, however long it is. */
+.ui-dialog[data-inline] { position: static; max-height: none; margin: 0; box-shadow: none; }
 
 /* Phones: from the bottom edge and as wide as the screen, like a Sheet. */
 @media (max-width: 48rem) {
