@@ -4,7 +4,7 @@ import { toasts } from '../../../../../ui/Toast/toast'
 import { huddle } from '../commands/huddle'
 import { rulesOf } from '../commands/settings'
 import { state } from '../state'
-import { answered, key, labelled, open, press, said, type, withoutWaiting } from './hands'
+import { answered, key, labelled, onAPhone, open, press, said, type, withoutWaiting } from './hands'
 
 withoutWaiting()
 /** The entries of the menu a button opens, without those of the menus behind them. */
@@ -88,6 +88,33 @@ describe('the frame', () => {
     const heard = (path: string): string => { const copy = root.querySelector(`.ui-app-shell__list a[href$="${path}"]`)!.cloneNode(true) as HTMLElement; for (const each of copy.querySelectorAll('[aria-hidden=true]')) each.remove(); return said(copy) }
     expect(heard('/d/seun')).toBe('OnlineSeun AdeyiUnread2 for you')
     expect(heard('/c/quotes')).toBe('Privatequotes')
+  })
+
+  test('begins a conversation with somebody who is not in the list, and opens the one that is there already', async () => {
+    const { root, router } = await open('/files')
+    const write = async (name: string): Promise<void> => {
+      await press(labelled(root, 'New message'))
+      const field = document.querySelector<HTMLInputElement>('dialog[open] input[role="combobox"]')!
+      field.focus()
+      await type(field, name)
+      await press([...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => said(option).includes(name)))
+      document.querySelector<HTMLFormElement>('dialog[open] form')!.requestSubmit()
+      await answered()
+    }
+    await write('Kofi')
+    expect(router.currentRoute.value.path).toBe('/d/kofi')
+    expect(said(root.querySelector('.ui-app-shell__list'))).toContain('Kofi Lund')
+    const all = Object.keys(state.conversations).length
+    await write('Seun')
+    expect(router.currentRoute.value.path).toBe('/d/seun')
+    expect(Object.keys(state.conversations)).toHaveLength(all)
+  })
+
+  test('the tab one is on keeps what was looked for', async () => {
+    onAPhone()
+    const { root } = await open('/search?q=glass&row=m9')
+    const ways = (): (string | null)[] => [...root.querySelectorAll('.ui-app-shell a[href*="/search"], .ui-app-shell a[href$="/files"]')].filter((link) => link.closest('main') === null).map((link) => link.getAttribute('href'))
+    expect(ways().map((href) => href!.replace('/app/chat', ''))).toEqual(['/search?q=glass', '/files'])
   })
 
   test('what the server refuses is said, and one stays where one is', async () => {

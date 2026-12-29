@@ -11,6 +11,7 @@ import NavList from '../../../../ui/NavList/NavList.vue'
 import type { NavGroup, NavItem, NavMark } from '../../../../ui/NavList/nav'
 import { sections } from './data/channels'
 import { listIcons } from './marks'
+import NewMessage from './parts/NewMessage.vue'
 import NewSection from './parts/NewSection.vue'
 import PlaceSign from './parts/PlaceSign.vue'
 import { useListOrder } from './parts/listOrder'
@@ -40,6 +41,9 @@ const groups = computed<NavGroup[]>(() => {
   ].filter(({ items }) => items.length > 0)
 })
 
+/** A conversation with somebody who is not in the list yet. */
+const writing = ref(false)
+
 // ---- your order, and what one does with a channel ----
 const acts = useRoomActs()
 const { menuOf, moveUnder, heading, headed } = acts
@@ -57,10 +61,14 @@ const unlessNone = (event: Event): void => { if (pointed.value === undefined) ev
     <ContextMenu :items="pointed ? menuOf(pointed) : []" :label="t('ui.actionsFor', { row: pointed ? words.where(pointed) : '' })">
       <NavList :entries="groups" :label="t('chat.nav.conversations')" size="sm" remember="chat.list" :row-attrs="(item) => attrsOf(item.id)" @contextmenu.capture="point" @pointerdown.capture="point" @contextmenu="unlessNone" @pointerdown="unlessNone">
         <template #lead="{ item }"><PlaceSign :place="{ conversation: item.id! }" presence /></template>
-        <template #groupEnd="{ group }"><Button v-if="group.label === words.heading(sections.rest)" size="sm" variant="ghost" class="add" :label="t('chat.channels.create')" :to="{ name: 'channels', query: { new: '' } }"><template #icon><Icon name="plus" size="sm" /></template></Button></template>
+        <template #groupEnd="{ group }">
+          <Button v-if="group.label === words.heading(sections.rest)" size="sm" variant="ghost" class="add" :label="t('chat.channels.create')" :to="{ name: 'channels', query: { new: '' } }"><template #icon><Icon name="plus" size="sm" /></template></Button>
+          <Button v-else-if="group.label === t('chat.nav.directs')" size="sm" variant="ghost" class="add" :label="t('chat.people.write')" data-action="openDirect" @click="writing = true"><template #icon><Icon name="plus" size="sm" /></template></Button>
+        </template>
       </NavList>
     </ContextMenu>
     <Words />
+    <NewMessage v-model="writing" />
     <NewSection v-model="headed" :channel="heading" :move="moveUnder" />
   </div>
 </template>

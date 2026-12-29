@@ -22,7 +22,7 @@ const en = {
     open: 'Ask for a decision', hint: 'One person answers with a press, until the time you set', title: 'Ask for a decision', what: 'What is to be decided', whatExample: 'Order the pane by express?', who: 'Who decides', until: 'Answer until',
     details: 'What it takes to decide', detail: 'Detail', detailExample: 'Supplier', value: 'Its value', valueExample: 'Brenholm Glass', addDetail: 'Add a detail', removeDetail: 'Remove this detail', along: 'Goes along: {files}', lost: '{files} could not be taken. Ask again to send the question without it.', send: 'Ask',
   },
-  people: { title: 'Add people to {name}', who: 'Who', add: 'Add', added: '{names} added to {name}', everybody: 'Everybody is in this channel already.', notHere: '{names} is not in this channel and does not see this. | {names} are not in this channel and do not see this.', addNamed: 'Add {names}', notNow: 'Not now' },
+  people: { write: 'New message', writeHint: 'Several people make a group.', writeAct: 'Write', title: 'Add people to {name}', who: 'Who', add: 'Add', added: '{names} added to {name}', everybody: 'Everybody is in this channel already.', notHere: '{names} is not in this channel and does not see this. | {names} are not in this channel and do not see this.', addNamed: 'Add {names}', notNow: 'Not now' },
 }
 const de: typeof en = {
   about: {
@@ -47,6 +47,6 @@ const de: typeof en = {
     open: 'Um Entscheidung bitten', hint: 'Eine Person antwortet mit einem Klick, bis zu der Zeit, die du setzt', title: 'Um Entscheidung bitten', what: 'Was zu entscheiden ist', whatExample: 'Die Scheibe per Express bestellen?', who: 'Wer entscheidet', until: 'Antwort bis',
     details: 'Was man dazu wissen muss', detail: 'Angabe', detailExample: 'Lieferant', value: 'Wert', valueExample: 'Brenholm Glass', addDetail: 'Angabe hinzufügen', removeDetail: 'Diese Angabe entfernen', along: 'Geht mit: {files}', lost: '{files} wurde nicht angenommen. Frage noch einmal, um die Frage ohne die Datei zu senden.', send: 'Fragen',
   },
-  people: { title: 'Personen zu {name} hinzufügen', who: 'Wer', add: 'Hinzufügen', added: '{names} zu {name} hinzugefügt', everybody: 'Alle sind schon in diesem Kanal.', notHere: '{names} ist nicht in diesem Kanal und sieht das nicht. | {names} sind nicht in diesem Kanal und sehen das nicht.', addNamed: '{names} hinzufügen', notNow: 'Nicht jetzt' },
+  people: { write: 'Neue Nachricht', writeHint: 'Mehrere Personen werden eine Gruppe.', writeAct: 'Schreiben', title: 'Personen zu {name} hinzufügen', who: 'Wer', add: 'Hinzufügen', added: '{names} zu {name} hinzugefügt', everybody: 'Alle sind schon in diesem Kanal.', notHere: '{names} ist nicht in diesem Kanal und sieht das nicht. | {names} sind nicht in diesem Kanal und sehen das nicht.', addNamed: '{names} hinzufügen', notNow: 'Nicht jetzt' },
 }
 export const conversation = { en, de }

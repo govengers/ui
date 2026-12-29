@@ -1,5 +1,5 @@
 // What a test of a view does with its hands: presses, types and reads what stands there.
-import { afterAll, beforeAll, expect } from 'bun:test'
+import { afterAll, beforeAll, expect, onTestFinished } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
 import { openSample } from '../../testing'
 import { latency } from '../server'
@@ -11,6 +11,13 @@ export function withoutWaiting(): void {
   const usual = { ...latency }
   beforeAll(() => void Object.assign(latency, { normal: 0, slow: 0 }))
   afterAll(() => void Object.assign(latency, usual))
+}
+
+/** As narrow as a phone for this test: every query that asks for at most so wide is met. */
+export function onAPhone(): void {
+  const usual = globalThis.matchMedia
+  onTestFinished(() => { globalThis.matchMedia = usual })
+  globalThis.matchMedia = ((media: string) => ({ media, matches: media.includes('max-width'), onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof matchMedia
 }
 
 export const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()

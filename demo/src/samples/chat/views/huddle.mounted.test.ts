@@ -1,6 +1,6 @@
 // A talk with Seun: it begins beside the conversation, goes on over other views, and leaves how long it was
 // and the notes.
-import { describe, expect, onTestFinished, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import type { Ref } from 'vue'
 import { settle } from '../../../../../scripts/test/mount'
 import { dismiss, toasts } from '../../../../../ui/Toast/toast'
@@ -9,6 +9,7 @@ import { openSample } from '../../testing'
 import { openWorkspace } from '../commands/settings'
 import { walkRegions } from '../regions'
 import { state } from '../state'
+import { onAPhone } from './hands'
 
 const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 async function press(root: ParentNode, selector: string): Promise<void> {
@@ -120,9 +121,7 @@ describe('a huddle', () => {
   })
 
   test('leaves the key that begins one without a use where only the list is on the screen of a phone', async () => {
-    const usual = globalThis.matchMedia
-    onTestFinished(() => { globalThis.matchMedia = usual })
-    globalThis.matchMedia = ((media: string) => ({ media, matches: media.includes('max-width'), onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof matchMedia
+    onAPhone()
     const { root, router } = await openSample('chat', '/d/wiebke')
     expect(root.querySelector('main .chats')).toBeTruthy()
     await router.push('/chats')
