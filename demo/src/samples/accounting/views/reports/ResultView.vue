@@ -33,18 +33,17 @@ const { rows, sums, choice } = useResultRows(() => props.month)
 
 // ---- What moved it ----
 const before = computed(() => addMonths(props.month, -1))
-/** The account that changed most in the direction of the result; a month that is still running is held against nothing. */
-const driver = computed(() => {
-  const moved = loading.value || running.value || before.value < firstMonth() ? undefined : resultChange(result.value, props.month).driver
-  if (moved === undefined) return undefined
-  const income = moved.no.startsWith('8')
-  return { no: moved.no, text: t(`accounting.reports.driver.${moved.change > 0 === income ? 'more' : 'less'}${income ? 'From' : 'For'}`, { amount: money(Math.abs(moved.change)) }) }
-})
+/** The account that changed most in the direction of the result, and what stood against it in a loss; a month that is still running is held against nothing. */
+const drivers = computed(() => (loading.value || running.value || before.value < firstMonth() ? [] : resultChange(result.value, props.month).drivers).map(({ no, change }) => {
+  const income = no.startsWith('8')
+  return { no, text: t(`accounting.reports.driver.${change > 0 === income ? 'more' : 'less'}${income ? 'From' : 'For'}`, { amount: money(Math.abs(change)) }) }
+}))
+const driver = computed(() => drivers.value[0]?.no)
 /** Until somebody opens or closes a group the one that explains the month stands open. */
 const itself = 'itself'
 const at = useAddress('reports', { open: itself })
 const opened = computed({
-  get: () => (at.open === itself ? [rows.value.find(({ children }) => children?.some(({ no }) => no === driver.value?.no))?.key ?? 'Revenue'] : at.open === '' ? [] : at.open.split('.')),
+  get: () => (at.open === itself ? [rows.value.find(({ children }) => children?.some(({ no }) => no === driver.value))?.key ?? 'Revenue'] : at.open === '' ? [] : at.open.split('.')),
   set: (keys) => { at.open = keys.join('.') },
 })
 
@@ -84,11 +83,11 @@ defineExpose({
       :period="month" :label="t(running ? 'accounting.reports.leftSoFar' : 'accounting.reports.left', { month: nameOf(month) })" :value="sums.figures.month ?? 0" :of="(id) => resultOf(result, id)"
       :chart="t('accounting.reports.chart', { year: month.slice(0, 4) })" :loading="loading" @month="emit('month', $event)"
     >
-      <p v-if="driver" class="driver"><RouterLink :to="linkTo('reports.account', { no: driver.no }, { period: month })">{{ account(driver.no) }}</RouterLink> {{ driver.text }}</p>
+      <p v-for="each in drivers" :key="each.no" class="driver"><RouterLink :to="linkTo('reports.account', { no: each.no }, { period: month })">{{ account(each.no) }}</RouterLink> {{ each.text }}</p>
     </Months>
 
     <p v-if="phone && sums.figures.change !== undefined && !loading" class="legend" aria-hidden="true">{{ t('accounting.reports.legend', { month: nameOf(month), before: nameOf(before) }) }}</p>
-    <ResultTable v-model:opened="opened" :month="month" :columns="choice.shown.value" :rows="rows" :sums="sums" :driver="driver?.no" :loading="loading" @absent="absent = $event" />
+    <ResultTable v-model:opened="opened" :month="month" :columns="choice.shown.value" :rows="rows" :sums="sums" :driver="driver" :loading="loading" @absent="absent = $event" />
   </template>
 </template>
 

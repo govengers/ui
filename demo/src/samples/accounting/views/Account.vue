@@ -59,11 +59,14 @@ const periodName = computed(() => labelOf(period.value, t, locale.value))
 const subtitle = computed(() => [t(`accounting.reports.group.${known.value?.group}`), known.value?.tax && known.value.tax !== 'none' ? t(`accounting.tax.${known.value.tax}`) : ''].filter(Boolean).join(', '))
 const sheetOf = (other: string) => linkTo('reports.account', { no: other }, period.value === workingMonth() ? {} : { period: period.value })
 
+/** The list this sheet belongs to, in the same period. */
+const accountsAt = computed(() => router.resolve(linkTo('reports.accounts', {}, period.value === workingMonth() ? {} : { period: period.value })).fullPath)
+
 // Opened by a link or the search there is no list to go on in: then it goes through the one that would have led here.
 watch([no, loading], ([id, waits]) => {
   if (waits || wayOf('strazze.accounts')?.ids.includes(id)) return
   const ids = [accountsIn, trialBalance].map((list) => list(entries.value, period.value).map((row) => row.no)).find((list) => list.includes(id))
-  if (ids) keepWay('strazze.accounts', { address: '/reports/accounts', ids, before: 0, total: ids.length, size: 0, query: {} })
+  if (ids) keepWay('strazze.accounts', { address: accountsAt.value, ids, before: 0, total: ids.length, size: 0, query: {} })
 }, { immediate: true })
 
 // A link may name an entry of another month: then that month opens. One of another account does not belong
@@ -128,7 +131,7 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
 <template>
   <Page data-page="accounts.detail">
     <PageHeader
-      :title="known ? account(no) : t('accounting.reports.sheet.unknown.title', { no })" :subtitle="known ? subtitle : undefined" :back="backTo('strazze.accounts', '/reports/accounts', no)" :back-label="t('accounting.reports.sheet.back')"
+      :title="known ? account(no) : t('accounting.reports.sheet.unknown.title', { no })" :subtitle="known ? subtitle : undefined" :back="backTo('strazze.accounts', accountsAt, no)" :back-label="t('accounting.reports.sheet.back')"
       :actions="known && inBooks ? [{ label: t('accounting.reports.export'), icon: 'download', disabled: loading || found.length === 0, run: save }] : []"
     >
       <!-- J and K go from account to account, and from entry to entry while one is open. -->
@@ -146,7 +149,7 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
     </EmptyState>
     <AccountLead v-else :no="no" :period="period" :moved="sheet.debit - sheet.credit" :loading="loading" @month="go($event)" />
 
-    <EmptyState v-if="known && inBooks && !loading && sheet.rows.length === 0" :title="t('accounting.reports.sheet.none', { period: periodName })" :description="isBeforeBalance(no, period) ? t('accounting.reports.sheet.before', { date: date(takenOver()) }) : sheet.opening === 0 ? t('accounting.reports.sheet.empty') : t('accounting.reports.sheet.unchanged', { amount: `${money(Math.abs(sheet.opening))} ${t(`accounting.reports.side.${sheet.opening > 0 ? 'debit' : 'credit'}`)}` })" />
+    <EmptyState v-if="known && inBooks && !loading && sheet.rows.length === 0" :title="t('accounting.reports.sheet.none', { period: periodName })" :description="isBeforeBalance(no, days.to) ? t('accounting.reports.sheet.before', { date: date(takenOver()) }) : sheet.opening === 0 ? t('accounting.reports.sheet.empty') : t('accounting.reports.sheet.unchanged', { amount: `${money(Math.abs(sheet.opening))} ${t(`accounting.reports.side.${sheet.opening > 0 ? 'debit' : 'credit'}`)}` })" />
 
     <EntryDrawer v-else-if="known && inBooks" v-model="opened" :ids="ids">
       <template #list>

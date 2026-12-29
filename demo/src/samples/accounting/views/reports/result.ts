@@ -21,8 +21,8 @@ export interface Row {
   figures: Partial<Record<FigureKey, number>>
   children?: Row[]
 }
-/** The month a column stands for, where it stands for one. */
-export const monthOfColumn = (key: string, month: string): string | undefined => ({ month, first: addMonths(month, -1), second: addMonths(month, -2) })[key]
+/** The month a column stands for, and the year where it adds up or averages the months of one. */
+export const periodOfColumn = (key: string, month: string): string | undefined => ({ month, first: addMonths(month, -1), second: addMonths(month, -2), total: month.slice(0, 4), average: month.slice(0, 4) })[key]
 
 export function useResultRows(month: () => string) {
   const { t } = useI18n()

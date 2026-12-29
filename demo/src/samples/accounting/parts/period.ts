@@ -32,10 +32,10 @@ export function usePeriodMarks(): (period: Period) => PeriodMark | undefined {
 /** The day the previous software handed over its balances; there is none in books that began here. */
 export const takenOver = (): string => books.entries['opening']?.date ?? ''
 
-/** An account that carries a balance, in a period that ends before the previous software handed them over: what it held then is in no entry. Costs and revenue came month by month. */
-export const isBeforeBalance = (no: string, period: Period): boolean => {
+/** What an account held at the end of a day before the previous software handed over its balances: that is in no entry. Costs and revenue came month by month, and the account that stands against them with them. */
+export const isBeforeBalance = (no: string, day: string): boolean => {
   const known = accounts.find((account) => account.no === no)
-  return known !== undefined && !(resultGroups as readonly string[]).includes(known.group) && daysOf(period).to < takenOver()
+  return known !== undefined && ![...resultGroups, 'Carried forward'].includes(known.group) && day < takenOver()
 }
 
 /** The last day of a period there can be entries on: today, while it runs. */

@@ -37,11 +37,12 @@ export function resultTable(all: Results, shown: readonly string[], over: readon
   return { groups, result: row('result', 'Result', resultAccounts.map(({ no }) => no)) }
 }
 
-/** What the sentence over the table says: the result, the change, and the account that moved most in the same direction. */
-export function resultChange(all: Results, month: string): { result: number; change: number; driver: { no: string; change: number } | undefined } {
+/** What the sentence over the table says: the result, the change, and the account that moved most in the same direction. A loss that got smaller also names what moved most against it: that is what it is a loss for. */
+export function resultChange(all: Results, month: string): { result: number; change: number; drivers: { no: string; change: number }[] } {
   const before = addMonths(month, -1)
   const result = resultOf(all, month)
   const change = result - resultOf(all, before)
-  const moves = resultAccounts.map(({ no }) => ({ no, change: of(all, no, month) - of(all, no, before) })).filter((move) => Math.sign(move.change) === Math.sign(change))
-  return { result, change, driver: change === 0 ? undefined : moves.sort((a, b) => Math.abs(b.change) - Math.abs(a.change))[0] }
+  const moves = resultAccounts.map(({ no }) => ({ no, change: of(all, no, month) - of(all, no, before) })).sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
+  const most = (way: number) => moves.filter((move) => Math.sign(move.change) === way).slice(0, 1)
+  return { result, change, drivers: change === 0 ? [] : [...most(Math.sign(change)), ...(result < 0 && change > 0 ? most(-1) : [])] }
 }

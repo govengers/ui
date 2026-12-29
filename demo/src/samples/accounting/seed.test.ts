@@ -127,7 +127,9 @@ test('the result of November, before and after, and the year', () => {
     ['Office', -76040, -72877, -76520], ['Depreciation', -66500, -66500, -66500], ['Interest and taxes', -8067, -7600, -122467],
   ])
   expect(groups[0]).toMatchObject({ total: 25988830, average: 2362621 })
-  expect(resultChange(all, '2026-11')).toEqual({ result: 149142, change: -266735, driver: { no: '3425', change: -318000 } })
+  expect(resultChange(all, '2026-11')).toEqual({ result: 149142, change: -266735, drivers: [{ no: '3425', change: -318000 }] })
+  // Better than July and still a loss: what helped, and what it is a loss for.
+  expect(resultChange(all, '2026-08')).toEqual({ result: -17286, change: 263243, drivers: [{ no: '8400', change: 154000 }, { no: '4320', change: -115000 }] })
 })
 
 // The difference stood there, and both sums of the account were too small.

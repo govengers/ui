@@ -57,7 +57,7 @@ describe('profit and loss', () => {
     await press(row(root, 'Revenue'))
     expect(router.currentRoute.value.query['open']).toBe('Materials.Revenue')
     const links = all(row(root, '3400'), 'a').map((each) => each.getAttribute('href'))
-    expect(links).toEqual(['/reports/accounts/3400?period=2026-09', '/reports/accounts/3400?period=2026-10', '/reports/accounts/3400?period=2026-11'])
+    expect(links).toEqual(['/reports/accounts/3400?period=2026-09', '/reports/accounts/3400?period=2026-10', '/reports/accounts/3400?period=2026-11', '/reports/accounts/3400?period=2026'])
     await press(row(root, '3400'))
     expect(words(root.querySelector('h1'))).toBe('3400 Paper and ink')
   })
@@ -123,7 +123,8 @@ describe('the accounts', () => {
     const [, , debit, credit] = foot(root)
     expect(debit).toBe('109,514.68')
     expect(credit).toBe(debit!)
-    expect(cells(row(root, '1200'))).toEqual(['1200 Bank', '18,642.90Dr', '25,246.79', '23,961.39', '19,928.30Dr'])
+    // Under the last balance stands the first one, for a list with no room for its column.
+    expect(cells(row(root, '1200'))).toEqual(['1200 Bank', '18,642.90Dr', '25,246.79', '23,961.39', '19,928.30Dr31.10. 18,642.90Dr'])
     await type(root.querySelector<HTMLInputElement>('[name="q"]')!, 'eu')
     expect(router.currentRoute.value.query['q']).toBe('eu')
     expect(all(root, 'tbody tr[data-key]').map((each) => each.dataset['key'])).toEqual(['1574', '1774', '3425', '8125'])
@@ -135,11 +136,50 @@ describe('the accounts', () => {
     expect(row(root, '1742')).toBeUndefined()
     const search = root.querySelector<HTMLInputElement>('[name="q"]')!
     await type(search, '1742')
-    expect(cells(row(root, '1742')).slice(-4)).toEqual(['0.00', '0.00', '0.00', '0.00'])
+    expect(cells(row(root, '1742')).slice(-4)).toEqual(['0.00', '0.00', '0.00', '0.0030.11. 0.00'])
     expect(root.querySelector('[data-group-head], .ui-table__group')).toBeNull()
     expect(button(root, 'Export').hasAttribute('disabled')).toBe(false)
     await type(search, 'zeppelin')
     expect(button(root, 'Export').hasAttribute('disabled')).toBe(true)
+  })
+
+  // At the end of a quarter the balances of the software before were not known, but 9000 was: both sides have to be there.
+  test('what was not known on a day is not known in the file either, and what costs and revenue stand against is', async () => {
+    const files = downloads()
+    const { root, go } = await open('/reports/accounts?period=2026-Q3')
+    expect(foot(root)[2]).toBe(foot(root)[3]!)
+    await press(button(root, 'Export'))
+    const lines = (await files.texts[0]!.text()).trim().split('\r\n')
+    expect(lines.at(-1)).toBe('9000,Balances carried forward,8774.76,830.67,2978.15,6627.28')
+    expect(files.names).toEqual(['accounts-2026-q3.csv'])
+    // The bank came with its balance of the last day of October: what it was on the first is in nobody's books.
+    await go('/reports/accounts?period=2026-10')
+    expect([cells(row(root, '1200'))[1], cells(row(root, '1200')).at(-1)]).toEqual(['Not known', '18,642.90Dr'])
+    // And neither is their sum.
+    expect(cells(row(root, '1 Money, open items and VAT')).slice(1, 2)).toEqual(['Not known'])
+    await press(button(root, 'Export'))
+    expect((await files.texts[1]!.text()).split('\r\n').find((line) => line.startsWith('1200,'))).toStartWith('1200,Bank,,')
+  })
+
+  // An empty slot shows the plain value of the row: "Debit 0" stood there in place of nothing.
+  test('on a phone an amount that is nothing or not known takes no word of the line', async () => {
+    const own = globalThis.matchMedia
+    globalThis.matchMedia = ((query: string) => ({ matches: query.includes('39.99rem'), addEventListener: () => undefined, removeEventListener: () => undefined })) as never
+    try {
+      const { root } = await open('/reports/accounts?period=2026-10')
+      expect(all(row(root, '1200'), 'td, th').map((cell) => [cell.dataset['phone'], words(cell)]).slice(1)).toEqual([['detail', ''], ['detail', '18,642.90'], ['detail', ''], ['figure', '18,642.90Dr']])
+      expect(all(row(root, '1200'), '[data-phone="detail"]').filter((cell) => cell.textContent === '')).toHaveLength(2)
+    } finally {
+      globalThis.matchMedia = own
+    }
+  })
+
+  test('the file of a search is called so, and says what it leaves out', async () => {
+    const files = downloads()
+    const { root } = await open('/reports/accounts?q=eu')
+    await press(button(root, 'Export'))
+    expect(files.names).toEqual(['accounts-2026-11-found.csv'])
+    expect((await files.texts[0]!.text()).trim().split('\r\n').at(-1)).toMatch(/“eu”: 4 of \d+ accounts/)
   })
 
   test('says where single entries begin', async () => {

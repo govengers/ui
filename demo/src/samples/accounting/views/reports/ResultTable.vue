@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Profit and loss as a table: a group opens to its accounts, an account leads to its sheet, and a
-// figure to the sheet of its own month.
+// figure to the sheet of its own month, or of the year it is about.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
@@ -8,7 +8,7 @@ import Table, { type TableColumn, type TableKey } from '../../../../../../ui/Tab
 import { formatNumber } from '../../../../../../ui/format'
 import { useWords } from '../../parts/words'
 import { linkTo } from '../../routes'
-import { monthOfColumn, type FigureKey, type Row } from './result'
+import { periodOfColumn, type FigureKey, type Row } from './result'
 
 const props = defineProps<{ month: string; columns: TableColumn[]; rows: Row[]; sums: Row; /** The account that moved the month most. */ driver?: string | undefined; loading: boolean }>()
 defineEmits<{ /** What there is no room for now. */ absent: [keys: string[]] }>()
@@ -20,18 +20,18 @@ const { money, monthYear, month: nameOf, locale } = useWords()
 const figures: FigureKey[] = ['second', 'first', 'month', 'change', 'total', 'average', 'share']
 
 /** The month the change is against. */
-const before = computed(() => nameOf(monthOfColumn('first', props.month)!))
+const before = computed(() => nameOf(periodOfColumn('first', props.month)!))
 const written = (key: FigureKey, value: number | undefined): string =>
   value === undefined ? '' : key === 'share' ? formatNumber(value, locale.value, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace('-', '\u2212') : money(value, { signed: key === 'change' })
-/** The sheet of an account in the month of the column. */
+/** The sheet of an account in the period of the column. */
 const sheet = (row: Row, key: FigureKey) => {
-  const month = monthOfColumn(key, props.month)
-  return row.no && month && row.figures[key] !== undefined ? linkTo('reports.account', { no: row.no }, { period: month }) : undefined
+  const period = periodOfColumn(key, props.month)
+  return row.no && period && row.figures[key] !== undefined ? linkTo('reports.account', { no: row.no }, { period }) : undefined
 }
 /** Whoever presses beside a figure means that figure: its cell leads where its link does, the rest of the row to the month on the page. */
 let pressed: string | null | undefined
 function aim(event: MouseEvent): void {
-  pressed = (event.target as HTMLElement).closest('td')?.querySelector('a.amount')?.getAttribute('data-month')
+  pressed = (event.target as HTMLElement).closest('td')?.querySelector('a.amount')?.getAttribute('data-period')
   // For this press only: the next one may come from a key.
   setTimeout(() => { pressed = undefined })
 }
@@ -47,7 +47,7 @@ function press({ key, no }: Row): void {
     :row-attrs="({ no }) => ({ 'data-group': no ? undefined : '', 'data-driver': no && no === driver ? '' : undefined })" @click.capture="aim" @row-click="press" @absent="$emit('absent', $event)"
   >
     <template v-for="key in figures" :key="key" #[`cell-${key}`]="{ row }">
-      <component :is="sheet(row, key) ? RouterLink : 'span'" :to="sheet(row, key)" class="amount" :data-month="monthOfColumn(key, month)" :data-now="key === 'month' || undefined" :data-change="key === 'change' || undefined" :data-none="row.figures[key] === 0 || undefined">{{ written(key, row.figures[key]) }}</component>
+      <component :is="sheet(row, key) ? RouterLink : 'span'" :to="sheet(row, key)" class="amount" :data-period="periodOfColumn(key, month)" :data-now="key === 'month' || undefined" :data-change="key === 'change' || undefined" :data-none="row.figures[key] === 0 || undefined">{{ written(key, row.figures[key]) }}</component>
       <span v-if="key === 'month' && row.figures.change !== undefined" class="against">{{ written('change', row.figures.change) }}<span class="ui-visually-hidden"> {{ t('accounting.reports.against', { month: before }) }}</span></span>
     </template>
     <template #total-name>{{ sums.name }}</template>

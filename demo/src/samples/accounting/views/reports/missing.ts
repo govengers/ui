@@ -10,13 +10,13 @@ import { monthsOf } from '../../rules/result'
 import type { Bill, Line } from '../../rules/types'
 import { linkTo } from '../../routes'
 import { books } from '../../state/books'
-import { toCheck } from '../../state/derived'
+import { outstanding } from '../../state/derived'
 import { reading } from '../../state/start'
 
 function missingIn(period: string): { lines: Line[]; bills: Bill[] } {
   const { from, to } = daysOf(period)
   const inside = ({ date }: { date: string }): boolean => date >= from && date <= to
-  return { lines: Object.values(books.lines).filter((line) => !line.placed && inside(line)), bills: toCheck.value.filter((bill) => bill.duplicateOf === undefined && inside(bill)) }
+  return { lines: Object.values(books.lines).filter((line) => !line.placed && inside(line)), bills: outstanding.value.filter(inside) }
 }
 
 export function useMissing(period: () => string) {
