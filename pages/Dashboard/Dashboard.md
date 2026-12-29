@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: "Start page as the sheet of the day: what was ordered, what waits for somebody, the newest orders, jobs"
 intent: [home page, overview, start page, dashboard, what waits, to do list on the start page, recent activity, metrics, chart on a page, landing page after login]
-uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Figure, Icon, Skeleton, Table, JobProgress, address, dates, failure, format, now, agent]
+uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Figure, Icon, Skeleton, Table, JobProgress, address, dates, failure, format, media, now, agent]
 livewire: true
 status: ready
 laws: [pareto-principle, goal-gradient-effect, serial-position-effect]
@@ -14,8 +14,9 @@ laws: [pareto-principle, goal-gradient-effect, serial-position-effect]
 
 The start page as a sheet for the day. The day is its title. One figure leads: what was ordered in the last twelve
 weeks, more or less than in the twelve before, with a bar per week. Then what waits for somebody, one line each with
-its number, the late ones in red. Then the newest orders, and what runs in the background. Every number is a link to
-the rows it counts, and there stand exactly as many. Everything is live.
+its number, the late ones in red, and the jobs that failed. Then the newest orders, and what runs in the background.
+On a phone what waits comes first. Every number is a link to the rows it counts, and there stand exactly as many.
+Everything is live.
 
 ## When to use it
 
@@ -34,7 +35,7 @@ the rows it counts, and there stand exactly as many. Everything is live.
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `Dashboard.vue`, `WaitingList.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
+| `Dashboard.vue`, `OrdersPlaced.vue`, `WaitingList.vue`, `actions.ts`, `messages.ts` | to use it: skim; to change it: read | the behaviour |
 | the cards of `Page`, `PageHeader`, `Card`, `Figure`, `Chart`, `Table`, `JobProgress`, `EmptyState` | when their props show up here | what the composed pieces do |
 | `ui/tokens.css` | only when changing the look | the tokens it reads |
 | `patterns/showing-figures.md` | when swapping or adding a figure | which figure takes which piece |
@@ -51,11 +52,16 @@ Do not load:
 | Part | Read | Leads to |
 |------|------|----------|
 | Orders placed | `useLive(live.sales)`: `{ weeks, orders, total, before }`, added up by the server | `/orders?status.not=draft,cancelled&t=<from>..<to>`, for all weeks and for the bar that was pressed |
-| orders to pay, and the late ones of them | `useLive(live.ordersWaiting)` | `/orders?tab=open` |
+| orders to pay | `useLive(live.ordersWaiting)` | `/orders?tab=open` |
+| the late ones of them, and their sum | the same | `/orders?tab=open&dueAt=..<now>`: due until this minute |
 | orders to ship, drafts | `useLive(live['orders.distinct'], { field: 'status' })` | `/orders?tab=paid`, `/orders?tab=draft` |
 | customers on hold | `useLiveList(live.customers, { filter, limit: 1 })`, its `total` | `/customers?tab=onHold` |
 | Newest orders | `useLiveList(live.orders, { limit: 6, mode: 'cursor' })` | the order |
-| In the background | `useLiveList(live.jobs, { filter })`: waiting, running, or ended within 36 hours | `JobProgress` offers Cancel and Retry |
+| failed jobs, under what waits | `useLiveList(live.jobs, { filter })`: queued, running, or failed within 36 hours | "Run again" of `JobProgress` |
+| In the background | the others of that read, and the last three that went well or were stopped | Cancel of `JobProgress` |
+
+The two reads of jobs are two on purpose: in one list with a limit, five exports that went well would push a failed
+import off the page. The amounts are net, as in the lists behind them, and say so.
 
 A week here is seven days in a row and the last one ends today, so all bars hold the same number of days and a
 Monday does not look like a fall. A press on a bar, or Enter in the chart, chooses its week: over the bars stand its
@@ -69,15 +75,16 @@ the way back; the last week needs no key.
 | loading | the titles and the shapes of what comes, as high as that: nothing below moves when it arrives |
 | a part failed | one danger Banner with one Retry for every read that failed; in its card "This could not be loaded", never "nothing" |
 | nothing came | one `EmptyState` with one Retry instead of the cards |
-| part of what waits not known | the lines that are known, and one sentence under them |
+| part of what waits not known | each line has the state of its own read: a bar while its number is on its way, the others are there and can be pressed; one that failed is left out, and a sentence under them says that something is missing |
 | nothing waits | the all-clear `EmptyState`; a line that is worked off goes by itself |
-| before the first order | one `EmptyState` with the way to the customers instead of the four cards |
+| before the first order | one `EmptyState` with the way to the customers instead of the figure and the newest orders; what waits already (a customer on hold, a failed import) and what runs stays |
 | no jobs | the card is not there |
 | stale | a warning Badge with `ui.stale` in the header; the figures stay |
 
 ## Layout
 
-What leads and what waits stand beside each other from 64rem on, 9 to 5. In a look whose cards carry their titles in
+What leads and what waits stand beside each other from 64rem on, 9 to 5. On a phone, where one is under the other, what
+waits stands over the figure, in the order of the page and not only for the eye. In a look whose cards carry their titles in
 a margin (`--ui-card-title: beside`, neutral) they stand under each other over the whole width.
 
 ## Agent

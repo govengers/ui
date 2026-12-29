@@ -3,19 +3,20 @@ import type { RouteLocationRaw } from 'vue-router'
 
 export interface Waiting {
   key: string
-  /** How many, and behind `to` stand exactly these. */
-  count: number
+  /** How many, and behind `to` stand exactly these; undefined while nobody has answered yet. */
+  count: number | undefined
   /** What they are, in the number of `count`: "orders wait for payment". */
   text: string
-  /** What of it is past its time. */
-  late?: string
   to: RouteLocationRaw
+  /** What of it is past its time, with a way to these alone. */
+  late?: { text: string; to: RouteLocationRaw }
 }
 </script>
 
 <script setup lang="ts">
-// What waits for somebody, one line each: how many, what, and what of it is late. The whole line leads to
-// the rows it counts. A line that is worked off goes, the others close up.
+// What waits for somebody, one line each: how many, what, and under it what of it is late. The whole line leads to
+// the rows it counts. A line that is worked off goes, the others close up; one whose number is still to come keeps
+// its place, and the others are there already. In the slot: what waits and is no number, a job that has failed.
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
@@ -24,28 +25,35 @@ import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 
 defineProps<{
   items: readonly Waiting[]
-  loading: boolean
   /** Why a part of it is not known: what is known stays, and an empty list never says that nothing waits. */
   unread?: string | undefined
 }>()
+defineSlots<{ default?: () => unknown }>()
 const { t } = useI18n({ useScope: 'global' })
+const widths = [70, 55, 40, 50]
 </script>
 
 <template>
-  <div v-if="loading" class="waiting" aria-busy="true"><Skeleton v-for="row in 4" :key="row" class="waiting__shape" :width="`${[70, 55, 40, 50][row - 1]}%`" /></div>
-  <template v-else>
-    <TransitionGroup v-if="items.length > 0" tag="ul" name="ui-list" class="waiting">
-      <li v-for="item in items" :key="item.key">
+  <TransitionGroup v-if="items.length > 0" tag="ul" name="ui-list" class="waiting" :aria-busy="items.some(({ count }) => count === undefined) || undefined">
+    <li v-for="(item, index) in items" :key="item.key">
+      <!-- The first has a second line as a rule: what of it is late. -->
+      <Skeleton v-if="item.count === undefined" :lines="index === 0 ? 2 : 1" class="waiting__shape" :width="`${widths[index % 4]}%`" />
+      <template v-else>
         <RouterLink :to="item.to">
           <b>{{ item.count }}</b>{{ ' ' }}
-          <span class="waiting__what">{{ item.text }}{{ ' ' }}<span v-if="item.late" class="waiting__late">{{ item.late }}</span></span>
+          <span class="waiting__what">{{ item.text }}</span>
           <Icon name="chevron-right" size="sm" />
         </RouterLink>
-      </li>
-    </TransitionGroup>
-    <p v-if="unread" class="waiting__unread">{{ unread }}</p>
-    <EmptyState v-else-if="items.length === 0" kind="all-clear" :title="t('home.dashboard.waiting.none')" :description="t('home.dashboard.waiting.noneHint')" />
-  </template>
+        <RouterLink v-if="item.late" :to="item.late.to" class="waiting__late">
+          <span class="waiting__what">{{ item.late.text }}</span>
+          <Icon name="chevron-right" size="sm" />
+        </RouterLink>
+      </template>
+    </li>
+  </TransitionGroup>
+  <slot />
+  <p v-if="unread" class="waiting__unread">{{ unread }}</p>
+  <EmptyState v-else-if="items.length === 0 && !$slots.default" kind="all-clear" :title="t('home.dashboard.waiting.none')" :description="t('home.dashboard.waiting.noneHint')" />
 </template>
 
 <style scoped>
@@ -64,11 +72,15 @@ a:active::before { background: var(--ui-surface-3); }
   a:hover > .ui-icon { color: var(--ui-ink); }
 }
 b { text-align: end; font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); line-height: var(--ui-leading-tight); }
-.waiting__what { min-width: 0; color: var(--ui-link-name); }
-.waiting__late { display: block; color: var(--ui-danger); font-size: var(--ui-text-sm); }
+.waiting__what { grid-column: 2; min-width: 0; color: var(--ui-link-name); }
+/* Under the line it is a part of, and as close to it as two lines of one text. */
+.waiting__late { margin-block-start: calc(-1 * var(--_pad)); padding-block: 0 var(--_pad); font-size: var(--ui-text-sm); }
+.waiting__late > .waiting__what { color: var(--ui-danger); }
+@media (pointer: coarse) { .waiting__late { margin-block-start: 0; } }
 /* The drawing, not its box, ends on the edge. */
-.ui-icon { align-self: center; margin-inline-end: calc(-0.25 * var(--ui-icon-sm)); color: var(--ui-muted); }
+.ui-icon { grid-column: 3; align-self: center; margin-inline-end: calc(-0.25 * var(--ui-icon-sm)); color: var(--ui-muted); }
 .waiting__shape { grid-column: 1 / -1; margin-block: var(--_pad); }
+@media (pointer: coarse) { .waiting__shape { margin-block: calc((var(--ui-touch-min) - 1lh) / 2); } }
 .waiting__unread { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .waiting + .waiting__unread { margin-block-start: var(--ui-space-3); }
 </style>

@@ -514,7 +514,7 @@ describe('the start pages', () => {
 
   test('the leading figure of the neutral look opens the list of the orders it counts, and so does the bar beside it', async () => {
     const { root, router, go } = await open('/')
-    for (const which of ['.dashboard__way a', '.dashboard__rows']) {
+    for (const which of ['.placed__way a', '.placed__rows']) {
       await go('/')
       const link = root.querySelector<HTMLAnchorElement>(which)!
       const count = /\d+/.exec(text(root, which))![0]
@@ -526,20 +526,30 @@ describe('the start pages', () => {
     }
   })
 
+  test('the late orders of the start page open as these alone', async () => {
+    const { root, router, go } = await open('/')
+    const link = root.querySelector<HTMLAnchorElement>('.waiting__late')!
+    const count = Number(/\d+/.exec(link.textContent!)![0])
+    await go(link.getAttribute('href')!)
+    expect(router.currentRoute.value.query['tab']).toBe('open')
+    expect(root.querySelectorAll('tbody tr')).toHaveLength(count)
+    expect(texts(root, 'tbody tr').every((row) => /days? late/.test(row))).toBe(true)
+  })
+
   test('the week one has chosen is still chosen on the way back from its orders, and the last one leaves no trace in the address', async () => {
     const { root, router, go } = await open('/')
-    const bars = (): HTMLButtonElement[] => [...root.querySelectorAll<HTMLButtonElement>('.dashboard__weeks tbody button')]
-    const last = text(root, '.dashboard__rows')
+    const bars = (): HTMLButtonElement[] => [...root.querySelectorAll<HTMLButtonElement>('.placed__weeks tbody button')]
+    const last = text(root, '.placed__rows')
     await press(bars()[3]!)
-    const chosen = text(root, '.dashboard__rows')
+    const chosen = text(root, '.placed__rows')
     expect(chosen).not.toBe(last)
     expect(router.currentRoute.value.query['week']).toMatch(/^\d{4}-\d\d-\d\d$/)
     const page = router.currentRoute.value.fullPath
-    await go(root.querySelector('.dashboard__rows')!.getAttribute('href')!)
+    await go(root.querySelector('.placed__rows')!.getAttribute('href')!)
     await go(page)
-    expect(text(root, '.dashboard__rows')).toBe(chosen)
+    expect(text(root, '.placed__rows')).toBe(chosen)
     await press(bars().at(-1)!)
-    expect(text(root, '.dashboard__rows')).toBe(last)
+    expect(text(root, '.placed__rows')).toBe(last)
     expect(router.currentRoute.value.query['week']).toBeUndefined()
   })
 

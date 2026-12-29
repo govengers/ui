@@ -1,6 +1,6 @@
 // Dashboard mounted (D69): every figure is the sum of what its link shows, a bar offers the orders of its
 // week, what waits stands in lines with links, and a failed read is told once and never as "nothing there".
-import { afterEach, expect, test } from 'bun:test'
+import { afterEach, expect, spyOn, test } from 'bun:test'
 import { nextTick, type Component } from 'vue'
 import type { OrderStatus } from '../../demo/src/fake/data'
 import { Refusal } from '../../demo/src/fake/query'
@@ -37,7 +37,7 @@ test('the figure adds up twelve weeks, whatever a list page holds, and its link 
   await open(...Array.from({ length: 150 }, (_, index) => ({ ago: index % 84 })), { ago: 85 }, { ago: 3, status: 'draft' }, { ago: 3, status: 'cancelled' })
   const sales = card('Orders placed')!
   expect(text(sales.querySelector('.ui-figure__value'))).toBe('€1,500')
-  const [whole, week] = links(sales.querySelector('.dashboard__sales')!)
+  const [whole, week] = links(sales.querySelector('.placed')!)
   expect(whole![0]).toBe('150 orders')
   expect(whole![1]).toMatch(/^\/orders\?status\.not=draft,cancelled&t=\d{4}-\d\d-\d\d\.\.\d{4}-\d\d-\d\d$/)
   // Days 0 to 6 hold two orders each, the first 66 days a second one.
@@ -73,19 +73,31 @@ test('what waits has a line with its number and leads to exactly these; what is 
   await open({ status: 'open', due: 3 }, { status: 'open' }, { status: 'open' }, { status: 'draft' })
   view!.engine.store.tables.customers.forEach(({ id }) => view!.engine.store.update('customers', id, { status: id === 'cus-002' ? 'onHold' : 'active' }))
   await settle(8)
-  expect(links(card('Waiting for you')!)).toEqual([
-    [`3 orders wait for payment One past its due date, ${euro(10)}`, '/orders?tab=open'],
+  expect(links(card('Waiting for you')!).map(([name, to]) => [name, to.replace(/\.\.(\d{4}-\d\d-\d\dT\d\d).*/, '..$1')])).toEqual([
+    ['3 orders wait for payment', '/orders?tab=open'],
+    // The one that is late alone, up to this minute, and not all three.
+    [`One past its due date, ${euro(10)} net`, `/orders?tab=open&dueAt=..${new Date(view!.engine.context.clock.now()).toISOString().slice(0, 13)}`],
     ['1 draft to confirm', '/orders?tab=draft'],
     ['1 customer is on hold', '/customers?tab=onHold'],
   ])
   view!.engine.store.update('customers', 'cus-002', { status: 'active' })
   for (const order of [...view!.engine.store.tables.orders]) view!.engine.store.update('orders', order.id, { status: 'shipped' })
   await settle(8)
+  // A job that failed waits, too.
+  expect(text(card('Waiting for you'))).toStartWith('Waiting for youImport of the address list')
+  for (const { id } of [...view!.engine.store.tables.jobs]) view!.engine.store.remove('jobs', id)
+  await settle(8)
   expect(text(card('Waiting for you'))).toContain('Nothing waits for you')
 })
 
-test('before the first order there is one sentence with a way on, and not four empty cards', async () => {
+test('before the first order there is one sentence with a way on, and of the cards only what waits or runs already', async () => {
   await open()
+  expect(all('section.ui-card > * h2').map(text)).toEqual(['Waiting for you', 'In the background'])
+  expect(text(card('Waiting for you'))).toMatch(/customers? (is|are) on hold.*Import of the address list/)
+  const { store } = view!.engine
+  for (const { id } of [...store.tables.jobs]) store.remove('jobs', id)
+  for (const { id, status } of store.tables.customers) if (status === 'onHold') store.update('customers', id, { status: 'active' })
+  await settle(8)
   expect(all('section.ui-card')).toHaveLength(0)
   expect(text(view!.root.querySelector('.ui-empty-state'))).toContain('No orders yet')
   view!.engine.store.insert('orders', { id: 'o-1', customerId: 'cus-001', number: 'N-1', status: 'draft', lines: [], createdAt: view!.engine.context.now(), confirmedAt: null, dueAt: null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '', country: 'DE' })
@@ -128,4 +140,48 @@ test('one part that failed is told in a Banner and in its card, and the others s
   await settle(8)
   expect(view.root.querySelector('.ui-banner')).toBeNull()
   expect(text(card('Orders placed')!.querySelector('.ui-figure__value'))).toStartWith('€')
+})
+
+test('a count that does not come takes only its own line with it, and the others stay while it is asked for again', async () => {
+  const { ordersWaiting } = starter.handlers.reads
+  starter.handlers.reads['ordersWaiting'] = () => { throw new Refusal('internal') }
+  try {
+    view = mount(Dashboard as Component)
+    await settle(8)
+  } finally { starter.handlers.reads['ordersWaiting'] = ordersWaiting! }
+  const known = links(card('Waiting for you')!).map(([name]) => name)
+  expect(known).toHaveLength(3)
+  expect(text(card('Waiting for you'))).toContain('This could not be loaded')
+  view.root.querySelector<HTMLButtonElement>('.ui-banner button')!.click()
+  await nextTick()
+  expect(links(card('Waiting for you')!).map(([name]) => name)).toEqual(known)
+  expect(card('Waiting for you')!.querySelectorAll('.waiting__shape')).toHaveLength(1)
+  await settle(8)
+  expect(links(card('Waiting for you')!)[0]![0]).toMatch(/orders wait for payment/)
+})
+
+test('a job that runs and one that failed stay in sight, however many went well since', async () => {
+  view = mount(Dashboard as Component)
+  const { store, context } = view.engine
+  const [done] = store.tables.jobs.filter(({ status }) => status === 'succeeded')
+  store.insert('jobs', { ...done!, id: 'job-long', kind: 'report', status: 'running', progress: 40, result: null, createdAt: new Date(context.clock.now() - 3_600_000).toISOString(), finishedAt: null })
+  for (let index = 0; index < 8; index++) store.insert('jobs', { ...done!, id: `job-n${index}`, createdAt: context.now(), finishedAt: context.now() })
+  await settle(8)
+  expect(text(card('Waiting for you'))).toContain('Row 214')
+  expect(text(card('In the background'))).toMatch(/Report for the year.*40%/)
+  expect(card('In the background')!.querySelectorAll('li')).toHaveLength(4)
+})
+
+test('on a phone what waits comes before how things go', async () => {
+  const real = globalThis.matchMedia
+  const media = spyOn(globalThis, 'matchMedia').mockImplementation((query) => (query === '(max-width: 48rem)' ? { matches: true, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList : real(query)))
+  try { view = mount(Dashboard as Component) } finally { media.mockRestore() }
+  await settle(8)
+  expect(all('section.ui-card > * h2').map(text).slice(0, 2)).toEqual(['Waiting for you', 'Orders placed'])
+})
+
+test('two orders of one customer are two links with two names', async () => {
+  await open({ ago: 1 }, { ago: 2 })
+  const names = links(card('Newest orders')!.querySelector('tbody')!).map(([name]) => name)
+  expect(names.map(name => name.replace(/^.*, /, ''))).toEqual(['N-0', 'N-1'])
 })

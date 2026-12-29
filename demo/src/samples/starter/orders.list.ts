@@ -50,6 +50,7 @@ export function facets(t: Translate, names: Names, step: OrderStatus | undefined
   return [
     { key: 'customerId', label: t('starter.orders.customer'), labelOf: names.customer },
     { key: 'createdAt', label: t('starter.orders.createdAt'), type: 'date' },
+    { key: 'dueAt', label: t('starter.orders.dueAt'), type: 'date', presets: ['today', 'thisWeek', 'thisMonth', 'lastMonth'] },
     { key: 'total', label: t('starter.orders.total'), type: 'number', format: names.money, unit: '€', digits: 2, ranges: [{ to: 200 }, { from: 200, to: 500 }, { from: 500 }] },
     { key: 'country', label: t('starter.orders.country'), labelOf: names.country },
     ...(step === undefined ? [{ key: 'status', label: t('starter.orders.status'), values: statuses.map((status) => ({ value: status, label: names.status(status) })) }] : []),

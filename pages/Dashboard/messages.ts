@@ -11,7 +11,7 @@ export const messages = {
         },
         sales: {
           title: 'Orders placed',
-          period: 'In the last 12 weeks',
+          period: 'In the last 12 weeks, net',
           before: 'in the 12 weeks before',
           orders: 'No orders | One order | {n} orders',
           perWeek: 'Orders placed per week, last 12 weeks',
@@ -21,7 +21,7 @@ export const messages = {
         waiting: {
           title: 'Waiting for you',
           open: 'orders wait for payment | order waits for payment | orders wait for payment',
-          late: 'None past its due date | One past its due date, {total} | {count} past their due date, {total}',
+          late: 'None past its due date | One past its due date, {total} net | {count} past their due date, {total} net',
           paid: 'orders are paid and can go out | order is paid and can go out | orders are paid and can go out',
           draft: 'drafts to confirm | draft to confirm | drafts to confirm',
           onHold: 'customers are on hold | customer is on hold | customers are on hold',
@@ -54,7 +54,7 @@ export const messages = {
         },
         sales: {
           title: 'Bestellwert',
-          period: 'In den letzten 12 Wochen',
+          period: 'In den letzten 12 Wochen, netto',
           before: 'in den 12 Wochen davor',
           orders: 'Keine Bestellungen | Eine Bestellung | {n} Bestellungen',
           perWeek: 'Bestellwert pro Woche, letzte 12 Wochen',
@@ -64,7 +64,7 @@ export const messages = {
         waiting: {
           title: 'Wartet auf dich',
           open: 'Bestellungen warten auf Zahlung | Bestellung wartet auf Zahlung | Bestellungen warten auf Zahlung',
-          late: 'Keine überfällig | Eine überfällig, {total} | {count} überfällig, {total}',
+          late: 'Keine überfällig | Eine überfällig, {total} netto | {count} überfällig, {total} netto',
           paid: 'Bestellungen sind bezahlt und können versandt werden | Bestellung ist bezahlt und kann versandt werden | Bestellungen sind bezahlt und können versandt werden',
           draft: 'Entwürfe zu bestätigen | Entwurf zu bestätigen | Entwürfe zu bestätigen',
           onHold: 'Kunden sind gesperrt | Kunde ist gesperrt | Kunden sind gesperrt',
