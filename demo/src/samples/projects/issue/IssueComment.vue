@@ -30,7 +30,8 @@ watch([() => issue.value.id, () => question.value?.id, () => talk.of(issue.value
 }, { immediate: true, flush: 'sync' })
 const begun = computed(() => talk.of(about.value))
 const answers = computed(() => (about.value === issue.value.id ? undefined : question.value))
-const label = computed(() => (answers.value ? t('projects.request.answer', { name: firstNameOf(answers.value.by) }) : t('projects.issue.comment')))
+/** What it says of itself is what is sent from it. */
+const label = computed(() => (begun.value.pending ? t(begun.value.pending.action === 'declineIssue' ? 'projects.request.decline' : 'projects.request.changes') : answers.value ? t('projects.request.answer', { name: firstNameOf(answers.value.by) }) : t('projects.issue.comment')))
 /** What is written is a comment, unless it was asked for as an answer: then it goes with that. */
 async function send(text: string): Promise<void> {
   const mine = begun.value

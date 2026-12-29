@@ -134,6 +134,7 @@ describe('the page of an issue', () => {
     await press(button('Ask for changes', app.root))
     expect(said(app.root.querySelector('.pending'))).toBe('Say what is missing, Leyla gets it with the issue.')
     expect(document.activeElement).toBe(app.root.querySelector('textarea[name="text"]'))
+    expect((document.activeElement as HTMLTextAreaElement).placeholder).toBe('Ask for changes')
     // The field is the next step now: every button is where it was, and none stands out.
     expect(said(app.root.querySelector('main header .ui-page-actions__primary'))).toBe('Approve')
     expect(app.root.querySelector('main header .ui-page-actions [data-variant="primary"]')).toBeNull()
