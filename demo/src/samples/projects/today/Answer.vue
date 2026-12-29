@@ -13,7 +13,7 @@ import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useSteady, useUnread } from '../../../../../ui/steady'
 import { errorText } from '../../../../../ui/submit'
 import { toast } from '../../../../../ui/Toast/toast'
-import { sends, useTalk } from '../issue/talk'
+import { sends, useTalk, type Pending } from '../issue/talk'
 import { useShown } from './shown'
 
 export interface Choice {
@@ -35,6 +35,10 @@ const begun = useTalk().of(props.about)
 const field = useTemplateRef<InstanceType<typeof Textarea>>('field')
 const keyOf = ({ key, action }: Choice): string => key ?? action
 const choices = computed(() => [props.first, ...(props.second ? [props.second] : [])])
+const pendingOf = (choice: Choice): Pending => ({ key: keyOf(choice), asks: () => choice.missing!, action: choice.action, send: choice.run })
+// After a reload the word is there again, and it is still for the answer it was written for: never for the first one.
+const meant = choices.value.find((choice) => choice.missing !== undefined && keyOf(choice) === begun.meant)
+if (meant && begun.pending === undefined) begun.pending = pendingOf(meant)
 /** The one that waits for its word, or was refused: what is written now is that answer. */
 const waiting = computed(() => choices.value.find((choice) => keyOf(choice) === begun.pending?.key))
 /** The one the key sends. */
@@ -48,10 +52,10 @@ const isUnread = useUnread(() => props.about, { fresh: arrived() })
 let isHere = true
 onBeforeUnmount(() => { isHere = false })
 async function answer(choice: Choice): Promise<void> {
-  const { action, label, missing, ready, run } = choice
+  const { label, missing, ready, run } = choice
   if (begun.sending !== undefined) return
   begun.refused = undefined
-  begun.pending = missing === undefined ? undefined : { key: keyOf(choice), asks: () => missing, action, send: run }
+  begun.pending = missing === undefined ? undefined : pendingOf(choice)
   if (missing !== undefined && written.value === '') return field.value?.focus()
   if (ready && !ready()) return
   const { word, pending } = begun

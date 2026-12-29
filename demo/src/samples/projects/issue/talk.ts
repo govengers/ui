@@ -1,8 +1,8 @@
 // What somebody has begun on an issue and not sent: the next word, the answer it is for, the plan a report is
 // accepted with, its title and text while they are changed. All of it belongs to that issue. It waits there
-// while another one is open, another view or a narrower window, and never goes out with another issue; the word also
-// outlives a reload. An answer that needs a word (sending it back, declining it) asks for it at the field; then
-// the word is that answer, however it is sent: by Enter in the field as well as by the Button.
+// while another one is open, another view or a narrower window, and never goes out with another issue; the word, and
+// which answer it is for, also outlive a reload. An answer that needs a word (sending it back, declining it) asks
+// for it at the field; then the word is that answer, however it is sent: by Enter in the field as well as by the Button.
 import { effectScope, inject, provide, reactive, watch, type InjectionKey } from 'vue'
 import { keepDraft, readDraft } from '../../../../../ui/blocks/Composer/draft'
 import type { Acceptance } from '../server/reads'
@@ -24,6 +24,8 @@ export interface Begun {
   sent: { word: string; pending: Pending | undefined; at: string | undefined } | undefined
   /** What the next word is for; undefined: it is a comment. */
   pending: Pending | undefined
+  /** Its key once more, which outlives a reload as the word does; Answer makes the answer of it again. */
+  meant: string | undefined
   /** What a report is accepted with (AcceptFields); undefined until its fields were seen. */
   given: Acceptance | undefined
   /** The field somebody opened to change; null while title and text are read. */
@@ -56,8 +58,9 @@ export const draftOf = (id: string): string => `lathwork.${id}`
 
 function begin(id: string): Begun {
   const at = draftOf(id)
-  const begun: Begun = reactive({ word: readDraft(at).text, sent: undefined, pending: undefined, given: undefined, editing: null, touched: {}, over: undefined, sending: undefined, refused: undefined })
+  const begun: Begun = reactive({ word: readDraft(at).text, sent: undefined, pending: undefined, meant: readDraft(`${at}.for`).text || undefined, given: undefined, editing: null, touched: {}, over: undefined, sending: undefined, refused: undefined })
   watch(() => begun.word, (text) => keepDraft(at, { ...readDraft(at), text }), { flush: 'sync' })
+  watch(() => begun.pending?.key, (key) => { begun.meant = key; keepDraft(`${at}.for`, { text: key ?? '', chips: [], waiting: [] }) }, { flush: 'sync' })
   return begun
 }
 

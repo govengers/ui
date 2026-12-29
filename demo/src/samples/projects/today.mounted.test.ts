@@ -193,6 +193,17 @@ describe('an answer that needs a word', () => {
     expect(status()).toBe('doing')
   })
 
+  test('after a reload the word is still for the answer it was written for', async () => {
+    const before = await open()
+    await press(act(before.root, 'Ask for changes'))
+    await write(before.root, 'The mark is too small.')
+    const { root, engine } = await open()
+    expect(pane(root).querySelector('textarea')!.value).toBe('The mark is too small.')
+    havingRead()
+    await key('Enter', { ctrlKey: true })
+    expect(engine.store.tables.issues.find(({ id }) => id === 'FW-209')!.status).toBe('doing')
+  })
+
   test('taken back with Escape, the first answer is the one the key sends again', async () => {
     const { root, engine } = await open()
     await press(act(root, 'Ask for changes'))
