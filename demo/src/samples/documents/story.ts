@@ -23,6 +23,10 @@ function due(): string {
 }
 
 const invoice = '/desk?doc=DOC-1187'
+/** What can be done with this one: whoever has opened another one meanwhile does not send that back, or file it. */
+const about = (id: string, target: string): string => `[data-page="desk"] [data-document="${id}"] ${target}`
+/** In rem: from here on the changes stand in a list beside the text of a comparison. */
+const listBeside = 64
 const lease = '/documents/DOC-0412/compare?from=3&to=4'
 /** Among all documents: there it is found also by whoever has chosen another folder than the one proposed. */
 const receiver = '/library?item=DOC-1192'
@@ -33,22 +37,28 @@ const withDue = (each: StoryStep, text: Text): StoryStep => ({ ...each, say: tol
 const change = (n: number): string => `[data-page="compare"] .ui-diff__list li:nth-child(${n}) button`
 const desk = (target: string): string => `[data-page="desk"] ${target}`
 
-function read(place: Room): StoryStep[] {
+function read(width: number): StoryStep[] {
+  const place: Room = roomIn(width, beside)
   const phone = place === 'narrow'
+  /** Without the list one goes from change to change with the arrow. */
+  const listed = width === 0 || width >= listBeside
   return [
     ...(phone ? [step(desk('.finding'), 'invoicePhone', { path: invoice })] : [step(desk('.ui-check[data-state="warning"]'), 'invoice', { path: invoice, look: true })]),
     step('.asked .ui-checklist .place', 'line'),
     // The line itself before the question what to do about it.
     step(desk('.ui-page-sheet [data-mark="line-4"]'), 'billed', { look: true }),
-    step(desk('[data-action="sendBackDocument"]'), 'sendBack'),
+    step(about('DOC-1187', '[data-action="sendBackDocument"]'), 'sendBack'),
     step('dialog [data-action="sendBackDocument"]', 'send'),
     // Nobody is asked to approve what the guide has not shown: beside the text all five changes stand in a list, on a phone before it.
     ...(phone
-      ? [step(desk('.finding'), 'changes'), step('.asked a[href*="/compare"]', 'compare'), step('[data-page="compare"] .ui-diff-steps > :last-child', 'rentPhone', { path: lease }), step('[data-page="compare"] [data-action="approveDocument"]', 'approvePhone')]
-      : [step('.asked a[href*="/compare"]', 'changes'), step(change(4), 'rent', { path: lease }), step(change(5), 'option'), step('[data-page="compare"] [data-action="approveDocument"]', 'approve')]),
+      ? [step(desk('.finding'), 'changes'), step('.asked a[href*="/compare"]', 'compare')]
+      : [step('.asked a[href*="/compare"]', 'changes')]),
+    ...(listed
+      ? [step(change(4), 'rent', { path: lease }), step(change(5), 'option'), step('[data-page="compare"] [data-action="approveDocument"]', 'approve')]
+      : [step('[data-page="compare"] .ui-diff-steps > :last-child', 'rentPhone', { path: lease }), step('[data-page="compare"] [data-action="approveDocument"]', 'approvePhone')]),
     ...(place === 'medium' ? [step(desk('.ui-pane-head__actions [aria-haspopup]'), 'pile', { path: '/desk' }), step(desk('[data-row="DOC-1192"] .ui-item__press'), 'receiver')] : [step(desk('[data-row="DOC-1192"] .ui-item__press'), 'marta', { path: '/desk' })]),
     ...(phone ? [step(desk('.documents-bar [data-action="fileDocument"]'), 'scan')] : []),
-    step('[data-action="fileDocument"]', 'file'),
+    step(about('DOC-1192', phone ? 'dialog [data-action="fileDocument"]' : '[data-action="fileDocument"]'), 'file'),
     // Nobody has to press the link in the message: it is gone after ten seconds. On a phone the next form lies over the areas.
     ...(phone ? [step('.ui-toast__message a', 'filing', { wait: true })] : [step('nav a[href*="/library"]', 'filed')]),
     // In a list on a phone it would lie behind the areas.
@@ -64,5 +74,5 @@ function read(place: Room): StoryStep[] {
 
 export const story: Story = {
   goal: texts.en.goal,
-  get steps() { return read(roomIn(widthOf(document.querySelector('main')), beside)) },
+  get steps() { return read(widthOf(document.querySelector('main'))) },
 }

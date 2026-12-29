@@ -66,6 +66,20 @@ test('filed into another folder than the one proposed, it is found where the gui
   expect(root.querySelector((target as { selector: string }).selector)).toBeTruthy()
 })
 
+test('with another document open the guide does not send that back or file it', async () => {
+  restore = wide(1440)
+  const { root, go, sample } = await openView('/desk?doc=DOC-1189')
+  const found = (action: string): Element | null => root.querySelector((sample.story!.steps.find((step) => 'selector' in step.target && step.target.selector?.includes(action) && step.target.selector.includes('data-document'))!.target as { selector: string }).selector)
+  expect(root.querySelector('[data-action="fileDocument"]')).toBeTruthy()
+  expect(found('fileDocument')).toBeNull()
+  await go('/desk?doc=DOC-1192')
+  expect(found('fileDocument')).toBeTruthy()
+  await go('/desk?doc=DOC-1186')
+  expect(found('sendBackDocument')).toBeNull()
+  await go('/desk?doc=DOC-1187')
+  expect(found('sendBackDocument')).toBeTruthy()
+})
+
 test('where the pile is not beside the page', async () => {
   restore = wide(960)
   await walk(await openView('/'), {})

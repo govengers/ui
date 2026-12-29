@@ -3,8 +3,8 @@
 export const story = {
   en: {
     goal: 'You have sent an invoice back, approved a lease, filed a scan and destroyed what was over its time.',
-    invoice: 'This invoice waits for your approval. Aktenried has compared it with the offer: it asks for €288.00 more.',
-    invoicePhone: 'This invoice waits for your approval, and it asks for €288.00 more than the offer. Press the line to see why.',
+    invoice: 'This invoice waits for your approval. Aktenried has compared it with the offer: it asks for €288.00 more, before VAT.',
+    invoicePhone: 'This invoice waits for your approval, and before VAT it asks for €288.00 more than the offer. Press the line to see why.',
     line: 'The technician billed 22 hours, the offer says 19. Press the line to see where the invoice says so.',
     billed: 'Here it says so: 22 hours at €96.00. Three of them nobody has offered.',
     sendBack: 'You do not approve that as it is: send it back.',
@@ -36,8 +36,8 @@ export const story = {
   },
   de: {
     goal: 'Du hast eine Rechnung zurückgegeben, einen Mietvertrag freigegeben, einen Scan abgelegt und vernichtet, was über seine Zeit war.',
-    invoice: 'Diese Rechnung wartet auf deine Freigabe. Aktenried hat sie mit dem Angebot verglichen: Sie verlangt 288,00 € mehr.',
-    invoicePhone: 'Diese Rechnung wartet auf deine Freigabe, und sie verlangt 288,00 € mehr als das Angebot. Tipp auf die Zeile, dann siehst du, warum.',
+    invoice: 'Diese Rechnung wartet auf deine Freigabe. Aktenried hat sie mit dem Angebot verglichen: Sie verlangt netto 288,00 € mehr.',
+    invoicePhone: 'Diese Rechnung wartet auf deine Freigabe, und sie verlangt netto 288,00 € mehr als das Angebot. Tipp auf die Zeile, dann siehst du, warum.',
     line: 'Berechnet sind 22 Stunden, angeboten waren 19. Drück auf die Zeile, dann siehst du, wo es auf der Rechnung steht.',
     billed: 'Hier steht es: 22 Stunden zu 96,00 €. Drei davon hat niemand angeboten.',
     sendBack: 'So gibst du das nicht frei: Gib die Rechnung zurück.',

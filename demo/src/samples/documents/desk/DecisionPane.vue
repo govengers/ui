@@ -98,7 +98,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 </script>
 
 <template>
-  <div class="decision" @click.capture="hold">
+  <div class="decision" :data-document="item.document.id" @click.capture="hold">
     <!-- What else can be done with it stands at the name of the decision: the foot has the answers, in one line. -->
     <PaneHead v-if="!narrow" :title="title">
       <template v-if="!gone && kind === 'approve'" #actions><Button size="sm" variant="ghost" aria-haspopup="dialog" data-action="handOverStep" @click="handingOver = true">{{ t('documents.desk.handOver') }}</Button></template>
