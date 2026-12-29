@@ -389,3 +389,17 @@ test.each([
     for (const [name, was] of size) { if (was) Object.defineProperty(document.documentElement, name, was); else Reflect.deleteProperty(document.documentElement, name) }
   }
 })
+
+test('an answer to a request leaves all of its terms bright, not the button alone', async () => {
+  const { getBoundingClientRect } = HTMLElement.prototype
+  const boxAt = (top: number, height: number) => ({ x: 20, y: top, top, left: 20, width: 300, height, right: 320, bottom: top + height }) as DOMRect
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) { return this.id === 'yes' ? boxAt(500, 40) : this.matches('.ui-decision-card') ? boxAt(300, 260) : boxAt(0, 700) }
+  try {
+    const { end } = stage('<div class="ui-decision-card"><p>1,840.00 EUR</p><button id="yes" type="button">Approve</button></div>', { target: target('yes') })
+    await wait(60)
+    expect(document.querySelector<HTMLElement>('.ui-spotlight__light')!.style.height).toBe('260px')
+    end()
+  } finally {
+    Object.assign(HTMLElement.prototype, { getBoundingClientRect })
+  }
+})

@@ -62,7 +62,7 @@ export function useStage(options: StageOptions) {
   let shape: HTMLElement | null = null
   /** Px between it and its ring. */
   let room = pad
-  /** What it belongs to and stays readable with it: the dialog or panel it is in, else the form it sends. */
+  /** What it belongs to and stays readable with it: the dialog or panel it is in, else the form it sends or the request it answers. */
   let surround: HTMLElement | null = null
   /** Where ring, light and pointer stood when they set off, and where they stand. */
   let from: Marks | undefined
@@ -317,11 +317,11 @@ function roomOf(shape: HTMLElement): number {
   return shape.matches('h1, h2, h3, h4, header, p, dl') && !(Number.parseFloat(getComputedStyle(shape).paddingLeft) >= 4) ? airy : pad
 }
 
-/** The dialog, menu or panel an element is in, or the form a button sends. */
+/** The dialog, menu or panel an element is in, the form a button sends, or the request it answers: nobody says yes to terms a card covers. */
 function surroundOf(element: HTMLElement): HTMLElement | null {
   const panel = element.parentElement?.closest<HTMLElement>('dialog, [popover]')
   const control = controlOf(element)
-  return panel ?? (isSubmit(control) ? control.form : null)
+  return panel ?? (isSubmit(control) ? control.form : control?.closest<HTMLElement>('.ui-decision-card') ?? null)
 }
 
 /** Its own corners, or those of the card or panel it fills. */

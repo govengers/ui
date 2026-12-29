@@ -118,8 +118,8 @@ sentence, which is read out when it changes.
   only what is in the dialog counts, so a target on the page behind it is missing until it closes.
 - A target that is not there leaves the page bright and says `missingText`; the search goes on, and the
   ring comes once the element does. One that goes takes its ring along at once.
-- For a button that sends a form, all of the form stays bright. In a dialog, a popover or a menu all of the
-  panel does, and the card stands beside it, not on it; on a phone it stands above a sheet.
+- For a button that sends a form, all of the form stays bright; for an answer of a DecisionCard all of its terms. In a
+  dialog, a popover or a menu all of the panel does, and the card stands beside it, not on it; on a phone it stands above a sheet.
 - It scrolls its target into the middle, under a sticky bar as far as `scroll-padding` on `<html>` says so. What
   the page moves away in the first 1.5 s, a list that goes to its end, is brought back, unless the person scrolls.
 - Closed, the focus goes to the target's control, or to the target itself where it holds none, such as a
