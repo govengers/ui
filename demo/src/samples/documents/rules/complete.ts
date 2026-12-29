@@ -14,7 +14,7 @@ type Row = Pick<DocumentRow, 'id' | 'title' | 'partner' | 'folder' | 'trashedAt'
 interface Series { name: string; partner: Id | null; /** By month, counted from the year 0. */ papers: Map<number, Row> }
 
 const named = new RegExp(`^(.+?) (${monthNames.join('|')}) (\\d{4})$`)
-/** So many months in a row before one says that it comes every month, and so many without one until it has ended. */
+/** So many papers before one says that they come every month, and so many months without one until they have ended. */
 const [steady, over] = [6, 3]
 
 function seriesOf(documents: readonly Row[]): Series[] {
