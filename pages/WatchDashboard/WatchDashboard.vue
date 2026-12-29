@@ -16,7 +16,9 @@ import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import SegmentedControl from '../../ui/SegmentedControl/SegmentedControl.vue'
 import Table, { type TableColumn, type TableKey } from '../../ui/Table/Table.vue'
 import { textIn, useAddress } from '../../ui/address'
+import { useFailure } from '../../ui/failure'
 import { formatCurrency, formatDate, formatDateTime, formatTime } from '../../ui/format'
+import { useMedia } from '../../ui/media'
 import { useNow } from '../../ui/now'
 import DayStrip from './DayStrip.vue'
 import NeedOwner from './NeedOwner.vue'
@@ -26,8 +28,8 @@ import { messages } from './messages'
 import { useSteps, waited } from './needs'
 import { useNeedRows } from './rows'
 
-withDefaults(defineProps<{
-  /** `list`: one table, its columns compared from row to row. `panes`: two panes, what stands still or waits beside what is late, every reason written out. */
+const props = withDefaults(defineProps<{
+  /** `list`: one table, its columns compared from row to row. `panes`: two panes, what stands still or is late beside what waits, every reason written out. */
   arrange?: 'list' | 'panes' | undefined
 }>(), { arrange: 'list' })
 
@@ -54,34 +56,49 @@ const status = useLiveStatus()
 /** The rows from before stay until the new ones are there, and so does the title: it says whose they are. */
 const shown = shallowRef<Needs & { whose: 'mine' | 'everyone' }>()
 watch(needs.data, (data) => { if (data) shown.value = { ...data, whose: whose.value } }, { immediate: true })
-const reading = computed(() => needs.loading.value && needs.error.value === undefined)
-const failed = computed(() => needs.error.value !== undefined)
+/** Those of somebody else are still there: what was asked for is on its way. */
+const others = computed(() => shown.value !== undefined && shown.value.whose !== whose.value)
+/** Also while it is asked for again. */
+const { failure, trying } = useFailure(needs)
+const failed = computed(() => failure.value !== undefined)
+const reading = computed(() => trying.value || (!failed.value && (needs.loading.value || others.value)))
+/** The rows stay when they could not be read again, for somebody works through them; those of the others do not answer what was asked. */
+const kept = computed(() => failed.value && shown.value !== undefined && shown.value.items.length > 0 && !others.value)
+const trouble = computed(() => (failed.value ? t(kept.value ? 'home.watch.outdated' : 'home.watch.failed') : undefined))
 /** Nothing came at all: said once, over the whole page, and asked for again with one press. */
-const down = computed(() => failed.value && lastDay.error.value !== undefined)
+const down = computed(() => failed.value && !kept.value && lastDay.error.value !== undefined)
 function again(): void {
-  if (down.value) lastDay.retry()
+  if (lastDay.error.value !== undefined) lastDay.retry()
   needs.retry()
 }
-/** Without a connection nobody knows what has happened since. A failure shows no rows, so there is nothing that could be old. */
+/** Without a connection nobody knows what has happened since. A failure says so itself, beside the rows. */
 const stale = computed(() => needs.stale.value && status.value !== 'open' && !needs.loading.value && !failed.value)
 
 const counts = computed(() => ({ late: shown.value?.late ?? 0, stopped: shown.value?.stopped ?? 0, waiting: shown.value?.waiting ?? 0 }))
 const total = computed(() => (shown.value ? counts.value.late + counts.value.stopped + counts.value.waiting : undefined))
 /** That nothing is late is only true while somebody would say so. */
 const title = computed(() => (total.value === undefined || failed.value || (total.value === 0 && stale.value) ? t('home.watch.title') : t(`home.watch.${shown.value!.whose}`, { count: total.value }, total.value)))
+/** The Table has no columns there. */
+const narrow = useMedia('(max-width: 36rem)')
+/** In the list a column says that the amounts are with VAT; where there are none the page does. */
+const subtitle = computed(() => {
+  const when = formatDateTime(now.value, locale.value, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
+  return props.arrange === 'panes' || narrow.value ? t('home.watch.withVat', { when }) : when
+})
 const icons = { late: 'clock', stopped: 'circle-exclamation-point', waiting: 'user' } as const
 const groups = computed(() => (['stopped', 'waiting', 'late'] as const).map((key) => ({ key, label: t(`home.watch.${key}`), count: counts.value[key] })).filter(({ count }) => count > 0))
 
 const columns = computed<TableColumn[]>(() => [
   { key: 'name', label: t('home.watch.column.name'), wrap: true },
   { key: 'note', label: t('home.watch.column.note'), wrap: true },
-  { key: 'owner', label: t('home.watch.column.owner'), from: 48, phone: 'detail' },
+  // Between a phone and this the owner stands under the name, or the step at the end of the row would be out of sight.
+  { key: 'owner', label: t('home.watch.column.owner'), from: 45, phone: 'detail' },
   { key: 'since', label: t('home.watch.column.age'), align: 'end', phone: 'figure' },
   // Without the sum nobody can say that it has been paid, so every screen has it.
   { key: 'amount', label: t('home.watch.column.amount'), align: 'end', phone: 'detail' },
 ])
 const nameOf = ({ act, name }: Need): string => (act === 'retry' && te(`home.watch.job.${name}`) ? t(`home.watch.job.${name}`) : name)
-const rows = computed(() => (shown.value?.items ?? []).map((need) => ({ ...need, name: nameOf(need), note: whyOf(need) })))
+const rows = computed(() => (failed.value && !kept.value ? [] : shown.value?.items ?? []).map((need) => ({ ...need, name: nameOf(need), note: whyOf(need) })))
 /** Why it stands here: what a colleague wrote, else what has or has not happened. */
 function whyOf({ act, note, since, lasting }: Need): string {
   if (act === 'pay') return note || t('home.watch.due', { date: formatDate(since, locale.value) })
@@ -125,7 +142,7 @@ function find({ id }: DayEvent): void {
 
 <template>
   <Page ref="page" data-page="home.dashboard" class="watch" :data-arrange="arrange">
-    <PageHeader :title="title" :subtitle="formatDateTime(now, locale, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })" :loading="total === undefined && !failed">
+    <PageHeader :title="title" :subtitle="subtitle" :loading="total === undefined && !failed">
       <template #actions>
         <Badge v-if="stale" variant="warning" dot>{{ t('ui.stale') }}</Badge>
         <SegmentedControl v-model="whose" name="whose" :label="t('home.watch.whose')" :options="[{ value: 'everyone', label: t('home.watch.whoseEveryone') }, { value: 'mine', label: t('home.watch.whoseMine') }]" />
@@ -133,20 +150,20 @@ function find({ id }: DayEvent): void {
     </PageHeader>
 
     <WatchPanes
-      v-if="arrange === 'panes'" :rows="failed ? [] : rows" :counts="counts" :further="further" :whose="shown?.whose ?? whose" :me="me.data.value?.id" :running="running"
-      :loading="reading" :error="failed ? t('home.watch.failed') : undefined" @take="settle" @more="more" @retry="again"
+      v-if="arrange === 'panes'" :rows="rows" :counts="counts" :further="further" :whose="shown?.whose ?? whose" :me="me.data.value?.id" :running="running"
+      :loading="reading" :error="trouble" @take="settle" @more="more" @retry="again"
     >
       <template #empty><EmptyState kind="all-clear" :title="clear.title" :description="clear.hint" /></template>
     </WatchPanes>
     <Table
-      v-else v-model:folded="folded" :columns="columns" :rows="failed ? [] : rows" row-key="id" :row-to="(need) => need.route ?? undefined" group-by="group" :groups="groups" one-stop :caption="t('home.watch.title')"
-      :loading="reading" :loading-rows="10" :error="failed ? t('home.watch.failed') : undefined" @retry="again"
+      v-else v-model:folded="folded" :columns="columns" :rows="rows" row-key="id" :row-to="(need) => need.route ?? undefined" group-by="group" :groups="groups" one-stop :caption="t('home.watch.title')"
+      :loading="reading" :loading-rows="10" :error="trouble" @retry="again"
     >
       <template #group="{ group }"><span class="watch__group" :data-group="group.key"><Icon :name="icons[group.key as NeedGroup]" size="sm" />{{ group.label }}</span></template>
       <template #group-actions="{ group, rows: here }">
         <Button v-if="further(group.key as NeedGroup, here.length) > 0" size="sm" variant="ghost" :loading="reading" @click="more(group.key as NeedGroup)">{{ t('home.watch.more', { n: further(group.key as NeedGroup, here.length) }) }}</Button>
       </template>
-      <template #cell-name="{ row }"><span class="watch__name">{{ row.name }}</span>{{ ' ' }}<span v-if="row.number" class="watch__number">{{ row.number }}</span></template>
+      <template #cell-name="{ row }"><span class="watch__name">{{ row.name }}</span>{{ ' ' }}<span v-if="row.number" class="watch__number">{{ row.number }}</span>{{ ' ' }}<span class="watch__owner"><NeedOwner :owner="row.owner" :me="me.data.value?.id" /></span></template>
       <template #cell-owner="{ row }"><NeedOwner :owner="row.owner" :me="me.data.value?.id" /></template>
       <template #cell-since="{ row }"><time :datetime="row.since" :title="formatDateTime(row.since, locale)" :data-late="row.group === 'late' || undefined">{{ waited(row.since, locale, now) }}</time></template>
       <template #cell-amount="{ row }">{{ row.amount === null ? '' : formatCurrency(row.amount, locale, 'EUR') }}</template>
@@ -178,4 +195,6 @@ function find({ id }: DayEvent): void {
 /* Which order it is, for whoever has the transfer before them: beside its name, or under it. */
 .watch__name { margin-inline-end: var(--ui-space-1); font-weight: var(--ui-weight-medium); }
 .watch__number { display: inline-block; color: var(--ui-muted); font-family: var(--ui-font-figures); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); white-space: nowrap; }
+.watch__owner { display: none; }
+@container (min-width: 34.01rem) and (max-width: 44.99rem) { .watch__owner { display: block; margin-block-start: var(--ui-space-1); font-weight: var(--ui-weight-normal); } }
 </style>

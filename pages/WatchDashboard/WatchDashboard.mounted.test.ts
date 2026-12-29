@@ -1,11 +1,18 @@
 // WatchDashboard mounted: the title, the groups and the rows count the same, a step takes its row away and
 // can be taken back, the address says whose, and what cannot be read is never drawn as nothing to do.
 import { expect, test } from 'bun:test'
-import { defineComponent, h, type Component } from 'vue'
+import { defineComponent, h, ref, type Component } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { DayEvent } from '../../demo/src/fake/data'
+import { createFakeEngine } from '../../demo/src/fake/engine'
+import { Refusal } from '../../demo/src/fake/query'
+import { starter } from '../../demo/src/fake/starter'
 import { key, mount, settle, type StarterEngine } from '../../scripts/test/mount'
 import { toasts } from '../../ui/Toast/toast'
 import { unread } from '../../ui/steady'
 import { needsPerGroup } from '../../demo/src/fake/watch'
+import DayStrip from './DayStrip.vue'
+import { messages } from './messages'
 import { waited } from './needs'
 import WatchDashboard from './WatchDashboard.vue'
 
@@ -109,6 +116,32 @@ test('a second Enter is not for the customer whose row comes to where the paid o
   expect(status(second!)).toBe('paid')
 })
 
+test.each(['list', 'panes'] as const)('after the last row the focus goes to the one above, and a second Enter is not for that one: %s', async (arrange) => {
+  const { root, engine: { store } } = mount(defineComponent(() => () => h(WatchDashboard as Component, { arrange })))
+  // Only what is to ship is left in the last group.
+  for (const { id, status } of [...store.tables.orders]) if (status === 'draft') store.update('orders', id, { status: 'cancelled' })
+  for (const { id } of [...store.tables.notifications]) store.update('notifications', id, { open: false })
+  const now = new Date().toISOString()
+  for (const { id } of store.tables.orders.filter(({ status }) => status === 'open').slice(0, 2)) store.update('orders', id, { status: 'paid', paidAt: now })
+  await settle(8)
+  const steps = () => [...root.querySelectorAll<HTMLButtonElement>('[data-action="shipOrders"]')]
+  const idOf = (step: HTMLElement) => step.closest<HTMLElement>('[data-key], [data-row]')!
+  const [above, last] = steps().slice(-2).map((step) => { const { key: own, row } = idOf(step).dataset; return (own ?? row)! })
+  const status = (need: string) => store.tables.orders.find(({ id }) => `order:${id}` === need)!.status
+  await read()
+  steps().at(-1)!.focus()
+  steps().at(-1)!.click()
+  await settle(8)
+  expect(document.activeElement).toBe(steps().at(-1)!)
+  steps().at(-1)!.click()
+  await settle(8)
+  expect([status(last!), status(above!)]).toEqual(['shipped', 'paid'])
+  await read()
+  steps().at(-1)!.click()
+  await settle(8)
+  expect(status(above!)).toBe('shipped')
+})
+
 test('Mine leaves what waits for the reader, and stands in the address', async () => {
   const { root } = mount(WatchDashboard as Component)
   await settle(8)
@@ -137,7 +170,7 @@ test('every row that is about an order names it and its amount, also in the two 
   expect(rows.length).toBeGreaterThan(0)
   for (const row of rows) {
     const { number, total, vat } = engine.context.rows('orders').find(({ id }) => `order:${id}` === row.dataset['key'])!
-    expect(text(row.querySelector('th'))).toEndWith(number)
+    expect(text(row.querySelector('th .watch__number'))).toBe(number)
     // What stands on the transfer: with VAT.
     const amount = row.querySelector<HTMLElement>('[data-label="With VAT"]')!
     expect([amount.dataset['phone'], text(amount)]).toEqual(['detail', new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(total + vat)])
@@ -211,6 +244,40 @@ test('until the answer has come the title speaks of the rows that stand there', 
   expect([text(root.querySelector('h1')), rowsOf(root).length]).toEqual([before, titled(root)])
 })
 
+test('until the rows of Mine have come the list says that it is on its way', async () => {
+  const { root, engine } = mount(WatchDashboard as Component)
+  await settle(8)
+  const table = () => root.querySelector('.ui-table__table')!
+  expect(table().getAttribute('aria-busy')).toBeNull()
+  engine.show('loading')
+  root.querySelector<HTMLInputElement>('[name="whose"][value="mine"]')!.click()
+  await settle(4)
+  expect(table().getAttribute('aria-busy')).toBe('true')
+})
+
+test.each(['list', 'panes'] as const)('rows that could not be read again stay, and it is said once that they may be old: %s', async (arrange) => {
+  let refuse = false
+  const { reads } = starter.handlers
+  const read = reads['needs']!
+  const needs: typeof read = (...given) => { if (refuse) throw new Refusal('internal'); return read(...given) }
+  const world = createFakeEngine({ ...starter, handlers: { ...starter.handlers, reads: { ...reads, needs } } }, { latency: 0 })
+  const { root, engine: { store } } = mount(defineComponent(() => () => h(WatchDashboard as Component, { arrange })), () => ({}), {}, world)
+  await settle(8)
+  const steps = () => root.querySelectorAll('[data-action="payOrders"]').length
+  const before = steps()
+  refuse = true
+  store.update('orders', store.tables.orders.find(({ status }) => status === 'paid')!.id, { status: 'shipped' })
+  await settle(8)
+  expect(steps()).toBe(before)
+  expect(text(root).match(/could not be read again/g)).toHaveLength(1)
+  expect(text(root.querySelector('h1'))).toBe('What needs attention')
+  refuse = false
+  press(root, 'Retry')
+  await settle(8)
+  expect(text(root)).not.toContain('could not be read again')
+  expect(titled(root)).toBeGreaterThan(0)
+})
+
 test('without a connection nobody says that nothing is late', async () => {
   const { root, engine } = mount(WatchDashboard as Component)
   engine.show('empty')
@@ -252,6 +319,35 @@ test('the strip is one stop for Tab, and the arrows follow the time', async () =
   key(document.activeElement!, 'End')
   await settle(2)
   expect(document.activeElement).toBe(newest)
+})
+
+test('the focus stays with the event when another one comes beside it, and goes on to the oldest when its own leaves the line', async () => {
+  const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')
+  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 1000 })
+  try {
+    const at = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString()
+    const paid = (id: string, hours: number): DayEvent => ({ id, kind: 'paid', at: at(hours), name: 'Corner Shop', number: id, amount: 10, route: `/orders/${id}` })
+    const events = ref([paid('a', 20), paid('b', 12), paid('c', 2)])
+    const { root } = mount(defineComponent(() => {
+      useI18n({ useScope: 'global', messages })
+      return () => h(DayStrip as Component, { events: events.value })
+    }))
+    await settle(4)
+    const mark = (id: string) => root.querySelector<HTMLElement>(`[data-event="${id}"]`)
+    mark('c')!.focus()
+    events.value = [...events.value, paid('d', 1.9)]
+    await settle(4)
+    // The two are one Button now, by the name of the newer one.
+    expect(mark('c')).toBeNull()
+    expect(document.activeElement).toBe(mark('d'))
+    mark('a')!.focus()
+    events.value = events.value.slice(1)
+    await settle(4)
+    expect(document.activeElement).toBe(mark('b'))
+  } finally {
+    if (width) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', width)
+    else delete (HTMLElement.prototype as { offsetWidth?: number }).offsetWidth
+  }
 })
 
 test('nothing to do and nothing to read are told apart', async () => {
@@ -326,7 +422,7 @@ const Panes = defineComponent(() => () => h(WatchDashboard as Component, { arran
 const items = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('.ui-item')]
 const numbers = (root: HTMLElement): Record<string, number> => Object.fromEntries([...root.querySelectorAll<HTMLElement>('[data-row^="head:"]')].map((head) => [head.dataset['row']!.slice(5), Number(text(head.querySelector('.ui-item-list__count')))]))
 
-test('in panes stand the same needs with the same numbers, late in one and the rest in the other, each one stop for Tab', async () => {
+test('in panes stand the same needs in the same order with the same numbers, what waits in the second, each one stop for Tab', async () => {
   const list = mount(WatchDashboard as Component)
   await settle(8)
   const [counts, keys] = [heads(list.root), rowsOf(list.root).map((row) => row.dataset['key'])]
@@ -334,14 +430,14 @@ test('in panes stand the same needs with the same numbers, late in one and the r
   const { root } = mount(Panes)
   await settle(8)
   expect(numbers(root)).toEqual(counts)
-  // The same ones in the same order: on a phone the panes stand one under the other.
+  // Also on a phone, where one pane stands under the other: the import that has stopped was below eight late payments.
   expect(items(root).map((row) => row.dataset['row'])).toEqual(keys)
   expect(titled(root)).toBe(keys.length)
   const panes = [...root.querySelectorAll<HTMLElement>('.ui-item-list')]
-  expect(panes.map((pane) => Object.keys(numbers(pane)))).toEqual([['stopped', 'waiting'], ['late']])
+  expect(panes.map((pane) => Object.keys(numbers(pane)))).toEqual([['stopped', 'late'], ['waiting']])
   expect(panes.map((pane) => pane.querySelectorAll('.ui-item__press[tabindex="0"]').length)).toEqual([1, 1])
   // The amount and the wait are read out as two things.
-  expect(text(items(root).at(-1)!.querySelector('.ui-item__end'))).toMatch(/^€[\d,.]+ \d+ days$/)
+  expect(text(root.querySelector('.ui-item:has([data-action="payOrders"]) .ui-item__end'))).toMatch(/^€[\d,.]+ \d+ days$/)
 })
 
 test('the longest step of a pane keeps its room in every group of it, so that the waits and the owners end on one edge', async () => {
@@ -364,7 +460,7 @@ test('a step in a pane works as in the list, and a pane whose last row has left 
   await settle(8)
   const before = numbers(root)
   const { orders } = engine.store.tables
-  const first = items(root).find((row) => row.querySelector('[data-action="payOrders"]'))!.dataset['row']!
+  const first = root.querySelector<HTMLElement>('.ui-item:has([data-action="payOrders"])')!.dataset['row']!
   for (const order of orders.filter((order) => order.status === 'open' && order.dueAt! < new Date().toISOString() && `order:${order.id}` !== first)) engine.store.update('orders', order.id, { status: 'shipped' })
   await settle(8)
   expect(numbers(root)['late']).toBe(1)

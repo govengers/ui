@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page of what has stopped, is late or waits, and the last day
 intent: [watch list, monitoring, on call, exceptions, incidents, overdue list, control room, triage, operations dashboard, what needs attention, to-do overview]
-uses: [Page, PageHeader, Badge, Button, Card, EmptyState, Icon, ItemList, Menu, SegmentedControl, Skeleton, Table, Tooltip, address, agent, dates, format, now, submit, Toast, undo]
+uses: [Page, PageHeader, Badge, Button, Card, EmptyState, Icon, ItemList, Menu, SegmentedControl, Skeleton, Table, Tooltip, address, agent, dates, failure, format, media, now, steady, submit, Toast, undo]
 livewire: true
 status: ready
 laws: [von-restorff-effect, serial-position-effect, zeigarnik-effect]
@@ -52,7 +52,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, a long reason on a second line. The number of the order stands behind its name at every width, and so does the amount in its row: a payment is matched by both, so the amount is with VAT, as it is transferred, and its column says so. On a tablet the owner goes, never the reason. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, late payments in the second, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
+| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, a long reason on a second line. The number of the order stands behind its name at every width, and so does the amount in its row: a payment is matched by both, so the amount is with VAT, as it is transferred, and its column says so, without columns the line under the title. The owner stays at every width, on a tablet under the name. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, what has stopped or is late and what waits, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
 
 ## What it reads
 
@@ -70,17 +70,17 @@ Do not load:
 | `pay` | `payOrders` | the order is no longer late and waits to be shipped: its row moves up, the focus goes on to the row that followed it |
 | `ship`, `confirm` | `shipOrders`, `confirmOrder` | the row leaves |
 | `retry` | `retryJob` | the row leaves; the only step without Undo. For a job whose failure is `lasting` the row says that it will stop there again until its cause is gone |
-| `answer` | none | leads to the page where the answer is given |
+| `answer` | none | "Open" leads to the record the question is about: what one does there settles it |
 
-The row that comes to where another one was takes no press for half a second: a second Enter is not for the next customer. Each button says in its name what it is about ("Mark as paid, SO-10532, Hostel Gleis 4"). The first three go through [undo](../../ui/undo.md) and answer to Ctrl or Cmd and Z. Without a `provideUndo()` in
+The row that comes to where another one was, or gets the focus of one that left, takes no press for half a second: a second Enter is not for the next customer. Each button says in its name what it is about ("Mark as paid, SO-10532, Hostel Gleis 4"). The first three go through [undo](../../ui/undo.md) and answer to Ctrl or Cmd and Z. Without a `provideUndo()` in
 the application the page brings a history of its own.
 
 ## States
 
 | State | Shown |
 |-------|-------|
-| loading | bars for the title, rows of the Table, a bar in every lane |
-| failure | the list or the strip says it in its own place, with a Retry for it; when neither came there is one for both. The title then counts nothing |
+| loading | bars for the title, rows of the Table, a bar in every lane. After a change of the switch the rows of before stay, marked as busy, until the others are there; so does the title |
+| failure | the list or the strip says it in its own place, with a Retry; when neither came there is one for both. Rows that could not be read again stay, and beside them stands that they may be from before. The title then counts nothing |
 | stale | a Badge in the header, the rows stay. Where there are none, nobody says that nothing is late: "Not up to date", the title counts nothing, and neither does the strip |
 | empty | "Nothing is late, nothing has stopped"; the strip says since when nothing came in. A pane that is empty beside a full one stays, with a line of its own, so nothing jumps |
 | many | 25 rows of a group, its real count in the head, and a Button for the next 25; the focus goes to the first of them, unless one has gone on to something else. A mark of the strip fetches its row if that is not there yet |
@@ -97,7 +97,7 @@ the application the page brings a history of its own.
 | `ArrowUp`, `ArrowDown`, `ArrowRight`, `ArrowLeft`, `Enter` | in the list, as in [Table](../../ui/Table/Table.md); in a pane as in [ItemList](../../ui/ItemList/ItemList.md) |
 | `ArrowLeft`, `ArrowRight`, `Home`, `End` | in the strip: earlier, later, the first, the last |
 | `ArrowUp`, `ArrowDown` | in the strip: the nearest mark in the next lane |
-| `Enter` | in the strip: to the record; on marks too close to be hit one by one, a [Menu](../../ui/Menu/Menu.md) of them |
+| `Enter` | in the strip: to the record. The focus stays with its event when others come beside it; on marks too close to be hit one by one, a [Menu](../../ui/Menu/Menu.md) of them |
 
 ## Agent
 

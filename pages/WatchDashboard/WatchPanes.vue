@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// What needs attention in two panes beside each other: what stands still or waits for one of us, and what is late. Rows of two lines,
+// What needs attention in two panes beside each other: what stands still or is late, and what waits. Rows of two lines,
 // so that every reason is there to be read. Each pane scrolls for itself and none goes away: its last row leaves a word.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -44,16 +44,17 @@ interface Pane { key: string; label: string; groups: ItemGroup<Item>[] }
 const longest = (groups: ItemGroup<Item>[]): string => JSON.stringify(groups.flatMap(({ items }) => items.map(({ need }) => t(`home.watch.${need.act}`))).reduce((a, b) => (b.length > a.length ? b : a), ''))
 const panes = computed<Pane[]>(() => {
   const clear = Object.values(props.counts).every((count) => count === 0)
-  // A failure, or that there is nothing at all, is said once, over the whole width.
-  if (props.error || (clear && !props.loading)) return [{ key: 'one', label: t('home.watch.title'), groups: [] }]
-  return ([['stopped', 'waiting'], ['late']] as const).map((keys) => ({ key: keys[0], label: keys.map((key) => t(`home.watch.${key}`)).join(', '), groups: clear ? [] : keys.map(groupOf) }))
+  // A failure without rows, or that there is nothing at all, is said once, over the whole width.
+  if ((props.error && props.rows.length === 0) || (clear && !props.loading)) return [{ key: 'one', label: t('home.watch.title'), groups: [] }]
+  // In the order of the list, also where the panes stand one under the other.
+  return ([['stopped', 'late'], ['waiting']] as const).map((keys) => ({ key: keys[0], label: keys.map((key) => t(`home.watch.${key}`)).join(', '), groups: clear ? [] : keys.map(groupOf) }))
 })
 </script>
 
 <template>
   <div class="panes" :style="{ '--_steps': longest(panes.flatMap(({ groups }) => groups)) }">
-    <Card v-for="pane in panes" :key="pane.key" flush class="pane" :style="{ '--_step': longest(pane.groups) }">
-      <ItemList :label="pane.label" :groups="pane.groups" :of="whose" :level="2" :follow="false" :loading="loading" :loading-rows="8" :error="error" @retry="emit('retry')">
+    <Card v-for="(pane, at) in panes" :key="pane.key" flush class="pane" :style="{ '--_step': longest(pane.groups) }">
+      <ItemList :label="pane.label" :groups="pane.groups" :of="whose" :level="2" :follow="false" :loading="loading" :loading-rows="8" :error="at === 0 ? error : undefined" @retry="emit('retry')">
         <template #title="{ item: { need, title } }">{{ title }}{{ ' ' }}<span v-if="need.number" class="number">{{ need.number }}</span></template>
         <template #end="{ item: { need } }">
           <!-- The space is read out: without it the two are one number. -->

@@ -10,7 +10,7 @@ export interface NeedRows {
   goTo: (id: string) => void
   /** The next rows of this group are on their way: the focus goes to the first of them, for the Button that asked may have gone. */
   goOn: (group: Need['group']) => void
-  /** The row has just come to where another one was, or has another step now: a second press was meant for what stood there. */
+  /** The row has just come to where another one was, has another step now, or was handed the focus of one that left: a second press was meant for what stood there. */
   isUnread: (id: string) => boolean
 }
 
@@ -33,6 +33,8 @@ export function useNeedRows(root: () => HTMLElement | undefined, rows: Readonly<
 
   /** When each row came to its place, or to its step. */
   const came = new Map<string, number>()
+  /** When the row with the focus left. The focus goes on to a neighbour, and after the last one to the row above, which has moved nowhere. */
+  let handed = -Infinity
 
   watch(rows, (now, before) => {
     if (before.length > 0) now.forEach(({ id, act }, at) => { if (before[at]?.id !== id || before[at].act !== act) came.set(id, performance.now()) })
@@ -41,7 +43,8 @@ export function useNeedRows(root: () => HTMLElement | undefined, rows: Readonly<
     const held = document.activeElement?.closest<HTMLElement>('[data-key], [data-row]')
     const at = held && root()?.contains(held) ? before.findIndex(({ id }) => id === (held.dataset['key'] ?? held.dataset['row'])) : -1
     const same = now.find(({ id }) => id === before[at]?.id)
-    const next = same && same.act !== before[at]!.act ? (before.slice(at + 1).find(({ id }) => now.some((other) => other.id === id)) ?? now[at])?.id : undefined
+    const next = same && same.act !== before[at]!.act ? now[at]?.id : undefined
+    if (at >= 0 && same?.act !== before[at]!.act) handed = performance.now()
     const more = after && now.find(({ id, group }) => group === after!.group && !after!.known.has(id))?.id
     if (more !== undefined) after = undefined
     const still = waits()
@@ -53,7 +56,7 @@ export function useNeedRows(root: () => HTMLElement | undefined, rows: Readonly<
     })
   })
   return {
-    isUnread: (id) => performance.now() - (came.get(id) ?? -Infinity) < unread,
+    isUnread: (id) => performance.now() - Math.max(came.get(id) ?? -Infinity, rowOf(id)?.contains(document.activeElement) ? handed : -Infinity) < unread,
     goTo: (id) => {
       if (stepIn(id, 'center')) return
       sought = id

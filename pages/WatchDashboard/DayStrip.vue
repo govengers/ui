@@ -2,7 +2,7 @@
 // The last 24 hours of WatchDashboard on one line of time that ends now: a lane for each thing that
 // happens, a mark for each time it did. A mark leads to its record, or to the row that stands above; marks
 // that stand too close to be hit alone are one Button, and a Menu names them.
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 // In a project: import type { DayEvent } from '@/api/api'
@@ -87,8 +87,20 @@ function onKey(event: KeyboardEvent): void {
   if (!next) return
   event.preventDefault()
   active.value = next.id
-  line.value?.querySelector<HTMLElement>(`[data-event="${CSS.escape(next.id)}"]`)?.focus()
+  focus(next)
 }
+function focus(hit: Hit): void {
+  line.value?.querySelector<HTMLElement>(`[data-event="${CSS.escape(hit.id)}"]`)?.focus()
+}
+// A new mark beside the one with the focus makes another Button of the two, and the oldest leaves the line with the hour: one
+// stays with the event, or goes on to the one that is the oldest now.
+watch(hits, (all) => {
+  if (!line.value?.contains(document.activeElement)) return
+  void nextTick(() => {
+    const here = all.find(({ marks: own }) => own.some(({ event }) => event.id === active.value)) ?? all[0]
+    if (here && (document.activeElement ?? document.body) === document.body) focus(here)
+  })
+})
 </script>
 
 <template>
