@@ -40,6 +40,14 @@ test('a pane has the ring as its only line, and keeps the one of the card where 
   expect(css.match(/@media not \(forced-colors: active\) \{ --ui-card-line-w: 0px; \}/g)).toHaveLength(taken.length)
 })
 
+// A map or cards beside a record had the edge as a margin and again as a padding, and began 16px beside the title.
+test('what stands over or instead of a table in a list has the edge of the page once', async () => {
+  const css = await Bun.file(join(import.meta.dir, 'panes.css')).text()
+  const rules = [...css.matchAll(/__list > :not\([^{]*\) \{([^}]*)\}/g)].map(([, rule]) => rule!.trim())
+  expect(rules.filter((rule) => rule.includes('margin-inline: var(--ui-page-p)'))).toHaveLength(1)
+  expect(rules.filter((rule) => rule.startsWith('padding'))).toEqual(['padding: 0 0 var(--ui-page-p);'])
+})
+
 // A Table right under a Page had no head that stays: both called the edge --_top, on the same element.
 test('what a page sets on its children is made of names no other piece uses for itself', async () => {
   const ui = join(import.meta.dir, '..')
