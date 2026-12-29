@@ -279,9 +279,9 @@ describe('the tests', () => {
     const act = () => root.querySelector('.ui-page-header [data-action="runTest"]')
     await press(act())
     await wait(5)
-    await press(act())
     // The clock stands while the page is drawn: on a slow machine more cases would come back meanwhile.
     context.clock.pause()
+    await press(act())
     await wait(0.35)
     await press(root.querySelector('.ui-page-header [data-action="stopTest"]'))
     context.clock.resume()
@@ -299,8 +299,8 @@ describe('the tests', () => {
 
   test('the first test stopped, a case that is still wrong opens as it was known before', async () => {
     const { root, router, context } = await open('/tests/refund-cases')
-    await press(root.querySelector('.ui-page-header [data-action="runTest"]'))
     context.clock.pause()
+    await press(root.querySelector('.ui-page-header [data-action="runTest"]'))
     context.clock.set(context.clock.now() + 350)
     await settle(8)
     await press(root.querySelector('.ui-page-header [data-action="stopTest"]'))

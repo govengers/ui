@@ -2,7 +2,7 @@
 // what goes back begins with the change that is open.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { nextTick } from 'vue'
-import { settle } from '../../../../../scripts/test/mount'
+import { settle, until } from '../../../../../scripts/test/mount'
 import { all, button, comes, key, openView, press, pushed, said, submit, text, wide } from '../acting'
 
 let narrow: () => void
@@ -178,8 +178,10 @@ test('of a clause that came or went the reason says what it says, not that the c
   await key('r')
   expect(dialog().querySelector('textarea')!.value).toMatch(/^7 Roof: version 4 adds “The landlord may install solar modules.*written consent\.” $/)
   await press(button('Cancel', dialog()))
+  await until(() => dialog() === undefined)
   await key('p')
   await key('r')
+  await until(() => dialog() !== undefined)
   expect(dialog().querySelector('textarea')!.value).toMatch(/^5 Option to extend: version 4 no longer says “The tenant may extend.*” $/)
 })
 
