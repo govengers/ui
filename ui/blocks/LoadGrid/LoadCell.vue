@@ -52,12 +52,13 @@ const would = computed(() => {
 /** Only more than the strip is long changes how it is drawn. */
 const total = computed(() => Math.max(load.reach.value, parts.value.reduce((sum, part) => sum + part.size, 0) + (props.target ? 0 : props.more ?? 0)))
 const scale = computed(() => scaleOf(load.reach.value, props.cell.capacity, total.value))
-const drawn = computed(() => parts.value.map((part) => {
+const drawn = computed(() => { let none = 0; return parts.value.map((part) => {
   const [from, to] = [scale.value(part.at), scale.value(part.at + part.size)]
   // The share of what is seen of it, which behind the line is not to scale.
   const over = part.over > 0 ? Math.min(1, (to - Math.max(from, scale.value(props.cell.capacity))) / Math.max(to - from, 1e-6)) : 0
-  return { ...part, over, key: `${part.item.id}${part.as === 'button' ? '' : part.as}`, style: { '--at': from, '--size': to - from } }
-}))
+  const unknown = part.size === 0
+  return { ...part, over, unknown, key: `${part.item.id}${part.as === 'button' ? '' : part.as}`, style: { '--at': from, '--size': to - from, ...(unknown ? { '--nth': none++ } : {}) } }
+}) })
 
 /** The one with nothing behind it: only there a number has room beside its thing. */
 const last = computed(() => (would.value.length > 0 ? -1 : drawn.value.length - 1))
@@ -103,7 +104,7 @@ const listed = computed(() => [place.value, ...(nobody.value === undefined ? [] 
           <span class="ui-load__room" aria-hidden="true" />
           <span v-if="free" class="ui-load__free" :style="free.style"><span>{{ free.text }}</span></span>
           <span v-for="part in would" :key="`would-${part.over}`" class="ui-load__would" aria-hidden="true" :data-over="part.over || undefined" :style="part.style" />
-          <span v-for="(part, nth) in drawn" :key="part.key" v-memo="[part, nth === last]" class="ui-load__place" :style="part.style"><LoadPiece :item="part.item" :as="part.as" :over="part.over" :comes="part.comes" :room="nth === last ? 1 - part.style['--at'] - part.style['--size'] : 0" :free="scale(cell.capacity) - part.style['--at'] - part.style['--size']" /></span>
+          <span v-for="(part, nth) in drawn" :key="part.key" v-memo="[part, nth === last]" class="ui-load__place" :data-unknown="part.unknown || undefined" :style="part.style"><LoadPiece :item="part.item" :as="part.as" :over="part.over" :comes="part.comes" :room="nth === last ? 1 - part.style['--at'] - part.style['--size'] : 0" :free="scale(cell.capacity) - part.style['--at'] - part.style['--size']" /></span>
           <span v-if="cell.capacity > 0 || next > 0" class="ui-load__line" aria-hidden="true" />
         </template>
       </div>

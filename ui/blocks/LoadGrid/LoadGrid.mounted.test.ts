@@ -54,6 +54,11 @@ describe('what stands there', () => {
     expect([...root.querySelectorAll('.ui-load__group')].map((each) => each.textContent)).toEqual(['Workshop', 'Fitting'])
     expect(root.querySelector('[data-load-tray]')!.textContent!.replace(/\s/g, ' ')).toBe('Not planned yet3 d180 Bench3 d')
   })
+  test('what has no amount yet can be seen, and has its own place beside another one', () => {
+    const { piece, sum } = show({ items: [...items, { id: 'n', label: '300 Shelf', text: '300', amount: 0, row: 'jonas', period: 'w6' }, { id: 'm', label: '301 Rail', text: '301', amount: 0, row: 'jonas', period: 'w6' }] })
+    const place = (id: string): HTMLElement => piece(id).parentElement!
+    expect([sum('jonas', 'w6'), place('c').dataset['unknown'], place('n').dataset['unknown'], place('n').style.getPropertyValue('--nth'), place('m').style.getPropertyValue('--nth')]).toEqual(['2 of 4', undefined, 'true', '0', '1'])
+  })
   test('every thing says all of it, where it stands included', () => {
     expect(show().piece('b').getAttribute('aria-label')!.replace(/\s/g, ' ')).toBe('219 Table, 2 d, Planned, Tomasz, This week')
   })

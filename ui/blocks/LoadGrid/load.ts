@@ -102,7 +102,7 @@ export interface CellsOptions {
 }
 /**
  * Every cell with what stands in it: what is done first, then in the order given, then what was put there, then
- * what would come. So it is the one that was just added that lies beyond the line, not one that was there.
+ * what nobody has given an amount, then what would come. So it is the one that was just added that lies beyond the line, not one that was there.
  */
 export function cellsOf({ rows, periods, items, moves = [], arrived = new Map() }: CellsOptions): Map<string, Cell> {
   const going = new Map(moves.map((move) => [move.id, move]))
@@ -124,6 +124,8 @@ export function cellsOf({ rows, periods, items, moves = [], arrived = new Map() 
   const added = new Map([...arrived.keys()].map((id, index) => [id, index]))
   const turn = ([cell, item, comes]: [Cell, LoadItem, boolean]): number => {
     if (comes) return Infinity
+    // Without a length it begins where the last one ends, so none lies on it.
+    if (item.amount === 0) return Number.MAX_VALUE
     if (item.state === 'done') return 0
     return arrived.get(item.id) === cellKey(cell.row, cell.period) ? 2 + added.get(item.id)! : 1
   }

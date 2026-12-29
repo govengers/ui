@@ -31,6 +31,11 @@ describe('what stands in a cell', () => {
     // Since then it went elsewhere and came back by itself: it has the place the list gives it.
     expect(order(new Map([['x', cellKey('tom', 'w7')]]))).toEqual([['x', 0], ['e', 1]])
   })
+  test('what has no amount yet stands behind all that has one, and before what would come', () => {
+    const more: LoadItem[] = [{ id: 'x', label: 'X', amount: 0, row: 'tom', period: 'w6' }, ...items]
+    const parts = at(cellsOf({ rows, periods, items: more, moves: [{ id: 'e', from: { row: 'jonas', period: 'w6' }, to: { row: 'tom', period: 'w6' } }] }), 'tom', 'w6').parts
+    expect(parts.slice(-2).map(({ item, at: from, size }) => [item.id, from, size])).toEqual([['x', 6, 0], ['e', 6, 2]])
+  })
   test('back to where it was is no move; out of the plan it stands with what is not planned', () => {
     const home = { row: 'tom', period: 'w6' }
     expect(at(cellsOf({ rows, periods, items, moves: [{ id: 'c', from: home, to: home }] }), 'tom', 'w6')).toMatchObject({ goes: [], load: 6 })
