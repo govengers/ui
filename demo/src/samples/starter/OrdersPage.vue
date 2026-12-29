@@ -198,7 +198,7 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
           <template #cell-number="{ row }"><span v-if="!oneCustomer" class="narrow name"><Avatar v-if="look.pictures" class="place" kind="company" photo size="sm" :name="row.customerName" :src="row.customerPicture ?? undefined" aria-hidden="true" />{{ row.customerName }}</span> <span :class="{ told: !oneCustomer }">{{ row.number }}</span></template>
           <template #cell-customerName="{ row }"><span class="wide long"><Avatar v-if="look.pictures" class="place" kind="company" photo size="sm" :name="row.customerName" :src="row.customerPicture ?? undefined" aria-hidden="true" />{{ row.customerName }}</span><span class="narrow number">{{ row.number }}</span></template>
           <template #cell-createdAt="{ row }"><OrderDay :at="row.createdAt" /></template>
-          <template #cell-status="{ row }"><Badge v-if="row.late" variant="danger">{{ lateText(row) }}</Badge><span v-else :class="{ usual: row.status === 'shipped' }">{{ statusName(row.status) }}</span></template>
+          <template #cell-status="{ row }"><Badge v-if="row.late" variant="danger">{{ lateText(row) }}</Badge><span v-else :class="{ usual: row.status === 'shipped', ours: row.status === 'draft' || row.status === 'paid' && !row.held }">{{ statusName(row.status) }}</span></template>
           <template #cell-dueAt="{ row }"><span :class="{ wide: row.late }"><span class="narrow">{{ t('starter.orders.dueAt') }}&nbsp;</span><OrderDay :at="row.dueAt" /></span><span v-if="row.late" class="late">{{ lateText(row) }}</span></template>
           <template #cell-paidAt="{ row }"><span class="narrow">{{ t('starter.orders.paidAt') }}&nbsp;</span><OrderDay :at="row.paidAt" /><span v-if="row.held && row.status === 'paid'" class="held">{{ t('starter.orders.held') }}</span></template>
           <template #cell-shippedAt="{ row }"><span class="narrow">{{ t('starter.orders.shippedAt') }}&nbsp;</span><OrderDay :at="row.shippedAt" /></template>
@@ -224,6 +224,8 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
 <style scoped>
 .narrow { display: none; }
 .usual { color: var(--ui-muted); }
+/* What one of us does next. */
+.ours { font-weight: var(--ui-weight-medium); }
 /* It takes a second line before a column has to go, and is never cut: beside an open order one line cut more than half of the names. */
 .long { display: block; min-width: 14ch; white-space: normal; overflow-wrap: anywhere; }
 /* The place somebody knows by sight. */
