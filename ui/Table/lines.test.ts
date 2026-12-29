@@ -42,6 +42,8 @@ test('a narrow row: the first column leads, the last figure stands across from i
   expect(phoneRoles(columns.map((column) => ({ ...column, ...(column.key === 'text' ? { phone: 'title' as const } : {}), ...(column.key === 'balance' ? { hideOnPhone: true } : {}) }))))
     .toEqual({ date: 'detail', text: 'title', in: 'figure', balance: 'none' })
   expect(phoneRoles([{ key: 'name', label: '', align: 'end' }])).toEqual({ name: 'title' })
+  // Each has a role and none is the title: a row without one would have no name and no link.
+  expect(phoneRoles([{ key: 'number', label: '', phone: 'detail' }, { key: 'total', label: '', phone: 'figure' }])).toEqual({ number: 'title', total: 'figure' })
 })
 
 test('a narrow row shows what the rows are in the order of, also when it is left out there', () => {

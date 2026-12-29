@@ -125,7 +125,7 @@ A model works unbound too: the table then keeps it.
 | `total-<key>` | `{ rows, group }` | the sum of a column: in the foot for all rows (`group` undefined), in the head of each group for its own. For the first column what the foot says in place of "Total" |
 | `toolbar` | | search, filters, buttons over the table; the selection bar takes its place, until somebody goes back into it (`/`, `Shift+Tab`, its magnifier) or while a search stands in it: then the bar stands at the foot |
 | `bulk` | `{ selected, allMatching }` | what can be done with the ticked rows |
-| `selection` | `{ selected, rows, words }` | other words than "3 selected": `{{ words }}, EUR {{ sumOf(selected) }}`. Count by `selected`: `rows` are only those of them that are here |
+| `selection` | `{ selected, rows, words }` | other words than "3 selected": `{{ words }}, EUR {{ sumOf(selected) }}`. `words` has the count; `rows` are only those that are here. With `allMatching` the sum is the server's |
 | `tile` | `{ row }` | makes tiles of the rows, for things known by their looks: this on top, under it the name and what a phone shows. Ticks, order, `current` and `rowAttrs` stay |
 | `actions` | `{ row }` | the last column: one Button or [Menu](../Menu/Menu.md) |
 | `detail` | `{ row }` | what a row shows when it is open |
@@ -158,7 +158,7 @@ inside. A press on a control in the row, or one that marks text, is not one on t
 | Space | ticks the row |
 | Shift with an arrow, Space or a press | ticks the range from the last row ticked, on over the head of a group |
 | Ctrl or Cmd with A | ticks all, on a row or on its box |
-| Escape | unticks all, before it closes a Dialog around the table |
+| Escape | unticks all, before it closes a Dialog around the table; in a field or an open menu it is theirs |
 | on the edge of a head: left and right, with Shift, Enter | 20 px, 4 px, all widths as they were |
 | there: ArrowUp, ArrowDown | the edge before, the next one: all are one stop of Tab |
 
@@ -189,6 +189,7 @@ goes with the focus in it hands it on: a row to the next one, what an open row s
 
 - The column that names the row comes first, in words a person would say: it is the row header, the
   first line on a phone and the name of its box. Another column takes that over with `phone: 'title'`.
+  It is also the link of `rowTo`, at every width.
 - On a phone there are no column names. A second figure keeps its name, because "12" says nothing; text
   has to speak for itself ("Due 14.03." instead of "14.03.") or gets `hideOnPhone`.
 - The second line has room for two or three values; leave the others out with `hideOnPhone`.
