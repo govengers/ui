@@ -160,6 +160,9 @@ describe('the controls beside the stage', () => {
     // A link would take the stage away, a draft key puts another draft into the field with every letter.
     expect(names('ui/Button')).not.toContain('href')
     expect(names('ui/blocks/Composer')).not.toContain('draftKey')
+    // What the example keeps itself (`v-model:open`) would say off beside an open palette, and hold it open when set.
+    expect(names('ui/blocks/CommandPalette')).toEqual(['placeholder', 'initialText', 'storageKey', 'inline'])
+    expect(names('ui/Pagination')).not.toContain('pageSize')
   })
   test('what is set stands in the address, and Reset takes it out of the example, the code and the address', async () => {
     const view = open('ui/Button')

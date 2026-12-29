@@ -186,6 +186,8 @@ function page(root: string, base: string, contract: Contract, contracts: readonl
   const path = (name: string): string => addressOf(all.find(card => card.name === name)!.path)
   const byName = new Map(contracts.map(each => [each.name, each]))
   const target = contract.examples[0] && targetOf(contract.name, contract.examples[0])
+  /** What the example keeps itself: a control beside it would say something else than the stage, and hold it there. */
+  const kept = target?.attributes.filter(({ text }) => text.startsWith('v-model')).map(({ name }) => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())) ?? []
   const { motion, keys } = { motion: contract.sections['Motion'], keys: contract.keys }
   const titles = Object.keys(contract.sections)
   /** The words around a table that became rows; a section of words alone stands under its own title. */
@@ -198,7 +200,7 @@ function page(root: string, base: string, contract: Contract, contracts: readonl
     about: block(contract.about),
     when: contract.when.map(inline),
     instead: contract.instead.map(({ text, pieces }) => ({ reason: inline(reasonOf(text)), pieces: pieces.map(path) })),
-    props: contract.props.map(prop => ({ ...prop, type: prop.type.replace(/\s*\|\s*undefined$/, ''), meaning: inline(prop.meaning), ...(still[contract.name]?.includes(prop.name) ? { still: true as const } : {}) })),
+    props: contract.props.map(prop => ({ ...prop, type: prop.type.replace(/\s*\|\s*undefined$/, ''), meaning: inline(prop.meaning), ...(kept.includes(prop.name) || still[contract.name]?.includes(prop.name) ? { still: true as const } : {}) })),
     events: contract.events.map(event => ({ ...event, when: inline(event.when) })),
     slots: contract.slots.map(slot => ({ ...slot, content: inline(slot.content) })),
     keys: keys.map(({ keys, does }) => ({ keys: inline(keys), does: inline(does) })),
