@@ -122,7 +122,7 @@ taken stands there at once, and the old one is back when it was refused.
 
 ## Motion
 
-A value fades in over the bar somebody saw; what was known already stays. A value the person changed is tinted for a moment. The field
+A value fades in over the bar somebody saw; what was known already stays. A value the person changed is tinted for a moment, and so is one whose name comes with it, a note where there was none. The field
 takes the place of the text without a way: the text in it stands where it stood.
 
 ## Texts

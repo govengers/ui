@@ -38,6 +38,7 @@ export interface Description {
 // beside its value or above it where that is narrow. What has no value says so in words. A value can be
 // copied, and changed in its place.
 import { inject, provide, ref, watch } from 'vue'
+import { useChanged } from '../changed'
 import Skeleton from '../Skeleton/Skeleton.vue'
 import DescriptionValue from './DescriptionValue.vue'
 import { draftsKey, type Drafts } from './saving'
@@ -80,6 +81,11 @@ watch(() => props.items.filter((item) => props.loading && item.value === undefin
   const bar = list.value?.querySelector('.ui-skeleton')
   if (bar && Number(getComputedStyle(bar).opacity) > 0) arrived.value = new Set(before.filter((key) => !now.includes(key)))
 })
+/** Names that came by the person's own act, a note where there was none: the value of each is what they changed. */
+const names = (): string => props.items.map(({ key }) => key).join('\n')
+const { changed: own } = useChanged(names)
+const came = ref<ReadonlySet<string>>(new Set())
+watch(names, (now, before) => { came.value = new Set(now.split('\n').filter((key) => !before.split('\n').includes(key))) })
 </script>
 
 <template>
@@ -88,7 +94,7 @@ watch(() => props.items.filter((item) => props.loading && item.value === undefin
       <dt>{{ item.label }}</dt>
       <dd v-if="loading && item.value === undefined"><Skeleton :width="widths[index % widths.length]" /></dd>
       <dd v-else :data-arrived="arrived.has(item.key) || undefined">
-        <DescriptionValue :key="record ?? ''" :item="item" :save="save" :record="record" :of="of">
+        <DescriptionValue :key="record ?? ''" :item="item" :save="save" :record="record" :of="of" :own="own && came.has(item.key)">
           <template v-if="slots[`value-${item.key}`]" #value><slot :name="`value-${item.key}`" :item="item" /></template>
           <template v-if="slots[`edit-${item.key}`]" #edit="scope"><slot :name="`edit-${item.key}`" v-bind="scope" /></template>
         </DescriptionValue>

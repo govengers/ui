@@ -3,6 +3,7 @@
 import { expect, test } from 'bun:test'
 import { h, reactive, ref } from 'vue'
 import { key, mount, pressAway, settle } from '../../scripts/test/mount'
+import { own } from '../changed'
 import { toasts } from '../Toast/toast'
 import DescriptionList, { type Description } from './DescriptionList.vue'
 
@@ -363,4 +364,16 @@ test('what was saved while somebody was at another record is no draft when they 
   answers[0]!.ok(); values['bo'] = '3'; await settle()
   await go('bo')
   expect([field(), root.querySelector('dd')!.textContent!.trim()]).toEqual([null, '3'])
+})
+
+test('a value that came with its name by the own act is tinted, one that somebody else brought is not', async () => {
+  const names = ref(['phone'])
+  const { root } = show(() => names.value.map((key) => ({ key, label: key, value: 'x' })))
+  const tinted = () => [...root.querySelectorAll('.ui-changed')].map((each) => each.closest('div:has(> dt)')!.querySelector('dt')!.textContent)
+  names.value = ['phone', 'tags']
+  await settle()
+  expect(tinted()).toEqual([])
+  own(() => { names.value = ['phone', 'tags', 'note'] })
+  await settle()
+  expect(tinted()).toEqual(['note'])
 })

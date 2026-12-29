@@ -13,7 +13,7 @@ import DescriptionEditor from './DescriptionEditor.vue'
 import type { Description, DescriptionEdit } from './DescriptionList.vue'
 import { draftsKey, type Drafts, type Save } from './saving'
 
-const props = defineProps<{ item: Description; save?: Save | undefined; record?: string | number | undefined; of?: string | undefined }>()
+const props = defineProps<{ item: Description; save?: Save | undefined; record?: string | number | undefined; of?: string | undefined; /** It came with its name, by the person's own act. */ own?: boolean | undefined }>()
 defineSlots<{
   value?: () => unknown
   edit?: (props: { value: string; update: (value: string) => void; busy: boolean }) => unknown
@@ -59,7 +59,7 @@ async function close(focused: boolean): Promise<void> {
   </DescriptionEditor>
   <div v-else ref="box" class="ui-description" :data-typed="typed || undefined">
     <DescriptionChoice v-if="edit?.options && save" :item="item" :edit="edit" :save="save" :of="of"><template v-if="$slots['value'] && !empty" #default><slot name="value" /></template></DescriptionChoice>
-    <span v-else class="ui-description__value" :class="{ 'ui-changed': changed }" :data-empty="empty || undefined" :data-own="(!empty && $slots['value'] !== undefined) || undefined" @click="pick">
+    <span v-else class="ui-description__value" :class="{ 'ui-changed': changed || own }" :data-empty="empty || undefined" :data-own="(!empty && $slots['value'] !== undefined) || undefined" @click="pick">
       <template v-if="empty">{{ item.empty ?? t('ui.noValue') }}</template>
       <slot v-else name="value">
         <RouterLink v-if="item.to" :to="item.to">{{ item.value }}</RouterLink>
