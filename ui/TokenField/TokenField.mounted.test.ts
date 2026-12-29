@@ -98,6 +98,17 @@ describe('taking', () => {
     expect(root.querySelector('.ui-changed')?.textContent).toContain('Bo Li')
   })
 
+  test('a free word typed again does the same, though it stands in no list: by Enter and by a comma', async () => {
+    const { type, press, input, emitted, root } = setup({ options: undefined, modelValue: ['gutter', 'pane'], create: (text: string) => ({ value: text, label: text }) })
+    const flashing = () => root.querySelector('.ui-changed')?.textContent?.trim()
+    await type('Gutter')
+    await press('Enter')
+    expect([flashing(), input.value]).toEqual(['gutter', ''])
+    await type('pane')
+    await type('pane,')
+    expect([flashing(), input.value, emitted]).toEqual(['pane', '', []])
+  })
+
   test('a press on the row with the tick takes it away, also while something is typed', async () => {
     const { type, emitted, root } = setup({ modelValue: ['bo', 'gre'] })
     await type('bo li')

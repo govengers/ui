@@ -357,9 +357,16 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
       hooks.ahead!(word, mark)
       return true
     }
-    if (active.value < 0 || rows.value.some(({ label }) => fold(label).includes(fold(typed)))) return false
+    if (rows.value.some(({ label }) => fold(label).includes(fold(typed)))) return false
+    if (active.value < 0) return takeOwn(word)
     take(active.value)
     return true
+  }
+  /** Of several, one that is chosen already and stands in no row, a free word: it is taken once more, and the piece shows where it is. */
+  function takeOwn(word: string): boolean {
+    const own = hooks.ahead && active.value < 0 ? ownOf(word) : undefined
+    if (own) hooks.take(own, false)
+    return own !== undefined
   }
   /** The rows for what was typed are there, or will not come. */
   function finish(how: Wanted): void {
@@ -450,7 +457,8 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
       if (state.value === 'failed') look(false)
       else if (state.value === 'loading') {
         if (text.value?.trim()) early()
-      } else if (state.value === 'ready' && active.value >= 0) take(active.value)
+      } else if (active.value >= 0) take(active.value)
+      else if (text.value?.trim() && takeOwn(text.value)) return true
       // Nothing more to take: the next Enter is the form's. A text that finds nothing stays: it is not chosen, and it must not look so.
       else if (state.value === 'ready' && hooks.several && !hooks.standing && !text.value?.trim()) shut()
       return true
