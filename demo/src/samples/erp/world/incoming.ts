@@ -4,7 +4,7 @@ import { itemOf } from '../data/catalogue'
 import type { Entry, Op, PurchaseOrder, Tables } from '../data/model'
 import { proposals, supplierOf, totalOf } from '../rules/buying'
 import { delayedBy, hangsOn, itemsOf, nextPart, openOf, reachOf } from '../rules/incoming'
-import { days, plan, round, sum } from '../rules/plan'
+import { days, plan, sum } from '../rules/plan'
 import { notFound } from '../../../fake/query'
 import { showPurchase, visitCalendar, type PurchaseRow } from './rows'
 

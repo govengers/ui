@@ -52,13 +52,14 @@ const empty = computed(() => board.value !== undefined && board.value.orders ===
 
 const line = computed(() => {
   if (board.value === undefined) return undefined
-  const { orders, waiting, overloads } = board.value
+  const { orders, waiting, overloads, crowded } = board.value
   const n = (value: number): string => formatNumber(value, locale.value)
   const load = overloads.map(({ op, day, over }, index) => {
     const said = words.value.say(index === 0 ? 'erp.production.over' : 'erp.production.lower', { op, day, over: n(over) }, formOf(over))
     return index === 0 || locale.value === 'de' ? said : said.charAt(0).toLowerCase() + said.slice(1)
   })
-  return [waiting === 0 ? t('erp.production.noneWaiting') : t('erp.production.waiting', { n: waiting, total: orders }, waiting), load.length === 0 ? t('erp.production.fits') : `${words.value.list(load)}.`.replace('..', '.')].join(' ')
+  const later = overloads.length > 0 || crowded === null ? [] : [words.value.say('erp.production.crowded', { op: crowded.op, day: crowded.day, over: n(crowded.over) }, formOf(crowded.over))]
+  return [waiting === 0 ? t('erp.production.noneWaiting') : t('erp.production.waiting', { n: waiting, total: orders }, waiting), load.length === 0 ? t('erp.production.fits') : `${words.value.list(load)}.`.replace('..', '.'), ...later].join(' ')
 })
 </script>
 

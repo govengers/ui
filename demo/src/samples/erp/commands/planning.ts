@@ -4,7 +4,7 @@ import { Draft } from '../rules/changes'
 import { fixesFor, shift, type FixKind } from '../rules/fixes'
 import { isDone, plan } from '../rules/plan'
 import { Refused } from '../rules/refused'
-import { notReleasable } from '../rules/hall'
+import { latestFor, notReleasable } from '../rules/hall'
 
 /** The fixes that were ticked, in the order they are offered: all of them or none. */
 export function applyFixes(state: State, { item, fixes }: { item: string; fixes: readonly FixKind[] }): Draft {
@@ -62,6 +62,8 @@ export function moveOperation(state: State, { id, op, day }: { id: string; op: O
   if (order.day[op] === day) throw new Refused('same', { order: id, op, day })
   const before = ops[ops.indexOf(op) - 1]
   if (before !== undefined && !isDone(order, before) && day <= order.day[before]) throw new Refused('before', { order: id, op, before, until: order.day[before], day: order.day[before] + 1 })
+  // Behind the last day of the plan nobody would see that a day is too full.
+  if (day > latestFor(op)) throw new Refused('tooFar', { op, day: latestFor(op) })
   return new Draft(state).add(...shift(order, op, day)).note('moved', [id, ...(order.order ? [order.order] : [])], { op, from: order.day[op], day })
 }
 

@@ -9,6 +9,7 @@ import { now } from '../../../../../ui/now'
 import { centres } from '../data/catalogue'
 import type { Op } from '../data/model'
 import { makingMarks } from '../marks'
+import { latestFor } from '../rules/hall'
 import { useWords } from '../words'
 import { live } from '../world'
 import type { Board, Leaving } from '../world/hall'
@@ -105,6 +106,9 @@ export function useHall(): Hall {
     if (onDay(day) <= days[0]!) return words.value.say('erp.refused.today', { op })
     // The plan keeps the steps of an order in their order, whoever moves one of them.
     if (move.alone && move.conflicts.some((each) => each.after === move.id && orderOf(each.id) === id)) return t('erp.refused.goesAlong')
+    // The server says the same: behind the last day of the plan nobody would see that a day is too full.
+    const latest = board.value!.days[latestFor(op)]!
+    if (onDay(day) > onDay(latest)) return words.value.say('erp.refused.tooFar', { op, day: latest })
     const steps = order.steps
     const before = steps[steps.findIndex((step) => step.op === op) - 1]
     if (before === undefined || before.state === 'done' || onDay(before.planned) < onDay(day)) return undefined

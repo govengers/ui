@@ -4,7 +4,7 @@ export const production = {
   en: {
     title: 'Production', view: 'Show as', board: 'Board', list: 'List',
     waiting: '{n} of {total} orders waits for a part. | {n} of {total} orders wait for parts.', noneWaiting: 'No order waits for parts.', andWaits: '{state}, waits for parts',
-    fits: 'As planned, no day is too full.', over: '{op} has {over} hour too much on {day} | {op} has {over} hours too much on {day}', lower: '{op} {over} on {day}',
+    fits: 'As planned, no day is too full.', crowded: 'Once the parts are here, {op} has {over} hour too much on {day}. | Once the parts are here, {op} has {over} hours too much on {day}.', over: '{op} has {over} hour too much on {day} | {op} has {over} hours too much on {day}', lower: '{op} {over} on {day}',
     centre: 'Work centre', aDay: '{n} h a day', dispatch: 'Dispatch', dispatchNote: 'as promised',
     hours: '{n} h', hoursOf: '{hours} of {capacity} h',
     makes: '{quantity} {name}',
@@ -19,9 +19,9 @@ export const production = {
       title: '{op} of {order}', partsOn: 'Its parts are here on {day}, unless somebody needs them earlier.', day: 'New day', here: 'planned now',
       over: '{over} hour too much | {over} hours too much', later: 'ships {day}', full: 'Too full then: {cells}', fullAt: '{op} on {day} (+{over}\u00a0h)', follows: '{ops} moves too | {ops} move too', followsOn: '{op} to {day}', ships: 'It ships on {day} then.', late: 'It ships on {day} then, 1 day late. | It ships on {day} then, {n} days late.', still: 'It still ships on {day}. | It still ships on {day}, 1 day late. | It still ships on {day}, {n} days late.', go: 'Move to {day}', keep: 'Leave it',
     },
-    day: { strip: 'Day', none: 'Nothing planned', leaving: 'Leaves the house', nothing: 'Nothing leaves on this day', tooMuch: 'too much work', done: 'done' },
+    day: { strip: 'Day', none: 'Nothing planned', leaving: 'Promised for this day', nothing: 'Nothing is promised for this day', tooMuch: 'too much work', done: 'done' },
     look: { operations: 'Operations', promised: 'promised {day}', stock: 'Made for stock, no customer waits.', gone: 'There is no production order {order}' },
-    columns: { order: 'Order', makes: 'Makes', customer: 'For', state: 'State', step: 'Work centre', starts: 'Starts', parts: 'Parts', partsThere: 'All there', ships: 'Ships', product: 'Product', stock: 'Stock' },
+    columns: { order: 'Order', makes: 'Makes', customer: 'For', state: 'State', stage: 'Progress', step: 'Work centre', starts: 'Starts', parts: 'Parts', partsThere: 'All there', ships: 'Ships', product: 'Product', stock: 'Stock' },
     search: 'Order, product or customer', listEmpty: 'No production orders', noun: 'order | orders',
     keySearch: 'Search in the list',
 
@@ -49,7 +49,7 @@ export const production = {
   de: {
     title: 'Fertigung', view: 'Ansicht', board: 'Plantafel', list: 'Liste',
     waiting: '{n} von {total} Aufträgen wartet auf ein Teil. | {n} von {total} Aufträgen warten auf Teile.', noneWaiting: 'Kein Auftrag wartet auf Teile.', andWaits: '{state}, wartet auf Teile',
-    fits: 'So geplant ist kein Tag zu voll.', over: '{op} hat am {day} {over} Stunde zu viel | {op} hat am {day} {over} Stunden zu viel', lower: '{op} am {day} {over}',
+    fits: 'So geplant ist kein Tag zu voll.', crowded: 'Sind die Teile da, hat {op} am {day} {over} Stunde zu viel. | Sind die Teile da, hat {op} am {day} {over} Stunden zu viel.', over: '{op} hat am {day} {over} Stunde zu viel | {op} hat am {day} {over} Stunden zu viel', lower: '{op} am {day} {over}',
     centre: 'Arbeitsplatz', aDay: '{n} h am Tag', dispatch: 'Versand', dispatchNote: 'wie zugesagt',
     hours: '{n} h', hoursOf: '{hours} von {capacity} h',
     makes: '{quantity} {name}',
@@ -64,9 +64,9 @@ export const production = {
       title: '{op} von {order}', partsOn: 'Die Teile sind am {day} da, wenn sie niemand früher braucht.', day: 'Neuer Tag', here: 'jetzt geplant',
       over: '{over} Stunde zu viel | {over} Stunden zu viel', later: 'Versand {day}', full: 'Dann zu voll: {cells}', fullAt: '{op} am {day} (+{over}\u00a0h)', follows: '{ops} rückt mit | {ops} rücken mit', followsOn: '{op} auf {day}', ships: 'Versand ist dann am {day}.', late: 'Versand ist dann am {day}, 1 Tag zu spät. | Versand ist dann am {day}, {n} Tage zu spät.', still: 'Versand bleibt am {day}. | Versand bleibt am {day}, 1 Tag zu spät. | Versand bleibt am {day}, {n} Tage zu spät.', go: 'Auf {day} schieben', keep: 'So lassen',
     },
-    day: { strip: 'Tag', none: 'Nichts geplant', leaving: 'Geht aus dem Haus', nothing: 'An diesem Tag geht nichts raus', tooMuch: 'zu viel Arbeit', done: 'fertig' },
+    day: { strip: 'Tag', none: 'Nichts geplant', leaving: 'Für diesen Tag zugesagt', nothing: 'Für diesen Tag ist nichts zugesagt', tooMuch: 'zu viel Arbeit', done: 'fertig' },
     look: { operations: 'Arbeitsgänge', promised: 'zugesagt {day}', stock: 'Für das Lager, kein Kunde wartet.', gone: 'Einen Fertigungsauftrag {order} gibt es nicht' },
-    columns: { order: 'Auftrag', makes: 'Fertigt', customer: 'Für', state: 'Status', step: 'Arbeitsplatz', starts: 'Beginn', parts: 'Teile', partsThere: 'Alle da', ships: 'Versand', product: 'Produkt', stock: 'Lager' },
+    columns: { order: 'Auftrag', makes: 'Fertigt', customer: 'Für', state: 'Status', stage: 'Fortschritt', step: 'Arbeitsplatz', starts: 'Beginn', parts: 'Teile', partsThere: 'Alle da', ships: 'Versand', product: 'Produkt', stock: 'Lager' },
     search: 'Auftrag, Produkt oder Kunde', listEmpty: 'Keine Fertigungsaufträge', noun: 'Auftrag | Aufträge',
     keySearch: 'In der Liste suchen',
 

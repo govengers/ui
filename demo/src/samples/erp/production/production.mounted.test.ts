@@ -27,7 +27,7 @@ async function fill(root: ParentNode, name: string, value: string): Promise<void
 describe('the board', () => {
   test('says in its head whether every day is doable, and on each bar what it waits for', async () => {
     const { root } = await open()
-    expect(line(root)).toBe('6 of 13 orders wait for parts. As planned, no day is too full.')
+    expect(line(root)).toBe('6 of 13 orders wait for parts. As planned, no day is too full. Once the parts are here, Assembly has 17.6 hours too much on 26 Jan.')
     expect(root.querySelectorAll('[data-lane-row]')).toHaveLength(6)
     expect(nameOf(bar(root, 'MO-2207:assemble'))).toContain('Lifting column, 650 mm comes 26 Jan')
     expect(nameOf(bar(root, 'MO-2207:saw'))).toContain('Running')
@@ -77,7 +77,7 @@ describe('the board', () => {
     expect(line(root)).toContain('Welding has 9.5 hours too much on 22 Jan')
     expect(foot(root)).toBe('Welding has 9.5 hours too much on 22 Jan. MO-2216 is made for stock and can wait until 26 Jan: 15 of 16 h there.Move MO-2216 to 26 Jan')
     await press(root.querySelector<HTMLElement>('.ui-action-bar [data-action="moveOperation"]'))
-    expect(line(root)).toEndWith('As planned, no day is too full.')
+    expect(line(root)).toContain('As planned, no day is too full.')
     expect(foot(root)).toContain('Release 2 orders')
   })
 
@@ -97,6 +97,8 @@ describe('the board', () => {
     await press(day)
     const dialog = [...document.querySelectorAll('dialog')].find((each) => read(each).startsWith('Saw and laser of MO-2215'))!
     const rows = [...dialog.querySelectorAll('label')].map(read)
+    // Where it is planned it need not be put.
+    expect([...dialog.querySelectorAll<HTMLInputElement>('input[name="day"]:disabled')].map((radio) => read(radio.closest('label')).split('It is')[0])).toHaveLength(1)
     expect(rows.find((row) => row.startsWith('Thu 21 Jan'))).toContain('Too full then: Welding on 22 Jan (+5.6 h), Powder coating on 25 Jan (+1.4 h), Assembly on 26 Jan (+2.8 h) and Test and pack on 27 Jan (+1 h)')
     expect(read(dialog.querySelector('[role="status"]'))).not.toContain('Too full')
     expect(root).toBeTruthy()
@@ -148,7 +150,9 @@ describe('the same orders otherwise', () => {
       const list = read(root.querySelector('[role="tabpanel"]'))
       expect(list).toContain('Assembly14.4 of 24 h')
       expect(list).toContain('MO-2207, 8 Lift bench 1500 × 75014.4 hLifting column, 650 mm comes 26 Jan')
-      expect(list).toContain('SO-4117 for Ellerbrook College')
+      expect(list).toContain('Promised for this daySO-4117 for Ellerbrook College')
+      // Pressed under Assembly it opens at the assembly.
+      expect(root.querySelector('[data-row="MO-2207:assemble"] a')?.getAttribute('href')).toEndWith('/production/MO-2207?step=assemble')
       // To the last day something is planned for: nothing stands beyond the strip.
       const last = Math.max(...engine.context.tables.production.flatMap((order) => Object.values(order.day)))
       expect(root.querySelectorAll('[role="tab"]').length).toBeGreaterThan(last)

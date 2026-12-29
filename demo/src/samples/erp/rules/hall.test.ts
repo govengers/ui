@@ -7,7 +7,7 @@ import type { State } from '../data/model'
 import { seedTables } from '../data/seed'
 import { moveOperation, releaseProduction } from '../commands/planning'
 import { loadOf, sum } from './plan'
-import { nextAt, notReleasable, optionsFor, reliefFor } from './hall'
+import { latestFor, nextAt, notReleasable, optionsFor, reliefFor } from './hall'
 
 const opening = (): State => seedTables(new Date('2027-01-12T08:10').getTime())
 const orderIn = (state: State, id: string) => state.production.find((order) => order.id === id)!
@@ -60,6 +60,16 @@ test('the days an operation could go to say what that does to the day, to what f
   expect(options.every((option) => option.day > orderIn(state, 'MO-2207').day.coat)).toBe(true)
   const later = options.find((option) => option.day === 5)!
   expect(later).toMatchObject({ hours: 21.4, capacity: 24, follows: [{ op: 'pack', day: 6 }], late: 7 })
+})
+
+test('an order at the end of the plan can be put off as well, as far as the plan goes', () => {
+  const state = opening()
+  const last = orderIn(state, 'MO-2218')
+  const days = (op: 'saw' | 'pack', order = last) => optionsFor(state, order, op).map((option) => option.day)
+  // Four days before its own, and those after it.
+  expect(days('saw')).toEqual([6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
+  expect(days('pack', { ...last, day: { ...last.day, pack: 18 } })).toEqual([14, 15, 16, 17, 18, 19, 20])
+  expect(latestFor('saw')).toBe(16)
 })
 
 test('who comes to a work centre next', () => {

@@ -41,7 +41,7 @@ describe('the way into the racks', () => {
     expect(laid.map((line) => line.over)).toEqual([0, 0])
   })
   test('what waits to be looked at lies alone: laid to another lot it would go out with that one', () => {
-    const bins = [...state.bins, { id: 'A-05-4', item: 'CS-125', quantity: 4, warehouse: 'hall2' as const, state: 'inspection' as const, lot: 'PO-3301' }]
+    const bins = [...state.bins, { id: 'A-05-4', item: 'CS-125', quantity: 4, capacity: 90, warehouse: 'hall2' as const, state: 'inspection' as const, lot: 'PO-3301' }]
     const { puts } = spread(bins, 'CS-125', 6, [], 'inspection')
     expect(puts.map(({ bin }) => bins.some((each) => each.id === bin))).toEqual([false])
     expect(placesFor(bins, 'CS-125', [], 'inspection').some(({ id }) => id === 'A-05-4')).toBe(false)

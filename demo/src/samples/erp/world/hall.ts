@@ -5,7 +5,7 @@ import { bomOf, centres, itemOf } from '../data/catalogue'
 import { frames, type Frame } from '../data/frames'
 import { ops, type Op, type ProductionOrder, type State, type Tables } from '../data/model'
 import { nextAt, notReleasable, optionsFor, reliefFor } from '../rules/hall'
-import { coverage, days, isDone, isFinished, plan, round, sum } from '../rules/plan'
+import { coverage, days, isDone, isFinished, loadOf, plan, round, sum, type Cell } from '../rules/plan'
 import { picks } from '../rules/stock'
 import { notFound } from '../../../fake/query'
 import { showProduction, visitCalendar, type ProductionRow, type Step } from './rows'
@@ -22,6 +22,8 @@ export interface Board {
   /** Running or planned, and how many of them wait for a part. */
   orders: number; waiting: number
   overloads: Overload[]
+  /** The fullest day of all once the orders that wait have their parts, where the plan itself has room. */
+  crowded: Omit<Overload, 'relief'> | null
   /** What leaves the house and when it was promised, each customer order once per date. */
   promises: Leaving[]
   /** Orders that start within two days and have their first parts: the hall does not know of them yet. */
@@ -31,13 +33,19 @@ export function board({ tables }: Context): Board {
   const { dateOf, span } = visitCalendar()
   const { load, production, sales } = plan(tables)
   const open = production.filter(({ order }) => !isFinished(order))
+  const really = new Map(production.map(({ order, day }) => [order.id, day]))
+  const isFull = (cell: Cell): boolean => cell.hours > cell.capacity
+  const [crowded] = loadOf(tables, (order) => really.get(order.id)!).filter((cell) => isFull(cell) && !load.some((other) => other.op === cell.op && other.day === cell.day && isFull(other)))
+    .sort((left, right) => (right.hours - right.capacity) - (left.hours - left.capacity))
+  const shown = (cell: Cell): Omit<Overload, 'relief'> => ({ op: cell.op, day: dateOf(cell.day), hours: cell.hours, capacity: cell.capacity, over: round(cell.hours - cell.capacity) })
   return {
     days: days.map(dateOf),
     orders: open.length, waiting: open.filter(({ waits }) => waits.length > 0).length,
-    overloads: load.filter((cell) => cell.hours > cell.capacity).sort((left, right) => left.day - right.day).map((cell) => {
+    overloads: load.filter(isFull).sort((left, right) => left.day - right.day).map((cell) => {
       const relief = reliefFor(tables, cell)
-      return { op: cell.op, day: dateOf(cell.day), hours: cell.hours, capacity: cell.capacity, over: round(cell.hours - cell.capacity), relief: relief === undefined ? null : { ...relief, day: dateOf(relief.day) } }
+      return { ...shown(cell), relief: relief === undefined ? null : { ...relief, day: dateOf(relief.day) } }
     }),
+    crowded: crowded === undefined ? null : shown(crowded),
     promises: sales.filter(({ order }) => order.status === 'confirmed').flatMap(({ order, trucks }) => {
       const customer = tables.customers.find((each) => each.id === order.customer)?.name ?? ''
       // Two deliveries are two dates; what comes from stock goes with the first.

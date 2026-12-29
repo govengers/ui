@@ -98,6 +98,8 @@ test.each([
   ['moveOperation', { op: 'assemble', day: day('01-22') }, 'MO-2215', { reason: 'before', order: 'MO-2215', op: 'assemble', before: 'coat', until: day('01-22'), day: day('01-25') }],
   ['moveOperation', { op: 'pack', day: day('01-23') }, 'MO-2215', { reason: 'weekend' }],
   ['moveOperation', { op: 'saw', day: day('01-14') }, 'MO-2207', { reason: 'started' }],
+  // Four steps come after it, and the plan ends on 9 February.
+  ['moveOperation', { op: 'saw', day: day('02-04') }, 'MO-2218', { reason: 'tooFar', op: 'saw', day: day('02-03') }],
   ['releaseProduction', { orders: [{ id: 'MO-2209' }, { id: 'MO-2212' }] }, undefined, { reason: 'tooSoon', order: 'MO-2212', day: day('01-18') }],
   ['promiseNewDates', { orders: [{ id: 'SO-4121', promised: day('01-25') }] }, undefined, { reason: 'tooEarly', order: 'SO-4121', day: day('01-28') }],
   // The day it would ship is another one than when somebody chose the new date.

@@ -42,7 +42,7 @@ function rowOf(order: ProductionRow, step: Step): Row {
   const made = step.state === 'running' ? of : step.state === 'paused' ? `${t('erp.making.paused')}, ${of}` : undefined
   return {
     id: `${order.id}:${step.op}`, title: `${order.id}, ${order.quantity} ${order.name}`, end: t('erp.production.hours', { n: formatNumber(step.hours, locale.value) }), text: wait ?? made ?? props.hall.held.value(step) ?? props.hall.whom.value(order),
-    late: wait !== undefined && order.daysLate > 0, order, op: step.op, to: { name: 'production.detail', params: { id: order.id } },
+    late: wait !== undefined && order.daysLate > 0, order, op: step.op, to: { name: 'production.detail', params: { id: order.id }, query: { step: step.op } },
   }
 }
 const groups = computed((): ItemGroup<Row>[] => (props.hall.loading.value ? [] : [

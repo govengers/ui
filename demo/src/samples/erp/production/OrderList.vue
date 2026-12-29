@@ -28,7 +28,8 @@ const words = useWords()
 
 const clauses = ref<FacetClause[]>([])
 const facets = computed<FacetDefinition[]>(() => [
-  { key: 'stage', label: t('erp.production.columns.state'), values: stages.map((value) => ({ value, label: t(makingMarks[value].word) })) },
+  // How far it is; whether it waits, which the column says first, is asked right below.
+  { key: 'stage', label: t('erp.production.columns.stage'), values: stages.map((value) => ({ value, label: t(makingMarks[value].word) })) },
   // One that runs may wait for a part of a later step: that is a question of its own.
   { key: 'parts', label: t('erp.production.columns.parts'), values: [{ value: 'waits', label: t(makingMarks.waits.word) }, { value: 'there', label: t('erp.production.columns.partsThere') }] },
   { key: 'item', label: t('erp.production.columns.product'), values: products.filter(isMade).map((value) => ({ value, label: itemOf(value).name })) },

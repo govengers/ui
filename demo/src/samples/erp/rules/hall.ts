@@ -42,7 +42,7 @@ export function reliefFor(state: State, { op, day }: Pick<Cell, 'op' | 'day'>): 
     return isBegun(order, op) || isDone(order, op) ? [] : [{ order, spare: promised === undefined ? null : promised - order.day.pack - 1 }]
   }).sort((left, right) => (right.spare ?? Infinity) - (left.spare ?? Infinity) || left.order.quantity - right.order.quantity)
   for (const { order, spare } of candidates) {
-    for (let to = day + 1; to <= horizon; to++) {
+    for (let to = day + 1; to <= latestFor(op); to++) {
       const next = applied(state, shift(order, op, to))
       const moved = next.production.find((each) => each.id === order.id)!
       if (spare !== null && moved.day.pack - order.day.pack > spare) break
@@ -55,14 +55,18 @@ export function reliefFor(state: State, { op, day }: Pick<Cell, 'op' | 'day'>): 
   return undefined
 }
 
+/** The last day a step can go to: each one behind it takes a day of the plan, too. */
+export const latestFor = (op: Op): number => horizon - (ops.length - 1 - ops.indexOf(op))
+/** So many days are offered at once, four of them before the one it is planned for. */
+const offered = 10
 export interface Option { day: number; hours: number; capacity: number; ships: number; late: number; /** The operations behind it that go along. */ follows: { op: Op; day: number }[]; /** Days these then make too full, or fuller than they are. */ full: Cell[] }
 /** The days an operation could go to, and what each of them comes to: hours there, when the order ships, who then waits. */
-export function optionsFor(state: State, order: ProductionOrder, op: Op, count = 10): Option[] {
+export function optionsFor(state: State, order: ProductionOrder, op: Op): Option[] {
   const before = ops[ops.indexOf(op) - 1]
-  const first = Math.max(1, before === undefined || isDone(order, before) ? 1 : order.day[before] + 1)
+  const first = Math.max(1, order.day[op] - 4, before === undefined || isDone(order, before) ? 1 : order.day[before] + 1)
   const promised = promisedDay(state, order)
   const now = loadOf(state)
-  return days.filter((day) => day >= first && day < first + count).map((day): Option => {
+  return days.filter((day) => day >= first && day < first + offered && day <= latestFor(op)).map((day): Option => {
     const next = applied(state, shift(order, op, day))
     const forecast = plan(next)
     const { ship, order: moved } = forecast.production.find((each) => each.order.id === order.id)!
