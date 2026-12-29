@@ -45,7 +45,8 @@ interface Said { say?: string; ask?: string }
 export type DriveStep =
   | ({ kind: 'navigate'; path: string } & Said)
   | ({ kind: 'spotlight'; target: DriveTarget; say: string } & Said)
-  | ({ kind: 'click'; target: DriveTarget } & Said)
+  /** `until`: what a press brings, for one that is done by another way as well, Enter in the field of a search. A Tour goes on when it is there. */
+  | ({ kind: 'click'; target: DriveTarget; until?: DriveTarget } & Said)
   /** A text, an option of a Select or a Combobox, `true` or `false` for a Checkbox or a Switch. */
   | ({ kind: 'fill'; target: DriveTarget; value: string } & Said)
   | ({ kind: 'pause'; target: DriveTarget; say: string } & Said)

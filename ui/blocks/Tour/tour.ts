@@ -10,7 +10,7 @@ export interface TourStop {
   path?: string | undefined
   /** What moves on: Next, a press on the target, a value in the field, the target itself as soon as it is there, or what the step `brings`. */
   until: 'next' | 'press' | 'value' | 'there' | 'done'
-  /** For what is done by hand or by keys: what is there afterwards, and the keys that do it. */
+  /** What is there afterwards, where it can be done by hand, by keys or by another way than a press; and the keys that do it. */
   brings?: DriveTarget | undefined
   keys?: readonly string[] | undefined
   /** For a field: what the plan would write. */
@@ -25,7 +25,7 @@ export function stopsOf(plan: DrivePlan): TourStop[] {
   for (const step of plan.steps) {
     if (step.kind === 'navigate') path = step.path
     else {
-      stops.push({ target: step.target, text: step.ask ?? step.say ?? '', until: untils[step.kind], ...(path === undefined ? {} : { path }), ...(step.kind === 'fill' ? { value: step.value } : step.kind === 'keys' ? { brings: step.until, keys: step.keys } : {}) })
+      stops.push({ target: step.target, text: step.ask ?? step.say ?? '', until: untils[step.kind], ...(path === undefined ? {} : { path }), ...(step.kind === 'fill' ? { value: step.value } : step.kind === 'keys' ? { brings: step.until, keys: step.keys } : step.kind === 'click' && step.until ? { brings: step.until } : {}) })
       path = undefined
     }
   }

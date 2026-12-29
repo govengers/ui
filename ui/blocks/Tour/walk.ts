@@ -66,6 +66,8 @@ export function useWalk(options: WalkOptions) {
   let answer: ReturnType<typeof answerTo> | undefined
   /** Where the person stood when this stop was shown, and the later stops that could not be seen from there. */
   let from: { dialog: HTMLElement | null; path: string | undefined; hidden: number[] } | undefined
+  /** Later stops whose result stood there before this one began: it says nothing about them. */
+  let stood = new Set<number>()
   /** Enter ended the field before: the keyboard goes on to what is asked for now. */
   let hands = false
   /** The form of this stop was sent, in whatever way: the first stop that is not about it. */
@@ -104,6 +106,7 @@ export function useWalk(options: WalkOptions) {
     back.value = undefined
     holds.value = needed.value = strayed.value = false
     from = answer = sent = undefined
+    stood = new Set(stops.value.flatMap(({ until, brings }, at) => (at > to && until === 'press' && brings && came(brings) ? [at] : [])))
     options.begins(to)
     const path = pathOf(to)
     stays = !opens
@@ -117,11 +120,24 @@ export function useWalk(options: WalkOptions) {
     const mine = turn
     if (next.until === 'there') void nextTick(() => { if (mine === turn && resolveTarget(next.target) !== null) found(true) })
     if (next.until === 'press' || next.until === 'done') watcher = setInterval(() => {
+      const over = through()
+      if (over !== undefined) return void advance(beat, undefined, over + 1)
       if (sight.value === 'looking') return
       passable.value = beyond() < stops.value.length
-      if (next.brings ? came(next.brings) : sight.value === 'there' && ahead() === to + 1) void advance()
+      if (next.brings === undefined && sight.value === 'there' && ahead() === to + 1) void advance()
     }, again)
-    if (next.until === 'value') watcher = setInterval(() => { if (sight.value === 'there' && taken()) void advance() }, again)
+    if (next.until === 'value') watcher = setInterval(() => {
+      const over = through()
+      if (over !== undefined) void advance(beat, undefined, over + 1)
+      else if (sight.value === 'there' && taken()) void advance()
+    }, again)
+  }
+
+  /** A later press whose result can come before its turn, and has not yet. */
+  const ripe = (at: number): boolean => at > index.value! && stops.value[at]!.until === 'press' && stops.value[at]!.brings !== undefined && !stood.has(at)
+  /** What this stop or such a later one brings is there: whoever writes "rev D" and presses Enter has done the stop with the results, too. */
+  function through(): number | undefined {
+    return stops.value.flatMap(({ brings }, at) => (brings !== undefined && (at === index.value || ripe(at)) && came(brings) ? [at] : [])).at(-1)
   }
 
   /** On to a stop, the next one, after a beat and once the page has answered; not when it sent the person back. */
@@ -231,9 +247,14 @@ export function useWalk(options: WalkOptions) {
     const went = openDialog() !== null && openDialog() !== from?.dialog || here() !== from?.path
     const to = sent ?? (went ? ahead() : undefined)
     if (to !== undefined) return void advance(0, undefined, to)
-    // They closed what an earlier press had opened: that press is the next thing to do again.
-    const opened = before()
-    if (opened !== undefined && !elsewhere.value && stops.value[opened]!.until === 'press') go(opened)
+    // They closed what an earlier press had opened: that press is the next thing to do again. Unless what they chose there is on its way.
+    const reopen = (): void => {
+      const opened = before()
+      if (opened !== undefined && !elsewhere.value && stops.value[opened]!.until === 'press') go(opened)
+    }
+    if (stop.value?.brings === undefined && !stops.value.some((_, at) => ripe(at))) return reopen()
+    const mine = turn
+    timer = setTimeout(() => { if (mine === turn && sight.value === 'gone' && through() === undefined) reopen() }, 2 * beat)
   }
 
   function control(): HTMLElement | null {
@@ -308,7 +329,16 @@ export function useWalk(options: WalkOptions) {
     setTimeout(() => { sentBack = null }, 50)
   }
   function onInput(event: Event): void {
-    if (stop.value?.until === 'value' && event.target === control()) holds.value = done(event.target as HTMLElement)
+    if (stop.value?.until !== 'value' || event.target !== control()) return
+    holds.value = done(event.target as HTMLElement)
+    // Exactly what was asked for stands there: a field of a search is not left before one goes on, and its results are the next stop.
+    if (going.value || !exact()) return
+    const mine = turn
+    setTimeout(() => { if (mine === turn && !going.value && exact()) void advance(0) }, beat)
+  }
+  function exact(): boolean {
+    const field = control(), asked = stop.value?.value?.trim().toLowerCase()
+    return Boolean(asked) && field !== null && wantsOn(field, asked!) === undefined && valueOf(field).trim().toLowerCase() === asked
   }
   const formOf = (target: HTMLElement | null): HTMLFormElement | null => (target ? (controlOf(target) as HTMLInputElement).form ?? target.closest('form') : null)
   /** The first stop that is not about the form of this one. */

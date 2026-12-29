@@ -82,6 +82,58 @@ test('a message that is sent leaves its field empty: the tour goes past its butt
   }
 })
 
+/** A search over the page: Enter in its field opens the first result, as a press on it does. */
+function search() {
+  const steps: DriveStep[] = [press('find'), type('q', 'rev D'), { kind: 'click', target: at('hit'), until: { selector: '#plan' }, say: 'open the first' }]
+  const all = stage('<button id="find" type="button">Find</button>', steps)
+  const pick = () => { all.page.querySelector('#box')!.remove(); setTimeout(() => all.page.insertAdjacentHTML('beforeend', '<p id="plan">The plan</p>'), 120) }
+  all.by('find').addEventListener('click', () => {
+    all.page.insertAdjacentHTML('beforeend', '<div id="box"><input id="q"><button id="hit" type="button">The first</button></div>')
+    all.by('hit').addEventListener('click', pick)
+    all.by('q').addEventListener('keydown', (event) => { if (event.key === 'Enter') pick() })
+  })
+  const write = (value: string) => { all.by('q').value = value; all.by('q').dispatchEvent(new Event('input', { bubbles: true })) }
+  return { ...all, write }
+}
+
+test('exactly what was asked for goes on by itself: nobody leaves the field of a search before they see what it found', async () => {
+  const { heard, by, write, end } = search()
+  await wait(40)
+  by('find').click()
+  await wait(460)
+  write('rev')
+  await wait(500)
+  expect(words()).toBe('type q')
+  write('Rev D')
+  await wait(500)
+  expect([words(), heard]).toEqual(['open the first', ['step 0', 'step 1', 'step 2']])
+  end()
+})
+
+test.each([0, 700])('the result opened with Enter is the last press done: the tour ends and does not ask for the search again (%d ms after the last letter)', async (pause) => {
+  const { heard, by, write, end } = search()
+  await wait(40)
+  by('find').click()
+  await wait(460)
+  write('rev D')
+  await wait(pause)
+  key(by('q'), 'Enter')
+  await wait(1600)
+  expect([heard.filter((each) => each === 'step 0').length, heard.at(-1)]).toEqual([1, 'done'])
+  end()
+})
+
+test('the search closed without a choice is asked for again', async () => {
+  const { heard, by, page, end } = search()
+  await wait(40)
+  by('find').click()
+  await wait(460)
+  page.querySelector('#box')!.remove()
+  await wait(1400)
+  expect([words(), heard]).toEqual(['press find', ['step 0', 'step 1', 'step 0']])
+  end()
+})
+
 test('something without a button is done by hand or by keys, and is done when it is there', async () => {
   const move = (n: number): DriveStep => ({ kind: 'keys', target: at('card'), keys: ['Space', 'ArrowRight', 'Space'], until: { selector: `ul[data-at="${n}"] #card` }, say: `move ${n}` })
   const { heard, by, page, end } = stage('<ul data-at="0"><li id="card" tabindex="0">Card</li></ul>', [move(1), move(2)], { acts: true })

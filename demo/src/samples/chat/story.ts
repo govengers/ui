@@ -47,7 +47,8 @@ export const story: Story = {
     { path: '/c/harbour-museum', target: { selector: '[data-page="chat.channel"] [data-message="m7"] .outcome' }, say: say('outcome'), look: true },
     { when: desk, target: { action: 'openSearch' }, say: say('find') },
     { when: desk, target: { field: 'palette' }, value: 'rev D', say: say('type') },
-    { when: desk, target: { selector: '.ui-command-palette [role="option"]' }, say: say('valid') },
+    // With Enter from the field, as one does it, or by a press.
+    { when: desk, target: { selector: '.ui-command-palette [role="option"]' }, say: say('valid'), until: { selector: '[data-page="chat.channel"] [data-message][aria-current="true"]' } },
     { when: isPhone, path: '/files', target: { selector: `${files} input[type="search"]` }, value: 'rev D', say: say('type') },
     { when: isPhone, target: { selector: `${files} [data-lightbox="f1"]` }, say: say('validPhone') },
   ],

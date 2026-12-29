@@ -34,3 +34,7 @@ test('other words are the same tour, another target is not', () => {
   expect(outlineOf({ ...plan, steps: plan.steps.slice(1) })).not.toBe(outlineOf(plan))
   expect(outlineOf(null)).toBe('')
 })
+
+test('a press says what it brings, for those who do it another way', () => {
+  expect(stopsOf({ goal: 'x', steps: [{ kind: 'click', target: { selector: '#hit' }, until: { selector: '#plan' }, say: 'Open it.' }] })).toEqual([{ target: { selector: '#hit' }, text: 'Open it.', until: 'press', brings: { selector: '#plan' } }])
+})
