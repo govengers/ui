@@ -12,6 +12,9 @@ const samples = readdirSync(join(dist, 'app')).map(name => `app/${name.replace(/
 const pages = [...new Set([...documents, 'ui/Button', 'ui/Table', 'pages/ListPage', 'ui/blocks/AgentDock', 'ui/Button?bare=1', ...samples])]
 
 const server = Bun.spawn(['bun', join(import.meta.dir, 'site/serve.ts'), '0'], { stdout: 'pipe', stderr: 'inherit' })
+// However this run ends, cut off by a timeout too, its server ends with it.
+process.on('exit', () => server.kill())
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => process.exit(1))
 const { value } = await server.stdout.getReader().read()
 const base = new TextDecoder().decode(value).trim()
 const browser = await launchBrowser()
@@ -21,12 +24,12 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   for (let path = waiting.shift(); path !== undefined; path = waiting.shift()) {
     const page = await browser.newPage()
     page.on('pageerror', error => faults.push(`/${path}: ${error.message}`))
-    await page.goto(`${base}${path}`, { waitUntil: 'load' })
-    await page.locator('h1').first().waitFor({ timeout: 15_000 }).catch(() => faults.push(`/${path}: no heading after 15 seconds`))
+    // A page that does not load is a fault like the others, and the rest is still looked at.
+    const loaded = await page.goto(`${base}${path}`, { waitUntil: 'load' }).then(() => true, () => { faults.push(`/${path}: not loaded after 30 seconds`); return false })
+    if (loaded) await page.locator('h1').first().waitFor({ timeout: 15_000 }).catch(() => faults.push(`/${path}: no heading after 15 seconds`))
     await page.close()
   }
 }))
-server.kill()
 for (const fault of [...new Set(faults)]) console.error(fault)
 console.log(`opens: ${pages.length} pages of the built site, ${faults.length === 0 ? 'all start' : 'faults above'}`)
 process.exit(faults.length === 0 ? 0 : 1)
