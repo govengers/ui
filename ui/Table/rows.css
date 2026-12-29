@@ -132,6 +132,8 @@
 .ui-table[data-selecting="foot"]:not([data-own-box]) .ui-table__foot { position: static; }
 /* Of a few rows it stands at their end only: at the edge of the window it would lie over the one line that is in sight. */
 .ui-table__table:not(:has(> tbody > :nth-child(8))) > .ui-table__foot { position: static; }
+/* In a low window (a phone on its side, large text) it would leave the rows no room between the head and itself. */
+@media (max-height: 30rem) { .ui-table__foot { position: static; } }
 .ui-table__foot > tr { background: var(--ui-table-ground); }
 .ui-table__foot > tr > * { background: inherit; border-block-start: var(--ui-table-total); border-block-end: var(--ui-table-total-end); font-weight: var(--ui-weight-semibold); }
 .ui-table__foot .ui-table__name { padding-inline-start: var(--_name); }

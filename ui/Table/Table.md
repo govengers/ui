@@ -199,7 +199,7 @@ goes with the focus in it hands it on: a row to the next one, what an open row s
   page then: give such a table a `height`.
 - The head, the head of the group and the foot stick at `--ui-sticky-top` and `--ui-sticky-bottom`,
   which `AppShell`, `Dialog` and `Sheet` set. A scroll box of your own sets them to `0px`.
-  Under fewer than eight rows the foot does not stick.
+  Under fewer than eight rows, and in a window lower than 30rem, the foot does not stick.
 - A value changed where it stands is a [ValuePicker](../ValuePicker/ValuePicker.md) in the cell, text at
   rest. A field that always stands there takes `edit` on its column: an `Input`, a `Select`, a
   [NumberField](../NumberField/NumberField.md) with `block` and `:buttons="false"`. Its name has the row in it ("Quantity of Bearing 6204"). The page saves, on `change`.
