@@ -57,4 +57,4 @@ Take the pieces from `ui/`, and from here the way they are put together: `areas.
 `marks.ts` fit any application. `server/`, `seed/` and `world.ts` stand in for a server; in a project the reads and calls
 are generated and the views stay as they are.
 Board and list read up to 500 issues at once and add up what they have read, for a cycle or a backlog of one company that is all there is
-(the seed has 101). Where more can match, take [SearchTable](../../../ui/blocks/SearchTable/SearchTable.md), which reads page by page, and let the server add up.
+(the seed has 101). Where more can match, take `SearchTable`, which reads page by page, and let the server add up.
