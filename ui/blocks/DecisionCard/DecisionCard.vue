@@ -97,7 +97,10 @@ const about = computed(() => props.text !== undefined || (props.values?.length ?
 const refusing = ref(false)
 /** What cannot be undone was pressed once, and this is what it said: the second press, at another place, does it. */
 const sure = ref<string>()
-const why = ref('')
+/** Why not, as far as it is written: a page whose card goes away with its pane keeps it. */
+const why = defineModel<string>('why', { default: '' })
+let typed = ''
+function write(text: string): void { typed = text; why.value = text }
 const chosen = ref<string | null>(null)
 /** Which answer was pressed. */
 const sends = ref<'approve' | 'decline'>()
@@ -134,7 +137,8 @@ watch([() => props.title, () => props.status], ([title, status], [before, was]) 
   if (status === was) early.value = status !== 'open'
   stepBack()
   unchosen.value = undefined
-  why.value = ''
+  // A page that keeps it may have put that of the new one there by now.
+  if (why.value === typed) write('')
   chosen.value = null
   clear()
 })
@@ -267,9 +271,9 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
         <p v-if="error || back.error.value" class="ui-decision-card__error" :role="back.error.value ? 'alert' : undefined"><Icon name="circle-exclamation-point" size="sm" />{{ back.error.value || error }}</p>
       </div>
       <form v-else-if="refusing && decide" key="reason" class="ui-decision-card__reason" v-bind="form" @submit.stop>
-        <Field :label="reasonLabel ?? t('ui.whyNot')" :required="reason === 'required'" :error="errors['reason']"><Textarea v-model="why" name="reason" :rows="2" /></Field>
+        <Field :label="reasonLabel ?? t('ui.whyNot')" :required="reason === 'required'" :error="errors['reason']"><Textarea :model-value="why" name="reason" :rows="2" @update:model-value="write" /></Field>
         <div v-if="reasons?.length" class="ui-decision-card__often" role="group" :aria-label="reasonLabel ?? t('ui.whyNot')">
-          <Button v-for="each in reasons" :key="each" size="sm" :aria-pressed="why === each" @click="why = why === each ? '' : each">{{ each }}</Button>
+          <Button v-for="each in reasons" :key="each" size="sm" :aria-pressed="why === each" @click="write(why === each ? '' : each)">{{ each }}</Button>
         </div>
         <p v-if="failure" class="ui-decision-card__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ failure }}</p>
         <p v-if="ifDeclined" class="ui-decision-card__then">{{ ifDeclined }}</p>

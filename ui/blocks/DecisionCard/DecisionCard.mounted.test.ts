@@ -355,6 +355,31 @@ test('answered long ago the details are folded; taken back they are open and it 
   expect(text(document.activeElement)).toBe('Approve')
 })
 
+test('a page that keeps the reason has it again when the card comes back, and the one of the next question stays', async () => {
+  const [title, why, there] = [ref('Hire the crane?'), ref('Too dear, I ask'), ref(true)]
+  const { root } = mount(DecisionCard as Component, () => ({ key: String(there.value), title: title.value, why: why.value, 'onUpdate:why': (text: string) => { why.value = text }, decide: async () => {} }))
+  await settle()
+  button(root, 'Decline').click()
+  await settle()
+  const field = (): HTMLTextAreaElement => root.querySelector('textarea')!
+  expect(field().value).toBe('Too dear, I ask')
+  field().value = 'Too dear, I ask the harbour'
+  field().dispatchEvent(new Event('input', { bubbles: true }))
+  there.value = false
+  await settle()
+  await read()
+  button(root, 'Decline').click()
+  await settle()
+  expect(field().value).toBe('Too dear, I ask the harbour')
+  title.value = 'Order the battery?'
+  why.value = 'We have one'
+  await settle()
+  await read()
+  button(root, 'Decline').click()
+  await settle()
+  expect(field().value).toBe('We have one')
+})
+
 test('who only looks sees who it waits for, and an answer from elsewhere takes no focus', async () => {
   const status = ref<DecisionStatus>('open')
   const view = mount(DecisionCard as Component, () => ({ title: 'Order the battery?', waitsFor: 'Ruth Zellmer', status: status.value }))
