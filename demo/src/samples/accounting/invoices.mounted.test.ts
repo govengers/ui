@@ -206,7 +206,7 @@ describe('letters and money that crosses with them', () => {
     await comes()
     expect(field().value).toBe('Dear Marten,\n\nwe have written to you 2 times, and this is still open.\n\nInvoice RE-2026-0169, due 02.10.2026: 318.92 EUR\n\nPlease transfer 318.92 EUR by 22.12.2026. After that day we have to charge interest and the cost of collection.\n\nKind regards\nNele Ohlendiek\n\nIt is 1,508.92 EUR in all by now.')
     // The sentence of their own is theirs to put right.
-    await press(letters.querySelector('[name="goes"]'))
+    await press(letters.querySelector<HTMLElement>('[name="goes"]'))
     await press(button(letters, 'Send 4 reminders'))
     expect(words(letters)).toContain('The letter to Café Zwieback still says 1,508.92. That has changed.')
     expect(books.invoices['RE-2026-0169']!.reminders?.at(-1)).toBe('2026-11-10')

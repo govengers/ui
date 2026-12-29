@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Line } from '../../../../../../ui/blocks/LineItems/LineItems.vue'
 import { useActs } from '../../acts/acts'
-import { changed, newDraft, saveDraft, type DraftChange, type DraftLine } from '../../commands/invoices'
+import { changed, newDraft, saveDraft, type DraftChange } from '../../commands/invoices'
 import type { Invoice } from '../../rules/types'
 import { atReset, books, freshId, stamp } from '../../state/books'
 import { toFields, toRow } from './lines'
@@ -26,8 +26,6 @@ export function useDraft(at: () => string, { named, left }: { named: (id: string
   const savedAt = ref('')
   const failed = ref('')
   let timer: ReturnType<typeof setTimeout> | undefined
-  /** The tax of each line before the customer was one abroad: whoever picked the wrong name gets it back. */
-  const inland = new Map<string, DraftLine['tax']>()
 
   function load(): void {
     clearTimeout(timer)
@@ -84,12 +82,8 @@ export function useDraft(at: () => string, { named, left }: { named: (id: string
   const { locale } = useI18n()
   watch(locale, () => { if (save()) load() }, { flush: 'post' })
   function change(what: DraftChange): void {
-    if (what.customer !== undefined) {
-      row.value.lines.forEach(({ tax }, index) => { if (tax !== 'IGL') inland.set(lines.value[index]!.id, tax) })
-      what = { ...what, lines: row.value.lines.map((line, index) => ({ ...line, tax: inland.get(lines.value[index]!.id) ?? line.tax })) }
-    }
     row.value = changed(row.value, what)
-    if (what.customer !== undefined) lines.value = lines.value.map((line, index) => ({ ...line, tax: row.value.lines[index]?.tax }))
+    if (what.customer !== undefined) lines.value = toFields(row.value.lines, '').map((line, index) => ({ ...line, id: lines.value[index]!.id }))
     clearTimeout(timer)
     timer = setTimeout(save, pause)
   }

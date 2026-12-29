@@ -3,14 +3,16 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LineOption, Line, Tax } from '../../../../../../ui/blocks/LineItems/LineItems.vue'
-import { taxFor, type DraftLine } from '../../commands/invoices'
+import { taxedFor, type DraftLine } from '../../commands/invoices'
 import { useWords } from '../../parts/words'
 import { rateOf } from '../../rules/posting'
 import type { Invoice } from '../../rules/types'
 import { customerOf, sold } from '../../state/derived'
 
-export const toFields = (lines: Invoice['lines'], of: string): Line[] => lines.map(({ text, qty, unit, price, tax }, index) => ({ id: `${of}-${index}`, text, quantity: qty || null, unit, price: price || null, tax }))
-export const toRow = ({ text, quantity, unit, price, tax }: Line): DraftLine => ({ text, qty: quantity ?? 0, unit: unit ?? 'pcs', price: price ?? 0, tax: tax as DraftLine['tax'] })
+/** LineItems hands back what else a line has. */
+type OwnLine = Line & Pick<DraftLine, 'home'>
+export const toFields = (lines: Invoice['lines'], of: string): OwnLine[] => lines.map(({ text, qty, unit, price, tax, home }, index) => ({ id: `${of}-${index}`, text, quantity: qty || null, unit, price: price || null, tax, ...(home ? { home } : {}) }))
+export const toRow = ({ text, quantity, unit, price, tax, home }: OwnLine): DraftLine => ({ text, qty: quantity ?? 0, unit: unit ?? 'pcs', price: price ?? 0, tax: tax as DraftLine['tax'], ...(home ? { home } : {}) })
 
 const usual = ['pcs', '100 pcs', '1,000 pcs', 'pads', 'hours', 'flat']
 
@@ -29,7 +31,7 @@ export function useLineChoices(invoice: () => Pick<Invoice, 'customer' | 'lines'
     items: computed((): LineOption[] => {
       const own = (id: string): boolean => id === customer.value
       return [...sold.value].sort((a, b) => Number(own(b.customer)) - Number(own(a.customer))).map(({ line, on, customer: buyer }) => ({
-        value: line.text, label: line.text, unit: line.unit, price: line.price, tax: taxFor(customer.value, line.tax),
+        value: line.text, label: line.text, unit: line.unit, price: line.price, tax: taxedFor(line, customer.value).tax,
         note: t('accounting.invoice.soldBefore', { quantity: quantity(line), date: date(on), customer: own(buyer) ? '' : customerOf(buyer)?.name ?? '' }).replace(/, $/, ''),
       }))
     }),

@@ -79,9 +79,9 @@ const wrong = computed((): Record<string, string | undefined> => {
 })
 const root = useTemplateRef<HTMLFormElement>('root')
 let checked: Promise<boolean> | undefined
-/** Sends the form to nobody: answers whether it could be issued as it is. A row begun and left empty is no line. */
+/** Sends the form to nobody: answers whether it could be issued as it is. A row begun and left empty is no line; one with a quantity in it is, and says what it still lacks. */
 async function check(): Promise<boolean> {
-  const written = lines.value.filter(({ text, price }) => text.trim() !== '' || price != null)
+  const written = lines.value.filter(({ text, quantity, price }) => text.trim() !== '' || price != null || (quantity ?? 1) !== 1)
   if (written.length < lines.value.length) {
     lines.value = written
     await nextTick()
@@ -159,7 +159,7 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
     </div>
 
     <Field :label="t('accounting.invoice.field.note')" optional v-bind="link.of('note')" :hint="t('accounting.invoice.noteHint')">
-      <Textarea name="note" :rows="2" :model-value="invoice.note ?? ''" @update:model-value="emit('change', { note: String($event) })" />
+      <Textarea name="note" :rows="2" :disabled="loading" :model-value="invoice.note ?? ''" @update:model-value="emit('change', { note: String($event) })" />
     </Field>
   </form>
   <CustomerDialog ref="asking" />

@@ -29,12 +29,15 @@ export function changed(before: Invoice, change: DraftChange): Invoice {
   const byHand = change.due === undefined ? dueByHand === true : change.due !== agreed
   return {
     ...rest, due: byHand ? rest.due : agreed,
-    lines: change.customer === undefined ? rest.lines : rest.lines.map((line) => ({ ...line, tax: taxFor(rest.customer, line.tax) })),
+    lines: change.customer === undefined ? rest.lines : rest.lines.map((line) => taxedFor(line, rest.customer)),
     ...(byHand ? { dueByHand: true } : {}), ...(delivered && delivered !== rest.date ? { delivered } : {}), ...(note?.trim() ? { note } : {}),
   }
 }
-/** What is sold to a business in another country of the EU has no tax on it, everything else has: the one it had, or none yet. */
-export const taxFor = (customer: string, tax: DraftLine['tax']): DraftLine['tax'] => (customerOf(customer)?.vatId !== undefined ? 'IGL' : tax === 'IGL' ? 'U19' : tax)
+/** What is sold to a business in another country of the EU has no tax on it. The rate it has at home waits with the line; where nobody has said one it is asked for: a book has another one than a poster. */
+export function taxedFor({ home, tax, ...line }: DraftLine, customer: string): DraftLine {
+  const known = tax === 'IGL' ? home : tax
+  return customerOf(customer)?.vatId === undefined ? { ...line, tax: known } : { ...line, tax: 'IGL', ...(known ? { home: known } : {}) }
+}
 
 /** A draft saves itself, also the first time. */
 export function saveDraft(row: Invoice): Back {

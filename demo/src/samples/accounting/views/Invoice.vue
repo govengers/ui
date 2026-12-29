@@ -105,9 +105,11 @@ async function done(number: string, way: Way): Promise<void> {
 /** A blank page nobody wrote on is simply left. */
 const isBlank = computed(() => draft.row.value.id === 'new' && draft.row.value.customer === '' && draft.lines.value.length === 0)
 async function discard(): Promise<void> {
+  // What was typed last goes into the books first: Undo brings back all of it.
+  draft.save()
   const { id: made } = draft.row.value
-  draft.drop()
   if (made !== 'new' && !(await discardDraft(made))) return
+  draft.drop()
   await router.push(back.value)
 }
 const back = computed(() => backTo('strazze.invoices', '/invoices'))

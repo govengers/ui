@@ -39,7 +39,7 @@ export interface Entry {
 }
 
 /** `tax` is missing while nobody could read the rate that was pasted: it is asked for before the invoice goes out, never made up. */
-export interface InvoiceLine extends Omit<seed.Line, 'tax'> { tax?: seed.Line['tax'] | undefined }
+export interface InvoiceLine extends Omit<seed.Line, 'tax'> { tax?: seed.Line['tax'] | undefined; /** The rate it has at home, while its customer is one abroad. */ home?: seed.Line['tax'] | undefined }
 
 export interface Invoice extends Omit<seed.Invoice, 'no' | 'draft' | 'lines'> {
   lines: InvoiceLine[]

@@ -5,7 +5,7 @@ import { settle } from '../../../../scripts/test/mount'
 import { toasts } from '../../../../ui/Toast/toast'
 import { forgetWays } from '../../../../ui/way'
 import type { OpenSample } from '../testing'
-import { cancelInvoice, changed, draftProblems, editDraft, saveDraft } from './commands/invoices'
+import { cancelInvoice, changed, draftProblems, editDraft, saveDraft, taxedFor } from './commands/invoices'
 import { invoiceTotals } from './rules/posting'
 import { books, write } from './state/books'
 import { all, button, key, open, press, type, words } from './testing'
@@ -102,6 +102,29 @@ describe('what the customer decides', () => {
     expect(words(paper(root).querySelector('.total dd'))).toBe('4,120.00')
     await choose(root, 'kran')
     expect(words(paper(root).querySelector('.total dd'))).toBe('4,571.60')
+  })
+
+  test('the rates it has at home come back also when the draft was left in between', async () => {
+    const { root, go } = await open('/invoices/draft-1')
+    await choose(root, 'sundpapir')
+    await go('/invoices')
+    await go('/invoices/draft-1')
+    expect(words(paper(root).querySelector('.total dd'))).toBe('4,120.00')
+    await choose(root, 'kran')
+    expect(words(paper(root).querySelector('.total dd'))).toBe('4,571.60')
+  })
+
+  test('what was only ever sold abroad has no rate at home, and it is asked for', () => {
+    expect(taxedFor({ text: 'Cards', qty: 1, unit: 'pcs', price: 100, tax: 'IGL' }, 'kulturhaus').tax).toBeUndefined()
+  })
+
+  test('a line with a quantity in it is not dropped when the invoice goes out', async () => {
+    const { root } = await open('/invoices/draft-1')
+    await addLine(root, 'x', '800', '')
+    await type(field(root, 'lines.2.text') as unknown as HTMLTextAreaElement, '')
+    await issue(root)
+    expect([question(), root.querySelectorAll('.draft [data-line]:not([data-blank])').length]).toEqual([null, 3])
+    expect(words(root.querySelector('.draft'))).toContain('Text, line 3*Fill this in.')
   })
 
   test('somebody who does not pay is known before the next one goes out', async () => {
@@ -270,6 +293,25 @@ describe('a draft', () => {
     expect(at(page)).toBe('/invoices/draft-1')
     expect(words(paper(page.root).querySelector('.total dd'))).toBe('4,571.60')
   })
+
+  test('discarded with the last word not saved yet, Undo brings back that word as well', async () => {
+    const page = await open('/invoices/draft-1')
+    await type(field(page.root, 'note'), 'Thank you.')
+    await press(button(page.root, 'Discard'))
+    expect(books.invoices['draft-1']).toBeUndefined()
+    await key('z', { code: 'KeyZ', ctrlKey: true })
+    expect(field(page.root, 'note').value).toBe('Thank you.')
+  })
+
+  test('discarding that is refused loses nothing of what was typed', async () => {
+    const page = await open('/invoices/draft-1', { show: 'offline' })
+    await type(field(page.root, 'note'), 'Thank you.')
+    await press(button(page.root, 'Discard'))
+    expect([at(page), field(page.root, 'note').value]).toEqual(['/invoices/draft-1', 'Thank you.'])
+    Object.assign(page.context.show, { value: 'normal' })
+    await new Promise((resolve) => setTimeout(resolve, 3100))
+    expect(books.invoices['draft-1']?.note).toBe('Thank you.')
+  }, 10_000)
 
   test('an offline moment keeps what was written and says that it is not saved', async () => {
     const page = await open('/invoices/draft-1', { show: 'offline' })
