@@ -103,7 +103,10 @@
   .ui-table__group:has(> .ui-table__cell[data-phone="detail"]:not(:empty))::after { content: ""; order: 3; flex-basis: 100%; }
   .ui-table__group:has(> .ui-table__cell[data-phone="detail"]:not(:empty))::before { content: ""; order: 4; width: max(0px, var(--_select) + var(--_name) - var(--ui-space-3)); }
   .ui-table__group > .ui-table__cell[data-phone="detail"] { order: 5; margin-block-end: var(--ui-space-2); }
-  .ui-table__group > .ui-table__actions { width: auto; }
+  /* What is done with all of it ends where the row does: the row has the inset already. */
+  .ui-table__group > .ui-table__actions { width: auto; height: auto; padding-inline-end: 0; margin-inline-end: calc(-1 * var(--ui-space-2)); }
+  /* A Button for a finger is as high as the row: one with a line of its own does not lie on that of the row. */
+  .ui-table__group > .ui-table__actions:has(> :is([data-variant="primary"], [data-variant="secondary"])) { margin-inline-end: 0; padding-block: var(--ui-space-1); }
   .ui-table__foot > tr { min-height: 3rem; border-block-start: var(--ui-table-total); border-block-end: var(--ui-table-total-end); }
   .ui-table__foot > tr > :is(.ui-table__select, .ui-table__opener, .ui-table__actions) { display: none; }
 
