@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: "Start page as the sheet of the day: what was ordered, what waits for somebody, the newest orders, jobs"
 intent: [home page, overview, start page, dashboard, what waits, to do list on the start page, recent activity, metrics, chart on a page, landing page after login]
-uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, EmptyState, Figure, Icon, Skeleton, Table, JobProgress, address, dates, failure, format, media, now, agent]
+uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, Dialog, EmptyState, Figure, Icon, Skeleton, Table, JobProgress, address, dates, failure, focus, format, media, now, steady, agent]
 livewire: true
 status: ready
 laws: [pareto-principle, goal-gradient-effect, serial-position-effect]
@@ -53,12 +53,12 @@ Do not load:
 |------|------|----------|
 | Orders placed | `useLive(live.sales)`: `{ weeks, orders, total, before }`, added up by the server | `/orders?status.not=draft,cancelled&t=<from>..<to>`, for all weeks and for the bar that was pressed |
 | orders to pay | `useLive(live.ordersWaiting)` | `/orders?tab=open` |
-| the late ones of them, and their sum | the same | `/orders?tab=open&dueAt=..<now>`: due until this minute |
+| the late ones of them, and their sum | the same | `/orders?tab=open&dueAt=..<at>`: due until `at`, when they were counted, so there are as many |
 | orders to ship, drafts | `useLive(live['orders.distinct'], { field: 'status' })` | `/orders?tab=paid`, `/orders?tab=draft` |
 | customers on hold | `useLiveList(live.customers, { filter, limit: 1 })`, its `total` | `/customers?tab=onHold` |
 | Newest orders | `useLiveList(live.orders, { limit: 6, mode: 'cursor' })` | the order |
-| failed jobs, under what waits | `useLiveList(live.jobs, { filter, limit: 5 })`: failed within 36 hours; the ones that have no room are counted | "Run again" of `JobProgress` |
-| In the background | the others of that read, and the last three that went well or were stopped | Cancel of `JobProgress` |
+| failed jobs, under what waits | `useLiveList(live.jobs, { filter, limit: 5 })`: failed within 36 hours; the others are counted, and a press shows them | "Run again" of `JobProgress` |
+| In the background | five that run or wait their turn, the others with a press, and the last three that went well or were stopped | Cancel of `JobProgress`: at once for one that waits, after a question for one that runs |
 
 The three reads of jobs are three on purpose: in one list with a limit, five exports that went well or a full queue would push a failed
 import off the page. The amounts are net, as in the lists behind them, and say so.
@@ -75,7 +75,7 @@ the way back; the last week needs no key.
 | loading | the titles and the shapes of what comes, as high as that: nothing below moves when it arrives |
 | a part failed | one danger Banner with one Retry for every read that failed; in its card "This could not be loaded", never "nothing" |
 | nothing came | one `EmptyState` with one Retry instead of the cards |
-| part of what waits not known | each line has the state of its own read: a bar while its number is on its way, the others are there and can be pressed; one that failed is left out, and a sentence under them says that something is missing |
+| part of what waits not known | each line has the state of its own read: a bar while its number is on its way, the others are there and can be pressed; one that failed is left out, one that could not be read again keeps its number, and a sentence under them says that not all of this is known |
 | nothing waits | the all-clear `EmptyState`; a line that is worked off goes by itself |
 | before the first order | one `EmptyState` with the way to the customers instead of the figure and the newest orders; what waits already (a customer on hold, a failed import) and what runs stays |
 | no jobs | the card is not there |

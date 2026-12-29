@@ -3,6 +3,6 @@
 import type { AgentAction } from '../../ui/agent/types'
 
 export const actions: AgentAction[] = [
-  { name: 'cancelJob', description: 'Stops a job that is waiting or running.', page: 'home.dashboard', mutating: true },
-  { name: 'retryJob', description: 'Runs a job again that failed or was stopped, from the beginning.', page: 'home.dashboard', mutating: true },
+  { name: 'cancelJob', description: 'Stops a job that is waiting or running. What it has done is lost, and it does not run again.', page: 'home.dashboard', mutating: true },
+  { name: 'retryJob', description: 'Runs a job again that failed, from the beginning.', page: 'home.dashboard', mutating: true },
 ]

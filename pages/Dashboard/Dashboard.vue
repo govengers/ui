@@ -4,28 +4,32 @@
 // phone the first thing; the newest orders; and what ran in the background. The page reads and leads on.
 import { computed, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useLive, useLiveList } from '@/api/vue'
+import { useLive, useLiveConnection, useLiveList } from '@/api/vue'
 // In a project: import { calls, live, type OrderStatus } from '@/api/api'
 import { calls, live, type OrderStatus } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
 import Card from '../../ui/Card/Card.vue'
+import { useConfirm } from '../../ui/Dialog/confirm'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import Table, { type TableColumn } from '../../ui/Table/Table.vue'
 import JobProgress from '../../ui/blocks/JobProgress/JobProgress.vue'
+import type { JobLike } from '../../ui/blocks/JobProgress/job'
 import { useFailure } from '../../ui/failure'
 import { formatAge, formatCurrency, formatDateTime } from '../../ui/format'
 import { usePhone } from '../../ui/media'
 import { useNow } from '../../ui/now'
+import { useSteady } from '../../ui/steady'
 import OrdersPlaced from './OrdersPlaced.vue'
 import WaitingList, { type Waiting } from './WaitingList.vue'
 import { messages } from './messages'
 
 const { t, locale } = useI18n({ useScope: 'global', messages })
 const now = useNow()
+const connection = useLiveConnection()
 const euro = (value: number): string => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
 
 // The server adds up (D117): a sum over the rows of a list page is wrong from the first order it leaves out.
@@ -62,7 +66,7 @@ const waiting = computed<Waiting[]>(() => {
   const lines: Line[] = [
     {
       read: unpaid, key: 'open', count: open?.orders, to: { path: '/orders', query: toPay },
-      ...(open && open.late > 0 && { late: { text: t('home.dashboard.waiting.late', { count: open.late, total: formatCurrency(open.lateTotal, locale.value, 'EUR') }, open.late), to: { path: '/orders', query: { ...toPay, dueAt: `..${now.value.toISOString()}` } } } }),
+      ...(open && open.late > 0 && { late: { text: t('home.dashboard.waiting.late', { count: open.late, total: formatCurrency(open.lateTotal, locale.value, 'EUR') }, open.late), to: { path: '/orders', query: { ...toPay, dueAt: `..${open.at}` } } } }),
     },
     { read: steps, key: 'paid', count: countOf('paid'), to: { path: '/orders', query: { tab: 'paid' } } },
     { read: steps, key: 'draft', count: countOf('draft'), to: { path: '/orders', query: { tab: 'draft' } } },
@@ -70,9 +74,20 @@ const waiting = computed<Waiting[]>(() => {
   ]
   return lines.filter(({ count, read }) => (count === undefined ? read.error.value === undefined : count > 0)).map(({ read: _, ...line }) => ({ ...line, text: t(`home.dashboard.waiting.${line.key}`, line.count ?? 0) }))
 })
-const waitingUnread = computed(() => [steps, unpaid, onHold, broken].some(read => read.error.value !== undefined))
-/** A failed job waits for somebody, the others are only told of. */
-const moreBroken = computed(() => (broken.total.value ?? 0) - broken.items.value.length)
+/** Also while it is tried again: a number from before looks like one of now. */
+const { failure: waitingUnread } = useFailure(steps, unpaid, onHold, broken)
+/** A failed job waits for somebody, the others are only told of. Of each there are five, and the others with a press. */
+const beyond = (list: typeof broken): number => (list.total.value ?? 0) - list.items.value.length
+const showAll = (list: typeof broken): void => { list.limit.value = 100 }
+/** The next one moves up under the same Button, and the focus goes to it: a second Enter is not for a job nobody has looked at. */
+const steady = useSteady(() => broken.items.value.map(({ id }) => id).join() || undefined)
+// What a job has done until now is lost with it, and it does not run again.
+const confirm = useConfirm()
+async function cancel(job: JobLike): Promise<void> {
+  const stop = () => connection.value.call(calls.cancelJob, { id: job.id }, undefined)
+  if (job.status === 'queued') await stop()
+  else await confirm({ title: t('home.dashboard.jobs.stop', { name: jobName(job.kind) }), text: t('home.dashboard.jobs.stopText'), action: t('home.dashboard.jobs.stopAction'), cancel: t('home.dashboard.jobs.goOn'), danger: true, call: 'cancelJob', run: stop })
+}
 const jobs = computed(() => [...new Map([...ended.items.value, ...going.items.value].map(job => [job.id, job])).values()].sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1)))
 /** Before the first order this card is there only for what waits. */
 const nothing = computed(() => waiting.value.every(({ count }) => count === undefined) && broken.items.value.length === 0)
@@ -85,7 +100,7 @@ const top = computed(() => (phone.value ? ['waiting', 'sales'] as const : ['sale
 // ---- the newest orders ----
 const columns = computed<TableColumn[]>(() => [
   { key: 'number', label: t('home.dashboard.recent.number'), figures: true, phone: 'detail' },
-  { key: 'customerName', label: t('home.dashboard.recent.customer'), phone: 'title' },
+  { key: 'customerName', label: t('home.dashboard.recent.customer'), phone: 'title', wrap: true },
   { key: 'createdAt', label: t('home.dashboard.recent.createdAt') },
   { key: 'status', label: t('home.dashboard.recent.status') },
   { key: 'total', label: t('home.dashboard.recent.total'), align: 'end' },
@@ -116,11 +131,11 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
         <template v-for="part in top" :key="part">
           <OrdersPlaced v-if="part === 'sales'" :sales="sales.data.value" :loading="sales.loading.value" :failed="sales.error.value !== undefined" :euro="euro" />
           <Card v-else :title="t('home.dashboard.waiting.title')" as="section">
-            <WaitingList :items="waiting" :pending="broken.loading.value" :unread="waitingUnread ? t('ui.emptyFailed') : undefined">
+            <WaitingList :items="waiting" :pending="broken.loading.value" :unread="waitingUnread ? t('home.dashboard.waiting.unread') : undefined">
               <template v-if="broken.items.value.length > 0" #default>
-                <ul class="dashboard__jobs" :data-under="waiting.length > 0 || undefined">
+                <ul class="dashboard__jobs" :data-under="waiting.length > 0 || undefined" v-bind="steady">
                   <li v-for="job in broken.items.value" :key="job.id"><JobProgress :job="job" :title="jobName(job.kind)" variant="inline" :retry="calls.retryJob" /></li>
-                  <li v-if="moreBroken > 0" class="dashboard__more">{{ t('home.dashboard.jobs.moreBroken', moreBroken) }}</li>
+                  <li v-if="beyond(broken) > 0"><Button size="sm" variant="ghost" :loading="broken.stale.value" @click="showAll(broken)">{{ t('home.dashboard.jobs.moreBroken', beyond(broken)) }}</Button></li>
                 </ul>
               </template>
             </WaitingList>
@@ -144,7 +159,8 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
 
       <Card v-if="jobs.length > 0" :title="t('home.dashboard.jobs.title')" as="section">
         <ul class="dashboard__jobs">
-          <li v-for="job in jobs" :key="job.id"><JobProgress :job="job" :title="jobName(job.kind)" variant="inline" :cancel="calls.cancelJob" :retry="calls.retryJob" /></li>
+          <li v-for="job in jobs" :key="job.id"><JobProgress :job="job" :title="jobName(job.kind)" variant="inline" :cancel="cancel" :retry="calls.retryJob" /></li>
+          <li v-if="beyond(going) > 0"><Button size="sm" variant="ghost" :loading="going.stale.value" @click="showAll(going)">{{ t('home.dashboard.jobs.moreGoing', beyond(going)) }}</Button></li>
         </ul>
       </Card>
     </template>
@@ -160,6 +176,5 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
 
 /* A row holds a Button, so its words stand lower than the title beside it. */
 .dashboard__jobs { display: grid; gap: var(--ui-space-2); margin: calc(-1 * var(--ui-space-3)) 0 0; padding: 0; list-style: none; }
-.dashboard__more { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .dashboard__jobs[data-under] { margin-block-start: var(--ui-space-2); padding-block-start: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 </style>

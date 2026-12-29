@@ -3,6 +3,7 @@
 import { afterEach, expect, spyOn, test } from 'bun:test'
 import { nextTick, type Component } from 'vue'
 import type { OrderStatus } from '../../demo/src/fake/data'
+import { createFakeEngine } from '../../demo/src/fake/engine'
 import { Refusal } from '../../demo/src/fake/query'
 import { starter } from '../../demo/src/fake/starter'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
@@ -151,7 +152,7 @@ test('a count that does not come takes only its own line with it, and the others
   } finally { starter.handlers.reads['ordersWaiting'] = ordersWaiting! }
   const known = links(card('What is waiting')!).map(([name]) => name)
   expect(known).toHaveLength(3)
-  expect(text(card('What is waiting'))).toContain('This could not be loaded')
+  expect(text(card('What is waiting'))).toContain('Not all of this could be loaded')
   view.root.querySelector<HTMLButtonElement>('.ui-banner button')!.click()
   await nextTick()
   expect(links(card('What is waiting')!).map(([name]) => name)).toEqual(known)
@@ -185,6 +186,76 @@ test('no number of jobs in the queue hides one that failed, and those that have 
   await settle(8)
   expect(waits()).toHaveLength(6)
   expect(waits().at(-1)).toBe('2 more have failed')
+  // With a press they stand there, each with its own Button.
+  await Bun.sleep(550)
+  card('What is waiting')!.querySelector<HTMLButtonElement>('.dashboard__jobs > li:last-child button')!.click()
+  await settle(8)
+  expect(waits()).toHaveLength(7)
+  expect(waits().every(line => line.endsWith('Run again'))).toBe(true)
+  const running = () => [...card('In the background')!.querySelectorAll('li')]
+  const more = running().at(-1)!
+  expect(text(more)).toMatch(/^\d+ more run or wait their turn$/)
+  more.querySelector('button')!.click()
+  await settle(8)
+  expect(running().length).toBeGreaterThan(30)
+})
+
+test('a second Enter runs no other job again: the next one has just moved up under it', async () => {
+  view = mount(Dashboard as Component)
+  const { store, context } = view.engine
+  const failed = store.tables.jobs.find(({ status }) => status === 'failed')!
+  store.insert('jobs', { ...failed, id: 'job-other', createdAt: context.now(), finishedAt: context.now() })
+  await settle(8)
+  const again = () => [...card('What is waiting')!.querySelectorAll<HTMLButtonElement>('.dashboard__jobs button')]
+  expect(again()).toHaveLength(2)
+  again()[0]!.focus()
+  again()[0]!.click()
+  await settle(8)
+  expect(again()).toHaveLength(1)
+  again()[0]!.click()
+  await settle(8)
+  expect(store.tables.jobs.filter(({ status }) => status === 'failed')).toHaveLength(1)
+})
+
+test('a job that runs is stopped only after a question: what it has done is lost', async () => {
+  view = mount(Dashboard as Component)
+  const { store, context } = view.engine
+  store.insert('jobs', { ...store.tables.jobs[0]!, id: 'job-long', kind: 'report', status: 'running', progress: 40, result: null, error: '', createdAt: context.now(), finishedAt: null })
+  await settle(8)
+  const status = () => store.tables.jobs.find(({ id }) => id === 'job-long')!.status
+  const stop = () => [...card('In the background')!.querySelectorAll('button')].find(button => text(button).startsWith('Cancel'))!.click()
+  const question = () => [...document.querySelectorAll<HTMLDialogElement>('dialog[role="alertdialog"]')].at(-1)!
+  const answer = (label: string) => [...question().querySelectorAll('button')].find(button => text(button) === label)!.click()
+  stop()
+  await settle(6)
+  expect(text(question())).toContain('Stop “Report for the year”?')
+  answer('Let it run')
+  await settle(6)
+  expect(status()).toBe('running')
+  await Bun.sleep(400)
+  stop()
+  await settle(6)
+  answer('Stop it')
+  await settle(8)
+  expect(status()).not.toBe('running')
+})
+
+test('a number from before is not one of now: that a read failed is said until it has come again', async () => {
+  let refuse = false
+  const { reads } = starter.handlers
+  const { ordersWaiting } = reads
+  view = mount(Dashboard as Component, () => ({}), {}, createFakeEngine({ ...starter, handlers: { ...starter.handlers, reads: { ...reads, ordersWaiting: (...given) => { if (refuse) throw new Refusal('internal'); return ordersWaiting!(...given) } } } }, { latency: 0 }))
+  await settle(8)
+  const said = () => text(card('What is waiting')).includes('Not all of this could be loaded. What stands here may be from before.')
+  expect(said()).toBe(false)
+  refuse = true
+  view.engine.store.update('orders', view.engine.store.tables.orders.find(({ status }) => status === 'open')!.id, { status: 'paid' })
+  await settle(8)
+  expect(said()).toBe(true)
+  view.engine.show('loading')
+  view.root.querySelector<HTMLButtonElement>('.ui-banner button')!.click()
+  await settle(4)
+  expect(said()).toBe(true)
 })
 
 test('nobody says that nothing waits before it is known whether a job failed', async () => {
