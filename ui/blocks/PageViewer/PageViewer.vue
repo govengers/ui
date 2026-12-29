@@ -248,8 +248,15 @@ async function seek(id: string): Promise<void> {
     awaited = undefined
     return near(there)
   }
-  const mark = props.marks?.find((one) => one.id === id && !one.box && !one.at)
+  const mark = props.marks?.find((one) => one.id === id)
   if (!mark || awaited === id) return
+  if (mark.box || mark.at) {
+    // A pin, or a place on a picture, is no word of the text: the pages come back for it.
+    if (state.value !== 'text') return
+    textual.value = false
+    await nextTick()
+    return textual.value ? undefined : seek(id)
+  }
   awaited = id
   ready.value = new Set(mark.page ? [...ready.value, mark.page] : list.value.map((_, index) => index + 1))
 }

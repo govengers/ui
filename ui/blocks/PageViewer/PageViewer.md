@@ -176,7 +176,7 @@ note itself while the pointer or the focus is on them or after a tap.
 
 - Marks need their other side: somebody without a mouse reaches a place only through the field, the row or the pin.
 - A mark is found again when the page changes, but a `box` belongs to one picture: new scan, new boxes. In "Text" only
-  `data-mark` counts: `box` and `at` are places on a page, and there are no pages.
+  `data-mark` counts: `box` and `at` are places on a page, so a wish to see one of them (`link.show`) brings the pages back.
 - A picture that does not load says so on its own page and offers to try again; `error` is for the whole document.
 - From seven pages on, pages out of sight are not drawn (`content-visibility`); they still take part in the search.
 - With `main` printing means the document: its pages, each on a sheet, without the application, its bar, its thumbnails

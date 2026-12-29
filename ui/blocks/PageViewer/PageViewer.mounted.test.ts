@@ -99,6 +99,23 @@ test('as text there is no place for a pin of a page: its share of the page is an
   expect(view.root.querySelectorAll('.ui-marks__pin')).toHaveLength(0)
 })
 
+test('as text a note that is asked for brings its page back, a word of the text does not', async () => {
+  let link!: MarkLink
+  view = mount(defineComponent(() => {
+    link = useMarkLink()
+    const asText = ref(true)
+    return () => h(PageViewer as Component, { title: 'Offer', pages: 1, link, asText: asText.value, 'onUpdate:asText': (on: boolean) => { asText.value = on }, marks: [{ id: 'n1', label: 'Ask', page: 1, at: { x: 0.4, y: 0.5 } }, { id: 'sum', label: 'Total' }] }, { page: drawn, text: () => h('p', [h('span', { 'data-mark': 'sum' }, '12.00')]) })
+  }))
+  await settle()
+  link.show('sum')
+  await settle()
+  expect(find('.ui-pages').dataset['state']).toBe('text')
+  link.show('n1')
+  await settle()
+  expect(find('.ui-pages').dataset['state']).toBe('pages')
+  expect(find('.ui-marks__pin').hasAttribute('data-lit')).toBe(true)
+})
+
 test('read as text, the next document without a text shows its page with the tools for it, and one after that its text again', async () => {
   const doc = ref('lease')
   view = mount(defineComponent(() => () => h(PageViewer as Component, { title: 'Lease', pages: 1, doc: doc.value, asText: true }, { page: drawn, ...(doc.value === 'photo' ? {} : { text: () => h('p', 'Rent') }) })))
