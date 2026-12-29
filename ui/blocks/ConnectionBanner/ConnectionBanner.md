@@ -16,7 +16,7 @@ The shell's word on a lost connection (D34) over `useLiveStatus()`. It names the
 what has to wait, once in full, and then leaves a small sign for as long as it lasts. It hangs over the top
 bar, ends above the page's title and main action, and never moves what one is reading. A banner that stays, such as
 [ImpersonationBanner](../ImpersonationBanner/ImpersonationBanner.md), is never covered, so whose account it is and Stop
-are in sight: the notice ends above it, or hangs under it where there is no top bar or the notice is higher than that. Put it into `AppShell`'s `banners` slot.
+are in sight: the notice ends above it, or hangs under it where there is no top bar or the notice is higher than that, clear of the title and the main action there, too. Put it into `AppShell`'s `banners` slot.
 
 | Cause | Known from | Says | The sign |
 |-------|------------|------|------|
@@ -116,8 +116,9 @@ once per cause; a try that failed is said in one of its own. The Button carries 
   across the edge of a bar. The sentence, where no room is wide enough for it, hangs under the heads, over the pane where it covers the fewest things to press.
 - Where no bar stands over the page (AppShell with a sidebar on a wide screen) it hangs beside the title and before the
   buttons on its line, as near to the middle as they let it, the sign as well; with no room between them under both, at the end of the
-  line. It follows another title and another page. The title is the first `h1` that is seen in `main`.
-- Room: on a phone the notice has two short lines over the top bar. A longer `still` reaches over the title, for the 8 s.
+  line. So it does under a banner that stays; its sign lies on the edge of that banner. It follows another title and another page. The title is the first `h1` that is seen in `main`.
+- Room: on a phone the notice has two short lines over the top bar. A longer `still` reaches over the title, for the 8 s; under a banner that stays it
+  hangs below title and Buttons then.
 - Each cause has its own time: when the network went, when the server was first lost. That is the time of the last answer; from the next day on it has its weekday.
 - When it will be tried next is not said: livewire does not tell.
 - `navigator.onLine` is only trusted when it says no: "yes" may be a network without a way out, and that

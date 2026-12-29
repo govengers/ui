@@ -108,7 +108,7 @@ async function run(): Promise<void> {
 
 /** Higher than the bar over a banner that stays: then the notice hangs under that banner, so that Stop is free. */
 const under = ref(false)
-/** Where no bar stands over the page, what is said there would lie on its title. */
+/** Where no bar stands over the page, or under a banner that stays, what is said there would lie on its title. */
 const spot = shallowRef<Spot>()
 let size: ResizeObserver | undefined
 const shell = (): ParentNode => root.value?.closest('.ui-app-shell') ?? document
@@ -124,7 +124,8 @@ function fit(): void {
   if (!sign) under.value = banner > 0 && notice.offsetHeight > bar + spare
   const main = shell().querySelector('main')
   if (!main) return void (spot.value = undefined)
-  if (bar <= 0 && banner <= 0) return void (spot.value = clearOf(root.value, notice, main, 4 * spare))
+  // Under a banner that stays, too; its sign sits on the edge of that banner.
+  if ((bar <= 0 && banner <= 0) || (under.value && !sign)) return void (spot.value = clearOf(root.value, notice, main, 4 * spare))
   // The sign sits across the lower edge of the bar: where panes begin right under it, half of it lies on the line of their heads.
   const beside = sign && main.querySelector('.ui-panes:not([data-room="narrow"]) h1') ? clearOf(root.value, notice, main, 4 * spare, notice.offsetHeight / 2) : undefined
   spot.value = beside?.down === undefined ? beside : undefined
@@ -246,7 +247,11 @@ function goOn(notice?: Element): void {
 .ui-connection__close { margin-inline-start: calc(-1 * var(--ui-space-2)); }
 
 /* On a phone the words need the room: the cause and since when stand in one line. */
-@container (max-width: 26rem) { .ui-connection__icon { display: none; } }
+@container (max-width: 26rem) {
+  .ui-connection__icon { display: none; }
+  /* No higher than the bar, a finger's Button in it, too: over a banner that stays it has no other room. */
+  .ui-connection__notice:not([data-small]) { padding-block: var(--ui-space-1); }
+}
 .ui-connection__place[data-under] { --_under: min(100 * var(--_banner), var(--_top)); --_past: calc(var(--ui-page-p) - var(--ui-space-1)); height: calc(var(--_top) + var(--_past)); }
 /* On a small one, or with large letters, the Button goes under the words. */
 @container (max-width: 20rem) {
@@ -265,7 +270,7 @@ function goOn(notice?: Element): void {
 /* No bar over the page: beside its title and before its buttons, or under them (clear.ts). */
 .ui-connection__place[data-spot] { justify-content: flex-start; }
 .ui-connection__place[data-spot] > .ui-connection__notice { margin-inline-start: var(--_start); }
-.ui-connection__place[data-spot="below"] { top: var(--_down); height: auto; padding: 0; }
+.ui-connection__place[data-spot="below"] { top: var(--_down); padding: 0; align-items: flex-start; }
 .ui-connection__place[data-spot="below"] > .ui-connection__notice[data-small] { inset-block-start: 0; }
 
 /* Panes begin with their heads right under the bar, where another page has its margin: nothing reaches into them. */

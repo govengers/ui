@@ -322,6 +322,37 @@ test('when it is over the keyboard that was in it goes on in the page', async ()
   expect([said(), document.activeElement?.tagName]).toEqual(['Connected again', 'MAIN'])
 })
 
+test('under a banner that stays it hangs under the title and the main action of the page, and its sign on the edge of that banner', async () => {
+  const title = h('header', [h('h1', 'Count of hall 3'), h('button', 'Count 3-22-A')])
+  view = mount(defineComponent(() => () => h('div', { class: 'ui-app-shell' }, [h(ConnectionBanner as Component, { connection, style: '--ui-shell-banner: 60px' }), h('main', { tabindex: -1 }, [title])])))
+  await drawn()
+  const main = view.root.querySelector('main')!
+  const heading = main.querySelector('h1')!
+  heading.getClientRects = () => [{}] as unknown as DOMRectList
+  const words = Range.prototype.getBoundingClientRect
+  Range.prototype.getBoundingClientRect = () => ({ left: 16, right: 166, top: 24, bottom: 51 }) as DOMRect
+  try {
+    await become('reconnecting')
+    await after(1600)
+    const place = view.root.querySelector<HTMLElement>('.ui-connection__place')!
+    /** The page says something new, and the notice has another look at it. */
+    const look = async (): Promise<void> => {
+      Object.defineProperty(notice()!, 'offsetHeight', { configurable: true, value: 62 })
+      Object.defineProperty(notice()!, 'offsetWidth', { configurable: true, value: 332 })
+      main.append('.')
+      await swapped()
+    }
+    await look()
+    expect([place.dataset['under'], place.dataset['spot'], place.style.getPropertyValue('--_down')]).toEqual(['true', 'below', '59px'])
+    view.root.querySelector<HTMLButtonElement>('.ui-connection__close')!.click()
+    await swapped()
+    await look()
+    expect([place.dataset['under'], place.dataset['spot']]).toEqual(['true', undefined])
+  } finally {
+    Range.prototype.getBoundingClientRect = words
+  }
+})
+
 test('the head of a pane, with its name and the way back, is never covered', async () => {
   const [css, panes] = await Promise.all([Bun.file(new URL('ConnectionBanner.vue', import.meta.url)).text(), Bun.file(new URL('../../Panes/Panes.css', import.meta.url)).text()])
   expect(css).toContain(':global(.ui-app-shell:has(.ui-panes) .ui-connection__place) { --_past: 0px; }')
