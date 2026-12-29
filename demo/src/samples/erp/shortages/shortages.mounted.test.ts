@@ -35,7 +35,7 @@ describe('the morning', () => {
   test('ends with no late order after two steps, and Undo takes both back', async () => {
     const { root, router, go } = await open()
     await press(main(root))
-    expect(text(root, '.sum')).toBe('All 4 orders ship as promised. €186.00 on top. Assembly on 26 Jan goes to 26.8 of 24 h')
+    expect(text(root, '.sum')).toBe('All 4 orders ship as promised. €186.00 on top. Still to settle: Assembly on 26 Jan with 26.8 of 24 h')
     await press(main(root))
     expect(line(root)).toStartWith('1 customer order will ship late, €5,979.00.')
     expect(count(root)).toBe('3')
@@ -76,6 +76,32 @@ describe('the morning', () => {
     // Where the heads of the columns have no room, each figure says what it is.
     expect(texts(root, '.fix .named').slice(0, 2)).toEqual(['From', '2 orders on time'])
   })
+
+  test('nobody applies what he has not read: the second click of a double click does nothing', async () => {
+    const { root, engine } = await open()
+    const before = engine.store.tables.purchases.length
+    main(root).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+    await settle(1)
+    main(root).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
+    await settle(12)
+    expect(text(root, '.sum')).toStartWith('All 4 orders ship as promised.')
+    expect(engine.store.tables.history.some(({ kind }) => kind.startsWith('fix.'))).toBe(false)
+    expect(engine.store.tables.purchases).toHaveLength(before)
+  })
+
+  test('what is ticked for another part stays when the one before it is carried out', async () => {
+    const { root, engine, go } = await open('/?part=TU-6060')
+    const tick = (): HTMLInputElement | null => root.querySelector<HTMLInputElement>('[name="fix-release"]')
+    await press(tick())
+    await go('/?part=AC-650')
+    await press(main(root))
+    engine.show('slow')
+    main(root).click()
+    await go('/?part=TU-6060')
+    await new Promise((resolve) => setTimeout(resolve, 6000))
+    expect(engine.store.tables.history.some(({ kind }) => kind === 'fix.transfer')).toBe(true)
+    expect(tick()?.checked).toBe(true)
+  }, 10_000)
 
   test('with one way out the button is that way', async () => {
     const { root, engine } = await open('/?part=CB-2')

@@ -1,30 +1,24 @@
 <script setup lang="ts">
 // The sentence beside the button: what the ticked fixes come to, in customer orders and in euros,
 // and what they ask too much of.
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../../../../../ui/Icon/Icon.vue'
-import type { FixKind } from '../rules/fixes'
 import { useWords } from '../words'
 import type { ShortageDetail } from '../world/reads'
 
-const props = defineProps<{ detail: ShortageDetail; /** What is ticked now. */ picks: readonly FixKind[] }>()
+const props = defineProps<{
+  detail: ShortageDetail
+  /** The figures are those of other ticks. */
+  behind: boolean
+  /** The ones for these ticks take long, or do not come at all. */
+  unanswered: boolean
+}>()
 const { t } = useI18n()
 const words = useWords()
 
-/** The figures are those of other ticks: said when the answer takes long, or does not come at all. */
-const behind = computed(() => [...props.picks].sort().join() !== [...(props.detail.draft?.fixes ?? [])].sort().join())
-const unanswered = ref(false)
-let timer: ReturnType<typeof setTimeout> | undefined
-watch(behind, (is) => {
-  clearTimeout(timer)
-  unanswered.value = false
-  if (is) timer = setTimeout(() => { unanswered.value = true }, 1000)
-}, { immediate: true })
-onScopeDispose(() => clearTimeout(timer))
-
 const sentence = computed(() => {
-  if (unanswered.value) return t('erp.shortages.unanswered')
+  if (props.unanswered) return t('erp.shortages.unanswered')
   const { shortage, orders, fixes, draft, unit } = props.detail
   const say = (key: string, facts = {}, count?: number): string => words.value.say(`erp.shortages.${key}`, facts, count)
   if (shortage === null) return ''
@@ -37,12 +31,12 @@ const sentence = computed(() => {
 })
 const cost = computed(() => {
   const { draft, fixes } = props.detail
-  if (draft === null || unanswered.value) return ''
+  if (draft === null || props.unanswered) return ''
   if (draft.cost === 0) return t('erp.shortages.nothingMore')
   return words.value.say(fixes.some((fix) => fix.key === 'order') ? 'erp.shortages.spends' : 'erp.shortages.extra', { cost: draft.cost })
 })
 /** The first of them says it: the operations after it follow from the same move. */
-const over = computed(() => (unanswered.value ? undefined : props.detail.draft?.overload[0]))
+const over = computed(() => (props.unanswered ? undefined : props.detail.draft?.overload[0]))
 </script>
 
 <template>

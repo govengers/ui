@@ -29,7 +29,7 @@ const worst = computed(() => {
 </script>
 
 <template>
-  <Chart :label="t('erp.shortages.balanceOf', { name: detail.name })" type="bar" height="7rem" :by="t('erp.shortages.dayHead')" :categories="categories" :series="series" :rest="worst"
+  <Chart :label="t('erp.shortages.balanceOf', { name: detail.name })" type="bar" height="5.5rem" :by="t('erp.shortages.dayHead')" :categories="categories" :series="series" :rest="worst"
     :marks="detail.safety > 0 ? [{ value: detail.safety, label: t('erp.shortages.safety') }] : []" :format="say" :tick-format="(value: number) => formatNumber(value, locale)">
     <template v-if="$slots.under" #under="{ across }"><slot name="under" :across="across" /></template>
   </Chart>

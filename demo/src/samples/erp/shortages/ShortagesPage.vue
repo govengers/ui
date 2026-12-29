@@ -81,7 +81,7 @@ function again(): void {
           <template #action><Button to="/">{{ t('erp.shortages.back') }}</Button></template>
         </EmptyState>
         <PartSkeleton v-else-if="loading || !detail" />
-        <PartDetail v-else v-model:picks="picks" :detail="detail" :next="next" :locked="broken || detail.item !== part" />
+        <PartDetail v-else v-model:picks="picks" :detail="detail" :next="next" :locked="broken || detail.item !== part" :settled="(item) => { picked[item] = [] }" />
       </template>
     </Panes>
   </Page>

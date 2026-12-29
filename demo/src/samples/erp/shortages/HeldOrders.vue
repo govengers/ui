@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The customer orders that wait for this part, each on the days of the chart above it: from the day that
 // was promised to the day it ships. What a ticked fix wins back is left as an outline.
+import { useI18n } from 'vue-i18n'
 import RecordLink from '../RecordLink.vue'
 import ShipDate from '../ShipDate.vue'
 import { useWords } from '../words'
@@ -13,6 +14,7 @@ const props = defineProps<{
   /** Where a day stands in it, in percent. */
   across: (index: number) => number
 }>()
+const { t } = useI18n()
 const words = useWords()
 /** A day before the first one or after the last stands at the edge. */
 function placeOf(day: string): number {
@@ -21,16 +23,16 @@ function placeOf(day: string): number {
 }
 function track({ promised, ships, then }: HeldUp) {
   const [from, was, to] = [promised, ships, then.ships].map(placeOf) as [number, number, number]
-  // Far to the right there is more room before the bar than behind it.
-  return { 'data-side': Math.max(was, to) > 64 && from > 36 ? 'before' : undefined, style: { '--_from': `${from}%`, '--_to': `${to}%`, '--_was': `${was}%`, '--_end': `${Math.max(was, to)}%` } }
+  // Near the left edge the day that was promised has no room before its mark and stands behind the words.
+  return { 'data-side': from < 18 ? 'after' : undefined, style: { '--_from': `${from}%`, '--_to': `${to}%`, '--_was': `${was}%`, '--_end': `${Math.max(was, to)}%` } }
 }
 </script>
 
 <template>
   <ul class="held">
     <li v-for="order in orders" :key="order.id" v-bind="track(order)">
-      <p class="who"><strong>{{ order.customer }}</strong><RecordLink :id="order.id" /><span class="note"><span>{{ words.say('erp.shortages.promised', { day: order.promised }) }}</span></span><span class="total">{{ words.money(order.total) }}</span></p>
-      <p class="track"><span v-if="order.ships !== order.then.ships" class="was" /><span class="delay" /><span class="wish" /><ShipDate class="ships" :date="order.then.ships" :late="order.then.late" :changed="order.ships !== order.then.ships" /></p>
+      <p class="who"><strong>{{ order.customer }}</strong><RecordLink :id="order.id" /><span v-if="order.trucks.length > 1" class="note">{{ t('erp.oneOf', { n: order.trucks.length }) }}</span><span class="total">{{ words.money(order.total) }}</span></p>
+      <p class="track"><span v-if="order.ships !== order.then.ships" class="was" /><span class="delay" /><span class="wish" /><span v-if="order.then.late > 0" class="promised"><span class="said">{{ t('erp.order.promised') }}</span> {{ words.day(order.promised) }}</span><ShipDate class="ships" :date="order.then.ships" :late="order.then.late" :changed="order.ships !== order.then.ships" /></p>
     </li>
   </ul>
 </template>
@@ -41,16 +43,17 @@ li { padding-block: var(--ui-space-1); border-block-start: var(--ui-border-width
 p { margin: 0; }
 .who { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
 strong { font-weight: var(--ui-weight-medium); }
-/* Said where it has room beside the name and the total; else it falls out of its line, and the mark on the days says it. */
-.note { flex: 1 1 0; min-inline-size: 0; block-size: 1lh; display: flex; flex-wrap: wrap; overflow: hidden; color: var(--ui-muted); white-space: nowrap; }
-.note::before { content: ""; inline-size: 1px; block-size: 1lh; }
+.note, .promised { color: var(--ui-muted); }
 .total { margin-inline-start: auto; font-variant-numeric: tabular-nums lining-nums; }
-/* The words stand behind the bar. Where the rest of the line is too short for them they take the next one, in any language. */
+/* What it is now stands under the total. Where the rest of the line is too short for it, it takes the next one, in any language. */
 .track { position: relative; display: flex; flex-wrap: wrap; align-items: center; }
-.track::before { content: ""; flex: none; inline-size: calc(var(--_end) + var(--ui-space-2)); block-size: 0.8lh; }
-.ships { flex: none; flex-wrap: nowrap; white-space: nowrap; }
-li[data-side="before"] .track::before { block-size: 1lh; }
-li[data-side="before"] .ships { position: absolute; inset-inline-end: calc(100% - var(--_from) + var(--ui-space-2)); }
+.track::before { content: ""; flex: none; inline-size: calc(var(--_end) + var(--ui-space-1)); block-size: 0.8lh; }
+.ships { flex: none; flex-wrap: nowrap; margin-inline-start: auto; column-gap: var(--ui-space-1); white-space: nowrap; }
+/* What was promised stands at its mark. */
+.promised { white-space: nowrap; }
+li:not([data-side]) .promised { position: absolute; inset-block-start: 0; inset-inline-end: calc(100% - var(--_from) + var(--ui-space-2)); }
+li[data-side] .promised { order: 1; margin-inline-start: var(--ui-space-2); }
+li:not([data-side]) .said { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .delay, .was, .wish { position: absolute; inset-block-start: 0.3em; block-size: 0.8em; inset-inline-start: var(--_from); }
 .delay { inline-size: calc(var(--_to) - var(--_from)); background: var(--ui-danger); transition: inline-size var(--ui-duration-move) var(--ui-ease-out); }
 /* As the bars above are left behind by a fix. */
