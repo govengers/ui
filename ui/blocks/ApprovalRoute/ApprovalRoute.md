@@ -87,7 +87,7 @@ appears around the next face. Nothing moves on the first paint.
 
 ## Texts
 
-`ui.approved`, `ui.sentBack`, `ui.due`, `ui.step`, `ui.route` and the `ui.route...` sentences.
+`ui.approved`, `ui.sentBack`, `ui.due`, `ui.stepOf`, `ui.route` and the `ui.route...` sentences.
 
 ## Agent
 

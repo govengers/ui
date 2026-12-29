@@ -74,7 +74,7 @@ function apartOf(person: RoutePerson): string {
 /** The whole route in one sentence: the name of the compact form, and what is said when it moves on. */
 const sentence = computed(() => {
   if (finished.value) return t('ui.routeDone')
-  const step = props.steps.length > 0 && t('ui.step', { n: standing.value.at + 1, total: props.steps.length })
+  const step = props.steps.length > 0 && t('ui.stepOf', { n: standing.value.at + 1, total: props.steps.length })
   const last = rows.value[standing.value.at]!
   const names = namesOf(waitingFor(props.steps, props.askedBy), locale.value, last.need === 'one' ? 'disjunction' : 'conjunction')
   const who = [names ? t('ui.routeWaits', { who: names }) : last.people.length === 0 && t('ui.routeNobody'), until.value && t('ui.due', { when: until.value.text })].filter(Boolean).join(', ')
