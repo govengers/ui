@@ -12,7 +12,7 @@ import { fareOf, sumOf } from '../../rules/fares'
 import { useWords } from '../../parts/words'
 import LookFirst from '../LookFirst.vue'
 
-const props = defineProps<{ body: Extract<Body, { kind: 'payments' }>; closed: boolean; pending: string | null; error?: { text: string; at?: string | undefined } | null }>()
+const props = defineProps<{ body: Extract<Body, { kind: 'payments' }>; closed: boolean; pending: ReadonlySet<string>; error?: { text: string; at?: string | undefined } | null }>()
 const emit = defineEmits<{ choose: [line: string, pay: boolean] }>()
 const { t } = useI18n()
 const { euro } = useWords()
@@ -39,8 +39,8 @@ const isPaid = (line: RefundLine): boolean => line.choice === 'pay' && settled.v
       <p>{{ line.doubt?.why }}</p>
       <p v-if="error?.at === line.id" class="error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ error.text }}</p>
       <div v-if="!closed" class="choice">
-        <Button :id="`line-${line.id}`" data-action="setRefundLine" :loading="pending === `leave-${line.id}`" @click="emit('choose', line.id, false)">{{ t('agents.desk.leaveOut') }}</Button>
-        <Button data-action="setRefundLine" :loading="pending === `pay-${line.id}`" @click="emit('choose', line.id, true)">{{ t('agents.desk.payAnyway') }}</Button>
+        <Button :id="`line-${line.id}`" data-action="setRefundLine" :loading="pending.has(`leave-${line.id}`)" @click="emit('choose', line.id, false)">{{ t('agents.desk.leaveOut') }}</Button>
+        <Button data-action="setRefundLine" :loading="pending.has(`pay-${line.id}`)" @click="emit('choose', line.id, true)">{{ t('agents.desk.payAnyway') }}</Button>
       </div>
     </LookFirst>
 
@@ -53,7 +53,7 @@ const isPaid = (line: RefundLine): boolean => line.choice === 'pay' && settled.v
               <span class="id">{{ line.id }}</span>
               <span class="guest">{{ line.guest }}</span>
               <span class="party">{{ isRefused(line) ? t('agents.desk.refusedBank') : line.choice === 'leave' ? t('agents.desk.leftOut') : travelling(line.party) }}<span v-if="line.doubt" class="doubt"><Icon name="triangle-exclamation-point" size="sm" />{{ line.doubt.what }}</span></span>
-              <span class="amount">{{ euro(fareOf(line.party)) }}<Icon v-if="pending?.endsWith(`-${line.id}`)" class="paid" name="loader-circle" size="sm" busy :label="t('ui.running')" /><Icon v-else-if="isPaid(line)" class="paid" name="check" size="sm" :label="t('agents.desk.paid')" /></span>
+              <span class="amount">{{ euro(fareOf(line.party)) }}<Icon v-if="pending.has(`pay-${line.id}`) || pending.has(`leave-${line.id}`)" class="paid" name="loader-circle" size="sm" busy :label="t('ui.running')" /><Icon v-else-if="isPaid(line)" class="paid" name="check" size="sm" :label="t('agents.desk.paid')" /></span>
             </span>
           </component>
         </li>

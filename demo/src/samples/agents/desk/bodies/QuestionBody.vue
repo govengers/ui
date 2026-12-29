@@ -8,7 +8,7 @@ import Field from '../../../../../../ui/Field/Field.vue'
 import Input from '../../../../../../ui/Input/Input.vue'
 import type { Body } from '../../model'
 
-defineProps<{ body: Extract<Body, { kind: 'question' }>; closed: boolean; /** In words, once there is one. */ answer: string | null; pending: string | null; error?: { text: string; at?: string | undefined } | null }>()
+defineProps<{ body: Extract<Body, { kind: 'question' }>; closed: boolean; /** In words, once there is one. */ answer: string | null; pending: ReadonlySet<string>; error?: { text: string; at?: string | undefined } | null }>()
 const text = defineModel<string>('text', { required: true })
 const emit = defineEmits<{ decide: [answer: string] }>()
 const { t } = useI18n()
@@ -18,7 +18,7 @@ const { t } = useI18n()
   <div class="question">
     <ul :aria-label="t('agents.desk.question.choose')">
       <li v-for="option in body.options" :key="option.id">
-        <Button v-if="!closed" data-action="decideRequest" :loading="pending === option.id" @click="emit('decide', option.id)">{{ option.label }}</Button>
+        <Button v-if="!closed" data-action="decideRequest" :loading="pending.has(option.id)" @click="emit('decide', option.id)">{{ option.label }}</Button>
         <strong v-else-if="option.label === answer" class="chosen"><Icon name="check" size="sm" :label="t('agents.desk.question.chosen')" />{{ option.label }}</strong>
         <span v-else class="not">{{ option.label }}</span>
         <span>{{ option.effect }}</span>
@@ -29,7 +29,7 @@ const { t } = useI18n()
     <p v-if="error && error.at !== 'answer' && !body.stopped" class="refused" role="alert">{{ error.text }}</p>
     <form v-if="!closed && !body.stopped && !body.limit && !body.step" novalidate @submit.prevent="emit('decide', '')">
       <Field :label="t('agents.desk.question.own')" :error="error?.at === 'answer' ? error.text : undefined"><Input v-model="text" name="answer" autocomplete="off" /></Field>
-      <Button type="submit" data-action="decideRequest" :loading="pending === ''">{{ t('agents.desk.question.answer') }}</Button>
+      <Button type="submit" data-action="decideRequest" :loading="pending.has('')">{{ t('agents.desk.question.answer') }}</Button>
     </form>
   </div>
 </template>

@@ -48,14 +48,15 @@ const amount = computed(() => amountOf(request.value))
 const draft = useDraft(() => request.value.id)
 const text = computed({ get: () => draft.value.text, set: (next) => { draft.value.text = next } })
 const error = ref<Refused | null>(null)
-/** What was pressed and is on its way: an answer, a line of the refunds, the call. It turns there, and nowhere else. */
-const pending = ref<string | null>(null)
+/** What was pressed and is on its way: an answer, lines of the refunds, the call. It turns there, and nowhere else. */
+const pending = ref<ReadonlySet<string>>(new Set())
 async function press(what: string, answer: () => Promise<Refused | null>): Promise<Refused | null> {
-  pending.value ??= what
+  pending.value = new Set([...pending.value, what])
   const refused = await answer()
-  if (pending.value === what) pending.value = null
+  pending.value = new Set([...pending.value].filter((each) => each !== what))
   return refused
 }
+let deciding = false
 const mailing = ref(false)
 const asking = ref(false)
 const pane = useTemplateRef<HTMLElement>('pane')
@@ -63,11 +64,13 @@ watch(() => request.value.id, () => { error.value = null; mailing.value = false;
 watch(text, () => { error.value = null })
 
 async function decide(answer: string, given: { reason?: string; text?: string } = {}): Promise<void> {
-  // The first press is still on its way: it counts once.
-  if (busy.value) return
+  // The first answer is still on its way: it counts once. A tick that is comes first, and the answer after it.
+  if (deciding) return
+  deciding = true
   const { onDecided, row: { request: decided } } = props
   const { body } = decided
   error.value = await press(answer, () => act('decideRequest', { request: decided.id, answer, text: text.value, ...(body.kind === 'payments' ? { lines: kept(body.lines).map(({ id }) => id) } : {}), ...given }))
+  deciding = false
   if (error.value === null) {
     mailing.value = false
     draft.value.open = null

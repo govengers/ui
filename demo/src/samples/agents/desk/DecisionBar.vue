@@ -14,7 +14,7 @@ import { useWords } from '../parts/words'
 import { noOf, offersOf, type Offer } from './answers'
 import { useDraft, type Draft } from './drafts'
 
-const props = defineProps<{ request: Request; /** The answer that is on its way. */ pending: string | null; error: { text: string; at?: string | undefined } | null }>()
+const props = defineProps<{ request: Request; /** The answers that are on their way. */ pending: ReadonlySet<string>; error: { text: string; at?: string | undefined } | null }>()
 const emit = defineEmits<{ decide: [answer: string, given: { reason?: string; text?: string }]; mail: []; /** To the booking that has to be decided about first. */ look: [line: string] }>()
 const { t } = useI18n()
 const { euro } = useWords()
@@ -68,21 +68,21 @@ const said = computed(() => {
       </Field>
       <Field v-if="draft.reason === 'other'" :label="t('agents.desk.reasons.own')" hide-label><Input v-model="draft.own" name="own" :placeholder="t('agents.desk.reasons.own')" /></Field>
       <div class="buttons">
-        <Button type="submit" data-action="decideRequest" :loading="pending === 'decline'">{{ t(`agents.desk.act.${no.label}`) }}</Button>
+        <Button type="submit" data-action="decideRequest" :loading="pending.has('decline')">{{ t(`agents.desk.act.${no.label}`) }}</Button>
         <Button variant="ghost" @click="draft.open = null">{{ t('agents.desk.act.cancel') }}</Button>
       </div>
     </form>
     <form v-else-if="draft.open === 'comment'" ref="panel" class="panel" novalidate @submit.prevent="emit('decide', 'changes', { text: draft.comment })">
       <Field :label="t('agents.desk.review.comment')" :error="error?.at === 'comment' ? error.text : undefined"><Textarea v-model="draft.comment" name="comment" :rows="2" /></Field>
       <div class="buttons">
-        <Button type="submit" data-action="decideRequest" :loading="pending === 'changes'">{{ t('agents.desk.act.sendBack') }}</Button>
+        <Button type="submit" data-action="decideRequest" :loading="pending.has('changes')">{{ t('agents.desk.act.sendBack') }}</Button>
         <Button variant="ghost" @click="draft.open = null">{{ t('agents.desk.act.cancel') }}</Button>
       </div>
     </form>
     <template v-else>
       <div class="buttons">
         <Button
-          v-for="(offer, place) in offers" :key="offer.answer" :data-action="offer.asks === 'line' ? undefined : 'decideRequest'" :loading="pending === offer.answer"
+          v-for="(offer, place) in offers" :key="offer.answer" :data-action="offer.asks === 'line' ? undefined : 'decideRequest'" :loading="pending.has(offer.answer)"
           :variant="place > 0 || offer.asks === 'line' ? 'secondary' : offer.danger ? 'danger' : 'primary'" @click="take(offer)"
         >{{ t(`agents.desk.act.${offer.label}`, offer.params ?? {}, offer.n ?? 1) }}</Button>
         <Button v-if="no" data-no :variant="no.leads ? 'primary' : 'secondary'" @click="show('reason')">{{ t(`agents.desk.act.${no.label}`) }}</Button>

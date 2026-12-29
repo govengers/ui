@@ -45,6 +45,46 @@ test('two budgets typed one after the other are both set, though the server is s
   expect([...root.querySelectorAll<HTMLInputElement>('[name="budget.site"], [name="budget.night"]')].map(({ value }) => value)).toEqual(['120.00', '80.00'])
 }, 15_000)
 
+describe('ticks on the Desk that are still on their way', () => {
+  const find = (root: ParentNode, selector: string): HTMLElement => root.querySelector<HTMLElement>(selector)!
+  const turning = (root: ParentNode): (string | undefined)[] => [...root.querySelectorAll<HTMLElement>('[data-booking]')].filter((row) => row.querySelector('.paid')).map((row) => row.dataset['booking'])
+  async function leave(root: ParentNode, ...bookings: string[]): Promise<void> {
+    for (const booking of bookings) { find(root, `[name="pay-${booking}"]`).click(); await settle(4) }
+  }
+  const kept = (): string[] => { const { body } = get(state(), 'requests', 'A-322'); return body.kind === 'payments' ? body.lines.filter(({ choice }) => choice === 'pay').map(({ id }) => id) : [] }
+
+  test('each of them turns until it is answered', async () => {
+    const { root } = await open('/?item=A-322', 'slow')
+    await later(2600)
+    await leave(root, '58201', '58203')
+    expect(turning(root)).toEqual(['58201', '58203'])
+    await later(1700)
+    expect(turning(root)).toEqual(['58203'])
+    await later(1500)
+    expect([turning(root), kept().length]).toEqual([[], 11])
+  }, 15_000)
+
+  test('a yes that is pressed meanwhile comes after them, and is none to another list than it stood on', async () => {
+    const { root, context } = await open('/?item=A-322')
+    find(root, '#line-58213').click()
+    await settle(8)
+    ;(context.show as Ref<Showing>).value = 'slow'
+    await leave(root, '58201')
+    const yes = (): HTMLElement => find(root, '.ui-pane-foot button')
+    expect(text(yes())).toBe('Pay 13 refunds, €702.60')
+    yes().click()
+    await settle(4)
+    expect(yes().dataset['state']).toBe('loading')
+    await later(3300)
+    expect(get(state(), 'requests', 'A-322').state).toBe('pending')
+    expect(text(find(root, '.ui-pane-foot [role="alert"]'))).toStartWith('Other bookings are ticked now')
+    expect(text(yes())).toBe('Pay 12 refunds, €626.50')
+    yes().click()
+    await later(1700)
+    expect(get(state(), 'requests', 'A-322').state).toBe('approved')
+  }, 15_000)
+})
+
 /** Types an amount into the budget of an agent and leaves the field. */
 async function budget(root: ParentNode, id: string, euros: string): Promise<void> {
   const input = root.querySelector<HTMLInputElement>(`[name="budget.${id}"]`)!

@@ -12,13 +12,13 @@ import type { Body } from '../../model'
 import { useWords } from '../../parts/words'
 import LookFirst from '../LookFirst.vue'
 
-const props = defineProps<{ body: Extract<Body, { kind: 'account' }>; closed: boolean; pending: string | null; error?: { text: string; at?: string | undefined } | null }>()
+const props = defineProps<{ body: Extract<Body, { kind: 'account' }>; closed: boolean; pending: ReadonlySet<string>; error?: { text: string; at?: string | undefined } | null }>()
 const digits = defineModel<string>('text', { required: true })
 defineEmits<{ call: [] }>()
 const { name, when } = useWords()
 /** What came of the call; until it is over the button turns. */
 const heard = computed(() => props.body.call?.said ?? undefined)
-const calls = computed(() => props.pending === 'call' || (props.body.call !== undefined && heard.value === undefined))
+const calls = computed(() => props.pending.has('call') || (props.body.call !== undefined && heard.value === undefined))
 const { t } = useI18n()
 const hidden = (account: string): string => account.replace(/\d(?=(?:\s?\d){0,3}$)/g, '•')
 const shown = computed(() => ({ before: props.body.before, after: props.closed ? props.body.after : hidden(props.body.after) }))
