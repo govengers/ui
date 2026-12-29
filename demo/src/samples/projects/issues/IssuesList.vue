@@ -196,7 +196,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
         </template>
       </template>
       <template v-for="field in (['status', 'priority', 'project', 'assignee', 'estimate', 'due', 'cycle', 'labels'] as const)" :key="field" #[`cell-${field}`]="{ row }">
-        <IssuePicker v-if="row.id !== '' && !(view.asPage && field !== 'assignee' && row[field] === null)" :field="field" :issues="[row]" named :plain="view.asPage || lockedBy(field, row) !== undefined" :alone="view.asPage" :quiet="!view.asPage && field !== 'assignee'" :class="{ due: field === 'due' && row.signs.includes('due') }" :short="field === 'assignee' && !view.asPage ? names : undefined" :align="field === 'estimate' ? 'end' : 'start'" />
+        <IssuePicker v-if="row.id !== '' && !(view.asPage && field !== 'assignee' && row[field] === null)" :field="field" :issues="[row]" named :plain="view.asPage" :alone="view.asPage" :quiet="!view.asPage && field !== 'assignee'" :class="{ due: field === 'due' && row.signs.includes('due') }" :short="field === 'assignee' && !view.asPage ? names : undefined" :align="field === 'estimate' ? 'end' : 'start'" />
       </template>
       <template #cell-reported="{ row }">{{ row.reported ? words.Moment(row.reported) : '' }}</template>
       <template #cell-started="{ row }">{{ row.started ? words.day(row.started) : '' }}</template>

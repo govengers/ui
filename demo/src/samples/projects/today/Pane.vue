@@ -45,7 +45,7 @@ h2 { font-size: var(--ui-text-xl); outline-offset: var(--ui-space-1); overflow-w
 }
 footer { padding: var(--ui-space-4) var(--ui-pane-p) var(--ui-pane-p); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 /* Without height for three parts the head goes along, and only the answer stays. */
-@media (max-height: 32rem) {
+@media (max-height: 32rem), (max-height: 48rem) and (max-width: 40rem) {
   .pane { grid-template-rows: auto auto auto; overflow-y: auto; }
   .matter { overflow-y: visible; }
   footer { position: sticky; inset-block-end: 0; background: var(--ui-card-ground); }

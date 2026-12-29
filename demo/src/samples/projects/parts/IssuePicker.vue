@@ -14,6 +14,7 @@ import { useCommands, type IssuePatch } from '../commands'
 import type { Issue } from '../model'
 import { useDirectory } from '../directory'
 import { useWords } from '../words'
+import { lockedBy } from '../rules/issues'
 import { letters, useChoices, type LetterField, type PlanField } from './choices'
 
 defineOptions({ inheritAttrs: false })
@@ -45,6 +46,8 @@ const { firstNameOf } = useDirectory()
 type Value = string | number | null
 const one = computed(() => (props.issues.length === 1 ? props.issues[0] : undefined))
 const several = computed(() => props.field === 'labels')
+/** It cannot be set for any of them: then it is only said. */
+const locked = computed(() => props.issues.length > 0 && props.issues.every((issue) => lockedBy(props.field, issue) !== undefined))
 const valueOf = (issue: Issue): Value | string[] => issue[props.field]
 
 /** What was chosen stands there at once; after a refusal the old value is back and a toast says why. */
@@ -94,7 +97,7 @@ defineExpose({ open: () => picker.value?.open() })
 
 <template>
   <span v-if="plain" v-bind="$attrs" class="plain"><OptionFace v-if="now[0] && !says" :option="now[0]" />{{ says ?? (now.map((option) => option.label).join(', ') || (quiet ? '–' : noneOf(field))) }}</span>
-  <ValuePicker v-else ref="picker" v-bind="$attrs" :model-value="value" :label="label" :options="options" :mixed="differs && !several && chosen === undefined" :none="several ? undefined : noneOf(field)" :placeholder="verb ?? (quiet ? '–' : noneOf(field)) ?? label" :create="create" :name="field"
+  <ValuePicker v-else ref="picker" v-bind="$attrs" :readonly="locked" :model-value="value" :label="label" :options="options" :mixed="differs && !several && chosen === undefined" :none="several ? undefined : noneOf(field)" :placeholder="verb ?? (quiet ? '–' : noneOf(field)) ?? label" :create="create" :name="field"
     :shortcut="keyed ? letter : undefined" :outline="verb !== undefined" :aria-label="verb" :data-action="one ? 'updateIssue' : 'bulkUpdateIssues'" @update:model-value="(next) => set(next as Value | string[])" @close="emit('close')">
     <template v-if="verb !== undefined || short || says" #value>
       <span v-if="verb !== undefined" class="verb">{{ verb }}</span>

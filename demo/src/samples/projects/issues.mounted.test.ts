@@ -325,7 +325,7 @@ describe('the list', () => {
     await press(row(app.root, 'HW-97').querySelector('input'))
     answer()
     await settle(10)
-    expect([stored(app, 'FW-228'), row(app.root, 'HW-97').querySelector('input')!.checked]).toEqual([undefined, true])
+    expect([app.engine.store.tables.issues.some(({ id }) => id === 'FW-228'), row(app.root, 'HW-97').querySelector('input')!.checked]).toEqual([false, true])
   })
 
   test.each([['-2', undefined], ['1/2', undefined], ['0.3', undefined], ['0,5', 0.5], ['4 days', 4], ['12', 12]])('days typed as "%s"', async (text, days) => {

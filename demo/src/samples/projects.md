@@ -31,6 +31,8 @@ or `ui/blocks/<Name>/`, its card says how it is used. States of every view: `?sh
 | Days, spans and "due today", in both languages | `words.ts`; outside a component `told.ts` |
 | A press or a key that means one thing only: not twice, not the next record that slid under it, not one that is out of sight | `useSteady` and `useUnread` in `issue/actions.ts`, `today/Answer.vue`, `today/shown.ts` |
 | An answer that needs a word: the field asks for it, and what is sent from it is that answer. What was begun belongs to its record and outlives the view | `issue/talk.ts` |
+| A text two people change at once: a ticked box goes into the one that is being written, for anything else both are shown before one is saved | `caughtUp` in `rules/issues.ts`, `issue/IssueEdit.vue`, `textWas` in `server/issues.ts` |
+| What cannot be set, said once for the server, the cells, the bar over ticked rows and the letters | `lockedBy` in `rules/issues.ts` |
 | A move the server takes back with all it brought along, and a column that says why a card cannot go there | `takeBack` and `bars` in `issues/IssuesBoard.vue` |
 | A board and a list that keep what was half written while the other one is on the screen | `KeepAlive` in `Issues.vue`, `issues/onScreen.ts` |
 | One question, or one small form, the same in the inbox, beside a list and on the page | `rules/today.ts` (`asksOf`), `parts/Asked.vue`, `parts/AcceptFields.vue` |

@@ -6,7 +6,6 @@ import { useI18n } from 'vue-i18n'
 import type { Issue } from '../model'
 import { planFields } from '../parts/choices'
 import IssuePicker from '../parts/IssuePicker.vue'
-import { lockedBy } from '../rules/issues'
 
 const props = defineProps<{ issue: Issue; line?: boolean | undefined }>()
 const { t } = useI18n()
@@ -16,11 +15,11 @@ const words = { status: 'status', assignee: 'person', reviewer: 'reviewer', prio
 </script>
 
 <template>
-  <div v-if="line" class="line"><IssuePicker v-for="field in fields" :key="field" :field="field" :issues="[issue]" :plain="lockedBy(field, issue) !== undefined" keyed alone /></div>
+  <div v-if="line" class="line"><IssuePicker v-for="field in fields" :key="field" :field="field" :issues="[issue]" keyed alone /></div>
   <dl v-else class="rows">
     <div v-for="field in fields" :key="field">
       <dt>{{ t(`projects.fields.${words[field]}`) }}</dt>
-      <dd><IssuePicker :field="field" :issues="[issue]" :plain="lockedBy(field, issue) !== undefined" keyed /><span v-if="field === 'cycle' && issue.rolled.length > 0 && issue.cycle !== null" class="rolled">{{ t('projects.issue.rolled', { number: issue.rolled.at(-1)!.cycle }) }}</span></dd>
+      <dd><IssuePicker :field="field" :issues="[issue]" keyed /><span v-if="field === 'cycle' && issue.rolled.length > 0 && issue.cycle !== null" class="rolled">{{ t('projects.issue.rolled', { number: issue.rolled.at(-1)!.cycle }) }}</span></dd>
     </div>
   </dl>
 </template>
