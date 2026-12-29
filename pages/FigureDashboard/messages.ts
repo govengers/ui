@@ -19,6 +19,8 @@ export const messages = {
     same: 'As much as in the twelve months before.',
     best: '{month} was the strongest month with {value}.',
     empty: 'Revenue appears here after the first whole month with a paid order.',
+    begun: '{value} in {month} so far',
+    begins: 'The line and the comparison begin when the first month is over.',
     noneBelow: 'No month fell below the year before.',
     below: 'Only {month} fell below the year before, by {value}. | {n} months fell below the year before, {month} the most, by {value}.',
     first: 'Go to the orders',
@@ -39,7 +41,6 @@ export const messages = {
     share: 'Their share of the twelve months',
     others: '{n} other customer | {n} other customers',
     allCustomers: 'All {n} customers',
-    noCustomers: 'Nobody has paid an order yet',
   } } },
   de: { home: { figure: {
     title: 'Umsatz',
@@ -59,6 +60,8 @@ export const messages = {
     less: '{share} weniger als in den zwölf Monaten davor.',
     same: 'So viel wie in den zwölf Monaten davor.',
     best: 'Der stärkste Monat war {month} mit {value}.',
+    begun: '{value} bisher im {month}',
+    begins: 'Die Linie und der Vergleich beginnen, wenn der erste Monat vorbei ist.',
     noneBelow: 'Kein Monat war schwächer als ein Jahr zuvor.',
     below: 'Nur der {month} war schwächer als ein Jahr zuvor, um {value}. | {n} Monate waren schwächer als ein Jahr zuvor, am deutlichsten der {month}, um {value}.',
     empty: 'Der Umsatz erscheint hier nach dem ersten ganzen Monat mit einer bezahlten Bestellung.',
@@ -80,6 +83,5 @@ export const messages = {
     share: 'Ihr Anteil an den zwölf Monaten',
     others: '{n} weiterer Kunde | {n} weitere Kunden',
     allCustomers: 'Alle {n} Kunden',
-    noCustomers: 'Noch hat niemand eine Bestellung bezahlt',
   } } },
 }

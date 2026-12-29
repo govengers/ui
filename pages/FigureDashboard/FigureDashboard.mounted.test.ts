@@ -72,16 +72,77 @@ test('a month that is read has the way to its orders', async () => {
   expect(decodeURIComponent(link.getAttribute('href')!)).toBe(`/orders?status=paid,shipped&t=${months[0]!.from}..${months[0]!.to}`)
 })
 
-test('before the first payment the one who owes it is told, with the way to the order', async () => {
+test('in the first month the money that is there leads, and nothing says that there is none', async () => {
   const view = mount(FigureDashboard as Component)
+  const { store } = view.engine
+  const [sold] = store.tables.orders.filter(order => order.status === 'shipped')
+  for (const order of [...store.tables.orders]) if (order !== sold) store.remove('orders', order.id)
+  sellToday(view)
+  await settle(8)
+  const { running } = await getRevenueYear(clientOf(view))
+  expect(running.revenue).toBeGreaterThan(0)
+  expect(text(view.root.querySelector('.lead'))).toContain(`${euro(running.revenue, 0)} in `)
+  expect(text(view.root)).not.toMatch(/No revenue|Nobody|share of the twelve/)
+  expect(decodeURIComponent(hrefs(view.root.querySelector('.lead')!)[0]!)).toBe(`/orders?status=paid,shipped&t=${running.from}..${running.to}`)
+})
+
+test('before the first payment nobody hides that the open orders could not be read', async () => {
+  let refuse = true
+  const { orders } = starter.tables
+  const view = mount(FigureDashboard as Component, () => ({}), {}, createFakeEngine({ ...starter, tables: { ...starter.tables, orders: { ...orders, item: (row) => { if (refuse) throw new Refusal('internal'); return orders.item!(row) } } } }, { latency: 0 }))
   const { store } = view.engine
   const owed = store.tables.orders.find(order => order.status === 'open')!
   for (const order of [...store.tables.orders]) if (order !== owed) store.remove('orders', order.id)
   await settle(8)
   expect(text(view.root)).toContain('No revenue yet')
-  const cards = [...view.root.querySelectorAll('.ui-card')]
-  expect(cards).toHaveLength(1)
-  expect(hrefs(cards[0]!)).toEqual([`/orders/${owed.id}`])
+  expect(retries(view.root)).toHaveLength(1)
+  refuse = false
+  retries(view.root)[0]!.click()
+  await settle(8)
+  expect(columns(view)[0].querySelectorAll('.entry')).toHaveLength(1)
+})
+
+test('a small difference is told in money, not as none', async () => {
+  const says = async (less: number) => {
+    const view = mount(FigureDashboard as Component, () => ({}), {}, worldWith('revenueYear', (read) => {
+      const year = read() as Awaited<ReturnType<typeof getRevenueYear>>
+      return { ...year, total: 282_990, before: 282_990 - less }
+    }))
+    await settle(8)
+    return text(view.root.querySelector('.ui-chart__lead'))
+  }
+  expect(await says(100)).toContain('€100 more than in the twelve months before.')
+  expect(await says(0)).toContain('As much as in the twelve months before.')
+})
+
+test('a sum from before a failure is none', async () => {
+  let refuse = true
+  const view = mount(FigureDashboard as Component, () => ({}), {}, worldWith('ordersWaiting', (read) => { if (refuse) throw new Refusal('internal'); return read() }))
+  await settle(8)
+  const [waiting] = columns(view)
+  const told = () => [waiting.querySelectorAll('.entry[data-all]').length, waiting.querySelectorAll('.late').length, waiting.querySelectorAll('.entry button').length]
+  expect(told()).toEqual([0, 0, 1])
+  refuse = false
+  waiting.querySelector<HTMLButtonElement>('.entry button')!.click()
+  await settle(8)
+  expect(told()).toEqual([1, 1, 0])
+  refuse = true
+  view.engine.store.update('orders', view.engine.store.tables.orders.find(order => order.status === 'open')!.id, { status: 'paid', paidAt: new Date().toISOString() })
+  await settle(8)
+  expect(told()).toEqual([0, 0, 1])
+})
+
+test('what is late leads to all that is late, also to those that are not among the six', async () => {
+  const view = mount(FigureDashboard as Component)
+  await settle(8)
+  const { late, lateTotal } = await getOrdersWaiting(clientOf(view))
+  const link = columns(view)[0].querySelector<HTMLAnchorElement>('.late')!
+  expect(late).toBeGreaterThan(6)
+  expect(text(link)).toBe(`${late} orders are late, ${euro(lateTotal)} net`)
+  const { tab, dueAt } = Object.fromEntries(new URL(link.href, 'http://x').searchParams)
+  expect(tab).toBe('open')
+  const { total } = await getOrders(clientOf(view), { filter: { where: { and: [{ field: 'status', op: 'eq', value: 'open' }, { field: 'dueAt', op: 'lte', value: dueAt!.slice(2) }] } }, limit: 1 })
+  expect(total).toBe(late)
 })
 
 test('the sum of the account keeps all its parts with other digits and the currency behind it', async () => {
@@ -123,7 +184,7 @@ test('both columns add up to their last line: the one longest late first, the la
   const [sums, by] = [await getOrdersWaiting(client), await getRevenueByCustomer(client, { limit: 6 })]
   const due = (await getOrders(client, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, sort: ['dueAt'], limit: 6 })).items
   const [waiting, largest] = columns(view)
-  expect(hrefs(waiting)).toEqual([...due.map(order => `/orders/${order.id}`), '/orders?tab=open', '/orders?tab=open'])
+  expect(hrefs(waiting.querySelector('.entries')!)).toEqual([...due.map(order => `/orders/${order.id}`), expect.stringMatching(/^\/orders\?tab=open&dueAt=/), '/orders?tab=open'])
   expect(text(waiting)).toContain(`${sums.late} orders are late, ${euro(sums.lateTotal)} net`)
   // Whoever calls the late ones reads that there are more of them than stand here, and what they owe.
   expect(sums.late).toBeGreaterThan(6)
@@ -256,18 +317,6 @@ test('without its sums the orders that wait stay, and one Retry brings the sums'
   await settle(8)
   expect(text(waiting)).not.toContain('could not')
   expect(waiting.querySelector('[data-all]')).not.toBeNull()
-})
-
-test('a first payment in the month that runs is not "no revenue"', async () => {
-  const view = mount(FigureDashboard as Component)
-  const { store } = view.engine
-  const now = new Date()
-  const own = store.tables.orders.find(order => order.status === 'paid' && new Date(order.createdAt).getMonth() === now.getMonth() && new Date(order.createdAt).getFullYear() === now.getFullYear())!
-  for (const order of [...store.tables.orders]) if (order !== own) store.remove('orders', order.id)
-  await settle(8)
-  expect(text(view.root)).toContain('No whole month with revenue yet')
-  expect(text(view.root)).not.toContain('No revenue yet')
-  expect(view.root.querySelector('.now__figure')).not.toBeNull()
 })
 
 const Account = defineComponent({ setup: () => () => h(FigureDashboard as Component, { arrange: 'account' }) })

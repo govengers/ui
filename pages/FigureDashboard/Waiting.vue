@@ -24,23 +24,27 @@ const orders = useLiveList(live.orders, { filter: { where: { field: 'status', op
 const sums = useLive(live.ordersWaiting)
 /** The rows are there and what they come to is not: said under them, or six orders would look like all of them. */
 const { failure: unsummed, trying } = useFailure(sums)
+/** A sum from before the failure is none: the rows have gone on without it. */
+const sum = computed(() => (unsummed.value ? undefined : sums.data.value))
 
 /** All that waits; the ones that are due first stand first there, too. */
 const behind = { path: '/orders', query: { tab: 'open' } }
+/** What is late has more rows than the six: it leads to all of them. `dueAt` is a filter of the list, and late is what was due before this minute. */
+const behindLate = computed(() => ({ path: '/orders', query: { tab: 'open', dueAt: `..${now.value.toISOString()}` } }))
 const euro = (value: number): string => formatCurrency(value, locale.value, 'EUR')
 const counted = (key: string, n: number, more: Record<string, string> = {}): string => t(`home.figure.${key}`, { n: formatNumber(n, locale.value), ...more }, n)
 const daysLate = (order: Order): number => (order.late && order.dueAt ? Math.max(1, daysBetween(dayOf(new Date(order.dueAt)), dayOf(now.value))) : 0)
 const when = (order: Order): string => (order.late ? counted('daysLate', daysLate(order)) : t('home.figure.due', { when: dueIn(dayOf(new Date(order.dueAt ?? order.createdAt)), locale.value, now.value).text }))
 const note = computed(() => {
-  const waiting = sums.data.value
+  const waiting = sum.value
   // A blank line until it is known: nothing moves when it comes.
-  if (!waiting) return unsummed.value ? undefined : '\u00a0'
+  if (!waiting) return unsummed.value ? undefined : { text: '\u00a0' }
   if (waiting.orders === 0) return undefined
-  return waiting.late === 0 ? t('home.figure.onTime') : counted('late', waiting.late, { value: euro(waiting.lateTotal) })
+  return waiting.late === 0 ? { text: t('home.figure.onTime') } : { text: counted('late', waiting.late, { value: euro(waiting.lateTotal) }), to: behindLate.value }
 })
 /** What is not listed, what is late of it for itself: whoever calls the late ones reads here that there are more. */
 const rest = computed(() => {
-  const [waiting, listed] = [sums.data.value, orders.items.value]
+  const [waiting, listed] = [sum.value, orders.items.value]
   if (!waiting) return []
   const left = (of: Order[], n: number, total: number): { orders: number; total: number } => ({ orders: n - of.length, total: of.reduce((cents, order) => cents - Math.round(order.total * 100), Math.round(total * 100)) / 100 })
   const [all, late] = [left(listed, waiting.orders, waiting.total), left(listed.filter((order) => order.late), waiting.late, waiting.lateTotal)]
@@ -51,11 +55,18 @@ function retry(): void {
   orders.retry()
   if (sums.error.value) sums.retry()
 }
-defineExpose({ some: computed(() => orders.items.value.length > 0), stale: computed(() => orders.stale.value && !orders.loading.value && orders.error.value === undefined), failed: computed(() => orders.error.value !== undefined && orders.items.value.length === 0), retry })
+defineExpose({
+  /** Somebody owes something, or nobody knows. */
+  some: computed(() => orders.items.value.length > 0 || orders.error.value !== undefined || (sums.data.value?.orders ?? 0) > 0),
+  stale: computed(() => [orders, sums].some((read) => read.stale.value && !read.loading.value && read.error.value === undefined)),
+  failed: computed(() => orders.error.value !== undefined && orders.items.value.length === 0),
+  retry,
+})
 </script>
 
 <template>
-  <Card as="section" :title="t('home.figure.waiting')" :description="note">
+  <Card as="section" :title="t('home.figure.waiting')">
+    <template v-if="note" #description><RouterLink v-if="note.to" class="late" :to="note.to">{{ note.text }}</RouterLink><template v-else>{{ note.text }}</template></template>
     <div v-if="orders.loading.value && orders.items.value.length === 0 && !orders.error.value" class="entries" aria-hidden="true">
       <p v-for="row in 6" :key="row" class="entry"><Skeleton class="entry__name" :width="`${[9, 12, 8, 11, 10, 7][row - 1]}rem`" /><span class="entry__facts"><Skeleton width="4rem" /><Skeleton width="5rem" /></span><Skeleton class="entry__amount" width="4rem" /></p>
     </div>
@@ -65,20 +76,20 @@ defineExpose({ some: computed(() => orders.items.value.length > 0), stale: compu
       <!-- `role` because Safari drops a list without bullets. -->
       <TransitionGroup tag="ul" class="entries" role="list" :aria-label="t('home.figure.waiting')" name="ui-list" @leave="(_row, done) => done()">
         <li v-for="order in orders.items.value" :key="order.id" class="entry">
-          <span class="entry__name"><RouterLink :to="`/orders/${order.id}`">{{ order.customerName }}</RouterLink></span>
+          <span class="entry__name"><RouterLink :to="`/orders/${order.id}`">{{ order.customerName }}<span class="ui-visually-hidden">, {{ order.number }}</span></RouterLink></span>
           <span class="entry__facts"><span>{{ order.number }}</span><span :data-late="order.late || undefined">{{ when(order) }}</span></span>
           <span class="entry__amount">{{ euro(order.total) }}</span>
         </li>
         <li v-for="part in rest" :key="part.key" class="entry" data-rest>
-          <span class="entry__name"><RouterLink v-if="part.late" :to="behind">{{ counted('moreLate', part.orders) }}</RouterLink><template v-else>{{ counted('moreOrders', part.orders) }}</template></span>
+          <span class="entry__name"><RouterLink v-if="part.late" :to="behindLate">{{ counted('moreLate', part.orders) }}</RouterLink><template v-else>{{ counted('moreOrders', part.orders) }}</template></span>
           <span class="entry__amount">{{ euro(part.total) }}</span>
         </li>
-        <li v-if="unsummed && !sums.data.value" key=" unread" class="entry" data-rest>
+        <li v-if="unsummed" key=" unread" class="entry" data-rest>
           <span class="entry__name">{{ t('home.figure.noSum') }}</span><Button class="entry__amount" size="sm" data-action="retry" :loading="trying" @click="sums.retry()">{{ t('ui.retry') }}</Button>
         </li>
-        <li v-if="sums.data.value && sums.data.value.orders > 1" key=" all" class="entry" data-all>
-          <span class="entry__name"><RouterLink :to="behind">{{ counted('allOrders', sums.data.value.orders) }}</RouterLink></span>
-          <span class="entry__amount">{{ euro(sums.data.value.total) }}</span>
+        <li v-if="sum && sum.orders > 1" key=" all" class="entry" data-all>
+          <span class="entry__name"><RouterLink :to="behind">{{ counted('allOrders', sum.orders) }}</RouterLink></span>
+          <span class="entry__amount">{{ euro(sum.total) }}</span>
         </li>
       </TransitionGroup>
     </template>
@@ -111,6 +122,9 @@ defineExpose({ some: computed(() => orders.items.value.length > 0), stale: compu
   .entry__amount::before { content: ""; display: block; position: absolute; inset-block: 0; margin-inline-start: calc(-1 * var(--ui-space-3)); border-inline-start: var(--ui-table-figure-rule); }
   .entry[data-rest] { min-height: var(--ui-control-h-sm); }
 }
+.late { color: inherit; text-decoration-color: var(--ui-border-strong); }
+@media (hover: hover) { .late:hover { text-decoration-color: currentColor; } }
+@media (pointer: coarse) { .late { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 /* No sum alone on the next sheet. */
 @media print { .entry { break-inside: avoid; } .entry:is([data-rest], [data-all]) { break-before: avoid; } }
 @media (pointer: coarse) { .entry:not([data-rest]) { min-height: var(--ui-touch-min); } }

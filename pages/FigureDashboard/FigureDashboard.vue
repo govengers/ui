@@ -56,7 +56,9 @@ const series = computed(() => [
 const says = computed(() => {
   const { total, before } = year.data.value!
   const change = before ? total / before - 1 : undefined
-  const held = change === undefined ? undefined : Math.abs(change) < 0.0005 ? t('home.figure.same') : t(change > 0 ? 'home.figure.more' : 'home.figure.less', { share: formatPercent(Math.abs(change), locale.value, 1) })
+  // So little that its share would be 0% is told in money.
+  const share = (part: number): string => (Math.abs(part) < 0.0005 ? whole(Math.abs(total - before!)) : formatPercent(Math.abs(part), locale.value, 1))
+  const held = change === undefined ? undefined : whole(Math.abs(total - before!)) === whole(0) ? t('home.figure.same') : t(change > 0 ? 'home.figure.more' : 'home.figure.less', { share: share(change) })
   if (held === undefined) {
     const earning = months.value.filter(({ revenue }) => revenue > 0)
     const best = earning.length > 1 ? earning.reduce((top, month) => (month.revenue > top.revenue ? month : top)) : undefined
@@ -67,8 +69,8 @@ const says = computed(() => {
   return `${held} ${below[0] ? counted('below', below.length, { month: monthName(below[0]), value: whole(short(below[0])) }) : t('home.figure.noneBelow')}`
 })
 const running = computed(() => (year.data.value?.running.orders ? year.data.value.running : undefined))
-/** Not one order was ever paid: then one sentence says what comes, and no column repeats it. What waits for its payment is shown all the same. */
-const blank = computed(() => year.data.value?.orders === 0 && !running.value)
+/** No whole month has brought money in yet: one sentence says what comes, and no ranking repeats it. What waits for its payment is shown all the same. */
+const blank = computed(() => year.data.value?.orders === 0)
 /** Nothing came at all: one notice and one Retry, not three. */
 const failed = computed(() => [year, by].every(read => read.error.value && !read.data.value) && waiting.value?.failed === true)
 function retry(): void {
@@ -90,8 +92,9 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
     <EmptyState v-if="failed" kind="failed" :title="t('home.figure.unread')"><template #action><Button data-action="retry" @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <div class="book">
       <section v-if="!failed" class="lead" :aria-label="t('home.figure.months')">
-        <EmptyState v-if="year.data.value?.orders === 0" kind="first-use" class="nothing" :title="t(running ? 'home.figure.noMonth' : 'home.figure.nothing')" :description="t('home.figure.empty')">
-          <template v-if="!running" #action><Button to="/orders">{{ t('home.figure.first') }}</Button></template>
+        <!-- In the very first month the money that is there leads; the year begins when the month is over. -->
+        <EmptyState v-if="blank" kind="first-use" class="nothing" :title="running ? t('home.figure.begun', { month: monthName(running), value: told(running.revenue) }) : t('home.figure.nothing')" :description="t(running ? 'home.figure.begins' : 'home.figure.empty')">
+          <template #action><Button :to="running ? behind(running) : '/orders'">{{ t('home.figure.first') }}</Button></template>
         </EmptyState>
         <YearAccount
           v-else-if="arrange === 'account'" :year="year.data.value" :loading="year.loading.value" :behind="behind" :error="year.error.value && t('ui.emptyFailed')" @retry="year.retry()"
@@ -104,7 +107,7 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
           <template #reading="{ category }"><RouterLink v-if="monthOf(category.key)?.orders" class="month" :to="behind(monthOf(category.key)!)">{{ counted('orders', monthOf(category.key)!.orders) }}{{ ' ' }}<span class="ui-visually-hidden">{{ category.label }}</span></RouterLink></template>
         </Chart>
         <!-- The month that has just begun is told, never drawn: it would look like a fall. -->
-        <p v-if="running" class="now">
+        <p v-if="running && !blank" class="now">
           <span>{{ t('home.figure.soFar', { month: monthName(running) }) }}</span>
           <RouterLink class="now__figure" :to="behind(running)">{{ told(running.revenue) }}</RouterLink>
           <span v-if="running.before">{{ t('home.figure.whole', { month: monthName({ from: months[0]!.from }, 'numeric'), value: told(running.before) }) }}</span>
@@ -119,9 +122,7 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
           <BarList
             :label="t('home.figure.largest')" :items="by.data.value?.largest.map(({ id, name, revenue }) => ({ key: id, label: name, value: revenue, to: behind(by.data.value!, id) })) ?? []" :format="money" :total="by.data.value?.total"
             :others="by.data.value && counted('others', by.data.value.customers - by.data.value.largest.length)" :whole="by.data.value && by.data.value.customers > 1 ? { label: counted('allCustomers', by.data.value.customers), to: behind(by.data.value) } : undefined" :rows="8" :loading="by.loading.value" :error="by.error.value && t('ui.emptyFailed')" @retry="by.retry()"
-          >
-            <template #empty>{{ t('home.figure.noCustomers') }}</template>
-          </BarList>
+          />
         </Card>
       </div>
     </div>

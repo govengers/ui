@@ -27,10 +27,10 @@ const months = computed(() => props.year?.months ?? [])
 const compared = computed(() => months.value.some(({ before }) => before !== null))
 const columns = computed<TableColumn[]>(() => [
   { key: 'from', label: t('home.figure.month'), phone: 'title' },
-  { key: 'orders', label: t('home.figure.count'), align: 'end', from: 30, hideOnPhone: true },
+  { key: 'orders', label: t('home.figure.count'), align: 'end', from: 42, hideOnPhone: true },
   ...(compared.value ? [
     { key: 'before', label: t('home.figure.before'), align: 'end', hideOnPhone: true } as const,
-    { key: 'change', label: t('home.figure.change'), align: 'end', from: 38, hideOnPhone: true } as const,
+    { key: 'change', label: t('home.figure.change'), align: 'end', hideOnPhone: true } as const,
   ] : []),
   { key: 'revenue', label: t('home.figure.title'), align: 'end', phone: 'figure' },
 ])
