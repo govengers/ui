@@ -5,7 +5,7 @@ import { answerToTask } from '../rules/reply'
 import { canContinue, endStep, hears, isWorking, isYours, lastStep, nameOf, nextStep, ofTask, turn, you } from '../rules/runs'
 import { add, drop, find, get, nextId, set } from '../rules/tables'
 import { second } from '../rules/time'
-import { titleOf } from '../rules/words'
+import { count, titleOf } from '../rules/words'
 import { done, log, refuse, type Command } from './command'
 
 const running = (state: State, id: Id): Run | undefined => {
@@ -47,7 +47,7 @@ export const takeBackMessage: Command<{ run: Id }> = (state, { run: id }) => {
 export const stopRun: Command<{ run: Id }> = (state, { run: id }, at) => {
   const run = running(state, id)
   if (run === undefined) { const now = find(state, 'runs', id); return refuse(now !== undefined && isYours(now) ? 'yours' : 'over') }
-  const kept = run.files.length === 0 ? '' : `, ${run.files.length} changed files are kept`
+  const kept = run.files.length === 0 ? '' : `, ${count(run.files.length, ['changed file is', 'changed files are'])} kept`
   return done(log(turn(state, id, 'stopped', `Stopped by you${kept}`, at, { progress: run.progress }), at, `Stopped the run${kept}`, { run: id }), 'stopped', { title: run.title })
 }
 export const continueRun: Command<{ run: Id }> = (state, { run: id }, at) => {
@@ -63,7 +63,7 @@ export const discardChanges: Command<{ run: Id }> = (state, { run: id }, at) => 
   const run = get(state, 'runs', id)
   if (run.files.length === 0) return refuse('nothingToDiscard')
   const cleared = drop(set(state, 'runs', id, { files: [], line: 'Stopped by you, the changes are gone' }), 'cues', (each) => each.run === id)
-  return done(log(cleared, at, `Discarded ${run.files.length} changed files`, { run: id }), 'discarded', { n: run.files.length })
+  return done(log(cleared, at, `Discarded ${count(run.files.length, ['changed file', 'changed files'])}`, { run: id }), 'discarded', { n: run.files.length })
 }
 
 /** Goes on from a step that failed, in a new run that knows the old one. From one that went well there is nothing to try. */
