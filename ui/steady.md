@@ -7,7 +7,7 @@ intent: [double click, press twice, accidental press, action replaced under the 
 uses: []
 livewire: false
 status: ready
-laws: [fitts-law, postels-law]
+laws: [fittss-law, postels-law]
 ---
 
 # steady

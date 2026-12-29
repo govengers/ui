@@ -2,7 +2,6 @@
 name: Paradox of the Active User
 category: heuristic
 summary: Users skip manuals and start working, so put help where they already are
-applies: [AgentDock, Spotlight, Field, EmptyState, FileUpload, WhatsNew, changelog]
 ---
 
 # Paradox of the Active User

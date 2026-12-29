@@ -7,7 +7,7 @@ intent: [gantt chart, timeline, project plan, schedule, production plan, resourc
 uses: [Button, DateField, Dialog, EmptyState, Field, Icon, Menu, Select, Skeleton, TimeField, TokenField, Tooltip, changed, dates, drag, format, now, place, submit]
 livewire: false
 status: ready
-laws: [law-of-continuity, law-of-common-region, fittss-law, postels-law]
+laws: [law-of-common-region, fittss-law, postels-law]
 ---
 
 # Lanes

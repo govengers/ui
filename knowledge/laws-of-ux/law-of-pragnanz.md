@@ -2,7 +2,6 @@
 name: Law of Prägnanz
 category: gestalt
 summary: People read complex shapes in the simplest way they can, so keep shapes simple
-applies: [Card, Icon, Skeleton, Avatar, Badge]
 ---
 
 # Law of Prägnanz

@@ -2,7 +2,6 @@
 name: Flow
 category: heuristic
 summary: Deep focus lasts while the tool answers fast, keeps out of the way and leaves the user in charge
-applies: [Dialog, Menu, DetailDrawer, DetailForm, SearchTable, AgentCursor]
 ---
 
 # Flow

@@ -2,7 +2,6 @@
 name: Occam's Razor
 category: principle
 summary: Of two designs that work equally well, take the one with fewer parts and assumptions
-applies: [Button, Table, Dialog, Select, Page]
 ---
 
 # Occam's Razor

@@ -91,7 +91,7 @@ export function parseCard(root: string, file: string): Card {
   }
 }
 
-/** What one card says about another: a `uses` without a card, an alternative without a link, a link to no card. */
+/** What one card says about another: a `uses` without a card, a law without a note, an alternative without a link, a link to no card. */
 export function crossProblems(root: string, cards: readonly Card[]): string[] {
   const names = new Set(cards.map(card => card.name))
   const paths = new Set(cards.map(card => card.path))
@@ -101,6 +101,7 @@ export function crossProblems(root: string, cards: readonly Card[]): string[] {
     const alternatives = bullets(parts.get('Use something else when'))
     return [
       ...card.uses.filter(name => !names.has(name)).map(name => `uses ${name}, which has no card`),
+      ...card.laws.filter(law => !existsSync(join(root, 'knowledge/laws-of-ux', `${law}.md`))).map(law => `laws names ${law}, which has no note in knowledge/laws-of-ux/`),
       ...alternatives.filter(line => links(line).length === 0).map(line => `"Use something else when" names no piece: ${line}`),
       ...[...alternatives, ...bullets(parts.get('When to use it'))].flatMap(line => links(line)).filter(link => !paths.has(target(link.to))).map(link => `links ${link.to}, which is no card`),
     ].map(problem => `${card.path}: ${problem}`)

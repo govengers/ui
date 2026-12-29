@@ -2,7 +2,6 @@
 name: Mental Model
 category: heuristic
 summary: Users act on their own picture of how the system works; build to that picture
-applies: [agent, Switch, Checkbox, WorkflowStatus, ListPage]
 ---
 
 # Mental Model

@@ -2,7 +2,6 @@
 name: Law of Uniform Connectedness
 category: gestalt
 summary: Elements joined by a line, frame or colour read as more related than loose ones
-applies: [WorkflowStatus, Stepper, Tabs, Popover, Spotlight]
 ---
 
 # Law of Uniform Connectedness

@@ -35,9 +35,9 @@ P-numbers its `MANIFESTO.md`.
 
 ## Note shape
 
-Front matter `name`, `category`, `summary` (one line), `applies` (piece and recipe names from
-`INDEX.md`). Body: the law with its quoted statement and why it matters in a business
-application, `## In this collection`, `## Review questions`, `## Source`. Under 60 lines.
+Front matter `name`, `category`, `summary` (one line). Which pieces a law shaped stands on their
+cards (`laws:`), nowhere else. Body: the law with its quoted statement and why it matters in a
+business application, `## In this collection`, `## Review questions`, `## Source`. Under 60 lines.
 
 `category` is ours. `gestalt` and `cognitive-bias` follow the site's tags of the same name. The
 site has no heuristic or principle tag, so the rest is split here: `principle` for rules about

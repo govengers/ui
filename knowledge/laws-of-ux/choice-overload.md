@@ -2,7 +2,6 @@
 name: Choice Overload
 category: heuristic
 summary: Too many options at once make people decide worse and like the task less
-applies: [ColumnsPicker, FacetFilter, RangePicker, Pagination, ListPage]
 ---
 
 # Choice Overload

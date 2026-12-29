@@ -2,7 +2,6 @@
 name: Miller's Law
 category: heuristic
 summary: Working memory holds only a handful of items; structure content instead of capping it
-applies: [AppShell, ColumnsPicker, Dashboard, SettingsPage, Field]
 ---
 
 # Miller's Law

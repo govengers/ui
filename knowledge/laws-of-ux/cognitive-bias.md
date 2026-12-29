@@ -2,7 +2,6 @@
 name: Cognitive Bias
 category: cognitive-bias
 summary: Systematic shortcuts in judgment skew what users accept and what builders believe
-applies: [AgentCursor, AgentDock, ColumnsPicker, ListPage, theme]
 ---
 
 # Cognitive Bias

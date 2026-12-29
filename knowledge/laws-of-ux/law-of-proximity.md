@@ -2,7 +2,6 @@
 name: Law of Proximity
 category: gestalt
 summary: Things placed close together read as related
-applies: [Field, Page, DetailForm, Checkbox, PageHeader]
 ---
 
 # Law of Proximity

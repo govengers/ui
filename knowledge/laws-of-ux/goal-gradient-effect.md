@@ -2,7 +2,6 @@
 name: Goal-Gradient Effect
 category: heuristic
 summary: People speed up as the finish comes into view, so show how close it is
-applies: [Stepper, JobProgress, FileUpload, Spotlight, DetailDrawer]
 ---
 
 # Goal-Gradient Effect

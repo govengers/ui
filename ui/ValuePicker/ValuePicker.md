@@ -7,7 +7,7 @@ intent: [inline edit, status picker, assignee picker, label picker, change statu
 uses: [fit, focus, Icon, listbox, OptionList, shortcuts, Tooltip]
 livewire: false
 status: ready
-laws: [fitts-law, hicks-law, jakobs-law]
+laws: [fittss-law, hicks-law, jakobs-law]
 ---
 
 # ValuePicker

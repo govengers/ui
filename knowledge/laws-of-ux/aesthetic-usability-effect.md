@@ -2,7 +2,6 @@
 name: Aesthetic-Usability Effect
 category: heuristic
 summary: People rate a tidy, attractive interface as easier to use and forgive its small flaws
-applies: [Card, Button, Badge, Page, theme]
 ---
 
 # Aesthetic-Usability Effect

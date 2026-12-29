@@ -2,7 +2,6 @@
 name: Chunking
 category: heuristic
 summary: Group single items into meaningful units so people scan, understand and remember faster
-applies: [Field, Card, SettingsPage, DetailPage, Stepper, format]
 ---
 
 # Chunking

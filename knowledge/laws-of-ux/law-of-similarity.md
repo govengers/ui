@@ -2,7 +2,6 @@
 name: Law of Similarity
 category: gestalt
 summary: Things that look alike are taken to belong together and to do the same
-applies: [Button, Badge, Tabs, Table, Menu]
 ---
 
 # Law of Similarity

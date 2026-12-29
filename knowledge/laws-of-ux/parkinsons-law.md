@@ -2,7 +2,6 @@
 name: Parkinson's Law
 category: principle
 summary: Work fills the time it is given, so let the tool cut tasks down to what users expect
-applies: [LoginForm, RangePicker, ColumnsPicker, SearchTable, DetailForm]
 ---
 
 # Parkinson's Law

@@ -2,7 +2,6 @@
 name: Pareto Principle
 category: principle
 summary: A few causes produce most of the effects, so put the effort where most users are
-applies: [ListPage, DetailPage, SettingsPage, Dashboard, LoginPage]
 ---
 
 # Pareto Principle

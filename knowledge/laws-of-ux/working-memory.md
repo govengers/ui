@@ -2,7 +2,6 @@
 name: Working Memory
 category: heuristic
 summary: Short-term memory is small and fades within seconds; keep what the task needs on screen
-applies: [DetailDrawer, FacetFilter, ListPage, ColumnsPicker, Tabs]
 ---
 
 # Working Memory

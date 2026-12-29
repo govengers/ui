@@ -2,7 +2,6 @@
 name: Cognitive Load
 category: heuristic
 summary: Every element costs mental effort; spend it on the task, not on the interface
-applies: [DetailDrawer, Banner, SearchTable, EmptyState, Button]
 ---
 
 # Cognitive Load

@@ -2,7 +2,6 @@
 name: Serial Position Effect
 category: cognitive-bias
 summary: The first and last items of a series are remembered best; put the key items there
-applies: [AppShell, PageHeader, Dialog, DetailForm, Menu, SettingsPage]
 ---
 
 # Serial Position Effect

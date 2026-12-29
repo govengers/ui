@@ -7,7 +7,7 @@ intent: [workload, capacity planning, resource planning, team planning, utilisat
 uses: [Button, Dialog, EmptyState, Field, Icon, Select, Skeleton, Tooltip, drag, format, place, submit]
 livewire: false
 status: ready
-laws: [law-of-continuity, law-of-common-region, von-restorff-effect]
+laws: [law-of-common-region, von-restorff-effect]
 ---
 
 # LoadGrid
