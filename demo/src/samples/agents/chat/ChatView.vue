@@ -45,7 +45,8 @@ watch(() => opened.value?.id, (now) => { if (now !== came.value) came.value = un
 const pane = computed<PaneName>({
   get: () => (single.value && !named.value ? 'list' : opened.value && (single.value || opened.value.id !== came.value) ? 'side' : 'main'),
   set(name) {
-    if (name === 'main' && opened.value) chat.close('opened')
+    // Beside each other `@close` says it: there `main` is also said when only the list over it goes.
+    if (name === 'main' && single.value && opened.value) chat.close('opened')
     else if (name === 'list' && single.value) chat.close('thread')
   },
 })
@@ -60,6 +61,8 @@ watch(() => ({ of: thread.value?.id, all: written.value }), (now, was) => {
   void router.replace(chat.toDocument(doc))
 })
 
+/** What was chosen in the list is read now: where it lies over the conversation it goes. */
+function read(): void { if (!single.value) panes.value?.open('main') }
 /** Also while the list is put away. The pane that comes takes the focus to its head, then its field has it. */
 function seek(): void {
   panes.value?.open('list')
@@ -84,7 +87,7 @@ watch(() => thread.value?.id, async (now, was) => { if (was === undefined && now
       :list="{ label: t('agents.chat.list.label'), size: 17, min: 14, max: 26, folds: true }" :main="{ label: thread?.title ?? t('agents.chat.new.title'), min: 26, bare: true, of: thread?.id ?? 'new' }"
       :side="opened ? { label: sideLabel, of: opened.id, size: 30, min: 21, max: 48, closes: true } : undefined" @close="chat.close('opened')"
     >
-      <template #list><ThreadList ref="list" :chat="chat" :reading="reading" :alone="single && !named" /></template>
+      <template #list><ThreadList ref="list" :chat="chat" :reading="reading" :alone="single && !named" @open="read" /></template>
       <template #main><NewTalk v-if="beginning" :chat="chat" /><Talk v-else-if="thread" ref="talk" :key="thread.id" :thread="thread" :chat="chat" :reading="reading" /></template>
       <template v-if="opened && thread" #side>
         <template v-if="reading.loading.value"><PaneHead :level="single ? 1 : 2" :title="sideLabel" /><Skeleton :lines="6" /></template>

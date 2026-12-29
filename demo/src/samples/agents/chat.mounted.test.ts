@@ -452,9 +452,10 @@ test('a source that was opened keeps its tab while a document is read beside the
 })
 
 /** jsdom lays nothing out: how much room the panes have is said here. */
-async function onPhone(use: () => Promise<void>): Promise<void> {
+const onPhone = (use: () => Promise<void>): Promise<void> => inRoom(390, use)
+async function inRoom(width: number, use: () => Promise<void>): Promise<void> {
   const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
-  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 390 })
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => width })
   try { await use() } finally { Object.defineProperty(Element.prototype, 'clientWidth', own) }
 }
 test('on a phone a wish that changes nothing is answered where it was typed', () => onPhone(async () => {
@@ -494,6 +495,25 @@ test('on a phone one of the three stands there at a time, and it heads the page'
     const { root } = await open(path)
     expect(all(root, 'h1').filter((each) => each.closest('[inert]') === null).map(text)).toEqual([title!])
   }
+}))
+
+test('where the list lies over the conversation it goes when one was chosen, and closing it leaves the document open', () => inRoom(1024, async () => {
+  const { root, router } = await open('/chat/T-1?open=D-1')
+  const place = (): string | undefined => pane(root, 'list').dataset['place']
+  await press(named(root, 'Show Conversations'))
+  expect(place()).toBe('over')
+  await press(named(pane(root, 'list'), 'Close'))
+  expect([place(), router.currentRoute.value.query['open']]).toEqual(['away', 'D-1'])
+  await press(named(root, 'Show Conversations'))
+  document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  await settle(8)
+  expect([place(), router.currentRoute.value.query['open']]).toEqual(['away', 'D-1'])
+  await press(named(root, 'Show Conversations'))
+  await press(pane(root, 'list').querySelector('[data-row="T-3"] a, a[data-row="T-3"]'))
+  expect([place(), router.currentRoute.value.path, router.currentRoute.value.query['open']]).toEqual(['away', '/chat/T-3', 'D-2'])
+  // The X of the document is about the document.
+  await press(named(pane(root, 'side'), 'Close'))
+  expect(router.currentRoute.value.query['open']).toBeUndefined()
 }))
 
 describe('the states of the chat', () => {

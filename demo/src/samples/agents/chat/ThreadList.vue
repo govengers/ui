@@ -21,6 +21,7 @@ import { useStore, type Reading } from '../store'
 import type { Chat } from './useChat'
 
 const props = defineProps<{ chat: Chat; reading: Reading; /** Nothing stands beside it: it heads the page. */ alone: boolean }>()
+const emit = defineEmits<{ /** One was pressed or opened with Enter; not when an arrow key went over it. */ open: [] }>()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -56,7 +57,7 @@ defineExpose({ find: () => find.value?.focus() })
     <template #actions><Button size="sm" :to="linkTo('chat.thread', { id: 'new' })!"><template #icon><Icon name="plus" /></template>{{ t('agents.chat.list.new') }}</Button></template>
   </PaneHead>
   <div v-if="some && !reading.failed.value" class="find"><Input ref="find" v-model="search" type="search" name="find" size="sm" :aria-label="t('agents.chat.list.find')" :placeholder="t('agents.chat.list.find')"><template #prefix><Icon name="search" size="sm" /></template></Input></div>
-  <ItemList v-if="!reading.failed.value || tells" class="rows" :model-value="current" :label="t('agents.nav.chat')" :groups="reading.loading.value || reading.failed.value ? [] : groups" :of="search" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.list.failed') : undefined" :follow="!alone" @update:model-value="(id) => { if (id && !alone) void router.push(wayTo(id)) }" @retry="reading.retry">
+  <ItemList v-if="!reading.failed.value || tells" class="rows" :model-value="current" :label="t('agents.nav.chat')" :groups="reading.loading.value || reading.failed.value ? [] : groups" :of="search" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.list.failed') : undefined" :follow="!alone" @update:model-value="(id) => { if (id && !alone) void router.push(wayTo(id)) }" @open="emit('open')" @retry="reading.retry">
     <template #lead="{ item }"><AgentMark :agent="agentOf(item.id)" /></template>
     <template #empty>
       <EmptyState v-if="search" :query="search"><template #action><Button size="sm" @click="search = ''">{{ t('agents.desk.empty.clear') }}</Button></template></EmptyState>
