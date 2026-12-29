@@ -1,12 +1,12 @@
 // Two versions of a document held against each other: which two is in the address, their texts come as
 // parts that keep their name through every version, and what a change comes to is said with it.
-import { computed, type ComputedRef, type WritableComputedRef } from 'vue'
+import { computed, watch, type ComputedRef, type WritableComputedRef } from 'vue'
 import { useLive, type LiveRead } from '@/api/vue'
 import { textIn, useAddress } from '../../../../../ui/address'
 import type { DiffBlock } from '../../../../../ui/blocks/Diff/diff'
 import type { Id } from '../model/types'
 import { textOf } from '../papers'
-import { changesBetween } from '../rules/compare'
+import { changesBetween, type Change } from '../rules/compare'
 import { useWords } from '../words'
 import { live, type DocumentData, type ShownVersion } from '../world'
 
@@ -17,6 +17,11 @@ export interface Comparison {
   from: ComputedRef<ShownVersion | undefined>
   to: ComputedRef<ShownVersion | undefined>
   choose(side: 'from' | 'to', version: number): void
+  /** These two, whichever is the older one. */
+  hold(one: number, other: number): void
+  /** The number the address asks for and the document does not have. */
+  notThere: ComputedRef<number | undefined>
+  changes: ComputedRef<Change[]>
   /** The part of the text whose change is looked at: the way back, or a link from the document, leads to it. */
   change: WritableComputedRef<string | undefined>
   /** null: the version has no text. */
@@ -32,7 +37,10 @@ export function useComparison(id: () => Id): Comparison {
   const words = useWords()
   const read = useLive(live.document, () => ({ id: id() }))
   const data = computed(() => (read.data.value?.document.id === id() ? read.data.value : undefined))
-  const asked = (side: 'from' | 'to'): ShownVersion | undefined => data.value?.versions.find(({ number }) => number === Number(textIn(query.value, side)))
+  const numberOf = (side: 'from' | 'to'): number | undefined => Number(textIn(query.value, side)) || undefined
+  const versionOf = (wanted: number | undefined): ShownVersion | undefined => data.value?.versions.find(({ number }) => number === wanted)
+  const asked = (side: 'from' | 'to'): ShownVersion | undefined => versionOf(numberOf(side))
+  const notThere = computed(() => (data.value === undefined ? undefined : [numberOf('from'), numberOf('to')].find((wanted) => wanted !== undefined && versionOf(wanted) === undefined)))
   /** The older one of the two first, whichever side it was chosen on. Without a word in the address, or with the same one twice: the one after against the one before it. */
   const pair = computed((): [from: ShownVersion | undefined, to: ShownVersion | undefined] => {
     const versions = data.value?.versions ?? []
@@ -44,6 +52,11 @@ export function useComparison(id: () => Id): Comparison {
   })
   const from = computed(() => pair.value[0])
   const to = computed(() => pair.value[1])
+  function hold(one: number, other: number, more: { change?: undefined } = {}): void {
+    write({ from: String(Math.min(one, other)), to: String(Math.max(one, other)), ...more })
+  }
+  // Which two it is, is said once: a version that comes while they are read does not take the place of the one before the eyes.
+  watch(pair, ([older, newer]) => { if (older !== undefined && newer !== undefined && older !== newer && notThere.value === undefined) hold(older.number, newer.number) }, { immediate: true })
 
   const changes = computed(() => (from.value?.paper && to.value?.paper ? changesBetween(from.value.paper, to.value.paper) : []))
   /** What each change comes to, by the block it stands at; of a clause that came or went what it says. */
@@ -57,12 +70,9 @@ export function useComparison(id: () => Id): Comparison {
     ? textOf(version.paper).filter(({ id: block }) => version === from.value || !gone.value.has(block)).map(({ id: block, text, heading, label }) => ({ id: block, text, heading, note: notes.value.get(block), ...(heading ? { title: text } : label === undefined ? {} : { title: label }) }))
     : null)
   return {
-    read, data, from, to, before: computed(() => blocksOf(from.value)), after: computed(() => blocksOf(to.value)),
-    choose(side, version) {
-      const [older, newer] = [side === 'from' ? to.value! : from.value!, { number: version }].map(({ number }) => number).sort((one, other) => one - other)
-      write({ from: String(older), to: String(newer), change: undefined })
-    },
-    // The first one is where the page opens by itself.
-    change: computed({ get: () => textIn(query.value, 'change'), set: (part) => write({ change: part === changes.value[0]?.block ? undefined : part }) }),
+    read, data, from, to, notThere, changes, before: computed(() => blocksOf(from.value)), after: computed(() => blocksOf(to.value)),
+    choose: (side, version) => hold((side === 'from' ? to.value! : from.value!).number, version, { change: undefined }),
+    hold: (one, other) => hold(one, other, { change: undefined }),
+    change: computed({ get: () => textIn(query.value, 'change'), set: (part) => write({ change: part }) }),
   }
 }

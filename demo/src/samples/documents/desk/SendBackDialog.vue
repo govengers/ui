@@ -23,11 +23,14 @@ function found(): string {
   return (check?.lines ?? []).map((line) => t('documents.desk.fromOffer', { offer: props.item.names[check!.document!] ?? '', offered: `${line.offered} ${line.unit}`, billed: `${line.billed} ${line.unit}`, text: line.text, more: words.value.money(line.more) })).join(' ')
 }
 const reason = ref('')
+/** As it was when the reason was begun: it is about that version. */
+let asked = props.item
 const { form, busy, error, errors, clear } = useSubmit(async () => {
-  if (await props.sendBack(props.item, reason.value.trim())) open.value = false
+  if (await props.sendBack(asked, reason.value.trim())) open.value = false
 })
 watch(open, (now) => {
   if (!now) return
+  asked = props.item
   reason.value = props.quote ?? found()
   clear()
 }, { immediate: true })

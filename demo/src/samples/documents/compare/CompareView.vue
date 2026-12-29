@@ -8,7 +8,6 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import Diff from '../../../../../ui/blocks/Diff/Diff.vue'
-import type { DiffChange } from '../../../../../ui/blocks/Diff/diff'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import { formatBytes } from '../../../../../ui/format'
@@ -17,6 +16,7 @@ import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHe
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { errorText, useSubmit } from '../../../../../ui/submit'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
+import { toast } from '../../../../../ui/Toast/toast'
 import SendBackDialog from '../desk/SendBackDialog.vue'
 import { useDecisions } from '../desk/useDecisions'
 import { documentAt } from '../document/address'
@@ -27,6 +27,7 @@ import { useWidth } from '../parts/panes'
 import { liveryOf } from '../sheets/livery'
 import { covered, useHome } from '../shell/frame'
 import '../sheets/faces.css'
+import { useQuote } from './quote'
 import { useSeen } from './seen'
 import { useComparison } from './useComparison'
 import VersionChoice from './VersionChoice.vue'
@@ -35,13 +36,13 @@ import WithoutText from './WithoutText.vue'
 const props = defineProps<{ id: Id }>()
 const { t, locale } = useI18n()
 const router = useRouter()
-const { read, data, from, to, before, after, choose, change } = useComparison(() => props.id)
+const { read, data, from, to, notThere, before, after, choose, hold, change, changes } = useComparison(() => props.id)
 useHome(() => data.value?.document)
 const seen = useSeen(() => `${props.id}/${from.value?.number}/${to.value?.number}`)
 const diff = useTemplateRef('diff')
-/** It opens at the first change, or at the one the address names; who has read some of them already is not taken back to the first. */
+/** It opens at the change the address names, else at the first that nobody has looked at. */
 watch(() => data.value !== undefined && before.value !== null && after.value !== null && `${from.value?.number}/${to.value?.number}`, async (ready) => {
-  if (!ready || (seen.value.length > 0 && change.value === undefined)) return
+  if (!ready) return
   await nextTick()
   diff.value?.show()
   const opened = diff.value?.current()?.id
@@ -64,28 +65,26 @@ function decided(): void {
   const { back } = router.options.history.state
   void router.push(typeof back === 'string' && back.startsWith('/desk') ? { name: 'desk' } : documentAt(props.id))
 }
-const decisions = useDecisions({ decided, undone: () => undefined, open: () => true })
+/** The answers stay in sight while the text goes past: a refusal does, too. Only the dialog has a place of its own for it. */
+const decisions = useDecisions({ decided, undone: () => undefined, open: () => sendingBack.value })
 const approval = useSubmit(() => decisions.approve(task.value!))
 const sendingBack = ref(false)
 const quote = ref<string>()
-/** "4 Notice: twelve became six.", as the reason begins with it. */
-function said({ kind, title, places = [] }: DiffChange): string {
-  const words = (which: 'removed' | 'added'): string => places.flat().filter((segment) => segment.kind === which).map(({ text }) => text.trim()).join(', ')
-  const [was, now] = [words('removed'), words('added')]
-  // Of a long passage the list has only the beginning: half a sentence is no quote.
-  const whole = was && now && !`${was}${now}`.includes('…')
-  return t(`documents.compare.quote.${kind !== 'changed' ? kind : whole ? 'changed' : 'reworded'}`, { title, was, now })
-}
-/** Whoever has read on past the change that is marked does not send back that one. */
-function inSight(): boolean {
-  const { top = 0, bottom = 0 } = document.querySelector('[data-page="compare"] [data-change][data-current]')?.getBoundingClientRect() ?? {}
-  return bottom >= 0 && top <= window.innerHeight
-}
+const quoteOf = useQuote()
 function sendBack(): void {
   const open = diff.value?.current()
-  quote.value = open && inSight() ? `${said(open)} ` : undefined
+  const [{ after: now, before: was } = {}] = open?.rows ?? []
+  const said = changes.value.find(({ id: clause }) => clause === (now ?? was)?.id?.split('.')[0])
+  // Whoever has read on past the change that is marked does not send back that one.
+  quote.value = open && said && diff.value!.readable() ? `${quoteOf(open, said, to.value!.number)} ` : undefined
   sendingBack.value = true
 }
+/** Another version has come while these two are read: they stay, and it is said where the eyes are. */
+watch(() => [props.id, data.value?.document.version] as const, ([id, number], [before, last]) => {
+  if (id !== before || last === undefined || number === undefined || number <= last || !here) return
+  const read = to.value!.number
+  toast({ key: 'compare-newer', message: t('documents.compare.come', { n: number, title: data.value!.document.title }), ...(data.value!.task ? { detail: t('documents.compare.comeWaits') } : {}), action: { label: t('documents.compare.comeShow', { a: read, b: number }), run: () => hold(read, number) } })
+})
 /** One text on a phone: the way through it and the answer are where the thumb is, in place of the areas. */
 const page = useTemplateRef<InstanceType<typeof Page>>('page')
 const width = useWidth(computed(() => (page.value?.$el as HTMLElement | undefined) ?? null))
@@ -114,7 +113,7 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
       <PageHeader :title="title" :back="documentAt(id)" :back-label="data?.document.title ?? id" :actions="actions"><template #title>{{ t('documents.compare.title') }}</template></PageHeader>
       <!-- On paper there is no way back that would name it. -->
       <p v-if="data" class="of" aria-hidden="true">{{ data.document.title }}</p>
-      <Banner v-if="approval.error.value" variant="danger">{{ approval.error.value }}</Banner>
+      <Banner v-if="notThere && from && to" variant="info">{{ t('documents.compare.notThere', { n: notThere, a: from.number, b: to.number }) }}</Banner>
       <Banner v-if="data && read.error.value" variant="danger">{{ t('documents.document.stale') }} {{ errorText(read.error.value, t) }}<template #action><Button size="sm" @click="read.retry()">{{ t('ui.retry') }}</Button></template></Banner>
       <EmptyState v-if="data && data.versions.length === 1" kind="all-clear" :title="t('documents.compare.one')" :description="t('documents.compare.oneText')"><template #action><Button :to="documentAt(id)">{{ t('documents.compare.toDocument') }}</Button></template></EmptyState>
       <WithoutText v-else-if="data && from && to && (before === null || after === null)" :title="data.document.title" :versions="[from, to]">
@@ -132,7 +131,8 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
         <template v-if="from && to" #same>{{ t('documents.compare.same', { a: from.number, b: to.number }) }} {{ from.size === to.size ? '' : t('documents.compare.sizes', { a: formatBytes(from.size, locale), b: formatBytes(to.size, locale) }) }} <template v-if="to.note">{{ t('documents.compare.why', { person: to.byName, text: to.note }) }}</template></template>
       </Diff>
       <ActionBar v-if="narrow && task" class="answers"><AnswerButtons :approve="approve" :busy="approval.busy.value" @approve="approval.submit" @send-back="sendBack" /></ActionBar>
-      <SendBackDialog v-if="task?.route" v-model="sendingBack" :item="task" :send-back="decisions.sendBack" :quote="quote" />
+      <!-- With what is written in it, also when a newer version has come meanwhile: the answer is refused then, and says why. -->
+      <SendBackDialog v-if="data?.task?.route && (task || sendingBack)" v-model="sendingBack" :item="data.task" :send-back="decisions.sendBack" :quote="quote" />
     </template>
   </Page>
 </template>
