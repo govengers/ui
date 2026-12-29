@@ -9,6 +9,7 @@ export const messages = {
       allKinds: 'All kinds',
       from: '{kind} from {name}',
       nobody: 'somebody who has left',
+      left: 'Somebody who has left',
       sent: '{when}, {status}',
       status: { new: 'new', planned: 'planned', done: 'done', declined: 'declined' },
       // The form asks "How bad is it?" and offers "Blocks me"; here somebody else reads it.
@@ -64,6 +65,8 @@ export const messages = {
       allKinds: 'Alle Arten',
       from: '{kind} von {name}',
       nobody: 'jemandem, der nicht mehr da ist',
+      // By itself, in a row of the list.
+      left: 'Jemand, der nicht mehr da ist',
       sent: '{when}, {status}',
       status: { new: 'neu', planned: 'geplant', done: 'erledigt', declined: 'abgelehnt' },
       severity: { low: 'Stört kaum', medium: 'Hält auf', high: 'Blockiert', critical: 'Falsche Daten' },

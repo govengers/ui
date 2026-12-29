@@ -278,3 +278,9 @@ test('on a phone nothing opens by itself; what is opened is a step, and a decisi
   expect(row('fbk-11').status).toBe('planned')
   expect(rows()).toHaveLength(4)
 })
+
+test('whoever has left is named so in the row, and in the case the title asks for', async () => {
+  const { root } = await open('/feedback', (engine) => engine.context.update('feedback', 'fbk-12', { createdBy: 'gone' }))
+  expect(text(root.querySelector('.ui-item'))).toContain('Somebody who has left')
+  expect(text(root.querySelector('[data-pane="main"] h2'))).toBe('Problem from somebody who has left')
+})
