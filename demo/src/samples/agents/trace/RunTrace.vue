@@ -33,7 +33,7 @@ const works = computed(() => isWorking(props.run))
 const now = useNow('second', works)
 const steps = computed(() => stepsOf(state.value, props.run).filter((step) => step.kind !== 'message'))
 /** A question may have been asked after the run had come to rest. */
-const end = computed(() => Math.max(endOf(props.run, now.value.getTime()), ...steps.value.map((step) => step.at + (step.seconds ?? 0) * 1000)))
+const end = computed(() => Math.max(endOf(state.value, props.run, now.value.getTime()), ...steps.value.map((step) => step.at + (step.seconds ?? 0) * 1000)))
 const kinds = computed(() => traceOf(steps.value, end.value))
 
 const wide = useWide('48rem')

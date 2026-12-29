@@ -15,7 +15,7 @@ import { nextRun } from './rules/schedule'
 import { get } from './rules/tables'
 import { compare, setupOf, suggestionFor, verdictOf } from './rules/tests'
 import { verdictKey } from './rules/verdict'
-import { nov, opening, second } from './rules/time'
+import { hour, nov, opening, second } from './rules/time'
 import { titleOf } from './rules/words'
 import { entriesOf } from './run/entries'
 
@@ -210,6 +210,50 @@ describe('the fleet', () => {
     expect(run(start, 'moveRun', { schedule: 'S-3', from: at, to: nov(24, '21:00') }).said).toBe('agents.said.movedOverlap')
     expect(get(run(start, 'moveRun', { schedule: 'S-3', from: at, to: nov(25, '13:00'), always: true }).state, 'schedules', 'S-3').rule).toEqual({ every: 'week', days: [3, 4], times: ['13:00'] })
     expect(refused(start, 'moveRun', { schedule: 'S-3', from: at, to: opening - 1 })).toMatchObject({ key: 'agents.refused.past' })
+  })
+  test('from now on at another time: what was changed by hand on other days stays changed', () => {
+    let state = run(start, 'skipOnce', { schedule: 'S-3', at: nov(26, '02:00') }).state
+    state = run(state, 'moveRun', { schedule: 'S-3', from: nov(24, '02:00') + 14 * 24 * hour, to: nov(24, '05:00') + 14 * 24 * hour }).state
+    state = run(state, 'moveRun', { schedule: 'S-3', from: nov(24, '02:00'), to: nov(24, '21:00'), always: true }).state
+    const { rule, skipped, moved } = get(state, 'schedules', 'S-3')
+    expect(rule).toEqual({ every: 'week', days: [2, 4], times: ['21:00'] })
+    expect(skipped).toEqual([nov(26, '21:00')])
+    expect(moved).toEqual([{ from: nov(24, '21:00') + 14 * 24 * hour, to: nov(24, '05:00') + 14 * 24 * hour }])
+    expect(run(start, 'moveRun', { schedule: 'S-7', from: nov(31, '04:00'), to: nov(33, '05:00'), always: true }).state.schedules.find(({ id }) => id === 'S-7')!.rule).toEqual({ every: 'month', days: [3], times: ['05:00'] })
+  })
+  test('a rule that comes every third year has its next run too', () => {
+    const { state } = run(start, 'updateSchedule', { schedule: 'S-7', rule: { every: 'year', interval: 3, month: 3, days: [1], times: ['08:00'], from: '2026-03-01' } })
+    expect(nextRun(get(state, 'schedules', 'S-7'), opening)!.at).toBe(new Date(2029, 2, 1, 8).getTime())
+    expect(state.cues.some(({ given }) => given['schedule'] === 'S-7')).toBe(true)
+  })
+  test('what somebody has started by hand is not started twice', () => {
+    const once = run(start, 'runNow', { schedule: 'S-4' }).state
+    expect(refused(once, 'runNow', { schedule: 'S-4' })).toEqual({ key: 'agents.refused.atWork', params: { run: 'R-2424' } })
+    // At 09:30 the rule has begun the same.
+    expect(refused(start, 'runNow', { schedule: 'S-1' })).toMatchObject({ key: 'agents.refused.atWork' })
+    expect(run(wait(once, 60), 'runNow', { schedule: 'S-4' }, opening + 60 * second).said).toBe('agents.said.started')
+  })
+  test('two watches that relieve each other cover a night, whoever is longer', () => {
+    const [watch] = start.schedules.filter((each) => each.watch)
+    const night = (times: [string, number][]): State => ({ ...start, schedules: times.map(([time, minutes], at) => ({ ...watch!, id: `S-${20 + at}`, minutes, rule: { every: 'day', days: [], times: [time] } })) })
+    const covered = glanceOf(night([['20:00', 360], ['01:00', 300]]), opening).tonight!
+    expect(covered.gap).toBeUndefined()
+    expect(covered.watched).toEqual({ from: nov(19, '20:00'), to: nov(20, '06:00') })
+    expect(glanceOf(night([['20:00', 240], ['01:00', 300]]), opening).tonight!.gap).toEqual({ from: nov(20, '00:00'), to: nov(20, '01:00') })
+  })
+  test('what is decided in a pause waits its ten seconds after it, and what had stopped is not held twice', () => {
+    const at = (seconds: number): Moment => opening + seconds * second
+    const paused = run(start, 'pauseFleet', {}).state
+    const decided = run(advance(paused, at(60)), 'decideRequest', { request: 'A-320', answer: 'approve' }, at(60)).state
+    const on = run(advance(decided, at(100)), 'resumeFleet', {}, at(100)).state
+    expect(get(advance(on, at(109)), 'runs', 'R-2413').line).toBe('Waits 10 seconds, then merges')
+    expect(get(advance(on, at(110)), 'runs', 'R-2413').line).toBe('Merging the change')
+    // Stopped before the pause, let go on after it: as if only the stop had been.
+    const stopped = run(start, 'stopRun', { run: 'R-2419' }).state
+    const both = run(run(run(stopped, 'pauseFleet', {}, at(10)).state, 'resumeFleet', {}, at(40)).state, 'continueRun', { run: 'R-2419' }, at(60)).state
+    const one = run(stopped, 'continueRun', { run: 'R-2419' }, at(60)).state
+    const cuesOf = (state: State): Moment[] => state.cues.filter((cue) => cue.run === 'R-2419').map((cue) => cue.at)
+    expect(cuesOf(both)).toEqual(cuesOf(one))
   })
   test('left out by the month, the rule goes on with the month after', () => {
     const first = nov(1 + 30, '04:00')

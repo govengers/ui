@@ -1,7 +1,7 @@
 // The answers to what waits on the Desk. Every yes leaves ten seconds to take it back before the agent
 // goes on; what follows is put in line as cues (play/cues.ts).
 import type { Id, Moment, Request, RequestState, State } from '../model'
-import { delay, plan } from '../play/plan'
+import { plan, wake } from '../play/plan'
 import { invoiced, isPending, openLines, optionOf, still, waitingOf } from '../rules/desk'
 import { fareOf, kept, sumOf } from '../rules/fares'
 import { lastStep, planTo, turn, you } from '../rules/runs'
@@ -207,14 +207,13 @@ function overLimit(state: State, request: Request, option: string, words: string
   if (option === 'stop') return done(stopHere(answered, request, at), 'answered', { answer: words })
   const run = get(state, 'runs', request.run)
   const on = turn(answered, run.id, 'working', lastStep(state, run.id)?.doing ?? run.title, at, { progress: run.progress, limit: 'lifted' })
-  return done(rested(on, request, at), 'answered', { answer: words })
+  return done(wake(on, run, at), 'answered', { answer: words })
 }
 /** It stays where it is; whoever lets it go on later has lifted the limit too. */
 const stopHere = (state: State, request: Request, at: Moment): State => {
-  const { progress } = get(state, 'runs', request.run)
-  return rested(turn(state, request.run, 'stopped', 'Stopped at its limit', at, { progress, limit: 'lifted' }), request, at)
+  const run = get(state, 'runs', request.run)
+  return wake(turn(state, run.id, 'stopped', 'Stopped at its limit', at, { progress: run.progress, limit: 'lifted' }), run, at)
 }
-const rested = (state: State, { run, askedAt }: Request, at: Moment): State => delay(state, at - askedAt, (each) => each === run)
 
 export const lastFour = (account: string): string => account.replace(/\s/g, '').slice(-4)
 

@@ -2,27 +2,20 @@
 import { useI18n } from 'vue-i18n'
 import type { MenuItem } from '../../../../../ui/Menu/menu'
 import { recurrenceText } from '../../../../../ui/blocks/RecurrenceField/words'
-import type { Recurrence } from '../../../../../ui/blocks/RecurrenceField/recurrence'
 import { useAct, type Refused } from '../act'
 import { useWords } from '../parts/words'
-import { dayOf, weekdayOf } from '../../../../../ui/dates'
-import type { Planned } from '../rules/schedule'
-import { clock, goingOn } from '../rules/words'
+import { dayOf } from '../../../../../ui/dates'
+import { fromNowOn, type Planned } from '../rules/schedule'
+import { goingOn } from '../rules/words'
 import { useSample } from '../../sample'
 import type { Recurrence as Rule } from '../model'
 
 /** Once at another time, then every time: the rule as it would read. */
-export function ruleAfter({ schedule, from, at }: Planned): Recurrence | undefined {
-  const { rule } = schedule
-  if (!('every' in rule) || at === from) return undefined
-  const day = (moment: number): number => weekdayOf(dayOf(new Date(moment)))
-  const swap = <Value>(all: readonly Value[], old: Value, next: Value): Value[] => [...new Set(all.map((each) => (each === old ? next : each)))].sort()
-  return { ...rule, days: rule.every === 'week' ? swap(rule.days, day(from), day(at)) : rule.days, times: swap(rule.times, clock(from), clock(at)) }
-}
+export const ruleAfter = ({ schedule, from, at }: Planned): Rule | undefined => fromNowOn(schedule, from, at)?.rule
 
 export function usePlanned(refused: (answer: Refused | null) => void) {
   const { t, locale } = useI18n()
-  const { act } = useAct()
+  const { act, busy } = useAct()
   const { when } = useWords()
   const { clock: watch } = useSample()
   const ruleText = (rule: Rule): string => ('event' in rule ? rule.event : recurrenceText(rule, t, locale.value, { today: dayOf(new Date(watch.now())) }))
@@ -43,5 +36,5 @@ export function usePlanned(refused: (answer: Refused | null) => void) {
       ] as const),
     ]
   }
-  return { ruleText, start, skip, goBack, always, menu }
+  return { ruleText, busy, start, skip, goBack, always, menu }
 }

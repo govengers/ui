@@ -47,17 +47,28 @@ export interface Glance {
   /** Runs that cannot go on, the most urgent first, each with the request that would let it. */
   stuck: { run: Run; request: Request | undefined }[]
   next: Planned | undefined
-  /** Who watches over the coming night, and from or until when nobody does although it is night. */
-  tonight: (Planned & { /** It is at work already. */ run?: Id; gap?: { from: Moment; to: Moment } }) | undefined
+  /** Who watches over the coming night, from when to when somebody does, and the longest time in it when nobody does. */
+  tonight: Watch | undefined
   clash: Clash | undefined
 }
-/** The watch that covers most of a night, with what it leaves open. */
-function watchOf(runs: readonly (Planned & { run?: Id })[], night: { from: Moment; to: Moment }): Glance['tonight'] {
+interface Span { from: Moment; to: Moment }
+type Watching = Planned & { /** It is at work already. */ run?: Id }
+type Watch = Watching & { /** From the first watch of the night to the last. */ watched: Span; gap?: Span }
+/** The watch that covers most of a night, and what all of them together leave open. */
+function watchOf(runs: readonly Watching[], night: Span): Watch | undefined {
   const covers = (each: Planned): number => Math.min(endOfPlanned(each), night.to) - Math.max(each.at, night.from)
-  const best = runs.filter((each) => each.schedule.watch === true && covers(each) > 0).sort((left, right) => covers(right) - covers(left))[0]
-  if (best === undefined) return undefined
-  if (best.at > night.from) return { ...best, gap: { from: night.from, to: best.at } }
-  return endOfPlanned(best) < night.to ? { ...best, gap: { from: endOfPlanned(best), to: night.to } } : best
+  const watches = runs.filter((each) => each.schedule.watch === true && covers(each) > 0).sort((left, right) => left.at - right.at)
+  if (watches.length === 0) return undefined
+  const gaps: Span[] = []
+  let to = night.from
+  for (const each of watches) {
+    if (each.at > to) gaps.push({ from: to, to: each.at })
+    to = Math.max(to, endOfPlanned(each))
+  }
+  if (to < night.to) gaps.push({ from: to, to: night.to })
+  const best = [...watches].sort((left, right) => covers(right) - covers(left))[0]!
+  const gap = gaps.sort((left, right) => right.to - right.from - (left.to - left.from))[0]
+  return { ...best, watched: { from: watches[0]!.at, to }, ...(gap === undefined ? {} : { gap }) }
 }
 /** What one looks at the fleet for: is anything stuck, what comes, is tonight covered, do two get in each other's way. */
 export function glanceOf(state: State, now: Moment): Glance {

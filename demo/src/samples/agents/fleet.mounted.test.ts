@@ -30,7 +30,7 @@ describe('the Fleet', () => {
     const { root } = await open()
     expect(facts(root)).toEqual({
       Stuck: 'Freight checker, since 08:46', Tonight: 'Night watch, 20:00 to 06:00', 'Next by itself': '15:10, Freight checker',
-      'Two on the booking system': '24 Nov, 02:00, Site mechanic and Night watch',
+      'Overlap on the booking system': '24 Nov, 02:00, Site mechanic and Night watch',
     })
     // The link leads to what lets it go on, not to whatever is first on the Desk.
     expect(root.querySelector('.ui-page-header__fact a')?.getAttribute('href')).toBe('/?item=A-321')
@@ -109,7 +109,7 @@ describe('the Fleet', () => {
     expect(text(side())).toContain('Moved once, from 24 Nov, 02:00')
     expect(named(side(), 'From now on every Tuesday and Thursday at 06:00')).toBeTruthy()
     // The next one is told instead.
-    expect(facts(root)['Two on the booking system']).toBe('26 Nov, 02:00, Site mechanic and Night watch')
+    expect(facts(root)['Overlap on the booking system']).toBe('26 Nov, 02:00, Site mechanic and Night watch')
     await press(undo())
     expect(text(side())).toContain('Night watch runs then, too')
   })
@@ -125,11 +125,19 @@ describe('the Fleet', () => {
     expect(running(root)).toBe(6)
   })
 
+  test('a watch is not moved out of the night: the way leads to the other one', async () => {
+    const { root, router } = await open('/fleet?day=2026-11-23&item=S-2@2026-11-23T20:00')
+    const side = (): HTMLElement => root.querySelector<HTMLElement>('[data-planned]')!
+    expect(all(side(), 'button').map(text).filter((name) => name.startsWith('Move to'))).toEqual([])
+    await press(named(side(), 'Show Site mechanic'))
+    expect(router.currentRoute.value.query['item']).toBe('S-3@2026-11-24T02:00')
+  })
+
   test('a pause says what it does, and then nothing comes by itself', async () => {
     const { root } = await open()
     await press(named(root, 'Pause the fleet'))
     const dialog = document.querySelector('dialog[open]')!
-    expect(all(dialog, 'li').map(text)).toEqual(['5 runs stop after their present step.', '5 planned runs until tomorrow, 09:42, are left out.', 'What waits for you stays on the Desk, and can be decided.'])
+    expect(all(dialog, 'li').map(text)).toEqual(['5 runs stop where they are, and go on from there afterwards.', '5 planned runs until tomorrow, 09:42, are left out.', 'What waits for you stays on the Desk, and can be decided.'])
     await press(dialog.querySelector('[data-action="pauseFleet"]'))
     expect(facts(root)['Next by itself']).toBe('Nothing, the fleet is paused')
     expect(facts(root)['Tonight']).toBe('No night watch')

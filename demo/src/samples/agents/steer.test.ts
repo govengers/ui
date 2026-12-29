@@ -199,10 +199,26 @@ describe('a limit', () => {
   test('goes over it with a yes only, not with words', () => {
     expect(refused(over, 'decideRequest', { request: question.id, answer: '', text: 'Better not' }, 100)).toBe('choose')
   })
+  test('counts no time in which the fleet rested', () => {
+    const minutes = run(start, 'setLimit', { agent: 'site', minutes: 25 })
+    const rested = run(run(minutes, 'pauseFleet', {}, 1), 'resumeFleet', {}, 3600)
+    expect(runOf(after(rested, 3640))).toMatchObject({ state: 'working' })
+    expect(runOf(after(minutes, 90)).limit).toBe('asked')
+  })
   test('counts the same step', () => {
     const twice = after(run(start, 'setLimit', { agent: 'site', sameStep: 1 }), 60)
     expect(asks(twice, 'R-2419').lead).toBe('It has begun "Running the checkout tests" 2 times, its limit is 1.')
   })
+})
+
+test('the time a run stood still is not the time of the step it stood in', () => {
+  const [step] = start.steps.filter((each) => each.run === 'R-2419' && each.state === 'running')
+  const on = run(run(start, 'stopRun', { run: 'R-2419' }, 1), 'continueRun', { run: 'R-2419' }, 3601)
+  const alone = get(after(start, 40), 'steps', step!.id)
+  expect(alone.seconds).toBeGreaterThan(0)
+  expect(get(after(on, 3640), 'steps', step!.id).seconds).toBe(alone.seconds)
+  const rested = run(run(start, 'pauseFleet', {}, 1), 'resumeFleet', {}, 3601)
+  expect(get(after(rested, 3640), 'steps', step!.id).seconds).toBe(alone.seconds)
 })
 
 test('without its changes a stopped run has nothing to go on with, and says so', () => {

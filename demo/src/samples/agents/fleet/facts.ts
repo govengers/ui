@@ -6,7 +6,7 @@ import type { Fact } from '../../../../../ui/PageHeader/PageHeader.vue'
 import { dayOf } from '../../../../../ui/dates'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
-import { endOfPlanned, glanceOf, plannedId } from '../rules/fleet'
+import { glanceOf, plannedId } from '../rules/fleet'
 import type { Planned } from '../rules/schedule'
 import { get } from '../rules/tables'
 import { useStore } from '../store'
@@ -26,7 +26,7 @@ export function useFacts({ now }: Fleet, loading: Readonly<Ref<boolean>>, wide: 
     const values = {
       stuck: held === undefined ? t('agents.fleet.glance.nobody') : t(stuck.length > 1 ? 'agents.fleet.glance.stuckMore' : 'agents.fleet.glance.stuckValue', { agent: get(state.value, 'agents', held.run.agent).name, time: when(held.run.since), n: stuck.length - 1 }),
       next: rests ? t('agents.fleet.glance.rests') : next === undefined ? t('agents.fleet.glance.none') : t('agents.fleet.glance.nextValue', { time: when(next.at), agent: agent(next) }),
-      tonight: tonight === undefined ? t('agents.fleet.glance.uncovered') : tonight.gap !== undefined ? t('agents.fleet.glance.tonightGap', { from: time(tonight.gap.from), to: time(tonight.gap.to) }) : t('agents.fleet.glance.tonightValue', { agent: agent(tonight), from: time(tonight.at), to: time(endOfPlanned(tonight)) }),
+      tonight: tonight === undefined ? t('agents.fleet.glance.uncovered') : tonight.gap !== undefined ? t('agents.fleet.glance.tonightGap', { from: time(tonight.gap.from), to: time(tonight.gap.to) }) : t('agents.fleet.glance.tonightValue', { agent: agent(tonight), from: time(tonight.watched.from), to: time(tonight.watched.to) }),
       clash: clash === undefined ? t('agents.fleet.glance.clear') : t('agents.fleet.glance.clashValue', { time: when(clash.run.at), agent: agent(clash.run), other: agent(clash.other) }),
     }
     const go = (planned: Planned | undefined, run?: string) => (planned === undefined ? undefined : linkTo('fleet', {}, { day: dayOf(new Date(planned.at)), item: run ?? plannedId(planned) }))

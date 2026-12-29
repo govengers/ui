@@ -10,6 +10,8 @@ import { costOf, spend } from './tokens'
 export const isYours = (run: Run): boolean => run.state === 'yours' || run.state === 'stuck'
 export const isWorking = (run: Run): boolean => run.state === 'working' || run.state === 'waiting'
 export const isOver = (run: Run): boolean => !isYours(run) && !isWorking(run)
+/** Since when a run rests by itself, whatever the fleet does: somebody has stopped it, or it asks about a limit. */
+export const restsSince = (run: Run | undefined): Moment | undefined => (run !== undefined && (run.state === 'stopped' || run.limit === 'asked') ? run.since : undefined)
 /** A run that was stopped and has something left to do; without its changes there is nothing it could go on with. */
 export const canContinue = (state: State, run: Run): boolean => run.state === 'stopped' && state.cues.some((cue) => cue.run === run.id)
 /** The run that somebody began from a step of this one, the last of them. */
@@ -28,7 +30,7 @@ export const lastStep = (state: State, run: Id): Step | undefined => state.steps
 export function endStep(state: State, run: Id, at: Moment, patch: Partial<Step> = {}): State {
   const step = lastStep(state, run)
   if (step === undefined || step.state !== 'running') return state
-  return set(state, 'steps', step.id, { state: 'done', seconds: Math.max(1, Math.round((at - step.at) / 1000)), ...patch })
+  return set(state, 'steps', step.id, { state: 'done', seconds: Math.max(1, Math.round((at - step.at - (step.rested ?? 0)) / 1000)), ...patch })
 }
 /** What a person told a run is read when a step of it has ended: their words, then what it made of each of them (steer.ts). */
 export function hear(state: State, id: Id, at: Moment, cut = false): State {

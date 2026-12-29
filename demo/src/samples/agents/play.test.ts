@@ -174,7 +174,7 @@ test('held live updates rest; afterwards everything stands where it stands witho
 })
 
 test('after a pause the runs come as much later as it was long', () => {
-  const later = delay(start, 60 * second)
+  const later = delay(start, () => 60 * second)
   expect(advance(later, opening + 60 * second)).toBe(later)
   expect(get(advance(later, opening + 65 * second), 'runs', 'R-2423').state).toBe('done')
 })

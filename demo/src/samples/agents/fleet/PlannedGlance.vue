@@ -14,10 +14,10 @@ import { dayOf, type Day } from '../../../../../ui/dates'
 import { useAct, type Refused } from '../act'
 import AgentMark from '../parts/AgentMark.vue'
 import { useWords } from '../parts/words'
-import { comes, endOfPlanned } from '../rules/fleet'
+import { comes, endOfPlanned, plannedId } from '../rules/fleet'
 import { overlapOf, type Planned } from '../rules/schedule'
 import { get } from '../rules/tables'
-import { minute } from '../rules/time'
+import { minute, startOfDay } from '../rules/time'
 import { clock, goingOn } from '../rules/words'
 import { useStore } from '../store'
 import type { Fleet } from './useFleet'
@@ -26,20 +26,26 @@ import { ruleAfter, usePlanned } from './usePlanned'
 const props = defineProps<{ planned: Planned; fleet: Fleet }>()
 const { t } = useI18n()
 const { state } = useStore()
-const { act, busy } = useAct()
+const { act } = useAct()
 const { when, lasted, time: clockTime } = useWords()
 
 /** Said where the press was: under the first buttons, or in the form. */
 const refused = ref<(Refused & { in: 'acts' | 'move' }) | null>(null)
 const say = (where: 'acts' | 'move') => (answer: Refused | null): void => { refused.value = answer && { ...answer, in: where } }
-const { ruleText, start, skip } = usePlanned(say('acts'))
+const { ruleText, busy, start, skip } = usePlanned(say('acts'))
 const { always, goBack } = usePlanned(say('move'))
 const agent = computed(() => get(state.value, 'agents', props.planned.agent))
 const moved = computed(() => props.planned.at !== props.planned.from)
 const every = computed(() => ruleAfter(props.planned))
 const clash = computed(() => {
   const other = props.planned.skipped ? undefined : overlapOf(state.value, props.planned.schedule, props.planned.at)
-  return other !== undefined && comes(state.value, other) ? { other: get(state.value, 'agents', other.agent).name, until: endOfPlanned(other), free: Math.ceil(endOfPlanned(other) / (15 * minute)) * 15 * minute } : undefined
+  if (other === undefined || !comes(state.value, other)) return undefined
+  const free = Math.ceil(endOfPlanned(other) / (15 * minute)) * 15 * minute
+  return {
+    name: get(state.value, 'agents', other.agent).name, until: endOfPlanned(other), id: plannedId(other),
+    // A watch that begins later leaves the night open until then: there it is the other one that can go.
+    ...(props.planned.schedule.watch ? {} : { free, time: startOfDay(free) === startOfDay(props.planned.at) ? clockTime(free) : when(free) }),
+  }
 })
 const facts = computed(() => [
   { key: 'agent', label: t('agents.fleet.agent'), value: agent.value.name },
@@ -65,8 +71,11 @@ const move = (): void => { if (target.value === props.planned.at) say('move')({ 
   <div class="glance" :data-planned="planned.schedule.id">
     <DescriptionList :items="facts" beside />
     <Banner v-if="clash" variant="warning" live="polite">
-      {{ t('agents.fleet.planned.clash', { other: clash.other, until: clockTime(clash.until) }) }}
-      <template #action><Button size="sm" data-action="moveRun" @click="moveTo(clash.free)">{{ t('agents.fleet.planned.free', { time: clockTime(clash.free) }) }}</Button></template>
+      {{ t('agents.fleet.planned.clash', { other: clash.name, until: clockTime(clash.until) }) }}
+      <template #action>
+        <Button v-if="clash.free === undefined" size="sm" @click="fleet.item.value = clash.id">{{ t('agents.fleet.planned.other', { other: clash.name }) }}</Button>
+        <Button v-else size="sm" data-action="moveRun" @click="moveTo(clash.free)">{{ t('agents.fleet.planned.free', { time: clash.time }) }}</Button>
+      </template>
     </Banner>
     <p v-if="planned.skipped" class="so">{{ t('agents.fleet.planned.skipped') }}</p>
     <div class="acts">

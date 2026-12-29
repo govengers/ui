@@ -1,6 +1,6 @@
 // Steering a run: tell it something, stop it, go on, change its plan, start one.
 import type { Id, Moment, PlanStep, Run, State } from '../model'
-import { delay, plan as cue } from '../play/plan'
+import { delay, plan as cue, wake } from '../play/plan'
 import { canContinue, endStep, isWorking, lastStep, nextStep, turn, you } from '../rules/runs'
 import { add, drop, find, get, nextId, set } from '../rules/tables'
 import { second } from '../rules/time'
@@ -26,7 +26,7 @@ export const steerRun: Command<{ run: Id; text: string; now?: boolean }> = (stat
   const cut = step?.state === 'running' ? step : undefined
   const ended = cut === undefined ? told : endStep(told, id, at, { state: 'stopped', done: run.progress === null ? `${cut.done}: interrupted` : `${cut.done}: interrupted at ${run.progress.done} of ${run.progress.of}` })
   // Two seconds to read it; everything else of this run comes that much later.
-  const reads = set(delay(ended, reading, (each) => each === id), 'runs', id, { line: 'Reads your message', progress: null })
+  const reads = set(delay(ended, (each) => (each === id ? reading : 0)), 'runs', id, { line: 'Reads your message', progress: null })
   return done(cue(reads, at + reading, 'resume', id, { line: run.line, ...(cut === undefined ? {} : { doing: cut.doing, done: cut.done, asked: cut.asked }) }), 'interrupted')
 }
 const reading = 2 * second
@@ -49,7 +49,7 @@ export const continueRun: Command<{ run: Id }> = (state, { run: id }, at) => {
   const before = run.before.at(-1)
   const line = lastStep(state, id)?.doing ?? 'Goes on'
   const on = turn(state, id, before?.state === 'waiting' ? 'waiting' : 'working', line, at, { progress: run.progress })
-  return done(log(delay(on, at - run.since, (each) => each === id), at, 'Let it go on', { run: id }), 'continued')
+  return done(log(wake(on, run, at), at, 'Let it go on', { run: id }), 'continued')
 }
 export const discardChanges: Command<{ run: Id }> = (state, { run: id }, at) => {
   const run = get(state, 'runs', id)

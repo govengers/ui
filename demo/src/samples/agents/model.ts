@@ -113,6 +113,8 @@ export interface Run {
   continues: Id | null
   /** It went over a limit of its agent: it has asked, or somebody let it go on this once. */
   limit?: 'asked' | 'lifted'
+  /** How long the whole fleet rested while it was at work, in milliseconds: no limit counts that. */
+  rested?: number
 }
 
 export interface Step {
@@ -128,6 +130,8 @@ export interface Step {
   at: Moment
   /** null while it runs. */
   seconds: number | null
+  /** How long it stood still in the middle, in milliseconds: its run was stopped, or the fleet rested. */
+  rested?: number
   /** The model that wrote or decided something here; null for a tool. */
   model: Model | null
   /** Tokens: read anew, read from the store, written. */

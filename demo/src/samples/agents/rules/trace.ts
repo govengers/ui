@@ -1,7 +1,7 @@
 // The measured side of a run: its steps as rows on a time axis, repeated ones under one, and what stands out.
 import type { Cents, Id, Moment, Run, State, Step } from '../model'
 import { stepsFor } from '../data/steps'
-import { isOver } from './runs'
+import { isOver, isWorking } from './runs'
 import { get } from './tables'
 import { costOf } from './tokens'
 
@@ -19,8 +19,9 @@ const usual: Record<Id, [text: string, time: number, cost: number][]> = {
   reviews: [['Read the reviews', 4, 5], ['Wrote the summary', 2, 3]],
 }
 
-export function endOf(run: Run, now: Moment): Moment {
-  return run.state === 'working' || run.state === 'waiting' ? now : run.since
+/** Up to when it has worked: now, unless it is over, waits, or rests with the fleet. */
+export function endOf(state: State, run: Run, now: Moment): Moment {
+  return isWorking(run) ? Math.min(now, state.fleet[0]!.paused?.at ?? now) : run.since
 }
 /** The steps of a run in their order. */
 export function stepsOf(state: State, run: Run): Step[] {
@@ -38,7 +39,7 @@ export function stepsOf(state: State, run: Run): Step[] {
   }))
 }
 
-export const secondsOf = (step: Step, now: Moment): number => step.seconds ?? Math.max(0, (now - step.at) / 1000)
+export const secondsOf = (step: Step, now: Moment): number => step.seconds ?? Math.max(0, (now - step.at - (step.rested ?? 0)) / 1000)
 
 /** One row per kind of step: what was done several times stands together. */
 export function traceOf(steps: readonly Step[], now: Moment): TraceRow[] {

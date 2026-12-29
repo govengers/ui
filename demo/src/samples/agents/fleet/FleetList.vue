@@ -27,7 +27,7 @@ const { time, when } = useWords()
 const { item, view, range, isNow } = props.fleet
 
 const agentOf = (id: string): Agent => get(state.value, 'agents', id.startsWith('S-') ? get(state.value, 'schedules', id.split('@')[0]!).agent : get(state.value, 'runs', id).agent)
-const runItem = (run: Run): ListItem => ({ id: run.id, title: agentOf(run.id).name, text: isOver(run) ? run.title : run.line, end: when(run.startedAt), ...(isOver(run) ? { unread: false } : {}), ...(run.state === 'stuck' ? { note: t(runMarks.stuck.word), tone: 'warning' as const } : {}) })
+const runItem = (run: Run): ListItem => ({ id: run.id, title: agentOf(run.id).name, ...(isOver(run) ? { text: run.title, end: when(run.since), unread: false } : { text: run.line, end: when(run.startedAt) }), ...(run.state === 'stuck' ? { note: t(runMarks.stuck.word), tone: 'warning' as const } : {}) })
 function plannedItem(planned: Planned): ListItem {
   const other = planned.skipped ? undefined : overlapOf(state.value, planned.schedule, planned.at)
   return {
@@ -38,7 +38,8 @@ function plannedItem(planned: Planned): ListItem {
 }
 const runs = computed(() => props.lanes.flatMap((lane) => lane.runs))
 const planned = computed(() => props.lanes.flatMap((lane) => lane.planned).sort((left, right) => left.at - right.at))
-const earlier = computed(() => runs.value.filter(isOver).sort((left, right) => right.startedAt - left.startedAt))
+/** By their end: one of the night before that ended this morning is finished today. */
+const earlier = computed(() => runs.value.filter(isOver).sort((left, right) => right.since - left.since))
 const day = (at: Moment): string => formatDateTime(new Date(at), locale.value, { weekday: 'long', day: 'numeric', month: 'long' })
 
 const groups = computed<ItemGroup[]>(() => {
@@ -57,7 +58,7 @@ const groups = computed<ItemGroup[]>(() => {
       days.set(on, [...(days.get(on) ?? []), plannedItem(each)])
     }
     const past = new Map<Moment, ListItem[]>()
-    for (const run of earlier.value) past.set(startOfDay(run.startedAt), [...(past.get(startOfDay(run.startedAt)) ?? []), runItem(run)])
+    for (const run of earlier.value) past.set(startOfDay(run.since), [...(past.get(startOfDay(run.since)) ?? []), runItem(run)])
     return [...[...days].map(([at, items]) => ({ id: `on-${at}`, label: day(at), items })), ...now, ...[...past].map(([at, items]) => ({ id: `ran-${at}`, label: t('agents.fleet.groups.ranOn', { day: day(at) }), items, folds: true }))]
   }
   return [...now, { id: 'later', label: t('agents.fleet.groups.later'), items: planned.value.map(plannedItem) }, { id: 'earlier', label: t('agents.fleet.groups.earlier'), items: earlier.value.map(runItem), folds: true }]

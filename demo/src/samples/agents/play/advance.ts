@@ -4,6 +4,7 @@ import type { Cue, Moment, State } from '../model'
 import { get } from '../rules/tables'
 import { handlers } from './cues'
 import { guard } from './guard'
+import { duringRest } from './plan'
 
 /** What somebody has asked for in this moment and is looking at: an answer in the chat, the cases of a test. */
 const isAwaited = ({ kind }: Cue): boolean => kind === 'look' || kind === 'write' || kind === 'caseBack'
@@ -25,7 +26,8 @@ export function advance(state: State, now: Moment, held = false): State {
   let next = state
   for (let cue = nextCue(next, held); cue !== undefined && cue.at <= now; cue = nextCue(next, held)) {
     const due = cue
-    next = guard(handlers[due.kind]!({ ...next, cues: next.cues.filter((other) => other !== due) }, due), due.run, due.at)
+    const before = { ...next, cues: next.cues.filter((other) => other !== due) }
+    next = guard(duringRest(before, handlers[due.kind]!(before, due), due.at), due.run, due.at)
   }
   return next
 }

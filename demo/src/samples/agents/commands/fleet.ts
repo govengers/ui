@@ -1,17 +1,20 @@
 // The day of the fleet: start something now, leave a planned run out, move it, change a rule, pause everything.
-import { weekdayOf, dayOf } from '../../../../../ui/dates'
-import type { Id, Moment, Recurrence, Schedule, State } from '../model'
+import type { Id, Moment, Recurrence, Run, Schedule, State } from '../model'
 import { delay } from '../play/plan'
 import { begin, planNext } from '../play/planned'
-import { isWorking, you } from '../rules/runs'
+import { isWorking, restsSince, you } from '../rules/runs'
 import { comes } from '../rules/fleet'
-import { isTaken, overlapOf, plannedOf } from '../rules/schedule'
-import { get, set } from '../rules/tables'
+import { fromNowOn, isTaken, overlapOf, plannedOf, ruleOf } from '../rules/schedule'
+import { find, get, set } from '../rules/tables'
 import { addDays } from '../rules/time'
 import { clock, date } from '../rules/words'
 import { done, log, refuse, type Command } from './command'
 
 const when = (at: Moment): string => `${date(at)} ${clock(at)}`
+
+/** The run that is at this task already, by the clock or because somebody has started it. */
+const atWork = (state: State, id: Id): Run | undefined =>
+  state.runs.find((run) => isWorking(run) && ((run.from === 'schedule' && ruleOf(state, run)?.id === id) || state.cues.some((cue) => cue.kind === 'stage' && cue.run === run.id && cue.given['schedule'] === id)))
 
 /** Starts what a schedule would do, at once. */
 export const runNow: Command<{ schedule: Id }> = (state, { schedule: id }, at) => {
@@ -19,6 +22,8 @@ export const runNow: Command<{ schedule: Id }> = (state, { schedule: id }, at) =
   const agent = get(state, 'agents', schedule.agent)
   if (state.fleet[0]!.paused !== null) return refuse('fleetPaused')
   if (agent.paused !== null) return refuse('paused', { name: agent.name })
+  const going = atWork(state, id)
+  if (going !== undefined) return refuse('atWork', { run: going.id })
   const { state: started, run } = begin(state, schedule, at, you(state))
   return done(log(started, at, `Started ${run} by hand`, { run, agent: agent.id }), 'started', { name: agent.name, run })
 }
@@ -41,12 +46,9 @@ export const moveRun: Command<{ schedule: Id; from: Moment; to: Moment; always?:
   if (beginsAt(schedule, from) <= at) return refuse('started')
   if (to !== from && isTaken(schedule, from, to)) return refuse('occupied', undefined, 'time')
   const { name } = get(state, 'agents', schedule.agent)
-  if (always && 'every' in schedule.rule) {
-    const { rule } = schedule
-    const [old, new_] = [from, to].map((moment) => weekdayOf(dayOf(new Date(moment)))) as [number, number]
-    const days = rule.every === 'week' ? [...new Set(rule.days.map((each) => (each === old ? new_ : each)))].sort() : rule.days
-    const times = [...new Set(rule.times.map((time) => (time === clock(from) ? clock(to) : time)))].sort()
-    return done(log(planNext(set(state, 'schedules', id, { rule: { ...rule, days, times }, moved: schedule.moved.filter((each) => each.from !== from) }), id, at), at, `New rule for ${schedule.title}: ${clock(to)}`, { agent: schedule.agent }), 'ruleMoved', { name, time: clock(to) })
+  const changed = always ? fromNowOn(schedule, from, to) : undefined
+  if (changed !== undefined) {
+    return done(log(planNext(set(state, 'schedules', id, changed), id, at), at, `New rule for ${schedule.title}: ${clock(to)}`, { agent: schedule.agent }), 'ruleMoved', { name, time: clock(to) })
   }
   const moved = [...schedule.moved.filter((each) => each.from !== from), ...(to === from ? [] : [{ from, to }])]
   const next = log(planNext(set(state, 'schedules', id, { moved }), id, at), at, `Moved ${schedule.title} from ${when(from)} to ${when(to)}`, { agent: schedule.agent })
@@ -75,5 +77,8 @@ export const pauseFleet: Command<Record<never, never>> = (state, _, at) => {
 export const resumeFleet: Command<Record<never, never>> = (state, _, at) => {
   const { paused } = state.fleet[0]!
   if (paused === null) return refuse('running')
-  return done(log(delay(set(state, 'fleet', 'fleet', { paused: null }), at - paused.at), at, 'Resumed the fleet', {}), 'fleetResumed')
+  // One that had stopped by itself rests on, or has gone on resting since: only until then the fleet held it.
+  const held = (id: Id): number => (restsSince(find(state, 'runs', id)) ?? at) - paused.at
+  const runs = state.runs.map((run) => (run.state === 'working' ? { ...run, rested: (run.rested ?? 0) + at - Math.max(run.since, paused.at) } : run))
+  return done(log(delay({ ...set(state, 'fleet', 'fleet', { paused: null }), runs }, held), at, 'Resumed the fleet', {}), 'fleetResumed')
 }

@@ -7,10 +7,10 @@ import { add, find, get, nextId } from '../rules/tables'
 import { minute } from '../rules/time'
 import { euros } from '../rules/words'
 
-/** How long it has worked; the time in which it waited for somebody does not count. */
-function worked({ before, state, since }: Run, at: Moment): number {
+/** How long it has worked; the time in which it waited for somebody, or the fleet rested, does not count. */
+function worked({ before, state, since, rested = 0 }: Run, at: Moment): number {
   const all = [...before, { state, from: since }]
-  return all.reduce((sum, each, index) => (each.state === 'working' ? sum + (all[index + 1]?.from ?? at) - each.from : sum), 0)
+  return all.reduce((sum, each, index) => (each.state === 'working' ? sum + (all[index + 1]?.from ?? at) - each.from : sum), -rested)
 }
 /** How far it is on the way to each limit, and the sentence for when it is over. */
 const measured: Record<Limit, (state: State, run: Run, at: Moment, limit: number) => { value: number; over: string }> = {
