@@ -25,7 +25,7 @@ const { t } = useI18n()
   <Disclosure quiet class="ui-chart-table">
     <!-- Several charts on a page each have one: which it is, is for those who do not see where it stands. -->
     <template #label>{{ t('ui.chartTable') }}<span class="ui-visually-hidden">: {{ label }}</span></template>
-    <div class="ui-chart-table__scroll" role="region" tabindex="0" :aria-label="label">
+    <div class="ui-chart-table__box"><div class="ui-chart-table__scroll ui-fade-end" role="region" tabindex="0" :aria-label="label">
       <table>
         <thead>
           <tr>
@@ -45,12 +45,15 @@ const { t } = useI18n()
           </tr>
         </tbody>
       </table>
-    </div>
+    </div></div>
   </Disclosure>
 </template>
 
 <style scoped>
-.ui-chart-table__scroll { max-height: 20rem; overflow: auto; overscroll-behavior: contain; }
+/* The twelve months of a year stand whole; what is longer fades where it goes on. The ring is that of the box around it, or it would fade as well. */
+.ui-chart-table__scroll { max-height: 26rem; overflow: auto; overscroll-behavior: contain; }
+.ui-chart-table__scroll:focus-visible { outline: none; }
+.ui-chart-table__box:has(> :focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 table { width: 100%; border-collapse: collapse; }
 :is(th, td) { padding: var(--ui-space-1) var(--ui-space-3); border-bottom: 1px solid var(--ui-chart-grid); text-align: end; white-space: nowrap; color: var(--ui-ink); font-weight: var(--ui-weight-normal); }
 :is(th, td):first-child { padding-inline-start: 0; text-align: start; }

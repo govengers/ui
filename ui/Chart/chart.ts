@@ -124,16 +124,16 @@ export function labelled(count: number, fit: number, marked: readonly number[] =
   if (count === 1 || max === 1) return [count - 1]
   const step = Math.ceil((count - 1) / (max - 1))
   const out = Array.from({ length: Math.floor((count - 1) / step) + 1 }, (_, index) => index * step)
+  /** A label needs so many categories; the last one, which may end where the plot ends, reaches half of itself further back: more than the gap that `fitting` counts takes in. */
+  const touch = (one: number, other: number): boolean => Math.abs(one - other) < ((count - 1) / fit) * (Math.max(one, other) === count - 1 ? 1.1 : 1)
   // The last one always; the label before it goes when it would stand too close.
   if (out.at(-1) !== count - 1) {
-    if (out.length > 1 && count - 1 - out.at(-1)! < step * 0.6) out.pop()
+    if (out.length > 1 && (count - 1 - out.at(-1)! < step * 0.6 || touch(out.at(-1)!, count - 1))) out.pop()
     out.push(count - 1)
   }
-  /** So many categories a label needs. */
-  const near = (count - 1) / fit
   const kept: number[] = []
-  for (const index of marked) if (index >= 0 && index < count && !kept.some(other => Math.abs(other - index) < near)) kept.push(index)
-  return [...out.filter(index => !kept.some(mark => Math.abs(mark - index) < near)), ...kept].sort((a, b) => a - b)
+  for (const index of marked) if (index >= 0 && index < count && !kept.some(other => touch(other, index))) kept.push(index)
+  return [...out.filter(index => !kept.some(mark => touch(mark, index))), ...kept].sort((a, b) => a - b)
 }
 
 /** How many labels of `characters` fit into `rem` at the smallest text size, with a gap between them; a part of one counts for how close two may stand. */

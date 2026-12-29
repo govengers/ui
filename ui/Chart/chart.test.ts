@@ -54,6 +54,12 @@ test('labelled names the first and the last category and leaves out what would s
   }
 })
 
+test('the last label ends with the plot: the one before it has room beside all of it, or goes', () => {
+  // "Oct 21" two days before "Oct 23" in a chart of 21 rem: they stood in each other.
+  expect(labelled(12, fitting(18, 6))).toEqual([0, 3, 6, 11])
+  expect(labelled(12, fitting(24, 6))).toEqual([0, 3, 6, 9, 11])
+})
+
 test('a marked category has its label, and the neighbours it would touch lose theirs', () => {
   expect(labelled(28, 4, [23])).toEqual([0, 9, 23])
   expect(labelled(28, 10, [23])).toEqual([0, 3, 6, 9, 12, 15, 18, 23, 27])
