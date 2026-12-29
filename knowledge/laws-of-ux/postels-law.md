@@ -15,15 +15,14 @@ interface translates between the two and says clearly where the boundaries are.
 
 ## In this collection
 
-- Input with `type="number"` emits a number, or `null` for an empty field, never `NaN`
-  (`ui/Input/Input.md`).
+- NumberField, MoneyInput, DateField and TimeField read what people write ("1.234,50", "28.12.") and
+  emit one form: a number, `yyyy-MM-dd`, `HH:mm`, or `null` for what is empty or cannot be read (D139).
 - Select hands back the option's own value type: a number option emits a number.
-- Components take dates as ISO strings or `Date` (D20); `ui/format.ts` handles the display.
+- Components take a moment as an ISO string or a `Date` (D20), a day as `yyyy-MM-dd`; `ui/format.ts`
+  handles the display.
 - SearchTable trims the search before it goes into the filter.
 - LiveForm sends only the touched fields; the server validates and the error lands on the Field
   that failed (`patterns/building-a-form.md`).
-- Gap: no piece parses free-form pasted values (amounts with thousands separators, dates in
-  local notation) yet; the native inputs accept what the browser accepts.
 
 ## Review questions
 

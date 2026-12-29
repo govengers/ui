@@ -48,7 +48,7 @@ observations about perception, memory, decisions and motivation used as rules of
 
 | Law | Category | One line | Maps to |
 |-----|----------|----------|---------|
-| [Aesthetic-Usability Effect](aesthetic-usability-effect.md) | heuristic | Attractive interfaces are judged easier to use, and hide their flaws | tokens only (D6, P4), measured contrast (P7), no accent fills (D36), axe pass |
+| [Aesthetic-Usability Effect](aesthetic-usability-effect.md) | heuristic | Attractive interfaces are judged easier to use, and hide their flaws | tokens only (D6, P4), measured contrast (P7), no accent fills (D36), names and roles in the tests |
 | [Choice Overload](choice-overload.md) | heuristic | Too many options at once make people decide worse | ColumnsPicker defaults, FacetFilter cascade and `short` panel, live counts, RangePicker quick ranges |
 | [Chunking](chunking.md) | heuristic | Meaningful groups are scanned and remembered faster | Field stack and `group`, Card per concern (SettingsPage), DetailPage sections, Stepper |
 | [Cognitive Bias](cognitive-bias.md) | cognitive-bias | Shortcuts in judgment skew what users accept and builders believe | measured not claimed (P7), drive mode pauses (D27, D52), defaults as decisions |
@@ -58,7 +58,7 @@ observations about perception, memory, decisions and motivation used as rules of
 | [Flow](flow.md) | heuristic | Deep focus lasts while the tool is fast and leaves the user in charge | Escape and focus return (P5), DetailDrawer J and K, Enter submits DetailForm, take over from AgentCursor |
 | [Goal-Gradient Effect](goal-gradient-effect.md) | heuristic | People speed up as the finish comes into view | Stepper checks, Spotlight "Step x of n", JobProgress and FileUpload bars |
 | [Hick's Law](hicks-law.md) | heuristic | Decision time grows with the number of choices | one primary per page (DESIGN.md rule 4), Menu separators, FacetFilter field then values, WorkflowStatus |
-| [Jakob's Law](jakobs-law.md) | heuristic | Users expect our app to work like the ones they know | native controls (P5, D9), ListPage is a known list kit (D32), Grafana-style RangePicker, WhatsNew |
+| [Jakob's Law](jakobs-law.md) | heuristic | Users expect our app to work like the ones they know | native controls (P5, D138), ListPage is a known list kit (D32), Grafana-style RangePicker, WhatsNew |
 | [Law of Common Region](law-of-common-region.md) | gestalt | One boundary reads as one group | Card as the save scope, Table rows, one chip per facet, Dialog and Sheet |
 | [Law of Proximity](law-of-proximity.md) | gestalt | Close things read as related | Field spacing `--ui-space-1`, the `--ui-space-*` scale only (D6), Page rhythm |
 | [Law of Prägnanz](law-of-pragnanz.md) | gestalt | People read shapes in the simplest way | radius tokens, one Lucide subset (D43), Skeleton shapes, no gradients (D36) |
@@ -67,11 +67,11 @@ observations about perception, memory, decisions and motivation used as rules of
 | [Mental Model](mental-model.md) | heuristic | Users act on their own picture of the system | `data-page` and `data-action` equal the API (D23, D24, D48), URL state, Switch against Checkbox |
 | [Miller's Law](millers-law.md) | heuristic | Working memory is small; structure, do not cap | five phone nav items, five default columns, four Dashboard tiles, Card per concern |
 | [Occam's Razor](occams-razor.md) | principle | Fewer parts win when both designs work | one way per job (P2), native first (P5), no dependency without a reason, recipe or written exception |
-| [Paradox of the Active User](paradox-of-the-active-user.md) | heuristic | Users skip manuals and start working | no tours (D28), guide mode on demand (AgentDock, Spotlight), inline hints and limits, EmptyState |
+| [Paradox of the Active User](paradox-of-the-active-user.md) | heuristic | Users skip manuals and start working | no tour unasked (D28, D168), guide mode on demand (AgentDock, Spotlight), inline hints and limits, EmptyState |
 | [Pareto Principle](pareto-principle.md) | principle | A few causes produce most effects | five recipes (D8), ListPage full kit (D32), one config file per entity |
-| [Parkinson's Law](parkinsons-law.md) | principle | Work fills the time it is given | LoginForm `autocomplete`, quick ranges, remembered columns and URL state, `ui-start --quick` (D19) |
+| [Parkinson's Law](parkinsons-law.md) | principle | Work fills the time it is given | LoginForm `autocomplete`, quick ranges, remembered columns and URL state, `start <look>` (D176) |
 | [Peak-End Rule](peak-end-rule.md) | cognitive-bias | Experiences are remembered by their peak and their end | Toast with Undo, focus after save, LiveForm keeps input, JobProgress "Open result" |
-| [Postel's Law](postels-law.md) | principle | Accept loosely, send exactly | Input number to `null`, Select value types, ISO or `Date` (D20), touched-only saves |
+| [Postel's Law](postels-law.md) | principle | Accept loosely, send exactly | typed days, times and amounts (D139), Select value types, touched-only saves |
 | [Selective Attention](selective-attention.md) | cognitive-bias | People see what serves their goal and miss the rest | banners only when needed, Banner variants, no accent fills (D36), StatusTile change |
 | [Serial Position Effect](serial-position-effect.md) | cognitive-bias | First and last items are remembered best | `nav` order, Cancel then Save, Delete last in the row menu, dangerous card last |
 | [Tesler's Law](teslers-law.md) | principle | Irreducible complexity belongs to the system, not the user | LiveForm conflicts (D33), facet counts (D31), jobs (D29), drive mode pauses (D52), fake engine (D50) |

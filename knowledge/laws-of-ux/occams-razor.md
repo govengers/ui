@@ -16,7 +16,8 @@ removing parts until nothing more can go without losing a task.
 ## In this collection
 
 - One way per job (P2, D22): one Button, one Table, one pager, one way to show an error.
-- Native before custom (P5, D9): the platform's dialog, popover, select and date input.
+- Native before custom (P5, D138): the platform's dialog, popover, select, checkbox and range; a control
+  of our own only where the platform has none that does the job.
 - Runtime dependencies are `vue`, `vue-router`, `vue-i18n`, `date-fns` and livewire; no form,
   component or CSS library (D3).
 - A new page picks an existing recipe or writes down why not (`templates/project/DESIGN.md`

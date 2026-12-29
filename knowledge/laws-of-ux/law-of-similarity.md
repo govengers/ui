@@ -15,11 +15,11 @@ other.
 
 ## In this collection
 
-- Button has four variants with fixed meanings (`primary`, `secondary`, `ghost`, `danger`);
-  variants are attributes (D41), so a page cannot invent a fifth.
+- Button has five variants with fixed meanings (`primary`, `secondary`, `ghost`, `danger`,
+  `danger-quiet`); variants are attributes (D41), so a page cannot invent a sixth.
 - Links share the accent colour and an underline (`ui/base.css`); the accent is reserved for
   buttons, links, state and focus (D36), so it always means "you can act here".
-- Badge has five variants; the ListPage keeps status labels and tones in `customers.list.ts`, so
+- Badge has six variants; the ListPage keeps status labels and tones in `customers.list.ts`, so
   one status gets one tone wherever it shows.
 - One Table, one Menu, one Field (P2): a list or a form looks the same on every page.
 

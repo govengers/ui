@@ -23,7 +23,8 @@ never replace a check with a real task.
 - Text contrast is measured, not eyeballed: `scripts/contrast.ts` checks every text and surface
   pair in every preset and both themes (D9, D16, P7).
 - No accent region fills, no gradient tokens (D36): restraint reads as quality in a dense tool.
-- A pretty screen can still lack names and roles: the Playwright axe pass (D16) checks them.
+- A pretty screen can still lack names and roles: `scripts/ui-lint.ts` and the mounted tests ask for
+  them (D174).
 
 ## Review questions
 

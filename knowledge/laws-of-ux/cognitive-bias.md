@@ -18,8 +18,8 @@ anyone's impression.
 
 - Measured, not claimed (P7): contrast by `scripts/contrast.ts`, `INDEX.md` generated from the
   cards, a screenshot for every card (D15, D46); a check replaces an opinion wherever it can.
-- Drive mode pauses on the submit of every mutating action until the user clicks or says Go
-  (D27, D52): people tend to approve what an agent already did without reading it.
+- Drive mode pauses on the submit of every mutating action until the user presses that
+  button (D27, D52, D168): people tend to approve what an agent already did without reading it.
 - Any press or key outside the agent's own UI stops AgentCursor: the user takes over, not the
   plan (D25).
 - Most users keep defaults, so defaults are decisions: the columns that are not `optional` and `defaultSort` per
