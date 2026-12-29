@@ -58,7 +58,7 @@ const groups = computed(() => searchGroups({ ...words, title: entries.title, t }
 const commands = useCommands()
 const doings = computed((): PaletteCommand[] => {
   const last = history.undoable.value
-  return [...(last === undefined ? [] : [{ id: 'undo', label: t('ui.undo'), hint: last, icon: 'undo-2' as const, keys: 'mod+z', action: 'undo', mutating: true, run: () => void history.undo() }]), ...commands.value]
+  return [...(last === undefined ? [] : [{ id: 'undo', label: t('ui.undo'), hint: last, icon: 'undo-2' as const, keys: 'mod+z' as const, action: 'undo', mutating: true, run: () => void history.undo() }]), ...commands.value]
 })
 function go({ group, id }: { group: string; id: string }): void {
   void router.push(resultLink(group, id))

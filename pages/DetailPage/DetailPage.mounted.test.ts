@@ -282,7 +282,8 @@ test('while the next customer is on the way, a note belongs to the one whose nam
 })
 
 test('the form comes with what is there, never empty: nothing that was typed is written over', async () => {
-  const view = await open('/customers/cus-006?edit=1', {}, createFakeEngine(starter, { latency: 40 }))
+  // Long enough for a loaded machine to look before the answer is there.
+  const view = await open('/customers/cus-006?edit=1', {}, createFakeEngine(starter, { latency: 500 }))
   await until(() => view.root.querySelector('.details .form'))
   expect(view.field('name')).toBeNull()
   await until(() => view.field('name'))
