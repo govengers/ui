@@ -56,7 +56,7 @@ Do not load:
 | `signs` | `(item) => NotificationSigns` | none | `by` (a face), `icon`, `failed`, `due` (of two that wait the one due sooner stands above); without it a row is words only |
 | `markRead` | `MutationTarget<{ id }, undefined, Item>` | required | answers the row; give it an `upserts` effect on the target |
 | `markUnread` | `MutationTarget<{ id }, undefined, Item>` | none | takes that back: a row can be marked as unread, and "Mark all as read" be undone |
-| `markAllRead` | `MutationTarget<NoParameters, undefined, unknown>` | required | marks every unread row, also those not loaded |
+| `markAllRead` | `MutationTarget<NoParameters, undefined, unknown>` | required | marks every unread row, also those not loaded; what came while the panel was open comes in with it |
 | `limit` | `number` | `20` | rows loaded at once; "Show older" adds as many |
 | `to` | `RouteLocationRaw` | none | the page with all of them |
 

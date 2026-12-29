@@ -135,6 +135,16 @@ describe('NotificationInbox', () => {
     expect(document.activeElement?.textContent).toContain('Order SO-1 was paid')
   })
 
+  test('what came meanwhile comes in when all are marked: nothing is read that nobody could see', async () => {
+    const view = await open()
+    view.engine.store.insert('notifications', notice('SO-1'))
+    await settle(4)
+    expect(titles(view)).not.toContain('Order SO-1 was paid')
+    await press(action(view, 'markAllNotificationsRead')[0])
+    expect(titles(view)).toContain('Order SO-1 was paid')
+    expect(bell(view).getAttribute('aria-label')).not.toContain('unread')
+  })
+
   test('what waits is never left out because newer news came after it', async () => {
     const view = mount(NotificationInbox, () => ({ ...wide(), limit: 2 }))
     for (let n = 0; n < 5; n += 1) view.engine.store.insert('notifications', notice(`SO-${n}`))

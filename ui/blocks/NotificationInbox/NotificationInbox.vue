@@ -141,7 +141,11 @@ watch([shown, list.stale], ([now, stale]) => {
   from.value = undefined
 })
 const nothing = computed(() => !marks.undoAll.value && unread.value.n === 0 && unread.value.exact)
-const all = (): void => void (marks.undoAll.value ?? marks.markAll)()
+/** What came meanwhile is marked, too: so it comes in, and nothing is read that nobody could see. */
+function all(): void {
+  if (!marks.undoAll.value) letIn()
+  void (marks.undoAll.value ?? marks.markAll)()
+}
 /** Undo is wanted now or never; to mark all is there all the time, and no more wanted than a row. */
 const allVariant = computed(() => (marks.undoAll.value ? 'secondary' : 'ghost'))
 const allAction = computed(() => (marks.undoAll.value ? props.markUnread : props.markAllRead)?.name)
