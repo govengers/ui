@@ -195,6 +195,8 @@ const current = computed(() => (props.to && router?.resolve(props.to).fullPath =
     &:not([data-flush]) > .ui-card__main > .ui-card__body:not(:last-child) { padding-block-end: var(--ui-space-4); }
   }
   .ui-card[data-flush]:not([data-link]) > .ui-card__header + .ui-card__main > .ui-card__body { padding-block-start: 0; }
+  /* Above a table, whose rows have a ground, an action keeps its lower edge. */
+  .ui-card[data-flush]:not([data-link]) > .ui-card__header > .ui-card__actions { margin-block-end: 0; }
   /* The names of the columns, small, stand on the line of the title. */
   .ui-card[data-flush]:not([data-link]) > .ui-card__header + .ui-card__main { margin-block-start: calc((var(--ui-text-md) - var(--ui-text-xs)) * 0.75); }
 }
