@@ -125,7 +125,7 @@ On a device with a touch screen every message has a Button at the end of its fir
 
 One message that arrives where the reader is looking fades in and rises by a line's edge; several at once stand there. The
 list goes along with it, and with an answer that grows, never upwards and never by a jump. The way back to the end
-glides over up to one screen and jumps beyond; it stands on a line of its own under the messages, more than a screen above the end, in `turns` and while there are new ones (`newFrom`) as soon as more than a line is out of sight. With reduced motion everything stands at once.
+glides over up to one screen and jumps beyond; it stands on a line of its own under the messages, more than a screen above the end, in `turns` and while there are new ones (`newFrom`) as soon as more than a line is out of sight. That line goes with the press: it fades over the end of the list, which has its room already. With reduced motion everything stands at once.
 
 ## Texts
 

@@ -40,7 +40,8 @@
 .ui-messages__below { flex: none; display: flex; justify-content: center; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .ui-messages__jump.ui-button { flex: 1; border-radius: 0; }
 .ui-messages-jump-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out), translate var(--ui-duration) var(--ui-ease-out); }
-.ui-messages-jump-leave-active { transition: opacity var(--ui-duration-fast) var(--ui-ease-out), translate var(--ui-duration-fast) var(--ui-ease-out); }
+/* Its line is given back at once, with the way to the end: afterwards the whole talk would move once more. */
+.ui-messages-jump-leave-active { position: absolute; inset-inline: 0; inset-block-end: 0; pointer-events: none; transition: opacity var(--ui-duration-fast) var(--ui-ease-out), translate var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-messages-jump-enter-from, .ui-messages-jump-leave-to { opacity: 0; translate: 0 var(--ui-travel); }
 
 /* A side pane, a dock, a phone. */
