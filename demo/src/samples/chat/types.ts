@@ -101,7 +101,7 @@ export interface Message {
   /** Kept in view for everybody: it stands beside the channel. */
   pinned?: { by: Id; at: Moment } | undefined
   /** A talk that ended. */
-  call?: { seconds: number; people: readonly Id[]; notes: string; /** What was shown last. */ file?: Id | undefined } | undefined
+  call?: { seconds: number; people: readonly Id[]; notes: string; /** What was shown, in its order. */ files?: readonly Id[] | undefined } | undefined
 }
 
 /** What a thread led to. With `status` it is the answer to a decision that nobody has carried out yet. */
@@ -166,6 +166,8 @@ export interface Huddle {
   /** What everybody in it looks at, and who shows it. */
   file?: Id | undefined
   fileBy?: Id | undefined
+  /** All that were shown so far. */
+  files?: readonly Id[] | undefined
   /** The line is cut since then: the clock stands. */
   lostAt?: Moment | undefined
 }

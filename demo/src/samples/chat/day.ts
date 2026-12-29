@@ -2,7 +2,6 @@
 // answers to what the visitor does are in script.ts.
 import { useSample } from '../sample'
 import { receive } from './commands/receive'
-import { openAt } from './derive/decisions'
 import { state, type Inverse } from './state'
 import { dateOf, on } from './time'
 import type { Id, Moment } from './types'
@@ -26,9 +25,6 @@ const news: readonly { after: number; in: Id; from: Id; text: string }[] = [
   { after: 95, in: 'deliveries', from: 'luc', text: 'The caterer makes room at nine already. Van 1 is next.' },
 ]
 
-/** The cutting table is held until then. Whoever has not said yes by that time cannot say it any more. */
-const slot = { place: { conversation: 'harbour-museum', thread: 'm7' }, until: on(19, '10:00'), text: 'Ten o\'clock, Brenholm has given the slot away. The next one is on Friday. I ask for standard and tell the museum that showcase 7 opens later.' } as const
-
 /** `busy`: the visitor writes there or is being shown around, so what would come waits a little. */
 export function startTheDay(busy: (conversation: Id) => boolean): Inverse {
   const { clock } = useSample()
@@ -47,11 +43,5 @@ export function startTheDay(busy: (conversation: Id) => boolean): Inverse {
       state.people[who] = { ...person, presence: 'online', ...(status === undefined ? {} : { status }) }
     })
   }
-  after(dateOf(slot.until).getTime() - clock.now(), () => {
-    const asked = openAt(state, slot.place)
-    if (asked === undefined) return
-    state.messages[asked.id] = { ...asked, decision: { ...asked.decision, status: 'expired' } }
-    receive({ in: slot.place.conversation, thread: slot.place.thread, from: 'petra', text: slot.text })
-  })
   return () => { for (const cancel of plans) cancel() }
 }

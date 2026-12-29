@@ -3,6 +3,7 @@
 import { inject, onScopeDispose, watch } from 'vue'
 import { useSample } from '../sample'
 import type { StoryRun } from '../story'
+import { expireDue } from './commands/decide'
 import { sendDue, sendWaiting } from './commands/write'
 import { holdHuddle } from './commands/huddle'
 import { startTheDay } from './day'
@@ -26,6 +27,7 @@ export function begin(): void {
   let cancel = clock.after(60_000, everyMinute)
   function everyMinute(): void {
     sendDue()
+    expireDue()
     cancel = clock.after(60_000, everyMinute)
   }
   onScopeDispose(() => {

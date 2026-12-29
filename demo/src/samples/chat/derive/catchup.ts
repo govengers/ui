@@ -40,8 +40,8 @@ const itemsIn = (state: State, workspace: Id): Item[] => Object.values(state.ite
 /** For you: what asks for an answer with a deadline first, then the newest. */
 export function waiting(state: State, now: Moment, workspace: Id = state.workspace, places: Places = messagesByPlace(state)): Entry[] {
   const entries = itemsIn(state, workspace).filter((item) => item.state === 'waiting' || isDue(item, now)).flatMap((item) => entryOf(state, item, places) ?? [])
-    // It came back because you wanted it to: that says more than what it was about, unless an answer is due.
-    .map((entry) => (entry.item.state === 'later' && entry.reason.kind !== 'decide' ? { ...entry, reason: { kind: 'returned' as const, at: entry.item.until! } } : entry))
+    // It came back because you wanted it to: that says more than what it was about, unless an answer is due or was given.
+    .map((entry) => (entry.item.state === 'later' && entry.reason.kind !== 'decide' && !isAnswered(entry) ? { ...entry, reason: { kind: 'returned' as const, at: entry.item.until! } } : entry))
   const until = (entry: Entry): Moment => dueOf(entry) ?? '9'
   return entries.sort((one, other) => (until(one) < until(other) ? -1 : until(one) > until(other) ? 1 : -byTime(one.message, other.message)))
 }

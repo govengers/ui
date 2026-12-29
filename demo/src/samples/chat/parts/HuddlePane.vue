@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../../../../ui/Avatar/Avatar.vue'
 import Button from '../../../../../ui/Button/Button.vue'
+import { useConfirm } from '../../../../../ui/Dialog/confirm'
 import Field from '../../../../../ui/Field/Field.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
@@ -13,6 +14,7 @@ import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Textarea from '../../../../../ui/Textarea/Textarea.vue'
 import { useAct } from '../act'
 import { inviteToHuddle, saveHuddleNotes, shareInHuddle } from '../commands/huddle'
+import { strangersTo } from '../derive/files'
 import { personOf } from '../derive/places'
 import { peopleOf } from '../derive/search'
 import { state } from '../state'
@@ -25,9 +27,10 @@ import HuddleBar from './HuddleBar.vue'
 import PickFile from './PickFile.vue'
 
 const emit = defineEmits<{ /** Into the field of the conversation. */ write: [] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const words = useWords()
-const { quietly } = useAct()
+const { ask, quietly } = useAct()
+const confirm = useConfirm()
 const talking = useTalking()
 const { talk, speaker } = talking
 
@@ -47,13 +50,28 @@ const people = computed(() => {
 })
 const invitable = computed<MenuItem[]>(() => peopleOf(state).filter(({ id }) => id !== state.me && !talk.value?.people.includes(id) && !talk.value?.invited?.includes(id))
   .sort((one, other) => Number(other.presence === 'online') - Number(one.presence === 'online'))
-  .map(({ id, name, status, presence }) => ({ label: name, hint: status ?? t(`ui.${presence}`), action: 'inviteToHuddle', run: () => void quietly(() => inviteToHuddle({ person: id })) })))
+  .map(({ id, name, status, presence }) => ({ label: name, hint: status ?? t(`ui.${presence}`), action: 'inviteToHuddle', run: () => void invite(id) })))
 
 const file = computed(() => (talk.value?.file === undefined ? undefined : state.files[talk.value.file]))
 const shows = computed(() => file.value && t(talk.value?.fileBy === state.me ? 'chat.huddle.youShow' : 'chat.huddle.shown', { name: words.short(talk.value?.fileBy ?? state.me), file: file.value.name }))
 const picking = ref(false)
 const large = ref<Id>()
-const share = (id: Id | null): void => void quietly(() => shareInHuddle({ file: id }))
+/** A file of a private channel is not shown to somebody outside it without a word, as it is not sent there either. */
+async function share(id: Id): Promise<void> {
+  const show = (): unknown => ask(() => shareInHuddle({ file: id }))
+  const lets = strangersTo(state, id, [...talk.value?.people ?? [], ...talk.value?.invited ?? []])
+  if (lets === undefined) return quietly(() => shareInHuddle({ file: id }))
+  const file = state.files[id]!.name
+  await confirm({ title: t('chat.huddle.letOut', { file }), text: t('chat.huddle.letOutText', { place: words.where(lets.channel.id), names: list(lets.people) }, lets.people.length), action: t('chat.huddle.letOutAction'), call: 'shareInHuddle', run: show })
+}
+async function invite(person: Id): Promise<void> {
+  const lets = file.value && strangersTo(state, file.value.id, [person])
+  if (!lets) return quietly(() => inviteToHuddle({ person }))
+  const name = words.short(person)
+  await confirm({ title: t('chat.huddle.letIn', { name }), text: t('chat.huddle.letInText', { name, file: file.value!.name, place: words.where(lets.channel.id) }), action: t('chat.huddle.letInAction'), call: 'inviteToHuddle', run: () => ask(() => inviteToHuddle({ person })) })
+}
+const stopShowing = (): void => void quietly(() => shareInHuddle({ file: null }))
+const list = (people: readonly Id[]): string => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(people.map(words.short))
 
 const notes = computed({
   get: () => state.notes[talk.value?.id ?? '']?.text ?? '',
@@ -91,7 +109,7 @@ const leaveMessage = (): void => { void talking.leave(); emit('write') }
           </template>
           <div class="acts">
             <Button size="sm" data-action="shareInHuddle" @click="picking = true"><template #icon><Icon name="image" /></template>{{ t(file ? 'chat.huddle.showOther' : 'chat.huddle.show') }}</Button>
-            <Button v-if="file && talk.fileBy === state.me" size="sm" variant="ghost" data-action="shareInHuddle" @click="share(null)">{{ t('chat.huddle.stop') }}</Button>
+            <Button v-if="file && talk.fileBy === state.me" size="sm" variant="ghost" data-action="shareInHuddle" @click="stopShowing">{{ t('chat.huddle.stop') }}</Button>
           </div>
         </section>
         <Field v-if="talk.state === 'running'" :label="t('chat.huddle.notes')" :hint="t('chat.huddle.notesHint')"><Textarea v-model="notes" name="huddleNotes" :rows="4" /></Field>

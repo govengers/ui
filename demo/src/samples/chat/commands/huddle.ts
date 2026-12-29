@@ -2,6 +2,7 @@
 // camera or screen is used.
 import { change, state, type Inverse } from '../state'
 import { isChannel } from '../derive/places'
+import { showing } from '../derive/talks'
 import { isOffline, mayChange, Refused } from '../server'
 import { callOff, colleaguesHear } from '../script'
 import { dateOf, momentOf } from '../time'
@@ -35,9 +36,14 @@ export function startHuddle({ conversation }: { conversation: Id }): Inverse {
 export function muteHuddle({ muted }: { muted: boolean }): Inverse {
   return change((rows) => rows.patch('huddles', running().id, { muted }))
 }
+/** While the line is cut nobody hears of it: it is not done, instead of standing there as if it were. */
+function mayReach(): void {
+  mayChange()
+  if (isOffline()) throw new Refused('offline')
+}
 /** Calls somebody into the talk that runs; whether they come is up to them. */
 export function inviteToHuddle({ person }: { person: Id }): Inverse {
-  mayChange()
+  mayReach()
   const { id, people, invited = [], missed = [] } = running()
   if (people.includes(person)) return () => undefined
   const back = change((rows) => rows.patch('huddles', id, { invited: [...new Set([...invited, person])], missed: missed.filter((each) => each !== person) }))
@@ -46,8 +52,9 @@ export function inviteToHuddle({ person }: { person: Id }): Inverse {
 }
 /** Shows a file to everybody in the talk; `null` ends it. */
 export function shareInHuddle({ file }: { file: Id | null }): Inverse {
-  mayChange()
-  return change((rows) => rows.patch('huddles', running().id, { file: file ?? undefined, fileBy: file === null ? undefined : state.me }))
+  mayReach()
+  const talk = running()
+  return change((rows) => (file === null ? rows.patch('huddles', talk.id, { file: undefined, fileBy: undefined }) : rows.put('huddles', showing(talk, file, state.me))))
 }
 /** The line is cut, or is there again: the time in between is not part of the talk, and nobody picks up in it. */
 export function holdHuddle({ lost }: { lost: boolean }): Inverse {
@@ -65,13 +72,13 @@ export function saveHuddleNotes({ conversation, text }: { conversation: Id; text
 }
 /** Ends it for two, leaves it for more. The conversation keeps how long it was, who was there and the notes. */
 export function leaveHuddle(): Inverse {
-  const { id, startedAt, people, lostAt, file } = running()
+  const { id, startedAt, people, lostAt, files } = running()
   callOff(id)
   return change((rows) => {
     rows.drop('huddles', id)
     if (startedAt === undefined || people.length < 2) return
     const at = now()
-    rows.put('messages', { id: newId(), in: id, from: state.me, at, text: '', call: { seconds: Math.round((dateOf(lostAt ?? at).getTime() - dateOf(startedAt).getTime()) / 1000), people, notes: state.notes[id]?.text.trim() ?? '', ...(file === undefined ? {} : { file }) } })
+    rows.put('messages', { id: newId(), in: id, from: state.me, at, text: '', call: { seconds: Math.round((dateOf(lostAt ?? at).getTime() - dateOf(startedAt).getTime()) / 1000), people, notes: state.notes[id]?.text.trim() ?? '', ...(files === undefined ? {} : { files }) } })
     if (state.notes[id]) rows.drop('notes', id)
   })
 }

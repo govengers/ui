@@ -14,6 +14,9 @@ export function speakerIn({ people, muted, state, lostAt }: Huddle, me: Id, seco
   return turns[Math.floor(seconds / turn) % turns.length]
 }
 
+/** Somebody shows a file; the talk remembers all that were shown, in their order. */
+export const showing = (talk: Huddle, file: Id, by: Id): Huddle => ({ ...talk, file, fileBy: by, files: [...(talk.files ?? []).filter((id) => id !== file), file] })
+
 /** Whole minutes, at least one: nobody remembers a talk by its seconds. */
 export const minutesOf = (seconds: number): number => Math.max(1, Math.round(seconds / 60))
 

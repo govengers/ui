@@ -14,6 +14,8 @@ import { pinMessage } from '../commands/channels'
 import { setOutcome } from '../commands/decide'
 import { snoozeItem } from '../commands/triage'
 import { deleteMessage } from '../commands/write'
+import { placeOfItem } from '../derive/catchup'
+import { isSettled, openAt } from '../derive/decisions'
 import { isChannel, placeOf } from '../derive/places'
 import { firstSentence } from '../derive/text'
 import { addressOf } from '../places'
@@ -33,9 +35,11 @@ const words = useWords()
 const react = useReact()
 
 const own = computed(() => props.message.from === state.me)
+/** Its time, when it is the first message of a thread that waits for your answer: Later keeps to it. */
+const due = computed(() => { const item = state.items[props.message.id]; return item?.message === undefined && item?.thread !== undefined ? openAt(state, placeOfItem(item))?.decision.until : undefined })
 const isOutcome = computed(() => props.thread !== undefined && state.threads[props.thread]?.outcome?.message === props.message.id)
 const more = computed<MenuItem[]>(() => [
-  ...(props.thread !== undefined && props.thread !== props.message.id
+  ...(props.thread !== undefined && props.thread !== props.message.id && props.message.state === undefined && props.message.text !== ''
     ? [isOutcome.value
         ? { label: t('chat.outcome.remove'), icon: 'flag' as const, action: 'setOutcome', run: () => void act(t('chat.outcome.removed'), () => setOutcome({ thread: props.thread!, message: null })) }
         : { label: t('chat.outcome.set'), icon: 'flag' as const, action: 'setOutcome', run: () => void act(t('chat.outcome.wasSet', { text: firstSentence(props.message.text) }), () => setOutcome({ thread: props.thread!, message: props.message.id })) }]
@@ -45,7 +49,9 @@ const more = computed<MenuItem[]>(() => [
     : []),
   { label: t('chat.talk.copyLink'), icon: 'link', run: copyLink },
   { label: t('chat.item.unreadFrom'), icon: 'circle-dot', action: 'markUnread', run: () => emit('unread') },
-  ...(own.value ? [{ label: t('chat.talk.edit'), icon: 'pencil' as const, run: () => emit('edit') }, { label: '-' }, { label: t('chat.talk.remove'), icon: 'trash' as const, danger: true, action: 'deleteMessage', run: () => void act(t('chat.talk.removed'), () => deleteMessage({ id: props.message.id })) }] : []),
+  // A question stands as it was put, and once it is answered it stays: others act on it.
+  ...(own.value && props.message.decision === undefined ? [{ label: t(props.message.call ? 'chat.huddle.editNotes' : 'chat.talk.edit'), icon: 'pencil' as const, run: () => emit('edit') }] : []),
+  ...(own.value && !isSettled(props.message) ? [{ label: '-' }, { label: t('chat.talk.remove'), icon: 'trash' as const, danger: true, action: 'deleteMessage', run: () => void act(t('chat.talk.removed'), () => deleteMessage({ id: props.message.id })) }] : []),
 ])
 async function copyLink(): Promise<void> {
   const { href } = router.resolve(addressOf(placeOf(props.message), props.message.id))
@@ -65,7 +71,7 @@ defineExpose({ react: () => picker.value?.open(), later: () => laterMenu.value?.
 <template>
   <ReactionPicker ref="picker" :chosen="chosenMarks(message)" action="toggleReaction" @pick="react(message.id, $event)" />
   <Button v-if="thread === undefined" size="sm" variant="ghost" :label="t('chat.talk.answer')" @click="openThread"><template #icon><Icon name="reply" /></template></Button>
-  <LaterMenu ref="laterMenu" size="sm" short @choose="later" />
+  <LaterMenu ref="laterMenu" size="sm" short :due="due" @choose="later" />
   <Menu :items="more" :label="t('chat.talk.more')">
     <template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" :label="t('chat.talk.more')" v-bind="expanded" @click="toggle"><template #icon><Icon name="ellipsis" /></template></Button></template>
   </Menu>

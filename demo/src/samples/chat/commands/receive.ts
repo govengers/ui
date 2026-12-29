@@ -19,8 +19,10 @@ export function told(message: Id, what: Arrival): void {
 let count = 0
 /** A new id: "x1", "x2". The seed's rows have ids of their own, so none is met twice. */
 export const newId = (): Id => `x${++count}`
+/** Written or received since the visitor came: the browser has it, whatever became of reading the older ones. */
+export const isNew = ({ id }: Pick<Message, 'id'>): boolean => /^x\d+$/.test(id)
 
-export function receive(given: Omit<Message, 'id' | 'at'> & Partial<Pick<Message, 'id' | 'at'>>): Inverse {
+export function receive(given: Omit<Message, 'id' | 'at'> & Partial<Pick<Message, 'id' | 'at'>>): Inverse & { id: Id } {
   const message: Message = { id: newId(), at: now(), ...given }
   const back = change((rows) => {
     rows.put('messages', message)
@@ -31,5 +33,5 @@ export function receive(given: Omit<Message, 'id' | 'at'> & Partial<Pick<Message
     if (state.items[id]?.state !== 'waiting') rows.put('items', { id, ...place, state: 'waiting' })
   })
   told(message.id, 'said')
-  return back
+  return Object.assign(() => back(), { id: message.id })
 }

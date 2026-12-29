@@ -14,7 +14,7 @@ import { stand, type Stand } from '../testing'
 import { on } from '../time'
 import type { State } from '../types'
 import { addMembers, archiveChannel, createChannel, followChannel, joinChannel, leaveChannel, moveChannel, openDirect, updateChannel } from './channels'
-import { decideRequest, followThread, renameThread, requestDecision, setOutcome, withdrawDecision } from './decide'
+import { decideRequest, expireDue, followThread, renameThread, requestDecision, setOutcome, withdrawDecision } from './decide'
 import { addVersion, removeFile, shareFile, uploadFile } from './files'
 import { holdHuddle, inviteToHuddle, leaveHuddle, muteHuddle, saveHuddleNotes, shareInHuddle, startHuddle } from './huddle'
 import { muteChannel, openWorkspace, pauseNotifications, rulesOf, setChannelLevel, setNotificationRule, setPresence } from './settings'
@@ -205,7 +205,18 @@ describe('what one is done with, and when', () => {
 
   test('nor is it put off beyond the time it is due', async () => {
     expect(await reason(() => snoozeItem({ id: 'm7', until: on(19, '10:00') }))).toBe('late')
+    // From the first message of the thread it is the same, and "no time" would be never.
+    expect(await reason(() => snoozeItem({ message: 'm7' }))).toBe('late')
     expect(await reason(() => snoozeItem({ id: 'm7', until: on(19, '09:59') }))).toBe('done')
+  })
+
+  test('what came back and was answered needs you no more either', async () => {
+    snoozeItem({ id: 'm7', until: on(19, '09:45') })
+    here!.pass(54 * 60)
+    expect(waitingCount(state, now())).toBe(4)
+    await decideRequest({ id: 'r8', status: 'approved' })
+    expect(waitingCount(state, now())).toBe(3)
+    expect(waiting(state, now()).find(({ id }) => id === 'm7')!.reason.kind).toBe('decided')
   })
 
   test('a reply that was not taken, or waits for the line, has answered nobody', async () => {
@@ -240,6 +251,35 @@ describe('what one is done with, and when', () => {
     expect(putAside(state, now()).find(({ id }) => id === 'r5')).toMatchObject({ place: pane, message: { id: 'r5' } })
     snoozeItem({ message: 'm9' })
     expect(putAside(state, now()).find(({ id }) => id === 'm9')!.place).toEqual({ conversation: 'harbour-museum' })
+  })
+
+  test('what a thread led to says what its message says, and goes with it', async () => {
+    const sent = sendMessage({ place: plan, text: 'Labels at 1,050 mm. I tell the printer.' })
+    await sent.sending
+    setOutcome({ thread: 'p1', message: sent.id })
+    editMessage({ id: sent.id, text: 'Labels at 1,150 mm. I tell the printer.' })
+    expect(state.threads['p1']!.outcome!.text).toBe('Labels at 1,150 mm')
+    const undo = deleteMessage({ id: sent.id })
+    expect(state.threads['p1']!.outcome).toBeUndefined()
+    undo()
+    expect(state.threads['p1']!.outcome!.text).toBe('Labels at 1,150 mm')
+  })
+
+  test('what was approved stays where it stands: deleting the question would give the money back', async () => {
+    requestDecision({ place: { conversation: 'harbour-museum' }, decision: { title: 'Order shims', values: [], amount: 10_000, project: 'harbour-museum', of: 'seun', until: on(19, '12:00') } })
+    await settle(2)
+    const { id } = Object.values(state.messages).at(-1)!
+    here!.pass(6)
+    expect(contingencyLeft(state, 'harbour-museum')).toBe(248_463)
+    expect(await reason(() => deleteMessage({ id }))).toBe('settled')
+    expect(contingencyLeft(state, 'harbour-museum')).toBe(248_463)
+  })
+
+  test('a refused question that is asked again leaves what one writes by now alone', async () => {
+    const place = { conversation: 'harbour-museum' }
+    saveDraft({ place, text: 'Something else', files: ['f9'] })
+    requestDecision({ place, decision: { title: 'Order shims', values: [], of: 'seun', until: on(19, '12:00') }, again: true })
+    expect({ ...state.drafts['harbour-museum'] }).toEqual({ id: 'harbour-museum', text: 'Something else', files: ['f9'] })
   })
 
   test('taking back a new name leaves what the thread led to since', async () => {
@@ -301,7 +341,7 @@ describe('the colleagues', () => {
     here!.pass(3)
     expect(state.typing['m7']).toBeUndefined()
     expect(last(pane)).toMatchObject({ from: 'petra', text: 'Ordered. Confirmation 20871, tomorrow 14:00 at ramp 2.' })
-    expect(state.threads['m7']!.outcome).toMatchObject({ text: 'Express pane ordered, arrives Wed 14:00', by: 'ines' })
+    expect(state.threads['m7']!.outcome).toMatchObject({ text: 'Express pane ordered, arrives Wed 14:00', by: 'petra', message: messagesAt(state, pane).at(-1)!.id })
     expect(state.threads['m7']!.outcome!.status).toBeUndefined()
     expect(await reason(() => withdrawDecision({ id: 'r8' }))).toBe('actedOn')
   })
@@ -331,16 +371,33 @@ describe('the colleagues', () => {
   })
 
   test('at ten the slot is gone: nobody can say yes to it after that, not even with a press from before', async () => {
-    startTheDay(() => false)
     here!.pass(67 * 60 + 58)
+    expireDue()
+    expect(state.messages['r8']!.decision!.status).toBe('open')
     const pressed = reason(() => decideRequest({ id: 'r8', status: 'approved' }))
     here!.pass(3)
     expect(await pressed).toBe('expired')
     expect(state.messages['r8']!.decision!.status).toBe('expired')
-    expect(last(pane)).toMatchObject({ from: 'petra' })
-    expect(last(pane).text).toStartWith('Ten o\'clock, Brenholm has given the slot away.')
-    expect(standingIn(state, 'harbour-museum').some(({ status }) => status === 'open')).toBe(false)
+    here!.pass(6)
+    expect(last(pane).text).toStartWith('It is past 10:00, Brenholm has given the slot away.')
+    // What is left waits for an answer as the first one did.
+    expect(messagesAt(state, pane).at(-1)!.decision).toMatchObject({ status: 'open', amount: 133_500, title: 'Order the pane for showcase 7, standard' })
     expect(contingencyLeft(state, 'harbour-museum')).toBe(258_463)
+    expect(waiting(state, now())[0]).toMatchObject({ id: 'm7', reason: { kind: 'decide', amount: 133_500 } })
+  })
+
+  test('nor with an answer that is taken back after ten; nobody answers a question of yours after its time either', async () => {
+    requestDecision({ place: { conversation: 'harbour-museum' }, decision: { title: 'Order shims', values: [], of: 'matteo', until: on(19, '09:00') } })
+    await settle(2)
+    here!.pass(67 * 60 + 58)
+    expireDue()
+    expect(Object.values(state.messages).find(({ decision }) => decision?.title === 'Order shims')!.decision!.status).toBe('expired')
+    await decideRequest({ id: 'r8', status: 'approved' })
+    here!.pass(3)
+    await withdrawDecision({ id: 'r8' })
+    expect(state.messages['r8']!.decision!.status).toBe('expired')
+    expect(await reason(() => decideRequest({ id: 'r8', status: 'approved' }))).toBe('expired')
+    expect(state.threads['m7']!.outcome).toBeUndefined()
   })
 
   test('Kofi cuts at the height he is given', async () => {
@@ -353,7 +410,7 @@ describe('the colleagues', () => {
   test('Seun answers once, then he nods', async () => {
     finishItem({ id: 'seun' })
     expect(waitingCount(state, now())).toBe(3)
-    await sendMessage({ place: { conversation: 'seun' }, text: 'Yes, call me at nine.' }).sending
+    await sendMessage({ place: { conversation: 'seun' }, text: 'Yes, and Thursday is fine.' }).sending
     here!.pass(6)
     expect(last({ conversation: 'seun' }).text).toBe('Good. Thursday 16:00 then, I tell them.')
     expect(waiting(state, now()).find(({ id }) => id === 'seun')?.reason).toEqual({ kind: 'direct', count: 1, guest: false })
@@ -388,7 +445,7 @@ describe('the colleagues', () => {
     here!.pass(130)
     leaveHuddle()
     expect({ ...last({ conversation: 'seun' }) }).toMatchObject({ from: 'ines' })
-    expect(Object.values(snapshot().messages).at(-1)!.call).toEqual({ seconds: 131, people: ['ines', 'seun'], notes: '', file: 'f1' })
+    expect(Object.values(snapshot().messages).at(-1)!.call).toEqual({ seconds: 131, people: ['ines', 'seun'], notes: '', files: ['f1'] })
     startHuddle({ conversation: 'wiebke' })
     here!.pass(3)
     expect(state.huddles['wiebke']!.state).toBe('calling')
@@ -416,6 +473,29 @@ describe('the colleagues', () => {
     expect(snapshot().huddles['seun']).toMatchObject({ file: 'f1', fileBy: 'seun' })
   })
 
+  test('all that was shown stays with the talk, in its order, and its notes can be put right', () => {
+    startHuddle({ conversation: 'seun' })
+    here!.pass(20)
+    shareInHuddle({ file: 'f9' })
+    shareInHuddle({ file: null })
+    saveHuddleNotes({ conversation: 'seun', text: 'Tour Thursday 15:00' })
+    leaveHuddle()
+    const { id, call } = Object.values(state.messages).at(-1)!
+    expect([...call!.files!]).toEqual(['f1', 'f9'])
+    editMessage({ id, text: 'Tour Thursday 16:00' })
+    expect([state.messages[id]!.call!.notes, state.messages[id]!.text]).toEqual(['Tour Thursday 16:00', ''])
+  })
+
+  test('nobody is called and nothing is shown while the line is cut', async () => {
+    startHuddle({ conversation: 'petra' })
+    here!.pass(3)
+    here!.show('offline')
+    holdHuddle({ lost: true })
+    expect(await reason(() => inviteToHuddle({ person: 'seun' }))).toBe('offline')
+    expect(await reason(() => shareInHuddle({ file: 'f1' }))).toBe('offline')
+    expect([state.huddles['petra']!.invited, state.huddles['petra']!.file]).toEqual([undefined, undefined])
+  })
+
   test('while the line is cut the talk does not get longer', () => {
     startHuddle({ conversation: 'petra' })
     here!.pass(2)
@@ -440,7 +520,14 @@ describe('the colleagues', () => {
     expect(await say('I can\'t on Thursday.')).toBe('Understood. I ask them for another time.')
     here!.end()
     here = stand()
-    expect(await say('No problem, go ahead.')).toBe('Good. Thursday 16:00 then, I tell them.')
+    // A yes is one for the five minutes; the museum hears only what was said about the tour.
+    expect(await say('No problem, go ahead.')).toBe('Good, call me. I have the plan in my hand.')
+    expect(await say('Yes, Thursday works.')).toBe('Good. Thursday 16:00 then, I tell them.')
+    expect(await say('Sorry, no, not on Thursday.')).toBe('Understood. I ask them for another time.')
+    here!.end()
+    here = stand()
+    expect(await say('No, sorry.')).toBe('All right. And Thursday, 16:00 for the press: is that possible?')
+    expect(await say('Yes.')).toBe('Good. Thursday 16:00 then, I tell them.')
   })
 
   test('thanks for the photo is no answer to the tour, and whoever corrects themselves is answered once', async () => {
@@ -488,7 +575,11 @@ describe('the colleagues', () => {
     await decideRequest({ id: 'r8', status: 'declined' })
     expect(leftAfter(state, state.messages['r8']!.decision!)).toBe(258_463) // What is not ordered costs nothing.
     here!.pass(7)
-    expect(last(pane).text).toStartWith('Understood. I ask for standard')
+    const { id, decision } = messagesAt(state, pane).at(-1)!
+    expect(decision).toMatchObject({ status: 'open', amount: 133_500 })
+    await decideRequest({ id, status: 'declined' })
+    here!.pass(7)
+    expect(last(pane).text).toBe('Understood. I ask two other glaziers and write here what they say.')
     expect(state.messages[await say(pane, 'All right.')]!.reactions).toEqual([{ mark: 'agree', by: ['petra'] }])
   })
 

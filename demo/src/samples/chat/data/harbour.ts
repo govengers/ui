@@ -24,7 +24,7 @@ export const express = [124_000, 38_000, 22_000] as const
 /** The same pane with freight, a week later. */
 export const standard = [124_000, 9_500] as const
 
-const order: Decision = {
+export const order: Decision = {
   title: 'Order the pane for showcase 7, express',
   // What a no leads to stands beside what the yes costs: the opening is on Friday.
   values: [{ label: 'Supplier', value: 'Brenholm Glass' }, { label: 'Arrives', value: 'Wed 20.01.2027, 14:00, ramp\u00a02' }, { label: 'Standard instead', value: '1,335.00 EUR, Tue\u00a026.01.2027' }],
@@ -34,6 +34,17 @@ const order: Decision = {
   until: on(19, '10:00'),
   status: 'open',
   outcome: 'Express pane ordered, arrives Wed 14:00',
+}
+/** What is left when the express order is not wanted, or its time is over. */
+export const slowOrder: Decision = {
+  title: 'Order the pane for showcase 7, standard',
+  values: [{ label: 'Supplier', value: 'Brenholm Glass' }, { label: 'Arrives', value: 'Tue 26.01.2027, ramp\u00a02, four days after the opening' }],
+  amount: standard.reduce((sum, cents) => sum + cents, 0),
+  project: 'harbour-museum',
+  of: 'ines',
+  until: on(19, '15:00'),
+  status: 'open',
+  outcome: 'Standard pane ordered, arrives Tue 26 January',
 }
 
 export const pane: readonly Message[] = [

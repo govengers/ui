@@ -1,9 +1,11 @@
 // Writing: a message shows at once and then goes on its way; an edit, a deletion and a reaction can be
 // taken back. A message that was not taken stays in the list with its text.
-import { change, state, type Inverse } from '../state'
+import { change, state, type Inverse, type Writer } from '../state'
 import { answered, isOffline, mayChange, Refused } from '../server'
 import { callOff, colleaguesHear } from '../script'
+import { isSettled } from '../derive/decisions'
 import { placeId } from '../derive/places'
+import { firstSentence } from '../derive/text'
 import type { Decision, Id, Mark, Message, Moment, Place, Reaction } from '../types'
 import { newId } from './receive'
 import { changeThread } from './thread'
@@ -16,12 +18,12 @@ export interface Sent {
   /** A reply that stands in the channel, too. */
   alsoInChannel?: boolean | undefined
   decision?: Decision | undefined
-  /** It was written earlier and goes out now: what stands in the field stays there. */
-  planned?: boolean | undefined
+  /** It does not come from the field, but was written earlier: what stands there now stays there. */
+  keepsDraft?: boolean | undefined
 }
 
 /** Sends a message. The answer deletes it again; `sending` ends when it has arrived or was refused. */
-export function sendMessage({ place, text, files, alsoInChannel, decision, planned }: Sent): Inverse & { id: Id; sending: Promise<void> } {
+export function sendMessage({ place, text, files, alsoInChannel, decision, keepsDraft }: Sent): Inverse & { id: Id; sending: Promise<void> } {
   const words = text.trim()
   if (words === '' && !files?.length && decision === undefined) throw new Refused('nothing')
   const channel = state.conversations[place.conversation]
@@ -38,7 +40,7 @@ export function sendMessage({ place, text, files, alsoInChannel, decision, plann
     }
     // Whoever answers has read what stands there.
     readTo(rows, place)
-    if (!planned && state.drafts[placeId(place)]) rows.drop('drafts', placeId(place))
+    if (!keepsDraft && state.drafts[placeId(place)]) rows.drop('drafts', placeId(place))
   })
   return Object.assign(() => { callOff(id); back() }, { id, sending: deliver(id) })
 }
@@ -77,17 +79,32 @@ const own = (id: Id): Message => {
 
 export function editMessage({ id, text }: { id: Id; text: string }): Inverse {
   mayChange()
+  const message = own(id)
+  // Of a talk one changes what was noted down; it may have none.
+  if (message.call !== undefined) return message.call.notes === text.trim() ? () => undefined : change((rows) => rows.patch('messages', id, { call: { ...message.call!, notes: text.trim() }, editedAt: now() }))
   if (text.trim() === '') throw new Refused('nothing')
-  if (own(id).text === text.trim()) return () => undefined
-  return change((rows) => rows.patch('messages', id, { text: text.trim(), editedAt: now() }))
+  if (message.text === text.trim()) return () => undefined
+  return change((rows) => {
+    rows.patch('messages', id, { text: text.trim(), editedAt: now() })
+    ledTo(rows, message, firstSentence(text))
+  })
+}
+/** What a thread led to says what its message says, and goes when that is deleted. */
+function ledTo(rows: Writer, { id, thread, text: before }: Message, text: string | undefined): void {
+  const outcome = thread === undefined ? undefined : state.threads[thread]?.outcome
+  if (outcome?.message === id && outcome.status === undefined && outcome.text === firstSentence(before)) changeThread(rows, thread!, () => ({ outcome: text === undefined ? undefined : { ...outcome, text } }))
 }
 
 /** The place stays marked while there are replies; the text comes back with Undo. What never got there goes without the server. */
 export function deleteMessage({ id }: { id: Id }): Inverse {
-  const { state: way } = own(id)
-  if (way === undefined) mayChange()
+  const message = own(id)
+  if (message.state === undefined) mayChange()
+  if (isSettled(message)) throw new Refused('settled')
   callOff(id)
-  const back = change((rows) => rows.patch('messages', id, { deletedAt: now() }))
+  const back = change((rows) => {
+    rows.patch('messages', id, { deletedAt: now() })
+    ledTo(rows, message, undefined)
+  })
   // What waited for the line was held back meanwhile; brought back it goes on its way.
   return () => { back(); if (state.messages[id]?.state === 'waiting') void deliver(id) }
 }
@@ -152,7 +169,7 @@ export function sendDue(): void {
     if (at > now()) continue
     delete state.scheduled[id]
     try {
-      sendMessage({ ...message, planned: true })
+      sendMessage({ ...message, keepsDraft: true })
     } catch {
       writeAgain(message)
     }

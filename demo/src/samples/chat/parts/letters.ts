@@ -31,7 +31,7 @@ export function useLetters({ scope, message, inThread, actions, edit, unread, ou
     const there = at !== undefined && at.deletedAt === undefined
     return [
       { keys: 'r', label: t('chat.keys.react'), run: () => withActions((there) => there.react()), when: there },
-      { keys: 'e', label: t('chat.keys.edit'), run: () => edit(at!), when: there && at.from === state.me },
+      { keys: 'e', label: t('chat.keys.edit'), run: () => edit(at!), when: there && at.from === state.me && at.decision === undefined },
       { keys: 'l', label: t('chat.keys.later'), run: () => withActions((there) => there.later()), when: there },
       { keys: 'u', label: t('chat.item.unreadFrom'), run: () => unread(at!), when: there },
     ]

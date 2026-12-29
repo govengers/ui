@@ -77,6 +77,9 @@ export function useWords() {
     if (of !== state.me) return t('chat.asked.somebody', names)
     return amount === undefined ? t('chat.asked.you', names) : t('chat.asked.youMoney', { ...names, amount: money(amount) })
   }
+  /** What it costs and who answers until when: "1,840.00 EUR, your answer by 10:00". */
+  const wanted = ({ of, until, amount }: Pick<Decision, 'of' | 'until' | 'amount'>): string =>
+    [amount === undefined ? undefined : money(amount), t(of === state.me ? 'chat.about.yours' : 'chat.about.theirs', { name: who(of), time: by(until) })].filter(Boolean).join(', ')
   /** What a place is called: the thread's title, the person, "#drawings". */
   const titleOf = (place: Place): string => (place.thread === undefined ? where(place.conversation) : threadTitle(state, place.thread) || t('chat.talk.deleted'))
 
@@ -97,7 +100,7 @@ export function useWords() {
   function why(reason: Reason): string {
     switch (reason.kind) {
       case 'decide': return reason.amount === undefined ? t('chat.reason.decideOnly', { time: by(reason.until) }) : t('chat.reason.decide', { amount: money(reason.amount), time: by(reason.until) })
-      case 'asks': return t('chat.reason.asks', { question: reason.question })
+      case 'asks': return reason.question
       case 'named': return t('chat.reason.named')
       case 'direct': return t(reason.guest ? 'chat.reason.directGuest' : 'chat.reason.direct', reason.count)
       case 'returned': return t('chat.reason.returned', { when: at(reason.at) })
@@ -109,6 +112,6 @@ export function useWords() {
   /** What the entry is about, for a toast: "Showcase 7: side panel cracked in transit". */
   const aboutOf = (entry: Pick<Entry, 'place' | 'item' | 'person'>): string => (entry.item.message !== undefined ? entry.person.name : titleOf(entry.place))
 
-  return { now, clock, day, date, when, after, at, begin, by, money, size, fromWhen, standing, where, named, heading, who, short, settled, asked, titleOf, readers, line, why, aboutOf }
+  return { now, clock, day, date, when, after, at, begin, by, money, size, fromWhen, standing, where, named, heading, who, short, settled, asked, wanted, titleOf, readers, line, why, aboutOf }
 }
 export type Words = ReturnType<typeof useWords>

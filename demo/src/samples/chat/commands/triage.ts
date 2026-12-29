@@ -61,7 +61,7 @@ export function snoozeItem({ id, message, until }: { id?: Id; message?: Id; unti
   const thread = about && state.items[about.id]?.thread
   const item: Item = about === undefined || thread !== undefined ? itemOf(about?.id ?? id!) : { id: about.id, ...placeOfItem({ conversation: about.in, thread: about.thread }), message: about.id, state: 'later' }
   const due = item.message === undefined ? openAt(state, placeOfItem(item))?.decision.until : undefined
-  if (due !== undefined && due > now() && until !== undefined && until >= due) throw new Refused('late', { time: timeOf(due) })
+  if (due !== undefined && due > now() && (until === undefined || until >= due)) throw new Refused('late', { time: timeOf(due) })
   return change((rows) => {
     const { until: _, ...rest } = item
     rows.put('items', { ...rest, state: 'later', since: now(), ...(until === undefined ? {} : { until }) })

@@ -75,7 +75,8 @@ the message under the keys. What it is made of:
 - A command that must not happen throws `Refused('reason')`; the sentence is `chat.refused.<reason>`.
 - Money waits for the server and is not undone from a toast: the decision has its own Take back.
 - A question for the visitor is done with its answer: until then there is no Done and no Later beyond its time, and
-  after its time (`day.ts`) or once the offer has changed it cannot be approved any more.
+  after its time (`expireDue`, every minute) or once the offer has changed it cannot be approved any more. One that
+  was answered cannot be deleted: what it cost would come back.
 - An answer counts once it has arrived. What failed or waits for the line has answered nobody, and nobody reacts to it.
 - What is kept about a thread is changed with `changeThread`, field by field, so that Undo leaves what others did since.
 - Times are the office's wall clock as text ("2027-01-19T08:52:00.000"): they compare as they stand. `Date`

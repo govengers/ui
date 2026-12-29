@@ -10,6 +10,8 @@ export type Question = Message & { decision: Decision }
 /** The question among these messages that waits for this person's answer, or for anybody's; the last one that was asked. */
 export const openIn = (messages: readonly Message[], person?: Id): Question | undefined =>
   messages.filter((message): message is Question => message.decision?.status === 'open' && message.deletedAt === undefined && message.state === undefined && (person === undefined || message.decision.of === person)).at(-1)
+/** Answered: others act on it, and what it costs is spent. It stays where it stands. */
+export const isSettled = ({ decision }: Message): boolean => decision?.status === 'approved' || decision?.status === 'declined'
 /** The one that waits for you at a place. */
 export const openAt = (state: State, place: Place): Question | undefined => openIn(messagesAt(state, place), state.me)
 

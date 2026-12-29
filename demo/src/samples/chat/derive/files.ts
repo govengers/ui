@@ -67,3 +67,9 @@ export function heldBack(state: State, file: Id): Channel | undefined {
   const [only] = places
   return places.length === 1 && isChannel(only) && only.private ? only : undefined
 }
+/** Whoever of these people would see a file for the first time, and the private channel it leaves. */
+export function strangersTo(state: State, file: Id, people: readonly Id[]): { channel: Channel; people: Id[] } | undefined {
+  const channel = heldBack(state, file)
+  const strangers = channel === undefined ? [] : people.filter((id) => id !== state.me && !channel.members.includes(id))
+  return channel === undefined || strangers.length === 0 ? undefined : { channel, people: strangers }
+}
