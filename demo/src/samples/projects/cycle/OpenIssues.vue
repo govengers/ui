@@ -146,6 +146,8 @@ const pulls = (item: IssueItem): ItemPulls | undefined => {
 /* Under the title and on its edge, also where a card has no box. */
 .wish { padding: 0 calc(var(--ui-card-p) * var(--ui-card-box)) var(--ui-space-3); color: var(--ui-ink-2); text-wrap: pretty; }
 .sum { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+/* Whose it is stays whole: what it waits for and when it is due go to a line of their own where both do not fit. */
+.rows :deep(.ui-item__text) { flex-basis: auto; }
 .rows :deep(.ui-item__text .mark) { margin-inline-end: var(--ui-space-1); vertical-align: -0.15em; }
 /* Over the words and the Button of the bar, as wide as it is. */
 .outcome { order: -1; flex: 1 0 100%; display: grid; gap: var(--ui-space-2); padding-block: var(--ui-space-2); padding-inline-end: var(--ui-space-2); }
