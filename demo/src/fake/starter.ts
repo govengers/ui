@@ -105,11 +105,16 @@ function advance(context: Context, ids: readonly string[], from: OrderStatus, pa
   return { orders: ids.length }
 }
 
-const shippedNow = (context: Context) => ({ customerId }: Pick<OrderRow, 'customerId'>): Partial<OrderRow> => ({ status: 'shipped', shippedAt: context.now(), shippedTo: addressOf(context.get('customers', customerId)) })
-
 /** What was asked about a record is answered by what is done to it: nobody waits for that any more. */
 function settle(context: Context, route: string): void {
   for (const { id } of context.tables.notifications.filter((notification) => notification.open && notification.route === route)) context.update('notifications', id, { open: false })
+}
+
+/** Paid orders leave the house, for where their customer is by now, and nobody has to ask for them any more. */
+function shipNow(context: Context, ids: readonly string[]): { orders: number } {
+  const shipped = advance(context, ids, 'paid', ({ customerId }) => ({ status: 'shipped', shippedAt: context.now(), shippedTo: addressOf(context.get('customers', customerId)) }))
+  for (const id of ids) settle(context, `/orders/${id}`)
+  return shipped
 }
 
 /** Runs a job in steps: claimed (progress null until reported), then reporting, then a result. */
@@ -153,7 +158,7 @@ function tick(context: Context): void {
   const open = roll < 0.4 ? at('open') : undefined
   const paid = roll < 0.7 ? pick(context.rows('orders').filter((order) => order.status === 'paid' && !order.held)) : undefined
   if (open !== undefined) return void context.update('orders', open.id, { status: 'paid', paidAt: context.now() })
-  if (paid !== undefined) return void context.update('orders', paid.id, shippedNow(context)(paid))
+  if (paid !== undefined) return void shipNow(context, [paid.id])
   const regular = pick(regulars)
   const customer = context.tables.customers.find((candidate) => candidate.name === regular?.name)
   if (regular === undefined || customer === undefined) return
@@ -230,9 +235,7 @@ const calls = {
     run(context, _, { ids }) {
       const held = context.tables.customers.find((customer) => customer.status === 'onHold' && ids.some((id) => context.get('orders', id).customerId === customer.id))
       if (held) throw new Refusal('conflict', { customerId: held.name }, `${held.name} is on hold: nothing is shipped to them until somebody takes them off hold.`)
-      const shipped = advance(context, ids, 'paid', shippedNow(context))
-      for (const id of ids) settle(context, `/orders/${id}`)
-      return shipped
+      return shipNow(context, ids)
     },
   }),
   cancelOrder: call({

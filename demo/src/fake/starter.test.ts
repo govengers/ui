@@ -214,6 +214,15 @@ test('what waits for a person is settled by what is done to the record, not by r
   pair.end()
 })
 
+test('an order that leaves by itself is not asked for any more, either', () => {
+  const { engine, pair } = world('2027-01-14T09:40')
+  const asked = engine.store.tables.notifications.find(({ open, route }) => open && route!.startsWith('/orders/'))!
+  const order = () => engine.store.tables.orders.find(({ id }) => asked.route!.endsWith(id))!
+  for (let day = 0; day < 400 && order().status !== 'shipped'; day++) engine.store.tick()
+  expect([order().status, asked.id, engine.store.tables.notifications.find(({ id }) => id === asked.id)!.open]).toEqual(['shipped', asked.id, false])
+  pair.end()
+})
+
 test('an inbox is of one person: whoever signs in after them reads and marks nothing of theirs', async () => {
   const { pair, client, engine } = world('2027-01-14T09:40')
   const [first] = engine.store.tables.notifications.filter(({ readAt }) => readAt === null)
