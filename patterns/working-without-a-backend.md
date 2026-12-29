@@ -73,7 +73,7 @@ export const world = define({
     clients: {
       fields: {
         name: { type: 'string', search: true }, contact: { type: 'string', search: true }, email: { type: 'string', search: true }, city: { type: 'string', search: true }, country: 'string', status: { type: 'enum', enum: clientStates },
-        tags: 'stringArray', owner: 'string', revenue: 'float', waiting: 'float', late: 'bool', lastOrderAt: 'time', activeAt: 'time', createdAt: 'time',
+        tags: 'stringArray', owner: 'string', revenue: 'float', waiting: 'float', overdue: 'float', late: 'bool', lastOrderAt: 'time', activeAt: 'time', createdAt: 'time',
       },
       sort: ['-activeAt'],
       show: ({ tables, now }) => client => {

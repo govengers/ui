@@ -6,8 +6,8 @@ import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type Compon
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useLive, useLiveConnection, useLiveList, useLivePair, useLiveStatus } from '@/api/vue'
-// In a project: import { calls, downloads, live, type CreateCustomer, type Customer, type CustomersFilter, type CustomersSortTerm, type CustomerStatus } from '@/api/api'
-import { calls, downloads, live, type CreateCustomer, type Customer, type CustomersFilter, type CustomersSortTerm, type CustomerStatus } from '@/fake/api'
+// In a project: import { calls, downloads, live, type CreateCustomer, type Customer, type CustomersFilter, type CustomerStatus } from '@/api/api'
+import { calls, downloads, live, type CreateCustomer, type Customer, type CustomersFilter, type CustomerStatus } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
 import Button from '../../ui/Button/Button.vue'
 import { useConfirm } from '../../ui/Dialog/confirm'
@@ -135,13 +135,14 @@ function footText(old: boolean, alone = false): string {
   return t('customers.list.net', { what: t(alone ? 'customers.list.fields.waiting' : 'ui.tableTotal') })
 }
 
+type ExportQuery = Parameters<NonNullable<typeof downloads.customers.types>>[0]
 const exporting = ref(false)
 async function exportCsv(scope: CustomersFilter): Promise<void> {
   exporting.value = true
   // In the order one has put the list in: the largest debt is the first line of the file, too.
-  const sort = sortTerms(stateOf(route.query, { sort: defaultSort, size: 0 }).sort) as CustomersSortTerm[]
+  const sort = sortTerms(stateOf(route.query, { sort: defaultSort, size: 0 }).sort)
   try {
-    const { blob } = await pair.value.client.download(downloads.customers, { filter: scope, sort, format: 'csv' })
+    const { blob } = await pair.value.client.download(downloads.customers, { filter: scope, sort, format: 'csv' } as ExportQuery)
     const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'customers.csv' })
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href))
