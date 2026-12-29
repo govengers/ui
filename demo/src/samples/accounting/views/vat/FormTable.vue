@@ -64,13 +64,14 @@ function press({ id, kind, entry, children }: FormRow): void {
         <span class="line">{{ row.entry ? shortDate(row.entry.date) : row.line }}</span>
         <span class="text"><span v-if="row.entry && !row.entry.total" class="entry">{{ row.name }} <component :is="link(row.entry) ? RouterLink : 'span'" :to="link(row.entry)" class="document">{{ documentOf(row.entry) }}</component></span><template v-else>{{ row.name }}</template>
           <span v-if="row.sent !== undefined && row.now !== row.sent" class="base">{{ t('accounting.vat.column.was', { amount: money(row.sent), difference: money((row.now ?? 0) - row.sent, { signed: true }) }) }}</span>
+          <span v-if="row.bases" class="base" data-always>{{ t('accounting.vat.column.base2', { field: row.bases.box ?? '', sent: euros(row.bases.sent), now: euros(row.bases.now) }) }}</span>
           <span v-if="!sent && row.base" class="base">{{ [loading ? '' : t('accounting.vat.column.on', { amount: row.kind === 'line' ? euros(row.base) : money(row.base) }), row.boxes?.base ? t('accounting.vat.field', { field: row.boxes.base }) : ''].filter(Boolean).join(', ') }}</span>
         </span>
       </span>
     </template>
     <template #cell-base="{ row }"><FormAmount v-if="row.base !== undefined" :field="row.boxes?.base" :amount="row.base === 0 && row.kind === 'line' && !loading ? undefined : row.base" :whole="row.kind === 'line'" :since="row.before?.base" :loading="loading" /></template>
     <template #cell-tax="{ row }"><FormAmount v-if="row.tax !== undefined" :field="row.boxes?.tax" :amount="row.tax === 0 && row.kind === 'line' && !loading ? undefined : row.tax" :since="row.before?.tax" :loading="loading" /></template>
-    <template #cell-sent="{ row }"><FormAmount v-if="row.sent !== undefined" :field="row.boxes?.tax ?? row.boxes?.base" :amount="row.sent" /></template>
+    <template #cell-sent="{ row }"><FormAmount v-if="row.sent !== undefined" :field="row.box" :amount="row.sent" /></template>
     <template #cell-now="{ row }"><FormAmount :amount="row.now ?? row.tax ?? row.base" /></template>
     <template #cell-difference="{ row }"><FormAmount v-if="row.sent !== undefined && row.now !== row.sent" :amount="(row.now ?? 0) - row.sent" signed /></template>
 
@@ -97,6 +98,7 @@ function press({ id, kind, entry, children }: FormRow): void {
 /* All tax under a line, before what is taken off it. */
 .form :deep(tr:has(+ [data-kind="sum"])) { --ui-table-rule: var(--ui-ink); }
 .form :deep([data-kind="sum"] > *) { font-weight: var(--ui-weight-semibold); }
+.base[data-always] { display: block; }
 @container (max-width: 34rem) {
   .base { display: block; }
 }

@@ -19,12 +19,14 @@ import { useWords } from '../../parts/words'
 import { addMonths, sum } from '../../rules/money'
 import { billGross } from '../../rules/posting'
 import { vatDueOf } from '../../rules/vat'
+import type { SentReturn } from '../../rules/types'
 import { linkTo } from '../../routes'
 import { books, today } from '../../state/books'
 import { figuresOf } from '../../state/derived'
 import { filing } from '../../state/filing'
 import { askedIn, uncheckedIn } from './checks'
-import { useProtocol } from './protocol'
+import { isImported, useProtocol } from './protocol'
+import SentReturns from './SentReturns.vue'
 
 const props = defineProps<{
   month: string
@@ -41,16 +43,22 @@ const protocol = useProtocol()
 const confirm = useConfirm()
 
 const period = computed(() => books.periods[props.month])
-const due = computed(() => figuresOf(props.month)['83'] ?? 0)
+const figures = computed(() => figuresOf(props.month))
+const told = computed(() => JSON.stringify(figures.value))
+const due = computed(() => figures.value['83'] ?? 0)
 const running = computed(() => props.month >= runningMonth())
 const changed = computed(() => period.value?.state === 'filed' && changedSince(props.month).length > 0)
-const mine = computed(() => (filing.value?.month === props.month ? filing.value : undefined))
+/** On its way, or it did not get through. That one goes out again as it was; with other figures by now it is a new one, to look at and say yes to. */
+const mine = computed(() => {
+  const own = filing.value?.month === props.month ? filing.value : undefined
+  return own?.job.status === 'failed' && (told.value !== JSON.stringify(own.figures) || standing(props.checks).blocking.length > 0) ? undefined : own
+})
 /** Before the first return, and before a corrected one. */
 const asks = computed(() => !running.value && !mine.value && (period.value?.state === 'open' || changed.value))
 
 // What a person says and nobody can compute. It holds for the figures they saw: with others they say it again.
 const sure = ref(false)
-watch([() => props.month, due], () => { sure.value = false })
+watch([() => props.month, told], () => { sure.value = false })
 const all = computed((): Check[] => [...(changed.value ? props.checks.filter(({ key, state }) => key.startsWith('question') || state === 'failed') : props.checks), { key: 'mine', state: sure.value ? 'done' : 'open', label: t('accounting.vat.check.mine'), manual: true }])
 /** The one button leads as soon as nothing is in the way; until then what is missing does. */
 const ready = computed(() => standing(all.value).blocking.length === 0)
@@ -58,14 +66,17 @@ const list = useTemplateRef('list')
 const receipt = useTemplateRef<HTMLElement>('receipt')
 const way = useTemplateRef<HTMLElement>('way')
 
-const imported = computed(() => period.value?.ticket?.startsWith('import') === true)
+const imported = computed(() => isImported(period.value?.ticket ?? ''))
+/** The day the money moves is behind us. */
+const settled = computed(() => vatDueOf(props.month) < today())
+const last = computed((): SentReturn | undefined => (period.value?.figures === undefined ? undefined : { filedAt: period.value.filedAt ?? '', ticket: period.value.ticket ?? '', figures: period.value.figures }))
+const earlier = computed(() => period.value?.earlier ?? [])
 const facts = computed((): Description[] => {
-  const { filedAt = '', ticket, corrections } = period.value ?? {}
+  const { filedAt = '', ticket } = period.value ?? {}
   return [
     { key: 'when', label: t('accounting.vat.receipt.when'), value: [date(filedAt), time(filedAt)].filter(Boolean).join(', ') },
     imported.value ? { key: 'ticket', label: t('accounting.vat.receipt.ticket'), value: t('accounting.vat.receipt.imported') } : { key: 'ticket', label: t('accounting.vat.receipt.ticket'), value: ticket ?? null, copy: true },
-    ...(corrections ? [{ key: 'corrected', label: t('accounting.vat.receipt.corrected'), value: t('accounting.vat.receipt.times', { n: corrections }, corrections) }] : []),
-    ...(due.value === 0 ? [] : [{ key: 'money', label: t(due.value > 0 ? 'accounting.vat.receipt.debit' : 'accounting.vat.receipt.credit'), value: `${money(Math.abs(due.value))}, ${date(vatDueOf(props.month))}` }]),
+    ...(due.value === 0 ? [] : [{ key: 'money', label: t(`accounting.vat.receipt.${due.value > 0 ? 'debit' : 'credit'}${settled.value ? 'Done' : ''}`), value: `${money(Math.abs(due.value))}, ${date(vatDueOf(props.month))}` }]),
   ]
 })
 
@@ -80,7 +91,7 @@ async function send(): Promise<void> {
   const yes = await confirm({
     title: corrects ? t('accounting.vat.ask.corrected', named) : without.length > 0 ? t('accounting.vat.ask.without', { month: nameOf(month), n: without.length, amount: money(sum(without.map(billGross))) }, without.length) : t('accounting.vat.ask.title', named),
     text: [
-      ...(corrects ? [t('accounting.vat.ask.late', { now: money(due.value), sent: money(period.value?.figures?.['83'] ?? 0) })] : [money_, t('accounting.vat.ask.final', { month: nameOf(month) })]),
+      ...(corrects ? [due.value === last.value?.figures['83'] ? t('accounting.vat.ask.same', { amount: money(due.value) }) : t('accounting.vat.ask.late', { now: money(due.value), sent: money(last.value?.figures['83'] ?? 0) })] : [money_, t('accounting.vat.ask.final', { month: nameOf(month) })]),
       ...(question.value && !corrects ? [t('accounting.vat.ask.question', { person: person(question.value) })] : []),
       t('accounting.vat.demo'),
     ].join(' '),
@@ -116,7 +127,7 @@ defineExpose({ send, ready, /** The words of the one button, while there is some
     <template v-else>
       <div v-if="changed" class="block">
         <h2>{{ t('accounting.vat.changed.title', { month: nameOf(month) }) }}</h2>
-        <p>{{ t('accounting.vat.changed.text', { month: nameOf(month), amount: money(period?.figures?.['83'] ?? 0) }) }}</p>
+        <p>{{ t(due === last?.figures['83'] ? 'accounting.vat.changed.same' : 'accounting.vat.changed.text', { month: nameOf(month), amount: money(last?.figures['83'] ?? 0) }) }}</p>
       </div>
 
       <div v-if="asks || loading" class="block">
@@ -128,11 +139,12 @@ defineExpose({ send, ready, /** The words of the one button, while there is some
         <h2><Icon name="lock" />{{ t('accounting.vat.receipt.title', { month: nameOf(month) }) }}</h2>
         <p>{{ t(imported ? 'accounting.vat.receipt.totals' : 'accounting.vat.receipt.closed', { month: nameOf(month) }) }}</p>
         <DescriptionList :items="facts" :columns="1" />
-        <div v-if="period" class="after">
-          <Button @click="protocol(period)"><template #icon><Icon name="download" /></template>{{ t('accounting.vat.receipt.protocol') }}</Button>
+        <div v-if="last" class="after">
+          <Button @click="protocol(month, last, earlier.length)"><template #icon><Icon name="download" /></template>{{ t('accounting.vat.receipt.protocol') }}</Button>
           <RouterLink v-if="due > 0 && vatDueOf(month) >= today()" :to="linkTo('bills.pay')">{{ t('accounting.vat.receipt.next') }}</RouterLink>
         </div>
       </div>
+      <SentReturns v-if="!loading && (changed || earlier.length > 0)" :title="t(changed ? 'accounting.vat.sent.all' : 'accounting.vat.sent.before')" :month="month" :returns="changed && last ? [...earlier, last] : earlier" />
     </template>
   </div>
 </template>

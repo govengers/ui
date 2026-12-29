@@ -144,16 +144,19 @@ export interface Order {
   at: string
 }
 
-export interface Period {
+/** A return as it went out: when, the number of its receipt, and its figures by field of the form. */
+export interface SentReturn {
+  filedAt: string
+  ticket: string
+  figures: Readonly<Record<string, number>>
+}
+/** A month; once it is filed, with the return the tax office goes by. */
+export interface Period extends Partial<SentReturn> {
   /** yyyy-mm */
   id: string
   state: 'open' | 'filed'
-  filedAt?: string
-  ticket?: string
-  /** The figures as they were sent, by field of the form. */
-  figures?: Readonly<Record<string, number>>
-  /** How often a corrected return followed. */
-  corrections?: number
+  /** What went out before that one, the first first: a corrected return wipes out none of them. */
+  earlier?: readonly SentReturn[]
 }
 
 export interface Connection {

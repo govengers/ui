@@ -1,6 +1,6 @@
 // The VAT return as a visitor uses it: the question settled in the entry, the return on its way, what is
 // final after it, and the corrected one. Every figure comes from the specification, not from the page.
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { wait } from '../../fake/clock'
 import { findAction } from '../../../../ui/agent/registry'
@@ -9,7 +9,7 @@ import { hearAboutLine, placeLine } from './commands/bank'
 import { askAboutLine } from './commands/questions'
 import { approveBill, reopenBill } from './commands/bills'
 import { reverseEntry } from './commands/entries'
-import { fileReturn } from './commands/vat'
+import { correctReturn, fileReturn } from './commands/vat'
 import { splitOfR3 } from './seed'
 import { books } from './state/books'
 import { all, button, key, open, press, type, words } from './testing'
@@ -25,6 +25,15 @@ function november(): void {
   for (const { id, placed, date } of Object.values(books.lines)) if (!placed && date < '2026-12-01') placeLine(id)
   approveBill('b11')
 }
+
+/** What the page hands the browser to save, in place of saving it. */
+function downloads(): { names: string[]; texts: Blob[] } {
+  const taken = { names: [] as string[], texts: [] as Blob[] }
+  spyOn(URL, 'createObjectURL').mockImplementation((file) => { taken.texts.push(file as Blob); return 'blob:it' })
+  spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { taken.names.push(this.download) })
+  return taken
+}
+afterEach(() => mock.restore())
 
 describe('before it goes out', () => {
   test('the form shows what is booked, and says what is in the way', async () => {
@@ -144,6 +153,72 @@ describe('filing', () => {
     expect(words(panel(root))).toContain('The tax office still has 2,270.33.')
     expect(button(panel(root), 'File the corrected return')).toBeTruthy()
   })
+
+  test('a base that changed is named with its field, and an amount that stayed is not said to be another one', async () => {
+    const { root } = await open('/vat')
+    november()
+    fileReturn('2026-11')
+    reverseEntry('e-b03')
+    await settle(8)
+    expect(words(line(root, 'Purchases from the EU at 19 %'))).toContain('Field 89: 3,180 filed, now 0')
+    // The tax on a base has no number of its own on the form.
+    expect(line(root, 'Purchases from the EU at 19 %').querySelector('.field')).toBeNull()
+    expect(words(panel(root))).toContain('The amount stays 2,270.33')
+    await press(panel(root).querySelector<HTMLElement>('input[type="checkbox"]'))
+    await press(button(panel(root), 'File the corrected return'))
+    expect(words(dialog())).toContain('The amount stays 2,270.33.')
+    expect(words(dialog())).not.toContain('in place of')
+  })
+
+  test('a corrected return leaves the one before it on record, each with a file of its own', async () => {
+    const files = downloads()
+    const { root } = await open('/vat')
+    november()
+    fileReturn('2026-11')
+    reverseEntry('e-r3', { text: 'Stamps and archive boxes', postings: [...splitOfR3, { no: '1730', amount: -8925 }] })
+    await settle(8)
+    expect(words(panel(root).querySelector('.sent'))).toContain('2,270.33demo-2026-11-0001')
+    correctReturn('2026-11')
+    await settle(8)
+    expect(words(panel(root))).toContain('demo-2026-11-0002')
+    expect(words(panel(root).querySelector('.sent'))).toContain('2,270.33demo-2026-11-0001')
+    await press(button(panel(root), 'Download what was sent'))
+    await press(panel(root).querySelector<HTMLElement>('.sent button'))
+    expect(files.names).toEqual(['vat-return-2026-11-corrected-1.txt', 'vat-return-2026-11.txt'])
+    expect(await files.texts[0]!.text()).toContain('2,277.51')
+    expect(await files.texts[1]!.text()).toContain('2,270.33')
+  })
+
+  test('one that did not get through goes out again as it was; with other figures it needs another yes', async () => {
+    const { root } = await open('/vat', { show: 'offline' })
+    november()
+    await settle(8)
+    await press(panel(root).querySelector<HTMLElement>('input[type="checkbox"]'))
+    await press(button(panel(root), 'File the return'))
+    await press(button(dialog(), 'File the return'))
+    expect(button(panel(root), 'Send it again')).toBeTruthy()
+    reopenBill('b11')
+    await settle(8)
+    expect(button(panel(root), 'Send it again')).toBeUndefined()
+    expect(panel(root).querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(false)
+    expect(button(panel(root), 'File the return')).toBeTruthy()
+  })
+
+  test('whoever has gone on hears that it did not get through, and is led back', async () => {
+    const { root, go, router } = await open('/vat', { show: 'error' })
+    november()
+    await settle(8)
+    await press(panel(root).querySelector<HTMLElement>('input[type="checkbox"]'))
+    await press(button(panel(root), 'File the return'))
+    await press(button(dialog(), 'File the return'))
+    await go('/bank')
+    for (let tries = 0; tries < 60 && toasts.length === 0; tries++) { await wait(50); await settle(8) }
+    expect(toasts.at(-1)).toMatchObject({ message: 'The return for November 2026 did not go out', detail: 'The tax office did not answer. Nothing was filed.' })
+    toasts.at(-1)!.action!.run()
+    await settle(8)
+    expect(router.currentRoute.value.params['month']).toBe('2026-11')
+    expect(button(panel(root), 'Send it again')).toBeTruthy()
+  })
 })
 
 describe('other months and other moments', () => {
@@ -151,6 +226,11 @@ describe('other months and other moments', () => {
     const { root, go } = await open('/vat/2026-10')
     expect(figure(root)).toContain('2,324.17')
     expect(words(root)).toContain('Filed on 09.11.2026')
+    expect(words(root.querySelector('.lead'))).toStartWith('Paid')
+    expect(words(panel(root))).toContain('Left the account')
+    const files = downloads()
+    await press(button(panel(root), 'Download what was sent'))
+    expect(await files.texts[0]!.text()).toContain('Sent with the previous software')
     expect(button(root, 'File the return')).toBeUndefined()
     await go('/vat/2026-12')
     expect(figure(root)).toContain('254.45')

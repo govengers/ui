@@ -31,10 +31,10 @@ export function mustDiffer(month: string): void {
   if (changedSince(month).length === 0) throw new Refused('nothingChanged', { month })
 }
 
-/** The return again, with what was reversed since: line 10 of the form says that it corrects. */
+/** The return again, with what was reversed since: line 10 of the form says that it corrects. What went out before it stays on record. */
 export function correctReturn(month: string): Back {
   mustDiffer(month)
-  const figures = figuresOf(month)
-  const corrections = (books.periods[month]?.corrections ?? 0) + 1
-  return write((to) => to.patch('periods', month, { filedAt: stamp(), ticket: ticket(month, corrections + 1), figures, corrections }))
+  const { filedAt = '', ticket: number = '', figures = {}, earlier = [] } = need('periods', month)
+  const before = [...earlier, { filedAt, ticket: number, figures }]
+  return write((to) => to.patch('periods', month, { filedAt: stamp(), ticket: ticket(month, before.length + 1), figures: figuresOf(month), earlier: before }))
 }

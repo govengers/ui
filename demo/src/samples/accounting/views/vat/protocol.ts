@@ -3,17 +3,24 @@
 import { useI18n } from 'vue-i18n'
 import { downloadText } from '../../parts/csv'
 import { useWords } from '../../parts/words'
-import type { Period } from '../../rules/types'
+import type { SentReturn } from '../../rules/types'
 import { boxesOf, isBlank, wholeForm } from '../../rules/vat'
 import { company } from '../../seed'
+
+/** The previous software sent it, and its number stayed there. */
+export const isImported = (ticket: string): boolean => ticket.startsWith('import')
 
 export function useProtocol() {
   const { t } = useI18n()
   const { money, date, time, monthYear } = useWords()
   const say = (key: string, named: Record<string, string> = {}): string => t(`accounting.vat.protocol.${key}`, named)
 
-  return ({ id, figures = {}, filedAt = '', ticket = '' }: Period): void => {
-    const head = [[say('company'), company.name], [say('taxNo'), company.taxNo], [say('period'), monthYear(id)], [say('sent'), [date(filedAt), time(filedAt)].filter(Boolean).join(', ')], [say('ticket'), ticket]]
+  /** `corrects` counts the returns of the month before this one: each has a file of its own. */
+  return (month: string, { figures, filedAt, ticket }: SentReturn, corrects = 0): void => {
+    const head = [
+      [say('company'), company.name], [say('taxNo'), company.taxNo], [say('period'), monthYear(month)], ...(corrects ? [[say('kind'), say('corrected')]] : []),
+      [say('sent'), [date(filedAt), time(filedAt)].filter(Boolean).join(', ')], [say('ticket'), isImported(ticket) ? t('accounting.vat.receipt.imported') : ticket],
+    ]
     const amount = (key: string | undefined): string => (key === undefined || !figures[key] ? '' : money(figures[key]))
     const rows = wholeForm.filter((line) => !isBlank(line, figures)).map((line) => {
       const { base, tax } = boxesOf(line)
@@ -27,6 +34,6 @@ export function useProtocol() {
       // Amounts stand under each other at their end, everything else at its start.
       ...table.map((row) => row.map((cell, column) => (column === 3 || column === 5 ? cell.padStart(widths[column]!) : cell.padEnd(widths[column]!))).join('  ').trimEnd()), '', say('demo'), '',
     ].join('\n')
-    downloadText(say('file', { month: id }), text, 'text/plain')
+    downloadText(say(corrects ? 'fileCorrected' : 'file', { month, n: String(corrects) }), text, 'text/plain')
   }
 }

@@ -24,9 +24,9 @@ import ReadFailed from '../parts/ReadFailed.vue'
 import { useWords } from '../parts/words'
 import { addMonths } from '../rules/money'
 import { entriesBehind, vatDueOf, wholeForm } from '../rules/vat'
-import { books } from '../state/books'
+import { books, today } from '../state/books'
 import { entries, figuresOf } from '../state/derived'
-import { filing, looksAt } from '../state/filing'
+import { looksAt } from '../state/filing'
 import { useArrival } from '../state/seen'
 import { reading } from '../state/start'
 import { changedSince } from '../commands/vat'
@@ -59,7 +59,9 @@ const running = computed(() => month.value >= runningMonth())
 const nothing = computed(() => !loading.value && ['37', '66', '61', '67', '41'].every((field) => !figures.value[field]))
 const sent = computed(() => (period.value?.state === 'filed' && changedSince(month.value).length > 0 ? period.value.figures : undefined))
 
-const lead = computed(() => t(`accounting.vat.lead.${running.value ? 'soFar' : due.value < 0 ? 'back' : due.value === 0 ? 'nothing' : 'pay'}`))
+/** The return is out and the day the money moves is behind us. */
+const settled = computed(() => period.value?.state === 'filed' && sent.value === undefined && vatDueOf(month.value) < today())
+const lead = computed(() => t(`accounting.vat.lead.${due.value < 0 ? (running.value ? 'soFarBack' : settled.value ? 'cameBack' : 'back') : running.value ? 'soFar' : due.value === 0 ? 'nothing' : settled.value ? 'paid' : 'pay'}`))
 /** What a month is compared with: the one before, as it was sent. */
 const before = computed(() => books.periods[addMonths(month.value, -1)]?.figures?.['83'])
 const compare = computed(() => (before.value === undefined || running.value ? undefined : { value: before.value, label: t('accounting.vat.lead.before', { month: nameOf(addMonths(month.value, -1)) }) }))
@@ -87,7 +89,7 @@ const panel = useTemplateRef('panel')
 useShortcuts(() => t('accounting.vat.keys.group'), () => [
   { keys: 'alt+arrowleft', label: t('accounting.vat.keys.previous'), run: () => picker.value?.step(-1) },
   { keys: 'alt+arrowright', label: t('accounting.vat.keys.next'), run: () => picker.value?.step(1) },
-  { keys: 'mod+enter', label: t('accounting.vat.keys.file'), run: () => void panel.value?.send(), when: !running.value && known.value && filing.value === undefined && (period.value?.state === 'open' || sent.value !== undefined) },
+  { keys: 'mod+enter', label: t('accounting.vat.keys.file'), run: () => void panel.value?.send(), when: known.value && panel.value?.offer !== undefined },
 ])
 offerVatActs()
 watch(month, (now) => { looksAt.value = now }, { immediate: true })

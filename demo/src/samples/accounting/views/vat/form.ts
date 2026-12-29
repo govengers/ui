@@ -20,6 +20,10 @@ export interface FormRow {
   /** What was sent, and what it is now: the tax, or the base where a line has none. */
   sent?: number | undefined
   now?: number | undefined
+  /** The number printed at that amount. The tax on a base has none where the rate is fixed. */
+  box?: string | undefined
+  /** The base beside a tax, where it is another one now. */
+  bases?: { box?: string | undefined; sent: number; now: number } | undefined
   entry?: Entry
   children?: FormRow[] | undefined
 }
@@ -45,9 +49,11 @@ export function formRows({ entries, month, figures, since, sent, blank, words }:
   }
   const rows = wholeForm.filter((line) => blank || !isBlank(line, figures) || (sent !== undefined && !isBlank(line, sent))).map((line): FormRow => {
     const main = line.tax ?? line.base
+    const boxes = boxesOf(line)
+    const [was, is] = [at(sent ?? {}, line.base), at(figures, line.base)]
     return {
-      id: line.line, kind: 'line', name: words.line(line), line: line.line, boxes: boxesOf(line), base: at(figures, line.base), tax: at(figures, line.tax),
-      before: { base: at(since, line.base), tax: at(since, line.tax) }, ...(sent ? { sent: at(sent, main), now: at(figures, main) } : {}), children: inside(line),
+      id: line.line, kind: 'line', name: words.line(line), line: line.line, boxes, base: at(figures, line.base), tax: at(figures, line.tax),
+      before: { base: at(since, line.base), tax: at(since, line.tax) }, ...(sent ? { sent: at(sent, main), now: at(figures, main), box: line.tax ? boxes.tax : boxes.base, ...(line.tax && was !== is ? { bases: { box: boxes.base, sent: was ?? 0, now: is ?? 0 } } : {}) } : {}), children: inside(line),
     }
   })
   const total: FormRow = { id: '37', kind: 'sum', name: words.sum, line: '37', tax: figures['37'], before: { tax: since['37'] }, ...(sent ? { sent: sent['37'], now: figures['37'] } : {}) }

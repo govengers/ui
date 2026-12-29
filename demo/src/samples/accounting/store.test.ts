@@ -233,7 +233,7 @@ test('a filed month refuses every write below the pages, and its return can be c
   expect(is.balance('1730')).toBe(0)
   expect(reason(() => entries.reverseEntry('e-r3'))[0]).toBe('reversedAlready')
   vat.correctReturn('2026-11')
-  expect(books.periods['2026-11']).toMatchObject({ corrections: 1, ticket: 'demo-2026-11-0002', figures: { 83: 227751 } })
+  expect(books.periods['2026-11']).toMatchObject({ earlier: [{ ticket: 'demo-2026-11-0001', figures: { 83: 227033 } }], ticket: 'demo-2026-11-0002', figures: { 83: 227751 } })
   expect(reason(() => entries.reverseEntry('e-t17'))[0]).toBe('bankStays')
   reversed()
 })
