@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readTokens } from '../../../../scripts/contrast-core'
 import { hexToOklch, hueDistance } from '../../../../scripts/brand/oklch'
-import { block, hexOf, leadingOf, nearest, ownTokens, readable, settled, typedColour, verdict } from './own'
+import { block, hexOf, leadingOf, nearest, ownTokens, ratioText, readable, settled, typedColour, verdict } from './own'
 
 const ui = join(import.meta.dir, '..', '..', '..', '..', 'ui')
 const defaults = readFileSync(join(ui, 'tokens.css'), 'utf8')
@@ -39,6 +39,9 @@ describe('make it yours', () => {
     expect(passes(offered)).toBe(true)
     expect(hueDistance(hexToOklch(offered).h, hexToOklch('#55aaaa').h)).toBeLessThan(12)
     expect(nearest('#55aaaa', () => false)).toBeUndefined()
+  })
+  test('a ratio that fails never reads as the one it needs', () => {
+    expect([ratioText(4.46, 4.5), ratioText(4.499, 4.5), ratioText(3.21, 4.5), ratioText(4.52, 4.5)]).toEqual(['4.46', '4.49', '3.2', '4.5'])
   })
   test('a colour made readable passes every pair of every look, in both themes', () => {
     const failed = looks.flatMap(({ look, css }) => colours.flatMap((colour) => {

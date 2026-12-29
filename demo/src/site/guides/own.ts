@@ -130,6 +130,9 @@ export function nearest(first: string, passes: (colour: string) => boolean): str
   return undefined
 }
 
+/** A ratio as a person reads it. One that fails never rounds up to what it needs: 4.46 is not "4.5, needs 4.5". */
+export const ratioText = (ratio: number, min: number): string => (ratio < min && Number(ratio.toFixed(1)) >= min ? (Math.floor(ratio * 100) / 100).toFixed(2) : ratio.toFixed(1))
+
 /** What a token comes down to: the name of another one is worth nothing beside the tokens of a different look. */
 export function settled(tokens: ReadonlyMap<string, string>, name: string): string {
   const raw = tokens.get(name) ?? ''

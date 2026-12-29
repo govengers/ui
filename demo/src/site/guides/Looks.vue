@@ -10,7 +10,7 @@ import Menu from '../../../../ui/Menu/Menu.vue'
 import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.vue'
 import TabPanel from '../../../../ui/Tabs/TabPanel.vue'
 import Tabs from '../../../../ui/Tabs/Tabs.vue'
-import { choose, density, looks, theme, wanted } from '../appearance'
+import { choose, density, looks, missedText, theme, wanted } from '../appearance'
 import { phone } from '../screen'
 import { darkNow } from './dark'
 import { handoff } from './handoff'
@@ -66,7 +66,8 @@ const letters = useLetters(looks.map((look) => look.preset))
     <div class="wall" role="radiogroup" aria-label="Look" :data-width="width">
       <div v-for="look in looks" :key="look.preset" class="look">
         <LiveView class="picture" :look="look.preset" :path="path" :theme="theme" :density="density" :width="width === 'phone' ? 390 : 1120" :ground="groundOf(look.preset)" @told.once="letters.load" />
-        <input :id="`look-${look.preset}`" v-model="picked" class="ui-visually-hidden" type="radio" name="look" :value="look.preset" :aria-describedby="`for-${look.preset}`">
+        <!-- A press on the look an application brought along keeps it: no radio says `change` then. -->
+        <input :id="`look-${look.preset}`" v-model="picked" class="ui-visually-hidden" type="radio" name="look" :value="look.preset" :aria-describedby="`for-${look.preset}`" @click="picked === look.preset && choose({ look: look.preset })">
         <label :for="`look-${look.preset}`" :style="letters.ready.value ? headingOf(look.preset) : undefined">{{ nameOf(look.preset) }}<Icon v-if="look.preset === picked" name="check" size="sm" /></label>
         <p :id="`for-${look.preset}`">{{ width === 'phone' ? words[look.preset]?.short ?? look.suits : look.suits }}</p>
       </div>
@@ -76,6 +77,7 @@ const letters = useLetters(looks.map((look) => look.preset))
     <section class="chosen" aria-labelledby="chosen">
       <div class="what">
         <h2 id="chosen">{{ nameOf(chosen.preset) }}</h2>
+        <p v-if="missedText" class="missed" role="alert">{{ missedText }}</p>
         <p v-if="said">{{ said.decision }}</p>
       </div>
       <div class="hand">
@@ -128,6 +130,7 @@ label::after { content: ""; position: absolute; inset: 0; }
   background: var(--ui-bg);
 }
 h2 { font-size: var(--ui-text-lg); }
+.missed { color: var(--ui-danger); }
 .what p { margin-block-start: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .hand { position: relative; min-width: 0; }
 pre { margin: 0; max-height: calc(3 * 1.5 * var(--ui-text-xs)); overflow: hidden; color: var(--ui-ink-2); font-size: var(--ui-text-xs); line-height: 1.5; white-space: pre-wrap; }

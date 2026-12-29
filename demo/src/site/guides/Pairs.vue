@@ -4,6 +4,7 @@
 // tokens, so both themes stand here whatever the page is in.
 import { computed } from 'vue'
 import { contrast, resolve, type Scheme } from '../../../../scripts/contrast-core'
+import { ratioText } from './own'
 import { css } from './presets'
 import TokenName from './TokenName.vue'
 
@@ -28,7 +29,7 @@ const groups = [
     { words: 'Being packed', fg: '--ui-on-info-soft', bg: '--ui-info-soft' },
     { words: 'Paid', fg: '--ui-on-success-soft', bg: '--ui-success-soft' },
   ] },
-  { title: 'The frame around it', pairs: [
+  { title: 'Bar and navigation', pairs: [
     { words: 'Overview, where you are', fg: '--ui-on-nav-current', bg: '--ui-nav-current' },
     { words: 'Customers', fg: '--ui-on-nav', bg: '--ui-nav' },
     { words: 'Ostermoor Coffee', fg: '--ui-on-chrome', bg: '--ui-chrome' },
@@ -42,7 +43,7 @@ const rows = computed(() => groups.map(({ title, pairs }) => ({ title, pairs: pa
   const ground = resolve(props.tokens, pair.bg, scheme, surface)
   const ink = resolve(props.tokens, pair.fg, scheme, ground)
   const ratio = contrast(ink, ground)
-  return { scheme, ink: css(ink), ground: css(ground), ratio: ratio.toFixed(1), line: css(resolve(props.tokens, '--ui-border', scheme, surface)), short: ratio < 4.5 }
+  return { scheme, ink: css(ink), ground: css(ground), ratio: ratioText(ratio, 4.5), line: css(resolve(props.tokens, '--ui-border', scheme, surface)), short: ratio < 4.5 }
 }) })) })))
 const marks = computed(() => schemes.map((scheme) => {
   const surface = resolve(props.tokens, '--ui-surface', scheme, [255, 255, 255])

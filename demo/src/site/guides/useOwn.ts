@@ -1,6 +1,6 @@
 // The look on the page of a look with what the person set on top of it. The choice is in the address,
 // so a link brings a colleague to the same result; the page itself wears it while it is open.
-import { computed, onBeforeUnmount, watch, watchEffect, type ComputedRef } from 'vue'
+import { computed, onBeforeUnmount, watchEffect, type ComputedRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { readTokens } from '../../../../scripts/contrast-core'
 import { fontsOf } from './letters'
@@ -66,8 +66,6 @@ export function useOwn(look: () => string): Own {
   })
   document.head.append(sheet)
   onBeforeUnmount(() => sheet.remove())
-  // Another look: the corners and the face were chosen for the first one, the colour is the person's.
-  watch(look, () => { if (choice.value.radius !== undefined || choice.value.face) set({ radius: undefined, face: undefined }) })
   return { choice, set, look: computed(() => tokensOf(look())), tokens, css, worn, plain, verdict: result, better }
 }
 

@@ -12,7 +12,7 @@ import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.v
 import Select from '../../../../ui/Select/Select.vue'
 import Slider from '../../../../ui/Slider/Slider.vue'
 import { choose, density, looks } from '../appearance'
-import { inkButtons, leadingOf, settled, typedColour } from './own'
+import { inkButtons, leadingOf, ratioText, settled, typedColour } from './own'
 import { presetCss, tokensOf } from './presets'
 import { startColour, type Own } from './useOwn'
 import { titleOf as nameOf } from '../appearance'
@@ -55,11 +55,11 @@ function back(): void {
 const failing = computed(() => props.own.verdict.value.failing)
 // The words a person has for the grounds and marks that can fail.
 const plain: Record<string, string> = {
-  '--ui-link': 'Links', '--ui-link-hover': 'Links under the pointer', '--ui-button-word': 'Quiet buttons', '--ui-button-word-hover': 'Quiet buttons under the pointer', '--ui-accent': 'What is on', '--ui-on-accent': 'Text on the colour', '--ui-on-primary': 'Text on the main button', '--ui-focus': 'The focus ring', '--ui-on-accent-soft': 'Text on its tint', '--ui-selected': 'A chosen row', '--ui-chart': 'Charts',
+  '--ui-link': 'Links', '--ui-link-hover': 'Links under the pointer', '--ui-button-word': 'Quiet buttons', '--ui-button-word-hover': 'Quiet buttons under the pointer', '--ui-accent': 'What is switched on', '--ui-on-accent': 'Text on the colour', '--ui-on-primary': 'Text on the main button', '--ui-focus': 'The focus ring', '--ui-on-accent-soft': 'Text on its tint', '--ui-selected': 'A chosen row', '--ui-chart': 'Charts',
   '--ui-bg': 'the page', '--ui-surface': 'a card', '--ui-raised': 'a dialog', '--ui-surface-2': 'a hovered row', '--ui-track': 'an empty bar',
 }
 const faint = computed(() => [...failing.value].sort((a, b) => a.ratio / a.min - b.ratio / b.min).map(({ fg, bg, scheme, ratio, min }) => ({
-  key: `${fg}${bg}${scheme}`, text: `${plain[fg] ?? fg} on ${plain[bg] ?? bg}, ${scheme}: ${ratio.toFixed(1)}, needs ${min}`,
+  key: `${fg}${bg}${scheme}`, text: `${plain[fg] ?? fg} on ${plain[bg] ?? bg}, ${scheme}: ${ratioText(ratio, min)}, needs ${min}`,
 })))
 const block = computed(() => (props.own.css.value ? `/* After ui/presets/${props.look}.css */\n${props.own.css.value}` : ''))
 const lines = computed(() => presetCss(props.look).match(/--ui-[\w-]+\s*:/g)?.length ?? 0)
@@ -68,7 +68,7 @@ const lines = computed(() => presetCss(props.look).match(/--ui-[\w-]+\s*:/g)?.le
 <template>
   <section class="own" aria-labelledby="own">
     <h2 id="own">Make it yours</h2>
-    <Field label="Your colour" :hint="says" :error="wrong ? 'Six digits after the #, like #0f766e.' : undefined">
+    <Field label="Your colour" :hint="says" :error="wrong ? `Six digits after the #, like #0f766e. All of this still shows ${colour}.` : undefined">
       <div class="colour">
         <input class="well" type="color" aria-label="Pick your colour" :value="colour" @input="props.own.set({ colour: ($event.target as HTMLInputElement).value })">
         <Input :model-value="typed" name="colour" spellcheck="false" autocapitalize="off" @update:model-value="value => type(value)" @blur="type(typed, true)" @keydown.enter="type(typed, true)" />
@@ -81,12 +81,12 @@ const lines = computed(() => presetCss(props.look).match(/--ui-[\w-]+\s*:/g)?.le
     <div class="verdict" role="status" :data-ok="failing.length === 0 || undefined">
       <template v-if="failing.length === 0">
         <Icon name="check" size="sm" />
-        <p>All {{ props.own.verdict.value.measured }} pairs can be read, light and dark.</p>
+        <p>All {{ props.own.verdict.value.measured }} contrast checks pass, light and dark.</p>
       </template>
       <template v-else>
         <Icon name="triangle-alert" size="sm" />
         <div>
-          <p>{{ failing.length === 1 ? 'One pair is' : `${failing.length} pairs are` }} too faint.</p>
+          <p>{{ failing.length }} of {{ props.own.verdict.value.measured }} contrast checks {{ failing.length === 1 ? 'fails' : 'fail' }}, the faintest first:</p>
           <ul><li v-for="each in faint.slice(0, 3)" :key="each.key">{{ each.text }}</li></ul>
           <details v-if="faint.length > 3"><summary>{{ faint.length === 4 ? 'The other one' : `The other ${faint.length - 3}` }}<Icon name="chevron-down" size="sm" /></summary><ul><li v-for="each in faint.slice(3)" :key="each.key">{{ each.text }}</li></ul></details>
           <p v-if="props.own.plain.value">The application and the samples show it. The page itself keeps the colour of {{ nameOf(look) }}, so you can read this.</p>
@@ -100,7 +100,7 @@ const lines = computed(() => presetCss(props.look).match(/--ui-[\w-]+\s*:/g)?.le
         <pre v-if="block" tabindex="0" aria-label="Your tokens"><code>{{ block }}</code></pre>
         <p v-if="density === 'compact'">Compact is no token: write <code>data-density="compact"</code> on <code>&lt;html&gt;</code>.</p>
         <div class="actions">
-          <CopyButton v-if="block" size="md" variant="secondary" :value="block" :label="failing.length === 0 ? 'Copy your tokens' : 'Copy them, too faint or not'" />
+          <CopyButton v-if="block" size="md" variant="secondary" :value="block" :label="failing.length === 0 ? 'Copy your tokens' : 'Copy them, faint as they are'" />
           <Button variant="ghost" @click="back">Back to {{ nameOf(look) }}</Button>
         </div>
       </template>

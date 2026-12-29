@@ -7,6 +7,7 @@ import Button from '../../../../ui/Button/Button.vue'
 import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.vue'
 import Select from '../../../../ui/Select/Select.vue'
 import Tabs from '../../../../ui/Tabs/Tabs.vue'
+import { dressed } from '../../samples/address'
 import type { Told } from '../../samples/bridge'
 import { choose, density, looks, theme } from '../appearance'
 import { phone } from '../screen'
@@ -38,11 +39,13 @@ function follow(told: Told): void {
 
 const widths = [{ value: 'desktop', label: 'Desktop' }, { value: 'phone', label: 'Phone' }] as const
 const usual = phone.value ? 'phone' : 'desktop'
-const width = ref<'desktop' | 'phone'>(route.query['width'] === 'phone' || route.query['width'] === 'desktop' ? route.query['width'] : usual)
+const widthOf = (asked: unknown): 'desktop' | 'phone' => (asked === 'phone' || asked === 'desktop' ? asked : usual)
+const width = ref(widthOf(route.query['width']))
 const themes = [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }] as const
 const shade = computed({ get: () => (darkNow.value ? 'dark' : 'light'), set: (value) => choose({ theme: value }) })
 
-const other = ref(looks.some(({ preset }) => preset === route.query['with'] && preset !== props.look) || route.query['with'] === 'theme' ? String(route.query['with']) : '')
+const otherOf = (asked: unknown): string => (asked === 'theme' || looks.some(({ preset }) => preset === asked && preset !== props.look) ? String(asked) : '')
+const other = ref(otherOf(route.query['with']))
 const others = computed(() => [
   { value: '', label: 'Nothing' },
   { value: 'theme', label: `${nameOf(props.look)}, ${darkNow.value ? 'light' : 'dark'}` },
@@ -50,7 +53,20 @@ const others = computed(() => [
 ])
 watch(() => props.look, (look) => { if (other.value === look) other.value = '' })
 // What somebody compares, on which page and how wide: a link shows a colleague the same.
-watch([path, width, other], () => void router.replace({ query: { ...route.query, view: view.value === 'home' ? undefined : view.value || path.value, width: width.value === usual ? undefined : width.value, with: other.value || undefined } }))
+const said = computed(() => ({ view: view.value === 'home' ? undefined : view.value || path.value, width: width.value === usual ? undefined : width.value, with: other.value || undefined }))
+let writing = 0
+watch(said, async () => {
+  writing += 1
+  await router.replace({ query: { ...route.query, ...said.value } })
+  writing -= 1
+})
+// Back, or a link to another look: what its address says is on the stage.
+watch(() => [route.query['view'], route.query['width'], route.query['with']], ([view, wide, beside]) => {
+  if (writing > 0) return
+  if (view !== said.value.view) path.value = pathOf(view)
+  if (wide !== said.value.width) width.value = widthOf(wide)
+  if (beside !== said.value.with) other.value = otherOf(beside)
+})
 const beside = computed(() => (other.value === 'theme' ? { look: props.look, theme: darkNow.value ? 'light' as const : 'dark' as const } : other.value === '' ? undefined : { look: other.value, theme: theme.value }))
 
 const cut = ref(50)
@@ -61,12 +77,14 @@ function drag(event: PointerEvent): void {
   cut.value = Math.min(97, Math.max(3, ((event.clientX - left) / whole) * 100))
 }
 function press(event: KeyboardEvent): void {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   const step = { ArrowLeft: -5, ArrowRight: 5, Home: -100, End: 100 }[event.key]
   if (step === undefined) return
   event.preventDefault()
   cut.value = Math.min(97, Math.max(3, cut.value + step))
 }
-const base = import.meta.env.BASE_URL
+/** What travels with an address: the look, the theme and the density, not the tokens. */
+const alone = computed(() => dressed(`${import.meta.env.BASE_URL}app/starter${path.value}`, { look: props.look, theme: theme.value, density: density.value }))
 </script>
 
 <template>
@@ -97,7 +115,7 @@ const base = import.meta.env.BASE_URL
     <div class="foot">
       <label>Compare with <Select v-model="other" size="sm" :options="others" /></label>
       <p v-if="beside">Both follow the views above.</p>
-      <Button size="sm" variant="ghost" :href="`${base}app/starter${path}${path.includes('?') ? '&' : '?'}look=${look}`">{{ tokens ? `Open ${nameOf(look)} without your changes` : 'Open it in the whole window' }}</Button>
+      <Button size="sm" variant="ghost" :href="alone">{{ tokens ? `Open ${nameOf(look)} without your changes` : 'Open it in the whole window' }}</Button>
     </div>
   </section>
 </template>

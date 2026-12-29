@@ -28,12 +28,14 @@ const index = computed(() => looks.findIndex(({ preset: name }) => name === prop
 const look = computed(() => looks[index.value])
 const to = (step: 1 | -1) => looks[(index.value + step + looks.length) % looks.length]!.preset
 
+/** On the way to another look: the corners and the face were chosen for this one, the colour is the person's. */
+const along = computed(() => { const { radius: _radius, face: _face, ...rest } = route.query; return rest })
 watch(() => props.look, (name) => { if (look.value) choose({ look: name }) }, { immediate: true })
-watch(worn, (name) => { if (name !== props.look && look.value) void router.replace({ path: `/looks/${name}`, query: route.query }) })
+watch(worn, (name) => { if (name !== props.look && look.value) void router.replace({ path: `/looks/${name}`, query: along.value }) })
 
 const own = useOwn(() => (look.value ? props.look : 'neutral'))
 const said = computed(() => words[props.look])
-const text = computed(() => (look.value ? handoff(look.value, { face: own.choice.value.face, css: own.css.value, density: density.value }) : ''))
+const text = computed(() => (look.value ? handoff(look.value, { face: own.choice.value.face, css: own.css.value, density: density.value, faint: own.verdict.value.failing.length > 0 ? { count: own.verdict.value.failing.length, better: own.better.value } : undefined }) : ''))
 const frames = { bar: 'a bar on top and a sidebar', sidebar: 'a sidebar of full height', top: 'the areas in a row on top', tiles: 'large tiles at the side' }
 const arranged = { panes: ' in panes', account: ' as an account', next: ' with one job at a time' }
 const patterns = { herringbone: 'a herringbone', signals: 'twelve signals over time', 'account book': 'a page of an account book', 'loading bays': 'numbered loading bays', 'depth lines': 'the depth lines of a sea chart', 'planting plan': 'the plan of an orchard', 'round tiles': 'big and small round tiles', none: '' }
@@ -48,8 +50,8 @@ const patterns = { herringbone: 'a herringbone', signals: 'twelve signals over t
         <p class="lead">{{ look.suits }}</p>
       </div>
       <nav aria-label="Looks">
-        <Button variant="ghost" :to="{ path: `/looks/${to(-1)}`, query: route.query }"><template #icon><Icon name="chevron-left" size="sm" /></template>{{ nameOf(to(-1)) }}</Button>
-        <Button variant="ghost" :to="{ path: `/looks/${to(1)}`, query: route.query }">{{ nameOf(to(1)) }}<template #trailing><Icon name="chevron-right" size="sm" /></template></Button>
+        <Button variant="ghost" :to="{ path: `/looks/${to(-1)}`, query: along }"><template #icon><Icon name="chevron-left" size="sm" /></template>{{ nameOf(to(-1)) }}</Button>
+        <Button variant="ghost" :to="{ path: `/looks/${to(1)}`, query: along }">{{ nameOf(to(1)) }}<template #trailing><Icon name="chevron-right" size="sm" /></template></Button>
       </nav>
     </header>
 
@@ -79,7 +81,7 @@ const patterns = { herringbone: 'a herringbone', signals: 'twelve signals over t
         </section>
 
         <section><h2>Letters</h2><Letters :tokens="own.tokens.value" /></section>
-        <section><h2>Colours, one on the other</h2><p class="about">The number is the measured contrast. Text needs 4.5, a mark or a line needs 3. Press the name of a token to copy it.</p><Pairs :tokens="own.tokens.value" /></section>
+        <section><h2>Colour contrast</h2><p class="about">The number is the measured contrast. Text needs 4.5, a mark or a line needs 3. Press the name of a token to copy it.</p><Pairs :tokens="own.tokens.value" /></section>
         <section><h2>Corners and depth</h2><Shapes :tokens="own.tokens.value" /></section>
         <section><h2>Movement</h2><p class="about">Press them. This is how the pieces move in this look, without a line of code on the page.</p><MotionBoard :key="props.look" :tokens="own.tokens.value" /></section>
         <section><h2>Files to copy</h2><LookFiles :look="props.look" :face="own.choice.value.face" :own="own.css.value" /></section>
@@ -117,6 +119,7 @@ section > h2 { margin-block-end: var(--ui-space-4); }
   /* The stage, what can be changed about it, then the rest. */
   .body { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-10); }
   .body > :is(.stage, .side, .main) { grid-area: auto; }
+  .take pre { max-height: none; }
   .side { position: static; max-height: none; margin-inline-end: 0; padding: var(--ui-space-6) 0 0; border-inline-start: 0; border-block-start: var(--ui-border-width) solid var(--ui-divider); }
   .for { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6); }
 }
