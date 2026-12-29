@@ -6,10 +6,10 @@ import { join } from 'node:path'
 import { addressOf, home } from '../demo/src/site/files/prompts'
 import { siteFiles } from './site'
 import { problems } from './site/check'
-import { isPiece, readCollection, type Files } from './site/collection'
+import { isPiece, published, readCollection, type Files } from './site/collection'
 import type { LookData } from './site/looks'
 import { exampleCode } from './site/pieces'
-import type { Item } from './site/registry'
+import { inProject, type Item } from './site/registry'
 
 const root = join(import.meta.dir, '..')
 const shell = '<!doctype html>\n<html lang="en">\n  <head>\n    <title>govengers/ui</title>\n  </head>\n  <body>\n    <div id="app"></div>\n  </body>\n</html>\n'
@@ -123,7 +123,21 @@ describe('the published files', () => {
     expect(item.files[0]!.content).toStartWith(`<!-- govengers/ui ListPage @ ${collection.commit} -->\n`)
     expect(item.files[0]!.content).toContain("from '@/api/api'")
     expect(item.meta.order.at(-1)).toBe('ListPage')
-    expect(item.registryDependencies.every(address => address.startsWith(`${home}r/`))).toBe(true)
+    // What its card says it uses, all of it and nothing else, on top of the ground every piece stands on.
+    const { uses } = collection.cards.find(card => card.name === 'ListPage')!
+    expect(uses).toContain('Table')
+    expect(item.registryDependencies).toEqual(['foundation', ...uses].map(name => `${home}r/${name}.json`))
+  })
+
+  test('the number of a decision leaves the prose and the comments, never the code', () => {
+    const code = "// One listener (D41).\nconst total = sum(D42) // Kept, D7, for later.\nconst note = 'Invoice (D42)'\n/* Two lines\n   of it (D1, D2). */\n"
+    expect(inProject(code, 'x.ts')).toBe("// One listener.\nconst total = sum(D42) // Kept, for later.\nconst note = 'Invoice (D42)'\n/* Two lines\n   of it. */\n")
+    expect(inProject('Copy it (D1).', 'x.md')).toBe('Copy it.')
+  })
+
+  test('a link of a card to a file that is not there stops the site', () => {
+    expect(published(collection, 'See [Menu](../Menu/Menu.md) and `[x](gone.md)`.', 'ui/Button/Button.md', 'ui/Button.md')).toBe('See [Menu](Menu.md) and `[x](gone.md)`.')
+    expect(() => published(collection, 'See [Menu](../Menu/Mneu.md).', 'ui/Button/Button.md', 'ui/Button.md')).toThrow('ui/Button/Button.md: leads to ui/Menu/Mneu.md')
   })
 
   test('another address: nothing points to the public one', async () => {
@@ -143,6 +157,11 @@ describe('the check', () => {
     expect(broken(all => all.set('looks.md', 'one \u2014 two'))).toEqual(['looks.md: holds a long dash (U+2014)'])
     expect(broken(all => all.set('llms.txt', 'x'.repeat(19_000)))[0]).toContain('llms.txt: 19000 bytes, at most 18432')
     expect(broken(all => all.set('r/badge.json', all.get('r/Badge.json')!))).toContain('r/badge.json: is r/Badge.json on a disk that does not tell capitals apart')
+    expect(problems(new Map([['index.html', '<script src="/ui/assets/gone.js"></script><img src="/ui/assets/there.svg">']]), home, '/ui/', new Set(['assets/there.svg']))).toEqual(['index.html: leads to assets/gone.js, where nothing is'])
+    // C comes before the one that needs it, and still after B, which needs it as well.
+    const item = (name: string, needs: string[], order: string[]): [string, string] => [`r/${name}.json`, JSON.stringify({ name, registryDependencies: needs.map(each => `${home}r/${each}.json`), files: [], meta: { order } })]
+    const order = (...of: string[]): string[] => problems(new Map([item('A', ['B'], of), item('B', ['C'], ['C', 'B']), item('C', [], ['C'])]))
+    expect([order('C', 'B', 'A'), order('B', 'C', 'A'), order('C', 'B', 'C', 'A')]).toEqual([[], ['r/A.json: B needs C, which its order does not bring first'], ['r/A.json: its order names C twice']])
     expect(broken(all => all.delete('r/Icon.json')).some(line => line.includes('its order names Icon, which has no item'))).toBe(true)
   })
 })

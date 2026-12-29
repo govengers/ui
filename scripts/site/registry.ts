@@ -10,7 +10,7 @@ import { foundation, type Contract, type Message } from '../contract'
 import type { Look } from '../../demo/src/looks'
 import { stillMissing } from '../not-here'
 import { lookData } from './looks'
-import { isPiece, read, withoutNumbers, type Collection, type Files } from './collection'
+import { isPiece, read, withoutNumbers, withoutNumbersInComments, type Collection, type Files } from './collection'
 
 export interface ItemFile { path: string; type: 'registry:file'; target: string; content: string }
 /** A file that is no text: fetched from its address. */
@@ -78,7 +78,8 @@ function lookItem(collection: Collection, look: Look): Item {
   const { preset } = look
   const css = `ui/fonts/${preset}.css`
   const folders = existsSync(join(collection.root, css)) ? [...new Set([...read(collection, css).matchAll(/url\("\.\/([\w-]+)\//g)].map(([, folder]) => folder!))] : []
-  const beside = folders.flatMap(folder => readdirSync(join(collection.root, 'ui/fonts', folder)).map(file => posix.join('ui/fonts', folder, file)))
+  // In one order on every disk: the same commit gives the same files.
+  const beside = folders.flatMap(folder => readdirSync(join(collection.root, 'ui/fonts', folder)).sort().map(file => posix.join('ui/fonts', folder, file)))
   return item(collection, {
     name: `look-${preset}`, description: `The look ${preset}: colours, shapes, movement and letters`, categories: ['looks'], page: `looks/${preset}.md`,
     uses: [foundationName], files: [`ui/presets/${preset}.css`, ...(folders.length > 0 ? [css] : []), ...beside.filter(file => file.endsWith('.txt'))],
@@ -119,7 +120,7 @@ export function item(collection: Collection, given: Given): Item {
     registryDependencies: (given.uses ?? []).map(name => `${home}r/${name}.json`),
     files: given.files.map(file => {
       const { path, target, content = read(collection, path) } = typeof file === 'string' ? { path: file, target: `src/${file}` } : { ...file }
-      return { path, type: 'registry:file', target: `~/${target}`, content: stamped(inProject(content), path, `${given.name} @ ${collection.commit}`) }
+      return { path, type: 'registry:file', target: `~/${target}`, content: stamped(inProject(content, path), path, `${given.name} @ ${collection.commit}`) }
     }),
     docs: `${home}${given.page}`,
     meta: { commit: collection.commit, page: given.page, intent: [], livewire: false, order: [given.name], tokens: [], messages: {}, ...given.meta },
@@ -134,8 +135,8 @@ export function stamped(content: string, path: string, from: string): string {
 }
 
 /** A file as a project gets it: the line a recipe brings for a project takes the place of the demonstrator's import under it. */
-export function inProject(content: string): string {
-  return withoutNumbers(content).replace(/^\/\/ In a project: (import .*)\n.*from '@\/fake\/api'.*\n/gm, (_, statement: string) => `${clientImports(statement)}\n`)
+export function inProject(content: string, path: string): string {
+  return (path.endsWith('.md') ? withoutNumbers(content) : withoutNumbersInComments(content)).replace(/^\/\/ In a project: (import .*)\n.*from '@\/fake\/api'.*\n/gm, (_, statement: string) => `${clientImports(statement)}\n`)
 }
 
 export const textsOf = (messages: readonly Message[]): Item['meta']['messages'] => Object.fromEntries(messages.map(({ key, en, de }) => [key, { en, de }]))

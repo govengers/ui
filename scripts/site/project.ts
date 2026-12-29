@@ -67,7 +67,7 @@ function piecesOf(collection: Collection, files: readonly string[]): string[] {
 
 /** The workbooks and the knowledge a project keeps, and the skills that lead to them. */
 function docsItem(collection: Collection): Item {
-  const walk = (folder: string): string[] => readdirSync(join(collection.root, folder)).flatMap(name => {
+  const walk = (folder: string): string[] => readdirSync(join(collection.root, folder)).sort().flatMap(name => {
     const path = posix.join(folder, name)
     return statSync(join(collection.root, path)).isDirectory() ? walk(path) : [path]
   })

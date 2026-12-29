@@ -96,7 +96,8 @@ if (import.meta.main) {
   const url = process.env['SITE_URL']
   const base = process.env['DEMO_BASE'] ?? '/'
   const files = await siteFiles(collection, { shell: readFileSync(kept, 'utf8'), base, url })
-  const wrong = problems(files, url, base)
+  const built = new Set([...new Bun.Glob('**/*').scanSync(dist)].map(path => path.replaceAll('\\', '/')))
+  const wrong = problems(files, url, base, built)
   if (wrong.length > 0) { console.error(`site: ${wrong.length} problems\n${wrong.join('\n')}`); process.exit(1) }
   for (const [address, content] of files) {
     mkdirSync(dirname(join(dist, address)), { recursive: true })

@@ -2,7 +2,7 @@
 // the sample applications, the commit and the versions of the npm packages.
 
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { looks, type Look } from '../../demo/src/looks'
 import { samples } from '../../demo/src/samples'
@@ -55,6 +55,7 @@ export function published(collection: Collection, text: string, path: string, ad
       if (to === undefined || /^(https?:|#|mailto:)/.test(to)) return link
       const [file = '', hash] = to.split('#')
       const target = posix.normalize(posix.join(posix.dirname(path), file))
+      if (!existsSync(join(collection.root, target))) throw new Error(`${path}: leads to ${target}, which is not there`)
       const page = pages.get(target)
       return `](${page === undefined ? sourceOf(collection, target) : relative(address, page)}${hash === undefined ? '' : `#${hash}`})`
     })
@@ -66,6 +67,10 @@ export const withoutNumbers = (text: string): string => text
   .replace(/[,;] (?:livewire |auth )?D\d+(?:, D\d+)*(?=[),;:. ]|$)/gm, '')
   .replace(/\((?:livewire |auth )?D\d+[,;:] /g, '(')
   .replace(/\b(livewire|auth) D\d+/g, '$1')
+
+/** The same for code: only what its comments say, never an expression or a text of the application. */
+export const withoutNumbersInComments = (code: string): string => code
+  .replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/[^\n]*/g, part => (/^(\/|<!--)/.test(part) ? withoutNumbers(part) : part))
 
 /** A file of the repository as plain text, or a folder, at the commit the site was built from. */
 export function sourceOf(collection: Collection, path: string): string {

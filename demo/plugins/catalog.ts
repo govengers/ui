@@ -32,12 +32,15 @@ const samplesAt = (root: string): string => join(root, 'demo', 'src', 'samples')
 const sampleFiles = (root: string, id: string): string[] => readdirSync(join(samplesAt(root), id), { recursive: true, encoding: 'utf8' }).filter(file => /(?<!\.test)\.(vue|ts)$/.test(file)).map(file => join(samplesAt(root), id, file))
 const sampleIds = (root: string): string[] => readdirSync(samplesAt(root)).filter(name => existsSync(join(samplesAt(root), name, 'index.ts')))
 
-/** The components each sample application imports, the most used first: read from its code, so it stays true. */
+/** The pieces each sample application imports, the most used first: read from its code, so it stays true. A component that has no card is a part of the piece in whose folder it stands: MarkdownEditor of Markdown. */
 export function madeWith(root: string): Record<string, string[]> {
   const names = new Set(readCards(root).map(card => card.name))
   return Object.fromEntries(sampleIds(root).map(id => {
     const count = new Map<string, number>()
-    for (const file of sampleFiles(root, id)) for (const [, name] of readFileSync(file, 'utf8').matchAll(/\/(?:ui|pages)\/(?:\w+\/)+(\w+)\.vue'/g)) if (names.has(name!)) count.set(name!, (count.get(name!) ?? 0) + 1)
+    for (const file of sampleFiles(root, id)) for (const [, folder, component] of readFileSync(file, 'utf8').matchAll(/\/(?:ui|pages)\/(?:\w+\/)*(\w+)\/(\w+)\.vue'/g)) {
+      const name = [component!, folder!].find(each => names.has(each))
+      if (name !== undefined) count.set(name, (count.get(name) ?? 0) + 1)
+    }
     return [id, [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name)]
   }))
 }

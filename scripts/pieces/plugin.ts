@@ -63,14 +63,14 @@ export function pieces(root: string): Plugin {
           return undefined
       }
     },
-    hotUpdate({ file, modules }) {
+    hotUpdate({ type, file, modules }) {
       if (!/^(ui|pages|patterns)\//.test(relative(root, file))) return undefined
       read = undefined
       const { moduleGraph } = this.environment
       const made = [...moduleGraph.idToModuleMap.values()].filter(({ id }) => id && own.test(id) && !id.includes('?'))
       for (const module of made) moduleGraph.invalidateModule(module)
-      // The piece itself changes in place; its card and its demo are read again by a new page.
-      if (/\.(md|demo\.vue)$/.test(file) && made.length > 0) this.environment.hot.send({ type: 'full-reload' })
+      // The piece itself changes in place; its card, its demo and the list of its files are read again by a new page.
+      if ((type !== 'update' || /\.(md|demo\.vue)$/.test(file)) && made.length > 0) this.environment.hot.send({ type: 'full-reload' })
       return modules
     },
   }

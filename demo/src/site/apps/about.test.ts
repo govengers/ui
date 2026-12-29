@@ -19,6 +19,10 @@ test('the pieces named are pieces', () => {
   for (const [id, { pieces: used }] of Object.entries(about)) for (const name of used) expect([id, names.includes(name) ? name : `no ${name}`]).toEqual([id, name])
 })
 
+test('a component that has no card of its own counts for the piece it belongs to', () => {
+  expect(madeWith['projects']).toContain('Markdown')
+})
+
 test('says of an application only pieces that its code imports', () => {
   for (const { id } of samples) {
     const { names, rest } = carriedBy(id)
