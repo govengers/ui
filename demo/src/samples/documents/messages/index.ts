@@ -18,4 +18,4 @@ const files = { shell, words, parts, refused, desk, library, search, document, c
 const of = (language: 'en' | 'de'): Record<string, unknown> => ({ documents: Object.fromEntries(Object.entries(files).map(([name, texts]) => [name, texts[language]])) })
 /** A paper is released here, "freigegeben", from the Button to the history; a route of the piece says "genehmigt", as for money. */
 const ui = { ...pieces.de.ui, approved: words.de.state.approved }
-export const messages = { en: of('en'), de: { ...of('de'), ui } }
+export const messages: Record<'en' | 'de', Record<string, unknown>> = { en: of('en'), de: { ...of('de'), ui } }
