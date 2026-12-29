@@ -167,14 +167,14 @@ const cells = (row: Element) => [...row.querySelectorAll('td, th')].map(cell => 
 test('as an account: a line for each month, held against the year before, and the figure is their sum', async () => {
   const view = mount(Account)
   sellToday(view)
-  // One month brings a little less than the year before: orders of it are cancelled until it does.
+  // One month brings less than the year before: orders of it are cancelled until it does.
   const { store } = view.engine
-  const { from, to, revenue, before } = (await getRevenueYear(clientOf(view))).months[1]!
-  let left = revenue
-  for (const order of store.tables.orders.filter(({ createdAt, status }) => createdAt.slice(0, 10) >= from && createdAt.slice(0, 10) <= to && (status === 'paid' || status === 'shipped'))) {
-    if (left < before!) break
-    store.update('orders', order.id, { status: 'cancelled' })
-    left -= order.total
+  const second = async () => (await getRevenueYear(clientOf(view))).months[1]!
+  const { from, to } = await second()
+  for (const { id } of store.tables.orders.filter(({ createdAt }) => createdAt.slice(0, 10) >= from && createdAt.slice(0, 10) <= to)) {
+    const { revenue, before } = await second()
+    if (revenue < before!) break
+    store.update('orders', id, { status: 'cancelled' })
   }
   await settle(8)
   const year = await getRevenueYear(clientOf(view))
