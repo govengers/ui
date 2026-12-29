@@ -56,6 +56,19 @@ async function resize(to: number): Promise<void> {
   await settle()
 }
 
+test('in a box as wide as its content, where each form makes the other one right, it stays narrow', async () => {
+  let seen = 0
+  const view = await open()
+  const form = () => view.root.querySelector('.ui-filter-bar')!.hasAttribute('data-narrow')
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => { seen += 1; return form() ? 700 : 300 } })
+  TestResizeObserver.reportAll()
+  await settle()
+  expect(form()).toBe(true)
+  const before = seen
+  await settle()
+  expect(seen).toBe(before)
+})
+
 test('what stands in it moves into the sheet and back without being made anew', async () => {
   const view = await open()
   await press(view, '.ui-filter-chip__remove')

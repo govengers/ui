@@ -47,7 +47,19 @@ const root = ref<HTMLElement | null>(null)
 const room = 20
 /** In rem; 0 while nobody can say. */
 const width = ref(0)
-const narrow = computed(() => width.value > 0 && width.value <= 34)
+const narrow = computed(() => width.value > 0 && (stays.value || width.value <= 34))
+// In a box as wide as its content each form makes the box so wide that the other one is right, and it would turn
+// for ever. After four turns in a moment it stays narrow, which fits everywhere, until the window is another one.
+const stays = ref(false)
+const released = () => { stays.value = false }
+let turns = 0
+let calm: ReturnType<typeof setTimeout> | undefined
+watch(narrow, () => {
+  turns += 1
+  clearTimeout(calm)
+  calm = setTimeout(() => { turns = 0 }, 200)
+  if (turns > 3) stays.value = true
+}, { flush: 'sync' })
 const filters = ref<HTMLElement | null>(null)
 const end = ref<HTMLElement | null>(null)
 const line = ref<HTMLElement | null>(null)
@@ -71,8 +83,13 @@ onMounted(() => {
   measure()
   observer = new ResizeObserver(measure)
   for (const box of [root.value, filters.value, end.value]) observer.observe(box!)
+  addEventListener('resize', released)
 })
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  removeEventListener('resize', released)
+  clearTimeout(calm)
+})
 
 // ---- the sheet: a list of rows, and the page of one of them ----
 const opened = ref(false)
