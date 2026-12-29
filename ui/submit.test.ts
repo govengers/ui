@@ -79,13 +79,13 @@ describe('the call', () => {
     await settle(1)
     expect(form.job.error.value).toBe('The address does not take mail.')
   })
-  test('a field that was locked while the call ran says itself what was refused, and has the focus', async () => {
+  test.each(['disabled', 'readonly'])('a field that was %s while the call ran says itself what was refused, and has the focus', async (locked) => {
     const { calls, send } = call()
     let form!: ReturnType<typeof show>
-    form = show(send, () => [h('textarea', { name: 'reason', disabled: form?.job.busy.value ?? false, value: 'Too dear' })])
+    form = show(send, () => [h('textarea', { name: 'reason', [locked]: form?.job.busy.value ?? false, value: 'Too dear' })])
     form.field('reason').focus()
     await form.send()
-    expect(form.field('reason').disabled).toBe(true)
+    expect(form.field('reason').matches(`[${locked}]`)).toBe(true)
     calls[0]!.fail(refusal({ reason: 'Say which line.' }))
     await settle(2)
     expect([form.job.errors['reason'], form.job.error.value, document.activeElement]).toEqual(['Say which line.', '', form.field('reason')])

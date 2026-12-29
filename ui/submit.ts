@@ -138,7 +138,7 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
       waiting = waits()
       const fields = fieldsOf(failure)
       // As they are now: one may have gone meanwhile, and what is not there says nothing. One that is only
-      // disabled while the call runs is there: whoever waits for the end of `busy` finds it refused already.
+      // locked while the call runs is there: whoever waits for the end of `busy` finds it refused already.
       const there = form ? controlsOf(form, sent) : []
       for (const [name, raw] of Object.entries(fields)) {
         const control = there.find((each) => each.name === name)
@@ -256,11 +256,11 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
 /** What the page calls it, without the star of a required one. */
 const labelOf = (control: Control): string => (control.labels?.[0]?.firstElementChild ?? control.labels?.[0])?.textContent?.trim() || control.getAttribute('aria-label') || control.name
 
-/** The named controls of a form that take part in it, in the order of the page; of those in `also` the disabled ones, too. */
+/** The named controls of a form that take part in it, in the order of the page; of those in `also` the ones that only wait for the answer, disabled or read-only, too. */
 function controlsOf(form: HTMLFormElement, also?: ReadonlyMap<string, unknown>): Control[] {
   // Not those of a dialog that stands inside: closed, nobody could correct what is wrong there.
   const dialog = form.closest('dialog')
-  return ([...form.elements] as Control[]).filter((element) => element.name && (element.willValidate || (also?.has(element.name) && element.matches(':disabled'))) && element.type !== 'submit' && element.type !== 'button' && element.closest('dialog') === dialog)
+  return ([...form.elements] as Control[]).filter((element) => element.name && (element.willValidate || (also?.has(element.name) && element.matches(':disabled, [readonly]'))) && element.type !== 'submit' && element.type !== 'button' && element.closest('dialog') === dialog)
 }
 
 /** The refused fields of a failure (`fields` of livewire's ApiError, or of any error shaped like it). */

@@ -123,6 +123,7 @@ They read `status`, `code`, `message` and `fields` of the failure, as livewire's
 ## Gotchas
 
 - A field without a `name` is not checked and cannot say what is wrong with it.
+- A field may be disabled or read-only while the call runs: what is refused then still stands at it.
 - The button is not disabled while a field is wrong: pressing it is how a person finds out what is missing.
 - `loading` on the Button keeps its focus; a second press does nothing.
 - A form that stays open for the next entry gets a new `:key` after each: the browser then sees fresh
