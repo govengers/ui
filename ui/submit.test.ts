@@ -6,6 +6,7 @@ import { mount, settle, type Mounted } from '../scripts/test/mount'
 import { ApiError, NetworkError } from '../demo/src/api/runtime'
 import { messages } from './messages'
 import CheckboxGroup from './Checkbox/CheckboxGroup.vue'
+import Combobox from './Combobox/Combobox.vue'
 import { errorText, fieldText, isTemporary, useSubmit, type Once, type Submission } from './submit'
 
 let view: Mounted | undefined
@@ -315,6 +316,20 @@ describe('what the server refuses', () => {
     form.field('papers').closest('.ui-checkbox-group')!.querySelector('input')!.click()
     await settle(1)
     expect([papers.value, form.job.errors['papers']]).toEqual([['note', 'labels'], undefined])
+  })
+  test('about an empty Combobox goes with the first letter: a name half typed is no error, nor one that Enter has chosen', async () => {
+    const chosen = ref<string | null>(null)
+    const form = show(call().send, () => [h(Combobox, { 'modelValue': chosen.value, 'onUpdate:modelValue': (value: string | null) => { chosen.value = value }, 'name': 'customer', 'required': true, 'options': [{ value: 'quay', label: 'Kontor Nord' }], 'create': () => ({ value: 'new', label: 'New' }) })])
+    await form.send()
+    expect(form.job.errors['customer']).toBe('Fill this in.')
+    const field = form.field('customer')
+    field.value = 'kon'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(1)
+    expect(form.job.errors['customer']).toBeUndefined()
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await settle(1)
+    expect([chosen.value, form.job.errors['customer']]).toEqual(['quay', undefined])
   })
   test('about one radio goes when another one of its name is chosen', async () => {
     const { calls, send } = call()

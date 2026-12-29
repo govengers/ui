@@ -5,7 +5,7 @@ import { nextTick, onScopeDispose, reactive, readonly, ref, type Ref } from 'vue
 import { useI18n } from 'vue-i18n'
 import { own } from './changed'
 import { rememberFocus, stillWaiting, unfold } from './focus'
-import { afterPress, fieldText, held, isDue, validityText, type Control, type Translate } from './Field/validity'
+import { afterPress, fieldText, held, isDue, saidLater, validityText, type Control, type Translate } from './Field/validity'
 
 export interface Submission {
   /** For the <form>: `v-bind="form"`. Its fields are found by their `name`. */
@@ -201,12 +201,12 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
     current?.abort()
     clearTimeout(timer)
   })
-  /** What the browser found is right again, or wrong in another way: said while typing, as a Field does it. A refusal of the server stays. */
+  /** What the browser found is right again, or wrong in another way: said while typing, as a Field does it. A name that is half typed is not wrong yet, and a refusal of the server stays. */
   function onInput(event: Event): void {
     edited = true
     const control = event.target as Control
     if (!found.has(control.name)) return
-    if (control.validity.valid) forget(control.name)
+    if (control.validity.valid || saidLater(control)) forget(control.name)
     else errors[control.name] = validityText(control, t)
   }
   function onLeave(event: Event): void {

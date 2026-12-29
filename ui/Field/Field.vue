@@ -7,8 +7,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, ref, shallowRef, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
-import { fieldId, fieldKey, saidLater, type Room } from './field'
-import { afterPress, fieldText, isControl, isDue, validityText, type Control } from './validity'
+import { fieldId, fieldKey, type Room } from './field'
+import { afterPress, fieldText, isControl, isDue, saidLater, validityText, type Control } from './validity'
 
 const props = defineProps<{
   label: string

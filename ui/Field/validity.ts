@@ -21,6 +21,11 @@ export function held(control: Control): string {
   return group.filter((each) => each.checked).map((each) => each.value).join('\n')
 }
 
+/** Controls whose reason is about a text that is still being typed: it is said when they are left, not with every letter. */
+const unsaid = new WeakSet<Control>()
+export const sayLater = (control: Control, later: boolean): void => void unsaid[later ? 'add' : 'delete'](control)
+export const saidLater = (control: Control): boolean => unsaid.has(control)
+
 /** What each control held when somebody came to it. */
 const came = new WeakMap<Control, string>()
 

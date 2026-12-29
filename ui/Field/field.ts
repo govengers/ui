@@ -4,7 +4,7 @@
 import { computed, getCurrentInstance, inject, onMounted, onScopeDispose, onUpdated, useAttrs, watch, watchEffect, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import './field.css'
-import type { Control } from './validity'
+import { sayLater, type Control } from './validity'
 
 /** How much of what a control may hold is used: the Field shows "264 of 280". */
 export interface Room { used: number; limit: number }
@@ -98,10 +98,6 @@ function refuse(control: TextControl | null | undefined, who: symbol, reason: st
   control.setCustomValidity(all.values().next().value ?? '')
 }
 
-/** Controls whose reason is about a text that is still being typed. */
-const unsaid = new WeakSet<Element>()
-export const saidLater = (control: Element): boolean => unsaid.has(control)
-
 /**
  * Keeps the browser's own check up to date with a rule only the control or its page knows: the Field says `reason` like any other.
  * While `later` holds, it does so only to who leaves the control or sends the form, and not with every letter.
@@ -110,7 +106,7 @@ export function useRefusal(element: () => TextControl | null | undefined, reason
   const who = Symbol('rule')
   const tell = (): void => {
     const control = element()
-    if (control && later) unsaid[later() ? 'add' : 'delete'](control)
+    if (control && later) sayLater(control, later())
     refuse(control, who, reason())
   }
   onMounted(tell)
