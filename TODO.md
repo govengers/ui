@@ -1,17 +1,40 @@
 # TODO
 
-Defects and ideas seen on the way, one line each with a date. Fixed items are removed.
+What nobody has tried yet, the faults that are known, and ideas: one line each, with the day it was seen. Whoever settles one takes its line out.
 
-- 16.11.2026 demo runtime: vendored from livewire main e8a0e0b (D73, D83); re-copy from the next livewire tag.
-- 18.11.2026 AgentDock: what a screen reader hears from the dock (`role="log"` silenced, one hidden polite region, D109) is checked in the DOM only; not verified with VoiceOver or NVDA.
-- 18.11.2026 `templates/project/router.ts`: a reload lands where the history entry was when it was last left (vue-router 5.4.0), not where the reader is (4.5.1).
-- 18.11.2026 contrast: disabled field text (`--ui-disabled-ink` on `--ui-sunk`) is 2.3 to 3.0:1 in the light looks and 4.6 or more in the dark ones, outside SC 1.4.3 and still hard to read.
-- 19.11.2026 Button (owner): Chromium on Android paints its own tap highlight over a pressed Button. Measured on the top bar's ghost Button: with D104's pressed colour under it 3.42 to 4.80:1, with no pressed colour 3.29 to 5.71:1 (the highlight over the chrome). `-webkit-tap-highlight-color: transparent` on Button would leave the pressed colour as the one feedback.
-- 23.12.2026 Table: in WebKit a table whose rows have slid once loses scroll anchoring for changes above the screen (one row, 46 px; D118).
-- 23.12.2026 Combobox: not tried with a screen reader, a real IME or an on-screen keyboard.
-- 23.12.2026 AgentCursor (owner): a drive `fill` never pauses (D27), so a field that saves on change is written without a confirmation.
-- 23.12.2026 CI, tests: pinned to Bun 1.4.4. Under Bun 1.5.0 (18.12.2026) 22 mounted tests fail on main and 26 with this change, mostly those on fake timers (Toast, CommandPalette, JobProgress); cause not found, plain fake intervals and nested timeouts behave the same. Find it, then lift the pin.
-- 29.12.2026 Toast: on a phone a message that stays covers the last controls of a page that has no bar at its foot, unless they say `data-toasts-above`. The host could give the page that much room at its end by itself; not tried with a shell that scrolls inside.
-- 29.12.2026 submit, Field: what `useSubmit` finds on sending reaches a Field only where the page hands it `errors`; ten forms of the samples had forgotten one and said nothing when sent empty. A Field that took it by itself would end that; it needs a way for `clear()` to take it back.
-- 29.12.2026 LoadGrid: a short thing with a sign on a full strip, or five days in under about 1100 px, still has no number on it, since neither neighbour has room to give (the list of the cell names it, and the card says so).
-- 29.12.2026 Chart: at 320 px the last date and the one before it still stand under 5 px apart in some looks (orchard, slate); from 360 px on they never do.
+## Not tried yet
+
+- 29.12.2026 Safari on a Mac or an iPhone, and Firefox, Chrome and Edge on Windows. Every demo and sample was opened in the Linux builds of Chromium, WebKit and Firefox. The contrast themes of Windows were emulated in Chromium.
+- 29.12.2026 A real phone: its keyboard over Dialog, Sheet and Composer, the safe areas, dragging and SwipeRow with a finger. Touch was emulated, the swipe in Chromium only.
+- 18.11.2026 A screen reader. Names, roles and live regions were read in the DOM. Worth hearing first: AgentDock (one polite region, D109), Combobox, Table, Chart, Lanes, a drag by keys on Board.
+- 29.12.2026 Paper. The print styles were looked at as PDF files from Chromium, on no printer and from no other browser.
+- 23.12.2026 What a script cannot type: an IME (Combobox, Composer), a password manager (LoginForm), a paste from a real spreadsheet (LineItems), a file dragged from the desktop (FileUpload).
+- 29.12.2026 Arabic and Hebrew. Pages from right to left were looked at with English and German words.
+- 29.12.2026 A real livewire server. Demos, samples and new projects run on the one in the browser, the sign-in of `templates/project` ran against a stand-in.
+- 29.12.2026 `npx skills add` and shadcn's CLI on the published files, and the scripts that need a browser (`look`, `touch-probe`, `brand-read`) on Linux and Windows.
+
+## Known faults
+
+- 23.12.2026 Table in WebKit: once rows have slid, a row that comes in above the screen pushes the one being read down by its height (D118), and a page that was reloaded scrolled a little jumps to its top as the rows take the place of the placeholders. Chromium and Firefox hold both.
+- 29.12.2026 A part with `dir="ltr"` in a page from right to left is drawn wrongly: a Switch loses its thumb, a Slider fills the wrong side. About 40 files ask for `[dir="rtl"]` on any ancestor; one inherited sign in `ui/base.css` could answer for all.
+- 29.12.2026 LiveForm: of two people who save in the same moment the later one wins, and nobody is asked. It needs a revision in the call, which livewire does not have.
+- 29.12.2026 `ui/changed.ts`: what somebody else changes while a call of one's own runs, 10 s at most, is tinted as one's own. livewire does not say whose change a push is.
+- 29.12.2026 Lanes, LoadGrid and RecurrenceField go by the width of the screen and not of their own box, so in a narrow pane on a wide screen they keep their wide form. D156 names the others.
+- 29.12.2026 AppShell makes `navList` and `navFooter` anew when a window passes from phone to tablet width: text typed into a field there is lost.
+- 29.12.2026 `useSubmit` and Field: what is found on sending reaches a Field only where the page hands it `errors`. A page that forgets one says nothing at that field. A Field could take it by itself, with a way for `clear()` to take it back.
+- 29.12.2026 LoadGrid: a short thing has no number on it where neither its neighbours nor the free strip has room to give. A press on the sum of the cell lists it by name.
+- 29.12.2026 Chart: at 320 px some dates under the plot stand under 5 px apart in slate and orchard, and in orchard two of them touch. From 360 px on they do not.
+- 29.12.2026 Toast on a phone: one that stays covers the last controls of a page without a bar at its foot, unless they say `data-toasts-above`. The host could give the page that much room.
+- 29.12.2026 Table, FilterBar and Board make every browser report "ResizeObserver loop completed with undelivered notifications" when the window changes its width. Nothing is drawn wrongly, but a tool that collects errors shows it.
+- 19.11.2026 Button: Chromium on Android lays its own tap highlight over the pressed colour (3.42 to 4.80:1 on the top bar). `-webkit-tap-highlight-color: transparent` would end that; see on an iPhone first whether the pressed colour shows there.
+- 18.11.2026 The example text in a disabled field is hard to read in the light looks (`--ui-disabled-ink` on `--ui-sunk`, 2.3 to 3.1:1). WCAG asks nothing of it, and a value in such a field has 4.5:1.
+- 23.12.2026 Bun is pinned to 1.4.4. Under 1.5.0 nine of 7,095 tests fail: two of ConnectionBanner, two of the channels in Loftbell, one each of Figure, Icon, Aktenried's comparison, the mock server and the harness. Five of them still find the page as it was before the change. Find the cause, then lift the pin.
+- 29.12.2026 The pipeline sees no layout: jsdom has none. A page that is too wide, cut text and small targets are found by `just look` and `just touch-probe`, which somebody has to run.
+
+## Ideas
+
+- 29.12.2026 Saved views: the filters, order and columns of a list under a name. Today a bookmark of the address keeps the filters and the order.
+- 29.12.2026 FileUpload that goes on where it was cut off. Today a closed tab loses what is on its way, and the browser asks first.
+- 23.12.2026 AgentCursor could ask before a `fill` in a field that saves on change. It never does (D27), and the card tells a plan to `pause` there.
+- 29.12.2026 The site in German. The pieces and the samples speak it.
+- 29.12.2026 Shorter files: 48 have more than 300 lines, the longest are `ui/drag.ts` (867), `Lanes.vue` (640) and `Board.vue` (591).
