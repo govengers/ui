@@ -65,6 +65,13 @@ const names = (root: HTMLElement) => [...root.querySelectorAll('.ui-table__row')
 const byName = (left: string, right: string) => left.localeCompare(right, 'en')
 const head = (root: HTMLElement, label: string) => [...root.querySelectorAll<HTMLButtonElement>('thead button')].find((button) => button.textContent === label)!
 
+test('rows of one name are told apart where they are ticked, as on the Table', async () => {
+  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: [{ key: 'name', label: 'Name' }], rowKey: 'id', selectable: true, rowName: (row: { id: string; name: string }) => `${row.name}, ${row.id}` }))
+  await settle()
+  const [box] = table.root.querySelectorAll('.ui-table__row .ui-checkbox')
+  expect(box!.textContent).toMatch(/^Select .+, .+$/)
+})
+
 test('the first load shows as many placeholder rows as the page holds', async () => {
   table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', pageSize: 7 }))
   await nextTick()

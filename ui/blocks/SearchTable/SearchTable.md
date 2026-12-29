@@ -88,7 +88,7 @@ Do not load:
 | `emptyTitle` | `string \| undefined` | `ui.noResults` | title of the empty state while nothing narrows the list; a search and the filters are named in it by themselves |
 | `caption` | `string \| undefined` | none | the table's hidden caption |
 | `hideStale` | `boolean` | `false` | drops the muted stale line, for a page that shows its own stale notice |
-| `rowTo`, `rowAttrs`, `groupBy`, `groups`, `groupTotalsOnly`, `children`, `hasDetail`, `density`, `frameless` | as on `Table` | none | handed on as they are. Groups and sums are those of the page: sort by the group, and take a sum of all pages from the server |
+| `rowTo`, `rowName`, `rowAttrs`, `groupBy`, `groups`, `groupTotalsOnly`, `children`, `hasDetail`, `density`, `frameless` | as on `Table` | none | handed on as they are. Groups and sums are those of the page: sort by the group, and take a sum of all pages from the server |
 
 Models: `v-model:selected` (row keys, optional: unbound it is internal) and `v-model:search`
 (optional: bind it to preset or read the search).

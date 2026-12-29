@@ -62,6 +62,8 @@ const props = withDefaults(defineProps<{
   onRowClick?: ((row: Item) => void) | undefined
   /** These go to the Table as they are: its card explains them. Groups and sums are those of the page. */
   rowTo?: ((row: Item) => RouteLocationRaw) | undefined
+  /** What names a row in its box where two read the same: as on Table. */
+  rowName?: ((row: Item) => string) | undefined
   groupBy?: keyof Item | ((row: Item) => TableKey) | undefined
   groups?: TableGroup[] | undefined
   groupTotalsOnly?: boolean | undefined
@@ -414,7 +416,7 @@ function onName(event: MouseEvent): void {
 }
 
 const slotsOf = <Kind extends 'cell' | 'total'>(kind: Kind) => Object.keys(slots).filter((name): name is `${Kind}-${string}` => name.startsWith(`${kind}-`))
-const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.columns[0]?.key ?? ''] ?? '')
+const nameOf = (row: Item) => props.rowName?.(row) || String((row as Record<string, unknown>)[props.columns[0]?.key ?? ''] ?? '')
 </script>
 
 <template>
@@ -422,7 +424,7 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
     <span ref="head" class="ui-search-table__head" />
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
     <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
-      :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="Math.max(1, Math.min(size, knownTotal ?? size))" :error="sentence" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo"
+      :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="Math.max(1, Math.min(size, knownTotal ?? size))" :error="sentence" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo" :row-name="rowName"
       :matching="selectMatching && !old && shownTotal !== null ? counted.sum : undefined" :capped="counted.capped" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :row-attrs="rowAttrs" :density="density" :frameless="frameless">
       <template v-if="searchable || $slots.toolbar || $slots.tools" #toolbar>
         <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="orders" :total="error || counted.capped ? null : shownTotal" :noun="noun?.(shownTotal ?? 0)" :old="reading" @clear="emit('clear')">
