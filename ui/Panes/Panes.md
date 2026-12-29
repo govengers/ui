@@ -65,6 +65,7 @@ Do not load:
 | `size`, `min`, `max` | in rem. List 20, 14, 32; side 22, 16, 36; the main one has `min` alone, 28 |
 | `folds` | not `main`: people can put it away and get it back |
 | `closes` | `side` alone: it was opened and is closed for good, like a thread |
+| `called` | `side` alone, `page`: a button of the page opens it with `open('side')`, beside the others in the PageHeader, and the main pane gets no head for one. Closed, it gives that button the focus back. On a phone the head has its button all the same |
 | `of` | what it shows, the id: with another one it starts at its top, and the second half of the double press that opened it does nothing in it |
 | `bare` | no padding and no scrolling, what stands in it brings both: a [MessageList](../blocks/MessageList/MessageList.md) with a Composer |
 

@@ -2,7 +2,7 @@
 // goes, the line between two by pointer and by keys, and what is remembered. jsdom lays nothing out, so
 // the width comes from here.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { defineComponent, h, reactive, type Component } from 'vue'
+import { defineComponent, h, reactive, ref, type Component } from 'vue'
 import { key, mount, settle, unmountAll, wait } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
 import PaneHead from './PaneHead.vue'
@@ -59,6 +59,30 @@ test('as many as fit are on the screen, the rest is out of reach, and each is a 
   expect([room(), seen()]).toEqual(['medium', ['list', 'main']])
   await resize(390)
   expect([room(), seen()]).toEqual(['narrow', ['list']])
+})
+
+test('a button of the page calls the side one: no head is lent for it, and it gets the focus back', async () => {
+  width = 720
+  const panes = ref<InstanceType<typeof Panes>>()
+  const { root } = mount(defineComponent(() => () => [
+    h('button', { id: 'call', onClick: () => panes.value!.open('side') }, 'Paper'),
+    h(Panes, { ref: panes, main: { label: 'Invoice' }, side: { label: 'Paper', called: 'page' } }, { main: () => h('input'), side: () => h('p', 'Sheet') }),
+  ]))
+  measures = TestResizeObserver.last!
+  await settle()
+  const pane = (name: PaneName) => root.querySelector<HTMLElement>(`[data-pane="${name}"]`)!
+  const call = root.querySelector<HTMLElement>('#call')!
+  expect(pane('main').querySelector('.ui-pane-head')).toBeNull()
+  call.focus()
+  call.click()
+  await settle()
+  expect([pane('side').hasAttribute('inert'), pane('side').contains(document.activeElement)]).toEqual([false, true])
+  key(document.activeElement!, 'Escape')
+  await settle()
+  expect([pane('side').hasAttribute('inert'), document.activeElement]).toEqual([true, call])
+  // One at a time, the page may be covered: the way there is in the head.
+  await resize(390)
+  expect(pane('main').querySelector('[data-opens="side"]')).not.toBeNull()
 })
 
 test('on a phone a press goes on, the arrow goes back, and the focus with them', async () => {

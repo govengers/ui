@@ -27,6 +27,8 @@ export interface SizedPane extends Omit<MainPane, 'min'> {
 export interface SidePane extends SizedPane {
   /** It comes with something that is open and is closed for good, like a thread: `@close`. */
   closes?: boolean | undefined
+  /** The page has a button of its own for it, which calls `open('side')`: the main one gets none, and no head for it. On a phone, where the page may be covered, it does. */
+  called?: 'page' | undefined
 }
 
 export interface Measure { size: number; min: number; max: number }

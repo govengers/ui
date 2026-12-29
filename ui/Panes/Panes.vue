@@ -134,8 +134,13 @@ const limit = (name: Side): number => {
 const ownWidth = (name: Side): string => { const measure = measures.value[name]; return measure ? `${want(name, measure) || measure.size}rem` : '0px' }
 
 // ---- Going from one to the other ----
+/** A button of the page that opened one: closed, it gives the focus back to it. */
+const callers = new Map<PaneName, HTMLElement>()
 const before = (name: PaneName): PaneName | undefined => there.value[there.value.indexOf(name) - 1]
 function open(name: PaneName): void {
+  const caller = document.activeElement
+  if (caller instanceof HTMLElement && caller !== document.body && !root.value?.contains(caller)) callers.set(name, caller)
+  else callers.delete(name)
   ask(name)
   if (name !== 'main' && room.value !== 'narrow') {
     if (room.value === 'medium') lies.value = name === props.over
@@ -218,6 +223,8 @@ watch(seen, (now, was) => {
   } else if (lost && left !== undefined) {
     // What was chosen in it is read now; closed, it gives the focus back.
     const chose = asked === 'main' && closed !== left
+    const caller = chose ? undefined : callers.get(left)
+    if (caller?.isConnected) { caller.focus(); closed = undefined; return }
     const to = chose ? 'main' : cameFrom.get(left) ?? 'main'
     void parts.get(now.includes(to) ? to : 'main')?.focus(!chose, left)
   }
@@ -238,7 +245,7 @@ const labelOf = (name: PaneName): string => props[name]?.label ?? ''
 const waysOf = (name: PaneName): Ways => {
   const back = before(name)
   if (room.value === 'narrow') return { back, side: name === 'main' && there.value.includes('side') && props.side?.closes !== true }
-  if (name === 'main') return { list: there.value.includes('list') && !isSeen('list'), side: there.value.includes('side') && !isSeen('side') && props.side?.closes !== true }
+  if (name === 'main') return { list: there.value.includes('list') && !isSeen('list'), side: there.value.includes('side') && !isSeen('side') && props.side?.closes !== true && props.side?.called !== 'page' }
   const closes = called(name) || (name === 'side' && props.side?.closes === true)
   return { close: closes, fold: !closes && props[name]?.folds === true }
 }
