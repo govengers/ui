@@ -64,6 +64,28 @@ test('a row that is gone leaves a picture nobody can press or find, and it goes'
   expect(box.querySelector('.ui-list-leave-active')).toBeNull()
 })
 
+test('the cells of a row that is gone keep their columns, which were those of the list', async () => {
+  const ids = ref(['a', 'b', 'c'])
+  Element.prototype.getBoundingClientRect = function (this: Element): DOMRect {
+    const row = this.closest('[data-row]')
+    const top = row ? [...row.parentElement!.children].indexOf(row) * 50 : 0
+    const [left, width] = this.tagName === 'B' ? [16, 200] : this.tagName === 'I' ? [216, 68] : [0, 300]
+    return { left, top, width, height: row ? 50 : 200, right: left + width, bottom: top + 50 } as DOMRect
+  }
+  mount(defineComponent(() => {
+    const root = ref<HTMLElement | null>(null)
+    useRows(root, { ids: () => ids.value, of: () => '' })
+    return () => h('div', { ref: root }, ids.value.map((id) => h('p', { key: id, 'data-row': id, style: 'display: grid' }, [h('b', id), h('i', 'Confirm')])))
+  }))
+  let ghost!: HTMLElement
+  const { append } = Element.prototype
+  Element.prototype.append = function (this: Element, ...nodes: (Node | string)[]) { ghost = nodes[0] as HTMLElement; append.call(this, ...nodes) }
+  ids.value = ['a', 'c']
+  await nextTick()
+  Element.prototype.append = append
+  expect([...ghost.children].map((cell) => { const { position, left, top, width } = (cell as HTMLElement).style; return [position, left, top, width] })).toEqual([['absolute', '16px', '0px', '200px'], ['absolute', '216px', '0px', '68px']])
+})
+
 test('what comes above the row being read moves the scroll, not the row', async () => {
   layOut()
   const ids = ref([...letters])

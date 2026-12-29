@@ -20,6 +20,8 @@ interface Place {
   seen: DOMRect
   /** Where it stands once it has arrived. */
   top: number
+  /** Of a row that goes and is a grid: where its cells were. */
+  cells?: DOMRect[]
 }
 
 /** The box that scrolls an element up and down; the page when there is none. */
@@ -188,6 +190,9 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
     if (box) {
       const scroller = scrollerOf(box)
       before = { ids: had, of: was, places: places(scroller), above: scroller.scrollTop > 0 }
+      // The columns of such a row are those of the list, and out of the list it has none.
+      const next = new Set(ids())
+      for (const [id, place] of before.places) if (!next.has(id) && getComputedStyle(place.element).display === 'grid') place.cells = [...place.element.children].map((cell) => cell.getBoundingClientRect())
     }
     had = [...ids()]
     was = of()
@@ -230,7 +235,7 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
     const frame = box.getBoundingClientRect()
     const gone = [...old.places].filter(([id, { seen }]) => !here.has(id) && seen.bottom > top && seen.top < bottom)
 
-    for (const [, { element, seen }] of gone) box.append(ghostOf(element, seen.left - frame.left, seen.top - frame.top, seen.width, seen.height))
+    for (const [, place] of gone) box.append(ghostOf(place, frame))
     for (const { element, x, y } of slides) {
       element.style.transform = `translate(${x}px, ${y}px)`
       if (jumped.has(element.dataset['row']!)) element.dataset['travels'] = ''
@@ -263,17 +268,23 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
   }
 
   /** A picture of the row that is gone, where it stood; nothing can be pressed or read in it. */
-  function ghostOf(row: HTMLElement, left: number, top: number, width: number, height: number): HTMLElement {
+  function ghostOf({ element: row, seen, cells }: Place, frame: DOMRect): HTMLElement {
     const ghost = row.cloneNode(true) as HTMLElement
     for (const element of [ghost, ...ghost.querySelectorAll('*')]) for (const name of ['id', 'name', 'data-row', 'data-action', 'aria-current', 'data-drag', 'data-drag-item', 'data-pulled']) element.removeAttribute(name)
     ghost.inert = true
     ghost.setAttribute('aria-hidden', 'true')
     ghost.classList.add('ui-list-leave-active')
     // Here and not only by the class: the rule of a row says `position: relative`, and wins.
-    Object.assign(ghost.style, { position: 'absolute', left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, margin: '0', transform: '' })
+    stand(ghost, seen, frame)
+    for (const [index, cell] of [...ghost.children].entries()) if (cells?.[index]?.width) stand(cell as HTMLElement, cells[index], seen)
     going.add(ghost)
     return ghost
   }
+}
+
+/** Out of the flow, and still where it was. */
+function stand(element: HTMLElement, { left, top, width, height }: DOMRect, frame: DOMRect): void {
+  Object.assign(element.style, { position: 'absolute', left: `${left - frame.left}px`, top: `${top - frame.top}px`, width: `${width}px`, height: `${height}px`, margin: '0', transform: '' })
 }
 
 const ended = (elements: readonly HTMLElement[]): Promise<unknown> => Promise.allSettled(elements.flatMap((element) => (element.getAnimations?.() ?? []).map((animation) => animation.finished)))
