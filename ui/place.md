@@ -84,6 +84,7 @@ edge of the screen pushed it aside.
   jumps from under a finger; it changes when the panel no longer fits there and has less than 16rem, or less than before.
 - Over its anchor it keeps its height while a text in one of its fields leaves fewer rows, or that field would move
   down with every letter.
+- A popover that closes is no longer moved: it fades where it stood, though what was pressed in it pushes its anchor aside.
 - The panel is `position: fixed` with `inset: auto` and `margin: 0`, best in the top layer (`popover`):
   a transformed or `contain`ed ancestor would move it otherwise.
 - `top`, `left`, `max-height`, `min-height`, `min-width` (with `matchWidth`) and `visibility` of the panel belong to

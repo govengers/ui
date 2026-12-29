@@ -186,7 +186,8 @@ const typing = 'input, textarea, select, [contenteditable]'
  * container, resizing and a live update that moves the anchor's row. The side is chosen once and stays
  * as long as the panel has its room there. An anchor that scrolled out of sight or left the page takes
  * its panel along: the panel hides at once and `lost` runs (close it), unless somebody is writing in a
- * field of the panel; then it stays at the edge of the screen until the focus leaves the panel. The answer ends it.
+ * field of the panel; then it stays at the edge of the screen until the focus leaves the panel. The answer ends it, and so
+ * does the popover that closes.
  */
 export function follow(anchor: () => Element | Box | null, panel: HTMLElement, options: () => PlaceOptions, lost: () => void): () => void {
   let frame = 0
@@ -255,9 +256,16 @@ export function follow(anchor: () => Element | Box | null, panel: HTMLElement, o
 
   function stop(): void {
     cancelAnimationFrame(frame)
+    panel.removeEventListener('beforetoggle', onToggle)
     sight?.disconnect()
     panel.style.visibility = ''
   }
+
+  // Closed it only fades: it goes from where it stood, though what was pressed in it sends its anchor elsewhere.
+  function onToggle(event: Event): void {
+    if ((event as ToggleEvent).newState === 'closed') stop()
+  }
+  panel.addEventListener('beforetoggle', onToggle)
 
   // What it got the last time it was open says nothing about now.
   panel.style.maxHeight = panel.style.minHeight = ''

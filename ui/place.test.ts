@@ -266,6 +266,18 @@ describe('follow', () => {
     expect(panel.style.left).toBe('300px')
   })
 
+  test('a popover that closes fades where it stood, wherever its anchor goes meanwhile', async () => {
+    const box = { left: 100, top: 100, width: 80, height: 40 }
+    const anchor = fake(box)
+    const panel = panelOf(200, 100)
+    follow(() => anchor, panel, () => ({}), () => undefined)
+    panel.dispatchEvent(Object.assign(new Event('beforetoggle'), { newState: 'closed' }))
+    anchor.getBoundingClientRect = () => ({ ...box, left: 300, right: 380, bottom: 140, x: 300, y: 100, toJSON: () => box })
+    await wait(50)
+    expect(panel.style.left).toBe('100px')
+    expect(watching).toBe(0)
+  })
+
   test('the side stays when the content gets shorter or longer, and changes only where that leaves it no room', async () => {
     const box = { left: 100, top: 400, width: 80, height: 40 }
     const anchor = fake(box)
