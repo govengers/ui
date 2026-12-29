@@ -112,7 +112,7 @@ describe('what waits', () => {
     button(root, 'finishItem').focus()
     await press(button(root, 'finishItem'))
     expect([current(root), row()]).toEqual(['Seun Adeyi', 'Seun Adeyi'])
-    ;[...root.querySelectorAll<HTMLElement>('.ui-pane-head button')].find((each) => said(each) === 'Later')!.focus()
+    ;[...root.querySelectorAll<HTMLElement>('.ui-pane-head button')].find((each) => said(each).startsWith('Later'))!.focus()
     await key('h')
     await press(entries()[0])
     expect([current(root), row()]).toEqual(['Matteo Brisk', 'Matteo Brisk'])

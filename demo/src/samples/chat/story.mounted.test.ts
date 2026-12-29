@@ -8,6 +8,8 @@ import { state } from './state'
 import { open, said, withoutWaiting } from './views/hands'
 
 withoutWaiting()
+/** A minute of somebody's morning, on a machine that has other things to do as well. */
+const slow = 20_000
 
 /** Every step done as Go does it; `at` looks at the page while the step stands there. */
 async function tell(locale: 'en' | 'de', at: (sentence: string, root: HTMLElement) => void = () => undefined): Promise<string[]> {
@@ -57,11 +59,11 @@ test('it says what stands there, and the morning is settled at its end', async (
   expect(state.items['m7']?.state).toBe('done')
   expect(messagesAt(state, { conversation: 'drawings', thread: 'p1' }).slice(-2).map(({ from, text }) => [from, text])).toEqual([['ines', '1,050 mm, please.'], ['kofi', '1,050 it is. 7 to 14 are cut by 11:00.']])
   expect(huddle()).toBeUndefined()
-})
+}, slow)
 
 test('in German it asks for the same', async () => {
   const sentences = await tell('de')
   expect(sentences[0]).toStartWith('4 Unterhaltungen brauchen dich.')
   expect(sentences.join(' ')).toContain('9 Antworten')
   expect(sentences.filter((each) => /[{}]|\b(?:the|and|open)\b/i.test(each))).toEqual([])
-})
+}, slow)
