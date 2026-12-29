@@ -78,10 +78,10 @@ None.
 
 ## Events
 
-| Event | Payload |
-|-------|---------|
-| `update:modelValue` | the chosen option's `value` in its own type, or `null` from the `none` row |
-| `retry` | none: Retry was pressed after `failed` |
+| Event | Payload | When |
+|-------|---------|------|
+| `update:modelValue` | `string \| number \| null` | another option was chosen: its `value` in its own type, `null` from the `none` row |
+| `retry` | none | Retry was pressed after `failed` |
 
 ## Exposes
 

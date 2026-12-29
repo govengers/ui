@@ -72,7 +72,8 @@ Do not load:
 
 | Event | Payload | When |
 |-------|---------|------|
-| `update:search`, `update:order` | `string`, `{ key, direction }` | |
+| `update:search` | `string` | with every key |
+| `update:order` | `{ key, direction }` | another column or the other way round was chosen in the sheet |
 | `clear` | none | "Clear all" was pressed. What stands in the bar with `join` is empty by then; the page empties the rest |
 
 ## Exposes

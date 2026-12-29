@@ -79,9 +79,9 @@ Do not load:
 
 ## Events
 
-| Event | Payload |
-|-------|---------|
-| `update:modelValue` | `string \| number`: the chosen option's `value`, in its original type |
+| Event | Payload | When |
+|-------|---------|------|
+| `update:modelValue` | `string \| number`: the option's `value`, in its original type | another option was chosen |
 
 ## Motion
 

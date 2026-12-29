@@ -57,9 +57,9 @@ Do not load:
 
 ## Events
 
-| Event | Payload |
-|-------|---------|
-| `update:modelValue` | `string`, on every input |
+| Event | Payload | When |
+|-------|---------|------|
+| `update:modelValue` | `string` | on every input |
 
 ## Exposes
 

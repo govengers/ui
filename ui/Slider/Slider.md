@@ -74,10 +74,10 @@ Do not load:
 
 ## Events
 
-| Event | Payload |
-|-------|---------|
-| `update:modelValue` | the number or the pair, while it moves |
-| `change` | the same, once it rests, after a drag or when the key is let go: save or load here, and take only the last answer. Not when it rests where it was, or when somebody else has set it meanwhile |
+| Event | Payload | When |
+|-------|---------|------|
+| `update:modelValue` | `number \| [number, number]` | while it moves |
+| `change` | `number \| [number, number]` | once it rests, after a drag or when the key is let go: save or load here, and take only the last answer. Not when it rests where it was, or when somebody else has set it meanwhile |
 
 ## Keys
 

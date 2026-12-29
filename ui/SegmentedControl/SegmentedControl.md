@@ -68,9 +68,9 @@ Do not load:
 
 ## Events
 
-| Event | Payload |
-|-------|---------|
-| `update:modelValue` | the chosen option's `value`, in its own type |
+| Event | Payload | When |
+|-------|---------|------|
+| `update:modelValue` | `string \| number`: the option's `value`, in its own type | another option was chosen |
 
 ## Keys
 

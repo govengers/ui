@@ -382,6 +382,10 @@ describe('card and code', () => {
     expect(problems).toEqual([])
   })
 
+  test('every event says when it comes', () => {
+    expect(contracts.flatMap(card => card.events.filter(({ when }) => when === '').map(({ name }) => `${card.path}: ${name}`))).toEqual([])
+  })
+
   test('a component beside it that others use as well is named, and one with a heading of its own has each prop, event and slot there, and none that is gone', () => {
     const named = new Set(described.map(({ component }) => component))
     const taken = new Set(['ui', 'pages', 'demo/src', 'templates'].flatMap(folder => [...new Glob('**/*.{vue,ts}').scanSync(join(root, folder))].map(file => posix.join(folder, file)).flatMap(file =>

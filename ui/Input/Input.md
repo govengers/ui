@@ -86,9 +86,9 @@ A press on either puts the cursor into the field.
 
 ## Events
 
-| Event | Payload |
-|-------|---------|
-| `update:modelValue` | `string`, on every input |
+| Event | Payload | When |
+|-------|---------|------|
+| `update:modelValue` | `string` | on every input |
 
 ## Exposes
 

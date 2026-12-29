@@ -87,9 +87,9 @@ Checkboxes over one array.
 
 ## Events
 
-| Event | Payload |
-|-------|---------|
-| `update:modelValue` | `boolean`, or the new array for an array model |
+| Event | Payload | When |
+|-------|---------|------|
+| `update:modelValue` | `boolean`, or the new array for an array model | it was pressed |
 
 ## Motion
 

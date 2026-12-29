@@ -77,9 +77,9 @@ Do not load:
 
 ## Events
 
-| Event | Payload |
-|-------|---------|
-| `update:modelValue` | `boolean`: without `save` at the press, with it once the server said yes |
+| Event | Payload | When |
+|-------|---------|------|
+| `update:modelValue` | `boolean` | without `save` at the press, with it once the server said yes |
 
 ## Motion
 
