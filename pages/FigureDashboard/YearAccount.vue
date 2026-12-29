@@ -43,8 +43,10 @@ const changeOf = ({ revenue, before }: Pick<RevenueMonth, 'revenue' | 'before'>)
 const whole = computed(() => props.year && { revenue: props.year.total, before: props.year.before })
 /** The large figure: its cents are read when somebody adds up, and stand back until then. */
 const sum = computed(() => {
-  const [, euros = '', small = '', sign = ''] = /^(.*?)([.,]\d{2})(\D*)$/.exec(euro(props.year?.total ?? 0)) ?? []
-  return { euros, small, sign }
+  const parts = new Intl.NumberFormat(locale.value, { style: 'currency', currency: 'EUR' }).formatToParts(props.year?.total ?? 0)
+  const at = (type: string): number => parts.findIndex((part) => part.type === type)
+  const text = (from: number, to?: number): string => parts.slice(from, to).map(({ value }) => value).join('')
+  return { euros: text(0, at('decimal')), small: text(at('decimal'), at('fraction') + 1), sign: text(at('fraction') + 1) }
 })
 const nameOf = ({ from }: { from: string }): string => formatDateTime(new Date(`${from}T00:00`), locale.value, { month: 'long', year: 'numeric' })
 </script>

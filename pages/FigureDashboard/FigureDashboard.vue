@@ -39,26 +39,32 @@ const whole = (value: number): string => formatCurrency(value, locale.value, 'EU
 /** In the account the month that runs has its cents, as the lines over it have. */
 const told = (value: number): string => (props.arrange === 'account' ? money(value) : whole(value))
 const short = (value: number): string => formatCurrency(value, locale.value, 'EUR', { notation: 'compact', maximumFractionDigits: 1 })
-const counted = (key: string, n: number): string => t(`home.figure.${key}`, { n: formatNumber(n, locale.value) }, n)
+const counted = (key: string, n: number, more: Record<string, string> = {}): string => t(`home.figure.${key}`, { n: formatNumber(n, locale.value), ...more }, n)
 const start = ({ from }: { from: string }): Date => new Date(`${from}T00:00`)
 const monthName = (month: { from: string }, year?: 'numeric'): string => formatDateTime(start(month), locale.value, { month: 'long', year })
 /** The orders a figure is the sum of. */
 const behind = ({ from, to }: { from: string; to: string }, customerId?: string) => ({ path: '/orders', query: { status: 'paid,shipped', t: `${from}..${to}`, ...(customerId === undefined ? {} : { customerId }) } })
 
 const months = computed<RevenueMonth[]>(() => year.data.value?.months ?? [])
+const monthOf = (from: string): RevenueMonth | undefined => months.value.find(month => month.from === from)
 const categories = computed(() => months.value.map(month => ({ key: month.from, label: monthName(month, 'numeric'), short: formatDateTime(start(month), locale.value, { month: 'short' }) })))
 const series = computed(() => [
   { key: 'revenue', label: t('home.figure.title'), values: months.value.map(({ revenue }) => revenue) },
   ...(months.value.some(({ before }) => before !== null) ? [{ key: 'before', label: t('home.figure.before'), values: months.value.map(({ before }) => before), compare: 'line' as const, dashed: true }] : []),
 ])
-/** How it stands against the twelve months before, and which month did most for it. */
+/** How it stands against the twelve months before, and which of its months do not; with nothing to hold it against, which did most for it. */
 const says = computed(() => {
   const { total, before } = year.data.value!
   const change = before ? total / before - 1 : undefined
   const held = change === undefined ? undefined : Math.abs(change) < 0.0005 ? t('home.figure.same') : t(change > 0 ? 'home.figure.more' : 'home.figure.less', { share: formatPercent(Math.abs(change), locale.value, 1) })
-  const earning = months.value.filter(({ revenue }) => revenue > 0)
-  const best = earning.length > 1 ? earning.reduce((top, month) => (month.revenue > top.revenue ? month : top)) : undefined
-  return [held, best && t('home.figure.best', { month: monthName(best), value: whole(best.revenue) })].filter(Boolean).join(' ')
+  if (held === undefined) {
+    const earning = months.value.filter(({ revenue }) => revenue > 0)
+    const best = earning.length > 1 ? earning.reduce((top, month) => (month.revenue > top.revenue ? month : top)) : undefined
+    return best ? t('home.figure.best', { month: monthName(best), value: whole(best.revenue) }) : ''
+  }
+  const short = (month: RevenueMonth): number => (month.before ?? 0) - month.revenue
+  const below = months.value.filter((month) => short(month) > 0).sort((one, other) => short(other) - short(one))
+  return `${held} ${below[0] ? counted('below', below.length, { month: monthName(below[0]), value: whole(short(below[0])) }) : t('home.figure.noneBelow')}`
 })
 const running = computed(() => (year.data.value?.running.orders ? year.data.value.running : undefined))
 /** Not one order was ever paid: then one sentence says what comes, and no column repeats it. What waits for its payment is shown all the same. */
@@ -92,8 +98,11 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
         />
         <Chart
           v-else :label="t('home.figure.months')" type="area" size="figure" height="clamp(11rem, 22cqi, 16rem)" :by="t('home.figure.month')" :loading="year.loading.value" :categories="categories"
-          :series="series" :format="whole" :tick-format="short" :rest="year.data.value && { value: whole(year.data.value.total), label: says }" :error="year.error.value && t('ui.emptyFailed')" @retry="year.retry()"
-        />
+          :series="series" :format="money" :tick-format="short" :rest="year.data.value && { value: whole(year.data.value.total), label: says }" :error="year.error.value && t('ui.emptyFailed')" @retry="year.retry()"
+        >
+          <!-- Beside the value of the month that is read: the way to its orders. -->
+          <template #reading="{ category }"><RouterLink v-if="monthOf(category.key)?.orders" class="month" :to="behind(monthOf(category.key)!)">{{ counted('orders', monthOf(category.key)!.orders) }}{{ ' ' }}<span class="ui-visually-hidden">{{ category.label }}</span></RouterLink></template>
+        </Chart>
         <!-- The month that has just begun is told, never drawn: it would look like a fall. -->
         <p v-if="running" class="now">
           <span>{{ t('home.figure.soFar', { month: monthName(running) }) }}</span>
@@ -154,6 +163,6 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
   & .now__figure { grid-area: 1 / 2; font-size: var(--ui-text-lg); }
 }
 .says { margin: 0; padding: var(--ui-space-4) var(--ui-table-inset) 0; color: var(--ui-muted); font-size: var(--ui-text-sm); text-wrap: pretty; }
-@media (pointer: coarse) { .now__figure { padding-block: calc((var(--ui-touch-min) - 1lh) / 2); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
+@media (pointer: coarse) { .month { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } .now__figure { padding-block: calc((var(--ui-touch-min) - 1lh) / 2); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 @media (hover: hover) { .now__figure:hover, .paid:hover { text-decoration-color: currentColor; } }
 </style>

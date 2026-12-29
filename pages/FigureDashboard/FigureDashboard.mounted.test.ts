@@ -1,13 +1,14 @@
 // FigureDashboard mounted: the figures add up and lead to the orders they are made of, the month that
 // runs is told and not drawn, each block tells its own failure and comes back with its own Retry, and
 // a workspace with one order or none says so instead of showing noughts.
-import { expect, test } from 'bun:test'
+import { expect, spyOn, test } from 'bun:test'
 import { defineComponent, h, nextTick, type Component } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { getOrders, getOrdersWaiting, getRevenueByCustomer, getRevenueYear } from '../../demo/src/fake/api'
 import { createFakeEngine } from '../../demo/src/fake/engine'
 import { Refusal } from '../../demo/src/fake/query'
 import { starter } from '../../demo/src/fake/starter'
-import { mount, settle, type Mounted } from '../../scripts/test/mount'
+import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
 import { formatCurrency } from '../../ui/format'
 import FigureDashboard from './FigureDashboard.vue'
 
@@ -24,12 +25,10 @@ test('the headline is what the server added up, held against the year before, an
   const view = mount(FigureDashboard as Component)
   await settle(8)
   const year = await getRevenueYear(clientOf(view))
-  const best = Math.max(...year.months.map(month => month.revenue))
   expect(text(view.root.querySelector('.ui-chart__figure'))).toBe(euro(year.total, 0))
   expect(text(view.root.querySelector('.ui-chart__lead'))).toContain(`${Math.round((year.total / year.before! - 1) * 1000) / 10}% more than in the twelve months before.`)
-  expect(text(view.root.querySelector('.ui-chart__lead'))).toContain(`was the strongest month with ${euro(best, 0)}.`)
   const rows = [...view.root.querySelectorAll('.ui-chart tbody tr')].map(row => [...row.querySelectorAll('td')].map(cell => text(cell)))
-  expect(rows).toEqual(year.months.map(month => [euro(month.revenue, 0), euro(month.before!, 0)]))
+  expect(rows).toEqual(year.months.map(month => [euro(month.revenue), euro(month.before!)]))
   const paid = view.root.querySelector<HTMLElement>('.ui-page-header a')!
   expect(text(paid)).toBe(`${year.orders} paid orders`)
   expect(decodeURIComponent(paid.getAttribute('href')!)).toBe(`/orders?status=paid,shipped&t=${year.from}..${year.to}`)
@@ -37,6 +36,73 @@ test('the headline is what the server added up, held against the year before, an
 
 /** On the first of a month nothing would have been sold in it yet. */
 const sellToday = ({ engine: { store } }: Mounted): void => { store.update('orders', store.tables.orders.find(order => order.status === 'shipped')!.id, { createdAt: new Date().toISOString() }) }
+
+/** The world with one of its reads answered another way. */
+const worldWith = (name: string, answer: (read: () => unknown) => unknown) => {
+  const { reads } = starter.handlers
+  const read = reads[name]!
+  return createFakeEngine({ ...starter, handlers: { ...starter.handlers, reads: { ...reads, [name]: (...given: Parameters<typeof read>) => answer(() => read(...given)) } } }, { latency: 0 })
+}
+
+test('the sentence names the months that fell below the year before, the worst by its name, or says that none did', async () => {
+  const says = async (short: Record<number, number>) => {
+    const view = mount(FigureDashboard as Component, () => ({}), {}, worldWith('revenueYear', (read) => {
+      const year = read() as Awaited<ReturnType<typeof getRevenueYear>>
+      return { ...year, months: year.months.map((month, index) => ({ ...month, from: `2026-${String(index + 1).padStart(2, '0')}-01`, before: month.revenue + (short[index] ?? -100) })) }
+    }))
+    await settle(8)
+    return text(view.root.querySelector('.ui-chart__lead'))
+  }
+  expect(await says({})).toEndWith('No month fell below the year before.')
+  expect(await says({ 4: 730.85 })).toEndWith('Only May fell below the year before, by €731.')
+  expect(await says({ 4: 730.85, 7: 1200 })).toEndWith('2 months fell below the year before, August the most, by €1,200.')
+})
+
+test('a month that is read has the way to its orders', async () => {
+  const view = mount(FigureDashboard as Component)
+  await settle(8)
+  const { months } = await getRevenueYear(clientOf(view))
+  expect(view.root.querySelector('.month')).toBeNull()
+  const plot = view.root.querySelector<HTMLInputElement>('input[type="range"]')!
+  plot.focus()
+  key(plot, 'Home')
+  await settle(4)
+  const link = view.root.querySelector<HTMLAnchorElement>('.month')!
+  expect(text(link)).toStartWith(`${months[0]!.orders} orders`)
+  expect(decodeURIComponent(link.getAttribute('href')!)).toBe(`/orders?status=paid,shipped&t=${months[0]!.from}..${months[0]!.to}`)
+})
+
+test('before the first payment the one who owes it is told, with the way to the order', async () => {
+  const view = mount(FigureDashboard as Component)
+  const { store } = view.engine
+  const owed = store.tables.orders.find(order => order.status === 'open')!
+  for (const order of [...store.tables.orders]) if (order !== owed) store.remove('orders', order.id)
+  await settle(8)
+  expect(text(view.root)).toContain('No revenue yet')
+  const cards = [...view.root.querySelectorAll('.ui-card')]
+  expect(cards).toHaveLength(1)
+  expect(hrefs(cards[0]!)).toEqual([`/orders/${owed.id}`])
+})
+
+test('the sum of the account keeps all its parts with other digits and the currency behind it', async () => {
+  // There are no words in Arabic: vue-i18n says so for each of them.
+  const warned = spyOn(console, 'warn').mockImplementation(() => {})
+  for (const [locale, digits] of [['de', /^[\d.]+,\d\d\s€$/], ['ar-EG-u-nu-arab', /[\u0660-\u0669]/]] as const) {
+    const view = mount(defineComponent({
+      setup() {
+        useI18n({ useScope: 'global' }).locale.value = locale
+        return () => h(FigureDashboard as Component, { arrange: 'account' })
+      },
+    }))
+    await settle(8)
+    const { total } = await getRevenueYear(clientOf(view))
+    const sum = view.root.querySelector('.account__sum')!.textContent!
+    expect(sum).toBe(formatCurrency(total, locale, 'EUR'))
+    expect(sum).toMatch(digits)
+    view.unmount()
+  }
+  warned.mockRestore()
+})
 
 test('the month that runs is told with its own link, and is not in the line', async () => {
   const view = mount(FigureDashboard as Component)
@@ -117,11 +183,11 @@ test('one order waiting and one customer need no sum under them; without an orde
   expect(text(view.root)).not.toMatch(/€0|0 paid/)
 })
 
-test('with orders, but none open, every order is paid', async () => {
+test('with orders, but none open, none waits', async () => {
   const view = mount(FigureDashboard as Component)
   for (const order of [...view.engine.store.tables.orders]) if (order.status === 'open') view.engine.store.remove('orders', order.id)
   await settle(8)
-  expect(text(columns(view)[0])).toContain('Every order is paid')
+  expect(text(columns(view)[0])).toContain('No order waits for its payment')
   expect(text(columns(view)[0])).not.toContain('late')
 })
 

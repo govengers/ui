@@ -14,6 +14,7 @@ import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import { dayOf, daysBetween } from '../../ui/dates'
 import { dueIn } from '../../ui/due'
 import { formatCurrency, formatNumber } from '../../ui/format'
+import { useFailure } from '../../ui/failure'
 import { useNow } from '../../ui/now'
 
 const { t, locale } = useI18n()
@@ -21,6 +22,8 @@ const now = useNow()
 
 const orders = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, sort: ['dueAt'], limit: 6, mode: 'cursor' })
 const sums = useLive(live.ordersWaiting)
+/** The rows are there and what they come to is not: said under them, or six orders would look like all of them. */
+const { failure: unsummed, trying } = useFailure(sums)
 
 /** All that waits; the ones that are due first stand first there, too. */
 const behind = { path: '/orders', query: { tab: 'open' } }
@@ -31,7 +34,7 @@ const when = (order: Order): string => (order.late ? counted('daysLate', daysLat
 const note = computed(() => {
   const waiting = sums.data.value
   // A blank line until it is known: nothing moves when it comes.
-  if (!waiting) return sums.error.value ? undefined : '\u00a0'
+  if (!waiting) return unsummed.value ? undefined : '\u00a0'
   if (waiting.orders === 0) return undefined
   return waiting.late === 0 ? t('home.figure.onTime') : counted('late', waiting.late, { value: euro(waiting.lateTotal) })
 })
@@ -70,8 +73,8 @@ defineExpose({ some: computed(() => orders.items.value.length > 0), stale: compu
           <span class="entry__name"><RouterLink v-if="part.late" :to="behind">{{ counted('moreLate', part.orders) }}</RouterLink><template v-else>{{ counted('moreOrders', part.orders) }}</template></span>
           <span class="entry__amount">{{ euro(part.total) }}</span>
         </li>
-        <li v-if="sums.error.value && !sums.data.value" key=" unread" class="entry" data-rest>
-          <span class="entry__name">{{ t('home.figure.noSum') }}</span><Button class="entry__amount" size="sm" @click="sums.retry()">{{ t('ui.retry') }}</Button>
+        <li v-if="unsummed && !sums.data.value" key=" unread" class="entry" data-rest>
+          <span class="entry__name">{{ t('home.figure.noSum') }}</span><Button class="entry__amount" size="sm" data-action="retry" :loading="trying" @click="sums.retry()">{{ t('ui.retry') }}</Button>
         </li>
         <li v-if="sums.data.value && sums.data.value.orders > 1" key=" all" class="entry" data-all>
           <span class="entry__name"><RouterLink :to="behind">{{ counted('allOrders', sums.data.value.orders) }}</RouterLink></span>

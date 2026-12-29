@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page around one leading figure, without boxes
 intent: [headline figure, single metric, revenue page, dashboard, financial overview, annual figures, year by month, comparison with the year before, account book, receivables, start page without cards]
-uses: [Page, PageHeader, Badge, BarList, Button, Card, Chart, EmptyState, Skeleton, Table, dates, due, format, now, agent]
+uses: [Page, PageHeader, Badge, BarList, Button, Card, Chart, EmptyState, Skeleton, Table, dates, due, failure, format, now, agent]
 livewire: true
 status: ready
 laws: [von-restorff-effect, law-of-proximity]
@@ -16,7 +16,8 @@ A start page built around one number. The headline of the last twelve whole mont
 year before as a thin grey one. The month that runs is told beside it. Below, two columns between rules: who still
 owes money, longest late first, and which customers the figure came from. Every figure leads to the orders it was
 added up from, and every column adds up to its last line. No boxes. For people who add up themselves the same year
-stands there as an account: a line for each month, and the headline is its sum.
+stands there as an account: a line for each month, and the headline is its sum. The sentence beside the headline says how
+it stands against the year before, and which months fell below it: the ones somebody asks about.
 
 ## When to use it
 
@@ -57,7 +58,7 @@ Do not load:
 
 | Piece | Read | Leads to |
 |-------|------|----------|
-| Count of orders, headline, sentence, line or account | `useLive(live.revenueYear)`: `{ from, to, orders, total, before, months, running }`; a month is `{ from, to, orders, revenue, before }` | `/orders?status=paid,shipped&t=<from>..<to>` |
+| Count of orders, headline, sentence, line or account, a month that is read | `useLive(live.revenueYear)`: `{ from, to, orders, total, before, months, running }`; a month is `{ from, to, orders, revenue, before }` | `/orders?status=paid,shipped&t=<from>..<to>` |
 | The month that runs | `running` of the same read | the same list in its own days |
 | Waiting for payment | `useLiveList(live.orders, { filter: status eq open, sort: ['dueAt'], limit: 6, mode: 'cursor' })` | `/orders/:id` |
 | its sums | `useLive(live.ordersWaiting)`: `{ orders, total, late, lateTotal }` | `/orders?tab=open` |
@@ -73,9 +74,9 @@ Do not load:
 | failure | in the place of the block, each with its own Retry; the others stay. Without the sums the orders that wait stay, and their last line has the Retry. When nothing came at all, one notice for the page |
 | stale | a Badge in the header, the figures stay |
 | nothing yet | "No revenue yet" with the way to the orders instead of a nought; no column that says the same, but the orders that wait for their payment as soon as there is one. With a payment in the month that runs it says "No whole month with revenue yet" over that month |
-| all paid | "Every order is paid" |
+| all paid | "No order waits for its payment" |
 | one | no sum under a single row |
-| nothing to compare | in the account no column for the year before, and none for the change |
+| nothing to compare | the sentence names the strongest month; in the account no column for the year before, and none for the change |
 | many | six rows, "2 more are late" and "8 more orders" with their amounts, the sum of all |
 
 ## Agent
@@ -108,5 +109,8 @@ sum stands under the last of them, not above the navigation, where it seemed to 
   may be a moment apart: that line is only shown when something is left.
 - The year ends with the last whole month. A month that has just begun would look like a fall in the line, so it is told
   in words, beside what the whole month came to a year ago.
-- The headline is in whole euros, the columns have cents: people add columns up. As the sum of the account it has its cents
+- A month holds the orders placed in it, once they are paid: a payment in January for an order of December makes December
+  larger. The line under the title says "placed"; if yours counts by the day of payment, change the read, `behind()` and that word.
+- All amounts are net, and the page says so. What a customer has to pay stands on the order.
+- The headline is in whole euros, the columns and "Values as a table" have cents: people add columns up. As the sum of the account it has its cents
   too, and they are small.
