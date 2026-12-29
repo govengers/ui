@@ -33,11 +33,12 @@ the templates with every component in it, the tests, and the build, which stops 
 1. Before anything was built, 17 judges went through the old pages, and two dozen published design guides became one list for whoever builds or judges
    (`workbooks/review-ui/checklist.md`). A judge opens the picture first and the code later, and judges nothing he has built.
 2. A second judge followed on every family of pieces, every look and every application, then a model of another maker, with the pictures and the code, up to three rounds each.
-3. The whole suite ran as if it were New Year's night, a leap day and both changes of the clock (`just test-hours`). The first run found eight tests that would have failed on such a night.
+3. The whole suite ran as if it were New Year's night, a leap day and both changes of the clock (`just test-hours`). The first run found eight tests that would have failed on such a night, the last
+   one more: on the first of a month no customer is new yet.
 4. When everything seemed finished, 13 fresh judges looked at 229 views: 4 blockers and 108 major faults. After the repairs 13 others looked at 244 views: 1 blocker and 65 major
    faults, all of them repaired since. Views below level 3 went from 51 to 34 between the two rounds. Nobody has given the views a level after the last repairs.
-5. Four judges looked at nothing but movement, frame by frame: 81 faults, 48 of them major, four told twice. 67 were repaired and filmed again before this was written; the repairs of the
-   last ten had landed for the most part.
+5. Four judges looked at nothing but movement, frame by frame: 81 faults, 48 of them major, four told twice. One was no fault, the other 76 were repaired; what is
+   left of them stands in `TODO.md`.
 6. Two agents that knew nothing got the address of the published files and a wish. One built the orders of a bicycle workshop from an empty folder, the other put a table, a chart and a dialog
    into a small application with styles of its own. Both worked. Their lists of what they had to guess became repairs of cards, guides and the copy command, and one of them found a save that was lost.
 
