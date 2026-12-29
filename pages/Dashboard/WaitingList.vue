@@ -17,20 +17,26 @@ export interface Waiting {
 // What waits for somebody, one line each: how many, what, and under it what of it is late. The whole line leads to
 // the rows it counts. A line that is worked off goes, the others close up; one whose number is still to come keeps
 // its place, and the others are there already. In the slot: what waits and is no number, a job that has failed.
+import { nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../ui/Icon/Icon.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
+import { rememberFocus } from '../../ui/focus'
 
-defineProps<{
+const props = defineProps<{
   items: readonly Waiting[]
+  /** What the slot shows is still to come: nobody says yet that nothing waits. */
+  pending?: boolean | undefined
   /** Why a part of it is not known: what is known stays, and an empty list never says that nothing waits. */
   unread?: string | undefined
 }>()
 defineSlots<{ default?: () => unknown }>()
 const { t } = useI18n({ useScope: 'global' })
 const widths = [70, 55, 40, 50]
+// A colleague works a line off while somebody stands on it with the keys: the next one takes the focus.
+watch(() => props.items.map(({ key, late }) => key + (late ? ' late' : '')).join(), () => { if (document.activeElement?.closest('.waiting')) void nextTick(rememberFocus()) })
 </script>
 
 <template>
@@ -53,6 +59,7 @@ const widths = [70, 55, 40, 50]
   </TransitionGroup>
   <slot />
   <p v-if="unread" class="waiting__unread">{{ unread }}</p>
+  <Skeleton v-else-if="items.length === 0 && pending" :lines="2" />
   <EmptyState v-else-if="items.length === 0 && !$slots.default" kind="all-clear" :title="t('home.dashboard.waiting.none')" :description="t('home.dashboard.waiting.noneHint')" />
 </template>
 

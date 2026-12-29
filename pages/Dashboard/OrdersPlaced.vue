@@ -13,6 +13,7 @@ import Figure from '../../ui/Figure/Figure.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import { textIn, useAddress } from '../../ui/address'
 import { formatDay, formatDays } from '../../ui/dates'
+import { formatCurrency } from '../../ui/format'
 
 const props = defineProps<{
   sales: Sales | undefined
@@ -30,6 +31,8 @@ const week = computed(() => {
 })
 const choose = (from: string): void => write({ week: from === weeks.value.at(-1)?.from ? undefined : from })
 const weekOf = (key: string): SalesWeek | undefined => weeks.value.find(each => each.from === key)
+/** One adds up the weeks: they have their cents, the sum over them none. */
+const cents = (value: number): string => formatCurrency(value, locale.value, 'EUR')
 const days = (span: Pick<SalesWeek, 'from' | 'to'>): string => formatDays(span, locale.value, 'short')
 /** The very orders that were counted: placed on these days and neither a draft nor cancelled. */
 const ordersOf = (from: string, to: string) => ({ path: '/orders', query: { 'status.not': 'draft,cancelled', 't': `${from}..${to}` } })
@@ -48,7 +51,7 @@ const ordersOf = (from: string, to: string) => ({ path: '/orders', query: { 'sta
       </div>
       <div v-if="!failed" class="placed__weeks">
         <Chart
-          type="bar" size="sm" :label="t('home.dashboard.sales.perWeek')" :by="t('home.dashboard.sales.week')" :loading="loading" :format="euro"
+          type="bar" size="sm" :label="t('home.dashboard.sales.perWeek')" :by="t('home.dashboard.sales.week')" :loading="loading" :format="cents" :tick-format="euro"
           :picked="week?.from ?? null" :categories="weeks.map(each => ({ key: each.from, label: days(each), short: formatDay(each.from, locale, { day: 'numeric', month: 'short' }) }))"
           :series="[{ key: 'total', label: t('home.dashboard.sales.title'), values: weeks.map(each => each.total) }]" @update:picked="choose"
         >

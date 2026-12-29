@@ -35,16 +35,17 @@ const unpaid = useLive(live.ordersWaiting)
 // A count is the total of a page of one row.
 const onHold = useLiveList(live.customers, { filter: { where: { field: 'status', op: 'eq', value: 'onHold' } }, limit: 1 })
 const recent = useLiveList(live.orders, { limit: 6, mode: 'cursor' })
-// What runs and what failed is read by itself: no number of jobs that went well pushes it off the page.
+// What failed and what runs are read each by itself: no number of other jobs pushes them off the page.
 const recently = { field: 'finishedAt', op: 'gte', value: { relative: '-36h' } } as const
-const going = useLiveList(live.jobs, { filter: { where: { or: [{ field: 'status', op: 'in', value: ['queued', 'running'] }, { and: [{ field: 'status', op: 'eq', value: 'failed' }, recently] }] } }, limit: 25 })
+const broken = useLiveList(live.jobs, { filter: { where: { and: [{ field: 'status', op: 'eq', value: 'failed' }, recently] } }, limit: 5 })
+const going = useLiveList(live.jobs, { filter: { where: { field: 'status', op: 'in', value: ['queued', 'running'] } }, limit: 5 })
 // The ended ones too, or a job would vanish in the moment it is done.
 const ended = useLiveList(live.jobs, { filter: { where: { and: [{ field: 'status', op: 'in', value: ['succeeded', 'cancelled'] }, recently] } }, limit: 3 })
 
-const reads = [sales, steps, unpaid, onHold, recent, going, ended]
+const reads = [sales, steps, unpaid, onHold, recent, broken, going, ended]
 const { failure, trying } = useFailure(...reads)
 /** Nothing came at all: one notice for the page, instead of the same sentence in every card. */
-const down = computed(() => (trying.value || reads.every(read => read.error.value)) && [sales, steps, unpaid].every(read => !read.data.value) && [onHold, recent, going, ended].every(read => read.items.value.length === 0))
+const down = computed(() => (trying.value || reads.every(read => read.error.value)) && [sales, steps, unpaid].every(read => !read.data.value) && [onHold, recent, broken, going, ended].every(read => read.items.value.length === 0))
 const stale = computed(() => reads.some(read => read.stale.value && !read.loading.value && read.error.value === undefined))
 function retry(): void {
   for (const read of reads) if (read.error.value !== undefined) read.retry()
@@ -69,12 +70,12 @@ const waiting = computed<Waiting[]>(() => {
   ]
   return lines.filter(({ count, read }) => (count === undefined ? read.error.value === undefined : count > 0)).map(({ read: _, ...line }) => ({ ...line, text: t(`home.dashboard.waiting.${line.key}`, line.count ?? 0) }))
 })
-const waitingUnread = computed(() => [steps, unpaid, onHold, going].some(read => read.error.value !== undefined))
+const waitingUnread = computed(() => [steps, unpaid, onHold, broken].some(read => read.error.value !== undefined))
 /** A failed job waits for somebody, the others are only told of. */
-const broken = computed(() => going.items.value.filter(({ status }) => status === 'failed'))
-const jobs = computed(() => [...new Map([...ended.items.value, ...going.items.value].filter(({ status }) => status !== 'failed').map(job => [job.id, job])).values()].sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1)))
+const moreBroken = computed(() => (broken.total.value ?? 0) - broken.items.value.length)
+const jobs = computed(() => [...new Map([...ended.items.value, ...going.items.value].map(job => [job.id, job])).values()].sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1)))
 /** Before the first order this card is there only for what waits. */
-const nothing = computed(() => waiting.value.every(({ count }) => count === undefined) && broken.value.length === 0)
+const nothing = computed(() => waiting.value.every(({ count }) => count === undefined) && broken.items.value.length === 0)
 
 // On a phone the one card stands under the other, and what one has to do comes before how things go. In the order of the page
 // and not by CSS, so that the keys and a screen reader go the way the eye does.
@@ -115,10 +116,11 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
         <template v-for="part in top" :key="part">
           <OrdersPlaced v-if="part === 'sales'" :sales="sales.data.value" :loading="sales.loading.value" :failed="sales.error.value !== undefined" :euro="euro" />
           <Card v-else :title="t('home.dashboard.waiting.title')" as="section">
-            <WaitingList :items="waiting" :unread="waitingUnread ? t('ui.emptyFailed') : undefined">
-              <template v-if="broken.length > 0" #default>
+            <WaitingList :items="waiting" :pending="broken.loading.value" :unread="waitingUnread ? t('ui.emptyFailed') : undefined">
+              <template v-if="broken.items.value.length > 0" #default>
                 <ul class="dashboard__jobs" :data-under="waiting.length > 0 || undefined">
-                  <li v-for="job in broken" :key="job.id"><JobProgress :job="job" :title="jobName(job.kind)" variant="inline" :retry="calls.retryJob" /></li>
+                  <li v-for="job in broken.items.value" :key="job.id"><JobProgress :job="job" :title="jobName(job.kind)" variant="inline" :retry="calls.retryJob" /></li>
+                  <li v-if="moreBroken > 0" class="dashboard__more">{{ t('home.dashboard.jobs.moreBroken', moreBroken) }}</li>
                 </ul>
               </template>
             </WaitingList>
@@ -158,5 +160,6 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
 
 /* A row holds a Button, so its words stand lower than the title beside it. */
 .dashboard__jobs { display: grid; gap: var(--ui-space-2); margin: calc(-1 * var(--ui-space-3)) 0 0; padding: 0; list-style: none; }
+.dashboard__more { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .dashboard__jobs[data-under] { margin-block-start: var(--ui-space-2); padding-block-start: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 </style>

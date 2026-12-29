@@ -57,10 +57,10 @@ Do not load:
 | orders to ship, drafts | `useLive(live['orders.distinct'], { field: 'status' })` | `/orders?tab=paid`, `/orders?tab=draft` |
 | customers on hold | `useLiveList(live.customers, { filter, limit: 1 })`, its `total` | `/customers?tab=onHold` |
 | Newest orders | `useLiveList(live.orders, { limit: 6, mode: 'cursor' })` | the order |
-| failed jobs, under what waits | `useLiveList(live.jobs, { filter })`: queued, running, or failed within 36 hours | "Run again" of `JobProgress` |
+| failed jobs, under what waits | `useLiveList(live.jobs, { filter, limit: 5 })`: failed within 36 hours; the ones that have no room are counted | "Run again" of `JobProgress` |
 | In the background | the others of that read, and the last three that went well or were stopped | Cancel of `JobProgress` |
 
-The two reads of jobs are two on purpose: in one list with a limit, five exports that went well would push a failed
+The three reads of jobs are three on purpose: in one list with a limit, five exports that went well or a full queue would push a failed
 import off the page. The amounts are net, as in the lists behind them, and say so.
 
 A week here is seven days in a row and the last one ends today, so all bars hold the same number of days and a

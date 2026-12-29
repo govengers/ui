@@ -6,8 +6,8 @@ export const messages = {
         failed: 'Some figures could not be loaded.',
         first: {
           title: 'No orders yet',
-          text: 'With the first order this page begins to fill: what was ordered per week, what waits for you and the newest orders.',
-          action: 'Open the customers',
+          text: 'An order begins with who places it. From then on you see here what waits for you and what was ordered.',
+          action: 'Choose a customer',
         },
         sales: {
           title: 'Orders placed',
@@ -39,7 +39,7 @@ export const messages = {
           total: 'Net total',
         },
         status: { draft: 'Draft', open: 'Unpaid', late: 'Payment late', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' },
-        jobs: { title: 'In the background', export: 'Export of all customers', import: 'Import of the address list', report: 'Report for the year' },
+        jobs: { title: 'In the background', export: 'Export of all customers', import: 'Import of the address list', report: 'Report for the year', moreBroken: 'One more has failed | {n} more have failed' },
       },
     },
   },
@@ -49,8 +49,8 @@ export const messages = {
         failed: 'Einige Zahlen konnten nicht geladen werden.',
         first: {
           title: 'Noch keine Bestellungen',
-          text: 'Mit der ersten Bestellung füllt sich diese Seite: was pro Woche bestellt wurde, was auf dich wartet und die neuesten Bestellungen.',
-          action: 'Zu den Kunden',
+          text: 'Eine Bestellung beginnt mit dem, der sie aufgibt. Danach siehst du hier, was auf dich wartet und was bestellt wurde.',
+          action: 'Kunden auswählen',
         },
         sales: {
           title: 'Bestellwert',
@@ -82,7 +82,7 @@ export const messages = {
           total: 'Netto',
         },
         status: { draft: 'Entwurf', open: 'Unbezahlt', late: 'Zahlung überfällig', paid: 'Zu versenden', shipped: 'Versandt', cancelled: 'Storniert' },
-        jobs: { title: 'Im Hintergrund', export: 'Export aller Kunden', import: 'Import der Adressliste', report: 'Bericht für das Jahr' },
+        jobs: { title: 'Im Hintergrund', export: 'Export aller Kunden', import: 'Import der Adressliste', report: 'Bericht für das Jahr', moreBroken: 'Ein weiterer ist fehlgeschlagen | {n} weitere sind fehlgeschlagen' },
       },
     },
   },

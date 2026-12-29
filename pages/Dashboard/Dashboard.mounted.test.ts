@@ -7,6 +7,7 @@ import { Refusal } from '../../demo/src/fake/query'
 import { starter } from '../../demo/src/fake/starter'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import Dashboard from './Dashboard.vue'
+import WaitingList from './WaitingList.vue'
 
 let view: Mounted | undefined
 afterEach(() => {
@@ -44,7 +45,7 @@ test('the figure adds up twelve weeks, whatever a list page holds, and its link 
   expect(week![0]).toStartWith('14 orders of ')
   const values = [...sales.querySelectorAll('tbody tr')].map(row => Number(text(row.querySelector('td')).replace(/\D/g, '')))
   expect(values).toHaveLength(12)
-  expect(values.reduce((sum, value) => sum + value, 0)).toBe(1500)
+  expect(values.reduce((sum, value) => sum + value, 0)).toBe(150_000)
 })
 
 test('the first twelve weeks of a shop are held against nothing', async () => {
@@ -170,6 +171,40 @@ test('a job that runs and one that failed stay in sight, however many went well 
   expect(text(card('Waiting for you'))).toContain('Row 214')
   expect(text(card('In the background'))).toMatch(/Report for the year.*40%/)
   expect(card('In the background')!.querySelectorAll('li')).toHaveLength(4)
+})
+
+test('no number of jobs in the queue hides one that failed, and those that have no room are counted', async () => {
+  view = mount(Dashboard as Component)
+  const { store, context } = view.engine
+  const failed = store.tables.jobs.find(({ status }) => status === 'failed')!
+  for (let index = 0; index < 30; index++) store.insert('jobs', { ...failed, id: `job-q${index}`, status: 'queued', error: '', errorClass: null, progress: null, createdAt: context.now(), finishedAt: null })
+  await settle(8)
+  const waits = () => [...card('Waiting for you')!.querySelectorAll('.dashboard__jobs > li')].map(text)
+  expect(waits()).toHaveLength(1)
+  expect(waits()[0]).toContain('Row 214')
+  for (let index = 0; index < 6; index++) store.insert('jobs', { ...failed, id: `job-f${index}`, createdAt: context.now(), finishedAt: context.now() })
+  await settle(8)
+  expect(waits()).toHaveLength(6)
+  expect(waits().at(-1)).toBe('2 more have failed')
+})
+
+test('nobody says that nothing waits before it is known whether a job failed', async () => {
+  view = mount(WaitingList as Component, () => ({ items: [], pending: true }))
+  expect(text(view.root)).not.toContain('Nothing waits')
+  expect(view.root.querySelector('.ui-skeleton')).not.toBeNull()
+})
+
+test('a line that a colleague works off hands its focus on to the next one', async () => {
+  await open({ status: 'open' }, { status: 'draft' }, { status: 'paid' })
+  const names = () => links(card('Waiting for you')!).map(([name]) => name)
+  expect(names().slice(0, 3)).toEqual(['1 order waits for payment', '1 order is paid and can go out', '1 draft to confirm'])
+  ;[...card('Waiting for you')!.querySelectorAll('a')].find(link => text(link).includes('can go out'))!.focus()
+  const { store } = view!.engine
+  store.update('orders', store.tables.orders.find(({ status }) => status === 'paid')!.id, { status: 'shipped' })
+  await settle(8)
+  await Bun.sleep(400)
+  expect(names()).not.toContain('1 order is paid and can go out')
+  expect(text(document.activeElement)).toBe('1 draft to confirm')
 })
 
 test('on a phone what waits comes before how things go', async () => {
