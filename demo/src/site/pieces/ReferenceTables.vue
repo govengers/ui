@@ -53,7 +53,7 @@ const parts = (type: string): string[] => (/[({<`]/.test(type) ? [type] : type.s
     <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
     <div v-if="piece.notes.events?.before" class="site-prose site-words before" v-html="piece.notes.events.before" />
     <div v-if="piece.noEvents" class="site-prose site-words" v-html="piece.noEvents" />
-    <div v-else class="scroll" tabindex="0" role="region" aria-label="Events">
+    <div v-else class="scroll" tabindex="0" role="region" :aria-label="`Events of ${piece.name}`">
       <table class="site-words">
         <thead><tr><th scope="col">Event</th><th scope="col">Carries</th><th scope="col">When</th></tr></thead>
         <tbody>
@@ -72,7 +72,7 @@ const parts = (type: string): string[] => (/[({<`]/.test(type) ? [type] : type.s
     <h2 id="slots">Slots</h2>
     <!-- eslint-disable-next-line vue/no-v-html: the card's own words, made into HTML by the build -->
     <div v-if="piece.notes.slots?.before" class="site-prose site-words before" v-html="piece.notes.slots.before" />
-    <div class="scroll" tabindex="0" role="region" aria-label="Slots">
+    <div class="scroll" tabindex="0" role="region" :aria-label="`Slots of ${piece.name}`">
       <table class="site-words">
         <thead><tr><th scope="col">Slot</th><th v-if="gives" scope="col">Gives</th><th scope="col">What goes in</th></tr></thead>
         <tbody>

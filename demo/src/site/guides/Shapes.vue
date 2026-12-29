@@ -33,9 +33,9 @@ const depth = (name: string): string => (value(name) === 'none' ? 'no shadow' : 
     </ul>
     <div class="depth">
       <div class="page"><p>The page</p><TokenName name="--ui-bg" /></div>
-      <div class="card"><h4>Order 2027-0114</h4><p>12 × Sierra Nevada 1 kg</p><p><Badge variant="success">Paid</Badge></p><TokenName name="--ui-shadow-sm" /><small>{{ depth('--ui-shadow-sm') }}</small></div>
+      <div class="card"><h3>Order 2027-0114</h3><p>12 × Sierra Nevada 1 kg</p><p><Badge variant="success">Paid</Badge></p><TokenName name="--ui-shadow-sm" /><small>{{ depth('--ui-shadow-sm') }}</small></div>
       <div class="menu"><p>Print the delivery note</p><p class="over">Copy the number</p><p>Cancel the order</p><TokenName name="--ui-shadow-md" /></div>
-      <div class="dialog"><h4>Cancel order 2027-0114?</h4><p>The 12 kg go back into stock.</p><div class="drawn" inert><Button size="sm">Keep it</Button><Button size="sm" variant="danger">Cancel the order</Button></div><TokenName name="--ui-shadow-lg" /></div>
+      <div class="dialog"><h3>Cancel order 2027-0114?</h3><p>The 12 kg go back into stock.</p><div class="drawn" inert><Button size="sm">Keep it</Button><Button size="sm" variant="danger">Cancel the order</Button></div><TokenName name="--ui-shadow-lg" /></div>
     </div>
   </div>
 </template>
@@ -51,7 +51,7 @@ const depth = (name: string): string => (value(name) === 'none' ? 'no shadow' : 
 
 .depth { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); padding: var(--ui-space-5); border: var(--ui-border-width) solid var(--ui-border); background: var(--ui-bg); font-size: var(--ui-text-sm); }
 .depth > * { grid-row: 1; }
-.depth h4 { font-size: var(--ui-text-lg); }
+.depth h3 { font-size: var(--ui-text-lg); }
 .page { grid-column: 1 / 5; }
 .card { grid-column: 3 / 8; margin-block-start: 3rem; padding: var(--ui-card-p); display: grid; align-content: start; gap: var(--ui-space-1); min-height: 13rem; border: var(--ui-border-width) solid var(--ui-card-line); border-radius: var(--ui-radius-card); background: var(--ui-card-ground); box-shadow: var(--ui-card-shadow); }
 .menu { grid-column: 6 / 10; align-self: start; margin-block-start: 6.5rem; padding: var(--ui-space-2); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-control); background: var(--ui-raised); box-shadow: var(--ui-shadow-md); }

@@ -163,6 +163,7 @@ function startOver(): void {
   <div class="document">
     <a class="skip" href="#application" @click.prevent="skip">Skip to the application</a>
     <header class="bar">
+      <h1 class="ui-visually-hidden">{{ entry.name }}</h1>
       <Button size="sm" variant="ghost" :href="`${base}${overview}`" label="All applications"><template #icon><Icon name="arrow-left" size="sm" /></template></Button>
       <Menu v-if="samples.length > 1" :items="others" label="Applications" align="start">
         <template #trigger="{ toggle, expanded }"><Button class="name" size="sm" variant="ghost" v-bind="expanded" @click="toggle">{{ entry.name }}<Icon name="chevron-down" size="sm" /></Button></template>
