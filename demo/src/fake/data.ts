@@ -212,6 +212,8 @@ export interface Job {
   errorClass: JobErrorClass | null
   cancelRequested: boolean
   createdAt: string
+  /** When the last attempt started, null before the first. */
+  startedAt: string | null
   finishedAt: string | null
 }
 

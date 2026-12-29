@@ -184,7 +184,7 @@ describe('NotificationInbox', () => {
   })
 
   test('older ones on request, and the first of them has the focus', async () => {
-    const view = await open(() => ({ ...wide(), limit: 4 }))
+    const view = await open(() => ({ ...wide(), limit: 5 }))
     const before = titles(view).length
     const more = (): HTMLElement | undefined => [...panel(view).querySelectorAll('button')].find((button) => button.textContent?.includes('Show older'))
     await press(more())

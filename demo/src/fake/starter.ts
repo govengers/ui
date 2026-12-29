@@ -10,6 +10,7 @@ import { storedWrites } from './agent'
 import { reads as apiReads, calls as apiCalls, downloads as apiDownloads, uploads as apiUploads } from './api'
 import type { ApiKey, Customer, CustomerNoteRow, CustomerRow, FileItem, Job, Message, Order, OrderRow, OrdersMonthSoFar, OrderStatus, OrdersWaiting, PriceListItem, Settings, Shown, Tables, Task, User } from './data'
 import { changesOf, daysPast, figuresOf, historyOf } from './customers'
+import { written } from './german'
 import { articles, regulars, type Article } from './people'
 import { Refusal } from './query'
 import { customersSumOf, ordersSumOf, revenueByCustomerOf, revenueYearOf } from './revenue'
@@ -138,13 +139,13 @@ function runJob(context: Context, id: string): void {
     if (job === undefined || (job.status !== 'queued' && job.status !== 'running')) return void running.delete(id)
     if (job.cancelRequested) return end({ status: 'cancelled', cancelRequested: false })
     if (job.status === 'queued') {
-      patch({ status: 'running', attempt: job.attempt + 1, progress: null, progressMessage: '' })
+      patch({ status: 'running', attempt: job.attempt + 1, progress: null, progressMessage: '', startedAt: context.now() })
     } else {
       const progress = Math.min(100, (job.progress ?? 0) + 10 + Math.floor(context.random() * 20))
       if (progress === 100) return end({ status: 'succeeded', progress, progressMessage: '', result: { fileId: 'fil-3', rows: 1240 } })
       // What a run cannot mend stops the next one at the same place.
       if (job.errorClass === 'permanent' && progress >= 60) return end({ status: 'failed', progress: 60 })
-      patch({ progress, progressMessage: `step ${Math.ceil(progress / 10)} of 10` })
+      patch({ progress, progressMessage: written(`step ${Math.ceil(progress / 10)} of 10`) })
     }
     context.after(context.latency * 4, step)
   })
@@ -270,7 +271,7 @@ const calls = {
     run(context, _, { kind }) {
       const job = context.insert('jobs', {
         id: context.id(), queue: 'default', kind, status: 'queued', attempt: 0, maximumAttempts: 10, progress: null, progressMessage: '',
-        result: null, error: '', errorClass: null, cancelRequested: false, createdAt: context.now(), finishedAt: null,
+        result: null, error: '', errorClass: null, cancelRequested: false, createdAt: context.now(), startedAt: null, finishedAt: null,
       })
       runJob(context, job.id)
       return job

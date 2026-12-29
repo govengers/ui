@@ -195,13 +195,33 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
 
   test('a notification names a record that exists', async () => {
     const page = await pair.connection.query(live.notifications, {})
-    for (const { route } of page.items) {
+    for (const { route, kind, createdAt } of page.items) {
       const [, list, id] = route?.split('/') ?? []
+      // The bell and the record say the same time.
+      if (kind === 'payment') expect(createdAt).toBe((await getOrdersItem(client, { id: id! })).paidAt!)
       if (list === 'orders') expect((await getOrdersItem(client, { id: id! })).id).toBe(id!)
       if (list === 'customers') expect((await customers()).some((customer) => customer.id === id)).toBe(true)
     }
     pair.end()
   })
+})
+
+test('the news of a job is of the moment it ended, and says why', () => {
+  const { engine, pair } = world('2027-01-14T09:40')
+  const { notifications, jobs } = engine.store.tables
+  for (const kind of ['import', 'export']) expect(notifications.find((news) => news.kind === kind)!.createdAt).toBe(jobs.find((job) => job.kind === kind)!.finishedAt!)
+  expect(notifications.find((news) => news.kind === 'import')!.body!.toLowerCase()).toContain(jobs.find((job) => job.kind === 'import')!.error)
+  pair.end()
+})
+
+test('a job that runs again took as long as this run, not since the night', async () => {
+  const { pair, client, engine } = world('2027-01-14T09:40')
+  await client.call(calls.retryJob, { id: 'job-2' }, undefined)
+  const job = () => engine.store.tables.jobs.find(({ id }) => id === 'job-2')!
+  engine.context.clock.set(engine.context.clock.now() + 30_000)
+  expect(job().status).toBe('succeeded')
+  expect(Date.parse(job().finishedAt!) - Date.parse(job().startedAt!)).toBeLessThan(60_000)
+  pair.end()
 })
 
 test('what waits for a person is settled by what is done to the record, not by reading it', async () => {

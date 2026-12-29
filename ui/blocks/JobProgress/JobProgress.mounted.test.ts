@@ -27,7 +27,7 @@ const resultRoute = () => '/files'
 
 test('a list row that succeeded reads its result from the item and offers it', async () => {
   const row: Job = { ...{ id: 'job-1', queue: 'default', kind: 'export', status: 'succeeded', attempt: 1, maximumAttempts: 10, progress: 100, progressMessage: '' },
-    result: null, error: '', errorClass: null, cancelRequested: false, createdAt: '2026-11-01T00:00:00Z', finishedAt: '2026-11-01T00:00:00Z' }
+    result: null, error: '', errorClass: null, cancelRequested: false, createdAt: '2026-11-01T00:00:00Z', startedAt: '2026-11-01T00:00:00Z', finishedAt: '2026-11-01T00:00:00Z' }
   view = mount(JobProgress as Component, () => ({ job: row, target: live['jobs.item'], resultRoute }))
   expect(button('openResult')).toBeNull()
   await settle()

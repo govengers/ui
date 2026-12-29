@@ -145,7 +145,7 @@ function everythingElse(now: number, customers: readonly CustomerRow[], orders: 
   const at = (daysAgo: number): string => new Date(now - daysAgo * day).toISOString()
   const job = (patch: Partial<Job> & Pick<Job, 'id' | 'kind' | 'status' | 'createdAt'>): Job => ({
     queue: 'default', attempt: 1, maximumAttempts: 10, progress: null, progressMessage: '', result: null,
-    error: '', errorClass: null, cancelRequested: false, finishedAt: null, ...patch,
+    error: '', errorClass: null, cancelRequested: false, startedAt: patch.createdAt, finishedAt: null, ...patch,
   })
   const jobs: Job[] = [
     job({ id: 'job-1', kind: 'export', status: 'succeeded', progress: 100, result: { fileId: 'fil-3', rows: 1240 }, createdAt: at(2), finishedAt: at(2) }),
@@ -180,11 +180,11 @@ function everythingElse(now: number, customers: readonly CustomerRow[], orders: 
   const asked = customers.find((customer) => customer.status === 'onHold')
   const toShip = orders.filter((order) => order.status === 'paid').sort((one, other) => one.createdAt.localeCompare(other.createdAt))[0]
   const notifications: Notification[] = ([
-    { id: 'ntf-1', title: 'The customer export is ready', body: null, route: null, kind: 'export', by: null, open: false, due: null, createdAt: at(2.1), readAt: at(1.9) },
-    { id: 'ntf-2', title: 'The import of the address list stopped', body: 'Row 214 names a customer that does not exist. Nothing was changed.', route: null, kind: 'import', by: null, open: false, due: null, createdAt: at(1), readAt: at(0.9) },
+    { id: 'ntf-1', title: 'The customer export is ready', body: null, route: null, kind: 'export', by: null, open: false, due: null, createdAt: at(2), readAt: at(1.9) },
+    { id: 'ntf-2', title: 'The import of the address list stopped', body: 'The address service did not answer. Nothing was changed.', route: null, kind: 'import', by: null, open: false, due: null, createdAt: at(0.31), readAt: at(0.02) },
     { id: 'ntf-6', title: `${users[4]?.name ?? ''} asks you to ship ${toShip?.number ?? ''}`, body: `“${customers.find(({ id }) => id === toShip?.customerId)?.name ?? ''} called, they are down to their last bag.”`, route: `/orders/${toShip?.id ?? ''}`, kind: 'request', by: users[4]?.name ?? null, open: true, due: dayOf(new Date(now + day)), createdAt: at(0.9), readAt: at(0.8) },
     { id: 'ntf-3', title: `${users[2]?.name ?? ''} asks you to release ${asked?.name ?? ''}`, body: '“They promised to pay by Friday. May we ship the next order?”', route: `/customers/${asked?.id ?? ''}`, kind: 'request', by: users[2]?.name ?? null, open: true, due: null, createdAt: at(0.14), readAt: null },
-    { id: 'ntf-4', title: `Order ${paid?.number ?? ''} was paid`, body: null, route: `/orders/${paid?.id ?? ''}`, kind: 'payment', by: null, open: false, due: null, createdAt: at(0.05), readAt: null },
+    { id: 'ntf-4', title: `Order ${paid?.number ?? ''} was paid`, body: null, route: `/orders/${paid?.id ?? ''}`, kind: 'payment', by: null, open: false, due: null, createdAt: paid?.paidAt ?? at(0.9), readAt: null },
     { id: 'ntf-5', title: `${users[1]?.name ?? ''} handed you ${fresh?.name ?? ''}`, body: `A new customer from ${fresh?.city ?? ''}.`, route: `/customers/${fresh?.id ?? ''}`, kind: 'customer', by: users[1]?.name ?? null, open: false, due: null, createdAt: at(0.01), readAt: null },
   ] satisfies Notification[]).map((each) => ({ ...each, to: users[0]!.id }))
   const settings: Settings[] = [{ id: 'settings', companyName: company.name, supportEmail: company.email, timezone: 'Europe/Berlin', language: 'en' }]

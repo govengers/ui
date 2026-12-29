@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useLive } from '@/api/vue'
 import { calls, live, type Notification } from '@/fake/api'
+import { speak } from '@/fake/german'
 import type { Account } from '../../../../ui/AppShell/AppShell.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
@@ -28,7 +29,8 @@ import { companyName, signOut } from './session'
 defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
 const router = useRouter()
-const { theme, dark, shortcutsOpen } = useSample()
+const { theme, dark, shortcutsOpen, engine } = useSample()
+watch(locale, (now) => speak(engine.store, now), { immediate: true })
 const { clear: forgetChanges } = useUndo()
 
 const settings = useLive(live.settings)

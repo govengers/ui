@@ -817,6 +817,29 @@ test('beside an open order its next step is the only main button, and it says wh
   expect(main()).toEqual([`Mark ${euro(total + vat)} as paid`])
 })
 
+test('in German the server speaks it, too, and a language that is chosen keeps the country of the application', async () => {
+  const { root, go } = await open('/settings?tab=appearance')
+  const language = (code: string): HTMLInputElement => root.querySelector<HTMLInputElement>(`main [name="locale"][value="${code}"]`)!
+  expect(language('en').checked).toBe(true)
+  language('de').click()
+  await settle(4)
+  await press(button(root, /^Benachrichtigungen/))
+  expect(text(document, '.ui-inbox')).toContain('Mirela Popescu bittet dich, die Pause von Gasthof Zur Linde zu beenden')
+  expect(text(document, '.ui-inbox')).not.toMatch(/asks you|was paid|stopped/)
+  await go('/')
+  expect(text(root, 'main')).toContain('Kunden sind pausiert')
+  await go('/settings?tab=appearance')
+  language('en').click()
+  await settle(4)
+  expect(text(document, '.ui-inbox')).toContain('Mirela Popescu asks you to release Gasthof Zur Linde')
+  // Here the day comes before the month.
+  await go('/orders?tab=open')
+  expect(text(root, 'tbody')).toMatch(/\d+ (Nov|Dec|Jan)/)
+  // Signed out one is offered the other language, not the one that stands there.
+  await go('/login')
+  expect(texts(root, 'footer button')).toEqual(['Deutsch'])
+})
+
 test('a row that opens a record hands the focus to the record', async () => {
   const { root } = await open('/orders')
   const row = root.querySelector<HTMLElement>('tbody tr')!
