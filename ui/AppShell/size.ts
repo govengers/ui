@@ -97,18 +97,22 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable:
   })
   // What sticks (data-sticks) is on the screen already. A browser scrolls to where it would stand if it
   // did not, and before it says that the focus moved: the page ran to its top for a Button of the top
-  // bar, to its end for one of the phone's tabs. So the last place is kept, and taken again.
+  // bar, to its end for one of the phone's tabs. So the last place is kept, and taken again: as it is when a press or
+  // a key begins, for the page says a frame late that it has scrolled, and a press on Save would throw it back.
   let box: Element | null = null
   let place = 0
   const keep = (): void => { place = box?.scrollTop ?? 0 }
+  const begins = ['pointerdown', 'keydown'] as const
   onMounted(() => {
     box = scroller(shell.value!) ?? document.scrollingElement
     ;(box === document.scrollingElement ? window : box)?.addEventListener('scroll', keep, { passive: true })
+    for (const type of begins) window.addEventListener(type, keep, true)
     keep()
   })
   onBeforeUnmount(() => {
     box?.removeEventListener('scroll', keep)
     window.removeEventListener('scroll', keep)
+    for (const type of begins) window.removeEventListener(type, keep, true)
   })
   function onFocusin(event: FocusEvent): void {
     if (box && box.scrollTop !== place && (event.target as Element).closest('[data-sticks], [data-stays]')) box.scrollTo({ top: place, behavior: 'instant' })

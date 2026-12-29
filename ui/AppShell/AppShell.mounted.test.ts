@@ -458,8 +458,18 @@ test('the focus in a bar that sticks leaves the page where it is; in the page it
   view.root.querySelector<HTMLElement>('.ui-shell-account')!.focus()
   expect(top).toBe(240)
   top = 90
-  view.root.querySelector<HTMLElement>('.in-page')!.focus()
+  const inPage = view.root.querySelector<HTMLElement>('.in-page')!
+  inPage.focus()
   expect(top).toBe(90)
+  // Scrolled just now, and the page has not said so yet: a press or a key begins where the page is.
+  for (const [begins, at] of [['pointerdown', 828], ['keydown', 500]] as const) {
+    top = at
+    inPage.dispatchEvent(new Event(begins, { bubbles: true }))
+    top = 0
+    view.root.querySelector<HTMLElement>('.ui-shell-account')!.focus()
+    expect([begins, top]).toEqual([begins, at])
+    inPage.focus()
+  }
 })
 
 test('a tap on the tab of this page goes back to its top; on the tab of a record it opens the area', async () => {
