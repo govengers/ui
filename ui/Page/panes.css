@@ -103,7 +103,13 @@
     }
   }
   /* A page that stands as high as the screen: the record ends where the list ends. */
-  .ui-page[data-width="fill"] > .ui-detail-drawer:has(> .ui-detail-drawer__list) > .ui-detail-beside { align-self: stretch; max-height: 100%; }
+  .ui-page[data-width="fill"] > .ui-detail-drawer:has(> .ui-detail-drawer__list) > .ui-detail-beside {
+    align-self: stretch;
+    max-height: 100%;
+
+    /* What sticks stops at the padding of what scrolls, here the page; the pane goes on to its edge. */
+    & .ui-dialog__foot { inset-block-end: calc(-1 * var(--ui-page-p)); }
+  }
 
   .ui-page > .ui-page-header > .ui-page-header__tabs {
     margin-inline: calc(-1 * var(--ui-page-p));
