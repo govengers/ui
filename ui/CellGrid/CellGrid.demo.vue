@@ -42,7 +42,7 @@ onUnmounted(() => clearInterval(run))
 const outcome = ref<string | null>(null)
 const quote = ref<string | null>(null)
 
-/** Hall 2: the racks as they stand, the top level first. */
+/** Two buildings: the racks as they stand, the top level first. */
 interface Place { item: string; number: string; amount: string; level: number; state?: string }
 const steel = 'Steel tube 60 x 60 x 3'
 const stock: Record<string, Place> = {
@@ -51,17 +51,18 @@ const stock: Record<string, Place> = {
   'A-01-1': { item: 'Angle bracket', number: 'AB-40', amount: '190', level: 0.95 }, 'A-05-1': { item: 'Table foot, height-adjustable', number: 'TF-H', amount: '30', level: 0.4 }, 'A-06-1': { item: 'Lifting column, 650 mm', number: 'AC-650', amount: '24', level: 1.2 },
   'B-01-1': { item: 'Oak top 1800 x 800', number: 'TO-1800', amount: '5', level: 0.25 }, 'B-02-1': { item: 'Oak top 1500 x 750', number: 'TO-1500', amount: '9', level: 0.45 }, 'B-03-1': { item: 'Beech top 1500 x 750', number: 'TB-1500', amount: '18', level: 0.9 }, 'B-04-1': { item: 'Laminate top, grey', number: 'TL-G', amount: '25', level: 1 }, 'B-05-1': { item: 'Laminate top, white', number: 'TL-W', amount: '22', level: 0.88 },
   'C-01-1': { item: steel, number: 'TU-6060', amount: '180 m', level: 0.9 }, 'C-02-1': { item: 'Steel tube 40 x 40 x 2', number: 'TU-4040', amount: '140 m', level: 0.7 }, 'C-03-1': { item: steel, number: 'TU-6060', amount: '96 m', level: 0.48, state: 'check' },
+  'D-02-1': { item: steel, number: 'TU-6060', amount: '160 m', level: 0.8 },
 }
 const holds: CellState[] = [{ key: 'stock', label: 'Can be taken' }, { key: 'check', label: 'In inspection', icon: 'search', tone: 'warning' }, { key: 'free', label: 'Free place' }]
-const rack = (aisle: string, bays: number, levels: number): CellGroup => ({
-  key: aisle, label: `Aisle ${aisle}`, columns: bays, across: Array.from({ length: bays }, (_, bay) => String(bay + 1)), down: Array.from({ length: levels }, (_, level) => String(levels - level)),
+const rack = (part: string, aisle: string, bays: number, levels: number): CellGroup => ({
+  key: aisle, part, label: `Aisle ${aisle}`, columns: bays, across: Array.from({ length: bays }, (_, bay) => String(bay + 1)), down: Array.from({ length: levels }, (_, level) => String(levels - level)),
   cells: Array.from({ length: bays * levels }, (_, index): Cell => {
     const key = `${aisle}-0${(index % bays) + 1}-${levels - Math.floor(index / bays)}`
     const place = stock[key]
     return { key, label: place ? `${key}: ${place.item}, ${place.amount}` : key, text: place?.amount, note: place?.number, level: place?.level ?? 0, state: place ? place.state ?? 'stock' : 'free' }
   }),
 })
-const hall = [rack('A', 6, 3), rack('B', 5, 2), rack('C', 4, 1)]
+const hall = [rack('Hall 2', 'A', 6, 3), rack('Hall 2', 'B', 5, 2), rack('Hall 2', 'C', 4, 1), rack('Across the yard', 'D', 4, 1)]
 const search = ref('')
 const found = computed(() => (search.value.trim() === '' ? null : hall.flatMap(({ cells }) => cells.flatMap(cell => (cell?.label.toLowerCase().includes(search.value.trim().toLowerCase()) ? [cell.key] : [])))))
 const bin = ref<string | null>('A-03-2')

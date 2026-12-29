@@ -176,6 +176,8 @@ const Reading: FunctionalComponent<object, [], { default(props: { cell: Cell | u
 }
 const summary = computed(() => `${props.label}: ${counts.value.filter(({ count }) => count > 0).map(({ label, count }) => `${label} ${formatNumber(count, locale.value)}`).join(', ')}`)
 const heading = (group: CellGroup, index: number): string | undefined => group.down?.[index]
+/** Said once, above the first of them. */
+const partAt = (index: number): string | undefined => (props.groups[index]!.part === props.groups[index - 1]?.part ? undefined : props.groups[index]!.part)
 </script>
 
 <template>
@@ -208,30 +210,33 @@ const heading = (group: CellGroup, index: number): string | undefined => group.d
         class="ui-cell-grid__groups" role="grid" :aria-label="label" @keydown="onKey" @click="keyOf($event) !== undefined && opens && emit('update:modelValue', keyOf($event)!)"
         @pointerover="under = keyOf($event)" @pointerleave="under = undefined" @focusin="onFocus" @focusout="focused = undefined"
       >
-        <div v-for="(group, at) in groups" :key="group.key" class="ui-cell-grid__group" role="rowgroup" :aria-label="group.label" :data-fixed="group.columns ? '' : undefined" :data-named="group.down ? '' : undefined" :style="{ '--columns': group.columns ?? fitting }">
-          <div v-if="group.label" class="ui-cell-grid__title" aria-hidden="true">{{ group.label }}</div>
-          <div v-if="group.across" class="ui-cell-grid__row" role="row">
-            <span v-if="group.down" role="presentation" /><span v-for="name in group.across" :key="name" class="ui-cell-grid__name" role="columnheader">{{ name }}</span>
-          </div>
-          <template v-for="row in rows" :key="`${row.group}-${row.index}`">
-            <div v-if="row.group === at" class="ui-cell-grid__row" role="row">
-              <span v-if="group.down" class="ui-cell-grid__name" role="rowheader">{{ heading(group, row.index) }}</span>
-              <template v-for="(cell, column) in row.cells" :key="cell?.key ?? column">
-                <span v-if="cell === null" role="gridcell" />
-                <component
-                  :is="opens ? 'button' : 'span'" v-else v-bind="cellAttrs?.(cell)" role="gridcell" class="ui-cell-grid__cell" :type="opens ? 'button' : undefined"
-                  :data-key="cell.key" :tabindex="stop === cell.key ? 0 : -1" :aria-label="nameOf(cell)" :aria-selected="opens ? modelValue === cell.key : undefined"
-                  :data-tone="stateOf(cell)?.tone ?? 'neutral'" :data-unknown="unknown(cell) || undefined" :data-vacant="vacant(cell) || undefined" :data-off="off(cell) || undefined" :data-found="(matches?.has(cell.key) && !off(cell)) || undefined" :data-target="target === cell.key || undefined"
-                >
-                  <span v-if="cell.text">{{ cell.text }}</span>
-                  <span v-if="cell.note && size === 'lg'" class="ui-cell-grid__note">{{ cell.note }}</span>
-                  <Icon v-if="stateOf(cell)?.icon" :key="cell.state ?? ''" class="ui-cell-grid__mark" :name="stateOf(cell)!.icon!" size="sm" />
-                  <span v-if="!vacant(cell) && levelOf(cell) !== undefined" class="ui-cell-grid__level" :data-over="levelOf(cell)! > 1 || undefined"><i :style="{ '--level': Math.min(1, levelOf(cell)!), '--limit': levelOf(cell)! > 1 ? 1 / levelOf(cell)! : undefined }" /></span>
-                </component>
-              </template>
+        <template v-for="(group, at) in groups" :key="group.key">
+          <div v-if="partAt(at)" class="ui-cell-grid__part" aria-hidden="true">{{ partAt(at) }}</div>
+          <div class="ui-cell-grid__group" role="rowgroup" :aria-label="[group.part, group.label].filter(Boolean).join(', ') || undefined" :data-fixed="group.columns ? '' : undefined" :data-named="group.down ? '' : undefined" :style="{ '--columns': group.columns ?? fitting }">
+            <div v-if="group.label" class="ui-cell-grid__title" aria-hidden="true">{{ group.label }}</div>
+            <div v-if="group.across" class="ui-cell-grid__row" role="row">
+              <span v-if="group.down" role="presentation" /><span v-for="name in group.across" :key="name" class="ui-cell-grid__name" role="columnheader">{{ name }}</span>
             </div>
-          </template>
-        </div>
+            <template v-for="row in rows" :key="`${row.group}-${row.index}`">
+              <div v-if="row.group === at" class="ui-cell-grid__row" role="row">
+                <span v-if="group.down" class="ui-cell-grid__name" role="rowheader">{{ heading(group, row.index) }}</span>
+                <template v-for="(cell, column) in row.cells" :key="cell?.key ?? column">
+                  <span v-if="cell === null" role="gridcell" />
+                  <component
+                    :is="opens ? 'button' : 'span'" v-else v-bind="cellAttrs?.(cell)" role="gridcell" class="ui-cell-grid__cell" :type="opens ? 'button' : undefined"
+                    :data-key="cell.key" :tabindex="stop === cell.key ? 0 : -1" :aria-label="nameOf(cell)" :aria-selected="opens ? modelValue === cell.key : undefined"
+                    :data-tone="stateOf(cell)?.tone ?? 'neutral'" :data-unknown="unknown(cell) || undefined" :data-vacant="vacant(cell) || undefined" :data-off="off(cell) || undefined" :data-found="(matches?.has(cell.key) && !off(cell)) || undefined" :data-target="target === cell.key || undefined"
+                  >
+                    <span v-if="cell.text">{{ cell.text }}</span>
+                    <span v-if="cell.note && size === 'lg'" class="ui-cell-grid__note">{{ cell.note }}</span>
+                    <Icon v-if="stateOf(cell)?.icon" :key="cell.state ?? ''" class="ui-cell-grid__mark" :name="stateOf(cell)!.icon!" size="sm" />
+                    <span v-if="!vacant(cell) && levelOf(cell) !== undefined" class="ui-cell-grid__level" :data-over="levelOf(cell)! > 1 || undefined"><i :style="{ '--level': Math.min(1, levelOf(cell)!), '--limit': levelOf(cell)! > 1 ? 1 / levelOf(cell)! : undefined }" /></span>
+                  </component>
+                </template>
+              </div>
+            </template>
+          </div>
+        </template>
       </div>
       <p v-if="error" class="ui-cell-grid__failed" role="alert">{{ error }} <Button size="sm" variant="ghost" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
       <Reading v-slot="{ cell, at }">

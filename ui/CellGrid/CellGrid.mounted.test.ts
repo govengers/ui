@@ -265,3 +265,14 @@ test('two lines where a cell has room for them, and what somebody drags on its e
   expect(all().map(each => [each.textContent!.trim(), 'target' in each.dataset])).toEqual([['12', false], ['', false]])
   expect(root.querySelector('[data-noted]')).toBeNull()
 })
+
+test('groups that belong together stand under one heading, said once and with every group; the keys go on across it', async () => {
+  const rack = (name: string, part?: string): CellGroup => ({ key: name, label: `Aisle ${name}`, part, columns: 1, cells: [cell(name, 'right')] })
+  const { root, at } = show({ groups: [rack('A', 'Hall'), rack('B', 'Hall'), rack('C', 'Yard'), rack('D')] })
+  expect([...root.querySelectorAll('.ui-cell-grid__part')].map(each => [each.textContent, each.nextElementSibling!.getAttribute('aria-label')])).toEqual([['Hall', 'Hall, Aisle A'], ['Yard', 'Yard, Aisle C']])
+  expect([...root.querySelectorAll('[role=rowgroup]')].map(each => each.getAttribute('aria-label'))).toEqual(['Hall, Aisle A', 'Hall, Aisle B', 'Yard, Aisle C', 'Aisle D'])
+  at('B').focus()
+  key(at('B'), 'ArrowRight')
+  await settle()
+  expect((document.activeElement as HTMLElement).dataset['key']).toBe('C')
+})

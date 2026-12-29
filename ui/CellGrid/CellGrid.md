@@ -50,7 +50,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `label` | `string` | required | what the cells are; the name of the grid, not shown |
-| `groups` | `readonly CellGroup[]` | required | `{ key, label?, cells, columns?, across?, down? }`. Without `columns` as many cells stand side by side as fit |
+| `groups` | `readonly CellGroup[]` | required | `{ key, label?, part?, cells, columns?, across?, down? }`. Without `columns` as many cells stand side by side as fit. `part` is what several groups belong to, the building of a rack: those that follow each other with the same one stand under it as their heading |
 | `states` | `readonly CellState[]` | `[]` | `{ key, label, icon?, tone? }` in the order of the legend, which counts them. The normal case has no icon. `danger` for what needs somebody now: its cells are solid, the other tones only tinted |
 | `modelValue` | `string \| null` | none | with `v-model`: the key of the open cell, `null` for none. Without it cells can only be read |
 | `state` | `string \| null` | none | with `v-model:state`: the state the legend filters by, `null` for none, `''` for "Not known yet"; one that is not among `states` counts as none |
@@ -69,8 +69,8 @@ with a bin "1" each need "A-1" and "B-1". `label` is its whole name and says the
 `note` is a quieter second line in cells that are `lg`: how much, and of what. In a narrow place it is left out.
 `level` is how full it is, 0 to 1; more than 1 is too much, red behind a line at the limit; below 0 it is a fault and not drawn. `null` in `cells` is a place
 without a cell. A cell without one of the `states` is dashed and says "Not known yet". With `level` 0 it is empty:
-an outline without a ground. A state that only empty cells have ("Free place") says so by its own name, and its key in
-the legend is an outline too.
+only the board of its shelf, so what holds something is seen first. A state that only empty cells have ("Free place") says so by its own name, and its key in
+the legend is a board too.
 
 ```vue
 <CellGrid v-model="open" v-model:state="outcome" label="Refund cases" :groups="cases" :states="outcomes" />
@@ -114,7 +114,7 @@ A state that comes in fades to its colour in `--ui-duration`, its icon with it; 
 
 ## Agent
 
-`role="grid"` named by `label`, a `rowgroup` per group, a `gridcell` per cell, named with everything it shows:
+`role="grid"` named by `label`, a `rowgroup` per group, named by its `part` and `label`, a `gridcell` per cell, named with everything it shows:
 "A-06-1: Lifting column, 650 mm, 24, 20% over, Can be taken". With `v-model` cells are buttons with `aria-selected`; states
 are buttons with `aria-pressed`. How many a search found is a `role="status"`, what went wrong a `role="alert"`; the
 button beside it is `data-action="retry"`, and the focus stays in the grid when it goes.

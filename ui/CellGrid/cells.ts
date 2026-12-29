@@ -20,6 +20,8 @@ export interface Cell {
 export interface CellGroup {
   key: string
   label?: string | undefined
+  /** What several groups belong to: the building of a rack. Those that follow each other with the same one stand under it. */
+  part?: string | undefined
   /** In reading order; `null` is a place where there is no cell. */
   cells: readonly (Cell | null)[]
   /** So many side by side, like the bays of a rack. Left out: as many as fit. */
