@@ -50,7 +50,7 @@ async function send({ approved }: Decision): Promise<void> {
     <template v-if="several" #default>
       <ul class="ui-agent-approval">
         <li v-for="(write, index) in approval.writes" :key="index">
-          <p class="ui-agent-approval__title" :data-danger="write.danger || undefined">{{ write.title }}<span v-if="write.danger"><Icon name="triangle-alert" size="sm" />{{ t('ui.cannotUndo') }}</span></p>
+          <p class="ui-agent-approval__title" :data-danger="write.danger || undefined">{{ write.title }}<span v-if="write.danger"><Icon name="triangle-exclamation-point" size="sm" />{{ t('ui.cannotUndo') }}</span></p>
           <dl v-if="write.details?.length">
             <div v-for="detail in write.details" :key="detail.label"><dt>{{ detail.label }}</dt><dd>{{ detail.value }}</dd></div>
           </dl>

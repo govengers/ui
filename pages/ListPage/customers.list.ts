@@ -123,6 +123,6 @@ export function rowActions(t: Translate, on: { remove: (row: Customer) => void }
       { label: t('customers.list.actions.edit'), icon: 'pencil', to: { name: 'customers.detail', params: { id: row.id }, query: { edit: '1' } } },
       { label: '-' },
     ] satisfies MenuItem[] : []),
-    { label: t('customers.list.actions.delete'), icon: 'trash-2', danger: true, action: 'deleteCustomer', run: () => on.remove(row) },
+    { label: t('customers.list.actions.delete'), icon: 'trash', danger: true, action: 'deleteCustomer', run: () => on.remove(row) },
   ]
 }

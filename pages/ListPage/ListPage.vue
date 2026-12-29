@@ -237,7 +237,7 @@ function onRows(rows: Customer[]): void {
               <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" @click="toggle"><template #icon><Icon name="user" /></template>{{ t('customers.list.actions.handOver') }}</Button></template>
             </Menu>
             <Button size="sm" :loading="exporting" @click="exportCsv({ where: { field: 'id', op: 'in', value: keys.map(String) } })"><template #icon><Icon name="download" /></template>{{ t('customers.list.exportSelected') }}</Button>
-            <Button size="sm" variant="danger-quiet" data-action="deleteCustomer" @click="remove(keys.map(key => ({ id: String(key), name: known.get(String(key))?.name })))"><template #icon><Icon name="trash-2" /></template>{{ t('customers.list.actions.delete') }}</Button>
+            <Button size="sm" variant="danger-quiet" data-action="deleteCustomer" @click="remove(keys.map(key => ({ id: String(key), name: known.get(String(key))?.name })))"><template #icon><Icon name="trash" /></template>{{ t('customers.list.actions.delete') }}</Button>
           </template>
         </SearchTable>
       </template>

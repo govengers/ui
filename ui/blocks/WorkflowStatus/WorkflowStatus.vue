@@ -203,7 +203,7 @@ const steady = useSteady(() => props.current + offered.value)
           <p v-if="closed(transition)" :id="`${id}-${transition.to}`" class="ui-workflow-status__waits">{{ waits(transition) }}</p>
         </div>
       </div>
-      <p v-if="error" class="ui-workflow-status__error" role="alert"><Icon name="circle-alert" size="sm" />{{ error }}</p>
+      <p v-if="error" class="ui-workflow-status__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ error }}</p>
       <p class="ui-visually-hidden" role="status">{{ news }}</p>
       <WorkflowAsk ref="ask" :perform="perform" @closed="land" />
     </template>

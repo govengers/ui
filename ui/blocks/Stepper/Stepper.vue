@@ -227,7 +227,7 @@ onBeforeUnmount(() => sizes?.disconnect())
         </fieldset>
       </div>
 
-      <p v-if="error" class="ui-stepper__error" role="alert"><Icon name="circle-alert" size="sm" />{{ error }}</p>
+      <p v-if="error" class="ui-stepper__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ error }}</p>
       <ActionBar class="ui-stepper__bar" v-bind="steady">
         <template v-if="$slots.lead" #lead><slot name="lead" /></template>
         <Button v-if="before && !before.locked" variant="ghost" :disabled="busy" @click="goBack(before.key)">{{ t('ui.back') }}</Button>

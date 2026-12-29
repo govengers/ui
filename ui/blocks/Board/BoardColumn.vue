@@ -152,7 +152,7 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
             <li v-if="made.problem === undefined" class="ui-board__shape ui-board__coming"><span>{{ made.title }}</span><Icon name="loader-circle" size="sm" busy /></li>
             <li v-else class="ui-board__shape ui-board__refused" :data-refused="made.id">
               <p v-if="made.draft === undefined">{{ made.title }}</p>
-              <p class="ui-board__why"><Icon name="triangle-alert" size="sm" /><span><span v-for="(part, at) in numbersApart(made.problem)" :key="at" :class="{ 'ui-board__code': at % 2 === 1 }">{{ part }}</span></span></p>
+              <p class="ui-board__why"><Icon name="triangle-exclamation-point" size="sm" /><span><span v-for="(part, at) in numbersApart(made.problem)" :key="at" :class="{ 'ui-board__code': at % 2 === 1 }">{{ part }}</span></span></p>
               <BoardNew v-if="made.draft !== undefined" :model-value="made.draft" :label="t('ui.cardEditOf', { card: made.title })" :placeholder="board.createLabel.value" @update:model-value="fresh.edit(column.key, made, $event)" @add="sendAgain(made)" @close="endEdit(made, $event)" />
               <div v-else>
                 <Button v-if="made.temporary" size="sm" @click="settleRefused(() => fresh.again(column.key, made))">{{ t('ui.retry') }}</Button>

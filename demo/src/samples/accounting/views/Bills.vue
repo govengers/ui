@@ -128,7 +128,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value ? [{ keys
       <template #main="{ room }">
         <PaneHead v-if="loading" :title="t('accounting.bills.title')"><template #title><Skeleton width="12rem" /></template><template #subtitle><Skeleton width="16rem" /></template></PaneHead>
         <PaneHead v-else-if="current && row" ref="head" :title="senderOf(current, typed[current.id]?.supplier)" :subtitle="current.kind === 'bill' && room !== 'narrow' ? `${row.text}, ${came(current.row)}` : row.text">
-          <template v-if="bill && !original" #actions><Button variant="ghost" :label="t('accounting.bills.discard')" data-action="discardBill" @click="discard()"><template #icon><Icon name="trash-2" /></template></Button></template>
+          <template v-if="bill && !original" #actions><Button variant="ghost" :label="t('accounting.bills.discard')" data-action="discardBill" @click="discard()"><template #icon><Icon name="trash" /></template></Button></template>
         </PaneHead>
         <!-- The fields come first for the keyboard: from the name of a document, Tab leads into them and not through the size of the page. -->
         <div v-if="current && row" class="work" :data-tall="tall || undefined">

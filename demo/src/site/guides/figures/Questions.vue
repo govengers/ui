@@ -38,7 +38,7 @@ const shelves = [{ key: 'all', cells: Array.from({ length: 48 }, (_, index) => {
   const [text, state] = [String(index + 1), wrong.includes(index) ? 'wrong' : index < counted ? 'right' : 'open']
   return { key: text, label: `Shelf ${text}`, text, state }
 }) }]
-const found = [{ key: 'wrong', label: 'Not as in the books', icon: 'triangle-alert', tone: 'danger' }, { key: 'right', label: 'Right', icon: 'check', tone: 'success' }, { key: 'open', label: 'Not counted yet' }] as const
+const found = [{ key: 'wrong', label: 'Not as in the books', icon: 'triangle-exclamation-point', tone: 'danger' }, { key: 'right', label: 'Right', icon: 'check', tone: 'success' }, { key: 'open', label: 'Not counted yet' }] as const
 
 const Job = defineAsyncComponent(async () => { await needLive(); return import('./RunningJob.vue') })
 </script>

@@ -303,7 +303,7 @@ const first = 'I look for Kiosk am Nordpark first, so that we do not add it twic
           >
             <template v-if="earlier.length > 0" #head>
               <Menu :items="past" align="end">
-                <template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" label="Earlier conversations" v-bind="expanded" @click="toggle"><template #icon><Icon name="history" /></template></Button></template>
+                <template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" label="Earlier conversations" v-bind="expanded" @click="toggle"><template #icon><Icon name="rotate-ccw-clock" /></template></Button></template>
               </Menu>
             </template>
           </AgentDock>

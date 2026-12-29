@@ -20,7 +20,7 @@ export function useSearchGroups(): ComputedRef<PaletteGroup[]> {
     // that shows the same records takes the rest of them.
     return [
       searchGroup({ key: 'items', label: t('erp.search.items'), icon: 'package', target: live.items, result: (item) => ({ id: item.id, label: item.name, hint: item.id, detail: quantity(item.inStock, item.unit) }), all: (search) => ({ name: 'stock', query: { search } }) }),
-      searchGroup({ key: 'customers', label: t('erp.search.customers'), icon: 'building-2', target: live.customers, result: (customer) => ({ id: customer.id, label: customer.name, hint: customer.city, also: [customer.contact] }) }),
+      searchGroup({ key: 'customers', label: t('erp.search.customers'), icon: 'building-complex', target: live.customers, result: (customer) => ({ id: customer.id, label: customer.name, hint: customer.city, also: [customer.contact] }) }),
       searchGroup({ key: 'suppliers', label: t('erp.search.suppliers'), icon: 'truck', target: live.suppliers, result: (supplier) => ({ id: supplier.id, label: supplier.name, hint: supplier.city, also: [supplier.contact] }) }),
       searchGroup({ key: 'sales', label: t('erp.search.sales'), icon: 'receipt-text', target: live.sales, limit: 8, result: (order) => ({ id: order.id, label: order.id, hint: `${order.customerName}, ${order.contents}`, detail: order.ships === null ? undefined : day(order.ships) }) }),
       searchGroup({ key: 'production', label: t('erp.search.production'), icon: 'factory', target: live.production, result: (order) => ({ id: order.id, label: order.id, hint: `${order.quantity} ${order.name}`, detail: day(order.ships), also: [order.customerName, order.order] }), all: (search) => ({ name: 'production.board', query: { view: 'list', search } }) }),

@@ -9,7 +9,7 @@ import type { IconName } from '../../Icon/icons'
 export type CheckState = 'open' | 'running' | 'done' | 'warning' | 'failed' | 'skipped'
 
 /** Each state as a shape, and the text that names the shape. */
-export const signs: Readonly<Record<CheckState, IconName>> = { open: 'circle', running: 'loader-circle', done: 'check', warning: 'triangle-alert', failed: 'circle-alert', skipped: 'minus' }
+export const signs: Readonly<Record<CheckState, IconName>> = { open: 'circle', running: 'loader-circle', done: 'check', warning: 'triangle-exclamation-point', failed: 'circle-exclamation-point', skipped: 'minus' }
 export const words: Readonly<Record<CheckState, string>> = { open: 'ui.checkOpen', running: 'ui.running', done: 'ui.done', warning: 'ui.checkWarning', failed: 'ui.checkFailed', skipped: 'ui.skipped' }
 
 export interface Check {

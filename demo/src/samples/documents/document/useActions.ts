@@ -65,7 +65,7 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
       ...(ownDraft || onDesk || state === 'inApproval' ? [] : [{ ...ask, primary: false, icon: 'list-checks' as const, folded: true }]),
       ...(state === 'inApproval' ? [] : [{ label: text('actions.rename'), icon: 'pencil' as const, folded: true, action: 'updateDocument', run: dialog('rename') }]),
       {
-        label: text('actions.trash'), icon: 'trash-2', danger: true, action: 'trashDocuments', disabled: stays.value !== undefined, hint: stays.value,
+        label: text('actions.trash'), icon: 'trash', danger: true, action: 'trashDocuments', disabled: stays.value !== undefined, hint: stays.value,
         run: () => void run({ text: text('trashDone', { title }), call: calls.trashDocuments, params: {}, body: { documents: [id] } }),
       },
     ]

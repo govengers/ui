@@ -1,3 +1,4 @@
+import { Glob } from 'bun'
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -34,4 +35,15 @@ test('a former name draws the current icon and hides none', () => {
 
 test('a name from data that is no icon draws nothing, also one every object has', () => {
   expect(['kitten', 'constructor', 'toString', ''].map(drawing)).toEqual([undefined, undefined, undefined, undefined])
+})
+
+test('the collection itself says the current names: a former one is for older copies', () => {
+  const root = join(import.meta.dir, '..', '..')
+  const former = Object.keys(aliases).map((name) => name.replaceAll('-', '\\-')).join('|')
+  // Where only an icon is meant: `<Icon name="…">`, a choice in `:name`, `icon: '…'`, `icon="…"`; a name with a hyphen is one anywhere.
+  const said = new RegExp(`<Icon\\b[^>]*?\\sname="(${former})"|<Icon\\b[^>]*?\\s:name="[^"]*'(${former})'|\\bicon(?:: |=)['"](${former})['"]|['"](${Object.keys(aliases).filter((name) => name.includes('-')).join('|')})['"]`, 'g')
+  const found = ['ui', 'pages', 'demo/src', 'templates'].flatMap((directory) => [...new Glob('**/*.{vue,ts,md}').scanSync(join(root, directory))].map((file) => join(directory, file)))
+    .filter((file) => !file.startsWith('ui/Icon/'))
+    .flatMap((file) => [...readFileSync(join(root, file), 'utf8').matchAll(said)].map(([, ...names]) => `${file}: ${names.find(Boolean)}`))
+  expect(found).toEqual([])
 })

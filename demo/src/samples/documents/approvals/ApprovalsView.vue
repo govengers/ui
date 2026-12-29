@@ -150,7 +150,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
             <Badge v-if="row.state === 'sentBack'" variant="warning">{{ t('documents.approvals.back') }}</Badge>
             <time v-else :datetime="row.since" :title="words.since(row.since)">{{ words.lasting(row.since) }}</time>
           </template>
-          <template #cell-due="{ row }"><span class="due" :data-late="row.overdue || undefined"><Icon v-if="row.overdue" name="triangle-alert" size="sm" />{{ words.until(row.due) }}</span><span class="lasting">{{ words.lasting(row.since) }}</span></template>
+          <template #cell-due="{ row }"><span class="due" :data-late="row.overdue || undefined"><Icon v-if="row.overdue" name="triangle-exclamation-point" size="sm" />{{ words.until(row.due) }}</span><span class="lasting">{{ words.lasting(row.since) }}</span></template>
           <template #cell-askedByName="{ row }">{{ words.person(personOf(row.askedBy)) }}</template>
           <template #cell-finishedAt="{ row }"><Badge v-if="row.state === 'withdrawn'" variant="neutral">{{ t('documents.approvals.state.withdrawn') }}</Badge><template v-else><span class="when">{{ words.when(row.finishedAt!) }}</span><span class="day">{{ words.until(dayOf(row.finishedAt!)) }}</span></template></template>
 

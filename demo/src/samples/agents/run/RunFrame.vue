@@ -83,7 +83,7 @@ const actions = computed<PageAction[]>(() => {
     ...(decide.value ? [{ label: t('agents.run.decide'), primary: true, to: decide.value }] : []),
     ...(now.state === 'stopped' ? [{ label: t('agents.desk.act.continue'), icon: 'play' as const, action: 'continueRun', primary: side.value === 'activity', loading: busy.value, run: () => void press('continueRun', { run: id.value }) }] : []),
     { label: t('agents.run.copy'), icon: 'link', folded: true, run: () => void copy() },
-    ...(now.state === 'stopped' && now.files.length > 0 ? [{ label: t('agents.run.discard', { n: now.files.length }, now.files.length), icon: 'trash-2' as const, danger: true, run: () => void discard(now) }] : []),
+    ...(now.state === 'stopped' && now.files.length > 0 ? [{ label: t('agents.run.discard', { n: now.files.length }, now.files.length), icon: 'trash' as const, danger: true, run: () => void discard(now) }] : []),
   ]
 })
 useShortcuts(() => t('agents.run.side'), () => (run.value === undefined ? [] : [

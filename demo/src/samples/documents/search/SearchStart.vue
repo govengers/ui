@@ -24,7 +24,7 @@ const read = useLive(live.savedSearches)
 
 interface Row extends ListItem { search: SavedSearch }
 const saved = computed((): Row[] => (read.data.value ?? []).map(({ count, ...search }) => ({ id: search.id, title: search.name, end: new Intl.NumberFormat(locale.value).format(count), text: props.inWords(search), to: searchPlace(search), search } as Row)))
-const recent = computed((): ListItem[] => last.value.map((words) => ({ id: words, title: words, icon: 'history', to: searchPlace({ query: words, where: [] }) })))
+const recent = computed((): ListItem[] => last.value.map((words) => ({ id: words, title: words, icon: 'rotate-ccw-clock', to: searchPlace({ query: words, where: [] }) })))
 
 const changing = ref(false)
 const chosen = ref<SavedSearch>()

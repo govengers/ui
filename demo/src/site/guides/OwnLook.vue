@@ -84,7 +84,7 @@ const lines = computed(() => presetCss(props.look).match(/--ui-[\w-]+\s*:/g)?.le
         <p>All {{ props.own.verdict.value.measured }} contrast checks pass, light and dark.</p>
       </template>
       <template v-else>
-        <Icon name="triangle-alert" size="sm" />
+        <Icon name="triangle-exclamation-point" size="sm" />
         <div>
           <p>{{ failing.length }} of {{ props.own.verdict.value.measured }} contrast checks {{ failing.length === 1 ? 'fails' : 'fail' }}, the faintest first:</p>
           <ul><li v-for="each in faint.slice(0, 3)" :key="each.key">{{ each.text }}</li></ul>

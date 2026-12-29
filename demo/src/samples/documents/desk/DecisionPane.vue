@@ -59,7 +59,7 @@ const more = computed((): MenuItem[] => [
   { label: t('documents.desk.openDocument'), icon: 'file-text', to: documentAt(props.item.document.id) },
   kind.value === 'approve'
     ? { label: t('documents.desk.handOver'), icon: 'send', action: 'handOverStep', run: () => { handingOver.value = true } }
-    : { label: t('documents.desk.notOurs'), icon: 'trash-2', action: 'trashDocuments', danger: true, run: () => void discarding.submit() },
+    : { label: t('documents.desk.notOurs'), icon: 'trash', action: 'trashDocuments', danger: true, run: () => void discarding.submit() },
 ])
 const refusal = computed(() => approval.error.value || discarding.error.value)
 
@@ -84,7 +84,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
     <!-- What else can be done with it stands at the name of the decision: the foot has the answers, in one line. -->
     <PaneHead v-if="!narrow" :title="title">
       <template v-if="!gone && kind === 'approve'" #actions><Button size="sm" variant="ghost" aria-haspopup="dialog" data-action="handOverStep" @click="handingOver = true">{{ t('documents.desk.handOver') }}</Button></template>
-      <template v-else-if="!gone && kind === 'file'" #actions><Button size="sm" variant="ghost" data-action="trashDocuments" :label="t('documents.desk.notOurs')" :loading="discarding.busy.value" @click="discarding.submit"><Icon name="trash-2" /></Button></template>
+      <template v-else-if="!gone && kind === 'file'" #actions><Button size="sm" variant="ghost" data-action="trashDocuments" :label="t('documents.desk.notOurs')" :loading="discarding.busy.value" @click="discarding.submit"><Icon name="trash" /></Button></template>
     </PaneHead>
     <component :is="narrow ? Sheet : 'div'" v-bind="narrow ? { modelValue: details, title, 'onUpdate:modelValue': (now: boolean) => { details = now }, onClose: arrived } : { class: 'body' }">
       <p v-if="kind === 'reading'" class="reading" role="status"><Icon name="loader-circle" busy />{{ t('documents.parts.reading') }}</p>

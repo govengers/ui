@@ -212,8 +212,8 @@ const calls = computed(() => ({ cancel: typeof props.cancel === 'function' ? und
           <ProgressBar v-if="!inline || ['running', 'cancelling', 'silent'].includes(state ?? '') || (state === 'cut' && current.status === 'running')" class="ui-job__bar" :label="name" :value="share" :still="state !== 'running' && state !== 'succeeded'" />
           <p v-if="now" :key="state" class="ui-job__line">
             <span class="ui-job__now" :data-more="more || undefined">
-              <Icon v-if="state === 'succeeded'" :name="cameOut?.warning ? 'triangle-alert' : 'check'" size="sm" :data-warning="cameOut?.warning || undefined" />
-              <Icon v-else-if="state === 'silent' || state === 'cut'" name="triangle-alert" size="sm" data-warning />
+              <Icon v-if="state === 'succeeded'" :name="cameOut?.warning ? 'triangle-exclamation-point' : 'check'" size="sm" :data-warning="cameOut?.warning || undefined" />
+              <Icon v-else-if="state === 'silent' || state === 'cut'" name="triangle-exclamation-point" size="sm" data-warning />
               <Icon v-else-if="state === 'failed'" name="circle-exclamation-point" size="sm" data-failed :label="t('ui.failed')" />
               <span ref="reason">{{ now }}</span>
             </span>

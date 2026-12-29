@@ -45,7 +45,7 @@ const chosen = computed(() => months.find(({ value }) => value === month.value)!
 const parts: TabItem[] = [
   { value: 'text', label: 'Text', icon: 'file-text' },
   { value: 'people', label: 'People', icon: 'users', count: 2 },
-  { value: 'history', label: 'History', icon: 'history' },
+  { value: 'history', label: 'History', icon: 'rotate-ccw-clock' },
 ]
 const part = ref('people')
 const noteOf: Record<string, string[]> = {

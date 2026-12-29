@@ -71,7 +71,7 @@ const facts = computed((): Description[] => {
       <h3>{{ t('chat.file.versions') }}</h3>
       <ul>
         <li v-for="version in versions" :key="version.id">
-          <button type="button" :aria-current="version.id === file.id || undefined" @click="emit('show', version.id)"><Icon :name="version.id === valid.id ? 'check' : 'history'" size="sm" /><span class="name">{{ t('chat.file.revision', { revision: revisionOf(version) ?? version.name }) }}<template v-if="version.id === valid.id">, {{ t('chat.search.valid') }}</template></span><time :datetime="version.at">{{ words.when(version.at) }}</time></button>
+          <button type="button" :aria-current="version.id === file.id || undefined" @click="emit('show', version.id)"><Icon :name="version.id === valid.id ? 'check' : 'rotate-ccw-clock'" size="sm" /><span class="name">{{ t('chat.file.revision', { revision: revisionOf(version) ?? version.name }) }}<template v-if="version.id === valid.id">, {{ t('chat.search.valid') }}</template></span><time :datetime="version.at">{{ words.when(version.at) }}</time></button>
         </li>
       </ul>
     </section>

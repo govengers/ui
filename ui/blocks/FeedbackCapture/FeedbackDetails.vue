@@ -33,7 +33,7 @@ const named = (out: boolean, line: string): string => `${t(out ? 'ui.putBack' : 
         <Button size="sm" variant="ghost" :label="t(left.has(-1) ? 'ui.putBack' : 'ui.leaveOut')" :aria-label="named(left.has(-1), deviceOf(snapshot.environment))" @click="emit('leave', -1, !left.has(-1))"><template #icon><Icon :name="left.has(-1) ? 'undo-2' : 'x'" /></template></Button>
       </li>
       <li v-for="(one, index) in snapshot.entries.map((entry) => lineOf(entry, t('ui.noAnswer')))" :key="index" :data-left="left.has(index) || undefined">
-        <Icon :name="one.failed ? 'circle-exclamation-point' : 'triangle-alert'" size="sm" />
+        <Icon :name="one.failed ? 'circle-exclamation-point' : 'triangle-exclamation-point'" size="sm" />
         <details v-if="one.more" class="ui-feedback-details__line"><summary><Icon name="chevron-right" size="sm" /><span>{{ one.line }}</span></summary><pre>{{ one.more }}</pre></details>
         <p v-else class="ui-feedback-details__line">{{ one.line }}</p>
         <Button size="sm" variant="ghost" :label="t(left.has(index) ? 'ui.putBack' : 'ui.leaveOut')" :aria-label="named(left.has(index), one.line)" @click="emit('leave', index, !left.has(index))"><template #icon><Icon :name="left.has(index) ? 'undo-2' : 'x'" /></template></Button>

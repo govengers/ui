@@ -34,7 +34,7 @@ const unfolded = ref(false)
 
 const at = computed(() => props.steps.findIndex(({ state }) => state === 'current'))
 const here = computed(() => props.steps[at.value] ?? props.steps.filter(({ state }) => state === 'done').at(-1) ?? props.steps[0])
-const signs = { done: 'check', current: 'circle-dot', upcoming: 'circle', failed: 'circle-alert', skipped: 'minus' } as const
+const signs = { done: 'check', current: 'circle-dot', upcoming: 'circle', failed: 'circle-exclamation-point', skipped: 'minus' } as const
 const words = { done: 'ui.done', failed: 'ui.failed', skipped: 'ui.skipped' } as const
 const said = (step: Step): string => (step.state in words ? `, ${t(words[step.state as keyof typeof words])}` : '')
 /** Looked at elsewhere than here, a red segment alone says nothing. */

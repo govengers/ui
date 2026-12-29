@@ -104,7 +104,7 @@ const actions = computed((): PageAction[] => {
     next,
     ...(status === 'active' ? [{ label: t('customers.detail.to.onHold'), icon: 'pause' as const, folded: true, run: () => ask('onHold') }] : []),
     ...(status === 'churned' ? [] : [{ label: t('customers.detail.to.churned'), icon: 'archive' as const, folded: true, run: () => ask('churned') }]),
-    { label: t('customers.detail.delete'), icon: 'trash-2', danger: true, action: 'deleteCustomer', run: () => void remove() },
+    { label: t('customers.detail.delete'), icon: 'trash', danger: true, action: 'deleteCustomer', run: () => void remove() },
   ]
 })
 // "New order" stands where "Take off hold" stood: a second press is not meant for it.
