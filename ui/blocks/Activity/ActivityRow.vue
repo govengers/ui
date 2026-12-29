@@ -139,6 +139,8 @@ a.ui-activity-row__object { text-decoration-color: var(--ui-border-strong); }
 @container (max-width: 26rem) {
   .ui-activity-row__end { flex-direction: column; align-items: flex-end; gap: 0; }
   .ui-activity-row__time { order: 0; }
+  /* Under the time, not over it: on touch it is higher than the line it stood on. */
+  .ui-activity-row__end > :deep(.ui-button) { margin-block-start: 0; }
   /* With a Button it is two lines high, and the words under the sentence do not wait for the second one. */
   .ui-activity-row:has(> .ui-activity-row__end > .ui-button) {
     grid-template-rows: auto 1fr;
