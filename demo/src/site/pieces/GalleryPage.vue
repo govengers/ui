@@ -14,7 +14,7 @@ import Button from '../../../../ui/Button/Button.vue'
 import { findElsewhere, findPieces, isCalled } from '../search/find'
 import { phone } from '../screen'
 import { useArrival } from './arrival'
-import { columnsIn, packed, ranked, span } from './gallery'
+import { columnsIn, packed, ranked } from './gallery'
 import { anchorOf, groupTitle } from './groups'
 import PieceTile from './PieceTile.vue'
 import { useSpy } from './spy'
@@ -49,11 +49,11 @@ onMounted(() => sizes.observe(grid.value!))
 useArrival(grid)
 onBeforeUnmount(() => sizes.disconnect())
 
-type Row = { key: string; group?: (typeof groups)[number]; entry?: Entry; by?: string | undefined }
+type Row = { key: string; group?: (typeof groups)[number]; entry?: Entry; span?: number; by?: string | undefined }
 /** Headings and tiles in one list, so that a tile keeps its live picture while the list narrows. */
 const rows = computed<Row[]>(() => searching.value
-  ? ranked(found.value.map(({ thing, by }) => ({ ...thing, thing, by })), columns.value).map(({ thing, by }) => ({ key: thing.path, entry: thing, by }))
-  : groups.flatMap(group => [{ key: `# ${group}`, group }, ...packed(pieces.filter(piece => piece.group === group), columns.value).map(entry => ({ key: entry.path, entry }))]))
+  ? ranked(found.value.map(({ thing, by }) => ({ ...thing, thing, by })), columns.value).map(({ item: { thing, by }, span }) => ({ key: thing.path, entry: thing, span, by }))
+  : groups.flatMap(group => [{ key: `# ${group}`, group }, ...packed(pieces.filter(piece => piece.group === group), columns.value).map(({ item, span }) => ({ key: item.path, entry: item, span }))]))
 
 const seen = useSpy(() => (searching.value ? [] : groups.map(anchorOf)))
 const entries = groups.map(group => ({ label: groupTitle(group), to: { path: '/components', hash: `#${anchorOf(group)}` }, id: anchorOf(group) }) satisfies NavItem)
@@ -66,8 +66,7 @@ const jump = computed({
 })
 /** The first one without a picture opens a row: words do not stand beside pictures. */
 const place = (row: Row, index: number): string => {
-  if (searching.value && index === 0 && !row.entry!.preview) return '1 / -1'
-  const across = `span ${span(row.entry!, columns.value)}`
+  const across = `span ${row.span}`
   return !row.entry!.preview && (rows.value[index - 1]?.entry?.preview ?? true) ? `1 / ${across}` : across
 }
 const field = useTemplateRef<InstanceType<typeof Input>>('field')

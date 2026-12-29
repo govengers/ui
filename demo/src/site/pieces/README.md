@@ -25,7 +25,8 @@ built (`scripts/pieces/`). Nothing about a piece is written here a second time.
   picture nobody can press (`comeBack` in `StageDocument.vue`).
 - **A form that says how wide it may be** (`max-width`, with a field in it) gets that on the stage, as in an application.
   Anything else is as wide as its words and stands in the middle (`room.ts`).
-- **Something wide** gets two columns and the full stage. It is known by `container-type: inline-size` in its CSS, by
+- **Something wide** gets two columns and the full stage, or half a row beside another wide one where a group has no
+  narrow one left for the third column (`gallery.ts`). It is known by `container-type: inline-size` in its CSS, by
   its tier (pages) or by its name in the short list `known` in the same file.
 - **Something that acts on the whole document** as it starts (a tour, a layer over the page) stands in the list
   `always` there and gets a document of its own; so does an example that calls `useShortcuts` without a `scope`,
