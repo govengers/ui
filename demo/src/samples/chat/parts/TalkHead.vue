@@ -90,5 +90,5 @@ const about = computed(() => {
 @media (hover: hover) { .news:hover { text-decoration: underline; text-underline-offset: 0.2em; } }
 /* The line above cuts for itself, so that a finger finds "8 new" beyond its letters. */
 .head :deep(.ui-pane-head__subtitle) { overflow: visible; }
-@media (pointer: coarse) { .line[data-way] { overflow: visible; } .line[data-way] a { position: relative; } .line[data-way] a::after { content: ""; position: absolute; inset-inline: 0; inset-block: calc((100% - var(--ui-touch-min)) / 2); } .news::after { content: ""; position: absolute; inset: calc((100% - var(--ui-touch-min)) / 2) calc(var(--ui-space-3) * -1); } }
+@media (pointer: coarse) { .line[data-way] { overflow: clip visible; } .line[data-way] a { position: relative; } .line[data-way] a::after { content: ""; position: absolute; inset-inline: 0; inset-block: calc((100% - var(--ui-touch-min)) / 2); } .news::after { content: ""; position: absolute; inset: calc((100% - var(--ui-touch-min)) / 2) calc(var(--ui-space-3) * -1); } }
 </style>
