@@ -3,6 +3,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { h, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
+import LoginPageDemo from './LoginPage.demo.vue'
 import LoginPage from './LoginPage.vue'
 
 let view: Mounted | undefined
@@ -161,6 +162,25 @@ test('the language button keeps the focus: the same press leads back', async () 
   expect([button.isConnected, document.activeElement === button, button.lang]).toEqual([true, true, 'en'])
   button.click()
   await settle(2)
+})
+
+test('the example says every word in the language that is chosen, and each of its links leads somewhere', async () => {
+  view = mount(LoginPageDemo as Component)
+  await settle(1)
+  const first = view.root.querySelector('section')!
+  const german = first.querySelector<HTMLButtonElement>('footer button[lang="de"]')!
+  german.click()
+  await settle(1)
+  expect(first.textContent).toContain('Danach geht es weiter zu: Bestellungen.')
+  expect(first.textContent).not.toMatch(/Orders|Trouble|Try/)
+  german.click()
+  const led: string[] = []
+  for (const link of view.root.querySelectorAll<HTMLAnchorElement>('main a')) {
+    link.click()
+    await settle(1)
+    led.push(view.router.currentRoute.value.fullPath)
+  }
+  expect([...new Set(led)].sort()).toEqual(['/auth/oidc/kranich', '/forgot-password', '/imprint', '/login'])
 })
 
 // What holds the card is set apart from the panes, so a question to the nearest parent never finds a look whose blocks touch.
