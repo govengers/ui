@@ -6,6 +6,7 @@ import { controlsIn } from '../focus'
 import { reveal } from '../rows'
 import PaneHead from './PaneHead.vue'
 import { paneKey, type MainPane, type PaneName, type Ways } from './panes'
+import { useStays } from './stays'
 
 /** beside: in its column. over: it lies on the main one. here: the only one on the screen. The others are out of it. */
 export type Place = 'beside' | 'over' | 'here' | 'before' | 'after' | 'away'
@@ -59,6 +60,8 @@ async function focus(back = false, left?: PaneName): Promise<void> {
   // The list was scrolled on meanwhile: nobody goes on from a row that is not to be seen.
   if (target !== box) reveal(target.closest<HTMLElement>('[data-row]') ?? target)
 }
+// Not the one before it: that is there again on the way back, and the row that was pressed says so.
+useStays(root, () => props.place === 'after' || props.place === 'away')
 defineExpose({ focus, holds: (element: Element | null) => root.value?.contains(element) ?? false })
 </script>
 

@@ -86,6 +86,11 @@
 /* Seen, and ready for the focus, from the first moment of its way in; to the last one of its way out. */
 .ui-panes[data-moves] > :deep(.ui-pane) { transition: translate var(--ui-duration-slow) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out), visibility 0s var(--_stays, 0s); }
 
+/* ---- closed: how it was lies over what the page shows in it meanwhile (stays.ts), and nothing in that begins anew ---- */
+.ui-panes > :deep(.ui-pane > .ui-pane__was) { position: absolute; z-index: calc(var(--ui-z-sticky) + 3); inset-inline-start: 0; overflow: hidden; background: var(--_pane-ground); }
+.ui-panes > :deep(.ui-pane[data-bare] > .ui-pane__was > .ui-pane__inner) { height: 100%; }
+.ui-panes > :deep(.ui-pane > .ui-pane__was *) { animation: none; }
+
 /* ---- the side one comes and goes with its slot ---- */
 .ui-panes > :deep(.ui-pane-leave-active) { position: absolute; z-index: 4; inset-block: 0; inset-inline-end: 0; grid-column: 1 / -1; }
 .ui-panes[data-moves] > :deep(:is(.ui-pane-enter-from, .ui-pane-leave-to)) { translate: calc(var(--ui-moves) * var(--_dir) * 100%) 0; opacity: var(--ui-moves); }

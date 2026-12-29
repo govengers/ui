@@ -39,6 +39,7 @@ between them, and put a pane away that they do not need.
 | `panes.ts` | to change when what stands beside what | the sums |
 | `Pane.vue`, `PaneRule.vue`, `Panes.css` | to change them | one pane, the line that is dragged, places and motion |
 | `back.ts`, `cover.ts` | to change what a phone does | the step in the history, the whole screen |
+| `stays.ts` | to change what a closed one shows on its way out | the picture of it |
 
 Do not load:
 
@@ -148,7 +149,8 @@ there is no step at all, and Back leaves the page.
 
 On a phone the next pane slides in from its side over the one before it, and back out. A pane that is called,
 is put away or comes with its slot slides from its own edge; the others have their new width at once. Every way
-can be turned round halfway. Nothing moves for a key on the line or when the window changes. Reduced motion fades.
+can be turned round halfway. What is closed keeps what it showed until it is gone, also where the page has another one
+open by then, or none: nothing has to be held back for it. Nothing moves for a key on the line or when the window changes. Reduced motion fades.
 
 ## Agent
 

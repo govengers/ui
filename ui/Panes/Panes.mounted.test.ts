@@ -518,3 +518,66 @@ test('what stands in the slot of the second line is said in full when it is cut'
     Object.defineProperty(Element.prototype, 'scrollWidth', wide)
   }
 })
+
+/** A way out that lasts until `arrive` is called. */
+function slow(pane: HTMLElement): { arrive: () => Promise<void> } {
+  let done = () => {}
+  const finished = new Promise<void>((resolve) => { done = resolve })
+  Object.assign(pane, { getAnimations: () => [{ finished }] })
+  return { arrive: async () => { done(); await settle() } }
+}
+
+test('what is closed keeps what it showed until it is gone, whatever the page has open by then', async () => {
+  width = 390
+  const at = ref<PaneName>('main')
+  const open = ref<{ name: string } | undefined>({ name: 'Queller' })
+  const Way = defineComponent((_, { slots }) => () => h('footer', slots['default']?.()))
+  const { root } = mount(defineComponent(() => () => h(Panes as Component, {
+    'list': { label: 'Lines' }, 'main': { label: '' }, 'modelValue': at.value,
+    'onUpdate:modelValue': (to: PaneName) => { at.value = to; if (to === 'list') open.value = undefined },
+  }, {
+    list: () => h('button', { id: 'row', onClick: () => { open.value = { name: 'Moewe' }; at.value = 'main' } }, 'Row'),
+    main: () => open.value ? [h(PaneHead, { title: open.value.name }), h('input', { id: 'say', name: 'say', type: 'radio', checked: true }), h(Way, () => open.value?.name)] : h('p', 'Nothing is open'),
+  })))
+  measures = TestResizeObserver.last!
+  await settle(); await wait(60)
+  const main = root.querySelector<HTMLElement>('[data-pane="main"]')!
+  const own = () => main.querySelector(':scope > .ui-pane__inner')!.textContent
+  const picture = () => main.querySelector<HTMLElement>('.ui-pane__was')
+  const back = () => root.querySelector<HTMLButtonElement>('.ui-pane-head__way')!
+  let { arrive } = slow(main)
+  back().click(); await settle()
+  expect([own(), picture()?.textContent]).toEqual(['Nothing is open', 'QuellerQueller'])
+  // Nobody finds a second one of anything in it.
+  expect([picture()!.querySelectorAll('[id], [name]').length, main.hasAttribute('inert')]).toEqual([0, true])
+  await arrive()
+  expect(picture()).toBeNull()
+  // Turned round halfway, the pane is there itself at once.
+  ;({ arrive } = slow(main))
+  root.querySelector<HTMLElement>('#row')!.click(); await settle()
+  back().click(); await settle()
+  expect(picture()?.textContent).toBe('MoeweMoewe')
+  root.querySelector<HTMLElement>('#row')!.click(); await settle()
+  expect([own(), picture()]).toEqual(['MoeweMoewe', null])
+  await arrive()
+})
+
+test('a pane in which nothing changes goes as it is, and one that does not move at once', async () => {
+  width = 390
+  const { root, now, press, button } = await panes({ at: 'main', side: false })
+  await wait(60)
+  const main = root.querySelector<HTMLElement>('[data-pane="main"]')!
+  const picture = () => main.querySelector('.ui-pane__was')
+  const { arrive } = slow(main)
+  await press(button('Back to Jobs'))
+  expect(picture()).toBeNull()
+  await arrive()
+  // It has gone: what comes into it now is nobody's farewell.
+  now.props = { ready: true }; await settle()
+  expect(picture()).toBeNull()
+  now.at = 'main'; await settle()
+  Object.assign(main, { getAnimations: () => [] })
+  now.props = {}
+  now.at = 'list'; await settle()
+  expect(picture()).toBeNull()
+})
