@@ -105,7 +105,7 @@ pieces, too). No match here:
 - ui/BrandPanel: The brand's ground beside a sign-in: the drawing of the look, a name, one sentence (hero panel)
 - ui/Card: One topic on one surface: title, actions, body, footer; as a whole a link when it has one (panel, box, tile)
 - ui/DescriptionList: Names and their values, to read, to copy and to change in place (key value, facts)
-- ui/Disclosure: A row, or a small line in a text, that opens what belongs to it (accordion, details)
+- ui/Disclosure: A row, or a small line in a text, that opens what belongs to it (accordion, collapse)
 - ui/Icon: A Lucide icon by its name, in three sizes with one weight of line (symbol, glyph)
 
 ## Records
@@ -194,7 +194,7 @@ pieces, too). No match here:
 - patterns/adding-to-an-app-that-exists.md: One piece on one page of an app with its own styles, without setting a whole project up (existing app, alias)
 - patterns/adding-the-in-app-agent.md: Giving an application its own agent, on the page and on the server (assistant, chatbot)
 - patterns/building-a-form.md: Edit and create forms, their errors, and which control for which choice (validation)
-- patterns/building-a-list-page.md: A list page step by step: data, states, deleting (search and filter)
+- patterns/building-a-list-page.md: Search, filter and sort records, look into one beside the list, change several at once (search and filter)
 - patterns/building-a-settings-page.md: What belongs to the person and what to the company, and which setting saves at once (preferences)
 - patterns/choosing-a-look.md: Which look for which product, and the pages and fonts that go with it (theme, brand, preset)
 - patterns/file-uploads-and-jobs.md: Uploads, background jobs and how both report back (import, export)
@@ -208,7 +208,7 @@ pieces, too). No match here:
 - color picker, colour picker: the native `<input type="color">`
 - rating, stars: `RadioGroup`
 - wysiwyg editor: `Markdown`, with toolbar and preview
-- infinite scroll, virtual list: `Pagination`, with `cursor` for long lists
+- infinite scroll, virtual list, virtual scroll: `Pagination`, with `cursor` for long lists
 - carousel, slideshow: `Card`s in a grid with `Pagination`, nothing hidden
 - calendar view: a `Table` with start and end
 - divider, separator: space first, else a border in `--ui-border`

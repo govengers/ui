@@ -54,7 +54,9 @@ h3 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-lg); scroll-m
 /* It stands on the page as in an application: many bring a card or a window of their own, and a box around that is one too many.
    What sticks in it goes under the bar of the site, not over it; what is too wide ends at the page, a ring of the focus does not. */
 .around { isolation: isolate; margin-inline: calc(-1 * var(--ui-space-2)); padding-inline: var(--ui-space-2); overflow: clip; }
-.thing { min-height: var(--ui-control-h); padding-block: var(--ui-space-1) var(--ui-space-5); }
+.thing { padding-block: var(--ui-space-1) var(--ui-space-5); }
+/* Until it is there, or it would push what somebody jumped to further down. */
+.thing:empty { min-height: 12rem; }
 .thing[data-framed] { min-height: 30rem; padding: 0; margin-block-end: var(--ui-space-3); container-type: inline-size; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
 .written { margin-block-end: 2px; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); overflow: clip; }
 .led:not(:empty) { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }

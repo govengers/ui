@@ -73,7 +73,8 @@ test('what the project wrote on <html> stands until somebody chooses', async () 
   const fresh = await import(`./theme?${Date.now()}`) as { useTheme: typeof useTheme }
   const { density, theme } = fresh.useTheme()
   expect([density.value, theme.value]).toEqual(['compact', 'auto'])
-  expect([document.documentElement.dataset['density'], document.documentElement.dataset['theme']]).toEqual(['compact', undefined])
+  expect(document.documentElement.dataset['density']).toBe('compact')
+  expect(document.documentElement.dataset['theme']).toBeUndefined()
   density.value = 'comfortable'
   await nextTick()
   expect(document.documentElement.dataset['density']).toBeUndefined()
