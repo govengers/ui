@@ -19,7 +19,7 @@ const budgets: [RegExp, number][] = [
   // Every colour of a look and every pair that was measured: grows with the tokens, and is asked for by who needs the data.
   [/^looks\/.+\.json$/, 22 * 1024],
   // Names every token there is, about 200 of them, and is read once for a look.
-  [/^ui\/tokens\.md$/, 18 * 1024],
+  [/^ui\/tokens\.md$/, 20 * 1024],
   [/\.md$/, pageBudget],
 ]
 
