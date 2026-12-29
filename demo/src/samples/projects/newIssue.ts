@@ -1,18 +1,20 @@
 // The form for a new issue belongs to the frame and opens from any view: `useNewIssue()({ status:
 // 'doing' })` fills in what the place says already (a column, a project, a cycle).
-import { inject, onBeforeUnmount, provide, ref, type InjectionKey, type Ref } from 'vue'
+import { computed, inject, onBeforeUnmount, provide, shallowRef, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import type { IssuePatch } from './commands'
 
 export type OpenNewIssue = (given?: IssuePatch) => void
 type Place = () => IssuePatch | undefined
 const key: InjectionKey<{ open: OpenNewIssue; at: Ref<Place | undefined> }> = Symbol('newIssue')
 
-export function provideNewIssue(): { isOpen: Ref<boolean>; given: Ref<IssuePatch | undefined>; open: OpenNewIssue } {
+export function provideNewIssue(): { isOpen: Ref<boolean>; given: ComputedRef<IssuePatch | undefined>; open: OpenNewIssue } {
   const isOpen = ref(false)
-  const given = ref<IssuePatch>()
-  const at = ref<Place>()
+  const at = shallowRef<Place>()
+  const asked = shallowRef<Place>()
+  /** Asked for anew as long as the form is open: what the place says may still be on its way when it opens. */
+  const given = computed(() => asked.value?.())
   const open: OpenNewIssue = (patch) => {
-    given.value = patch ?? at.value?.()
+    asked.value = patch ? () => patch : at.value
     isOpen.value = true
   }
   provide(key, { open, at })

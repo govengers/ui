@@ -36,14 +36,19 @@ const draft = reactive(fresh())
 let filled = JSON.stringify(draft)
 const another = ref(false)
 const round = ref(0)
-watch(isOpen, (now) => {
-  if (!now || JSON.stringify(draft) !== filled) return
-  Object.assign(draft, fresh(props.given))
-  filled = JSON.stringify(draft)
+watch([isOpen, () => props.given], ([now, given], [was, before]) => {
+  if (!now) return
+  const pristine = JSON.stringify(draft) === filled
+  if (!was && !pristine) return
+  // While it is open: what the place says a moment later goes where nobody has changed anything yet.
+  const [then, first] = [fresh(given), fresh(before)] as Record<string, unknown>[]
+  Object.assign(draft, was ? Object.fromEntries(Object.entries(then!).filter(([field]) => draft[field as keyof typeof draft] === first![field])) : then)
+  if (pristine) filled = JSON.stringify(draft)
 })
 /** A person takes only issues of the own team. */
 watch(() => draft.team, (team) => { if (!teamOf(team).some(({ id }) => id === draft.assignee)) draft.assignee = null })
 
+const again = (): void => { if (failed.value) retry(); if (counts.error.value) counts.retry() }
 const options = computed(() => {
   const { current, next } = counts.data.value?.cycles ?? { current: null, next: null }
   return {
@@ -82,7 +87,7 @@ watch(isOpen, (now) => { if (now) clear() })
         <Field :label="t('projects.fields.days')" :error="errors.estimate"><NumberField v-model="draft.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" block required /></Field>
         <Field :label="t('projects.fields.priority')"><Select v-model="draft.priority" name="priority" :options="options.priorities" /></Field>
       </div>
-      <Banner v-if="failed" variant="warning">{{ t('projects.newIssue.unread') }}<template #action><Button size="sm" @click="retry">{{ t('ui.retry') }}</Button></template></Banner>
+      <Banner v-if="failed || counts.error.value" variant="warning">{{ t('projects.newIssue.unread') }}<template #action><Button size="sm" @click="again">{{ t('ui.retry') }}</Button></template></Banner>
       <p v-if="error" role="alert" class="error">{{ error }}</p>
     </form>
     <template #actions>

@@ -48,11 +48,22 @@ test('a new issue keeps what was written, also without a title, and is filled an
   expect([field('text').value, cycle()]).toEqual(['', 'Backlog'])
 })
 
+test('opened before the page knows its cycle, the form gets it a moment later, and not over what was chosen', async () => {
+  const app = await openSample<Tables, Shown>('projects', '/cycles/29', { show: 'slow' })
+  await begin()
+  const cycle = (): string => said(field<HTMLSelectElement>('cycle').querySelector('.ui-select__words') ?? field<HTMLSelectElement>('cycle').selectedOptions[0])
+  await write('title', 'Clip breaks in the cold')
+  expect(cycle()).not.toContain('29')
+  for (let turn = 0; turn < 60 && !cycle().includes('29'); turn++) await new Promise((resolve) => setTimeout(resolve, 100))
+  app.engine.show('normal')
+  expect([cycle(), field('title').value]).toEqual(['Cycle 29', 'Clip breaks in the cold'])
+}, 10_000)
+
 test('without the people it says so, and what is written stays', async () => {
   await openSample<Tables, Shown>('projects', '/', { show: 'error' })
   await begin()
   await write('title', 'Rattle of the lid')
-  expect(said(form())).toContain('People and projects could not be read.')
+  expect(said(form())).toContain('Some of the choices could not be read.')
   await press([...form().querySelectorAll<HTMLElement>('button')].find((button) => said(button) === 'Retry'))
   expect(field('title').value).toBe('Rattle of the lid')
 })

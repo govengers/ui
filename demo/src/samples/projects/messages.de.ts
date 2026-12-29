@@ -67,7 +67,7 @@ export const de: Same<typeof en> = {
     newIn: 'Neue Aufgabe in {group}', newTitle: 'Titel der neuen Aufgabe', notCreated: '„{title}“ wurde nicht angelegt: {why}', openPage: 'Seite der Aufgabe öffnen', next: 'Nächste Aufgabe', previous: 'Vorige Aufgabe', toList: 'Als Liste zeigen', toBoard: 'Als Board zeigen', tick: 'Aufgabe ankreuzen',
   },
   newIssue: {
-    title: 'Neue Aufgabe', create: 'Aufgabe anlegen', another: 'Noch eine anlegen', textHint: 'Was falsch oder gewünscht ist und woran man merkt, dass es fertig ist.', plan: 'Ohne Zyklus kommt sie ins Backlog.', unread: 'Leute und Projekte ließen sich nicht laden. Was du geschrieben hast, bleibt hier.',
+    title: 'Neue Aufgabe', create: 'Aufgabe anlegen', another: 'Noch eine anlegen', textHint: 'Was falsch oder gewünscht ist und woran man merkt, dass es fertig ist.', plan: 'Ohne Zyklus kommt sie ins Backlog.', unread: 'Ein Teil der Auswahl ließ sich nicht laden. Was du geschrieben hast, bleibt hier.',
   },
 
   did: {
@@ -215,7 +215,7 @@ export const de: Same<typeof en> = {
     rule: 'Niedrigste Priorität zuerst, nichts Begonnenes und nichts, das wartet. Wer im Team Platz hat, übernimmt, sonst wartet es eine Woche.',
     apply: '{n} Aufgaben verschieben | {n} Aufgabe verschieben | {n} Aufgaben verschieben', discard: 'Verwerfen', none: 'Hier ist nichts zu verschieben.',
   },
-  notice: { done: '{id} {title} ist erledigt', planned: '{name} hat {id} in Zyklus {cycle} aufgenommen', noted: '{name} hat eine Notiz zu {project} geschrieben' },
+  notice: { done: '{name} hat {id} {title} erledigt', planned: '{name} hat {id} in Zyklus {cycle} aufgenommen', noted: '{name} hat eine Notiz zu {project} geschrieben' },
   agent: {
     name: 'Assistent', open: 'Assistenten öffnen', close: 'Assistenten schließen', hint: 'Er liest Aufgaben, Zeitplan und Auslastung und fragt, bevor er etwas ändert.',
     ask: { freeze: 'Was fehlt noch bis zum Radio freeze?', move: 'Zeig mir, wie ich den Pre-scan verschiebe', room: 'Wer hat diese Woche noch Platz?' },
@@ -240,8 +240,8 @@ export const de: Same<typeof en> = {
     review: 'Matteo ist fertig, FW-214 wartet auf nichts mehr. Zieh es ins Review.', reviewPhone: 'Matteo ist fertig, FW-214 wartet auf nichts mehr. Halte es gedrückt und trag es ins Review.',
     hand: 'Tomasz hat zwei Tage mehr, als passt, Jonas hat zwei frei. Zieh FW-219 nach unten zu Jonas, in diese Woche.', handPhone: 'Tomasz hat zwei Tage mehr, als passt, Jonas hat zwei frei. Halte FW-219 gedrückt und trag es nach unten zu Jonas, in diese Woche.',
     tick: 'Bis Freitag wird nicht alles fertig. Hak APP-138 an: Das kann warten.', forecast: 'Ohne APP-138 bleiben am Freitag 13 Tage offen statt 16. Noch ist nichts verschoben.', move: 'Verschieb es jetzt in den nächsten Zyklus.',
-    slip: 'Das Prüflabor ist für den 8. März gebucht. Zieh das Ende von Radio freeze drei Wochen nach rechts, auf den 5. März.', slipPhone: 'Das Prüflabor ist für den 8. März gebucht. Was, wenn Radio freeze drei Wochen länger dauert? Drück dreimal „Eine Woche später“.', slipSave: 'Das Labor käme fünf Arbeitstage zu früh. Verschieb es trotzdem.',
-    undo: 'Was auf den Radio freeze wartet, ist mitgerückt, und das Labor kommt jetzt zu früh. Nimm es mit {keys} zurück.', undoPhone: 'Das Labor kommt jetzt zu früh. Nimm es unten mit „Rückgängig“ zurück, oder lass es den Knopf hier machen.',
+    slip: 'Das Prüflabor ist für den 8. März gebucht. Zieh das Ende von Radio freeze drei Wochen nach rechts, auf den 5. März.', slipPhone: 'Das Prüflabor ist für den 8. März gebucht. Was, wenn Radio freeze drei Wochen länger dauert? Drück dreimal „Eine Woche später“.', slipSave: 'Noch ist nichts gespeichert; die Zeile darüber sagt, was es für das Labor heißt. Drück „Verschieben“.',
+    undo: 'Was auf den Radio freeze wartet, ist mitgerückt, und das Labor kommt jetzt zu früh. Nimm es mit {keys} zurück.', undoPhone: 'Jetzt sehen es alle, mit allem, was mitgerückt ist. Nimm es unten mit „Rückgängig“ zurück, oder lass es den Knopf hier machen.',
     yours: 'Das Labor behält seinen Tag, mit fünf Arbeitstagen Puffer. In diesem Menü stehen acht Looks, und was du getan hast, bleibt in jedem. Neu laden beginnt von vorn.',
   },
 }

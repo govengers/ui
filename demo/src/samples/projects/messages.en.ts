@@ -67,7 +67,7 @@ export const en = {
     newIn: 'New issue in {group}', newTitle: 'Title of the new issue', notCreated: '“{title}” was not created: {why}', openPage: 'Open the page of the issue', next: 'Next issue', previous: 'Previous issue', toList: 'Show as a list', toBoard: 'Show as a board', tick: 'Tick the issue',
   },
   newIssue: {
-    title: 'New issue', create: 'Create issue', another: 'Create another', textHint: 'What is wrong or wanted, and how you know that it is done.', plan: 'Without a cycle it goes to the backlog.', unread: 'People and projects could not be read. What you have written stays here.',
+    title: 'New issue', create: 'Create issue', another: 'Create another', textHint: 'What is wrong or wanted, and how you know that it is done.', plan: 'Without a cycle it goes to the backlog.', unread: 'Some of the choices could not be read. What you have written stays here.',
   },
 
   // What the toast says after a command.
@@ -220,7 +220,7 @@ export const en = {
     rule: 'Lowest priority first, nothing that has begun or waits. A colleague with room takes it, else it waits a week.',
     apply: 'Apply {n} moves | Apply {n} move | Apply {n} moves', discard: 'Discard', none: 'There is nothing to move here.',
   },
-  notice: { done: '{id} {title} is done', planned: '{name} added {id} to cycle {cycle}', noted: '{name} wrote a note on {project}' },
+  notice: { done: '{name} finished {id} {title}', planned: '{name} added {id} to cycle {cycle}', noted: '{name} wrote a note on {project}' },
   agent: {
     name: 'Assistant', open: 'Open the assistant', close: 'Close the assistant', hint: 'It reads the issues, the plan and the workload, and asks before it changes anything.',
     ask: { freeze: 'What stands between us and the radio freeze?', move: 'Show me how to move the pre-scan', room: 'Who has room this week?' },
@@ -245,8 +245,8 @@ export const en = {
     review: 'Matteo is done, so nothing holds FW-214 up any more. Drag it to In review.', reviewPhone: 'Matteo is done, so nothing holds FW-214 up any more. Hold it and carry it to In review.',
     hand: 'Tomasz has two days more than fits, Jonas has two free. Drag FW-219 down to Jonas, in this week.', handPhone: 'Tomasz has two days more than fits, Jonas has two free. Hold FW-219 and carry it down to Jonas, in this week.',
     tick: 'Not everything will be done by Friday. Tick APP-138: it can wait.', forecast: 'Without it 13 days stay open on Friday instead of 16. Nothing has moved yet.', move: 'Now move it to the next cycle.',
-    slip: 'The test lab is booked for 8 March. Pull the end of Radio freeze three weeks to the right, to 5 March.', slipPhone: 'The test lab is booked for 8 March. What if the radio freeze takes three weeks more? Press “A week later” three times.', slipSave: 'The lab would come five working days too early. Move it anyway.',
-    undo: 'What waits for the radio freeze has given way, and the lab comes too early. Take it back with {keys}.', undoPhone: 'The lab comes too early now. Take it back with Undo below, or let the button here do it.',
+    slip: 'The test lab is booked for 8 March. Pull the end of Radio freeze three weeks to the right, to 5 March.', slipPhone: 'The test lab is booked for 8 March. What if the radio freeze takes three weeks more? Press “A week later” three times.', slipSave: 'Nothing is saved yet; the line above says what it means for the lab. Press “Move it”.',
+    undo: 'What waits for the radio freeze has given way, and the lab comes too early. Take it back with {keys}.', undoPhone: 'Now everybody sees it, with all that has given way. Take it back with Undo below, or let the button here do it.',
     yours: 'The lab keeps its day, with five working days to spare. This menu has eight looks, and what you have done stays in each of them. A reload starts over.',
   },
 }

@@ -399,7 +399,7 @@ test('every call can be taken back, and all of them together lead to the first m
 
 test('what the bell says is written when it is read, in the language of the page', () => {
   const titles = (): string[] => openDesk().engine.context.tables.notifications.map((row) => tables.notifications.show(openDesk().engine.context)(row).title)
-  expect(titles()).toEqual(['HW-87 Fixture for the end-of-line test is done', 'Ruth Zellmer wrote a note on Radio certification', 'Priya Raghunathan added APP-139 to cycle 29'])
+  expect(titles()).toEqual(['Björn Ekdahl finished HW-87 Fixture for the end-of-line test', 'Ruth Zellmer wrote a note on Radio certification', 'Priya Raghunathan added APP-139 to cycle 29'])
   document.documentElement.lang = 'de'
   try { expect(titles()[1]).toBe('Ruth Zellmer hat eine Notiz zu Radio certification geschrieben') } finally { document.documentElement.lang = 'en' }
 })

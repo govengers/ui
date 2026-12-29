@@ -29,7 +29,7 @@ export const story: Story = {
     { path: '/cycles/29', target: { selector: '[data-page="cycle"] [data-row="APP-138"] input' }, value: 'true', say: say('tick') },
     // The address holds what is ticked: whatever else was, the figures that are said are those of this one.
     { path: '/cycles/29?out=APP-138', target: { selector: '[data-page="cycle"] h1' }, say: say('forecast'), look: true },
-    { target: { action: 'bulkUpdateIssues' }, say: say('move') },
+    { target: { action: 'bulkUpdateIssues' }, say: say('move'), until: { selector: '[data-page="cycle"]:not(:has([data-row="APP-138"]))' } },
     { path: '/timeline', when: () => !phone(), target: { selector: '[data-lane-item="fw-radio"]' }, say: say('slip'), keys: ['Space', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Space'], until: { selector: `${headline}[data-short]` } },
     { path: '/timeline?phase=fw-radio', when: phone, target: { action: 'later' }, say: say('slipPhone'), keys: ['Enter', 'Enter', 'Enter'], until: { selector: '.margin[data-short]' } },
     { when: phone, target: { action: 'movePhase' }, say: say('slipSave') },
