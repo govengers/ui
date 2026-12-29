@@ -75,6 +75,11 @@ test('dockBubble: below on a desktop, above on a phone, and not on the target', 
   expect(dockBubble(box(20, 20, 200, 44), bubble, phone).top).toBe(712)
 })
 
+test('dockBubble: what stands right beside the target stays in sight, the field over a button', () => {
+  expect(dockBubble(box(12 + bubble.height + 30, 20, 100, 44), bubble, phone).top).toBe(712)
+  expect(dockBubble(box(12 + bubble.height + 60, 20, 100, 44), bubble, phone).top).toBe(12)
+})
+
 test('dockBubble: above the toasts, whose Undo it may be about, not on them', () => {
   const toast = box(712, 16, 358, 62)
   expect(dockBubble(box(20, 20, 200, 44), bubble, phone, toast).top).toBe(580)

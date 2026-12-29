@@ -68,8 +68,12 @@ export function placeBubble(target: Box | null, bubble: Size, view: Box, options
   return { top: hidden(high) < hidden(low) ? high : low, left, side: undefined }
 }
 
+/** Px over and under the target that `dockBubble` leaves in sight. */
+const beside = 48
+
 /**
- * Out of the way: at the lower edge, on a phone at the upper one, because the thumb works below; on the other one where the target is.
+ * Out of the way: at the lower edge, on a phone at the upper one, because the thumb works below; on the other one where the target is,
+ * or so near that the bubble would hide what stands right beside it, the field a button changes.
  * What the page has just said stays readable: at the lower edge the bubble stands above the toasts.
  */
 export function dockBubble(target: Box | null, bubble: Size, view: Box, toasts?: Box | undefined): Spot {
@@ -78,7 +82,8 @@ export function dockBubble(target: Box | null, bubble: Size, view: Box, toasts?:
   const low = { top: view.top + view.height - bubble.height - bubbleEdge, left, side: undefined }
   const lower = toasts && overlap({ ...low, ...bubble }, toasts) ? { ...low, top: Math.max(upper.top, toasts.top - bubble.height - bubbleEdge) } : low
   const [first, second] = view.width < narrow ? [upper, lower] : [lower, upper]
-  return target && overlap({ ...first, ...bubble }, target) ? second : first
+  const around = target && { ...target, top: target.top - beside, height: target.height + 2 * beside }
+  return around && overlap({ ...first, ...bubble }, around) ? second : first
 }
 
 /** The ring around a target, `pad` px outside it and never cut off by the edge of the screen. */
