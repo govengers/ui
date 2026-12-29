@@ -114,9 +114,10 @@ test('a reader at the end goes along, also when something there gets shorter, 1 
   const { view, list } = await mountList(many(20, 20))
   const screen = layout(view)
   jest.useFakeTimers()
-  const frames = async (count: number) => { for (let frame = 0; frame < count; frame++) { jest.advanceTimersByTime(16); await Promise.resolve() } }
+  // The clock goes with the frames, as the one that Bun 1.5 puts into its fake timers does.
   let time = 0
-  const clock = spyOn(performance, 'now').mockImplementation(() => (time += 16))
+  const clock = spyOn(performance, 'now').mockImplementation(() => time)
+  const frames = async (count: number) => { for (let frame = 0; frame < count; frame++) { time += 16; jest.advanceTimersByTime(16); await Promise.resolve() } }
   try {
     screen.report()
     screen.scroll(1600)
