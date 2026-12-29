@@ -56,8 +56,8 @@ const again = (which: keyof typeof reads) => { reads[which] = 'trying'; setTimeo
   <section>
     <h2>Long amounts in little room</h2>
     <div class="narrow">
-      <StatusTile label="Receivables, all companies" :value="1_284_310.55" :format="cents" :compare="{ value: 1_310_224.1, label: 'a month ago' }" better="less" :state="{ tone: 'warning', label: 'Audit open' }" :to="{ path: '/invoices', query: { tab: 'open' } }" />
-      <StatusTile label="Energy" :value="1_842_660" unit="kWh" note="January to November" />
+      <StatusTile size="sm" label="Receivables, all companies" :value="1_284_310.55" :format="cents" :compare="{ value: 1_310_224.1, label: 'a month ago' }" better="less" :state="{ tone: 'warning', label: 'Audit open' }" :to="{ path: '/invoices', query: { tab: 'open' } }" />
+      <StatusTile size="sm" label="Energy" :value="1_842_660" unit="kWh" note="January to November" />
       <StatusTile size="sm" label="Result before tax" :value="-128_430.2" :format="cents" note="November, preliminary" />
     </div>
   </section>
