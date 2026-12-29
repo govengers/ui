@@ -5,6 +5,7 @@ import { waitingCount } from './derive/catchup'
 import { messagesAt } from './derive/places'
 import { story as texts } from './messages/story'
 import { state } from './state'
+import { tight } from './room'
 import { momentOf } from './time'
 
 const german = (): boolean => document.documentElement.lang.startsWith('de')
@@ -23,6 +24,8 @@ const row = (id: string) => ({ selector: `[data-page="chat.catch-up"] :is([data-
 /** On a phone an open conversation covers the list and the tabs: there the story leads on by itself, and looks for the plan among the files. */
 const isPhone = (): boolean => matchMedia('(max-width: 48rem)').matches
 const desk = (): boolean => !isPhone()
+/** The conversation beside the list has room for its Buttons; else calling is in its menu, and the story goes to the conversation itself. */
+const roomy = (): boolean => { const width = document.querySelector(`[data-page="chat.catch-up"] ${open}`)?.clientWidth || Infinity; return desk() && width >= tight * parseFloat(getComputedStyle(document.documentElement).fontSize || '16') }
 const files = '[data-page="chat.files"]'
 
 export const story: Story = {
@@ -33,8 +36,8 @@ export const story: Story = {
     { target: { selector: '.ui-lightbox [data-modal-close]' }, say: say('close') },
     { target: { selector: `${open} [data-message="r8"] [data-answer="approve"]` }, say: say('approve') },
     { target: { selector: `${open} .ui-pane-head [data-action="finishItem"]` }, say: say('done') },
-    { when: desk, target: { selector: `${open} [data-action="startHuddle"]` }, say: say('call') },
-    { when: isPhone, path: '/d/seun', target: { selector: `${open} [data-action="startHuddle"]` }, say: say('call') },
+    { when: roomy, target: { selector: `${open} [data-action="startHuddle"]` }, say: say('call') },
+    { when: () => !roomy(), path: '/d/seun', target: { selector: `${open} [data-action="startHuddle"]` }, say: say('call') },
     { target: { selector: '[data-huddle="running"]' }, say: say('rings'), wait: true },
     { when: desk, target: { selector: 'nav a[href*="/files"]' }, say: say('files') },
     { path: '/files', target: { action: 'leaveHuddle' }, say: say('leave') },
@@ -48,7 +51,7 @@ export const story: Story = {
     { when: desk, target: { action: 'openSearch' }, say: say('find') },
     { when: desk, target: { field: 'palette' }, value: 'rev D', say: say('type') },
     // With Enter from the field, as one does it, or by a press.
-    { when: desk, target: { selector: '.ui-command-palette [role="option"]' }, say: say('valid'), until: { selector: '[data-page="chat.channel"] [data-message][aria-current="true"]' } },
+    { when: desk, target: { selector: '.ui-command-palette [role="option"][data-record="files:f1"]' }, say: say('valid'), until: { selector: '[data-page="chat.channel"] [data-message][aria-current="true"]' } },
     { when: isPhone, path: '/files', target: { selector: `${files} input[type="search"]` }, value: 'rev D', say: say('type') },
     { when: isPhone, target: { selector: `${files} [data-lightbox="f1"]` }, say: say('validPhone') },
   ],

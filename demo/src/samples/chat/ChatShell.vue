@@ -95,7 +95,9 @@ const foot = useTemplateRef<HTMLElement>('foot')
 const footWidth = useWidth(() => foot.value, foot)
 /** A column that is folded, a rail or not there has no room for it. */
 watch([footWidth, rings], () => { inColumn.value = footWidth.value >= 12 }, { flush: 'post' })
-const over = computed(() => rings.value && !inColumn.value && !talking.opened.value)
+/** On a phone an open conversation lies over the frame and has the bar at its own foot. */
+const covered = computed(() => phone.value && (route.params['id'] !== undefined || (route.name === 'catchUp' && route.query['open'] !== undefined)))
+const over = computed(() => rings.value && !inColumn.value && !talking.opened.value && !covered.value)
 
 /** The same as the Button of the conversation on the screen, which asks before it leaves a talk elsewhere; where that talk runs, or none can begin, it ends it. */
 function startOrLeave(): void {
