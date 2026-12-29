@@ -533,6 +533,13 @@ test('the bar says what is ticked and not to be seen', async () => {
   expect(root.querySelector('.ui-item-list__words')!.textContent).toBe('2 selected, 1 not shown')
 })
 
+test('the way out of the ticks stands at their count, before what can be done with them', async () => {
+  const { root } = list({ selected: ['a'], more: { selectable: true } }, { bulk: () => h('button', 'Move') })
+  await settle()
+  const [clear, move] = [...root.querySelectorAll('.ui-item-list__bar button')]
+  expect([clear!.getAttribute('aria-label'), clear!.parentElement === root.querySelector('.ui-item-list__words')!.parentElement, move!.textContent]).toEqual(['Clear the selection', true, 'Move'])
+})
+
 test('while it is read once more the focus waits: at the button again when it failed again, in the rows when they come', async () => {
   const now = reactive({ items: [] as ListItem[], error: 'No answer.' as string | undefined, loading: false })
   const { root } = mount(defineComponent(() => () => h(ItemList as unknown as Component, { label: 'Rows', items: now.items, error: now.error, loading: now.loading, onRetry: () => { now.error = undefined; now.loading = true } })))

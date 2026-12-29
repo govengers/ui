@@ -345,9 +345,12 @@ async function letIn(): Promise<void> {
       <div v-if="error && !nothing" class="ui-item-list__stale" role="alert"><Icon name="circle-exclamation-point" size="sm" /><p>{{ error }}</p><Button v-if="onRetry" size="sm" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button></div>
       <Transition name="ui-item-list-bar">
         <div v-if="ticking" class="ui-item-list__bar" role="group" :aria-label="t('ui.selection')">
-          <span class="ui-item-list__words" aria-live="polite">{{ away > 0 ? t('ui.selectedAway', { n: number(selected.length), away: number(away) }) : t('ui.selectedCount', { n: number(selected.length) }) }}</span>
+          <!-- The way out stands at the count, as in a Table: where what can be done takes a line of its own, it does not go along. -->
+          <div class="ui-item-list__lead">
+            <span class="ui-item-list__words" aria-live="polite">{{ away > 0 ? t('ui.selectedAway', { n: number(selected.length), away: number(away) }) : t('ui.selectedCount', { n: number(selected.length) }) }}</span>
+            <Button variant="ghost" size="sm" :label="t('ui.itemUntick')" @click="clear"><template #icon><Icon name="x" size="sm" /></template></Button>
+          </div>
           <slot name="bulk" :selected="selected" />
-          <Button variant="ghost" size="sm" :label="t('ui.itemUntick')" @click="clear"><template #icon><Icon name="x" size="sm" /></template></Button>
         </div>
       </Transition>
     </div>

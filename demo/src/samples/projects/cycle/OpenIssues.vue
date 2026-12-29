@@ -150,7 +150,7 @@ const pulls = (item: IssueItem): ItemPulls | undefined => {
 .rows { --ui-list-text: auto; }
 .rows :deep(.ui-item__text .mark) { margin-inline-end: var(--ui-space-1); vertical-align: -0.15em; }
 /* Over the words and the Button of the bar, as wide as it is. */
-.outcome { order: -1; flex: 1 0 100%; display: grid; gap: var(--ui-space-2); padding-block: var(--ui-space-2); padding-inline-end: var(--ui-space-2); }
+.outcome { order: -1; flex: 1 0 100%; display: grid; gap: var(--ui-space-2); padding-block: var(--ui-space-2); }
 .outcome > p { font-weight: var(--ui-weight-semibold); }
 .outcome > .stuck { color: var(--ui-warning-ink); font-size: var(--ui-text-sm); font-weight: inherit; text-wrap: pretty; }
 </style>
