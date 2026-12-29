@@ -11,19 +11,19 @@ describe('the morning', () => {
   test('begins with the part that holds up most customers', async () => {
     const { root } = await open()
     expect(document.title).toBe('Shortages - Stillage')
-    expect(line(root)).toBe('5 customer orders will ship late, €46,333.00. Planned today at 05:30.')
+    expect(line(root)).toBe('5 customer orders will ship late, €46,351.70. Planned today at 05:30.')
     expect(count(root)).toBe('4')
     expect(texts(root, '.ui-item-list h2')).toEqual(['Customers wait2', 'Production waits2', 'Order soon3'])
     expect(text(root, '.ui-item-list [aria-current]')).toBe('Lifting column, 650 mmUp to 50 pcs short from 15 Jan4 orders late')
     expect(text(root, '.why')).toBe('Up to 50 pcs short from 15 Jan. Vestrup Motion moved PO-3307 (40 pcs) from 14 Jan to 26 Jan.')
-    expect(text(root, '.sum')).toBe('No fix picked. 4 orders stay late, €40,353.00.')
+    expect(text(root, '.sum')).toBe('No fix picked. 4 orders stay late, €40,372.70.')
   })
 
   test('a tick says what it would do and changes nothing', async () => {
     const { root, engine } = await open()
     const before = JSON.stringify(engine.store.tables)
     await press(root.querySelector<HTMLInputElement>('[name="fix-transfer"]'))
-    expect(text(root, '.sum')).toBe('2 orders stay late, €20,865.00. No extra cost.')
+    expect(text(root, '.sum')).toBe('2 orders stay late, €20,872.30. No extra cost.')
     expect(texts(root, '.moved')).toEqual(['19 Jan', '28 Jan'])
     // The chart shows what it would make of the worst day, over what it is without.
     expect(text(root, '.ui-chart')).toContain('Before')
@@ -37,7 +37,7 @@ describe('the morning', () => {
     await press(main(root))
     expect(text(root, '.sum')).toBe('All 4 orders ship as promised. €186.00 on top. Assembly on 26 Jan goes to 26.8 of 24 h')
     await press(main(root))
-    expect(line(root)).toStartWith('1 customer order will ship late, €5,980.00.')
+    expect(line(root)).toStartWith('1 customer order will ship late, €5,979.00.')
     expect(count(root)).toBe('3')
     // The part stays open though it has left the list, and leads on to the next one.
     expect(root.querySelector('[data-row="AC-650"]') === null).toBe(true)
@@ -58,7 +58,7 @@ describe('the morning', () => {
 
     await key('z', { code: 'KeyZ', ctrlKey: true })
     await key('z', { code: 'KeyZ', ctrlKey: true })
-    expect(line(root)).toStartWith('5 customer orders will ship late, €46,333.00.')
+    expect(line(root)).toStartWith('5 customer orders will ship late, €46,351.70.')
     expect(count(root)).toBe('4')
   })
 

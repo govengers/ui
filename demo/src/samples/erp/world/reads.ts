@@ -9,7 +9,7 @@ import { offersFor } from '../rules/promise'
 import { causeOf, shortageOf, shortages, whereabouts, type Cause, type Shortage } from '../rules/shortages'
 import { notFound } from '../../../fake/query'
 import { linesFrom } from './orderReads'
-import { spoken, visitCalendar } from './rows'
+import { spoken, trucksOf, visitCalendar, type Truck } from './rows'
 
 interface Context { tables: Tables }
 type Dated<Row, Keys extends keyof Row> = Omit<Row, Keys> & { [Key in Keys]: string }
@@ -43,7 +43,7 @@ export function shortageRows({ tables }: Context): ShortageRow[] {
 
 export interface ShownFix { key: FixKind; data: Record<string, string | number>; day: string; cost: number; /** Customer orders that are on time again with this fix alone. */ alone: number; /** What it asks too much of: the price of moving work. */ overload: Overload[] }
 export interface Overload { op: string; day: string; hours: number; capacity: number }
-export interface HeldUp { id: string; customer: string; total: number; promised: string; ships: string; late: number; /** With the ticked fixes. */ then: { ships: string; late: number } }
+export interface HeldUp { id: string; customer: string; total: number; promised: string; ships: string; late: number; trucks: Truck[]; /** With the ticked fixes. */ then: { ships: string; late: number } }
 export interface ShortageDetail {
   item: string; name: string; unit: string; safety: number; shortage: ShortageRow | null
   /** Why it is missing: the kind picks the sentence (`erp.cause.<kind>`), the data fills it. */
@@ -58,7 +58,7 @@ export interface ShortageDetail {
   orders: HeldUp[]
 }
 export function shortageDetail({ tables }: Context, { item, fixes = '' }: { item: string; fixes?: string }): ShortageDetail {
-  const { dateOf } = visitCalendar()
+  const { dateOf, span } = visitCalendar()
   const now = plan(tables)
   const cover = now.coverage.find((each) => each.item === item) ?? notFound()
   const { name, unit, safety } = itemOf(item)
@@ -68,9 +68,9 @@ export function shortageDetail({ tables }: Context, { item, fixes = '' }: { item
   const held = lateFor(now, item).sort((left, right) => (left.order.promised ?? 0) - (right.order.promised ?? 0))
   const then = (each: OrderForecast): { ships: string; late: number } => {
     const forecast = after?.sales.find(({ order }) => order.id === each.order.id) ?? each
-    return { ships: dateOf(forecast.ship!), late: forecast.late }
+    return { ships: dateOf(forecast.ship!), late: span(forecast.wish, forecast.wish + forecast.late) }
   }
-  const orders = held.map((each): HeldUp => ({ id: each.order.id, customer: tables.customers.find(({ id }) => id === each.order.customer)?.name ?? '', total: each.total, promised: dateOf(each.order.promised ?? 0), ships: dateOf(each.ship!), late: each.late, then: then(each) }))
+  const orders = held.map((each): HeldUp => ({ id: each.order.id, customer: tables.customers.find(({ id }) => id === each.order.customer)?.name ?? '', total: each.total, promised: dateOf(each.order.promised ?? 0), ships: dateOf(each.ship!), late: span(each.wish, each.wish + each.late), trucks: trucksOf(each, visitCalendar()), then: then(each) }))
   const shortage = shortageOf(tables, now, item)
   const cause = shortage === undefined ? undefined : causeOf(tables, cover)
   const full = (load: typeof now.load): typeof now.load => load.filter((cell) => cell.hours > cell.capacity)
@@ -113,22 +113,22 @@ export function toOrder({ tables }: Context): ToOrder[] {
 
 export interface ShownOffers {
   ship: string
-  /** Working days after the wish, and those it takes once the last part is there. */
+  /** Days after the wish, and the working days it takes once the last part is there. */
   after: number; build: number
   /** What is not free today, the last to come first. */
-  waitsFor: { part: string; name: string; day: string }[]
-  offers: { choice: 'all' | 'split' | 'wish'; deliveries: { day: string; pieces: number }[] }[]
+  waitsFor: { part: string; name: string; day: string; /** On no order yet: its day holds if it is ordered today. */ open: boolean }[]
+  offers: { choice: 'all' | 'split' | 'wish'; deliveries: { day: string; /** What is on that truck. */ goods: { name: string; quantity: number }[] }[] }[]
 }
 /** The dates a new order could have. `lines` is `WB-2000:6,PS-6:6`, `wanted` a date. */
 export function offers({ tables }: Context, { lines = '', wanted = '' }: { lines?: string; wanted?: string }): ShownOffers | null {
-  const { dateOf, dayOf } = visitCalendar()
+  const { dateOf, dayOf, span } = visitCalendar()
   const wished = linesFrom(lines)
   if (wished.length === 0) return null
   const wish = wanted === '' ? null : dayOf(wanted)
   const answer = offersFor(tables, wished, wish)
   const waitsFor = answer.waitsFor.filter((each) => each.day > 0)
   return {
-    ship: dateOf(answer.ship), after: wish === null ? 0 : Math.max(0, answer.ship - wish), build: answer.ship - (waitsFor[0]?.day ?? 0), waitsFor: waitsFor.map(({ part, day }) => ({ part, name: itemOf(part).name, day: dateOf(day) })),
-    offers: answer.offers.map(({ choice, deliveries }) => ({ choice, deliveries: deliveries.map(({ day, pieces }) => ({ day: dateOf(day), pieces })) })),
+    ship: dateOf(answer.ship), after: wish === null ? 0 : span(wish, answer.ship), build: answer.ship - (waitsFor[0]?.day ?? 0), waitsFor: waitsFor.map(({ part, day, open }) => ({ part, name: itemOf(part).name, day: dateOf(day), open })),
+    offers: answer.offers.map(({ choice, deliveries }) => ({ choice, deliveries: deliveries.map(({ day, lines: goods }) => ({ day: dateOf(day), goods: goods.map(({ item, quantity }) => ({ name: itemOf(item).name, quantity })) })) })),
   }
 }

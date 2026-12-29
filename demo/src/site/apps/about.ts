@@ -23,7 +23,7 @@ export const about: Readonly<Record<string, About>> = {
   },
   erp: {
     kind: 'ERP',
-    scene: 'Five customer orders worth €46,333.00 would ship late, four of them because one supplier moved a delivery.',
+    scene: 'Five customer orders worth €46,351.70 would ship late, four of them because one supplier moved a delivery.',
     attempt: 'Pick the cheapest fix for the lifting column: €186.00 bring four late orders back on time.',
     pieces: ['Table', 'Chart', 'Board', 'DetailDrawer', 'FacetFilter', 'ActionBar', 'SearchTable', 'AppShell'],
   },

@@ -14,6 +14,9 @@ export const most = 240
 /** An item is chosen, and how many of it is missing or cannot be. */
 export const isOpen = ({ item, quantity }: Line): boolean => typeof item === 'string' && !(Number.isInteger(quantity) && quantity! > 0 && quantity! <= most)
 
+/** An item without a price: nothing is given away by accident, 0 has to be written. */
+export const isUnpriced = ({ item, price }: Line): boolean => typeof item === 'string' && typeof price !== 'number'
+
 export const blank = (): DraftContent => ({ customer: null, reference: '', wanted: null, lines: [] })
 /** The form of a saved draft; `again`: the same order once more, for a new date, and what left with two trucks is one line. */
 export function contentOf({ customer, reference, wanted, lines }: SalesRow, again = false): DraftContent {

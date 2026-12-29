@@ -12,6 +12,8 @@ export interface Calendar {
   moment(day: number, clock: string): string
   /** Working days between today and a date; refused for a weekend. */
   dayOf(date: string): number
+  /** From one working day to a later one as a customer counts it, weekends and all; 0 when it is none. */
+  span(from: number, to: number): number
 }
 
 export function calendar(now: number): Calendar {
@@ -27,6 +29,8 @@ export function calendar(now: number): Calendar {
     return date
   }
   return {
+    // Both at noon: an hour more or less in spring and autumn is no day.
+    span: (from, to) => Math.max(0, Math.round((dateAt(to).getTime() - dateAt(from).getTime()) / 86_400_000)),
     dateOf: (day) => dateAt(day).toISOString(),
     moment(day, clock) {
       const date = dateAt(day)

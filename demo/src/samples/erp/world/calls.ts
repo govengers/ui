@@ -9,7 +9,7 @@ import * as planning from '../commands/planning'
 import * as selling from '../commands/selling'
 import * as store from '../commands/store'
 import type { Draft } from '../rules/changes'
-import { plan } from '../rules/plan'
+import { lateOrders, plan } from '../rules/plan'
 import { Refused } from '../rules/refused'
 import { effectOf, type Effect } from '../rules/shortages'
 import type { FixKind } from '../rules/fixes'
@@ -23,8 +23,8 @@ export interface Shown { sales: SalesRow; production: ProductionRow; purchases: 
 export type Context = ContextOf<Tables, Shown>
 const { call } = worldOf<Tables, Shown>()
 
-/** `runsOut`: the names of the parts that are short because of it. */
-export interface Done { done: { kind: string; data: Entry['data'] }[]; effect: Effect & { runsOut: string[] } }
+/** `runsOut`: the names of the parts that are short because of it. `lateNow`: how many customer orders are late after it, for whatever reason. */
+export interface Done { done: { kind: string; data: Entry['data'] }[]; effect: Effect & { runsOut: string[]; lateNow: number } }
 
 /** In ms on the clock of the visit. */
 const supplierAnswers = 40_000
@@ -47,8 +47,9 @@ export function carryOut(context: Context, command: () => Draft, by = context.us
       else if ('remove' in change) context.remove(change.table, change.remove)
       else context.update(change.table, change.id, change.set as never)
     }
-    const effect = effectOf(before, plan(context.tables))
-    return { done, effect: { ...effect, runsOut: effect.short.map((item) => itemOf(item).name) } }
+    const after = plan(context.tables)
+    const effect = effectOf(before, after)
+    return { done, effect: { ...effect, runsOut: effect.short.map((item) => itemOf(item).name), lateNow: lateOrders(after).orders.length } }
   } catch (error) {
     if (!(error instanceof Refused)) throw error
     throw new Refusal('conflict', { reason: error.reason, ...Object.fromEntries(Object.entries(spoken(error.data, visitCalendar())).map(([key, value]) => [key, String(value)])) })
@@ -64,8 +65,8 @@ export const calls = {
     run: (context, _, { item, fixes }) => carryOut(context, () => planning.applyFixes(context.tables, { item, fixes: fixes.map((fix) => fix.key) })),
   }),
   promiseNewDates: call({
-    body: { orders: listOf({ id: nonEmpty, promised: time }) },
-    run: (context, _, { orders }) => carryOut(context, () => planning.promiseNewDates(context.tables, { orders: orders.map(({ id, promised }) => ({ id, day: day(promised) })) })),
+    body: { orders: listOf({ id: nonEmpty, promised: time, was: optional(time) }) },
+    run: (context, _, { orders }) => carryOut(context, () => planning.promiseNewDates(context.tables, { orders: orders.map(({ id, promised, was }) => ({ id, day: day(promised), was: was === undefined ? undefined : day(was) })) })),
   }),
   moveOperation: call({
     body: { op: oneOf(ops), day: time },
@@ -106,17 +107,17 @@ export const calls = {
   }),
   releaseInspection: call({ body: { bin: nonEmpty }, run: (context, _, { bin }) => carryOut(context, () => store.releaseInspection(context.tables, { bin })) }),
   moveStock: call({ body: { from: nonEmpty, to: nonEmpty, quantity: amount }, run: (context, _, body) => carryOut(context, () => store.moveStock(context.tables, body)) }),
-  correctStock: call({ body: { bin: nonEmpty, quantity: amount, reason: text }, run: (context, _, body) => carryOut(context, () => store.correctStock(context.tables, body)) }),
+  correctStock: call({ body: { bin: nonEmpty, quantity: amount, before: optional(amount), reason: text }, run: (context, _, body) => carryOut(context, () => store.correctStock(context.tables, body)) }),
 
   /** A new draft without an `id`; its number is in `done`. */
   saveSalesOrder: call({
     body: { id: optional(nonEmpty), ...wished },
     run: (context, _, { wanted, ...order }) => carryOut(context, () => selling.saveSalesOrder(context.tables, { ...order, wanted: wish(wanted), by: context.user })),
   }),
-  /** With `order` what stands in the form is saved first, all in one step; a new order has no `id`. */
+  /** With `order` what stands in the form is saved first, all in one step; a new order has no `id`. With `dates` it is refused when the plan can no longer hold just those. */
   confirmSalesOrder: call({
-    body: { choice: oneOf(['all', 'split', 'wish']), order: optional(objectOf(wished)) },
-    run: (context, { id }: Partial<Id>, { choice, order }) => carryOut(context, () => selling.confirmSalesOrder(context.tables, { id, choice, content: order && { ...order, wanted: wish(order.wanted), by: context.user } })),
+    body: { choice: oneOf(['all', 'split', 'wish']), dates: optional(listOf({ day: time })), order: optional(objectOf(wished)) },
+    run: (context, { id }: Partial<Id>, { choice, dates, order }) => carryOut(context, () => selling.confirmSalesOrder(context.tables, { id, choice, days: dates?.map((each) => day(each.day)), content: order && { ...order, wanted: wish(order.wanted), by: context.user } })),
   }),
   shipSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.shipSalesOrder(context.tables, { id })) }),
   cancelSalesOrder: call({ run: (context, { id }: Id) => carryOut(context, () => selling.cancelSalesOrder(context.tables, { id })) }),

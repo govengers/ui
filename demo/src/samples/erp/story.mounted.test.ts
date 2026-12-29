@@ -41,7 +41,7 @@ test('from five late orders to none, with the figures that were promised, and ba
   expect(run!.done.value).toBe(true)
 
   // Three fixes, then the castors.
-  expect([1, 3, 4, 7].map((step) => seen[step]!.late)).toEqual([[5, 46333], [5, 46333], [1, 5980], [0, 0]])
+  expect([1, 3, 4, 7].map((step) => seen[step]!.late)).toEqual([[5, 46351.7], [5, 46351.7], [1, 5979], [0, 0]])
   expect(seen[1]!.earliest).toBe(day('02-04'))
   // What the fixes cost the hall, and one move that settles it.
   expect([8, 9].map((step) => seen[step]!.assembly)).toEqual([[26.8, 5.6], [10.8, 21.6]])

@@ -67,9 +67,11 @@ export function moveStock(state: State, { from, to, quantity }: { from: string; 
   return draft.note('movedStock', [from, to, bin.item], data)
 }
 
-export function correctStock(state: State, { bin: place, quantity, reason }: { bin: string; quantity: number; reason: string }): Draft {
+/** `before` is what the books said to the one who counted: when they have moved on since, his number says something else. */
+export function correctStock(state: State, { bin: place, quantity, before, reason }: { bin: string; quantity: number; before?: number | undefined; reason: string }): Draft {
   const bin = state.bins.find((each) => each.id === place)
   if (bin === undefined) throw new Refused('gone', { order: place })
+  if (before !== undefined && before !== bin.quantity) throw new Refused('booksMoved', { bin: place, quantity: bin.quantity, unit: itemOf(bin.item).unit })
   if (reason.trim() === '') throw new Refused('reasonMissing')
   if (quantity > bin.capacity) throw new Refused('noRoom', { bin: place, quantity: round(bin.capacity - bin.quantity), unit: itemOf(bin.item).unit })
   if (quantity === bin.quantity) throw new Refused('sameCount', { bin: place })

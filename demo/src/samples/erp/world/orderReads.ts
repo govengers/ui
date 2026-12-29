@@ -37,13 +37,13 @@ function coming(state: State, { source, day, quantity }: Missing['comes'][number
 
 export function chain(context: Context, { id }: { id: string }): ShownChainLine[] {
   const { tables } = context
-  const { dateOf } = visitCalendar()
+  const { dateOf, span } = visitCalendar()
   const order = tables.sales.find((each) => each.id === id) ?? notFound()
   if (order.status !== 'confirmed') return []
   const show = showProduction(context)
   return chainOf(tables, order).map(({ line, made, ship, late, missing, complete, places }: ChainLine) => ({
     item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: Math.round(line.quantity * line.price * 100) / 100, made: line.made ?? null, begun: (made?.order.made.saw ?? 0) > 0,
-    ships: dateOf(ship), late, promised: line.promised === undefined ? null : dateOf(line.promised), steps: made === undefined ? [] : show(made.order).steps, complete, places,
+    ships: dateOf(ship), late: span(ship - late, ship), promised: line.promised === undefined ? null : dateOf(line.promised), steps: made === undefined ? [] : show(made.order).steps, complete, places,
     missing: missing.map((each) => ({
       item: each.item, name: itemOf(each.item).name, unit: itemOf(each.item).unit, op: each.op, needed: each.needed, here: each.here, missing: Math.round((each.needed - each.here) * 100) / 100,
       day: dateOf(each.day), open: each.open, comes: each.comes.map((share) => coming(tables, share)),
@@ -72,10 +72,10 @@ export function wouldShip({ tables }: Context, { id, lines }: { id: string; line
   const order = tables.sales.find((each) => each.id === id) ?? notFound()
   const before = plan(tables)
   const answer = (after: typeof before, refused: WouldShip['refused']): WouldShip => {
-    const { ship, late } = after.sales.find((each) => each.order.id === id)!
+    const { ship, late, wish } = after.sales.find((each) => each.order.id === id)!
     const effect = effectOf(before, after)
     const others = (ids: readonly string[]): string[] => ids.filter((other) => other !== id)
-    return { ships: calendar.dateOf(ship ?? 0), late, onTime: others(effect.onTime), lateNow: others(effect.late), refused }
+    return { ships: calendar.dateOf(ship ?? 0), late: calendar.span(wish, wish + late), onTime: others(effect.onTime), lateNow: others(effect.late), refused }
   }
   try {
     return answer(plan(saveSalesOrder(tables, { id, customer: order.customer, wanted: order.wanted, by: order.by, lines: linesFrom(lines) }).state), null)

@@ -62,7 +62,8 @@ const facts = computed((): Description[] => {
       <ul>
         <li v-for="bin in bins.data.value?.items ?? []" :key="bin.id"><RecordLink :id="bin.id" /><span class="note">{{ bin.state === 'inspection' ? t('erp.stock.state.inspection') : bin.warehouse === 'dockside' ? t('erp.stock.dockside', { aisle: bin.aisle }) : '' }}</span><span>{{ amount(bin.quantity) }}</span></li>
       </ul>
-      <Skeleton v-if="!bins.data.value" :lines="item.places.length" />
+      <p v-if="bins.error.value && !bins.data.value" class="note">{{ t('erp.stock.failed') }} <Button size="sm" @click="bins.retry">{{ t('ui.retry') }}</Button></p>
+      <Skeleton v-else-if="!bins.data.value" :lines="item.places.length" />
     </section>
 
     <EmptyState v-if="card.error.value && !shown" kind="failed" :title="t('erp.stock.failed')"><template #action><Button size="sm" @click="card.retry">{{ t('ui.retry') }}</Button></template></EmptyState>

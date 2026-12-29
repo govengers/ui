@@ -1,6 +1,7 @@
 // The page of one order, from the first letter in the form to the truck: what stands there follows the
 // record, and every way back leads to what was there before.
 import { describe, expect, test } from 'bun:test'
+import { nextTick } from 'vue'
 import { settle } from '../../../../../scripts/test/mount'
 import { open, press, read, texts } from '../testing'
 
@@ -14,7 +15,7 @@ async function send(root: ParentNode): Promise<void> {
 describe('an order that runs', () => {
   test('says when it ships, proves it step by step, and leads to what each step is about', async () => {
     const { root } = await open('/sales/SO-4121')
-    expect(read(root.querySelector('.answer h2'))).toBe('Ships on 28 Jan, 7 days late.')
+    expect(read(root.querySelector('.answer h2'))).toBe('Ships on 28 Jan, 9 days late.')
     const chain = read(root.querySelector('.ui-lanes'))
     // The number in the sentence stands whole, as everywhere.
     expect(texts(root, '.answer .record')).toEqual(['PO-3307'])
@@ -30,7 +31,7 @@ describe('an order that runs', () => {
     field.value = '30'
     field.dispatchEvent(new Event('input', { bubbles: true }))
     await settle(12)
-    expect(read(document.querySelector('#change-quantities'))).toContain('It ships on 5 Feb, 6 days late. SO-4139 would be late because of it.')
+    expect(read(document.querySelector('#change-quantities'))).toContain('It ships on 5 Feb, 8 days late. SO-4139 would be late because of it.')
     document.querySelector('#change-quantities')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     await settle(12)
     // More than a day's work: what comes after the first day has production orders of its own.
@@ -51,7 +52,7 @@ describe('an order that runs', () => {
       return read(document.querySelector('#change-quantities'))
     }
     expect(await type('7')).toContain('MO-2207 has been begun. Its quantity stays.')
-    expect(await type('10')).toContain('It ships on 1 Feb, 9 days late.')
+    expect(await type('10')).toContain('It ships on 1 Feb, 13 days late.')
     document.querySelector('#change-quantities')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     await settle(12)
     expect(engine.context.shown('sales', 'SO-4121').lines[0]).toMatchObject({ quantity: 10, made: ['MO-2207', 'MO-2219'] })
@@ -66,7 +67,7 @@ describe('an order that runs', () => {
 describe('a draft', () => {
   test('has the earliest date beside it, is confirmed for the one that was chosen, and is a draft again after Undo', async () => {
     const { root, engine } = await open('/sales/SO-4140')
-    expect(read(root.querySelector('.when'))).toBe('Thu 4 Feb3 working days after the wish')
+    expect(read(root.querySelector('.when'))).toBe('Thu 4 Feb3 days after the wish, if 5 parts are ordered today')
     expect(texts(root, '.ui-radio-group label, [role="radiogroup"] label')).toHaveLength(3)
     root.querySelector<HTMLInputElement>('input[type="radio"][value="split"]')!.click()
     await settle(4)
@@ -103,6 +104,28 @@ describe('a draft', () => {
     await settle(12)
     expect(texts(root, '.ui-lines .ui-field__error')).toEqual([])
     expect(read(root.querySelector('.when'))).toContain('Feb')
+  })
+
+  test('is not confirmed for a date that is still being worked out, nor without a price', async () => {
+    const { root, engine } = await open('/sales/SO-4140')
+    const field = (name: string): HTMLInputElement => root.querySelector<HTMLInputElement>(`[name="lines.0.${name}"]`)!
+    const type = (name: string, value: string): void => {
+      field(name).value = value
+      for (const kind of ['input', 'change']) field(name).dispatchEvent(new Event(kind, { bubbles: true }))
+    }
+    type('quantity', '40')
+    await nextTick()
+    root.querySelector('form.draft')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(engine.context.shown('sales', 'SO-4140').status).toBe('draft')
+    await settle(12)
+    expect(read(root.querySelector('form.draft'))).toContain('The date is being worked out again.')
+    type('quantity', '6')
+    type('price', '')
+    await settle(12)
+    await send(root)
+    expect(engine.context.shown('sales', 'SO-4140').status).toBe('draft')
+    expect(texts(root, '.ui-lines .ui-field__error')).toEqual(['Fill this in.'])
   })
 
   test('is not confirmed without a date, but can be saved', async () => {

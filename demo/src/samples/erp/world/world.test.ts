@@ -102,6 +102,8 @@ test.each([
   ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-03-2', quantity: 5, damaged: false }], rest: 'close' }, 'PO-3318', { reason: 'otherItem', item: 'AC-650' }],
   ['registerArrival', { dock: 2 }, 'PO-3309', { reason: 'dockTaken', order: 'PO-3318' }],
   ['registerArrival', { dock: 3 }, 'PO-3318', { reason: 'notOnTheWay' }],
+  // A date is confirmed as somebody saw it: a plan that has moved since is no yes.
+  ['confirmSalesOrder', { choice: 'all', dates: [{ day: day('02-03') }] }, 'SO-4140', { reason: 'offerGone' }],
   ['shipSalesOrder', undefined, 'SO-4116', { reason: 'notReady', day: day('01-13') }],
   ['reportPieces', { good: 1, scrap: 1 }, 'MO-2207', { reason: 'reasonMissing' }],
   ['reportPieces', { good: 4, scrap: 0 }, 'MO-2207', { reason: 'tooMany', quantity: '3' }],
@@ -118,21 +120,31 @@ test.each([
 
 describe('what a change does to the others', () => {
   test('the overview, the list and the detail agree, before the fix and after it', async () => {
-    expect(await read<Overview>('overview')).toMatchObject({ late: { orders: 5, total: 46_333 }, open: { orders: 13, total: 110_952 }, holdUps: 4, soon: 3, atGate: 2, toApprove: 3 })
+    expect(await read<Overview>('overview')).toMatchObject({ late: { orders: 5, total: 46_351.7 }, open: { orders: 13, total: 111_012.7 }, holdUps: 4, soon: 3, atGate: 2, toApprove: 3 })
     const detail = await read<ShortageDetail>('shortage', { item: 'AC-650', fixes: 'transfer,express,later' })
     expect(detail).toMatchObject({ whereabouts: { hall: 18, dockside: 10, inspection: 0, onOrder: 80 }, cheapest: ['transfer', 'express', 'later'], cause: { kind: 'moved', data: { supplierName: 'Vestrup Motion', from: day('01-14'), day: day('01-26') } } })
     expect(detail.draft).toMatchObject({ cost: 186, short: 0, late: 0, lateTotal: 0, overload: [{ op: 'assemble', day: day('01-26'), hours: 26.8, capacity: 24 }, { op: 'pack', day: day('01-27'), hours: 9, capacity: 8 }] })
-    expect(detail.orders.map((order) => [order.id, order.late, order.then.late])).toEqual([['SO-4121', 7, 0], ['SO-4125', 5, 0], ['SO-4130', 2, 0], ['SO-4127', 2, 0]])
-    expect((await read<ShortageDetail>('shortage', { item: 'AC-650' })).orders.reduce((total, order) => total + order.total, 0)).toBe(40_353)
+    expect(detail.orders.map((order) => [order.id, order.late, order.then.late])).toEqual([['SO-4121', 9, 0], ['SO-4125', 7, 0], ['SO-4130', 2, 0], ['SO-4127', 4, 0]])
+    expect((await read<ShortageDetail>('shortage', { item: 'AC-650' })).orders.reduce((total, order) => total + order.total, 0)).toBe(40_372.7)
 
     const { body } = await call('applyFixes', { item: 'AC-650', fixes: [{ key: 'transfer' }, { key: 'express' }, { key: 'later' }] })
-    expect(body.effect).toEqual({ onTime: ['SO-4121', 'SO-4125', 'SO-4127', 'SO-4130'], late: [], covered: ['AC-650'], short: [], runsOut: [] })
-    expect(await read<Overview>('overview')).toMatchObject({ late: { orders: 1, total: 5980 }, holdUps: 3 })
+    expect(body.effect).toEqual({ onTime: ['SO-4121', 'SO-4125', 'SO-4127', 'SO-4130'], late: [], covered: ['AC-650'], short: [], runsOut: [], lateNow: 1 })
+    expect(await read<Overview>('overview')).toMatchObject({ late: { orders: 1, total: 5979 }, holdUps: 3 })
     expect((await read<ShortageRow[]>('shortages')).map((each) => each.item)).not.toContain('AC-650')
     const { purchases, transfers, production } = engine.store.tables
     expect(purchases.find((order) => order.id === 'PO-3307')).toMatchObject({ lines: [{ quantity: 30, due: 4 }, { quantity: 10, due: 10 }], charges: [{ amount: 186 }] })
     expect(transfers.at(-1)).toMatchObject({ id: 'TR-0187', quantity: 10, due: 1 })
     expect(production.find((order) => order.id === 'MO-2215')!.day).toMatchObject({ assemble: 10, pack: 11 })
+  })
+
+  test('of an order with two trucks only the late one gets a new date', async () => {
+    await call('confirmSalesOrder', { choice: 'split' }, 'SO-4140')
+    const trucks = () => engine.context.shown('sales', 'SO-4140').trucks
+    expect(trucks()).toMatchObject([{ promised: day('02-01'), late: 0 }, { promised: day('02-04'), late: 0 }])
+    await call('promiseNewDates', { orders: [{ id: 'SO-4140', was: day('02-04'), promised: day('02-08') }] })
+    expect(trucks()).toMatchObject([{ promised: day('02-01') }, { promised: day('02-08') }])
+    await call('promiseNewDates', { orders: [{ id: 'SO-4140', was: day('02-01'), promised: day('02-08') }] })
+    expect(trucks()).toMatchObject([{ promised: day('02-08') }])
   })
 
   test('castors booked in free the test tables, and the last late order is on time', async () => {
@@ -219,11 +231,17 @@ describe('what a change does to the others', () => {
 
   test('the earliest date of a new order', async () => {
     const { waitsFor, ...answer } = await read<ShownOffers>('offers', { lines: 'WB-2000:6,PS-6:6', wanted: day('02-01') })
+    const [benches, strips] = [(quantity: number) => ({ name: 'Lift bench 2000 × 800', quantity }), { name: 'Power strip, 6 sockets', quantity: 6 }]
     expect(answer).toEqual({
       ship: day('02-04'), after: 3, build: 2,
-      offers: [{ choice: 'all', deliveries: [{ day: day('02-04'), pieces: 6 }] }, { choice: 'split', deliveries: [{ day: day('02-01'), pieces: 3 }, { day: day('02-04'), pieces: 3 }] }, { choice: 'wish', deliveries: [{ day: day('02-01'), pieces: 6 }] }],
+      offers: [
+        { choice: 'all', deliveries: [{ day: day('02-04'), goods: [benches(6), strips] }] },
+        { choice: 'split', deliveries: [{ day: day('02-01'), goods: [benches(3), strips] }, { day: day('02-04'), goods: [benches(3)] }] },
+        { choice: 'wish', deliveries: [{ day: day('02-01'), goods: [benches(6), strips] }] },
+      ],
     })
-    expect(waitsFor.slice(0, 2)).toEqual([{ part: 'AC-650', name: 'Lifting column, 650 mm', day: day('02-02') }, { part: 'CB-2', name: 'Control box, 2 channels', day: day('01-28') }])
+    // Neither is on an order yet: the date holds if somebody orders them today.
+    expect(waitsFor.slice(0, 2)).toEqual([{ part: 'AC-650', name: 'Lifting column, 650 mm', day: day('02-02'), open: true }, { part: 'CB-2', name: 'Control box, 2 channels', day: day('01-28'), open: true }])
     // What is here already keeps nobody waiting.
     expect(waitsFor.every((part) => part.day > day('01-12'))).toBe(true)
     expect(await read<ShownOffers | null>('offers')).toBeNull()

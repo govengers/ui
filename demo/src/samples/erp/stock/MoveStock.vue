@@ -38,8 +38,11 @@ watch(open, (is) => {
   target.value = props.to ?? null
   quantity.value = most.value ?? null
 }, { immediate: true })
-/** Another source, or another place with less room: as much as goes. */
-watch([source, target], () => { if (open.value) quantity.value = most.value ?? null })
+/** As much as goes, for another source and as long as nobody has said how much; a number somebody wrote only gives way to a place with less room. */
+watch([source, most], ([from, now], [before, last]) => {
+  if (!open.value) return
+  if (from !== before || quantity.value === (last ?? null) || (quantity.value ?? 0) > (now ?? 0)) quantity.value = now ?? null
+})
 
 const sources = computed(() => bins.value.filter((each) => props.to === undefined || (each.id !== props.to && roomFor(bins.value, props.to, each.item, each.state) > 0)).map((each) => ({ value: each.id, label: each.name, hint: `${each.id}, ${words.value.quantity(each.quantity, each.unit)}` })))
 const targets = computed(() => props.places.filter((place) => room(place.id) > 0).sort((left, right) => Number(right.bin !== undefined) - Number(left.bin !== undefined))

@@ -21,12 +21,12 @@ const short = (day: number): string => new Intl.DateTimeFormat('de-DE', { day: '
 const orders = (state: State): string[] => lateOrders(plan(state)).orders.map(({ order, ship, late }) => `${order.id} ${short(ship!)} ${late}`)
 
 describe('as the day opens', () => {
-  test('five customer orders are late, 46,333.00 in all, and 13 are open for 110,952.00', () => {
+  test('five customer orders are late, 46,351.70 in all, and 13 are open for 111,012.70', () => {
     const result = plan(seed())
     expect(orders(seed())).toEqual(['SO-4121 28.01. 7', 'SO-4124 22.01. 1', 'SO-4125 28.01. 5', 'SO-4130 28.01. 2', 'SO-4127 01.02. 2'])
-    expect(lateOrders(result).total).toBe(46_333)
+    expect(lateOrders(result).total).toBe(46_351.7)
     const open = result.sales.filter(({ order }) => order.status === 'confirmed')
-    expect([open.length, sum(open, (each) => each.total)]).toEqual([13, 110_952])
+    expect([open.length, sum(open, (each) => each.total)]).toEqual([13, 111_012.7])
     expect(open.filter((each) => each.state === 'ready').map(({ order }) => order.id)).toEqual(['SO-4141'])
   })
 
@@ -115,7 +115,7 @@ test('the story ends with no late order', () => {
   expect(promise(state, 'WB-2000', 6)).toMatchObject({ ship: 17, assemble: 15 })
   const draft = state.sales.find((order) => order.id === 'SO-4140')!
   expect(offersFor(state, draft.lines, draft.wanted).offers.map((offer) => `${offer.choice} ${offer.deliveries.map(({ day, pieces }) => `${pieces} on ${short(day)}`).join(' ')}`)).toEqual(['all 6 on 04.02.', 'split 3 on 01.02. 3 on 04.02.', 'wish 6 on 01.02.'])
-  expect(offersFor(state, draft.lines, draft.wanted).waitsFor.slice(0, 3)).toEqual([{ part: 'AC-650', day: 15 }, { part: 'CB-2', day: 12 }, { part: 'TU-6060', day: 8 }])
+  expect(offersFor(state, draft.lines, draft.wanted).waitsFor.slice(0, 3)).toEqual([{ part: 'AC-650', day: 15, open: true }, { part: 'CB-2', day: 12, open: true }, { part: 'TU-6060', day: 8, open: false }])
 
   state = withFixes(state, fixesFor(state, 'AC-650').filter((fix) => fix.key !== 'second')).state
   state = bookReceipt(state, { id: 'PO-3318', counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 60, damaged: false }], rest: 'close' }).state

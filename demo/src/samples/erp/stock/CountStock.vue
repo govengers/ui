@@ -23,11 +23,16 @@ const reasons = ['counted', 'damaged', 'unbooked', 'other'] as const
 const counted = ref<number | null>(null)
 const reason = ref<string>('counted')
 const other = ref('')
-watch(open, (is) => { if (is) [counted.value, reason.value, other.value] = [props.bin.quantity, 'counted', ''] }, { immediate: true })
+/** What the books said when the counting began. Somebody else may take from the place in the meantime. */
+let before = 0
+watch(open, (is) => { if (is) [counted.value, before, reason.value, other.value] = [props.bin.quantity, props.bin.quantity, 'counted', ''] }, { immediate: true })
 const amount = computed(() => words.value.quantity(counted.value ?? 0, props.bin.unit))
 
 const { form, busy, error, errors } = useSubmit(async () => {
-  await send('correctStock', { body: { bin: props.bin.id, quantity: counted.value ?? 0, reason: reason.value === 'other' ? other.value : t(`erp.stock.reasons.${reason.value}`) }, onFailure: 'throw' })
+  const said = before
+  // Refused, the number of now is in the sentence: whoever sends it again has read it.
+  before = props.bin.quantity
+  await send('correctStock', { body: { bin: props.bin.id, quantity: counted.value ?? 0, before: said, reason: reason.value === 'other' ? other.value : t(`erp.stock.reasons.${reason.value}`) }, onFailure: 'throw' })
   open.value = false
 })
 </script>

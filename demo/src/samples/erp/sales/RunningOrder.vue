@@ -78,7 +78,7 @@ const actions = computed(() => menu.value(props.order))
       </div>
     </div>
     <ChangeQuantities v-if="chain.data.value" v-model="changing" :order="order" :lines="chain.data.value" />
-    <PromiseDates v-model="promising" :orders="order.promised && order.ships ? [{ id: order.id, customer: order.customerName, promised: order.promised, ships: order.ships }] : []" />
+    <PromiseDates v-model="promising" :orders="[{ id: order.id, customer: order.customerName, trucks: order.trucks }]" />
   </Page>
 </template>
 

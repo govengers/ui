@@ -24,7 +24,7 @@ describe('items', () => {
     expect(root.querySelector<HTMLAnchorElement>('.ui-page-header__subtitle a')!.href).toContain('/stock?view=places&item=C-03-1')
     expect(root.querySelectorAll('tbody tr')).toHaveLength(19)
     const column = [...root.querySelectorAll('tbody tr')].find((row) => read(row).includes('AC-650'))!
-    expect(read(column)).toContain('28 pcs92080')
+    expect(read(column)).toContain('28 pcs920 pcs free80')
     expect(read(column)).toContain('14 Jan')
     // More than enough for the orders, less than there should be.
     expect(read([...root.querySelectorAll('tbody tr')].find((row) => read(row).includes('HS-4')))).toMatch(/Low from \d+ Jan|Low now/)
@@ -76,6 +76,63 @@ describe('places', () => {
     expect([at('A-04-3'), at('A-05-3')]).toEqual([undefined, 52])
     await press(button('Undo', document))
     expect([at('A-04-3'), at('A-05-3')]).toEqual([52, undefined])
+  })
+  test('by keys: to the end of a row that is full it goes on inwards, and does not hang', async () => {
+    const { root } = await open('/stock?view=places')
+    const from = cell(root, 'A-04-3')
+    from.focus()
+    key(from, ' ')
+    await settle(2)
+    for (const name of ['Home', 'End', 'PageUp', 'PageDown']) {
+      key(from, name)
+      await settle(2)
+      expect(root.querySelectorAll('[data-key][data-target]').length).toBeLessThanOrEqual(1)
+    }
+    key(from, 'Escape')
+  })
+  test('a count that the books have overtaken is not written; sent once more it is', async () => {
+    const { engine } = await open('/stock?view=places&item=A-04-2')
+    const held = (): number => engine.store.tables.bins.find((bin) => bin.id === 'A-04-2')!.quantity
+    await press(button('Correct the count', panel()))
+    fill('quantity', '4')
+    engine.context.update('bins', 'A-04-2', { quantity: held() - 1 })
+    await settle(4)
+    const now = held()
+    await send('#count-stock')
+    expect(held()).toBe(now)
+    expect(read(document.querySelector('#count-stock [role="alert"]'))).toContain(`The books say ${now} pcs for A-04-2 by now.`)
+    expect(document.querySelector<HTMLInputElement>('[name="quantity"]')!.value).toBe('4')
+    await send('#count-stock')
+    expect(held()).toBe(4)
+  })
+  test('how much goes stays as somebody wrote it when the place changes, as long as it fits', async () => {
+    await open('/stock?view=places&item=A-03-2')
+    await press(button('Move', panel()))
+    fill('quantity', '3')
+    const to = document.querySelector<HTMLInputElement>('#move-stock [role="combobox"]')!
+    to.focus()
+    key(to, 'ArrowDown')
+    await settle(4)
+    key(to, 'Enter')
+    await settle(4)
+    expect(to.value).not.toBe('')
+    expect(document.querySelector<HTMLInputElement>('[name="quantity"]')!.value).toBe('3')
+  })
+  test('two lots laid together are found by either, and the place says both', async () => {
+    const { root, engine } = await open('/stock?view=places')
+    engine.context.update('bins', 'A-03-2', { quantity: 5 })
+    const [first, second] = ['A-03-2', 'A-03-3'].map((id) => engine.store.tables.bins.find((bin) => bin.id === id)!)
+    expect(first!.lot).not.toBe(second!.lot)
+    const lots = [first!.lot, second!.lot]
+    await engine.context.update('bins', 'A-03-3', { quantity: 2 })
+    cell(root, 'A-03-3').focus()
+    key(cell(root, 'A-03-3'), ' ')
+    await settle(2)
+    key(cell(root, 'A-03-3'), 'ArrowDown')
+    await settle(2)
+    key(cell(root, 'A-03-3'), ' ')
+    await settle(12)
+    expect(engine.store.tables.bins.find((bin) => bin.id === 'A-03-2')).toMatchObject({ quantity: 7, lot: lots.join(', ') })
   })
   test('what is counted differently is planned anew at once', async () => {
     const { engine } = await open('/stock?view=places&item=A-04-2')

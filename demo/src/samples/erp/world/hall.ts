@@ -27,7 +27,7 @@ export interface Board {
   release: string[]
 }
 export function board({ tables }: Context): Board {
-  const { dateOf } = visitCalendar()
+  const { dateOf, span } = visitCalendar()
   const { load, production, sales } = plan(tables)
   const open = production.filter(({ order }) => !isFinished(order))
   return {
@@ -37,11 +37,11 @@ export function board({ tables }: Context): Board {
       const relief = reliefFor(tables, cell)
       return { op: cell.op, day: dateOf(cell.day), hours: cell.hours, capacity: cell.capacity, over: round(cell.hours - cell.capacity), relief: relief === undefined ? null : { ...relief, day: dateOf(relief.day) } }
     }),
-    promises: sales.filter(({ order }) => order.status === 'confirmed').flatMap(({ order, state, ship, late }) => {
+    promises: sales.filter(({ order }) => order.status === 'confirmed').flatMap(({ order, state, ship, late, wish }) => {
       const customer = tables.customers.find((each) => each.id === order.customer)?.name ?? ''
       // Two deliveries are two dates; what comes from stock goes with the first.
       const dates = [...new Set(order.lines.map((line) => line.promised ?? order.promised ?? 0))].sort((left, right) => left - right)
-      return dates.map((day): Leaving => ({ id: order.id, customer, short: customer.split(' ')[0]!, day: dateOf(day), ships: dateOf(ship ?? day), late, ready: state === 'ready', made: order.lines.filter((line) => line.made !== undefined && (line.promised ?? order.promised ?? 0) === day).map((line) => line.made!) }))
+      return dates.map((day): Leaving => ({ id: order.id, customer, short: customer.split(' ')[0]!, day: dateOf(day), ships: dateOf(ship ?? day), late: span(wish, wish + late), ready: state === 'ready', made: order.lines.filter((line) => line.made !== undefined && (line.promised ?? order.promised ?? 0) === day).map((line) => line.made!) }))
     }),
     release: open.filter(({ order }) => notReleasable(tables, order) === undefined).map(({ order }) => order.id),
   }
@@ -57,13 +57,13 @@ export interface Moves {
   options: MoveOption[]
 }
 export function moves({ tables }: Context, { id = '', op = '' }: { id?: string | undefined; op?: string | undefined }): Moves {
-  const { dateOf } = visitCalendar()
+  const { dateOf, span } = visitCalendar()
   const order = orderOf(tables, id)
   const operation = ops.find((each) => each === op) ?? notFound()
   const waits = plan(tables).production.find((each) => each.order.id === id)!.waits.filter((wait) => wait.op === operation)
   return {
     id, op: operation, now: dateOf(order.day[operation]), partsOn: waits.length === 0 ? null : dateOf(Math.max(...waits.map((wait) => wait.until))),
-    options: optionsFor(tables, order, operation).map((option) => ({ ...option, day: dateOf(option.day), ships: dateOf(option.ships), follows: option.follows.map((each) => ({ op: each.op, day: dateOf(each.day) })) })),
+    options: optionsFor(tables, order, operation).map((option) => ({ ...option, day: dateOf(option.day), ships: dateOf(option.ships), late: span(option.ships - option.late, option.ships), follows: option.follows.map((each) => ({ op: each.op, day: dateOf(each.day) })) })),
   }
 }
 

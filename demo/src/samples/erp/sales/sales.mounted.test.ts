@@ -10,11 +10,11 @@ const rowOf = (root: ParentNode, id: string): HTMLElement | undefined => [...roo
 
 test('the tabs count what the lists show, and the open ones add up', async () => {
   const { root, engine, go } = await open()
-  expect(line(root)).toBe('Open orders worth €110,952.00. €46,333.00 of that will ship late.')
+  expect(line(root)).toBe('Open orders worth €111,012.70. €46,351.70 of that will ship late.')
   expect(tabs(root)).toEqual(['Open 13', 'Late 5', 'Ready to ship 1', 'Drafts 1', 'Shipped 10'])
   expect(root.querySelectorAll('tbody tr')).toHaveLength(13)
-  expect(engine.context.rows('sales').filter((order) => order.status === 'confirmed').reduce((sum, order) => sum + order.total, 0)).toBe(110_952)
-  expect(read(rowOf(root, 'SO-4121'))).toContain('19 JanShips 28 Jan7 days late€11,784.00')
+  expect(engine.context.rows('sales').filter((order) => order.status === 'confirmed').reduce((sum, order) => sum + order.total, 0)).toBe(111_012.7)
+  expect(read(rowOf(root, 'SO-4121'))).toContain('19 JanShips 28 Jan9 days late€11,792.80')
   await go('/sales?tab=late')
   expect(texts(root, 'tbody tr').map((row) => /SO-\d+/.exec(row)![0])).toEqual(['SO-4121', 'SO-4124', 'SO-4125', 'SO-4130', 'SO-4127'])
 })
@@ -37,7 +37,7 @@ test('what has left says when it did, and whether that was as promised', async (
   expect(texts(root, 'thead th').slice(0, 5)).toContain('Shipped')
   expect(read(rowOf(root, 'SO-4115'))).toContain('11 Jan')
   expect(read(rowOf(root, 'SO-4115'))).toContain('as promised')
-  expect(read(rowOf(root, 'SO-4111'))).toContain('5 Jan3 days late')
+  expect(read(rowOf(root, 'SO-4111'))).toContain('5 Jan5 days late')
 })
 
 test('what is not among the open ones but has left is no spelling mistake: it says where it is, and one press leads there', async () => {
@@ -56,8 +56,8 @@ describe('an open order', () => {
     await press(rowOf(root, 'SO-4121'))
     expect(router.currentRoute.value.query['item']).toBe('SO-4121')
     const look = document.querySelector('.look')!
-    expect(read(look.querySelector('.answer'))).toBe('Ships on 28 Jan, 7 days late. Promised for 19 Jan. Lifting column, 650 mm: 10 of 16 missing until 26 Jan. Vestrup Motion moved PO-3307 from 14 Jan.')
-    expect(texts(look, '.sum')).toEqual(['€10,272.00', '€1,512.00', '€11,784.00'])
+    expect(read(look.querySelector('.answer'))).toBe('Ships on 28 Jan, 9 days late. Promised for 19 Jan. Lifting column, 650 mm: 10 of 16 missing until 26 Jan. Vestrup Motion moved PO-3307 from 14 Jan.')
+    expect(texts(look, '.sum')).toEqual(['€10,276.80', '€1,516.00', '€11,792.80'])
     expect(read(look)).toContain('Silke Aretz')
     await press(look.querySelector<HTMLElement>('.help'))
     expect(router.currentRoute.value.fullPath).toBe('/?part=AC-650')
@@ -107,6 +107,18 @@ describe('what is done with an order', () => {
     expect(engine.context.shown('sales', 'SO-4124').daysLate).toBe(0)
     expect(tabs(root)).toContain('Late 3')
     expect(root.querySelectorAll('tbody input:checked')).toHaveLength(0)
+  })
+
+  test('one that a search has taken out of sight is still among the chosen', async () => {
+    const { root } = await open('/sales?tab=late')
+    const box = (order: string): HTMLInputElement => rowOf(root, order).querySelector<HTMLInputElement>('input[type="checkbox"]')!
+    await press(box('SO-4121'))
+    await enter(root.querySelector<HTMLInputElement>('input[type="search"]')!, 'SO-4124')
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    await settle(12)
+    await press(box('SO-4124'))
+    await press(button('Promise new dates', root))
+    expect(read(document.querySelector('#promise-dates'))).toMatch(/SO-4121.*SO-4124/)
   })
 })
 

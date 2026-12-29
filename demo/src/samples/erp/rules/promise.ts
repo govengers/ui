@@ -7,22 +7,23 @@ import { ops, type Op, type ProductionOrder, type SalesLine, type State } from '
 import { nextId, Draft } from './changes'
 import { coverage, round, sum } from './plan'
 
-export interface Needed { part: string; day: number }
+/** `open`: nobody has ordered it yet, the day is that of an order that goes out today. */
+export interface Needed { part: string; day: number; open: boolean }
 export interface Promise { ship: number; assemble: number; waitsFor: Needed[] }
 
 /** The day from which so much of an item is free for good, beside everything that is planned already. */
-function freeFrom(state: State, item: string, need: number): number {
+function freeFrom(state: State, item: string, need: number): Omit<Needed, 'part'> {
   const lead = itemOf(item).lead ?? 0
   const { balance } = coverage(state, item)
   const day = balance.findIndex((_, from) => Math.min(...balance.slice(from)) >= need)
-  return day < 0 || day > lead ? lead : day
+  return day < 0 || day > lead ? { day: lead, open: true } : { day, open: false }
 }
 
 /** So many pieces are a day's work at the work centre that takes longest for them: the most one production order has. */
 export const dayOfWork = (item: string): number => Math.min(...centres.map(({ op, hours }) => Math.floor(hours / hoursPer(item, op))))
 
 export function promise(state: State, item: string, quantity: number): Promise {
-  const waitsFor = bomOf(item).map((line) => ({ part: line.part, op: line.op, day: freeFrom(state, line.part, round(line.per * quantity)) }))
+  const waitsFor = bomOf(item).map((line) => ({ part: line.part, op: line.op, ...freeFrom(state, line.part, round(line.per * quantity)) }))
   const at = (op: Op): number => Math.max(0, ...waitsFor.filter((wait) => wait.op === op).map((wait) => wait.day))
   const saw = Math.max(1, at('saw'))
   const coat = Math.max(saw + 2, at('coat'))
@@ -31,7 +32,7 @@ export function promise(state: State, item: string, quantity: number): Promise {
   const hoursOf = (order: Pick<ProductionOrder, 'item' | 'quantity'>): number => order.quantity * hoursPer(order.item, 'assemble')
   const taken = (day: number): number => sum(state.production.filter((order) => order.day.assemble === day), hoursOf)
   while (taken(assemble) > 0 && taken(assemble) + hoursOf({ item, quantity }) > room) assemble += 1
-  return { ship: assemble + 2, assemble, waitsFor: waitsFor.map(({ part, day }) => ({ part, day })).sort((left, right) => right.day - left.day) }
+  return { ship: assemble + 2, assemble, waitsFor: waitsFor.map(({ part, day, open }) => ({ part, day, open })).sort((left, right) => right.day - left.day) }
 }
 
 const firstDays = (assemble: number): ProductionOrder['day'] => Object.fromEntries(ops.map((op, index) => [op, assemble - 3 + index])) as ProductionOrder['day']
@@ -48,8 +49,8 @@ export function book(draft: Draft, order: string, lines: readonly Wish[]): { lin
   let waitsFor: Needed[] = []
   const booked = lines.flatMap(byDay).map((line): SalesLine => {
     if (!isMade(line.item)) {
-      const day = freeFrom(draft.state, line.item, line.quantity)
-      if (day >= ship) [ship, waitsFor] = [day, day > 0 ? [{ part: line.item, day }] : waitsFor]
+      const { day, open } = freeFrom(draft.state, line.item, line.quantity)
+      if (day >= ship) [ship, waitsFor] = [day, day > 0 ? [{ part: line.item, day, open }] : waitsFor]
       return { item: line.item, quantity: line.quantity, price: line.price }
     }
     const answer = promise(draft.state, line.item, line.quantity)
@@ -68,7 +69,8 @@ export function ordered<Line extends { item: string; price?: number; promised?: 
 }
 
 export type Choice = 'all' | 'split' | 'wish'
-export interface Offer { choice: Choice; deliveries: { day: number; pieces: number }[] }
+export interface Delivery { day: number; /** Of what is made. */ pieces: number; /** Everything that is on this truck. */ lines: readonly Wish[] }
+export interface Offer { choice: Choice; deliveries: Delivery[] }
 export interface Offers { ship: number; waitsFor: Needed[]; offers: Offer[] }
 
 const pieces = (lines: readonly Wish[]): number => lines.filter((line) => isMade(line.item)).reduce((total, line) => total + line.quantity, 0)
@@ -101,15 +103,15 @@ export function offersFor(state: State, lines: readonly Wish[], wanted: number |
   const { ship, waitsFor } = book(new Draft(state), '', lines)
   const all = pieces(lines)
   // Sooner than it is wanted is no use to anybody.
-  const offers: Offer[] = [{ choice: 'all', deliveries: [{ day: Math.max(ship, wanted ?? 0), pieces: all }] }]
+  const offers: Offer[] = [{ choice: 'all', deliveries: [{ day: Math.max(ship, wanted ?? 0), pieces: all, lines }] }]
   if (wanted === null || ship <= wanted) return { ship, waitsFor, offers }
   const first = largestBy(state, lines, wanted)
   if (first !== undefined) {
     const draft = new Draft(state)
     const [now, later] = splitAt(lines, first)
     book(draft, '', now)
-    offers.push({ choice: 'split', deliveries: [{ day: wanted, pieces: first }, { day: Math.max(wanted, book(draft, '', later).ship), pieces: all - first }] })
+    offers.push({ choice: 'split', deliveries: [{ day: wanted, pieces: first, lines: now }, { day: Math.max(wanted, book(draft, '', later).ship), pieces: all - first, lines: later }] })
   }
-  offers.push({ choice: 'wish', deliveries: [{ day: wanted, pieces: all }] })
+  offers.push({ choice: 'wish', deliveries: [{ day: wanted, pieces: all, lines }] })
   return { ship, waitsFor, offers }
 }

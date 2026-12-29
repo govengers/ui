@@ -79,7 +79,7 @@ describe('the board', () => {
     const { root, router } = await open()
     await press(bar(root, 'MO-2207:assemble'))
     expect(router.currentRoute.value.query['item']).toBe('MO-2207')
-    expect(read(document.querySelector('.look'))).toStartWith('Ships 28 Jan, 7 days late')
+    expect(read(document.querySelector('.look'))).toStartWith('Ships 28 Jan, 9 days late')
     expect(read(document.querySelector('.look'))).toContain('Test and packNot before 27 Jan')
     // The drawer has its own next step at its foot: the one of the plan does not lie over it.
     expect([root.querySelector('.ui-action-bar') === null, button('Open order', document)?.tagName]).toEqual([true, 'A'])
@@ -88,7 +88,7 @@ describe('the board', () => {
     // On the 26th others would take the columns first: that is said at the day, and the one that is chosen makes nobody wait longer.
     expect(read(dialog)).toContain('Its parts are here on 26 Jan, unless somebody needs them earlier.')
     expect(plain(read(dialog)).includes('ships 1 Feb')).toBe(true)
-    expect(read(dialog.querySelector('[role="status"]'))).toBe('Test and pack to 19 Jan moves too. It still ships on 28 Jan, 7 days late.')
+    expect(read(dialog.querySelector('[role="status"]'))).toBe('Test and pack to 19 Jan moves too. It still ships on 28 Jan, 9 days late.')
   })
 })
 
@@ -130,7 +130,7 @@ describe('at the machine', () => {
 
   test('the last pieces of a step are reported with one press, and the next step stands there', async () => {
     const { root, engine } = await open('/production/MO-2207')
-    expect(read(root.querySelector('.ui-page-header__facts'))).toContain('ShipsThu 28 Jan, 7 days late')
+    expect(read(root.querySelector('.ui-page-header__facts'))).toContain('ShipsThu 28 Jan, 9 days late')
     expect(read((await open('/production/MO-2218')).root.querySelector('.ui-page-header__facts'))).toContain('ShipsTue 2 Feb, promised 3 Feb')
     expect(step(root)).toContain('Since 06:45. Done at about 09:01, at this pace.5 of 8 done')
     expect(step(root)).toContain('Report 3 pieces')

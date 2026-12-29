@@ -7,7 +7,7 @@ import { supplierOf, totalOf } from '../rules/buying'
 import { calendar, type Calendar } from '../rules/calendar'
 import { claimsOn } from '../rules/allot'
 import { offersFor, ordered } from '../rules/promise'
-import { coverage, currentOp, isDone, isFinished, plan, round, sum, type SalesState } from '../rules/plan'
+import { counts, coverage, currentOp, isDone, isFinished, plan, round, sum, type OrderForecast, type SalesState } from '../rules/plan'
 import { momentOf, useSample } from '../../sample'
 
 /** The calendar of the visit: day 0 is the day it begins. */
@@ -29,34 +29,41 @@ export function spoken(data: Readonly<Record<string, string | number>>, { dateOf
 const contentsOf = (lines: readonly { item: string; quantity: number }[]): string => ordered(lines.map(({ item, quantity }) => ({ item, quantity }))).map((same) => `${sum(same, (line) => line.quantity)} ${same[0].item}`).join(', ')
 interface Context { tables: Tables }
 
+/** What leaves together: the day that was promised, the day it will be. */
+export interface Truck { promised: string; ships: string; /** Days after the promise. */ late: number }
+export const trucksOf = ({ trucks }: Pick<OrderForecast, 'trucks'>, { dateOf, span }: Calendar): Truck[] => trucks.map(({ wish, ship }) => ({ promised: dateOf(wish), ships: dateOf(ship), late: span(wish, ship) }))
+
 export interface ShownLine { item: string; name: string; quantity: number; price: number; sum: number; /** The production orders it comes from; none for goods from stock. */ made: string[]; promised: string | null }
 export interface SalesRow {
   id: string; customer: string; customerName: string; /** Their number for it. */ reference: string | null; contents: string; /** The names of what is in it, as somebody types them. */ goods: string; items: string[]; state: SalesState; status: SalesOrder['status']
   promised: string | null; wanted: string | null; ships: string | null
-  /** A draft's: the day all of it could ship if it were confirmed now, and how many working days after the wish that is. */
+  /** A draft's: the day all of it could ship if it were confirmed now, and how many days after the wish that is. */
   earliest: string | null; daysAfter: number
   /** When it was shipped or called off. */
   closedAt: string | null
-  /** Working days after the promised date, of what has left, too; 0 when it holds. */
+  /** Days after the promised one, of what has left, too; 0 when it holds. Days of the calendar: both dates stand beside it, and the customer counts them. */
   daysLate: number
+  /** One of them, or two where it was split. */
+  trucks: Truck[]
   /** The parts that make it late. */
   because: { item: string; name: string }[]
   total: number; by: string; lines: ShownLine[]
 }
 export function showSales({ tables }: Context): (order: SalesOrder) => SalesRow {
-  const { dateOf, dayOf } = visitCalendar()
+  const calendar = visitCalendar()
+  const { dateOf, dayOf, span } = calendar
   const forecasts = new Map(plan(tables).sales.map((each) => [each.order.id, each]))
   const date = (day: number | null | undefined): string | null => (day === null || day === undefined ? null : dateOf(day))
   const closed = new Map(tables.history.filter(({ kind }) => kind === 'shipped' || kind === 'cancelled').flatMap(({ at, records }) => records.map((id) => [id, at])))
   return (order) => {
-    const { state, ship, late, because, total } = forecasts.get(order.id)!
+    const { state, ship, late, wish, trucks, because, total } = forecasts.get(order.id)!
     const closedAt = (order.status === 'shipped' || order.status === 'cancelled') && closed.get(order.id) || null
     const earliest = order.status === 'draft' && order.lines.length > 0 ? offersFor(tables, order.lines, null).ship : null
     return {
       id: order.id, customer: order.customer, customerName: tables.customers.find((each) => each.id === order.customer)?.name ?? '', reference: order.reference ?? null,
       contents: contentsOf(order.lines), goods: order.lines.map(({ item }) => itemOf(item).name.replace('×', 'x')).join(', '), items: order.lines.map((line) => line.item), state, status: order.status,
-      promised: date(order.promised), wanted: date(order.wanted), ships: date(ship), closedAt, daysLate: order.status === 'shipped' && closedAt !== null ? Math.max(0, dayOf(closedAt) - (order.promised ?? 0)) : late, earliest: date(earliest), daysAfter: Math.max(0, (earliest ?? 0) - (order.wanted ?? earliest ?? 0)),
-      because: because.map((item) => ({ item, name: itemOf(item).name })), total, by: nameOf(order.by),
+      promised: date(order.promised), wanted: date(order.wanted), ships: date(ship), closedAt, daysLate: order.status === 'shipped' && closedAt !== null ? span(order.promised ?? 0, dayOf(closedAt)) : span(wish, wish + late), earliest: date(earliest), daysAfter: earliest === null || order.wanted === null ? 0 : span(order.wanted, earliest),
+      trucks: trucksOf({ trucks }, calendar), because: because.map((item) => ({ item, name: itemOf(item).name })), total, by: nameOf(order.by),
       lines: ordered(order.lines).map((same) => {
         const [{ item, price, promised }] = same
         const quantity = sum(same, (line) => line.quantity)
@@ -71,12 +78,12 @@ export interface Step { op: Op; planned: string; day: string; made: number; hour
 export interface ProductionRow {
   id: string; item: string; name: string; quantity: number; order: string | null; customerName: string | null; promised: string | null
   state: MakingState; op: Op | null; starts: string; ships: string
-  /** Working days it ships after its promise. */
+  /** Days it ships after its promise, weekends and all. */
   daysLate: number
   released: boolean; waitsFor: string[]; hours: number; steps: Step[]
 }
 export function showProduction({ tables }: Context): (order: ProductionOrder) => ProductionRow {
-  const { dateOf } = visitCalendar()
+  const { dateOf, span } = visitCalendar()
   const forecasts = new Map(plan(tables).production.map((each) => [each.order.id, each]))
   return (order) => {
     const { day, ship, waits } = forecasts.get(order.id)!
@@ -92,7 +99,7 @@ export function showProduction({ tables }: Context): (order: ProductionOrder) =>
     return {
       id: order.id, item: order.item, name: itemOf(order.item).name, quantity: order.quantity, order: order.order ?? null,
       customerName: sale === undefined ? null : tables.customers.find((each) => each.id === sale.customer)?.name ?? null, promised: promised === null ? null : dateOf(promised),
-      daysLate: promised === null ? 0 : Math.max(0, ship - promised), released: order.released,
+      daysLate: promised === null ? 0 : span(promised, ship), released: order.released,
       state: isFinished(order) ? 'finished' : running?.paused !== undefined ? 'paused' : running !== undefined ? 'running' : waits.length > 0 ? 'waits' : order.released ? 'released' : 'planned',
       op: op ?? null, starts: dateOf(order.day.saw), ships: dateOf(ship), waitsFor: [...new Set(waits.map((wait) => wait.part))], hours: sum(steps, (step) => step.hours), steps,
     }
@@ -184,10 +191,12 @@ export function showItem({ tables }: Context): (item: Item) => ItemRow {
     const own = state.bins.filter((bin) => bin.item === item.id)
     const free = own.filter((bin) => bin.state === 'free')
     const [hall, inStock] = [sum(free.filter((bin) => bin.warehouse === 'hall2'), (bin) => bin.quantity), sum(free, (bin) => bin.quantity)]
+    // Free is what the days to come are counted from: what lies in the other building is a day away from the hall.
+    const there = sum(own.filter((bin) => counts(item.id, bin)), (bin) => bin.quantity)
     const reserved = sum(cover.demands, (demand) => demand.quantity)
     const low = cover.balance.findIndex((left) => left < item.safety)
     return {
-      id: item.id, name: itemOf(item.id).name, unit: item.unit, inStock, hall, dockside: round(inStock - hall), inspection: sum(own, (bin) => bin.quantity) - inStock, reserved, free: Math.max(0, round(inStock - reserved)),
+      id: item.id, name: itemOf(item.id).name, unit: item.unit, inStock, hall, dockside: round(inStock - hall), inspection: sum(own, (bin) => bin.quantity) - inStock, reserved, free: Math.max(0, round(there - reserved)),
       onOrder: sum(cover.supplies, (supply) => supply.quantity), lastsUntil: cover.firstShort === null ? null : dateOf(cover.firstShort - 1), safety: item.safety, value: sum(own, (bin) => bin.quantity * item.cost), made: item.supplier === undefined, price: item.price ?? null,
       places: own.map((bin) => bin.id).sort(), outlook: cover.balance.map((left) => (left < 0 ? 'short' : left < item.safety ? 'low' : 'enough')), lowFrom: low < 0 ? null : dateOf(low),
     }

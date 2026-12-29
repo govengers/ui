@@ -69,21 +69,21 @@ const contentOf = ({ customer, reference = '', wanted, lines }: Pick<SalesInput,
  * The draft becomes an order: its production is planned, its parts are claimed, its date is given. What stands in
  * the form and is not saved yet (`content`, for a new order without an id) goes along, and one step takes all of it back.
  */
-export function confirmSalesOrder(state: State, { id, choice, content }: { id?: string | undefined; choice: Choice; content?: Omit<SalesInput, 'id'> | undefined }): Draft {
+export function confirmSalesOrder(state: State, { id, choice, content, days }: { id?: string | undefined; choice: Choice; content?: Omit<SalesInput, 'id'> | undefined; /** The days somebody saw when he said yes: others are no yes. */ days?: readonly number[] | undefined }): Draft {
   if (content !== undefined && (id === undefined || contentOf(orderOf(state, id)) !== contentOf(content))) {
     const saved = saveSalesOrder(state, { ...content, id })
-    return new Draft(state).add(...saved.changes, ...confirm(saved.state, id ?? saved.state.sales.at(-1)!.id, choice).changes)
+    return new Draft(state).add(...saved.changes, ...confirm(saved.state, id ?? saved.state.sales.at(-1)!.id, choice, days).changes)
   }
   if (id === undefined) throw new Refused('noLines')
-  return confirm(state, id, choice)
+  return confirm(state, id, choice, days)
 }
 
-function confirm(state: State, id: string, choice: Choice): Draft {
+function confirm(state: State, id: string, choice: Choice, days?: readonly number[]): Draft {
   const order = orderOf(state, id)
   if (order.status !== 'draft') throw new Refused('notDraft', { order: id })
   if (order.lines.length === 0) throw new Refused('noLines')
   const offer = offersFor(state, order.lines, order.wanted).offers.find((each) => each.choice === choice)
-  if (offer === undefined) throw new Refused('offerGone', { order: id })
+  if (offer === undefined || (days !== undefined && offer.deliveries.map(({ day }) => day).join() !== days.join())) throw new Refused('offerGone', { order: id })
   const draft = new Draft(state)
   const [first, last] = [offer.deliveries[0]!, offer.deliveries.at(-1)!]
   let lines: SalesLine[]

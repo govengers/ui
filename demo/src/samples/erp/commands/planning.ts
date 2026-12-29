@@ -22,15 +22,22 @@ export function applyFixes(state: State, { item, fixes }: { item: string; fixes:
   return draft
 }
 
-export function promiseNewDates(state: State, { orders }: { orders: readonly { id: string; day: number }[] }): Draft {
+/** `was` says which delivery of an order is meant, where it has two; the other one keeps its day. */
+export function promiseNewDates(state: State, { orders }: { orders: readonly { id: string; day: number; was?: number | undefined }[] }): Draft {
   const forecast = plan(state)
   const draft = new Draft(state)
-  for (const { id, day } of orders) {
+  for (const { id, day, was } of orders) {
     const each = forecast.sales.find(({ order }) => order.id === id)
     if (each === undefined || each.order.status !== 'confirmed') throw new Refused('notOpen', { order: id })
-    if (day < (each.ship ?? 0)) throw new Refused('tooEarly', { order: id, day: each.ship ?? 0 })
-    draft.add({ table: 'sales', id, set: { promised: day, lines: each.order.lines.map(({ promised: _, ...line }) => line) } })
-    draft.note('promised', [id], { from: each.order.promised ?? day, day })
+    const truck = was === undefined || each.trucks.length < 2 ? undefined : each.trucks.find(({ wish }) => wish === was)
+    const ship = truck?.ship ?? each.ship ?? 0
+    if (day < ship) throw new Refused('tooEarly', { order: id, day: ship })
+    // The one before may have moved the other delivery of the same order.
+    const order = draft.state.sales.find((other) => other.id === id)!
+    const wishes = order.lines.map((line) => { const wish = line.promised ?? order.promised ?? day; return truck === undefined || wish === truck.wish ? day : wish })
+    const alone = new Set(wishes).size === 1
+    draft.add({ table: 'sales', id, set: { promised: Math.max(...wishes), lines: order.lines.map(({ promised: _, ...line }, index) => (alone ? line : { ...line, promised: wishes[index]! })) } })
+    draft.note('promised', [id], { from: truck?.wish ?? order.promised ?? day, day })
   }
   return draft
 }

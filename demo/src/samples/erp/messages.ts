@@ -29,7 +29,7 @@ export const messages = {
         title: 'Sales orders',
         worth: 'Open orders worth {total}.', lateOfIt: '{total} of that will ship late.', onTime: 'All of them ship as promised.',
         tab: { open: 'Open', late: 'Late', ready: 'Ready to ship', drafts: 'Drafts', shipped: 'Shipped', cancelled: 'Cancelled' },
-        search: 'Order, customer or item', reference: 'Their order no.', noReference: 'None given', keySearch: 'Search in the list', export: 'Export as CSV', exportFailed: 'The file could not be written. Try again in a moment.', file: 'sales-orders',
+        search: 'Any order number, customer or item', reference: 'Their order no.', noReference: 'None given', keySearch: 'Search in the list', export: 'Export as CSV', exportFailed: 'The file could not be written. Try again in a moment.', file: 'sales-orders',
         number: 'Order', customer: 'Customer', item: 'Item', contents: 'Contents', promised: 'Promised', wanted: 'Wanted by', ships: 'Ships', total: 'Total',
         ship: 'Ship order', promise: 'Promise a new date', cancel: 'Cancel order', discard: 'Discard draft',
         empty: { open: 'No open orders', late: 'Every open order ships as promised', ready: 'Nothing is packed and waiting', drafts: 'No drafts', shipped: 'Nothing has been shipped yet', cancelled: 'No order was cancelled' },
@@ -85,7 +85,7 @@ export const messages = {
       },
       promise: {
         title: 'Promise new dates', text: 'The new dates go out to the customers at 10:00. Until then they can be taken back.',
-        was: 'Promised {day}, ships {ships}', date: 'New date for {order}', weekend: 'Nothing ships at a weekend.', keep: 'Keep the old dates', send: 'Promise one date | Promise {n} dates',
+        was: 'Promised {day}, ships {ships}', wasPart: 'The delivery promised for {day} ships {ships}', date: 'New date for {order}', weekend: 'Nothing ships at a weekend.', keep: 'Keep the old dates', send: 'Promise one date | Promise {n} dates',
       },
       cause: {
         moved: '{supplierName} moved {order} ({quantity}) from {from} to {day}.',
@@ -188,7 +188,7 @@ export const messages = {
         released: '{order} is released already.', tooSoon: '{order} starts on {day}. Orders are released two days ahead.', partsMissing: '{itemName} is missing for {order}.', runs: '{op} of {order} is running already.', finished: '{order} is finished.', notRunning: '{op} of {order} is not running.',
         nothingCounted: 'Enter how many.', tooMany: 'Only {quantity} are left to make for {order}.', reasonMissing: 'Say why in a few words.', noFix: 'Pick a fix first.', fixGone: 'The plan has changed. This fix does not help {itemName} any more.', notOpen: '{order} is not an open order.', tooEarly: '{order} cannot ship before {day}.',
         noLines: 'Add at least one item.', otherSupplier: '{itemName} comes from another supplier.', pack: '{itemName} is sold in packs of {quantity}, at least {least}.', decided: '{order} has been decided already.', notOnTheWay: '{order} is not on its way.', notHere: '{order} has not arrived yet.', dockTaken: '{order} stands at dock {dock}.', notInDelivery: '{itemName} is not in {order}.',
-        noRoom: '{bin} has room for {quantity}.', noPlace: 'There is no place {bin}.', otherItem: '{bin} holds {itemName}.', notInspected: '{bin} does not wait for a release.', outOfLimits: 'Lot {lot} is outside the limits and stays blocked.', samePlace: 'It lies there already.', notInBin: 'Only {quantity} lie in {bin}.', noStock: 'Only {quantity} {itemName} are in the hall.', sameCount: 'That is what the books say already.',
+        noRoom: '{bin} has room for {quantity}.', noPlace: 'There is no place {bin}.', otherItem: '{bin} holds {itemName}.', notInspected: '{bin} does not wait for a release.', outOfLimits: 'Lot {lot} is outside the limits and stays blocked.', samePlace: 'It lies there already.', notInBin: 'Only {quantity} lie in {bin}.', noStock: 'Only {quantity} {itemName} are in the hall.', sameCount: 'That is what the books say already.', booksMoved: 'The books say {quantity} for {bin} by now. Check the count, then send it again.',
         noCustomer: 'Choose a customer.', begun: '{order} has been begun. Its quantity stays.', notDraft: '{order} is no draft any more.', offerGone: 'The plan has changed. Look at the dates again.', notReady: '{order} is not ready before {day}.', weekend: '{date} is at a weekend. Choose a working day.', noDate: 'Enter a date.',
       },
       story: {
@@ -228,7 +228,7 @@ export const messages = {
         title: 'Kundenaufträge',
         worth: 'Offene Aufträge über {total}.', lateOfIt: 'Davon gehen {total} zu spät raus.', onTime: 'Alle gehen wie zugesagt raus.',
         tab: { open: 'Offen', late: 'Verspätet', ready: 'Versandbereit', drafts: 'Entwürfe', shipped: 'Versendet', cancelled: 'Storniert' },
-        search: 'Auftrag, Kunde oder Artikel', reference: 'Nummer beim Kunden', noReference: 'Keine genannt', keySearch: 'In der Liste suchen', export: 'Als CSV exportieren', exportFailed: 'Die Datei ließ sich nicht schreiben. Versuch es gleich noch einmal.', file: 'kundenauftraege',
+        search: 'Jede Auftragsnummer, Kunde oder Artikel', reference: 'Nummer beim Kunden', noReference: 'Keine genannt', keySearch: 'In der Liste suchen', export: 'Als CSV exportieren', exportFailed: 'Die Datei ließ sich nicht schreiben. Versuch es gleich noch einmal.', file: 'kundenauftraege',
         number: 'Auftrag', customer: 'Kunde', item: 'Artikel', contents: 'Inhalt', promised: 'Zugesagt', wanted: 'Gewünscht bis', ships: 'Versand', total: 'Summe',
         ship: 'Versenden', promise: 'Neuen Termin zusagen', cancel: 'Auftrag stornieren', discard: 'Entwurf verwerfen',
         empty: { open: 'Keine offenen Aufträge', late: 'Jeder offene Auftrag geht wie zugesagt raus', ready: 'Nichts steht gepackt bereit', drafts: 'Keine Entwürfe', shipped: 'Noch nichts versendet', cancelled: 'Kein Auftrag wurde storniert' },
@@ -284,7 +284,7 @@ export const messages = {
       },
       promise: {
         title: 'Neue Termine zusagen', text: 'Die neuen Termine gehen um 10:00 an die Kunden. Bis dahin lassen sie sich zurücknehmen.',
-        was: 'Zugesagt {day}, Versand {ships}', date: 'Neuer Termin für {order}', weekend: 'Am Wochenende geht nichts raus.', keep: 'Alte Termine behalten', send: 'Einen Termin zusagen | {n} Termine zusagen',
+        was: 'Zugesagt {day}, Versand {ships}', wasPart: 'Die für den {day} zugesagte Lieferung geht am {ships} raus', date: 'Neuer Termin für {order}', weekend: 'Am Wochenende geht nichts raus.', keep: 'Alte Termine behalten', send: 'Einen Termin zusagen | {n} Termine zusagen',
       },
       cause: {
         moved: '{supplierName} hat {order} ({quantity}) vom {from} auf den {day} verschoben.',
@@ -380,7 +380,7 @@ export const messages = {
         released: '{order} ist schon freigegeben.', tooSoon: '{order} beginnt am {day}. Freigegeben wird zwei Tage vorher.', partsMissing: '{itemName} fehlt für {order}.', runs: '{op} von {order} läuft schon.', finished: '{order} ist fertig.', notRunning: '{op} von {order} läuft nicht.',
         nothingCounted: 'Trage ein, wie viele.', tooMany: 'Für {order} sind nur noch {quantity} zu machen.', reasonMissing: 'Sag in ein paar Worten, warum.', noFix: 'Wähle zuerst eine Maßnahme.', fixGone: 'Der Plan hat sich geändert. Das hilft {itemName} nicht mehr.', notOpen: '{order} ist kein offener Auftrag.', tooEarly: '{order} kann nicht vor dem {day} raus.',
         noLines: 'Füge mindestens einen Artikel hinzu.', otherSupplier: '{itemName} kommt von einem anderen Lieferanten.', pack: '{itemName} gibt es in Packungen zu {quantity}, mindestens {least}.', decided: '{order} ist schon entschieden.', notOnTheWay: '{order} ist nicht unterwegs.', notHere: '{order} ist noch nicht da.', dockTaken: '{order} steht an Tor {dock}.', notInDelivery: '{itemName} gehört nicht zu {order}.',
-        noRoom: 'Auf {bin} ist Platz für {quantity}.', noPlace: 'Den Platz {bin} gibt es nicht.', otherItem: 'Auf {bin} liegt {itemName}.', notInspected: '{bin} wartet nicht auf eine Freigabe.', outOfLimits: 'Charge {lot} liegt außerhalb der Grenzen und bleibt gesperrt.', samePlace: 'Es liegt schon dort.', notInBin: 'Auf {bin} liegen nur {quantity}.', noStock: 'In der Halle sind nur {quantity} {itemName}.', sameCount: 'So steht es schon in den Büchern.',
+        noRoom: 'Auf {bin} ist Platz für {quantity}.', noPlace: 'Den Platz {bin} gibt es nicht.', otherItem: 'Auf {bin} liegt {itemName}.', notInspected: '{bin} wartet nicht auf eine Freigabe.', outOfLimits: 'Charge {lot} liegt außerhalb der Grenzen und bleibt gesperrt.', samePlace: 'Es liegt schon dort.', notInBin: 'Auf {bin} liegen nur {quantity}.', noStock: 'In der Halle sind nur {quantity} {itemName}.', sameCount: 'So steht es schon in den Büchern.', booksMoved: 'In den Büchern stehen für {bin} inzwischen {quantity}. Prüfe die Zählung und schick sie noch einmal.',
         noCustomer: 'Wähle einen Kunden.', begun: '{order} ist begonnen. Die Menge bleibt.', notDraft: '{order} ist kein Entwurf mehr.', offerGone: 'Der Plan hat sich geändert. Sieh dir die Termine noch einmal an.', notReady: '{order} ist nicht vor dem {day} fertig.', weekend: 'Der {date} ist ein Wochenende. Wähle einen Arbeitstag.', noDate: 'Trage ein Datum ein.',
       },
       story: {

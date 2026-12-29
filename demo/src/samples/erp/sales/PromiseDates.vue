@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // New dates for the orders that stay late: each starts at the day the plan can hold, and can be put
-// further out. The dialog asks only for what is missing, everything can be taken back.
+// further out. An order that leaves with two trucks has a date for each, and only the late one is asked
+// for. The dialog asks only for what is missing, everything can be taken back.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -10,23 +11,26 @@ import Field from '../../../../../ui/Field/Field.vue'
 import { dayOf, weekdayOf, type Day } from '../../../../../ui/dates'
 import { useSubmit } from '../../../../../ui/submit'
 import { useCommands } from '../commands'
+import type { Truck } from '../world/rows'
 import { useWords } from '../words'
 
 const open = defineModel<boolean>({ required: true })
-interface Late { id: string; customer: string; promised: string; /** The day the plan can hold. */ ships: string }
-const props = defineProps<{ orders: readonly Late[] }>()
+const props = defineProps<{ orders: readonly { id: string; customer: string; /** `ships` is the day the plan can hold. */ trucks: readonly Truck[] }[] }>()
 const emit = defineEmits<{ done: [] }>()
 const { t } = useI18n()
 const words = useWords()
 const send = useCommands()
 
-const rows = ref<{ order: Late; date: Day | null }[]>([])
-watch(open, (is) => { if (is) rows.value = props.orders.map((order) => ({ order, date: dayOf(new Date(order.ships)) })) }, { immediate: true })
+interface Late extends Truck { id: string; customer: string; date: Day | null; /** The other truck of the same order keeps its day. */ part: boolean }
+const rows = ref<Late[]>([])
+watch(open, (is) => {
+  if (is) rows.value = props.orders.flatMap(({ id, customer, trucks }) => trucks.filter(({ late }) => late > 0).map((truck) => ({ ...truck, id, customer, part: trucks.length > 1, date: dayOf(new Date(truck.ships)) })))
+}, { immediate: true })
 const weekend = (day: Day): string | undefined => (weekdayOf(day) > 5 ? t('erp.promise.weekend') : undefined)
 const count = computed(() => rows.value.length)
 
 const { form, busy, error } = useSubmit(async () => {
-  const orders = rows.value.map(({ order, date }) => ({ id: order.id, promised: date === null ? '' : new Date(`${date}T12:00`).toISOString() }))
+  const orders = rows.value.map(({ id, date, part, promised }) => ({ id, promised: date === null ? '' : new Date(`${date}T12:00`).toISOString(), ...(part && { was: promised }) }))
   await send('promiseNewDates', { body: { orders }, count: orders.length, onFailure: 'throw' })
   open.value = false
   emit('done')
@@ -36,9 +40,9 @@ const { form, busy, error } = useSubmit(async () => {
 <template>
   <Dialog v-model="open" :title="t('erp.promise.title')" :description="t('erp.promise.text')" :busy="busy">
     <form id="promise-dates" class="rows" v-bind="form">
-      <div v-for="row in rows" :key="row.order.id" class="row">
-        <p><strong>{{ row.order.customer }}</strong><span>{{ words.say('erp.promise.was', { day: row.order.promised, ships: row.order.ships }) }}</span></p>
-        <Field :label="t('erp.promise.date', { order: row.order.id })" required><DateField v-model="row.date" :name="row.order.id" :min="dayOf(new Date(row.order.ships))" :blocked="weekend" /></Field>
+      <div v-for="row in rows" :key="`${row.id} ${row.promised}`" class="row">
+        <p><strong>{{ row.customer }}</strong><span>{{ words.say(row.part ? 'erp.promise.wasPart' : 'erp.promise.was', { day: row.promised, ships: row.ships }) }}</span></p>
+        <Field :label="t('erp.promise.date', { order: row.id })" required><DateField v-model="row.date" :name="row.part ? `${row.id}.${dayOf(new Date(row.promised))}` : row.id" :min="dayOf(new Date(row.ships))" :blocked="weekend" /></Field>
       </div>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </form>

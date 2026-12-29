@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useLiveConnection } from '@/api/vue'
 import { useUndo } from '../../../../ui/undo'
 import { useWords, type Facts } from './words'
-import { calls, live } from './world'
+import { calls } from './world'
 import type { Done } from './world/calls'
 
 type Name = Exclude<keyof typeof calls, 'undo' | 'markNoticeRead' | 'markNoticeUnread' | 'markAllNoticesRead' | 'deletePhoto'>
@@ -46,7 +46,7 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
   }
 
   /** What was done, and after it what that did to the promises. */
-  async function message(name: Name, { id, facts, count, says = name }: Send, { done, effect }: Done): Promise<string[]> {
+  function message(name: Name, { id, facts, count, says = name }: Send, { done, effect }: Done): string[] {
     const { say, list } = words.value
     /** Two orders by name, more of them as a number: it is read in passing. */
     const orders = (ids: readonly string[]): string => (ids.length > 2 ? t('erp.done.orders', { n: ids.length }) : list(ids))
@@ -54,10 +54,7 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
     const others = Object.assign({}, ...done.slice(1).reverse().map((each) => each.data)) as Facts
     const what = otherwise[done[0]?.kind ?? ''] ?? says
     const sentences = [say(`erp.done.${what}`, { ...others, ...(id === undefined ? {} : { order: id }), ...done[0]?.data, ...facts }, count)]
-    if (effect.onTime.length > 0) {
-      const { late } = await connection.value.query(live.overview, {})
-      sentences.push(late.orders === 0 ? t('erp.done.allOnTime') : say('erp.done.onTime', { orders: orders(effect.onTime) }, effect.onTime.length))
-    }
+    if (effect.onTime.length > 0) sentences.push(effect.lateNow === 0 ? t('erp.done.allOnTime') : say('erp.done.onTime', { orders: orders(effect.onTime) }, effect.onTime.length))
     if (effect.late.length > 0) sentences.push(say('erp.done.late', { orders: orders(effect.late) }, effect.late.length))
     if (effect.runsOut.length > 0) sentences.push(say('erp.done.short', { items: list(effect.runsOut) }, effect.runsOut.length))
     return sentences
@@ -75,7 +72,7 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
         try {
           const answer = await run(calls[name], given.id === undefined ? {} : { id: given.id }, given.body, given.once === undefined ? {} : { idempotencyKey: given.once })
           given.onDone?.(answer.done)
-          said = await message(name, given, answer)
+          said = message(name, given, answer)
           return answer
         } catch (failure) {
           throw readable(failure)

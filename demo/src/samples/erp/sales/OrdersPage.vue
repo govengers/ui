@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Every sales order, for the question "where is my order?": the row within two seconds and the honest
 // date in the same glance. Tab, search, filters, sort and the open order stand in the address.
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useLive, useLivePair } from '@/api/vue'
@@ -68,6 +68,8 @@ const line = computed(() => {
   return open.orders === 0 ? '' : [words.value.say('erp.order.worth', { total: open.total }), late.orders === 0 ? t('erp.order.onTime') : words.value.say('erp.order.lateOfIt', { total: late.total })].join(' ')
 })
 
+/** Found by the number of the customer, whose column has no room everywhere: the row says why it is here. */
+const foundBy = ({ reference }: SalesRow): boolean => search.value.trim() !== '' && reference?.toLowerCase().includes(search.value.trim().toLowerCase()) === true
 /** Where it does stand, when what was searched for is not here: a customer asks for what left yesterday, and that is no spelling mistake. */
 const elsewhere = computed(() => items.value.find(({ value, count = 0 }) => value !== tab.value && count > 0))
 /** What has left or was called off has its day: the promise is history. */
@@ -75,18 +77,20 @@ const over = computed(() => tab.value === 'shipped' || tab.value === 'cancelled'
 const columns = computed<TableColumn[]>(() => [
   { key: 'id', label: t('erp.order.number'), sortable: true, hideOnPhone: true },
   { key: 'customerName', label: t('erp.order.customer'), sortable: true, kind: 'text', wrap: true },
-  { key: 'reference', label: t('erp.order.reference'), hideOnPhone: true, from: 66 },
+  { key: 'reference', label: t('erp.order.reference'), hideOnPhone: true, from: 60 },
   { key: 'contents', label: t('erp.order.contents'), hideOnPhone: true, wrap: true, from: 56 },
-  ...(tab.value === 'drafts' ? [{ key: 'wanted', label: t('erp.order.wanted'), sortable: true, kind: 'date' as const, hideOnPhone: true }, { key: 'earliest', label: t('erp.why.earliestHead'), sortable: true, kind: 'date' as const }] : over.value ? [{ key: 'closedAt', label: t(`erp.sales.${tab.value}`), sortable: true, kind: 'date' as const }] : [{ key: 'promised', label: t('erp.order.promised'), sortable: true, kind: 'date' as const, hideOnPhone: true }]),
+  ...(tab.value === 'drafts' ? [{ key: 'wanted', label: t('erp.order.wanted'), sortable: true, kind: 'date' as const, hideOnPhone: true }, { key: 'earliest', label: t('erp.why.earliestHead'), sortable: true, kind: 'date' as const }] : over.value ? [{ key: 'closedAt', label: t(`erp.sales.${tab.value}`), sortable: true, kind: 'date' as const }] : [{ key: 'promised', label: t('erp.order.promised'), sortable: true, kind: 'date' as const }]),
   ...(tab.value === 'open' || tab.value === 'late' ? [{ key: 'ships', label: t('erp.order.ships'), sortable: true, kind: 'date' as const }] : []),
   { key: 'total', label: t('erp.order.total'), sortable: true, align: 'end' },
 ])
 
 // ---- what to do with them ----
 const list = useTemplateRef('list')
-const shown = ref<SalesRow[]>([])
 const selected = ref<TableKey[]>([])
 watch(tab, () => { selected.value = [] })
+/** A ticked order stays ticked when a search or another page takes its row away, and its new date is asked for with the others. */
+const seen = shallowRef(new Map<TableKey, SalesRow>())
+const see = (rows: SalesRow[]): void => { seen.value = new Map([...seen.value, ...rows.map((row) => [row.id, row] as const)]) }
 const promised = ref<SalesRow[]>([])
 const promising = ref(false)
 function promise(orders: SalesRow[]): void {
@@ -130,9 +134,9 @@ useShortcuts(() => t('erp.order.title'), () => [
     <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['sales.item']" :title="(order) => `${order.id}, ${order.customerName}`" :gone="t('erp.order.gone', { order: open })" :to="pageOf" sync-query>
       <template #list>
         <SearchTable :key="tab" ref="list" :open="tab === 'drafts' ? undefined : open" v-model:selected="selected" v-model:search="search" :target="live.sales" :filter="filter" :columns="columns" row-key="id" :default-sort="{ key: tab === 'drafts' ? 'wanted' : over ? 'closedAt' : 'promised', direction: over ? 'desc' : 'asc' }"
-          way="sales" :row-to="(order) => pageOf(order.id)" :selectable="tab === 'late'" :row-actions="menu" searchable :search-label="t('erp.order.search')" :caption="t('erp.order.title')" sync-query @update:open="open = $event ?? null" @rows="shown = $event">
+          way="sales" :row-to="(order) => pageOf(order.id)" :selectable="tab === 'late'" :row-actions="menu" searchable :search-label="t('erp.order.search')" :known-total="narrowed ? undefined : countOf(tab)" :caption="t('erp.order.title')" sync-query @update:open="open = $event ?? null" @rows="see">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['sales.distinct']" :base-filter="base" :search="search" sync-query /></template>
-          <template #cell-customerName="{ row }"><span class="who">{{ row.customerName }}<span class="short">{{ row.id }}</span></span></template>
+          <template #cell-customerName="{ row }"><span class="who">{{ row.customerName }}<span class="short">{{ row.id }}</span><span v-if="foundBy(row)" class="theirs">{{ row.reference }}</span></span></template>
           <template #cell-contents="{ row }"><span class="contents"><span v-for="(line, index) in row.contents.split(', ')" :key="index">{{ index > 0 ? ', ' : '' }}<span>{{ line }}</span></span></span></template>
           <template #cell-promised="{ row }"><span v-if="row.promised" :class="{ same: row.ships && row.daysLate === 0 && row.state !== 'ready' }"><span class="named">{{ t('erp.order.promised') }}</span> {{ words.day(row.promised) }}</span></template>
           <template #cell-wanted="{ row }"><template v-if="row.wanted"><span class="named">{{ t('erp.order.wanted') }}</span> {{ words.day(row.wanted) }}</template></template>
@@ -140,7 +144,7 @@ useShortcuts(() => t('erp.order.title'), () => [
           <template #cell-earliest="{ row }"><template v-if="row.earliest">{{ words.day(row.earliest) }} <span v-if="row.daysAfter > 0" class="after">{{ words.say('erp.why.after', {}, row.daysAfter) }}</span></template></template>
           <template #cell-ships="{ row }"><span v-if="row.ships && row.daysLate === 0 && row.state !== 'ready'" class="keeps"><span class="named">{{ words.day(row.ships) }}</span> {{ t('erp.asPromised') }}</span><template v-else><span v-if="row.state !== 'ready'" class="named">{{ t('erp.order.ships') }}&nbsp;</span><ShipDate class="ship" :date="row.ships" :late="row.daysLate" :ready="row.state === 'ready'" /></template></template>
           <template #cell-total="{ row }">{{ words.money(row.total) }}</template>
-          <template #bulk="{ selected: ids }"><Button size="sm" @click="promise(shown.filter((order) => ids.includes(order.id)))"><template #icon><Icon name="calendar" /></template>{{ t('erp.shortages.promise') }}</Button></template>
+          <template #bulk="{ selected: ids }"><Button size="sm" @click="promise(ids.flatMap((id) => seen.get(id) ?? []))"><template #icon><Icon name="calendar" /></template>{{ t('erp.shortages.promise') }}</Button></template>
           <template #empty>
             <EmptyState v-if="narrowed && elsewhere" :title="t('erp.order.notHere', { tab: t(`erp.order.tab.${tab}`) })" :description="t('erp.order.elsewhere', { n: elsewhere.count, tab: elsewhere.label }, elsewhere.count ?? 0)">
               <template #action><Button :to="elsewhere.to">{{ t('erp.order.showTab', { tab: elsewhere.label }) }}</Button></template>
@@ -158,7 +162,7 @@ useShortcuts(() => t('erp.order.title'), () => [
         <Button v-for="step in steps(item)" :key="step.label" variant="primary" :data-action="step.action" @click="step.run?.()">{{ step.label }}</Button>
       </template>
     </DetailDrawer>
-    <PromiseDates v-model="promising" :orders="promised.map((order) => ({ id: order.id, customer: order.customerName, promised: order.promised!, ships: order.ships! }))" @done="selected = []" />
+    <PromiseDates v-model="promising" :orders="promised.map((order) => ({ id: order.id, customer: order.customerName, trucks: order.trucks }))" @done="selected = []" />
   </Page>
 </template>
 
@@ -169,6 +173,8 @@ useShortcuts(() => t('erp.order.title'), () => [
 .keeps { color: var(--ui-muted); }
 .short, .named { display: none; white-space: nowrap; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 @container (max-width: 34rem) { .short, .named { display: inline; } :global(td:has(> .same)) { display: none; } }
+.theirs { white-space: nowrap; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+@container (min-width: 60rem) { .theirs { display: none; } }
 /* Beside an open order the contents give way, so that every line stays one. */
 @container (min-width: 34rem) { span.ship { flex-wrap: nowrap; white-space: nowrap; } }
 .contents { color: var(--ui-ink-2); }

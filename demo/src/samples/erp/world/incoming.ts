@@ -21,7 +21,7 @@ export interface ShownHang {
   sale: { id: string; customer: string; ships: string; daysLate: number } | null
 }
 function hangsOf({ tables }: Context, order: PurchaseOrder): ShownHang[] {
-  const { dateOf } = visitCalendar()
+  const { dateOf, span } = visitCalendar()
   const forecasts = plan(tables).sales
   return hangsOn(tables, order).map(({ order: id, op, need, until, parts }) => {
     const made = tables.production.find((each) => each.id === id)
@@ -29,7 +29,7 @@ function hangsOf({ tables }: Context, order: PurchaseOrder): ShownHang[] {
     return {
       order: id, op, day: dateOf(need), until: until === null ? null : dateOf(until), parts: parts.map(({ item, quantity }) => ({ item, quantity, name: itemOf(item).name, unit: itemOf(item).unit })),
       makes: made === undefined ? null : { quantity: made.quantity, name: itemOf(made.item).name },
-      sale: sale === undefined || sale.ship === null ? null : { id: sale.order.id, customer: tables.customers.find((each) => each.id === sale.order.customer)?.name ?? '', ships: dateOf(sale.ship), daysLate: sale.late },
+      sale: sale === undefined || sale.ship === null ? null : { id: sale.order.id, customer: tables.customers.find((each) => each.id === sale.order.customer)?.name ?? '', ships: dateOf(sale.ship), daysLate: span(sale.wish, sale.wish + sale.late) },
     }
   })
 }

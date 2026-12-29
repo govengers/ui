@@ -2,8 +2,11 @@
 // One place: what lies in it and how much more fits, who gets it, and what happened there.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Button from '../../../../../ui/Button/Button.vue'
 import DescriptionList, { type Description } from '../../../../../ui/DescriptionList/DescriptionList.vue'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Meter from '../../../../../ui/Meter/Meter.vue'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import { formatNumber } from '../../../../../ui/format'
 import RecordHistory from '../RecordHistory.vue'
 import RecordLink from '../RecordLink.vue'
@@ -11,7 +14,8 @@ import RecordLinks from '../RecordLinks.vue'
 import { useWords } from '../words'
 import type { Held } from './racks'
 
-const props = defineProps<{ place: Held; /** Other places with the same item. */ also: readonly string[] }>()
+const props = defineProps<{ place: Held; /** Before what lies in the racks is here, nobody can say that a place is free. */ known: boolean; error: boolean; /** Other places with the same item. */ also: readonly string[] }>()
+defineEmits<{ retry: [] }>()
 const { t, locale } = useI18n()
 const words = useWords()
 const bin = computed(() => props.place.bin)
@@ -25,13 +29,15 @@ const measured = computed(() => {
   return { good: lot.value >= lot.lower && lot.value <= lot.upper, text: t('erp.stock.measured', { value: mm(lot.value), lower: mm(lot.lower), upper: mm(lot.upper) }) }
 })
 const facts = computed((): Description[] => (bin.value === undefined ? [] : [
-  { key: 'lot', label: t('erp.stock.lot'), value: bin.value.lot }, { key: 'since', label: t('erp.stock.since'), value: words.value.day(bin.value.since) }, { key: 'worth', label: t('erp.stock.worth'), value: words.value.money(bin.value.value) },
+  { key: 'lot', label: t(bin.value.lot.includes(', ') ? 'erp.stock.lots' : 'erp.stock.lot'), value: bin.value.lot }, { key: 'since', label: t('erp.stock.since'), value: words.value.day(bin.value.since) }, { key: 'worth', label: t('erp.stock.worth'), value: words.value.money(bin.value.value) },
 ]))
 </script>
 
 <template>
   <div class="card">
-    <p v-if="!bin">{{ t(`erp.stock.emptyIn.${place.warehouse}`) }}</p>
+    <EmptyState v-if="!known && error" kind="failed" :title="t('erp.stock.failed')"><template #action><Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></template></EmptyState>
+    <Skeleton v-else-if="!known" :lines="4" />
+    <p v-else-if="!bin">{{ t(`erp.stock.emptyIn.${place.warehouse}`) }}</p>
     <template v-else>
       <Meter :label="t('erp.stock.holds')" :value="bin.quantity" :limit="bin.capacity" :unit="words.unit(bin.unit)" :note="room > 0 ? t('erp.stock.room', { quantity: amount(room) }) : t('erp.stock.full')" />
       <section v-if="bin.state === 'inspection'">

@@ -28,7 +28,7 @@ describe('why an order ships on its day', () => {
     expect(last).toMatchObject({ item: 'AC-650', op: 'assemble', needed: 16, here: 6, missing: 10, open: 0, day: day('01-26') })
     expect(last.comes).toEqual([{ id: 'PO-3307', quantity: 10, day: day('01-26'), was: day('01-14'), supplier: 'Vestrup Motion', dock: null }])
     expect(bench!.steps.find((step) => step.op === 'assemble')!.day).toBe(last.day)
-    expect(bench).toMatchObject({ ships: day('01-28'), late: 7, sum: 8 * bench!.price })
+    expect(bench).toMatchObject({ ships: day('01-28'), late: 9, sum: 8 * bench!.price })
     expect(drawers).toMatchObject({ made: null, steps: [], missing: [], places: ['B-05-1'] })
   })
   test('every need of a part is met from the rack, from a delivery, or is on no order: nothing is given twice', () => {
@@ -43,7 +43,7 @@ describe('why an order ships on its day', () => {
   })
   test('other quantities say what they would do, and nothing was changed by asking', async () => {
     const before = structuredClone(engine.store.tables)
-    expect(await read<WouldShip>('wouldShip', { id: 'SO-4127', lines: 'WB-1500:30' })).toEqual({ ships: day('02-05'), late: 6, onTime: [], lateNow: ['SO-4139'], refused: null })
+    expect(await read<WouldShip>('wouldShip', { id: 'SO-4127', lines: 'WB-1500:30' })).toEqual({ ships: day('02-05'), late: 8, onTime: [], lateNow: ['SO-4139'], refused: null })
     expect((await read<WouldShip>('wouldShip', { id: 'SO-4130', lines: 'WB-2000:2,PS-6:2' })).onTime).toEqual(['SO-4127'])
     expect((await read<WouldShip>('wouldShip', { id: 'SO-4121', lines: 'WB-1500:3,DR-4:8' })).refused).toEqual({ reason: 'begun', data: { order: 'MO-2207' } })
     expect(engine.store.tables).toEqual(before)

@@ -99,7 +99,9 @@ const drag = useDrag<string>({
 /** The next place that way with room for it, or where it came from. */
 function next(key: StepKey, from: string, at: string): string | undefined {
   const rows = rowsOf(groups.value, 1)
-  for (let place = stepFrom(rows, at, key); place !== undefined; place = stepFrom(rows, place.key, key)) if (place.key === from || accepts(from, place.key)) return place.key
+  // From the first or the last of a row or a rack it goes on inwards.
+  const on = key === 'End' ? 'ArrowLeft' : key.startsWith('Arrow') ? key : 'ArrowRight'
+  for (let place = stepFrom(rows, at, key); place !== undefined; place = stepFrom(rows, place.key, on)) if (place.key === from || accepts(from, place.key)) return place.key
   return at
 }
 const lifted = computed(() => drag.lift.value?.ids[0])
@@ -123,14 +125,14 @@ useShortcuts(() => t('erp.stock.title'), () => [
       <div class="map" :data-lifts="lifted !== undefined || undefined">
         <FilterBar v-model:search="search" searchable :search-label="t('erp.stock.search')" />
         <Skeleton v-if="!known && !bins.error.value" width="min(100%, 26rem)" height="var(--ui-control-h-sm)" />
-        <CellGrid ref="grid" v-model:state="state" :model-value="open === null ? null : String(open)" :label="t('erp.stock.rack')" :groups="groups" :states="known ? states : []" size="lg" :found="shown" :cell-attrs="attrsOf" :target="target"
+        <CellGrid ref="grid" v-model:state="state" :model-value="open === null ? null : String(open)" :label="t('erp.stock.rack')" :groups="groups" :states="known ? states : []" size="lg" :found="shown" :cell-attrs="attrsOf" :target="target" :names="open === null"
           :loading="bins.loading.value" :error="bins.error.value && t('erp.stock.failed')" @update:model-value="open = $event" @retry="bins.retry" />
         <p v-if="hits?.length === 0" class="nothing">{{ t('erp.stock.nothing', { search }) }} <Button size="sm" @click="search = ''">{{ t('erp.stock.clear') }}</Button></p>
         <drag.Words />
       </div>
     </template>
-    <template #default="{ item }"><PlaceCard :key="item.id" :place="item" :also="also(item)" /></template>
-    <template #actions="{ item }">
+    <template #default="{ item }"><PlaceCard :key="item.id" :place="item" :known="known" :error="bins.error.value !== undefined" :also="also(item)" @retry="bins.retry" /></template>
+    <template v-if="known" #actions="{ item }">
       <Button v-if="!item.bin" variant="primary" @click="ask({ to: item.id })">{{ t('erp.stock.putHere') }}</Button>
       <template v-else>
         <Button @click="counting = true">{{ t('erp.stock.count') }}</Button>

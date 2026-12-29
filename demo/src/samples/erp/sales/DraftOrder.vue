@@ -26,7 +26,7 @@ import { useWords } from '../words'
 import { live } from '../world'
 import type { SalesRow } from '../world/rows'
 import DatePanel, { type Choice } from './DatePanel.vue'
-import { askOf, blank, bodyOf, contentOf, isOpen, most, sameDraft, type DraftContent } from './draft'
+import { askOf, blank, bodyOf, contentOf, isOpen, isUnpriced, most, sameDraft, type DraftContent } from './draft'
 import LeaveDraft from './LeaveDraft.vue'
 import { useOrders } from './useOrders'
 
@@ -56,21 +56,29 @@ const agreed = computed(() => offered.value?.offers.find((offer) => offer.choice
 const confirmLabel = computed(() => (offers.error.value || !agreed.value ? t('erp.draft.confirmPlain') : agreed.value.length > 1 ? t('erp.draft.confirmSplit', { day: agreed.value[0], later: agreed.value[1] }) : t('erp.draft.confirm', { day: agreed.value[0] })))
 const weekend = (day: Day): string | undefined => (weekdayOf(day) > 5 ? t('erp.draft.weekend') : undefined)
 
-/** A line without a number that can be made is refused at its field, before anything is sent. */
+/** A line without a number that can be made, or without a price, is refused at its field before anything is sent. */
 const open = computed(() => draft.lines.flatMap((line, index) => (isOpen(line) ? [`lines.${index}.quantity`] : [])))
 function checkLines(): void {
-  if (open.value.length > 0) throw Object.assign(refusal(t('erp.draft.pieces', { most })), { fields: Object.fromEntries(open.value.map((name) => [name, t('erp.draft.pieces', { most })])) })
+  const fields = Object.fromEntries([
+    ...open.value.map((name) => [name, t('erp.draft.pieces', { most })]),
+    ...draft.lines.flatMap((line, index) => (isUnpriced(line) ? [[`lines.${index}.price`, t('ui.fieldMissing')]] : [])),
+  ]) as Record<string, string>
+  const [first] = Object.values(fields)
+  if (first !== undefined) throw Object.assign(refusal(first), { fields })
 }
 
+/** The number a new order was given, until its record is here: what is sent next is about the same one. */
+const given = ref<string>()
+watch(() => props.order?.id, () => { given.value = undefined })
 let leaving = false
 /** Sends what stands here and says which order it became. */
 async function store(name: 'saveSalesOrder' | 'confirmSalesOrder', body: object): Promise<void> {
   const content = structuredClone({ ...draft, lines: draft.lines.map((line) => ({ ...line })) })
-  let id = props.order?.id
+  let id = props.order?.id ?? given.value
   await send(name, { id: name === 'confirmSalesOrder' ? id : undefined, body, facts: { ...(id === undefined ? {} : { order: id }), ...(name === 'confirmSalesOrder' && agreed.value ? { day: words.value.list(agreed.value) } : {}) }, onFailure: 'throw', onDone: ([first]) => {
     // Done again after Undo it is the same order, and this is its form.
     if (id !== undefined && !props.order) emit('kept', id, content)
-    id ??= String(first?.data['order'])
+    given.value = id ??= String(first?.data['order'])
   } } as Parameters<typeof send>[1])
   leaving = true
   emit('kept', id!, content)
@@ -79,7 +87,9 @@ const confirming = useSubmit(async () => {
   checkLines()
   if (empty.value) throw refusal(t('erp.draft.needLine'))
   if (offers.error.value) throw refusal(t('erp.draft.noDate'))
-  await store('confirmSalesOrder', { choice: choice.value, order: bodyOf(draft) })
+  // What is agreed is the date on the button: not one that is only being worked out, nor another one the plan has by now.
+  if (offers.stale.value) throw refusal(t('erp.draft.working'))
+  await store('confirmSalesOrder', { choice: choice.value, dates: offered.value?.offers.find((offer) => offer.choice === choice.value)?.deliveries.map(({ day }) => ({ day })), order: bodyOf(draft) })
 })
 const missing = ref('')
 watch(() => draft.customer, () => { missing.value = '' })
@@ -90,6 +100,7 @@ const saving = useSubmit(async () => {
 const who = useTemplateRef<{ focus: () => void }>('who')
 const form = useTemplateRef<HTMLFormElement>('form')
 async function save(): Promise<boolean> {
+  if (busy.value) return false
   if (draft.customer === null) {
     missing.value = t('erp.refused.noCustomer')
     who.value?.focus()
@@ -100,8 +111,10 @@ async function save(): Promise<boolean> {
   if (first !== undefined) (form.value?.elements.namedItem(first) as HTMLElement | null)?.focus()
   return false
 }
-/** It is about what stood here. */
-watch(draft, () => { confirming.clear(); saving.clear() })
+/** One of the two at a time: an order that is on its way under two names would be two orders. */
+const busy = computed(() => confirming.busy.value || saving.busy.value)
+/** It is about what stood here. What is on its way goes on, and says so. */
+watch(draft, () => { if (!busy.value) { confirming.clear(); saving.clear() } })
 const problem = computed(() => confirming.error.value || saving.error.value)
 
 // Whoever begins a new one begins with the customer. A finger is not given a keyboard it did not ask for.
@@ -115,7 +128,7 @@ async function discard(): Promise<void> {
 }
 const actions = computed((): PageAction[] => (props.order ? [{ label: t('erp.draft.discard'), icon: 'trash', danger: true, action: 'cancelSalesOrder', run: () => void discard() }] : []))
 useShortcuts(() => t('erp.draft.title'), () => [
-  { keys: 'mod+enter', label: t('erp.draft.confirmPlain'), run: () => form.value?.requestSubmit(), inFields: true },
+  { keys: 'mod+enter', label: t('erp.draft.confirmPlain'), run: () => { if (!busy.value) form.value?.requestSubmit() }, inFields: true },
   { keys: 'mod+s', label: t('erp.draft.save'), run: () => void save(), inFields: true },
 ])
 const leave = useTemplateRef<{ ask: () => Promise<boolean> }>('leave')
@@ -149,13 +162,13 @@ const title = computed(() => (props.order ? `${props.order.id}, ${props.order.cu
           </Card>
         </div>
         <div class="order-column order-column--stays">
-          <DatePanel v-model="choice" :offers="offered" :wanted="draft.wanted !== null" :open="open.length > 0" :loading="!empty && offers.loading.value" :error="!empty && offers.error.value !== undefined" @retry="offers.retry" />
+          <DatePanel v-model="choice" :offers="offered" :wanted="draft.wanted !== null" :open="open.length > 0" :loading="!empty && offers.loading.value" :behind="!empty && offers.stale.value" :error="!empty && offers.error.value !== undefined" @retry="offers.retry" />
         </div>
       </div>
       <ActionBar>
         <template #lead><span v-if="problem" class="problem" role="alert">{{ problem }}</span><template v-else>{{ t(order ? (dirty ? 'erp.draft.changed' : 'erp.draft.saved') : 'erp.draft.unsaved') }}</template></template>
-        <Button data-action="saveSalesOrder" :loading="saving.busy.value" :disabled="order !== undefined && !dirty" keys="mod+s" @click="save">{{ t('erp.draft.save') }}</Button>
-        <Button type="submit" variant="primary" data-action="confirmSalesOrder" :loading="confirming.busy.value" :aria-keyshortcuts="ariaKeys('mod+enter')">{{ confirmLabel }}</Button>
+        <Button data-action="saveSalesOrder" :loading="saving.busy.value" :disabled="confirming.busy.value || (order !== undefined && !dirty)" keys="mod+s" @click="save">{{ t('erp.draft.save') }}</Button>
+        <Button type="submit" variant="primary" data-action="confirmSalesOrder" :loading="confirming.busy.value" :disabled="saving.busy.value" :aria-keyshortcuts="ariaKeys('mod+enter')">{{ confirmLabel }}</Button>
       </ActionBar>
     </form>
     <LeaveDraft ref="leave" :what="title" :save="save" />

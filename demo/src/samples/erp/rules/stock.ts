@@ -39,6 +39,8 @@ export function roomFor(bins: readonly Held[], place: string, item: string, stat
   if (bin === undefined) return itemOf(item).perBin
   return bin.item === item && bin.state === state ? round(bin.capacity - bin.quantity) : 0
 }
+/** What two deliveries laid together is of both lots: a search finds it by either, and nobody has to guess whose numbers these are. */
+const lotsOf = (...lots: readonly string[]): string => [...new Set(lots.flatMap((lot) => lot.split(', ')))].join(', ')
 export function put(draft: Draft, place: string, item: string, quantity: number, { lot, state = 'free' }: { lot: string; state?: Bin['state'] }): void {
   const warehouse = warehouseOf(place)
   if (warehouse === undefined) throw new Refused('noPlace', { bin: place })
@@ -48,7 +50,7 @@ export function put(draft: Draft, place: string, item: string, quantity: number,
   if (quantity > room) throw new Refused('noRoom', { bin: place, quantity: room, unit: itemOf(item).unit })
   draft.add(bin === undefined
     ? { table: 'bins', insert: { id: place, warehouse, item, quantity, capacity: itemOf(item).perBin, state, lot, since: 0 } }
-    : { table: 'bins', id: place, set: { quantity: round(bin.quantity + quantity) } })
+    : { table: 'bins', id: place, set: { quantity: round(bin.quantity + quantity), lot: lotsOf(bin.lot, lot) } })
 }
 /** Where to put it: with its own kind first, then the first empty place of the same aisle, then any. */
 export function placeFor(bins: readonly Held[], item: string, quantity: number, warehouse: Bin['warehouse'] = 'hall2'): string | undefined {

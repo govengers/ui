@@ -12,13 +12,13 @@ export const centres: readonly Centre[] = [
 ]
 
 export const items: readonly Item[] = [
-  { id: 'WB-1500', name: 'Lift bench 1500 × 750', unit: 'pcs', cost: 795.68, price: 1284, safety: 0, perBin: 10 },
-  { id: 'WB-2000', name: 'Lift bench 2000 × 800', unit: 'pcs', cost: 896.38, price: 1486, safety: 0, perBin: 8 },
-  { id: 'PT-1800', name: 'Packing table 1800 × 800', unit: 'pcs', cost: 319.85, price: 742, safety: 6, perBin: 12 },
-  { id: 'MT-900', name: 'Mobile test table 900 × 600', unit: 'pcs', cost: 275.03, price: 598, safety: 4, perBin: 12 },
-  { id: 'DR-4', name: 'Drawer unit, 4 drawers', unit: 'pcs', cost: 104.2, price: 189, supplier: 'moorwald', lead: 10, moq: 10, multiple: 5, safety: 8, perBin: 30 },
-  { id: 'PS-6', name: 'Power strip, 6 sockets', unit: 'pcs', cost: 23.75, price: 48.5, supplier: 'quindel', lead: 8, moq: 20, multiple: 10, safety: 12, perBin: 80 },
-  { id: 'LL-12', name: 'LED light bar 1200', unit: 'pcs', cost: 51.4, price: 96, supplier: 'quindel', lead: 8, moq: 10, multiple: 10, safety: 10, perBin: 40 },
+  { id: 'WB-1500', name: 'Lift bench 1500 × 750', unit: 'pcs', cost: 795.68, price: 1284.6, safety: 0, perBin: 10 },
+  { id: 'WB-2000', name: 'Lift bench 2000 × 800', unit: 'pcs', cost: 896.38, price: 1486.4, safety: 0, perBin: 8 },
+  { id: 'PT-1800', name: 'Packing table 1800 × 800', unit: 'pcs', cost: 319.85, price: 742.85, safety: 6, perBin: 12 },
+  { id: 'MT-900', name: 'Mobile test table 900 × 600', unit: 'pcs', cost: 275.03, price: 597.9, safety: 4, perBin: 12 },
+  { id: 'DR-4', name: 'Drawer unit, 4 drawers', unit: 'pcs', cost: 104.2, price: 189.5, supplier: 'moorwald', lead: 10, moq: 10, multiple: 5, safety: 8, perBin: 30 },
+  { id: 'PS-6', name: 'Power strip, 6 sockets', unit: 'pcs', cost: 23.75, price: 48.45, supplier: 'quindel', lead: 8, moq: 20, multiple: 10, safety: 12, perBin: 80 },
+  { id: 'LL-12', name: 'LED light bar 1200', unit: 'pcs', cost: 51.4, price: 96.35, supplier: 'quindel', lead: 8, moq: 10, multiple: 10, safety: 10, perBin: 40 },
   { id: 'AC-650', name: 'Lifting column, 650 mm', unit: 'pcs', cost: 118.4, supplier: 'vestrup', lead: 15, moq: 20, multiple: 10, safety: 10, perBin: 20, second: { supplier: 'karvin', price: 131, lead: 6, quantity: 24 } },
   { id: 'CB-2', name: 'Control box, 2 channels', unit: 'pcs', cost: 64.9, supplier: 'quindel', lead: 12, moq: 24, multiple: 12, safety: 6, perBin: 48 },
   { id: 'HS-4', name: 'Handset, 4 memories', unit: 'pcs', cost: 21.3, supplier: 'quindel', lead: 12, moq: 24, multiple: 12, safety: 10, perBin: 96 },

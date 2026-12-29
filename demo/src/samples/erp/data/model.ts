@@ -30,7 +30,7 @@ export interface BomLine { part: string; per: number; op: Op }
 
 export type Warehouse = 'hall2' | 'dockside'
 /** A place that holds something; its id is the place. An empty place has no row. */
-export interface Bin { id: string; warehouse: Warehouse; item: string; quantity: number; capacity: number; state: 'free' | 'inspection'; lot: string; since: number }
+export interface Bin { id: string; warehouse: Warehouse; item: string; quantity: number; capacity: number; state: 'free' | 'inspection'; /** One, or several laid together: "PO-3288, V6-1118". */ lot: string; since: number }
 export interface Inspection { id: string; bin: string; measured: number; lower: number; upper: number; measuredAt: string }
 
 export interface ProductionOrder {

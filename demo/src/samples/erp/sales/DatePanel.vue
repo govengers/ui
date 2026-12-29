@@ -14,7 +14,7 @@ import type { ShownOffers } from '../world/reads'
 import MovingDate from './MovingDate.vue'
 
 export type Choice = ShownOffers['offers'][number]['choice']
-const props = defineProps<{ offers: ShownOffers | null | undefined; wanted: boolean; /** A line says no number that can be made. */ open: boolean; loading: boolean; error: boolean }>()
+const props = defineProps<{ offers: ShownOffers | null | undefined; wanted: boolean; /** A line says no number that can be made. */ open: boolean; loading: boolean; /** The date is that of what stood in the form a moment ago. */ behind: boolean; error: boolean }>()
 defineEmits<{ retry: [] }>()
 const choice = defineModel<Choice>({ required: true })
 const { t } = useI18n()
@@ -22,24 +22,28 @@ const words = useWords()
 
 /** What was chosen is not offered any more: the first one holds in any case. */
 watch(() => props.offers, (now) => { if (now && !now.offers.some((offer) => offer.choice === choice.value)) choice.value = 'all' })
+/** What the date is against the wish, and what has to happen for it: a part that nobody has ordered is no delivery yet. */
 const against = computed(() => {
-  const { after } = props.offers!
-  return !props.wanted ? t('erp.draft.noWish') : after > 0 ? words.value.say('erp.draft.after', {}, after) : t('erp.draft.inTime')
+  const { after, waitsFor } = props.offers!
+  const open = waitsFor.filter((part) => part.open).length
+  const wish = !props.wanted ? t('erp.draft.noWish') : after > 0 ? words.value.say('erp.draft.after', {}, after) : t('erp.draft.inTime')
+  return open === 0 ? wish : `${wish}, ${words.value.say('erp.draft.ifOrdered', {}, open)}`
 })
 const options = computed(() => props.offers!.offers.map(({ choice: value, deliveries }) => ({
   value, label: t(`erp.draft.${value}`),
   detail: value === 'split' ? undefined : words.value.day(deliveries.at(-1)!.day),
-  description: value === 'split' ? words.value.list(deliveries.map(({ day, pieces }) => words.value.say('erp.draft.part', { pieces, day }))) : value === 'wish' ? t('erp.draft.wishNote') : undefined,
+  // One line for each truck.
+  description: value === 'split' ? deliveries.map(({ day, goods }) => words.value.say('erp.draft.part', { day, goods: words.value.list(goods.map(({ quantity, name }) => `${quantity} ${name}`)) })).join('\n') : value === 'wish' ? t('erp.draft.wishNote') : undefined,
 })))
 const reason = computed(() => {
   const { waitsFor: [first], build } = props.offers!
   const work = build > 0 ? words.value.say('erp.draft.build', {}, build) : ''
-  return [first === undefined ? t('erp.draft.fromStock') : words.value.say('erp.draft.ordered', { name: first.name, day: first.day }), work].filter(Boolean).join(' ')
+  return [first === undefined ? t('erp.draft.fromStock') : words.value.say(first.open ? 'erp.draft.toBuy' : 'erp.draft.ordered', { name: first.name, day: first.day }), work].filter(Boolean).join(' ')
 })
 </script>
 
 <template>
-  <Card as="section" :title="t('erp.draft.earliest')" :aria-busy="loading || undefined">
+  <Card as="section" :title="t('erp.draft.earliest')" :aria-busy="loading || behind || undefined">
     <EmptyState v-if="error" kind="failed" :title="t('erp.draft.failed')" :description="t('erp.draft.failedHint')">
       <template #action><Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></template>
     </EmptyState>
@@ -51,7 +55,7 @@ const reason = computed(() => {
         <p>{{ reason }}</p>
         <ul v-if="offers.waitsFor.length > 1">
           <li class="also">{{ t('erp.draft.also') }}</li>
-          <li v-for="part in offers.waitsFor.slice(1, 4)" :key="part.part"><span>{{ part.name }}</span><span class="day">{{ words.day(part.day) }}</span></li>
+          <li v-for="part in offers.waitsFor.slice(1, 4)" :key="part.part"><span>{{ part.name }}<span v-if="part.open" class="open">{{ t('erp.draft.open') }}</span></span><span class="day">{{ words.day(part.day) }}</span></li>
         </ul>
       </div>
     </div>
@@ -69,6 +73,8 @@ const reason = computed(() => {
 .why p { margin: 0; }
 .why ul { display: grid; margin: var(--ui-space-2) 0 0; padding: 0; list-style: none; }
 .why li { display: flex; justify-content: space-between; gap: var(--ui-space-3); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+.panel :deep(.ui-radio-group__description) { white-space: pre-line; }
+.open { display: block; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 li.also { border: 0; padding-block-end: 0; color: var(--ui-muted); }
 .day { font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 .first { margin: 0; color: var(--ui-muted); }
