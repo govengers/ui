@@ -290,7 +290,7 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
-    <h2>Repair requests, read one after the other</h2>
+    <h2>Beside a pane: repair requests, read one after the other</h2>
     <div class="frame">
       <Panes v-model="pane" :list="{ label: 'Requests', size: 40, min: 32, max: 48, bare: true }" :main="{ label: 'Request', min: 20, of: String(reading) }">
         <template #list>
@@ -307,7 +307,7 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
-    <h2>Bank account in January, in euros</h2>
+    <h2>Rows that open: a bank account in January, in euros</h2>
     <Table v-model:opened="split" :columns="entryColumns" :rows="entries" row-key="id" :has-detail="(row) => row.parts !== undefined" caption="Bank account, 4 to 12 January 2027">
       <template #cell-date="{ row }">{{ day(row.date) }}</template>
       <template #cell-amount="{ row }">{{ money(row.amount) }}</template>
@@ -321,7 +321,7 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
-    <h2>What goes into one workbench</h2>
+    <h2>Rows under rows: what goes into one workbench</h2>
     <Table v-model:opened="openParts" :columns="partColumns" :rows="bench" row-key="id" :children="(part) => part.parts" caption="Parts of workbench HD-2000">
       <template #cell-cost="{ row }">{{ money(row.cost) }}</template>
       <template #total-name>One workbench, EUR</template>
@@ -330,7 +330,7 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
-    <h2>An order before it goes out</h2>
+    <h2>Cells to edit: an order before it goes out</h2>
     <Table :columns="orderColumns" :rows="order" row-key="id" caption="Order 2027-018">
       <template #cell-supplier="{ row }"><Select v-model="row.supplier" :name="`supplier-${row.id}`" :options="suppliers" :aria-label="`Supplier of ${row.name}`" /></template>
       <template #cell-quantity="{ row }"><Field :label="`Quantity of ${row.name}`" hide-label required><NumberField :model-value="row.id in typed ? typed[row.id] : row.quantity" :name="`quantity-${row.id}`" :min="1" :buttons="false" block @update:model-value="count(row, $event)" /></Field></template>
@@ -342,7 +342,7 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
-    <h2>Turnover of eight branches in 2026, in thousands of euros</h2>
+    <h2>Columns that stay: turnover of eight branches in 2026, in thousands of euros</h2>
     <Table v-model:sort="branchSort" :columns="monthColumns" :rows="sortedBranches" row-key="name" density="compact" narrow="columns" resizable caption="Turnover by branch, 2026, thousand EUR">
       <template #cell-year="{ row }"><strong>{{ formatNumber(yearOf(row), 'en') }}</strong></template>
       <template v-for="(month, index) in months" :key="month" #[cell(month)]="{ row }">{{ row.months[index] ?? '' }}</template>
@@ -353,7 +353,7 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
-    <h2>The rows as tiles, for what is known by its looks</h2>
+    <h2>Tiles: for what is known by its looks</h2>
     <Table v-model:sort="drawingSort" v-model:selected="tickedDrawings" v-model:current="drawing" :columns="drawingColumns" :rows="sortedDrawings" row-key="id" selectable caption="Drawings">
       <template #tile="{ row }"><svg class="drawing" viewBox="0 0 120 120" aria-hidden="true"><path :d="row.outline" /></svg></template>
       <template #cell-changed="{ row }">{{ day(row.changed) }}</template>
@@ -361,7 +361,7 @@ const olderRead = useRead(() => { older.value = undefined })
   </section>
 
   <section>
-    <h2>Sales orders in a drawer, in euros</h2>
+    <h2>In a drawer: sales orders, in euros</h2>
     <div class="phone">
       <Table v-model:sort="orderSort" v-model:selected="tickedOrders" :columns="orderListColumns" :rows="sortedOrders" row-key="id" :row-name="(row) => `${row.customer}, ${row.id}`" selectable caption="Sales orders">
         <template #cell-total="{ row }">{{ money(row.total) }}</template>
