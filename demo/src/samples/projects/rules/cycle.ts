@@ -142,8 +142,9 @@ export function without(report: CycleReport, days: number, today: Day): CycleRep
 }
 
 /** What the page of a cycle says first, by where the cycle stands. */
-export type Headline = 'empty' | 'sums' | 'closed' | 'ahead' | 'allDone' | 'starts' | 'onPlan' | 'behind'
-export function headlineOf({ state, start, issues, scope, done, forecast, doneBy }: CycleReport, today: Day): Headline {
+export type Headline = 'empty' | 'noneOfTeam' | 'sums' | 'closed' | 'ahead' | 'allDone' | 'starts' | 'onPlan' | 'behind'
+export function headlineOf({ state, start, issues, scope, done, forecast, doneBy, team, teams }: CycleReport, today: Day): Headline {
+  if (issues === 0 && team !== null && teams[0]!.issues > 0) return 'noneOfTeam'
   // Of the cycles before the first issue only the sums were taken over.
   if (state === 'done') return issues === 0 ? 'sums' : 'closed'
   if (issues === 0) return 'empty'

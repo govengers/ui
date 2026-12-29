@@ -142,12 +142,12 @@ export const en = {
     // The first line of the page, by where the cycle stands (rules/cycle.ts).
     title: {
       behind: 'At this pace {done} of {scope} will be done {when}', onPlan: 'At this pace all {scope} will be done {when}', allDone: 'All {scope} are done', starts: '{scope} are planned, the forecast starts tomorrow',
-      ahead: '{done} of {capacity} are planned', closed: '{done} of {scope} were done', sums: '{done} of {scope} were done', empty: 'Nothing is planned for cycle {number} yet',
+      ahead: '{done} of {capacity} are planned', closed: '{done} of {scope} were done', sums: '{done} of {scope} were done', empty: 'Nothing is planned for cycle {number} yet', noneOfTeam: 'No {team} issue is in cycle {number}',
     },
     about: 'Cycle {number}, {dates}', left: '{n}\u00a0working days left | {n}\u00a0working day left | {n}\u00a0working days left', movedOn: '{days} moved on to cycle {number}',
     gone: 'Cycle {number} does not exist', goneText: 'The running one is cycle {current}.', running: 'Open cycle {number}', other: 'Cycle {number}', allTeams: 'All teams', teams: 'Teams', close: 'Close cycle',
     sumsTitle: 'Only the sums of this cycle are known', sumsText: 'Lathwork has the issues from cycle 28 on. Of the cycles before, it was told what was planned and what was done.', toFlow: 'Compare all cycles',
-    emptyText: 'Move issues over from the backlog, or write down the first one.',
+    emptyText: 'Move issues over from the backlog, or write down the first one.', othersText: 'The other teams have {issues} in it.', showAll: 'Show all teams',
 
     chart: 'Days of work in cycle {number}', by: 'Day', when: 'When', done: 'Done', forecast: 'At this pace', planned: 'Planned', then: 'Then', today: 'Today', stayOpen: '{days} left open', movedOnGap: '{days} moved on',
     soFar: '{done} of {scope} done', pace: 'after {gone} of {n} working days, an even pace would have {even}', full: 'in {n} working days',

@@ -138,12 +138,12 @@ export const de: Same<typeof en> = {
   cycle: {
     title: {
       behind: 'In diesem Tempo sind {when} {done} von {scope} fertig', onPlan: 'In diesem Tempo sind {when} alle {scope} fertig', allDone: 'Alle {scope} sind fertig', starts: '{scope} sind geplant, die Prognose beginnt morgen',
-      ahead: '{done} von {capacity} sind geplant', closed: '{done} von {scope} wurden fertig', sums: '{done} von {scope} wurden fertig', empty: 'Für Zyklus {number} ist noch nichts geplant',
+      ahead: '{done} von {capacity} sind geplant', closed: '{done} von {scope} wurden fertig', sums: '{done} von {scope} wurden fertig', empty: 'Für Zyklus {number} ist noch nichts geplant', noneOfTeam: 'Keine {team}-Aufgabe ist in Zyklus {number}',
     },
     about: 'Zyklus {number}, {dates}', left: 'noch\u00a0{n}\u00a0Arbeitstage | noch\u00a0{n}\u00a0Arbeitstag | noch\u00a0{n}\u00a0Arbeitstage', movedOn: '{days} gingen in Zyklus {number}',
     gone: 'Zyklus {number} gibt es nicht', goneText: 'Es läuft Zyklus {current}.', running: 'Zyklus {number} öffnen', other: 'Zyklus {number}', allTeams: 'Alle Teams', teams: 'Teams', close: 'Zyklus abschließen',
     sumsTitle: 'Von diesem Zyklus sind nur die Summen bekannt', sumsText: 'Lathwork hat die Aufgaben ab Zyklus 28. Von den Zyklen davor weiß es, was geplant war und was fertig wurde.', toFlow: 'Alle Zyklen vergleichen',
-    emptyText: 'Hol Aufgaben aus dem Backlog oder schreib die erste auf.',
+    emptyText: 'Hol Aufgaben aus dem Backlog oder schreib die erste auf.', othersText: 'Die anderen Teams haben {issues} darin.', showAll: 'Alle Teams zeigen',
 
     chart: 'Arbeitstage in Zyklus {number}', by: 'Tag', when: 'Wann', done: 'Fertig', forecast: 'In diesem Tempo', planned: 'Geplant', then: 'Dann', today: 'Heute', stayOpen: '{days} bleiben\u00a0offen', movedOnGap: '{days} verschoben',
     soFar: '{done} von {scope} fertig', pace: 'nach {gone} von {n} Arbeitstagen, gleichmäßig wären es\u00a0{even}', full: 'in {n} Arbeitstagen',

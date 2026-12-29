@@ -76,7 +76,7 @@ const title = computed(() => {
   const says = headlineOf(after.value, words.today.value)
   const plain = (days: number): string => formatNumber(days, locale.value)
   const name = `projects.cycle.title.${says}`
-  if (says === 'empty') return t('projects.cycle.other', { number })
+  if (says === 'empty' || says === 'noneOfTeam') return t('projects.cycle.other', { number })
   if (says === 'ahead') return t(name, { done: plain(scope), capacity: words.ofDays(capacity) })
   // "54 of 70 days", or "All 70 days".
   if (['behind', 'closed', 'sums'].includes(says)) return t(name, { done: plain(says === 'behind' ? forecast! : done), scope: words.ofDays(scope), when: words.on(end) })
@@ -86,7 +86,7 @@ const subtitle = computed(() => {
   if (report.value === undefined || head.value === undefined) return undefined
   const { number, start, end, state, daysLeft, scope, done } = report.value
   const dates = words.span(start, end)
-  const about = head.value === 'empty' ? dates : t('projects.cycle.about', { number, dates })
+  const about = head.value === 'empty' || head.value === 'noneOfTeam' ? dates : t('projects.cycle.about', { number, dates })
   const next = page.value!.beside.after
   const rest = start > words.today.value ? ''
     : state === 'current' ? t('projects.cycle.left', { n: daysLeft }, daysLeft)
@@ -142,6 +142,9 @@ useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the ques
         <Button v-if="counts.data.value?.backlog" variant="primary" :to="to('issues', { query: { tab: 'backlog' } })!">{{ t('projects.board.toBacklog') }}</Button>
         <Button v-else variant="primary" data-action="createIssue" @click="create()"><template #icon><Icon name="plus" /></template>{{ t('projects.frame.newIssue') }}</Button>
       </template>
+    </EmptyState>
+    <EmptyState v-else-if="head === 'noneOfTeam'" kind="filtered" :title="t('projects.cycle.title.noneOfTeam', { team: t(`projects.teams.${report!.team}`), number: shown })" :description="t('projects.cycle.othersText', { issues: t('projects.issues', { n: report!.teams[0]!.issues }, report!.teams[0]!.issues) })">
+      <template #action><Button @click="team = 'all'">{{ t('projects.cycle.showAll') }}</Button></template>
     </EmptyState>
     <EmptyState v-else-if="head === 'sums'" kind="all-clear" :title="t('projects.cycle.sumsTitle')" :description="t('projects.cycle.sumsText')">
       <template v-if="to('flow')" #action><Button :to="to('flow')!">{{ t('projects.cycle.toFlow') }}</Button></template>
