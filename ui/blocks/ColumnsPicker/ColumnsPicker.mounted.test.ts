@@ -176,3 +176,27 @@ test('opened with a key the first box has the focus, and the column of the order
   expect(view.root.querySelectorAll('.ui-columns-list__note')).toHaveLength(1)
   expect(row(view, 'since').querySelector('label')?.textContent?.replace(/\s+/g, ' ')).toContain('The list is in this order: newest first')
 })
+
+test('while a search leaves fewer columns the list keeps its room, so the field over it does not move', async () => {
+  const view = mount(defineComponent({
+    setup: () => {
+      const choice = useColumns(Array.from({ length: 13 }, (_, at) => ({ key: `c${at}`, label: `Column ${at}` })))
+      return () => h(ColumnsPicker, { choice })
+    },
+  }))
+  await settle()
+  Bun.sleepSync(2)
+  view.root.querySelector<HTMLElement>('.ui-button')!.click()
+  await settle()
+  const list = view.root.querySelector<HTMLElement>('.ui-columns-list__rows')!
+  Object.defineProperty(list, 'offsetHeight', { value: 520 })
+  const field = view.root.querySelector<HTMLInputElement>('input[type="search"]')!
+  const search = async (text: string): Promise<string> => {
+    field.value = text
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle()
+    return list.style.height
+  }
+  expect(await search('12')).toBe('520px')
+  expect(await search('')).toBe('')
+})

@@ -82,9 +82,11 @@ edge of the screen pushed it aside.
 
 - `follow` chooses the side when the panel opens. It stays there while the content gets shorter or longer, so nothing
   jumps from under a finger; it changes when the panel no longer fits there and has less than 16rem, or less than before.
+- Over its anchor it keeps its height while a text in one of its fields leaves fewer rows, or that field would move
+  down with every letter.
 - The panel is `position: fixed` with `inset: auto` and `margin: 0`, best in the top layer (`popover`):
   a transformed or `contain`ed ancestor would move it otherwise.
-- `top`, `left`, `max-height`, `min-width` (with `matchWidth`) and `visibility` of the panel belong to
+- `top`, `left`, `max-height`, `min-height`, `min-width` (with `matchWidth`) and `visibility` of the panel belong to
   the script. Let the content scroll: the panel needs `overflow: auto`.
 - It measures `offsetWidth` and `offsetHeight`, so a panel that is scaled while it opens lands right.
 - While somebody writes in a field of the panel, it stays, wherever its anchor goes: in the end at the edge of the

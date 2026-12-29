@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // ColumnsList: the columns of a table to tick and to put in order, in the panel of ColumnsPicker or on a
 // page of the sheet. Ticking changes the table behind it at once.
-import { computed, nextTick, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Checkbox from '../../Checkbox/Checkbox.vue'
@@ -40,6 +40,9 @@ async function choose(key: string, wanted: boolean): Promise<void> {
 /** So many are found by looking. */
 const many = 12
 const text = ref('')
+/** While a search leaves fewer of them, their room stays: a panel over its button would shrink towards it, and take the field from under the eyes. */
+const room = ref<string>()
+watch(() => text.value.trim() !== '', (narrowed) => { room.value = narrowed ? `${list.value?.offsetHeight}px` : undefined })
 const found = computed(() => (text.value.trim() ? matchOptions(all.value, text.value) : all.value))
 
 // ---- to put in order ----
@@ -123,7 +126,7 @@ const count = computed(() => t('ui.columnsShown', { n: number(on.value.length), 
 <template>
   <div class="ui-columns-list">
     <Input v-if="all.length > many" v-model="text" type="search" size="sm" :placeholder="t('ui.search')" :aria-label="t('ui.searchIn', { name: t('ui.columns') })" />
-    <div ref="list" class="ui-columns-list__rows ui-fade-end" role="group" :aria-label="t('ui.columns')" :aria-describedby="`${id}-keys`" @keydown.capture="onKeydown" @focusin="enter">
+    <div ref="list" class="ui-columns-list__rows ui-fade-end" :style="{ height: room }" role="group" :aria-label="t('ui.columns')" :aria-describedby="`${id}-keys`" @keydown.capture="onKeydown" @focusin="enter">
       <TransitionGroup name="ui-list">
         <template v-for="entry in rows" :key="entry.kind === 'gap' ? 'gap' : entry.item.key">
           <div v-if="entry.kind === 'gap'" class="ui-columns-list__gap" :style="{ height: `${drag.lift.value?.size.height}px` }" />

@@ -203,9 +203,24 @@ export function follow(anchor: () => Element | Box | null, panel: HTMLElement, o
     visible = entries.at(-1)?.isIntersecting ?? true
   })
 
+  /** Its height when nothing was typed yet, and the least it has since. */
+  let whole = 0
+  let held = 0
+  /** Over its anchor it gets no lower while a text in one of its fields leaves fewer rows: the field would move down with every letter. */
+  function hold(): void {
+    const field = document.activeElement
+    // A box to tick has a value, too, and says nothing about the rows.
+    if (field && panel.contains(field) && field.matches('input:not([type="checkbox"], [type="radio"])')) {
+      if ((field as HTMLInputElement).value) held = Math.max(held, whole)
+      else [whole, held] = [panel.offsetHeight, 0]
+    }
+    set(panel.style, 'min-height', held > 0 && went?.side === 'top' ? `${Math.min(held, went.room)}px` : '')
+  }
+
   function put(at: Element | Box): void {
     const { left, top, width, height } = at instanceof Element ? boxed(at).getBoundingClientRect() : at
     last = { left, top, width, height }
+    hold()
     const wish = options()
     went = lay(at, panel, { ...wish, height: wish.height ?? natural(panel, went) }, went)
   }
@@ -245,7 +260,7 @@ export function follow(anchor: () => Element | Box | null, panel: HTMLElement, o
   }
 
   // What it got the last time it was open says nothing about now.
-  panel.style.maxHeight = ''
+  panel.style.maxHeight = panel.style.minHeight = ''
   const first = anchor()
   if (first) put(first)
   frame = requestAnimationFrame(step)

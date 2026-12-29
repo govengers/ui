@@ -294,6 +294,32 @@ describe('follow', () => {
     stop()
   })
 
+  test('over its anchor it gets no lower while a search in it leaves fewer rows, and does again without one', async () => {
+    let height = 300
+    const panel = fake({ left: 0, top: 0, width: 200, height })
+    panel.innerHTML = '<input>'
+    const field = panel.querySelector('input')!
+    field.focus()
+    Object.defineProperty(panel, 'offsetWidth', { value: 200 })
+    Object.defineProperty(panel, 'offsetHeight', { get: () => Math.max(parseFloat(panel.style.minHeight || '0'), Math.min(height, parseFloat(panel.style.maxHeight || 'Infinity'))) })
+    const at = async (top: number, text: string, tall: number) => {
+      anchor.getBoundingClientRect = () => ({ left: 100, top, width: 80, height: 40, right: 180, bottom: top + 40, x: 100, y: top, toJSON: () => null })
+      field.value = text
+      height = tall
+      await wait(40)
+      return [panel.dataset['placement'], panel.style.top]
+    }
+    const anchor = fake({ left: 100, top: 600, width: 80, height: 40 })
+    const stop = follow(() => anchor, panel, () => ({}), () => undefined)
+    expect(await at(600, '', 300)).toEqual(['top', '296px'])
+    expect(await at(600, 'st', 60)).toEqual(['top', '296px'])
+    expect(await at(600, '', 60)).toEqual(['top', '536px'])
+    expect(await at(600, '', 300)).toEqual(['top', '296px'])
+    // Under its anchor the field stands still by itself.
+    expect([...await at(200, 's', 40), panel.style.minHeight]).toEqual(['bottom', '244px', ''])
+    stop()
+  })
+
   test('a panel that just fits stays on its side', async () => {
     // 200 px below, more above.
     const anchor = fake({ left: 100, top: 548, width: 80, height: 40 })
