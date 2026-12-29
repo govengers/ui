@@ -24,7 +24,8 @@ function due(): string {
 
 const invoice = '/desk?doc=DOC-1187'
 const lease = '/documents/DOC-0412/compare?from=3&to=4'
-const receiver = '/library/nordhafen?item=DOC-1192'
+/** Among all documents: there it is found also by whoever has chosen another folder than the one proposed. */
+const receiver = '/library?item=DOC-1192'
 
 const step = (target: string, text: Text, more: Partial<StoryStep> = {}): StoryStep => ({ target: { selector: target }, say: told(text), ...more })
 const withDue = (each: StoryStep, text: Text): StoryStep => ({ ...each, say: told(text, () => ({ n: due() })) })
@@ -37,6 +38,8 @@ function read(place: Room): StoryStep[] {
   return [
     ...(phone ? [step(desk('.finding'), 'invoicePhone', { path: invoice })] : [step(desk('.ui-check[data-state="warning"]'), 'invoice', { path: invoice, look: true })]),
     step('.asked .ui-checklist .place', 'line'),
+    // The line itself before the question what to do about it.
+    step(desk('.ui-page-sheet [data-mark="line-4"]'), 'billed', { look: true }),
     step(desk('[data-action="sendBackDocument"]'), 'sendBack'),
     step('dialog [data-action="sendBackDocument"]', 'send'),
     // Nobody is asked to approve what the guide has not shown: beside the text all five changes stand in a list, on a phone before it.
@@ -54,7 +57,7 @@ function read(place: Room): StoryStep[] {
     step('dialog [data-action="destroyDocuments"]', 'sure'),
     step('[data-page="retention"] .after .words', 'gone', { wait: true }),
     step('[data-page="retention"] .after a.ui-button', 'record'),
-    step('[data-page="document"] .ui-page-header', 'end', { look: true }),
+    step('[data-page="document"] .ui-page-sheet', 'end', { look: true }),
   ]
 }
 

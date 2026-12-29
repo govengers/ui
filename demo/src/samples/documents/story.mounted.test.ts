@@ -36,18 +36,19 @@ test('from an invoice that asks for too much to the record of what was destroyed
   const change = (): string => text(root.querySelector('.ui-diff__change[data-current]'))
   await walk(view, {
     1: () => { expect(text(root.querySelector('.ui-check[data-state="warning"]'))).toContain('€288.00 more than the offer'); expect(count(root, 'Desk')).toBe('Desk9') },
-    4: () => expect(document.querySelector<HTMLTextAreaElement>('dialog[open] [name="reason"]')!.value).toBe('Offer overhaul compressor 2 says 19 h for Labour, the invoice 22 h. Please clear up the €288.00.'),
-    5: () => { expect(text(root.querySelector('.decision, .asked'))).toContain('5 changes since version 3'); expect(count(root, 'Desk')).toBe('Desk8') },
+    3: () => expect(text(root.querySelector('.ui-page-sheet [data-mark="line-4"]'))).toContain('Labour'),
+    5: () => expect(document.querySelector<HTMLTextAreaElement>('dialog[open] [name="reason"]')!.value).toBe('Offer overhaul compressor 2 says 19 h for Labour, the invoice 22 h. Please clear up the €288.00.'),
+    6: () => { expect(text(root.querySelector('.decision, .asked'))).toContain('5 changes since version 3'); expect(count(root, 'Desk')).toBe('Desk8') },
     // What it asks to approve it has shown: all five stand in the list, and the last two are opened.
-    6: () => { expect(change()).toMatch(/18,400.*19,136/); expect(all('.ui-diff__list li', root)).toHaveLength(5) },
-    7: () => expect(change()).toContain('extend the lease once by five years'),
-    8: () => expect(change()).toContain('solar modules'),
-    9: () => { expect(count(root, 'Desk')).toBe('Desk7'); expect(said()).toContain('Marta') },
-    10: () => expect(root.querySelector<HTMLInputElement>('#desk-file [name="nextInspection"]')!.value).toContain('2029'),
-    11: () => expect(said()).toBe('Filed in Sites / Nordhafen'),
-    12: () => expect(text(root.querySelector('.ui-tree [aria-current], [aria-selected="true"]'))).toContain('41'),
-    14: () => expect(text(root.querySelector('.ui-page-header'))).toContain('2 of them are on hold'),
-    16: () => expect(document.querySelector<HTMLInputElement>('dialog[open] [name="confirm"]')!.value).toBe('53'),
+    7: () => { expect(change()).toMatch(/18,400.*19,136/); expect(all('.ui-diff__list li', root)).toHaveLength(5) },
+    8: () => expect(change()).toContain('extend the lease once by five years'),
+    9: () => expect(change()).toContain('solar modules'),
+    10: () => { expect(count(root, 'Desk')).toBe('Desk7'); expect(said()).toContain('Marta') },
+    11: () => expect(root.querySelector<HTMLInputElement>('#desk-file [name="nextInspection"]')!.value).toContain('2029'),
+    12: () => expect(said()).toBe('Filed in Sites / Nordhafen'),
+    13: () => expect(text(root.querySelector('[data-page="library"]'))).toMatch(/Next inspection ?8 Jan 2029.*Sites \/ Nordhafen/),
+    15: () => expect(text(root.querySelector('.ui-page-header'))).toContain('2 of them are on hold'),
+    17: () => expect(document.querySelector<HTMLInputElement>('dialog[open] [name="confirm"]')!.value).toBe('53'),
   })
   const made = engine.context.rows('documents').filter(({ type }) => type === 'record').at(-1)!
   expect(router.currentRoute.value.params['id']).toBe(made.id)
@@ -55,6 +56,15 @@ test('from an invoice that asks for too much to the record of what was destroyed
   for (let turn = 0; turn < 100 && !text(root.querySelector('h1')).includes('2027-01'); turn += 1) await new Promise((resolve) => setTimeout(resolve, 10))
   expect(text(root.querySelector('h1'))).toBe('Record of destruction 2027-01')
 }, 40_000)
+
+test('filed into another folder than the one proposed, it is found where the guide goes', async () => {
+  restore = wide(1440)
+  const { root, go, engine, sample } = await openView('/desk')
+  engine.context.update('documents', 'DOC-1192', { folder: 'contracts-suppliers', state: 'filed' })
+  const { target, path } = sample.story!.steps.find((step) => 'selector' in step.target && step.target.selector?.includes('[data-page="library"]'))!
+  await go(path!)
+  expect(root.querySelector((target as { selector: string }).selector)).toBeTruthy()
+})
 
 test('where the pile is not beside the page', async () => {
   restore = wide(960)
