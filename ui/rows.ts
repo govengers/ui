@@ -3,6 +3,7 @@
 // places, one that is gone fades where it stood, a new one comes in, and one that changes its group
 // travels there. Every row is looked at, only what can be seen is moved.
 import { onScopeDispose, ref, watch, type ObjectDirective, type Ref } from 'vue'
+import { glideTo, halt } from './scroll'
 import { tempoOf } from './tempo'
 
 export interface RowsOptions {
@@ -57,8 +58,9 @@ export function reveal(row: HTMLElement, glide = false): void {
   const under = box.bottom + (parseFloat(scrollMarginBottom) || 0) - bottom
   const by = over > 0 ? -over : under > 0 ? Math.min(under, -over) : 0
   if (by === 0) return
-  if (glide && Number(getComputedStyle(row).getPropertyValue('--ui-motion')) > 0) scroller.scrollBy({ top: by, behavior: 'smooth' })
-  else scroller.scrollTop += by
+  if (glide) return glideTo(scroller, { top: scroller.scrollTop + by })
+  halt(scroller)
+  scroller.scrollTop += by
 }
 
 /**

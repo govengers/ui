@@ -136,7 +136,8 @@ any other key or press does something: that is always about the marked row.
 ## Motion
 
 Rows close up, travel to another group and come in through [rows](../rows.md), also when a group folds, and what stands under the
-list goes with them; nothing moves when `of` changes, and nothing for a key. A row that is pulled goes with the finger; one that is still there after `run`
+list goes with them; nothing moves when `of` changes, and nothing for a key. To a row that has just come and is opened by the
+page, a file somebody has sent, the list glides in `--ui-duration`. A row that is pulled goes with the finger; one that is still there after `run`
 comes back. Reduced motion fades only.
 
 ## Agent

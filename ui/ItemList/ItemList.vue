@@ -122,10 +122,12 @@ function next(): string | undefined {
 }
 defineExpose({ focus, next })
 
+/** Came into the list since it was another one, and nobody has been to it: the eye is taken there. */
+const fresh = new Set<string>()
 /** The one that is open stands in sight when the list comes, however long it is. */
 function show(id: string | null | undefined): void {
   const row = id == null ? null : rowOf(id)
-  if (row) reveal(row)
+  if (row) reveal(row, fresh.delete(id!))
 }
 onMounted(() => show(marked.value))
 const none = useTemplateRef<HTMLElement>('none')
@@ -143,6 +145,9 @@ watch([shown, order], () => {
   const now = new Set(order.value)
   const another = !Object.is(list, props.of)
   list = props.of
+  const knew = new Set(before.flatMap(({ items }) => items.map(({ id }) => id)))
+  if (another || knew.size === 0) fresh.clear()
+  else for (const id of now) if (!knew.has(id)) fresh.add(id)
   const held = document.activeElement
   const place = placeOf(held)
   const was = before.some(({ items }) => items.some(({ id }) => id === marked.value))

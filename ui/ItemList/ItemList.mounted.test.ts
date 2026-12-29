@@ -5,6 +5,7 @@ import { defineComponent, h, nextTick, reactive, type Component } from 'vue'
 import { key, mount, settle } from '../../scripts/test/mount'
 import Button from '../Button/Button.vue'
 import * as changed from '../changed'
+import * as rows from '../rows'
 import { shortcuts, singleKeys } from '../shortcuts'
 import ItemList, { type ItemGroup, type ListItem } from './ItemList.vue'
 
@@ -46,6 +47,25 @@ test('the rows are one stop of Tab, at the current one, with its own controls an
   now.current = 'd'
   await settle()
   expect(stops()).toEqual(['d', 'd'])
+})
+
+test('to a row that has just come the list glides when it is opened, to every other one, and to it the next time, it is simply there', async () => {
+  const { now } = list({ current: 'a' })
+  await settle()
+  const reveal = spyOn(rows, 'reveal').mockImplementation(() => {})
+  const go = async (id: string): Promise<unknown> => { now.current = id; await settle(); const [row, glide] = reveal.mock.lastCall!; return [row.dataset['row'], glide] }
+  now.groups = now.groups.map((group) => (group.id === 'two' ? { ...group, items: [...group.items, item('new')] } : group))
+  await settle()
+  expect(await go('d')).toEqual(['d', false])
+  expect(await go('new')).toEqual(['new', true])
+  expect(await go('a')).toEqual(['a', false])
+  expect(await go('new')).toEqual(['new', false])
+  // Another list has nothing new.
+  now.more = { of: 'other' }
+  now.groups = [{ id: 'one', label: 'One', items: [item('x'), item('y')] }]
+  await settle()
+  expect(await go('y')).toEqual(['y', false])
+  reveal.mockRestore()
 })
 
 test('when the page makes another row the current one, the keys go on there and not where they were before', async () => {
