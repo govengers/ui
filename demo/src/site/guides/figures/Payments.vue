@@ -19,7 +19,7 @@ onBeforeUnmount(() => clearInterval(timer))
 </script>
 
 <template>
-  <TransitionGroup tag="ol" name="ui-list" class="payments">
+  <TransitionGroup tag="ol" name="ui-list" class="payments" @before-leave="(row) => row.setAttribute('inert', '')">
     <li v-for="row in rows" :key="row.name"><span>{{ row.day }}</span><strong>{{ row.name }}</strong><span class="sum">{{ row.sum }}</span></li>
   </TransitionGroup>
 </template>

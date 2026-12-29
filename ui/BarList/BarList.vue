@@ -100,7 +100,7 @@ watch(() => listed.value.map(({ key }) => key), (now, before) => {
       </div>
     </div>
     <!-- `role` because Safari drops a list without bullets. -->
-    <TransitionGroup v-else-if="items.length > 0" tag="ul" class="ui-bar-list__rows" role="list" :aria-label="label" :data-share="shares.some(Boolean) || undefined" name="ui-list" :css="slides" @leave="(_row, done) => done()">
+    <TransitionGroup v-else-if="items.length > 0" tag="ul" class="ui-bar-list__rows" role="list" :aria-label="label" :data-share="shares.some(Boolean) || undefined" name="ui-list" :css="slides" @leave="(_row, done) => done()" @before-leave="(row) => row.setAttribute('inert', '')">
       <li v-for="item in listed" :key="item.key" class="ui-bar-list__row" :data-link="item.to !== undefined || undefined" :data-meant="highlight === item.key || undefined" :aria-current="highlight === item.key || undefined" :data-quiet="(highlight !== undefined && highlight !== item.key) || undefined">
         <span class="ui-bar-list__name">
           <RouterLink v-if="item.to" :to="item.to">{{ item.label }}</RouterLink><template v-else>{{ item.label }}</template>

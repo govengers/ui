@@ -13,7 +13,7 @@ const stateOf = ({ status }: Entry): 'waiting' | 'sending' | undefined => (statu
 </script>
 
 <template>
-  <TransitionGroup name="ui-list" tag="ul" class="uploads">
+  <TransitionGroup name="ui-list" tag="ul" class="uploads" @before-leave="(row) => row.setAttribute('inert', '')">
     <li v-for="entry in entries" :key="entry.key">
       <FileTile bare :name="entry.name" :size="entry.size" :type="entry.type" :state="stateOf(entry)" :progress="entry.progress" :error="entry.error">
         <template #actions>

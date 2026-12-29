@@ -170,7 +170,7 @@ const foldersFor = (id: string): MenuGroup[] => [
     <h2>Stops of van 2</h2>
     <div class="tour">
       <!-- By key the next press comes before a row has arrived: then they stand at once. -->
-      <TransitionGroup tag="ol" :name="order.lift.value?.by === 'keyboard' ? 'none' : 'ui-list'" class="rows" :data-moving="order.lift.value ? '' : undefined">
+      <TransitionGroup tag="ol" :name="order.lift.value?.by === 'keyboard' ? 'none' : 'ui-list'" class="rows" :data-moving="order.lift.value ? '' : undefined" @before-leave="(row) => row.setAttribute('inert', '')">
         <template v-for="entry in shown" :key="entry.kind === 'gap' ? 'gap' : entry.item.id">
           <li v-if="entry.kind === 'gap'" class="gap" aria-hidden="true">
             <span v-for="stop in lifted" :key="stop.id" class="row"><Arrival :at="clock(arrivals.get(stop.id)!)" :by="laterBy(stop.id)" /><span class="what">{{ stop.name }}<span class="muted">{{ stop.what }}</span></span></span>

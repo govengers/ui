@@ -154,7 +154,7 @@ function onKey(event: KeyboardEvent): void {
             <span class="ui-distribution__tick" aria-hidden="true"><span>{{ column.short ?? column.label }}</span><span>{{ column.label }}</span></span>
           </component>
           <!-- It stays without an entry, so that the last one can leave; then it is no list. -->
-          <TransitionGroup v-if="openLabel" name="ui-distribution" tag="ul" class="ui-distribution__open" :role="column.shown.length > 0 ? 'list' : 'presentation'" :aria-label="column.shown.length > 0 ? openLabel : undefined">
+          <TransitionGroup v-if="openLabel" name="ui-distribution" @before-leave="(row) => row.setAttribute('inert', '')" tag="ul" class="ui-distribution__open" :role="column.shown.length > 0 ? 'list' : 'presentation'" :aria-label="column.shown.length > 0 ? openLabel : undefined">
             <li v-for="item in column.shown" :key="item.key" class="ui-distribution__item" :data-late="item.late || undefined">
               <component :is="item.to ? RouterLink : 'span'" :to="item.to">{{ item.label }}<span v-if="item.late" class="ui-visually-hidden">, {{ t('ui.pastLine', { label: limit!.label }) }}</span></component>
             </li>

@@ -140,7 +140,7 @@ function onKeydown(event: KeyboardEvent): void {
           </button>
           <slot name="groupEnd" :group="part.group" />
         </div>
-        <TransitionGroup :id="`${id}-${nth}`" tag="ul" name="ui-list" class="ui-nav-list__items" :aria-label="part.group?.label">
+        <TransitionGroup :id="`${id}-${nth}`" tag="ul" name="ui-list" class="ui-nav-list__items" :aria-label="part.group?.label" @before-leave="(row) => row.setAttribute('inert', '')">
           <li v-for="item in part.items" :key="keyOf(item)" class="ui-nav-list__item" :data-away="away(part, item) || undefined">
             <div class="ui-nav-list__cell">
               <NavEntry v-bind="rowAttrs?.(item)" :label="item.label" :to="item.to" :icon="item.icon" :count="item.count" :count-label="item.countLabel" :mark="item.mark" :unread="item.unread" :current="stateOf(item)" :shape="entryShape">

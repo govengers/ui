@@ -267,7 +267,7 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <template>
   <div ref="root" class="ui-token-field ui-control" v-bind="box" :data-size="size" :data-open="open || undefined" :data-listing="listing || undefined" :data-waiting="onItsWay !== undefined || undefined" @mousedown="press" @change="hush" @focusout="onFocusOut" @keydown.esc="fromFooter(list, input, $event)">
-    <TransitionGroup v-if="tokens.length + coming.length > 0" tag="ul" name="ui-token" class="ui-token-field__tokens" role="list" :aria-label="t('ui.chosenOf', { name: title })">
+    <TransitionGroup v-if="tokens.length + coming.length > 0" tag="ul" name="ui-token" class="ui-token-field__tokens" role="list" :aria-label="t('ui.chosenOf', { name: title })" @before-leave="(row) => row.setAttribute('inert', '')">
       <FieldToken v-for="(token, at) in tokens" :key="token.value" :option="token" :partly="token.partly" :locked="locked" :again="blinking === token.value" @remove="removeAt(at)" @all="giveToAll(token)" @move="(event) => onTokenKey(event, at)" />
       <FieldToken v-for="{ key, label } in coming" :key="key" :option="{ value: key, label }" coming />
     </TransitionGroup>

@@ -45,7 +45,7 @@ function takeAway(id: Id): void {
 <template>
   <div ref="list" class="own">
     <p v-if="rows.length === 0" class="none">{{ t('chat.notifications.ownNone') }}</p>
-    <TransitionGroup v-else tag="ul" name="ui-list" class="rules">
+    <TransitionGroup v-else tag="ul" name="ui-list" class="rules" @before-leave="(row) => row.setAttribute('inert', '')">
       <li v-for="[id, level] in rows" :key="id" :data-channel="id">
         <Icon :name="placeIcon(state.conversations[id]!)" size="sm" />
         <span class="name">{{ words.where(id).replace(/^#/, '') }}</span>

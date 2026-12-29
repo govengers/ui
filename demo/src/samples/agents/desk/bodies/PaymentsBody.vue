@@ -46,7 +46,7 @@ const isPaid = (line: RefundLine): boolean => line.choice === 'pay' && settled.v
 
     <section>
       <h3 class="sum">{{ heading }}<span class="amount">{{ euro(sumOf(chosen.map((line) => ({ ...line, choice: 'pay' })))) }}</span></h3>
-      <TransitionGroup tag="ul" name="ui-list" :aria-label="heading">
+      <TransitionGroup tag="ul" name="ui-list" :aria-label="heading" @before-leave="(row) => row.setAttribute('inert', '')">
         <li v-for="line in settled" :key="line.id" :data-booking="line.id" :data-out="(line.choice === 'leave' && !isRefused(line)) || undefined">
           <component :is="closed ? 'div' : Checkbox" class="line" v-bind="closed ? {} : { modelValue: line.choice === 'pay', name: `pay-${line.id}`, 'data-action': 'setRefundLine' }" @update:model-value="(pay: boolean) => emit('choose', line.id, pay)">
             <span class="cells">

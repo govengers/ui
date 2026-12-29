@@ -80,7 +80,7 @@ const { form, busy, error, errors } = useSubmit(async () => {
       <Skeleton v-if="notes.loading.value && !notes.data.value" shape="text" :count="2" />
       <p v-else-if="notes.error.value" role="alert" class="error">{{ explain(notes.error.value) }}</p>
       <p v-else-if="notes.data.value?.items.length === 0" class="quiet">{{ t('projects.project.notesNone') }}</p>
-      <TransitionGroup v-else tag="ol" name="ui-list" class="notes">
+      <TransitionGroup v-else tag="ol" name="ui-list" class="notes" @before-leave="(row) => row.setAttribute('inert', '')">
         <li v-for="note in notes.data.value?.items" :key="note.id">
           <p class="by"><Mark v-if="note.health !== project.health" kind="health" :value="note.health" /><span>{{ firstNameOf(note.by) }}, <time :datetime="note.at" :title="words.exact(note.at)">{{ words.moment(note.at) }}</time></span></p>
           <p>{{ words.filled(note.text) }}</p>

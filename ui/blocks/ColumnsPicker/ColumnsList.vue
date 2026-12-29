@@ -127,7 +127,7 @@ const count = computed(() => t('ui.columnsShown', { n: number(on.value.length), 
   <div class="ui-columns-list">
     <Input v-if="all.length > many" v-model="text" type="search" size="sm" :placeholder="t('ui.search')" :aria-label="t('ui.searchIn', { name: t('ui.columns') })" />
     <div ref="list" class="ui-columns-list__rows ui-fade-end" :style="{ height: room }" role="group" :aria-label="t('ui.columns')" :aria-describedby="`${id}-keys`" @keydown.capture="onKeydown" @focusin="enter">
-      <TransitionGroup name="ui-list">
+      <TransitionGroup name="ui-list" @before-leave="(row) => row.setAttribute('inert', '')">
         <template v-for="entry in rows" :key="entry.kind === 'gap' ? 'gap' : entry.item.key">
           <div v-if="entry.kind === 'gap'" class="ui-columns-list__gap" :style="{ height: `${drag.lift.value?.size.height}px` }" />
           <div v-else class="ui-columns-list__row" :data-column="entry.item.key" v-bind="movable(entry.item.key) ? drag.item(entry.item.key) : {}">

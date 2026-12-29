@@ -21,6 +21,14 @@ const read = (path: string): string => readFileSync(join(root, path), 'utf8')
 const contracts = pieces.map(card => readContract(root, card, cards))
 const contract = (name: string): Contract => contracts.find(each => each.name === name)!
 
+test('what is on its way out takes no press: every TransitionGroup says what happens before one leaves (D193)', () => {
+  const files = ['ui', 'pages', 'demo/src'].flatMap(folder => [...new Glob('**/*.vue').scanSync(join(root, folder))].map(file => `${folder}/${file}`))
+  const groups = files.flatMap(file => [...read(file).matchAll(/<TransitionGroup\b(?:"[^"]*"|[^">])*>/g)].map(([tag]) => ({ file, tag })))
+  expect(groups.length).toBeGreaterThan(15)
+  // One that goes at once has no way out.
+  expect(groups.filter(({ tag }) => !/@before-leave=|@leave="\(_\w*, done\) => done\(\)"/.test(tag)).map(({ file }) => file)).toEqual([])
+})
+
 describe('three real cards', () => {
   test('Button: props a control can be made for, what is copied and in which order', () => {
     const button = contract('Button')
