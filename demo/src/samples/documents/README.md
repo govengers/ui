@@ -49,7 +49,7 @@ which pattern of the collection: `../documents.md`.
 | `words.ts`, `useWords()` | money, days, "yesterday, 15:42", "Due Friday", people ("You"), the value of a field. No view formats by itself |
 | `marks.ts` | one icon, tone and word for each state and type |
 | `parts/DocumentPages.vue` | the pages of one version in the block PageViewer: marks, pins, words; a photo, a PDF or a file as they are |
-| `parts/PageText.vue` | the same pages as running text, where a table stays a table: how one reads a log on a phone |
+| `parts/PageText.vue` | the same pages as running text, where a table stays a table and columns that share a name stand under it: how one reads a log on a phone |
 | `parts/ChangeList.vue` | what a version says differently, clause by clause, and what that comes to; each line leads to its place |
 | `parts/facts.ts` | `useFacts(fields, names)`: what was read from a page, as it is said beside it |
 | `parts/found.ts` | `marksOf({ fields, changes, checks }, t)`: what was found in a document, as marks on its pages |
@@ -77,4 +77,5 @@ which pattern of the collection: `../documents.md`.
 5. `<view>/<view>.mounted.test.ts`: `openView('/<path>')` and what a person does there (`press`, `key`, `write`, `submit`) from `../acting`. Rules and calls alone are
    quicker with `openArchive()` from `testing.ts`.
 6. Its row in `../documents.md`. The guided minute is `story.ts`: a view that changes what it points at breaks
-   `story.mounted.test.ts`, on a desk or on a phone.
+   `story.mounted.test.ts`, on a desk or on a phone. The guide reads the words and addresses of all its steps when it starts, so
+   they cannot follow from what somebody chose on the way.
