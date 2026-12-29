@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Another document beside the one on the screen: the offer behind an invoice, the first copy of a
-// second scan. With `against` both stand side by side, each with its own marks. With `walk` one reads on
-// from one to the next, and `actions` is what can be decided about it.
-import { computed, useTemplateRef } from 'vue'
+// second scan. With `against` both stand side by side, each with its own marks, and move together. With `walk`
+// one reads on from one to the next, and `actions` is what can be decided about it.
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import Banner from '../../../../../ui/Banner/Banner.vue'
@@ -11,6 +11,7 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import type { Walk } from '../../../../../ui/blocks/DetailDrawer/walk'
+import type { Scale } from '../../../../../ui/zoom'
 import { formatNumber } from '../../../../../ui/format'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { errorText } from '../../../../../ui/submit'
@@ -30,8 +31,20 @@ const document = computed((): ShownDocument | undefined => {
   return now && older ? { ...now, version: older.number, paper: older.paper, file: older.file ?? null, size: older.size, pages: older.pages } : now
 })
 /** Without room for two it is the one that is not on the screen already. */
-const room = useRoom(useTemplateRef<HTMLElement>('box'))
+const box = useTemplateRef<HTMLElement>('box')
+const room = useRoom(box)
 const first = computed(() => (room.value === 'narrow' ? undefined : props.against))
+/** One size for both, at first as wide as there is room: whoever enlarges a line enlarges the one it is held against. */
+const zoom = ref<Scale>('auto')
+watch([open, () => first.value !== undefined], ([, two]) => { zoom.value = two ? 'width' : 'auto' }, { immediate: true })
+/** The one somebody moves takes the other along, to the same place of the paper. Until then each shows its own mark. */
+let led: Element | null = null
+const lead = (event: Event): void => { led = (event.target as Element).closest('.other') }
+function follow({ target }: Event): void {
+  const from = target as HTMLElement
+  if (led?.contains(from) !== true) return
+  for (const pages of box.value?.querySelectorAll('.other [role="region"]') ?? []) if (!led.contains(pages)) Object.assign(pages, { scrollLeft: from.scrollLeft, scrollTop: from.scrollTop })
+}
 /** While the next one is on its way its name is there already. */
 const name = computed(() => (first.value ? t('documents.parts.sideBySide') : document.value?.id === props.id ? document.value.title : props.title))
 
@@ -55,9 +68,9 @@ useShortcuts(() => t('ui.details'), () => (open.value && props.walk ? [
       </div>
     </template>
     <Banner v-if="read.error.value" variant="danger">{{ errorText(read.error.value, t) }}</Banner>
-    <div v-else ref="box" class="pages" :data-two="first !== undefined || undefined">
-      <OtherPages v-if="first" :document="first" :marked="marked" beside />
-      <OtherPages v-if="document" :key="document.version" :document="document" :current="read.data.value!.document.version" :marked="marked" :beside="first !== undefined" />
+    <div v-else ref="box" class="pages" :data-two="first !== undefined || undefined" @pointerdown.capture="lead" @wheel.capture.passive="lead" @keydown.capture="lead" @scroll.capture="follow">
+      <OtherPages v-if="first" v-model:zoom="zoom" :document="first" :marked="marked" beside />
+      <OtherPages v-if="document" :key="document.version" v-model:zoom="zoom" :document="document" :current="read.data.value!.document.version" :marked="marked" :beside="first !== undefined" />
       <Skeleton v-else shape="rect" height="60vh" />
     </div>
     <template v-if="$slots.actions" #actions><slot name="actions" /></template>

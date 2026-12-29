@@ -58,7 +58,7 @@ which pattern of the collection: `../documents.md`.
 | `parts/PageButton.vue`, `parts/DocumentCell.vue` | the first page beside the facts, a press reads it; a document in a row of a table: page, name, whom from; `large` where the page is half the answer, `pile` where there are several |
 | `parts/PickFor.vue` | a list to choose from beside whatever asked for it: a folder for five documents, tags; `show(element, what holds now)` |
 | `parts/HandOverDialog.vue` | a step of a route goes to somebody else |
-| `parts/OtherDocument.vue` | another document in a panel; with `against` two side by side, with `walk` one after the other through a list and `actions` to decide about each |
+| `parts/OtherDocument.vue` | another document in a panel; with `against` two side by side that are enlarged and moved together, with `walk` one after the other through a list and `actions` to decide about each |
 | `parts/route.ts` | `routeProps(route)`: a route as the block ApprovalRoute draws it, for `v-bind` |
 | `parts/panes.ts`, `useRoom(box)` | `wide`, `medium` or `narrow`, by the width of the box and never of the window |
 | `parts/step.ts`, `useStep(phone, list, opened)` | the model of Panes: on a phone what is opened from a list is a step for Back, and a link to it opens it |

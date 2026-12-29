@@ -4,11 +4,13 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import { useMarkLink } from '../../../../../ui/blocks/PageViewer/pages'
+import type { Scale } from '../../../../../ui/zoom'
 import { useWords } from '../words'
 import type { ShownDocument } from '../world'
 import DocumentPages from './DocumentPages.vue'
 
-const props = defineProps<{ document: ShownDocument; marked?: readonly string[] | undefined; /** Two lie side by side: each says its name, and both keep the same size. */ beside?: boolean; /** The version that is the current one, when these are the pages of another. */ current?: number | undefined }>()
+const props = defineProps<{ document: ShownDocument; marked?: readonly string[] | undefined; /** Two lie side by side: each says its name. */ beside?: boolean; /** The version that is the current one, when these are the pages of another. */ current?: number | undefined }>()
+const zoom = defineModel<Scale>('zoom', { default: 'auto' })
 const { t } = useI18n()
 const words = useWords()
 const link = useMarkLink()
@@ -17,7 +19,7 @@ onMounted(() => { if (props.marked?.[0]) link.show(props.marked[0]) })
 </script>
 
 <template>
-  <DocumentPages class="other" :title="document.title" :version="{ ...document, id: `${document.id}/${document.version}` }" :marks="marks" :link="link" :unread="document.type === null" v-bind="beside ? { zoom: 'width' } : {}">
+  <DocumentPages v-model:zoom="zoom" class="other" :title="document.title" :version="{ ...document, id: `${document.id}/${document.version}` }" :marks="marks" :link="link" :unread="document.type === null">
     <template v-if="beside" #start><h3>{{ document.title }}</h3><p>{{ t(`documents.words.source.${document.source}`) }}, {{ words.since(document.arrivedAt) }}</p></template>
     <template v-if="current !== undefined && current !== document.version" #lead><Banner variant="info" live="off">{{ t('documents.document.older', { n: document.version, all: current }) }}</Banner></template>
   </DocumentPages>
