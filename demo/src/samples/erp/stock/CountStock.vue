@@ -61,7 +61,7 @@ const dirty = computed(() => counted.value !== (found.value ? null : before.valu
       <Field v-if="found" :label="t('erp.stock.foundItem')" :error="errors['item']" required><Combobox v-model="item" name="item" :options="items.map(({ id, name }) => ({ value: id, label: name, hint: id }))" :placeholder="t('erp.stock.foundItemHint')" /></Field>
       <Field :label="t('erp.stock.counted')" :hint="found && most ? t('erp.stock.most', { quantity: words.quantity(most, unit) }) : undefined" :error="errors['quantity']" required><NumberField v-model="counted" name="quantity" :min="least" :max="most" :max-digits="unit === 'pcs' ? 0 : 1" :unit="words.unit(unit)" /></Field>
       <Field group :label="t('erp.stock.reason')"><RadioGroup v-model="reason" name="reason" :options="reasons.map((value) => ({ value, label: t(`erp.stock.reasons.${value}`) }))" /></Field>
-      <Field v-if="reason === 'other'" :label="t('erp.stock.reasonText')" required><Input v-model="other" name="other" /></Field>
+      <Field v-if="reason === 'other'" :label="t('erp.stock.reasonText')" :error="errors['other']" required><Input v-model="other" name="other" /></Field>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </form>
     <template #actions>

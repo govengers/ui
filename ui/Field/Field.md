@@ -73,7 +73,8 @@ Do not load:
 
 ## A form
 
-One way for all of them. The Field says what the browser finds; `error` says what the server refused.
+One way for all of them. The Field says what the browser finds when it is left; `errors` of `useSubmit` says it when the
+form is sent, and what the server refused. Every Field gets its own, or pressing Send with it empty says nothing.
 
 ```vue
 <form v-bind="form">

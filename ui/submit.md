@@ -109,7 +109,9 @@ They read `status`, `code`, `message` and `fields` of the failure, as livewire's
   [Disclosure](Disclosure/Disclosure.md) once that has opened. Nothing is sent.
 - On leaving a field that holds something wrong, or was emptied. A field somebody only passed through
   stays quiet until the form is sent. It goes while typing, as soon as the field is right. A
-  [Field](Field/Field.md) says the same at the same moment on its own; `errors` is for the rest.
+  [Field](Field/Field.md) says the same at the same moment on its own.
+- What is found on sending reaches a Field only through `errors`: without `:error="errors.name"` a required one stays
+  silent, and nobody sees why nothing happens.
 - Refused by the server: the field says it until it holds something else.
 - Refused for a value that somebody has put right while the call ran: beside the button, for the field does not hold it any more.
 - Refused for something that is not on the screen, or not any more: beside the button. A field in a part that is not

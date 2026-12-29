@@ -62,16 +62,16 @@ defineExpose({
   <Dialog v-model="open" :title="say(id === undefined ? 'new' : 'edit')" :form="form" :busy="busy" :error="error" @update:model-value="$event || answer(undefined)">
     <div ref="body" class="customer">
       <Field :label="say('name')" :error="errors['name']" required><Input v-model="row.name" name="name" autocomplete="off" /></Field>
-      <Field :label="say('street')" required><Input v-model="row.street" name="street" autocomplete="off" /></Field>
+      <Field :label="say('street')" :error="errors['street']" required><Input v-model="row.street" name="street" autocomplete="off" /></Field>
       <div class="place">
-        <Field :label="say('zip')" required><Input v-model="row.zip" name="zip" autocomplete="off" /></Field>
-        <Field :label="say('city')" required><Input v-model="row.city" name="city" autocomplete="off" /></Field>
+        <Field :label="say('zip')" :error="errors['zip']" required><Input v-model="row.zip" name="zip" autocomplete="off" /></Field>
+        <Field :label="say('city')" :error="errors['city']" required><Input v-model="row.city" name="city" autocomplete="off" /></Field>
       </div>
       <div class="pair">
         <Field :label="say('country')"><Select v-model="row.country" name="country" :options="countries" /></Field>
         <Field v-if="abroad" :label="say('vatId')" :hint="say('vatIdHint')" optional><Input v-model="row.vatId" name="vatId" autocomplete="off" /></Field>
       </div>
-      <Field :label="say('mail')" :hint="say('mailHint')" required><Input v-model="row.mail" name="mail" type="email" autocomplete="off" /></Field>
+      <Field :label="say('mail')" :hint="say('mailHint')" :error="errors['mail']" required><Input v-model="row.mail" name="mail" type="email" autocomplete="off" /></Field>
       <div class="terms">
         <Field :label="say('days')" required><NumberField v-model="row.days" name="days" :min="0" :max="90" :buttons="false" align="start" block /></Field>
         <Field :label="say('percent')" optional><NumberField v-model="row.percent" name="percent" :min="0" :max="10" :max-digits="1" unit="%" :buttons="false" align="start" block /></Field>

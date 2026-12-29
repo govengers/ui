@@ -22,13 +22,13 @@ const { act } = useAct()
 const words = useWords()
 
 const chosen = ref<Id[]>([])
-watch(open, (now) => { if (now) chosen.value = [] })
 const options = computed(() => peopleOf(state).filter(({ id }) => !props.channel.members.includes(id)).map(({ id, name, role }) => ({ value: id, label: name, hint: role, avatar: true })))
-const { form, errors } = useSubmit(async () => {
+const { form, errors, clear } = useSubmit(async () => {
   const members = [...chosen.value]
   open.value = false
   await act(t('chat.people.added', { names: new Intl.ListFormat(locale.value).format(members.map(words.who)), name: `#${props.channel.name}` }), () => addMembers({ id: props.channel.id, members }))
 })
+watch(open, (now) => { if (now) { chosen.value = []; clear() } })
 </script>
 
 <template>

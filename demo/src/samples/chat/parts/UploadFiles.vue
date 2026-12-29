@@ -27,7 +27,6 @@ const readers = useReaders()
 
 const to = ref<string | null>(null)
 const text = ref('')
-const missing = ref(false)
 const sending = ref(false)
 /** What is there and not posted yet, each with the way to let it go. */
 const taken = ref(new Map<Id, Inverse>())
@@ -45,7 +44,6 @@ watch(open, async (now) => {
   turn.value += 1
   to.value = null
   text.value = ''
-  missing.value = false
   await nextTick()
   if (props.files?.length) place.value?.add(props.files)
 }, { immediate: true, flush: 'post' })
@@ -60,7 +58,6 @@ async function take(file: File, { signal }: { signal: AbortSignal }): Promise<{ 
   }
   keepFile(added.id, file)
   taken.value.set(added.id, added)
-  missing.value = false
   return { id: added.id }
 }
 async function letGo(id: Id): Promise<void> {
@@ -68,9 +65,7 @@ async function letGo(id: Id): Promise<void> {
   taken.value.delete(id)
 }
 
-const { form, busy, error, clear } = useSubmit(async () => {
-  missing.value = count.value === 0
-  if (missing.value) return
+const { form, busy, error, errors, clear } = useSubmit(async () => {
   const files = [...taken.value.keys()], recipient = to.value!, line = text.value
   const name = recipients.value.find(({ value }) => value === recipient)?.label ?? ''
   await act(isOffline() ? t('chat.upload.waits', { n: files.length, name }, files.length) : t('chat.upload.done', { n: files.length, name }, files.length), () => {
@@ -82,15 +77,17 @@ const { form, busy, error, clear } = useSubmit(async () => {
   open.value = false
 })
 watch(open, clear)
+/** Until one is there, or on its way: a file that is dropped says nothing to the form. */
+const missing = computed(() => (errors['files'] && count.value === 0 && !sending.value ? t('chat.upload.missing') : undefined))
 </script>
 
 <template>
   <Dialog v-model="open" :title="t('chat.upload.title')" :form="form" :busy="busy" :error="error" :dirty="count > 0 || undefined">
     <div class="upload">
-      <Field :label="t('chat.upload.files')" :error="missing ? t('chat.upload.missing') : undefined" required>
+      <Field :label="t('chat.upload.files')" :error="missing" required>
         <FileUpload ref="place" :key="turn" name="files" :upload="take" :remove="letGo" :max-size="largest * 1024 * 1024" @busy="sending = $event" />
       </Field>
-      <Field :label="t('chat.share.where')" :hint="readers(to)" required><Combobox v-model="to" name="recipient" :options="recipients" :placeholder="t('chat.share.toHint')" required /></Field>
+      <Field :label="t('chat.share.where')" :hint="readers(to)" :error="errors['recipient']" required><Combobox v-model="to" name="recipient" :options="recipients" :placeholder="t('chat.share.toHint')" required /></Field>
       <Field :label="t('chat.share.text')" optional><Textarea v-model="text" name="message" :rows="2" /></Field>
     </div>
     <template #actions="{ close }">

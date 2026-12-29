@@ -26,7 +26,7 @@ const list = (parts: string[]): string => new Intl.ListFormat(locale.value).form
 const kinds = useKinds()
 const paper = computed(() => list(props.documents.flatMap(({ title, paperCopy: place }) => (place === null ? [] : [t('documents.retention.ask.copy', { title, place })]))))
 const typed = ref('')
-const { form, busy, error, clear } = useSubmit(async () => {
+const { form, busy, error, errors, clear } = useSubmit(async () => {
   await commands.runForGood(calls.destroyDocuments, {}, { documents: props.documents.map(({ id }) => id) })
   open.value = false
   emit('started')
@@ -46,7 +46,7 @@ watch(open, (is) => {
       </Disclosure>
       <p v-else-if="documents[0]">{{ [documents[0].from, documents[0].date && words.day(documents[0].date)].filter(Boolean).join(', ') }}</p>
       <p v-if="paper">{{ t('documents.retention.ask.paper', { list: paper }) }}</p>
-      <Field :label="t('documents.retention.ask.confirm', { n: number })" required>
+      <Field :label="t('documents.retention.ask.confirm', { n: number })" :error="errors['confirm']" required>
         <Input v-model="typed" name="confirm" autofocus inputmode="numeric" autocomplete="off" :pattern="String(number)" :title="t('documents.retention.ask.wrong', { n: number })" />
       </Field>
     </div>

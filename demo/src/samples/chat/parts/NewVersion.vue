@@ -32,7 +32,6 @@ const to = ref<string | null>(null)
 const text = ref('')
 /** What was picked. It is sent with the form, not before. */
 const picked = ref<File>()
-const missing = ref(false)
 const item = computed(() => (shown.value === undefined ? undefined : state.files[shown.value]))
 /** Where the one before stands: it is marked there. */
 const places = computed(() => (item.value === undefined ? [] : [...new Set(postedIn(state, item.value.id).map((message) => message.in))]))
@@ -40,22 +39,18 @@ watch(file, (id) => {
   if (id === undefined) return
   shown.value = id
   picked.value = undefined
-  missing.value = false
   text.value = ''
   to.value = places.value.length === 0 ? null : recipientOf(places.value[0]!)
 })
 const take = async (taken: File): Promise<{ id: string }> => {
   picked.value = taken
-  missing.value = false
   return { id: 'picked' }
 }
 
 /** What it will be called: another name than the picked file has. */
 const named = computed(() => (item.value === undefined ? '' : nextName(item.value, picked.value?.name)))
 
-const { form, busy, error, clear } = useSubmit(async () => {
-  missing.value = picked.value === undefined
-  if (missing.value) return
+const { form, busy, error, errors, clear } = useSubmit(async () => {
   const old = item.value!, version = picked.value!
   let id: Id | undefined
   await act(t('chat.version.done', { name: named.value }), async () => {
@@ -75,10 +70,10 @@ const list = (names: string[]): string => new Intl.ListFormat(locale.value).form
 <template>
   <Dialog v-model="open" :title="t('chat.version.title', { revision: revisionOf({ name: named }) ?? '' })" :form="form" :busy="busy" :error="error" :description="item && t('chat.version.text', { revision: revisionOf(item) ?? '', places: list(places.map((id) => words.where(id))) })">
     <div v-if="item" class="version">
-      <Field :label="t('chat.version.file')" :error="missing ? t('chat.version.missing') : undefined" :hint="picked && picked.name !== named ? t('chat.version.named', { name: named }) : undefined" required>
+      <Field :label="t('chat.version.file')" :error="errors['version'] && !picked ? t('chat.version.missing') : undefined" :hint="picked && picked.name !== named ? t('chat.version.named', { name: named }) : undefined" required>
         <FileUpload :key="`${shown} ${open}`" name="version" :upload="take" :accept="[typeOf(item.name)]" :max-files="1" :max-size="largest * 1024 * 1024" />
       </Field>
-      <Field :label="t('chat.share.where')" required><Combobox v-model="to" name="recipient" :options="recipients" required /></Field>
+      <Field :label="t('chat.share.where')" :error="errors['recipient']" required><Combobox v-model="to" name="recipient" :options="recipients" required /></Field>
       <Field :label="t('chat.version.changed')" optional><Textarea v-model="text" name="message" :rows="2" /></Field>
     </div>
     <template #actions="{ close }">

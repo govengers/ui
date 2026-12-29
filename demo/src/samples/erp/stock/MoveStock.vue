@@ -45,7 +45,7 @@ const targets = computed(() => props.places.filter((place) => room(place.id) > 0
 const warehouse = (id: string | null): string | undefined => props.places.find((place) => place.id === id)?.warehouse
 const byTruck = computed(() => source.value !== null && target.value !== null && warehouse(source.value) !== warehouse(target.value))
 
-const { form, busy, error, clear } = useSubmit(async () => {
+const { form, busy, error, errors, clear } = useSubmit(async () => {
   await props.move(source.value!, target.value!, quantity.value!)
   open.value = false
 })
@@ -63,9 +63,9 @@ const dirty = computed(() => (props.from === undefined && source.value !== null)
 <template>
   <Dialog v-model="open" :title="from ? t('erp.stock.moveTitle', { place: from }) : t('erp.stock.putTitle', { place: to })" :description="from && bin ? `${bin.name}, ${amount(bin.quantity)}` : undefined" :busy="busy" :dirty="dirty">
     <form id="move-stock" class="fields" v-bind="form">
-      <Field v-if="!from" :label="t('erp.stock.source')" required><Combobox v-model="source" name="from" :options="sources" :placeholder="t('erp.stock.sourceHint')" /></Field>
-      <Field v-if="!to || from" :label="t('erp.stock.target')" :hint="byTruck ? t('erp.stock.byTruck') : undefined" required><Combobox v-model="target" name="to" :options="targets" :placeholder="t('erp.stock.targetHint')" /></Field>
-      <Field v-if="bin" :label="t('erp.stock.quantity')" :hint="t('erp.stock.most', { quantity: amount(most ?? 0) })" required><NumberField v-model="quantity" name="quantity" :min="bin.unit === 'pcs' ? 1 : 0.1" :max="most" :max-digits="bin.unit === 'pcs' ? 0 : 1" :unit="words.unit(bin.unit)" /></Field>
+      <Field v-if="!from" :label="t('erp.stock.source')" :error="errors['from']" required><Combobox v-model="source" name="from" :options="sources" :placeholder="t('erp.stock.sourceHint')" /></Field>
+      <Field v-if="!to || from" :label="t('erp.stock.target')" :hint="byTruck ? t('erp.stock.byTruck') : undefined" :error="errors['to']" required><Combobox v-model="target" name="to" :options="targets" :placeholder="t('erp.stock.targetHint')" /></Field>
+      <Field v-if="bin" :label="t('erp.stock.quantity')" :hint="t('erp.stock.most', { quantity: amount(most ?? 0) })" :error="errors['quantity']" required><NumberField v-model="quantity" name="quantity" :min="bin.unit === 'pcs' ? 1 : 0.1" :max="most" :max-digits="bin.unit === 'pcs' ? 0 : 1" :unit="words.unit(bin.unit)" /></Field>
       <p v-if="!from && byTruck" class="note">{{ t('erp.stock.byTruck') }}</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </form>

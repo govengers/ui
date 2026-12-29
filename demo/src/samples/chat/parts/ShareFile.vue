@@ -47,7 +47,7 @@ const old = computed(() => valid.value !== undefined && valid.value.id !== item.
 const kept = computed(() => (item.value === undefined ? undefined : heldBack(state, item.value.id)))
 const leaves = computed(() => kept.value !== undefined && to.value !== null && to.value !== kept.value.id)
 
-const { form, busy, error, clear } = useSubmit(async () => {
+const { form, busy, error, errors, clear } = useSubmit(async () => {
   const { id: sent } = item.value!, recipient = to.value!, line = text.value
   const name = recipients.value.find(({ value }) => value === recipient)?.label ?? ''
   await act(t(isOffline() ? 'chat.share.waits' : 'chat.share.done', { name }), () => {
@@ -67,7 +67,7 @@ watch(file, clear)
         {{ t('chat.share.old', { name: words.who(valid!.from), when: words.at(valid!.at) }) }}
         <template #action><Button size="sm" @click="file = valid!.id">{{ t('chat.share.useValid', { revision: revisionOf(valid!) ?? '' }) }}</Button></template>
       </Banner>
-      <Field :label="t('chat.share.to')" :hint="readers(to)" :warning="leaves ? t('chat.share.leaves', { place: words.where(kept!.id), n: memberCount(kept!) }) : undefined" required>
+      <Field :label="t('chat.share.to')" :hint="readers(to)" :warning="leaves ? t('chat.share.leaves', { place: words.where(kept!.id), n: memberCount(kept!) }) : undefined" :error="errors['recipient']" required>
         <Combobox v-model="to" name="recipient" :options="recipients" :placeholder="t('chat.share.toHint')" autofocus required />
       </Field>
       <Field :label="t('chat.share.text')" optional><Textarea v-model="text" name="message" :rows="2" /></Field>

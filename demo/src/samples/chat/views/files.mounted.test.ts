@@ -86,6 +86,25 @@ describe('files', () => {
     expect(postedIn(state, 'f1')).toHaveLength(before)
   })
 
+  test('sent with nothing in it, each of the forms says at its fields what is missing, and nothing of it when it opens again', async () => {
+    const { root } = await open('?file=f1')
+    const asks = (): (string | undefined)[] => [...dialog().querySelectorAll('.ui-field')].filter((field) => field.querySelector('.ui-field__error')).map((field) => `${said(field.querySelector('.ui-field__label > span'))}: ${said(field.querySelector('.ui-field__error'))}`)
+    const forms: [HTMLElement, string, string[]][] = [
+      [button(root, 'Upload'), 'shareFile', ['Files: Choose at least one file.', 'Post in: Fill this in.']],
+      [button(root.querySelector('.file')!, 'Share'), 'shareFile', ['To: Fill this in.']],
+      [root.querySelector<HTMLElement>('button[data-action=openDirect]')!, 'openDirect', ['To: Fill this in.']],
+    ]
+    for (const [opener, action, missing] of forms) {
+      await press(opener)
+      await press(dialog().querySelector<HTMLElement>(`[data-action=${action}]`)!)
+      expect(asks()).toEqual(missing)
+      await press(button(dialog(), 'Cancel'))
+      await press(opener)
+      expect(asks()).toEqual([])
+      await press(button(dialog(), 'Cancel'))
+    }
+  })
+
   test('the list says which version is valid and where a file was posted', async () => {
     const { root } = await open('?file=f2')
     const row = (name: string): string => rows(root).find((each) => each.includes(name))!

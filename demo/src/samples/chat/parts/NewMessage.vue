@@ -23,7 +23,7 @@ const { ask } = useAct()
 const to = ref<Id[]>([])
 watch(open, (now) => { if (now) { to.value = []; clear() } })
 const people = computed(() => peopleOf(state).filter(({ id }) => id !== state.me).map(({ id, name, role }) => ({ value: id, label: name, hint: role, avatar: true })))
-const { form, busy, error, clear } = useSubmit(async () => {
+const { form, busy, error, errors, clear } = useSubmit(async () => {
   const { id } = await ask(async () => openDirect({ people: to.value }))
   open.value = false
   await router.push(addressOf({ conversation: id }))
@@ -32,7 +32,7 @@ const { form, busy, error, clear } = useSubmit(async () => {
 
 <template>
   <Dialog v-model="open" :title="t('chat.people.write')" :form="form" :busy="busy" :error="error" size="sm">
-    <Field :label="t('chat.share.to')" :hint="t('chat.people.writeHint')" required><TokenField v-model="to" name="people" :options="people" autofocus required /></Field>
+    <Field :label="t('chat.share.to')" :hint="t('chat.people.writeHint')" :error="errors['people']" required><TokenField v-model="to" name="people" :options="people" autofocus required /></Field>
     <template #actions="{ close }">
       <Button @click="close">{{ t('ui.cancel') }}</Button>
       <Button type="submit" variant="primary" data-action="openDirect" :loading="busy">{{ t('chat.people.writeAct') }}</Button>

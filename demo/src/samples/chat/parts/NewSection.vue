@@ -21,14 +21,15 @@ const about = ref<Id>()
 const name = ref('')
 watch(() => props.channel, (id) => { if (id !== undefined) { about.value = id; name.value = '' } }, { immediate: true })
 const title = computed(() => t('chat.channels.newSectionTitle', { name: about.value === undefined ? '' : words.where(about.value) }))
-const { form, busy } = useSubmit(async () => {
+const { form, busy, errors, clear } = useSubmit(async () => {
   if (await props.move(about.value!, name.value.trim())) open.value = false
 })
+watch(open, clear)
 </script>
 
 <template>
   <Dialog v-model="open" size="sm" :title="title" :form="form" :busy="busy">
-    <Field :label="t('chat.channels.sectionName')" :hint="t('chat.channels.sectionHint')" required><Input v-model="name" name="sectionName" :limit="30" /></Field>
+    <Field :label="t('chat.channels.sectionName')" :hint="t('chat.channels.sectionHint')" :error="errors['sectionName']" required><Input v-model="name" name="sectionName" :limit="30" /></Field>
     <template #actions="{ close }">
       <Button @click="close">{{ t('ui.cancel') }}</Button>
       <Button type="submit" variant="primary" data-action="moveChannel" :loading="busy">{{ t('chat.channels.newSectionAction') }}</Button>
