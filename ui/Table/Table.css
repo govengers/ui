@@ -102,6 +102,8 @@
 /* The sums have a last line of their own. */
 .ui-table__table:has(> tfoot) { border-block-end: 0; }
 .ui-table__table[data-held] { table-layout: fixed; }
+/* It has no height, and Chromium and Firefox would hold on to it instead of the row that is being read when one comes in above the screen. */
+.ui-table__table > colgroup { overflow-anchor: none; }
 .ui-table__col-select { width: var(--_select); }
 .ui-table__col-open { width: var(--_open); }
 

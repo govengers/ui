@@ -77,6 +77,10 @@ test('only its own box makes the names stay: a page around it may be marked wide
   expect(css.split('[data-wide]').slice(0, -1).filter((before) => !before.endsWith(':where(.ui-table__box)'))).toEqual([])
 })
 
+test('the columns are nothing to hold on to: Chromium and Firefox would keep them in place and not the row that is being read', () => {
+  expect(readFileSync(new URL('Table.css', import.meta.url), 'utf8')).toContain('.ui-table__table > colgroup { overflow-anchor: none; }')
+})
+
 test('a row settles the colour of its own line, so a look whose lines end at the text draws all of it in one', () => {
   const css = readFileSync(new URL('rows.css', import.meta.url), 'utf8')
   const [own, group] = [css.indexOf(':where(.ui-table__row, .ui-table__inside) { --_rule: var(--ui-table-rule); }'), css.indexOf('.ui-table__row:has(+ .ui-table__group), ')]
