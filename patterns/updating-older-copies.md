@@ -79,7 +79,7 @@ fails in the type check if it is gone. The icon `sparkles` is gone, other former
 | SearchTable | slot `chips` | `toolbar`; `ColumnsPicker` goes into `tools` |
 | Sheet | `width` | `size`: `sm`, `md`, `lg`, `xl` for 20, 28, 40, 56rem |
 | StatusTile | `delta`, `period`; `invert`; `state` with `state-label` | `:compare="{ value, label }"` with the number from before, `relative` for percent; `better="less"`; `:state="{ tone, label }"`. `value` is a number, `format` writes it |
-| Stepper | `can-continue`, `@blocked`; `busy`; `finish-label`, `finish-action`; `linear`; `description` of a step; `@enter` | in the step: `check`; `run`; `continueLabel` and `action` of the last one; none; `text`. `@update:model-value`, which does not come for the first step |
+| Stepper | `can-continue`, `@blocked`; `busy`; `finish-label`, `finish-action`; `linear`; `description` of a step; `@enter` | in the step: `check`; `run`; `continueLabel` and `action` of the last one; nothing for `linear`; `text`. `@update:model-value` for `@enter`, though not for the first step |
 | Table | `sticky-header` | always so; exposes no `toggleAll` |
 | UpdateHint | `force` | none |
 | WhatsNew | `force`; `title`, `limit`, `inline`, slots `default` and `actions` | `v-model:open` for "What's new" in a menu; the rest is the piece's own |
