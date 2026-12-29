@@ -94,7 +94,8 @@ button.ui-cell-grid__cell { cursor: pointer; }
 .ui-cell-grid__cell[data-off] :is(.ui-cell-grid__mark, .ui-cell-grid__level) { opacity: 0.45; }
 /* Rings around the state, which keeps its colour; a rim of the ground parts the two. */
 .ui-cell-grid__cell[data-found] { box-shadow: inset 0 0 0 2px var(--ui-ink), inset 0 0 0 0.1875rem var(--ui-surface); font-weight: var(--ui-weight-semibold); }
-.ui-cell-grid__cell[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--ui-accent), inset 0 0 0 0.1875rem var(--ui-surface); }
+/* Outside of it, so that the open one is told from those that were found, also in a look whose accent is its ink. */
+.ui-cell-grid__cell[aria-selected="true"] { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .ui-cell-grid__cell[data-drag-item] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ui-cell-grid__cell[data-target] { box-shadow: none; outline: 2px dashed var(--ui-accent); outline-offset: 1px; background: var(--ui-selected); color: var(--ui-on-selected); }
 .ui-cell-grid__cell:focus-visible { z-index: 1; outline-offset: 1px; }
