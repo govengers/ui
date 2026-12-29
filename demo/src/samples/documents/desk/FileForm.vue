@@ -29,18 +29,18 @@ const props = defineProps<{ item: DeskItem; customers: readonly string[]; folder
 const { t } = useI18n()
 const words = useWords()
 const { of } = usePlace()
-const document = props.item.document
+const document = computed(() => props.item.document)
 
 const rows = computed(() => props.folders.data.value ?? [])
 const open = computed(() => rows.value.filter(({ locked }) => !locked).map(({ id }) => ({ value: id, label: pathText(rows.value, id) })))
-const { answers, values, asked, folder, amount, checked, filing } = useFiling(document, {
+const { answers, values, asked, folder, amount, checked, filing } = useFiling(() => document.value, {
   customers: () => props.customers, exists: (id) => rows.value.some((each) => each.id === id),
 })
 const types = computed(() => documentTypes.filter((type) => type !== 'record').map((value) => ({ value, label: t(`documents.words.type.${value}`) })))
 const senders = partners.map(({ id, name, what }) => ({ value: id, label: name, hint: what }))
-const known = document.type !== null
+const known = computed(() => document.value.type !== null)
 /** Only where the form is not filled in: that what stands in it was read, everybody sees. */
-const said = document.source === 'upload' ? 'byName' : known ? undefined : 'unknown'
+const said = computed(() => (document.value.source === 'upload' ? 'byName' : known.value ? undefined : 'unknown'))
 /** Where filing it needs a look, then the rest. */
 const parts = computed(() => [true, false].map((doubtful) => asked.value.filter((each) => each.doubtful === doubtful)))
 /** Nothing ends, is due or comes again before the day it was written, or was looked at. */
@@ -56,9 +56,9 @@ const { form, busy, error, errors } = useSubmit(() => {
 defineExpose({ busy })
 
 /** Where the answers that every document has stand on its page; nothing was found on one that could not be read. */
-const place = (block: string): string | null => (known ? block : null)
+const place = (block: string): string | null => (known.value ? block : null)
 /** Whom it is with, for a paper of our own; else whose paper it is. */
-const sender = document.fields.find(({ value }) => value === document.partner)?.anchor ?? 'from'
+const sender = computed(() => document.value.fields.find(({ value }) => value === document.value.partner)?.anchor ?? 'from')
 </script>
 
 <template>

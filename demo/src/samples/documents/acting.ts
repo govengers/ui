@@ -39,14 +39,29 @@ export function wide(width = 1100): () => void {
   Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => width })
   return () => { Object.defineProperty(Element.prototype, 'clientWidth', own) }
 }
-/** And every element and every run of words is as large as a page: only what has a size can carry a mark. Gives it back. */
-export function sized(): () => void {
+/** And every element and every run of words is as large as a page: only what has a size can carry a mark. With `only` no other block has one. Gives it back. */
+export function sized(only?: string): () => void {
   const page = { left: 0, top: 0, right: 800, bottom: 1000, width: 800, height: 1000, x: 0, y: 0, toJSON: () => null }
   const [element, range] = [Element.prototype.getBoundingClientRect, Range.prototype.getBoundingClientRect]
-  Element.prototype.getBoundingClientRect = Range.prototype.getBoundingClientRect = () => page
+  const none = { ...page, right: 0, bottom: 0, width: 0, height: 0 }
+  const sizeOf = (block: Element | null | undefined): DOMRect => (only === undefined || block == null || block.getAttribute('data-mark') === only ? page : none)
+  Element.prototype.getBoundingClientRect = function (this: Element) { return sizeOf(this.closest('[data-mark]')) }
+  Range.prototype.getBoundingClientRect = function (this: Range) { return sizeOf((this.startContainer as Element).closest?.('[data-mark]') ?? this.startContainer.parentElement?.closest('[data-mark]')) }
   return () => { Element.prototype.getBoundingClientRect = element; Range.prototype.getBoundingClientRect = range }
 }
 /** The marks that stand out on the pages, by the id of their block. */
 export const marked = (root: ParentNode, how = ':not([data-quiet])'): (string | undefined)[] => [...root.querySelectorAll<HTMLElement>(`[data-mark-box]${how}`)].map(({ dataset }) => dataset['markBox'])
 /** The words of the toast on top. */
 export const said = (): string => text(document.querySelector('.ui-toast'))
+/** What was changed in the tables behind the view reaches it, as after any call. */
+export async function pushed(engine: Open['engine']): Promise<void> {
+  await engine.fetch('/api/v1/calls/markAllNotificationsRead', { method: 'POST' })
+  await settle(12)
+}
+/** Marta uploads a fifth version of the lease that waits, and the question is about that one from then on. */
+export async function comes(engine: Open['engine'], paper = engine.context.tables.versions.find(({ id }) => id === 'DOC-0412/3')!.paper): Promise<void> {
+  engine.context.insert('versions', { id: 'DOC-0412/5', document: 'DOC-0412', number: 5, by: 'marta', at: engine.context.now(), size: 218_400, paper, note: '' })
+  engine.context.update('routes', engine.context.tables.routes.find(({ document: of, state }) => of === 'DOC-0412' && state === 'open')!.id, { version: 5 })
+  engine.context.update('documents', 'DOC-0412', { version: 5 })
+  await pushed(engine)
+}

@@ -69,8 +69,8 @@ const form = useTemplateRef<{ busy: boolean }>('form')
 const more = computed((): MenuItem[] => [
   { label: t('documents.desk.openDocument'), icon: 'file-text', to: documentAt(props.item.document.id) },
   kind.value === 'approve'
-    ? { label: t('documents.desk.handOver'), icon: 'send', action: 'handOverStep', run: () => { handingOver.value = true } }
-    : { label: t('documents.desk.notOurs'), icon: 'trash', action: 'trashDocuments', danger: true, run: () => void discarding.submit() },
+    ? { label: t('documents.desk.handOver'), icon: 'send', action: 'handOverStep', disabled: busy.value, run: () => { handingOver.value = true } }
+    : { label: t('documents.desk.notOurs'), icon: 'trash', action: 'trashDocuments', danger: true, disabled: busy.value, run: () => void discarding.submit() },
 ])
 const refusal = computed(() => approval.error.value || discarding.error.value)
 
@@ -80,7 +80,9 @@ async function toFirstField(): Promise<void> {
   await nextTick()
   document.querySelector<HTMLElement>('#desk-file input')?.focus()
 }
-const free = computed(() => props.settled && !props.gone && !approval.busy.value)
+/** One answer at a time: while one is on its way the others wait, or a document would be filed and lie in the trash. */
+const busy = computed(() => approval.busy.value || discarding.busy.value || form.value?.busy === true)
+const free = computed(() => props.settled && !props.gone && !busy.value)
 /** The next one comes up under a finger that is still pressing: the second half of a double click was meant for the one before. */
 function hold(event: MouseEvent): void {
   if (props.settled || !(event.target as Element).closest('[data-action]')) return
@@ -101,8 +103,8 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
   <div class="decision" :data-document="item.document.id" @click.capture="hold">
     <!-- What else can be done with it stands at the name of the decision: the foot has the answers, in one line. -->
     <PaneHead v-if="!narrow" :title="title">
-      <template v-if="!gone && kind === 'approve'" #actions><Button size="sm" variant="ghost" aria-haspopup="dialog" data-action="handOverStep" @click="handingOver = true">{{ t('documents.desk.handOver') }}</Button></template>
-      <template v-else-if="!gone && kind === 'file'" #actions><Button size="sm" variant="ghost" data-action="trashDocuments" :label="t('documents.desk.notOurs')" :loading="discarding.busy.value" @click="discarding.submit"><Icon name="trash" /></Button></template>
+      <template v-if="!gone && kind === 'approve'" #actions><Button size="sm" variant="ghost" aria-haspopup="dialog" data-action="handOverStep" :disabled="busy" @click="handingOver = true">{{ t('documents.desk.handOver') }}</Button></template>
+      <template v-else-if="!gone && kind === 'file'" #actions><Button size="sm" variant="ghost" data-action="trashDocuments" :label="t('documents.desk.notOurs')" :disabled="busy" :loading="discarding.busy.value" @click="discarding.submit"><Icon name="trash" /></Button></template>
     </PaneHead>
     <component :is="narrow ? Sheet : 'div'" v-bind="narrow ? { modelValue: details, title, error: refusal, 'onUpdate:modelValue': (now: boolean) => { details = now }, onClose: arrived } : { class: 'body' }">
       <p v-if="kind === 'reading'" class="reading" role="status"><Icon name="loader-circle" busy />{{ t('documents.parts.reading') }}</p>
@@ -111,7 +113,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
       <!-- Pressed at once it would say that no folder is chosen: the form comes with them, or with what became of them. -->
       <Skeleton v-else-if="folders.loading.value && !folders.data.value" :lines="6" />
       <FileForm v-else ref="form" :item="item" :customers="customers" :folders="folders" :file="decisions.file" :clips="narrow" />
-      <template v-if="narrow && kind === 'file'" #actions><Button type="submit" form="desk-file" variant="primary" data-action="fileDocument" :loading="form?.busy ?? false">{{ t('documents.desk.fileAction') }}</Button></template>
+      <template v-if="narrow && kind === 'file'" #actions><Button type="submit" form="desk-file" variant="primary" data-action="fileDocument" :disabled="busy" :loading="form?.busy ?? false">{{ t('documents.desk.fileAction') }}</Button></template>
       <!-- Whoever has read it through decides here, without closing it first. -->
       <template v-else-if="narrow && kind === 'approve' && !gone" #actions><AnswerButtons :busy="approval.busy.value" @approve="approval.submit" @send-back="sendingBack = true" /></template>
     </component>
@@ -125,17 +127,17 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
         </template>
         <AnswerButtons v-if="kind === 'approve'" keys :busy="approval.busy.value" @approve="approval.submit" @send-back="sendingBack = true" />
         <template v-else-if="kind === 'duplicate'">
-          <Button @click="again = true">{{ t('documents.desk.fileAnyway') }}</Button>
+          <Button :disabled="busy" @click="again = true">{{ t('documents.desk.fileAnyway') }}</Button>
           <Button variant="primary" data-action="trashDocuments" :loading="discarding.busy.value" @click="discarding.submit">{{ t('documents.desk.discard') }}</Button>
         </template>
         <Button v-else-if="narrow" variant="primary" aria-haspopup="dialog" data-action="fileDocument" @click="details = true">{{ t('documents.desk.fileTitle') }}</Button>
-        <Button v-else type="submit" form="desk-file" variant="primary" data-action="fileDocument" :loading="form?.busy ?? false">{{ t('documents.desk.fileAction') }}</Button>
+        <Button v-else type="submit" form="desk-file" variant="primary" data-action="fileDocument" :disabled="busy" :loading="form?.busy ?? false">{{ t('documents.desk.fileAction') }}</Button>
       </ActionBar>
     </component>
 
     <template v-if="item.route">
       <SendBackDialog v-model="sendingBack" :item="item" :send-back="decisions.sendBack" />
-      <HandOverDialog v-if="item.route" v-model="handingOver" :route="item.route" :from="personOf(me)" :hand-over="(to, reason) => decisions.handOver(item, to, reason)" />
+      <HandOverDialog v-model="handingOver" :route="item.route" :from="personOf(me)" :hand-over="decisions.handOver" />
     </template>
     <OtherDocument v-if="other" v-model="beside" :id="other.id" :title="other.title" :marked="other.marked" :against="item.document" />
   </div>

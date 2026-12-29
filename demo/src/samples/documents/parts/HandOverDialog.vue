@@ -12,22 +12,25 @@ import { useSubmit } from '../../../../../ui/submit'
 import { me, people, personOf } from '../model/people'
 import type { Person } from '../model/types'
 import type { ShownRoute } from '../world'
+import { useAsked } from './asked'
 
 const props = defineProps<{
-  route: ShownRoute
+  /** None while nobody is asked. */
+  route: ShownRoute | undefined
   /** Whose step it is. */
-  from: Person
+  from: Person | undefined
   /** False when it was refused and said so elsewhere; throws for the dialog to say it. */
-  handOver: (to: Person, reason: string) => Promise<boolean>
+  handOver: (route: ShownRoute, from: Person, to: Person, reason: string) => Promise<boolean>
 }>()
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
+const asked = useAsked(() => (props.route && props.from ? { route: props.route, from: props.from } : undefined), open)
 
-const others = computed(() => people.filter(({ id }) => !props.route.steps.some((step) => step.people.some((person) => person.id === id))).map(({ id, name, role }) => ({ value: id, label: `${name}, ${role}` })))
+const others = computed(() => people.filter(({ id }) => !asked.value?.route.steps.some((step) => step.people.some((person) => person.id === id))).map(({ id, name, role }) => ({ value: id, label: `${name}, ${role}` })))
 const to = ref<string | null>(null)
 const reason = ref('')
 const { form, busy, error, errors, clear } = useSubmit(async () => {
-  if (await props.handOver(personOf(to.value!), reason.value.trim())) open.value = false
+  if (await props.handOver(asked.value!.route, asked.value!.from, personOf(to.value!), reason.value.trim())) open.value = false
 })
 watch(open, (now) => {
   if (!now) return
@@ -38,7 +41,7 @@ watch(open, (now) => {
 </script>
 
 <template>
-  <Dialog v-model="open" :title="t('documents.approvals.handOverTitle', { title: route.title })" :description="from.id === me ? t('documents.approvals.handOverMine') : t('documents.approvals.handOverText', { person: from.name })" :form="form" :busy="busy" :error="error">
+  <Dialog v-if="asked" v-model="open" :title="t('documents.approvals.handOverTitle', { title: asked.route.title })" :description="asked.from.id === me ? t('documents.approvals.handOverMine') : t('documents.approvals.handOverText', { person: asked.from.name })" :form="form" :busy="busy" :error="error">
     <div class="fields">
       <Field :label="t('documents.approvals.to')" :error="errors['to']" required><Select v-model="to" name="to" :options="others" :placeholder="t('documents.approvals.choosePerson')" /></Field>
       <Field :label="t('documents.approvals.reason')" :hint="t('documents.approvals.reasonHint')" :error="errors['reason']" required><Textarea v-model="reason" name="reason" /></Field>

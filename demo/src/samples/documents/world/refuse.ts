@@ -18,6 +18,7 @@ export interface Reasons {
   /** A document under approval stays as it is. */
   underApproval: { document: string }
   alreadyFiled: { document: string; folder: string }
+  inTrash: { document: string }
   held: { document: string; hold: string }
   kept: { document: string; until: Day }
   contractRuns: { document: string }

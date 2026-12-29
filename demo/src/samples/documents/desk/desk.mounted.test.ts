@@ -1,9 +1,10 @@
 // The desk as a person works it: nine wait, a decision takes one away and opens the next, Undo brings
 // it back to where it was, and what stands beside the page points at the page.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { nextTick } from 'vue'
 import { settle } from '../../../../../scripts/test/mount'
 import { Refusal } from '../../../fake/query'
-import { all, button, key, marked, openView, press, sized, submit, text, wide, write, type Open } from '../acting'
+import { all, button, comes, key, marked, openView, press, pushed, sized, submit, text, wide, write, type Open } from '../acting'
 import { reads } from '../world/reads'
 
 const open = (path = '/desk', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
@@ -65,6 +66,21 @@ describe('a decision', () => {
     expect(rows(root)).toHaveLength(7)
   })
 
+  test('is one at a time: what is on its way to the trash is not filed as well', async () => {
+    const { root, engine } = await open('/desk?doc=DOC-1192')
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    root.querySelector<HTMLElement>('[data-action="trashDocuments"]')!.click()
+    await nextTick()
+    expect(root.querySelector<HTMLButtonElement>('[data-action="fileDocument"]')!.disabled).toBe(true)
+    await key('f')
+    await settle(12)
+    expect(engine.context.shown('documents', 'DOC-1192')).toMatchObject({ state: 'incoming', folder: null })
+    expect(engine.context.shown('documents', 'DOC-1192').trashedAt).not.toBeNull()
+    const answer = await engine.fetch('/api/v1/calls/fileDocument?id=DOC-1192', { method: 'POST', body: JSON.stringify({ type: 'inspection', folder: 'nordhafen', partner: null, date: '2027-01-08' }) })
+    expect(answer.ok).toBe(false)
+    expect(engine.context.shown('documents', 'DOC-1192').folder).toBeNull()
+  })
+
   test('answered late, it leaves the one on the screen that the person has gone on to', async () => {
     const { root } = await open()
     await new Promise((resolve) => setTimeout(resolve, 2))
@@ -97,11 +113,37 @@ describe('a decision', () => {
     expect(engine.context.shown('documents', 'DOC-1187')).toMatchObject({ state: 'sentBack', waitingFor: 'Jonas Behrends' })
   })
 
+  test('that waits no longer when a link leads to it is not quietly another one', async () => {
+    const { root, router } = await open('/desk')
+    await press(root.querySelector<HTMLElement>('[data-action="approveDocument"]'))
+    await router.push('/library')
+    await settle(4)
+    await router.push('/desk?doc=DOC-1187')
+    await settle(12)
+    expect(text(root.querySelector('[data-pane="main"]'))).toContain('This document is not waiting for you')
+    expect(button('Approve', root)).toBeUndefined()
+    await key('a')
+    expect(rows(root)).toHaveLength(8)
+    expect(button('Open the document', root)!.getAttribute('href')).toEndWith('/documents/DOC-1187')
+    await press(button('Next document', root.querySelector('[data-pane="main"]')!))
+    expect(current(root)).toBe('Lease Ostertor cold hall')
+    expect(router.currentRoute.value.query['doc']).toBe('DOC-0412')
+  })
+
+  test('comes back to the list when it waits again', async () => {
+    const { root, engine } = await open()
+    const { id, steps } = engine.context.tables.routes.find((route) => route.document === 'DOC-1187' && route.state === 'open')!
+    await press(root.querySelector<HTMLElement>('[data-action="approveDocument"]'))
+    expect(rows(root)).toHaveLength(8)
+    engine.context.update('routes', id, { steps })
+    await pushed(engine)
+    expect(rows(root)).toHaveLength(9)
+  })
+
   test('that somebody else has taken away meanwhile stays on the screen and says so', async () => {
     const { root, engine } = await open('/desk?doc=DOC-0988')
     engine.context.update('routes', engine.context.tables.routes.find((route) => route.document === 'DOC-0988' && route.state === 'open')!.id, { state: 'withdrawn' })
-    await engine.fetch('/api/v1/calls/markAllNotificationsRead', { method: 'POST' })
-    await settle(12)
+    await pushed(engine)
     expect(rows(root)).toHaveLength(8)
     expect(text(root.querySelector('[data-pane="side"]'))).toContain('This no longer waits for you.')
     await press(button('Next document', root.querySelector('[data-pane="side"]')!))
@@ -111,8 +153,7 @@ describe('a decision', () => {
   test('that lies on top by itself does not change under the hand either', async () => {
     const { root, engine } = await open()
     engine.context.update('routes', engine.context.tables.routes.find((route) => route.document === 'DOC-1187' && route.state === 'open')!.id, { state: 'withdrawn' })
-    await engine.fetch('/api/v1/calls/markAllNotificationsRead', { method: 'POST' })
-    await settle(12)
+    await pushed(engine)
     expect(rows(root)).toHaveLength(8)
     expect(text(root.querySelector('[data-pane="main"] h2'))).toStartWith('Invoice RE-27-0118')
     await key('a')
@@ -131,11 +172,38 @@ describe('a decision', () => {
     root.querySelector<HTMLElement>('[data-action="approveDocument"]')!.click()
     root.querySelector<HTMLElement>('[data-row="DOC-1192"] .ui-item__press')!.click()
     await settle(20)
-    expect(text(document.querySelector('.ui-toast'))).toContain('Lease Ostertor cold hall still waits for you')
+    expect(text(document.querySelector('.ui-toast'))).toContain('Nothing was saved for Lease Ostertor cold hall')
     expect(text(document.querySelector('.ui-toast'))).toContain('has a version 5 by now')
     await press(button('Show', document.querySelector('.ui-toast')!))
     expect(current(root)).toBe('Lease Ostertor cold hall')
   })
+})
+
+test('refused after a look at another document, it is said where the first one is open once more', async () => {
+  const { root, engine } = await open('/desk?doc=DOC-0412')
+  const { id, version } = engine.context.tables.routes.find(({ document: of, state }) => of === 'DOC-0412' && state === 'open')!
+  engine.context.update('routes', id, { version: version + 1 })
+  await new Promise((resolve) => setTimeout(resolve, 2))
+  const go = async (to: string): Promise<void> => { root.querySelector<HTMLElement>(`[data-row="${to}"] .ui-item__press`)!.click(); await settle(1) }
+  root.querySelector<HTMLElement>('[data-action="approveDocument"]')!.click()
+  await go('DOC-1192')
+  await go('DOC-0412')
+  await settle(20)
+  expect(current(root)).toBe('Lease Ostertor cold hall')
+  expect(`${text(document.querySelector('.ui-toast'))} ${text(root.querySelector('[data-pane="side"]'))}`).toContain('has a version 5 by now')
+})
+
+test('a step is handed over in the version one had before one', async () => {
+  const { root, engine } = await open('/desk?doc=DOC-0412')
+  await press(button('Hand over', root))
+  await write('reason', 'I am away.', document.querySelector('dialog[open]')!)
+  await comes(engine)
+  const dialog = document.querySelector<HTMLElement>('dialog[open]')!
+  await write('to', 'jonas', dialog)
+  await submit('dialog[open] form')
+  expect(text(dialog)).toContain('has a version 5 by now')
+  expect(dialog.querySelector('textarea')!.value).toBe('I am away.')
+  expect(engine.context.shown('documents', 'DOC-0412').waitingFor).toContain('Ines Kollmar')
 })
 
 test('on a phone the refusal stands on the panel that was answered in, not behind it', async () => {
@@ -214,6 +282,31 @@ describe('the post', () => {
     expect(current(root)).not.toBe('Letter of the port authority')
     await key('j')
     expect(root.querySelector<HTMLInputElement>('#desk-file [name="title"]')!.value).toBe('Letter of the port authority')
+  })
+
+  test('what the document itself says by now stands in the form, but for what was written there', async () => {
+    const { root, engine } = await open('/desk?doc=DOC-1191')
+    await write('type', 'letter')
+    engine.context.update('documents', 'DOC-1191', { title: 'Letter of the port authority' })
+    await pushed(engine)
+    const title = (): string => root.querySelector<HTMLInputElement>('#desk-file [name="title"]')!.value
+    expect(title()).toBe('Letter of the port authority')
+    await write('title', 'My own name')
+    engine.context.update('documents', 'DOC-1191', { title: 'A third one' })
+    await pushed(engine)
+    expect(title()).toBe('My own name')
+  })
+
+  test('a day that is none is no answer: the question about what was read is still there', async () => {
+    const { root } = await open('/desk?doc=DOC-1192')
+    await write('nextInspection', '31/02/2029')
+    root.querySelector('[name="nextInspection"]')!.dispatchEvent(new FocusEvent('blur'))
+    await settle(4)
+    expect(text(root.querySelector('#desk-file .unsure'))).toContain('Not a date')
+    await press(root.querySelector<HTMLElement>('[data-row="DOC-1191"] .ui-item__press'))
+    await press(root.querySelector<HTMLElement>('[data-row="DOC-1192"] .ui-item__press'))
+    expect(text(root.querySelector('#desk-file .unsure'))).toContain('Read as 8 Jan 2029')
+    expect(root.querySelector<HTMLInputElement>('#desk-file [name="nextInspection"]')!.value).toContain('2029')
   })
 
   test('its tags are read, too, and filed as they stand', async () => {

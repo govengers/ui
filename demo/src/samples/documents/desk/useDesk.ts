@@ -25,6 +25,8 @@ export interface Desk {
   position: ComputedRef<number>
   /** What is open was dealt with by somebody else, while it was read. */
   gone: Ref<boolean>
+  /** The address names one that does not wait here: an old link, or one that somebody else was faster with. Nothing else opens in its place. */
+  away: Ref<Id | undefined>
   open(id: Id | undefined): void
   /** On from the one that somebody else has dealt with. */
   goOn(): void
@@ -46,13 +48,19 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
   const router = useRouter()
   const read = useLive(live.desk)
   const folders = useLive(live.folders)
-  /** Decided here, and in which half; the server's rows follow a moment later. */
-  const left = ref(new Map<Id, Half>())
-  const all = computed(() => (read.data.value?.items ?? []).filter(({ document }) => !left.value.has(document.id)))
+  /** Decided here, and in which half. The server's rows follow a moment later: from then on they alone say what waits, for it can come back. */
+  const left = shallowRef(new Map<Id, { half: Half; followed: boolean }>())
+  const rowsOf = (): readonly DeskItem[] => read.data.value?.items ?? []
+  const all = computed(() => rowsOf().filter(({ document }) => left.value.get(document.id)?.followed !== false))
+  const follow = (): void => { left.value = new Map([...left.value].map(([id, one]) => [id, { ...one, followed: one.followed || rowsOf().every(({ document }) => document.id !== id) }])) }
+  watch(read.data, follow, { flush: 'sync' })
   const half = computed(() => halfOf(route))
   const items = computed(() => (half.value === 'all' ? all.value : all.value.filter(({ task }) => task === half.value)))
   const current = shallowRef<DeskItem>()
   const gone = ref(false)
+  const away = ref<Id>()
+  /** Its row is on the way: it came from this computer, or came back. */
+  let expected: Id | undefined
   /** Where the open one stood, for the one that takes its place; the other half begins at its top. */
   let place = 0
   watch(half, () => { place = 0 }, { flush: 'sync' })
@@ -71,8 +79,10 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
   watch([items, () => docOf(route), alone], ([rows, wanted], before) => {
     if (!here || route.name !== 'desk' || read.data.value === undefined) return
     const found = rows.find(({ document }) => document.id === wanted)
+    away.value = undefined
     if (found !== undefined) {
       gone.value = false
+      if (expected === wanted) expected = undefined
       place = rows.indexOf(found)
       current.value = found
       return
@@ -84,20 +94,27 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
       return
     }
     gone.value = false
+    if (wanted !== undefined && wanted !== expected && !left.value.has(wanted)) {
+      // In the other half it waits all the same.
+      if (all.value.some(({ document }) => document.id === wanted)) return open(wanted, 'all')
+      away.value = wanted
+      current.value = undefined
+      return
+    }
     const next = alone() && wanted === undefined ? undefined : following(rows)
     current.value = next
     if (next !== undefined) place = rows.indexOf(next)
   }, { immediate: true })
 
   return {
-    read, folders, all, half, items, current, position, gone, open,
+    read, folders, all, half, items, current, position, gone, away, open,
     row: computed({ get: () => (gone.value ? null : current.value?.document.id ?? null), set: (id) => open(id ?? undefined) }),
     close() {
       if (cameFromList(route.path, 'doc')) router.back()
       else open(undefined)
     },
     goOn() {
-      const next = alone() ? undefined : following(items.value)
+      const next = following(items.value)
       open(next?.document.id)
       if (next === undefined) return
       gone.value = false
@@ -110,17 +127,22 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
     decided(id) {
       // One half is worked through before the other, as the list does it.
       const next = heirOf(id, (['approve', 'file'] as const).map((task) => ({ items: items.value.filter((item) => item.task === task).map(({ document }) => document) })), () => true)
-      left.value = new Map([...left.value, [id, half.value]])
+      left.value = new Map([...left.value, [id, { half: half.value, followed: false }]])
+      follow()
       // The answer can take a moment, and by then the person has another one before them: that one stays.
       if (current.value === undefined ? alone() : current.value.document.id !== id) return
       open(next)
       void nextTick(arrived)
     },
     undone(id) {
-      const from = left.value.get(id)
+      const from = left.value.get(id)?.half
+      expected = id
       left.value = new Map([...left.value].filter(([each]) => each !== id))
       open(id, from === half.value ? from : 'all')
     },
-    arrived: (id) => open(id, half.value === 'approve' ? 'all' : half.value),
+    arrived(id) {
+      expected = id
+      open(id, half.value === 'approve' ? 'all' : half.value)
+    },
   }
 }

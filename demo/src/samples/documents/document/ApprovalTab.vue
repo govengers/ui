@@ -77,7 +77,7 @@ const lead = (id: Id, name: string, at: string): string => t(id === me ? 'docume
         <ApprovalRoute v-bind="routeProps(old)" />
       </Disclosure>
     </section>
-    <HandOverDialog v-if="route && from" v-model="handing" :route="route" :from="from" :hand-over="(to, reason) => handOver(route!, from!, to, reason)" />
+    <HandOverDialog v-model="handing" :route="route" :from="from" :hand-over="handOver" />
     <OtherDocument v-if="other" v-model="beside" :id="other.id" :title="data.names[other.id] ?? ''" :marked="other.marked" :against="data.document" />
   </div>
 </template>

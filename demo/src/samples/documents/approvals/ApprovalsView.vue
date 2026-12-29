@@ -193,7 +193,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
     </DetailDrawer>
 
     <AskDialog v-model="asking" @asked="asked" />
-    <HandOverDialog v-if="step" v-model="handing" :route="step.route" :from="step.from" :hand-over="(to, reason) => acts.handOver(step!.route, step!.from, to, reason)" />
+    <HandOverDialog v-model="handing" :route="step?.route" :from="step?.from" :hand-over="acts.handOver" />
     <OtherDocument v-if="read" :id="read.document" :key="read.id" v-model="reading" :title="read.title" :version="read.version" />
   </Page>
 </template>

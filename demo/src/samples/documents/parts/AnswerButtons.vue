@@ -10,6 +10,6 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <Button aria-haspopup="dialog" data-action="sendBackDocument" :aria-keyshortcuts="keys ? ariaKeys('r') : undefined" @click="$emit('sendBack')">{{ t('documents.desk.sendBack') }}</Button>
+  <Button aria-haspopup="dialog" data-action="sendBackDocument" :disabled="busy" :aria-keyshortcuts="keys ? ariaKeys('r') : undefined" @click="$emit('sendBack')">{{ t('documents.desk.sendBack') }}</Button>
   <Button variant="primary" data-action="approveDocument" :aria-keyshortcuts="keys ? ariaKeys('a') : undefined" :loading="busy" @click="$emit('approve')">{{ approve ?? t('documents.desk.approveAction') }}</Button>
 </template>

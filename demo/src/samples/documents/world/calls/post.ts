@@ -31,6 +31,7 @@ export const postCalls = {
     run(context, { id }: { id: string }, { title, type, folder, partner, date, amount, fields = {}, tags }) {
       const document = context.get('documents', id)
       if (document.folder !== null) refuse('alreadyFiled', { document: document.title, folder: pathText(context.tables.folders, document.folder) })
+      if (document.trashedAt !== null) refuse('inTrash', { document: document.title })
       const place = context.get('folders', folder)
       if (!mayOpen(context.tables.folders, folder, context.user)) refuse('locked', { folder: place.name })
       const asked = type === 'invoice'

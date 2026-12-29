@@ -1,7 +1,7 @@
 // The filing form as data: what it asks for a type, what it begins with, what it sends. The folder
 // follows the other answers until somebody chooses one. What was filled in waits while another document is
 // open, for somebody looks up in one paper what is missing in the next; and it is there again after Undo.
-import { computed, reactive, ref, type ComputedRef, type Ref } from 'vue'
+import { computed, reactive, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { askedFields, fieldKind, type FieldKind } from '../model/fields'
 import type { DocumentType, Field, FieldKey, Id } from '../model/types'
 import { beginOrGoOn } from '../parts/begun'
@@ -31,18 +31,35 @@ export interface FilingForm {
   filing(): Filing
 }
 
-export function useFiling(document: ShownDocument, given: { customers: () => readonly Id[]; exists: (folder: Id) => boolean }): FilingForm {
-  const { answers, values, looked, chosen } = beginOrGoOn(`filing ${document.id}`, () => ({
-    answers: reactive({ title: document.title, type: document.type, partner: document.partner, date: document.date, tags: [...document.tags] }),
-    values: reactive<Record<string, string>>(Object.fromEntries(document.fields.map(({ key, value }) => [key, value]))),
-    looked: reactive(new Set<FieldKey>()),
-    chosen: ref<Id | null>(),
-  }))
+/** What the document says of itself, as the form writes it. */
+const saidBy = ({ title, type, partner, date, tags, fields }: ShownDocument) => ({
+  answers: { title, type, partner, date, tags: [...tags] } satisfies FilingForm['answers'],
+  values: Object.fromEntries(fields.map(({ key, value }) => [key, value])) as Record<string, string>,
+})
+/** Puts what the document says now where nobody has written anything else since. */
+function renew<T extends object>(form: T, was: T, now: T): void {
+  for (const key of Object.keys({ ...was, ...now }) as (keyof T)[]) if (String(form[key] ?? '') === String(was[key] ?? '')) form[key] = now[key]
+}
+
+/** `of`: the document, which can get another name while the form waits. */
+export function useFiling(of: () => ShownDocument, given: { customers: () => readonly Id[]; exists: (folder: Id) => boolean }): FilingForm {
+  const form = beginOrGoOn(`filing ${of().id}`, () => {
+    const said = saidBy(of())
+    return { answers: reactive(said.answers), values: reactive(said.values), looked: reactive(new Set<FieldKey>()), chosen: ref<Id | null>(), said: saidBy(of()) }
+  })
+  const { answers, values, looked, chosen } = form
+  watch(of, (document) => {
+    const now = saidBy(document)
+    renew(answers, form.said.answers, now.answers)
+    renew(values, form.said.values, now.values)
+    form.said = saidBy(document)
+  }, { immediate: true, flush: 'sync' })
   const asked = computed(() => (answers.type === null ? [] : askedFields[answers.type] ?? []).map((key): Asked => {
-    const read = document.fields.find((field) => field.key === key)
+    const read = of().fields.find((field) => field.key === key)
     return { key, kind: fieldKind(key), anchor: read?.anchor ?? null, unsure: looked.has(key) ? undefined : read?.unsure, doubtful: read?.unsure !== undefined }
   }))
   const usual = computed(() => {
+    const document = of()
     const untouched = answers.type === document.type && answers.partner === document.partner && answers.date === document.date
     const folder = untouched ? document.suggestedFolder : usualFolder(answers.type, answers.partner, answers.date, given.customers())
     // The first paper of a year comes before the year has a folder.

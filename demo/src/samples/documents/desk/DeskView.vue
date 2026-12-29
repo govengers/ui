@@ -56,8 +56,11 @@ async function arrive(): Promise<void> {
   name?.setAttribute('tabindex', '-1')
   name?.focus({ preventScroll: true })
 }
-const { read, folders, all, half, items, current, row, position, gone, goOn, close, step, decided, undone, arrived } = useDesk(() => narrow.value, () => void arrive())
-const decisions = useDecisions({ decided, undone, open: (id) => current.value?.document.id === id })
+const { read, folders, all, half, items, current, row, position, gone, away, goOn, close, step, decided, undone, arrived } = useDesk(() => narrow.value, () => void arrive())
+/** Each time a document opens its decision is another one, also of the same document. */
+let opened = 0
+watch(() => current.value?.document.id, () => { opened += 1 }, { flush: 'sync' })
+const decisions = useDecisions({ decided, undone, place: (id) => (current.value?.document.id === id ? opened : undefined) })
 const left = computed(() => t('documents.desk.left', { n: all.value.length }, all.value.length))
 /** On a phone the pile, or what is open from it: the address knows before the rows are here. */
 const pane = computed<PaneName>({ get: () => (current.value === undefined && docOf(route) === undefined ? 'list' : 'main'), set: (to) => { if (narrow.value && to === 'list') close() } })
@@ -122,7 +125,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
       v-else-if="waiting || items.length > 0" v-model="pane" covers="opened" remember="aktenried.desk"
       :list="room === 'medium' ? undefined : { label: t('documents.desk.waiting'), size: size.list, min: 16 }"
       :main="{ label: current?.document.title ?? t('documents.desk.title'), min: narrow ? 100 : size.main, bare: true, of: current?.document.id }"
-      :side="narrow ? undefined : { label: t('documents.desk.decision'), size: size.side, min: 18, max: 30, of: current?.document.id }"
+      :side="narrow || away ? undefined : { label: t('documents.desk.decision'), size: size.side, min: 18, max: 30, of: current?.document.id }"
     >
       <template v-if="room !== 'medium'" #list><DeskList ref="list" v-model="row" :items="items" :of="half" :alone="narrow" :loading="waiting" /></template>
       <template #main>
@@ -132,8 +135,11 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
           <template #title><RouterLink :to="documentAt(current.document.id)" class="name">{{ current.document.title }}</RouterLink><span class="ui-visually-hidden">, {{ left }}</span></template>
           <template #actions><PileStep v-model="row" :items="items" :of="half" :position="position" @step="step" /></template>
         </PaneHead>
+        <EmptyState v-if="away" class="away" kind="not-found" :title="t('documents.desk.away')" :description="t('documents.desk.awayHint')">
+          <template #action><Button variant="primary" @click="goOn">{{ t('documents.desk.goNext') }}</Button><Button :to="documentAt(away)">{{ t('documents.desk.openDocument') }}</Button></template>
+        </EmptyState>
         <DocumentPages
-          v-if="current || !narrow" class="pages" :class="{ headed: room === 'wide' }" :title="current?.document.title ?? ''" :version="version" :marks="marks" :link="link" :unread="current?.document.type === null" :slim="narrow" :loading="!current" main @mark="(block) => decision?.follow(block)"
+          v-else-if="current || !narrow" class="pages" :class="{ headed: room === 'wide' }" :title="current?.document.title ?? ''" :version="version" :marks="marks" :link="link" :unread="current?.document.type === null" :slim="narrow" :loading="!current" main @mark="(block) => decision?.follow(block)"
           @focusin="inPages = ($event.target as HTMLElement).matches('[role=region]')" @focusout="inPages = false"
         >
           <template v-if="room === 'wide' && current" #start><h2 ref="heading" tabindex="-1"><RouterLink :to="documentAt(current.document.id)" class="name">{{ current.document.title }}</RouterLink><span class="ui-visually-hidden">, {{ left }}</span></h2></template>
@@ -151,6 +157,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
 <style scoped>
 .nothing { display: grid; place-content: center; }
 .pages { flex: 1; min-block-size: 0; }
+.away { padding: var(--ui-space-8) var(--ui-page-p); }
 /* Beside the head of the decision: one line through both. */
 .headed :deep(.ui-page-bar) { min-block-size: var(--ui-pane-head-h); }
 h2 { overflow: hidden; margin: 0; font-size: var(--ui-text-md); text-overflow: ellipsis; white-space: nowrap; }
