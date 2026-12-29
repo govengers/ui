@@ -32,9 +32,10 @@ const came = new WeakMap<Control, string>()
 /**
  * Whether leaving this control is the moment to say that it is wrong: a change event says so, or it
  * holds something else than when somebody came. One that was only passed through stays in peace until
- * the form is sent.
+ * the form is sent, and so does one in a dialog that is on its way out: "I do not want this" is no wrong answer.
  */
 export function isDue(control: Control, changed: boolean): boolean {
+  if (control.closest('dialog:not([open]), dialog[data-closing]')) return false
   return !control.validity.valid && (changed || held(control) !== (came.get(control) ?? held(control)))
 }
 

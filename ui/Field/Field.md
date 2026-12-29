@@ -103,7 +103,7 @@ useRefusal(() => vat.value?.input, () => vatError.value) // ui/Field/field.ts; u
 ```
 
 A third argument tells when the reason is about something half typed, as in Combobox: `() => true` keeps the Field from
-saying it with every letter; who leaves the control or sends the form hears it.
+saying it with every letter; who leaves the control or sends the form hears it. A control in a dialog that is on its way out says nothing.
 
 Then sending stops, the Field says why and the control has the focus. Not with `setCustomValidity`: the
 browser keeps one sentence, and the `limit` of an Input or a Textarea would take it back. In a `group` only the control that is

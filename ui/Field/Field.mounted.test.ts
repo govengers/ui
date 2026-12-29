@@ -71,6 +71,25 @@ describe('what the browser finds', () => {
     expect(said('email')).toBe('Write an email address like name@example.com.')
     expect(control('email').getAttribute('aria-invalid')).toBe('true')
   })
+  test('a field in a dialog that is on its way out says nothing any more', async () => {
+    const { control, leave, type, said, view } = form()
+    const dialog = document.createElement('dialog')
+    view.root.append(dialog)
+    dialog.append(view.root.querySelector('form')!)
+    await type('email', 'ines@')
+    await leave('email')
+    expect(said('email')).toBe('')
+    dialog.setAttribute('open', '')
+    await type('email', 'ines@k@')
+    dialog.dataset['closing'] = ''
+    await leave('email')
+    expect(said('email')).toBe('')
+    delete dialog.dataset['closing']
+    await type('email', 'ines@')
+    await leave('email')
+    expect(said('email')).toBe('Write an email address like name@example.com.')
+    expect(control('email').isConnected).toBe(true)
+  })
   test('the sentence goes while typing, as soon as it is right, and none comes', async () => {
     const { leave, type, said, control } = form()
     await type('email', 'ines@')
