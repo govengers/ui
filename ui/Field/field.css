@@ -67,6 +67,9 @@
   background-color: var(--ui-field-focus);
   transition: none;
 }
+/* Wrong and being corrected: the line stays red as in the fields beside it, and the ring lies around it. A form that was refused
+   puts the focus on the first wrong field, which was the only one without its red line. */
+.ui-control:is([data-invalid], [aria-invalid="true"]):is(:focus-visible, :has(> .ui-control__native:focus-visible)) { --_line: var(--ui-danger); outline-offset: 0; }
 
 .ui-control[readonly],
 .ui-control:has(> .ui-control__native[readonly]) { background-color: transparent; }
