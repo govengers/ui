@@ -404,6 +404,18 @@ test('what stands in a dialog that is closed answers to nothing, though it came 
   expect(ran).toEqual(['page', 'form', 'page'])
 })
 
+test('what is inert answers to nothing: a page that is covered by something that is no dialog', async () => {
+  const covered = ref(true)
+  const Review = defineComponent(() => { useShortcuts('Review', [{ keys: 'mod+enter', label: 'Approve', inFields: true, run: () => void ran.push('approve') }]); return () => h('input') })
+  const root = page(does('?'), () => [h('section', { inert: covered.value || undefined }, [h(Review)]), h('aside', [h('button', 'Close')])])
+  const approve = (): boolean => press('Enter', { ctrlKey: true }, root.querySelector('aside button')!)
+  expect([approve(), shortcuts.value.map(({ group }) => group)]).toEqual([false, ['Page']])
+  press('?')
+  covered.value = false
+  await settle(2)
+  expect([approve(), ran]).toEqual([true, ['?', 'approve']])
+})
+
 test('keys whose `scope` is in a dialog that is closed are not listed either', async () => {
   const open = ref(false)
   const field = shallowRef<HTMLElement | null>(null)
