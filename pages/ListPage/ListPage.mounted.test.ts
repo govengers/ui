@@ -519,6 +519,26 @@ test('a delete that worked leaves with the words it was asked in', async () => {
   expect([...said]).toEqual([words])
 })
 
+test('whoever is handed over is no new customer: the sentence keeps its number', async () => {
+  const view = await open('/customers', 90)
+  const sentence = () => view.root.querySelector('.ui-page-header__subtitle')!.textContent!.trim()
+  const before = sentence()
+  expect(before).toMatch(/^\d+ (is|are) new in/)
+  const said = new Set<string>()
+  const row = view.rows()[1]!
+  const { owner } = view.engine.store.tables.customers.find(({ id }) => id === row.dataset['key'])!
+  const other = view.engine.store.tables.users.find(({ id }) => id !== owner)!
+  const call = view.connection.call(calls.updateCustomer, { id: row.dataset['key']! }, { owner: other.id })
+  for (let look = 0; look < 20; look++) {
+    said.add(sentence())
+    await settle(1)
+  }
+  await call
+  await settle(4)
+  said.add(sentence())
+  expect([...said]).toEqual([before])
+})
+
 test('of many that go the first five are named', async () => {
   const view = await open('/customers')
   for (const row of view.rows().slice(0, 8)) await press(row.querySelector('.ui-table__select input')!)

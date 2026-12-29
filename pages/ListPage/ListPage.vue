@@ -91,10 +91,11 @@ const countOf = (status: CustomerStatus | undefined): number | undefined =>
 /** What is worth knowing about all of them, whatever the view leaves: the sentence under the title. */
 const today = computed(() => dayOf(now.value))
 const sinceTheFirst = (): CustomersFilter => where(rangeToConditions('createdAt', calendarRange('thisMonth', today.value))) as CustomersFilter
-const fresh = useLiveList(live.customers, { filter: sinceTheFirst(), limit: 1 })
-// The month goes on while the page stands open, for the count as for its name.
-watch(() => today.value.slice(0, 7), () => { fresh.filter.value = sinceTheFirst() })
-const sentence = computed(() => (fresh.total.value === undefined ? undefined : t('customers.list.fresh', { month: formatDateTime(now.value, locale.value, { month: 'long' }) }, fresh.total.value)))
+// The month goes on while the page stands open, for the count as for its name. Counted by the server: into a list of them the
+// runtime puts for a moment whoever was changed here, and one that is handed over is no new one.
+const fresh = useLive(live.customersSum, () => ({ filter: sinceTheFirst() }))
+const added = computed(() => fresh.data.value?.customers)
+const sentence = computed(() => (added.value === undefined ? undefined : t('customers.list.fresh', { month: formatDateTime(now.value, locale.value, { month: 'long' }) }, added.value)))
 /** Before the first customer there is nothing to search, to filter or to take away: known once the read has answered for no filter at all. */
 const firstUse = ref(false)
 watch([counts.data, counts.stale], () => {
@@ -250,7 +251,7 @@ function onRows(rows: Customer[]): void {
   <Page data-page="customers.list">
     <PageHeader :title="t('customers.list.title')" :subtitle="firstUse ? undefined : sentence" :actions="firstUse ? [] : headerActions">
       <template v-if="fresh.loading.value" #subtitle><Skeleton width="min(16rem, 100%)" /></template>
-      <template v-else-if="fresh.total.value" #subtitle><RouterLink :to="{ query: { createdAt: 'thisMonth' } }">{{ sentence }}</RouterLink></template>
+      <template v-else-if="added" #subtitle><RouterLink :to="{ query: { createdAt: 'thisMonth' } }">{{ sentence }}</RouterLink></template>
       <template v-if="!firstUse" #tabs><Tabs :items="tabItems" :model-value="tab.value" :label="t('customers.list.title')" /></template>
     </PageHeader>
 
