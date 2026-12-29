@@ -50,6 +50,18 @@ test('a press on the target counts, a press into a field only with a value', asy
   end()
 })
 
+test('a link that is opened in another tab leaves the step where it is', async () => {
+  const { heard, by, end } = stage('<a id="order" href="#order">SO-10532</a>', { target: target('order') })
+  await wait(30)
+  for (const held of ['ctrlKey', 'metaKey', 'shiftKey']) by('order').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, [held]: true }))
+  await wait(5)
+  expect(heard).toEqual(['found true'])
+  by('order').click()
+  await wait(5)
+  expect(heard).toEqual(['found true', 'acted'])
+  end()
+})
+
 test('a button that says it is not ready was not used', async () => {
   const { heard, by, end } = stage('<button id="save" type="button" aria-disabled="true">Save</button>', { target: target('save') })
   await wait(30)

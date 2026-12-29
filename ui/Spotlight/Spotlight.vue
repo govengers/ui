@@ -206,6 +206,8 @@ function onUse(event: Event): void {
   if (event.type === 'click' && !field && from.closest('label')?.control) return
   // Going into a field is not yet a value, and a box is ticked by the change that follows its click.
   if (event.type === 'click' ? field !== null || !(from.closest('a[href], button, summary, [role="button"], [role="option"], [role="menuitem"], [role="tab"], [role="switch"], [tabindex]') || from.matches('input') || target === from) : field === null) return
+  // To another tab or window: this page stays where it was, and so does the step.
+  if (event instanceof MouseEvent && (event.ctrlKey || event.metaKey || event.shiftKey) && from.closest('a[href]')) return
   // Leaving a field for Next says so a moment after Next has gone on: that is about the step before.
   const said = place.value
   byKey = keys.value
