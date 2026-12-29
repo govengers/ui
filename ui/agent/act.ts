@@ -70,7 +70,8 @@ export async function strike(element: HTMLElement, keys: readonly string[], unti
   control.focus({ preventScroll: true })
   const carries = document.activeElement === control
   for (const each of keys) {
-    if (!live()) return undefined
+    // Somebody pressed part of it already: a press more would go past it. In the hand nothing is there yet, so what is carried is still put down.
+    if (!live() || came(until)) return undefined
     hit(carries && document.activeElement !== document.body ? document.activeElement as HTMLElement : control, each)
     await settled()
     await new Promise(resolve => setTimeout(resolve, beat))

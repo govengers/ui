@@ -76,7 +76,8 @@ Do not load:
 - `answerTo(control)` gives the same for a press of the person: call it before the press, its answer after.
 - What has no button is a step of `keys` with `until`, what is there afterwards: `['Space', 'ArrowRight', 'Space']` on a card and
   `[data-board-column="review"] [data-board-card="12"]`. The keys are those of the piece's card; while a thing is lifted
-  (`data-lifted`) nothing counts as there.
+  (`data-lifted`) nothing counts as there. No key is pressed once `until` is there: somebody
+  who pressed one of three "A week later" by hand gets two more, not three.
 - `press` asks once more at the last moment: a button that was taken out of use meanwhile is not pressed.
 - `fill` leaves the field afterwards, as a person does, so that a rule on blur runs.
 - The browser lets no script choose a file; `fill` says so.

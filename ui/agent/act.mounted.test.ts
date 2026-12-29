@@ -252,6 +252,14 @@ test('keys go to the control in the target, then to what holds the focus, and to
   ;(document.activeElement as HTMLElement).blur()
   expect(await strike(document.querySelector('main')!, ['Mod+z'], until, () => true, 0)).toBeUndefined()
   expect(heard).toEqual(['page mod z'])
+  // Three presses are asked for and somebody has made two of them: the third is the last.
+  heard.length = 0
+  by('there').hidden = true
+  by('b').addEventListener('click', () => { if (heard.filter((each) => each === 'pressed').length === 3) by('there').hidden = false })
+  by('b').click()
+  by('b').click()
+  expect(await strike(by('b'), ['Enter', 'Enter', 'Enter'], until, () => true, 0)).toBeUndefined()
+  expect(heard).toEqual(['pressed', 'pressed', 'b Enter', 'pressed'])
   // What is in the hand still is not there yet.
   by('a').dataset['lifted'] = 'keyboard'
   expect(came(until)).toBe(false)
