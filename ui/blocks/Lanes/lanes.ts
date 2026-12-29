@@ -116,6 +116,9 @@ export function givenBack({ item }: Pick<Shown, 'item'>, { id, row, start, end }
   return { id, row, start: asGiven(item.start, start), end: asGiven(item.end ?? item.start, end, true) }
 }
 
+/** The room before something booked: from the end of the last thing it waits for to its start. */
+export interface Margin { id: string; from: number; to: number; text: string }
+
 /** One row as it stands on the screen. */
 export interface Line {
   row: LaneRow

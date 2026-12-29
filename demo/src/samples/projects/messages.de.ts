@@ -167,8 +167,8 @@ export const de: Same<typeof en> = {
   },
   timeline: {
     title: 'Zeitplan', phase: 'Phase und ihr letzter Tag', plan: 'Plan der Projekte',
-    spare: '{phase} am {day}: {n} Arbeitstage Puffer | {phase} am {day}: {n} Arbeitstag Puffer | {phase} am {day}: {n} Arbeitstage Puffer',
-    exact: '{phase} am {day}: kein Puffer', short: '{phase} am {day}: {n} Arbeitstage zu wenig | {phase} am {day}: {n} Arbeitstag zu wenig | {phase} am {day}: {n} Arbeitstage zu wenig',
+    spare: '{phase} am {day}: {n}\u00a0Arbeitstage Puffer | {phase} am {day}: {n}\u00a0Arbeitstag Puffer | {phase} am {day}: {n}\u00a0Arbeitstage Puffer',
+    exact: '{phase} am {day}: kein Puffer', short: '{phase} am {day}: {n}\u00a0Arbeitstage zu wenig | {phase} am {day}: {n}\u00a0Arbeitstag zu wenig | {phase} am {day}: {n}\u00a0Arbeitstage zu wenig',
     alone: '{phase} am {day}', free: 'Nichts ist außer Haus gebucht', empty: 'Noch ist nichts geplant',
     emptyText: 'Hier bekommt jedes Projekt seine Phasen, eine nach der anderen. Was auf eine andere Phase wartet, rückt mit, wenn die sich verschiebt.',
     allLinks: 'Alle Verknüpfungen zeigen', nearLinks: 'Verknüpfungen nur am Zeiger zeigen', opened: 'Was offen ist',

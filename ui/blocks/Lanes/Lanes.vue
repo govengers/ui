@@ -24,7 +24,7 @@ import LanesLoad from './LanesLoad.vue'
 import LanesNote from './LanesNote.vue'
 import LanesRow from './LanesRow.vue'
 import LanesTable from './LanesTable.vue'
-import { byStart, isWithin, linesOf, placed, rangeOf, stepTo, within, type LaneColumn, type LaneItem, type LaneLink, type LaneMove, type LaneRow, type Line, type Place, type Shown } from './lanes'
+import { byStart, isWithin, linesOf, placed, rangeOf, stepTo, within, type LaneColumn, type LaneItem, type LaneLink, type LaneMove, type LaneRow, type Line, type Margin, type Place, type Shown } from './lanes'
 import { useMeasure } from './measure'
 import { useMoving } from './moving'
 import { conflictsIn, conflictsOf, limitsOf, loadsIn, roomUntil, slackOf, stacked, stepOf, type Shift } from './rules'
@@ -58,6 +58,8 @@ const props = withDefaults(defineProps<{
   marked?: readonly string[] | undefined
   /** `near`: the links of the bar at the pointer and every broken one. */
   links?: 'near' | 'all' | undefined
+  /** How much room is left before what is booked stands in its row, also while nobody points at anything. */
+  margins?: boolean | undefined
   /** Saves a move; a promise is waited for, a rejection puts everything back. Without it nothing moves. */
   move?: ((move: LaneMove) => unknown) | undefined
   /** Why this may not be, in a sentence for the person; undefined when it may. */
@@ -367,7 +369,23 @@ const spare = computed(() => {
   const room = item && roomUntil(item, limit, calendar.value)
   return item && limit && room ? { id: item.id, row: item.row, from: item.end, to: limit.end, before: limit.before, text: words.spare(room, nameOf(limit.before, item.id)) } : undefined
 })
+/** Before each booked thing the room behind the last one it waits for: where the days are that are to spare. By the row it is seen in. */
+const margins = computed(() => {
+  const found = new Map<string, Margin[]>()
+  if (!props.margins) return found
+  for (const item of shownNow.value.values()) {
+    const befores = item.after.flatMap((id) => shownNow.value.get(id) ?? [])
+    if (!item.item.fixed || item.item.state === 'done' || befores.every((before) => before.item.state === 'done')) continue
+    const last = befores.reduce((one, other) => (other.end > one.end ? other : one))
+    const text = words.margin(roomUntil(last, { end: item.start, before: item.id }, calendar.value))
+    const line = lineOf.value.get(item.id) ?? item.row
+    if (text !== '') found.set(line, [...(found.get(line) ?? []), { id: item.id, from: last.end, to: item.start, text }])
+  }
+  return found
+})
 const spareText = (id: string): string => {
+  const booked = margins.value.get(lineOf.value.get(id) ?? '')?.find((margin) => margin.id === id)
+  if (booked) return booked.text
   const [item, limit] = [items.value.get(id), limits.value.get(id)]
   return item && limit && counts(item) ? words.spare(roomUntil(item, limit, calendar.value), nameOf(limit.before, id)) : ''
 }
@@ -567,10 +585,10 @@ defineExpose({
         </div>
         <!-- v-memo: a component with a slot is drawn anew at each step of a drag, a hundred times for one row that changed. -->
         <LanesRow
-          v-for="(line, index) in drawn" :key="line.row.id" v-memo="[line, drafted.get(line.row.id), drafted.has(line.row.id) && draft, summed(line.row), spans.get(line.row.id), index, tree, waits, stop?.row === line.row.id && stop.item, stop?.row === line.row.id, selected, marks, menuAt(line), slacks.get(line.row.id)?.text, columnsNow, spare?.row === line.row.id && spare, ties.now.value?.id !== undefined && lineOf.get(ties.now.value.id) === line.row.id && ties.now.value.id, moving.closed.value.has(line.row.id), $slots.label]"
+          v-for="(line, index) in drawn" :key="line.row.id" v-memo="[line, drafted.get(line.row.id), drafted.has(line.row.id) && draft, summed(line.row), spans.get(line.row.id), index, tree, waits, stop?.row === line.row.id && stop.item, stop?.row === line.row.id, selected, marks, menuAt(line), slacks.get(line.row.id)?.text, columnsNow, spare?.row === line.row.id && spare, margins.get(line.row.id)?.map(({ from, text }) => `${from} ${text}`).join(), ties.now.value?.id !== undefined && lineOf.get(ties.now.value.id) === line.row.id && ties.now.value.id, moving.closed.value.has(line.row.id), $slots.label]"
           :line="line" :stack="drafted.get(line.row.id)" :summed="summed(line.row)" :span="spans.get(line.row.id)" :index="index" :tree="tree" :loading="waits"
           :draft="drafted.has(line.row.id) ? draft : undefined" :stop="stop?.row === line.row.id ? stop.item ?? '' : undefined" :selected="selected" :marked="marks" :menu="menuAt(line)"
-          :spare="spare?.row === line.row.id ? spare : undefined" :tied="ties.now.value?.id" :closed="moving.closed.value.has(line.row.id)"
+          :spare="spare?.row === line.row.id ? spare : undefined" :margins="margins.get(line.row.id)" :tied="ties.now.value?.id" :closed="moving.closed.value.has(line.row.id)"
         >
           <template v-if="$slots.label" #label="scope"><slot name="label" v-bind="scope" /></template>
         </LanesRow>

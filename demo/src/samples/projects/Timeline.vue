@@ -144,7 +144,7 @@ const zoom = ref(1)
 const actions = computed<PageAction[]>(() => {
   const late = booked.value !== undefined && (margin.value?.days ?? 0) < 0 && !hand.inHand.value ? booked.value : undefined
   return [
-    ...(late && healthOf(late.project) !== 'offTrack' ? [{ label: t('projects.project.offTrack', { project: projectOf(late.project) }), run: () => warn(late.project) }] : []),
+    ...(late && healthOf(late.project) !== 'offTrack' ? [{ label: t('projects.project.offTrack', { project: projectOf(late.project) }), icon: 'triangle-exclamation-point' as const, folded: true, run: () => warn(late.project) }] : []),
     ...(late?.fixed?.next ? [{ label: t('projects.phase.rebook', { phase: late.name, day: plan.long(late.fixed.next) }), action: 'movePhase', run: () => { open(late.id); rebooking.value = true } }] : []),
     { label: t('projects.timeline.newPhase'), icon: 'plus', action: 'createPhase', run: () => { adding.value = true } },
     { label: t(allLinks.value ? 'projects.timeline.nearLinks' : 'projects.timeline.allLinks'), icon: 'route', folded: true, run: () => { allLinks.value = !allLinks.value } },
@@ -164,7 +164,7 @@ useAgentAction({ name: 'movePhase', page: 'timeline', description: 'Gives a phas
         <div ref="lanes" class="lanes" :data-inset="nothing || (error && !read) || undefined">
           <Lanes
             v-model:folded="folded" v-model:zoom="zoom" :step="zoom < 2 ? 7 * 1440 : 1440" :rows="nothing ? [] : rows" :label="t('projects.timeline.plan')" :heading="t('projects.timeline.phase')" scale="months" :from="range.from" :to="range.to" :working="week" worked-only height="100%"
-            :links="allLinks ? 'all' : 'near'" :selected="opened?.id" :loading="!read && !error" :error="error ? explain(error) : undefined" :move="move" :link="link" :actions="actionsOf"
+            :links="allLinks ? 'all' : 'near'" margins :selected="opened?.id" :loading="!read && !error" :error="error ? explain(error) : undefined" :move="move" :link="link" :actions="actionsOf"
             @preview="preview" @retry="retry" @open="open($event.id)" @open-row="open(thingIn($event.id) ?? $event.id)"
           >
             <template #label="{ row }">

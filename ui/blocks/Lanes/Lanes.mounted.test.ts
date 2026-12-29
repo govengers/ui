@@ -83,6 +83,25 @@ describe('what a row and its bars show', () => {
     expect([...bar('b2').querySelectorAll('.ui-lanes__text > span')].map((line) => line.textContent)).toEqual(['B2', '12 m³'])
     expect(bar('b3').querySelector('.ui-lanes__detail')).toBeNull()
   })
+  test('with `margins` the room before what is booked stands in its row, live in the hand, and gives way to what is wrong', async () => {
+    const { root, bar } = show({ move: () => undefined, margins: true })
+    const beside = () => bar('m1').textContent!.replace(/\s+/g, ' ').replace('Inspection', '').trim()
+    const measure = () => root.querySelectorAll('[data-lane-row="check"] .ui-lanes__margin').length
+    expect([beside(), measure(), root.querySelectorAll('.ui-lanes__margin').length]).toEqual(['2 working days to spare', 1, 1])
+    expect(bar('m1').getAttribute('aria-label')).toContain('2 working days to spare')
+    await press(bar('b3'), ' ', 'ArrowRight')
+    expect([beside(), measure()]).toEqual(['1 working day to spare', 1])
+    await press(bar('b3'), 'ArrowRight')
+    expect([beside(), measure()]).toEqual(['', 0])
+    await press(bar('b3'), 'ArrowRight')
+    expect([beside(), measure()]).toEqual(['1 working day too early', 0])
+    await press(bar('b3'), 'Escape')
+    expect([beside(), measure()]).toEqual(['2 working days to spare', 1])
+  })
+  test('without `margins` nobody is told before they ask', () => {
+    const { root, bar } = show({ move: () => undefined })
+    expect([bar('m1').textContent!.includes('to spare'), root.querySelectorAll('.ui-lanes__margin').length]).toEqual([false, 0])
+  })
   test('a row that is fixed has one lock, and none of its bars is lifted', async () => {
     const rows = plan()
     rows[3] = { ...rows[3]!, fixed: 'Promised' }

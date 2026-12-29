@@ -75,6 +75,7 @@ Do not load:
 | `selected` | `string` | none | the id of the bar or the row that is open beside it |
 | `marked` | `string[]` | none | only these bars stand out: what a search found |
 | `links` | `'near' \| 'all'` | `'near'` | the links of the bar at the pointer and every broken one, or all of them |
+| `margins` | `boolean` | `false` | how much room is left before each `fixed` thing stands in its row at all times: a measure from the end of the last thing it waits for, and "5 working days to spare" behind it, where a move that is too much says "5 working days too early". For the one date a plan is about; of every row says it the column `of: 'spare'` |
 | `move` | `(move: LaneMove) => unknown` | none | saves a move; a promise is waited for, a rejection puts all of it back and says why. Without it nothing moves |
 | `refuse` | `(move: LaneMove) => string \| undefined` | none | why this may not be, in a sentence for the person; asked at every step of a move, so it answers from what is loaded |
 | `link` | `(link: LaneLink) => unknown` | none | makes or cuts a link: `{ id, after, cut }`, "`id` waits for `after`"; answers like `move`. Without it links are only read |

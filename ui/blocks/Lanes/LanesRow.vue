@@ -9,7 +9,7 @@ import Skeleton from '../../Skeleton/Skeleton.vue'
 import { formatNumber } from '../../format'
 import { lanesKey } from './context'
 import { drawnOf, stand, type Drawn } from './drawn'
-import type { Line, Shown } from './lanes'
+import type { Line, Margin, Shown } from './lanes'
 import type { Draft } from './moving'
 import { loadsIn } from './rules'
 import { momentOf } from './time'
@@ -35,6 +35,8 @@ const props = defineProps<{
   menu?: string | undefined
   /** How far the end of one of them may go before it runs into something fixed. */
   spare?: { id: string; from: number; to: number } | undefined
+  /** What is left before something booked in this row, at rest too. */
+  margins?: readonly Margin[] | undefined
   /** The bar a new link would lead to. */
   tied?: string | undefined
   /** It would not take what is in the hand at this time. */
@@ -58,6 +60,8 @@ const conflictsOf = (id: string) => (props.draft?.against ?? lanes.conflicts.val
 function extraOf(shown: Shown): { text: string; wrong?: boolean } {
   const [worst] = conflictsOf(shown.id)
   if (worst) return { text: t('ui.lanesTooEarly', { by: worst.days === undefined ? words.span(worst.by) : words.dayCount(worst.days) }), wrong: true }
+  const room = props.margins?.find((margin) => margin.id === shown.id)
+  if (room) return { text: room.text }
   const was = pushed.value.has(shown.id) ? lanes.itemOf(shown.id) : undefined
   return { text: was ? t('ui.lanesWas', { date: words.short(was.start, was.days, was.mark && !was.early) }) : '' }
 }
@@ -75,12 +79,14 @@ const left = (id: string): boolean => elsewhere.value && id === props.draft!.id 
 /** Where what moves came from. */
 const origins = computed(() => (props.draft === undefined ? [] : props.line.items.filter((item) => (item.id === props.draft!.id && !elsewhere.value) || pushed.value.has(item.id)).map((item) => ({ id: item.id, mark: item.mark, track: props.line.trackOf.get(item.id) ?? 0, ...stand(item, axis.value) }))))
 const drawn = computed(() => drawnOf({ items: far.value ? [] : items.value, trackOf: trackOf.value, axis: axis.value, px: measure.calm.value, rowLabel: props.line.row.label, rowFixed: !!props.line.row.fixed, away: [...aways.value.filter((away) => away.label), ...origins.value], textWidth: measure.textWidth, extraOf }))
-const slack = computed(() => {
-  if (!props.spare) return undefined
-  const at = axis.value.at(props.spare.from)
-  const size = axis.value.at(props.spare.to) - at
-  return size * measure.calm.value < 4 ? undefined : { at, size, track: trackOf.value.get(props.spare.id) ?? 0 }
-})
+function gapOf(room: { id: string; from: number; to: number } | undefined): { at: number; size: number; track: number } | undefined {
+  if (!room) return undefined
+  const at = axis.value.at(room.from)
+  const size = axis.value.at(room.to) - at
+  return size * measure.calm.value < 4 ? undefined : { at, size, track: trackOf.value.get(room.id) ?? 0 }
+}
+const slack = computed(() => gapOf(props.spare))
+const gaps = computed(() => (props.margins ?? []).flatMap((margin) => gapOf(margin) ?? []))
 const span = computed(() => {
   const all = props.span ?? props.line.span
   return all && { at: axis.value.at(all.start), end: axis.value.at(all.end) }
@@ -208,6 +214,7 @@ defineExpose({ onMenu })
     <div ref="lane" class="ui-lanes__lane" role="gridcell" :aria-label="line.items.length === 0 ? (loading ? undefined : t('ui.lanesNone')) : far ? words.list(line.items.map((item) => item.item.label)) : undefined">
       <span v-for="away in aways" :key="`${away.start}`" class="ui-lanes__away" :style="place({ ...away, track: 0 })"><span v-if="away.label">{{ away.label }}</span></span>
       <span v-if="slack" class="ui-lanes__spare" aria-hidden="true" :style="place(slack)" />
+      <span v-for="gap in gaps" :key="gap.at" class="ui-lanes__margin" aria-hidden="true" :style="place(gap)" />
       <span v-if="span" class="ui-lanes__span" :style="{ '--at': span.at, '--size': span.end - span.at }" />
       <span v-if="loading" class="ui-lanes__waiting" :style="{ '--n': index % 5 }"><Skeleton shape="rect" height="100%" /></span>
       <span v-else-if="line.row.error" class="ui-lanes__error" role="alert">
@@ -235,7 +242,7 @@ defineExpose({ onMenu })
             <!-- Part of the button: a small bar is taken by its name, too. -->
             <span v-if="bar.beside || bar.extra || (bar.icon && bar.iconBeside)" class="ui-lanes__beside" :data-away="isAway(bar.at + bar.size) || undefined">
               <Icon v-if="bar.icon && bar.iconBeside" :name="bar.icon" size="sm" />
-              <span v-if="bar.beside">{{ bar.beside }}</span><span v-if="bar.extra" :data-problem="bar.shown.item.problem !== undefined || conflictsOf(bar.id).length > 0 || undefined">{{ bar.extra }}</span>
+              <span v-if="bar.beside">{{ bar.beside }}</span><span v-if="bar.extra" :data-problem="bar.shown.item.problem !== undefined || conflictsOf(bar.id).length > 0 || undefined" :data-margin="margins?.some(({ id }) => id === bar.id) || undefined">{{ bar.extra }}</span>
             </span>
           </component>
           <span v-if="menu === bar.id" class="ui-lanes__menu" :data-inside="bar.size * measure.calm.value >= 88 || undefined" :style="{ ...place(bar), '--behind': `${behindOf(bar)}px` }">

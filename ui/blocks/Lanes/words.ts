@@ -84,10 +84,12 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
     const none = room.days === undefined ? room.ms < minute : room.days === 0
     return none ? t('ui.lanesNoSpare', { name: before }) : t('ui.lanesSpare', { by: room.days === undefined ? span(room.ms) : dayCount(room.days), name: before })
   }
+  /** "5 working days to spare", in the row of what it is about; nothing when nothing is left. */
+  const margin = (room: { ms: number; days?: number } | undefined): string => (!room || (room.days ?? Math.floor(room.ms / minute)) === 0 ? '' : t('ui.lanesMargin', { by: room.days === undefined ? span(room.ms) : dayCount(room.days) }))
 
   /** The same in a column: "5 days", "-2 days", "1h 30m". */
   const slack = (left: number, days: boolean): string => (days ? new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'day' }).format(left) : `${left < 0 ? '-' : ''}${span(Math.abs(left))}`)
 
-  return { clock, dates, range, aways, follows, spare, slack, short, length, span, dayCount, state, conflict, list, locale, t }
+  return { clock, dates, range, aways, follows, spare, margin, slack, short, length, span, dayCount, state, conflict, list, locale, t }
 }
 export type LaneWords = ReturnType<typeof useLaneWords>

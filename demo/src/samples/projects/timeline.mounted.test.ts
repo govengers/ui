@@ -52,8 +52,11 @@ describe('can the radio freeze slip?', () => {
     bar(page.root, 'fw-radio').focus()
     await keys(' ', 'ArrowRight', 'ArrowRight', 'ArrowRight', ' ')
     expect([phase(page, 'fw-radio')?.end, phase(page, 'ce-scan')?.end, phase(page, 'ce-lab')?.start]).toEqual(['2027-03-05', '2027-03-12', '2027-03-08'])
-    expect([button(/off track/), button(/Move Test lab/)].map(said)).toEqual(['Mark Radio certification as off track', 'Move Test lab to April 19'])
+    // One way out beside the title; more would break it into two lines and move the plan under the hand.
+    expect([button(/off track/)!.role, button(/Move Test lab/)!.role]).toEqual(['menuitem', null])
+    expect(said(bar(page.root, 'ce-lab'))).toBe('5 working days too early')
     await press(button('Undo'))
+    expect(said(bar(page.root, 'ce-lab'))).toBe('5 working days to spare')
     expect([phase(page, 'fw-radio')?.end, heading(page.root)]).toEqual(['2027-02-12', 'Test lab on March 8: 5 working days to spare'])
   })
 
@@ -82,7 +85,7 @@ describe('when it does not fit', () => {
   }
   test('the project is marked with a note that is written already', async () => {
     const page = await late()
-    await press(button(/off track/))
+    await press(button('Mark Radio certification as off track'))
     expect(title(page.root)).toBe('Radio certification')
     const field = pane(page.root)!.querySelector('textarea')!
     expect(field.value).toBe('Pre-scan in house ends 5 working days too late for Test lab.')

@@ -171,8 +171,8 @@ export const en = {
   },
   timeline: {
     title: 'Timeline', phase: 'Phase, and its last day', plan: 'Plan of the projects',
-    spare: '{phase} on {day}: {n} working days to spare | {phase} on {day}: {n} working day to spare | {phase} on {day}: {n} working days to spare',
-    exact: '{phase} on {day}: no day to spare', short: '{phase} on {day}: {n} working days short | {phase} on {day}: {n} working day short | {phase} on {day}: {n} working days short',
+    spare: '{phase} on {day}: {n}\u00a0working days to\u00a0spare | {phase} on {day}: {n}\u00a0working day to\u00a0spare | {phase} on {day}: {n}\u00a0working days to\u00a0spare',
+    exact: '{phase} on {day}: no\u00a0day to\u00a0spare', short: '{phase} on {day}: {n}\u00a0working days short | {phase} on {day}: {n}\u00a0working day short | {phase} on {day}: {n}\u00a0working days short',
     alone: '{phase} on {day}', free: 'Nothing is booked outside', empty: 'Nothing is planned yet',
     emptyText: 'Every project gets its phases here, one after the other. What waits for another phase gives way when that one moves.',
     allLinks: 'Show all links', nearLinks: 'Show links at the pointer only', opened: 'What is open',
