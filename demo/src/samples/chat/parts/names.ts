@@ -1,5 +1,6 @@
 // The names in a message: a colleague and a channel become links, your own name is marked. Done on the
 // rendered text, so that nothing somebody wrote can turn into markup.
+import { channelNamed } from '../derive/places'
 import { mentioned } from '../derive/text'
 import { state } from '../state'
 import type { Id } from '../types'
@@ -10,8 +11,8 @@ const pattern = /(?<![\p{L}\d])(@\p{L}+(?: \p{Lu}\p{L}+)?|#[a-z0-9]+(?:-[a-z0-9]
 export type Name = { kind: 'you' } | { kind: 'person'; id: Id } | { kind: 'channel'; id: Id }
 export function nameIn(word: string): Name | undefined {
   if (word.startsWith('#')) {
-    const id = word.slice(1)
-    return state.conversations[id]?.kind === 'channel' ? { kind: 'channel', id } : undefined
+    const channel = channelNamed(state, word.slice(1))
+    return channel && { kind: 'channel', id: channel.id }
   }
   const [id] = mentioned(word, Object.values(state.people))
   return id === undefined ? undefined : id === state.me ? { kind: 'you' } : { kind: 'person', id }

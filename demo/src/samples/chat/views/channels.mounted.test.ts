@@ -2,6 +2,7 @@
 // and in one's own order in the list beside every view.
 import { describe, expect, test } from 'bun:test'
 import { joinChannel } from '../commands/channels'
+import { sendMessage } from '../commands/write'
 import { sectionsOf } from '../derive/list'
 import { state } from '../state'
 import { answered, key, labelled, open as openAt, press, said, type, withoutWaiting } from './hands'
@@ -59,6 +60,13 @@ describe('all channels', () => {
     expect(root.querySelector('main [data-group]')).toBeNull()
   })
 
+  test('the last message is a way to where it stands, in a thread, too', async () => {
+    const { root } = await open()
+    const last = row(root, 'harbour-museum').querySelector<HTMLAnchorElement>('a.said')!
+    expect(said(last)).toStartWith('Petra: @Ines, they hold the cutting slot')
+    expect(last.getAttribute('href')).toMatch(/\/c\/harbour-museum\/t\/m7\?m=/)
+  })
+
   test('J joins, but only on its Button', async () => {
     const { root, router } = await open()
     await key('j', document.body)
@@ -80,6 +88,14 @@ describe('the search', () => {
     expect(row(root, 'drawings').querySelector('a')!.getAttribute('href')).toContain('m=')
     await key('ArrowDown', search(root))
     expect(document.activeElement).toBe(row(root, 'glass-and-light').querySelector('a'))
+  })
+
+  test('what was folded for one word stands open for the next', async () => {
+    const { root } = await open('/channels?q=glass')
+    await press(root.querySelector<HTMLElement>('main [data-group] button[aria-expanded]'))
+    expect(rows(root)).toEqual(['harbour-museum', 'workshop', 'drawings'])
+    await type(search(root), 'gla')
+    expect(rows(root)).toContain('glass-and-light')
   })
 
   test('with nothing found the form is open with the name filled in', async () => {
@@ -135,6 +151,16 @@ describe('a new channel', () => {
     await press(labelled(document, 'Undo'))
     expect(router.currentRoute.value.path).toBe('/catch-up')
     expect(state.conversations['kelder-street-site-crew']).toBeUndefined()
+  })
+
+  test('stays with what was written in it: then Undo is no longer offered', async () => {
+    await open('/channels?new=night-shift')
+    await submit()
+    expect(labelled(document, 'Undo')).toBeTruthy()
+    sendMessage({ place: { conversation: 'night-shift' }, text: 'Who has the keys?' })
+    await answered()
+    expect(labelled(document, 'Undo')).toBeUndefined()
+    expect(state.conversations['night-shift']).toBeTruthy()
   })
 
   test('with a name that is taken offers the one that is there, and is not made', async () => {

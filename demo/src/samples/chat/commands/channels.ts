@@ -1,7 +1,7 @@
 // Rooms: join, open, change, leave, and your own order of them.
 import { change, state, type Inverse, type Writer } from '../state'
 import { sections } from '../data/channels'
-import { directWith, isChannel } from '../derive/places'
+import { channelNamed, directWith, isChannel } from '../derive/places'
 import { answered, mayChange, Refused } from '../server'
 import type { Channel, Id, Seat } from '../types'
 import { now } from './triage'
@@ -13,6 +13,13 @@ const channelOf = (id: Id): Channel => {
 }
 const seated = (): Seat[] => Object.values(state.seats).filter(({ id }) => state.conversations[id]?.workspace === state.workspace).sort((one, other) => one.rank - other.rank)
 const nextRank = (): number => (seated().at(-1)?.rank ?? 0) + 1
+
+/** An id one can read in the address; with a number where somebody or something has that one already: a channel may be called like a person. */
+function idFor(name: string): Id {
+  let id = name
+  for (let n = 2; state.conversations[id] !== undefined; n++) id = `${name}-${n}`
+  return id
+}
 
 /** Lower case, words joined by hyphens: how the name of a channel stands. */
 export const channelName = (typed: string): string => typed.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 60)
@@ -33,15 +40,16 @@ export function joinChannel({ id }: { id: Id }): Inverse {
 }
 
 export interface NewChannel { name: string; purpose?: string; private?: boolean; members?: readonly Id[] }
-/** The id is the name. A name that is taken is refused with who is there, so that the form can offer to open it. */
+/** A name that is taken is refused with who is there, so that the form can offer to open it. */
 export async function createChannel({ name, purpose = '', private: closed = false, members = [] }: NewChannel): Promise<Inverse & { id: Id }> {
-  const id = channelName(name).replace(/-$/, '')
-  if (id === '') throw new Refused('nameless')
-  const there = state.conversations[id]
-  if (isChannel(there)) throw new Refused('taken', { name: there.name, people: there.members.length + there.others })
+  const given = channelName(name).replace(/-$/, '')
+  if (given === '') throw new Refused('nameless')
+  const there = channelNamed(state, given)
+  if (there !== undefined) throw new Refused('taken', { name: there.name, people: there.members.length + there.others })
   await answered()
+  const id = idFor(given)
   const back = change((rows) => {
-    const channel: Channel = { kind: 'channel', id, name: id, workspace: state.workspace, purpose: purpose.trim(), private: closed, createdBy: state.me, createdAt: now(), members: [...new Set([state.me, ...members])], others: 0 }
+    const channel: Channel = { kind: 'channel', id, name: given, workspace: state.workspace, purpose: purpose.trim(), private: closed, createdBy: state.me, createdAt: now(), members: [...new Set([state.me, ...members])], others: 0 }
     rows.put('conversations', channel)
     sit(rows, channel, sections.rest)
   })
@@ -111,6 +119,6 @@ export function openDirect({ people }: { people: readonly Id[] }): Inverse & { i
   if (there !== undefined) return Object.assign(() => undefined, { id: there.id })
   mayChange()
   // The same name in the second workspace is another conversation.
-  const id = [...(state.workspace === 'norrholt' ? [] : [state.workspace]), ...others].join('-')
+  const id = idFor([...(state.workspace === 'norrholt' ? [] : [state.workspace]), ...others].join('-'))
   return Object.assign(change((rows) => rows.put('conversations', { kind: 'direct', id, workspace: state.workspace, people: others })), { id })
 }

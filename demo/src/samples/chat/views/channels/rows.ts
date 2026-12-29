@@ -62,12 +62,12 @@ export function useRooms() {
     return tab.value === 'archived' && looked.value === '' || filled.length < 2 && looked.value === '' ? undefined : filled
   })
 
-  // People and when take what their words need; the rest is for the purpose and the message, or for the purpose alone.
-  // What was found is what one came for: it stands there at every width, and the people go first.
+  // How many and when take what their words need; the rest is for the purpose and the message. What was said last
+  // tells whether a channel is worth coming into, so of the columns it is the people that go first.
   const columns = computed<TableColumn[]>(() => [
-    { key: 'name', label: t('chat.channels.column.name'), sortable: true, kind: 'text', width: looked.value === '' ? '44%' : '36%', phone: 'title' },
-    { key: 'text', label: t(looked.value === '' ? 'chat.channels.column.said' : 'chat.channels.column.found'), ...(looked.value === '' ? { from: 58 } : {}) },
-    { key: 'people', label: t('chat.channels.column.people'), sortable: 'desc', kind: 'number', width: '1%', hideOnPhone: true, from: looked.value === '' ? 40 : 58 },
+    { key: 'name', label: t('chat.channels.column.name'), sortable: true, kind: 'text', width: looked.value === '' ? '42%' : '36%', phone: 'title' },
+    { key: 'text', label: t(looked.value === '' ? 'chat.channels.column.said' : 'chat.channels.column.found'), phone: 'detail' },
+    { key: 'people', label: t('chat.channels.column.people'), sortable: 'desc', kind: 'number', width: '1%', hideOnPhone: true, from: 46 },
     { key: 'when', label: t(tab.value === 'archived' ? 'chat.channels.column.archived' : 'chat.channels.column.last'), sortable: 'desc', kind: 'date', width: '1%', phone: 'figure' },
   ])
 

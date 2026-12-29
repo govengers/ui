@@ -184,6 +184,8 @@ export interface Rules {
   words: readonly string[]
   /** Conversations with a rule of their own. */
   levels: Readonly<Record<Id, Level>>
+  /** The rule a muted one had: it comes back with the sound. */
+  before?: Readonly<Record<Id, Level>> | undefined
   pausedUntil?: Moment | undefined
 }
 

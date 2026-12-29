@@ -7,7 +7,7 @@ import { useConfirm } from '../../../../../ui/Dialog/confirm'
 import type { MenuEntry, MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import { useAct } from '../act'
 import { archiveChannel, followChannel, joinChannel, leaveChannel, moveChannel } from '../commands/channels'
-import { rulesOf, setChannelLevel } from '../commands/settings'
+import { muteChannel, rulesOf } from '../commands/settings'
 import { beforeAt, sectionsOf, spotOf, spotsFor, type Spot } from '../derive/list'
 import { isChannel } from '../derive/places'
 import { addressOf } from '../places'
@@ -31,7 +31,7 @@ export function useRoomActs() {
     if (!closed) return void act(t('chat.channels.wasLeft', { name: words.where(id) }), () => leaveChannel({ id }))
     await confirm({ title: t('chat.channels.leaveTitle', { name }), text: t('chat.channels.leaveText'), action: t('chat.channels.leaveAction'), danger: true, call: 'leaveChannel', run: () => ask(() => leaveChannel({ id })) })
   }
-  const mute = (id: Id, muted: boolean): void => void act(t(muted ? 'chat.channels.wasMuted' : 'chat.channels.wasUnmuted', { name: words.where(id) }), () => setChannelLevel({ id, level: muted ? 'none' : null }))
+  const mute = (id: Id, muted: boolean): void => void act(t(muted ? 'chat.channels.wasMuted' : 'chat.channels.wasUnmuted', { name: words.where(id) }), () => muteChannel({ id, muted }))
   const follow = (id: Id, on: boolean): void => void act(t(on ? 'chat.channels.wasFollowed' : 'chat.channels.wasUnfollowed', { name: words.where(id) }), () => followChannel({ id, follow: on }))
   const archive = (id: Id, archived: boolean): void => void act(t(archived ? 'chat.channels.wasArchived' : 'chat.channels.wasReopened', { name: words.where(id) }), () => archiveChannel({ id, archived }))
   const move = (id: Id, spot: Spot): Promise<boolean> => act(t('chat.channels.wasMoved', { name: words.where(id), place: whereOf(id, spot) }), () => moveChannel({ id, section: spot.section, before: beforeAt(state, id, spot) }))
@@ -56,7 +56,7 @@ export function useRoomActs() {
     const at = spots.findIndex(({ section, at: nth }) => section === here.section && nth === here.at)
     const step = (label: string, icon: 'arrow-up' | 'arrow-down', spot: Spot | undefined): MenuItem => ({ label, icon, action: 'moveChannel', disabled: spot === undefined, run: () => { if (spot) void move(id, spot) } })
     return [
-      { label: t('chat.channels.mute'), icon: 'bell-off', action: 'setChannelLevel', checked: level === 'none', run: () => mute(id, level !== 'none') },
+      { label: t('chat.channels.mute'), icon: 'bell-off', action: 'muteChannel', checked: level === 'none', run: () => mute(id, level !== 'none') },
       { label: t('chat.channels.follow'), icon: 'inbox', action: 'followChannel', checked: seat.followed, run: () => follow(id, !seat.followed) },
       { label: '-' },
       step(t('chat.channels.up'), 'arrow-up', spots[at - 1]),

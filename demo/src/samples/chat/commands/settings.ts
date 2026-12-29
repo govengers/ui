@@ -18,6 +18,17 @@ export function setChannelLevel({ id, level }: { id: Id; level: Level | null }):
   const { [id]: _, ...rest } = rulesOf().levels
   return change((rows) => rows.patch('rules', state.me, { levels: level === null ? rest : { ...rest, [id]: level } }))
 }
+/** Quiet, and back to the rule it had before. */
+export function muteChannel({ id, muted }: { id: Id; muted: boolean }): Inverse {
+  mayChange()
+  const { [id]: now, ...levels } = rulesOf().levels
+  const { [id]: was, ...before } = rulesOf().before ?? {}
+  const next = muted ? 'none' : was
+  const kept = muted && now !== 'none' ? now : undefined
+  return change((rows) => rows.patch('rules', state.me, {
+    levels: next === undefined ? levels : { ...levels, [id]: next }, before: kept === undefined ? before : { ...before, [id]: kept },
+  }))
+}
 export function pauseNotifications({ until }: { until: Moment | null }): Inverse {
   mayChange()
   return change((rows) => rows.patch('rules', state.me, { pausedUntil: until ?? undefined }))

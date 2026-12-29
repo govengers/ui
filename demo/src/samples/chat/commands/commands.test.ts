@@ -16,7 +16,7 @@ import { addMembers, archiveChannel, createChannel, followChannel, joinChannel, 
 import { decideRequest, followThread, renameThread, requestDecision, setOutcome, withdrawDecision } from './decide'
 import { addVersion, removeFile, shareFile, uploadFile } from './files'
 import { holdHuddle, inviteToHuddle, leaveHuddle, muteHuddle, saveHuddleNotes, shareInHuddle, startHuddle } from './huddle'
-import { openWorkspace, pauseNotifications, setChannelLevel, setNotificationRule, setPresence } from './settings'
+import { muteChannel, openWorkspace, pauseNotifications, rulesOf, setChannelLevel, setNotificationRule, setPresence } from './settings'
 import { finishItem, markRead, markUnread, now, readPlace, reopenItem, snoozeItem } from './triage'
 import { cancelScheduled, deleteMessage, deliver, editMessage, saveDraft, scheduleMessage, sendDue, sendMessage, sendWaiting, toggleReaction } from './write'
 
@@ -72,6 +72,7 @@ const steps: Record<string, () => Inverse | Promise<Inverse>> = {
   openDirect: () => openDirect({ people: ['kofi'] }),
   setNotificationRule: () => setNotificationRule({ about: 'all', words: ['pane'] }),
   setChannelLevel: () => setChannelLevel({ id: 'deliveries', level: 'all' }),
+  muteChannel: () => muteChannel({ id: 'deliveries', muted: true }),
   pauseNotifications: () => pauseNotifications({ until: on(20, '07:30') }),
   setPresence: () => setPresence({ presence: 'busy', status: 'In a meeting' }),
   uploadFile: () => uploadFile({ name: 'ramp-2.webp', bytes: 1_500_000 }),
@@ -116,6 +117,35 @@ describe('undo', () => {
     toggleReaction({ id: 'm9', mark: 'agree', by: 'jonas' })
     undo()
     expect(state.messages['m9']!.reactions).toEqual([{ mark: 'agree', by: ['jonas'] }])
+  })
+})
+
+describe('rooms', () => {
+  test('a channel may be called like a person, and neither takes the place of the other', async () => {
+    const before = JSON.stringify(state.conversations['seun'])
+    const { id } = await createChannel({ name: 'Seun' })
+    expect(state.conversations[id]).toMatchObject({ kind: 'channel', name: 'seun' })
+    expect(id).not.toBe('seun')
+    expect(JSON.stringify(state.conversations['seun'])).toBe(before)
+    // The other way round: the channel was there first.
+    const channel = await createChannel({ name: 'kofi' })
+    const direct = openDirect({ people: ['kofi'] })
+    expect(state.conversations[channel.id]).toMatchObject({ kind: 'channel' })
+    expect(state.conversations[direct.id]).toMatchObject({ kind: 'direct' })
+    expect(openDirect({ people: ['kofi'] }).id).toBe(direct.id)
+    expect(await reason(() => createChannel({ name: 'Kofi' }))).toBe('taken')
+  })
+
+  test('the sound of a muted channel comes back with the rule it had', () => {
+    setChannelLevel({ id: 'deliveries', level: 'all' })
+    muteChannel({ id: 'deliveries', muted: true })
+    expect(rulesOf().levels['deliveries']).toBe('none')
+    muteChannel({ id: 'deliveries', muted: false })
+    expect(rulesOf().levels['deliveries']).toBe('all')
+    // Without one of its own it goes back to the general one.
+    muteChannel({ id: 'workshop', muted: true })
+    muteChannel({ id: 'workshop', muted: false })
+    expect(rulesOf().levels).not.toHaveProperty('workshop')
   })
 })
 

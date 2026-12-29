@@ -14,7 +14,7 @@ import { useSubmit } from '../../../../../../ui/submit'
 import { useUndo } from '../../../../../../ui/undo'
 import { Said, useAct } from '../../act'
 import { channelName, createChannel } from '../../commands/channels'
-import { isChannel, isMine, memberCount } from '../../derive/places'
+import { channelNamed, isMine, memberCount } from '../../derive/places'
 import { peopleOf } from '../../derive/search'
 import { addressOf } from '../../places'
 import { state } from '../../state'
@@ -37,7 +37,7 @@ const people = computed(() => peopleOf(state).filter(({ id }) => id !== state.me
 const workspace = computed(() => state.workspaces[state.workspace]!.name)
 
 /** The channel that has this name already. Of a private one nobody else hears more than that. */
-const there = computed(() => { const found = state.conversations[name.value.replace(/-$/, '')]; return isChannel(found) ? found : undefined })
+const there = computed(() => channelNamed(state, name.value.replace(/-$/, '')))
 const readable = computed(() => there.value !== undefined && (!there.value.private || isMine(state, there.value.id)))
 /** Said only while nothing is on its way: the new channel has its name before the dialog is gone. */
 const taken = computed(() => (there.value === undefined ? undefined : t(readable.value ? 'chat.channels.form.taken' : 'chat.channels.form.takenClosed', { name: there.value.name, people: memberCount(there.value) }, memberCount(there.value))))
@@ -56,6 +56,8 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
       return back
     }),
     undo: (back) => back(),
+    // Once somebody has written there it is more than a slip: it can be archived or left.
+    over: () => Object.values(state.messages).some((message) => message.in === id),
   })
   if (!done) return
   // Back leads to the channels, not into the form again.
