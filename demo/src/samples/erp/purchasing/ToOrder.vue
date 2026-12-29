@@ -66,7 +66,7 @@ function freightOf(supplier: string): string {
       <!-- With less room for columns it stands under the name, with the day. -->
       <span class="why"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span><span v-if="row.late" data-short>{{ t('erp.buy.tooLate', { day: words.day(row.late) }) }}</span><span v-else :data-today="row.today || undefined">{{ row.today ? t('erp.shortages.orderToday') : t('erp.shortages.orderBy', { day: words.day(row.orderBy) }) }}</span><span class="each">{{ t('erp.buy.each', { price: words.money(row.price) }) }}</span></span>
     </template>
-    <template #cell-missing="{ row }"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span><template v-if="row.late">{{ ' ' }}<span data-short>{{ t('erp.buy.tooLate', { day: words.day(row.late) }) }}</span></template></template>
+    <template #cell-missing="{ row }"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span><template v-if="row.late">, <span data-short>{{ t('erp.buy.tooLate', { day: words.day(row.late) }) }}</span></template></template>
     <template #cell-orderBy="{ row }"><span :data-today="row.today || undefined">{{ row.today ? t('erp.buy.today') : words.day(row.orderBy) }}</span></template>
     <template #cell-quantity="{ row }">
       <Field :label="t('erp.buy.quantityOf', { name: row.name })" hide-label class="quantity"><NumberField :model-value="pickOf(row).quantity" size="sm" block :name="`quantity-${row.item}`" :unit="words.unit(row.unit)" :min="row.least" :pack="row.multiple > 1 ? row.multiple : undefined" :disabled="!pickOf(row).take" @update:model-value="set(row.item, { quantity: $event })" /></Field>

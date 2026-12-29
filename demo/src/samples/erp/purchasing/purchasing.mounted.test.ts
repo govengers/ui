@@ -73,9 +73,9 @@ describe('what runs low', () => {
   test('what comes too late even if it goes out now says when it comes', async () => {
     const { root } = await open()
     const row = (item: string): string => read(root.querySelector(`[name="take-${item}"]`)!.closest('tr'))
-    expect(row('AC-650')).toContain('Ordered today it is here on 2 Feb.')
+    expect(row('AC-650')).toContain('Low from 13 Jan, here on 2 Feb at the earliest')
     expect(row('AC-650')).toContain('€118.40 each')
-    expect(row('PC-7016')).not.toContain('Ordered today')
+    expect(row('PC-7016')).not.toContain('at the earliest')
   })
   test('old proposals say that they are old, with a way to read them again', async () => {
     const { root, engine } = await open()
