@@ -7,6 +7,7 @@ import { engine } from '@/fake/live'
 import Button from '../../Button/Button.vue'
 import Field from '../../Field/Field.vue'
 import Input from '../../Input/Input.vue'
+import Pagination from '../../Pagination/Pagination.vue'
 import Select from '../../Select/Select.vue'
 import Table, { type TableColumn } from '../../Table/Table.vue'
 import Tabs from '../../Tabs/Tabs.vue'
@@ -40,6 +41,10 @@ const filters = ref([
 ])
 const filter = ref('all')
 const found = computed(() => customers.filter(filters.value.find(({ value }) => value === filter.value)!.of))
+/** So many stand on one page. */
+const most = 7
+const page = ref(1)
+watch(filter, () => { page.value = 1 })
 const tabs = computed(() => filters.value.map(({ value, label, of }) => ({ value, label, count: customers.filter(of).length })))
 const columns: TableColumn[] = [{ key: 'name', label: 'Customer' }, { key: 'contact', label: 'Contact', hideOnPhone: true }, { key: 'city', label: 'City' }]
 // One is saved here: the city, and the name it gets.
@@ -80,7 +85,8 @@ const { form, errors } = useSubmit(async () => {
         <Button variant="ghost" @click="naming = false">{{ t('ui.cancel') }}</Button>
       </form>
       <Tabs v-model="filter" :items="tabs" label="Saved filters" />
-      <Table :columns="columns" :rows="found.slice(0, 7)" row-key="id" caption="Customers" />
+      <Table :columns="columns" :rows="found.slice((page - 1) * most, page * most)" row-key="id" caption="Customers" />
+      <Pagination v-model:page="page" :page-size="most" :page-sizes="[most]" :total="found.length" :noun="found.length === 1 ? 'customer' : 'customers'" />
     </div>
     <div class="again">
       <Button size="sm" variant="ghost" @click="comeBack('2.3')">Come back once more</Button>

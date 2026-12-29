@@ -177,7 +177,8 @@ watch(() => route.query['order'], () => { asked.filter.value = byNumber() })
 const order = computed(() => asked.items.value[0])
 const listed = computed(() => (late.value ? orders.items.value.filter((one) => one.late) : orders.items.value))
 const money = (amount: number) => formatCurrency(amount, 'en', 'EUR')
-const customers = computed(() => rows.items.value.filter((customer) => (!status.value || customer.status === status.value) && customer.name.toLowerCase().includes(search.value.toLowerCase())).slice(0, 7))
+const matching = computed(() => rows.items.value.filter((customer) => (!status.value || customer.status === status.value) && customer.name.toLowerCase().includes(search.value.toLowerCase())))
+const customers = computed(() => matching.value.slice(0, 7))
 const about = ref<readonly ComposerChip[]>([])
 const screen = ref<HTMLElement | null>(null)
 /** On a phone the dock lies over the page: over what a link leads to, and over the form a plan has opened. Opened again it stands where it was. */
@@ -272,7 +273,7 @@ const first = 'I look for Kiosk am Nordpark first, so that we do not add it twic
         <Page v-else-if="late || route.query['status'] === 'open'" data-page="demo.orders">
           <PageHeader :title="late ? 'Overdue orders' : 'Open orders'" :subtitle="`${listed.length} ${late ? 'past their due day' : 'not paid yet'}, together ${money(listed.reduce((sum, one) => sum + one.total, 0))} net`" />
           <ul class="list">
-            <li v-for="one in listed.slice(0, 8)" :key="one.id"><span><RouterLink :to="{ path: demoPath, query: { status: late ? 'overdue' : 'open', order: one.number } }">{{ one.number }}</RouterLink>, {{ one.customerName }}</span><span class="end"><span v-if="one.dueAt" class="due">due {{ formatDate(one.dueAt, 'en') }}</span>{{ money(one.total) }}</span></li>
+            <li v-for="one in listed" :key="one.id"><span><RouterLink :to="{ path: demoPath, query: { status: late ? 'overdue' : 'open', order: one.number } }">{{ one.number }}</RouterLink>, {{ one.customerName }}</span><span class="end"><span v-if="one.dueAt" class="due">due {{ formatDate(one.dueAt, 'en') }}</span>{{ money(one.total) }}</span></li>
           </ul>
         </Page>
         <Page v-else data-page="demo.customers">
@@ -294,6 +295,7 @@ const first = 'I look for Kiosk am Nordpark first, so that we do not add it twic
             <li v-for="customer in customers" :key="customer.id"><span>{{ customer.name }}</span><Button size="sm" variant="ghost" @click="askAbout(customer)">Ask about it</Button></li>
             <li v-if="customers.length === 0">{{ search ? `No customer matches "${search}"` : 'No customer has this status' }}</li>
           </ul>
+          <p v-if="matching.length > customers.length" class="rest">{{ customers.length }} of {{ matching.length }} customers. The search finds the others.</p>
         </Page>
         <template v-if="open" #dock>
           <AgentDock
@@ -345,6 +347,7 @@ const first = 'I look for Kiosk am Nordpark first, so that we do not add it twic
 .toolbar > :first-child { flex: 1; min-width: 0; }
 .list { margin: 0; padding: 0; font-size: var(--ui-text-sm); list-style: none; }
 .list > li { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); min-height: var(--ui-control-h); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.rest { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .form { display: grid; gap: var(--ui-space-3); max-width: 24rem; }
 .acts { display: flex; gap: var(--ui-space-2); }
 .end { font-variant-numeric: tabular-nums; }
