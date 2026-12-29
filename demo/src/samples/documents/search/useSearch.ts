@@ -108,7 +108,8 @@ export function useSearch(): Search {
 
   return {
     typed, words: computed(() => words.value), facets, clauses, range, base, order, asked, narrowed, read, result, hits, now,
-    busy: computed(() => asked.value && read.stale.value && !read.error.value && status.value === 'open'),
+    // The first answer is on its way also while the connection is still being made; a line that breaks later leaves what was found.
+    busy: computed(() => asked.value && (read.loading.value || (read.stale.value && !read.error.value && status.value === 'open'))),
     left: computed(() => (result.value ? result.value.documents - hits.value.length : 0)),
     more: () => write({ n: String(limit.value + step) }),
     where: () => [...clauses.value.filter(isSet), ...(isAnyTime(range.value) ? [] : [{ key: 'date', values: [], days: range.value }])] as SearchClause[],

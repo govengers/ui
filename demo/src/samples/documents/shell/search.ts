@@ -48,8 +48,8 @@ export function documentGroup(words: Words, t: Say): PaletteGroup {
           return {
             id: document.id, label: document.title, hint: [document.from, document.date && words.day(document.date)].filter(Boolean).join(', '), // Enter leads there and not to the page: that is said before it is pressed.
             detail: onDesk ? t(`documents.shell.${document.folder === null ? 'fileThere' : 'decideThere'}`) : standing(document, t, true)?.text ?? (named || !document.date ? undefined : words.day(document.date)),
-            // Found by what it says: the sentence tells why, and where.
-            also: passage && !named ? [excerptOf(passage, 24).map((run) => run.text).join('')] : [],
+            // Found by what it says: the sentence tells why, and whose it is, for ten papers say the same.
+            also: passage && !named ? [`${document.from ? `${document.from}: ` : ''}${excerptOf(passage, 24).map((run) => run.text).join('')}`] : [],
             place: placeOf(passage, text), onDesk, query: text,
           }
         }),

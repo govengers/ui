@@ -153,6 +153,11 @@ describe('words', () => {
     expect(router.currentRoute.value.query['q']).toBeUndefined()
     expect(saved()).toHaveLength(4)
   })
+  test('before the first answer is here nothing is said to be missing', async () => {
+    const { root } = await open('/search?q=lease', { show: 'loading' })
+    expect(text(root.querySelector('[data-pane="list"]'))).not.toContain('No results')
+    expect(root.querySelector('[data-pane="list"] .ui-skeleton')).toBeTruthy()
+  })
   test('while the answer to other words is on its way nothing is said to be missing', async () => {
     await open('/search?q=zeppelin', { show: 'slow' })
     await pause()
