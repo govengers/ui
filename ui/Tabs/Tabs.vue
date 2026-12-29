@@ -292,7 +292,7 @@ function onKeydown(event: KeyboardEvent) {
 @media (pointer: coarse) { .ui-tabs__tab { min-width: var(--ui-touch-min); justify-content: center; } }
 @media (hover: hover) {
   .ui-tabs__tab:hover:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"]) { color: var(--ui-ink); }
-  .ui-tabs__tab:hover:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"])::before { background: var(--ui-surface-2); }
+  .ui-tabs__tab:hover:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"])::before { background: var(--ui-tab-hover); }
 }
 /* Pressed, in the first frame: the ground, and the words give way, never the box. */
 .ui-tabs__tab:active:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"])::before { background: var(--ui-surface-3); transition: none; }

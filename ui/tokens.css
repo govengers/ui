@@ -350,6 +350,8 @@
   --ui-tab-line: max(2px, calc(2 * var(--ui-border-width)));
   --ui-tab-rule: var(--ui-border-width);
   --ui-tab-ground: transparent;
+  /* Under the pointer: another ground than that of a plate, or one tab too many looks chosen. */
+  --ui-tab-hover: var(--ui-surface-2);
   --ui-on-tab: var(--ui-ink);
   --ui-on-tab-count: var(--ui-accent);
   --ui-tab-radius: 0px;
