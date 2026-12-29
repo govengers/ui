@@ -418,6 +418,17 @@ describe('the order record', () => {
     expect(engine.context.get('orders', paid.id).shippedTo).toMatchObject({ street: 'Neue Gasse 1' })
   })
 
+  test('a list that comes back brings its numbers along', async () => {
+    const { root, engine, go } = await open('/')
+    engine.show('error')
+    await go('/orders?tab=open')
+    await until(() => Boolean(button(root, 'Retry')))
+    engine.show('normal')
+    await press(button(root, 'Retry'))
+    await until(() => text(root, '.ui-page-header__subtitle').includes('late'))
+    expect(texts(root, '[role="tab"], .ui-tabs a').join(' ')).toMatch(/Unpaid\s?\d/)
+  })
+
   test('one that does not come does not stand there with the number of the one before', async () => {
     const { root, engine, go } = await open('/orders/ord-0614')
     expect(text(root, 'h1')).toBe('Order SO-10614')

@@ -92,7 +92,7 @@ function sumOf(base: () => FilterDocument) {
   watch(read.data, () => { of.value = about() }, { flush: 'sync' })
   const loose = useOwn(read, about)
   // Under rows of one filter the sum of another would be read as theirs.
-  return { loose, exact: computed(() => (of.value === about() ? read.data.value : undefined)), refused: computed(() => read.error.value !== undefined) }
+  return { loose, exact: computed(() => (of.value === about() ? read.data.value : undefined)), refused: computed(() => read.error.value !== undefined), retry: read.retry }
 }
 const sum = sumOf(() => only(tab.value))
 const late = sumOf(() => ({ where: { and: [{ field: 'late', op: 'eq', value: true }] } }))
@@ -110,6 +110,11 @@ const sentence = computed(() => {
 })
 /** Of what is to be paid: so much is late, with the VAT as the sum it stands under. */
 const overdue = computed(() => (tab.value === 'open' && late.exact.value?.orders ? t('starter.orders.ofItLate', { total: money(grossOf([late.exact.value])) }) : undefined))
+// The list came back: what was refused with it is asked for again, or the numbers would stay away.
+watch(rows, () => {
+  if (counts.error.value) counts.retry()
+  for (const read of [sum, late, waiting]) if (read.refused.value) read.retry()
+})
 const toOpen = computed(() => tabs.value.find(({ value }) => value === 'open')!.to)
 const lateText = (order: Order): string => t('starter.orders.daysLate', { n: daysLate(order) }, daysLate(order))
 
