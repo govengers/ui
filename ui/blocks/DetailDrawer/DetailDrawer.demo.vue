@@ -48,8 +48,8 @@ onMounted(() => setTimeout(() => {
 }, 300))
 const columns: TableColumn[] = [
   { key: 'name', label: 'Customer', sortable: true, kind: 'text' },
-  { key: 'city', label: 'City', from: 40 },
-  { key: 'waiting', label: 'Still to pay, net', align: 'end', sortable: 'desc' },
+  { key: 'city', label: 'City', width: '10rem', from: 40 },
+  { key: 'waiting', label: 'Still to pay, net', width: '11rem', align: 'end', sortable: 'desc' },
 ]
 
 // Quotes that are nowhere but in this list: the page has them whole, nothing is read.

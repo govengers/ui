@@ -213,7 +213,8 @@ goes with the focus in it hands it on: a row to the next one, what an open row s
 - Where a press takes its row away, a second one within 350 ms does nothing on the row that came up under the pointer: it may be the other
   half of a double click, and "Mark as paid" would pay two. Rows that stood still take every press.
 - Rows inside a row have no box and no key ticks them: they go with the row that holds them, and stand on its ground.
-- Give columns a `width`, or they move when the first rows come.
+- Give every column but one a `width`, enough for what stands in it, and that one takes the rest. Without it the content decides, and
+  the columns move when the first rows come and with every other page, order or search.
 - Tiles have no sums and no heads: the order stands over them. With `v-if` on `tile` a Button goes there and back.
 - `loading` goes with `!error` from a livewire read, else a refused read stays busy.
 - `actions` holds one Button or Menu, on the edge of the figures. While its menu is open the row is marked, also without a pointer over it. On a phone all rows keep the widest one's room.

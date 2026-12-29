@@ -19,15 +19,16 @@ import { formatCountry, formatCurrency, formatDate } from '../../format'
 const euros = (amount: number): string => formatCurrency(amount, 'en', 'EUR')
 const sum = (amounts: number[]): number => amounts.reduce((total, amount) => total + amount, 0)
 
-// Whom a coffee roastery sells to.
+// Whom a coffee roastery sells to. All but the name have a `width` for what stands in them, and the name takes the rest:
+// without it the columns would stand elsewhere on every page.
 const choice = useColumns<TableColumn & ColumnOption>([
   { key: 'name', label: 'Customer', sortable: true, kind: 'text', required: true },
-  { key: 'contact', label: 'Contact', optional: true },
-  { key: 'email', label: 'E-mail', from: 58 },
-  { key: 'country', label: 'Country', sortable: true, kind: 'text', phone: 'detail' },
-  { key: 'status', label: 'Status', sortable: true, width: '8rem' },
-  { key: 'createdAt', label: 'Customer since', sortable: 'desc', kind: 'date', optional: true },
-  { key: 'revenue', label: 'Revenue', sortable: 'desc', align: 'end' },
+  { key: 'contact', label: 'Contact', width: '11.5rem', optional: true },
+  { key: 'email', label: 'E-mail', width: '23rem', from: 66 },
+  { key: 'country', label: 'Country', sortable: true, kind: 'text', width: '8rem', phone: 'detail' },
+  { key: 'status', label: 'Status', sortable: true, width: '7rem' },
+  { key: 'createdAt', label: 'Customer since', sortable: 'desc', kind: 'date', width: '10rem', optional: true },
+  { key: 'revenue', label: 'Revenue', sortable: 'desc', align: 'end', width: '8rem' },
 ])
 const statusNames: Record<CustomerStatus, string> = { active: 'Active', onHold: 'On hold', churned: 'Left' }
 const facets: FacetDefinition[] = [
@@ -57,21 +58,21 @@ async function download(filter: CustomersFilter | undefined): Promise<void> {
 // What is still to come in, and the newest orders.
 const orderColumns: TableColumn[] = [
   { key: 'customerName', label: 'Customer', sortable: true, kind: 'text' },
-  { key: 'number', label: 'Order' },
-  { key: 'dueAt', label: 'Due', sortable: true, kind: 'date' },
-  { key: 'total', label: 'Net total', align: 'end', sortable: 'desc' },
+  { key: 'number', label: 'Order', width: '10rem' },
+  { key: 'dueAt', label: 'Due', sortable: true, kind: 'date', width: '10rem' },
+  { key: 'total', label: 'Net total', align: 'end', sortable: 'desc', width: '9rem' },
 ]
 const waiting: OrdersFilter = { where: { field: 'status', op: 'eq', value: 'open' } }
 const urgency: TableGroup[] = [{ key: 'late', label: 'Late' }, { key: 'due', label: 'Not due yet' }]
 const orderNames: Record<OrderStatus, string> = { draft: 'Draft', open: 'Waits for payment', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' }
 const newestColumns: TableColumn[] = [
   { key: 'customerName', label: 'Customer' },
-  { key: 'number', label: 'Order', sortable: true },
-  { key: 'createdAt', label: 'Placed', sortable: 'desc', kind: 'date', hideOnPhone: true },
-  { key: 'status', label: 'Status' },
-  { key: 'total', label: 'Net total', align: 'end', sortable: 'desc' },
+  { key: 'number', label: 'Order', sortable: true, width: '8rem' },
+  { key: 'createdAt', label: 'Placed', sortable: 'desc', kind: 'date', width: '10rem', hideOnPhone: true },
+  { key: 'status', label: 'Status', width: '12rem' },
+  { key: 'total', label: 'Net total', align: 'end', sortable: 'desc', width: '9rem' },
 ]
-const plainColumns: TableColumn[] = [{ key: 'name', label: 'Customer' }, { key: 'city', label: 'City' }, { key: 'contact', label: 'Contact', from: 40 }]
+const plainColumns: TableColumn[] = [{ key: 'name', label: 'Customer' }, { key: 'city', label: 'City', width: '12rem' }, { key: 'contact', label: 'Contact', width: '14rem', from: 40 }]
 
 // The states, each on a connection of its own: one that never answers, and one that is lost after the
 // first page. `billing` always answers 403 (D50), read here as if it were a list.

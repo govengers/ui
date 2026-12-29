@@ -11,20 +11,23 @@ export type Translate = (key: string) => string
 /** Each step shows the day that matters in it; only the mixed list names the step. What waits for its money is held against a transfer, which has the VAT in it. */
 const own: Record<OrderStatus, readonly string[]> = { draft: [], open: ['dueAt'], paid: ['paidAt'], shipped: ['shippedAt'], cancelled: ['reason'] }
 
-/** `step`: the tab, none for all orders. `oneCustomer`: a filter leaves the orders of one only, whose name is in the filter. */
+/**
+ * `step`: the tab, none for all orders. `oneCustomer`: a filter leaves the orders of one only, whose name is in the filter. The name
+ * takes what the widths of the others leave, so the columns stay where they are from page to page.
+ */
 export function columns(t: Translate, step: OrderStatus | undefined, oneCustomer: boolean): TableColumn[] {
   const day = { figures: true, sortable: 'desc', kind: 'date' } as const
   const all: Record<string, TableColumn> = {
-    number: { key: 'number', label: t('starter.orders.number'), figures: true, sortable: 'desc' },
+    number: { key: 'number', label: t('starter.orders.number'), width: '6.25rem', figures: true, sortable: 'desc' },
     customerName: { key: 'customerName', label: t('starter.orders.customer'), sortable: true, kind: 'text' },
-    createdAt: { key: 'createdAt', label: t('starter.orders.createdAt'), ...day, ...(step !== undefined && { hideOnPhone: true, from: 45 }) },
-    dueAt: { key: 'dueAt', label: t('starter.orders.dueAt'), ...day, sortable: true },
-    paidAt: { key: 'paidAt', label: t('starter.orders.paidAt'), ...day, sortable: true },
-    shippedAt: { key: 'shippedAt', label: t('starter.orders.shippedAt'), ...day },
-    status: { key: 'status', label: t('starter.orders.status') },
-    reason: { key: 'reason', label: t('starter.orders.reason') },
-    total: { key: 'total', label: t('starter.orders.total'), sortable: 'desc', align: 'end', unit: t('starter.orders.net'), ...(step === 'open' && { hideOnPhone: true, from: 50 }) },
-    gross: { key: 'gross', label: t('starter.orders.toPay'), align: 'end', unit: t('starter.orders.stillToPay') },
+    createdAt: { key: 'createdAt', label: t('starter.orders.createdAt'), width: '8rem', ...day, ...(step !== undefined && { hideOnPhone: true, from: 45 }) },
+    dueAt: { key: 'dueAt', label: t('starter.orders.dueAt'), width: '13.25rem', ...day, sortable: true },
+    paidAt: { key: 'paidAt', label: t('starter.orders.paidAt'), width: '11rem', ...day, sortable: true },
+    shippedAt: { key: 'shippedAt', label: t('starter.orders.shippedAt'), width: '8rem', ...day },
+    status: { key: 'status', label: t('starter.orders.status'), width: '8rem' },
+    reason: { key: 'reason', label: t('starter.orders.reason'), width: '20rem' },
+    total: { key: 'total', label: t('starter.orders.total'), width: '6.25rem', sortable: 'desc', align: 'end', unit: t('starter.orders.net'), ...(step === 'open' && { hideOnPhone: true, from: 50 }) },
+    gross: { key: 'gross', label: t('starter.orders.toPay'), width: '6rem', align: 'end', unit: t('starter.orders.stillToPay') },
   }
   return ['number', ...(oneCustomer ? [] : ['customerName']), 'createdAt', ...(step === undefined ? ['status'] : own[step]), 'total', ...(step === 'open' ? ['gross'] : [])].map((key) => all[key]!)
 }

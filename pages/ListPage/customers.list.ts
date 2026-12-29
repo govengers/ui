@@ -34,21 +34,24 @@ export const tags = ['priority', 'rental machine', 'early delivery', 'events', '
 
 export type CustomerColumn = TableColumn & ColumnOption
 
-/** What is `optional` is off until somebody picks it in the ColumnsPicker, which remembers the choice. */
+/**
+ * What is `optional` is off until somebody picks it in the ColumnsPicker, which remembers the choice. All but the name have a
+ * `width` for what stands in them, and the name takes the rest: without it every page of the list would have other columns.
+ */
 export function columns(t: Translate): CustomerColumn[] {
   return [
     { key: 'name', label: t('customers.list.fields.name'), sortable: true, kind: 'text', required: true },
-    { key: 'city', label: t('customers.list.fields.city'), sortable: true, kind: 'text', from: 58 },
-    { key: 'contact', label: t('customers.list.fields.contact'), sortable: true, kind: 'text', optional: true },
-    { key: 'phone', label: t('customers.list.fields.phone'), figures: true, optional: true },
-    { key: 'email', label: t('customers.list.fields.email'), sortable: true, kind: 'text', optional: true },
-    { key: 'country', label: t('customers.list.fields.country'), sortable: true, kind: 'text', optional: true },
-    { key: 'owner', label: t('customers.list.fields.owner'), sortable: true, kind: 'text', optional: true },
-    { key: 'activeAt', label: t('customers.list.fields.activeAt'), sortable: 'desc', kind: 'date', phone: 'detail' },
-    { key: 'status', label: t('customers.list.fields.status'), sortable: true, phone: 'detail' },
-    { key: 'waiting', label: t('customers.list.fields.waiting'), sortable: 'desc', align: 'end', phone: 'figure' },
-    { key: 'revenue', label: t('customers.list.fields.revenue'), sortable: 'desc', align: 'end', from: 46, phone: 'detail' },
-    { key: 'createdAt', label: t('customers.list.fields.createdAt'), figures: true, sortable: 'desc', kind: 'date', optional: true },
+    { key: 'city', label: t('customers.list.fields.city'), width: '9.5rem', sortable: true, kind: 'text', from: 62 },
+    { key: 'contact', label: t('customers.list.fields.contact'), width: '11.5rem', sortable: true, kind: 'text', optional: true },
+    { key: 'phone', label: t('customers.list.fields.phone'), width: '10rem', figures: true, optional: true },
+    { key: 'email', label: t('customers.list.fields.email'), width: '22.5rem', sortable: true, kind: 'text', optional: true },
+    { key: 'country', label: t('customers.list.fields.country'), width: '9.5rem', sortable: true, kind: 'text', optional: true },
+    { key: 'owner', label: t('customers.list.fields.owner'), width: '9.5rem', sortable: true, kind: 'text', optional: true },
+    { key: 'activeAt', label: t('customers.list.fields.activeAt'), width: '10.5rem', sortable: 'desc', kind: 'date', phone: 'detail' },
+    { key: 'status', label: t('customers.list.fields.status'), width: '6rem', sortable: true, phone: 'detail' },
+    { key: 'waiting', label: t('customers.list.fields.waiting'), width: '8.5rem', sortable: 'desc', align: 'end', phone: 'figure' },
+    { key: 'revenue', label: t('customers.list.fields.revenue'), width: '7.5rem', sortable: 'desc', align: 'end', from: 46, phone: 'detail' },
+    { key: 'createdAt', label: t('customers.list.fields.createdAt'), width: '9.5rem', figures: true, sortable: 'desc', kind: 'date', optional: true },
   ]
 }
 
