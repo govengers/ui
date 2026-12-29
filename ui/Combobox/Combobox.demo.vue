@@ -26,9 +26,9 @@ const payer = ref<number | null>(null)
 const target = ref<number | null>(null)
 
 const goods: ListOption[] = [
-  ['ESP-110', 'Espresso Molo, whole bean 1 kg', '18.90 €'], ['ESP-111', 'Espresso Molo, whole bean 250 g', '5.60 €'], ['ESP-140', 'Espresso Notte, decaffeinated 1 kg', '21.40 €'],
-  ['FIL-203', 'Filter Yirgacheffe, whole bean 1 kg', '27.80 €'], ['FIL-207', 'Filter Huila, ground 500 g', '13.20 €'], ['FIL-221', 'Filter House Blend, ground 500 g', '9.90 €'],
-  ['PAP-004', 'Filter papers no. 4, 100 pieces', '3.45 €'], ['CUP-018', 'Paper cup 200 ml, 50 pieces', '4.75 €'], ['CLN-002', 'Machine cleaner, 10 sachets', '11.30 €'],
+  ['ESP-110', 'Espresso Molo, whole bean 1 kg', '€18.90'], ['ESP-111', 'Espresso Molo, whole bean 250 g', '€5.60'], ['ESP-140', 'Espresso Notte, decaffeinated 1 kg', '€21.40'],
+  ['FIL-203', 'Filter Yirgacheffe, whole bean 1 kg', '€27.80'], ['FIL-207', 'Filter Huila, ground 500 g', '€13.20'], ['FIL-221', 'Filter House Blend, ground 500 g', '€9.90'],
+  ['PAP-004', 'Filter papers no. 4, 100 pieces', '€3.45'], ['CUP-018', 'Paper cup 200 ml, 50 pieces', '€4.75'], ['CLN-002', 'Machine cleaner, 10 sachets', '€11.30'],
 ].map(([value, label, hint]) => ({ value: value!, label: `${value} ${label}`, hint }))
 const wait = (time: number) => new Promise((done) => setTimeout(done, time))
 

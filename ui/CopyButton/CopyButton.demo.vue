@@ -9,7 +9,7 @@ import CopyButton from './CopyButton.vue'
 const payment = [
   { what: 'Recipient', shown: 'Weserpapier GmbH', label: 'Copy recipient' },
   { what: 'IBAN', shown: 'DE89 3704 0044 0532 0130 00', copied: 'DE89370400440532013000', label: 'Copy IBAN' },
-  { what: 'Amount', shown: '2.214,36 €', copied: '2214,36', label: 'Copy amount' },
+  { what: 'Amount', shown: '€2,214.36', copied: '2214.36', label: 'Copy amount' },
   { what: 'Reference', shown: 'RE-88214', label: 'Copy reference' },
 ]
 /** Where the browser refused, the value itself stands there, for that is what the bank takes. */

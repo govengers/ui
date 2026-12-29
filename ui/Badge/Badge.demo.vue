@@ -6,11 +6,11 @@ import Card from '../Card/Card.vue'
 import Icon from '../Icon/Icon.vue'
 
 const invoices = [
-  { number: '2026-0198', customer: 'Kulturhaus Kranspeicher', total: '4.571,60', state: 'Sent' },
-  { number: '2026-0197', customer: 'Bo Li Keramik', total: '386,75', state: 'Paid' },
-  { number: '2026-0191', customer: 'Lindqvist Boats', total: '1.240,00', state: '12 days late', late: true },
-  { number: '2026-0188', customer: 'Aleksandra Wiśniewska-Kowalczyk', total: '92,40', state: 'Paid' },
-  { number: '2026-0184', customer: 'Sundpapir ApS', total: '2.808,11', state: 'Paid' },
+  { number: '2026-0198', customer: 'Kulturhaus Kranspeicher', total: '4,571.60', state: 'Sent' },
+  { number: '2026-0197', customer: 'Bo Li Keramik', total: '386.75', state: 'Paid' },
+  { number: '2026-0191', customer: 'Lindqvist Boats', total: '1,240.00', state: '12 days late', late: true },
+  { number: '2026-0188', customer: 'Aleksandra Wiśniewska-Kowalczyk', total: '92.40', state: 'Paid' },
+  { number: '2026-0184', customer: 'Sundpapir ApS', total: '2,808.11', state: 'Paid' },
 ]
 
 const colours = [

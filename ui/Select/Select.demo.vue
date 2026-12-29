@@ -7,8 +7,8 @@ import Select from './Select.vue'
 
 // How a wholesaler sends an order.
 const carriers: ListOption[] = [
-  { value: 'elbe', label: 'Elbe Kurier', icon: 'truck', hint: '6.90 €', note: 'Next working day, parcels up to 31 kg' },
-  { value: 'nordlicht', label: 'Nordlicht Logistik', icon: 'truck', hint: '48.00 €', note: 'Pallets, two to three days' },
+  { value: 'elbe', label: 'Elbe Kurier', icon: 'truck', hint: '€6.90', note: 'Next working day, parcels up to 31 kg' },
+  { value: 'nordlicht', label: 'Nordlicht Logistik', icon: 'truck', hint: '€48.00', note: 'Pallets, two to three days' },
   { value: 'own', label: 'Our own van', icon: 'map-pin', hint: 'free', note: 'Tuesdays and Fridays, up to 40 km' },
   { value: 'pickup', label: 'Picked up', icon: 'warehouse', hint: 'free', note: 'Closed for stocktaking until 8 January', disabled: true },
 ]

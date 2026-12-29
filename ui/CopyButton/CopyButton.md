@@ -88,7 +88,7 @@ reads the value from the page, not from the clipboard.
 
 - After a refusal the person copies by hand. There is no fallback through `execCommand`. Show the value beside the button, and
   let `failed` put it into a read-only `Input` that has the focus, all of it selected: text on the page cannot be selected
-  without a mouse. It holds `value` itself, where the page writes it in another way ("2.214,36 €" for `2214,36`). The demo does it.
+  without a mouse. It holds `value` itself, where the page writes it in another way ("€2,214.36" for `2214.36`). The demo does it.
 - The width stays when it copied. A refusal may make the button wider, an icon alone by its words: keep the
   value beside it on one line where there is room.
 - Where the value matters (a secret shown once), add a line of your own on `failed`, as ApiKeyManager does.
