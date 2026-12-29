@@ -112,6 +112,7 @@ once per cause; a try that failed is said in one of its own. The Button carries 
 - What is on the screen stays readable, livewire keeps it. An application whose pages load on every visit
   says in `still` that they do not.
 - Over [Panes](../../Panes/Panes.md) it keeps to the bar, and under the head of the pane that covers a phone: its name and its way back stay in reach.
+  The sign is lower there, 1.25rem: what is free between the second line of that head and the first of the page.
   Side by side their heads have several names and buttons on one line: it stands between them, as near to the middle as they let it, also the sign that lies
   across the edge of a bar. The sentence, where no room is wide enough for it, hangs under the heads, over the pane where it covers the fewest things to press.
 - Where no bar stands over the page (AppShell with a sidebar on a wide screen) it hangs beside the title and before the

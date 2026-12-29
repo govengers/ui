@@ -273,9 +273,9 @@ function goOn(notice?: Element): void {
 }
 
 /* The sign may stay for an hour: it sits across the lower edge of the top bar, or of the banner that stays, on its margin. */
-.ui-connection__notice[data-small] { position: absolute; inset-block-start: max(var(--ui-space-1), var(--_top) - 0.875rem + min(100 * var(--_banner), 0.125rem)); margin: 0; gap: var(--ui-space-2); min-height: 1.75rem; padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-pill); }
+.ui-connection__notice[data-small] { --_sign: 1.75rem; position: absolute; inset-block-start: max(var(--ui-space-1), var(--_top) - 0.875rem + min(100 * var(--_banner), 0.125rem)); margin: 0; gap: var(--ui-space-2); min-height: var(--_sign); padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-pill); }
 /* A finger's reach around the small one. */
-@media (pointer: coarse) { button.ui-connection__notice::after { content: ""; position: absolute; inset: calc((1.75rem - var(--ui-touch-min)) / 2) 0; } }
+@media (pointer: coarse) { button.ui-connection__notice::after { content: ""; position: absolute; inset: calc((var(--_sign) - var(--ui-touch-min)) / 2) 0; } }
 @media (hover: hover) { button.ui-connection__notice:hover { background: var(--ui-surface-2); } }
 .ui-connection__notice[data-tone="success"] > :first-child { color: var(--ui-success-ink); }
 
@@ -292,8 +292,8 @@ function goOn(notice?: Element): void {
 /* On a phone the pane that is open covers the bars, and its head has the way back and the name: the notice hangs under it.
    As high as Panes makes it. */
 :global(.ui-app-shell:has(.ui-panes[data-covers~="in"]) .ui-connection__place) { top: calc(env(safe-area-inset-top, 0px) + max(var(--ui-control-h) + 2 * var(--ui-space-2), 3.25rem) - var(--ui-sticky-top, 0px)); height: auto; padding: 0; }
-/* The sign lies on the edge of that head, between its second line and the first of the page. */
-:global(.ui-app-shell:has(.ui-panes[data-covers~="in"]) .ui-connection__notice[data-small]) { inset-block-start: -0.375rem; }
+/* The sign lies on the edge of that head, between its second line and the first of the page: no higher than what is free there. */
+:global(.ui-app-shell:has(.ui-panes[data-covers~="in"]) .ui-connection__notice[data-small]) { --_sign: 1.25rem; inset-block-start: -0.5rem; }
 
 .ui-connection-enter-active { transition: translate var(--ui-duration) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
 .ui-connection-leave-active { transition: translate var(--ui-duration-fast) var(--ui-ease-out), opacity var(--ui-duration-fast) var(--ui-ease-out); }
