@@ -31,7 +31,9 @@ td[data-wrong] { color: var(--ui-danger); }
 .ui-lanes-table__notes[data-wrong] { color: var(--ui-danger); }
 .ui-lanes-table__over { display: flex; align-items: center; gap: var(--ui-space-1); font-weight: var(--ui-weight-medium); }
 .ui-lanes-table__item[data-selected] > *, .ui-lanes-table__row[data-selected] > * { background: var(--ui-selected); color: var(--ui-on-selected); }
-:is(.ui-lanes-table__item, .ui-lanes-table__row, .ui-lanes-table__track > i)[data-back] { opacity: 0.4; }
+/* As on the bars: without colour, and still to be read. */
+:is(.ui-lanes-table__item, .ui-lanes-table__row)[data-back] :is(th, td, button, span) { color: var(--ui-muted); }
+.ui-lanes-table__track > i[data-back] { opacity: 0.4; }
 .ui-lanes-table__end { inline-size: 1%; padding-block: 0; text-align: end; vertical-align: middle; }
 .ui-lanes-table__length { white-space: nowrap; }
 /* Where it lies in the whole time, to scale. */
@@ -39,7 +41,7 @@ td[data-wrong] { color: var(--ui-danger); }
 .ui-lanes-table__track > i { position: absolute; inset-block: 0; inset-inline-start: var(--from); inline-size: max(var(--long), 0.25rem); background: var(--ui-ink-2); border-radius: inherit; }
 .ui-lanes-table__track > i[data-state="done"] { background: var(--ui-border-strong); }
 .ui-lanes-table__track > i[data-state="running"] { background: var(--ui-info); }
-.ui-lanes-table__track > i[data-state="waiting"] { background: var(--ui-warning); }
+.ui-lanes-table__track > i:is([data-state="waiting"], [data-state="paused"]) { background: var(--ui-warning); }
 .ui-lanes-table__track > i:is([data-state="failed"], [data-wrong]) { background: var(--ui-danger); }
 .ui-lanes-table__track > i[data-mark] { inline-size: 0.625rem; block-size: 0.625rem; inset-block-start: -0.125rem; margin-inline-start: -0.3125rem; border-radius: 1px; rotate: 45deg; }
 .ui-lanes-table__track > b { position: absolute; inset-block: -0.1875rem; inline-size: 2px; background: var(--ui-ink); }

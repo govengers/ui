@@ -516,6 +516,16 @@ const byDay = computed(() => props.scale === 'days' && measure.px.value >= 40 &&
   // On a Saturday that takes no room no day here is today: a line between Friday and Monday is.
   && dayText(axis.value.timeAt(Math.floor(axis.value.at(time.value)))) === dayText(time.value))
 const sight = useSight({ box, axis, measure, zoom, scale: () => props.scale, now: () => (showsNow.value ? time.value : undefined), rtl, leave: hide })
+/** What is open beside it is in sight: chosen by a link, or pressed at the edge that what opened then covers. Where it is seen already nothing moves. */
+function showSelected(): void {
+  const item = props.selected === undefined || draft.value ? undefined : items.value.get(props.selected)
+  if (!item) return
+  const [start, end, { from, to }] = [axis.value.at(item.start), axis.value.at(item.end), measure.sight.value]
+  // With room behind it: what comes after it is looked at next.
+  if (start < from || end > to) sight.scrollTo(start, 0.3, true)
+}
+// After the first scroll to today, which waits for the box as well.
+watch([box, () => measure.size.value.box, () => props.selected, () => items.value.get(props.selected ?? '')?.start], () => void nextTick(showSelected), { flush: 'post' })
 
 // ---- Lanes or a table ----
 

@@ -7,7 +7,7 @@ import type { Conflict, Placed, Shift } from './rules'
 import { dayStart, minute, momentOf, type Calendar } from './time'
 import type { IconName } from '../../Icon/icons'
 
-export const stateIcon: Record<string, IconName | undefined> = { waiting: 'hand', failed: 'circle-exclamation-point', skipped: 'ban' }
+export const stateIcon: Record<string, IconName | undefined> = { paused: 'pause', waiting: 'hand', failed: 'circle-exclamation-point', skipped: 'ban' }
 
 /** Who is meant by an id, and what is known of it. */
 interface Named { nameOf: (id: string, beside?: string) => string; itemOf: (id: string) => Shown | undefined }
@@ -67,7 +67,7 @@ export function useLaneWords(axis: () => Axis, calendar: () => Calendar, worked:
 
   const state = ({ item }: Pick<Shown, 'item'>): string => {
     if (item.fixed && !item.state) return t('ui.lanesFixed')
-    return { planned: t('ui.lanesPlanned'), running: t('ui.running'), waiting: t('ui.lanesWaiting'), done: t('ui.lanesDone'), failed: t('ui.failed'), skipped: t('ui.lanesSkipped') }[item.state ?? 'planned']
+    return { planned: t('ui.lanesPlanned'), running: t('ui.running'), paused: t('ui.lanesPaused'), waiting: t('ui.lanesWaiting'), done: t('ui.lanesDone'), failed: t('ui.failed'), skipped: t('ui.lanesSkipped') }[item.state ?? 'planned']
   }
   /** "Test lab begins 5 working days before Pre-scan has ended"; for a date that will not move "Inspection cannot wait: Walls ends 2 working days too late". */
   const conflict = ({ id, after, by, days }: Conflict, { nameOf, itemOf }: Named): string =>

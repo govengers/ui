@@ -72,7 +72,7 @@ Do not load:
 | `weekNumbers` | `boolean` | `false` | over the days stands their week: "Wk 3, January 2027", as a plant counts |
 | `step` | `number` | by the scale | minutes of one step of a move: 15 in hours, a day in days and weeks, a week in months |
 | `columns` | `LaneColumn[]` | none | `{ key, label, of? }` behind the time; the texts are in `values` of a row; a number from 0 to 1 in its `shares` draws a line under the figure, and the most stands out. `of: 'spare'` is counted here: how far the row may still slip, "5 days", the least of all in it, what is `fixed` included; red below zero, live while something is in the hand. A phone shows them in the table only, each with its `label`; the only one of a measured run stands without it at the end of the line |
-| `selected` | `string` | none | the id of the bar or the row that is open beside it |
+| `selected` | `string` | none | the id of the bar or the row that is open beside it; a bar comes into sight, also when what opened took the room it stood in |
 | `marked` | `string[]` | none | only these bars stand out: what a search found |
 | `links` | `'near' \| 'all'` | `'near'` | the links of the bar at the pointer and every broken one, or all of them |
 | `margins` | `boolean` | `false` | how much room is left before each `fixed` thing stands in its row at all times: a measure from the end of the last thing it waits for, and "5 working days to spare" behind it, where a move that is too much says "5 working days too early". For the one date a plan is about; of every row says it the column `of: 'spare'` |
@@ -98,7 +98,7 @@ For a finger it is 12.5 at least, except on a phone.
 
 A bar is `{ id, label, start, end? }`, a diamond `{ id, label, at, early? }`: on a whole day it stands for its end, with
 `early` for its beginning, like a delivery whose parts are used the same day. Both take `state` (`planned`, `running`,
-`waiting`, `done`, `failed`, `skipped`), `after` (the ids of what has to end first), `fixed` (true, or why:
+`paused`, `waiting`, `done`, `failed`, `skipped`), `after` (the ids of what has to end first), `fixed` (true, or why:
 "Booked with the lab"), `problem` ("Waits for castors"), `load`, `series`, `note`, `text`, `detail` and `icon`
 (in place of the sign of its state); a bar also `progress` from 0 to 1. Without an `end` it runs up to now.
 `detail` is a quieter second line, "12 WB-1500" under the number of the order: give it when the first thing
@@ -141,7 +141,7 @@ make a day of the day before out of it.
   keeps its working days. Nothing is pulled forward: a gap stays.
 - What is `fixed`, done, failed or skipped does not move, not even when it is in the way. The contradiction is
   drawn as a broken line and said in days, and dropping is allowed: only `refuse` forbids. Space on it says why it stays.
-- What runs has begun: only its end moves, and it gives way to nothing. What has no end yet does not move.
+- What runs or is paused has begun: only its end moves, and it gives way to nothing. What has no end yet does not move.
 - A row that is `fixed`, or could not be read, takes nothing: it says why, and the keys and the dialog leave it out.
 - The bar goes from step to step in the row it is held over, and stands on a line of its own where it meets another;
   its old place stays dashed. Let go of more than 48 px beside the rows it goes back. By hand it never leaves the

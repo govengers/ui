@@ -544,6 +544,40 @@ describe('what stays', () => {
     await settle(1)
     expect((document.activeElement as HTMLElement).dataset['laneItem']).toBe('wall')
   })
+  test('the bar that is open beside it comes into sight, and one that is seen already moves nothing', async () => {
+    const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')
+    const lefts: number[] = []
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 700 })
+    Element.prototype.scrollTo = function (this: Element, to?: number | ScrollToOptions) { lefts.push(Math.round((to as ScrollToOptions).left!)); this.scrollLeft = (to as ScrollToOptions).left!; this.dispatchEvent(new Event('scroll')) } as Element['scrollTo']
+    try {
+      const { props } = show({ selected: undefined, scale: 'days' })
+      await settle(2)
+      props['selected'] = 'slab'
+      await new Promise((resolve) => setTimeout(resolve, 40))
+      lefts.length = 0
+      props['selected'] = 'wall'
+      await settle(2)
+      expect(lefts).toEqual([])
+      props['selected'] = 'visit'
+      await settle(2)
+      expect(lefts).toHaveLength(1)
+      await new Promise((resolve) => setTimeout(resolve, 40))
+      props['selected'] = 'slab'
+      await settle(2)
+      expect(lefts).toHaveLength(2)
+      expect(lefts[1]!).toBeLessThan(lefts[0]!)
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollTo
+      if (own) Object.defineProperty(HTMLElement.prototype, 'clientWidth', own)
+      else delete (HTMLElement.prototype as unknown as Record<string, unknown>)['clientWidth']
+    }
+  })
+  test('what is paused says so and has begun: it does not go to another day', async () => {
+    const rows = plan()
+    Object.assign(rows[0]!.bars[0]!, { state: 'paused' })
+    const { bar } = show({ rows, move: () => undefined, resize: false })
+    expect([bar('slab').getAttribute('aria-label')!.includes('Paused'), bar('slab').dataset['grip']]).toEqual([true, 'none'])
+  })
   test('the menus of bars with one name say which one it is', async () => {
     const steps: LaneRow[] = ['Cut', 'Weld'].map((label, at) => ({ id: label, label, bars: [{ id: label, label: 'WO-4419', start: `2027-03-0${at + 1}`, end: `2027-03-0${at + 1}` }] }))
     const { root } = show({ rows: [...steps, plan()[0]!], view: 'table', move: () => undefined })

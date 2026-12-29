@@ -5,7 +5,7 @@ import { stacked, type Conflict, type Placed, type Shift } from './rules'
 import { isDay } from '../../dates'
 import { asGiven, momentOf, type LaneTime } from './time'
 
-export type LaneState = 'planned' | 'running' | 'waiting' | 'done' | 'failed' | 'skipped'
+export type LaneState = 'planned' | 'running' | 'paused' | 'waiting' | 'done' | 'failed' | 'skipped'
 
 interface LaneThing {
   /** Unique in the whole of the lanes, not only in its row. */
@@ -99,6 +99,9 @@ export const isMark = (item: LaneItem): item is LaneMark => 'at' in item
 /** A thing with its place in ms. */
 export interface Shown extends Placed { item: LaneItem; /** Up to now: it has no end yet. */ open: boolean }
 
+/** It runs, or it did and rests: its beginning is no plan any more. */
+export const hasBegun = ({ state }: LaneItem): boolean => state === 'running' || state === 'paused'
+
 export function placed(item: LaneItem, row: string, now: number): Shown {
   const rest = { id: item.id, row, item, held: !!item.fixed || item.state === 'done' || item.state === 'failed' || item.state === 'skipped', after: item.after ?? [] }
   if (isMark(item)) {
@@ -109,7 +112,7 @@ export function placed(item: LaneItem, row: string, now: number): Shown {
   }
   const start = momentOf(item.start)
   const open = item.end === undefined
-  return { ...rest, start, end: open ? Math.max(start, now) : momentOf(item.end!, true), mark: false, days: isDay(item.start) && !open, open, ...(open || item.state === 'running' ? { begun: true } : {}) }
+  return { ...rest, start, end: open ? Math.max(start, now) : momentOf(item.end!, true), mark: false, days: isDay(item.start) && !open, open, ...(open || hasBegun(item) ? { begun: true } : {}) }
 }
 export function givenBack({ item }: Pick<Shown, 'item'>, { id, row, start, end }: Shift): LaneShift {
   if (isMark(item)) return { id, row, start: asGiven(item.at, end, item.early !== true), end: asGiven(item.at, end, item.early !== true) }

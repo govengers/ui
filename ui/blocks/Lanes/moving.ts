@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useDrag, type StepKey } from '../../drag'
 import { errorText } from '../../submit'
 import type { Axis } from './axis'
-import { givenBack, type LaneMove, type Shown } from './lanes'
+import { givenBack, hasBegun, type LaneMove, type Shown } from './lanes'
 import type { LaneWords } from './words'
 import { conflictsOf, endedAt, follow, movedTo, stepOf, type Conflict, type Shift } from './rules'
 import { addDays, type Calendar } from './time'
@@ -59,8 +59,8 @@ export function useMoving(options: MovingOptions) {
   let pressed = false
   let settled = 0
 
-  /** What may be done to it. What runs has begun: only its end moves. */
-  const grips = (item: Shown | undefined): 'all' | 'end' | 'none' => (!item || !options.move() || item.held || item.open || step() <= 0 ? 'none' : item.item.state === 'running' ? (options.resize() && !item.mark ? 'end' : 'none') : 'all')
+  /** What may be done to it. What runs or is paused has begun: only its end moves. */
+  const grips = (item: Shown | undefined): 'all' | 'end' | 'none' => (!item || !options.move() || item.held || item.open || step() <= 0 ? 'none' : hasBegun(item.item) ? (options.resize() && !item.mark ? 'end' : 'none') : 'all')
   /** It can be lifted, or it says why it stays; on the others Space opens what a press does. */
   const answers = (item: Shown): boolean => grips(item) !== 'none' || (options.move() !== undefined && !!item.item.fixed)
   const resizable = (item: Shown): boolean => options.resize() && !item.mark && grips(item) !== 'none'

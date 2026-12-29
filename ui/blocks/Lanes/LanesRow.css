@@ -96,15 +96,16 @@ span.ui-lanes__title { cursor: default; }
   text-align: start;
   user-select: none;
   -webkit-user-select: none;
-  transition: opacity var(--ui-duration-fast) var(--ui-ease), background-color var(--ui-duration-fast) var(--ui-ease);
+  transition: background-color var(--ui-duration-fast) var(--ui-ease), border-color var(--ui-duration-fast) var(--ui-ease), color var(--ui-duration-fast) var(--ui-ease);
 }
-/* A pointer that only passes does not dim the page behind it. */
-.ui-lanes__bar[data-back] { opacity: 0.4; transition-delay: var(--ui-duration); }
 /* What lies ahead is hollow, what is over is filled, what runs has the colour of work in progress. */
 .ui-lanes__bar[data-state="done"] { --_ground: color-mix(in srgb, var(--ui-ink) 16%, var(--ui-surface)); --_line: color-mix(in srgb, var(--ui-ink) 34%, var(--ui-surface)); }
 .ui-lanes__bar[data-state="running"] { --_ground: var(--ui-info-soft); --_line: var(--ui-info); --_ink: var(--ui-on-info-soft); }
-.ui-lanes__bar[data-state="waiting"] { --_ground: var(--ui-warning-soft); --_line: var(--ui-warning); --_ink: var(--ui-on-warning-soft); }
+.ui-lanes__bar:is([data-state="waiting"], [data-state="paused"]) { --_ground: var(--ui-warning-soft); --_line: var(--ui-warning); --_ink: var(--ui-on-warning-soft); }
 .ui-lanes__bar[data-state="failed"], .ui-lanes__bar[data-problem] { --_ground: var(--ui-danger-soft); --_line: var(--ui-danger); --_ink: var(--ui-on-danger-soft); }
+/* Not one of those that stand out: without its colour, and still to be read, for each of them can be pressed. A pointer that only passes changes nothing on the page behind it. */
+.ui-lanes__bar[data-back] { --_ground: var(--ui-surface); --_line: var(--ui-border); --_ink: var(--ui-muted); transition-delay: var(--ui-duration); }
+.ui-lanes__bar[data-back][data-mark]::before { opacity: 0.4; }
 .ui-lanes__bar[data-state="skipped"] { --_ground: transparent; --_ink: var(--ui-muted); border-style: dashed; }
 .ui-lanes__bar[data-thin] { --_ground: var(--_line); border-radius: 2px; }
 .ui-lanes__bar[data-cut-start] { border-inline-start-width: 0; border-start-start-radius: 0; border-end-start-radius: 0; }
@@ -114,7 +115,7 @@ span.ui-lanes__title { cursor: default; }
   .ui-lanes__bar:hover { --_ground: color-mix(in srgb, var(--ui-ink) 7%, var(--ui-surface)); }
   .ui-lanes__bar[data-state="done"]:hover { --_ground: color-mix(in srgb, var(--ui-ink) 24%, var(--ui-surface)); }
   .ui-lanes__bar[data-state="running"]:hover { --_ground: color-mix(in srgb, var(--ui-info) 12%, var(--ui-info-soft)); }
-  .ui-lanes__bar[data-state="waiting"]:hover { --_ground: color-mix(in srgb, var(--ui-warning) 12%, var(--ui-warning-soft)); }
+  .ui-lanes__bar:is([data-state="waiting"], [data-state="paused"]):hover { --_ground: color-mix(in srgb, var(--ui-warning) 12%, var(--ui-warning-soft)); }
   .ui-lanes__bar:is([data-state="failed"], [data-problem]):hover { --_ground: color-mix(in srgb, var(--ui-danger) 12%, var(--ui-danger-soft)); }
   .ui-lanes__bar[data-thin]:hover { --_ground: var(--ui-ink); }
 }
@@ -190,6 +191,7 @@ span.ui-lanes__title { cursor: default; }
 .ui-lanes__beside > :is([data-problem], [data-margin]) { font-weight: var(--ui-weight-medium); }
 .ui-lanes__beside > [data-margin] { color: var(--ui-ink); }
 .ui-lanes__beside > [data-problem], .ui-lanes__beside:has(> [data-problem]) > :deep(svg) { color: var(--ui-danger); }
+.ui-lanes__bar[data-back] .ui-lanes__beside :is(span, svg) { color: var(--ui-muted); }
 
 /* ---- In the hand ---- */
 .ui-lanes__origin { position: absolute; inset-block-start: calc(var(--_pad) + var(--_track) * var(--track) + var(--ui-space-1) / 2); inset-inline-start: calc(var(--u) * var(--at)); inline-size: max(calc(var(--u) * var(--size) - 1px), 0.375rem); block-size: calc(var(--_track) - var(--ui-space-1)); border: var(--ui-border-width) dashed var(--ui-border-strong); border-radius: min(var(--ui-radius-control), 0.375rem); }
@@ -313,7 +315,7 @@ button.ui-lanes__sum:focus-visible { outline-offset: -2px; }
   .ui-lanes__away { background: none; border-inline: 1px dashed GrayText; }
   .ui-lanes__bar { forced-color-adjust: none; background: Canvas; border-color: CanvasText; color: CanvasText; }
   .ui-lanes__bar[data-state="done"] { background: GrayText; color: Canvas; }
-  .ui-lanes__bar[data-state="running"] { border-inline-start-width: 0.25rem; }
+  .ui-lanes__bar:is([data-state="running"], [data-state="paused"]) { border-inline-start-width: 0.25rem; }
   /* Without the colours what went wrong and what waits are told by their lines. */
   .ui-lanes__bar[data-state="waiting"] { border-style: dotted; }
   .ui-lanes__bar:is([data-state="failed"], [data-problem]) { border: 2px dashed CanvasText; }
