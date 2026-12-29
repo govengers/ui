@@ -8,9 +8,11 @@ const opened = new Set<HTMLElement>()
 
 export const isShown = (element: Element): boolean => (leave(), state.has(element))
 
-/** One that was taken off the page is closed without a word, and stays closed when it comes back. */
-function leave(): void {
-  for (const gone of opened) if (!gone.isConnected) {
+/** One that was taken off the page is closed without a word, also when it was put back at once, or somewhere else. */
+let moves: MutationObserver | undefined
+function leave(records = moves?.takeRecords() ?? []): void {
+  const taken = records.flatMap(({ removedNodes }) => [...removedNodes])
+  for (const gone of opened) if (!gone.isConnected || taken.some(node => node.contains(gone))) {
     opened.delete(gone)
     state.delete(gone)
     gone.style.display = 'none'
@@ -57,6 +59,8 @@ export function usePopovers(): void {
   const proto = HTMLElement.prototype
   const own = { show: proto.showPopover, hide: proto.hidePopover, matches: Element.prototype.matches }
   beforeAll(() => {
+    moves = new MutationObserver(records => leave(records))
+    moves.observe(document, { childList: true, subtree: true })
     proto.showPopover = show
     proto.hidePopover = hide
     Element.prototype.matches = function (this: Element, selector: string): boolean {
@@ -68,6 +72,7 @@ export function usePopovers(): void {
     opened.clear()
   })
   afterAll(() => {
+    moves?.disconnect()
     proto.showPopover = own.show
     proto.hidePopover = own.hide
     Element.prototype.matches = own.matches

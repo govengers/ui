@@ -20,3 +20,15 @@ test('one that was taken off the page is closed when it comes back, and can be o
   one.showPopover()
   expect([isShown(one), isShown(other)]).toEqual([true, false])
 })
+
+test('one that is put elsewhere at once is closed as well, by itself or with what it stands in', async () => {
+  const [one, box] = [panel(), document.createElement('div')]
+  document.body.append(box)
+  one.showPopover()
+  box.append(one)
+  expect(isShown(one)).toBe(false)
+  one.showPopover()
+  document.body.prepend(box)
+  await Promise.resolve()
+  expect([isShown(one), one.style.display]).toEqual([false, 'none'])
+})
