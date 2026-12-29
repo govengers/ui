@@ -74,9 +74,9 @@ const moved = computed(() => (before.value === undefined ? undefined : step.valu
   .value { font-size: var(--ui-text-xl); }
   [data-stays] > .equation {
     column-gap: var(--ui-space-3);
-    /* As wide as the figure; what is left goes to the names, most of it to the longest. */
+    /* As wide as the figure; what is left goes to the names that are longer than theirs. */
     .term { flex: 1 0 auto; }
-    .term:last-child { flex-grow: 4; }
+    .term:first-child { flex-grow: 0; }
     .name { width: 0; min-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   }
   .proof:not([data-stays]) > .equation {

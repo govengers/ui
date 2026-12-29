@@ -252,6 +252,12 @@ describe('when the proposal is not right', () => {
     expect(words(pane(root).querySelector('.settles'))).toContain('Discount, 58 %')
   })
 
+  test('a link to a line that has its place by now leads to it, not to another one', async () => {
+    const { root } = await open('/?line=t14')
+    expect([tabs(root).find((each) => each.startsWith('Placed')), words(pane(root).querySelector('h2'))]).toEqual(['Placed 22', 'Edition Queller'])
+    expect(pane(root).querySelector('[data-action="placeLine"]')).toBeNull()
+  })
+
   test('the line somebody finds another place for is not confirmed with the others', async () => {
     const { root } = await open('/?line=t17')
     await press(button(pane(root), 'Something else'))

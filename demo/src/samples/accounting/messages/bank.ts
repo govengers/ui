@@ -2,7 +2,7 @@
 const en = {
   account: 'Business account, ending 4471', accountUntil: 'Business account, ending 4471, connected until {date}',
   cameIn: 'came in on {date}', wentOut: 'went out on {date}',
-  sum: { ledger: 'Ledger', unknown: 'Lines to place', toPlace: '{n} line to place | {n} lines to place', someClear: '{n} line to place | {n} lines to place, {look} to look at', someWait: '{n} line, {waiting} waiting for an answer | {n} lines, {waiting} waiting for an answer', nothing: 'Nothing to place', apart: 'Not explained', statement: 'Bank statement, {date}', plus: 'plus', equals: 'equals', label: 'Ledger and bank statement' },
+  sum: { ledger: 'Ledger', unknown: 'Lines to place', toPlace: '{n} line to place | {n} lines to place', someClear: '{n} line | {n} lines, {look} to check', someWait: '{n} line, {waiting} waiting for an answer | {n} lines, {waiting} waiting for an answer', nothing: 'Nothing to place', apart: 'Not explained', statement: 'Bank statement, {date}', plus: 'plus', equals: 'equals', label: 'Ledger and bank statement' },
   fetch: 'Fetch bank lines', renew: 'Renew connection',
   silent: 'The bank did not answer. You see the lines of {date}, {time}.',
   fetched: '{n} new line from the bank | {n} new lines from the bank',
@@ -103,7 +103,7 @@ const en = {
 const de: typeof en = {
   account: 'Geschäftskonto, Endziffern 4471', accountUntil: 'Geschäftskonto, Endziffern 4471, verbunden bis {date}',
   cameIn: 'eingegangen am {date}', wentOut: 'abgegangen am {date}',
-  sum: { ledger: 'Buchhaltung', unknown: 'Offene Umsätze', toPlace: '{n} offener Umsatz | {n} offene Umsätze', someClear: '{n} offener Umsatz | {n} offene Umsätze, {look} zu prüfen', someWait: '{n} offener Umsatz, {waiting} wartet auf Antwort | {n} offene Umsätze, {waiting} warten auf Antwort', nothing: 'Nichts offen', apart: 'Nicht erklärt', statement: 'Kontoauszug, {date}', plus: 'plus', equals: 'gleich', label: 'Buchhaltung und Kontoauszug' },
+  sum: { ledger: 'Buchhaltung', unknown: 'Offene Umsätze', toPlace: '{n} offener Umsatz | {n} offene Umsätze', someClear: '{n} Umsatz | {n} Umsätze, {look} zu prüfen', someWait: '{n} offener Umsatz, {waiting} wartet auf Antwort | {n} offene Umsätze, {waiting} warten auf Antwort', nothing: 'Nichts offen', apart: 'Nicht erklärt', statement: 'Kontoauszug, {date}', plus: 'plus', equals: 'gleich', label: 'Buchhaltung und Kontoauszug' },
   fetch: 'Umsätze abrufen', renew: 'Verbindung erneuern',
   silent: 'Die Bank hat nicht geantwortet. Zu sehen sind die Umsätze vom {date}, {time}.',
   fetched: '{n} neuer Umsatz von der Bank | {n} neue Umsätze von der Bank',

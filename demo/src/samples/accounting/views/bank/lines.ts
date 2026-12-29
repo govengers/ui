@@ -41,6 +41,8 @@ export function useLineList(room: () => Room | undefined) {
     return { id: line.id, line, title: line.party, end: money(line.amount), text, look: (!match || !fits || doubt !== undefined) && !line.placed && !asked, ...(line.placed || asked ? {} : { act: !fits ? 'choose' as const : doubt ? 'check' as const : 'confirm' as const }) }
   }
 
+  /** A link to a line that has its place by now leads to it among the others, and not to another one. Who waits for an answer comes back to the first list by itself. */
+  watch(() => at.line, (id) => { if (books.lines[id]?.placed) at.tab = 'placed' }, { immediate: true })
   const matches = (line: Line): boolean => (at.q.trim() === '' || holds(at.q, line.party, line.text, money(line.amount), date(line.date), ...namesBehind(line)))
   const shown = computed(() => lists[tab.value].value.filter(matches))
   const groups = computed((): ItemGroup<Row>[] => [...new Set(shown.value.map((line) => monthOf(line.date)))]
