@@ -25,6 +25,10 @@ describe('needs', () => {
     expect(files.filter(file => /\.(md|demo\.vue|test\.ts)$/.test(file))).toEqual([])
   })
 
+  test('what every project starts with is said, also to somebody who asks for the tokens', () => {
+    expect(items(needs(root, ['tokens']), 'there before')).toEqual(['ui/tokens.css', 'ui/base.css', 'ui/motion.css', 'ui/messages.ts'])
+  })
+
   test('two pieces share what both use', () => {
     const order = items(needs(root, ['Select', 'Input']), 'pieces')
     expect(order.filter(name => name === 'Field')).toHaveLength(1)

@@ -50,8 +50,6 @@ export interface Item {
 
 const schema = 'https://ui.shadcn.com/schema/registry-item.json'
 export const foundationName = 'foundation'
-/** The files every project has before the first piece. */
-export const foundationFiles = foundation
 
 /** Every item but those of a whole project (project.ts). */
 export function registry(collection: Collection): Item[] {
@@ -69,7 +67,7 @@ export function pieceItem(collection: Collection, card: Contract): Item {
 function foundationItem(collection: Collection): Item {
   return item(collection, {
     name: foundationName, description: 'Tokens, base styles, movements and the texts of the pieces: what a project has before the first piece', categories: ['project'], page: 'ui/tokens.md',
-    packages: ['vue-i18n'], files: [...foundationFiles],
+    packages: ['vue-i18n'], files: [...foundation],
   })
 }
 

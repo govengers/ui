@@ -4,7 +4,7 @@
 
 import { join } from 'node:path'
 import { readCards, readContract, type Card } from './cards'
-import { orderOf } from './contract'
+import { foundation, orderOf } from './contract'
 
 /** The lines for the named pieces, or an error for a name that is no piece. */
 export function needs(root: string, names: readonly string[], cards: readonly Card[] = readCards(root)): string[] {
@@ -23,6 +23,7 @@ export function needs(root: string, names: readonly string[], cards: readonly Ca
     line('packages', all('packages')),
     line('messages', messages),
     line('tokens', all('tokens')),
+    line('there before the first piece', foundation),
     `files (${contracts.flatMap(({ files }) => files).length}):`,
     ...contracts.flatMap(({ files }) => files.map(file => `  ${file}`)),
   ]
