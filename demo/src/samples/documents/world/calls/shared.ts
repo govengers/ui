@@ -27,7 +27,7 @@ export function routeToDecide(context: Context, id: Id | undefined, read?: numbe
   return last?.state === 'withdrawn' ? refuse('withdrawn', { document: document.title, person: nameOf(last.askedBy), at: last.finishedAt ?? last.since }) : refuse('decided', { document: document.title })
 }
 /** The next free number: the record of a destruction, an upload. */
-export const nextNumber = ({ tables }: Context): Id => `DOC-${String(Math.max(...tables.documents.map(({ id }) => Number(id.slice(4)))) + 1).padStart(4, '0')}`
+export const nextNumber = ({ tables }: Context): Id => `DOC-${String(Math.max(0, ...tables.documents.map(({ id }) => Number(id.slice(4)))) + 1).padStart(4, '0')}`
 
 export function newDocument(context: Context, given: Partial<DocumentRow> & Pick<DocumentRow, 'title' | 'state' | 'source'>, version: { size: number; note?: string; paper?: string; file?: { name: string; type: string; url: string } }): DocumentRow {
   const id = nextNumber(context)

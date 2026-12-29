@@ -2,7 +2,7 @@
 // The library: the filing plan, what is in a folder, and one document of it in small. The three stand side
 // by side when there is room; with less the preview lies over the list, and on a phone one goes down
 // through the folders and into a document.
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { textIn, useAddress } from '../../../../../ui/address'
@@ -15,6 +15,7 @@ import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHe
 import Panes from '../../../../../ui/Panes/Panes.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
+import { stopOf } from '../../../../../ui/Table/useRowFocus'
 import { toast } from '../../../../../ui/Toast/toast'
 import DropOverlay from '../../../../../ui/blocks/FileUpload/DropOverlay.vue'
 import { useLive } from '@/api/vue'
@@ -112,7 +113,10 @@ function onPress(event: MouseEvent): void {
 }
 function step(by: 1 | -1): void {
   const next = rows.value[rows.value.findIndex((row) => row.id === current.value) + by]
-  if (next !== undefined) current.value = next.id
+  if (next === undefined) return
+  current.value = next.id
+  // The keyboard on a row goes along, or Enter would open the one that is no longer beside the list.
+  if (document.activeElement?.closest('[data-page="library"] [data-key]')) void nextTick(() => { const line = document.querySelector(`[data-page="library"] [data-key="${CSS.escape(next.id)}"]`); if (line) stopOf(line)?.focus() })
 }
 
 // ---- What is done with them ----
@@ -121,11 +125,11 @@ const jumping = ref(false)
 const mover = useTemplateRef<InstanceType<typeof PickFor>>('mover')
 const tagger = useTemplateRef<InstanceType<typeof PickFor>>('tagger')
 /** What the open list is about. */
-let about: Id[] = []
+const about = ref<Id[]>([])
 const chosen = (): Id[] => (selected.value.length > 0 ? [...selected.value] : current.value === null ? [] : [current.value])
 const rowOf = (document: Id | undefined): HTMLElement | null => window.document.querySelector(`[data-page="library"] :is([data-key="${CSS.escape(document ?? '')}"] .ui-table__cell, .ui-pane-foot)`)
 function askWhere(documents: Id[], at: HTMLElement | null = rowOf(documents[0])): void {
-  about = documents
+  about.value = [...documents]
   const [from] = [...new Set(documents.map((each) => known(each)?.folder))]
   mover.value?.show(at, { all: from == null ? [] : [from] })
 }
@@ -137,7 +141,7 @@ function share(documents: Id[]): void {
 }
 const tags = useLive(live.tags)
 function askTags(documents: Id[], at: HTMLElement | null = rowOf(documents[0])): void {
-  about = documents
+  about.value = [...documents]
   const each = documents.map((document) => known(document)?.tags ?? [])
   const all = [...new Set(each.flat())]
   tagger.value?.show(at, { all: all.filter((tag) => each.every((own) => own.includes(tag))), some: all.filter((tag) => !each.every((own) => own.includes(tag))) })
@@ -148,10 +152,13 @@ const tagOptions = computed((): ListOption[] => (tags.data.value ?? []).map((tag
 function actionsOf(document: ShownDocument): MenuItem[] {
   if (document.trashedAt !== null) return [{ label: t('documents.library.restore'), icon: 'undo-2', action: 'restoreDocuments', run: () => void shelf.restore([document.id]) }]
   const why = whyNot(document, words.value, t)
+  // The key does it with what is ticked, or with the one beside the list: only there it does the same as the entry.
+  const meant = chosen()
+  const byKey = (keys: 'm' | 't'): { keys?: 'm' | 't' } => (meant.length === 1 && meant[0] === document.id ? { keys } : {})
   return [
     { label: t('documents.library.open'), icon: 'file-text', run: () => read(document) },
-    { label: t('documents.library.moveTo'), icon: 'folder', keys: 'm', action: 'moveDocuments', run: () => askWhere([document.id]) },
-    { label: t('documents.library.tag'), icon: 'tag', keys: 't', action: 'tagDocuments', run: () => askTags([document.id]) },
+    { label: t('documents.library.moveTo'), icon: 'folder', ...byKey('m'), action: 'moveDocuments', run: () => askWhere([document.id]) },
+    { label: t('documents.library.tag'), icon: 'tag', ...byKey('t'), action: 'tagDocuments', run: () => askTags([document.id]) },
     { label: t('documents.library.share'), icon: 'link', action: 'createShareLink', run: () => share([document.id]) },
     { label: t('documents.library.toTrash'), icon: 'trash', danger: true, action: 'trashDocuments', disabled: why !== undefined, hint: why, run: () => void shelf.trash([document.id]) },
   ]
@@ -166,10 +173,14 @@ const { uploads, coming, pick } = useFiles(() => (id.value === null || trash.val
   else if (id.value === into) current.value = made
   else toast({ message: t('documents.library.uploadedTo', { title, folder: pathText(folders.value, into) }), action: { label: t('documents.library.show'), run: () => void router.push(folderPlace(into, query.value, made)) } })
 })
+/** What is in it stands on the screen: not in a closed folder, and not where there is none. */
+const shown = computed(() => !gone.value && folder.value?.locked !== true)
 /** Files and folders can go into it. */
-const accepting = computed(() => !trash.value && !gone.value && folder.value?.locked !== true)
+const accepting = computed(() => !trash.value && shown.value)
 function addFolder(): void {
   if (narrow.value) jumping.value = true
+  // Folded away its name could not be typed.
+  else panes.value?.open('list')
   tree.value?.add()
   if (tree.value === null) requestAnimationFrame(() => tree.value?.add())
 }
@@ -180,10 +191,10 @@ const actions = computed<PageAction[]>(() => [
   ...(narrow.value ? [{ label: t('documents.library.folders'), icon: 'folder', run: () => { jumping.value = true } } satisfies PageAction] : []),
 ])
 
-const there = computed(() => current.value !== null)
+const there = computed(() => shown.value && current.value !== null)
 /** With the keyboard among the folders, a key is not meant for the document beside the list. */
 const inTree = ref(false)
-const answers = computed(() => chosen().length > 0 && !trash.value && !inTree.value)
+const answers = computed(() => chosen().length > 0 && accepting.value && !inTree.value)
 useShortcuts(() => t('documents.library.keys.group'), () => [
   { keys: 'j', label: t('documents.library.keys.next'), run: () => step(1), when: there.value, repeat: true },
   { keys: 'k', label: t('documents.library.keys.previous'), run: () => step(-1), when: there.value, repeat: true },
@@ -200,9 +211,9 @@ useShortcuts(() => t('documents.library.keys.group'), () => [
   <Page width="fill" data-page="library">
     <div class="over">
       <carry.Words />
-      <PickFor ref="mover" :label="t('documents.library.move')" :options="places" shortcut="m" @take="(to) => void shelf.move(about, to)" />
-      <PickFor ref="tagger" several :label="t('documents.library.tagWith')" :options="tagOptions" :create="(text) => ({ value: text, label: text })" shortcut="t" @change="(add, remove) => void shelf.tag(about, add, remove)" />
-      <ShareDialog v-model="sharing" :documents="shared.map(({ id, title }) => ({ id, title }))" />
+      <PickFor ref="mover" :label="t('documents.library.moveWhat', { what: shelf.about(about) })" :options="places" shortcut="m" @take="(to) => void shelf.move(about, to)" />
+      <PickFor ref="tagger" several :label="t('documents.library.tagWhat', { what: shelf.about(about) })" :options="tagOptions" :create="(text) => ({ value: text, label: text })" shortcut="t" @change="(add, remove) => void shelf.tag(about, add, remove)" />
+      <ShareDialog v-model="sharing" :documents="shared.map(({ id, title, version }) => ({ id, title, version }))" />
       <DropOverlay :title="id === null ? t('documents.library.dropDesk') : t('documents.library.dropHere', { folder: pathText(folders, id) })" v-bind="takes" :disabled="!accepting" @files="uploads.add($event)" />
       <Sheet v-if="narrow" v-model="jumping" :title="t('documents.library.folders')"><FolderTree ref="tree" :library="library" @chosen="jumping = false" /></Sheet>
     </div>
@@ -222,7 +233,7 @@ useShortcuts(() => t('documents.library.keys.group'), () => [
             @rows="rows = $event" @open="read($event)" @move="askWhere" @tag="askTags" @share="share" @trash="shelf.trash($event)" @restore="shelf.restore($event)" @upload="pick" />
         </template>
       </template>
-      <template v-if="(current !== null || waiting) && !folder?.locked && !gone" #side>
+      <template v-if="(current !== null || waiting) && shown" #side>
         <PreviewWait v-if="waiting" />
         <DocumentPreview v-else :id="beside" :known="known(beside)" :actions="(document) => actionsOf(document).slice(1)" @open="read($event)" @restore="shelf.restore([$event.id])" />
       </template>

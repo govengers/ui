@@ -52,7 +52,7 @@ export function useLibrary(): Library {
   const folder = computed(() => folders.value.find((each) => each.id === id.value))
   const trash = computed(() => id.value === trashId)
   const nodeOf = (row: FolderRow): TreeNode => ({
-    id: row.id, label: row.name, icon: 'folder', children: folders.value.filter(({ parent }) => parent === row.id).map(nodeOf),
+    id: row.id, label: row.name, icon: 'folder', to: folderPlace(row.id, route.query), children: folders.value.filter(({ parent }) => parent === row.id).map(nodeOf),
     ...(row.count === null ? {} : { count: row.count }), ...(row.locked ? { locked: t('documents.library.locked') } : {}),
   })
   const tops = computed(() => folders.value.filter(({ parent }) => parent === null))
@@ -67,9 +67,9 @@ export function useLibrary(): Library {
     count: computed(() => (trash.value ? counts.data.value?.trash : id.value === null ? all.value : folder.value?.count ?? undefined)),
     inside: computed(() => (trash.value ? [] : folders.value.filter(({ parent }) => parent === id.value))),
     nodes: computed((): TreeNode[] => (read.data.value === undefined ? [] : [
-      { id: allId, label: t('documents.library.all'), icon: 'layers', count: all.value ?? 0 },
+      { id: allId, label: t('documents.library.all'), icon: 'layers', to: folderPlace(null, route.query), count: all.value ?? 0 },
       ...tops.value.map(nodeOf),
-      { id: trashId, label: t('documents.library.trash'), icon: 'trash', count: counts.data.value?.trash ?? 0 },
+      { id: trashId, label: t('documents.library.trash'), icon: 'trash', to: folderPlace(trashId, route.query), count: counts.data.value?.trash ?? 0 },
     ])),
     filter: computed(() => {
       const locked = folders.value.filter((each) => each.locked).map((each) => each.id)

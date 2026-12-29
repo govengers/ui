@@ -59,6 +59,8 @@ export interface FolderRow extends Folder {
   /** In the folder and everything below it; null when the person may not open it. */
   count: number | null
   own: number
+  /** No folder is in it and no document came from it, the trash included: it can be deleted. */
+  unused: boolean
   locked: boolean
   /** Who can open it, and when they were asked to. */
   keeper: { name: string; askedAt: Moment | null } | null
@@ -166,13 +168,14 @@ export const reads = {
     const { tables, user } = context
     const missing = missingIn(tables.documents, today(context))
     const inside = new Map<Id, DocumentRow[]>()
+    const used = new Set([...tables.folders.map(({ parent }) => parent), ...tables.documents.map(({ folder }) => folder)])
     for (const document of tables.documents) if (document.folder !== null && document.trashedAt === null) inside.set(document.folder, [...inside.get(document.folder) ?? [], document])
     return tables.folders.map((folder): FolderRow => {
       const locked = !mayOpen(tables.folders, folder.id, user)
       const all = locked ? [] : [...below(tables.folders, folder.id)].flatMap((id) => inside.get(id) ?? [])
       const [keeper] = folder.restrictedTo ?? []
       return {
-        ...folder, locked, own: inside.get(folder.id)?.length ?? 0, count: locked ? null : all.length,
+        ...folder, locked, own: inside.get(folder.id)?.length ?? 0, unused: !used.has(folder.id), count: locked ? null : all.length,
         keeper: keeper === undefined ? null : { name: personOf(keeper).name, askedAt: folder.askedAt ?? null },
         has: { types: [...new Set(all.flatMap(({ type }) => type ?? []))], senders: new Set(all.map(({ partner, owner }) => partner ?? owner)).size, states: all.some(({ state, hold }) => hold !== null || (state !== 'approved' && state !== 'filed')) },
         missing: locked ? [] : missing.filter((each) => each.folder === folder.id && (each.lies === undefined || mayOpen(tables.folders, each.lies.folder, user))),

@@ -174,7 +174,7 @@ onBeforeUnmount(() => { covered.value = false })
         <template v-if="data">
           <AskDialog v-model="asking" :document="data.document" @asked="open('approval')" />
           <NewVersionDialog v-model="adding" :data="data" @added="of.show(data.document.version)" />
-          <ShareDialog v-model="sharing" :documents="[{ id: data.document.id, title: data.document.title, version: actions.older.value }]" />
+          <ShareDialog v-model="sharing" :documents="[{ id: data.document.id, title: data.document.title, version: actions.older.value ?? data.document.version, older: actions.older.value !== undefined }]" />
           <RenameDialog v-model="renaming" :document="data.document" />
           <template v-if="data.task?.route">
             <SendBackDialog v-model="sendingBack" :item="data.task" :send-back="decisions.sendBack" />

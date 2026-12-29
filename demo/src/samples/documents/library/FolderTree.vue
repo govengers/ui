@@ -39,16 +39,16 @@ const rename = (folder: Id, name: string): Promise<boolean> => run({ text: t('do
 const check = (name: string, folder: Id | undefined, parent: Id | null): string | undefined => (folders.value.some((each) => each.parent === (parent ?? null) && each.id !== folder && each.name.toLowerCase() === name.trim().toLowerCase()) ? t('documents.refused.folderTaken', { name }) : undefined)
 async function remove(folder: Id): Promise<void> {
   const { name, parent } = folderOf(folder)!
-  if (id.value === folder) await router.push(folderPlace(parent, route.query))
-  await run({ text: t('documents.library.folderDeleted', { name }), call: calls.deleteFolder, params: { id: folder }, body: undefined })
+  // Refused, one stays where one is, with the folder.
+  await run({ text: t('documents.library.folderDeleted', { name }), call: calls.deleteFolder, params: { id: folder }, body: undefined, answered: () => { if (id.value === folder) void router.push(folderPlace(parent, route.query)) } })
 }
 const isFolder = ({ id: node }: TreeNode): boolean => node !== allId && node !== trashId && folderOf(node)?.locked !== true
 function menu({ id: node }: TreeNode): MenuEntry[] {
-  const empty = folderOf(node)?.count === 0 && !folders.value.some(({ parent }) => parent === node)
+  const { unused = false, count = null } = folderOf(node) ?? {}
   return [
     { label: t('documents.library.newInside'), icon: 'plus', action: 'createFolder', run: () => tree.value?.add(node) },
     { label: t('documents.library.rename'), icon: 'pencil', keys: 'f2', action: 'renameFolder', run: () => tree.value?.rename(node) },
-    { label: t('documents.library.deleteFolder'), icon: 'trash', danger: true, action: 'deleteFolder', disabled: !empty, ...(empty ? {} : { hint: t('documents.library.onlyEmpty') }), run: () => void remove(node) },
+    { label: t('documents.library.deleteFolder'), icon: 'trash', danger: true, action: 'deleteFolder', disabled: !unused, ...(unused ? {} : { hint: t(count === 0 && !folders.value.some(({ parent }) => parent === node) ? 'documents.library.stillInTrash' : 'documents.library.onlyEmpty') }), run: () => void remove(node) },
   ]
 }
 /** One whose last folder is gone is closed again, or it would say that it is empty while it holds documents. */

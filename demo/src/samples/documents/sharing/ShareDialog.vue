@@ -26,7 +26,7 @@ import { useWords } from '../words'
 import { calls, live, type ShownDocument, type ShownShare } from '../world'
 import { useShareActs } from './useShareActs'
 
-interface Given extends Pick<ShownDocument, 'id' | 'title'> { /** An older one that is on the screen: they see what the person saw. Without it they see the current one. */ version?: number | undefined }
+interface Given extends Pick<ShownDocument, 'id' | 'title'> { /** The one on the screen: they see what the person saw, also when a newer one comes while this is open. */ version?: number | undefined; /** There is a newer one: the title says which one it is. */ older?: boolean | undefined }
 const props = defineProps<{ documents?: readonly Given[] | undefined; /** A link that ended, to be made once more: for the same person, under the same conditions, with what they saw. */ like?: ShownShare | undefined }>()
 const emit = defineEmits<{ /** The id of the new link. */ shared: [id: Id] }>()
 const open = defineModel<boolean>({ required: true })
@@ -73,7 +73,7 @@ function suggested(): string {
 watch(locked, (is) => { if (is && password.value === '') password.value = suggested() })
 
 /** Of a single document only: several are shared as they are now. */
-const older = computed(() => (props.documents?.length === 1 ? props.documents[0]!.version : undefined))
+const only = computed(() => (props.documents?.length === 1 ? props.documents[0] : undefined))
 // ---- which version, when a link is made once more and there is a newer one ----
 const which = ref<'before' | 'current'>('before')
 const versions = computed(() => {
@@ -94,7 +94,7 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   let made: { id: Id; token: string } | undefined
   const done = await run({
     text: t('documents.sharing.done.made', { who: forWhom.value.trim() }), onFailure: 'throw', call: calls.createShareLink, params: {},
-    body: { documents: ids.value.map(String), ...(older.value === undefined ? {} : { version: older.value }), ...(props.like && which.value === 'before' ? { like: props.like.id } : {}), ...(ids.value.length > 1 ? { title: name.value.trim() } : {}), forWhom: forWhom.value.trim(), ends: ends.value, password: locked.value ? password.value.trim() : null, download: download.value, note: note.value.trim() },
+    body: { documents: ids.value.map(String), ...(only.value?.version === undefined ? {} : { version: only.value.version }), ...(props.like && which.value === 'before' ? { like: props.like.id } : {}), ...(ids.value.length > 1 ? { title: name.value.trim() } : {}), forWhom: forWhom.value.trim(), ends: ends.value, password: locked.value ? password.value.trim() : null, download: download.value, note: note.value.trim() },
     answered: (answer) => { made = { id: String(answer['id']), token: String(answer['token']) } },
   })
   if (!done || made === undefined) return
@@ -117,7 +117,7 @@ watch(open, (is) => {
   note.value = props.like?.note ?? ''
   clear()
 }, { immediate: true })
-const title = computed(() => (link.value ? t('documents.sharing.dialog.ready') : props.documents?.length === 1 ? t(older.value === undefined ? 'documents.sharing.dialog.about' : 'documents.sharing.dialog.aboutVersion', { title: props.documents[0]!.title, n: older.value }) : t('documents.sharing.dialog.title')))
+const title = computed(() => (link.value ? t('documents.sharing.dialog.ready') : only.value ? t(only.value.older ? 'documents.sharing.dialog.aboutVersion' : 'documents.sharing.dialog.about', { title: only.value.title, n: only.value.version }) : t('documents.sharing.dialog.title')))
 </script>
 
 <template>

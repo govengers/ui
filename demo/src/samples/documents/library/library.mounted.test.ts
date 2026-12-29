@@ -152,6 +152,36 @@ describe('putting in order', () => {
     await key('m')
     expect(option('Suppliers')).toBeDefined()
   })
+  test('on a closed folder a key does nothing to the documents of the one before', async () => {
+    const { engine, go } = await open('/library/offers')
+    const trashed = (): number => engine.context.tables.documents.filter(({ trashedAt }) => trashedAt !== null).length
+    const before = trashed()
+    await go('/library/management')
+    await key('Delete')
+    await key('m')
+    await key('j')
+    expect(trashed()).toBe(before)
+    expect(option('Suppliers')).toBeUndefined()
+  })
+  test('J takes the keyboard along, so that Enter opens what lies beside the list', async () => {
+    const { router } = await open('/library/offers')
+    const [first, second] = all('.ui-table__row')
+    first!.focus()
+    await key('j')
+    expect(document.activeElement).toBe(second!)
+    await key('Enter')
+    expect(router.currentRoute.value.path).toBe(`/documents/${second!.dataset['key']}`)
+  })
+  test('the entry of a menu names the key only where the key does the same', async () => {
+    await open('/library/offers')
+    const hinted = (): number => all('[data-pane="side"] [role="menu"] kbd').length
+    await press(document.querySelector<HTMLElement>('[data-pane="side"] [aria-haspopup="menu"]'))
+    expect(hinted()).toBeGreaterThan(0)
+    await key('Escape')
+    await press(all('.ui-table__row')[2]!.querySelector('input'))
+    await press(document.querySelector<HTMLElement>('[data-pane="side"] [aria-haspopup="menu"]'))
+    expect(hinted()).toBe(0)
+  })
   test('M moves what is ticked, the counts follow, and Undo brings it back', async () => {
     const { engine } = await open('/library/offers')
     const [first, second] = rows()
@@ -255,6 +285,21 @@ describe('folders', () => {
     await press(button('Undo'))
     expect(router.currentRoute.value.path).not.toBe('/library/letters')
     expect(folder('authorities')).toBeNull()
+  })
+  test('one whose documents lie in the trash is not deleted, and says why', async () => {
+    const { engine } = await open('/library/offers')
+    for (const { id, folder: of } of engine.context.tables.documents) if (of === 'offers') engine.context.update('documents', id, { trashedAt: engine.context.now() })
+    await engine.fetch('/api/v1/calls/markAllNotificationsRead', { method: 'POST' })
+    await settle(12)
+    expect(count('offers')).toBe('0')
+    await press(folder('offers').querySelector<HTMLElement>('[aria-haspopup="menu"]'))
+    const entry = folder('offers').querySelector<HTMLElement>('[data-action="deleteFolder"]')!
+    expect(entry.getAttribute('aria-disabled')).toBe('true')
+    expect(text(entry)).toContain('Documents from it lie in the trash and may come back.')
+  })
+  test('one is a link, for a new tab', async () => {
+    await open('/library?view=pages')
+    expect(folder('offers').querySelector('a')!.getAttribute('href')).toBe('/library/offers?view=pages')
   })
   test('one whose only folder is taken back has nothing to open again', async () => {
     await open('/library/offers')

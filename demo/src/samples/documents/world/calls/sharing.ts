@@ -25,7 +25,7 @@ export function visit(context: Context, id: string): SharedContent {
 
 export const sharingCalls = {
   createShareLink: call({
-    body: { documents: ids, /** Of one document an older one; without it they see the current one. */ version: optional(count), like: optional(nonEmpty), title: optional(nonEmpty), forWhom: nonEmpty, ends: nullable(aDay), password: optional(nullable(nonEmpty)), download: optional(flag), note: optional(text) },
+    body: { documents: ids, /** Of one document the one that was on the screen; without it they see the current one. */ version: optional(count), like: optional(nonEmpty), title: optional(nonEmpty), forWhom: nonEmpty, ends: nullable(aDay), password: optional(nullable(nonEmpty)), download: optional(flag), note: optional(text) },
     run(context, _: Record<never, string>, { documents, version: wanted, like, title, forWhom, ends, password = null, download = true, note = '' }) {
       // Without an end only the management may share.
       if (ends === null) refuse('noEnd', {})

@@ -91,6 +91,12 @@ describe('the post', () => {
     await archive.send('fileDocument', 'DOC-1190', { ...contract, fields: { term: '' } })
     expect(archive.document('DOC-1190').endsOn).toBeNull()
   })
+  test('the first files of an empty archive are numbered from one', async () => {
+    const archive = openArchive()
+    archive.engine.show('empty')
+    const add = async (name: string): Promise<unknown> => (await archive.engine.fetch(`/api/v1/uploads/uploadDocument?folder=letters&name=${name}`, { method: 'POST', headers: { 'content-type': 'application/pdf' }, body: new File(['x'], name, { type: 'application/pdf' }) })).json()
+    expect([await add('one.pdf'), await add('two.pdf')]).toMatchObject([{ id: 'DOC-0001' }, { id: 'DOC-0002' }])
+  })
   test('the closed folder takes nothing', async () => expect((await openArchive().send('fileDocument', 'DOC-1192', { ...filing, folder: 'management' })).refused).toMatchObject({ reason: 'locked', folder: 'Management' }))
 })
 
