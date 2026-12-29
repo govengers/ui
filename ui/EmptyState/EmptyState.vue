@@ -85,7 +85,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.ui-empty-state { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ui-space-6) var(--ui-space-10); text-align: start; color: var(--ui-ink); }
+/* In a box that is higher than both, an example under the words stays near them. */
+.ui-empty-state { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: var(--ui-space-6) var(--ui-space-10); text-align: start; color: var(--ui-ink); }
 .ui-empty-state__words { flex: 1 1 18rem; min-width: 0; max-width: 34rem; display: grid; justify-items: start; gap: var(--ui-space-1) var(--ui-space-3); }
 .ui-empty-state__words:has(> .ui-empty-state__icon) { grid-template-columns: auto minmax(0, 1fr); }
 .ui-empty-state__words > :not(.ui-empty-state__icon) { grid-column: -2; min-width: 0; }
