@@ -20,3 +20,13 @@ test('a list in a picture that brings its row into view leaves the page where it
   document.getElementById('page')!.scrollIntoView({ block: 'nearest' })
   expect(place).toBe(700)
 })
+
+test('the one autofocus of a window is spent on something that goes at once', async () => {
+  document.body.innerHTML = '<div id="app"></div>'
+  const { spendAutofocus } = await import('./quiet')
+  spendAutofocus()
+  const nobody = document.body.firstElementChild as HTMLElement
+  expect(nobody.hasAttribute('autofocus')).toBe(true)
+  nobody.focus()
+  expect(document.body.innerHTML).toBe('<div id="app"></div>')
+})

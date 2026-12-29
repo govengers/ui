@@ -10,6 +10,7 @@ import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
 import { arriveAt } from '../frame/arrive'
 import NotLoaded from '../frame/NotLoaded.vue'
 import { useSpy } from '../pieces/spy'
+import Untouched from '../pieces/Untouched.vue'
 import { narrow } from '../screen'
 import { guidePrompt } from './ask'
 import { figures } from './figures'
@@ -84,7 +85,7 @@ watch(() => props.slug, read, { immediate: true })
         <section v-for="chapter in chapters" :id="chapter.id" :key="`${slug}/${chapter.id}`">
           <h2>{{ chapter.title }}</h2>
           <Prose v-if="chapter.html" :html="chapter.html" />
-          <component :is="chapter.figure.view" v-if="chapter.figure" class="figure" />
+          <Untouched v-if="chapter.figure" class="figure"><component :is="chapter.figure.view" /></Untouched>
           <Prose v-if="chapter.after" :html="chapter.after" />
         </section>
         <nav class="on" aria-label="Other guides">

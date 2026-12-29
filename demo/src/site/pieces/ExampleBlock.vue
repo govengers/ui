@@ -9,7 +9,7 @@ import { aroundOf, commandFor, pastedOf, wholeOf } from './code'
 import { provideOwnRouter } from './own-router'
 import { whenNear } from './queue'
 import { phone } from '../screen'
-import './quiet'
+import Untouched from './Untouched.vue'
 import type { Entry, LiveExample } from './types'
 
 const props = defineProps<{ entry: Entry; example: LiveExample; index: number; anchor: string }>()
@@ -20,9 +20,6 @@ const led = provideOwnRouter(`/${props.entry.path}`)
 const place = ref<HTMLElement>()
 const near = ref(false)
 const failed = ref(false)
-/** Until somebody is at work in it, it takes no focus and moves no page (quiet.ts). */
-const touched = ref(false)
-function touch(): void { touched.value = true }
 const view = shallowRef(defineAsyncComponent(props.example.load))
 let stop = (): void => {}
 onMounted(() => { stop = whenNear(place.value!, () => { near.value = true }) })
@@ -35,10 +32,10 @@ const title = computed(() => props.example.title || props.entry.name)
   <section class="example" :aria-labelledby="anchor">
     <h3 :id="anchor">{{ title }}</h3>
     <div class="around">
-      <div ref="place" class="thing" :data-framed="framed || undefined" :data-untouched="!touched || undefined" @pointerdown.capture="touch" @keydown.capture="touch" @focusin.capture="touch">
+      <div ref="place" class="thing" :data-framed="framed || undefined">
         <PieceStage v-if="near && framed" :entry="entry" :example="index" :title="`${entry.name}: ${title}`" />
         <p v-else-if="failed" class="failed" role="alert">This example does not start. The console says why.</p>
-        <component :is="view" v-else-if="near" />
+        <Untouched v-else-if="near"><component :is="view" /></Untouched>
       </div>
       <p class="led" role="status"><template v-if="led === '/'">In your application this link opens the page it names.</template><template v-else-if="led">In your application this link opens <code>{{ led }}</code>.</template></p>
       <CodeView class="written" :html="example.template" :copied="pastedOf(entry.name, example)" :whole="example.script || example.style ? wholeOf(example) : undefined" :needs="commandFor(entry.name, example)" :around="aroundOf(example)" :peek="3" :closed="phone" :label="`Copy the ${example.script || example.style ? 'whole file' : 'code'} of “${title}”`" />

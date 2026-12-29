@@ -41,4 +41,17 @@ export function stay(): void {
   }
 }
 
+/**
+ * A browser gives the focus, once in the life of a window, to the first `autofocus` that comes into any of its
+ * documents. Here that would be a panel in some picture, and the keys of the reader would go there. The page takes
+ * it itself and lets go: at its head, so that Tab still begins with the first link.
+ */
+export function spendAutofocus(): void {
+  const nobody = document.createElement('span')
+  nobody.tabIndex = -1
+  nobody.setAttribute('autofocus', '')
+  nobody.addEventListener('focus', () => nobody.remove())
+  document.body.prepend(nobody)
+}
+
 export function hush(on: boolean): void { quiet = on }

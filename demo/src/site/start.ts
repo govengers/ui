@@ -11,6 +11,7 @@ import { followRoute, scroll } from './frame/arrive'
 import SiteFrame from './frame/SiteFrame.vue'
 import { followLinks } from './links'
 import { hostLive } from './live'
+import { spendAutofocus } from './pieces/quiet'
 import { routes } from './routes'
 
 export async function start(): Promise<void> {
@@ -24,6 +25,7 @@ export async function start(): Promise<void> {
   app.use(router)
   await Promise.all([ready, router.isReady()])
   app.mount('#app')
+  spendAutofocus()
 
   // The address says what is on the screen, also after a new look and after Back to an older one.
   const { history } = router.options

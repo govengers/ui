@@ -3,8 +3,11 @@
 import { defineAsyncComponent } from 'vue'
 import { previews } from 'virtual:previews'
 import { needLive } from '../../live'
+import { provideOwnRouter } from '../../pieces/own-router'
 
 const props = defineProps<{ path: string }>()
+// Its links open in here what they name, and the guide stays.
+provideOwnRouter(`/${props.path}`)
 const view = defineAsyncComponent(async () => {
   await needLive()
   return (await previews[props.path]!()).default
