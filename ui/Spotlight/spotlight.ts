@@ -74,13 +74,16 @@ const beside = 48
 /**
  * Out of the way: at the lower edge, on a phone at the upper one, because the thumb works below; on the other one where the target is,
  * or so near that the bubble would hide what stands right beside it, the field a button changes.
- * What the page has just said stays readable: at the lower edge the bubble stands above the toasts.
+ * What is said there already stays readable: at the lower edge the bubble stands above the toasts, and at both beside `others`, the
+ * bubbles that stood there before it, the earliest first.
  */
-export function dockBubble(target: Box | null, bubble: Size, view: Box, toasts?: Box | undefined): Spot {
+export function dockBubble(target: Box | null, bubble: Size, view: Box, toasts?: Box | undefined, others: readonly Box[] = []): Spot {
   const left = view.left + (view.width - bubble.width) / 2
   const upper = { top: view.top + bubbleEdge, left, side: undefined }
-  const low = { top: view.top + view.height - bubble.height - bubbleEdge, left, side: undefined }
-  const lower = toasts && overlap({ ...low, ...bubble }, toasts) ? { ...low, top: Math.max(upper.top, toasts.top - bubble.height - bubbleEdge) } : low
+  const lower = { top: view.top + view.height - bubble.height - bubbleEdge, left, side: undefined }
+  const highest = upper.top
+  for (const other of toasts ? [toasts, ...others] : others) if (overlap({ ...lower, ...bubble }, other)) lower.top = Math.max(highest, other.top - bubble.height - bubbleEdge)
+  for (const other of others) if (overlap({ ...upper, ...bubble }, other)) upper.top = other.top + other.height + bubbleEdge
   const [first, second] = view.width < narrow ? [upper, lower] : [lower, upper]
   const around = target && { ...target, top: target.top - beside, height: target.height + 2 * beside }
   return around && overlap({ ...first, ...bubble }, around) ? second : first

@@ -131,4 +131,5 @@ sentence, which is read out when it changes.
 - A link that is opened in another tab or window (Ctrl, Cmd or Shift with the press) is not used: this page has not moved.
 - The card keeps the field's label and its hint readable, not the fields around it.
 - Its layer is a manual popover that moves into the open dialog: it stands above menus and toasts that
-  open later. Do not add a z-index. A card at the lower edge (`wide`, `acting`) stands above the toasts, so that their Undo can be pressed.
+  open later. Do not add a z-index. A card at the lower edge (`wide`, `acting`) stands above the toasts, so that their Undo can be pressed,
+  and one that opens later beside the one that stands there.

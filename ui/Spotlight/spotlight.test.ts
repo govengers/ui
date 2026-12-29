@@ -88,6 +88,17 @@ test('dockBubble: above the toasts, whose Undo it may be about, not on them', ()
   expect(dockBubble(box(20, 20, 200, 44), bubble, phone, box(0, 0, 0, 0)).top).toBe(712)
 })
 
+test('dockBubble: beside the line that stands there already, above the toasts under that one, and on a phone under it', () => {
+  const first = box(668, 350, 300, 120)
+  expect(dockBubble(null, bubble, view, undefined, [first]).top).toBe(536)
+  expect(dockBubble(null, bubble, view, undefined, [first, box(536, 350, 300, 120)]).top).toBe(404)
+  const toast = box(728, 350, 300, 60)
+  expect(dockBubble(null, bubble, view, toast, [box(596, 350, 300, 120)]).top).toBe(464)
+  expect(dockBubble(null, bubble, phone, undefined, [box(12, 45, 300, 120)]).top).toBe(144)
+  // One that stands at its target is in nobody's way.
+  expect(dockBubble(null, bubble, view, undefined, [box(100, 100, 300, 120)]).top).toBe(668)
+})
+
 test('ringOf: outside the target, and whole at the edge of the screen', () => {
   expect(ringOf(box(100, 100, 50, 20), 2, view)).toEqual(box(98, 98, 54, 24))
   expect(ringOf(box(0, 0, 1000, 50), 2, view)).toEqual(box(2, 2, 996, 50))

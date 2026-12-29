@@ -1,6 +1,6 @@
 <script lang="ts">
-/** Those that stand open, the latest last. */
-const stack: symbol[] = []
+/** The bubbles of those that stand open, the latest last. */
+const stack: Readonly<Ref<HTMLElement | null>>[] = []
 </script>
 
 <script setup lang="ts">
@@ -8,7 +8,7 @@ const stack: symbol[] = []
 // the rest of the page dimmed, a bubble beside it that never covers it. Every press goes through to
 // the real control; only the bubble takes input. The AgentCursor draws with it while it works: then
 // the page stays bright and the agent's pointer travels with the ring. Placing it all is stage.ts.
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
@@ -93,6 +93,7 @@ const stage = useStage({
   speed: () => props.speed,
   low: () => props.acting === true,
   edge: () => props.wide === true,
+  others: () => stack.slice(0, stack.indexOf(bubble)).flatMap(({ value }) => value ?? []),
   found(there) {
     missing.value = !there
     if (there) last = stage.element()
@@ -126,7 +127,6 @@ watch(() => [props.text, props.missingText, props.total], swap)
 
 /** Somebody goes by keys: the card, which takes the focus where it has no button to go on, shows that it has it. */
 const keys = ref(false)
-const me = Symbol('spotlight')
 let opener: HTMLElement | null = null
 /** What was shown last: a closing word in the middle of the page is about nothing. */
 let last: HTMLElement | null = null
@@ -149,7 +149,7 @@ watch(wanted, async (open) => {
     keys.value = opener !== document.body && opener?.matches(':focus-visible') === true
     shown.value = true
     missing.value = met = ready.value = byKey = false
-    stack.push(me)
+    stack.push(bubble)
     listen(true)
     await nextTick()
     if (!wanted.value) return
@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
 })
 
 function drop(): void {
-  if (stack.includes(me)) stack.splice(stack.indexOf(me), 1)
+  if (stack.includes(bubble)) stack.splice(stack.indexOf(bubble), 1)
 }
 
 /** The focus goes to what was shown last, where the person goes on; else back to where it came from. */
@@ -237,7 +237,7 @@ function onKeydown(event: KeyboardEvent): void {
   }
   if (event.key === 'Escape') {
     // Of two that stand open the later one goes first; an agent at work is stopped before anything else.
-    if ((stack.at(-1) !== me || listOpen()) && !props.pointer) return
+    if ((stack.at(-1) !== bubble || listOpen()) && !props.pointer) return
     // The first Escape ends this; a dialog under it keeps what was typed and waits for the second.
     // A line that only tells how it went ends with whatever Escape means to the page.
     if (!props.acting || props.pointer) {
