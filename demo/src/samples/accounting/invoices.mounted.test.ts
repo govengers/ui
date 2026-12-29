@@ -79,8 +79,9 @@ describe('reminders', () => {
     expect(text).toContain('this is our letter number 3')
     expect(text).toContain('Invoice RE-2026-0169, due 02.10.2026: 318.92 EUR\nInvoice RE-2026-0185, due 27.11.2026: 1,190.00 EUR')
     expect(text).toContain('Please transfer 1,508.92 EUR by 22.12.2026.')
+    const before = rows(root).length
     await press(button(letters, 'Send 4 letters'))
-    expect(rows(root).every((row) => row.includes('08.12.'))).toBe(true)
+    expect([before, rows(root).filter((row) => row.includes('08.12.')).length]).toEqual([5, 5])
     await key('z', { code: 'KeyZ', ctrlKey: true })
     expect(rows(root).filter((row) => row.includes('none'))).toHaveLength(3)
   })

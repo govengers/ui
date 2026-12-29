@@ -331,7 +331,7 @@ test('the content is hidden by opacity, which forced colours keep; a colour they
   // Styles are not compiled here (D69): the rule is read as text, the forced-colours render is a browser check.
   const source = await Bun.file(new URL('./Button.vue', import.meta.url)).text()
   const cover = /\.ui-button\[data-state\] > [^{]*\{([^}]*)\}/.exec(source)?.[1] ?? ''
-  expect([cover.includes('opacity: 0'), /color\s*:/.test(cover)]).toEqual([true, false])
+  expect([/(^|[;\s])opacity:\s*0\s*(;|$)/.test(cover), /color\s*:/.test(cover)]).toEqual([true, false])
 })
 
 test('the demo form does not start again while it runs, also through requestSubmit(), which passes no button, and shows the tick for a moment', async () => {

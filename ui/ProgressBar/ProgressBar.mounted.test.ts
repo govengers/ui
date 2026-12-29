@@ -27,7 +27,11 @@ test('without a share there is no value and the line says so; waiting it is empt
 test('with animations off the travelling part rests in the middle, pale: at the start it would be a quarter done', () => {
   const css = readFileSync(join(import.meta.dir, 'ProgressBar.vue'), 'utf8')
   const rest = css.slice(css.indexOf('[data-state="unknown"] >'), css.indexOf('@keyframes'))
-  expect([rest.includes('translate: calc(var(--_way) * 150%) 0;'), rest.includes('opacity: 0.35;')]).toEqual([true, true])
+  const [, start, end] = /\binset-inline: (\d+)(?:%)? (\d+)%;/.exec(rest)!.map(Number)
+  const [, moved] = /\btranslate: calc\(var\(--_way\) \* (\d+)%\) 0;/.exec(rest)!.map(Number)
+  const wide = 100 - start! - end!
+  // A quarter of the track, and as much of it before as behind.
+  expect([wide, start! + wide * moved! / 100, /\bopacity: ([\d.]+);/.exec(rest)![1]]).toEqual([25, 37.5, '0.35'])
   // And no other rule has a say in it.
   expect(css.match(/\[data-state="unknown"\]/g)).toHaveLength(1)
 })
