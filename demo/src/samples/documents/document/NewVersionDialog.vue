@@ -45,9 +45,9 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   // The field asks for it: nothing is sent without one.
   const picked = file.value!
   const { id, title } = props.data.document
-  const number = next.value
-  const done = await act({
-    text: t('documents.document.newVersion.done', { n: number, title }), onFailure: 'throw',
+  let made: number | undefined
+  await act({
+    text: (answer) => t('documents.document.newVersion.done', { n: answer?.['number'] ?? next.value, title }), onFailure: 'throw', answered: (answer) => { made = Number(answer['number']) },
     async do() {
       try {
         return await pair.value.client.upload(uploads.uploadVersion, { id, ...(about.value.trim() ? { note: about.value.trim() } : {}) }, picked as File & { type: (typeof acceptedTypes)[number] }, { multipart: true, filename: picked.name })
@@ -56,9 +56,9 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
       }
     },
   })
-  if (!done) return
+  if (made === undefined) return
   open.value = false
-  emit('added', number)
+  emit('added', made)
 })
 watch(open, (is) => {
   if (!is) return

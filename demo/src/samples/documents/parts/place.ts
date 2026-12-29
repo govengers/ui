@@ -14,8 +14,15 @@ export interface Place {
 }
 const key: InjectionKey<Place> = Symbol('place on the page')
 
-export function providePlace(link: MarkLink): Place {
-  const place: Place = { of: (block) => (block === null ? {} : link.of(block)), show: (block) => { if (block !== null) link.show(block) }, lit: () => link.lit.value }
+/** `first`: what has to happen before a place can be shown, when the page it is on is another one. */
+export function providePlace(link: MarkLink, first: () => Promise<unknown> | undefined = () => undefined): Place {
+  const show = (block: string | null): void => {
+    if (block === null) return
+    const ready = first()
+    if (ready === undefined) link.show(block)
+    else void ready.then(() => link.show(block))
+  }
+  const place: Place = { of: (block) => (block === null ? {} : link.of(block)), show, lit: () => link.lit.value }
   provide(key, place)
   return place
 }

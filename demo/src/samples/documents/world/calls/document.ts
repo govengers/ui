@@ -2,8 +2,10 @@
 import { anything, count, nonEmpty, nullable, oneOf, optional, stringList, text, type Rule } from '../../../../fake/rules'
 import { named, withValues } from '../../model/fields'
 import { documentTypes, type ChangedValue, type DocumentRow, type FieldKey, type Version } from '../../model/types'
+import { factBefore } from '../../rules/compare'
 import { settled } from '../../rules/force'
 import { classOf } from '../../rules/retention'
+import { changesOf } from '../reads'
 import { refuse } from '../refuse'
 import type { Context } from '../shown'
 import { aDay, call, note, openRoute, upload } from './shared'
@@ -30,6 +32,19 @@ function addVersion(context: Context, document: DocumentRow, version: Pick<Versi
     context.update('documents', document.id, { state: 'inApproval' })
   }
   return { number }
+}
+
+/** What the archive has read counts with the version it is read from: with an older one on top, its rent, its end and its notice. */
+function readAgain(context: Context, document: DocumentRow, number: number): void {
+  const changes = changesOf(context.tables, document.id, number, document.version)?.list ?? []
+  const facts = Object.fromEntries(document.fields.flatMap((field) => { const before = factBefore(field, changes); return before === undefined ? [] : [[field.key, before?.value ?? '']] })) as Partial<Record<FieldKey, string>>
+  const { state, type } = context.get('documents', document.id)
+  context.update('documents', document.id, {
+    fields: withValues(document.fields, facts),
+    ...(facts.amount === undefined ? {} : { amount: facts.amount === '' ? null : Number(facts.amount) }),
+    // One that waits for an approval ends on the day of the one in force, until then (approvals.ts).
+    ...(facts.term === undefined || !settled({ state }) || classOf(type)?.starts !== 'contractEnd' ? {} : { endsOn: facts.term || null }),
+  })
 }
 
 /** A share of the page. */
@@ -61,7 +76,9 @@ export const documentCalls = {
     run(context, { id }: { id: string }, { number }) {
       const document = editable(context, id)
       const old = context.get('versions', `${id}/${number}`)
-      return addVersion(context, document, { size: old.size, note: '', copyOf: number, paper: old.paper, ...(old.file ? { file: old.file } : {}) })
+      const made = addVersion(context, document, { size: old.size, note: '', copyOf: number, paper: old.paper, ...(old.file ? { file: old.file } : {}) })
+      readAgain(context, document, number)
+      return made
     },
   }),
   addNote: call({

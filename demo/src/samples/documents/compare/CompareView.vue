@@ -64,7 +64,7 @@ function decided(): void {
   const { back } = router.options.history.state
   void router.push(typeof back === 'string' && back.startsWith('/desk') ? { name: 'desk' } : documentAt(props.id))
 }
-const decisions = useDecisions({ decided, undone: () => undefined })
+const decisions = useDecisions({ decided, undone: () => undefined, open: () => true })
 const approval = useSubmit(() => decisions.approve(task.value!))
 const sendingBack = ref(false)
 const quote = ref<string>()

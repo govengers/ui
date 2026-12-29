@@ -46,7 +46,7 @@ watch(() => added.value !== undefined && noteOf(added.value) !== undefined, asyn
 </script>
 
 <template>
-  <NoteForm v-if="draft && draft.version === version.number" :model-value="draft.text" :document="data.document.id" :paper="version.paper" :draft="draft" @update:model-value="(text) => { draft = { ...draft!, text } }" @close="draft = undefined" @added="(id) => { added = id }" />
+  <NoteForm v-if="draft" :model-value="draft.text" :document="data.document.id" :paper="version.paper" :draft="draft" @update:model-value="(text) => { draft = { ...draft!, text } }" @close="draft = undefined" @added="(id) => { added = id }" />
   <Activity :entries="entries" order="newest" :limit="12" :label="t('documents.document.tabs.activity')">
     <template #mark="{ entry }">
       <button v-if="noteOf(entry.id)" type="button" class="pin" v-bind="link.of(entry.id)" :data-settled="noteOf(entry.id)!.resolvedAt !== null || undefined" @click="show(noteOf(entry.id)!)">

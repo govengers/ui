@@ -9,8 +9,8 @@ import { useWords } from './words'
 
 type Answer = Record<string, unknown>
 export interface Command<Parameters, Body> {
-  /** What happened, as the toast says it. */
-  text: string
+  /** What happened, as the toast says it. It may name what the answer brought: the number of a version. */
+  text: string | ((answer: Answer | undefined) => string)
   /** What it says once that was taken back; without it the text is quoted. */
   undone?: string | undefined
   /** Words of it that lead to where the thing is now: its folder. */
@@ -60,18 +60,22 @@ export function useCommand(): Commands {
       throw explain(failure)
     }
   }
-  const act = ({ text, undone, link, do: go, answered, back, onFailure = 'toast' }: Act): Promise<boolean> => change({
-    text, undone, link, onFailure,
-    async do() {
-      const answer = await go() as Answer
-      answered?.(answer)
-      return answer
-    },
-    async undo({ undo }) {
-      await send(calls.undo, {}, { undo: String(undo) })
-      back?.()
-    },
-  })
+  const act = ({ text, undone, link, do: go, answered, back, onFailure = 'toast' }: Act): Promise<boolean> => {
+    let last: Answer | undefined
+    return change({
+      get text() { return typeof text === 'string' ? text : text(last) },
+      undone, link, onFailure,
+      async do() {
+        last = await go() as Answer
+        answered?.(last)
+        return last
+      },
+      async undo({ undo }) {
+        await send(calls.undo, {}, { undo: String(undo) })
+        back?.()
+      },
+    })
+  }
   return {
     explain,
     act,

@@ -1,9 +1,11 @@
 // Two versions of a document, clause by clause. Blocks find each other by their id, "2.1" belongs to
 // the clause "2"; what differs inside a clause is said in words that went and words that came.
 import { diffWords, type Segment } from '../../../../../ui/blocks/Diff/diff'
+import { fieldKind } from '../model/fields'
 import { monthNames } from '../model/time'
-import type { Cents } from '../model/types'
+import type { Cents, Field } from '../model/types'
 import { textOf, type PlacedBlock } from '../papers'
+import { printDay, printMoney, readPrinted } from '../papers/print'
 
 /** What a change comes to: the rent goes up by 736.00 a month, the lease runs two years longer. */
 export type Effect =
@@ -94,6 +96,20 @@ export function wordsBefore({ places }: Pick<Change, 'places'>, now: string): st
   const place = places.find((each) => saidAt(each, each.after) === now || saidAt({ ...each, tail: '' }, each.after) === now)
   if (place !== undefined) return place.before === '' ? null : saidAt(place, place.before)
   return places.some(({ after }) => after.includes(now)) ? null : now
+}
+
+/**
+ * A fact of the newer version as the older one has it: `words` as they stand there, `value` as the table keeps it, empty when the
+ * words are no such value. Undefined where both say the same, null where the older one says nothing about it.
+ */
+export function factBefore({ key, value, anchor }: Pick<Field, 'key' | 'value' | 'anchor'>, changes: readonly Change[]): { words: string; value: string } | null | undefined {
+  const change = changes.find(({ id }) => anchor !== null && id === clauseOf(anchor))
+  if (change === undefined) return undefined
+  const kind = fieldKind(key)
+  const now = kind === 'day' ? printDay(value) : kind === 'money' ? printMoney(Number(value)) : value
+  const words = wordsBefore(change, now)
+  if (words === null) return null
+  return words === now ? undefined : { words, value: kind === 'text' ? words : String(readPrinted(words.replace(/ EUR$/, '')) ?? '') }
 }
 
 /** A fact without its name, which is said beside it. */

@@ -13,7 +13,8 @@ import { useDocumentAddress, type DocumentAddress, type DocumentTab } from './ad
 
 /** A note that is being written: where it will stand, and what it says so far. */
 export type DraftNote = Pick<Note, 'page' | 'x' | 'y' | 'block' | 'version' | 'text'> & { number: number }
-const drafts = (): Ref<Record<Id, DraftNote | undefined>> => beginOrGoOn('notes', () => ref({}))
+/** By document and version: what is said about a place of one version is not said about another. */
+const drafts = (): Ref<Record<string, DraftNote | undefined>> => beginOrGoOn('notes', () => ref({}))
 /** The id of its pin. */
 export const draftPin = 'draft'
 
@@ -46,9 +47,10 @@ export function useDocument(id: () => Id): OpenDocument {
   const between = useLive(live.changes, () => ({ id: id(), from: String(version.value?.number ?? 0), to: String(current.value) }))
   const since = computed(() => (version.value === undefined || version.value.number === current.value ? null : between.data.value?.changes ?? null))
   /** It waits while somebody looks at another tab, at the comparison or at another document. */
+  const draftOf = (): string => `${id()}/${version.value?.number}`
   const draft = computed({
-    get: () => drafts().value[id()],
-    set(now) { drafts().value = { ...drafts().value, [id()]: now } },
+    get: () => drafts().value[draftOf()],
+    set(now) { drafts().value = { ...drafts().value, [draftOf()]: now } },
   })
 
   const marks = computed((): PageMark[] => {
@@ -58,7 +60,7 @@ export function useDocument(id: () => Id): OpenDocument {
     const found = marksOf({ fields: open.document.fields, changes: shown.changes, checks: open.task?.checks }, t, { changes: !asks && tab.value !== 'versions', checks: !asks })
     const pins = open.notes.filter((note) => note.version === shown.number).map((note): PageMark => ({ id: note.id, label: note.text, page: note.page, at: { x: note.x, y: note.y }, sign: String(note.number), done: note.resolvedAt !== null }))
     const { value: writing } = draft
-    return [...found, ...pins, ...(writing?.version === shown.number ? [{ id: draftPin, label: t('documents.document.note.new'), page: writing.page, at: { x: writing.x, y: writing.y }, sign: String(writing.number) }] : [])]
+    return [...found, ...pins, ...(writing ? [{ id: draftPin, label: t('documents.document.note.new'), page: writing.page, at: { x: writing.x, y: writing.y }, sign: String(writing.number) }] : [])]
   })
   return { address, read, data, version, since, draft, marks, show: (number) => write({ version: number === current.value ? undefined : number, note: undefined }) }
 }

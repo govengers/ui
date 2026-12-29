@@ -122,7 +122,7 @@ const titles = (context: Context, ids: (Id | undefined)[]): Record<Id, string> =
   return row === undefined ? [] : [[row.id, row.title]]
 }))
 /** What `to` says differently from `from`; null where one of the two has no text. */
-function changesOf(tables: Readonly<Tables>, id: Id, from: number, to: number): Changes | null {
+export function changesOf(tables: Readonly<Tables>, id: Id, from: number, to: number): Changes | null {
   const [before, now] = [paperOf(tables, id, from), paperOf(tables, id, to)]
   return before === null || now === null ? null : { from, to, list: changesBetween(before, now) }
 }

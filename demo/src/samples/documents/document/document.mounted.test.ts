@@ -96,8 +96,18 @@ describe('the versions', () => {
   test('while an older one is on the screen the answer says which one it is about', async () => {
     const { root } = await openView('/documents/DOC-0412?version=3')
     expect(button('Approve', root)).toBeUndefined()
+    // A letter answers for what is on the screen, and that is another version.
+    await key('a')
+    expect(said()).toBe('')
     await press(button('Approve version 4', root))
     expect(said()).toContain('Lease Ostertor cold hall approved')
+  })
+  test('a place that the question names is one of the current version: that one comes up with it', async () => {
+    const { root, router } = await openView('/documents/DOC-0412?version=3&tab=approval')
+    await press(all('.place', panel(root)).find((each) => text(each).startsWith('Rent')))
+    await settle(12)
+    expect(router.currentRoute.value.query['version']).toBeUndefined()
+    expect(text(panel(root).querySelector('.place[data-lit]'))).toStartWith('Rent')
   })
   test('an older one shows its page, its values and what has changed since', async () => {
     const { root, router } = await openView('/documents/DOC-0412?tab=versions')
@@ -145,6 +155,7 @@ describe('the versions', () => {
     const { root, engine } = await openView('/documents/DOC-0629?tab=versions')
     const { version } = engine.context.shown('documents', 'DOC-0629')
     await press(row(root, 'Version 4'))
+    button('Make current', root).click()
     await press(button('Make current', root))
     expect(engine.context.shown('documents', 'DOC-0629').version).toBe(version + 1)
     expect(text(row(root, `Version ${version + 1}`))).toContain('Version 4 once more')
@@ -216,6 +227,28 @@ describe('notes', () => {
     expect(engine.context.tables.notes.at(-1)).toMatchObject({ document: 'DOC-0412', version: 4, page: 1, x: 0.5, y: 0.5, text: 'Four of the docks have no leveller.' })
     expect(document.querySelector('[name="text"]')).toBeNull()
     expect(text(document.activeElement)).toStartWith('3')
+  })
+  test('one that is begun belongs to the version it was put on', async () => {
+    const { root } = await openView('/documents/DOC-0412?version=3')
+    const put = async (): Promise<void> => {
+      await key('n')
+      Range.prototype.getBoundingClientRect = () => page
+      const sheet = root.querySelector<HTMLElement>('.ui-page-sheet')!
+      sheet.getBoundingClientRect = () => page
+      sheet.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 400, clientY: 500 }))
+      await settle(8)
+    }
+    const field = (): HTMLTextAreaElement | null => document.querySelector<HTMLTextAreaElement>('[name="text"]')
+    await put()
+    await write('text', 'About the third one.')
+    await press(button('Show version 4', root))
+    expect(field()).toBeNull()
+    await put()
+    expect(field()!.value).toBe('')
+    await press(tab(root, 'Versions'))
+    await press(row(root, 'Version 3'))
+    await press(tab(root, 'Activity'))
+    expect(field()!.value).toBe('About the third one.')
   })
   test('a link to one opens its version', async () => {
     const { root } = await openView('/documents/DOC-0412?tab=activity&note=note-2&version=3')

@@ -4,9 +4,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Badge from '../../../../../ui/Badge/Badge.vue'
+import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import { formatBytes } from '../../../../../ui/format'
 import ItemList, { type ListItem } from '../../../../../ui/ItemList/ItemList.vue'
+import { useSubmit } from '../../../../../ui/submit'
 import { hasPage } from '../papers'
 import ChangeList from '../parts/ChangeList.vue'
 import { useCommand } from '../useCommand'
@@ -28,14 +30,17 @@ const older = computed(() => props.version.number !== current.value)
 const fixed = computed(() => props.data.document.state === 'inApproval' || props.data.document.trashedAt !== null)
 const facts = computed(() => [props.version.byName, ...(hasPage(props.version) ? [t('documents.document.versions.pages', { n: props.version.pages }, props.version.pages)] : []), formatBytes(props.version.size, locale.value)].join(', '))
 
-const restore = (): Promise<boolean> => {
+/** Pressed twice it makes one copy, and its number is what the server gave it. */
+const restoring = useSubmit(async () => {
   const { number } = props.version
   const { id, title } = props.data.document
-  return run({
-    text: t('documents.document.versions.madeCurrent', { n: number, title, next: current.value + 1 }), call: calls.restoreVersion, params: { id }, body: { number },
-    answered: () => emit('show', current.value + 1),
+  let made: number | undefined
+  await run({
+    text: (answer) => t('documents.document.versions.madeCurrent', { n: number, title, next: answer?.['number'] ?? current.value + 1 }), call: calls.restoreVersion, params: { id }, body: { number }, onFailure: 'throw',
+    answered: (answer) => { made = Number(answer['number']) },
   })
-}
+  if (made !== undefined) emit('show', made)
+})
 </script>
 
 <template>
@@ -52,7 +57,8 @@ const restore = (): Promise<boolean> => {
       <p v-else-if="version.paper === null && data.versions.length > 1" class="facts">{{ t('documents.document.versions.noText') }}</p>
       <div v-if="older && !fixed" class="restore">
         <p>{{ t('documents.document.versions.makeCurrentHint', { n: version.number, next: current + 1 }) }}</p>
-        <Button data-action="restoreVersion" @click="restore">{{ t('documents.document.versions.makeCurrent') }}</Button>
+        <Banner v-if="restoring.error.value" variant="danger">{{ restoring.error.value }}</Banner>
+        <Button data-action="restoreVersion" :loading="restoring.busy.value" @click="restoring.submit">{{ t('documents.document.versions.makeCurrent') }}</Button>
       </div>
     </section>
   </div>

@@ -11,8 +11,7 @@ import { partners } from '../model/partners'
 import { people } from '../model/people'
 import { documentTypes, type Field, type FieldKey } from '../model/types'
 import { useFacts, type Fact } from '../parts/facts'
-import { printDay, printMoney, readPrinted } from '../papers/print'
-import { wordsBefore } from '../rules/compare'
+import { factBefore } from '../rules/compare'
 import { classOf } from '../rules/retention'
 import { useCommand } from '../useCommand'
 import { useWords } from '../words'
@@ -43,13 +42,10 @@ export function useDetails(data: () => DocumentData, since: () => Changes | null
   const companyOptions = partners.map(({ id, name, what }) => ({ value: id, label: name, hint: what }))
 
   /** What stood at its place in the older version, said as the current one is; null when it had none. */
-  function then({ anchor, value }: Fact, field: Field): string | null {
-    const change = since()?.list.find(({ id }) => id === anchor?.split('.')[0])
-    if (change === undefined) return value
-    const kind = fieldKind(field.key)
-    const before = wordsBefore(change, kind === 'day' ? printDay(field.value) : kind === 'money' ? printMoney(Number(field.value)) : value)
-    const read = before === null || kind === 'text' ? undefined : readPrinted(before.replace(/ EUR$/, ''))
-    return read === undefined ? before : words.value.value({ ...field, value: String(read) })
+  function then({ value }: Fact, field: Field): string | null {
+    const before = factBefore(field, since()?.list ?? [])
+    if (before == null) return before === null ? null : value
+    return before.value === '' ? before.words : words.value.value({ ...field, value: before.value })
   }
   const read = computed(() => facts.value.map((fact): Fact & Description => {
     const { document } = data()

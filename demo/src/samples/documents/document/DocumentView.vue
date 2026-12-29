@@ -59,10 +59,16 @@ const of = useDocument(() => props.id)
 const { tab, find, page, note: asked } = of.address
 const { read, data, version, since, draft, marks } = of
 const link = useMarkLink()
-const place = providePlace(link)
+/** The question is about the current version, and so are the places it names: with an older one on the screen that one comes first. */
+const place = providePlace(link, () => {
+  if (tab.value !== 'approval' || data.value?.task == null || actions.older.value === undefined) return undefined
+  of.show(data.value.document.version)
+  // Another version begins at its first page: the place comes after that.
+  return nextTick().then(() => nextTick())
+})
 
 // ---- what one does with it ----
-const decisions = useDecisions({ decided: () => undefined, undone: () => undefined })
+const decisions = useDecisions({ decided: () => undefined, undone: () => undefined, open: (id) => id === props.id })
 const approval = useSubmit(() => decisions.approve(data.value!.task!))
 const actions = useActions(() => data.value, () => version.value, { approve: () => void approval.submit(), deciding: () => approval.busy.value, apart: () => narrow.value })
 const dialog = (name: NonNullable<typeof actions.open.value>) => computed({ get: () => actions.open.value === name, set: (open) => { actions.open.value = open ? name : undefined } })
@@ -118,8 +124,9 @@ useShortcuts(() => t('documents.document.keys.group'), () => (data.value === und
   { keys: 'n', label: t('documents.document.keys.note'), run: () => { placing.value = true }, when: free.value && canNote.value },
   { keys: 'v', label: t('documents.document.keys.versions'), run: () => open('versions'), when: free.value },
   { keys: 'c', label: t('documents.document.keys.compare'), run: () => compare(before.value!, version.value!.number), when: free.value && before.value !== undefined },
-  { keys: 'a', label: t('documents.document.keys.approve'), run: () => void approval.submit(), when: free.value && data.value.task !== null },
-  { keys: 'r', label: t('documents.document.keys.sendBack'), run: () => { sendingBack.value = true }, when: free.value && data.value.task !== null },
+  // A letter answers for what is on the screen; for another version there is the button that names it.
+  { keys: 'a', label: t('documents.document.keys.approve'), run: () => void approval.submit(), when: free.value && data.value.task !== null && actions.older.value === undefined },
+  { keys: 'r', label: t('documents.document.keys.sendBack'), run: () => { sendingBack.value = true }, when: free.value && data.value.task !== null && actions.older.value === undefined },
 ]))
 
 // The document fills a phone: the areas at the bottom make room for what belongs to it.
@@ -165,7 +172,7 @@ onBeforeUnmount(() => { covered.value = false })
           </ActionBar>
         </div>
 
-        <Sheet v-if="narrow" v-model="panel" :title="t('documents.document.panel')" @close="arrived">
+        <Sheet v-if="narrow" v-model="panel" :title="t('documents.document.panel')" :error="approval.error.value" @close="arrived">
           <template #header><DocumentTabs v-model="tab" :versions="data?.versions.length" /></template>
           <DocumentPanel :of="of" :link="link" :tab="tab" @ask="asking = true" @shown="toPage" />
           <!-- Whoever has read there who else has to agree answers there. -->
@@ -173,7 +180,7 @@ onBeforeUnmount(() => { covered.value = false })
         </Sheet>
         <template v-if="data">
           <AskDialog v-model="asking" :document="data.document" @asked="open('approval')" />
-          <NewVersionDialog v-model="adding" :data="data" @added="of.show(data.document.version)" />
+          <NewVersionDialog v-model="adding" :data="data" @added="of.show" />
           <ShareDialog v-model="sharing" :documents="[{ id: data.document.id, title: data.document.title, version: actions.older.value ?? data.document.version, older: actions.older.value !== undefined }]" />
           <RenameDialog v-model="renaming" :document="data.document" />
           <template v-if="data.task?.route">
