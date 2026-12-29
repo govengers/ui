@@ -326,6 +326,17 @@ test('what can be taken back is offered to be', async () => {
   expect(back).toBe(1)
 })
 
+test('taken back with what the call answered: the token of the server, a new one after it was done again', async () => {
+  const tokens: string[] = []
+  const { undo, button, call, current } = await setup({ props: { transitions: [move('open', 'Submit', { undo: ({ undo: token }) => { tokens.push(token); current.value = 'draft' } })] } })
+  let sent = 0
+  call.mockImplementation((async () => { current.value = 'open'; return { undo: `undo-${++sent}` } }) as never)
+  button('open').click()
+  await settle()
+  for (const act of ['undo', 'redo', 'undo'] as const) { await undo.value?.[act](); await settle() }
+  expect(tokens).toEqual(['undo-1', 'undo-2'])
+})
+
 test('once the record has gone on, the step before is no longer offered to be taken back', async () => {
   const { undo, button, current } = await setup({ props: { transitions: [move('open', 'Submit', { done: 'SO-1 is submitted', undo: () => { current.value = 'draft' } })] } })
   button('open').click()

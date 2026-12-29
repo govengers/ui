@@ -128,7 +128,7 @@ async function perform(transition: WorkflowTransition, reason?: string): Promise
     return run()
   }
   try {
-    if (undo && history) await history.change({ text: transition.done ?? transition.label, do: again, undo: () => takeBack(undo), over, onFailure: 'throw' })
+    if (undo && history) await history.change({ text: transition.done ?? transition.label, do: again, undo: (answer) => takeBack(() => undo(answer)), over, onFailure: 'throw' })
     else await run()
   } catch (failure) {
     running.value = undefined

@@ -24,6 +24,8 @@ record was sent back, it says by whom and why.
 
 ## Use something else when
 
+- One usual act by the status, and nobody asks how far along the record is (a customer: "New order", "Take off hold"): the primary action in
+  [PageHeader](../../PageHeader/PageHeader.md), as [DetailPage](../../../pages/DetailPage/DetailPage.md) has it. With this block on the page its Buttons are the next step, and the head has none.
 - A status that changes freely (active, on hold): [Badge](../../Badge/Badge.md) with a [Menu](../../Menu/Menu.md).
 - Steps a person fills in: [Stepper](../Stepper/Stepper.md).
 - Everything that happened to the record: [Activity](../Activity/Activity.md).
@@ -53,7 +55,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `states` | `readonly WorkflowState[]` | required | in their order: `{ key, label, tone?, exit? }`, tone `neutral \| accent \| success \| warning \| danger` |
+| `states` | `readonly WorkflowState[]` | required | in their order: `{ key, label, tone?, exit? }`, tone `neutral \| accent \| info \| success \| warning \| danger`: that of its Badge in the list, `info` for in work; `accent` is the same as none |
 | `current` | `string` | required | the record's state, from its live item |
 | `transitions` | `readonly WorkflowTransition[]` | required | what may happen now (below) |
 | `history` | `readonly WorkflowEntry[]` | none | `{ state, at, by?, text? }`, oldest first, the first state included |
@@ -71,7 +73,7 @@ was taken, and the track ends with it. A state that is not in the list is shown 
 | `title`, `keep` | the question of that dialog (else the label with a question mark), and its harmless answer: "Keep the order" |
 | `reason` | `{ label, required? }`: asks why, in the dialog |
 | `danger` | it ends the way or cannot be taken back: a quiet red Button at the far end, a red one in the dialog. It always asks, also without `confirm`, unless it has an `undo` and the application a history (`provideUndo()`) |
-| `undo`, `done` | takes it back; "SO-10418 is paid", what the offer to undo says |
+| `undo`, `done` | takes it back, with what the `call` answered: `({ undo }) => connection.value.call(calls.undo, {}, { undo })` where the server answers a token ([undo](../../undo.md)); "SO-10418 is paid", what the offer to undo says |
 | `who` | without a `call`: who does it. The Button is there, disabled, with "Waiting for Accounting" beside it |
 | `why` | why it is not possible now, in a sentence beside the disabled Button |
 

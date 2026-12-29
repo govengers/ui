@@ -73,7 +73,7 @@ const transitions = computed((): WorkflowTransition[] => {
 })
 
 const invoiceStates: WorkflowState[] = [
-  { key: 'draft', label: 'Draft' }, { key: 'checked', label: 'Checked' }, { key: 'approved', label: 'Approved' }, { key: 'paid', label: 'Paid', tone: 'success' },
+  { key: 'draft', label: 'Draft' }, { key: 'checked', label: 'Checked', tone: 'info' }, { key: 'approved', label: 'Approved' }, { key: 'paid', label: 'Paid', tone: 'success' },
   { key: 'rejected', label: 'Rejected', tone: 'danger', exit: true },
 ]
 const checked: WorkflowEntry[] = [{ state: 'draft', at: ago(6), by: 'Bo Li' }, { state: 'checked', at: ago(1, 4), by: 'Aylin Demir' }]

@@ -2,7 +2,7 @@
 import type { MutationTarget } from '@/api/runtime'
 import type { Step } from '../../Steps/steps'
 
-export type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger'
+export type Tone = 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger'
 
 export interface WorkflowState {
   key: string
@@ -38,8 +38,9 @@ export interface WorkflowTransition {
   keep?: string | undefined
   /** Asks why, in a field of the dialog. */
   reason?: { label: string; required?: boolean | undefined } | undefined
-  /** Takes it back: then it is offered for ten seconds, and with the keys for undo. */
-  undo?: (() => unknown) | undefined
+  /** Takes it back, with what `call` answered: then it is offered for ten seconds, and with the keys for undo. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  undo?: ((answer: any) => unknown) | undefined
   /** What the offer to undo says: "SO-10418 is paid". */
   done?: string | undefined
 }

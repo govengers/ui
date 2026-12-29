@@ -59,7 +59,7 @@ Do not load:
 
 `state` is `done`, `current`, `upcoming`, `failed` or `skipped`. The current segment is an outline, so that "4 of 4" does
 not look finished and nothing looks half done. `tone` colours it and fills it when it says more
-than "here": `success`, `warning`, `danger`, `neutral`. `open` makes a step a button.
+than "here": `success`, `warning`, `danger`, `neutral`; `info`, in work, is an outline too. `open` makes a step a button.
 
 `focus()` puts the focus on the current step, for a press whose Button is gone.
 

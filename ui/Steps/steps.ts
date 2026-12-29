@@ -9,8 +9,8 @@ export interface Step {
   state: StepState
   /** Under the name: when and by whom, what it is about. A line break stays one. */
   text?: string | undefined
-  /** The current one when it says more than "here": paid, on hold, cancelled. */
-  tone?: 'neutral' | 'success' | 'warning' | 'danger' | undefined
+  /** The current one when it says more than "here": in work, paid, on hold, cancelled. */
+  tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger' | undefined
   /** One can go there now. */
   open?: boolean | undefined
 }
