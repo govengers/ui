@@ -59,6 +59,8 @@ test('moveActive begins at the top where the active one is no place', () => {
   let asked = 0
   const enabled = (): boolean => { if (++asked > 100) throw new Error('endless'); return false }
   for (const key of ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp']) expect(moveActive(NaN, 3, key, enabled, 6)).toBe(moveActive(-1, 3, key, enabled, 6)!)
+  // Nor is a length that is none.
+  for (const key of ['ArrowDown', 'PageDown', 'End']) expect([key, moveActive(0, NaN, key, enabled, 6)]).toEqual([key, moveActive(0, 0, key, enabled, 6)])
   expect([moveActive(NaN, 3, 'ArrowDown'), moveActive(0.5, 3, 'PageDown', undefined, 2)]).toEqual([0, 2])
 })
 
