@@ -139,7 +139,8 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-border); }
 .look { width: 8.5rem; }
 .note { padding: var(--ui-space-2) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-border); color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.led:not(:empty) { padding: var(--ui-space-2) var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-border); }
+/* In sight wherever the link stands: the frame of a page is as high as the window, and an answer under it nobody would see. */
+.led:not(:empty) { position: sticky; inset-block-end: 0; z-index: var(--ui-z-sticky); padding: var(--ui-space-2) var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-border); background: var(--ui-bg); }
 .toggles, .end { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
 .end { margin-inline-start: auto; }
 .toggle[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
