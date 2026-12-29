@@ -82,7 +82,7 @@ describe('a suggestion', () => {
     const { root } = page
     await press(button('Suggest moves'))
     expect(page.router.currentRoute.value.query).toEqual({ suggest: '1' })
-    expect(heading(root)).toEqual(['Everybody can do what is planned', 'Free: 0.5 days this week, 10.5 days next week.'])
+    expect(heading(root)).toEqual(['Nobody has more than fits', 'Free: 0.5 days this week, 10.5 days next week.'])
     const boxes = [...root.querySelectorAll<HTMLInputElement>('[data-suggested] input[type="checkbox"]')]
     expect(boxes).toHaveLength(3)
     boxes[1]!.click()
@@ -110,7 +110,22 @@ describe('a suggestion', () => {
     await page.go('/workload?suggest=1')
     expect([box('FW-219').checked, box('APP-139').checked]).toEqual([false, false])
   })
-  test('one that could not be read says so, not that everybody can do what is planned', async () => {
+  test('what comes to it while one looks is not ticked: only what was seen is moved', async () => {
+    const page = await open()
+    const { root } = page
+    const ticks = (): [string, boolean][] => [...root.querySelectorAll<HTMLInputElement>('[data-suggested] input')].map((box) => [box.value, box.checked])
+    // Jonas has no room next week, so nothing of Leyla's can go to him.
+    page.engine.context.update('issues', 'FW-207', { estimate: 5 })
+    await settle(12)
+    await press(button('Suggest moves'))
+    expect(ticks()).toEqual([['FW-219', true], ['APP-139', true]])
+    page.engine.context.update('issues', 'FW-207', { estimate: 2 })
+    await settle(12)
+    expect(ticks()).toEqual([['FW-219', true], ['APP-139', true], ['FW-223', false]])
+    await press(root.querySelector<HTMLElement>('[data-action="applyPlan"]'))
+    expect([issue(page, 'FW-219')?.assignee, issue(page, 'FW-223')?.assignee]).toEqual(['jonas', 'leyla'])
+  })
+  test('one that could not be read says so, not that there is nothing to move', async () => {
     const { root } = await open('?suggest=1', { show: 'error' })
     expect(said(root.querySelector('main'))).not.toContain('There is nothing to move')
   })
@@ -145,7 +160,7 @@ test('the name of a person leads to all that is open for them', async () => {
 
 test('one team has its own heading; nothing planned yet has a way on; a failure can be tried again', async () => {
   const team = await open('?team=APP')
-  expect(heading(team.root)).toEqual(['Priya has more this week than fits', 'After that everybody can do what is planned.'])
+  expect(heading(team.root)).toEqual(['Priya has more this week than fits', 'After that nobody has more than fits.'])
   const empty = await open('', { show: 'empty' })
   expect([heading(empty.root)[0], empty.root.querySelector('[data-load-tray]'), said(empty.root.querySelector('main [data-action="createIssue"]'))]).toEqual(['Nothing is planned yet', null, 'New issue'])
   const failed = await open('', { show: 'error' })

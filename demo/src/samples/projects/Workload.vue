@@ -92,13 +92,15 @@ function refuse({ id, to: place }: LoadMove): string | undefined {
 const suggestion = useLive(live.suggestion)
 const moves = computed(() => (suggestion.data.value ?? []).flatMap((each) => { const issue = issues.value.get(each.issue); return issue ? [{ move: each, issue }] : [] }))
 const looks = computed(() => query.value['suggest'] !== undefined)
-/** Unticked ones, also of a team that is not shown now: a move that comes while one looks is ticked like the others. */
-const left = ref<readonly string[]>([])
+const keyOf = ({ issue, person, week }: Move): string => [issue, person, week].join(' ')
+/** The ticked moves, also of a team that is not shown now; at first all there are. One that comes or changes while one looks is not ticked: nobody has seen it yet. */
+const taken = ref<readonly string[]>()
+watch([looks, suggestion.data], ([now, all]) => { taken.value = now ? taken.value ?? all?.map(keyOf) : undefined }, { immediate: true })
 const picked = computed({
-  get: () => moves.value.map(({ issue }) => issue.id).filter((id) => !left.value.includes(id)),
+  get: () => moves.value.filter(({ move }) => taken.value?.includes(keyOf(move))).map(({ issue }) => issue.id),
   set: (ids) => {
-    const here = moves.value.map(({ issue }) => issue.id)
-    left.value = [...left.value.filter((id) => !here.includes(id)), ...here.filter((id) => !ids.includes(id))]
+    const here = moves.value.map(({ move }) => move)
+    taken.value = [...(taken.value ?? []).filter((key) => !here.some((move) => keyOf(move) === key)), ...here.filter(({ issue }) => ids.includes(issue)).map(keyOf)]
   },
 })
 const suggested = computed(() => (looks.value ? moves.value.filter(({ issue }) => picked.value.includes(issue.id)).map(({ move: { person: row, week: period }, issue }): LoadMove => ({
@@ -113,7 +115,6 @@ const body = useTemplateRef<HTMLElement>('body')
 const wide = useRoom(body, 40)
 /** The Button of one goes away with the other: the focus goes on in what came, a Sheet does it by itself. */
 watch(looks, async (now) => {
-  left.value = []
   await nextTick()
   if (document.activeElement === document.body) goOnAt(body.value?.querySelector(now ? '[data-suggested]' : '.ui-load'))
 })

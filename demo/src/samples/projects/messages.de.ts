@@ -209,10 +209,10 @@ export const de: Same<typeof en> = {
     title: 'Auslastung', grid: 'Arbeit aller nach Wochen', person: 'Person', unit: 'T', thisWeek: 'Diese Woche', nextWeek: 'Nächste Woche', isAway: 'Abwesend',
     over: '{names} hat {week} mehr, als passt | {names} haben {week} mehr, als passt', many: '{n} Personen haben {week} mehr, als passt',
     away: '{names} ist {week} abwesend und hat {days} geplant | {names} sind {week} abwesend und haben {days} geplant',
-    nothing: 'Noch ist nichts geplant', fits: 'Alle schaffen, was geplant ist', fitsNow: 'Diese Woche schaffen alle, was geplant ist.', fitsLater: 'Danach schaffen alle, was geplant ist.', free: 'Frei: {now} diese Woche, {next} nächste Woche.',
+    nothing: 'Noch ist nichts geplant', fits: 'Niemand hat mehr, als passt', fitsNow: 'Diese Woche hat niemand mehr, als passt.', fitsLater: 'Danach hat niemand mehr, als passt.', free: 'Frei: {now} diese Woche, {next} nächste Woche.',
     suggest: 'Umverteilung vorschlagen', suggested: 'Vorschlag', give: '{days} von {from} an {to}, {week}', wait: '{days} von {name}, {week} statt {was}',
     rule: 'Niedrigste Priorität zuerst, nichts Begonnenes und nichts, das wartet. Wer im Team Platz hat, übernimmt, sonst wartet es eine Woche.',
-    apply: '{n} Aufgaben verschieben | {n} Aufgabe verschieben | {n} Aufgaben verschieben', discard: 'Verwerfen', none: 'Es ist nichts zu verschieben: alle schaffen, was geplant ist.',
+    apply: '{n} Aufgaben verschieben | {n} Aufgabe verschieben | {n} Aufgaben verschieben', discard: 'Verwerfen', none: 'Hier ist nichts zu verschieben.',
   },
   notice: { done: '{id} {title} ist erledigt', planned: '{name} hat {id} in Zyklus {cycle} aufgenommen', noted: '{name} hat eine Notiz zu {project} geschrieben' },
   agent: {

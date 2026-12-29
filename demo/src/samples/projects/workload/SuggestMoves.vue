@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Moves after which everybody can do what is planned, under the grid that draws them already, in the
+// Moves after which nobody has more than fits, under the grid that draws them already, in the
 // place of what is not planned; on a phone a Sheet. Nothing is saved before "Apply"; what one does not
 // want is unticked, and grid and heading count again.
 import { computed, onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue'
