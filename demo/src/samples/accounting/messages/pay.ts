@@ -14,10 +14,10 @@ const en = {
     what: { wageTax: 'Wage tax for November', loan: 'Loan instalment', telephone: 'Internet and telephone', social: 'Social security', wages: 'Wages for December', rent: 'Workshop rent, January', vat: 'VAT for {month}', vatOpen: 'VAT for {month}, as the books stand now' },
   },
   cash: {
-    title: 'On the account until {date}', now: 'Statement of {date}: {amount}', lowest: 'Lowest balance', on: 'on {date}, when {what} go out', onDay: 'on {date}', today: 'today', wages: 'wages and rent',
+    title: 'On the account until {date}', lowest: 'Lowest balance if invoices are paid on time', lowestSure: 'Lowest balance without open invoices', on: 'on {date}, when {what} go out', onDay: 'on {date}', today: 'today', wages: 'wages and rent',
     count: 'Count open invoices when they are due', committed: 'What is committed', withInvoices: 'With open invoices', chart: 'Balance per day until {date}', by: 'Day',
-    short: 'Unless invoices are paid, the account is {amount} short on {date}.', shortAnyway: 'Even with every invoice paid when it is due, the account is {amount} short on {date}.',
-    overdue: '{amount} are overdue.', remind: 'Remind customers',
+    short: 'Unless invoices are paid, {amount} will be missing on {date}.',
+    overdue: 'Overdue already: {amount}.', remind: 'Remind customers',
   },
   none: {
     title: 'No bill waits to be paid.', check: '{n} document still has to be checked. | {n} documents still have to be checked.', ordered: 'What was ordered goes out on its day.', all: 'Everything is checked and ordered.', toCheck: 'Check documents',
@@ -41,10 +41,10 @@ const de: typeof en = {
     what: { wageTax: 'Lohnsteuer November', loan: 'Rate des Darlehens', telephone: 'Internet und Telefon', social: 'Sozialversicherung', wages: 'Löhne Dezember', rent: 'Werkstattmiete Januar', vat: 'Umsatzsteuer {month}', vatOpen: 'Umsatzsteuer {month}, nach heutigem Stand' },
   },
   cash: {
-    title: 'Auf dem Konto bis {date}', now: 'Kontoauszug vom {date}: {amount}', lowest: 'Niedrigster Kontostand', on: 'am {date}, wenn {what} abgehen', onDay: 'am {date}', today: 'heute', wages: 'Löhne und Miete',
+    title: 'Auf dem Konto bis {date}', lowest: 'Tiefster Stand bei pünktlicher Zahlung', lowestSure: 'Tiefster Stand ohne offene Rechnungen', on: 'am {date}, wenn {what} abgehen', onDay: 'am {date}', today: 'heute', wages: 'Löhne und Miete',
     count: 'Offene Rechnungen zählen, wenn sie fällig sind', committed: 'Was feststeht', withInvoices: 'Mit offenen Rechnungen', chart: 'Kontostand je Tag bis {date}', by: 'Tag',
-    short: 'Werden keine Rechnungen bezahlt, fehlen am {date} {amount}.', shortAnyway: 'Selbst wenn jede Rechnung pünktlich bezahlt wird, fehlen am {date} {amount}.',
-    overdue: '{amount} sind überfällig.', remind: 'Kunden erinnern',
+    short: 'Ohne bezahlte Rechnungen fehlen {amount} am {date}.',
+    overdue: 'Schon überfällig: {amount}.', remind: 'Kunden erinnern',
   },
   none: {
     title: 'Kein Beleg wartet auf eine Zahlung.', check: '{n} Beleg ist noch zu prüfen. | {n} Belege sind noch zu prüfen.', ordered: 'Was beauftragt ist, geht an seinem Tag ab.', all: 'Alles ist geprüft und beauftragt.', toCheck: 'Belege prüfen',

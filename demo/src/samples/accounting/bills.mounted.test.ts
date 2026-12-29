@@ -125,11 +125,17 @@ describe('to pay', () => {
   test('a tick and another day change what is left on the account', async () => {
     const { root } = await open('/bills/pay')
     expect([rows(root).slice(0, 4).length, words(root.querySelector('main tfoot')), figure(root)]).toEqual([4, '4 bills4,899.31', '3,988.48'])
-    expect(words(root.querySelector('main'))).toContain('Unless invoices are paid, the account is 6,019.97 short on 04.01.2027. 3,518.60 are overdue. Remind customers')
+    expect(words(root.querySelector('main'))).toContain('Unless invoices are paid, 6,019.97 will be missing on 04.01.2027. Overdue already: 3,518.60. Remind customers')
+    expect(words(root.querySelector('main .ui-figure'))).toContain('Lowest balance if invoices are paid on time')
+    expect(words(root.querySelector('main [aria-keyshortcuts]'))).toStartWith('Order 4,899.31')
     await press(all(root, 'main tbody tr')[1]!.querySelector('input[type="checkbox"]') as HTMLElement)
+    expect(words(root.querySelector('main [aria-keyshortcuts]'))).toStartWith('Order 1,719.31')
     expect([words(root.querySelector('main tfoot')), figure(root)]).toEqual(['3 of 4 bills1,719.31', '7,168.48'])
     await press(root.querySelector<HTMLElement>('main input[name="countInvoices"]'))
     expect(figure(root)).toBe('−2,839.97')
+    // Now the figure says it itself.
+    expect(words(root.querySelector('.lowest'))).toContain('Lowest balance without open invoices')
+    expect(words(root.querySelector('.lowest'))).not.toContain('Unless invoices are paid')
     await fill(field(root, 'payOn-b12'), '19.12.')
     expect([words(root.querySelector('main tbody [role="alert"]')), books.bills['b12']!.payOn]).toEqual(['No bank pays on 19.12.2026. Choose a working day.', undefined])
     await fill(field(root, 'payOn-b12'), '18.12.')

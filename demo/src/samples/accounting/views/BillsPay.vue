@@ -7,7 +7,6 @@ import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import { own } from '../../../../../ui/changed'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
-import Figure from '../../../../../ui/Figure/Figure.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
@@ -27,18 +26,21 @@ import BillsHead from './bills/BillsHead.vue'
 import NoBills from './bills/NoBills.vue'
 import PayDay from './bills/PayDay.vue'
 import CashAhead from './pay/CashAhead.vue'
+import CashLowest from './pay/CashLowest.vue'
 import OrderDialog from './pay/OrderDialog.vue'
-import { counted, usePayments } from './pay/payments'
+import { usePayments } from './pay/payments'
 
 const { t } = useI18n()
 const { money, date, shortDate, due } = useWords()
 const { cancelOrders } = useBillActs()
 offerPayActs()
 const pay = usePayments()
-const { at, sort, rows, chosen, payments, total, lowestSure, lowestHoped, nameOf, why, direct } = pay
+const { at, sort, rows, chosen, payments, total, nameOf, direct } = pay
 
 const loading = computed(() => reading.value === 'loading')
 const nothing = computed(() => !loading.value && Object.keys(books.bills).length === 0)
+/** The amounts of all three lists stand under each other. */
+const figures = { align: 'end', width: '7rem' } as const
 const discounts = computed(() => rows.value.some(({ discount }) => discount))
 const columns = computed((): TableColumn[] => [
   { key: 'supplier', label: t('accounting.pay.column.supplier'), sortable: true, kind: 'text' },
@@ -46,12 +48,9 @@ const columns = computed((): TableColumn[] => [
   { key: 'due', label: t('accounting.pay.column.due'), sortable: true, kind: 'date', width: '7rem' },
   ...(discounts.value ? [{ key: 'discount', label: t('accounting.pay.column.discount'), from: 44 }] : []),
   { key: 'on', label: t('accounting.pay.column.payOn'), sortable: true, kind: 'date', edit: true, width: '9rem', hideOnPhone: true },
-  { key: 'amount', label: t('accounting.pay.column.amount'), sortable: 'desc', align: 'end', width: '6rem' },
+  { key: 'amount', label: t('accounting.pay.column.amount'), sortable: 'desc', ...figures },
 ])
 const tick = (ids: readonly (string | number)[]): void => { own(() => { chosen.value = ids.map(String) }) }
-
-const lowest = computed(() => (counted.value ? lowestHoped.value : lowestSure.value))
-const low = computed(() => (counted.value ? lowest.value.withInvoices : lowest.value.committed))
 
 // ---- What is on its way ----
 const ordered = computed(() => billRows.value.filter(({ state, row }) => state === 'ordered' && !onStatement(row.id)).map(({ row }) => {
@@ -64,7 +63,10 @@ const byItself = computed(() => direct.value.map(({ date: on, of, amount }) => {
 }))
 const plain = computed((): TableColumn[] => [
   { key: 'supplier', label: t('accounting.pay.column.supplier') }, { key: 'number', label: t('accounting.pay.column.number'), figures: true, from: 40, hideOnPhone: true },
-  { key: 'on', label: t('accounting.pay.column.payOn'), figures: true, width: '8rem' }, { key: 'amount', label: t('accounting.pay.column.amount'), align: 'end', width: '7rem' },
+  { key: 'on', label: t('accounting.pay.column.payOn'), figures: true, width: '8rem' }, { key: 'amount', label: t('accounting.pay.column.amount'), ...figures },
+])
+const byWhat = computed((): TableColumn[] => [
+  { key: 'what', label: t('accounting.pay.column.what'), wrap: true }, { key: 'on', label: t('accounting.pay.column.day'), figures: true, width: '8rem' }, { key: 'amount', label: t('accounting.pay.column.amount'), ...figures },
 ])
 
 const dialog = ref<InstanceType<typeof OrderDialog> | null>(null)
@@ -83,7 +85,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
     <ReadFailed />
     <NoBills v-if="nothing" />
     <div v-else class="room"><div class="desk">
-      <Figure class="low" size="lg" :label="t('accounting.pay.cash.lowest')" :value="low / 100" :format="(value) => money(Math.round(value * 100))" :note="loading ? undefined : why(lowest)" :loading="loading" :data-short="low < 0 || undefined" />
+      <CashLowest class="low" :payments="pay" :loading="loading" />
       <div class="bills">
         <EmptyState v-if="!loading && rows.length === 0" kind="all-clear" :title="t('accounting.pay.none.title')" :description="none"><template v-if="waitingDocuments.length > 0" #action><Button :to="linkTo('bills')">{{ t('accounting.pay.none.toCheck') }}</Button></template></EmptyState>
         <Table
@@ -91,7 +93,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
           @update:selected="tick" @row-click="at.id = $event.id"
         >
           <template #toolbar><span class="hint" :data-done="payments.length > 0 || undefined">{{ t('accounting.pay.hint') }}</span></template>
-          <template #bulk><Button variant="primary" keys="mod+enter" @click="order">{{ t('accounting.pay.order') }}</Button></template>
+          <template #bulk><Button variant="primary" keys="mod+enter" @click="order">{{ t('accounting.pay.dialog.order', { amount: money(total) }) }}</Button></template>
           <template #cell-due="{ row }"><span class="when" :class="{ late: row.late }" :title="date(row.due)">{{ due(row.due) }}</span><span class="on-phone"><span :class="{ late: row.late }">{{ row.late ? due(row.due) : t('accounting.pay.dueOn', { day: due(row.due) }) }}</span>{{ t('accounting.pay.goesOn', { date: shortDate(row.on) }) }}</span></template>
           <template #cell-discount="{ row }"><template v-if="row.discount">{{ row.saved > 0 ? t('accounting.pay.saves', { amount: money(row.saved), date: shortDate(row.discount.until) }) : t('accounting.pay.lost', { amount: money(row.discount.amount) }) }}</template></template>
           <template #cell-on="{ row }"><PayDay v-if="books.bills[row.id]" :bill="books.bills[row.id]!" class="day" size="sm" /></template>
@@ -111,10 +113,10 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
           </Table>
         </section>
       </div>
-      <CashAhead class="ahead" :payments="pay" />
-      <section v-if="!loading && byItself.length > 0" class="direct">
+      <CashAhead class="ahead" :payments="pay" :loading="loading" />
+      <section v-if="loading || byItself.length > 0" class="direct">
         <header><h2>{{ t('accounting.pay.direct.title') }}</h2></header>
-        <Table :columns="[{ key: 'what', label: t('accounting.pay.column.what'), wrap: true }, { key: 'on', label: t('accounting.pay.column.day'), figures: true, width: '8rem' }, { key: 'amount', label: t('accounting.pay.column.amount'), align: 'end', width: '7rem' }]" :rows="byItself" row-key="id" :phone-bar="false" density="compact" :caption="t('accounting.pay.direct.title')">
+        <Table :columns="byWhat" :rows="loading ? [] : byItself" row-key="id" :loading="loading" :loading-rows="7" :phone-bar="false" density="compact" :caption="t('accounting.pay.direct.title')">
           <template #cell-what="{ row }"><RouterLink v-if="row.to" :to="row.to">{{ row.what }}</RouterLink><template v-else>{{ row.what }}</template></template>
           <template #cell-on="{ row }">{{ date(row.on) }}</template>
           <template #cell-amount="{ row }">{{ money(row.amount) }}</template>
@@ -131,7 +133,6 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
 .desk { display: grid; gap: var(--ui-space-6); }
 .bills { display: grid; align-content: start; gap: var(--ui-space-8); min-width: 0; }
 .ahead { min-width: 0; }
-.low[data-short] :deep(.ui-figure__value) { color: var(--ui-danger); }
 .hint { display: flex; align-items: center; min-height: var(--ui-control-h); }
 .hint, .note { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .note { margin: 0; }
@@ -151,8 +152,9 @@ section { display: grid; gap: var(--ui-space-2); }
 section header { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); min-height: var(--ui-control-h-sm); }
 h2 { margin: 0; font-size: var(--ui-text-lg); }
 h2:focus-visible { outline: none; }
-@container (min-width: 64rem) {
-  .desk { grid-template: "bills low" auto "bills ahead" auto "direct ahead" 1fr / minmax(0, 1fr) 24rem; column-gap: var(--ui-space-8); }
+/* What a tick does stands beside the ticks as soon as there is room for both. */
+@container (min-width: 57rem) {
+  .desk { grid-template: "bills low" auto "bills ahead" auto "direct ahead" 1fr / minmax(0, 1fr) clamp(20rem, 32cqi, 24rem); column-gap: var(--ui-space-8); }
   .direct { grid-area: direct; align-content: start; }
   .low { grid-area: low; }
   .bills { grid-area: bills; }
