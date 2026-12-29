@@ -66,8 +66,9 @@ function hover(event: PointerEvent): void {
     .ui-select-option:has(> .ui-select-option__icon)::after { grid-column-start: 2; }
 
     .ui-select-option:checked { background: var(--ui-selected); color: var(--ui-on-selected); }
-    /* The outline shows in forced colours only, which drop the ground. */
-    .ui-select-option:is(:focus, :focus-visible) { background: var(--ui-surface-2); outline: 2px solid transparent; outline-offset: -2px; }
+    /* For the keys a ring. After a press the ground is enough; the outline then shows in forced colours only, which drop the ground. */
+    .ui-select-option:focus { background: var(--ui-surface-2); outline: 2px solid transparent; outline-offset: -2px; }
+    .ui-select-option:focus-visible { outline-color: var(--ui-focus); }
     .ui-select-option:checked:is(:focus, :focus-visible) { background: color-mix(in srgb, var(--ui-selected) 96%, var(--ui-ink)); }
     .ui-select-option:disabled { color: var(--ui-muted); cursor: not-allowed; }
   }
