@@ -18,8 +18,8 @@ test('every sentence stands in both languages, names the same figures, and none 
     const figures = (text: string): string[] => [...text.matchAll(/\{\w+\}/g)].map(([each]) => each).sort()
     expect([name, figures(german)]).toEqual([name, figures(english)])
   }
-  // The goal is no step, and one step has other words when nothing was filed.
-  expect(story.steps).toHaveLength(Object.keys(storyTexts.en).length - 2)
+  // The goal is no step, and seven steps have other words for who went their own way.
+  expect(story.steps).toHaveLength(Object.keys(storyTexts.en).length - 8)
 })
 
 describe('the minute', () => {
@@ -50,7 +50,7 @@ describe('the minute', () => {
     expect([seen[11]!.stand[2], seen[13]!.stand[2]]).toEqual(['2,620.31', '2,270.33'])
     expect([1, 2, 3, 5, 8, 9, 11, 12, 13, 14, 19, 20].map((step) => seen[step]!.text)).toEqual([
       'The VAT return for November is due on Thursday, and 10 bank lines have no reason yet. Ledger plus open lines is always the bank statement, 17,714.30.',
-      '47.60 less than invoiced is the 2\u00a0% discount this customer was promised. The entry is written already: confirm it.',
+      '2,332.40 came in for an invoice of 2,380.00. The 47.60 between them are the 2\u00a0% discount this customer was promised. The entry is written already: confirm it.',
       '5 more leave no doubt: a number, a rule or a balance fits. Take them in one press.',
       '500.00 from Marten Ahlers, and nobody here knows him. Do not guess, ask.',
       'The text names no bill, but supplier and amount are those of November\'s electricity. Confirm it, and only the question is left.',
@@ -60,7 +60,7 @@ describe('the minute', () => {
       'Those 349.98 are taken off: 2,270.33 to pay. Line 38 opens to every bill behind it, this one among them.',
       'The question from Ines may stay open: if the answer changes a figure, the return is corrected. The tick says that somebody has looked at the figures.',
       'The tax office takes the 2,270.33 by itself on 10.12.2026.',
-      'With every bill paid the account is lowest on 04.01.2027: 2,167.87, if customers pay on time. The rest is yours to try.',
+      'With the ticked bills paid the account is lowest on 04.01.2027: 2,167.87, if customers pay on time. The rest is yours to try.',
     ])
     expect(books.periods['2026-11']).toMatchObject({ state: 'filed', ticket: 'demo-2026-11-0001' })
     // It ends on the page that shows what follows from it.
