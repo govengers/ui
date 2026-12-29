@@ -57,7 +57,8 @@ Do not load:
 | `compact` | `boolean` | `false` | the bar and the current name, nothing to press: one picture whose name says it all |
 | `list` | `boolean` | `false` | one under the other with a sign each, without the bar; give it 12rem or more |
 
-`state` is `done`, `current`, `upcoming`, `failed` or `skipped`. `tone` colours the current segment when it says more
+`state` is `done`, `current`, `upcoming`, `failed` or `skipped`. The current segment is an outline, so that "4 of 4" does
+not look finished and nothing looks half done. `tone` colours it and fills it when it says more
 than "here": `success`, `warning`, `danger`, `neutral`. `open` makes a step a button.
 
 `focus()` puts the focus on the current step, for a press whose Button is gone.
@@ -74,8 +75,7 @@ None.
 
 ## Motion
 
-A segment fills from its start in `--ui-duration-slow` when one gets there, and changes its colour once it is
-behind one. Nothing moves on the first paint.
+A segment fills from its start in `--ui-duration-slow` once it is behind one. Nothing moves on the first paint.
 
 ## Texts
 

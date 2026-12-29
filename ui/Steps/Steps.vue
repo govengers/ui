@@ -94,20 +94,22 @@ defineExpose({ focus })
 <style scoped>
 .ui-steps { min-width: 0; color: var(--ui-ink); font-size: var(--ui-text-sm); }
 
-/* ---- the bar: a segment fills from its start when one gets there, and is the strongest while one is there ---- */
-.ui-steps__bar { position: relative; display: block; overflow: hidden; width: 100%; height: var(--ui-space-1); border-radius: var(--ui-radius-pill); background: var(--ui-track); transition: scale var(--ui-duration-move) var(--ui-ease); }
-.ui-steps__bar[data-state="current"] { scale: 1 1.75; }
+/* ---- the bar: a segment is an outline while one is there, and the strongest of all, and full once it is behind one: nothing
+   of it is done yet, and the last one is not over either. With a tone it says more than "here", and is full. ---- */
+.ui-steps__bar { position: relative; display: block; overflow: hidden; width: 100%; height: var(--ui-space-1); border-radius: var(--ui-radius-pill); background: var(--ui-track); }
+.ui-steps__bar[data-state="current"] { height: calc(var(--ui-space-1) * 2); margin-block: calc(var(--ui-space-1) / -2); }
+.ui-steps__bar[data-state="current"]:not([data-tone]) { background: none; box-shadow: inset 0 0 0 0.125rem var(--ui-ink); }
 .ui-steps__bar::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--ui-accent);
+  background: var(--ui-ink);
   transform-origin: left;
   transition: scale var(--ui-duration-slow) var(--ui-ease-out), opacity var(--ui-duration-fast) var(--ui-ease), background-color var(--ui-duration) var(--ui-ease);
 }
 [dir="rtl"] .ui-steps__bar::after { transform-origin: right; }
-.ui-steps__bar:is([data-state="upcoming"], [data-state="skipped"])::after { opacity: 0; scale: calc(1 - var(--ui-moves)) 1; }
+.ui-steps__bar:is([data-state="upcoming"], [data-state="skipped"], [data-state="current"]:not([data-tone]))::after { opacity: 0; scale: calc(1 - var(--ui-moves)) 1; }
 .ui-steps__bar[data-state="done"]::after { background: var(--ui-muted); }
 .ui-steps__bar[data-state="failed"]::after, .ui-steps__bar[data-tone="danger"]::after { background: var(--ui-danger); }
 .ui-steps__bar[data-tone="success"]::after { background: var(--ui-success); }
@@ -171,6 +173,6 @@ button.ui-steps__brief { min-height: var(--ui-touch-min); cursor: pointer; }
 @media (forced-colors: active) {
   .ui-steps__bar { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
   .ui-steps__bar::after { background: CanvasText; }
-  .ui-steps__bar[data-state="current"]::after { background: Highlight; }
+  .ui-steps__bar[data-state="current"]:not([data-tone]) { box-shadow: inset 0 0 0 2px Highlight; }
 }
 </style>
