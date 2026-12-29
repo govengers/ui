@@ -179,6 +179,28 @@ describe('the board', () => {
 })
 
 describe('the same orders otherwise', () => {
+  test('J leads on from an open order, and closed one goes on at the one that was open last: on the board and in the list', async () => {
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 1280 })
+    try {
+      const board = await open()
+      const pressed = bar(board.root, 'MO-2205:weld')
+      pressed.focus()
+      await press(pressed)
+      await keys(pressed, 'j', 'j', 'Escape')
+      expect([board.router.currentRoute.value.query['item'], document.activeElement]).toEqual([undefined, bar(board.root, 'MO-2209:saw')])
+      const { root, router } = await open('/production?view=list')
+      const row = (at: number): HTMLElement => root.querySelectorAll<HTMLElement>('tbody [data-key]')[at]!
+      await press(row(0).querySelector('td'))
+      await keys(document.activeElement as HTMLElement, 'j')
+      expect(router.currentRoute.value.query['item']).toBe(row(1).dataset['key'])
+      await keys(document.activeElement as HTMLElement, 'Escape')
+      expect([router.currentRoute.value.query['item'], row(1).contains(document.activeElement)]).toEqual([undefined, true])
+    } finally {
+      Object.defineProperty(Element.prototype, 'clientWidth', own)
+    }
+  })
+
   test('as a list, to search', async () => {
     const { root, go } = await open('/production?view=list')
     expect(root.querySelectorAll('tbody tr')).toHaveLength(13)
@@ -394,7 +416,7 @@ describe('at the machine', () => {
     report().click()
     await new Promise((resolve) => setTimeout(resolve, 5_500))
     expect([reported() - before, made(engine, 'saw')]).toEqual([1, 6])
-  })
+  }, 20_000)
 
   test('taken back and done again, they are reported again', async () => {
     const { root, engine } = await open('/production/MO-2207')

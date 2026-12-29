@@ -89,7 +89,7 @@ export const stages = ['running', 'paused', 'released', 'planned', 'finished'] a
 export type MakingState = (typeof stages)[number] | 'waits'
 export interface Step { op: Op; planned: string; day: string; made: number; hours: number; state: 'done' | 'running' | 'paused' | 'next' | 'open'; waitsFor: { item: string; until: string }[] }
 export interface ProductionRow {
-  id: string; item: string; name: string; quantity: number; order: string | null; customerName: string | null; promised: string | null
+  id: string; product: string; name: string; quantity: number; order: string | null; customerName: string | null; promised: string | null
   /** The one word for it: one that nobody works on and that waits for a part `waits`. */
   state: MakingState; stage: (typeof stages)[number]; parts: 'waits' | 'there'; op: Op | null; starts: string; ships: string
   /** Days it ships after its promise, weekends and all. */
@@ -112,7 +112,7 @@ export function showProduction({ tables }: Context): (order: ProductionOrder) =>
     }))
     const stage = isFinished(order) ? 'finished' : running?.paused !== undefined ? 'paused' : running !== undefined ? 'running' : order.released ? 'released' : 'planned'
     return {
-      id: order.id, item: order.item, name: itemOf(order.item).name, quantity: order.quantity, order: order.order ?? null,
+      id: order.id, product: order.item, name: itemOf(order.item).name, quantity: order.quantity, order: order.order ?? null,
       customerName: sale === undefined ? null : tables.customers.find((each) => each.id === sale.customer)?.name ?? null, promised: promised === null ? null : dateOf(promised),
       daysLate: promised === null ? 0 : span(promised, ship), released: order.released,
       state: waits.length > 0 && (stage === 'released' || stage === 'planned') ? 'waits' : stage, stage, parts: waits.length > 0 ? 'waits' : 'there',

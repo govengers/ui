@@ -67,7 +67,7 @@ export function useHall(): Hall {
     const later = held.value(step)
     const day = onDay(step.planned)
     return {
-      id: `${order.id}:${step.op}`, label: `${order.id}, ${order.quantity} ${order.name}`, text: order.id, detail: `${order.quantity} ${order.item}`, start: day, end: day,
+      id: `${order.id}:${step.op}`, label: `${order.id}, ${order.quantity} ${order.name}`, text: order.id, detail: `${order.quantity} ${order.product}`, start: day, end: day,
       load: hoursOn(step), series: order.id,
       // What is late, or waits for its parts, has no days to spare, whatever its planned day says.
       ...(order.daysLate > 0 || order.waitsFor.length > 0 ? { spare: false as const } : {}),

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The production orders as a list, to search and to compare: what is made for whom, where it stands and
 // whether it leaves in time.
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Badge from '../../../../../ui/Badge/Badge.vue'
@@ -32,7 +32,8 @@ const facets = computed<FacetDefinition[]>(() => [
   { key: 'stage', label: t('erp.production.columns.stage'), values: stages.map((value) => ({ value, label: t(makingMarks[value].word) })) },
   // One that runs may wait for a part of a later step: that is a question of its own.
   { key: 'parts', label: t('erp.production.columns.parts'), values: [{ value: 'waits', label: t(makingMarks.waits.word) }, { value: 'there', label: t('erp.production.columns.partsThere') }] },
-  { key: 'item', label: t('erp.production.columns.product'), values: products.filter(isMade).map((value) => ({ value, label: itemOf(value).name })) },
+  // Not `item`: that is the open order in the address.
+  { key: 'product', label: t('erp.production.columns.product'), values: products.filter(isMade).map((value) => ({ value, label: itemOf(value).name })) },
   { key: 'op', label: t('erp.production.columns.step'), values: ops.map((value) => ({ value, label: t(`erp.op.${value}`) })) },
 ])
 const filter = computed(() => toFilterDocument(clauses.value, { facets: facets.value }) as FilterOf<'production'>)
@@ -48,10 +49,13 @@ const columns = computed<TableColumn[]>(() => [
 useShortcuts(() => t('erp.production.title'), () => [
   { keys: '/', label: t('erp.production.keySearch'), run: () => document.querySelector<HTMLInputElement>('[data-page="production.board"] input[type="search"]')?.focus() },
 ])
+/** For J, K and the arrows of the order beside it. */
+const list = useTemplateRef('list')
+defineExpose({ walk: computed(() => list.value?.walk) })
 </script>
 
 <template>
-  <SearchTable v-model:open="open" :target="live.production" :filter="filter" :columns="columns" row-key="id" :default-sort="{ key: 'starts', direction: 'asc' }" way="production" sync-query searchable
+  <SearchTable ref="list" v-model:open="open" :target="live.production" :filter="filter" :columns="columns" row-key="id" :default-sort="{ key: 'starts', direction: 'asc' }" way="production" sync-query searchable
     :search-label="t('erp.production.search')" :caption="t('erp.production.title')" :noun="(n) => t('erp.production.noun', n)" :row-actions="(order) => hall.locked.value ? [] : props.making.menu.value(order, undefined, hall.board.value?.release.includes(order.id))">
     <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['production.distinct']" sync-query /></template>
     <template #cell-id="{ row }">{{ row.id }}<span class="narrow">, {{ t('erp.production.makes', { quantity: row.quantity, name: row.name }) }}</span></template>

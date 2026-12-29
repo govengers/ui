@@ -42,6 +42,15 @@ watch(open, (now, before) => {
   // From the order beside it, J and K lead on: the board goes along, the focus stays where it is.
   if (now !== null && now !== before && pressed.value !== undefined && orderOf(pressed.value) !== now) pressed.value = undefined
 })
+/** The bar that was looked at last: closed, one goes on there and not where it began, from the order and from the bar that was pressed. */
+let looked: string | undefined
+watch(selected, (now, before) => {
+  looked = now ?? before
+  if (now === undefined && document.activeElement?.matches('[data-lane-item]')) focus()
+}, { immediate: true, flush: 'sync' })
+function focus(): void {
+  if (looked !== undefined) lanes.value?.goTo(looked)
+}
 
 function onOpen({ id }: LaneItem): void {
   if (orders.value.has(orderOf(id))) {
@@ -65,7 +74,7 @@ function move(moved: LaneMove): Promise<boolean> {
   return props.making.move(id, op, day, 'throw')
 }
 const on = <Day extends { op: string; day: string }>(all: readonly Day[] | undefined, op: string, at: number): Day | undefined => all?.find((each) => each.op === op && onDay(each.day) === onDay(new Date(at).toISOString()))
-defineExpose({ goTo: (id: string) => lanes.value?.goTo(id) })
+defineExpose({ focus })
 </script>
 
 <template>

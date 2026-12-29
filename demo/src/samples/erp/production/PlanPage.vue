@@ -2,7 +2,7 @@
 // The production plan: has every work centre a doable day, and what moves when one has not? The board
 // for a wide screen, one day at a time for a narrow one, and the same orders as a list. At the foot
 // stands the one thing the plan asks for next.
-import { computed, ref } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import Banner from '../../../../../ui/Banner/Banner.vue'
@@ -15,6 +15,7 @@ import SegmentedControl from '../../../../../ui/SegmentedControl/SegmentedContro
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import type { TableKey } from '../../../../../ui/Table/Table.vue'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
+import { walkOf, type Walk } from '../../../../../ui/blocks/DetailDrawer/walk'
 import { formOf, useWords } from '../words'
 import { live } from '../world'
 import DayPlan from './DayPlan.vue'
@@ -50,6 +51,11 @@ const opened = computed({ get: () => (open.value === null ? null : String(open.v
 const board = computed(() => hall.board.value)
 const empty = computed(() => board.value !== undefined && board.value.orders === 0 && hall.orders.value.length === 0)
 
+/** Through the orders of the board as through the rows of the list: closed, one goes on at the one that was open last. */
+const hallBoard = useTemplateRef<{ focus: () => void }>('hallBoard')
+const orderList = useTemplateRef<{ walk: Walk | undefined }>('orderList')
+const walk = computed((): Walk | undefined => (view.value === 'list' ? orderList.value?.walk : { ...walkOf(hall.orders.value.map(({ id }) => id), open.value, (id) => { open.value = id }), focus: () => hallBoard.value?.focus() }))
+
 const line = computed(() => {
   if (board.value === undefined) return undefined
   const { orders, waiting, overloads, crowded: [crowded] } = board.value
@@ -74,11 +80,11 @@ const line = computed(() => {
     <div ref="place" class="place">
       <EmptyState v-if="view === 'board' && hall.failed.value && !board" kind="failed" :title="t('erp.shortages.failedFirst')" :description="t('erp.shortages.failedText')"><template #action><Button @click="hall.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
       <EmptyState v-else-if="empty && view === 'board'" kind="first-use" icon="factory" :title="t('erp.production.empty')" :description="t('erp.production.emptyText')"><template #action><Button :to="{ name: 'sales.list' }">{{ t('erp.search.sales') }}</Button></template></EmptyState>
-      <DetailDrawer v-else-if="wide !== undefined" v-model="open" :ids="view === 'board' ? hall.orders.value.map((order) => order.id) : undefined" :target="live['production.item']" :title="(order) => `${order.id}, ${order.quantity} ${order.name}`"
+      <DetailDrawer v-else-if="wide !== undefined" v-model="open" :walk="walk" :target="live['production.item']" :title="(order) => `${order.id}, ${order.quantity} ${order.name}`"
         :gone="t('erp.production.look.gone', { order: open })" :to="(id: TableKey) => ({ name: 'production.detail', params: { id } })" sync-query>
         <template #list>
-          <OrderList v-if="view === 'list'" v-model:open="open" :hall="hall" :making="making" />
-          <HallBoard v-else-if="wide" v-model:open="opened" :hall="hall" :making="making" />
+          <OrderList v-if="view === 'list'" ref="orderList" v-model:open="open" :hall="hall" :making="making" />
+          <HallBoard v-else-if="wide" ref="hallBoard" v-model:open="opened" :hall="hall" :making="making" />
           <DayPlan v-else :hall="hall" :making="making" />
         </template>
         <template #default="{ item }"><OrderLook :order="item" :hall="hall" :making="making" /></template>
