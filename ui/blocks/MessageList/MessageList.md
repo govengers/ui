@@ -119,7 +119,7 @@ It fills the height of its place and scrolls inside: give it a column with a hei
 | Up, Down, Home, End | from message to message |
 | Escape | from a button of a message to the message, from there `leave` |
 
-On a device with a touch screen every message has a Button at the end of its first line that shows its actions and puts them away. The text itself is not pressed: it can be marked and read in peace.
+On a device with a touch screen every message has a Button at the end of its first line that shows its actions and puts them away; one for which the slot `actions` has nothing has none. The text itself is not pressed: it can be marked and read in peace.
 
 ## Motion
 

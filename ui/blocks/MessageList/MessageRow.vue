@@ -4,7 +4,7 @@
 // pointer or the keys, its actions above its upper corner, so that nothing moves for them and
 // its own words stay free. For a finger a Button at the end of its first line brings them. They come along at the edge of the list with a message that is longer.
 // The line of the new ones stands with the first of them, so that no row is drawn anew when it goes.
-import { computed, inject, onBeforeUpdate, onUpdated, ref } from 'vue'
+import { Comment, computed, Fragment, inject, onBeforeUpdate, onUpdated, ref, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../Avatar/Avatar.vue'
 import Button from '../../Button/Button.vue'
@@ -26,7 +26,7 @@ const props = defineProps<{
   canRecall: boolean
 }>()
 const emit = defineEmits<{ read: []; retry: []; recall: [] }>()
-defineSlots<{
+const slots = defineSlots<{
   author?: (scope: { author: MessageAuthor; message: Message }) => unknown
   text?: (scope: { message: Message }) => unknown
   extras?: (scope: { message: Message }) => unknown
@@ -37,7 +37,9 @@ const { t } = useI18n()
 const list = inject(messageContext)!
 const { narrow, touch } = list
 const active = computed(() => list.isActive(props.message.id))
-const reachable = computed(() => props.hasActions && touch.value && !props.message.deletedAt)
+/** Something stands in it: a Button that opens nothing is none. */
+const drawn = (nodes: unknown): boolean => Array.isArray(nodes) && (nodes as VNode[]).some((node) => node.type !== Comment && (node.type !== Fragment || drawn(node.children)))
+const reachable = computed(() => props.hasActions && touch.value && !props.message.deletedAt && drawn(slots.actions?.({ message: props.message })))
 const open = computed(() => list.isOpen(props.message.id))
 const stop = computed(() => list.stop.value === props.message.id)
 const marked = computed(() => list.marked.value === props.message.id)

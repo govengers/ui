@@ -2,7 +2,7 @@
 // the harness's ResizeObserver reports them, as the browser does before it paints. That the line does
 // not move on a real screen is measured in Chromium (the card, "Gotchas").
 import { afterEach, expect, jest, spyOn, test } from 'bun:test'
-import { h, nextTick, reactive, shallowRef, type Component } from 'vue'
+import { Comment, h, nextTick, reactive, shallowRef, type Component } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { TestResizeObserver } from '../../../scripts/test/resize'
 import MessageList from './MessageList.vue'
@@ -312,13 +312,15 @@ test('only the message under the pointer or the keys draws its actions; keys of 
 test('a finger finds the actions of each message behind a Button that says whose it is; the words themselves are not pressed', async () => {
   const media = globalThis.matchMedia
   globalThis.matchMedia = ((query: string) => (query === '(any-pointer: coarse)' ? { matches: true, addEventListener() {}, removeEventListener() {} } : media(query))) as typeof matchMedia
-  const { view } = await mountList([...many(1, 2), say('m3', 'ines'), say('m4', 'bo', { deletedAt: '2027-01-19T09:00' })], {}, { actions: () => [button('Later')] } as never)
+  const { view } = await mountList([...many(1, 2), say('m3', 'ines'), say('m4', 'bo', { deletedAt: '2027-01-19T09:00' }), say('m5', 'leyla')], {}, { actions: ({ message }: { message: ListMessage }) => [message.id === 'm5' ? h(Comment) : button('Later')] } as never)
   globalThis.matchMedia = media
   const more = (id: string) => row(view, id).querySelector<HTMLButtonElement>('.ui-message__more')
   const shown = () => [...view.root.querySelectorAll('[data-message-actions]')].map((element) => element.closest<HTMLElement>('[data-message]')!.dataset['message'])
   expect(more('m1')!.getAttribute('aria-label')).toBe('Actions, Bo Li, 8:01 AM')
   expect(more('m3')!.getAttribute('aria-label')).toStartWith('Actions, You, ')
   expect(more('m4')).toBeNull()
+  // Nothing can be done with this one.
+  expect(more('m5')).toBeNull()
   more('m1')!.click()
   await settle()
   expect([shown(), more('m1')!.getAttribute('aria-expanded')]).toEqual([['m1'], 'true'])
