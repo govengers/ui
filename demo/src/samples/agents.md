@@ -30,6 +30,9 @@ how it is used. States of every view: `?show=loading`, `empty`, `error`, `offlin
 | What happens by itself, as cues with a time: a jump of the clock and a test go the same way | `play/advance.ts`, `play/cues.ts` |
 | A plan that is changed while it is worked on: the next step is chosen when one ends, a word to it changes the plan, over a limit it stops and asks | `play/onward.ts`, `rules/steer.ts`, `play/guard.ts`, `steer.test.ts` |
 | Loading, failed and try again for a view | `useReading` in `store.ts` |
+| What somebody has begun and not sent yet stands there again when they come back | `parts/drafts.ts`, `desk/drafts.ts`, `run/RunPlan.vue` |
+| A stop and a pause: every clock of a run stands still, and nothing is counted twice | `delay`, `wake` and `duringRest` in `play/plan.ts` |
+| "From now on": the rule changes, what was changed by hand on other days stays | `fromNowOn` in `rules/schedule.ts` |
 | One sign, one tone, one word per state | `marks.ts`, `parts/StateMark.vue` |
 | What is open, searched and chosen stands in the address | `linkTo` in `routes.ts` |
 | Two tables compared as a table | `chat/TableChanges.vue`, `rules/compareTables.ts` |
@@ -46,6 +49,9 @@ how it is used. States of every view: `?show=loading`, `empty`, `error`, `offlin
 
 - The button says what will happen: "Pay 13 refunds, €702.60". What is odd is asked about first: until then the
   button says "Decide on 58213 first" and leads there.
+- A yes counts for what was seen: a decision names the bookings that were ticked, and done again after an undo it is
+  refused when they are others now.
+- Where money or a limit hangs on an answer there are buttons only: words nobody can read for certain are no yes.
 - Undo where it can be taken back, a dialog that lists the effect where many are touched, a typed check where money leaves for
   a new account.
 - Every rule can be tried on the past before it holds: "12 of 13 would have gone out alone."
