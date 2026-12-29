@@ -10,6 +10,7 @@ import { createSampleApp } from './app'
 import { hear, say, type Asked, type Told } from './bridge'
 import { momentOf, provideSample, type SampleContext, type SampleEntry, type Showing } from './sample'
 import { followTitle } from './title'
+import { forgetAll, noteWrites } from './written'
 
 // The story runs on the collection's Tour block as soon as there is one (StoryRunner.vue).
 const [loadTour] = Object.values(import.meta.glob<{ default: Component }>('../../../ui/blocks/Tour/Tour.vue'))
@@ -24,6 +25,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   const framed = window.parent !== window
   const still = place.settings.still === '1'
 
+  noteWrites()
   const clock = createClock(() => momentOf(entry.now))
   installClock(clock)
   if (still) clock.hold()
@@ -125,15 +127,6 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   }))
   tell = () => say(window.parent, told.value)
   watchEffect(tell)
-}
-
-/** What the application kept in this browser: widths, columns, a sentence that was not sent. What the site keeps, and whether a person wants keys without Ctrl, stays. */
-export function forgetAll(): void {
-  for (const kept of ['localStorage', 'sessionStorage'] as const) {
-    try {
-      for (const key of Object.keys(window[kept])) if (!key.startsWith('demo.') && key !== 'ui.single-keys') window[kept].removeItem(key)
-    } catch { /* A blocked storage keeps nothing. */ }
-  }
 }
 
 function keepAddress(router: Router): void {
