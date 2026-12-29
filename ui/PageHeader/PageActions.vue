@@ -84,6 +84,7 @@ watch([() => props.count, () => props.tight], () => {
 
 <style scoped>
 .ui-page-actions { position: relative; flex: none; display: flex; align-items: center; gap: var(--ui-space-2); }
-/* Out of the row, but still as wide as it is: fit.ts measures it. */
-.ui-page-actions > [data-away] { position: absolute; inset-inline-end: 0; visibility: hidden; }
+/* Out of the row, but still as wide as it is: fit.ts measures it. Said outright, as WebKit squeezes a Button into the width
+   that is left of the box: then it seemed to have room, stood there, had none, and so on. */
+.ui-page-actions > [data-away] { position: absolute; inset-inline-end: 0; width: max-content; visibility: hidden; }
 </style>
