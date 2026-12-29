@@ -112,4 +112,5 @@ they carry it; the word goes into the field `reactionWord`.
 - The names stand in a tooltip, of nine or more the first seven; where a finger may press, or when there are more, first in the panel of the button behind the marks.
 - A word that was set at once and is taken out of `reactions` again without a press was refused: it stands in the field again.
 - A word that is the name of a mark sets that mark, in whatever case; one that is set already stays as it is.
+- On paper the marks stand alone, without the button behind them.
 - One's own mark that nobody shares goes with the press; the focus goes to the next one.

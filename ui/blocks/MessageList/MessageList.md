@@ -152,4 +152,5 @@ than three together as a number, a table of more than three rows as "A table wit
 - Measured: with 20 messages arriving under the reader the line moves by 0 px, with 20 older ones above by 0.5 px,
   while a message above it grows by 0 px. The browser's own `overflow-anchor` is off, because Safari has none.
 - Mark read, Send again and Delete go with what they did; the message they stood at has the focus then.
+- On paper Mark read is not there.
 - Put nothing around it that scrolls. The focus ring and the actions reach over its rows, not over its edges.

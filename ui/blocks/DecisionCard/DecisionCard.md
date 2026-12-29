@@ -138,4 +138,5 @@ answer. The card takes no focus when it appears.
   name it with `declinedAs` and hand over its `values` once it was given, or the card goes on showing what was not ordered.
 - In a pane where one decision takes the place of another, give it `:key="decision.id"`. Without it another `title` empties the
   field for the reason and the choice, and an answer still on its way does not mark the next one.
+- On paper it has no Buttons.
 - Expired or withdrawn: say it with `status`, never by taking the card away under the reader.

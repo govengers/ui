@@ -76,3 +76,4 @@
 @media (forced-colors: active) {
   .ui-message[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; }
 }
+@media print { .ui-messages__news > :last-child { display: none; } }

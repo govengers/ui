@@ -93,3 +93,6 @@
   .ui-decision-card__extra { align-self: center; margin-inline-start: 0; }
   .ui-decision-card__extra > :deep(.ui-button[data-variant="ghost"]:last-child) { margin-inline-end: 0; }
 }
+
+/* On paper it says how it stands; nobody answers there. */
+@media print { .ui-decision-card__answers, .ui-decision-card__actions, .ui-decision-card__outcome > .ui-button { display: none; } }

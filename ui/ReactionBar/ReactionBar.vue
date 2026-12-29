@@ -159,4 +159,5 @@ button.ui-reactions__mark:active { transition: none; background: var(--ui-surfac
 }
 .ui-reactions__mark[data-landed] > .ui-reactions__icon { animation: ui-reactions-land var(--ui-duration-spring) var(--ui-ease-spring); }
 @keyframes ui-reactions-land { from { scale: calc(1 - var(--ui-motion) * 0.4); } }
+@media print { .ui-reactions > :deep(.ui-popover) { display: none; } }
 </style>
