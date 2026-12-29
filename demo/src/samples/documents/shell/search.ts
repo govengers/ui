@@ -14,11 +14,11 @@ const shown = 8
 /** A result, and where in it the words stand. It goes along into what was picked last: that opens where it was opened. */
 interface Found extends PaletteResult { place: DocumentPlace; onDesk: boolean; query: string }
 /** The documents the searches found, for the preview. */
-const found = new Map<Id, ShownDocument>()
-export function foundIn(pick: RecentPick | undefined): { document: ShownDocument; place: DocumentPlace; query: string } | undefined {
-  const document = pick && found.get(pick.id)
+const known = new Map<Id, ShownDocument>()
+export function foundIn(pick: RecentPick | undefined): { found: ShownDocument; place: DocumentPlace; query: string } | undefined {
+  const found = pick && known.get(pick.id)
   const { place = {}, query = '' } = (pick ?? {}) as Partial<Found>
-  return document && { document, place, query }
+  return found && { found, place, query }
 }
 /** After a reload the documents are not here yet, and the place still is. */
 export const placeIn = (pick: RecentPick): { place: DocumentPlace; onDesk: boolean } => ({ place: (pick as Partial<Found>).place ?? {}, onDesk: (pick as Partial<Found>).onDesk ?? false })
@@ -33,7 +33,7 @@ export function documentGroup(words: Words, t: Say): PaletteGroup {
         total: documents,
         results: hits.map((hit): Found => {
           const { document, passages: [passage] } = hit
-          found.set(document.id, document)
+          known.set(document.id, document)
           const named = hasWords(`${document.title} ${document.from}`, null, wordsOf(text))
           return {
             id: document.id, label: document.title, hint: [document.from, document.date && words.day(document.date)].filter(Boolean).join(', '), detail: standing(document, t, true)?.text,

@@ -37,11 +37,17 @@ watch(open, (now) => {
 
 <template>
   <Dialog v-model="open" :title="t(search.id === undefined ? 'documents.search.saveTitle' : 'documents.search.rename')" :form="form" :busy="busy" :error="error" size="sm">
-    <Field :label="t('documents.search.name')" :error="errors['name']" required><Input v-model="name" name="name" autocomplete="off" @focus="($event.target as HTMLInputElement).select()" /></Field>
-    <Switch v-model="notify" name="notify" :label="t('documents.search.tell')" :description="t('documents.search.tellHint')" />
+    <div class="fields">
+      <Field :label="t('documents.search.name')" :error="errors['name']" required><Input v-model="name" name="name" autocomplete="off" @focus="($event.target as HTMLInputElement).select()" /></Field>
+      <Switch v-model="notify" name="notify" :label="t('documents.search.tell')" :description="t('documents.search.tellHint')" />
+    </div>
     <template #actions="{ close }">
       <Button @click="close">{{ t('documents.search.cancel') }}</Button>
       <Button type="submit" variant="primary" :data-action="search.id === undefined ? 'saveSearch' : 'updateSearch'" :loading="busy">{{ t('documents.search.keep') }}</Button>
     </template>
   </Dialog>
 </template>
+
+<style scoped>
+.fields { display: grid; gap: var(--ui-space-4); }
+</style>
