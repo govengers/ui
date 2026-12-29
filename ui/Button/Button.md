@@ -106,6 +106,7 @@ from outside.
 - Loading: nothing for `--ui-loading-delay`, then content and turning ring change over in
   `--ui-duration-fast`. Where nothing moves (reduced motion) three dots stand there instead of a ring.
 - Done: the ring gives way to the tick, which grows in; without a ring before it the tick comes at once.
+- Back at rest: the mark fades while the content comes back, both in `--ui-duration-fast`, so the box is never empty.
 
 ## Texts
 

@@ -232,8 +232,8 @@ function once(event: KeyboardEvent): void {
 .ui-button[data-state="loading"] { cursor: progress; }
 .ui-button[data-state="loading"] > :deep(:not(.ui-button__mark, .ui-tooltip)) { transition-delay: var(--ui-loading-delay), 0s; }
 .ui-button__mark[data-mark="loading"]:not([data-again]).ui-swap-enter-active { transition-delay: var(--ui-loading-delay); }
-/* Back at rest the ring goes at once: fading, it would lie over the words that come back. */
-.ui-button:not([data-state]) > .ui-button__mark { opacity: 0; transition: none; }
+/* Back at rest it fades as the words come back, from the same frame on: .ui-swap begins one frame later, and the mark would lie dark over them. */
+.ui-button:not([data-state]) > .ui-button__mark { opacity: 0; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-button__mark { position: absolute; inset: 0; display: grid; place-items: center; }
 .ui-button__mark > * { grid-area: 1 / 1; }
 .ui-button:not([data-variant="primary"], [data-variant="danger"], [aria-pressed="true"]) > .ui-button__mark[data-mark="done"] { color: var(--ui-success-ink); }
