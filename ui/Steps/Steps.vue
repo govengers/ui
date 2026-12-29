@@ -141,7 +141,7 @@ button.ui-steps__target { cursor: pointer; }
 button.ui-steps__brief { min-height: var(--ui-touch-min); cursor: pointer; }
 .ui-steps__bars { display: flex; gap: var(--ui-space-1); }
 .ui-steps__bars > .ui-steps__bar { flex: 1 1 0; min-width: 0; }
-.ui-steps__line { display: flex; align-items: center; gap: var(--ui-space-3); }
+.ui-steps__line { display: flex; align-items: center; gap: var(--ui-space-2); }
 .ui-steps__here { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); min-width: 0; overflow-wrap: anywhere; }
 .ui-steps__here > .ui-steps__name { font-weight: var(--ui-weight-semibold); }
 .ui-steps__position { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
