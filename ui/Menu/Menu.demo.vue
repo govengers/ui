@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Badge from '../Badge/Badge.vue'
 import Button from '../Button/Button.vue'
@@ -18,7 +18,7 @@ const tell = (text: string, undo?: () => void): void => { said.value = undo ? { 
 // Invoices that were sent. The menu of one stands open from the start, so the page shows it.
 const open = ref(true)
 const states = ['Waiting', 'Disputed', 'Written off']
-interface Invoice { number: string; customer: string; amount: number; state: string; by: string; reminded?: string }
+interface Invoice { number: string; customer: string; amount: number; state: string; /** Nobody has sent a draft yet. */ by?: string; reminded?: string }
 const invoices = ref<Invoice[]>([
   { number: '2026-0418', customer: 'Harbour Books', amount: 5703.67, state: 'Waiting', by: 'Nele Voss' },
   { number: '2026-0417', customer: 'Lindqvist Boats', amount: 4218.6, state: 'Waiting', by: 'Kofi Mensah', reminded: 'on 9 December' },
@@ -30,7 +30,7 @@ const invoices = ref<Invoice[]>([
 ])
 function duplicate(invoice: Invoice): void {
   const number = `2026-${String(Number(invoices.value[0]!.number.slice(5)) + 1).padStart(4, '0')}`
-  invoices.value.unshift({ number, customer: invoice.customer, amount: invoice.amount, state: 'Draft', by: invoice.by })
+  invoices.value.unshift({ number, customer: invoice.customer, amount: invoice.amount, state: 'Draft' })
   tell(`${number} is a draft with the lines of ${invoice.number}`)
 }
 function removeDraft(draft: Invoice): void {
@@ -44,7 +44,7 @@ function voidIt(invoice: Invoice): void {
   tell(`${invoice.number} is void`, () => { invoice.state = before })
 }
 const invoiceMenu = (invoice: Invoice): MenuEntry[] => invoice.state === 'Draft' ? [
-  { label: 'Send', icon: 'send', action: 'sendInvoice', run: () => { invoice.state = 'Waiting'; tell(`${invoice.number} went to ${invoice.customer}`) } },
+  { label: 'Send', icon: 'send', action: 'sendInvoice', run: () => { Object.assign(invoice, { state: 'Waiting', by: 'you' }); tell(`${invoice.number} went to ${invoice.customer}`) } },
   { label: 'Duplicate', icon: 'copy', action: 'duplicateInvoice', run: () => duplicate(invoice) },
   { label: 'Delete the draft', icon: 'trash', danger: true, action: 'deleteInvoice', run: () => removeDraft(invoice) },
 ] : [
@@ -66,7 +66,7 @@ const display = computed<MenuEntry[]>(() => [
 ])
 const shown = computed(() => [...invoices.value].sort((a, b) => sort.value === 'Amount' ? b.amount - a.amount : sort.value === 'Customer' ? a.customer.localeCompare(b.customer) : b.number.localeCompare(a.number)))
 /** The second line of an invoice. */
-const about = ({ by, reminded }: Invoice): string => [columns.value.includes('Sent by') ? `Sent by ${by}` : '', columns.value.includes('Reminders') ? (reminded ? `reminded ${reminded}` : 'no reminder yet') : ''].filter(Boolean).join(', ')
+const about = ({ by, reminded }: Invoice): string => by === undefined ? '' : [columns.value.includes('Sent by') ? `Sent by ${by}` : '', columns.value.includes('Reminders') ? (reminded ? `reminded ${reminded}` : 'no reminder yet') : ''].filter(Boolean).join(', ')
 useShortcuts('Invoices', [{ keys: 'd', label: 'Dense rows', run: () => { compact.value = !compact.value } }])
 
 // Longer than it may get.
@@ -91,10 +91,15 @@ async function copyLink(file: File): Promise<void> {
 }
 // Where a copied link leads.
 const linked = ref('')
-onMounted(() => {
+function arrive(): void {
   linked.value = location.hash.slice(1)
   if (files.value.some(({ id }) => id === linked.value)) document.getElementById(linked.value)?.scrollIntoView({ block: 'center' })
+}
+onMounted(() => {
+  arrive()
+  window.addEventListener('hashchange', arrive)
 })
+onBeforeUnmount(() => window.removeEventListener('hashchange', arrive))
 function remove(file: File): void {
   files.value = files.value.filter((each) => each !== file)
   removed.value.push(file)

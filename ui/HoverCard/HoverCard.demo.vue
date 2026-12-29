@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../Avatar/Avatar.vue'
 import Button from '../Button/Button.vue'
@@ -38,22 +38,18 @@ function load(name: string): void {
 const cards = useTemplateRef<InstanceType<typeof HoverCard>[]>('cards')
 onMounted(() => cards.value?.[3]?.show())
 const said = ref('')
-/** The page behind a link, as far as this one has room for it. */
+/** The page behind a link, as far as this one has room for it. The address says which: by a press, by Back, in a tab of its own. */
 const visited = ref<string>()
 const addressOf = (name: string): string => name.toLowerCase().replace(' ', '-')
-function visit(name: string): void {
-  load(name)
-  visited.value = name
+function arrive(): void {
+  visited.value = Object.keys(facts).find((name) => `#${addressOf(name)}` === location.hash)
+  if (visited.value) load(visited.value)
 }
-/** With Ctrl or Cmd the browser opens another tab, and nothing changes here. */
-function follow(event: MouseEvent, name: string): void {
-  if (!event.ctrlKey && !event.metaKey && !event.shiftKey) visit(name)
-}
-// In a tab of its own, or later, the address leads to the same facts.
 onMounted(() => {
-  const here = Object.keys(facts).find((name) => `#${addressOf(name)}` === location.hash)
-  if (here) visit(here)
+  arrive()
+  window.addEventListener('hashchange', arrive)
 })
+onBeforeUnmount(() => window.removeEventListener('hashchange', arrive))
 </script>
 
 <template>
@@ -95,7 +91,7 @@ onMounted(() => {
       <template v-for="[before, name] in shelf" :key="name">
         {{ before }}
         <HoverCard :label="name" @open="load(name)">
-          <a :href="`#${addressOf(name)}`" @click="follow($event, name)">{{ name }}</a>
+          <a :href="`#${addressOf(name)}`">{{ name }}</a>
           <template #card>
             <strong>{{ name }}</strong>
             <Skeleton :loading="!customers[name]">
