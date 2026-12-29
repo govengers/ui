@@ -11,7 +11,7 @@ import type { Cents, Cue, Id, Moment, RefundLine, Request, State, Step } from '.
 import { still, waitingOf } from '../rules/desk'
 import { kept, sumOf } from '../rules/fares'
 import { changeOf } from '../rules/lines'
-import { charge, endStep, finish, hear, lastStep, nameOf, nextStep, ownStep, planTo, turn, type ofTask } from '../rules/runs'
+import { charge, endStep, finish, hear, lastStep, log, nameOf, nextStep, ownStep, planTo, turn, type ofTask } from '../rules/runs'
 import { add, find, get, nextId, set } from '../rules/tables'
 import { minute, second } from '../rules/time'
 import { clock, count, euros, refunds } from '../rules/words'
@@ -168,7 +168,7 @@ export const handlers: Record<string, Handler> = {
     if (request.body.kind !== 'payments') return state
     const lines = request.body.lines.map((each) => (each.id === given['account'] ? { ...each, choice: 'pay' as const, doubt: null } : each))
     const line = lines.find(({ id }) => id === given['account'])!
-    const known = set(state, 'requests', request.id, { body: { ...request.body, lines, paid: request.body.paid + 1 } })
+    const known = set(state, 'requests', request.id, { body: { ...request.body, lines, paid: request.body.paid + 1, refused: (request.body.refused ?? []).filter((id) => id !== given['account']) } })
     const told = ownStep(get(state, 'runs', run!).plan, 'Write to the guests')?.state === 'done'
     return does({ doing: `Paying ${line.id} to the new account`, done: `Paid ${line.id} to the new account`, asked: `1 booking, ${euros(sumOf([line]))}`, back: `${line.guest} has named an account.`, seconds: 4, cents: 3 }, { line: paidLine(kept(lines), told ? 'all guests written to' : 'to the new account'), results: 1 })(known, run!, at, {}, '')
   },
@@ -180,6 +180,13 @@ export const handlers: Record<string, Handler> = {
     const waits = waitingOf(state, run!)
     if (waits > 0) return turn(nextStep(step === undefined ? state : planTo(state, run!, String(step)), run!, { at, cents: 3, ...what }), run!, 'yours', still(String(end['line']), waits), at, { results: get(state, 'runs', run!).results + Number(end['results'] ?? 0) })
     return does({ ...what, cents: 3 }, end)(step === undefined ? state : planTo(state, run!, String(step)), run!, at, {}, '')
+  },
+  /** What was heard on the phone stands with the request. */
+  callOver(state, { at, given }) {
+    const { id, run, body } = get(state, 'requests', String(given['request']))
+    if (body.kind !== 'account' || body.call === undefined) return state
+    const { name, says } = body.onFile
+    return log(set(state, 'requests', id, { body: { ...body, call: { ...body.call, said: says } } }), { at, by: body.call.by, agent: null, run, text: `Heard from ${name}: "${says}"` })
   },
   /** Somebody outside has answered. */
   letterBack(state, { at, run, given: { doing, done, wait: _, ...end } }) {
@@ -245,10 +252,13 @@ export const handlers: Record<string, Handler> = {
 }
 
 /** A payment does not go through: what was paid stays paid, the rest waits for a person. */
-function bankRefuses(state: State, { id, run }: Request, line: RefundLine, lines: readonly RefundLine[], at: Moment): State {
+function bankRefuses(state: State, request: Request, line: RefundLine, lines: readonly RefundLine[], at: Moment): State {
+  const { id, run, body } = request
+  if (body.kind !== 'payments') return state
   const paid = lines.indexOf(line)
   const tried = nextStep(state, run, { at, seconds: 5, state: 'failed', kind: 'error', doing: `Paying ${line.id}`, done: `Could not pay ${line.id}, two tries`, back: 'The bank: "Card replaced on 12 Nov, no payment to the old one."' }, { state: 'stopped', done: `Paid ${paid} of ${lines.length} refunds` })
-  const asked = add(tried, 'requests', refusedRefund({ id: nextId(state, 'requests', 'A-'), run, at, of: id, line, paid, left: lines.length - paid - 1 }))
+  const known = set(tried, 'requests', id, { body: { ...body, refused: [...body.refused ?? [], line.id] } })
+  const asked = add(known, 'requests', refusedRefund({ id: nextId(state, 'requests', 'A-'), run, at, of: request, line, paid: lines.slice(0, paid), left: lines.slice(paid + 1) }))
   return turn(asked, run, 'stuck', `${paid} of ${lines.length} paid, the bank refused ${line.id}`, at)
 }
 

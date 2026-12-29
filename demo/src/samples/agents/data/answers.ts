@@ -109,7 +109,12 @@ export const answers: Answer[] = [
     text: `${euros(brandt.reduce((sum, { cents }) => sum + cents, 0))} for ${brandt.length} invoices. The dearest was ${brandt[2]!.what.charAt(0).toLowerCase()}${brandt[2]!.what.slice(1)}, ${euros(brandt[2]!.cents)}. Their next one waits until somebody has confirmed the new bank account.`,
     writes: { document: null, title: 'Brandt Lift Service, paid in 2026', kind: 'text', markdown: brandtTable(), what: 'The first one' },
   },
-  { by: ['invoices'], words: ['brandt|account'], steps: ['Compared the letter with the 14 before it'], text: 'The letter of 17 Nov names a new account that ends in 0926. The signature differs from the 14 letters before. Nobody has called them yet; the request is on the Desk.' },
+  { by: ['invoices'], words: ['brandt|account'], steps: ['Compared the letter with the 14 before it'], text: (state) => {
+    // The digits of the new account are for the one who hears them on the phone, not for whoever asks here.
+    const { body, state: now } = get(state, 'requests', 'A-318')
+    const said = body.kind === 'account' ? body.call?.said : undefined
+    return `The letter of 17 Nov names an account at another bank. The signature differs from the 14 letters before. ${said ? `On the phone they said: "${said}"` : 'Nobody has called them yet.'}${now === 'pending' ? ' The request is on the Desk.' : ''}`
+  } },
   { by: ['invoices'], words: ['older|overdue|30 days'], steps: ['Read the open invoices'], text: 'None. The oldest open one is invoice 88417 of Nordkai Marine Fuel, from 17 Nov.' },
   {
     by: ['invoices'], words: ['invoice'], steps: ['Read the open invoices'],

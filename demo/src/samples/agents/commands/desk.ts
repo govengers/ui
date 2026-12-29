@@ -2,7 +2,7 @@
 // goes on; what follows is put in line as cues (play/cues.ts).
 import type { Id, Moment, Request, RequestState, Run, State } from '../model'
 import { plan, wake } from '../play/plan'
-import { invoiced, isPending, openLines, optionOf, still, waitingOf } from '../rules/desk'
+import { agreed, invoiced, isPending, openLines, optionOf, still, waitingOf } from '../rules/desk'
 import { fareOf, kept, sumOf } from '../rules/fares'
 import { lastStep, planTo, turn, you } from '../rules/runs'
 import { find, get, set } from '../rules/tables'
@@ -31,6 +31,17 @@ export const setRefundLine: Command<{ request: Id; line: Id; pay: boolean }> = (
   if (kept(lines).length === 0) return refuse('noLine')
   // Whoever sees the run in the fleet reads the same number.
   return done(set(set(state, 'requests', id, { body: { ...body, lines } }), 'runs', request.run, { line: `Waits for your yes to ${count(kept(lines).length, refunds)}` }))
+}
+
+/** Calls the number that was on file before the letter came. What is said there stands with the request, for everybody. */
+export const callSupplier: Command<{ request: Id }> = (state, { request: id }, at) => {
+  const request = open(state, id)
+  if ('refused' in request) return request
+  const { body } = request
+  if (body.kind !== 'account') return refuse('gone')
+  if (body.call !== undefined) return refuse(body.call.said === null ? 'calling' : 'called', { name: body.onFile.name })
+  const calling = set(state, 'requests', id, { body: { ...body, call: { at, by: you(state), said: null } } })
+  return done(plan(log(calling, at, `Called ${body.onFile.name}, ${body.onFile.phone}`, { run: request.run }), at + 4 * second, 'callOver', null, { request: id }))
 }
 
 export interface Decision {
@@ -89,7 +100,7 @@ interface Then {
   /** The step of its plan that begins with it, by its text; without one it still belongs to the present step. */
   step?: string
 }
-/** The run goes on: its line at once, what it does when the ten seconds are over. */
+/** The run goes on: its line at once, what it does and what came of it when the ten seconds are over. */
 function goOn(state: State, request: Request, at: Moment, line: string, { results = 0, ...then }: Then): State {
   const waits = waitingOf(state, request.run)
   const next = plan(state, at + grace, 'carryOut', request.run, { ...then, results })
@@ -112,7 +123,7 @@ const accept: Record<Request['body']['kind'], Answering> = {
     const lines = kept(body.lines)
     if (seen !== undefined && (seen.length !== lines.length || lines.some(({ id }) => !seen.includes(id)))) return refuse('otherLines')
     const sum = euros(sumOf(lines))
-    const approved = settle(state, request, 'approved', 'approve', at)
+    const approved = set(settle(state, request, 'approved', 'approve', at), 'requests', request.id, { body: { ...body, approved: lines.map(({ id }) => id) } })
     const waiting = turn(planTo(approved, request.run, 'Pay'), request.run, 'working', 'Waits 10 seconds before the first payment', at)
     const logged = log(waiting, at, `Approved ${count(lines.length, refunds)}, ${sum}${lines.length < body.lines.length ? `, left out ${body.lines.filter((line) => line.choice === 'leave').map(({ id }) => id).join(', ')}` : ''}`, { run: request.run })
     const counted = countAsked(logged, request, lines.length < body.lines.length ? 'changed' : 'approved')
@@ -132,6 +143,8 @@ const accept: Record<Request['body']['kind'], Answering> = {
   account(state, request, { text = '' }, at) {
     const { body } = request
     if (body.kind !== 'account') return refuse('gone')
+    // They know nothing about it: no digits make that right.
+    if (body.call?.said) return refuse('notTheirs', { name: body.onFile.name })
     const digits = text.replace(/\D/g, '')
     if (digits === '') return refuse('digits', undefined, 'digits')
     if (digits !== lastFour(body.after)) return refuse('digitsWrong', { name: body.supplier }, 'digits')
@@ -233,10 +246,4 @@ function countAsked(state: State, request: Request, what: 'approved' | 'changed'
   const run = get(state, 'runs', request.run)
   const { id, tools } = get(state, 'agents', run.agent)
   return set(state, 'agents', id, { tools: tools.map((tool) => (tool.id === request.tool && tool.asked !== null ? { ...tool, used: tool.used + 1, asked: { ...tool.asked, [what]: tool.asked[what] + 1 } } : tool)) })
-}
-
-/** What the rule "alone up to so much" would have done with what was just approved (Change this, under Why you). */
-export const wouldPayAlone = (request: Request, limit: number): { alone: number; of: number } => {
-  const lines = request.body.kind === 'payments' ? kept(request.body.lines).filter((line) => line.choice === 'pay') : []
-  return { alone: lines.filter((line) => fareOf(line.party) <= limit).length, of: lines.length }
 }

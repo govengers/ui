@@ -1,7 +1,8 @@
 // The six things that wait for Maren at 09:42, and the two that come while she works.
 import type { Body, Odd, RefundLine, Request } from '../model'
 import { nov } from '../rules/time'
-import { count, refunds } from '../rules/words'
+import { sumOf } from '../rules/fares'
+import { count, euros, refunds } from '../rules/words'
 import { calendarFiles, paymentFiles } from './files'
 
 const line = (id: string, guest: string, party: RefundLine['party'], doubt: Odd | null = null): RefundLine => ({ id, guest, party, doubt, choice: doubt === null ? 'pay' : 'open' })
@@ -50,7 +51,7 @@ export const requests: Request[] = [
       kind: 'account', supplier: 'Brandt Lift Service', before: 'DK76 0040 0440 1144 17', after: 'DK93 7230 0008 2209 26', invoice: 128460,
       odd: { what: 'The signature is not his', why: 'Paper and address are those of the 14 letters before it. The name under it is written by another hand.' },
       // No Danish number begins with a 0.
-      onFile: { phone: '+45 08 14 62 30', name: 'Jens Brandt', since: 2019 },
+      onFile: { phone: '+45 08 14 62 30', name: 'Jens Brandt', since: 2019, says: 'We have not changed our bank. That letter is not from us.' },
       letter: 'Dear customer, we have changed our bank. From 17 Nov 2026 please pay all invoices to our new account DK93 7230 0008 2209 26. Kind regards, J. Brandt',
     },
   }),
@@ -161,16 +162,18 @@ export const paymentReview = (id: string, at: number, tried: boolean, asked: rea
 })
 
 /** A payment did not go through. What was paid stays paid; the others wait for what becomes of this one. */
-export const refusedRefund = ({ id, run, at, of, line: { id: line, guest }, paid, left }: { id: string; run: string; at: number; of: string; line: RefundLine; paid: number; left: number }): Request => {
+export const refusedRefund = ({ id, run, at, of, line: { id: line, guest }, paid, left: open }: { id: string; run: string; at: number; of: Pick<Request, 'id' | 'due'>; line: RefundLine; paid: readonly RefundLine[]; left: readonly RefundLine[] }): Request => {
+  const left = open.length
   const others = left === 0 ? 'No other refund is left.' : left === 1 ? 'The other one is paid now.' : `The other ${left} refunds are paid now.`
   return request({
-    id, run, askedAt: at, tool: 'pay',
+    // The guests wait for the same time as before.
+    id, run, askedAt: at, due: of.due, tool: 'pay',
     short: `The bank refused refund ${line}`, title: `Decide about refund ${line}, which the bank has refused`,
-    lead: `${paid === 0 ? 'None is' : paid === 1 ? '1 is' : `${paid} are`} paid. ${left === 0 ? 'It is the last one.' : `The other ${count(left, refunds)} ${left === 1 ? 'waits' : 'wait'} for your answer.`}`,
+    lead: `${paid.length === 0 ? 'None is paid' : `${paid.length} ${paid.length === 1 ? 'is' : 'are'} paid, ${euros(sumOf(paid))}`}. ${left === 0 ? 'It is the last one.' : `The other ${count(left, refunds)}, ${euros(sumOf(open))}, ${left === 1 ? 'waits' : 'wait'} for your answer.`}`,
     rule: 'It stops when a payment does not go through.',
     did: 'Tried it twice, 5 seconds apart. Paid nothing after it.',
     body: {
-      kind: 'question', note: `The bank says: "Card replaced on 12 Nov, no payment to the old one."`, stopped: { request: of, line },
+      kind: 'question', note: `The bank says: "Card replaced on 12 Nov, no payment to the old one."`, stopped: { request: of.id, line },
       options: [
         { id: 'leave', label: 'Leave it out', effect: `${others} ${guest} gets nothing.` },
         { id: 'transfer', label: 'Ask for an account', effect: `${others} ${guest} gets an e-mail and is paid as soon as the answer names one.` },

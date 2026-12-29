@@ -36,6 +36,8 @@ describe('the Desk', () => {
     expect(rows(root).slice(0, 6)).toEqual(['A-322', 'A-321', 'A-317', 'A-318', 'A-319', 'A-320'])
     expect(text(root.querySelector('article h2'))).toBe('Pay 14 refunds for the cancelled 15:10 to Tarnholm')
     expect(text(yes(root))).toBe('Decide on 58213 first')
+    // It only leads there: the loud ones are the two answers' turn.
+    expect(yes(root).dataset['variant']).toBe('secondary')
     expect(text(root.querySelector('a[aria-current="page"] .ui-nav-entry__count'))).toBe('6')
   })
 
@@ -84,6 +86,39 @@ describe('the Desk', () => {
     expect(groups(root)[0]).toBe('Your turn 5')
     // The other request of this run is still open, so the run stays with the person.
     expect(rows(root)).toContain('A-317')
+  })
+
+  test('the call can be made from here: what is heard stands there, and then there is nothing left to confirm', async () => {
+    const { root, context } = await open('/?item=A-318')
+    await press(named(root, 'Call now'))
+    expect(root.querySelector<HTMLElement>('[data-action="callSupplier"]')!.dataset['state']).toBe('loading')
+    context.clock.set(context.clock.now() + 5_000)
+    await settle(8)
+    expect(text(root.querySelector('article .heard'))).toContain('Jens Brandt on the phone: "We have not changed our bank. That letter is not from us."')
+    expect(text(root.querySelector('article .heard'))).toContain('Called by Maren Toft, 09:42')
+    expect(root.querySelector('input[name="digits"]')).toBeNull()
+    expect(all(root, '.ui-pane-foot button').map(text)).toEqual(['Keep the old account'])
+    await press(named(root, 'Keep the old account'))
+    expect(root.querySelector<HTMLInputElement>('input[name="reason"][value="notTheirs"]')!.checked).toBe(true)
+    await press(root.querySelector<HTMLElement>('.ui-pane-foot button[type="submit"]'))
+    expect(groups(root)[0]).toBe('Your turn 5')
+  })
+
+  test('what is odd about a booking stays with it, in or out', async () => {
+    const { root } = await open()
+    await press(named(root, 'Pay anyway'))
+    expect(text(root.querySelector('li[data-booking="58213"]'))).toContain('He travelled after all')
+    await press(root.querySelector<HTMLElement>('input[name="pay-58213"]'))
+    expect(text(root.querySelector('li[data-booking="58213"]'))).toContain('He travelled after all')
+  })
+
+  test('a question that is answered says which answer it was', async () => {
+    const { root, router } = await open('/?item=A-319')
+    await press(named(root, 'Run it at 20:10'))
+    await router.push('/?item=A-319')
+    await settle(8)
+    expect(text(root.querySelector('.decided'))).toContain('Answered by Maren Toft, 09:42 Run it at 20:10')
+    expect(all(root, 'article .chosen').map(text)).toEqual(['Run it at 20:10'])
   })
 
   test('the last four digits stand nowhere until somebody has heard them', async () => {
@@ -139,6 +174,8 @@ describe('the Desk', () => {
     await new Promise((resolve) => setTimeout(resolve, 2600))
     await settle(8)
     await press(named(root, 'Run it at 20:10'))
+    // The one that was pressed turns, and no other.
+    expect(all(root, 'article [data-action="decideRequest"]').filter((each) => each.dataset['state'] === 'loading').map((each) => text(each))).toEqual(['Run it at 20:10'])
     await press(named(root, 'Leave it out'))
     await router.push('/?item=A-320')
     await new Promise((resolve) => setTimeout(resolve, 1600))
@@ -234,7 +271,7 @@ describe('the Desk', () => {
 })
 
 test('every no and every reason has its words in both languages', () => {
-  const given = [...requests, restart('A-1', 0), refusedRefund({ id: 'A-2', run: 'R-2418', at: 0, of: 'A-322', line: refundLines[5]!, paid: 5, left: 7 })]
+  const given = [...requests, restart('A-1', 0), refusedRefund({ id: 'A-2', run: 'R-2418', at: 0, of: requests[0]!, line: refundLines[5]!, paid: refundLines.slice(0, 5), left: refundLines.slice(6) })]
   for (const no of given.map(noOf)) {
     for (const language of [words.en, words.de]) {
       if (no === undefined) continue

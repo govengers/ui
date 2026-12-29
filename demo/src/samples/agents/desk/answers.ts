@@ -24,7 +24,8 @@ export function offersOf(request: Request, euro: (cents: number) => string): Off
   if (undecided !== undefined) return [{ answer: undecided, label: 'decideFirst', params: { booking: undecided }, asks: 'line' }]
   if (body.kind === 'payments') return [{ answer: 'approve', label: 'payments', params: { n: kept(body.lines).length, sum }, n: kept(body.lines).length }]
   if (body.kind === 'difference') return [{ answer: 'approve', label: 'difference', params: { sum } }, { answer: 'ask', label: 'askSupplier' }]
-  if (body.kind === 'account') return [{ answer: 'approve', label: 'account', danger: true }]
+  // Who was called knows nothing about it: then there is nothing to confirm.
+  if (body.kind === 'account') return body.call?.said ? [] : [{ answer: 'approve', label: 'account', danger: true }]
   if (body.kind === 'review') return [{ answer: 'approve', label: 'review' }, { answer: 'changes', label: 'changes', asks: 'comment' }]
   if (body.kind === 'scan') return [{ answer: 'mail', label: 'mail', asks: 'mail' }, { answer: 'upload', label: 'upload', asks: 'file' }, { answer: 'byHand', label: 'byHand' }]
   if (body.kind === 'restart') return [{ answer: 'approve', label: 'restart', params: { what: body.what } }]

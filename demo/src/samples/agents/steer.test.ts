@@ -5,6 +5,7 @@ import { commands, perform, type CommandName, type InputOf } from './commands'
 import { startState } from './data/start'
 import type { Moment, Request, Run, State } from './model'
 import { advance } from './play/advance'
+import { amountOf, wordsOf } from './rules/desk'
 import { canContinue } from './rules/runs'
 import { outputOf } from './rules/outputs'
 import { understand } from './rules/steer'
@@ -173,7 +174,7 @@ describe('refunds the bank sends back', () => {
   }
   test('the last one left out: what was paid is told, and the run ends', () => {
     const stuck = paying('58201', '58213')
-    expect(asks(stuck, 'R-2418')).toMatchObject({ state: 'pending', lead: '1 is paid. It is the last one.' })
+    expect(asks(stuck, 'R-2418')).toMatchObject({ state: 'pending', lead: '1 is paid, €76.10. It is the last one.', due: get(start, 'requests', 'A-322').due })
     const over = after(run(stuck, 'decideRequest', { request: asks(stuck, 'R-2418').id, answer: 'leave' }, 60), 120)
     expect(get(over, 'runs', 'R-2418')).toMatchObject({ state: 'done', line: '1 paid, €76.10, all guests written to', results: 1 })
   })
@@ -192,6 +193,11 @@ describe('refunds the bank sends back', () => {
   test('asked for another account, its guest is written to, waited for and paid', () => {
     const stuck = paying('58201', '58213', '58214')
     const on = run(stuck, 'decideRequest', { request: asks(stuck, 'R-2418').id, answer: 'transfer' }, 60)
+    // What was approved stays what it was, whatever becomes of one of them.
+    const approved = (state: State) => { const request = get(state, 'requests', 'A-322'); return [amountOf(request), wordsOf(request, request.short)] }
+    expect([stuck, on, after(on, 100), after(on, 140)].map(approved)).toEqual(Array.from({ length: 4 }, () => [15570, 'Pay 3 refunds']))
+    expect(get(on, 'requests', 'A-322').body).toMatchObject({ refused: ['58213'] })
+    expect(get(after(on, 140), 'requests', 'A-322').body).toMatchObject({ refused: [] })
     expect(get(after(on, 100), 'runs', 'R-2418')).toMatchObject({ state: 'waiting', line: 'Waits for the account of Erik Sand' })
     const over = after(on, 140)
     expect(get(over, 'runs', 'R-2418')).toMatchObject({ state: 'done', line: '3 paid, €155.70, all guests written to', results: 3 })

@@ -1,5 +1,5 @@
 // The Desk: whose turn it is. One list in three groups, worked out from the runs and the requests.
-import type { Agent, Cents, Id, Moment, Request, Run, State } from '../model'
+import type { Agent, Cents, Id, Moment, RefundLine, Request, Run, State } from '../model'
 import { fareOf, kept, sumOf } from './fares'
 import { isOver, isWorking } from './runs'
 import { get } from './tables'
@@ -18,9 +18,11 @@ export interface DeskRow {
 }
 export interface Desk { yours: DeskRow[]; working: DeskRow[]; finished: DeskRow[] }
 
+/** The bookings a yes was a yes to, whatever has become of a payment since; before it, those that are still in. */
+export const agreed = ({ lines, approved }: Extract<Request['body'], { kind: 'payments' }>): RefundLine[] => (approved === undefined ? kept(lines) : lines.filter(({ id }) => approved.includes(id)).map((line) => ({ ...line, choice: 'pay' })))
 /** What a request is about in money; null when it is not about money. */
 export function amountOf({ body }: Request): Cents | null {
-  if (body.kind === 'payments') return sumOf(body.lines)
+  if (body.kind === 'payments') return sumOf(agreed(body))
   if (body.kind === 'difference') return invoiced(body).invoiced
   return null
 }
@@ -30,8 +32,8 @@ export function invoiced(body: Extract<Request['body'], { kind: 'difference' }>)
   const [ordered, billed] = [product('ordered'), product('invoiced')]
   return { ordered, invoiced: billed, more: billed - ordered, share: (billed - ordered) / ordered }
 }
-/** `{n}` in a title is the number of refunds that are still in. */
-export const wordsOf = (request: Request, text: string): string => (request.body.kind === 'payments' ? text.replace('{n}', String(kept(request.body.lines).length)) : text)
+/** `{n}` in a title is the number of refunds that are in. */
+export const wordsOf = (request: Request, text: string): string => (request.body.kind === 'payments' ? text.replace('{n}', String(agreed(request.body).length)) : text)
 
 export const isPending = (request: Request): boolean => request.state === 'pending'
 /** How many questions of a run are still open, and the sentence about them behind what it has just done. */
@@ -86,8 +88,3 @@ export function namesIn({ id, body }: Request): string[] {
 
 /** Pending payment lines nobody has decided about yet. */
 export const openLines = (request: Request): string[] => (request.body.kind === 'payments' ? request.body.lines.filter((line) => line.choice === 'open').map((line) => line.id) : [])
-
-/** Of the refunds that were approved: how many a rule "alone up to so much" would have paid by itself. */
-export function aloneUpTo(request: Request, limit: Cents): number {
-  return request.body.kind === 'payments' ? kept(request.body.lines).filter((line) => line.choice === 'pay' && fareOf(line.party) <= limit).length : 0
-}

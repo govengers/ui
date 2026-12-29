@@ -168,9 +168,9 @@ export interface RefundLine {
 export interface Cite { n: number; source: Id; quote: string }
 
 export type Body =
-  | { kind: 'payments'; sailing: string; lines: RefundLine[]; paid: number }
+  | { kind: 'payments'; sailing: string; lines: RefundLine[]; paid: number; /** What the yes was a yes to; whatever becomes of a payment afterwards, that stays. */ approved?: Id[]; /** What the bank did not take. */ refused?: Id[] }
   | { kind: 'difference'; supplier: string; invoice: string; order: string; fields: { label: string; ordered: number; invoiced: number; unit: 'litres' | 'perLitre' }[] }
-  | { kind: 'account'; supplier: string; before: string; after: string; letter: string; /** What is odd about the letter. */ odd: Odd; /** The number from before the letter, the one to call. */ onFile: { phone: string; name: string; since: number }; invoice: Cents }
+  | { kind: 'account'; supplier: string; before: string; after: string; letter: string; /** What is odd about the letter. */ odd: Odd; /** The number from before the letter, the one to call. */ onFile: { phone: string; name: string; since: number; /** What one hears there. */ says: string }; /** Somebody has called it; `said`: what they heard, once the call is over. */ call?: { at: Moment; by: Id; said: string | null }; invoice: Cents }
   | { kind: 'question'; options: { id: Id; label: string; effect: string }[]; note: string; /** Payments that have stopped at this line and go on with the answer. */ stopped?: { request: Id; line: Id }; /** It went over this limit and wants to know whether it may go on. */ limit?: 'perRun' | 'minutes' | 'sameStep'; /** It needs a yes to this step of its plan. */ step?: Id }
   | { kind: 'review'; cause: string; checks: string; files: ReviewFile[]; comments: { file: string; line: number; text: string }[] }
   | { kind: 'scan'; trailer: string; haulier: string; fine: number; of: number; mail: { to: string; subject: string; text: string } }

@@ -7,7 +7,7 @@ import * as run from './run'
 import * as test from './test'
 
 export const commands = {
-  setRefundLine: desk.setRefundLine, decideRequest: desk.decideRequest,
+  setRefundLine: desk.setRefundLine, callSupplier: desk.callSupplier, decideRequest: desk.decideRequest,
   steerRun: run.steerRun, takeBackMessage: run.takeBackMessage, stopRun: run.stopRun, continueRun: run.continueRun, discardChanges: run.discardChanges, retryFrom: run.retryFrom, editPlan: run.editPlan, startTask: run.startTask,
   runNow: fleet.runNow, skipOnce: fleet.skipOnce, moveRun: fleet.moveRun, updateSchedule: fleet.updateSchedule, pauseFleet: fleet.pauseFleet, resumeFleet: fleet.resumeFleet,
   sendMessage: chat.sendMessage, startThread: chat.startThread, askRun: chat.askRun, cancelAnswer: chat.cancelAnswer, retryAnswer: chat.retryAnswer, editMessage: chat.editMessage, chooseTry: chat.chooseTry, rateAnswer: chat.rateAnswer,

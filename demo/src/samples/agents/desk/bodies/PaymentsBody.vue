@@ -1,26 +1,30 @@
 <script setup lang="ts">
 // The refunds of one sailing: the one nobody is sure about on top, the others with a tick each. What is
-// left out stays in its place and says who left it out.
+// left out stays in its place and says who left it out, and what is odd about one stays with it, in or out.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../../ui/Button/Button.vue'
 import Checkbox from '../../../../../../ui/Checkbox/Checkbox.vue'
 import Icon from '../../../../../../ui/Icon/Icon.vue'
 import type { Body, Party, RefundLine } from '../../model'
+import { agreed } from '../../rules/desk'
 import { fareOf, sumOf } from '../../rules/fares'
 import { useWords } from '../../parts/words'
 import LookFirst from '../LookFirst.vue'
 
-const props = defineProps<{ body: Extract<Body, { kind: 'payments' }>; closed: boolean; error?: { text: string; at?: string | undefined } | null }>()
+const props = defineProps<{ body: Extract<Body, { kind: 'payments' }>; closed: boolean; pending: string | null; error?: { text: string; at?: string | undefined } | null }>()
 const emit = defineEmits<{ choose: [line: string, pay: boolean] }>()
 const { t } = useI18n()
 const { euro } = useWords()
 
 const open = computed(() => props.body.lines.filter((line) => line.choice === 'open'))
 const settled = computed(() => props.body.lines.filter((line) => line.choice !== 'open'))
+/** The ticked ones; once it is decided those the yes was for, whatever the bank did with them. */
+const chosen = computed(() => { const ids = new Set(agreed(props.body).map(({ id }) => id)); return settled.value.filter(({ id }) => ids.has(id)) })
+const isRefused = ({ id }: RefundLine): boolean => props.body.refused?.includes(id) === true
 /** The sum beside it is that of the ticked ones, so the head counts those. */
 const heading = computed(() => {
-  const [of, n] = [settled.value.length, settled.value.filter((line) => line.choice === 'pay').length]
+  const [of, n] = [settled.value.length, chosen.value.length]
   return t(`agents.desk.${open.value.length > 0 ? 'others' : 'all'}${n < of ? 'Kept' : ''}`, { n, of })
 })
 const travelling = (party: Party): string => (Object.entries(party) as [keyof Party, number][]).map(([who, n]) => t(`agents.desk.party.${who}`, { n }, n)).join(', ')
@@ -35,21 +39,21 @@ const isPaid = (line: RefundLine): boolean => line.choice === 'pay' && settled.v
       <p>{{ line.doubt?.why }}</p>
       <p v-if="error?.at === line.id" class="error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ error.text }}</p>
       <div v-if="!closed" class="choice">
-        <Button :id="`line-${line.id}`" data-action="setRefundLine" @click="emit('choose', line.id, false)">{{ t('agents.desk.leaveOut') }}</Button>
-        <Button data-action="setRefundLine" @click="emit('choose', line.id, true)">{{ t('agents.desk.payAnyway') }}</Button>
+        <Button :id="`line-${line.id}`" data-action="setRefundLine" :loading="pending === `leave-${line.id}`" @click="emit('choose', line.id, false)">{{ t('agents.desk.leaveOut') }}</Button>
+        <Button data-action="setRefundLine" :loading="pending === `pay-${line.id}`" @click="emit('choose', line.id, true)">{{ t('agents.desk.payAnyway') }}</Button>
       </div>
     </LookFirst>
 
     <section>
-      <h3 class="sum">{{ heading }}<span class="amount">{{ euro(sumOf(settled)) }}</span></h3>
+      <h3 class="sum">{{ heading }}<span class="amount">{{ euro(sumOf(chosen.map((line) => ({ ...line, choice: 'pay' })))) }}</span></h3>
       <TransitionGroup tag="ul" name="ui-list" :aria-label="heading">
-        <li v-for="line in settled" :key="line.id" :data-booking="line.id" :data-out="line.choice === 'leave' || undefined">
+        <li v-for="line in settled" :key="line.id" :data-booking="line.id" :data-out="(line.choice === 'leave' && !isRefused(line)) || undefined">
           <component :is="closed ? 'div' : Checkbox" class="line" v-bind="closed ? {} : { modelValue: line.choice === 'pay', name: `pay-${line.id}`, 'data-action': 'setRefundLine' }" @update:model-value="(pay: boolean) => emit('choose', line.id, pay)">
             <span class="cells">
               <span class="id">{{ line.id }}</span>
               <span class="guest">{{ line.guest }}</span>
-              <span class="party">{{ line.choice === 'leave' ? t('agents.desk.leftOut') : travelling(line.party) }}</span>
-              <span class="amount">{{ euro(fareOf(line.party)) }}<Icon v-if="isPaid(line)" class="paid" name="check" size="sm" :label="t('agents.desk.paid')" /></span>
+              <span class="party">{{ isRefused(line) ? t('agents.desk.refusedBank') : line.choice === 'leave' ? t('agents.desk.leftOut') : travelling(line.party) }}<span v-if="line.doubt" class="doubt"><Icon name="triangle-exclamation-point" size="sm" />{{ line.doubt.what }}</span></span>
+              <span class="amount">{{ euro(fareOf(line.party)) }}<Icon v-if="pending?.endsWith(`-${line.id}`)" class="paid" name="loader-circle" size="sm" busy :label="t('ui.running')" /><Icon v-else-if="isPaid(line)" class="paid" name="check" size="sm" :label="t('agents.desk.paid')" /></span>
             </span>
           </component>
         </li>
@@ -80,6 +84,7 @@ div.line { padding-block: var(--ui-space-2); }
 .amount { text-align: end; }
 .cells .amount { grid-area: 1 / 3; }
 .cells .id, .party { color: var(--ui-muted); }
+.doubt { display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-warning-ink); }
 @container (min-width: 34rem) {
   .cells { grid-template-columns: 4rem minmax(0, 2fr) minmax(0, 3fr) 6rem; }
   .party { grid-area: 1 / 3; }

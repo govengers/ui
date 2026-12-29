@@ -48,6 +48,14 @@ const amount = computed(() => amountOf(request.value))
 const draft = useDraft(() => request.value.id)
 const text = computed({ get: () => draft.value.text, set: (next) => { draft.value.text = next } })
 const error = ref<Refused | null>(null)
+/** What was pressed and is on its way: an answer, a line of the refunds, the call. It turns there, and nowhere else. */
+const pending = ref<string | null>(null)
+async function press(what: string, answer: () => Promise<Refused | null>): Promise<Refused | null> {
+  pending.value ??= what
+  const refused = await answer()
+  if (pending.value === what) pending.value = null
+  return refused
+}
 const mailing = ref(false)
 const asking = ref(false)
 const pane = useTemplateRef<HTMLElement>('pane')
@@ -59,7 +67,7 @@ async function decide(answer: string, given: { reason?: string; text?: string } 
   if (busy.value) return
   const { onDecided, row: { request: decided } } = props
   const { body } = decided
-  error.value = await act('decideRequest', { request: decided.id, answer, text: text.value, ...(body.kind === 'payments' ? { lines: kept(body.lines).map(({ id }) => id) } : {}), ...given })
+  error.value = await press(answer, () => act('decideRequest', { request: decided.id, answer, text: text.value, ...(body.kind === 'payments' ? { lines: kept(body.lines).map(({ id }) => id) } : {}), ...given }))
   if (error.value === null) {
     mailing.value = false
     draft.value.open = null
@@ -78,11 +86,17 @@ async function lead({ at }: Refused): Promise<void> {
   if (at !== undefined) pane.value?.closest('[data-pane]')?.querySelector<HTMLElement>(`#line-${CSS.escape(at)}, [name="${CSS.escape(at)}"]`)?.focus()
 }
 async function choose(line: string, pay: boolean): Promise<void> {
-  error.value = await act('setRefundLine', { request: request.value.id, line, pay })
+  error.value = await press(`${pay ? 'pay' : 'leave'}-${line}`, () => act('setRefundLine', { request: request.value.id, line, pay }))
   await nextTick()
   // The button that was pressed is gone: on to the next open line, else to the place the line went to, where one more press takes it back.
   if (document.activeElement === document.body) pane.value?.querySelector<HTMLElement>(`.first button, [name="pay-${CSS.escape(line)}"]`)?.focus()
 }
+const call = async (): Promise<void> => { error.value = await press('call', () => act('callSupplier', { request: request.value.id })) }
+/** What only some of the bodies ask for. */
+const more = computed(() => ({
+  ...(request.value.body.kind === 'question' ? { answer: request.value.answer } : {}),
+  ...(['question', 'payments', 'account'].includes(request.value.body.kind) ? { pending: pending.value } : {}),
+}))
 </script>
 
 <template>
@@ -105,7 +119,7 @@ async function choose(line: string, pay: boolean): Promise<void> {
     </header>
 
     <div class="body">
-      <component :is="bodies[request.body.kind]" v-model:text="text" :body="(request.body as never)" :closed="closed" :error="error" @choose="choose" @decide="(answer: string) => decide(answer)" />
+      <component :is="bodies[request.body.kind]" v-model:text="text" :body="(request.body as never)" :closed="closed" :error="error" v-bind="more" @choose="choose" @call="call" @decide="(answer: string) => decide(answer)" />
       <aside>
         <section>
           <h3>{{ t('agents.desk.why') }}</h3>
@@ -122,7 +136,7 @@ async function choose(line: string, pay: boolean): Promise<void> {
     <AskBox v-if="asking" :run="row.run" :agent="row.agent" @close="asking = false" />
   </article>
   <!-- A question is answered where it stands: then there is no foot. -->
-  <PaneFoot v-if="!closed && (noOf(request) || offersOf(request, euro).length > 0)"><DecisionBar :request="request" :busy="busy" :error="error" @decide="decide" @look="look" @mail="mailing = true" /></PaneFoot>
+  <PaneFoot v-if="!closed && (noOf(request) || offersOf(request, euro).length > 0)"><DecisionBar :request="request" :pending="pending" :error="error" @decide="decide" @look="look" @mail="mailing = true" /></PaneFoot>
   <MailSheet v-if="request.body.kind === 'scan'" v-model="mailing" :mail="request.body.mail" :haulier="request.body.haulier" :busy="busy" :error="error" @send="(mail) => decide('mail', { text: mail })" />
 </template>
 

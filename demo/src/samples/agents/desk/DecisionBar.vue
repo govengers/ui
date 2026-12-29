@@ -14,7 +14,7 @@ import { useWords } from '../parts/words'
 import { noOf, offersOf, type Offer } from './answers'
 import { useDraft, type Draft } from './drafts'
 
-const props = defineProps<{ request: Request; busy: boolean; error: { text: string; at?: string | undefined } | null }>()
+const props = defineProps<{ request: Request; /** The answer that is on its way. */ pending: string | null; error: { text: string; at?: string | undefined } | null }>()
 const emit = defineEmits<{ decide: [answer: string, given: { reason?: string; text?: string }]; mail: []; /** To the booking that has to be decided about first. */ look: [line: string] }>()
 const { t } = useI18n()
 const { euro } = useWords()
@@ -26,6 +26,9 @@ const panel = useTemplateRef<HTMLElement>('panel')
 const file = useTemplateRef<HTMLInputElement>('file')
 
 async function show(what: Draft['open']): Promise<void> {
+  // Heard on the phone, it is known why.
+  const { body } = props.request
+  if (what === 'reason' && draft.value.reason === '' && body.kind === 'account' && body.call?.said) draft.value.reason = 'notTheirs'
   draft.value.open = what
   await nextTick()
   panel.value?.querySelector<HTMLElement>('input, textarea')?.focus()
@@ -65,24 +68,24 @@ const said = computed(() => {
       </Field>
       <Field v-if="draft.reason === 'other'" :label="t('agents.desk.reasons.own')" hide-label><Input v-model="draft.own" name="own" :placeholder="t('agents.desk.reasons.own')" /></Field>
       <div class="buttons">
-        <Button type="submit" data-action="decideRequest" :loading="busy">{{ t(`agents.desk.act.${no.label}`) }}</Button>
+        <Button type="submit" data-action="decideRequest" :loading="pending === 'decline'">{{ t(`agents.desk.act.${no.label}`) }}</Button>
         <Button variant="ghost" @click="draft.open = null">{{ t('agents.desk.act.cancel') }}</Button>
       </div>
     </form>
     <form v-else-if="draft.open === 'comment'" ref="panel" class="panel" novalidate @submit.prevent="emit('decide', 'changes', { text: draft.comment })">
       <Field :label="t('agents.desk.review.comment')" :error="error?.at === 'comment' ? error.text : undefined"><Textarea v-model="draft.comment" name="comment" :rows="2" /></Field>
       <div class="buttons">
-        <Button type="submit" data-action="decideRequest" :loading="busy">{{ t('agents.desk.act.sendBack') }}</Button>
+        <Button type="submit" data-action="decideRequest" :loading="pending === 'changes'">{{ t('agents.desk.act.sendBack') }}</Button>
         <Button variant="ghost" @click="draft.open = null">{{ t('agents.desk.act.cancel') }}</Button>
       </div>
     </form>
     <template v-else>
       <div class="buttons">
         <Button
-          v-for="(offer, place) in offers" :key="offer.answer" :data-action="offer.asks === 'line' ? undefined : 'decideRequest'" :loading="busy && place === 0"
-          :variant="place > 0 ? 'secondary' : offer.danger ? 'danger' : 'primary'" @click="take(offer)"
+          v-for="(offer, place) in offers" :key="offer.answer" :data-action="offer.asks === 'line' ? undefined : 'decideRequest'" :loading="pending === offer.answer"
+          :variant="place > 0 || offer.asks === 'line' ? 'secondary' : offer.danger ? 'danger' : 'primary'" @click="take(offer)"
         >{{ t(`agents.desk.act.${offer.label}`, offer.params ?? {}, offer.n ?? 1) }}</Button>
-        <Button v-if="no" data-no @click="show('reason')">{{ t(`agents.desk.act.${no.label}`) }}</Button>
+        <Button v-if="no" data-no :variant="offers.length === 0 ? 'primary' : 'secondary'" @click="show('reason')">{{ t(`agents.desk.act.${no.label}`) }}</Button>
       </div>
       <input ref="file" type="file" accept="image/*,application/pdf" hidden @change="give($event.target as HTMLInputElement)">
     </template>

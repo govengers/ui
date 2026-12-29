@@ -4,13 +4,21 @@
 // new one stand nowhere until then: read off the screen they would prove nothing.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Button from '../../../../../../ui/Button/Button.vue'
 import Field from '../../../../../../ui/Field/Field.vue'
+import Icon from '../../../../../../ui/Icon/Icon.vue'
 import Input from '../../../../../../ui/Input/Input.vue'
 import type { Body } from '../../model'
+import { useWords } from '../../parts/words'
 import LookFirst from '../LookFirst.vue'
 
-const props = defineProps<{ body: Extract<Body, { kind: 'account' }>; closed: boolean; error?: { text: string; at?: string | undefined } | null }>()
+const props = defineProps<{ body: Extract<Body, { kind: 'account' }>; closed: boolean; pending: string | null; error?: { text: string; at?: string | undefined } | null }>()
 const digits = defineModel<string>('text', { required: true })
+defineEmits<{ call: [] }>()
+const { name, when } = useWords()
+/** What came of the call; until it is over the button turns. */
+const heard = computed(() => props.body.call?.said ?? undefined)
+const calls = computed(() => props.pending === 'call' || (props.body.call !== undefined && heard.value === undefined))
 const { t } = useI18n()
 const hidden = (account: string): string => account.replace(/\d(?=(?:\s?\d){0,3}$)/g, '•')
 const shown = computed(() => ({ before: props.body.before, after: props.closed ? props.body.after : hidden(props.body.after) }))
@@ -27,9 +35,13 @@ const accounts = computed(() => (['before', 'after'] as const).map((which) => ({
         <dt>{{ t(`agents.desk.account.${which}`) }}</dt>
         <dd :aria-label="number"><span v-for="({ digit, last, gap }, at) in each" :key="at" :class="{ last, gap }" aria-hidden="true">{{ digit }}</span></dd>
       </div>
-      <div v-if="!closed"><dt>{{ t('agents.desk.account.call') }}</dt><dd><a :href="`tel:${body.onFile.phone.replace(/\s/g, '')}`">{{ t('agents.desk.account.person', body.onFile) }}</a></dd></div>
+      <div v-if="!closed"><dt>{{ t('agents.desk.account.call') }}</dt><dd class="call"><a :href="`tel:${body.onFile.phone.replace(/\s/g, '')}`">{{ t('agents.desk.account.person', body.onFile) }}</a><Button v-if="!heard" size="sm" data-action="callSupplier" :loading="calls" @click="$emit('call')"><template #icon><Icon name="phone" /></template>{{ t('agents.desk.account.callNow') }}</Button></dd></div>
     </dl>
-    <Field v-if="!closed" class="digits" :label="t('agents.desk.account.digits')" :hint="t('agents.desk.account.digitsHint', { year: body.onFile.since })" :error="error?.at === 'digits' ? error.text : undefined">
+    <!-- Whoever asks for the state of it hears it when the call is over. -->
+    <div role="status" class="heard">
+      <LookFirst v-if="heard" :title="t('agents.desk.account.notTheirs')"><p>{{ t('agents.desk.account.said', { name: body.onFile.name, text: heard }) }}</p><p class="by">{{ t('agents.desk.account.calledBy', { name: name(body.call!.by), time: when(body.call!.at) }) }}</p></LookFirst>
+    </div>
+    <Field v-if="!closed && !heard" class="digits" :label="t('agents.desk.account.digits')" :hint="t('agents.desk.account.digitsHint', { year: body.onFile.since })" :error="error?.at === 'digits' ? error.text : undefined">
       <Input v-model="digits" name="digits" inputmode="numeric" maxlength="4" autocomplete="off" />
     </Field>
     <figure>
@@ -50,6 +62,9 @@ dd { margin: 0; font-family: var(--ui-font-figures); }
 dd:has(.last) { color: var(--ui-ink-2); }
 .digits { max-inline-size: 22rem; }
 .digits :deep(.ui-input) { max-inline-size: 7rem; font-family: var(--ui-font-figures); }
+.call { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); }
+.heard:empty { display: none; }
+.by { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 figure, p { margin: 0; }
 figcaption { margin-block-end: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 blockquote { margin: 0; padding: var(--ui-space-5) var(--ui-space-6); max-inline-size: 32rem; background: var(--ui-paper); color: var(--ui-on-paper); border: var(--ui-border-width) solid var(--ui-paper-line); font-size: var(--ui-text-sm); line-height: var(--ui-leading); }

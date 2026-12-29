@@ -99,6 +99,15 @@ describe('the other requests', () => {
     expect(refused(start, 'decideRequest', { request: 'A-318', answer: 'approve', text: '4417' })).toMatchObject({ key: 'agents.refused.digitsWrong' })
     expect(get(run(start, 'decideRequest', { request: 'A-318', answer: 'approve', text: '0926' }).state, 'requests', 'A-318').state).toBe('approved')
   })
+  test('who was called and knows nothing about it has the last word: no digits make the new account right', () => {
+    const { state } = run(start, 'callSupplier', { request: 'A-318' })
+    expect(refused(state, 'callSupplier', { request: 'A-318' })).toMatchObject({ key: 'agents.refused.calling' })
+    const heard = wait(state, 5)
+    expect(heard.entries.at(-1)).toMatchObject({ by: 'maren', run: 'R-2410', text: 'Heard from Jens Brandt: "We have not changed our bank. That letter is not from us."' })
+    expect(refused(heard, 'callSupplier', { request: 'A-318' })).toMatchObject({ key: 'agents.refused.called' })
+    expect(refused(heard, 'decideRequest', { request: 'A-318', answer: 'approve', text: '0926' })).toMatchObject({ key: 'agents.refused.notTheirs' })
+    expect(get(run(heard, 'decideRequest', { request: 'A-318', answer: 'decline', reason: 'notTheirs' }).state, 'requests', 'A-318').state).toBe('declined')
+  })
   test('a run with two requests waits until both are answered', () => {
     const one = run(start, 'decideRequest', { request: 'A-317', answer: 'approve' }).state
     expect(get(one, 'runs', 'R-2410')).toMatchObject({ state: 'yours', line: 'Waits 10 seconds, then releases €18,423.00, 1 still waits for you', results: 25 })
@@ -469,7 +478,7 @@ test('taking everything back restores the start, whatever was done in between', 
   const at = (step: number): Moment => opening + 12 * second + step
   const loop = start.steps.find((step) => step.run === 'R-2334' && step.state === 'failed')!.id
   const inputs: { [Name in CommandName]?: InputOf<Name>[] } = {
-    setRefundLine: [{ request: 'A-322', line: '58213', pay: false }, { request: 'A-322', line: '58201', pay: false }], decideRequest: [{ request: 'A-322', answer: 'approve' }, { request: 'A-317', answer: 'ask', text: 'Why?' }, { request: 'A-320', answer: 'decline', reason: 'later' }],
+    callSupplier: [{ request: 'A-318' }], setRefundLine: [{ request: 'A-322', line: '58213', pay: false }, { request: 'A-322', line: '58201', pay: false }], decideRequest: [{ request: 'A-322', answer: 'approve' }, { request: 'A-317', answer: 'ask', text: 'Why?' }, { request: 'A-320', answer: 'decline', reason: 'later' }],
     steerRun: [{ run: 'R-2419', text: 'Hurry', now: true }], takeBackMessage: [{ run: 'R-2419' }], editPlan: [{ run: 'R-2419', add: 'Tell Oskar' }], stopRun: [{ run: 'R-2419' }], continueRun: [{ run: 'R-2419' }], discardChanges: [{ run: 'R-2419' }],
     retryFrom: [{ run: 'R-2334', step: loop }], startTask: [{ agent: 'site', text: 'Check the van fares' }], runNow: [{ schedule: 'S-5' }], skipOnce: [{ schedule: 'S-4', at: nov(19, '15:10') }], moveRun: [{ schedule: 'S-3', from: nov(24, '02:00'), to: nov(24, '04:00') }], updateSchedule: [{ schedule: 'S-8', on: true }],
     pauseFleet: [{}], resumeFleet: [{}], startThread: [{ agent: 'handbook', text: 'Wind limit?' }], askRun: [{ run: 'R-2418', text: 'Why not 58213?' }],

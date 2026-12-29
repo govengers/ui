@@ -74,6 +74,7 @@ test('at 09:47 a colleague is faster, in her name; whoever has answered before k
   expect(you(state)).toBe(you(start))
   // The other request of that run still waits for you.
   expect(get(state, 'runs', 'R-2410')).toMatchObject({ state: 'yours', line: 'Waits 10 seconds, then releases €18,423.00, 1 still waits for you' })
+  expect(get(advance(start, at + 11 * second), 'runs', 'R-2410')).toMatchObject({ state: 'yours', line: '26 matched and released, 1 still waits for you' })
   const declined = perform(commands.decideRequest, start, { request: 'A-317', answer: 'decline', reason: 'amount' }, opening)
   if ('refused' in declined) throw new Error('refused')
   expect(get(advance(declined.state, at), 'requests', 'A-317')).toMatchObject({ state: 'declined', decidedBy: you(start) })
@@ -95,7 +96,7 @@ test('the refund it was unsure about, paid all the same: the bank refuses it, an
   const stuck = advance(paying, opening + 40 * second)
   expect(get(stuck, 'runs', 'R-2418')).toMatchObject({ state: 'stuck', line: '6 of 14 paid, the bank refused 58213' })
   const asked = stuck.requests.at(-1)!
-  expect(asked).toMatchObject({ run: 'R-2418', state: 'pending', lead: '6 are paid. The other 7 refunds wait for your answer.' })
+  expect(asked).toMatchObject({ run: 'R-2418', state: 'pending', lead: '6 are paid, €314.00. The other 7 refunds, €388.60, wait for your answer.', due: get(start, 'requests', 'A-322').due })
   // It had worked since the yes, not since the morning.
   expect(workedFrom(get(stuck, 'runs', 'R-2418'), asked)).toBe(opening)
   expect(workedFrom(get(start, 'runs', 'R-2418'), get(start, 'requests', 'A-322'))).toBe(nov(19, '09:00'))

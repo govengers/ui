@@ -15,10 +15,12 @@ const { name, when } = useWords()
   <span class="decided">
     <StateMark :mark="requestMarks[request.state]" />
     {{ t(`agents.desk.decided.${request.state}`, { name: name(request.decidedBy), time: when(request.decidedAt!) }) }}
+    <strong v-if="request.body.kind === 'question' && request.state === 'answered'">{{ request.answer }}</strong>
     <template v-if="request.reason">{{ t('agents.desk.decided.reason', { reason: request.reason }) }}</template>
   </span>
 </template>
 
 <style scoped>
+strong { font-weight: var(--ui-weight-medium); color: var(--ui-ink); }
 .decided { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); }
 </style>
