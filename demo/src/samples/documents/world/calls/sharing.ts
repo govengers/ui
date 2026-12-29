@@ -11,6 +11,11 @@ import { aDay, call, ids } from './shared'
 const letters = 'abcdefghjkmnpqrstuvwxyz23456789'
 const token = (context: Context): string => Array.from({ length: 14 }, () => letters[Math.floor(context.random() * letters.length)]).join('')
 
+/** To read only is a promise: a file without a page here can only be saved. */
+function refuseFiles({ tables, get }: Context, shared: readonly { id: string; version: number }[]): void {
+  const file = shared.find(({ id, version }) => { const row = tables.versions.find((each) => each.id === `${id}/${version}`); return row !== undefined && !hasPage(row) })
+  if (file) refuse('onlyFile', { document: get('documents', file.id).title })
+}
 /** Somebody outside opens the link, and that is counted: who it was and what they read, the archive does not know. */
 export function visit(context: Context, id: string): SharedContent {
   const content = contentOf(context, id)
@@ -32,9 +37,7 @@ export const sharingCalls = {
       // `like`: a link that ended is made once more, with what they saw then.
       const before = like === undefined ? [] : context.get('shares', like).documents
       const shared = rows.map(({ id, version }) => before.find((each) => each.id === id) ?? { id, version: rows.length === 1 ? wanted ?? version : version })
-      // To read only is a promise: a file without a page here can only be saved.
-      const file = download ? undefined : shared.find(({ id, version }) => { const row = context.tables.versions.find((each) => each.id === `${id}/${version}`); return row !== undefined && !hasPage(row) })
-      if (file) refuse('onlyFile', { document: context.get('documents', file.id).title })
+      if (!download) refuseFiles(context, shared)
       return context.insert('shares', { id: context.id(), token: token(context), title: title ?? rows[0]!.title, documents: shared, forWhom: forWhom.trim(), by: context.user, at: context.now(), ends: ends!, password, download, note, revokedAt: null, visits: [] })
     },
   }),
@@ -52,17 +55,22 @@ export const sharingCalls = {
   revokeShareLink: call({ run: (context, { id }: { id: string }) => context.update('shares', context.get('shares', id).id, { revokedAt: context.now() })! }),
   /** They see the version of today from now on. */
   shareCurrentVersion: call({
-    run: (context, { id }: { id: string }) => context.update('shares', id, { documents: context.get('shares', id).documents.map((shared) => ({ ...shared, version: context.get('documents', shared.id).version })) })!,
+    run(context, { id }: { id: string }) {
+      const share = context.get('shares', id)
+      const documents = share.documents.map((shared) => ({ ...shared, version: context.get('documents', shared.id).version }))
+      if (!share.download) refuseFiles(context, documents)
+      return context.update('shares', id, { documents })!
+    },
   }),
-  /** Somebody outside opens the link (the recipient page): counted, and nothing about it is told before the password is right. */
+  /** Somebody outside opens the link (the recipient page): counted, and nothing about it is told before the password is right. `again`: they have it open and see what is shared now, that is no other visit. */
   openShare: call({
-    body: { password: optional(nullable(text)) },
-    run(context, { id }: { id: string }, { password = null }): { open: boolean; content: SharedContent | null } {
+    body: { password: optional(nullable(text)), again: optional(flag) },
+    run(context, { id }: { id: string }, { password = null, again = false }): { open: boolean; content: SharedContent | null } {
       const share = context.tables.shares.find((each) => each.token === id) ?? context.get('shares', id)
       if (share.revokedAt !== null || share.ends < today(context)) refuse('shareEnded', { title: '' })
       const right = share.password === null || share.password === password
       if (!right) return { open: false, content: null }
-      return { open: true, content: visit(context, share.id) }
+      return { open: true, content: again ? contentOf(context, share.id) : visit(context, share.id) }
     },
   }),
 }

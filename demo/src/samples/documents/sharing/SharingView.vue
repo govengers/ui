@@ -44,11 +44,10 @@ const tabs = computed(() => kinds.map((value) => ({ value, label: t(`documents.s
 /** Two days before it ends somebody should know: they may still need it. */
 const soon = (day: string): boolean => day <= plusDays(dayOf(now.value.getTime()), 2)
 const subtitle = computed(() => {
-  const { documents = 0, next } = head.data.value ?? {}
-  if (documents === 0) return undefined
-  return [t('documents.sharing.seen', { n: documents }, documents), next && soon(next.ends) ? t('documents.sharing.soon', { who: next.forWhom, day: words.value.near(next.ends) }) : ''].filter(Boolean).join(' ')
+  const { documents = 0, active = 0 } = head.data.value ?? {}
+  return documents === 0 ? undefined : t('documents.sharing.seen', { n: documents, links: t('documents.sharing.links', { n: active }, active) }, documents)
 })
-/** One of them ends so soon that what can be done about it stands beside the day. */
+/** One of them ends so soon that what can be done about it stands beside the day, and comes before a new one. */
 const pressing = computed(() => head.data.value?.next != null && soon(head.data.value.next.ends))
 /** Nothing was ever shared: there is nothing to choose between and nothing in a table. */
 const never = computed(() => head.data.value?.active === 0 && head.data.value.ended === 0)
@@ -98,7 +97,8 @@ function extend(share: ShownShare): void {
   extending.value = true
 }
 function menuOf(share: ShownShare): MenuItem[] {
-  if (!share.active) return [{ label: t('documents.sharing.act.again'), icon: 'refresh-cw', run: () => make(share) }]
+  // What was destroyed cannot be shared again.
+  if (!share.active) return share.items.length === 0 ? [] : [{ label: t('documents.sharing.act.again'), icon: 'refresh-cw', run: () => make(share) }]
   return [
     { label: t('documents.sharing.act.copy'), icon: 'link', run: () => void acts.copy(share) },
     { label: t('documents.sharing.act.see'), icon: 'eye', to: acts.previewOf(share) },
@@ -107,7 +107,7 @@ function menuOf(share: ShownShare): MenuItem[] {
     { label: t('documents.sharing.act.end'), icon: 'ban', action: 'revokeShareLink', danger: true, run: () => void acts.end(share) },
   ]
 }
-const actions = computed<PageAction[]>(() => (never.value ? [] : [{ label: t('documents.sharing.new'), icon: 'plus', primary: true, run: () => make() }]))
+const actions = computed<PageAction[]>(() => (never.value ? [] : [{ label: t('documents.sharing.new'), icon: 'plus', primary: !pressing.value || kind.value !== 'active', run: () => make() }]))
 useShortcuts(() => t('documents.sharing.title'), () => [
   { keys: 'v', label: t('documents.sharing.keys.see'), run: () => void router.push(acts.previewOf(current.value!)), when: open.value !== null && current.value?.active === true },
   { keys: 'l', label: t('documents.sharing.keys.extend'), run: () => extend(current.value!), when: open.value !== null && current.value?.active === true },
@@ -133,7 +133,7 @@ useShortcuts(() => t('documents.sharing.title'), () => [
             <template v-if="row.lastOpened"><time :datetime="row.lastOpened" :title="words.when(row.lastOpened)">{{ words.capital(looked(row.lastOpened)) }}</time><span v-if="row.opened > 1" class="times">{{ t('documents.sharing.times', { n: row.opened }, row.opened) }}</span></template>
             <span v-else class="never">{{ t('documents.sharing.never') }}</span>
           </template>
-          <template #cell-ends="{ row }"><span class="ends"><span :class="{ soon: soon(row.ends) }">{{ words.until(row.ends) }}</span><Button v-if="soon(row.ends)" class="more" size="sm" data-action="extendShareLink" @click.stop="extend(row)">{{ t('documents.sharing.act.extend') }}</Button></span></template>
+          <template #cell-ends="{ row }"><span class="ends"><span :class="{ soon: soon(row.ends) }">{{ words.until(row.ends) }}</span><Button v-if="soon(row.ends) && open !== row.id" class="more" size="sm" variant="primary" data-action="extendShareLink" @click.stop="extend(row)">{{ t('documents.sharing.act.extend') }}</Button></span></template>
           <template #cell-endedOn="{ row }">{{ words.until(row.endedOn!) }}<span v-if="row.revokedAt" class="times">{{ t('documents.sharing.revoked') }}</span></template>
           <template #empty="{ search, clear }">
             <EmptyState v-if="search" kind="filtered" :query="search"><template #action><Button @click="clear">{{ t('ui.clearSearch') }}</Button></template></EmptyState>
@@ -148,9 +148,9 @@ useShortcuts(() => t('documents.sharing.title'), () => [
       <template #actions="{ item }">
         <template v-if="item.active">
           <Button class="end" variant="ghost" data-action="revokeShareLink" @click="acts.end(item)">{{ t('documents.sharing.act.end') }}</Button>
-          <Button data-action="extendShareLink" @click="extend(item)">{{ t('documents.sharing.act.extend') }}</Button>
+          <Button data-action="extendShareLink" :variant="soon(item.ends) ? 'primary' : 'secondary'" @click="extend(item)">{{ t('documents.sharing.act.extend') }}</Button>
         </template>
-        <Button v-else @click="make(item)">{{ t('documents.sharing.act.again') }}</Button>
+        <Button v-else-if="item.items.length > 0" @click="make(item)">{{ t('documents.sharing.act.again') }}</Button>
       </template>
     </DetailDrawer>
 

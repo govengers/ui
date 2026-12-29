@@ -4,7 +4,7 @@
 // With `?preview=yes` whoever shares it looks through the same page, and is not counted.
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useLive, useLiveConnection } from '@/api/vue'
 import AppShell from '../../../../../ui/AppShell/AppShell.vue'
 import Banner from '../../../../../ui/Banner/Banner.vue'
@@ -28,6 +28,10 @@ const { t } = useI18n()
 const words = useWords()
 const connection = useLiveConnection()
 
+/** To the link one came from, with the tab and the order the list had. */
+const { back: before } = useRouter().options.history.state
+const back = typeof before === 'string' && before.startsWith('/sharing') ? before : { name: 'sharing' }
+
 const isPreview = useRoute().query['preview'] === 'yes'
 const door = useLive(live.door, () => ({ token: props.token }))
 /** The server answers this only to somebody of the house. */
@@ -36,14 +40,20 @@ const own = computed(() => preview?.data.value ?? null)
 const { asked, opened: tellOpened } = isPreview ? { asked: ref(true), opened: () => undefined } : askOtherTabs(props.token)
 const opened = ref<SharedContent>()
 const failure = ref<unknown>()
+/** What opened it, and which versions were shared then: when others are, the person says when to see them. */
+let key: string | null = null
+const seen = ref<string>()
+const newer = computed(() => door.data.value?.state === 'open' && seen.value !== undefined && door.data.value.versions !== seen.value)
 
-/** True when it opened; each time is a visit. */
-async function enter(password: string | null): Promise<boolean> {
-  const { open, content } = await connection.value.call(calls.openShare, { id: props.token }, { password })
+/** True when it opened; each time is a visit, but not to see `again` what lies open. */
+async function enter(password: string | null, again = false): Promise<boolean> {
+  const { open, content } = await connection.value.call(calls.openShare, { id: props.token }, { password, again })
   if (!open || content === null) return false
-  const typed = password !== null
+  const typed = password !== null && !again
+  key = password
   opened.value = content
-  tellOpened()
+  seen.value = content.documents.map(({ version }) => version).join()
+  if (!again) tellOpened()
   // The field it was typed into is gone: one goes on at the name of what is there now.
   if (typed) void nextTick(() => goOnAt(document.querySelector('[data-page="share"] h1')))
   return true
@@ -82,7 +92,14 @@ const facts = computed(() => ({ person: '', company: company.name, day: '', ...(
     <template v-if="own" #banners>
       <Banner wide data-stays live="off" icon="eye">
         {{ t(`documents.sharing.guest.${own.password === null ? 'preview' : 'previewPassword'}`, { who: own.forWhom, password: own.password }) }}
-        <template #action><Button size="sm" :to="{ name: 'sharing' }">{{ t('documents.sharing.guest.back') }}</Button></template>
+        <template #action><Button size="sm" :to="back">{{ t('documents.sharing.guest.back') }}</Button></template>
+      </Banner>
+    </template>
+
+    <template v-else-if="state === 'open' && newer" #banners>
+      <Banner wide data-stays icon="refresh-cw">
+        {{ t('documents.sharing.guest.newer', facts) }}
+        <template #action><Button size="sm" @click="enter(key, true)">{{ t('documents.sharing.guest.show') }}</Button></template>
       </Banner>
     </template>
 
@@ -91,7 +108,7 @@ const facts = computed(() => ({ person: '', company: company.name, day: '', ...(
       <div v-if="state === 'loading'" class="waits"><Skeleton width="60%" height="2rem" /><Skeleton :lines="3" /></div>
       <GuestDoor v-else-if="state === 'locked'" :person="facts.person" :company="company.name" :enter="enter" />
       <EmptyState v-else-if="state === 'ended'" page kind="not-found" :title="t('documents.sharing.guest.ended', facts)" :description="t('documents.sharing.guest.endedText', facts)">
-        <template #action><Button :href="`mailto:${company.email}`">{{ t('documents.sharing.guest.write', { company: company.short }) }}</Button></template>
+        <template #action><Button :href="`mailto:${company.email}?subject=${encodeURIComponent(t('documents.sharing.guest.subject', facts))}`">{{ t('documents.sharing.guest.write', { company: company.short }) }}</Button></template>
       </EmptyState>
       <EmptyState v-else-if="state === 'unknown'" page kind="not-found" :title="t('documents.sharing.guest.unknown')" :description="t('documents.sharing.guest.unknownText')" />
       <EmptyState v-else page kind="failed" :description="errorText(broken, t)"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>

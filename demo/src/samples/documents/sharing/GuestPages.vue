@@ -6,6 +6,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
+import Field from '../../../../../ui/Field/Field.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
@@ -45,6 +46,8 @@ const stop = watch(width, () => {
 async function save(): Promise<void> {
   const file = document.value?.file
   if (!file) {
+    const before = asText.value
+    window.addEventListener('afterprint', () => { asText.value = before }, { once: true })
     asText.value = false
     await nextTick()
     return window.print()
@@ -65,7 +68,7 @@ async function save(): Promise<void> {
         <nav v-if="room !== 'narrow'" :aria-label="t('documents.sharing.guest.documents')">
           <button v-for="each in content.documents" :key="each.id" type="button" :aria-current="each.id === document?.id || undefined" @click="choose(each.id)"><DocumentCell :page="{ paper: each.paper, file: each.file, state: 'filed' }" :title="each.title" /></button>
         </nav>
-        <div v-else class="which"><Select :model-value="document?.id ?? null" name="document" :options="options" :aria-label="t('documents.sharing.guest.documents')" @update:model-value="choose(String($event))" /><span>{{ nth }}</span></div>
+        <Field v-else :label="nth"><Select :model-value="document?.id ?? null" name="document" :options="options" @update:model-value="choose(String($event))" /></Field>
       </template>
       <DocumentPages v-if="document" v-model:as-text="asText" class="pages" :keep="content.download" :title="document.title" :version="document" :main="content.download">
         <template v-if="content.download" #tools>
@@ -81,7 +84,6 @@ async function save(): Promise<void> {
 .read { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--ui-space-3); min-block-size: 0; }
 .read:not(:has(> :nth-child(2))) { grid-template-rows: minmax(0, 1fr); }
 .read:has(nav) { grid-template: minmax(0, 1fr) / clamp(14rem, 26%, 18rem) minmax(0, 1fr); gap: var(--ui-space-6); }
-.which { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-3); color: var(--ui-ink-2); }
 nav { display: grid; align-content: start; gap: var(--ui-space-1); overflow: auto; }
 nav button { min-block-size: var(--ui-touch-floor); padding: var(--ui-space-3); border: 0; border-radius: var(--ui-radius-control); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 nav button[aria-current] { background: var(--ui-selected); }

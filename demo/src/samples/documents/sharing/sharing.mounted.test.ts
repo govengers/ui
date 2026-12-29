@@ -25,7 +25,10 @@ describe('the links', () => {
     expect(rows(root).map((each) => text(each.querySelector('.words')))).toEqual(['Brunnhuber Eiskrem, qualityTemperature logs Ostertor, DecemberOpened today, 08:12', 'Lohrmann & SohnOffer lighting hall 2, with planNobody has opened it yet', 'Dr. Pauline Hartig, tax adviserAnnual accounts 2025Password, to read onlyOpened 8 Jan, 09:30', 'Prüfbüro EckwardtInspection reports Nordhafen, 4 documentsOpened 17 Dec 2026'])
     // Four are seen at once: neither a field to look for one nor a line that counts them again.
     expect(root.querySelector('input[type="search"], .ui-pagination')).toBeNull()
-    expect(text(root.querySelector('.ui-page-header'))).toContain('7 documents can be seen from outside. One link ends tomorrow: Brunnhuber Eiskrem, quality.')
+    expect(text(root.querySelector('.ui-page-header'))).toContain('7 documents can be seen from outside, through 4 links.')
+    // The one that ends tomorrow comes before a new one: one Button leads, and it stands beside that day.
+    expect([...root.querySelectorAll<HTMLElement>('[data-variant="primary"]:not(dialog *)')].map(text)).toEqual(['Give more time'])
+    expect(text(rows(root)[0])).toContain('Tomorrow')
     await go('/sharing?tab=ended')
     expect(names(root)).toEqual(['Kanzlei Osterkamp, lawyer of the landlord'])
   })
@@ -94,6 +97,10 @@ describe('the links', () => {
     const share = (download: boolean): Promise<Response> => engine.fetch('/api/v1/calls/createShareLink', { method: 'POST', body: JSON.stringify({ documents: [id], forWhom: 'Osterkamp', ends: '2027-02-11', download }) })
     expect((await share(false)).ok).toBe(false)
     expect((await share(true)).ok).toBe(true)
+    // Neither does one that was shared to read only become such a file by its newest version.
+    engine.context.update('shares', 'lease-v3', { ends: '2027-02-01', download: false })
+    expect((await engine.fetch('/api/v1/calls/shareCurrentVersion?id=lease-v3', { method: 'POST' })).ok).toBe(false)
+    expect(engine.context.get('shares', 'lease-v3').documents).toMatchObject([{ version: 3 }])
   })
   test('nothing was ever shared: one sentence and one way, no empty table', async () => {
     const { root } = await openView('/sharing', { show: 'empty' })
@@ -163,9 +170,24 @@ describe('the page behind a link', () => {
     const { root } = await openView('/s/x7kq2mvn84hrtb')
     await press(button('Text', root))
     const table = root.querySelector('.ui-pages__text table')!
-    expect([...table.querySelectorAll('th')].slice(0, 3).map(text)).toEqual(['Day', 'Hall 1, \u221222 \u00b0C, lowest', 'Hall 1, \u221222 \u00b0C, highest'])
+    expect([...table.querySelectorAll('th')].slice(0, 3).map(text)).toEqual(['Day', 'Hall 1, \u221222 \u00b0C', 'Hall 2, \u221226 \u00b0C'])
+    expect([...table.querySelectorAll('thead tr:last-child th')].map(text)).toEqual(['lowest', 'highest', 'lowest', 'highest', 'lowest', 'highest'])
     expect(table.querySelectorAll('tbody tr')).toHaveLength(31)
     expect(text(root.querySelector('.ui-pages__text'))).toContain('All values inside the tolerance')
+  })
+  test('another version is shared while they have it open: they are told, press, and see it, and it is no other visit', async () => {
+    const { root, engine } = await openView('/s/x7kq2mvn84hrtb')
+    const { documents: [log] } = engine.context.get('shares', 'logs-ostertor')
+    const before = engine.context.shown('shares', 'logs-ostertor').opened
+    expect(text(root)).not.toContain('newer version')
+    const old = engine.context.tables.versions.find(({ id }) => id === `${log!.id}/${log!.version}`)!
+    engine.context.insert('versions', { ...old, id: `${log!.id}/${log!.version + 1}`, number: log!.version + 1 })
+    engine.context.update('shares', 'logs-ostertor', { documents: [{ ...log!, version: log!.version + 1 }] })
+    await key('Shift')
+    expect(text(root)).toContain('Leyla Sandkamp shares a newer version of this now.')
+    await press(button('Show it', root))
+    expect(text(root)).not.toContain('newer version')
+    expect(engine.context.shown('shares', 'logs-ostertor').opened).toBe(before)
   })
   test('ended while somebody has it, never been: both say what to do, neither what it was', async () => {
     const { root, go, engine } = await openView('/s/t2vd8bmx4rqh7g')

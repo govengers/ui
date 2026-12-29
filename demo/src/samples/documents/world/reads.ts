@@ -250,7 +250,7 @@ export const reads = {
   /** What somebody outside is told before the link opens: who shares, not what. */
   door: read((context, { token }: { token: string }) => {
     const share = context.rows('shares').find((each) => each.token === token)
-    return share === undefined ? { state: 'unknown' as const } : { state: share.active ? 'open' as const : 'ended' as const, by: share.byName, ends: share.ends, endedOn: share.endedOn, password: share.password !== null }
+    return share === undefined ? { state: 'unknown' as const } : { state: share.active ? 'open' as const : 'ended' as const, by: share.byName, ends: share.ends, endedOn: share.endedOn, password: share.password !== null, versions: share.documents.map(({ version }) => version).join() }
   }),
   /** The same page for whoever shares it: with what they need to get in, and not counted. */
   preview: read((context, { token }: { token: string }) => {

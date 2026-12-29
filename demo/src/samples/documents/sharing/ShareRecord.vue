@@ -3,7 +3,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import Activity from '../../../../../ui/blocks/Activity/Activity.vue'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import CopyButton from '../../../../../ui/CopyButton/CopyButton.vue'
@@ -34,13 +33,14 @@ const facts = computed((): Description[] => {
     ...(note ? [fact('note', note)] : []),
   ]
 })
-const visits = computed(() => props.share.visits.map(({ at }) => ({ id: at, at, what: t('documents.sharing.looked') })))
+/** The last ones; the others are a number. */
+const visits = computed(() => [...props.share.visits].reverse().slice(0, 5))
 const old = computed(() => props.share.outdated)
 </script>
 
 <template>
   <div class="share">
-    <Field v-if="share.active" :label="t('documents.sharing.fact.link')">
+    <Field v-if="share.active" :label="t('documents.sharing.fact.link')" :hint="t('documents.sharing.unknown')">
       <div class="link"><Input :model-value="link" name="link" readonly /><CopyButton :value="link" size="md" variant="secondary" icon="link" :label="t('documents.sharing.act.copy')" icon-only /></div>
     </Field>
     <Banner v-if="share.active && old.length > 0" variant="warning" live="off">
@@ -54,15 +54,16 @@ const old = computed(() => props.share.outdated)
     <template v-else>
       <section>
         <h3>{{ share.title }}</h3>
-        <ul><li v-for="item in share.items" :key="item.id"><RouterLink :to="acts.previewOf(share, item.id)"><DocumentCell :page="item.page" :title="item.title" /></RouterLink></li></ul>
+        <p v-if="share.items.length === 0">{{ t('documents.sharing.destroyed') }}</p>
+        <ul v-else><li v-for="item in share.items" :key="item.id"><RouterLink :to="acts.previewOf(share, item.id)"><DocumentCell :page="item.page" :title="item.title" /></RouterLink></li></ul>
       </section>
       <DescriptionList :items="facts" :columns="1" />
     </template>
     <section>
       <h3>{{ t('documents.sharing.visits') }}</h3>
-      <Activity v-if="visits.length > 0" :entries="visits" order="newest" :limit="5" :label="t('documents.sharing.visits')" />
+      <ol v-if="visits.length > 0"><li v-for="{ at } in visits" :key="at"><time :datetime="at">{{ words.capital(words.since(at)) }}</time></li></ol>
       <p v-else>{{ t('documents.sharing.noVisits') }}</p>
-      <p v-if="visits.length > 0" class="unknown">{{ t('documents.sharing.unknown') }}</p>
+      <p v-if="share.visits.length > visits.length">{{ t('documents.sharing.before', { n: share.visits.length - visits.length }, share.visits.length - visits.length) }}</p>
     </section>
   </div>
 </template>
@@ -77,5 +78,6 @@ ul { display: grid; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: n
 a { display: block; padding-block: var(--ui-space-2); border-radius: var(--ui-radius-control); color: inherit; text-decoration: none; }
 @media (hover: hover) { a:hover { text-decoration: underline; } }
 p { margin: 0; color: var(--ui-ink-2); }
-.unknown { margin-block-start: var(--ui-space-3); font-size: var(--ui-text-sm); }
+ol { display: grid; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: none; }
+ol + p { margin-block-start: var(--ui-space-1); }
 </style>
