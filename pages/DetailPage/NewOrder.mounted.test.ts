@@ -91,33 +91,55 @@ test('a last order that is read once more changes nothing under the hand, neithe
   const [article] = Object.keys(basket)
   down = true
   await view.again()
-  expect(view.basket()).toEqual(basket)
+  expect([view.basket(), view.sheet().textContent!.includes('Whether there is a newer order could not be read.')]).toEqual([basket, true])
   await type(view.sheet().querySelector<HTMLInputElement>(`input[name="${article}"]`)!, '99')
   await settle(10)
   expect(view.basket()).toEqual({ ...basket, [article!]: 99 })
 })
 
+async function pickIn(view: Awaited<ReturnType<typeof show>>, name: string): Promise<void> {
+  const field = view.sheet().querySelector<HTMLInputElement>('.whose input[role="combobox"]')!
+  field.focus()
+  field.value = name
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await until(() => [...document.querySelectorAll('[role="option"]')].some(({ textContent }) => textContent!.includes(name)))
+  ;[...document.querySelectorAll<HTMLElement>('[role="option"]')].find(({ textContent }) => textContent!.includes(name))!.click()
+  await settle(10)
+}
+
 test('what was entered for one customer is not taken to the next without a word', async () => {
   const view = await show(undefined)
-  const pick = async (name: string) => {
-    const field = view.sheet().querySelector<HTMLInputElement>('.whose input[role="combobox"]')!
-    field.focus()
-    field.value = name
-    field.dispatchEvent(new Event('input', { bubbles: true }))
-    await until(() => [...document.querySelectorAll('[role="option"]')].some(({ textContent }) => textContent!.includes(name)))
-    ;[...document.querySelectorAll<HTMLElement>('[role="option"]')].find(({ textContent }) => textContent!.includes(name))!.click()
-    await settle(10)
-  }
+  const pick = (name: string) => pickIn(view, name)
   const [one, other] = ['cus-006', 'cus-007'].map((id) => view.engine.store.tables.customers.find((customer) => customer.id === id)!)
   await pick(one!.name)
   const [article] = Object.keys(basketOf(view.lastOf('cus-006')))
   await type(view.sheet().querySelector<HTMLInputElement>(`input[name="${article}"]`)!, '99')
-  expect(view.sheet().textContent).not.toContain('you entered before')
+  const said = () => /(?:One|\d+) quantit\S+ \S+ from the customer you picked before/.exec(view.sheet().textContent!)?.[0]
+  expect(said()).toBeUndefined()
+  // Also when the field was empty in between.
+  const field = view.sheet().querySelector<HTMLInputElement>('.whose input[role="combobox"]')!
+  await type(field, '')
+  field.dispatchEvent(new Event('change', { bubbles: true }))
+  field.blur()
+  await settle(6)
   await pick(other!.name)
-  expect([view.basket()[article!], view.sheet().textContent!.includes('One quantity you entered before is still in.')]).toEqual([99, true])
+  expect([view.basket()[article!], said()]).toEqual([99, 'One quantity is from the customer you picked before'])
+  // What this one gets besides stays when the other one's is taken out.
+  const besides = [...view.sheet().querySelectorAll<HTMLInputElement>('li input')].map(({ name }) => name).find((each) => each !== article && !(each in basketOf(view.lastOf('cus-007'))))!
+  await type(view.sheet().querySelector<HTMLInputElement>(`input[name="${besides}"]`)!, '3')
   ;[...view.sheet().querySelectorAll('button')].find(({ textContent }) => textContent!.trim() === 'Take out')!.click()
   await settle(4)
-  expect([view.basket(), view.sheet().textContent!.includes('you entered before')]).toEqual([basketOf(view.lastOf('cus-007')), false])
+  expect([view.basket(), said()]).toEqual([{ ...basketOf(view.lastOf('cus-007')), [besides]: 3 }, undefined])
+})
+
+test('an article one customer does not get is there again for the next one', async () => {
+  const view = await show(undefined)
+  const [one, other] = ['cus-007', 'cus-006'].map((id) => view.engine.store.tables.customers.find((customer) => customer.id === id)!)
+  await pickIn(view, one!.name)
+  const [article] = Object.keys(basketOf(view.lastOf('cus-006')))
+  await type(view.sheet().querySelector<HTMLInputElement>(`input[name="${article}"]`)!, '0')
+  await pickIn(view, other!.name)
+  expect(view.basket()).toEqual(basketOf(view.lastOf('cus-006')))
 })
 
 test('an order that is refused after somebody has left the page says so in a toast', async () => {

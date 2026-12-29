@@ -33,8 +33,8 @@ export const messages = {
           status: { draft: 'Draft', open: 'Waiting for payment', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' },
         },
         order: {
-          new: 'New order', title: 'New order for {name}', text: 'Like {number} of {date}. Change what is different this time.', first: 'What do they need?', whose: 'Whose order is it? What they had last time is filled in.', find: 'Find a customer', lastFailed: 'Their last order could not be read.',
-          kept: 'One quantity you entered before is still in. | {n} quantities you entered before are still in.', takeOut: 'Take out', lost: 'The new order was not created.',
+          new: 'New order', title: 'New order for {name}', text: 'Like {number} of {date}. Change what is different this time.', first: 'What do they need?', whose: 'Whose order is it? What they had last time is filled in.', find: 'Find a customer', lastFailed: 'Their last order could not be read.', newerFailed: 'Whether there is a newer order could not be read.',
+          kept: 'One quantity is from the customer you picked before. | {n} quantities are from the customer you picked before.', takeOut: 'Take out', lost: 'The new order was not created.',
           total: 'Net total | One article, {pieces} in all, net | {n} articles, {pieces} in all, net', create: 'Create draft', created: 'Draft {number} is there', open: 'Open', nothing: 'Say how many of at least one article.',
         },
         details: {
@@ -82,8 +82,8 @@ export const messages = {
           status: { draft: 'Entwurf', open: 'Wartet auf Zahlung', paid: 'Zu versenden', shipped: 'Versandt', cancelled: 'Storniert' },
         },
         order: {
-          new: 'Neue Bestellung', title: 'Neue Bestellung für {name}', text: 'Wie {number} vom {date}. Ändere, was diesmal anders ist.', first: 'Was brauchen sie?', whose: 'Von wem ist sie? Was sie zuletzt hatten, steht dann schon da.', find: 'Kunden suchen', lastFailed: 'Die letzte Bestellung konnte nicht gelesen werden.',
-          kept: 'Eine Menge, die du vorher eingetragen hast, steht noch da. | {n} Mengen, die du vorher eingetragen hast, stehen noch da.', takeOut: 'Entfernen', lost: 'Die neue Bestellung wurde nicht angelegt.',
+          new: 'Neue Bestellung', title: 'Neue Bestellung für {name}', text: 'Wie {number} vom {date}. Ändere, was diesmal anders ist.', first: 'Was brauchen sie?', whose: 'Von wem ist sie? Was sie zuletzt hatten, steht dann schon da.', find: 'Kunden suchen', lastFailed: 'Die letzte Bestellung konnte nicht gelesen werden.', newerFailed: 'Ob es eine neuere Bestellung gibt, konnte nicht gelesen werden.',
+          kept: 'Eine Menge stammt vom Kunden, den du vorher gewählt hattest. | {n} Mengen stammen vom Kunden, den du vorher gewählt hattest.', takeOut: 'Entfernen', lost: 'Die neue Bestellung wurde nicht angelegt.',
           total: 'Netto | Ein Artikel, {pieces} Stück, netto | {n} Artikel, {pieces} Stück, netto', create: 'Entwurf anlegen', created: 'Entwurf {number} ist angelegt', open: 'Öffnen', nothing: 'Gib von mindestens einem Artikel an, wie viele.',
         },
         details: {

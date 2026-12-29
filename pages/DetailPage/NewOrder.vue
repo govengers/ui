@@ -50,28 +50,28 @@ async function read(): Promise<void> {
     // A list leaves out the lines of an order.
     now = { of, state: 'read', order: newest && await connection.value.query(live['orders.item'], { id: newest.id }) }
   } catch {
-    // The one that was there already is as good a beginning as before.
-    now = { of, state: mine.order ? 'read' : 'failed', order: mine.order }
+    // The one that was there already is as good a beginning as before, only perhaps not the last one any more.
+    now = { of, state: 'failed', order: mine.order }
   }
   // Whoever writes already goes on with what stands there.
-  if (last.value === mine) last.value = mine.order && typed.size > 0 ? { ...mine, state: 'read' } : now
+  if (last.value === mine) last.value = mine.order && typed.size > 0 ? { ...mine, state: now.state } : now
 }
 watch(customerId, read, { immediate: true })
 
 const quantities = reactive<Record<string, number | null>>({})
-/** The articles somebody gave a number here: it stays, whoever is picked after it. The others say what this customer had. */
-const typed = new Set<string>()
+/** The articles somebody gave a number here, and who was picked then: it stays, whoever is picked after it. The others say what this customer had. */
+const typed = reactive(new Map<string, string>())
 function fill(): void {
+  // Taken out for another customer says nothing about this one.
+  for (const [article, of] of typed) if (of !== customerId.value && !quantities[article]) typed.delete(article)
   for (const article of Object.keys(quantities)) if (!typed.has(article)) delete quantities[article]
   for (const { article, quantity } of last.value.order?.lines ?? []) if (!typed.has(article)) quantities[article] = quantity
 }
 watch(last, fill)
-/** So many of them were given while another customer was picked: they stay, but not without a word. */
-const kept = ref(0)
-watch(picked, (_, before) => { kept.value = before === null ? 0 : [...typed].filter((article) => (quantities[article] ?? 0) > 0).length })
+/** Those that were given while another customer was picked: they stay, but not without a word. */
+const kept = computed(() => (customerId.value === '' ? [] : [...typed].filter(([article, of]) => of !== '' && of !== customerId.value && (quantities[article] ?? 0) > 0).map(([article]) => article)))
 function takeOut(): void {
-  typed.clear()
-  kept.value = 0
+  for (const article of kept.value) typed.delete(article)
   fill()
 }
 let made: Order | undefined
@@ -80,13 +80,12 @@ watch(open, (now) => {
   made = undefined
   picked.value = null
   typed.clear()
-  kept.value = 0
   clear()
   fill()
   void read()
 })
 function set(article: string, quantity: number | null): void {
-  typed.add(article)
+  typed.set(article, customerId.value)
   quantities[article] = quantity
 }
 /** Nothing is filled in, or moved, under the hand of somebody who writes already. */
@@ -125,8 +124,8 @@ const { form, busy, error, errors, clear } = useSubmit(async (signal, once) => {
 <template>
   <Sheet v-model="open" :title="customer ? t('customers.detail.order.title', { name: customer.name }) : t('customers.detail.order.new')" :description="description" :form="form" :busy="busy" :error="error" @close="made && emit('created', made)">
     <Field v-if="!customer" :label="t('customers.detail.title')" :error="errors['customerId']" required class="whose"><Combobox v-model="picked" name="customerId" :search="customers" :placeholder="t('customers.detail.order.find')" /></Field>
-    <p v-if="kept > 0" class="failed" role="status">{{ t('customers.detail.order.kept', { n: kept }, kept) }} <Button size="sm" @click="takeOut">{{ t('customers.detail.order.takeOut') }}</Button></p>
-    <p v-if="last.state === 'failed'" class="failed" role="status">{{ t('customers.detail.order.lastFailed') }} <Button size="sm" @click="read">{{ t('ui.retry') }}</Button></p>
+    <p v-if="kept.length > 0" class="failed" role="status">{{ t('customers.detail.order.kept', { n: kept.length }, kept.length) }} <Button size="sm" @click="takeOut">{{ t('customers.detail.order.takeOut') }}</Button></p>
+    <p v-if="last.state === 'failed'" class="failed" role="status">{{ t(last.order ? 'customers.detail.order.newerFailed' : 'customers.detail.order.lastFailed') }} <Button size="sm" @click="read">{{ t('ui.retry') }}</Button></p>
     <!-- Without the prices there is no order: neither its articles nor what it comes to. -->
     <p v-if="articles.error.value && !articles.data.value" class="failed" role="alert">{{ errorText(articles.error.value, t) }} <Button size="sm" @click="articles.retry">{{ t('ui.retry') }}</Button></p>
     <Skeleton v-else :loading="!ready" shape="row" lead="none" :lines="1" :count="8">
