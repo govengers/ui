@@ -1,5 +1,5 @@
 // Links for people outside, and the searches somebody wants to keep.
-import { anything, flag, nonEmpty, nullable, oneOf, optional, text } from '../../../../fake/rules'
+import { anything, count, flag, nonEmpty, nullable, oneOf, optional, text } from '../../../../fake/rules'
 import type { SearchClause } from '../../model/types'
 import { mayOpen } from '../../model/folders'
 import { sheetsOf } from '../../papers'
@@ -21,14 +21,16 @@ export function visit(context: Context, id: string): SharedContent {
 
 export const sharingCalls = {
   createShareLink: call({
-    body: { documents: ids, title: optional(nonEmpty), forWhom: nonEmpty, ends: nullable(aDay), password: optional(nullable(nonEmpty)), download: optional(flag), note: optional(text) },
-    run(context, _: Record<never, string>, { documents, title, forWhom, ends, password = null, download = true, note = '' }) {
+    body: { documents: ids, /** Of one document an older one; without it they see the current one. */ version: optional(count), title: optional(nonEmpty), forWhom: nonEmpty, ends: nullable(aDay), password: optional(nullable(nonEmpty)), download: optional(flag), note: optional(text) },
+    run(context, _: Record<never, string>, { documents, version: wanted, title, forWhom, ends, password = null, download = true, note = '' }) {
       // Without an end only the management may share.
       if (ends === null) refuse('noEnd', {})
       if (ends! < today(context)) refuse('endsPast', {})
       const rows = documents.map((id) => context.get('documents', id))
       for (const { folder } of rows) if (!mayOpen(context.tables.folders, folder, context.user)) refuse('locked', { folder: context.get('folders', folder!).name })
-      return context.insert('shares', { id: context.id(), token: token(context), title: title ?? rows[0]!.title, documents: rows.map(({ id, version }) => ({ id, version })), forWhom: forWhom.trim(), by: context.user, at: context.now(), ends: ends!, password, download, note, revokedAt: null, visits: [] })
+      const [only] = rows
+      if (wanted !== undefined && rows.length === 1) context.get('versions', `${only!.id}/${wanted}`)
+      return context.insert('shares', { id: context.id(), token: token(context), title: title ?? rows[0]!.title, documents: rows.map(({ id, version }) => ({ id, version: rows.length === 1 ? wanted ?? version : version })), forWhom: forWhom.trim(), by: context.user, at: context.now(), ends: ends!, password, download, note, revokedAt: null, visits: [] })
     },
   }),
   extendShareLink: call({

@@ -12,7 +12,7 @@ export const sharing = {
     outdated: 'They see version {shared}. The current one is {current}.', outdatedMany: '{n} of the documents have a newer version.', version: 'Version {n}',
     done: { made: 'Link for {who} made', extended: 'The link for {who} ends on {day}', ended: 'The link for {who} has ended', current: '{who} sees the current version', copied: 'Link copied', copyFailed: 'The browser did not copy it. The link stands beside the list.' },
     dialog: {
-      title: 'New link', about: 'Share {title}', documents: 'Documents', search: 'Search by name or company', name: 'Called', nameHint: 'They read this above the pages.', who: 'For', whoHint: 'A person or a company, so that you know later who has it.',
+      title: 'New link', about: 'Share {title}', aboutVersion: 'Share version {n} of {title}', documents: 'Documents', search: 'Search by name or company', name: 'Called', nameHint: 'They read this above the pages.', who: 'For', whoHint: 'A person or a company, so that you know later who has it.',
       ends: 'Ends', endsHint: 'Only the management can share without an end.', inDays: 'In {n} days', password: 'Ask for a password', passwordLabel: 'Password', download: 'They may save and print it', note: 'Note', noteHint: 'They read it above the pages.', make: 'Make the link', cancel: 'Cancel',
       ready: 'The link is ready', readyText: 'It works until {day}. Send it to {who} yourself.', apart: 'Give the password by telephone, not in the same mail.', copyLink: 'Copy the link', copyPassword: 'Copy the password', done: 'Done',
     },
@@ -38,7 +38,7 @@ export const sharing = {
     outdated: 'Sie sehen Version {shared}. Aktuell ist Version {current}.', outdatedMany: 'Von {n} der Dokumente gibt es eine neuere Version.', version: 'Version {n}',
     done: { made: 'Link für {who} angelegt', extended: 'Der Link für {who} endet am {day}', ended: 'Der Link für {who} ist beendet', current: '{who} sieht jetzt die aktuelle Version', copied: 'Link kopiert', copyFailed: 'Der Browser hat ihn nicht kopiert. Der Link steht neben der Liste.' },
     dialog: {
-      title: 'Neuer Link', about: '{title} teilen', documents: 'Dokumente', search: 'Nach Name oder Firma suchen', name: 'Bezeichnung', nameHint: 'Das steht über den Seiten.', who: 'Für', whoHint: 'Eine Person oder Firma, damit du später weißt, wer ihn hat.',
+      title: 'Neuer Link', about: '{title} teilen', aboutVersion: 'Version {n} von {title} teilen', documents: 'Dokumente', search: 'Nach Name oder Firma suchen', name: 'Bezeichnung', nameHint: 'Das steht über den Seiten.', who: 'Für', whoHint: 'Eine Person oder Firma, damit du später weißt, wer ihn hat.',
       ends: 'Endet', endsHint: 'Ohne Ende kann nur die Geschäftsführung teilen.', inDays: 'In {n} Tagen', password: 'Nach einem Passwort fragen', passwordLabel: 'Passwort', download: 'Speichern und Drucken erlauben', note: 'Notiz', noteHint: 'Sie steht über den Seiten.', make: 'Link anlegen', cancel: 'Abbrechen',
       ready: 'Der Link ist fertig', readyText: 'Er gilt bis {day}. Schick ihn selbst an {who}.', apart: 'Nenn das Passwort am Telefon, nicht in derselben E-Mail.', copyLink: 'Link kopieren', copyPassword: 'Passwort kopieren', done: 'Fertig',
     },

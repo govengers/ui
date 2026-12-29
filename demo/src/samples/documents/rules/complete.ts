@@ -9,6 +9,8 @@ export interface Missing {
   folder: Id
   /** It has come and is not filed yet. */
   waiting: Id | null
+  /** It is filed, and not where the others of its year are: whoever looks through this folder does not find it. */
+  lies?: { document: Id; folder: Id }
 }
 type Row = Pick<DocumentRow, 'id' | 'title' | 'partner' | 'folder' | 'trashedAt'>
 interface Series { name: string; partner: Id | null; /** By month, counted from the year 0. */ papers: Map<number, Row> }
@@ -16,6 +18,8 @@ interface Series { name: string; partner: Id | null; /** By month, counted from 
 const named = new RegExp(`^(.+?) (${monthNames.join('|')}) (\\d{4})$`)
 /** So many papers before one says that they come every month, and so many months without one until they have ended. */
 const [steady, over] = [6, 3]
+/** So many of a year in one folder before another folder is the wrong one. */
+const together = 3
 
 function seriesOf(documents: readonly Row[]): Series[] {
   const found = new Map<string, Series>()
@@ -30,18 +34,30 @@ function seriesOf(documents: readonly Row[]): Series[] {
   return [...found.values()].filter(({ papers }) => papers.size >= steady && Math.max(...papers.keys()) - Math.min(...papers.keys()) < papers.size * 2)
 }
 
-/** Every month that is over and has no paper, the oldest first. */
+/** Those that lie alone, while the others of their year are together. */
+function strayed({ papers }: Series): (Missing & { at: number })[] {
+  const all = [...papers]
+  return all.flatMap(([at, { id, title, folder }]) => {
+    const others = all.filter(([each]) => each !== at && Math.floor(each / 12) === Math.floor(at / 12)).map(([, paper]) => paper.folder!)
+    const usual = others.find((each) => others.filter((other) => other === each).length >= together && each !== folder)
+    return usual === undefined || others.includes(folder!) ? [] : [{ at, title, folder: usual, waiting: null, lies: { document: id, folder: folder! } }]
+  })
+}
+
+/** Every month that is over and has no paper where one would look for it, the oldest first. */
 export function missingIn(documents: readonly Row[], today: Day): Missing[] {
   const [year, month] = parts(today)
   const now = year * 12 + month - 1
-  return seriesOf(documents).flatMap(({ name, partner, papers }) => {
+  return seriesOf(documents).flatMap((series) => {
+    const { name, partner, papers } = series
     const [first, last] = [Math.min(...papers.keys()), Math.max(...papers.keys())]
     const until = now - 1 - last > over ? last : Math.max(last, now - 1)
-    return Array.from({ length: until - first }, (_, index) => first + index + 1).filter((at) => !papers.has(at)).map((at): Missing & { at: number } => {
+    const astray = strayed(series)
+    return [...astray, ...Array.from({ length: until - first }, (_, index) => first + index + 1).filter((at) => !papers.has(at)).map((at): Missing & { at: number } => {
       const title = `${name} ${monthNames[at % 12]} ${Math.floor(at / 12)}`
-      const near = [...papers].sort(([one], [other]) => Math.abs(one - at) - Math.abs(other - at) || one - other)
+      const near = [...papers].filter(([each]) => !astray.some((one) => one.at === each)).sort(([one], [other]) => Math.abs(one - at) - Math.abs(other - at) || one - other)
       const [, beside] = near.find(([each]) => Math.floor(each / 12) === Math.floor(at / 12)) ?? near[0]!
       return { at, title, folder: beside.folder!, waiting: documents.find((document) => document.folder === null && document.trashedAt === null && document.partner === partner && document.title === title)?.id ?? null }
-    })
+    })]
   }).sort((one, other) => one.at - other.at).map(({ at: _, ...missing }) => missing)
 }

@@ -46,10 +46,10 @@ export function useDecisions({ decided, undone }: { decided: (id: Id) => void; u
       const now = steps.find(({ state }) => state === 'now')
       const others = now?.rule === 'all' ? now.people.filter((person) => !now.decisions.some(({ by }) => by === person.id) && words.value.person(person) === person.name) : []
       const next = others.length > 0 ? others : steps.find(({ state }) => state === 'next')?.people ?? []
-      return decide(item, { text: next.length === 0 ? t('documents.desk.approved', { title }) : t('documents.desk.approvedNext', { title, people: words.value.people(next) }, next.length), call: calls.approveDocument, params: { id }, body: {} })
+      return decide(item, { text: next.length === 0 ? t('documents.desk.approved', { title }) : t('documents.desk.approvedNext', { title, people: words.value.people(next) }, next.length), call: calls.approveDocument, params: { id }, body: { version: item.document.version } })
     },
-    sendBack: (item, reason) => decide(item, { text: t('documents.desk.sentBack', { title: item.document.title, person: item.route!.askedByName }), call: calls.sendBackDocument, params: { id: item.document.id }, body: { reason } }),
-    handOver: (item, to, reason) => decide(item, { text: t('documents.desk.handedOver', { title: item.document.title, person: to.name }), call: calls.handOverStep, params: { id: item.document.id }, body: { to: to.id, reason } }),
+    sendBack: (item, reason) => decide(item, { text: t('documents.desk.sentBack', { title: item.document.title, person: item.route!.askedByName }), call: calls.sendBackDocument, params: { id: item.document.id }, body: { version: item.document.version, reason } }),
+    handOver: (item, to, reason) => decide(item, { text: t('documents.desk.handedOver', { title: item.document.title, person: to.name }), call: calls.handOverStep, params: { id: item.document.id }, body: { version: item.document.version, to: to.id, reason } }),
     file: (item, filing, path) => decide(item, { text: t('documents.desk.filed', { path }), link: { text: path, to: folderPlace(filing.folder, {}, item.document.id) }, call: calls.fileDocument, params: { id: item.document.id }, body: filing }),
     discard: (item) => decide(item, { text: t(item.document.duplicateOf === null ? 'documents.desk.trashed' : 'documents.desk.discarded', { title: item.document.title }), call: calls.trashDocuments, params: {}, body: { documents: [item.document.id] } }),
   }

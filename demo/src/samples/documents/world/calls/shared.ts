@@ -18,11 +18,11 @@ export function note(context: Context, document: Id, what: ActivityKind, more: P
 }
 export const openRoute = (context: Context, document: Id): Route | undefined => context.tables.routes.find((route) => route.document === document && isOpen(route))
 
-/** The route a decision is about. When there is none any more, says who ended it. */
-export function routeToDecide(context: Context, id: Id | undefined): Route {
+/** The route a decision is about. When there is none any more, says who ended it. `read`: the version the person had before them; an answer to it is none to a newer one. */
+export function routeToDecide(context: Context, id: Id | undefined, read?: number): Route {
   const document = context.get('documents', id)
   const route = openRoute(context, document.id)
-  if (route !== undefined) return route
+  if (route !== undefined) return read === undefined || read === route.version ? route : refuse('newerVersion', { document: document.title, version: String(route.version) })
   const last = context.tables.routes.filter((each) => each.document === document.id).at(-1)
   return last?.state === 'withdrawn' ? refuse('withdrawn', { document: document.title, person: nameOf(last.askedBy), at: last.finishedAt ?? last.since }) : refuse('decided', { document: document.title })
 }

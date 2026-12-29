@@ -7,6 +7,7 @@ export const refused = {
   en: {
     decided: '{document} was decided already.',
     withdrawn: '{person} withdrew {document}, {at}.',
+    newerVersion: '{document} has a version {version} by now. Look at it before you answer.',
     notYours: '{document} waits for {person}, not for you.',
     running: '{document} is in approval already.',
     underApproval: '{document} is in approval and stays as it is. Withdraw the approval first.',
@@ -26,6 +27,7 @@ export const refused = {
   de: {
     decided: '{document} ist schon entschieden.',
     withdrawn: '{person} hat {document} zurückgezogen, {at}.',
+    newerVersion: 'Von {document} gibt es inzwischen Version {version}. Sieh sie dir an, bevor du antwortest.',
     notYours: '{document} wartet auf {person}, nicht auf dich.',
     running: '{document} ist schon in Freigabe.',
     underApproval: '{document} ist in Freigabe und bleibt, wie es ist. Zieh zuerst die Freigabe zurück.',

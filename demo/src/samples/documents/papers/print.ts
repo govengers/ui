@@ -1,6 +1,6 @@
 // How the papers write figures and days. They are printed in English whatever language the
 // application speaks, so that a field and the page it was read from say the same.
-import { monthName, parts } from '../model/time'
+import { monthName, monthNames, parts } from '../model/time'
 import type { Cents, Day } from '../model/types'
 
 const money = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -12,6 +12,13 @@ export const printNumber = (value: number): string => whole.format(value).replac
 export const printDay = (value: Day): string => {
   const [year, month, date] = parts(value)
   return `${date} ${monthName(month)} ${year}`
+}
+const written = new RegExp(`^(\\d{1,2}) (${monthNames.join('|')}) (\\d{4})$`)
+/** What `printMoney` or `printDay` wrote, read again; undefined for other words. */
+export function readPrinted(text: string): Cents | Day | undefined {
+  const [, date, month, year] = written.exec(text) ?? []
+  if (year !== undefined) return `${year}-${String(monthNames.findIndex((name) => name === month) + 1).padStart(2, '0')}-${date!.padStart(2, '0')}`
+  return /^\u2212?\d{1,3}(,\d{3})*\.\d\d$/.test(text) ? Math.round(Number(text.replaceAll(',', '').replace('\u2212', '-')) * 100) : undefined
 }
 /** "11.01.2027", for tables and stamps. */
 export const printShortDay = (value: Day): string => value.split('-').reverse().join('.')

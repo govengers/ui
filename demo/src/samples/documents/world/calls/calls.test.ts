@@ -40,6 +40,15 @@ describe('deciding', () => {
     await archive.send('withdrawApproval', 'DOC-0988')
     expect((await archive.send('approveDocument', 'DOC-0988', {})).refused).toMatchObject({ reason: 'withdrawn', person: 'Henrik Aldag' })
   })
+  test('an answer to a version that has a newer one by now is none to that one', async () => {
+    const archive = openArchive()
+    const { id, version } = archive.engine.context.tables.routes.find(({ document, state }) => document === 'DOC-0412' && state === 'open')!
+    archive.engine.context.update('routes', id, { version: version + 1 })
+    for (const [name, body] of [['approveDocument', {}], ['sendBackDocument', { reason: 'No option.' }], ['handOverStep', { to: 'marta', reason: 'I am away' }]] as const) {
+      expect((await archive.send(name, 'DOC-0412', { ...body, version })).refused).toMatchObject({ reason: 'newerVersion', version: String(version + 1) })
+    }
+    expect((await archive.send('approveDocument', 'DOC-0412', { version: version + 1 })).refused).toBeUndefined()
+  })
   test('a colleague is reminded once a day, and Marta answers by herself', async () => {
     const archive = openArchive()
     const delwick = archive.engine.context.rows('routes').find(({ overdue }) => overdue)!.document
@@ -68,6 +77,13 @@ describe('the post', () => {
     expect(archive.engine.context.rows('routes').find(({ document }) => document === 'DOC-1189')!.steps).toHaveLength(3)
     expect(large()).toBe(before + 1)
   })
+  test('a contract whose end was taken out has none', async () => {
+    const archive = openArchive()
+    const contract = { type: 'contract', folder: 'contracts-customers', date: '2027-01-08' }
+    archive.engine.context.update('documents', 'DOC-1190', { endsOn: '2027-12-31' })
+    await archive.send('fileDocument', 'DOC-1190', { ...contract, fields: { term: '' } })
+    expect(archive.document('DOC-1190').endsOn).toBeNull()
+  })
   test('the closed folder takes nothing', async () => expect((await openArchive().send('fileDocument', 'DOC-1192', { ...filing, folder: 'management' })).refused).toMatchObject({ reason: 'locked', folder: 'Management' }))
 })
 
@@ -80,6 +96,10 @@ describe('order in the library', () => {
     expect(await archive.send('createFolder', undefined, { name: 'Tenders 2027', parent: 'contracts' })).toMatchObject({ id: 'tenders-2027' })
     expect((await archive.send('createFolder', undefined, { name: 'offers', parent: 'contracts' })).refused).toMatchObject({ reason: 'folderTaken' })
     expect((await archive.send('renameFolder', 'tenders-2027', { name: 'Leases' })).refused).toMatchObject({ reason: 'folderTaken' })
+  })
+  test('a folder may be called as the entries beside the folders are, and is still a folder', async () => {
+    const archive = openArchive()
+    for (const name of ['Trash', 'All']) expect(['trash', 'all']).not.toContain((await archive.send('createFolder', undefined, { name }))['id'])
   })
   test('only an empty folder can be deleted, and Undo brings it back', async () => {
     const archive = openArchive()
@@ -149,6 +169,13 @@ describe('versions', () => {
     expect(history.filter(({ what }) => what === 'version').map(({ version }) => version)).toEqual([4, 3, 2])
     expect(archive.read('document', { id: 'DOC-0629' }).history.map(({ what, version }) => [what, version])).toEqual([['version', 5], ['arrived', undefined]])
   })
+  test('a note is settled by whoever settles it, not by whoever wrote it', async () => {
+    const archive = openArchive()
+    await archive.send('resolveNote', 'note-1')
+    const [settled, , ...before] = archive.read('document', { id: 'DOC-0412' }).history.filter(({ what }) => what === 'resolvedNote' || what === 'noted')
+    expect(settled).toMatchObject({ what: 'resolvedNote', by: 'Ines Kollmar' })
+    expect(before.find(({ what }) => what === 'noted')).toMatchObject({ by: 'Marta Wieczorek' })
+  })
   test('each version knows what it changed, each note its clause and its number', () => {
     const { versions, notes, history, task } = openArchive().read('document', { id: 'DOC-0412' })
     expect(versions.map(({ number, pages, changes }) => [number, pages, changes?.list.length])).toEqual([[4, 3, 5], [3, 3, 1], [2, 3, 2], [1, 3, undefined]])
@@ -203,6 +230,14 @@ describe('the end of a document', () => {
 })
 
 describe('sharing', () => {
+  test('a single document is shared in the version that was on the screen', async () => {
+    const archive = openArchive()
+    const link = { documents: ['DOC-0412'], forWhom: 'Kanzlei Osterkamp', ends: '2027-01-31' }
+    const shared = async (body: object): Promise<unknown> => (await archive.send('createShareLink', undefined, { ...link, ...body }))['documents']
+    expect(await shared({ version: 1 })).toEqual([{ id: 'DOC-0412', version: 1 }])
+    expect(await shared({})).toEqual([{ id: 'DOC-0412', version: 4 }])
+    expect((await archive.send('createShareLink', undefined, { ...link, version: 9 })).refused).toBeDefined()
+  })
   test('a link has an end, shows its visits and says when it is out of date', async () => {
     const archive = openArchive()
     expect((await archive.send('createShareLink', undefined, { documents: ['DOC-0412'], forWhom: 'Notary', ends: null })).refused).toMatchObject({ reason: 'noEnd' })

@@ -1,6 +1,6 @@
 // Asking, deciding, handing over, reminding, withdrawing. The rules of a route are in
 // rules/approval.ts; here the document follows its route.
-import { nonEmpty, optional, stringList, text } from '../../../../fake/rules'
+import { count, nonEmpty, optional, stringList, text } from '../../../../fake/rules'
 import { dayOf } from '../../model/time'
 import type { Decision, DocumentState, Id, Route } from '../../model/types'
 import { currentStep, decide, handOver, stepsOf, waitingFor } from '../../rules/approval'
@@ -22,8 +22,8 @@ function save(context: Context, route: Route): object {
   return { document: route.document, waiting: waitingFor(route) }
 }
 /** One answer of `by`; also what a colleague does by themselves (world/index.ts). */
-export function answer(context: Context, document: Id | undefined, by: Id, decision: Pick<Decision, 'answer' | 'comment'>): object {
-  const route = routeToDecide(context, document)
+export function answer(context: Context, document: Id | undefined, by: Id, decision: Pick<Decision, 'answer' | 'comment'>, read?: number): object {
+  const route = routeToDecide(context, document, read)
   const waiting = waitingFor(route)
   if (route.state !== 'open' || !waiting.includes(by)) refuse('notYours', { document: context.get('documents', document).title, person: waiting.map(nameOf).join(', ') })
   return save(context, decide(route, { by, at: context.now(), ...decision }))
@@ -36,20 +36,23 @@ function remind(context: Context, route: Route): void {
   note(context, route.document, 'reminded', { to: holdersOf(route) })
 }
 
+/** The one that was on the screen: while somebody reads it, a newer one can take its place. */
+const version = optional(count)
+
 export const approvalCalls = {
   approveDocument: call({
-    body: { comment: optional(text) },
-    run: (context, { id }: { id: string }, { comment }) => answer(context, id, context.user, { answer: 'approved', ...(comment ? { comment } : {}) }),
+    body: { version, comment: optional(text) },
+    run: (context, { id }: { id: string }, { comment, version: read }) => answer(context, id, context.user, { answer: 'approved', ...(comment ? { comment } : {}) }, read),
   }),
   sendBackDocument: call({
-    body: { reason: nonEmpty },
-    run: (context, { id }: { id: string }, { reason }) => answer(context, id, context.user, { answer: 'sentBack', comment: reason.trim() }),
+    body: { version, reason: nonEmpty },
+    run: (context, { id }: { id: string }, { reason, version: read }) => answer(context, id, context.user, { answer: 'sentBack', comment: reason.trim() }, read),
   }),
   /** The own step to somebody else, or a colleague's when it lies too long. */
   handOverStep: call({
-    body: { from: optional(nonEmpty), to: nonEmpty, reason: nonEmpty },
-    run(context, { id }: { id: string }, { from = context.user, to, reason }) {
-      const route = routeToDecide(context, id)
+    body: { version, from: optional(nonEmpty), to: nonEmpty, reason: nonEmpty },
+    run(context, { id }: { id: string }, { from = context.user, to, reason, version: read }) {
+      const route = routeToDecide(context, id, read)
       if (!waitingFor(route).includes(from) || route.state !== 'open') refuse('notYours', { document: context.get('documents', id).title, person: waitingFor(route).map(nameOf).join(', ') })
       context.get('people', to)
       return save(context, handOver(route, from, to, reason.trim(), context.now()))

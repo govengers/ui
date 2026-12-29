@@ -42,10 +42,10 @@ export function historyOf({ tables }: Context, document: DocumentRow): HistoryEn
   // The one it came with is the document itself.
   const first = Math.min(...versions.map(({ number }) => number))
   for (const { id: key, at, by, number, note, copyOf } of versions.filter((each) => each.number > first)) entries.push({ id: key, at, by: name(by), what: 'version', version: number, said: note, ...(copyOf === undefined ? {} : { copyOf }) })
-  for (const { id: key, at, by, text, block, version, resolvedAt } of tables.notes.filter((each) => each.document === id)) {
+  for (const { id: key, at, by, text, block, version, resolvedAt, resolvedBy = by } of tables.notes.filter((each) => each.document === id)) {
     const about = { said: text, version, note: { id: key, place: headingOf(versions.find(({ number }) => number === version)?.paper, block), open: resolvedAt === null } }
     entries.push({ id: key, at, by: name(by), what: 'noted', ...about })
-    if (resolvedAt !== null) entries.push({ id: `${key}-resolved`, at: resolvedAt, by: name(by), what: 'resolvedNote', ...about, said: '' })
+    if (resolvedAt !== null) entries.push({ id: `${key}-resolved`, at: resolvedAt, by: name(resolvedBy), what: 'resolvedNote', ...about, said: '' })
   }
   for (const share of tables.shares.filter(({ documents }) => documents.some((shared) => shared.id === id))) {
     entries.push({ id: `${share.id}-shared`, at: share.at, by: name(share.by), what: 'shared', to: share.forWhom })

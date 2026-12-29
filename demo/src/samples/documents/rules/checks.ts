@@ -43,7 +43,9 @@ export function checksOf(document: DocumentRow, archive: Archive): Check[] {
   // The fraud a clerk has to catch: the letterhead they know, with another account at its foot. A file
   // that somebody uploaded has no page that can be read, so nothing is claimed about it.
   const before = sheetOf(last?.id)
-  if (last !== undefined && bill && before) checks.push({ id: 'account', ok: accountOn(bill) === accountOn(before), document: last.id, count: earlier.length })
+  const account = bill && accountOn(bill)
+  const known = before && accountOn(before)
+  if (last !== undefined && account !== undefined && known !== undefined) checks.push({ id: 'account', ok: account === known, document: last.id, count: earlier.filter(({ id }) => { const sheet = sheetOf(id); return sheet !== undefined && accountOn(sheet) === account }).length })
   if (order !== undefined) checks.push(archive.documents.some(({ id }) => id === order) ? { id: 'order', ok: true, document: order } : { id: 'order', ok: false })
   if (offer === undefined && last !== undefined && last.amount === document.amount) checks.push({ id: 'usual', ok: true, document: last.id })
   const number = valueOf(document.fields, 'number')

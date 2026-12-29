@@ -9,6 +9,8 @@ export interface Reasons {
   /** Somebody else decided or withdrew it first. */
   decided: { document: string }
   withdrawn: { document: string; person: string; at: Moment }
+  /** The answer was to an older one. */
+  newerVersion: { document: string; version: string }
   /** It waits, but for others. */
   notYours: { document: string; person: string }
   /** Asked for approval already. */

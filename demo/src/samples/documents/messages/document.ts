@@ -6,7 +6,7 @@ export const document = {
     status: {
       mine: 'Waits for you, {due}', waits: 'Waits for {people}, {due}', sentBack: 'Sent back by {person}', sentBackOwn: 'Sent back by you', approved: 'Approved', draft: 'Draft', incoming: 'To file', hold: 'On hold', trashed: 'In the trash',
     },
-    actions: { share: 'Share', newVersion: 'New version', print: 'Print', download: 'Download', rename: 'Rename', trash: 'Move to trash', file: 'File it on the desk' },
+    actions: { share: 'Share', shareVersion: 'Share version {n}', newVersion: 'New version', print: 'Print', download: 'Download', rename: 'Rename', trash: 'Move to trash', file: 'File it on the desk' },
     /** Why it has to stay, beside "Move to trash". */
     stays: { kept: 'Must be kept until {day}', running: 'The contract is still running', approval: 'Not while it is in approval', hold: 'On hold: {text}' },
     inForce: { until: 'Version {n} is in force until {day}. Version {now} is not agreed yet.', pending: 'Version {n} is in force until version {now} is approved.' },
@@ -48,7 +48,7 @@ export const document = {
     status: {
       mine: 'Wartet auf dich, {due}', waits: 'Wartet auf {people}, {due}', sentBack: 'Zurückgegeben von {person}', sentBackOwn: 'Von dir zurückgegeben', approved: 'Freigegeben', draft: 'Entwurf', incoming: 'Abzulegen', hold: 'Löschsperre', trashed: 'Im Papierkorb',
     },
-    actions: { share: 'Teilen', newVersion: 'Neue Version', print: 'Drucken', download: 'Herunterladen', rename: 'Umbenennen', trash: 'In den Papierkorb', file: 'Im Eingang ablegen' },
+    actions: { share: 'Teilen', shareVersion: 'Version {n} teilen', newVersion: 'Neue Version', print: 'Drucken', download: 'Herunterladen', rename: 'Umbenennen', trash: 'In den Papierkorb', file: 'Im Eingang ablegen' },
     stays: { kept: 'Bis {day} aufzubewahren', running: 'Der Vertrag läuft noch', approval: 'Nicht während der Freigabe', hold: 'Löschsperre: {text}' },
     inForce: { until: 'Bis {day} gilt Version {n}. Version {now} ist noch nicht vereinbart.', pending: 'Es gilt Version {n}, bis Version {now} freigegeben ist.' },
     older: 'Version {n} von {all}, nicht die aktuelle.', olderInForce: 'Version {n} von {all}, die geltende.', olderChanged: 'Seitdem hat sich eine Stelle geändert. | Seitdem haben sich {n} Stellen geändert.', olderSame: 'Der Wortlaut ist derselbe.', toCurrent: 'Version {n} zeigen', compare: 'Vergleichen',

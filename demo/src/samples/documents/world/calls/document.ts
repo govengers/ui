@@ -70,7 +70,7 @@ export const documentCalls = {
     body: { version: count, page: count, block: nonEmpty, x: share, y: share, text: nonEmpty },
     run: (context, { id }: { id: string }, body) => context.insert('notes', { id: context.id(), document: context.get('documents', id).id, by: context.user, at: context.now(), resolvedAt: null, ...body, text: body.text.trim() }),
   }),
-  resolveNote: call({ run: (context, { id }: { id: string }) => context.update('notes', context.get('notes', id).id, { resolvedAt: context.now() })! }),
+  resolveNote: call({ run: (context, { id }: { id: string }) => context.update('notes', context.get('notes', id).id, { resolvedAt: context.now(), resolvedBy: context.user })! }),
 }
 export const documentUploads = {
   uploadVersion: upload({

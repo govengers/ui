@@ -85,6 +85,17 @@ export function effectOf(before: string, after: string): Effect | null {
   return span ? { kind: 'longer', months: lengthOf(span[1]) - lengthOf(span[0]) } : null
 }
 
+const saidAt = ({ lead, tail }: Place, words: string): string => [lead, words, tail].filter(Boolean).join(' ')
+/**
+ * What stood where `now` stands today: a clause can differ in more than one place, the day it begins on
+ * and the day it ends on. `now` itself when that place is the same, null when nothing can be said.
+ */
+export function wordsBefore({ places }: Pick<Change, 'places'>, now: string): string | null {
+  const place = places.find((each) => saidAt(each, each.after) === now || saidAt({ ...each, tail: '' }, each.after) === now)
+  if (place !== undefined) return place.before === '' ? null : saidAt(place, place.before)
+  return places.some(({ after }) => after.includes(now)) ? null : now
+}
+
 /** A fact without its name, which is said beside it. */
 const valueOf = (block: PlacedBlock | undefined): string => (block?.label === undefined ? block?.text : block.text.slice(block.label.length + 1)) ?? ''
 const clauseOf = (id: string): string => id.split('.')[0]!

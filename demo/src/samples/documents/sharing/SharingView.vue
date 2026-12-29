@@ -147,7 +147,7 @@ useShortcuts(() => t('documents.sharing.title'), () => [
       </template>
     </DetailDrawer>
 
-    <ShareDialog v-model="making" :documents="again?.items" :who="again?.forWhom" @shared="made = $event" />
+    <ShareDialog v-model="making" :documents="again?.items.map(({ id, title }) => ({ id, title }))" :who="again?.forWhom" @shared="made = $event" />
     <ExtendDialog v-if="longer" v-model="extending" :share="longer" />
   </Page>
 </template>

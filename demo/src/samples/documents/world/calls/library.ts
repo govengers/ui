@@ -17,6 +17,8 @@ function freeName(context: Context, name: string, parent: Id | null, except?: Id
   if (context.tables.folders.some((folder) => folder.parent === parent && folder.id !== except && folder.name.toLowerCase() === wanted.toLowerCase())) refuse('folderTaken', { name: wanted })
   return wanted
 }
+/** What the address of the library means by them is no folder: library/address.ts, library/useLibrary.ts. */
+const reserved: readonly Id[] = ['all', 'trash']
 const slug = (name: string): string => name.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'folder'
 
 export const libraryCalls = {
@@ -54,7 +56,7 @@ export const libraryCalls = {
       const wanted = freeName(context, name, parent)
       const base = slug(wanted)
       let id = base
-      for (let number = 2; context.tables.folders.some((folder) => folder.id === id); number++) id = `${base}-${number}`
+      for (let number = 2; reserved.includes(id) || context.tables.folders.some((folder) => folder.id === id); number++) id = `${base}-${number}`
       return context.insert('folders', { id, parent, name: wanted })
     },
   }),

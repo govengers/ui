@@ -154,6 +154,8 @@ export interface Note {
   at: Moment
   text: string
   resolvedAt: Moment | null
+  /** Who settled it: often somebody else than who wrote it. */
+  resolvedBy?: Id
 }
 
 export interface Share {

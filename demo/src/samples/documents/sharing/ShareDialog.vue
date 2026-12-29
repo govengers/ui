@@ -24,7 +24,7 @@ import { useWords } from '../words'
 import { calls, live, type ShownDocument } from '../world'
 import { useShareActs } from './useShareActs'
 
-type Given = Pick<ShownDocument, 'id' | 'title'>
+interface Given extends Pick<ShownDocument, 'id' | 'title'> { /** An older one that is on the screen: they see what the person saw. Without it they see the current one. */ version?: number | undefined }
 const props = defineProps<{ documents?: readonly Given[] | undefined; /** Whom an ended link was for: it is made once more. */ who?: string | undefined }>()
 const emit = defineEmits<{ /** The id of the new link. */ shared: [id: Id] }>()
 const open = defineModel<boolean>({ required: true })
@@ -70,6 +70,9 @@ function suggested(): string {
 }
 watch(locked, (is) => { if (is && password.value === '') password.value = suggested() })
 
+/** Of a single document only: several are shared as they are now. */
+const older = computed(() => (props.documents?.length === 1 ? props.documents[0]!.version : undefined))
+
 // ---- the link ----
 const link = ref<string>()
 const copy = useTemplateRef<HTMLElement>('copy')
@@ -77,7 +80,7 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   let made: { id: Id; token: string } | undefined
   const done = await run({
     text: t('documents.sharing.done.made', { who: forWhom.value.trim() }), onFailure: 'throw', call: calls.createShareLink, params: {},
-    body: { documents: ids.value.map(String), ...(ids.value.length > 1 ? { title: name.value.trim() } : {}), forWhom: forWhom.value.trim(), ends: ends.value, password: locked.value ? password.value.trim() : null, download: download.value, note: note.value.trim() },
+    body: { documents: ids.value.map(String), ...(older.value === undefined ? {} : { version: older.value }), ...(ids.value.length > 1 ? { title: name.value.trim() } : {}), forWhom: forWhom.value.trim(), ends: ends.value, password: locked.value ? password.value.trim() : null, download: download.value, note: note.value.trim() },
     answered: (answer) => { made = { id: String(answer['id']), token: String(answer['token']) } },
   })
   if (!done || made === undefined) return
@@ -99,7 +102,7 @@ watch(open, (is) => {
   note.value = ''
   clear()
 }, { immediate: true })
-const title = computed(() => (link.value ? t('documents.sharing.dialog.ready') : props.documents?.length === 1 ? t('documents.sharing.dialog.about', { title: props.documents[0]!.title }) : t('documents.sharing.dialog.title')))
+const title = computed(() => (link.value ? t('documents.sharing.dialog.ready') : props.documents?.length === 1 ? t(older.value === undefined ? 'documents.sharing.dialog.about' : 'documents.sharing.dialog.aboutVersion', { title: props.documents[0]!.title, n: older.value }) : t('documents.sharing.dialog.title')))
 </script>
 
 <template>

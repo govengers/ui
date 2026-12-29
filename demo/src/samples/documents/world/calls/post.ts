@@ -38,7 +38,7 @@ export const postCalls = {
       const patch: Partial<DocumentRow> = {
         type, folder, date, fields: values, state: asked ? 'inApproval' : 'filed', suggestedFolder: null,
         ...(title === undefined ? {} : { title }), ...(partner === undefined ? {} : { partner }), ...(amount === undefined ? {} : { amount }), ...(tags === undefined ? {} : { tags }),
-        ...(fields.term && (type === 'contract' || type === 'lease' || type === 'insurance') ? { endsOn: fields.term } : {}),
+        ...(fields.term !== undefined && (type === 'contract' || type === 'lease' || type === 'insurance') ? { endsOn: fields.term || null } : {}),
       }
       tellSearches(context, id, () => context.update('documents', id, patch))
       context.insert('activity', { id: context.id(), document: id, by: context.user, at: context.now(), what: 'filed', to: pathText(context.tables.folders, folder) })
@@ -62,7 +62,7 @@ export const postUploads = {
       if (folder === undefined) context.after(readingTime, () => {
         tellSearches(context, row.id, () => context.update('documents', row.id, { state: 'incoming', type: known.type, partner: known.partner, date: known.date, suggestedFolder: usualFolder(known.type, known.partner, known.date, customersOf(context.tables)) }))
       })
-      return { id: row.id, title: row.title }
+      return { id: row.id, title: row.title, folder: row.folder }
     },
   }),
 }

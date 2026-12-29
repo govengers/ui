@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test'
 import { openArchive } from '../testing'
 import { checksOf } from './checks'
-import { changesBetween, effectOf, placesOf } from './compare'
+import { changesBetween, effectOf, placesOf, wordsBefore } from './compare'
 import { missingIn } from './complete'
 import { stillInForce } from './force'
 import { recognise } from './recognise'
@@ -34,6 +34,17 @@ describe('the desk', () => {
     expect(account(papers.get('DOC-1187')!)).toBe(false)
     expect(account(null)).toBeUndefined()
   })
+  test('it says how many earlier invoices name the same account, not how many there are', () => {
+    const bill = item('DOC-1186').document
+    const { documents, versions } = archive.engine.context.tables
+    const count = (paper: (own: string | null, index: number) => string | null) => {
+      const earlier = documents.filter(({ id, type, partner }) => id !== bill.id && type === 'invoice' && partner === bill.partner).map(({ id }) => id)
+      return checksOf(bill, { documents, versions: versions.map((version) => (earlier.includes(version.document) ? { ...version, paper: paper(version.paper, earlier.indexOf(version.document)) } : version)) }).find(({ id }) => id === 'account')?.count
+    }
+    const all = count((own) => own)!
+    expect(all).toBeGreaterThan(2)
+    expect(count((own, index) => (index === 0 ? null : own))).toBe(all - 1)
+  })
   test('the five papers of the post are five situations', () => {
     expect(item('DOC-1189').document.fields.every(({ unsure }) => unsure === undefined)).toBe(true)
     expect(item('DOC-1190').document.pages).toBe(3)
@@ -55,6 +66,14 @@ describe('comparing versions', () => {
     expect(changesBetween('instruction:power', 'instruction:power')).toEqual([])
     expect(placesOf('until 31 March 2030.', 'until 31 March 2032.')).toEqual([{ before: '2030', after: '2032', lead: '31 March', tail: '' }])
   })
+  test('of a clause with two days each has what stood in its own place', () => {
+    const term = changesBetween('lease:1', 'lease:4').find(({ id }) => id === '3')!
+    expect(wordsBefore(term, '1 April 2027')).toBe('1 April 2022')
+    expect(wordsBefore(term, '31 March 2032')).toBe('31 March 2027')
+    // The other place of it changed, this one not.
+    expect(wordsBefore(changesBetween('lease:3', 'lease:4').find(({ id }) => id === '3')!, '1 April 2027')).toBe('1 April 2027')
+    expect(wordsBefore(changesBetween('lease:1', 'lease:4').find(({ id }) => id === '4')!, 'six months')).toBe('twelve months')
+  })
   test('two places in a clause stay two', () => {
     expect(placesOf('The rent is 17,650.00 EUR from 1 April 2022.', 'The rent is 17,900.00 EUR from 1 April 2027.')).toEqual([{ before: '17,650.00', after: '17,900.00', lead: '', tail: 'EUR' }, { before: '2022', after: '2027', lead: '1 April', tail: '' }])
   })
@@ -63,6 +82,11 @@ describe('comparing versions', () => {
 describe('whether a folder is complete', () => {
   const { documents } = archive.engine.context.tables
   test('of everything that comes every month one bill is missing, and it lies on the desk', () => expect(missingIn(documents, '2027-01-12')).toEqual([{ title: 'Electricity December 2026', folder: 'invoices-2026', waiting: 'DOC-1189' }]))
+  test('filed in another folder than the others of its year it is said where it lies', () => {
+    const strayed = documents.map((document) => (document.title === 'Electricity November 2026' ? { ...document, folder: 'offers' } : document))
+    const { id } = documents.find(({ title }) => title === 'Electricity November 2026')!
+    expect(missingIn(strayed, '2027-01-12')).toEqual([{ title: 'Electricity November 2026', folder: 'invoices-2026', waiting: null, lies: { document: id, folder: 'offers' } }, { title: 'Electricity December 2026', folder: 'invoices-2026', waiting: 'DOC-1189' }])
+  })
   test('a month that is not over yet has nothing to miss; a letter that came once does not come again', () => expect(missingIn(documents, '2026-06-15')).toEqual([]))
   const logs = (...months: string[]) => months.map((month, index) => ({ id: `DOC-${index}`, title: `Log ${month}`, partner: null, folder: 'logs', trashedAt: null }))
   const half = ['January 2026', 'February 2026', 'March 2026', 'April 2026', 'May 2026', 'June 2026']

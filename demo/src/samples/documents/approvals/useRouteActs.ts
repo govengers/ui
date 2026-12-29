@@ -26,7 +26,7 @@ export function useRouteActs(): RouteActs {
       const left = routes.filter(({ remindedToday }) => !remindedToday)
       return run({ text: say('remindedAll', { people: words.value.people(left[0]!.waiting), n: left.length }, left.length), call: calls.remindApprovers, params: {}, body: { documents: left.map(({ document }) => document) } })
     },
-    handOver: (route, from, to, reason) => run({ text: say('handedOver', { title: route.title, person: words.value.people([to]) }), call: calls.handOverStep, params: { id: route.document }, body: { from: from.id, to: to.id, reason }, onFailure: 'throw' }),
+    handOver: (route, from, to, reason) => run({ text: say('handedOver', { title: route.title, person: words.value.people([to]) }), call: calls.handOverStep, params: { id: route.document }, body: { version: route.version, from: from.id, to: to.id, reason }, onFailure: 'throw' }),
     withdraw: (route) => run({ text: say('withdrawn', { title: route.title }), call: calls.withdrawApproval, params: { id: route.document }, body: undefined }),
   }
 }
