@@ -41,6 +41,8 @@
 /* What was written in it, in the ink a look has for that. What can only be read, or not be used now, is not
    the person's own and stays in the ink of the box. */
 :is(.ui-control__native, input.ui-control, select.ui-control, textarea.ui-control):not(:disabled, [readonly], [data-readonly]) { color: var(--ui-field-ink); }
+/* Marked, it lies on one more tint. */
+:is(.ui-control, .ui-control__native)::selection { color: var(--ui-ink); }
 
 @media (hover: hover) {
   .ui-control:hover { --_line: var(--ui-field-line-hover); }
@@ -68,8 +70,8 @@
   transition: none;
 }
 /* Wrong and being corrected: the line stays red as in the fields beside it, and the ring lies around it. A form that was refused
-   puts the focus on the first wrong field, which was the only one without its red line. */
-.ui-control:is([data-invalid], [aria-invalid="true"]):is(:focus-visible, :has(> .ui-control__native:focus-visible)) { --_line: var(--ui-danger); outline-offset: 0; }
+   puts the focus on the first wrong field, which was the only one without its red line. The gap keeps the two apart. */
+.ui-control:is([data-invalid], [aria-invalid="true"]):is(:focus-visible, :has(> .ui-control__native:focus-visible)) { --_line: var(--ui-danger); outline-offset: 1px; }
 
 .ui-control[readonly],
 .ui-control:has(> .ui-control__native[readonly]) { background-color: transparent; }
