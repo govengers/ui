@@ -88,6 +88,10 @@ watch(message, (now, before) => {
   quiet.value = behind || (typing && before !== '')
   if (now && !quiet.value) line.value += 1
 })
+/** The reason stands under the control, where the edge of the screen or the foot of a table may hide it: it comes into sight, and what has the focus by now, which it moved down, stays there. */
+const reason = ref<HTMLElement>()
+const show = (): void => { for (const each of [reason.value, document.querySelector(':focus-visible')]) each?.scrollIntoView?.({ block: 'nearest' }) }
+watch(line, () => { if (root.value?.contains(document.activeElement)) show() }, { flush: 'post' })
 function onInput(): void {
   typing = true
   recheck()
@@ -120,8 +124,11 @@ function leave(event: Event): void {
   const changed = event.type === 'change'
   quiet.value = false
   afterPress(() => {
-    if (control.isConnected && control.willValidate && isDue(control, changed)) say(control)
-    else recheck()
+    if (!control.isConnected || !control.willValidate || !isDue(control, changed)) return recheck()
+    say(control)
+    // Left by a press elsewhere. Whoever has scrolled on meanwhile is not pulled back.
+    const { top, bottom } = control.getBoundingClientRect()
+    if (bottom > 0 && top < window.innerHeight) void nextTick(show)
   })
 }
 
@@ -185,7 +192,7 @@ onBeforeUnmount(() => clearTimeout(pause))
       <div class="ui-field__control"><slot /></div>
       <!-- Behind the control for the Tab key, beside the label for the eye. -->
       <div v-if="$slots.aside" class="ui-field__aside"><slot name="aside" /></div>
-      <p v-if="message" :id="`${id}-error`" :key="line" class="ui-field__error" :role="quiet ? undefined : 'alert'"><Icon name="circle-exclamation-point" size="sm" class="ui-field__sign" />{{ message }}</p>
+      <p v-if="message" :id="`${id}-error`" ref="reason" :key="line" class="ui-field__error" :role="quiet ? undefined : 'alert'"><Icon name="circle-exclamation-point" size="sm" class="ui-field__sign" />{{ message }}</p>
       <p v-else-if="advice" :id="`${id}-error`" :key="advice.text" class="ui-field__advice" :data-tone="advice.tone" role="status"><Icon :name="advice.icon" size="sm" class="ui-field__sign" />{{ advice.text }}</p>
       <p v-if="note" :id="`${id}-note`" :key="note" class="ui-field__note" role="status">{{ note }}</p>
       <template v-if="room">

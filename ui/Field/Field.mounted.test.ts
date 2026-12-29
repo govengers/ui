@@ -149,6 +149,24 @@ describe('what the browser finds', () => {
     await settle(1)
     expect(said('email')).toBe('Write an email address like name@example.com.')
   })
+  test('it comes into sight, and what has the focus by then stays there; whoever has scrolled on is not pulled back', async () => {
+    const { type, leave, said, control } = form()
+    const seen: string[] = []
+    const own = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = function () { seen.push(this.textContent || this.getAttribute('name')!) }
+    try {
+      const at = (top: number) => { control('email').getBoundingClientRect = () => ({ top, bottom: top + 40 }) as DOMRect }
+      await type('email', 'ines@')
+      at(-400)
+      control('name').focus()
+      await settle(1)
+      expect([said('email') !== '', seen]).toEqual([true, []])
+      await type('email', 'ines')
+      at(400)
+      await leave('email')
+      expect(seen).toContain(said('email'))
+    } finally { HTMLElement.prototype.scrollIntoView = own }
+  })
   test('a group of radios is told once', async () => {
     const { send, said, type } = form(() => [field({ label: 'Delivery', group: true, required: true }, () => h(RadioGroup as Component, { name: 'delivery', options: [{ value: 'post', label: 'By post' }, { value: 'pickup', label: 'Pick up' }] }))])
     await type('name', 'Ines')

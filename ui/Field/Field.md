@@ -132,6 +132,8 @@ look like everywhere else (`field.css`).
   filter row); then pass `aria-label` on the control. Nobody then says what is wrong with it.
 - Ask a control silently with `control.validity.valid`. `checkValidity()` counts as sending the form:
   the Field speaks and takes the focus.
+- What it finds wrong, and an `error` for the control with the focus, is scrolled into sight when the edge of the screen or the foot of a
+  [Table](../Table/Table.md) hides it; what has the focus by then stays in sight, too. Not once the control itself was scrolled away.
 - No space is kept for the sentence: what stands below moves down by a line, after the press that left
   the field has landed. Forty empty lines in a form of forty fields would cost more.
 - Fields about somebody else (a supplier's contact) have no `autocomplete`: the browser would offer the
