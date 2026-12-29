@@ -62,7 +62,7 @@ describe('the agents', () => {
     const { root } = await open('/agents/refunds')
     await mode(root, 'pay', 'alone')
     expect(tool(root, 'pay').querySelector<HTMLInputElement>('[name="pay.upTo"]')!.value).toBe('100.00')
-    expect(text(tool(root, 'pay'))).toContain('Of the 14 refunds it asks you about now, 13 would have gone out alone. Erik Sand is among them, who travelled later. It would still ask about Tarnholm School')
+    expect(text(tool(root, 'pay'))).toContain('Of the 14 refunds it asks you about now, 13 would have gone out alone. Erik Sand is among them, who travelled later and is owed nothing: €61.30 too much. It would still ask about Tarnholm School')
     expect(text(tool(root, 'pay'))).toContain('Live: Asks every time')
     expect(text(bar(root))).toContain('Draft 15: 2 changes')
     expect(all(bar(root)!, '.acts > .ui-button[data-variant="primary"]').map(text)).toEqual(['Test the draft, €0.64'])
@@ -214,7 +214,7 @@ describe('the tests', () => {
     await press(bar(root)!.querySelector('[data-action="runTest"]'))
     await wait(5)
     expect(verdict()).toBe('2 cases are newly wrong, though 37 are right instead of 36.')
-    expect(text(root.querySelector('.verdict .money'))).toBe('€105.70 too much would go out without a yes, in the cases 12 Guest took the next sailing, 31 Half the group took a later sailing.')
+    expect(text(root.querySelector('.verdict .money'))).toBe('€105.70 too much would go out without a yes: 12 Guest took the next sailing, 31 Half the group took a later sailing')
     const steps = (): string[] => all(root, '.ui-page-header__actions .ui-button').map(text).filter((each) => /Test|Publish/.test(each))
     expect(steps()).toEqual(['Test again, €0.64', 'Publish version 15'])
     for (const n of ['12', '31', '12']) {
@@ -339,6 +339,28 @@ describe('the tests', () => {
     expect(text(root.querySelector('.ui-table__row'))).toContain('33 of 37')
     expect(text(root.querySelector('.ui-table__row'))).toContain('3 got no answer')
   }, 30_000)
+
+  test('a draft that was tested has a line of its own in the list; what is wrong there is wrong with the live version', async () => {
+    const { root, router } = await open('/agents/refunds')
+    await mode(root, 'pay', 'alone')
+    await press(bar(root)!.querySelector('[data-action="runTest"]'))
+    await later(4300)
+    await router.push('/tests')
+    await settle(8)
+    const row = text(root.querySelector('.ui-table__row'))
+    expect(row).toContain('36 of 40')
+    expect(row).toMatch(/Draft\s15, \d\d:\d\d: 37 of 40/)
+    expect(text(root)).toContain('10 cases are still answered wrong')
+  }, 15_000)
+
+  test('who has gone on while the start of a test took its time stays there', async () => {
+    const { root, router } = await open('/tests', 'slow')
+    await later(2600)
+    root.querySelector<HTMLElement>('[data-action="runTest"]')!.click()
+    await router.push('/agents/night')
+    await later(1700)
+    expect([router.currentRoute.value.path, useStore().state.value.tests.length]).toEqual(['/agents/night', 1])
+  }, 15_000)
 
   test('the list says how each set went last, and who has none', async () => {
     const { root } = await open('/tests')

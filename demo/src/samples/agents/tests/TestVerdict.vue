@@ -2,6 +2,7 @@
 // The answer in one sentence, and under it what it would have meant for the last real request. While the test runs it counts and judges nothing.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink, useRoute } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import ProgressBar from '../../../../../ui/ProgressBar/ProgressBar.vue'
 import { testedAt } from '../data/cases'
@@ -14,6 +15,7 @@ import type { OpenTest } from './useTest'
 
 const props = defineProps<{ shown: OpenTest }>()
 const { t } = useI18n()
+const route = useRoute()
 const { state } = useStore()
 const { euro, time, when } = useWords()
 const { alone, test, verdict, says, overpaid, set, current, earlier, published, agent: open, toLast } = props.shown
@@ -21,7 +23,7 @@ const { alone, test, verdict, says, overpaid, set, current, earlier, published, 
 const version = computed(() => test.value?.version ?? open.agent.value?.live ?? 0)
 const sentence = computed(() => (published.value ? t('agents.test.verdict.published', { n: version.value }) : t(`agents.test.verdict.${says.value}`, { n: verdict.value.worse, version: version.value, done: verdict.value.tested, of: verdict.value.of, right: verdict.value.right || verdict.value.liveRight, before: verdict.value.liveRight }, says.value === 'mixed' || says.value === 'worse' ? verdict.value.worse : 1)))
 /** Money first: what would leave the house without anybody having looked. */
-const money = computed(() => (says.value === 'running' || overpaid.value.cases.length === 0 ? '' : t('agents.test.overpaid', { amount: euro(overpaid.value.cents), cases: overpaid.value.cases.map(({ n, title }) => `${n} ${title}`).join(', ') }, overpaid.value.cases.length)))
+const money = computed(() => (says.value === 'running' || overpaid.value.cases.length === 0 ? '' : t(set.value!.measure === 'released' ? 'agents.test.released' : 'agents.test.overpaid', { amount: euro(overpaid.value.cents) })))
 /** Why it gives no verdict: cases are missing, because somebody stopped or the model gave no answer. */
 const unknown = computed(() => [
   ...(says.value === 'partial' ? [t('agents.test.missed', { n: verdict.value.missed }, verdict.value.missed)] : []),
@@ -36,7 +38,7 @@ const real = computed(() => {
   const doubt = replay.alone.filter((line) => line.doubt !== null)
   return [
     t('agents.test.real.alone', { of: replay.lines.length, time: time(replay.request.askedAt), n: replay.alone.length, amount: euro(sumOf(replay.alone.map((line) => ({ ...line, choice: 'pay' as const })))) }, replay.alone.length),
-    ...(doubt.length > 0 ? [t('agents.test.real.wrong', { guests: guests(doubt) }, doubt.length)] : []),
+    ...(doubt.length > 0 ? [t('agents.test.real.wrong', { guests: guests(doubt), amount: euro(sumOf(doubt.map((line) => ({ ...line, choice: 'pay' as const })))) }, doubt.length)] : []),
     ...(replay.left.length > 0 ? [t('agents.test.real.left', { guests: guests(replay.left) }, replay.left.length)] : []),
     ...(replay.asks.length > 0 ? [t('agents.test.real.asks', { guests: guests(replay.asks) }, replay.asks.length)] : []),
   ].join(' ')
@@ -47,7 +49,7 @@ const real = computed(() => {
   <section class="verdict">
     <h2 :aria-live="says === 'running' ? 'off' : 'polite'">{{ sentence }}</h2>
     <ProgressBar v-if="says === 'running'" class="run" :value="verdict.tested / verdict.of" :label="sentence" />
-    <p v-if="money" class="money">{{ money }}</p>
+    <p v-if="money" class="money">{{ money }} <template v-for="({ id, n, title }, at) in overpaid.cases" :key="id">{{ at === 0 ? '' : ', ' }}<RouterLink :to="{ query: { ...route.query, case: String(n) } }">{{ n }} {{ title }}</RouterLink></template></p>
     <p v-if="unknown">{{ unknown }}</p>
     <p v-if="real">{{ real }}</p>
     <p v-if="earlier" class="old">{{ t('agents.test.earlier', { time: when(test?.startedAt ?? testedAt[set!.id]!) }) }} <Button size="sm" @click="toLast">{{ t('agents.test.toLast') }}</Button></p>
@@ -64,4 +66,5 @@ p { margin: 0; color: var(--ui-ink-2); max-inline-size: var(--ui-content-max); f
 .run { max-inline-size: 28rem; }
 .old { color: var(--ui-warning-ink); }
 .money { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+.money a { color: inherit; }
 </style>

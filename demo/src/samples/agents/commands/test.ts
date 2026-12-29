@@ -1,6 +1,6 @@
 // Testing a draft on the cases, repairing what it gets wrong, and keeping the cases right.
 import { testTakes } from '../data/cases'
-import { lookFirst } from '../data/people'
+import { lookFirst, payAny } from '../data/people'
 import { sections } from '../data/questionCases'
 import type { Cents, Id, State } from '../model'
 import { plan as cue } from '../play/plan'
@@ -41,7 +41,7 @@ export const addSuggestion: Command<{ set: Id; test?: boolean; late?: boolean }>
   const agent = get(state, 'agents', agentId)
   const lines = setupOf(agent).instructions.split('\n')
   if (lines.includes(lookFirst)) return refuse('there')
-  const place = lines.findIndex((line) => line.includes('Pay refunds of up to'))
+  const place = lines.findIndex((line) => line.includes('Pay refunds of up to') || line.includes(payAny))
   lines.splice(place < 0 ? lines.length : place, 0, lookFirst)
   const edited = editDraft(state, { agent: agentId, changes: { instructions: lines.join('\n') } }, at)
   return test && 'state' in edited ? runTest(edited.state, { set: id, late }, at) : edited

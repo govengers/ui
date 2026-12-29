@@ -8,6 +8,7 @@ import Button from '../../../../../ui/Button/Button.vue'
 import Field from '../../../../../ui/Field/Field.vue'
 import MoneyInput from '../../../../../ui/MoneyInput/MoneyInput.vue'
 import NumberField from '../../../../../ui/NumberField/NumberField.vue'
+import { useShortcuts } from '../../../../../ui/shortcuts'
 import type { Agent } from '../model'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
@@ -38,6 +39,8 @@ async function send(value: number | null): Promise<void> {
   await props.set(value)
   sending.value = false
 }
+/** What Save means while a number waits here: this one. */
+useShortcuts(() => props.agent.name, () => [{ keys: 'mod+s', label: t('agents.agent.save'), when: open.value, run: () => form.value?.requestSubmit(), inFields: true }], { listed: false })
 const isMoney = computed(() => props.limit === 'perRun' || props.limit === 'budget')
 const effect = computed(() => (props.limit === 'budget' ? null : effectOf(state.value, props.agent.id, props.limit, typed.value, now())))
 const words = computed(() => {

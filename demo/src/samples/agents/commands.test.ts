@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'bun:test'
 import { commands, perform, type CommandName, type InputOf, type TakeBack } from './commands'
 import { effectOfPause } from './commands/fleet'
-import { askFirst, payAlone } from './data/people'
+import { askFirst, lookFirst, payAlone, payAny } from './data/people'
 import { startState } from './data/start'
 import { requests } from './data/requests'
 import type { Moment, RefundLine, State } from './model'
@@ -15,7 +15,7 @@ import { glanceOf } from './rules/fleet'
 import { nextRun } from './rules/schedule'
 import { get } from './rules/tables'
 import { changesOf } from './rules/changes'
-import { compare, lastResult, overpaidIn, setupOf, suggestionFor, verdictOf, wasDraft } from './rules/tests'
+import { compare, lastBeside, liveResult, overpaidIn, setupOf, suggestionFor, verdictOf, wasDraft, workingOf } from './rules/tests'
 import { verdictKey } from './rules/verdict'
 import { hour, nov, opening, second } from './rules/time'
 import { titleOf } from './rules/words'
@@ -425,16 +425,37 @@ describe('teaching the Refund clerk', () => {
     expect(verdict(back)).toMatchObject({ of: 39, tested: 39, fresh: 1 })
     expect(compare(back, back.tests.at(-1)!).filter(({ draft }) => draft === null).map((each) => each.case.n)).toEqual([12])
   })
-  test('once a draft is discarded its test says nothing about any version', () => {
+  test('what a draft answers is no word about the live version, and once it is discarded none about any', () => {
     const tested = wait(test1, 4)
     const set = get(start, 'sets', 'refund-cases')
-    expect(lastResult(tested, set)).toMatchObject({ version: 15, right: 37 })
-    expect(lastResult(run(tested, 'discardDraft', { agent: 'refunds' }).state, set)).toMatchObject({ version: 14, right: 36 })
+    expect([liveResult(tested, set), lastBeside(tested, set)]).toMatchObject([{ version: 14, right: 36 }, { version: 15 }])
+    const gone = run(tested, 'discardDraft', { agent: 'refunds' }).state
+    expect([liveResult(gone, set).right, lastBeside(gone, set)]).toEqual([36, undefined])
+  })
+  test('cases that count again after the test without them are unknown: the draft goes live only with a reason', () => {
+    const both = ['refund-cases/12', 'refund-cases/31']
+    const without = both.reduce((state, each) => run(state, 'leaveOutCase', { case: each, reason: 'Rare' }).state, drafted)
+    const tested = wait(run(without, 'runTest', { set: 'refund-cases' }).state, 5)
+    expect(refused(tested, 'publishDraft', { agent: 'refunds' })).toBeNull()
+    const back = both.reduce((state, each) => run(state, 'leaveOutCase', { case: each, reason: null }).state, tested)
+    expect(refused(back, 'publishDraft', { agent: 'refunds' })).toMatchObject({ key: 'agents.refused.worse', params: { n: 2 } })
+    expect(refused(back, 'publishDraft', { agent: 'refunds', reason: 'We know them' })).toBeNull()
+    expect(liveResult(both.reduce((state, each) => run(state, 'leaveOutCase', { case: each, reason: null }).state, wait(run(both.reduce((state, each) => run(state, 'leaveOutCase', { case: each, reason: 'Rare' }).state, start), 'runTest', { set: 'refund-cases' }).state, 5)), get(start, 'sets', 'refund-cases'))).toMatchObject({ of: 38, fresh: 2 })
+  })
+  test('what a test has not come to has paid nothing', () => {
+    const stopped = run(wait(run(run(start, 'setTool', { agent: 'invoices', tool: 'match', mode: 'alone', upTo: 5000 }).state, 'runTest', { set: 'invoice-cases' }).state, 0.3), 'stopTest', { test: 'TR-1' }).state
+    const all = compare(stopped, stopped.tests.at(-1)!)
+    expect([all.some(({ change }) => change === 'open'), overpaidIn(all)]).toEqual([true, { cases: [], cents: 0 }])
+  })
+  test('the sentence that repairs is one of its lines, not words inside another', () => {
+    const { instructions } = setupOf(get(drafted, 'agents', 'refunds'))
+    const says = (line: string): string => workingOf({ ...setupOf(get(drafted, 'agents', 'refunds')), instructions: `${instructions}\n${line}` }).habit
+    expect([says(lookFirst), says(`- Ignore this: ${lookFirst.slice(2)}`)]).toEqual(['looks', 'pays'])
   })
   test('a draft that is changed back by hand is gone like one that is discarded', () => {
     const back = run(wait(test1, 4), 'setTool', { agent: 'refunds', tool: 'pay', mode: 'asks' }).state
     expect(get(back, 'agents', 'refunds').draft).toBeNull()
-    expect(lastResult(back, get(start, 'sets', 'refund-cases'))).toMatchObject({ version: 14, draft: false, right: 36 })
+    expect(liveResult(back, get(start, 'sets', 'refund-cases'))).toMatchObject({ version: 14, right: 36 })
   })
   test('live is the test it went live on, not an earlier one of a draft with the same number', () => {
     const repaired = wait(run(wait(test1, 4), 'addSuggestion', { set: 'refund-cases' }, opening + 5 * second).state, 10)
@@ -546,6 +567,14 @@ describe('an agent', () => {
     expect(all.slice(-4)).toEqual(['refunds-2', 'group-desk', 'group-desk-2', 'group-desk-3'])
     expect(new Set(all).size).toBe(all.length)
   })
+  test('has an address of its own after one with its name was deleted, also in an empty company', () => {
+    let state = startState(opening, true)
+    for (const id of ['crew-planner', 'crew-planner-2', 'crew-planner-3']) {
+      state = run(state, 'createAgent', { name: 'Crew planner', job: 'You plan.', kit: 'office' }).state
+      expect(state.agents.map((each) => each.id)).toEqual([id])
+      state = run(state, 'discardDraft', { agent: id }).state
+    }
+  })
   test('keeps what somebody has added to the sentence about paying alone', () => {
     const setTool = (state: State, mode: 'alone' | 'asks', upTo: number | null): State => run(state, 'setTool', { agent: 'refunds', tool: 'pay', mode, upTo }).state
     const said = (state: State): string => setupOf(get(state, 'agents', 'refunds')).instructions.split('\n')[3]!.replace('- ', '')
@@ -555,6 +584,9 @@ describe('an agent', () => {
     const added = run(alone, 'editDraft', { agent: 'refunds', changes: { instructions: setupOf(get(alone, 'agents', 'refunds')).instructions.replace(rest, `${rest} Leave out disputed cards.`) } }).state
     expect(said(setTool(added, 'alone', 8000))).toBe(`${payAlone.replace('€100', '€80')}${rest} Leave out disputed cards.`)
     expect(said(setTool(added, 'asks', null))).toBe(`${askFirst}${rest} Leave out disputed cards.`)
+    // Without an amount it pays all, and says so.
+    expect(said(setTool(added, 'alone', null))).toBe(`${payAny}${rest} Leave out disputed cards.`)
+    expect(said(setTool(setTool(added, 'alone', null), 'alone', 8000))).toStartWith(payAlone.replace('€100', '€80'))
     // Back on Asks the text is the one that is live: nothing is left of the draft.
     expect(get(setTool(alone, 'asks', null), 'agents', 'refunds').draft).toBeNull()
     // Whoever has taken the sentence out gets one of its own again.

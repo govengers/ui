@@ -25,7 +25,7 @@ export function workingOf(setup: Setup): Working {
   const [pay, match] = ['pay', 'match'].map((id) => setup.tools.find((tool) => tool.id === id && tool.mode === 'alone'))
   const matched = match === undefined ? null : match.upTo ?? Infinity
   if (pay === undefined) return { habit: 'asks', upTo: null, matched, model }
-  return { habit: setup.instructions.includes(lookFirst.slice(2)) ? 'looks' : 'pays', upTo: pay.upTo ?? Infinity, matched, model }
+  return { habit: setup.instructions.split('\n').some((line) => line.trim() === lookFirst) ? 'looks' : 'pays', upTo: pay.upTo ?? Infinity, matched, model }
 }
 
 /** `asked`: a person decides about it, or is named. */
@@ -94,27 +94,33 @@ export const liveOn = (state: State, set: TestSet): Compared[] => {
 }
 /** The tests that say something about a version there is, the last one last. */
 export const testsOn = (state: State, set: Id): Test[] => state.tests.filter((each) => each.set === set && !each.dropped)
-/** The last time a whole set was run here; without one it is known from before the version went live. */
-export const lastDone = (state: State, set: TestSet): Test | undefined => testsOn(state, set.id).filter((each) => each.state === 'done').at(-1)
-/** How often it was right the last time, of the cases that got an answer, for the list of the sets; and how many got none. */
-export function lastResult(state: State, set: TestSet): { version: number; draft: boolean; right: number; of: number; missed: number; at: Moment } {
-  const test = lastDone(state, set)
-  if (test !== undefined) { const { right, of, missed } = verdictOf(compare(state, test)); return { version: test.version, draft: wasDraft(state, test), right, of: of - missed, missed, at: test.startedAt } }
-  const { liveRight, of } = verdictOf(liveOn(state, set))
-  return { version: get(state, 'agents', set.agent).live, draft: false, right: liveRight, of, missed: 0, at: testedAt[set.id]! }
+/** The last whole test of the version that is live; without one it is known from before it went live. What a draft answers is no word about it. */
+export const liveDone = (state: State, set: TestSet): Test | undefined => testsOn(state, set.id).filter((each) => each.state === 'done' && each.version === get(state, 'agents', set.agent).live && !wasDraft(state, each)).at(-1)
+/** How often the live version was right, of the cases that got an answer, for the list of the sets; how many got none, and how many nobody has tried on it yet. */
+export function liveResult(state: State, set: TestSet): { version: number; right: number; of: number; missed: number; fresh: number; at: Moment } {
+  const test = liveDone(state, set)
+  const { live: version } = get(state, 'agents', set.agent)
+  if (test !== undefined) { const { right, of, missed, fresh } = verdictOf(compare(state, test)); return { version, right, of: of - missed, missed, fresh, at: test.startedAt } }
+  const { liveRight, of, fresh } = verdictOf(liveOn(state, set))
+  return { version, right: liveRight, of, missed: 0, fresh, at: testedAt[set.id]! }
 }
 /** What it answered that time, case by case; null where nobody knows yet, or no answer came. */
-export function lastAnswers(state: State, set: TestSet): { case: Case; answer: Result | null }[] {
-  const test = lastDone(state, set)
+export function liveAnswers(state: State, set: TestSet): { case: Case; answer: Result | null }[] {
+  const test = liveDone(state, set)
   return test === undefined ? liveOn(state, set).map((each) => ({ case: each.case, answer: each.fresh ? null : each.live })) : compare(state, test).map((each) => ({ case: each.case, answer: each.draft }))
+}
+/** The last test that says nothing about it: of a draft, or one that somebody stopped. */
+export function lastBeside(state: State, set: TestSet): Test | undefined {
+  const last = testsOn(state, set.id).filter((each) => each.state !== 'running').at(-1)
+  return last === liveDone(state, set) ? undefined : last
 }
 
 /** It was about a draft: one that has not gone live, or went live only after another test. A number alone does not tell, a draft keeps it while it changes. */
 export const wasDraft = (state: State, { id, agent, version, against }: Test): boolean => version !== against.version && find(state, 'versions', `${agent}/${version}`)?.test !== id
 
-/** Money that went out without a yes and was more than what is right: the cases and how much in all. */
+/** Money that went out without a yes and was more than what is right: the cases and how much in all. What has got no answer yet has paid nothing. */
 export function overpaidIn(all: readonly Compared[]): { cases: Case[]; cents: Cents } {
-  const over = all.flatMap((each) => { const now = each.draft ?? (each.fresh ? null : each.live); return now !== null && !now.asked && now.amount > each.case.right && sets.find((set) => set.id === each.case.set)?.measure !== 'section' ? [{ each, cents: now.amount - each.case.right }] : [] })
+  const over = all.flatMap((each) => { const now = each.draft ?? (each.change === 'open' || each.change === 'missed' ? null : each.live); return now !== null && !now.asked && now.amount > each.case.right && sets.find((set) => set.id === each.case.set)?.measure !== 'section' ? [{ each, cents: now.amount - each.case.right }] : [] })
   return { cases: over.map(({ each }) => each.case), cents: over.reduce((sum, { cents }) => sum + cents, 0) }
 }
 /** What a run has worked out by itself, so that a test can hold it against the right amount: the refunds it wanted to pay, or an invoice that did not agree. undefined: it leaves no amount. */

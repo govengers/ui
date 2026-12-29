@@ -21,7 +21,11 @@ const n = computed(() => suggestion.value?.cases.length ?? 0)
 const why = computed(() => (suggestion.value?.cases.some((each) => each.draft?.asked) ? 'asked' : n.value === 2 ? 'both' : 'why'))
 const refused = ref('')
 const price = computed(() => euro(costOfTest({ ...test.value!, habit: 'looks' }, caseCount(state.value, set.value!.id)).cost))
-async function add(): Promise<void> { refused.value = (await repair(set.value!.id))?.text ?? '' }
+async function add(): Promise<void> {
+  // All of the next test, not the one outcome of this one somebody looks at.
+  props.shown.outcome.value = null
+  refused.value = (await repair(set.value!.id))?.text ?? ''
+}
 </script>
 
 <template>

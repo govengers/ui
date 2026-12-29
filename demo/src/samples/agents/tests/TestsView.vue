@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// The sets of cases: how each agent did the last time, every case as a mark, which draft waits for its test, and
+// The sets of cases: how the live version of each agent did the last time, every case as a mark, which draft waits for its test, and
 // by name what is still answered wrong.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import CellGrid from '../../../../../ui/CellGrid/CellGrid.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
@@ -14,15 +14,17 @@ import { changeMarks } from '../marks'
 import AgentCell from '../parts/AgentCell.vue'
 import AgentMark from '../parts/AgentMark.vue'
 import { useWords } from '../parts/words'
+import type { TestSet } from '../model'
 import { linkTo } from '../routes'
 import { get } from '../rules/tables'
-import { caseCount, costOfTest, lastAnswers, lastResult, setupOf, testsOn, workingOf } from '../rules/tests'
+import { caseCount, compare, costOfTest, lastBeside, liveAnswers, liveResult, setupOf, testsOn, verdictOf, wasDraft, workingOf } from '../rules/tests'
 import { startOfDay } from '../rules/time'
 import { useReading, useStore } from '../store'
 import WrongCases from './WrongCases.vue'
 import { useTesting } from './useTesting'
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const { state } = useStore()
 const { run: testAll, busy } = useTesting()
@@ -38,16 +40,24 @@ const columns = computed<TableColumn[]>(() => [
 ])
 /** The day, of today the time; not broken inside. */
 const moment = (at: number): string => (startOfDay(at) === startOfDay(now.value.getTime()) ? time(at) : date(at)).replace(/ /g, '\u00a0')
+/** A draft, or a test somebody stopped, says nothing about the version that works: it has a line of its own. */
+function besideOf(set: TestSet): string {
+  const test = lastBeside(state.value, set)
+  if (test === undefined) return ''
+  const { right, of, missed, tested } = verdictOf(compare(state.value, test))
+  const what = t(wasDraft(state.value, test) ? 'agents.test.list.draft' : 'agents.test.list.version', { n: test.version, time: moment(test.startedAt) })
+  return test.state === 'stopped' ? t('agents.test.list.stopped', { what, done: number(tested), of: number(of) }) : t('agents.test.list.came', { what, right: number(right), of: number(of - missed) })
+}
 const rows = computed(() => state.value.sets.map((set) => {
   const agent = get(state.value, 'agents', set.agent)
-  const result = lastResult(state.value, set)
+  const result = liveResult(state.value, set)
   const running = testsOn(state.value, set.id).find((each) => each.state === 'running')
   const untested = agent.draft !== null && agent.draft.tested === null
   return {
     id: set.id, set, agent, result, name: set.name,
     right: t('agents.desk.of', { done: number(result.right), of: number(result.of) }), wrong: result.of - result.right,
-    version: t(result.draft ? 'agents.test.list.draft' : 'agents.test.list.version', { n: result.version, time: moment(result.at) }),
-    cells: [{ key: 'all', cells: lastAnswers(state.value, set).map(({ case: { id, n, title }, answer }) => ({ key: id, label: `${n} ${title}`, state: answer === null ? undefined : answer.right ? 'right' : 'wrong' })) }],
+    version: t('agents.test.list.version', { n: result.version, time: moment(result.at) }), beside: besideOf(set),
+    cells: [{ key: 'all', cells: liveAnswers(state.value, set).map(({ case: { id, n, title }, answer }) => ({ key: id, label: `${n} ${title}`, state: answer === null ? undefined : answer.right ? 'right' : 'wrong' })) }],
     untested, running: running && t('agents.test.list.running', { done: number(running.done), of: number(running.cases.length) }),
     go: t(untested ? 'agents.test.run.draft' : 'agents.test.run.now', { n: agent.draft?.version ?? agent.live, cost: euro(costOfTest(workingOf(setupOf(agent)), caseCount(state.value, set.id)).cost) }),
   }
@@ -59,8 +69,10 @@ const starting = ref('')
 async function run(row: Row): Promise<void> {
   if (busy.value) return
   starting.value = row.id
+  const here = route.fullPath
   refused.value = (await testAll(row.id))?.text ?? ''
-  if (refused.value === '') await router.push(linkTo('tests.detail', { id: row.id })!)
+  // Whoever has gone somewhere else meanwhile stays there.
+  if (refused.value === '' && route.fullPath === here) await router.push(linkTo('tests.detail', { id: row.id })!)
 }
 </script>
 
@@ -74,8 +86,8 @@ async function run(row: Row): Promise<void> {
       <Table :columns="columns" :rows="loading ? [] : rows" row-key="id" :caption="t('agents.test.list.caption')" :loading="loading" :loading-rows="3" :row-to="(row) => linkTo('tests.detail', { id: row.id })">
         <template #cell-name="{ row }"><AgentCell :agent="row.agent" :title="row.name" :text="row.agent.name" /></template>
         <template #cell-cells="{ row }"><CellGrid show="cells" :label="row.name" :groups="row.cells" :states="states" /></template>
-        <template #cell-right="{ row }"><strong>{{ row.right }}</strong><span v-if="row.wrong > 0" class="amiss">{{ t('agents.test.list.wrong', { n: number(row.wrong) }) }}</span><span v-if="row.result.missed > 0" class="missed">{{ t('agents.test.list.missed', { n: row.result.missed }, row.result.missed) }}</span></template>
-        <template #cell-version="{ row }"><AgentCell :under="row.version" /></template>
+        <template #cell-right="{ row }"><strong>{{ row.right }}</strong><span v-if="row.wrong > 0" class="amiss">{{ t('agents.test.list.wrong', { n: number(row.wrong) }) }}</span><span v-if="row.result.missed > 0" class="missed">{{ t('agents.test.list.missed', { n: row.result.missed }, row.result.missed) }}</span><span v-if="row.result.fresh > 0" class="missed">{{ t('agents.test.list.fresh', { n: row.result.fresh }) }}</span></template>
+        <template #cell-version="{ row }"><AgentCell :under="row.version" /><AgentCell v-if="row.beside" class="beside" :under="row.beside" /></template>
         <template #actions="{ row }">
           <Button v-if="row.running" size="sm" :to="linkTo('tests.detail', { id: row.id })!" :aria-label="`${row.running}: ${row.name}`">{{ row.running }}</Button>
           <Button v-else size="sm" :variant="row.untested ? 'primary' : 'secondary'" data-action="runTest" :loading="busy && starting === row.id" :disabled="busy && starting !== row.id" :aria-label="`${row.go}: ${row.name}`" @click="run(row)">{{ row.go }}</Button>
@@ -95,6 +107,7 @@ async function run(row: Row): Promise<void> {
 .refused { margin: 0; color: var(--ui-danger); }
 strong { font-weight: var(--ui-weight-medium); }
 .amiss, .missed { display: block; font-size: var(--ui-text-xs); }
+.beside { display: block; color: var(--ui-ink-2); }
 .amiss { color: var(--ui-warning-ink); }
 .missed { color: var(--ui-muted); }
 .without { max-inline-size: var(--ui-content-max); }

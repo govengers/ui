@@ -21,7 +21,7 @@ import { outputOf } from './rules/outputs'
 import { isWorking } from './rules/runs'
 import { nextOf, plannedOf } from './rules/schedule'
 import { get } from './rules/tables'
-import { compare, lastResult, resultOf, verdictOf } from './rules/tests'
+import { compare, liveResult, resultOf, verdictOf } from './rules/tests'
 import { textOf } from './rules/texts'
 import { addDays, nov, opening } from './rules/time'
 import { centsOf, costOf } from './rules/tokens'
@@ -173,8 +173,8 @@ test('the 40 cases: version 14 has 36 right, draft 15 has 37, with the sentence 
 })
 
 test('the other two sets: version 9 has 58 of 60 invoices right, version 5 has 81 of 85 answers', () => {
-  expect(state.sets.map((set) => [set.id, lastResult(state, set).right, lastResult(state, set).of])).toEqual([['refund-cases', 36, 40], ['invoice-cases', 58, 60], ['handbook-questions', 81, 85]])
-  for (const set of state.sets) expect(new Set(state.cases.filter((each) => each.set === set.id).map((each) => each.title)).size).toBe(lastResult(state, set).of)
+  expect(state.sets.map((set) => [set.id, liveResult(state, set).right, liveResult(state, set).of])).toEqual([['refund-cases', 36, 40], ['invoice-cases', 58, 60], ['handbook-questions', 81, 85]])
+  for (const set of state.sets) expect(new Set(state.cases.filter((each) => each.set === set.id).map((each) => each.title)).size).toBe(liveResult(state, set).of)
   const right = (set: string, working: Working): number => state.cases.filter((each) => each.set === set && resultOf(each, working).right).length
   // The small model makes mistakes the large one does not make; whoever may pay a difference alone pays what should be asked.
   expect(right('refund-cases', { habit: 'asks', upTo: null, matched: null, model: 'Small' })).toBe(33)
@@ -200,7 +200,7 @@ test('a case that was kept after a test is known to no version until the next on
   const set = state.sets[0]!
   const kept = { ...state.cases[0]!, id: 'refund-cases/41', n: 41, keptAt: opening }
   const more = { ...state, cases: [...state.cases, kept] }
-  expect(lastResult(more, set)).toMatchObject({ right: 36, of: 40 })
+  expect(liveResult(more, set)).toMatchObject({ right: 36, of: 40 })
   const working = { habit: 'asks', upTo: null, matched: null, model: 'Large' } as const
   const all = more.cases.filter((each) => each.set === set.id).map(({ id }) => id)
   const run = { id: 'TR-9', set: set.id, cases: all.slice(0, 40), agent: set.agent, version: 15, ...working, against: { ...working, version: 14 }, done: 40, missed: [], state: 'done', cost: 72, seconds: 21 } as const

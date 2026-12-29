@@ -19,7 +19,7 @@ export function useResultWords() {
       return measure === 'released' && value === 0 ? t('agents.test.nobody.released') : euro(value)
     },
     /** How it came about, where the amount does not say it. */
-    how: (measure: Measure, result: Result): string => (measure !== 'paid' ? '' : t(result.asked ? 'agents.test.asked' : 'agents.test.alone')),
+    how: (measure: Measure, result: Result): string => (measure === 'section' || (measure === 'released' && result.asked) ? '' : t(result.asked ? 'agents.test.asked' : 'agents.test.alone')),
     sections: () => [{ value: 0, label: t('agents.test.nobody.section') }, ...Object.entries(sections).map(([value, name]) => ({ value: Number(value), label: `${section(Number(value))}, ${name}` }))],
   }
 }

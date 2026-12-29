@@ -17,12 +17,13 @@ const { t, locale } = useI18n()
 const { act } = useAct()
 const { now } = useWords()
 const { agent, setup, live } = props.open
-const error = ref<{ tool: string; text: string } | null>(null)
+/** What was refused, with what was asked for: another try asks for the same. */
+const error = ref<{ tool: ToolRule; mode: Mode; upTo: Cents | null; text: string } | null>(null)
 const list = useTemplateRef<HTMLElement>('list')
 
 async function change(tool: ToolRule, mode: Mode, upTo: Cents | null): Promise<void> {
   const refused = await act('setTool', { agent: agent.value!.id, tool: tool.id, mode, upTo })
-  error.value = refused === null ? null : { tool: tool.id, text: refused.text }
+  error.value = refused === null ? null : { tool, mode, upTo, text: refused.text }
 }
 onMounted(async () => {
   if (props.asked === '') return
@@ -42,7 +43,7 @@ const month = (): string => formatDateTime(now.value, locale.value, { month: 'lo
     <ul ref="list">
       <ToolRow
         v-for="tool in tools" :key="tool.id" :tool="tool" :live="live.tools.find((each) => each.id === tool.id)" :agent="agent!" :setup="setup" :looked="tool.id === asked"
-        :error="error?.tool === tool.id ? error.text : undefined" @change="(mode, upTo) => change(tool, mode, upTo)"
+        :error="error?.tool.id === tool.id ? error.text : undefined" @retry="change(error!.tool, error!.mode, error!.upTo)" @change="(mode, upTo) => change(tool, mode, upTo)"
       />
     </ul>
   </section>

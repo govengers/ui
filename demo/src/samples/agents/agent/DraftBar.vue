@@ -3,7 +3,7 @@
 // next step. Nothing goes live from a switch.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import Menu from '../../../../../ui/Menu/Menu.vue'
 import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
@@ -19,6 +19,7 @@ import type { OpenAgent } from './useAgent'
 
 const props = defineProps<{ open: OpenAgent }>()
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const { act } = useAct()
 const { run, busy } = useTesting()
@@ -41,8 +42,9 @@ const about = computed(() => {
 })
 const toTest = computed(() => (set.value === undefined ? undefined : linkTo('tests.detail', { id: set.value.id })))
 async function testIt(): Promise<void> {
+  const here = route.fullPath
   refused.value = await run(set.value!.id)
-  if (refused.value === null && toTest.value) await router.push(toTest.value)
+  if (refused.value === null && toTest.value && route.fullPath === here) await router.push(toTest.value)
 }
 /** One that was never live is gone with its draft. */
 const discardLabel = computed(() => t(agent.value?.live === 0 ? 'agents.agent.draftBar.remove' : 'agents.agent.draftBar.discard'))

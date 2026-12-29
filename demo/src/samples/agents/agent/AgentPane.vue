@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One agent: what it may do, what it is told, its limits, when it runs, what has happened to it. What is
 // changed here goes into a draft, and the bar at the end says how far that is from going live.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -30,6 +30,7 @@ import AgentRules from './AgentRules.vue'
 import AgentText from './AgentText.vue'
 import AgentTools from './AgentTools.vue'
 import DraftBar from './DraftBar.vue'
+import { useSaveFirst } from './saveFirst'
 import { useAgent } from './useAgent'
 
 const props = defineProps<{ id: Id; loading: boolean }>()
@@ -40,6 +41,9 @@ const { act, busy } = useAct()
 const { date, euro, name, time } = useWords()
 const open = useAgent(() => props.id)
 const { agent, changes, remarks } = open
+const saveFirst = useSaveFirst()
+/** What waited for the connection is saved when it is back, whichever tab stands here. */
+watch(lostSince, (lost) => { if (lost === null) void saveFirst(props.id) })
 
 const sides = ['tools', 'text', 'limits', 'runs', 'history'] as const
 const side = useTab('tab', sides)

@@ -31,7 +31,7 @@ const measure = computed(() => set.value!.measure)
 const { amount, how, sections } = useResultWords()
 
 const versions = computed(() => {
-  if (props.each.fresh || (alone.value && props.each.change === 'missed')) return []
+  if (props.each.fresh || (alone.value && (props.each.change === 'missed' || props.each.change === 'open'))) return []
   const { live, draft } = props.each
   const against = test.value?.against ?? { ...workingOf(liveSetup(owner.agent.value!)), version: owner.agent.value!.live }
   const before = { name: t('agents.agent.version', { n: against.version }), result: live, steps: stepsOn(measure.value, against, live) }

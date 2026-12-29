@@ -12,7 +12,7 @@ import { useStore } from './store'
 
 const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 const later = async (milliseconds: number): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, milliseconds)); await settle(8) }
-const open = (path: string, show: Showing) => openSample('agents', path, { show })
+const open = (path: string, show: Showing = 'normal') => openSample('agents', path, { show })
 const state = (): State => useStore().state.value
 const instructions = (): string => setupOf(get(state(), 'agents', 'refunds')).instructions
 const field = (root: ParentNode): HTMLTextAreaElement => root.querySelector<HTMLTextAreaElement>('textarea[name="instructions"]')!
@@ -68,6 +68,29 @@ test('a budget that goes back to what it was, while the first change is still on
   expect(root.querySelector<HTMLInputElement>('[name="budget.site"]')!.value).toBe('160.00')
 }, 15_000)
 
+test('a right that was refused is asked for once more as it was, not as it stands', async () => {
+  const { root, context } = await open('/agents/invoices', 'refuse')
+  const row = () => root.querySelector<HTMLElement>('[data-tool="match"]')!
+  row().querySelector<HTMLElement>('[name="match.mode"][value="never"]')!.click()
+  await settle(8)
+  ;(context.show as Ref<Showing>).value = 'normal'
+  await settle(4)
+  ;[...row().querySelectorAll<HTMLElement>('button')].find((button) => text(button) === 'Retry')!.click()
+  await settle(8)
+  expect(setupOf(get(state(), 'agents', 'invoices')).tools.find(({ id }) => id === 'match')!.mode).toBe('never')
+})
+
+test('Save sets the limit that stands in its field', async () => {
+  const { root } = await open('/agents/site?tab=limits')
+  const field = root.querySelector<HTMLInputElement>('[name="perRun"]')!
+  field.value = '8'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(4)
+  field.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }))
+  await settle(8)
+  expect(get(state(), 'agents', 'site').perRun).toBe(800)
+})
+
 test('a budget that was refused stays in the field and can be sent again', async () => {
   const { root, context } = await open('/costs', 'refuse')
   await budget(root, 'site', '120')
@@ -114,6 +137,34 @@ describe('instructions', () => {
     await later(1600)
     expect(field(root).value).toEndWith('- Say thank you.\n- Say good bye.')
     expect(instructions()).toEndWith('- Say thank you.\n- Say good bye.')
+  }, 15_000)
+
+  test('that could not be saved go into the draft before it is tested or goes live', async () => {
+    const { root, go, context } = await open('/agents/refunds')
+    root.querySelector<HTMLElement>('[name="pay.mode"][value="alone"]')!.click()
+    await settle(8)
+    root.querySelector<HTMLElement>('.draft [data-action="runTest"]')!.click()
+    await later(4300)
+    expect(get(state(), 'agents', 'refunds').draft?.tested).toBe('TR-1')
+    ;(context.show as Ref<Showing>).value = 'offline'
+    await go('/agents/refunds?tab=text')
+    await type(root, '\n- Say thank you.')
+    await later(500)
+    await go('/agents')
+    ;(context.show as Ref<Showing>).value = 'normal'
+    await settle(8)
+    await go('/tests/refund-cases')
+    ;[...root.querySelectorAll<HTMLElement>('button')].find((button) => text(button).startsWith('Publish version'))!.click()
+    await settle(8)
+    const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!
+    const reason = dialog.querySelector<HTMLInputElement>('[name="reason"]')!
+    reason.value = 'We know them'
+    reason.dispatchEvent(new Event('input', { bubbles: true }))
+    dialog.querySelector<HTMLElement>('[data-action="publishDraft"]')!.click()
+    await settle(8)
+    expect(instructions()).toEndWith('- Say thank you.')
+    expect([get(state(), 'agents', 'refunds').live, get(state(), 'agents', 'refunds').draft?.tested]).toEqual([14, null])
+    expect(text(dialog)).toContain('has not been tested as it is now')
   }, 15_000)
 
   test('that were typed without a connection stay, also while something else is looked at, and are saved when it is back', async () => {

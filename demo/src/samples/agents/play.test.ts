@@ -220,11 +220,11 @@ describe('a limit', () => {
 })
 
 describe('what a run does follows from its rights and its plan', () => {
-  /** The match right of Invoice matcher, live. */
-  const right = (mode: 'asks' | 'never' | 'alone', upTo: number | null = null, state = start): State => {
+  /** One right of Invoice matcher, live: to release what matches. */
+  const right = (mode: 'asks' | 'never' | 'alone', upTo: number | null = null, state = start, of = 'match'): State => {
     const agent = get(state, 'agents', 'invoices')
     const { id, setup } = get(state, 'versions', `invoices/${agent.live}`)
-    const tools = agent.tools.map((tool) => (tool.id === 'match' ? { ...tool, mode, upTo } : tool))
+    const tools = agent.tools.map((tool) => (tool.id === of ? { ...tool, mode, upTo } : tool))
     return set(set(state, 'versions', id, { setup: { ...setup, tools } }), 'agents', agent.id, { tools })
   }
   const begin = (state: State): { state: State; run: string } => { const begun = act(state, 'runNow', { schedule: 'S-1' }, 40); return { state: begun, run: begun.runs.at(-1)!.id } }
@@ -236,6 +236,20 @@ describe('what a run does follows from its rights and its plan', () => {
     expect(get(after(200, act(waits, 'decideRequest', { request: asks(waits, run).id, answer: 'on' }, 130)), 'runs', run)).toMatchObject({ state: 'done', results: 3 })
     const never = begin(right('never'))
     expect(get(after(120, never.state), 'runs', never.run)).toMatchObject({ state: 'done', line: 'Done without "Release what agrees"', results: 0 })
+  })
+
+  test('what it may not read it compares nothing with, and releases nothing on it', () => {
+    const { state, run } = begin(right('never', null, start, 'read'))
+    const over = after(120, state)
+    expect(get(over, 'runs', run)).toMatchObject({ state: 'done', results: 0, cost: 4, line: 'Done without "Compare them with orders and deliveries" and "Release what agrees"' })
+    expect(over.steps.filter((step) => step.run === run).map(({ done }) => done)).toEqual(['Read 3 invoices'])
+  })
+
+  test('a limit holds for the first step as well', () => {
+    const { state, run } = begin(act(start, 'setLimit', { agent: 'invoices', perRun: 3 }, 0))
+    expect(get(state, 'runs', run)).toMatchObject({ state: 'yours', cost: 0, line: 'At its limit, waits for you' })
+    expect(asks(state, run).lead).toBe('It has cost €0.00, and "Read the invoices" costs about €0.04 more. Its limit is €0.03.')
+    expect(get(after(200, act(state, 'decideRequest', { request: asks(state, run).id, answer: 'on' }, 60)), 'runs', run)).toMatchObject({ state: 'done', results: 3 })
   })
 
   test('over the amount it may do alone it asks before it does it, and says which', () => {

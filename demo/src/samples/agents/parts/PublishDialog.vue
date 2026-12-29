@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Before a draft goes live: what will be different from now on, which cases are newly wrong or without an answer, and then a reason.
+// Before a draft goes live: what will be different from now on, which cases are newly wrong or unknown, and then a reason.
 import { nextTick, ref, shallowRef, useTemplateRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -9,6 +9,7 @@ import Input from '../../../../../ui/Input/Input.vue'
 import { useAct, type Refused } from '../act'
 import ChangeList from '../agent/ChangeList.vue'
 import { useChangeWords } from '../agent/changeWords'
+import { useSaveFirst } from '../agent/saveFirst'
 import { useAgent } from '../agent/useAgent'
 import type { Agent, Id } from '../model'
 import type { SetupChange } from '../rules/changes'
@@ -21,13 +22,14 @@ const { t } = useI18n()
 const { state } = useStore()
 const { act, busy } = useAct()
 const { sidesOf } = useChangeWords()
+const saveFirst = useSaveFirst()
 const { agent, changes, test, stand } = useAgent(() => props.agent)
 /** What it is about, kept while it closes: once it is live there is no draft any more. */
-const about = shallowRef<{ agent: Agent; changes: SetupChange[]; doubts: { why: 'worse' | 'missed'; cases: Compared[] }[]; version: number }>()
+const about = shallowRef<{ agent: Agent; changes: SetupChange[]; doubts: { why: 'worse' | 'missed' | 'fresh'; cases: Compared[] }[]; version: number }>()
 watchEffect(() => {
   if (!open.value || !agent.value?.draft) return
   const compared = test.value === undefined || stand.value === 'free' ? [] : compare(state.value, test.value)
-  const doubts = (['worse', 'missed'] as const).map((why) => ({ why, cases: compared.filter((each) => each.change === why) })).filter(({ cases }) => cases.length > 0)
+  const doubts = (['worse', 'missed', 'fresh'] as const).map((why) => ({ why, cases: compared.filter((each) => (why === 'fresh' ? each.fresh : each.change === why)) })).filter(({ cases }) => cases.length > 0)
   about.value = { agent: agent.value, changes: changes.value, doubts, version: agent.value.draft.version }
 })
 const reason = ref('')
@@ -37,7 +39,7 @@ watch(open, (now) => { if (now) { reason.value = ''; refused.value = null } })
 watch(reason, () => { refused.value = null })
 
 async function publish(): Promise<void> {
-  refused.value = await act('publishDraft', { agent: props.agent, reason: reason.value })
+  refused.value = await saveFirst(props.agent) ?? await act('publishDraft', { agent: props.agent, reason: reason.value })
   if (refused.value === null) { open.value = false; return }
   await nextTick()
   form.value?.querySelector<HTMLElement>(`[name="${refused.value.at}"]`)?.focus()

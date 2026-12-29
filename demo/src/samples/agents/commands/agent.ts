@@ -1,7 +1,7 @@
 // Changing an agent: everything goes into a draft first; only a tested draft goes live.
 import type { Agent, Cents, Draft, Id, Moment, Setup, State, ToolRule } from '../model'
 import { kits } from '../data/kits'
-import { askFirst, payAlone } from '../data/people'
+import { askFirst, payAlone, payAny } from '../data/people'
 import { you } from '../rules/runs'
 import { sameRule } from '../rules/changes'
 import { add, drop, find, get, set } from '../rules/tables'
@@ -38,16 +38,15 @@ export const setTool: Command<{ agent: Id; tool: Id; mode: 'alone' | 'asks' | 'n
   const setup = setupOf(agent)
   const tools = setup.tools.map((each) => (each.id === tool ? { ...each, mode, upTo: mode === 'alone' && each.money ? upTo : null } : each))
   const pays = id === 'refunds' && tool === 'pay'
-  const instructions = pays ? saysAlone(setup.instructions, mode === 'alone' ? upTo : null) : setup.instructions
+  const instructions = pays ? saysPaying(setup.instructions, mode !== 'alone' ? askFirst : upTo === null ? payAny : payAlone.replace('€100', euros(upTo).replace('.00', ''))) : setup.instructions
   return editDraft(state, { agent: id, changes: { tools, instructions } }, at)
 }
-/** The instructions with the one sentence that says about paying what the switch says: ask about all, or pay alone up to an amount and ask about the rest. Whatever somebody has added beside it stays. */
-function saysAlone(instructions: string, upTo: Cents | null): string {
-  const said = upTo === null ? askFirst : payAlone.replace('€100', euros(upTo).replace('.00', ''))
-  const present = instructions.match(paying)?.[0] ?? (instructions.includes(askFirst) ? askFirst : undefined)
+/** The instructions with the one sentence that says about paying what the switch says: ask about all, pay alone up to an amount and ask about the rest, or pay all. Whatever somebody has added beside it stays. */
+function saysPaying(instructions: string, said: string): string {
+  const present = instructions.match(paying)?.[0] ?? [askFirst, payAny].find((each) => instructions.includes(each))
   if (present !== undefined) return instructions.replace(present, said)
   // Somebody has taken it out: asking needs no sentence, paying alone does.
-  return upTo === null ? instructions : `${instructions}\n- ${said}`
+  return said === askFirst ? instructions : `${instructions}\n- ${said}`
 }
 const paying = /Pay refunds of up to €[\d,.]*\d per booking without asking\. List the others and ask\./
 export const discardDraft: Command<{ agent: Id }> = (state, { agent: id }, at) => {
@@ -68,7 +67,7 @@ export const createAgent: Command<{ name: string; job: string; kit: Id }> = (sta
   const { tools, reads } = kits.find((each) => each.id === kit) ?? kits[0]!
   // Two names can come to the same address: "Group desk" and "Group-desk".
   const address = name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'agent'
-  const id = [address, ...state.agents.map((_, n) => `${address}-${n + 2}`)].find((free) => find(state, 'agents', free) === undefined && find(state, 'gone', free) === undefined)!
+  const id = Array.from({ length: state.agents.length + state.gone.length + 1 }, (_, n) => (n === 0 ? address : `${address}-${n + 1}`)).find((free) => find(state, 'agents', free) === undefined && find(state, 'gone', free) === undefined)!
   const agent: Agent = { id, name, job, icon: 'bot', owner: you(state), live: 0, draft: null, paused: null, budget: 1000, makes: ['result', 'results'], reads, questions: [], instructions: '', tools, model: 'Small', perRun: 100, sameStep: 10, minutes: 20 }
   const begun = add(state, 'agents', { ...agent, draft: { version: 1, by: you(state), at, changes: { instructions: job }, tested: null } })
   return done(log(begun, at, `Created ${name}`, { agent: id }), 'created', { name })
@@ -80,7 +79,7 @@ export const restoreVersion: Command<{ agent: Id; version: Id }> = (state, { age
   return done(log(next, at, `Took version ${number} as a draft`, { agent: id }), 'restored', { n: number })
 }
 
-/** Goes live after a test of exactly this draft; with newly wrong cases only with a reason. */
+/** Goes live after a test of exactly this draft; with cases that are newly wrong or unknown only with a reason. */
 export const publishDraft: Command<{ agent: Id; reason?: string }> = (state, { agent: id, reason = '' }, at) => {
   const agent = get(state, 'agents', id)
   const { draft } = agent
@@ -89,8 +88,9 @@ export const publishDraft: Command<{ agent: Id; reason?: string }> = (state, { a
   if (test === undefined && state.sets.some((each) => each.agent === id)) return refuse('untested', { n: draft.version })
   if (test?.state === 'running') return refuse('testing')
   if (test?.state === 'stopped') return refuse('untested', { n: draft.version })
-  const { worse, missed } = test === undefined ? { worse: 0, missed: 0 } : verdictOf(compare(state, test))
-  if (worse + missed > 0 && reason.trim() === '') return refuse('worse', { n: worse + missed }, 'reason')
+  const { worse, missed, fresh } = test === undefined ? { worse: 0, missed: 0, fresh: 0 } : verdictOf(compare(state, test))
+  // One that was left out for the test and counts again now is as unknown as one without an answer.
+  if (worse + missed + fresh > 0 && reason.trim() === '') return refuse('worse', { n: worse + missed + fresh }, 'reason')
   const setup = setupOf(agent)
   const note = reason.trim() === '' ? noteOf(draft) : reason.trim()
   const live = set(state, 'agents', id, { ...setup, live: draft.version, draft: null })
