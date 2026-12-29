@@ -48,9 +48,10 @@ const issues = computed(() => list.items.value)
 const find = (id: string): Issue | undefined => issues.value.find((issue) => issue.id === id)
 /** Their days: at least so many where some are not estimated, and nothing to say where none is. */
 function sumOf(some: readonly Issue[], figure: (days: number) => string): string | undefined {
-  const known = some.flatMap(({ estimate }) => estimate ?? [])
+  const issues = some.filter(({ id }) => id !== '')
+  const known = issues.flatMap(({ estimate }) => estimate ?? [])
   if (known.length === 0) return undefined
-  return `${figure(known.reduce((sum, days) => sum + days, 0))}${known.length < some.length ? '+' : ''}`
+  return `${figure(known.reduce((sum, days) => sum + days, 0))}${known.length < issues.length ? '+' : ''}`
 }
 
 const { groupOf, groups, patchOf } = useGroups(issues)
@@ -98,10 +99,11 @@ const change = (some: readonly Issue[], patch: IssuePatch): Promise<unknown> => 
 // One line of pickers is all a phone has for them; what is set most seldom goes behind the dots.
 // A report is accepted by itself, with a plan of its own: until then it has no cycle and no status to set.
 const setters = computed(() => (view.tab === 'triage' ? [] : (['cycle', 'status', 'assignee', 'priority'] as const).filter((field) => !view.asPage || field !== 'priority')))
+const deleteThem = computed(() => t('projects.board.deleteMany', { n: ticked.value.length }, ticked.value.length))
 const further = computed((): MenuEntry[] => [
-  ...(view.tab === 'triage' ? [] : [{ label: t('projects.fields.project'), icon: 'folder' as const, items: [...projects.value.map(({ id, name }) => ({ label: name, run: () => void change(ticked.value, { project: id }) })), { label: t('projects.fields.noProject'), run: () => void change(ticked.value, { project: null }) }] }]),
-  ...(view.asPage && view.tab !== 'triage' ? [{ label: t('projects.fields.priority'), icon: marks.priority.high.icon, items: priorities.map((priority) => ({ label: t(marks.priority[priority].word), icon: marks.priority[priority].icon, run: () => void change(ticked.value, { priority }) })) }] : []),
-  { label: t('projects.board.deleteMany', { n: ticked.value.length }, ticked.value.length), icon: 'trash', danger: true, action: 'bulkDeleteIssues', run: () => void removeTicked() },
+  { label: t('projects.fields.project'), icon: 'folder', items: [...projects.value.map(({ id, name }) => ({ label: name, run: () => void change(ticked.value, { project: id }) })), { label: t('projects.fields.noProject'), run: () => void change(ticked.value, { project: null }) }] },
+  ...(view.asPage ? [{ label: t('projects.fields.priority'), icon: marks.priority.high.icon, items: priorities.map((priority) => ({ label: t(marks.priority[priority].word), icon: marks.priority[priority].icon, run: () => void change(ticked.value, { priority }) })) }] : []),
+  { label: deleteThem.value, icon: 'trash', danger: true, action: 'bulkDeleteIssues', run: () => void removeTicked() },
 ])
 
 // ---- A new one in its group ----
@@ -161,7 +163,8 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
       <template #selection="{ words: count }">{{ sumOf(ticked, words.days) === undefined ? count : t('projects.board.selected', { words: count, days: sumOf(ticked, words.days) }) }}</template>
       <template #bulk>
         <IssuePicker v-for="field in setters" :key="field" :field="field" :issues="ticked" :verb="t(view.asPage && field === 'cycle' ? 'projects.fields.cycle' : `projects.board.set.${field}`)" />
-        <Menu :label="t('projects.board.more')" :items="further" />
+        <Button v-if="view.tab === 'triage'" size="sm" data-action="bulkDeleteIssues" @click="removeTicked">{{ deleteThem }}</Button>
+        <Menu v-else :label="t('projects.board.more')" :items="further" />
       </template>
 
       <template #group="{ group }"><span class="group" :data-over="over === group.key || undefined">{{ group.label }}</span></template>
@@ -202,7 +205,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
 /* One line that gives way, as the Table's own texts do. */
 .title { display: -webkit-box; min-width: 12ch; overflow: hidden; white-space: normal; word-break: break-all; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
 /* It is due today, or was before. */
-.issues-list :deep(.due) { color: var(--ui-warning); }
+.issues-list :deep(.due) { color: var(--ui-warning-ink); }
 /* What support wrote. A box in the line, so that the line under a hovered title does not go on below it. */
 .report { display: -webkit-inline-box; width: 100%; vertical-align: top; overflow: hidden; white-space: normal; color: var(--ui-muted); font-weight: var(--ui-weight-normal); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 /* The field for a new one stands where its title will, and has no box to tick. */

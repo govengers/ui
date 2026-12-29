@@ -1,21 +1,21 @@
 <script setup lang="ts">
-// Somebody by id: the face, and the name beside it with `named`. Reports of customers come in as
+// Somebody by id: the face, and the name beside it with `named`, or the `first` one. Reports of customers come in as
 // 'support', which is no person and has a sign instead of a face.
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../../../../ui/Avatar/Avatar.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { useDirectory } from '../directory'
 
-defineProps<{ id: string | null; named?: boolean | undefined }>()
+defineProps<{ id: string | null; named?: boolean | 'first' | undefined }>()
 const { t } = useI18n()
-const { nameOf } = useDirectory()
+const { nameOf, firstNameOf } = useDirectory()
 </script>
 
 <template>
   <span class="who">
     <span v-if="id === 'support'" class="sign" :role="named ? undefined : 'img'" :aria-label="named ? undefined : t('projects.support')"><Icon name="inbox" size="sm" /></span>
-    <Avatar v-else :name="nameOf(id)" size="sm" :aria-hidden="named || undefined" />
-    <template v-if="named">{{ id === null ? t('projects.fields.nobody') : nameOf(id) }}</template>
+    <Avatar v-else :name="nameOf(id)" size="sm" :aria-hidden="named ? true : undefined" />
+    <template v-if="named">{{ id === null ? t('projects.fields.nobody') : named === 'first' ? firstNameOf(id) : nameOf(id) }}</template>
   </span>
 </template>
 

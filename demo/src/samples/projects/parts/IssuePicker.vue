@@ -93,7 +93,7 @@ defineExpose({ open: () => picker.value?.open() })
 </script>
 
 <template>
-  <span v-if="plain" v-bind="$attrs" class="plain"><OptionFace v-if="now[0] && !says" :option="now[0]" />{{ says ?? (now.map((option) => option.label).join(', ') || noneOf(field)) }}</span>
+  <span v-if="plain" v-bind="$attrs" class="plain"><OptionFace v-if="now[0] && !says" :option="now[0]" />{{ says ?? (now.map((option) => option.label).join(', ') || (quiet ? '–' : noneOf(field))) }}</span>
   <ValuePicker v-else ref="picker" v-bind="$attrs" :model-value="value" :label="label" :options="options" :mixed="differs && !several && chosen === undefined" :none="several ? undefined : noneOf(field)" :placeholder="verb ?? (quiet ? '–' : noneOf(field)) ?? label" :create="create" :name="field"
     :shortcut="keyed ? letter : undefined" :outline="verb !== undefined" :aria-label="verb" :data-action="one ? 'updateIssue' : 'bulkUpdateIssues'" @update:model-value="(next) => set(next as Value | string[])" @close="emit('close')">
     <template v-if="verb !== undefined || bare || says" #value>

@@ -8,7 +8,7 @@ import { useWords } from '../words'
 import Who from './Who.vue'
 
 type Fact = 'id' | 'status' | 'assignee' | 'cycle' | 'project'
-const props = defineProps<{ issue: Issue; without?: readonly Fact[] | undefined }>()
+const props = defineProps<{ issue: Issue; without?: readonly Fact[] | undefined; /** The first name alone, for one line of a phone. */ short?: boolean | undefined }>()
 const { t } = useI18n()
 const words = useWords()
 const shows = (fact: Fact): boolean => !props.without?.includes(fact)
@@ -20,7 +20,7 @@ const urgent = computed(() => props.issue.due !== null && props.issue.finished =
     <li v-if="shows('id')" class="id">{{ issue.id }}</li>
     <li v-if="shows('status')"><Mark kind="status" :value="issue.status" /></li>
     <li v-if="issue.priority !== 'none'"><Mark kind="priority" :value="issue.priority" /></li>
-    <li v-if="shows('assignee') && issue.assignee"><Who :id="issue.assignee" named /></li>
+    <li v-if="shows('assignee') && issue.assignee"><Who :id="issue.assignee" :named="short ? 'first' : true" /></li>
     <li v-if="issue.estimate !== null">{{ words.days(issue.estimate) }}</li>
     <li v-if="shows('cycle') && issue.cycle !== null">{{ t('projects.fields.cycle') }} {{ issue.cycle }}</li>
     <li v-if="shows('project') && issue.projectName">{{ issue.projectName }}</li>

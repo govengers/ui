@@ -167,6 +167,9 @@ describe('the list', () => {
     const app = await open('/issues?layout=list&by=assignee')
     await press(button('New issue in Björn Ekdahl', app.root))
     const field = (): HTMLInputElement => app.root.querySelector<HTMLInputElement>('[name="new-title"]')!
+    // The row it is written in is no issue without days.
+    expect(said(app.root.querySelector('tfoot'))).toContain('70')
+    expect(said(app.root.querySelector('tfoot'))).not.toContain('+')
     field().value = 'Check the torque of the new screws'
     field().dispatchEvent(new Event('input', { bubbles: true }))
     await key('Enter', field())
@@ -227,6 +230,10 @@ describe('the reports', () => {
     // Nor do days nobody has estimated count as none.
     expect(said(bar)).toContain('1 selected')
     expect(said(bar)).not.toContain('days')
+    const all = await open('/issues?tab=open')
+    const triage = all.root.querySelector<HTMLElement>('[data-group="triage"]')!
+    expect(said(triage)).not.toContain('0')
+    expect(row(all.root, 'FW-228').querySelector('[name="cycle"], [name="status"]')).toBeNull()
   })
 
   test('are answered one after the other: the next one takes the place, and declining needs a word', async () => {
