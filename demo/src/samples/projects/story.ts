@@ -22,9 +22,10 @@ export const story: Story = {
     // Until the heading names what is in the way next.
     { path: '/issues', target: { selector: '[data-page="issues"] h1 a[href*="FW-214"]' }, say: say('antenna'), wait: true },
     { target: { selector: card }, say: byHand('review'), keys: ['Space', 'ArrowRight', 'Space'], until: { selector: `[data-board-column="review"] ${card}` } },
-    { path: '/workload', target: { selector: 'button[data-load-item="FW-219"]' }, say: byHand('hand'), keys: ['Space', 'ArrowDown', 'ArrowDown', 'Space'], until: { selector: 'tr[data-load-row="jonas"] [data-load-item="FW-219"]' } },
+    { path: '/workload', target: { selector: 'button[data-load-item="FW-219"]' }, say: byHand('hand'), keys: ['Space', 'ArrowDown', 'ArrowDown', 'Space'], until: { selector: '[data-load-row="jonas"][data-load-period="2027-02-08"] [data-load-item="FW-219"]' } },
     { path: '/cycles/29', target: { selector: '[data-page="cycle"] [data-row="APP-138"] input' }, value: 'true', say: say('tick') },
-    { target: { selector: '[data-page="cycle"] h1' }, say: say('forecast'), look: true },
+    // The address holds what is ticked: whatever else was, the figures that are said are those of this one.
+    { path: '/cycles/29?out=APP-138', target: { selector: '[data-page="cycle"] h1' }, say: say('forecast'), look: true },
     { target: { action: 'bulkUpdateIssues' }, say: say('move') },
     { path: '/timeline', when: () => !phone(), target: { selector: '[data-lane-item="fw-radio"]' }, say: say('slip'), keys: ['Space', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Space'], until: { selector: `${headline}[data-short]` } },
     { path: '/timeline?phase=fw-radio', when: phone, target: { action: 'later' }, say: say('slipPhone'), keys: ['Enter', 'Enter', 'Enter'], until: { selector: '.margin[data-short]' } },
