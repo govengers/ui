@@ -7,7 +7,11 @@
 .ui-cell-grid__cell:has(> .ui-cell-grid__note) > .ui-cell-grid__mark { position: absolute; inset-block-start: 0.1875rem; inset-inline-end: 0.1875rem; }
 .ui-cell-grid__note { max-width: 100%; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); white-space: nowrap; }
 [data-tone]:not([data-tone="neutral"]) > .ui-cell-grid__note { color: inherit; }
-@container (max-width: 20rem) { .ui-cell-grid__note { display: none; } }
+/* Six cells beside each other on the narrowest phone: "TU-6060" goes on after its dash. */
+@container (max-width: 20rem) {
+  [data-noted] .ui-cell-grid__group { --_h: 4rem; }
+  .ui-cell-grid__note { inline-size: min-content; white-space: normal; text-align: center; line-height: 1.1; }
+}
 @media (pointer: coarse) {
   .ui-cell-grid[data-opens]:is([data-size="sm"], [data-size="md"]) { --_w: var(--ui-touch-min); }
 }

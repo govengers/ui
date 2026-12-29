@@ -66,7 +66,7 @@ Do not load:
 
 A cell is `{ key, label, text?, note?, state?, level? }`. `key` is its own in the whole grid, not only in its group: two racks
 with a bin "1" each need "A-1" and "B-1". `label` is its whole name and says the `text` too, which is the number or short code inside it; a longer one ends in an ellipsis.
-`note` is a quieter second line in cells that are `lg`: how much, and of what. Under 20 rem of the grid's own width it is left out: keep it to six or seven letters for a phone.
+`note` is a quieter second line in cells that are `lg`: how much, and of what. Under 20 rem of the grid's own width it goes on after a dash, "TU-" and "6060", and the cells are higher: keep it to six or seven letters for a phone.
 `level` is how full it is, 0 to 1; more than 1 is too much, red behind a line at the limit; below 0 it is a fault and not drawn. `null` in `cells` is a place
 without a cell. A cell without one of the `states` is dashed and says "Not known yet". With `level` 0 it is empty:
 only the board of its shelf, so what holds something is seen first. A state that only empty cells have ("Free place") says so by its own name, and its key in

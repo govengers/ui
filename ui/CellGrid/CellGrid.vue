@@ -230,7 +230,7 @@ const partAt = (index: number): string | undefined => (props.groups[index]!.part
                     :data-tone="stateOf(cell)?.tone ?? 'neutral'" :data-unknown="unknown(cell) || undefined" :data-vacant="vacant(cell) || undefined" :data-off="off(cell) || undefined" :data-found="(matches?.has(cell.key) && !off(cell)) || undefined" :data-target="target === cell.key || undefined"
                   >
                     <span v-if="cell.text">{{ cell.text }}</span>
-                    <span v-if="cell.note && size === 'lg'" class="ui-cell-grid__note">{{ cell.note }}</span>
+                    <span v-if="cell.note && size === 'lg'" class="ui-cell-grid__note"><template v-for="(part, index) in cell.note.split(/(?<=-)/)" :key="index"><wbr v-if="index > 0">{{ part }}</template></span>
                     <Icon v-if="stateOf(cell)?.icon" :key="cell.state ?? ''" class="ui-cell-grid__mark" :name="stateOf(cell)!.icon!" size="sm" />
                     <span v-if="!vacant(cell) && levelOf(cell) !== undefined" class="ui-cell-grid__level" :data-over="levelOf(cell)! > 1 || undefined"><i :style="{ '--level': Math.min(1, levelOf(cell)!), '--limit': levelOf(cell)! > 1 ? 1 / levelOf(cell)! : undefined }" /></span>
                   </component>
