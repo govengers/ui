@@ -11,7 +11,7 @@ const keysOf = <Name extends string>(names: Record<Name, string>): Name[] => Obj
 export const commandsOf = (reach: (to: string) => boolean): PaletteCommand[] => [
   ...[...areas, foundations].filter(({ to }) => reach(to)).map(({ to, label }): PaletteCommand => ({ id: to, label, group: 'Go to', to })),
   ...apps.map((app): PaletteCommand => ({
-    id: `app:${app.id}`, label: aboutOf(app.id).kind, group: 'Applications', hint: `${app.name}. ${app.job}`, words: [app.name, app.id], run: () => location.assign(appAddress(app.id)),
+    id: `app:${app.id}`, label: aboutOf(app.id).kind, group: 'Applications', detail: app.name, words: [app.name, app.id], run: () => location.assign(appAddress(app.id)),
   })),
   {
     id: 'look', label: 'Look', group: 'Appearance', detail: titleOf(wanted.value), words: ['preset', 'skin', 'brand'],

@@ -11,7 +11,7 @@ import type { PaletteAnswer, PaletteGroup, PaletteResult } from '../../../../ui/
 import { looks, titleOf } from '../appearance'
 import { useReach } from '../frame/reach'
 import { commandsOf } from './commands'
-import { find, findElsewhere, findPieces, insteadOf, nearest } from './find'
+import { find, findElsewhere, findPartly, findPieces, insteadOf, nearest } from './find'
 import { query, searching } from './open'
 import SearchPreview from './SearchPreview.vue'
 
@@ -29,10 +29,11 @@ function few(among: readonly Piece[], text: string, limit: number): PaletteAnswe
   return { total: found.length, results: found.slice(0, limit).map(({ thing, by }) => ({ id: thing.to, label: called(thing), hint: by ? `${thing.line} (${by})` : thing.line })) }
 }
 
-/** Only when the word itself finds nothing: what is spelled nearly like it. */
+/** Only when the text itself finds nothing: what fits some of its words, or is spelled nearly like it. */
 function almost(text: string): PaletteResult[] {
   if (text.length < 4 || findPieces(there, text, 1).length > 0 || findElsewhere(elsewhere, text).length > 0) return []
-  return nearest(text, there, 3).map(({ to, name, line }) => ({ id: to, label: name, hint: line }))
+  const partly = findPartly(there, text, 5)
+  return (partly.length > 0 ? partly : nearest(text, there, 3)).map(({ to, name, line }) => ({ id: to, label: name, hint: line }))
 }
 
 const groups: PaletteGroup[] = [

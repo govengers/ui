@@ -56,6 +56,16 @@ export const findPieces = <P extends Pick<Piece, 'name' | 'intent' | 'line' | 'g
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
 
+/** For words that fit no piece together ("invoice list"): what fits most of them, one by one, as `copy.mjs list` answers. */
+export function findPartly<P extends Pick<Piece, 'name' | 'intent' | 'line' | 'group'>>(pieces: readonly P[], wish: string, limit: number): P[] {
+  const words = plain(wish).split(' ').filter((word) => word.length > 2)
+  if (words.length < 2) return []
+  const sum = new Map<P, number>()
+  // Above 100, so that two words that fit a little count more than one that fits well.
+  for (const word of words) for (const { thing, score } of findPieces(pieces, word, pieces.length)) sum.set(thing, (sum.get(thing) ?? 0) + 100 + score)
+  return [...sum].sort(([, a], [, b]) => b - a).slice(0, limit).map(([piece]) => piece)
+}
+
 /** "Side panel", "side-panel" and "SidePanel" are one name. */
 export const isCalled = (name: string, wish: string): boolean => fit(name, wish) === 1
 

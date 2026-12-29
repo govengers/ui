@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { elsewhere, pieces } from 'virtual:catalog'
 import { areas, foundations } from '../frame/areas'
-import { findElsewhere, findPieces, insteadOf, nearest, nearestPlace } from './find'
+import { findElsewhere, findPartly, findPieces, insteadOf, nearest, nearestPlace } from './find'
 
 const top = (wish: string, among = 3): string[] => findPieces(pieces, wish, among).map(({ thing }) => thing.name)
 
@@ -43,6 +43,13 @@ describe('the search finds a piece by what people call it', () => {
     expect(top('date', pieces.length)).not.toContain('UpdateHint')
     expect(top('  ')).toEqual([])
   })
+})
+
+test('words that fit nothing together are answered one by one, what fits most of them first', () => {
+  expect(findPieces(pieces, 'invoice list')).toEqual([])
+  expect(findPartly(pieces, 'invoice list', 5).map(({ name }) => name)).toContain('ListPage')
+  expect(findPartly(pieces, 'zzxqv', 5)).toEqual([])
+  expect(findPartly(pieces, 'zzxqv qwrtz', 5)).toEqual([])
 })
 
 test('what is not in the collection is answered with what stands in for it', () => {
