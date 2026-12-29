@@ -9,6 +9,7 @@ import Button from '../../../../ui/Button/Button.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Input from '../../../../ui/Input/Input.vue'
 import { density, look, motion } from '../appearance'
+import { useArrival } from '../pieces/arrival'
 import { coarse, narrow, phone, still } from '../screen'
 import { darkNow } from './dark'
 import { sources } from './inspect'
@@ -69,6 +70,8 @@ function read(): void {
   }))
 }
 onMounted(read)
+// `/foundations#charts` leads to its group, also when somebody was sent that address.
+useArrival(probe)
 watch([look, density, darkNow, motion, phone, narrow, coarse, still], () => void nextTick(read))
 </script>
 
