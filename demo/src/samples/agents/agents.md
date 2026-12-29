@@ -44,7 +44,7 @@ Open it: `just demo`, `/app/agents/`. `?look=`, `?theme=`, `?show=loading|empty|
 ## Decisions worth copying
 
 - The button says what will happen: "Pay 13 refunds, €702.60". What is odd is asked about first, and the button does not work
-  around it: a press leads to the open line.
+  around it: a press leads to the open line. "No" has the words of its kind too (`desk/answers.ts`), and a question has none.
 - Undo instead of "Are you sure?" where it can be taken back; a dialog that lists the effect where many are touched (pause all,
   publish); a typed check where money leaves for a new account.
 - Every rule can be tried on the past before it holds: "12 of 13 would have gone out alone."
@@ -52,6 +52,7 @@ Open it: `just demo`, `/app/agents/`. `?look=`, `?theme=`, `?show=loading|empty|
 - A fact stands in one place: what the list says of an agent its page does not say again, what a table names the cells above it do
   not (`names`), what waits on the Desk is said beside the document or in the answer, never in both.
 - Rows stand by what was observed, not by what is set: a row does not jump away under the hand that has just switched it.
+- A figure on top leads to what settles it: "Stuck" opens the request that frees the run, not the list it stands in.
 - On a phone a view is another one, not a narrower one: the Fleet is a list, a pane covers the screen, the decision stands at the foot.
 
 ## Before you change it
