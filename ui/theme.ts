@@ -22,7 +22,8 @@ function read<Name extends keyof Appearance>(name: Name): Appearance[Name] {
   const all = values[name]
   try {
     const stored = localStorage.getItem(`ui.${name}`)
-    return all.find((value) => value === stored) ?? all[0]!
+    // Nobody has chosen yet: what the project wrote on <html> stands.
+    return all.find((value) => value === stored) ?? all.find((value) => value === document.documentElement.getAttribute(`data-${name}`)) ?? all[0]!
   } catch {
     return all[0]!
   }

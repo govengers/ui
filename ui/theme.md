@@ -63,6 +63,7 @@ theme.value = 'dark'
 
 ## Gotchas
 
+- What the project starts with is written on `<html>` in `index.html`: `data-density="compact"`. It holds until somebody chooses.
 - The usual value has no attribute, so the system decides: `prefers-color-scheme` and `prefers-reduced-motion`.
 - There is one `persist` for the application, the one named last: name it in the shell. A caller without one
   (a settings page) changes nothing about it.

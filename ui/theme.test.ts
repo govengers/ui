@@ -64,3 +64,17 @@ test('whether it is dark follows the choice, and the system as long as nobody ha
   await nextTick()
   expect(dark.value).toBe(false)
 })
+
+test('what the project wrote on <html> stands until somebody chooses', async () => {
+  localStorage.clear()
+  document.documentElement.dataset['density'] = 'compact'
+  document.documentElement.dataset['theme'] = 'sepia'
+  // A page that loads anew: the module reads once, at the start.
+  const fresh = await import(`./theme?${Date.now()}`) as { useTheme: typeof useTheme }
+  const { density, theme } = fresh.useTheme()
+  expect([density.value, theme.value]).toEqual(['compact', 'auto'])
+  expect([document.documentElement.dataset['density'], document.documentElement.dataset['theme']]).toEqual(['compact', undefined])
+  density.value = 'comfortable'
+  await nextTick()
+  expect(document.documentElement.dataset['density']).toBeUndefined()
+})
