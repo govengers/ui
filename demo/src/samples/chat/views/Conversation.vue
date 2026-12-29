@@ -20,7 +20,7 @@ import { useAct } from '../act'
 import { followThread } from '../commands/decide'
 import { markUnread } from '../commands/triage'
 import ConversationList from '../ConversationList.vue'
-import { isMine, threadOf } from '../derive/places'
+import { isMine, threadOf, unreadFrom } from '../derive/places'
 import HuddleBar from '../parts/HuddleBar.vue'
 import HuddleButton from '../parts/HuddleButton.vue'
 import HuddlePane from '../parts/HuddlePane.vue'
@@ -103,9 +103,9 @@ function back(to: RouteLocationRaw): void {
 // ---- reading ----
 const inMain = useReading(() => (single.value && side.value !== undefined ? undefined : main.value))
 const inSide = useReading(() => side.value)
-function unread(place: Place, from: Id, reading: typeof inMain): void {
-  reading.leaveUnread(from)
-  void act(t('chat.item.markedUnread', { title: words.titleOf(place) }), () => markUnread({ place, message: from }))
+async function unread(place: Place, message: Id, reading: typeof inMain): Promise<void> {
+  const from = unreadFrom(state, place, message)
+  if (from !== undefined && await act(t('chat.item.markedUnread', { title: words.titleOf(place) }), () => markUnread({ place, message: from }))) reading.leaveUnread(from)
 }
 
 // ---- beside the channel ----
@@ -197,7 +197,7 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
         </Talk>
         <HuddlePane v-else-if="huddling" @write="talks.main.value?.write()" />
         <AboutDirect v-else-if="direct" :key="direct.id" :conversation="direct" />
-        <About v-else-if="channel" ref="about" :key="channel.id" :channel="channel" />
+        <About v-else-if="channel" ref="about" :key="channel.id" :channel="channel" :beside="panes?.room === 'wide'" />
         <!-- It covers the field with its bar: mute and leave come along. -->
         <PaneFoot v-if="single && !side && !huddling && (talking.talk.value || talking.ended.value)"><HuddleBar class="along" /></PaneFoot>
       </template>

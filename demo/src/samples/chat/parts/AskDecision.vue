@@ -48,21 +48,18 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   const half = details.value.flatMap((detail) => (isEmpty(detail) ? [] : [...(detail.label.trim() === '' ? [`label${detail.key}`] : []), ...(detail.value.trim() === '' ? [`value${detail.key}`] : [])]))
   if (half.length > 0) throw Object.assign(new Error('half a detail'), { fields: Object.fromEntries(half.map((name) => [name, t('ui.fieldMissing')])) })
   const until = moment()
-  const { files, lost } = props.again ? { files: props.again.files ?? [], lost: [] } : await props.take()
+  // It goes where it was asked, whatever is on the screen when its files have come.
+  const { place, again } = props
+  const decision = {
+    title: title.value.trim(), of: of.value!, until,
+    values: details.value.filter((detail) => !isEmpty(detail)).map(({ label, value }) => ({ label: label.trim(), value: value.trim() })),
+    ...(amount.value === null ? {} : { amount: amount.value, ...(state.projects[place.conversation] ? { project: place.conversation } : {}) }),
+  }
+  const { files, lost } = again ? { files: again.files ?? [], lost: [] } : await props.take()
   // Without the offer it is another question: the person decides, a second press sends it as it is.
   if (lost.length > 0) throw new Said(t('chat.ask.lost', { files: lost.join(', ') }), 409)
-  await ask(() => requestDecision({
-    place: props.place,
-    files,
-    again: props.again !== undefined,
-    text: props.again?.text ?? '',
-    decision: {
-      title: title.value.trim(), of: of.value!, until,
-      values: details.value.filter((detail) => !isEmpty(detail)).map(({ label, value }) => ({ label: label.trim(), value: value.trim() })),
-      ...(amount.value === null ? {} : { amount: amount.value, ...(state.projects[props.place.conversation] ? { project: props.place.conversation } : {}) }),
-    },
-  }))
-  if (props.again) deleteMessage({ id: props.again.id })
+  await ask(() => requestDecision({ place, files, again: again !== undefined, text: again?.text ?? '', decision }))
+  if (again) deleteMessage({ id: again.id })
   open.value = false
 })
 watch(open, (opens) => {

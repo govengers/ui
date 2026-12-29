@@ -16,7 +16,7 @@ import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import { followThread } from '../commands/decide'
 import { dueOf, isAnswered } from '../derive/catchup'
-import { threadOf } from '../derive/places'
+import { addresses, messagesAt, threadOf } from '../derive/places'
 import HuddleButton from '../parts/HuddleButton.vue'
 import LaterMenu from '../parts/LaterMenu.vue'
 import { useToastsOver } from '../parts/lift'
@@ -27,7 +27,7 @@ import { useLoading, type Loading } from '../server'
 import { state } from '../state'
 import { lines } from '../store'
 import { useTalking } from '../talking'
-import type { Moment } from '../types'
+import type { Id, Moment } from '../types'
 import { useWords } from '../words'
 import CatchUpList from './catchup/CatchUpList.vue'
 import { useTriage } from './catchup/triage'
@@ -68,10 +68,16 @@ const finish = (): void => { if (open.value !== undefined) void triage.finish(op
 const snooze = (until: Moment | undefined): void => { if (open.value !== undefined) void triage.snooze(open.value, until) }
 const reopen = (): void => { if (open.value !== undefined) void triage.reopen(open.value) }
 const unread = (from?: string): void => { if (open.value !== undefined) void triage.markUnread(open.value, from) }
-/** Only what has got there is done; meanwhile somebody may have gone on to the next one. */
-async function sendAndFinish(): Promise<void> {
+/** Only what has got there is done, and only as long as nobody has asked for something else since the press. Meanwhile one may have gone on to the next. */
+function sendAndFinish(): void {
   const id = open.value
-  if (await talk.value?.submit() && await talk.value?.arrived() && id !== undefined && triage.forYou.value.some((each) => each.id === id)) await triage.finish(id)
+  const at = place.value
+  if (id === undefined || at === undefined) return
+  const forMe = (): Id | undefined => messagesAt(state, at).filter((message) => addresses(state, message)).at(-1)?.id
+  const last = forMe()
+  void talk.value?.submit(async () => {
+    if (await talk.value?.arrived() && forMe() === last && triage.forYou.value.some((each) => each.id === id)) await triage.finish(id)
+  })
 }
 /** From anywhere in the view; in the list ItemList has the same keys. */
 function move(step: 1 | -1): void {
@@ -126,17 +132,21 @@ const more = computed<MenuItem[]>(() => {
 })
 
 // The list answers these itself while the focus is in it, and lists them; so they do before anything has the focus.
-useShortcuts(() => t('chat.keys.list'), () => [
-  { keys: ['j', 'arrowdown'], label: t('chat.keys.next'), run: () => move(1), repeat: true, when: !waiting.value },
-  { keys: ['k', 'arrowup'], label: t('chat.keys.previous'), run: () => move(-1), repeat: true, when: !waiting.value },
-], { listed: false })
+// In a conversation the arrows are for reading: they scroll through what is longer than the screen.
+useShortcuts(() => t('chat.keys.list'), () => {
+  const arrows = document.activeElement?.closest('[data-pane="main"]') == null
+  return [
+    { keys: arrows ? ['j', 'arrowdown'] : 'j', label: t('chat.keys.next'), run: () => move(1), repeat: true, when: !waiting.value },
+    { keys: arrows ? ['k', 'arrowup'] : 'k', label: t('chat.keys.previous'), run: () => move(-1), repeat: true, when: !waiting.value },
+  ]
+}, { listed: false })
 useShortcuts(() => t('chat.keys.list'), () => [
   { keys: 'r', label: t('chat.keys.reply'), run: () => talk.value?.write(), when: here.value },
   { keys: 'e', label: t('chat.item.done'), run: finish, when: waits.value },
   { keys: 'h', label: t('chat.item.later'), run: () => later.value?.open(), when: waits.value },
   { keys: 'u', label: t('chat.item.unread'), run: () => unread(), when: here.value },
   { keys: 'mod+j', label: t('chat.keys.firstNew'), run: () => talk.value?.toNew(), when: here.value && newFrom.value !== undefined, inFields: true },
-  { keys: 'mod+shift+enter', label: t('chat.keys.sendDone'), run: () => void sendAndFinish(), when: waits.value && !asks.value, inFields: true },
+  { keys: 'mod+shift+enter', label: t('chat.keys.sendDone'), run: sendAndFinish, when: waits.value && !asks.value, inFields: true },
 ])
 </script>
 
@@ -151,7 +161,7 @@ useShortcuts(() => t('chat.keys.list'), () => [
         <MessageList v-if="waiting" class="coming" loading :messages="[]" :author-of="() => ({ name: '' })" :label="t('chat.nav.conversations')" />
         <Talk
           v-else-if="shown" ref="talk" :level="alone ? 1 : 2" :brief="alone || short" :away="pane === 'list' && alone" :place="shown" :loading="reading" :new-from="newFrom" :go-to="entry?.item.message"
-          :send-options="waits && !asks ? [{ label: t('chat.talk.sendDone'), icon: 'check', action: 'sendMessage', run: () => void sendAndFinish() }] : undefined"
+          :send-options="waits && !asks ? [{ label: t('chat.talk.sendDone'), icon: 'check', action: 'sendMessage', run: sendAndFinish }] : undefined"
           @read="triage.read" @seen="triage.seen" @unread="unread"
         >
           <template #actions>

@@ -20,11 +20,11 @@ import PeopleRows from './PeopleRows.vue'
 import PinnedRows from './PinnedRows.vue'
 import StandingRows from './StandingRows.vue'
 
-const props = defineProps<{ channel: Channel }>()
+const props = defineProps<{ channel: Channel; /** The channel stands next to it, and nothing of it is covered. */ beside?: boolean }>()
 const { t } = useI18n()
 
-/** What waits for you most urgently stands under the head of the channel. */
-const standing = computed(() => { const urgent = urgentIn(state, props.channel.id)?.id; return standingIn(state, props.channel.id).filter(({ id }) => id !== urgent) })
+/** What waits for you most urgently stands under the head of the channel, where one sees that. */
+const standing = computed(() => { const urgent = props.beside ? urgentIn(state, props.channel.id)?.id : undefined; return standingIn(state, props.channel.id).filter(({ id }) => id !== urgent) })
 const pins = computed(() => pinnedIn(state, props.channel.id))
 const files = computed(() => filesIn(state, props.channel.id))
 /** So many stand here; all of them on the page of the files. */

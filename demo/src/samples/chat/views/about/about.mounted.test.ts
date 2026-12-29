@@ -28,7 +28,7 @@ describe('beside a channel', () => {
     // What waits for you stands once, under the head of the channel.
     const urgent = root.querySelector('.urgent')!
     expect(said(urgent)).toContain('Order the pane for showcase 7, express')
-    expect(urgent.getAttribute('href')).toContain('/c/harbour-museum/t/m7')
+    expect(urgent.querySelector('a')!.getAttribute('href')).toContain('/c/harbour-museum/t/m7')
     requestDecision({ place: { conversation: 'harbour-museum' }, decision: { title: 'Order shims', values: [], of: 'tobias', until: on(19, '12:00') } })
     for (let tries = 0; tries < 100 && !said(part('Where it stands')).includes('Order shims'); tries++) await new Promise((resolve) => setTimeout(resolve, 5))
     const rows = [...part('Where it stands')!.querySelectorAll('li')].map(said)

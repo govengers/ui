@@ -45,7 +45,7 @@ const takeBack = (): Promise<unknown> => ask(() => withdrawDecision({ id: id() }
 <template>
   <DecisionCard
     v-model:why="why" class="question" :title="decision.title" :values="values" :due="decision.until" :status="decision.status" :answer="answer"
-    :approve-label="decision.amount === undefined ? t('chat.decision.approve') : t('chat.decision.approveAmount', { amount: words.money(decision.amount) })" :decline-label="t('chat.decision.decline')"
+    :approve-label="decision.amount === undefined ? t('chat.decision.approve') : t('chat.decision.approveAmount', { amount: words.money(decision.amount) })" :decline-label="t('chat.decision.decline')" :reason-label="t('chat.decision.reason', { name: words.short(message.from) })"
     :decide="mine ? decide : undefined" :waits-for="mine || message.state !== undefined ? undefined : words.who(decision.of)" :take-back="canWithdraw(state, message) ? takeBack : undefined" action="decideRequest" take-back-action="withdrawDecision"
   />
 </template>

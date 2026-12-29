@@ -43,7 +43,7 @@ the message under the keys. What it is made of:
 
 | Part | What |
 |------|------|
-| `TalkHead.vue` | a `PaneHead`: title, place, people, "8 new" until one has been at that line; of a thread beside its channel what it led to |
+| `TalkHead.vue` | a `PaneHead`: title, place, people, "8 new" until one has been at that line; of a thread beside its channel what is still asked in it, then what it led to |
 | `ThreadTitle.vue` | the name of a thread, changed where it stands |
 | `Write.vue` | the field with what goes along: files, `AskDecision.vue`, send later (`PickTime.vue`, `ScheduledRows.vue`), "Post in the channel, too", Join where one only reads |
 | `arrival.ts`, `letters.ts` | where one begins to read; the letters on a message |
@@ -73,15 +73,19 @@ the message under the keys. What it is made of:
 - An action goes through `useAct()`: `act(text, command)` does it, says it with Undo and puts it on Ctrl Z;
   `ask(command)` only turns a refusal into a sentence, for what stands on a card or in a form.
 - A command that must not happen throws `Refused('reason')`; the sentence is `chat.refused.<reason>`.
-- Money waits for the server and is not undone from a toast: the decision has its own Take back.
+- Money waits for the server and is not undone from a toast: the decision has its own Take back, which makes its conversation
+  wait again. What would be left is compared with what the person saw, and written down with the yes (`decision.left`).
 - A question for the visitor is done with its answer: until then there is no Done and no Later beyond its time, and
   after its time (`expireDue`, every minute) or once the offer has changed it cannot be approved any more. One that
-  was answered cannot be deleted: what it cost would come back.
+  was answered cannot be deleted: what it cost would come back. An open question ends once (`end()` in `decide.ts`), so whoever asked reacts once.
 - An answer counts once it has arrived. What failed or waits for the line has answered nobody, and nobody reacts to it.
 - What is kept about a thread is changed with `changeThread`, field by field, so that Undo leaves what others did since.
 - Times are the office's wall clock as text ("2027-01-19T08:52:00.000"): they compare as they stand. `Date`
   is the sample's clock; what somebody else does later is planned with `clock.after`.
-- Unread is worked out from how far you have read. A thread's replies count for the thread, not its channel.
+- Unread is worked out from how far you have read. A thread's replies count for the thread, not its channel. Sending reads nothing.
+- What is typed and not sent is a draft: in the field by its place, over an older message by `editId`, why one says no by `reasonId`.
+- What goes out after a wait (files on their way) goes where and how it was sent: take the place and the ticks at the press.
+- The files of a message are `filesOfMessage()`: what was attached, and what was shown in the talk it stands for.
 
 ## The documents
 

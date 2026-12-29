@@ -7,7 +7,7 @@ import { useNow } from '../../../../../../ui/now'
 import { useAct } from '../../act'
 import { finishItem, markRead, markUnread, reopenItem, snoozeItem } from '../../commands/triage'
 import { finished, following, keepOrder, others, placeOfItem, putAside, waiting, type Entry, type Following } from '../../derive/catchup'
-import { placeId } from '../../derive/places'
+import { isMine, placeId, unreadFrom } from '../../derive/places'
 import { useReading } from '../../reading'
 import { state } from '../../state'
 import { places } from '../../store'
@@ -56,8 +56,14 @@ export function useTriage(alone: () => boolean) {
 
   // ---- what is open ----
   const asked = computed(() => (typeof route.query['open'] === 'string' ? route.query['open'] : undefined))
-  /** The id of the open row. Beside the list there is always one: the first, until another is chosen. */
-  const open = computed<Id | undefined>(() => (asked.value !== undefined && placeAt(asked.value) !== undefined ? asked.value : alone() ? undefined : entries.value[0]?.id))
+  /** The one that is open without having been chosen: the first when the list came. It stays that one when another comes in above it, or somebody would lose the field they are writing in. */
+  const first = ref<Id>()
+  watch([tab, () => entries.value[0]?.id, () => state.workspace], ([now, id, workspace], [before, , was]) => {
+    const at = first.value === undefined ? undefined : placeAt(first.value)
+    if (now !== before || workspace !== was || at === undefined || !isMine(state, at.conversation)) first.value = id
+  }, { immediate: true, flush: 'sync' })
+  /** The id of the open row. Beside the list there is always one. */
+  const open = computed<Id | undefined>(() => (asked.value !== undefined && placeAt(asked.value) !== undefined ? asked.value : alone() ? undefined : first.value))
   const entry = computed(() => entries.value.find(({ id }) => id === open.value))
   const place = computed(() => (open.value === undefined ? undefined : placeAt(open.value)))
   function placeAt(id: Id): Place | undefined {
@@ -75,6 +81,14 @@ export function useTriage(alone: () => boolean) {
   /** While a row leaves, this file says which one is next, not the list: after the last one that waits, none. */
   let leaving = false
   const choose = (id: Id | undefined): void => { if (!leaving) void go({ open: id }, alone() && id !== undefined) }
+  // What was put aside or done waits again: its time has come, somebody has written, an approval was taken back. Whoever has it open goes along with it.
+  watch(() => tab.value !== 'waiting' && forYou.value.some(({ id }) => id === open.value), async (again) => {
+    if (!again || leaving) return
+    leaving = true
+    await go({ tab: 'waiting', open: open.value })
+    await nextTick()
+    leaving = false
+  }, { flush: 'sync' })
   /** The row under it, or above when it was the last. */
   function neighbour(id: Id): Id | undefined {
     const at = entries.value.findIndex((each) => each.id === id)
@@ -83,7 +97,10 @@ export function useTriage(alone: () => boolean) {
   async function leave(id: Id, text: string, command: Parameters<typeof act>[1]): Promise<void> {
     const next = open.value === id ? neighbour(id) : open.value
     leaving = true
-    if (await act(text, command)) await go({ open: next })
+    if (await act(text, command)) {
+      first.value = next
+      await go({ open: next })
+    }
     await nextTick()
     leaving = false
   }
@@ -107,10 +124,9 @@ export function useTriage(alone: () => boolean) {
     /** From this message on, or from the first of today: the line moves there. */
     async markUnread(id: Id, message?: Id): Promise<void> {
       const at = placeAt(id)
-      const from = message ?? newFrom.value ?? (at && places.value.get(placeId(at))?.at(-1)?.id)
+      const from = message === undefined ? newFrom.value ?? (at && places.value.get(placeId(at))?.at(-1)?.id) : at && unreadFrom(state, at, message)
       if (at === undefined || from === undefined) return
-      leaveUnread(from)
-      await act(t('chat.item.markedUnread', { title: titleOf(id) }), () => markUnread({ place: at, message: from }))
+      if (await act(t('chat.item.markedUnread', { title: titleOf(id) }), () => markUnread({ place: at, message: from }))) leaveUnread(from)
     },
   }
 

@@ -49,9 +49,11 @@ export function useAttached(talk: Pick<Talk, 'files'>, place: () => Place) {
   const uploads = new Set<Promise<void>>()
   /** All that go along, once none is on its way any more. Which of them were refused meanwhile their chips say, and `lost`. */
   async function settled(): Promise<{ files: readonly Id[]; lost: string[] }> {
+    // Where it was asked for: meanwhile somebody may have gone somewhere else.
+    const at = placeId(place())
     const waited = onWay.value.filter((each) => isHere(each) && each.chip.error === undefined).map(({ chip }) => chip.id)
     await Promise.all(uploads)
-    return { files: talk.files.value, lost: onWay.value.filter(({ chip }) => chip.error !== undefined && waited.includes(chip.id)).map(({ chip }) => chip.label) }
+    return { files: state.drafts[at]?.files ?? [], lost: onWay.value.filter(({ chip }) => chip.error !== undefined && waited.includes(chip.id)).map(({ chip }) => chip.label) }
   }
   function take(picked: readonly File[]): Promise<void> {
     const upload = takeIn(picked).finally(() => uploads.delete(upload))

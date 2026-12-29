@@ -5,6 +5,7 @@ import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Banner from '../../../../../ui/Banner/Banner.vue'
+import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
@@ -13,13 +14,14 @@ import MessageList from '../../../../../ui/blocks/MessageList/MessageList.vue'
 import { useSample } from '../../sample'
 import { useAct } from '../act'
 import { isNew } from '../commands/receive'
-import { deliver, editMessage, deleteMessage } from '../commands/write'
+import { deliver, deleteMessage, editId, editMessage, saveEdit } from '../commands/write'
 import { urgentIn } from '../derive/decisions'
 import { personIn, personOf, placeOf } from '../derive/places'
 import type { Loading } from '../server'
 import { addressOf } from '../places'
 import { useCovers } from '../room'
 import { state } from '../state'
+import { places } from '../store'
 import { useTalk } from '../talk'
 import { useTalking } from '../talking'
 import type { Id, Message, Place } from '../types'
@@ -96,6 +98,7 @@ function recall(id: Id): void {
   const message = state.messages[id]
   if (message === undefined) return
   if (message.decision) return field.value?.ask(message)
+  if (message.call) return edit(message)
   void quietly(() => deleteMessage({ id }))
   talk.takeBack(message)
   void nextTick(() => field.value?.focus())
@@ -103,11 +106,26 @@ function recall(id: Id): void {
 
 // ---- changing what one wrote ----
 const editing = ref<Id>()
-const edited = ref('')
+/** Of a talk it is what was noted down. */
+const textOf = (id: Id): string => state.messages[id]?.call?.notes ?? state.messages[id]?.text ?? ''
+/** It is kept with its message until it is saved: whoever closes the thread to look something up goes on with it. */
+const edited = computed({
+  get: () => (editing.value === undefined ? '' : state.drafts[editId(editing.value)]?.text ?? textOf(editing.value)),
+  set: (text) => { const id = editing.value; if (id !== undefined) saveEdit({ id, text: text === textOf(id) ? undefined : text }) },
+})
+/** One that was left half changed, when somebody comes back to it. */
+const halfway = ref<Id>()
+watch(talk.id, () => {
+  halfway.value = [...(talk.root.value ? [talk.root.value] : []), ...(places.value.get(talk.id.value) ?? [])].find(({ id, deletedAt }) => deletedAt === undefined && state.drafts[editId(id)] !== undefined)?.id
+  editing.value = halfway.value
+}, { immediate: true })
 function edit(message: Message): void {
-  // Of a talk it is what was noted down.
-  edited.value = message.call?.notes ?? message.text
+  halfway.value = undefined
   editing.value = message.id
+}
+function cancel(): void {
+  if (editing.value !== undefined) saveEdit({ id: editing.value, text: undefined })
+  editing.value = undefined
 }
 function editLast(): void {
   const mine = talk.messages.value.filter(({ from, deletedAt, call, decision }) => from === state.me && deletedAt === undefined && call === undefined && decision === undefined).at(-1)
@@ -115,6 +133,9 @@ function editLast(): void {
 }
 const editor = ref<InstanceType<typeof Composer>>()
 watch(editing, async (id) => {
+  // Where one was is shown by useArrival, and the focus stays with whoever has just come.
+  if (id !== undefined && id === halfway.value) return
+  halfway.value = undefined
   await nextTick()
   if (id === undefined) field.value?.focus()
   else {
@@ -128,12 +149,11 @@ async function save({ text }: ComposerMessage): Promise<void> {
   await act(t('chat.talk.changed'), () => editMessage({ id, text }), 'throw')
   editing.value = undefined
 }
-watch(talk.id, () => { editing.value = undefined })
 
 /** The picture or drawing that is shown large. */
 const large = ref<Id>()
 
-const found = useArrival({ talk, list, loading: () => props.loading.state.value, goTo: () => props.goTo, newFrom: () => props.newFrom })
+const found = useArrival({ talk, list, loading: () => props.loading.state.value, goTo: () => props.goTo ?? halfway.value, newFrom: () => props.newFrom })
 /** What could not be read is not there; what one writes meanwhile is. */
 const messages = computed(() => (props.loading.state.value === 'ready' ? talk.messages.value : props.loading.state.value === 'failed' ? talk.messages.value.filter(isNew) : []))
 const toNew = (): void => { if (props.newFrom !== undefined) list.value?.show(props.newFrom) }
@@ -160,7 +180,8 @@ defineExpose({
   write: () => field.value?.focus(),
   /** To answer, or to the newest message where nobody can. */
   enter: () => (talk.closed.value === undefined ? field.value?.focus() : list.value?.focus()),
-  submit: () => field.value?.submit(),
+  /** `then` follows once it has left the field, also when it waited for its files. */
+  submit: (then?: () => void) => field.value?.submit(then),
   /** Whether what was sent last has got there. */
   arrived: talk.arrived,
   /** Files for the message one writes. */
@@ -174,19 +195,23 @@ defineExpose({
 
 <template>
   <section ref="page" class="talk" :aria-label="words.titleOf(place)">
-    <TalkHead ref="head" :talk="talk" :place="place" :level="level" :brief="brief" :beside="beside" :news="passed ? news : 0" @news="toNew"><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
+    <TalkHead ref="head" :talk="talk" :place="place" :level="level" :brief="brief" :beside="beside" :news="passed ? news : 0" @news="toNew" @asked="list?.show($event)"><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
     <!-- The conversation lies over the frame and its banner: the line that is cut is said here. -->
     <Banner v-if="covers && show === 'offline'" variant="warning" wide>{{ t('chat.talk.offline') }}</Banner>
     <!-- Who opens the channel begins at what is new, and what waits for them may stand far below or in a thread: it comes before the photographs. -->
-    <RouterLink v-if="urgent" class="urgent" :to="addressOf(placeOf(urgent), urgent.id)"><Icon name="clock" size="sm" /><span><strong>{{ urgent.decision.title }}</strong> <span class="until">{{ words.wanted(urgent.decision) }}</span></span><Icon name="chevron-right" size="sm" /></RouterLink>
+    <div v-if="urgent" class="urgent">
+      <Icon name="clock" />
+      <p><strong>{{ words.begin(t('chat.about.yours', { time: words.by(urgent.decision.until) })) }}</strong> <span>{{ words.puts(urgent) }}</span></p>
+      <Button size="sm" :to="addressOf(placeOf(urgent), urgent.id)">{{ t('chat.asked.answer') }}</Button>
+    </div>
     <MessageList
       ref="list" :key="talk.id.value" class="messages" :messages="messages" :author-of="authorOf" :me="state.me" :label="t('chat.talk.log', { name: words.titleOf(place) })"
       :new-from="newFrom" :opening="place.thread" :typing="talk.typing.value.map(({ name }) => name)" :older="older" :loading="loading.state.value === 'loading'" :error="loading.state.value === 'failed' ? t('chat.talk.loadFailed') : undefined" :marked="found ?? marked" :place-key="talk.id.value"
-      @update:current="current = $event" @older="talk.loadOlder" @reload="loading.retry" @read="emit('read')" @seen="emit('seen')" @retry="deliver" @recall="recall" @leave="field?.focus()"
+      @update:current="current = $event" @older="talk.loadOlder" @reload="loading.retry" @read="emit('read')" @seen="loading.state.value === 'ready' && emit('seen')" @retry="deliver" @recall="recall" @leave="field?.focus()"
     >
       <template #author="{ message }"><PersonName :id="message.from" /></template>
       <template #text="{ message }">
-        <Composer v-if="editing === message.id" ref="editor" v-model="edited" editing :label="t(message.call ? 'chat.huddle.editNotes' : 'chat.talk.edit')" name="edited" :triggers="signs" :send="save" action="editMessage" @cancel="editing = undefined" />
+        <Composer v-if="editing === message.id" ref="editor" v-model="edited" editing :label="t(message.call ? 'chat.huddle.editNotes' : 'chat.talk.edit')" name="edited" :triggers="signs" :send="save" action="editMessage" @cancel="cancel" />
         <template v-else>
           <p v-if="place.thread === undefined && message.thread" class="from">
             <i18n-t keypath="chat.send.from" scope="global"><template #title><RouterLink :to="addressOf({ conversation: message.in, thread: message.thread }, message.id)">{{ words.titleOf({ conversation: message.in, thread: message.thread }) }}</RouterLink></template></i18n-t>
@@ -212,14 +237,12 @@ defineExpose({
 .talk { display: flex; flex-direction: column; min-width: 0; height: 100%; min-height: 0; background: var(--ui-surface); }
 .from { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .from :deep(a) { color: inherit; }
-/* The one line one came for, right under the name of the channel. */
-.urgent { flex: none; display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); padding: var(--ui-space-1) var(--ui-page-p); border-block-end: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-ink); font-size: var(--ui-text-sm); text-decoration: none; }
-.urgent > span { display: flex; flex: 1; flex-wrap: wrap; gap: 0 var(--ui-space-3); min-width: 0; }
+/* What one came for, right under the name of the channel: until when, then what. */
+.urgent { flex: none; display: flex; align-items: center; gap: var(--ui-space-3); padding: var(--ui-space-2) var(--ui-page-p); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.urgent p { display: grid; flex: 1; min-width: 0; margin: 0; font-variant-numeric: tabular-nums; }
 .urgent strong { font-weight: var(--ui-weight-semibold); }
-.until { font-variant-numeric: tabular-nums; }
-.urgent > .ui-icon { flex: none; color: var(--ui-muted); }
-.urgent:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
-@media (hover: hover) { .urgent:hover { background: var(--ui-surface-2); } }
+.urgent span { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
+.urgent > * { flex: none; }
 .messages { --ui-messages-p: var(--ui-page-p); flex: 1; min-height: 0; }
 /* As high as a toast on a phone with the gap under it. */
 .offered { height: calc(var(--ui-control-h) + 2 * var(--ui-space-4)); }

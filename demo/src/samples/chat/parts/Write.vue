@@ -47,20 +47,21 @@ const person = computed(() => personIn(state, props.place.conversation))
 /** Who ticks it means this one reply in this one thread. */
 const ticked = ref<Record<Id, boolean>>({})
 const inChannel = computed({ get: () => ticked.value[props.talk.id.value] === true, set: (now) => { ticked.value[props.talk.id.value] = now } })
-async function send({ text, chips: sent }: ComposerMessage): Promise<void> {
+/** Who reads it was settled when it was sent; what is ticked while its files come is meant for the next one. */
+async function send({ text, chips: sent, stamp }: ComposerMessage): Promise<void> {
   const id = props.talk.id.value
-  await ask(() => props.talk.send({ text, files: filesOf(sent), alsoInChannel: inChannel.value }))
-  ticked.value[id] = false
+  await ask(() => props.talk.send({ text, files: filesOf(sent), alsoInChannel: stamp === true }))
+  if (stamp === true) ticked.value[id] = false
 }
 
 // ---- later ----
 const minute = useNow('minute')
 const time = useTemplateRef<InstanceType<typeof PickTime>>('time')
 const empty = computed(() => draft.value.trim() === '' && chips.value.length === 0)
-const sendAt = (at: Moment): ComposerSend => async ({ text, chips: sent }) => {
+const sendAt = (at: Moment): ComposerSend => async ({ text, chips: sent, stamp }) => {
   const id = props.talk.id.value
-  await act(t('chat.send.planned', { when: words.at(at) }), () => scheduleMessage({ place: props.place, text, files: filesOf(sent), alsoInChannel: inChannel.value, at }), 'throw')
-  ticked.value[id] = false
+  await act(t('chat.send.planned', { when: words.at(at) }), () => scheduleMessage({ place: props.place, text, files: filesOf(sent), alsoInChannel: stamp === true, at }), 'throw')
+  if (stamp === true) ticked.value[id] = false
 }
 const later = (at: Moment): void => void composer.value?.submit(sendAt(at))
 const options = computed<ComposerSendOption[]>(() => [
@@ -93,7 +94,8 @@ async function join(): Promise<void> {
 
 defineExpose({
   focus: () => composer.value?.focus(),
-  submit: () => composer.value?.submit(),
+  /** `then` follows once it has left the field, also when it waited for its files. */
+  submit: (then?: () => void) => composer.value?.submit(then && (async (message) => { await send(message); then() })),
   attach: () => composer.value?.pick(),
   ask: askAgain,
   /** Files that were let go somewhere else on the page. */
@@ -108,7 +110,7 @@ defineExpose({
 <template>
   <Composer
     ref="composer" :key="talk.id.value" v-model="draft" v-model:chips="chips" :closed="closed" :name="inThread ? 'reply' : 'message'" :label="words.readers(talk.conversation.value, inThread, talk.messages.value.length === 0)"
-    :send="send" action="sendMessage" :triggers="signs" attach :autofocus="inThread && talk.messages.value.length < 2" :formats="phone ? [] : ['bold', 'italic', 'link']" :send-options="options" @files="take" @last="emit('last')"
+    :send="send" :stamp="inChannel" action="sendMessage" :triggers="signs" attach :autofocus="inThread && talk.messages.value.length < 2" :formats="phone ? [] : ['bold', 'italic', 'link']" :send-options="options" @files="take" @last="emit('last')"
   >
     <template v-if="talk.closed.value === 'notMember'" #closed><Button size="sm" variant="primary" data-action="joinChannel" @click="join">{{ t('chat.channels.join') }}</Button></template>
     <template #above><OffHours v-if="person" :person="person" :ready="!empty" @send="later" /><ScheduledRows :place="place" @back="talk.takeBack($event); inChannel = $event.alsoInChannel === true; composer?.focus()" /></template>

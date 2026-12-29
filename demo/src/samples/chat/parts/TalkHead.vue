@@ -7,18 +7,19 @@ import { RouterLink } from 'vue-router'
 import { useNow } from '../../../../../ui/now'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
+import { openIn } from '../derive/decisions'
 import { personIn } from '../derive/places'
 import { startOf } from '../derive/talks'
 import { addressOf } from '../places'
 import type { Talk } from '../talk'
 import { later, momentOf } from '../time'
 import { state } from '../state'
-import type { Place } from '../types'
+import type { Id, Place } from '../types'
 import { useWords } from '../words'
 import ThreadTitle from './ThreadTitle.vue'
 
 const props = defineProps<{ talk: Talk; place: Place; /** How many messages were new when it was opened. */ news?: number; level?: 1 | 2 | undefined; /** No room: of a channel how many are in it, of a person what they say of themselves, of a thread where it is and no way to rename it. */ brief?: boolean; /** Its channel stands next to it. */ beside?: boolean }>()
-const emit = defineEmits<{ news: [] }>()
+const emit = defineEmits<{ news: []; /** To the question that waits. */ asked: [message: Id] }>()
 defineSlots<{ default?: () => unknown }>()
 const { t } = useI18n()
 const words = useWords()
@@ -38,8 +39,9 @@ defineExpose({
     void naming.value?.edit()
   },
 })
-/** What it led to: the first message, which says so, is out of sight as soon as there are more than a few. */
-const outcome = computed(() => (props.beside ? props.talk.thread.value?.outcome : undefined))
+/** What is still asked in it, and only without that what it led to: the first message, which says so, is out of sight as soon as there are more than a few. */
+const open = computed(() => (props.beside ? openIn(props.talk.messages.value) : undefined))
+const outcome = computed(() => (props.beside && !open.value ? props.talk.thread.value?.outcome : undefined))
 /** The one other person of a direct conversation. */
 const person = computed(() => personIn(state, props.place.conversation))
 /** Who they are, what they say of themselves, and their clock when it is not yours; what a channel is for. */
@@ -59,7 +61,8 @@ const about = computed(() => {
     <template v-if="named" #title><ThreadTitle ref="naming" :key="named" :thread="named" :title="title" @end="renaming = false" /></template>
     <template #subtitle>
       <span class="under">
-        <span class="line"><template v-if="outcome"><Icon name="flag" size="sm" :label="t('chat.outcome.label')" />{{ words.settled(outcome) }}</template>
+        <button v-if="open" type="button" class="news asked" @click="emit('asked', open.id)">{{ words.wanted(open.decision) }}</button>
+        <span v-else class="line"><template v-if="outcome"><Icon name="flag" size="sm" :label="t('chat.outcome.label')" />{{ words.settled(outcome) }}</template>
         <template v-else-if="beside && place.thread !== undefined">{{ t('chat.talk.threadBeside', talk.count.value) }}</template>
         <RouterLink v-else-if="brief && place.thread !== undefined" :to="addressOf({ conversation: place.conversation }, place.thread)">{{ words.where(place.conversation) }}</RouterLink>
         <i18n-t v-else-if="place.thread !== undefined" :keypath="news ? 'chat.talk.threadIn' : 'chat.talk.thread'" :plural="talk.count.value" scope="global">
@@ -67,7 +70,7 @@ const about = computed(() => {
           <template #n>{{ talk.count.value }}</template>
         </i18n-t>
         <template v-else>{{ about }}</template></span>
-        <button v-if="news && !outcome" type="button" class="news" @click="emit('news')">{{ t('chat.talk.news', news) }}</button>
+        <button v-if="news && !outcome && !open" type="button" class="news" @click="emit('news')">{{ t('chat.talk.news', news) }}</button>
       </span>
     </template>
     <template v-if="$slots.default" #actions><slot /></template>
@@ -80,6 +83,7 @@ const about = computed(() => {
 .line { min-width: 0; margin-block-end: -0.2em; padding-block-end: 0.2em; overflow: hidden; text-overflow: ellipsis; }
 .line :deep(.ui-icon) { margin-inline-end: var(--ui-space-1); vertical-align: -0.2em; }
 .under :deep(a) { color: inherit; text-underline-offset: 0.2em; }
+.asked { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .news { position: relative; flex: none; padding: 0; border: 0; background: none; color: var(--ui-link); font: inherit; font-weight: var(--ui-weight-medium); cursor: pointer; }
 @media (hover: hover) { .news:hover { text-decoration: underline; text-underline-offset: 0.2em; } }
 /* The line above cuts for itself, so that a finger finds "8 new" beyond its letters. */

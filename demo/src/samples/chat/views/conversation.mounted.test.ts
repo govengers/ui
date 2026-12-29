@@ -5,6 +5,7 @@ import { settle } from '../../../../../scripts/test/mount'
 import { shortcuts } from '../../../../../ui/shortcuts'
 import { openSample } from '../../testing'
 import { decideRequest } from '../commands/decide'
+import { receive } from '../commands/receive'
 import { state } from '../state'
 
 const open = (path: string, options: Parameters<typeof openSample>[2] = {}) => openSample('chat', path, options)
@@ -28,8 +29,8 @@ describe('a channel', () => {
     const { root } = await open('/c/harbour-museum')
     const about = (): string[] => [...root.querySelectorAll(`[data-message="${question().thread!}"] .outcome`)].map(said)
     // It stands once, under the head of the channel, before the photographs.
-    expect([said(root.querySelector('.urgent')), about()]).toEqual(['Order the pane for showcase 7, express 1,840.00 EUR, your answer by 10:00', []])
-    expect(root.querySelector('.urgent')?.getAttribute('href')).toContain(question().id)
+    expect([said(root.querySelector('.urgent')), about()]).toEqual(['Your answer by 10:00 Petra: Order the pane for showcase 7, express, 1,840.00 EURAnswer', []])
+    expect(root.querySelector('.urgent a')?.getAttribute('href')).toContain(question().id)
     await decideRequest({ id: question().id, status: 'approved' })
     await settle(12)
     expect(about()).toHaveLength(1)
@@ -66,14 +67,18 @@ describe('a channel', () => {
     } finally { globalThis.IntersectionObserver = usual }
   })
 
-  test('beside its thread is not named again there, and what it led to stands at the head of both', async () => {
+  test('beside its thread is not named again there; what is still asked stands at the head of both, then what it led to', async () => {
     const { root } = await open(`/c/harbour-museum/t/${question().thread!}`)
     const under = (): string => said(talks(root)[1]!.querySelector('.ui-pane-head__subtitle'))
-    expect(under()).toMatch(/^Thread, \d+ people/)
-    expect(under()).not.toContain('harbour-museum')
-    await decideRequest({ id: question().id, status: 'approved' })
+    expect(under()).toBe('1,840.00 EUR, your answer by 10:00')
+    const { id } = question()
+    await decideRequest({ id, status: 'declined' })
     await settle(12)
-    expect(under()).toMatch(/^Approved: /)
+    expect(under()).toMatch(/^Declined: /)
+    // Petra asks again: the matter is open, whatever became of the first question.
+    receive({ in: 'harbour-museum', thread: 'm7', from: 'petra', text: 'Then standard?', decision: { ...state.messages[id]!.decision!, amount: 133_500, status: 'open' } })
+    await settle(12)
+    expect(under()).toBe('1,335.00 EUR, your answer by 10:00')
   })
 
   test('opens a thread beside it, and Escape closes it again', async () => {

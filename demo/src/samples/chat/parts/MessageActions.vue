@@ -14,9 +14,9 @@ import { pinMessage } from '../commands/channels'
 import { setOutcome } from '../commands/decide'
 import { snoozeItem } from '../commands/triage'
 import { deleteMessage } from '../commands/write'
-import { placeOfItem } from '../derive/catchup'
+import { standsFor } from '../derive/catchup'
 import { isSettled, openAt } from '../derive/decisions'
-import { isChannel, placeOf } from '../derive/places'
+import { isChannel, messagesAt, placeOf } from '../derive/places'
 import { firstSentence } from '../derive/text'
 import { addressOf } from '../places'
 import { state } from '../state'
@@ -35,8 +35,10 @@ const words = useWords()
 const react = useReact()
 
 const own = computed(() => props.message.from === state.me)
-/** Its time, when it is the first message of a thread that waits for your answer: Later keeps to it. */
-const due = computed(() => { const item = state.items[props.message.id]; return item?.message === undefined && item?.thread !== undefined ? openAt(state, placeOfItem(item))?.decision.until : undefined })
+/** Its time, when a question for you is put aside with it: Later keeps to it. */
+const due = computed(() => { const at = standsFor(state, props.message); return at && openAt(state, at)?.decision.until })
+/** In a thread nobody has answered there is nothing to have unread. */
+const answered = computed(() => props.thread !== props.message.id || messagesAt(state, { conversation: props.message.in, thread: props.message.id }).length > 0)
 const isOutcome = computed(() => props.thread !== undefined && state.threads[props.thread]?.outcome?.message === props.message.id)
 const more = computed<MenuItem[]>(() => [
   ...(props.thread !== undefined && props.thread !== props.message.id && props.message.state === undefined && props.message.text !== ''
@@ -48,7 +50,7 @@ const more = computed<MenuItem[]>(() => [
     ? [{ label: t(props.message.pinned ? 'chat.talk.unpin' : 'chat.talk.pin'), icon: 'pin' as const, action: 'pinMessage', run: () => void act(t(props.message.pinned ? 'chat.talk.unpinned' : 'chat.talk.pinnedNow'), () => pinMessage({ id: props.message.id, pinned: !props.message.pinned })) }]
     : []),
   { label: t('chat.talk.copyLink'), icon: 'link', run: copyLink },
-  { label: t('chat.item.unreadFrom'), icon: 'circle-dot', action: 'markUnread', run: () => emit('unread') },
+  ...(answered.value ? [{ label: t('chat.item.unreadFrom'), icon: 'circle-dot' as const, action: 'markUnread', run: () => emit('unread') }] : []),
   // A question stands as it was put, and once it is answered it stays: others act on it.
   ...(own.value && props.message.decision === undefined ? [{ label: t(props.message.call ? 'chat.huddle.editNotes' : 'chat.talk.edit'), icon: 'pencil' as const, run: () => emit('edit') }] : []),
   ...(own.value && !isSettled(props.message) ? [{ label: '-' }, { label: t('chat.talk.remove'), icon: 'trash' as const, danger: true, action: 'deleteMessage', run: () => void act(t('chat.talk.removed'), () => deleteMessage({ id: props.message.id })) }] : []),
