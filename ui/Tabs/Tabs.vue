@@ -294,7 +294,8 @@ function onKeydown(event: KeyboardEvent) {
   .ui-tabs__tab:hover:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"]) { color: var(--ui-ink); }
   .ui-tabs__tab:hover:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"])::before { background: var(--ui-tab-hover); }
 }
-/* Pressed, in the first frame: the ground, and the words give way, never the box. */
+/* Pressed, in the first frame: the ground, and the words give way, never the box. A finger brings no hover before it that darkens them. */
+.ui-tabs__tab:active:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"]) { color: var(--ui-ink); }
 .ui-tabs__tab:active:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"])::before { background: var(--ui-surface-3); transition: none; }
 .ui-tabs__tab:active:not(:disabled, [aria-disabled]) > * { translate: 0 calc(var(--ui-moves) * 1px); }
 .ui-tabs__tab[aria-selected="true"],
@@ -339,6 +340,7 @@ function onKeydown(event: KeyboardEvent) {
   /* Its own line: a heavier word moves nobody. */
   .ui-tabs__tab:is([aria-selected="true"], [aria-current="page"]) > .ui-tabs__words { font-weight: 700; }
   .ui-tabs__words, .ui-tabs__count { flex: 1; }
+  .ui-tabs__tab:is([aria-selected="true"], [aria-current="page"]) .ui-tabs__count { font-weight: inherit; }
   .ui-tabs__count { display: flex; align-items: baseline; gap: inherit; font-size: inherit; }
   .ui-tabs__count::before { content: ""; flex: 1; border-block-end: 1px dotted color-mix(in srgb, currentColor 55%, transparent); }
   .ui-tabs__all { display: none; }
