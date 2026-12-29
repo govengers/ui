@@ -56,6 +56,7 @@ Do not load:
 | `marks` | `readonly DistributionMark[]` | none | `{ value, label }`: the line stands at the value, so "within 3 days" is the end of the bar of 3. Smallest first, three at most |
 | `open` | `readonly OpenItem[]` | none | `{ key, label, value, to? }`: what is not finished, at its value of today, `null` when nobody knows it; short labels, a link with `to` |
 | `openLabel` | `string` | none | "Open now"; needed with `open` |
+| `openAs` | `'names' \| 'count'` | `names` | `count`: at each bar only how many are open there. For a phone, where a press on the bar (`v-model`) shows them and the names would make three rows of one |
 | `modelValue` | `string \| null` | none | with `v-model`: the key of the chosen bar, `null` for none. Without it nothing can be pressed |
 | `height` | `string` | `9rem` | of the highest standing bar, a CSS length |
 | `note` | `string` | none | a sentence below: "Too few finished issues for a statement (4 of 10)." |

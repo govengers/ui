@@ -43,6 +43,8 @@ const props = withDefaults(defineProps<{
   open?: readonly OpenItem[] | undefined
   /** What they are, "Open now". Needed with `open`. */
   openLabel?: string | undefined
+  /** `'count'`: only how many there are at each bar, for a phone, where a press on the bar shows them. */
+  openAs?: 'names' | 'count' | undefined
   /** The key of the chosen bar, `null` for none. Leave it out and nothing can be pressed. */
   modelValue?: string | null | undefined
   /** The height of the highest bar, a CSS length. */
@@ -52,7 +54,7 @@ const props = withDefaults(defineProps<{
   loading?: boolean | undefined
   /** Why it could not be read; offers to try again. Bars that are there stay. */
   error?: string | undefined
-}>(), { from: 0, marks: () => [], open: () => [], openLabel: '', modelValue: undefined, height: '9rem' })
+}>(), { from: 0, marks: () => [], open: () => [], openLabel: '', openAs: 'names', modelValue: undefined, height: '9rem' })
 const emit = defineEmits<{ 'update:modelValue': [key: string | null]; retry: [] }>()
 defineSlots<{ empty?: () => unknown }>()
 
@@ -94,7 +96,7 @@ const items = computed(() => props.open.map(item => ({ ...item, value: item.valu
 const columns = computed(() => known.value.map((bin, index) => {
   const own = items.value.filter(item => binOf(item.value, props.bins, props.from) === index)
   const line = nearestLine(index, lines.value.map(({ at }) => at), props.bins.length)
-  return { ...bin, items: own, line, shown: own.length > named + 1 && !opened.value.includes(bin.key) ? own.slice(0, named) : own, sentence: `${bin.label}: ${[`${props.counted} ${bin.count === null ? t('ui.notKnown') : say(bin.count)}`, ...(own.length > 0 ? [`${props.openLabel} ${say(own.length)}`] : [])].join(', ')}` }
+  return { ...bin, items: own, line, tally: props.openAs === 'count' && own.length > 0 ? { count: say(own.length), late: own.some(({ late }) => late) } : undefined, shown: props.openAs === 'count' ? [] : own.length > named + 1 && !opened.value.includes(bin.key) ? own.slice(0, named) : own, sentence: `${bin.label}: ${[`${props.counted} ${bin.count === null ? t('ui.notKnown') : say(bin.count)}`, ...(own.length > 0 ? [`${props.openLabel} ${say(own.length)}`] : [])].join(', ')}` }
 }))
 /** Older than the axis goes, or nobody knows how old: no bin is theirs, so they are named below it. The oldest are here. */
 const apart = computed(() => [false, true].flatMap(unknown => {
@@ -152,11 +154,13 @@ function onKey(event: KeyboardEvent): void {
             <span class="ui-distribution__tick" aria-hidden="true"><span>{{ column.short ?? column.label }}</span><span>{{ column.label }}</span></span>
           </component>
           <!-- It stays without an entry, so that the last one can leave; then it is no list. -->
-          <TransitionGroup v-if="openLabel" name="ui-distribution" tag="ul" class="ui-distribution__open" :role="column.items.length > 0 ? 'list' : 'presentation'" :aria-label="column.items.length > 0 ? openLabel : undefined">
+          <TransitionGroup v-if="openLabel" name="ui-distribution" tag="ul" class="ui-distribution__open" :role="column.shown.length > 0 ? 'list' : 'presentation'" :aria-label="column.shown.length > 0 ? openLabel : undefined">
             <li v-for="item in column.shown" :key="item.key" class="ui-distribution__item" :data-late="item.late || undefined">
               <component :is="item.to ? RouterLink : 'span'" :to="item.to">{{ item.label }}<span v-if="item.late" class="ui-visually-hidden">, {{ t('ui.pastLine', { label: limit!.label }) }}</span></component>
             </li>
-            <li v-if="column.shown.length < column.items.length" key="more" class="ui-distribution__item"><button type="button" class="ui-distribution__more" @click="open(column.key, $event)">{{ t('ui.andMore', { n: column.items.length - column.shown.length }) }}</button></li>
+            <!-- The bar beside it says the same in words. -->
+            <li v-if="column.tally" key="tally" class="ui-distribution__item" :data-late="column.tally.late || undefined" aria-hidden="true"><span>{{ column.tally.count }}</span></li>
+            <li v-else-if="column.shown.length < column.items.length" key="more" class="ui-distribution__item"><button type="button" class="ui-distribution__more" @click="open(column.key, $event)">{{ t('ui.andMore', { n: column.items.length - column.shown.length }) }}</button></li>
           </TransitionGroup>
         </li>
       </ol>

@@ -24,6 +24,13 @@ test('every bar says its count and what is open there', () => {
   expect(root.querySelector('button')).toBeNull()
 })
 
+test('as a count a bar says how many are open there, late when one of them is, and the sentence stays the same', () => {
+  const { root, columns, sentences } = show({ openAs: 'count', marks: [{ value: 3, label: '85 of 100' }], open: [item('late', 4), ...[1, 2, 3, 4].map(each => item(`N-${each}`, 1))] })
+  expect(columns().map(names)).toEqual([['4'], [], [], ['1']])
+  expect(columns()[3]!.querySelector('[data-late]')).not.toBeNull()
+  expect([sentences()[0], root.querySelector('a, button')]).toEqual(['1 days: Finished 5, Open now 4', null])
+})
+
 test('what is past the last line says so; five in one bin are three and a number', () => {
   const { columns } = show({ marks: [{ value: 3, label: '85 of 100' }, { value: 2, label: 'Half' }], open: [item('late', 4), item('due', 3), ...[1, 2, 3, 4, 5].map(each => item(`N-${each}`, 1))] })
   expect(names(columns()[3]!)).toEqual(['late, past the line "85 of 100"'])
