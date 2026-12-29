@@ -109,7 +109,7 @@ A `ChartSeries`:
 | Slot | Content |
 |------|---------|
 | `empty` | instead of `ui.chartEmpty` when no series has a value |
-| `reading` | `{ category }`, the one that is read, after its value: a link to the rows behind it. A click on the plot then holds its category, so the way to the link reads no other one, and the focus may go to it. Not while `rest` stands there |
+| `reading` | `{ category }`, the one that is read, after its value: a link to the rows behind it. A click on the plot then holds its category, so the way to the link reads no other one, and the focus may go to it. While `rest` stands there it is not seen, and keeps its room |
 | `under` | `{ across }`, under the axis and exactly as wide as the plot: what lasts from one category to another, a bar for each order from its promised day to the day it ships. `across(index)` is where a category stands, in percent |
 
 ## Keys

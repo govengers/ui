@@ -21,6 +21,8 @@ defineProps<{
   when?: string | undefined
   /** The other text that can stand here. It is not seen and keeps its room. */
   instead?: { figure?: string | undefined; when?: string | undefined } | undefined
+  /** What stands here is no value of a category: what is beside such a value belongs to the other text. */
+  resting?: boolean | undefined
   large?: boolean | undefined
   lines: readonly ReadLine[]
   /** As wide as the widest value, so nothing beside it moves while the reading does. */
@@ -30,7 +32,10 @@ defineProps<{
   /** The key of the one that is pressed. */
   chosen?: string | undefined
 }>()
-defineSlots<{ default?: () => unknown }>()
+defineSlots<{
+  /** Beside the value of a category. */
+  default?: () => unknown
+}>()
 const emit = defineEmits<{ choose: [key: string]; point: [key: string | undefined] }>()
 </script>
 
@@ -40,10 +45,11 @@ const emit = defineEmits<{ choose: [key: string]; point: [key: string | undefine
       <p class="ui-chart__lead">
         <b v-if="figure !== undefined" class="ui-chart__figure" :class="{ 'ui-display': large }" :style="{ minWidth: large ? undefined : room }">{{ figure }}</b>{{ ' ' }}
         <span>{{ when }}</span>{{ ' ' }}
-        <slot />
+        <span v-if="$slots.default && !resting" class="ui-chart__beside"><slot /></span>
       </p>
       <p v-if="instead" class="ui-chart__lead" data-instead aria-hidden="true">
         <b v-if="instead.figure !== undefined" class="ui-chart__figure" :class="{ 'ui-display': large }" :style="{ minWidth: large ? undefined : room }">{{ instead.figure }}</b> <span>{{ instead.when }}</span>
+        <span v-if="$slots.default && resting" class="ui-chart__beside"><slot /></span>
       </p>
     </div>
     <ul v-if="lines.length > 0" class="ui-chart__list">
@@ -68,6 +74,7 @@ const emit = defineEmits<{ choose: [key: string]; point: [key: string | undefine
 .ui-chart__leads { display: grid; min-width: 0; }
 .ui-chart__lead[data-instead] { visibility: hidden; }
 .ui-chart__lead { grid-area: 1 / 1; min-width: 0; align-content: start; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-2); }
+.ui-chart__beside { display: flex; }
 .ui-chart__lead .ui-chart__figure { font-family: var(--ui-font-headline); font-size: var(--ui-text-md); }
 .ui-chart__list { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-5); margin: 0; padding: 0; list-style: none; }
 .ui-chart__name { display: inline-flex; align-items: baseline; gap: var(--ui-space-1); }
@@ -83,6 +90,8 @@ button.ui-chart__name[aria-pressed="true"] b { color: inherit; }
 /* The one chart that leads a page. */
 .ui-chart[data-size="figure"] .ui-chart__lead { flex-direction: column; align-items: flex-start; font-size: var(--ui-text-sm); }
 .ui-chart[data-size="figure"] .ui-chart__lead .ui-chart__figure { font-size: clamp(var(--ui-text-2xl), 9cqi, var(--ui-text-3xl)); line-height: 1.1; }
+/* A line of its own there, also at a category that has nothing in it. */
+.ui-chart[data-size="figure"] .ui-chart__beside { min-height: 1lh; }
 
 /* The total of the period leads: the value of one month beside it would be read as a part of the same sentence. */
 .ui-chart[data-resting] .ui-chart__list li:not([data-level]) b { visibility: hidden; }

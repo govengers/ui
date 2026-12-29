@@ -245,10 +245,10 @@ const hints = computed(() => [...levels.value.map(mark => `${mark.label} ${props
   >
     <div v-if="!quietly" ref="above" class="ui-chart__reading" @focusout="onLeave">
       <ChartReading
-        v-if="known" v-bind="told" :large="size === 'figure'" :lines="listed" :room="room"
+        v-if="known" v-bind="told" :resting="resting !== undefined" :large="size === 'figure'" :lines="listed" :room="room"
         :choose="choosable" :chosen="chosen" @choose="key => (chosen = chosen === key ? undefined : key)" @point="key => (pointed = key)"
-      ><slot v-if="!resting && categories[shown]" name="reading" :category="categories[shown]!" /></ChartReading>
-      <template v-else-if="loading && !error"><Skeleton class="ui-chart__awaited" :width="size === 'figure' ? 'min(16rem, 60%)' : '9rem'" /><Skeleton v-if="size === 'figure'" width="min(22rem, 90%)" /></template>
+      ><template v-if="slots.reading" #default><slot v-if="categories[shown]" name="reading" :category="categories[shown]!" /></template></ChartReading>
+      <template v-else-if="loading && !error"><Skeleton class="ui-chart__awaited" :width="size === 'figure' ? 'min(16rem, 60%)' : '9rem'" /><Skeleton v-if="size === 'figure'" width="min(22rem, 90%)" /><div v-if="size === 'figure' && slots.reading" class="ui-chart__beside" /></template>
     </div>
 
     <div v-if="known" class="ui-chart__frame" :data-marks="moments.length > 0 || undefined">

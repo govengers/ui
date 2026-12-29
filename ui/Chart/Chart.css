@@ -88,8 +88,9 @@
 @container (max-width: 29.99rem) { .ui-chart__ends { display: none; } .ui-chart__x span[data-last] { transform: translateX(-100%); } }
 
 .ui-chart[data-size="figure"] .ui-chart__reading { margin-bottom: var(--ui-space-5); }
-/* As high as the headline and its line will be: what stands beside and below keeps its place. */
+/* As high as the headline, its line and the way to the rows will be: what stands beside and below keeps its place. */
 .ui-chart[data-size="figure"] .ui-chart__awaited { height: 0.75em; margin-block: 0.15em 0.35em; font-size: clamp(var(--ui-text-2xl), 9cqi, var(--ui-text-3xl)); }
+.ui-chart__beside { height: 1lh; font-size: var(--ui-text-sm); }
 
 /* ---- without data ---- */
 .ui-chart__instead { grid-column: 1 / -1; }

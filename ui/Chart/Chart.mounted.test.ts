@@ -414,6 +414,14 @@ test('rest: the total leads until somebody reads', async () => {
   expect(lead()).toBe('3 pcs Three days')
 })
 
+test('what stands beside a value has its room while the total leads, so the plot stays where it is under the pointer', async () => {
+  const { plot, all } = chart({ series: [open], size: 'figure', rest: { value: '3 pcs', label: 'Three days' }, reading: true })
+  const lines = () => all('.ui-chart__lead').map(line => [line.hasAttribute('data-instead'), line.querySelector('a')?.textContent])
+  expect(lines()).toEqual([[false, undefined], [true, 'Orders of Day 3']])
+  await point(plot, 'pointermove', 10)
+  expect(lines()).toEqual([[false, 'Orders of Day 1'], [true, undefined]])
+})
+
 test('values: each bar says its own, and the axis and the line above go', () => {
   const { all, root } = chart({ type: 'bar', values: true, series: [{ ...open, values: [1, -2, 5] }] })
   expect(all('.ui-chart-marks__value').map(value => [value.textContent, value.hasAttribute('data-under')])).toEqual([['1 pcs', false], ['-2 pcs', true], ['5 pcs', false]])

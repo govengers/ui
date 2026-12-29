@@ -62,12 +62,14 @@ test('a month that is read has the way to its orders', async () => {
   const view = mount(FigureDashboard as Component)
   await settle(8)
   const { months } = await getRevenueYear(clientOf(view))
-  expect(view.root.querySelector('.month')).toBeNull()
+  // It is not seen yet: only its room is there.
+  const month = () => view.root.querySelector<HTMLAnchorElement>('.ui-chart__lead:not([data-instead]) .month')
+  expect(month()).toBeNull()
   const plot = view.root.querySelector<HTMLInputElement>('input[type="range"]')!
   plot.focus()
   key(plot, 'Home')
   await settle(4)
-  const link = view.root.querySelector<HTMLAnchorElement>('.month')!
+  const link = month()!
   expect(text(link)).toStartWith(`${months[0]!.orders} orders`)
   expect(decodeURIComponent(link.getAttribute('href')!)).toBe(`/orders?status=paid,shipped&t=${months[0]!.from}..${months[0]!.to}`)
 })
