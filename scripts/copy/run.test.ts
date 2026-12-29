@@ -215,13 +215,14 @@ describe('copy', () => {
     expect(said).toContain('live.customers')
   })
 
-  test('a dry run says what the real one does', async () => {
+  test('a dry run says what the real one does, and not that it is done', async () => {
     const files = { 'package.json': '{}', 'index.html': '<p>mine</p>' }
     const folder = (said: string): string => said.replace(/into .*/g, '')
     for (const words of [['start', 'ledger'], ['ListPage', 'DetailPage', '--as', 'invoice,invoices']]) {
       const [dry, real] = [project(files), project(files)]
       const planned = await dry.copy(...words, '--dry')
-      expect(folder(planned.said)).toBe(folder((await real.copy(...words)).said))
+      expect(planned.said).toMatch(/^to write {2}\d+ files/m)
+      expect(folder(planned.said).replace(/^to write {2}/gm, 'written   ')).toBe(folder((await real.copy(...words)).said))
       expect(dry.has('src')).toBe(false)
       expect(dry.has('index.html.new')).toBe(false)
     }

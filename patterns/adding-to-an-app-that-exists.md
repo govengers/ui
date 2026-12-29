@@ -19,7 +19,8 @@ node copy.mjs pieces-base FileUpload       # the base styles for the pieces alon
 node copy.mjs mock-server                  # only for pieces with live data, and only without a server
 ```
 
-Each prints the packages to install. Four places in the app then have to know about it.
+Each prints the packages to install. Three places in the app then have to know about it: the alias, the build and the entry file.
+Live data and a whole page need a little more, below.
 
 ## The alias
 
@@ -53,7 +54,8 @@ build: { cssTarget: ['chrome123', 'edge123', 'firefox125', 'safari17.5', 'ios17.
 
 ## The entry file
 
-`src/main.ts` loads the styles of the pieces beside the app's own, then the texts the pieces say.
+`src/main.ts` loads the styles of the pieces beside the app's own, then the texts the pieces say. Those come through vue-i18n, also in
+an app of one language that has not used it: install it and mount it as here. `pieces-base.css` is what the second command above wrote.
 
 ```ts
 import { createApp } from 'vue'

@@ -33,6 +33,8 @@ const help = `Copies pieces of govengers/ui into a Vue project.
   node copy.mjs start <look>    a new project: frame, look, letters, rules, a first page
   node copy.mjs look <look>     another look: its tokens and letters, and the base styles where they are missing
   node copy.mjs list [word]     every name, or those a word fits
+  node copy.mjs pieces-base     base styles that stay inside the pieces, for an app that keeps styles of its own
+  node copy.mjs mock-server     live data in the browser, for pieces that need it, without a server
 
   --to <folder>                 the project, this folder without it
   --as <one>,<many>             ListPage, DetailPage, Directory for your records: --as invoice,invoices
@@ -225,11 +227,14 @@ function complete(project: Project, items: readonly Item[], from: ReadonlyMap<st
 
 interface Outcome { source: Source; project: Project; from: ReadonlyMap<string, Item>; items: Item[]; wanted: string[]; start: boolean; look: string; /** With `--name`. */ named: boolean; added: Added; as: (text: string) => string; area: string | undefined }
 
+const done: Readonly<Record<string, string>> = { written: 'to write', updated: 'to update' }
+
 function report(outcome: Outcome, print: (line: string) => void): void {
   const { project, from: origin, items, start, added } = outcome
   const { written, updated, kept } = project
   const from = (paths: readonly string[]): string => [...new Set(paths.map(path => origin.get(path)?.name ?? path))].join(', ')
-  const say = (word: string, text: string): void => print(`${word.padEnd(9)} ${text}`)
+  // A dry run says the same and must not claim to have done it.
+  const say = (word: string, text: string): void => print(`${(project.options.dry && done[word] || word).padEnd(9)} ${text}`)
   say('from', `govengers/ui ${items[0]!.meta.commit} into ${project.root}`)
   if (written.length > 0 || updated.length === 0) say('written', written.length === 0 ? 'nothing, all of it was there' : `${written.length} files: ${start ? 'the project, its frame, the look' : from(written)}`)
   if (updated.length > 0) say('updated', from(updated))
@@ -262,7 +267,7 @@ function nextSteps(outcome: Outcome): string[] {
   const unplaced = Object.keys(added.unplaced)
   if (unplaced.length > 0) steps.push(`src/ui/messages.ts has no \`ui: {\` block that could be read: add these texts by hand, else the pieces show their keys: ${unplaced.join(' ')}`)
   const bare = !main.includes('ui/tokens.css')
-  if (bare) steps.push(`src/main.ts does not load the styles yet. Only these pieces in an app with styles of its own: ${source.home}patterns/adding-to-an-app-that-exists.md has the lines, pieces-base the styles that leave the app alone. The whole app in one look: node copy.mjs start <look>, which leaves what is there`)
+  if (bare) steps.push(`src/main.ts does not load the styles yet. An app that keeps its own styles: ${project.has('src/ui/pieces-base.css') ? '' : 'node copy.mjs pieces-base, then '}the lines of "The entry file" in ${source.home}patterns/adding-to-an-app-that-exists.md. The whole app in one look: node copy.mjs start <look>, which leaves what is there`)
   if (wanted[0] === 'look') return steps
   if (look && wanted[0] === `look-${look}` && !bare) {
     steps.push(`src/main.ts: import './ui/fonts/${look}.css' and, after it, './ui/presets/${look}.css' in place of the look that is there; AppShell takes layout="${items.at(-1)!.meta.fill?.['LAYOUT'] ?? 'bar'}"`)

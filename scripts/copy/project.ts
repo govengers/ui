@@ -32,7 +32,7 @@ export class Project {
   private readonly planned = new Map<string, string | Uint8Array>()
 
   readonly root: string
-  private readonly options: Options
+  readonly options: Options
   constructor(root: string, options: Options) {
     this.root = root
     this.options = options
