@@ -260,7 +260,7 @@ describe('the other view, and what is not there', () => {
     const lanes = ref<InstanceType<typeof Lanes>>()
     const folded = ref(['work'])
     const rows = plan().map((row) => (row.id === 'walls' ? { ...row, bars: [{ id: 'b3', label: 'Walls', start: '2027-03-05', end: '2027-03-10', after: ['b2'] }] } : row))
-    view = mount(defineComponent(() => () => h(Lanes, { ...props, rows, ref: lanes, view: 'table', folded: folded.value, 'onUpdate:folded': (now: string[]) => { folded.value = now } })))
+    view = mount(defineComponent(() => () => h(Lanes, { ...props, rows, ref: lanes, view: 'table', folded: folded.value, 'onUpdate:folded': (now: readonly string[]) => { folded.value = [...now] } })))
     const said = (): string[] => [...view!.root.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent!.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | '))
     expect(said()[0]).toBe('WorkWalls begins 1 working day before Pour the slab has ended | Mon, Mar 1 to Wed, Mar 10 | 8 working days | 1 done, 2 planned')
     expect(said()).toHaveLength(3)
