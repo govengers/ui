@@ -306,8 +306,8 @@ test('while the next customer is on the way, a note belongs to the one whose nam
 test('the form comes with what is there, never empty: nothing that was typed is written over', async () => {
   // Long enough for a loaded machine to look before the answer is there.
   const view = await open('/customers/cus-006?edit=1', {}, createFakeEngine(starter, { latency: 500 }))
-  await until(() => view.root.querySelector('.details .form'))
-  expect(view.field('name')).toBeNull()
+  await until(() => view.root.querySelector('.details dl[aria-busy="true"]'))
+  expect([view.field('name'), view.root.querySelector('.details form')]).toEqual([null, null])
   await until(() => view.field('name'))
   await settle(2)
   expect([view.field('name')!.value, document.activeElement]).toEqual([view.customer('cus-006')!.name, view.field('name')])
@@ -349,6 +349,30 @@ test('the details turn into their form in place: only what was changed is sent, 
   await until(() => view.field('city') === null)
   expect(view.customer('cus-006')).toMatchObject({ city: 'Bremen', contact: 'Mina Albers' })
   expect(document.activeElement?.textContent?.trim()).toBe('Edit')
+})
+
+test('the facts stay until the form has something to show, and the main button of the page until then', async () => {
+  const view = await open('/customers/cus-006', {}, createFakeEngine(starter, { latency: 200 }))
+  await until(() => view.button('Edit'))
+  const facts = () => view.root.querySelector<HTMLElement>('.details dl')!.style.display !== 'none'
+  const edit = view.button('Edit')!
+  edit.click()
+  await settle(1)
+  expect([facts(), view.field('name'), edit.getAttribute('aria-disabled'), view.primary()]).toEqual([true, null, 'true', 'New order'])
+  await until(() => view.field('name'))
+  expect([facts(), view.button('Edit'), view.root.querySelector('.ui-page-header [data-variant="primary"]')]).toEqual([false, undefined, null])
+})
+
+test('a note where there was none is tinted when the form has gone, and its card is in sight', async () => {
+  const view = await open('/customers/cus-006?edit=1')
+  const seen: string[] = []
+  view.root.querySelector<HTMLElement>('.details .ui-card')!.scrollIntoView = () => void seen.push('details')
+  await type(view.field('note'), 'Ring twice')
+  view.root.querySelector('.details form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+  await until(() => view.field('note') === null)
+  await settle(4)
+  expect([...view.root.querySelectorAll('.details .ui-changed')].map((each) => each.textContent!.trim())).toEqual(['Ring twice'])
+  expect(seen).toEqual(['details'])
 })
 
 test('before the customer is there the head keeps the place of the buttons, and a press does nothing', async () => {

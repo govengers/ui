@@ -59,6 +59,8 @@ const broken = ref<string>()
 
 // The list's menu says Edit, too: it leads here with `edit`, which is no part of the address of a customer.
 const editing = ref(route.query['edit'] !== undefined)
+/** It stands there. */
+const form = ref(false)
 if (editing.value) void router.replace({ query: { ...route.query, edit: undefined } })
 
 // ---- What can be done: it can be taken back, except to delete ----
@@ -99,8 +101,8 @@ const actions = computed((): PageAction[] => {
   // Until somebody is there the header keeps the place of what can be done with most of them: on a phone that is a row of its own.
   const status = customer.value?.status ?? 'active'
   const disabled = customer.value === undefined || late.value
-  // While the details are open, their Save is the one main Button.
-  const primary = !editing.value
+  // While the details are open, their Save is the one main Button. Not before it is there: on a phone the row of this one goes with it.
+  const primary = !form.value
   const next: PageAction = status === 'active'
     ? { label: t('customers.detail.order.new'), icon: 'plus', primary, action: 'createOrder', run: () => { ordering.value = true } }
     : { label: t(`customers.detail.to.${status === 'onHold' ? 'active' : 'again'}`), icon: 'play', primary, action: 'updateCustomer', run: () => void become('active') }
@@ -142,7 +144,7 @@ useAgentAction(deleteCustomer, () => remove())
         <div class="details">
           <Skeleton v-if="pictures && !customer" shape="rect" class="details__picture" height="auto" />
           <img v-else-if="pictures && customer?.picture && customer.picture !== broken" :key="customer.picture" class="details__picture" :src="customer.picture" alt="" @error="broken = customer.picture">
-          <CustomerDetails v-model:editing="editing" :customer="customer" :users="users.items.value" :pictures="pictures" />
+          <CustomerDetails :id="id" v-model:editing="editing" :customer="customer" @form="stands => { form = stands }" :users="users.items.value" :pictures="pictures" />
         </div>
         <CustomerOrders :id="id" :seen="seen" />
         <CustomerHistory :id="id" :seen="seen" :users="users.items.value" />

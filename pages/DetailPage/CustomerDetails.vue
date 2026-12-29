@@ -13,9 +13,11 @@ import Icon from '../../ui/Icon/Icon.vue'
 import { formatCountry, phoneHref } from '../../ui/format'
 import CustomerForm from './CustomerForm.vue'
 
-const props = defineProps<{ customer: Customer | undefined; users: readonly User[]; pictures?: boolean | undefined }>()
+const props = defineProps<{ id: string; customer: Customer | undefined; users: readonly User[]; pictures?: boolean | undefined }>()
 /** The form in place of the facts. */
 const editing = defineModel<boolean>('editing', { default: false })
+/** The form stands there, or no longer. */
+const emit = defineEmits<{ form: [stands: boolean] }>()
 const { t, locale } = useI18n({ useScope: 'global' })
 
 const facts = computed((): Description[] => {
@@ -32,14 +34,21 @@ const facts = computed((): Description[] => {
   ]
 })
 
-// Whoever ends the form goes on where they began it.
+/** The facts stay until the form has read what it changes: an empty card between the two would move all that stands under it twice. */
+const form = useTemplateRef<InstanceType<typeof CustomerForm>>('form')
+const there = computed(() => editing.value && form.value?.ready === true)
+watch(there, (stands) => emit('form', stands), { flush: 'sync' })
+// Whoever ends the form goes on where they began it, and sees what they changed: the form is twice as high as the facts, and
+// from its last field they are out of sight.
 const button = useTemplateRef<InstanceType<typeof Button>>('button')
 const saved = ref(false)
 async function done(changed: boolean): Promise<void> {
   editing.value = false
   saved.value = changed
   await nextTick()
-  ;(button.value?.$el as HTMLElement | undefined)?.focus({ preventScroll: true })
+  const place = button.value?.$el as HTMLElement | undefined
+  place?.focus({ preventScroll: true })
+  place?.closest('.ui-card')?.scrollIntoView({ block: 'nearest' })
 }
 // The next customer is read first, then changed.
 watch(() => props.customer?.id, (_, before) => { if (before !== undefined) editing.value = false })
@@ -47,10 +56,11 @@ watch(() => props.customer?.id, (_, before) => { if (before !== undefined) editi
 
 <template>
   <Card :title="t('customers.detail.details.title')" as="section">
-    <template v-if="customer && !editing" #actions><Button ref="button" size="sm" variant="ghost" @click="editing = true"><template #icon><Icon name="pencil" /></template>{{ t('customers.detail.details.edit') }}</Button></template>
+    <template v-if="customer && !there" #actions><Button ref="button" size="sm" variant="ghost" :loading="editing" @click="editing = true"><template #icon><Icon name="pencil" /></template>{{ t('customers.detail.details.edit') }}</Button></template>
     <p class="ui-visually-hidden" role="status">{{ saved && !editing ? t('customers.detail.details.saved') : '' }}</p>
-    <CustomerForm v-if="customer && editing" :id="customer.id" :users="users" :pictures="pictures" @done="done" />
-    <DescriptionList v-else :items="facts" :columns="1" :loading="!customer">
+    <CustomerForm v-if="editing" :id="customer?.id ?? id" ref="form" :users="users" :pictures="pictures" @done="done" />
+    <!-- Out of sight, not gone: what is saved shows as changed, whether the record or the answer to the call comes first. -->
+    <DescriptionList v-show="!there" :items="facts" :columns="1" :loading="!customer">
       <template #value-contact><span class="contact"><Avatar :name="customer!.contact" :src="customer!.contactPicture ?? undefined" size="sm" aria-hidden="true" />{{ customer!.contact }}</span></template>
       <template #value-tags><span class="tags"><RouterLink v-for="tag in customer!.tags" :key="tag" :to="{ name: 'customers.list', query: { tags: tag } }">{{ tag }}</RouterLink></span></template>
     </DescriptionList>

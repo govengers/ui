@@ -11,7 +11,6 @@ import { useConfirm } from '../../ui/Dialog/confirm'
 import Field from '../../ui/Field/Field.vue'
 import Input from '../../ui/Input/Input.vue'
 import Select from '../../ui/Select/Select.vue'
-import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import Textarea from '../../ui/Textarea/Textarea.vue'
 import TokenField from '../../ui/TokenField/TokenField.vue'
 import FormRow from '../../ui/blocks/DetailForm/FormRow.vue'
@@ -39,6 +38,9 @@ const state = useLiveForm({
 })
 const { fields, errors, item, error, retry } = state
 const owners = computed(() => props.users.map(({ id, name }) => ({ value: id, label: name })))
+
+/** It has something to show. Until then what stood in its place stays there. */
+defineExpose({ ready: computed(() => item.value !== undefined || error.value !== undefined) })
 
 const element = useTemplateRef<HTMLFormElement>('element')
 async function save(): Promise<boolean> {
@@ -69,8 +71,7 @@ watch(element, (form) => {
 <template>
   <!-- No field before it says what is there: what somebody typed would go when it comes. -->
   <p v-if="!item && error" class="failed" role="alert">{{ errorText(error, t) }} <Button size="sm" @click="retry">{{ t('ui.retry') }}</Button></p>
-  <div v-else-if="!item" class="form" aria-busy="true"><div v-for="nth in 8" :key="nth" class="shape"><Skeleton width="6rem" /><Skeleton shape="rect" height="var(--ui-control-h)" /></div></div>
-  <form v-else ref="element" class="form" @submit.prevent="save" @focusout="state.form.onFocusout">
+  <form v-else-if="item" ref="element" class="form" @submit.prevent="save" @focusout="state.form.onFocusout">
     <Field :label="t('customers.detail.details.name')" :error="errors['name']" required><Input v-model="fields.name" name="name" autocomplete="off" /></Field>
     <CustomerPicture v-if="pictures" :model-value="fields.picture ?? null" :error="errors['picture']" @update:model-value="address => { fields.picture = address }" />
     <Field :label="t('customers.detail.details.contact')" :error="errors['contact']"><Input v-model="fields.contact" name="contact" autocomplete="off" /></Field>
@@ -99,6 +100,5 @@ watch(element, (form) => {
 <style scoped>
 /* A column, not a grid: in a grid the bar with the Buttons would stay in its own row. */
 .form { --ui-page-p: var(--ui-card-p); display: flex; flex-direction: column; gap: var(--ui-space-4); max-width: 34rem; scroll-margin-block: calc(var(--ui-control-h) + var(--ui-space-8)); }
-.shape { display: grid; gap: var(--ui-space-2); }
 .failed { color: var(--ui-danger); font-size: var(--ui-text-sm); }
 </style>
