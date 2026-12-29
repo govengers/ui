@@ -38,6 +38,10 @@ template-check:
 test:
     bun test --parallel=4 --no-isolate --timeout=30000 scripts ui pages demo/src
 
+# The same on New Year's night, on a leap day and when the clocks change (scripts/test/clock.ts): for a change to dates.
+test-hours:
+    for moment in 2027-01-01T00:07 2028-02-29T23:52 2027-03-28T01:58 2027-10-31T02:30; do TZ=Europe/Berlin TEST_NOW=$moment bun test --parallel=4 --no-isolate --timeout=30000 scripts ui pages demo/src || exit 1; done
+
 # The demonstrator on http://localhost:5173
 demo:
     bun run demo

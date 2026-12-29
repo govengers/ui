@@ -140,7 +140,9 @@ test('without a connection nobody says that nothing is late', async () => {
 })
 
 test('the strip is one stop for Tab, and the arrows follow the time', async () => {
-  const { root } = mount(WatchDashboard as Component)
+  const { root, engine: { store } } = mount(WatchDashboard as Component)
+  // At night the day behind may have been an empty one.
+  store.tables.orders.slice(0, 3).forEach(({ id }, index) => store.update('orders', id, { createdAt: new Date(Date.now() - (index + 1) * 3_600_000).toISOString() }))
   await settle(8)
   const marks = [...root.querySelectorAll<HTMLElement>('[data-event]')]
   expect(marks.length).toBeGreaterThan(1)

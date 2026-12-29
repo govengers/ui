@@ -127,6 +127,9 @@ test('a link asks for those of a period: the cards and the tabs count them, and 
   first.setDate(1)
   first.setHours(0, 0, 0, 0)
   const { customers } = engine.store.tables
+  // On the first of a month nobody would have come yet.
+  engine.store.update('customers', customers[0]!.id, { createdAt: new Date().toISOString() })
+  await settle(8)
   const fresh = customers.filter(customer => new Date(customer.createdAt) >= first)
   expect(fresh.length).toBeGreaterThan(0)
   expect(fresh.length).toBeLessThan(customers.length)

@@ -20,7 +20,12 @@ async function show(prepare?: (view: Mounted) => void): Promise<Mounted> {
 }
 
 test('the sentences count what the lists behind them hold', async () => {
-  const view = await show()
+  const view = await show(({ engine: { store } }) => {
+    // On the first of a month nothing would have come yet.
+    const createdAt = new Date().toISOString()
+    store.update('orders', store.tables.orders.find(order => order.status === 'shipped')!.id, { createdAt })
+    store.update('customers', store.tables.customers[0]!.id, { createdAt })
+  })
   const [ship, month, fresh, waiting, largest] = [...view.root.querySelectorAll('.says')]
   expect(ship!.localName).toBe('h1')
   expect(text(ship)).toStartWith(`${orders(view, 'paid').length} order`)

@@ -7,7 +7,7 @@ import { getOrders, getOrdersWaiting, getRevenueByCustomer, getRevenueYear } fro
 import { createFakeEngine } from '../../demo/src/fake/engine'
 import { Refusal } from '../../demo/src/fake/query'
 import { starter } from '../../demo/src/fake/starter'
-import { mount, settle } from '../../scripts/test/mount'
+import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import { formatCurrency } from '../../ui/format'
 import FigureDashboard from './FigureDashboard.vue'
 
@@ -35,8 +35,12 @@ test('the headline is what the server added up, held against the year before, an
   expect(decodeURIComponent(paid.getAttribute('href')!)).toBe(`/orders?status=paid,shipped&t=${year.from}..${year.to}`)
 })
 
+/** On the first of a month nothing would have been sold in it yet. */
+const sellToday = ({ engine: { store } }: Mounted): void => { store.update('orders', store.tables.orders.find(order => order.status === 'shipped')!.id, { createdAt: new Date().toISOString() }) }
+
 test('the month that runs is told with its own link, and is not in the line', async () => {
   const view = mount(FigureDashboard as Component)
+  sellToday(view)
   await settle(8)
   const { running, months } = await getRevenueYear(clientOf(view))
   const now = view.root.querySelector('.now')!
@@ -82,7 +86,8 @@ test('money that comes in moves the order out of the column and into the figures
 test('one order waiting and one customer need no sum under them; without an order the page says what comes', async () => {
   const view = mount(FigureDashboard as Component)
   const { store } = view.engine
-  const month = new Date(view.engine.store.tables.orders.at(-1)!.createdAt).getMonth()
+  // Not of the month that runs, nor of the same one a year ago, with which there would be a year before.
+  const month = new Date().getMonth()
   const kept = [store.tables.orders.find(order => order.status === 'shipped' && new Date(order.createdAt).getMonth() !== month), store.tables.orders.find(order => order.status === 'open')]
   for (const order of [...store.tables.orders]) if (!kept.includes(order)) store.remove('orders', order.id)
   await settle(8)
@@ -161,6 +166,7 @@ const cells = (row: Element) => [...row.querySelectorAll('td, th')].map(cell => 
 
 test('as an account: a line for each month, held against the year before, and the figure is their sum', async () => {
   const view = mount(Account)
+  sellToday(view)
   await settle(8)
   const year = await getRevenueYear(clientOf(view))
   const change = (now: number, then: number) => formatCurrency((Math.round(now * 100) - Math.round(then * 100)) / 100, 'en', 'EUR', { signDisplay: 'exceptZero' })
