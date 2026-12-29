@@ -15,7 +15,7 @@ const en = {
   },
   cash: {
     title: 'On the account until {date}', lowest: 'Lowest balance if invoices are paid on time', lowestSure: 'Lowest balance without open invoices', on: 'on {date}, when {what} go out', onDay: 'on {date}', today: 'today', wages: 'wages and rent',
-    count: 'Count open invoices when they are due', committed: 'Fixed payments only', withInvoices: 'With open invoices', chart: 'Balance per day until {date}', by: 'Day',
+    count: 'Count open invoices when they are due', committed: 'Without open invoices', withInvoices: 'With open invoices', chart: 'Balance per day until {date}', by: 'Day',
     short: 'Unless invoices are paid, {amount} will be missing on {date}.',
     overdue: 'Overdue already: {amount}.', remind: 'Remind customers',
   },
@@ -42,7 +42,7 @@ const de: typeof en = {
   },
   cash: {
     title: 'Auf dem Konto bis {date}', lowest: 'Tiefster Stand bei pünktlicher Zahlung', lowestSure: 'Tiefster Stand ohne offene Rechnungen', on: 'am {date}, wenn {what} abgehen', onDay: 'am {date}', today: 'heute', wages: 'Löhne und Miete',
-    count: 'Offene Rechnungen zählen, wenn sie fällig sind', committed: 'Nur feste Zahlungen', withInvoices: 'Mit offenen Rechnungen', chart: 'Kontostand je Tag bis {date}', by: 'Tag',
+    count: 'Offene Rechnungen zählen, wenn sie fällig sind', committed: 'Ohne offene Rechnungen', withInvoices: 'Mit offenen Rechnungen', chart: 'Kontostand je Tag bis {date}', by: 'Tag',
     short: 'Ohne bezahlte Rechnungen fehlen {amount} am {date}.',
     overdue: 'Schon überfällig: {amount}.', remind: 'Kunden erinnern',
   },

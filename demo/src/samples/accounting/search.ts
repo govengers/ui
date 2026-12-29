@@ -75,7 +75,7 @@ const kinds: Readonly<Record<string, Kind>> = {
   },
   accounts: {
     icon: areaIcons.reports, to: placeOf.accounts, all: (q) => linkTo('reports.accounts', {}, { q }),
-    find: (text, { account }) => accounts.filter(({ no }) => holds(text, account(no), accountOf(no)?.name)).map(({ no }) => ({ id: no, label: account(no) })),
+    find: (text, { account }) => accounts.filter(({ no }) => holds(text, account(no), accountOf(no)?.name)).sort((a, b) => a.no.localeCompare(b.no)).map(({ no }) => ({ id: no, label: account(no) })),
   },
 }
 
