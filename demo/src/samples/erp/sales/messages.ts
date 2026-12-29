@@ -28,7 +28,7 @@ export const sales = {
       failed: 'The date could not be worked out', failedHint: 'The order can be saved as a draft in the meantime.',
       unsaved: 'Not saved yet', saved: 'Draft, saved', changed: 'Draft with changes',
       save: 'Save draft', discard: 'Discard draft', confirm: 'Confirm order for {day}', confirmSplit: 'Confirm for {day} and {later}', confirmPlain: 'Confirm order',
-      noDate: 'Without a date the order can only be saved as a draft.', needLine: 'Add an item first.', working: 'The date is being worked out again. Look at it first.',
+      listsFailed: 'Customers and items could not be read. What you have written stays.', noDate: 'Without a date the order can only be saved as a draft.', needLine: 'Add an item first.', working: 'The date is being worked out again. Look at it first.',
     },
   },
   de: {
@@ -59,7 +59,7 @@ export const sales = {
       failed: 'Der Termin ließ sich nicht berechnen', failedHint: 'Der Auftrag lässt sich solange als Entwurf speichern.',
       unsaved: 'Noch nicht gespeichert', saved: 'Entwurf, gespeichert', changed: 'Entwurf mit Änderungen',
       save: 'Entwurf speichern', discard: 'Entwurf verwerfen', confirm: 'Bestätigen für {day}', confirmSplit: 'Bestätigen für {day} und {later}', confirmPlain: 'Auftrag bestätigen',
-      noDate: 'Ohne Termin lässt sich der Auftrag nur als Entwurf speichern.', needLine: 'Füge zuerst einen Artikel hinzu.', working: 'Der Termin wird gerade neu berechnet. Sieh ihn dir erst an.',
+      listsFailed: 'Kunden und Artikel ließen sich nicht laden. Was du geschrieben hast, bleibt stehen.', noDate: 'Ohne Termin lässt sich der Auftrag nur als Entwurf speichern.', needLine: 'Füge zuerst einen Artikel hinzu.', working: 'Der Termin wird gerade neu berechnet. Sieh ihn dir erst an.',
     },
   },
 }

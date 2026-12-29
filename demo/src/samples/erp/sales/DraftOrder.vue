@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // An order that is being written: who, what, until when, and beside it the date the plan can hold,
 // worked out with every change. Confirming saves what stands here in the same step.
-import { computed, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useLive } from '@/api/vue'
 import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
+import Banner from '../../../../../ui/Banner/Banner.vue'
 import Badge from '../../../../../ui/Badge/Badge.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Card from '../../../../../ui/Card/Card.vue'
@@ -46,6 +47,12 @@ watch(saved, (now, before) => { if (props.order && sameDraft(draft, before) && !
 
 const customers = useLive(live.customers, () => ({ limit: 100 }))
 const items = useLive(live.items, () => ({ limit: 100 }))
+/** Without them the fields would only look empty. */
+const unread = computed(() => (customers.error.value !== undefined && !customers.data.value) || (items.error.value !== undefined && !items.data.value))
+function readAgain(): void {
+  customers.retry()
+  items.retry()
+}
 const customer = computed(() => customers.data.value?.items.find((each) => each.id === draft.customer))
 const goods = computed(() => (items.data.value?.items ?? []).flatMap(({ id, name, price, free, made }) => (price === null ? [] : [{ value: id, label: name, price: Math.round(price * 100), hint: t(made ? 'erp.draft.toOrder' : 'erp.draft.stock', { id, free }) }])))
 const offers = useLive(live.offers, () => askOf(draft))
@@ -95,12 +102,28 @@ const missing = ref('')
 watch(() => draft.customer, () => { missing.value = '' })
 const saving = useSubmit(async () => {
   checkLines()
-  await store('saveSalesOrder', { ...bodyOf(draft), ...(props.order ? { id: props.order.id } : {}) })
+  const id = props.order?.id ?? given.value
+  await store('saveSalesOrder', { ...bodyOf(draft), ...(id === undefined ? {} : { id }) })
 })
 const who = useTemplateRef<{ focus: () => void }>('who')
 const form = useTemplateRef<HTMLFormElement>('form')
+/** By key somebody is still in the field: a date that is typed is only one when he leaves it. */
+async function takeTyped(): Promise<void> {
+  const field = document.activeElement
+  if (!(field instanceof HTMLInputElement) || !form.value?.contains(field)) return
+  field.blur()
+  field.focus()
+  await nextTick()
+}
 async function save(): Promise<boolean> {
+  await takeTyped()
   if (busy.value) return false
+  const when = form.value?.elements.namedItem('wanted')
+  // The field says itself what is wrong with it.
+  if (when instanceof HTMLInputElement && !when.validity.valid) {
+    when.focus()
+    return false
+  }
   if (draft.customer === null) {
     missing.value = t('erp.refused.noCustomer')
     who.value?.focus()
@@ -128,7 +151,7 @@ async function discard(): Promise<void> {
 }
 const actions = computed((): PageAction[] => (props.order ? [{ label: t('erp.draft.discard'), icon: 'trash', danger: true, action: 'cancelSalesOrder', run: () => void discard() }] : []))
 useShortcuts(() => t('erp.draft.title'), () => [
-  { keys: 'mod+enter', label: t('erp.draft.confirmPlain'), run: () => { if (!busy.value) form.value?.requestSubmit() }, inFields: true },
+  { keys: 'mod+enter', label: t('erp.draft.confirmPlain'), run: () => void takeTyped().then(() => { if (!busy.value) form.value?.requestSubmit() }), inFields: true },
   { keys: 'mod+s', label: t('erp.draft.save'), run: () => void save(), inFields: true },
 ])
 const leave = useTemplateRef<{ ask: () => Promise<boolean> }>('leave')
@@ -144,6 +167,7 @@ const title = computed(() => (props.order ? `${props.order.id}, ${props.order.cu
     <form ref="form" class="draft" v-bind="confirming.form">
       <div class="order-columns" data-panes>
         <div class="order-column">
+          <Banner v-if="unread" variant="danger">{{ t('erp.draft.listsFailed') }}<template #action><Button size="sm" @click="readAgain">{{ t('ui.retry') }}</Button></template></Banner>
           <Card as="section" :aria-label="t('erp.draft.customer')">
             <div class="room"><div class="who">
               <Field :label="t('erp.draft.customer')" :hint="customer ? `${customer.contact}, ${customer.deliverTo}, ${customer.city}` : undefined" :error="confirming.errors['customer'] || missing || undefined" required>
@@ -152,7 +176,7 @@ const title = computed(() => (props.order ? `${props.order.id}, ${props.order.cu
               <Field :label="t('erp.order.reference')" optional>
                 <Input v-model="draft.reference" name="reference" autocomplete="off" />
               </Field>
-              <Field :label="t('erp.draft.wanted')" :hint="draft.wanted === null ? t('erp.draft.wantedHint') : undefined" :error="confirming.errors['wanted']">
+              <Field :label="t('erp.draft.wanted')" :hint="draft.wanted === null ? t('erp.draft.wantedHint') : undefined" :error="confirming.errors['wanted'] || saving.errors['wanted']">
                 <DateField v-model="draft.wanted" name="wanted" :min="today()" :blocked="weekend" />
               </Field>
             </div></div>

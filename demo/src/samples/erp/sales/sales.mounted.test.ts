@@ -14,7 +14,7 @@ test('the tabs count what the lists show, and the open ones add up', async () =>
   expect(tabs(root)).toEqual(['Open 13', 'Late 5', 'Ready to ship 1', 'Drafts 1', 'Shipped 10'])
   expect(root.querySelectorAll('tbody tr')).toHaveLength(13)
   expect(engine.context.rows('sales').filter((order) => order.status === 'confirmed').reduce((sum, order) => sum + order.total, 0)).toBe(111_012.7)
-  expect(read(rowOf(root, 'SO-4121'))).toContain('19 JanShips 28 Jan9 days late€11,792.80')
+  expect(read(rowOf(root, 'SO-4121'))).toContain('Promised 19 Jan28 Jan9 days late€11,792.80')
   await go('/sales?tab=late')
   expect(texts(root, 'tbody tr').map((row) => /SO-\d+/.exec(row)![0])).toEqual(['SO-4121', 'SO-4124', 'SO-4125', 'SO-4130', 'SO-4127'])
 })
@@ -30,6 +30,27 @@ test('the search takes what a customer says on the phone: the thing, or his own 
   expect(await found('mobile test table')).toEqual(['SO-4117', 'SO-4124', 'SO-4133'])
   expect(await found('1500 x 750')).toEqual(['SO-4121', 'SO-4125', 'SO-4127', 'SO-4139'])
   expect(await found('4500018266')).toEqual(['SO-4118'])
+  for (const said of ['SO 4121', 'so4121']) expect(await found(said)).toEqual(['SO-4121'])
+})
+
+test('another tab keeps an order that it has a column for, and no other', async () => {
+  const { root } = await open('/sales?sort=-total')
+  const drafts = (): string => root.querySelector<HTMLAnchorElement>('.ui-page-header nav a[href*="tab=drafts"]')!.href
+  expect(drafts()).toContain('sort=-total')
+  await press(button('Ships', root.querySelector('thead')!))
+  expect(drafts()).not.toContain('sort')
+})
+
+test('of two deliveries of one order the late one is the one that is said, with its own two days', async () => {
+  const { root, engine, go } = await open()
+  engine.context.update('sales', 'SO-4121', { lines: engine.store.tables.sales.find(({ id }) => id === 'SO-4121')!.lines.map((line, index) => ({ ...line, promised: index === 0 ? 5 : 14 })), promised: 14 })
+  await settle(12)
+  const { promised, ships, daysLate, trucks } = engine.context.shown('sales', 'SO-4121')
+  expect([trucks.length, daysLate]).toEqual([2, 9])
+  expect([promised, ships]).toEqual([trucks[0]!.promised, trucks[0]!.ships])
+  expect(read(rowOf(root, 'SO-4121'))).toContain('one of 2 deliveries')
+  await go('/sales/SO-4121')
+  expect(read(root.querySelector('.answer'))).toContain('Ships on 28 Jan, 9 days late.One of 2 deliveries, promised for 19 Jan. The other one ships on 1 Feb.')
 })
 
 test('what has left says when it did, and whether that was as promised', async () => {

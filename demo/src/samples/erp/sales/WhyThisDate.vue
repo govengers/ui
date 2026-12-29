@@ -25,8 +25,8 @@ watch(() => (props.lines ?? []).map((line) => line.made).join(), () => { folded.
 const narrow = useMedia('(max-width: 44rem)')
 /** From today, or from the first step if that was before. */
 const start = computed(() => rows.value.flatMap((row) => row.bars).map((bar) => String('start' in bar ? bar.start : bar.at)).reduce((first, day) => (day < first ? day : first), today()))
-/** Room behind the truck for how late it is. */
-const end = computed(() => (props.order.ships === null ? undefined : plus(dayOf(new Date(props.order.ships)), { days: 5 })))
+/** Room behind the last truck for how late it is. */
+const end = computed(() => { const last = props.order.trucks.map(({ ships }) => ships).sort().at(-1) ?? props.order.ships; return last === null ? undefined : plus(dayOf(new Date(last)), { days: 5 }) })
 /** All of it is in sight at once; who wants it wider can have it. */
 const zoom = ref(0.4)
 /** Beside the facts of a delivery it has less room than a page, and is still the picture; as a table on request. */

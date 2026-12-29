@@ -23,26 +23,32 @@ const send = useCommands()
 
 interface Late extends Truck { id: string; customer: string; date: Day | null; /** The other truck of the same order keeps its day. */ part: boolean }
 const rows = ref<Late[]>([])
-watch(open, (is) => {
-  if (is) rows.value = props.orders.flatMap(({ id, customer, trucks }) => trucks.filter(({ late }) => late > 0).map((truck) => ({ ...truck, id, customer, part: trucks.length > 1, date: dayOf(new Date(truck.ships)) })))
-}, { immediate: true })
 const weekend = (day: Day): string | undefined => (weekdayOf(day) > 5 ? t('erp.promise.weekend') : undefined)
 const count = computed(() => rows.value.length)
 
-const { form, busy, error } = useSubmit(async () => {
+/** The day the plan can hold: what stands in the field until somebody writes another one. */
+const holds = ({ ships }: Truck): Day => dayOf(new Date(ships))
+const dirty = computed(() => rows.value.some((row) => row.date !== holds(row)))
+
+const { form, busy, error, clear } = useSubmit(async () => {
   const orders = rows.value.map(({ id, date, part, promised }) => ({ id, promised: date === null ? '' : new Date(`${date}T12:00`).toISOString(), ...(part && { was: promised }) }))
   await send('promiseNewDates', { body: { orders }, count: orders.length, onFailure: 'throw' })
   open.value = false
   emit('done')
 })
+watch(open, (is) => {
+  if (!is) return
+  clear()
+  rows.value = props.orders.flatMap(({ id, customer, trucks }) => trucks.filter(({ late }) => late > 0).map((truck) => ({ ...truck, id, customer, part: trucks.length > 1, date: holds(truck) })))
+}, { immediate: true })
 </script>
 
 <template>
-  <Dialog v-model="open" :title="t('erp.promise.title')" :description="t('erp.promise.text')" :busy="busy">
+  <Dialog v-model="open" :title="t('erp.promise.title')" :description="t('erp.promise.text')" :busy="busy" :dirty="dirty">
     <form id="promise-dates" class="rows" v-bind="form">
       <div v-for="row in rows" :key="`${row.id} ${row.promised}`" class="row">
         <p><strong>{{ row.customer }}</strong><span>{{ words.say(row.part ? 'erp.promise.wasPart' : 'erp.promise.was', { day: row.promised, ships: row.ships }) }}</span></p>
-        <Field :label="t('erp.promise.date', { order: row.id })" required><DateField v-model="row.date" :name="row.part ? `${row.id}.${dayOf(new Date(row.promised))}` : row.id" :min="dayOf(new Date(row.ships))" :blocked="weekend" /></Field>
+        <Field :label="t('erp.promise.date', { order: row.id })" required><DateField v-model="row.date" :name="row.part ? `${row.id}.${dayOf(new Date(row.promised))}` : row.id" :min="holds(row)" :blocked="weekend" /></Field>
       </div>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </form>

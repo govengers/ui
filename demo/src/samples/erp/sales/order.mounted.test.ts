@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { nextTick } from 'vue'
 import { settle } from '../../../../../scripts/test/mount'
-import { open, press, read, texts } from '../testing'
+import { key, open, press, read, texts } from '../testing'
 
 const act = (root: ParentNode, name: string): HTMLElement => root.querySelector<HTMLElement>(`[data-page] .ui-action-bar [data-action="${name}"]`)!
 /** What the button does; the test's page sends no form by itself. */
@@ -139,6 +139,39 @@ describe('a draft', () => {
     expect(read(root.querySelector('.ui-page-header'))).toContain('New order')
     expect(root.querySelector<HTMLInputElement>('[name="customer"]')!.value).toBe('Pellwitz Labs')
   })
+
+  test('saved by key it has the date that is only typed yet, and one that cannot be is refused at its field', async () => {
+    const { root, engine } = await open('/sales/SO-4140')
+    const wanted = root.querySelector<HTMLInputElement>('[name="wanted"]')!
+    const type = async (value: string): Promise<void> => {
+      wanted.focus()
+      wanted.value = value
+      wanted.dispatchEvent(new Event('input', { bubbles: true }))
+      await key('s', { code: 'KeyS', ctrlKey: true })
+    }
+    await type('08/02/2027')
+    expect(engine.context.shown('sales', 'SO-4140').wanted).toStartWith('2027-02-08')
+    await type('99/99')
+    expect(engine.context.shown('sales', 'SO-4140').wanted).toStartWith('2027-02-08')
+    expect(document.activeElement).toBe(wanted)
+    expect(wanted.closest('.ui-field')!.querySelector('.ui-field__error')).toBeTruthy()
+  })
+
+  test('sent twice before its page is there, a new one is one order', async () => {
+    const { root, engine } = await open('/sales/new?like=SO-4116')
+    const before = engine.store.tables.sales.length
+    engine.show('slow')
+    act(root, 'saveSalesOrder').click()
+    await new Promise((resolve) => setTimeout(resolve, 2600))
+    expect(engine.store.tables.sales).toHaveLength(before + 1)
+    const reference = root.querySelector<HTMLInputElement>('[name="reference"]')!
+    reference.value = '4711'
+    reference.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(2)
+    act(root, 'saveSalesOrder').click()
+    await new Promise((resolve) => setTimeout(resolve, 2600))
+    expect(engine.store.tables.sales).toHaveLength(before + 1)
+  }, 10_000)
 
   test('keeps the number the customer gave it, and one that is ordered again has none yet', async () => {
     const { root, engine, go } = await open('/sales/SO-4140')

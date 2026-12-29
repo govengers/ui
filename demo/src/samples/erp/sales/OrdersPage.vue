@@ -55,7 +55,9 @@ const narrowed = computed(() => search.value.trim() !== '' || clauses.value.leng
 const states = useLive(live['sales.distinct'], () => ({ field: 'state' as const, filter: toFilterDocument(clauses.value, { search: search.value, facets: facets.value }) as FilterOf<'sales'> }))
 const countOf = (key: Tab): number | undefined => states.data.value?.filter(({ value }) => (key === 'open' ? !['draft', 'shipped', 'cancelled'].includes(String(value)) : value === tabs[key].value)).reduce((sum, { count }) => sum + count, 0)
 const items = computed(() => (Object.keys(tabs) as Tab[]).filter((key) => key !== 'cancelled' || tab.value === key || (countOf(key) ?? 0) > 0).map((key) => {
-  const { page: _page, item: _item, ...query } = route.query
+  const { page: _page, item: _item, sort, ...rest } = route.query
+  // Only what every tab has a column for: another order would be one that nobody can see.
+  const query = typeof sort === 'string' && /^-?(id|customerName|total)$/.test(sort) ? { ...rest, sort } : rest
   const count = countOf(key)
   return { value: key, label: t(`erp.order.tab.${key}`), to: { query: { ...query, tab: key === 'open' ? undefined : key } }, ...(count === undefined ? {} : { count }) }
 }))
@@ -68,6 +70,8 @@ const line = computed(() => {
   return open.orders === 0 ? '' : [words.value.say('erp.order.worth', { total: open.total }), late.orders === 0 ? t('erp.order.onTime') : words.value.say('erp.order.lateOfIt', { total: late.total })].join(' ')
 })
 
+/** Of an order that leaves in parts and is late the late one, else the day of each. */
+const daysOf = ({ trucks, daysLate, ...row }: SalesRow, which: 'promised' | 'ships'): string => (daysLate > 0 || trucks.length < 2 ? words.value.day(row[which]!) : words.value.list(trucks.map((truck) => words.value.day(truck[which]))))
 /** Found by the number of the customer, whose column has no room everywhere: the row says why it is here. */
 const foundBy = ({ reference }: SalesRow): boolean => search.value.trim() !== '' && reference?.toLowerCase().includes(search.value.trim().toLowerCase()) === true
 /** Where it does stand, when what was searched for is not here: a customer asks for what left yesterday, and that is no spelling mistake. */
@@ -80,8 +84,8 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'reference', label: t('erp.order.reference'), hideOnPhone: true, from: 60 },
   { key: 'contents', label: t('erp.order.contents'), hideOnPhone: true, wrap: true, from: 56 },
   ...(tab.value === 'drafts' ? [{ key: 'wanted', label: t('erp.order.wanted'), sortable: true, kind: 'date' as const, hideOnPhone: true }, { key: 'earliest', label: t('erp.why.earliestHead'), sortable: true, kind: 'date' as const }] : over.value ? [{ key: 'closedAt', label: t(`erp.sales.${tab.value}`), sortable: true, kind: 'date' as const }] : [{ key: 'promised', label: t('erp.order.promised'), sortable: true, kind: 'date' as const }]),
-  ...(tab.value === 'open' || tab.value === 'late' ? [{ key: 'ships', label: t('erp.order.ships'), sortable: true, kind: 'date' as const }] : []),
-  { key: 'total', label: t('erp.order.total'), sortable: true, align: 'end' },
+  ...(tab.value === 'open' || tab.value === 'late' ? [{ key: 'ships', label: t('erp.order.ships'), sortable: true, kind: 'date' as const, phone: 'figure' as const }] : []),
+  { key: 'total', label: t('erp.order.total'), sortable: true, align: 'end', ...(tab.value === 'open' || tab.value === 'late' ? { phone: 'detail' as const } : {}) },
 ])
 
 // ---- what to do with them ----
@@ -138,11 +142,11 @@ useShortcuts(() => t('erp.order.title'), () => [
           <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['sales.distinct']" :base-filter="base" :search="search" sync-query /></template>
           <template #cell-customerName="{ row }"><span class="who">{{ row.customerName }}<span class="short">{{ row.id }}</span><span v-if="foundBy(row)" class="theirs">{{ row.reference }}</span></span></template>
           <template #cell-contents="{ row }"><span class="contents"><span v-for="(line, index) in row.contents.split(', ')" :key="index">{{ index > 0 ? ', ' : '' }}<span>{{ line }}</span></span></span></template>
-          <template #cell-promised="{ row }"><span v-if="row.promised" :class="{ same: row.ships && row.daysLate === 0 && row.state !== 'ready' }"><span class="named">{{ t('erp.order.promised') }}</span> {{ words.day(row.promised) }}</span></template>
+          <template #cell-promised="{ row }"><span v-if="row.promised" ><template v-if="row.ships && row.daysLate === 0 && row.state !== 'ready'"><span class="wide">{{ daysOf(row, 'promised') }}</span><span class="named">{{ t('erp.asPromised') }}</span></template><template v-else><span class="named">{{ t('erp.order.promised') }}</span> {{ daysOf(row, 'promised') }}</template></span></template>
           <template #cell-wanted="{ row }"><template v-if="row.wanted"><span class="named">{{ t('erp.order.wanted') }}</span> {{ words.day(row.wanted) }}</template></template>
           <template #cell-closedAt="{ row }"><template v-if="row.closedAt"><span class="named">{{ t(`erp.sales.${row.state}`) }}&nbsp;</span><ShipDate v-if="row.state === 'shipped'" :date="row.closedAt" :late="row.daysLate" /><template v-else>{{ words.day(row.closedAt) }}</template></template></template>
           <template #cell-earliest="{ row }"><template v-if="row.earliest">{{ words.day(row.earliest) }} <span v-if="row.daysAfter > 0" class="after">{{ words.say('erp.why.after', {}, row.daysAfter) }}</span></template></template>
-          <template #cell-ships="{ row }"><span v-if="row.ships && row.daysLate === 0 && row.state !== 'ready'" class="keeps"><span class="named">{{ words.day(row.ships) }}</span> {{ t('erp.asPromised') }}</span><template v-else><span v-if="row.state !== 'ready'" class="named">{{ t('erp.order.ships') }}&nbsp;</span><ShipDate class="ship" :date="row.ships" :late="row.daysLate" :ready="row.state === 'ready'" /></template></template>
+          <template #cell-ships="{ row }"><span v-if="row.ships && row.daysLate === 0 && row.state !== 'ready'" class="keeps">{{ daysOf(row, 'ships') }} <span class="wide">{{ t('erp.asPromised') }}</span></span><template v-else><ShipDate class="ship" :date="row.ships" :late="row.daysLate" :ready="row.state === 'ready'" /><span v-if="row.trucks.length > 1 && row.daysLate > 0" class="after">{{ t('erp.oneOf', { n: row.trucks.length }) }}</span></template></template>
           <template #cell-total="{ row }">{{ words.money(row.total) }}</template>
           <template #bulk="{ selected: ids }"><Button size="sm" @click="promise(ids.flatMap((id) => seen.get(id) ?? []))"><template #icon><Icon name="calendar" /></template>{{ t('erp.shortages.promise') }}</Button></template>
           <template #empty>
@@ -171,8 +175,11 @@ useShortcuts(() => t('erp.order.title'), () => [
 /* A promise that holds is one quiet word beside its date, so that the late ones are what one sees. In two lines the
    number stands beside its customer, a date says what it is, and one that holds is not said twice. */
 .keeps { color: var(--ui-muted); }
-.short, .named { display: none; white-space: nowrap; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
-@container (max-width: 34rem) { .short, .named { display: inline; } :global(td:has(> .same)) { display: none; } }
+.short, .named { white-space: nowrap; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
+.named { display: none; }
+/* The number has a column of its own; the name of the link says it too, for two orders of one customer are two links. */
+@container (min-width: 34.01rem) { .short { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
+@container (max-width: 34rem) { .named { display: inline; } .wide { display: none; } .keeps { color: inherit; font-weight: var(--ui-weight-normal); } }
 .theirs { white-space: nowrap; color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 @container (min-width: 60rem) { .theirs { display: none; } }
 /* Beside an open order the contents give way, so that every line stays one. */

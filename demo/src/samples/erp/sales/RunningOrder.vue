@@ -42,7 +42,8 @@ const stage = computed(() => {
 })
 
 const changing = ref(false)
-const changeable = computed(() => running.value && props.order.state !== 'ready')
+/** What can be changed hangs on what the hall has begun: without the chain nobody can say. */
+const changeable = computed(() => running.value && props.order.state !== 'ready' && chain.data.value !== undefined)
 
 const promising = ref(false)
 const { menu } = useOrders(() => { promising.value = true })

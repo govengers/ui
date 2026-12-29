@@ -35,6 +35,12 @@ const options = computed(() => props.offers!.offers.map(({ choice: value, delive
   // One line for each truck.
   description: value === 'split' ? deliveries.map(({ day, goods }) => words.value.say('erp.draft.part', { day, goods: words.value.list(goods.map(({ quantity, name }) => `${quantity} ${name}`)) })).join('\n') : value === 'wish' ? t('erp.draft.wishNote') : undefined,
 })))
+/** What the date hangs on besides the first of them: every part that nobody has ordered, for that is what has to be done, then the next deliveries. */
+const also = computed(() => {
+  const rest = props.offers!.waitsFor.slice(1)
+  const open = rest.filter((part) => part.open)
+  return [...open, ...rest.filter((part) => !part.open).slice(0, Math.max(0, 3 - open.length))]
+})
 const reason = computed(() => {
   const { waitsFor: [first], build } = props.offers!
   const work = build > 0 ? words.value.say('erp.draft.build', {}, build) : ''
@@ -53,9 +59,9 @@ const reason = computed(() => {
       <div class="why">
         <h3>{{ t('erp.draft.decided') }}</h3>
         <p>{{ reason }}</p>
-        <ul v-if="offers.waitsFor.length > 1">
+        <ul v-if="also.length > 0">
           <li class="also">{{ t('erp.draft.also') }}</li>
-          <li v-for="part in offers.waitsFor.slice(1, 4)" :key="part.part"><span>{{ part.name }}<span v-if="part.open" class="open">{{ t('erp.draft.open') }}</span></span><span class="day">{{ words.day(part.day) }}</span></li>
+          <li v-for="part in also" :key="part.part"><span>{{ part.name }}<span v-if="part.open" class="open">{{ t('erp.draft.open') }}</span></span><span class="day">{{ words.day(part.day) }}</span></li>
         </ul>
       </div>
     </div>
