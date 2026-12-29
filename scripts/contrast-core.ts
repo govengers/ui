@@ -161,6 +161,9 @@ export const pairs: Pair[] = [
 
   // The box of a tick stands in an open row, too.
   ...mark('--ui-border-strong', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised', '--ui-field-ground', '--ui-selected'),
+  // What is not available may be quiet, but whoever looks for it in a menu has to find its name.
+  { fg: '--ui-disabled-ink', bg: '--ui-raised', min: 3 },
+  { fg: '--ui-disabled-ink', bg: '--ui-surface', min: 3 },
   ...mark('--ui-field-line-hover', '--ui-bg', '--ui-surface', '--ui-raised', '--ui-field-ground'),
   ...mark('--ui-focus', '--ui-bg', '--ui-surface', '--ui-surface-2', '--ui-raised'),
   // Chart marks (D115). The status tones reach 3:1 on --ui-surface only, so a chart sits on a Card.
