@@ -168,6 +168,7 @@ describe('the reports', () => {
     const { root } = await open('/issues?tab=triage')
     expect(said(root.querySelector('main h1'))).toBe('Three reports wait to be accepted')
     expect(heads(root)).toEqual(['Number', 'Issue', 'Reported'])
+    expect(said(row(root, 'FW-228').querySelector('.report'))).toStartWith('Two installers report that the display flickers')
     expect(root.querySelector('[name="by"]')).toBeNull()
     expect(root.querySelector('tfoot')).toBeNull()
   })

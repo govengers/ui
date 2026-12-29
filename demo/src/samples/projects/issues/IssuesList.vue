@@ -164,7 +164,10 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
 
       <template #cell-title="{ row }">
         <NewRow v-if="row.id === ''" :given="view.by === 'none' ? {} : patchOf(draft!)" :first="issues.filter((issue) => groupOf(issue) === draft)[0]" @close="draft = undefined" />
-        <span v-else class="issue"><span class="title">{{ row.title }}</span><IssueSigns :issue="row" :weighs="view.asPage && !isTold('priority')" /></span>
+        <template v-else>
+          <span class="issue"><span class="title">{{ row.title }}</span><IssueSigns :issue="row" :weighs="view.asPage && !isTold('priority')" /></span>
+          <span v-if="view.tab === 'triage' && row.report" class="report">{{ row.report }}</span>
+        </template>
       </template>
       <template v-for="field in (['status', 'priority', 'project', 'assignee', 'estimate', 'due', 'cycle', 'labels'] as const)" :key="field" #[`cell-${field}`]="{ row }">
         <IssuePicker v-if="row.id !== '' && !(view.asPage && field !== 'assignee' && row[field] === null)" :field="field" :issues="[row]" named :plain="view.asPage" :alone="view.asPage" :quiet="!view.asPage && field !== 'assignee'" :bare="field === 'assignee' && !roomy && !view.asPage" :align="field === 'estimate' ? 'end' : 'start'" />
@@ -189,6 +192,8 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
 .issue { display: flex; align-items: baseline; gap: var(--ui-space-3); }
 /* One line that gives way, as the Table's own texts do. */
 .title { display: -webkit-box; min-width: 12ch; overflow: hidden; white-space: normal; word-break: break-all; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; }
+/* What support wrote. A box in the line, so that the line under a hovered title does not go on below it. */
+.report { display: -webkit-inline-box; width: 100%; vertical-align: top; overflow: hidden; white-space: normal; color: var(--ui-muted); font-weight: var(--ui-weight-normal); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 /* The field for a new one stands where its title will, and has no box to tick. */
 .issues-list :deep(.draft .ui-table__select > *) { visibility: hidden; }
 /* The group that would take the rows in the hand. */

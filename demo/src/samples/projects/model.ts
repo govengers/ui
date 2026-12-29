@@ -114,6 +114,8 @@ export interface Issue extends IssueRow {
   cycleState: Cycle['state'] | null
   /** When support passed it on from a customer; null for what the team wrote itself. */
   reported: string | null
+  /** What support wrote, while nobody has accepted it: a list of titles alone does not say what to begin with. */
+  report: string | null
   /** Why it stands out; none for most, and none once it is done. */
   signs: Sign[]
 }
