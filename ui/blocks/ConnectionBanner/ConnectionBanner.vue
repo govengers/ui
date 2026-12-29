@@ -120,9 +120,14 @@ function fit(): void {
   // It begins 0.25rem under the edge and may reach 0.5rem over the margin of the banner.
   const spare = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 4
   const bar = (parseFloat(style.top) || 0) - banner
-  if (notice.dataset['small'] === undefined) under.value = banner > 0 && notice.offsetHeight > bar + spare
+  const sign = notice.dataset['small'] !== undefined
+  if (!sign) under.value = banner > 0 && notice.offsetHeight > bar + spare
   const main = shell().querySelector('main')
-  spot.value = bar > 0 || banner > 0 || !main ? undefined : clearOf(root.value, notice, main, 4 * spare)
+  if (!main) return void (spot.value = undefined)
+  if (bar <= 0 && banner <= 0) return void (spot.value = clearOf(root.value, notice, main, 4 * spare))
+  // The sign sits across the lower edge of the bar: where panes begin right under it, half of it lies on the line of their heads.
+  const beside = sign && main.querySelector('.ui-panes:not([data-room="narrow"]) h1') ? clearOf(root.value, notice, main, 4 * spare, notice.offsetHeight / 2) : undefined
+  spot.value = beside?.down === undefined ? beside : undefined
 }
 /** Called when a notice comes, and when its size or that of the place changes. */
 function observe(notice?: Element): void {
@@ -140,9 +145,12 @@ onMounted(() => {
     const main = shell().querySelector('main')
     if (!shown || !main) return
     let frame = 0
-    const words = new MutationObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit) })
+    const later = (): void => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit) }
+    const words = new MutationObserver(later)
     words.observe(main, { childList: true, characterData: true, subtree: true })
-    cleanup(() => { words.disconnect(); cancelAnimationFrame(frame) })
+    // A pane that slides in stands at its place only then.
+    main.addEventListener('transitionend', later)
+    cleanup(() => { words.disconnect(); main.removeEventListener('transitionend', later); cancelAnimationFrame(frame) })
   }, { immediate: true, flush: 'post' })
 })
 onBeforeUnmount(() => size?.disconnect())

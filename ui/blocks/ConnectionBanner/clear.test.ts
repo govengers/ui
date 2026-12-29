@@ -1,6 +1,6 @@
 // Where the notice stands on a page without a bar: beside the title, before the buttons, else under them.
 import { afterEach, expect, test } from 'bun:test'
-import { clearOf, spotIn } from './clear'
+import { clearOf, roomIn, spotIn } from './clear'
 
 const line = { line: 1000, width: 300, gap: 16, under: 58 }
 test('in the middle of the line, or as near to it as the title and the first button let it', () => {
@@ -42,4 +42,37 @@ test('measured: the words of the title, not its box, and the buttons on its line
   expect(clearOf(place, notice, document, 16)).toBeDefined()
   title.remove()
   expect(clearOf(place, notice, document, 16)).toBeUndefined()
+})
+test('of several rooms on a line the one nearest to the middle that is wide enough', () => {
+  const taken = [[0, 60], [390, 540], [820, 1000]] as const
+  // Between 540 and 820 it stands as near to the middle as the name before it lets it.
+  expect(roomIn({ line: 1000, width: 90, taken, gap: 16 })).toBe(556)
+  expect(roomIn({ line: 1000, width: 260, taken, gap: 16 })).toBe(114)
+  expect(roomIn({ line: 1000, width: 500, taken, gap: 16 })).toBeUndefined()
+  expect(roomIn({ line: 1000, width: 100, taken: [], gap: 16 })).toBe(450)
+})
+test('over panes it keeps clear of the name in every head, not only of the one that heads the page', () => {
+  document.body.innerHTML = `<div id="place"><div id="notice"></div></div><main><div class="ui-panes">
+    <section><header class="ui-pane-head" id="list"><h1 class="ui-pane-head__title" id="desk">Desk</h1></header><button id="row"></button></section>
+    <section><header class="ui-pane-head" id="main"><h2 class="ui-pane-head__title" id="name">Refund clerk</h2><button id="open"></button></header></section>
+    <section inert><header class="ui-pane-head" id="away"><h2 class="ui-pane-head__title" id="gone">Paper</h2></header></section></div></main>`
+  const at: Record<string, [number, number, number, number]> = {
+    place: [200, 0, 1000, 0], list: [200, 0, 360, 56], main: [560, 0, 640, 56], away: [200, 0, 1000, 56], open: [1100, 10, 80, 36], row: [220, 70, 300, 60],
+    desk: [220, 16, 300, 24], name: [600, 8, 480, 24], gone: [660, 8, 300, 24],
+  }
+  const words: Record<string, number> = { desk: 40, name: 110, gone: 300 }
+  Element.prototype.getBoundingClientRect = function (this: Element) { return box(...(at[this.id] ?? [0, 0, 0, 0])) }
+  Range.prototype.getBoundingClientRect = function (this: Range) { const { id } = this.startContainer as Element; const [left, top, , height] = at[id]!; return box(left, top, words[id]!, height) }
+  const [place, notice] = ['place', 'notice'].map((id) => document.getElementById(id)!) as [HTMLElement, HTMLElement]
+  document.querySelector('h1')!.getClientRects = () => [box(0, 0, 1, 1)] as unknown as DOMRectList
+  const size = (width: number, height: number): void => { for (const [key, value] of [['offsetWidth', width], ['offsetHeight', height]] as const) Object.defineProperty(notice, key, { configurable: true, value }) }
+  size(90, 28)
+  // Behind the name: 710 is 510 from the beginning of the line.
+  expect(clearOf(place, notice, document, 16)).toEqual({ start: 526 })
+  // The sentence has no room on the line: under the heads, over the pane where nothing to press lies under it.
+  size(540, 50)
+  expect(clearOf(place, notice, document, 16)).toEqual({ start: 376, down: 60 })
+  // The sign across the edge of a bar does not reach down to a name that stands lower.
+  size(90, 28)
+  expect(clearOf(place, notice, document, 16, 8)).toBeUndefined()
 })
