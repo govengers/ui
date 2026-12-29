@@ -10,7 +10,6 @@ import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
-import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import type { TableColumn, TableKey } from '../../../../../ui/Table/Table.vue'
 import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import { toast } from '../../../../../ui/Toast/toast'
@@ -135,10 +134,9 @@ useShortcuts(() => t('erp.order.title'), () => [
 
 <template>
   <Page data-page="sales.list">
-    <PageHeader :title="t('erp.order.title')" :actions="[{ label: t('erp.order.export'), icon: 'download', folded: true, run: () => void exportRows() }]">
+    <PageHeader :title="t('erp.order.title')" :subtitle="line" :loading="line === undefined && !overview.error.value && 'subtitle'" :actions="[{ label: t('erp.order.export'), icon: 'download', folded: true, run: () => void exportRows() }]">
       <!-- With an order open its own next step is the main one. -->
       <template #actions><Button :variant="open === null ? 'primary' : 'secondary'" :to="fresh"><template #icon><Icon name="plus" /></template>{{ t('erp.draft.title') }}</Button></template>
-      <template v-if="line === undefined ? !overview.error.value : line !== ''" #subtitle>{{ line }}<Skeleton v-if="line === undefined" width="min(100%, 26rem)" /></template>
       <template #tabs><Tabs :items="items" :model-value="tab" :label="t('erp.order.title')" /></template>
     </PageHeader>
 

@@ -12,7 +12,6 @@ import { formatNumber } from '../../../../../ui/format'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import SegmentedControl from '../../../../../ui/SegmentedControl/SegmentedControl.vue'
-import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import type { TableKey } from '../../../../../ui/Table/Table.vue'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
 import { walkOf, type Walk } from '../../../../../ui/blocks/DetailDrawer/walk'
@@ -71,8 +70,7 @@ const line = computed(() => {
 
 <template>
   <Page width="full" data-page="production.board" class="plan">
-    <PageHeader :title="t('erp.production.title')">
-      <template v-if="!hall.failed.value || board" #subtitle><template v-if="empty" /><template v-else>{{ line }}<Skeleton v-if="!line" width="min(100%, 32rem)" /></template></template>
+    <PageHeader :title="t('erp.production.title')" :subtitle="empty ? undefined : line" :loading="!line && !hall.failed.value && 'subtitle'">
       <template #actions><SegmentedControl v-model="view" class="views" name="view" :label="t('erp.production.view')" :options="views" /></template>
     </PageHeader>
     <Banner v-if="view === 'board'" :open="hall.failed.value && board !== undefined" variant="danger">{{ t('erp.production.failed') }}<template #action><Button size="sm" @click="hall.retry">{{ t('ui.retry') }}</Button></template></Banner>

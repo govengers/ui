@@ -8,7 +8,6 @@ import { useLive } from '@/api/vue'
 import { formatPercent } from '../../../../../ui/format'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
-import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import { useWords } from '../words'
 import { live } from '../world'
@@ -51,8 +50,7 @@ const line = computed((): string | undefined => {
 <template>
   <!-- The same left edge on every tab: the panes of the approvals need the whole screen, so the lists have it, too. -->
   <Page :width="tab === 'approve' ? 'fill' : 'full'" data-page="purchasing">
-    <PageHeader :title="t('erp.nav.purchasing')">
-      <template v-if="line || !buying.error.value" #subtitle>{{ line }}<Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
+    <PageHeader :title="t('erp.nav.purchasing')" :subtitle="line" :loading="!line && !buying.error.value && 'subtitle'">
       <template #tabs><Tabs :items="items" :model-value="tab" :label="t('erp.nav.purchasing')" /></template>
     </PageHeader>
     <component :is="views[tab]" :key="tab" v-bind="tab === 'open' || tab === 'suppliers' ? { total: counts[tab] } : {}" />

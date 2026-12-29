@@ -73,9 +73,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey, true))
 
 <template>
   <Page width="fill" data-page="receiving">
-    <PageHeader :title="t('erp.receive.title')">
-      <template v-if="!failed" #subtitle><template v-if="!loading">{{ line }}</template><Skeleton v-else width="min(100%, 22rem)" /></template>
-    </PageHeader>
+    <PageHeader :title="t('erp.receive.title')" :subtitle="loading ? undefined : line" :loading="loading && !failed && 'subtitle'" />
     <EmptyState v-if="failed" kind="failed" :title="t('erp.receive.failed')" :description="t('erp.receive.failedText')">
       <template #action><Button @click="again">{{ t('ui.retry') }}</Button></template>
     </EmptyState>

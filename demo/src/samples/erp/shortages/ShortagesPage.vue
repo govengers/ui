@@ -11,7 +11,6 @@ import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
-import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import type { FixKind } from '../rules/fixes'
 import { useBeside } from '../useBeside'
 import { useWords } from '../words'
@@ -61,8 +60,8 @@ function again(): void {
 
 <template>
   <Page width="fill" data-page="shortages">
-    <PageHeader :title="t('erp.shortages.title')">
-      <template v-if="line || !broken" #subtitle><template v-if="line"><strong>{{ line }}</strong> {{ t('erp.shortages.planned', { time: planned }) }}</template><Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
+    <PageHeader :title="t('erp.shortages.title')" :loading="!line && !broken && 'subtitle'">
+      <template v-if="line" #subtitle><strong>{{ line }}</strong> {{ t('erp.shortages.planned', { time: planned }) }}</template>
     </PageHeader>
     <Banner v-if="broken && list.data.value" variant="danger">{{ t('erp.shortages.failed', { time: planned }) }}<template #action><Button size="sm" @click="again">{{ t('ui.retry') }}</Button></template></Banner>
 
