@@ -128,9 +128,11 @@ span.ui-lanes__title { cursor: default; }
 .ui-lanes__text { display: flex; align-items: center; gap: var(--ui-space-1); min-inline-size: 0; max-inline-size: 100%; padding-inline: calc(var(--ui-space-2) - var(--ui-border-width)); }
 .ui-lanes__text > :deep(svg) { flex: none; }
 .ui-lanes__text .ui-lanes__label { line-height: 1.4; }
+/* The end of a number, alone where all of it has no room. */
+.ui-lanes__text[data-brief] { gap: 0; padding-inline: var(--ui-space-1); }
 /* The name with its sign, and under both what it is. */
 .ui-lanes__text[data-two] { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0; padding-inline: var(--ui-space-1); }
-.ui-lanes__text[data-two] > :deep(svg) { inline-size: 0.875em; block-size: 0.875em; margin-inline-end: 0.1875rem; }
+.ui-lanes__text:is([data-two], [data-brief]) > :deep(svg) { inline-size: 0.875em; block-size: 0.875em; margin-inline-end: 0.1875rem; }
 .ui-lanes__text[data-two] > .ui-lanes__label { grid-column: 2; }
 .ui-lanes__detail { grid-column: 1 / -1; overflow: hidden; font-weight: var(--ui-weight-normal); line-height: 1.4; text-overflow: ellipsis; unicode-bidi: plaintext; white-space: nowrap; }
 .ui-lanes__locked { flex: none; color: var(--ui-muted); }

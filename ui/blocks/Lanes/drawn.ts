@@ -17,6 +17,8 @@ export interface Drawn {
   iconBeside: boolean
   /** On the bar. `cut`: with an ellipsis, there is room for a part of it. */
   inside: string
+  /** That is the `brief` of the name, alone on the bar and with as little around it as on one of two lines. */
+  brief: boolean
   /** Under the name on the bar, never beside it. */
   detail: string
   /** Behind the bar, or `ahead` of it. */
@@ -36,8 +38,8 @@ export interface Drawn {
 const pad = 18
 const behind = 10
 const iconRoom = 20
-/** The same on a bar of two lines, which has less of both (LanesRow.css, `data-two`). */
-const padOfTwo = 10
+/** The same on a bar of two lines, which has less of both (LanesRow.css, `data-two`): its padding and the gap to the next bar, without its lines. */
+const padOfTwo = 9
 const iconRoomOfTwo = 15
 /** Below the first a bar has no room for its border; below the second it carries nothing yet: an icon of 16 px needs its padding and the border. */
 const bare = 12
@@ -59,6 +61,8 @@ export interface DrawOptions {
   /** Stretches with something of their own, in units, on one track or on all: a name beside a bar ends before them. */
   away?: readonly { at: number; size: number; track?: number }[]
   textWidth: (text: string) => number
+  /** Px of the line around a bar. */
+  line?: number | undefined
   /** What stands behind the bar for a reason: a conflict, which is `wrong`, or the old date. */
   extraOf: (item: Shown) => { text: string; wrong?: boolean }
 }
@@ -70,7 +74,7 @@ export function stand(item: Pick<Shown, 'start' | 'end' | 'mark' | 'days' | 'ear
   return { at, size: axis.at(item.end) - at }
 }
 
-export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, away = [], textWidth, extraOf }: DrawOptions): Drawn[] {
+export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, away = [], textWidth, line = 1, extraOf }: DrawOptions): Drawn[] {
   const places = items.filter((shown) => isWithin(shown, axis)).map((shown) => ({ shown, ...stand(shown, axis), track: trackOf.get(shown.id) ?? 0 }))
   // Steps of 11 and of 13 px beside each other: one solid and one with a border would look like two things.
   const solid = new Set(places.filter(({ shown, size }) => !shown.mark && size * px < bare).map(({ shown }) => shown.item.state))
@@ -93,8 +97,11 @@ export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, 
     const next = Math.min(axis.units, ...places.filter((other) => other.shown !== shown && other.track === track && other.at + other.size > end).map((other) => Math.max(other.at - (other.shown.after.length > 0 ? arrow / px : 0), end)), ...away.filter((stretch) => (stretch.track ?? track) === track && stretch.at + stretch.size > end).map((stretch) => Math.max(stretch.at, end)))
     const room = speaks(place) ? (next - end) * px - behind - (shown.mark ? 8 : 0) : -1
     const two = item.detail !== undefined && item.detail !== ''
-    const need = (name === '' ? 0 : textWidth(name)) + (icon ? two ? iconRoomOfTwo : iconRoom : 0) + (two ? padOfTwo : pad)
-    const fits = !shown.mark && need <= width
+    const need = (name === '' ? 0 : textWidth(name)) + (icon ? two ? iconRoomOfTwo : iconRoom : 0) + (two ? padOfTwo + 2 * line : pad)
+    // The end of a number tells more than its beginning with an ellipsis: it comes before the second line, and before the sign.
+    const forBrief = shown.mark || need <= width || item.brief === undefined ? 0 : textWidth(item.brief) + padOfTwo + 2 * line
+    const brief = forBrief > 0 && forBrief <= width
+    const fits = !shown.mark && (need <= width || brief)
     // In a mark there is no room for a sign: it stands before the name.
     const iconBeside = icon !== undefined && (shown.mark || width < short)
     const taken = iconBeside ? iconRoom : 0
@@ -111,13 +118,14 @@ export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, 
     const ahead = first && speaks(place) && !long && !extraOnly && !nameOnly && !fits && name !== '' && (shown.mark || width < least) && textWidth(name) + taken <= at * px - behind - (shown.mark ? 8 : 0)
     // What is wrong and has no room to be said shows its sign: in the place of the lock, or on an empty bar.
     const sign = wrong === true && !long && !extraOnly && (icon !== undefined || (!fits && !shown.mark && width >= short && width < least)) ? 'triangle-exclamation-point' : icon
-    const inside = fits || (!long && !nameOnly && !shown.mark && width >= least) ? name : ''
+    const inside = brief ? item.brief! : fits || (!long && !nameOnly && !shown.mark && width >= least) ? name : ''
     return {
       id: shown.id, shown, at, size, track,
-      icon: iconBeside && taken > room && !ahead ? undefined : sign,
+      icon: (iconBeside && taken > room && !ahead) || (brief && forBrief + iconRoomOfTwo > width) ? undefined : sign,
       iconBeside,
       inside,
-      detail: inside === '' ? '' : item.detail ?? '',
+      brief,
+      detail: inside === '' || brief ? '' : item.detail ?? '',
       beside: (long && !fits) || nameOnly || ahead ? name : '',
       ahead,
       extra: long || extraOnly ? extra : '',

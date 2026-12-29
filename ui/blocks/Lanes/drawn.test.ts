@@ -31,6 +31,19 @@ test('a bar of two lines has less room around its name: the name that fits stays
   expect(bar('10 MT-900')).toMatchObject({ inside: 'MO-2211', beside: '', detail: '10 MT-900' })
 })
 
+test('where a name has no room its short form stands on the bar, alone, and a bar too small for that says nothing cut', () => {
+  const bar = (long: number, brief?: string): Drawn => drawnOf({
+    items: [placed({ id: 'a', label: 'MO-2211', detail: '10 MT-900', problem: 'waits', ...(brief === undefined ? {} : { brief }), start: 0, end: long * second }, 'hall', 0)],
+    trackOf: new Map(), axis, px: 1000, rowLabel: 'Assembly', textWidth: (text) => text.length * 8, extraOf: () => ({ text: '' }),
+  })[0]!
+  expect(bar(9, '2211')).toMatchObject({ inside: 'MO-2211', brief: false, detail: '10 MT-900' })
+  expect(bar(5, '2211')).toMatchObject({ inside: '2211', brief: true, beside: '', detail: '' })
+  expect(bar(5)).toMatchObject({ brief: false })
+  expect(bar(5).inside).not.toBe('2211')
+  expect(bar(2, '2211')).toMatchObject({ brief: false })
+  expect(bar(2, '2211').inside).not.toBe('2211')
+})
+
 test('a name without room behind its bar stands before it, where that is the first of its line and nothing comes into it', () => {
   const at = (items: readonly { id: string; start: number; after?: string[] }[]): string[] => drawnOf({
     items: items.map((item) => placed({ ...item, label: 'Watch the site', state: 'running', start: item.start * second, end: (item.start + 2) * second }, 'night', 0)),

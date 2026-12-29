@@ -13,6 +13,8 @@ interface LaneThing {
   label: string
   /** What is written on it instead of its name; '' for nothing. */
   text?: string | undefined
+  /** What stands on it where its name has no room, and still says which one it is: of the number MO-2211 its end, "2211". */
+  brief?: string | undefined
   /** A quieter second line on the bar: "6 WB-1500". Where one of them has it, all bars are two lines high. */
   detail?: string | undefined
   /** One more fact, for the card at the pointer and the table: "8.4 hours", "Karin Holt". */

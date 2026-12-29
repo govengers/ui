@@ -100,9 +100,11 @@ For a finger it is 12.5 at least, except on a phone.
 A bar is `{ id, label, start, end? }`, a diamond `{ id, label, at, early? }`: on a whole day it stands for its end, with
 `early` for its beginning, like a delivery whose parts are used the same day. Both take `state` (`planned`, `running`,
 `paused`, `waiting`, `done`, `failed`, `skipped`), `after` (the ids of what has to end first), `fixed` (true, or why:
-"Booked with the lab"), `problem` ("Waits for castors"), `load`, `series`, `note`, `text`, `detail` and `icon`
+"Booked with the lab"), `problem` ("Waits for castors"), `load`, `series`, `note`, `text`, `detail`, `brief` and `icon`
 (in place of the sign of its state); a bar also `progress` from 0 to 1. Without an `end` it runs up to now.
 `spare: false` says that the page knows better how much is left before what is fixed: its parts come later than its date.
+`brief` is what stands on a bar whose name has no room, "2211" of MO-2211: give it where the names begin alike,
+else what is left of them says nothing.
 `detail` is a quieter second line, "12 WB-1500" under the number of the order: give it when the first thing
 everybody asks of a bar is not its name. One bar with it makes all of them two lines high.
 

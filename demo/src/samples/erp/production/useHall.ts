@@ -21,6 +21,8 @@ import { useHallWords, type HallWords } from './useHallWords'
 export const onDay = (date: string): Day => dayOf(new Date(date))
 const opOf = (bar: string): Op => bar.split(':')[1] as Op
 export const orderOf = (bar: string): string => bar.split(':')[0]!
+/** Seen from afar all numbers begin the same. */
+const digitsOf = (id: string): string => id.replace(/^\D+/, '')
 /** What a step takes of its day: nothing of a day to come when it was made ahead of it. */
 export const hoursOn = ({ state, planned, hours }: Step): number => (state === 'done' && onDay(planned) > dayOf(now()) ? 0 : hours)
 /** Nobody has begun with it: what runs and what is done stays where it is. */
@@ -67,7 +69,7 @@ export function useHall(): Hall {
     const later = held.value(step)
     const day = onDay(step.planned)
     return {
-      id: `${order.id}:${step.op}`, label: `${order.id}, ${order.quantity} ${order.name}`, text: order.id, detail: `${order.quantity} ${order.product}`, start: day, end: day,
+      id: `${order.id}:${step.op}`, label: `${order.id}, ${order.quantity} ${order.name}`, text: order.id, brief: digitsOf(order.id), detail: `${order.quantity} ${order.product}`, start: day, end: day,
       load: hoursOn(step), series: order.id,
       // What is late, or waits for its parts, has no days to spare, whatever its planned day says.
       ...(order.daysLate > 0 || order.waitsFor.length > 0 ? { spare: false as const } : {}),
@@ -82,7 +84,7 @@ export function useHall(): Hall {
   function leavingOf({ id, customer, short, day, ships: shipped, late, ready, made }: Leaving): LaneBar {
     const date = onDay(day)
     return {
-      id: `${id}:${date}`, label: t('erp.production.leaves', { order: id, customer }), text: id, detail: short, start: date, end: date, after: made.map((order) => `${order}:pack`),
+      id: `${id}:${date}`, label: t('erp.production.leaves', { order: id, customer }), text: id, brief: digitsOf(id), detail: short, start: date, end: date, after: made.map((order) => `${order}:pack`),
       ...(made.length === 1 ? { series: made[0] } : {}), state: ready ? 'done' : undefined, fixed: t('erp.production.promisedTo', { customer }),
       ...(late > 0 ? { problem: t('erp.production.late', { n: late }, late), note: words.value.say('erp.production.ships', { day: shipped }) } : {}),
     }

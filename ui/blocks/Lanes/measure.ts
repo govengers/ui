@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref 
 import { unitWidth, type Axis } from './axis'
 
 /** Until there is a layout (a test, the server), and what the stylesheet says by default. */
-const first = { box: 0, name: 0, ends: 0, track: 28, pad: 4, sums: 24 }
+const first = { box: 0, name: 0, ends: 0, track: 28, pad: 4, sums: 24, line: 1 }
 
 export function useMeasure(box: Readonly<Ref<HTMLElement | null>>, axis: () => Axis, zoom: () => number) {
   const size = ref({ ...first })
@@ -45,7 +45,7 @@ export function useMeasure(box: Readonly<Ref<HTMLElement | null>>, axis: () => A
     // No room at all, 0, is a measure too.
     const number = (value: string, or: number): number => (Number.isNaN(parseFloat(value)) ? or : parseFloat(value))
     const width = (part: string): number => element.querySelector<HTMLElement>(`[data-lanes-part="${part}"]`)?.offsetWidth ?? 0
-    const next = { box: element.clientWidth, name: width('name'), ends: width('ends'), track: number(style.width, first.track), pad: number(style.height, first.pad), sums: number(style.marginBlockStart, first.sums) }
+    const next = { box: element.clientWidth, name: width('name'), ends: width('ends'), track: number(style.width, first.track), pad: number(style.height, first.pad), sums: number(style.marginBlockStart, first.sums), line: number(style.getPropertyValue('--ui-border-width'), first.line) }
     if (Object.keys(next).some((key) => next[key as keyof typeof next] !== size.value[key as keyof typeof next])) size.value = next
     font.value = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
     figures.value = `600 ${style.fontSize} ${style.getPropertyValue('--ui-font-figures').trim() || style.fontFamily}`
@@ -110,7 +110,8 @@ export function useMeasure(box: Readonly<Ref<HTMLElement | null>>, axis: () => A
     if (width === undefined) {
       pen ??= typeof CanvasRenderingContext2D === 'undefined' ? null : document.createElement('canvas').getContext('2d')
       if (pen && letters) pen.font = letters
-      width = pen && letters ? pen.measureText(text).width : text.length * 7
+      // On the page every digit is as wide as a 0 (`tabular-nums` in base.css). A canvas knows nothing of that, and its 1 is narrow.
+      width = pen && letters ? pen.measureText(text.replace(/\d/g, '0')).width : text.length * 7
       widths.set(key, width)
     }
     return width
