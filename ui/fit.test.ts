@@ -72,3 +72,18 @@ test('a text is measured again when it becomes another one in a box as wide as b
   await settle(1)
   expect(cut.value).toBe(false)
 })
+
+test('a text of several lines is cut when one of them is hidden, not when a letter reaches out of the last one', () => {
+  const cutAt = (scrollHeight: number): boolean => {
+    let cut = ref(false)
+    const Text = defineComponent(() => {
+      const box = ref<HTMLElement | null>(null)
+      cut = useCut(box, true)
+      const onVnodeBeforeMount = ({ el }: { el: unknown }): void => void Object.defineProperties(el as HTMLElement, { clientHeight: { value: 80 }, scrollHeight: { value: scrollHeight } })
+      return () => h('p', { ref: box, onVnodeBeforeMount, style: 'line-height: 20px' }, 'Nordlicht Logistik')
+    })
+    mount(Text).unmount()
+    return cut.value
+  }
+  expect([80, 85, 100, 160].map(cutAt)).toEqual([false, false, true, true])
+})

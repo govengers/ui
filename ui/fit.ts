@@ -79,6 +79,12 @@ export function useFit(box: Readonly<Ref<HTMLElement | null>>, measure: (box: HT
   return count
 }
 
+/** The height of a line, near enough where it is `normal`. */
+function lineOf(text: HTMLElement): number {
+  const { lineHeight, fontSize } = getComputedStyle(text)
+  return parseFloat(lineHeight) || parseFloat(fontSize)
+}
+
 /** Whether a text of one line, or of as many `lines` as its box lets through, is cut: then a Tooltip says the whole of it. */
 export function useCut(text: Readonly<Ref<HTMLElement | null>>, lines = false): Ref<boolean> {
   const cut = ref(false)
@@ -86,8 +92,8 @@ export function useCut(text: Readonly<Ref<HTMLElement | null>>, lines = false): 
   let observed: HTMLElement | null = null
   function measure(): void {
     const box = text.value
-    // A quarter: letters may reach a little out of a tight line, a line that is hidden is at least a third.
-    cut.value = box !== null && (box.scrollWidth > box.clientWidth || (lines && box.scrollHeight > box.clientHeight * 1.25))
+    // Letters may reach a little out of a tight line; what is hidden is a whole one.
+    cut.value = box !== null && (box.scrollWidth > box.clientWidth || (lines && box.scrollHeight - box.clientHeight > lineOf(box) / 2))
   }
   // After every render, too: a longer name in a box of the same size tells no observer.
   function sync(): void {

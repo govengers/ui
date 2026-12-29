@@ -47,7 +47,7 @@ Do not load:
 | `howManyFit({ widths, room, gap, more })` | the sum alone: all of them without the More, else as many as fit beside it |
 | `widthOf(element)` | the width it takes, also while it is hidden, in the pixels of the layout: a picture drawn smaller counts like the page |
 | `roomTaken` | an injection key, `() => number`: what is going to be taken of the width later, in px. [DetailDrawer](blocks/DetailDrawer/DetailDrawer.md) provides it for its list, [FilterBar](FilterBar/FilterBar.md) counts without it |
-| `useCut(text)` | whether a text of one line is cut, so that a `Tooltip` says the whole of it; measured again for another width and after every render |
+| `useCut(text, lines?)` | whether a text of one line is cut, so that a `Tooltip` says the whole of it; with `lines` one that may take several (`line-clamp`); measured again for another width and after every render |
 
 ```vue
 <script setup lang="ts">
