@@ -15,7 +15,7 @@ export const postedIn = (state: State, file: Id): Message[] =>
   Object.values(state.messages).filter((message) => message.deletedAt === undefined && filesOfMessage(message).includes(file) && isMine(state, message.in)).sort(byTime)
 
 /** A message carries it. Whoever deletes the only one takes the file back with it. */
-const stands = (state: State, file: Id): boolean => Object.values(state.messages).some(({ deletedAt, files }) => deletedAt === undefined && files?.includes(file))
+const stands = (state: State, file: Id): boolean => Object.values(state.messages).some((message) => message.deletedAt === undefined && filesOfMessage(message).includes(file))
 /** The newer version, when there is one: this one is not valid any more. */
 export const replacedBy = (state: State, file: Id): FileItem | undefined => Object.values(state.files).find((each) => each.replaces === file && stands(state, each.id))
 /** Older versions, the newest first. */
