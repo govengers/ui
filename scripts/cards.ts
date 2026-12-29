@@ -4,7 +4,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
-import { bullets, firstParagraph, frontMatter, links, list, sections } from './markdown'
+import { bullets, firstParagraph, frontMatter, links, list, repeated, sections } from './markdown'
 
 export { readContract, type Contract } from './contract'
 export { forProject, readExamples, source, type Example } from './examples'
@@ -70,6 +70,7 @@ export function parseCard(root: string, file: string): Card {
     status !== 'draft' && status !== 'ready' && 'status must be draft or ready',
     tier && tier !== 'pattern' && !/^## Load$/m.test(body) && 'a piece card needs a "## Load" table (D53)',
     tier && tier !== 'pattern' && !/^## When to use it$/m.test(body) && 'a piece card needs "## When to use it", a list of at least one line',
+    ...repeated(body).map(title => `"## ${title}" stands there twice: make one of them`),
   ].filter(problem => typeof problem === 'string')
   if (problems.length > 0) throw new Error(problems.map(problem => `${path}: ${problem}`).join('\n'))
   const vue = file.replace(/\.md$/, '.vue')

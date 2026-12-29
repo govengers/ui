@@ -37,6 +37,10 @@ describe('words', () => {
     expect(inline('[tokens](../tokens.css)')).toContain('href="https://github.com/govengers/ui/blob/main/ui/tokens.css"')
     expect(addressOf('ui/blocks/Board/Board.md')).toBe('ui/blocks/Board')
   })
+  test('a place on the same page, or in a file of the repository, stays one', () => {
+    expect(inline('[Props](#props)')).toBe('<a href="/ui/Sheet#props" data-to="/ui/Sheet#props">Props</a>')
+    expect(inline('[D9](../../docs/design.md#d9)')).toContain('href="https://github.com/govengers/ui/blob/main/docs/design.md#d9"')
+  })
   test('a warning begins with its statement, whole and never cut inside code or brackets', () => {
     expect(leading('Inside a flex row it needs a width (`flex: 1` or `width: 100%`): container queries make it so.')).toBe('**Inside a flex row it needs a width (`flex: 1` or `width: 100%`)**: container queries make it so.')
     expect(leading('Never two at once. The second waits.')).toBe('**Never two at once**. The second waits.')

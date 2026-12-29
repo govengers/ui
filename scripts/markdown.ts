@@ -19,18 +19,29 @@ export function list(value: string | undefined): string[] {
   return (value ?? '').replace(/^\[|\]$/g, '').split(',').map(item => item.trim()).filter(Boolean)
 }
 
-/** The text under each `## Heading`, in the order of the file; what stands before the first is under `''`. */
+/** The text under each `## Heading`, in the order of the file; what stands before the first is under `''`. Of two headings that read the same the texts are joined, so that none is lost; a card may not have them (cards.ts). */
 export function sections(body: string): Map<string, string> {
-  const out = new Map<string, string[]>([['', []]])
-  let current = out.get('')!
+  const out = new Map<string, string[]>()
+  for (const { title, lines } of parts(body)) out.set(title, [...out.get(title) ?? [], ...lines])
+  return new Map([...out].map(([title, lines]) => [title, lines.join('\n').trim()]))
+}
+
+/** The headings that stand there more than once. */
+export function repeated(body: string): string[] {
+  const titles = parts(body).map(({ title }) => title)
+  return [...new Set(titles.filter((title, index) => titles.indexOf(title) !== index))]
+}
+
+function parts(body: string): { title: string; lines: string[] }[] {
+  const out: { title: string; lines: string[] }[] = [{ title: '', lines: [] }]
   let fenced = false
   for (const line of body.split('\n')) {
     if (/^\s*```/.test(line)) fenced = !fenced
     const heading = fenced ? null : /^## (.+?)\s*$/.exec(line)
-    if (heading) out.set(heading[1]!, current = [])
-    else current.push(line)
+    if (heading) out.push({ title: heading[1]!, lines: [] })
+    else out.at(-1)!.lines.push(line)
   }
-  return new Map([...out].map(([title, lines]) => [title, lines.join('\n').trim()]))
+  return out
 }
 
 /** Where the first table of a text begins and ends; one in a code fence is an example, not a table. */

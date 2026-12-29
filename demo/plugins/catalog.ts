@@ -37,7 +37,7 @@ export function madeWith(root: string): Record<string, string[]> {
   const names = new Set(readCards(root).map(card => card.name))
   return Object.fromEntries(sampleIds(root).map(id => {
     const count = new Map<string, number>()
-    for (const file of sampleFiles(root, id)) for (const [, folder, component] of readFileSync(file, 'utf8').matchAll(/\/(?:ui|pages)\/(?:\w+\/)*(\w+)\/(\w+)\.vue'/g)) {
+    for (const file of sampleFiles(root, id)) for (const [, folder, component] of readFileSync(file, 'utf8').matchAll(/\/(?:ui|pages)\/(?:\w+\/)*(\w+)\/(\w+)\.vue['"`]/g)) {
       const name = [component!, folder!].find(each => names.has(each))
       if (name !== undefined) count.set(name, (count.get(name) ?? 0) + 1)
     }

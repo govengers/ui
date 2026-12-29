@@ -22,11 +22,13 @@ export function prose(card: string, known: ReadonlySet<string>, base = '/'): { b
         const text = this.parser.parseInline(tokens)
         if (/^[a-z]+:/.test(href)) return `<a href="${escape(href)}" rel="noopener">${text}</a>`
         const [path = '', hash = ''] = href.split('#')
-        const target = posix.normalize(posix.join(posix.dirname(card), path))
-        const to = `${addressOf(target)}${hash ? `#${escape(hash)}` : ''}`
-        return known.has(target)
+        // `[Props](#props)` is a place on the same page.
+        const target = path === '' ? card : posix.normalize(posix.join(posix.dirname(card), path))
+        const place = hash ? `#${escape(hash)}` : ''
+        const to = `${addressOf(target)}${place}`
+        return path === '' || known.has(target)
           ? `<a href="${base}${to}" data-to="/${to}">${text}</a>`
-          : `<a href="${repository}/blob/main/${escape(target)}" rel="noopener">${text}</a>`
+          : `<a href="${repository}/blob/main/${escape(target)}${place}" rel="noopener">${text}</a>`
       },
       // A short name stays in one piece: a browser breaks `--ui-ink` behind its hyphens.
       codespan: ({ text }) => `<code${text.length <= 32 ? ' class="w"' : ''}>${escape(text)}</code>`,

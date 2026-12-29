@@ -52,6 +52,12 @@ describe('cards', () => {
     expect(message).toContain('ui/D/D.md: line missing')
   })
 
+  test('two headings of one name are refused, one in a code fence is none', () => {
+    const of = (body: string) => () => readCards(collection({ 'patterns/forms.md': `---\nname: Forms\ntier: pattern\nline: How forms go\n---\n\n# Forms\n\n${body}\n` }))
+    expect(of('## Gotchas\n\nOne.\n\n## Gotchas\n\nTwo.')).toThrow('patterns/forms.md: "## Gotchas" stands there twice')
+    expect(of('## Gotchas\n\n```md\n## Gotchas\n```')).not.toThrow()
+  })
+
   test('a pattern needs a line and is in Patterns by its tier', () => {
     const root = collection({ 'patterns/forms.md': '---\nname: Forms\ntier: pattern\nline: How forms go\n---\n\n# Forms\n\nText.\n' })
     expect(readCards(root)[0]!.group).toBe('Patterns')
