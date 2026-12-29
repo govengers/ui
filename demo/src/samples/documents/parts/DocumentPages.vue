@@ -65,7 +65,7 @@ function place({ page, x, y }: { page: number; x: number; y: number }): void {
 
 <template>
   <div v-if="pdf" class="reader">
-    <div v-if="slots.start || slots.lead" class="lead"><slot name="start" /><slot name="lead" /></div>
+    <div v-if="slots.start || slots.lead || slots.tools" class="lead"><slot name="start" /><slot name="lead" /><slot name="tools" /></div>
     <iframe :src="pdf" :title="t('documents.parts.pages', { title })" />
   </div>
   <PageViewer

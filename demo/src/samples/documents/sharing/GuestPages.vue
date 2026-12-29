@@ -1,22 +1,28 @@
 <script setup lang="ts">
 // The pages behind a link. One document fills the screen under its name; of several one chooses, from a
-// list beside them where there is room, else from a field. Who may keep a copy prints or saves the open one.
+// list beside them where there is room, else from a field. Who may keep a copy prints or saves the open one
+// from the tools above its pages, where every reader has it, and the name keeps its line on a phone.
 import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import Button from '../../../../../ui/Button/Button.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
 import Page from '../../../../../ui/Page/Page.vue'
-import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
+import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import Select from '../../../../../ui/Select/Select.vue'
 import type { Id } from '../model/types'
 import DocumentCell from '../parts/DocumentCell.vue'
 import DocumentPages from '../parts/DocumentPages.vue'
-import { useRoom } from '../parts/panes'
+import { roomIn, useWidth } from '../parts/panes'
 import type { SharedContent } from '../world'
 
 const props = defineProps<{ content: SharedContent; /** Who shares it until when. */ line: string }>()
 const { t } = useI18n()
 const box = useTemplateRef<HTMLElement>('box')
-const room = useRoom(box)
+const width = useWidth(box)
+const room = computed(() => roomIn(width.value))
+/** Beside the tools of a phone there is room for its icon. */
+const iconOnly = computed(() => width.value > 0 && width.value < 32)
 
 const route = useRoute()
 const router = useRouter()
@@ -34,12 +40,11 @@ function save(): void {
   link.download = file.name
   link.click()
 }
-const actions = computed<PageAction[]>(() => (props.content.download ? [{ label: t('documents.sharing.guest.save'), icon: 'download', run: save }] : []))
 </script>
 
 <template>
   <Page width="fill" data-page="share">
-    <PageHeader :title="content.title" :subtitle="line" :actions="actions" :sticky="false" />
+    <PageHeader :title="content.title" :subtitle="line" :sticky="false" />
     <p v-if="content.note" class="note">{{ content.note }}</p>
     <div ref="box" class="read">
       <template v-if="several">
@@ -48,7 +53,11 @@ const actions = computed<PageAction[]>(() => (props.content.download ? [{ label:
         </nav>
         <Select v-else :model-value="document?.id ?? null" name="document" :options="options" :aria-label="t('documents.sharing.guest.documents')" @update:model-value="choose(String($event))" />
       </template>
-      <DocumentPages v-if="document" class="pages" :title="document.title" :version="document" :main="content.download" />
+      <DocumentPages v-if="document" class="pages" :title="document.title" :version="document" :main="content.download">
+        <template v-if="content.download" #tools>
+          <Button size="sm" variant="ghost" :label="iconOnly ? t('documents.sharing.guest.save') : undefined" @click="save"><template #icon><Icon name="download" /></template><template v-if="!iconOnly">{{ t('documents.sharing.guest.save') }}</template></Button>
+        </template>
+      </DocumentPages>
     </div>
   </Page>
 </template>

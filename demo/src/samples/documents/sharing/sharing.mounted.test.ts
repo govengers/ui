@@ -120,6 +120,17 @@ describe('the page behind a link', () => {
     expect(router.currentRoute.value.query['document']).toBeTruthy()
     expect(text(root.querySelector('nav [aria-current]'))).toContain('Pump separator S1')
   })
+  test('who may keep a copy finds that above the pages; beside the name nothing takes its line on a phone', async () => {
+    const { root } = await openView('/s/x7kq2mvn84hrtb')
+    expect(root.querySelector('.ui-page-header')!.querySelector('button, a')).toBeNull()
+    const save = button('Print or save', root.querySelector('.ui-pages')!)
+    let printed = 0
+    const { print } = window
+    window.print = () => { printed += 1 }
+    await press(save)
+    window.print = print
+    expect(printed).toBe(1)
+  })
   test('ended while somebody has it, never been: both say what to do, neither what it was', async () => {
     const { root, go, engine } = await openView('/s/t2vd8bmx4rqh7g')
     expect(text(root)).toContain('This link ended on Jan 11, 2027')

@@ -20,7 +20,7 @@ export const sharing = {
     empty: 'Nobody outside can see our papers', emptyText: 'Give somebody a document without sending a file: they open a link, and it ends by itself.', emptyEnded: 'No link has ended yet',
     gone: 'This link is not here any more', keys: { new: 'New link', see: 'See what they see', extend: 'Give more time' },
     guest: {
-      page: 'Shared documents', from: '{person} shares this with you until {day}.', locked: '{person} of {company} has shared something with you.', password: 'Password', open: 'Open', wrong: 'That is not the password.', wrongAgain: 'That is not the password. Ask {person} for it.',
+      page: 'Shared documents', from: 'From {person}, until {day}', locked: '{person} of {company} has shared something with you.', password: 'Password', open: 'Open', wrong: 'That is not the password.', wrongAgain: 'That is not the password. Ask {person} for it.',
       save: 'Print or save', documents: 'Documents',
       ended: 'This link ended on {day}', endedText: 'If you still need it, ask {person} of {company} for a new one.', unknown: 'There is nothing at this address', unknownText: 'Perhaps a part of the link is missing. Ask whoever sent it to you.', write: 'Write to {company}',
       preview: '{who} sees this page.', previewPassword: '{who} sees this page after typing the password {password}.', back: 'Back to Sharing',
@@ -46,7 +46,7 @@ export const sharing = {
     empty: 'Niemand draußen kann unsere Papiere sehen', emptyText: 'Gib jemandem ein Dokument, ohne eine Datei zu schicken: Der Link öffnet es und endet von selbst.', emptyEnded: 'Noch ist kein Link beendet',
     gone: 'Diesen Link gibt es nicht mehr', keys: { new: 'Neuer Link', see: 'Ansehen, was sie sehen', extend: 'Verlängern' },
     guest: {
-      page: 'Geteilte Dokumente', from: '{person} teilt das mit Ihnen bis {day}.', locked: '{person} von {company} hat etwas mit Ihnen geteilt.', password: 'Passwort', open: 'Öffnen', wrong: 'Das ist nicht das Passwort.', wrongAgain: 'Das ist nicht das Passwort. Fragen Sie {person} danach.',
+      page: 'Geteilte Dokumente', from: 'Von {person}, bis {day}', locked: '{person} von {company} hat etwas mit Ihnen geteilt.', password: 'Passwort', open: 'Öffnen', wrong: 'Das ist nicht das Passwort.', wrongAgain: 'Das ist nicht das Passwort. Fragen Sie {person} danach.',
       save: 'Drucken oder speichern', documents: 'Dokumente',
       ended: 'Dieser Link endete am {day}', endedText: 'Wenn Sie es noch brauchen, bitten Sie {person} von {company} um einen neuen.', unknown: 'Unter dieser Adresse gibt es nichts', unknownText: 'Vielleicht fehlt ein Teil des Links. Fragen Sie die Person, von der Sie ihn haben.', write: '{company} schreiben',
       preview: 'Diese Seite sieht {who}.', previewPassword: 'Diese Seite sieht {who} nach Eingabe des Passworts {password}.', back: 'Zurück zu Geteilt',
