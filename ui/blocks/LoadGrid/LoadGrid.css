@@ -19,7 +19,7 @@
 /* With a height the tray keeps its place under the rows; a long one scrolls in at most two fifths. */
 .ui-load[data-scrolls] { display: flex; flex-direction: column; }
 .ui-load[data-scrolls] > .ui-load__box { flex: 0 1 auto; min-block-size: 0; }
-.ui-load[data-scrolls] > .ui-load__tray { flex: none; max-block-size: 40%; overflow-y: auto; margin-inline: 0; }
+.ui-load[data-scrolls] > .ui-load__tray { flex: none; max-block-size: 40%; overflow-y: auto; margin-inline: 0; border-radius: var(--ui-table-radius); }
 /* On a phone that would leave two rows: there all of it scrolls, under the head. */
 .ui-load[data-scrolls][data-narrow] { display: block; overflow-y: auto; overscroll-behavior-block: contain; }
 .ui-load[data-scrolls][data-narrow] > .ui-load__box { overflow: visible; }
@@ -57,7 +57,8 @@ thead .ui-load__quiet { color: var(--ui-on-table-head); }
 .ui-load__broken > span { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-danger); font-size: var(--ui-text-sm); }
 .ui-load__failed { display: flex; align-items: center; gap: var(--ui-space-2); margin-block-end: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-text-sm); }
 
-.ui-load__tray { margin-block-start: var(--ui-space-5); padding: var(--ui-space-3); margin-inline: calc(-1 * var(--ui-space-3)); border-radius: var(--ui-radius-card); transition: background-color var(--ui-duration-fast) var(--ui-ease); }
+/* A ground of its own: right under the periods a thing would else look planned for the one over it. */
+.ui-load__tray { margin-block-start: var(--ui-space-5); padding: var(--ui-space-3); background: var(--ui-surface-2); margin-inline: calc(-1 * var(--ui-space-3)); border-radius: var(--ui-radius-card); transition: background-color var(--ui-duration-fast) var(--ui-ease); }
 .ui-load__tray[data-target] { background: color-mix(in srgb, var(--ui-accent) 8%, transparent); }
 .ui-load__tray-title { display: flex; align-items: baseline; column-gap: var(--ui-space-2); margin-block-end: var(--ui-space-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
 /* One width for all, over the whole of the line: fewer lines, so more rows above it. */
@@ -70,8 +71,7 @@ thead .ui-load__quiet { color: var(--ui-on-table-head); }
 [data-roomy] .ui-load__total { justify-content: flex-end; }
 [data-roomy] .ui-load__group > th { padding-block-start: var(--ui-space-3); }
 [data-roomy] .ui-load__tray { display: grid; grid-template-columns: calc(var(--_name) - var(--ui-space-2)) minmax(0, 1fr); align-items: start; column-gap: var(--ui-space-2); }
-/* On the edges of the periods over it. */
-[data-roomy] .ui-load__tray ul { grid-template-columns: repeat(var(--periods), minmax(0, 1fr)); column-gap: var(--ui-space-6); }
+[data-roomy] .ui-load__tray ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr)); }
 [data-roomy] .ui-load__tray > p { flex-wrap: wrap; margin-block: var(--ui-space-1) 0; line-height: 1.25rem; }
 
 @media (pointer: coarse) { .ui-load { --_strip: var(--ui-touch-min); } }
