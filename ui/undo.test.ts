@@ -553,8 +553,36 @@ describe('the keys', () => {
   test('belong to the text in a field', async () => {
     const { archived, put, press, view } = app()
     await put('R-1')
-    await press('z', {}, view.root.querySelector('input')!)
+    const field = view.root.querySelector('input')!
+    field.focus()
+    const type = (value: string): void => { field.value = value; field.dispatchEvent(new InputEvent('input', { bubbles: true })) }
+    type('4471')
+    await press('z', {}, field)
+    // Emptied by the person, it can bring back what stood there.
+    type('')
+    await press('z', {}, field)
     expect(archived.value).toEqual(['R-1'])
+  })
+  test('mean the application where the browser has nothing to take back: a field the page has emptied, a list to choose from', async () => {
+    const { archived, put, press, view } = app()
+    const field = view.root.querySelector('input')!
+    field.focus()
+    await put('R-1')
+    await press('z', {}, field)
+    expect(archived.value).toEqual([])
+    await press('y', {}, field)
+    expect(archived.value).toEqual(['R-1'])
+    // A number was scanned, and the page took it.
+    field.value = '4471'
+    field.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    field.value = ''
+    await press('z', {}, field)
+    expect(archived.value).toEqual([])
+    const select = document.body.appendChild(document.createElement('select'))
+    select.focus()
+    await press('y', {}, select)
+    expect(archived.value).toEqual(['R-1'])
+    select.remove()
   })
   test('under a dialog take back only what was done in it', async () => {
     const { archived, put, press, open, view } = app()

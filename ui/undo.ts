@@ -78,6 +78,19 @@ const undoKey: InjectionKey<Undo> = Symbol('undo')
 /** Changes and presses, in their order. */
 let turns = 0
 
+/** What stood in a text field when somebody typed in it last. */
+const typed = new WeakMap<EventTarget, string>()
+const onInput = ({ target }: Event): void => { if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) typed.set(target, target.value) }
+/**
+ * Whether the browser has nothing to take back in the control with the focus: a list to choose from has no such history, and
+ * neither has an empty field, unless somebody emptied it. The one a scanner writes into has the focus all day and is emptied by the page.
+ */
+function blank(): boolean {
+  const held = document.activeElement
+  if (held instanceof HTMLSelectElement) return true
+  return (held instanceof HTMLInputElement || held instanceof HTMLTextAreaElement) && held.value === '' && typed.get(held) !== ''
+}
+
 /** Once, in the application's root component: one history for everything below it, and its keys. */
 export function provideUndo(): Undo {
   const { t } = useI18n()
@@ -275,7 +288,13 @@ export function provideUndo(): Undo {
     { keys: 'mod+z', label: t('ui.undo'), run: undo, when: last('done') !== undefined },
     { keys: ['mod+shift+z', 'ctrl+y'], label: t('ui.redo'), run: redo, when: last('undone') !== undefined },
   ], { overModals: true })
+  useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
+    { keys: 'mod+z', label: t('ui.undo'), run: undo, when: blank() && last('done') !== undefined, inFields: true },
+    { keys: ['mod+shift+z', 'ctrl+y'], label: t('ui.redo'), run: redo, when: blank() && last('undone') !== undefined, inFields: true },
+  ], { overModals: true, listed: false })
+  document.addEventListener('input', onInput, true)
   onScopeDispose(() => {
+    document.removeEventListener('input', onInput, true)
     gone = true
     clear()
   })

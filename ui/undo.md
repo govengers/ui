@@ -92,7 +92,8 @@ arrived all the same, and Retry sends it with the same one: the server answers w
 
 ## Keys
 
-- Ctrl or Cmd and Z takes back; with Shift, or Ctrl and Y, does again. Not in a field.
+- Ctrl or Cmd and Z takes back; with Shift, or Ctrl and Y, does again. In a field with text the browser takes back what was typed;
+  in an empty one that the person did not empty, and in a Select, there is nothing of that, and the keys mean the application.
 - A press means the last change by the time it was pressed, not by the time the server answered, and not one that came after it. Undo in a toast means the
   change that toast names.
 - Under an open dialog only what was done in it since it opened. A toast that is still there offers its own change all the same.
@@ -107,7 +108,6 @@ arrived all the same, and Retry sends it with the same one: the server answers w
 - Mind what `do` and `undo` hold on to: they may run after the page they came from is gone. Ids and calls, no
   template refs, no `emit`.
 - A new change ends what could be done again, not what was asked for again before it was through.
-- Text in a field has the browser's own history; the keys leave it alone.
 - Presses are worked off one after the other; one that comes while a change is still on its way takes that one back, and the
   button in a toast takes back what its toast names, whatever was begun since. When the
   server refuses that change the press is used up: the change before it stays.
