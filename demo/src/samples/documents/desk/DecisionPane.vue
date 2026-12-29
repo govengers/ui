@@ -30,7 +30,7 @@ import SendBackDialog from './SendBackDialog.vue'
 import type { Decisions } from './useDecisions'
 
 const props = defineProps<{ item: DeskItem; decisions: Decisions; customers: readonly Id[]; folders: readonly FolderRow[]; gone: boolean; narrow: boolean; /** Its name stands on the screen: from now on keys and presses are meant for this one. */ settled: boolean }>()
-defineEmits<{ next: [] }>()
+const emit = defineEmits<{ next: []; /** A press or a click meant for the one before: the next one waits a little longer. */ early: [] }>()
 const { t } = useI18n()
 
 const reading = computed(() => props.item.document.state === 'reading')
@@ -75,6 +75,7 @@ function hold(event: MouseEvent): void {
   if (props.settled || !(event.target as Element).closest('[data-action]')) return
   event.preventDefault()
   event.stopPropagation()
+  emit('early')
 }
 useShortcuts(() => t('documents.desk.keys.group'), () => [
   { keys: 'a', label: t('documents.desk.keys.approve'), run: () => void approval.submit(), when: free.value && kind.value === 'approve' },
@@ -103,7 +104,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
     </component>
 
     <component :is="narrow ? 'div' : PaneFoot" v-if="kind !== 'reading'" :class="{ 'documents-bar': narrow, bar: narrow }">
-      <Banner v-if="refusal || gone" :variant="gone ? 'info' : 'danger'">{{ refusal || t('documents.desk.gone') }}<template v-if="gone" #action><Button size="sm" @click="$emit('next')">{{ t('documents.desk.goNext') }}</Button></template></Banner>
+      <Banner v-if="refusal || gone" :variant="gone ? 'info' : 'danger'">{{ refusal || t('documents.desk.gone') }}<template v-if="gone" #action><Button size="sm" @click="emit('next')">{{ t('documents.desk.goNext') }}</Button></template></Banner>
       <button v-if="narrow && finding && !gone" type="button" class="finding" @click="details = true"><Icon :name="finding.icon" :class="{ warns: finding.warns }" /><span>{{ finding.text }}</span><Icon name="chevron-up" /></button>
       <ActionBar v-if="!gone" :sticky="false" class="actions">
         <template v-if="narrow && kind !== 'duplicate'" #danger>

@@ -44,10 +44,13 @@ const heading = useTemplateRef<HTMLElement>('heading')
 const settled = ref(true)
 let timer: ReturnType<typeof setTimeout> | undefined
 onBeforeUnmount(() => clearTimeout(timer))
-async function arrive(): Promise<void> {
+function wait(): void {
   settled.value = false
   clearTimeout(timer)
   timer = setTimeout(() => { settled.value = true }, 400)
+}
+async function arrive(): Promise<void> {
+  wait()
   await nextTick()
   const name = heading.value ?? document.querySelector<HTMLElement>('main :is([data-pane="main"] .ui-pane-head__title, h1)')
   name?.setAttribute('tabindex', '-1')
@@ -134,10 +137,10 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
         >
           <template v-if="room === 'wide' && current" #start><h2 ref="heading" tabindex="-1"><RouterLink :to="documentAt(current.document.id)" class="name">{{ current.document.title }}</RouterLink><span class="ui-visually-hidden">, {{ left }}</span></h2></template>
         </DocumentPages>
-        <DecisionPane v-if="narrow && current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders.data.value ?? []" :gone="gone" narrow :settled="settled" @next="open(undefined)" />
+        <DecisionPane v-if="narrow && current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders.data.value ?? []" :gone="gone" narrow :settled="settled" @early="wait" @next="open(undefined)" />
       </template>
       <template v-if="!narrow" #side>
-        <DecisionPane v-if="current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders.data.value ?? []" :gone="gone" :narrow="false" :settled="settled" @next="open(undefined)" />
+        <DecisionPane v-if="current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders.data.value ?? []" :gone="gone" :narrow="false" :settled="settled" @early="wait" @next="open(undefined)" />
         <Skeleton v-else :lines="6" />
       </template>
     </Panes>
