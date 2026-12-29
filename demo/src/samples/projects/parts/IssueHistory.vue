@@ -33,7 +33,7 @@ const told = computed(() => props.entries.filter(({ id }) => !props.except?.incl
   <section v-if="told.length > 0" class="history">
     <component :is="`h${level}`" class="heading">{{ t('projects.issue.history') }}</component>
     <Activity :entries="told" :limit="limit" :label="t('projects.issue.history')">
-      <template #text="{ entry }"><MarkdownView class="text" :source="entry.text!" /></template>
+      <template #text="{ entry }"><MarkdownView :source="entry.text!" /></template>
     </Activity>
   </section>
 </template>
@@ -41,6 +41,4 @@ const told = computed(() => props.entries.filter(({ id }) => !props.except?.incl
 <style scoped>
 .history { display: grid; gap: var(--ui-space-3); }
 .heading { font-size: var(--ui-text-md); }
-/* Activity keeps the line breaks of plain text; Markdown makes its own. */
-.text { white-space: normal; }
 </style>
