@@ -13,7 +13,7 @@ import { state } from '../state'
 import type { Message } from '../types'
 import { useWords } from '../words'
 
-const props = defineProps<{ message: Message }>()
+const props = defineProps<{ message: Message; /** It is only looked up here: the answer is given where it was asked. */ quoted?: boolean | undefined }>()
 const { t } = useI18n()
 const { ask } = useAct()
 const words = useWords()
@@ -46,7 +46,7 @@ const takeBack = (): Promise<unknown> => ask(() => withdrawDecision({ id: id() }
   <DecisionCard
     v-model:why="why" class="question" :title="decision.title" :values="values" :due="decision.until" :status="decision.status" :answer="answer"
     :approve-label="decision.amount === undefined ? t('chat.decision.approve') : t('chat.decision.approveAmount', { amount: words.money(decision.amount) })" :decline-label="t('chat.decision.decline')" :reason-label="t('chat.decision.reason', { name: words.short(message.from) })"
-    :decide="mine ? decide : undefined" :waits-for="mine || message.state !== undefined ? undefined : words.who(decision.of)" :take-back="canWithdraw(state, message) ? takeBack : undefined" action="decideRequest" take-back-action="withdrawDecision"
+    :decide="mine && !quoted ? decide : undefined" :waits-for="mine || message.state !== undefined ? undefined : words.who(decision.of)" :take-back="canWithdraw(state, message) && !quoted ? takeBack : undefined" action="decideRequest" take-back-action="withdrawDecision"
   />
 </template>
 

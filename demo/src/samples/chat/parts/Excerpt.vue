@@ -48,7 +48,7 @@ watch(() => props.message, async (id) => {
     <MessageList :key="`${placeId(place)} ${message}`" class="messages" :messages="messages" :author-of="(from) => ({ name: personOf(state, from).name })" :me="state.me" :label="t('chat.talk.log', { name: title })" :marked="message">
       <template #author="{ message: one }"><PersonName :id="one.from" /></template>
       <template #text="{ message: one }"><MessageText :text="one.text" /></template>
-      <template #extras="{ message: one }"><MessageExtras :message="one" :thread="place.thread" @open="large = $event" /></template>
+      <template #extras="{ message: one }"><MessageExtras :message="one" :thread="place.thread" quoted @open="large = $event" /></template>
       <template #empty><EmptyState :title="t('chat.talk.empty')" /></template>
     </MessageList>
     <FilesLarge v-model="large" :files="messages.flatMap(({ files }) => files ?? [])" :label="t('chat.file.all', { name: title })" />
