@@ -124,7 +124,8 @@ function show(index: number): void {
     if (list?.contains(document.activeElement)) list.querySelectorAll('button')[index]?.focus({ preventScroll: true })
     if (inSight(element)) return
     const calm = getComputedStyle(element).getPropertyValue('--ui-motion').trim() === '0'
-    element.scrollIntoView({ block: element.offsetHeight > window.innerHeight / 2 ? 'start' : 'nearest', behavior: calm ? 'auto' : 'smooth' })
+    // To the middle: what stands before and after it belongs to it, and at an edge a hint or a toast lies over it.
+    element.scrollIntoView({ block: element.offsetHeight > window.innerHeight / 2 ? 'start' : 'center', behavior: calm ? 'auto' : 'smooth' })
   })
 }
 /** Around the ends: after the last one comes the first. */

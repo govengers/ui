@@ -19,7 +19,7 @@ beforeEach(() => {
   width = 1200
   went.length = 0
   Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width })
-  HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) { went.push(this.getAttribute('data-change') ?? '?') }
+  HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, to?: boolean | ScrollIntoViewOptions) { went.push(`${this.getAttribute('data-change') ?? '?'}${typeof to === 'object' && to.block === 'center' ? '' : ' at an edge'}`) }
 })
 afterEach(() => {
   if (own) Object.defineProperty(HTMLElement.prototype, 'clientWidth', own)

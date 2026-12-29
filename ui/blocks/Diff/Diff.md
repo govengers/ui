@@ -106,7 +106,7 @@ They work while the focus is inside, or on the whole page with `pageKeys`, and n
 
 ## Motion
 
-Going to a change scrolls to it in `--ui-motion`; with reduced motion it stands there at once. One that can be read
+Going to a change brings it to the middle of the screen in `--ui-motion`; with reduced motion it stands there at once. One that can be read
 where it is does not move the page. The frame around it fades in. Nothing else moves.
 
 ## Agent
