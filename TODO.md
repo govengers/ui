@@ -16,7 +16,7 @@ What nobody has tried yet, the faults that are known, and ideas: one line each, 
 ## Known faults
 
 - 23.12.2026 Table in WebKit: once rows have slid, a row that comes in above the screen pushes the one being read down by its height (D118), and a page that was reloaded scrolled a little jumps to its top as the rows take the place of the placeholders. Chromium and Firefox hold both.
-- 29.12.2026 A part with `dir="ltr"` in a page from right to left is drawn wrongly: a Switch loses its thumb, a Slider fills the wrong side. About 40 files ask for `[dir="rtl"]` on any ancestor; one inherited sign in `ui/base.css` could answer for all.
+- 29.12.2026 A part with `dir="ltr"` in a page from right to left can be drawn wrongly: a Switch that is on loses its thumb. About 40 files ask for `[dir="rtl"]` on any ancestor; one inherited sign in `ui/base.css` could answer for all.
 - 29.12.2026 LiveForm: of two people who save in the same moment the later one wins, and nobody is asked. It needs a revision in the call, which livewire does not have.
 - 29.12.2026 `ui/changed.ts`: what somebody else changes while a call of one's own runs, 10 s at most, is tinted as one's own. livewire does not say whose change a push is.
 - 29.12.2026 Lanes, LoadGrid and RecurrenceField go by the width of the screen and not of their own box, so in a narrow pane on a wide screen they keep their wide form. D156 names the others.
