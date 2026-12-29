@@ -72,11 +72,11 @@ Do not load:
 | `size` | `sm \| md \| figure` | `md` | the plot is 6.5rem, 12rem, or 12 to 20rem by its width with the reading in the size of a headline |
 | `height` | `string` | by `size` | the plot's height, a CSS length; reading, axis and table come on top |
 | `rest` | `{ label, value }` | none | what stands above the plot while nobody reads, the answer of the chart: the total of the period, or "-€4,117, on 31 December" |
-| `marks` | `({ at, label } \| { value, label })[]` | none | "Today" at the key of a category, whose name then stands on the axis at every width; "Minimum" at a value, which the scale then includes |
+| `marks` | `({ at, label } \| { value, label })[]` | none | "Today" at the key of a category, whose name then stands on the axis before all others (of two that would touch, the first in `marks`); "Minimum" at a value, which the scale then includes |
 | `gap` | `{ at, from, to, label }` | none | what is missing between two series at a category, "16 days stay open": `from` and `to` are their keys. It glides with them and goes when both are the same |
 | `highlight` | `string` | none | the key of the one category that counts: it has `--ui-chart-mark` and its name on the axis at every width, the other bars turn grey |
 | `picked` | `string \| null` | none | `v-model:picked`: a press or Enter chooses a category, `null` for none yet; the reading rests on it, the other bars turn grey, and among lines its place stays marked |
-| `grouped` | `boolean` | `false` | bars of several series side by side; without it they stack and the reading adds a total, "Incomplete" where one of them is missing (before its first number a series has not begun and is not); the stack is open at the top there, with a dashed edge |
+| `grouped` | `boolean` | `false` | bars of several series side by side; without it they stack and the reading adds a total, "Incomplete" where one of them is missing (before its first number a series has not begun and is not); the stack is open at the top there, with a dashed edge. No total where a series is drawn as a line and is not the `compare` one: leave `values` off then |
 | `values` | `boolean` | `false` | bars: each says its value and the axis goes; up to about twelve. Where they do not fit, the highest and the last do |
 | `whole` | `boolean` | `false` | counts: no axis step below 1 |
 | `fit` | `boolean` | `false` | lines: the scale runs from the lowest to the highest value instead of from 0, for a price or a temperature |
@@ -116,7 +116,7 @@ A `ChartSeries`:
 | Keys | Do |
 |------|----|
 | Left, Right, Up, Down | one category back or on |
-| Page Up, Page Down | a tenth of them |
+| Page Up, Page Down | a tenth of them, two at least |
 | Home, End | the first, the last |
 | Enter, Space | choose the category, with `picked` |
 | Escape | ends the reading and goes back to where it rests; only then closes a dialog around the chart |
