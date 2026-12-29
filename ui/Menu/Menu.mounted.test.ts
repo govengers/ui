@@ -80,6 +80,15 @@ test('by key it opens on the first entry, by arrow up on the last, by pointer on
   expect(marked()).toBe('Open')
 })
 
+test('open() from outside, for a shortcut, marks the first entry like a key does', async () => {
+  const menu = ref<InstanceType<typeof Menu>>()
+  view = mount({ setup: () => () => h(Menu, { ref: menu, items: items(), label: 'Actions' }) }, () => ({}))
+  jest.advanceTimersByTime(1)
+  menu.value!.open()
+  await flush()
+  expect([isShown(panel()), marked(), panel().contains(document.activeElement)]).toEqual([true, 'Open', true])
+})
+
 test('opened by pointer the menu has the focus without a ring; from the first key on a ring is due', async () => {
   show()
   trigger().dispatchEvent(new Event('pointerdown', { bubbles: true }))

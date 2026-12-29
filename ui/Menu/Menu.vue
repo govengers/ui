@@ -61,7 +61,12 @@ function choose(item: MenuItem, stays: boolean): void {
   item.run?.()
 }
 
-defineExpose({ toggle: () => popover.value?.toggle(), close: () => popover.value?.close() })
+defineExpose({
+  toggle: () => popover.value?.toggle(),
+  /** For a shortcut: like by key, on the first entry. */
+  open(): void { start = 'first'; popover.value?.open() },
+  close: () => popover.value?.close(),
+})
 </script>
 
 <template>

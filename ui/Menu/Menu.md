@@ -113,7 +113,7 @@ Each item runs its own `run` or follows its `to`.
 
 ## Exposes
 
-`toggle()` and `close()`, to open it from somewhere else.
+`toggle()` and `close()`, to open it from somewhere else. A shortcut calls `open()`: the first entry has the mark, and Enter takes it.
 
 ## Keys
 
