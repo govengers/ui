@@ -25,10 +25,11 @@ export function useBeyond(element: Readonly<Ref<HTMLElement | null>>, side: 'top
     if (now === at && !anew) return
     at = now
     sight?.disconnect()
-    sight = new IntersectionObserver((entries) => {
+    const mine = sight = new IntersectionObserver((entries) => {
       // Of several at once, as when the window changes its size and back, the last one is how it stands.
       const entry = entries.at(-1)
-      if (!entry) return
+      // One that was let go of may still have something to say, about another element.
+      if (!entry || sight !== mine) return
       const { boundingClientRect: rect, rootBounds: screen } = entry
       const gone = part ? entry.intersectionRatio < 1 : !entry.isIntersecting
       beyond.value = gone && (side === 'top' ? rect.top < (screen?.top ?? 0) : rect.bottom > (screen?.bottom ?? 0))
@@ -68,19 +69,23 @@ export function useBeyond(element: Readonly<Ref<HTMLElement | null>>, side: 'top
  * True while the element stands on the screen, also when it was never scrolled to. Where nothing observes, it does.
  * `what` names what is seen with it, the last entry of a list: when another one takes its place the element may
  * have been pushed off the screen by it, so nothing is in sight until the browser has looked again.
+ * `covered`: so many pixels of the screen at the top and at the bottom lie under something sticky.
  */
-export function useSight(element: Readonly<Ref<HTMLElement | null>>, what: () => unknown = () => undefined): Readonly<Ref<boolean>> {
-  const found = shallowRef<{ what: unknown; there: boolean }>()
+export function useSight(element: Readonly<Ref<HTMLElement | null>>, what: () => unknown = () => undefined, covered: () => readonly [top: number, bottom: number] = () => [0, 0]): Readonly<Ref<boolean>> {
+  const found = shallowRef<{ in: HTMLElement; what: unknown; there: boolean }>()
   let sight: IntersectionObserver | undefined
   watch([element, what] as const, ([now, of]) => {
     sight?.disconnect()
     found.value = undefined
     if (!now || typeof IntersectionObserver === 'undefined') return
-    sight = new IntersectionObserver((entries) => { found.value = { what: of, there: entries.at(-1)?.isIntersecting ?? false } })
+    const [top, bottom] = covered()
+    const mine = sight = new IntersectionObserver((entries) => {
+      if (sight === mine) found.value = { in: now, what: of, there: entries.at(-1)?.isIntersecting ?? false }
+    }, { rootMargin: `${-top}px 0px ${-bottom}px` })
     sight.observe(now)
   }, { flush: 'post', immediate: true })
   onBeforeUnmount(() => sight?.disconnect())
-  return computed(() => typeof IntersectionObserver === 'undefined' || (found.value?.there === true && Object.is(found.value.what, what())))
+  return computed(() => typeof IntersectionObserver === 'undefined' || (found.value?.there === true && found.value.in === element.value && Object.is(found.value.what, what())))
 }
 
 /** The box an element scrolls in; null for the page. */

@@ -44,7 +44,7 @@ Do not load:
 | Function | What |
 |----------|------|
 | `useBeyond(element, side, edge, part?)` | a ref: true while the element is past the `'top'` or the `'bottom'`; `edge()` answers where that edge lies, in pixels and as the `top` or `bottom` of something sticky says it; with `part` already when a part of it is |
-| `useSight(element, what?)` | a ref: true while the element stands on the screen; for "has it been seen", where neither side is an edge. `what()` names what is seen with it, the last entry of a list: with another one nothing is in sight until the browser has looked again |
+| `useSight(element, what?, covered?)` | a ref: true while the element stands on the screen; for "has it been seen", where neither side is an edge. `what()` names what is seen with it, the last entry of a list: with another one nothing is in sight until the browser has looked again. `covered()` answers how many pixels at the top and at the bottom of the screen lie under a bar, `[48, 56]` |
 | `scroller(element)` | the box it scrolls in, null for the page |
 
 ```vue

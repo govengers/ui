@@ -60,9 +60,10 @@ const foot = ref<HTMLElement | null>(null)
 const now = useNow()
 
 const hovered = ref(false)
-const edge = (side: 'top' | 'bottom') => (): number => Math.max(0, parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--ui-sticky-${side}`)) || 0)
-const above = useBeyond(head, 'top', edge('top'))
-const below = useBeyond(foot, 'bottom', edge('bottom'))
+/** What a bar of the application covers there, in pixels: the style of the edge has worked it out. */
+const covered = (side: 'top' | 'bottom') => (): number => (head.value ? parseFloat(getComputedStyle(head.value)[side]) || 0 : 0)
+const above = useBeyond(head, 'top', covered('top'))
+const below = useBeyond(foot, 'bottom', covered('bottom'))
 const reading = (): boolean => hovered.value || above.value || (root.value?.contains(document.activeElement) ?? false)
 const { shown, since, visit, folded, waiting, arrived, told, unfold, letIn } = useArrivals(() => props.entries, () => props.order, () => props.limit, () => props.seen, () => props.me, reading)
 const days = computed(() => daysOf(shown.value, visit.value).map((day) => ({ ...day, again: againOf(day) })))
@@ -76,7 +77,7 @@ watch(below, (hidden) => { if (!hidden) unseen.value = 0 })
 const news = computed(() => (props.order === 'newest' ? waiting.value : unseen.value))
 /** The newest one that stands there, once its end of the list was on the screen: what lies below it, or in a tab nobody looks at, was not seen. */
 const newest = computed(() => shown.value.at(props.order === 'newest' ? 0 : -1))
-const inSight = useSight(computed(() => (props.order === 'newest' ? head.value : foot.value)), () => newest.value?.id)
+const inSight = useSight(computed(() => (props.order === 'newest' ? head.value : foot.value)), () => newest.value?.id, () => [covered('top')(), covered('bottom')()])
 const looking = ref(document.visibilityState !== 'hidden')
 const look = (): void => { looking.value = document.visibilityState !== 'hidden' }
 onMounted(() => document.addEventListener('visibilitychange', look))
@@ -173,7 +174,8 @@ function showNew(): void {
 
 <style scoped>
 .ui-activity { --ui-activity-gutter: 1.75rem; container-type: inline-size; display: flex; flex-direction: column; min-width: 0; max-width: 40rem; }
-.ui-activity__edge { height: 0; }
+/* It stands where it is: `top` and `bottom` only say in pixels what the bars of the application cover. */
+.ui-activity__edge { height: 0; inset-block: max(0px, var(--ui-sticky-top, 0px)) max(0px, var(--ui-sticky-bottom, 0px)); }
 .ui-activity__day + .ui-activity__day { margin-block-start: var(--ui-space-6); }
 .ui-activity__date { margin-block-end: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
 .ui-activity__entries { position: relative; margin: 0; padding: 0; list-style: none; }

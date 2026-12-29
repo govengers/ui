@@ -1,6 +1,6 @@
 // beyond: past an edge only on that side, and the edge is read again when the box changes its size.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { defineComponent, h, ref, type Ref } from 'vue'
+import { computed, defineComponent, h, ref, type Ref } from 'vue'
 import { mount, settle, type Mounted } from '../scripts/test/mount'
 import { TestResizeObserver } from '../scripts/test/resize'
 import { useBeyond, useSight } from './beyond'
@@ -123,6 +123,30 @@ test('what came last is in sight only once the browser has looked again: it may 
   await settle(1)
   // An answer about the one before says nothing of this one.
   early([entry(true, 700)])
+  expect(inSight.value).toBe(false)
+  see([entry(true, 700)])
+  expect(inSight.value).toBe(true)
+})
+
+test('what lies under a bar is not in sight, and an answer about another element is none about this one', async () => {
+  let inSight!: Readonly<Ref<boolean>>
+  const atTop = ref(true)
+  view = mount(defineComponent({ setup() {
+    const [head, foot] = [ref<HTMLElement | null>(null), ref<HTMLElement | null>(null)]
+    inSight = useSight(computed(() => (atTop.value ? head.value : foot.value)), () => 'the same', () => [48, 56])
+    return () => [h('p', { ref: head }), h('p', { ref: foot })]
+  } }))
+  await settle(1)
+  expect(options.at(-1)!.rootMargin).toBe('-48px 0px -56px')
+  const early = see
+  see([entry(true, 60)])
+  expect(inSight.value).toBe(true)
+  atTop.value = false
+  expect(inSight.value).toBe(false)
+  early([entry(true, 60)])
+  expect(inSight.value).toBe(false)
+  await settle(1)
+  early([entry(true, 60)])
   expect(inSight.value).toBe(false)
   see([entry(true, 700)])
   expect(inSight.value).toBe(true)
