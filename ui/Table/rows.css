@@ -166,8 +166,9 @@
 tr:nth-child(3n + 2) > .ui-table__cell .ui-table__bone { width: 45%; }
 tr:nth-child(3n) > .ui-table__cell .ui-table__bone { width: 75%; }
 tr > .ui-table__cell[data-align="end"] .ui-table__bone { width: var(--ui-space-16); margin-inline-start: auto; }
-.ui-table__waiting > * { animation: ui-table-lines 0s var(--ui-loading-delay) backwards; }
-@keyframes ui-table-lines { from { border-color: transparent; } }
+.ui-table__waiting, .ui-table__waiting > * { animation: ui-table-lines 0s var(--ui-loading-delay) backwards; }
+/* A line that ends with the text is an image, which has no use for the colour. */
+@keyframes ui-table-lines { from { border-color: transparent; border-image-source: none; } }
 .ui-table__none > td { padding: var(--ui-space-5) var(--ui-table-inset); color: var(--ui-muted); text-align: start; }
 .ui-table__failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); color: var(--ui-ink); }
 .ui-table__failed > p { display: flex; gap: var(--ui-space-2); }
