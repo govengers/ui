@@ -8,7 +8,8 @@ The page with its normal case.
    - loading: a `Skeleton` in the shape and size of what comes, never a spinner in an empty page;
    - nothing there yet: an `EmptyState` that says what will stand here and has the one action that starts it;
    - nothing found: says so and offers to clear the filter;
-   - failed: a `Banner` with what failed, what it means and Retry; a failed read never looks empty. `'code' in error ? error.code : undefined` tells what it is, for a
+   - failed: with nothing there yet an `EmptyState` with `kind="failed"`, over rows that are there a `Banner` that `useFailure` keeps while it is tried again; both with what
+     failed, what it means and Retry. A failed read never looks empty. `'code' in error ? error.code : undefined` tells what it is, for a
      lost connection has no code: `forbidden` and `not_found` say so without Retry, which would change nothing;
    - a count, a sum or a name beside a list whose own read failed: its place stays empty, never 0. The list says what failed;
    - old while reconnecting: the data stays. The frame of a project with a server says it (`ConnectionBanner`), and so does a `SearchTable`; a project whose data

@@ -97,10 +97,10 @@ An app that was not begun with `start` first gets what a recipe expects of the f
 5. The route in `src/router.ts` with `meta: { page: 'invoices.list', title: 'Invoices', intent: 'Find an invoice' }`. An area people go to by itself also stands in `nav` of
    `src/App.vue`; a record is reached from its list, a dashboard takes the place of `pages/Home` at `/` and keeps the route's name `home`,
    a sign-in is `public: true` and stands outside the frame.
-6. Every state: loading is a skeleton in the shape of the result, an error a `Banner` with Retry (`forbidden` and `not_found` say so
-   without one and lead back), empty says what will
-   stand here and gives one action, a filter without result offers to clear it. A failed read never looks empty. "Seeing every
-   state" in `patterns/working-without-a-backend.md` shows each on the screen.
+6. Every state: loading is a skeleton in the shape of the result. A failed read never looks empty: with nothing there yet an `EmptyState` with
+   `kind="failed"` and Retry, over rows that are there a `Banner` with Retry (`forbidden` and `not_found` say so without Retry and lead back). Empty says
+   what will stand here and gives one action, a filter without result offers to clear it. "Seeing every state" in
+   `patterns/working-without-a-backend.md` shows each on the screen.
 
 ## Rules
 
