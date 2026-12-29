@@ -113,7 +113,7 @@ async function choose(line: string, pay: boolean): Promise<void> {
 </template>
 
 <style scoped>
-.request { container-type: inline-size; }
+.request { container-type: inline-size; padding-block-end: var(--ui-space-6); }
 .title { margin: 0; font-family: var(--ui-font-display); font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-display); letter-spacing: var(--ui-tracking-display); line-height: var(--ui-leading-tight); text-wrap: balance; }
 .lead { margin: var(--ui-space-2) 0 var(--ui-space-5); display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); color: var(--ui-ink-2); }
 .amount { font-family: var(--ui-font-figures); font-size: var(--ui-text-lg); color: var(--ui-ink); }
