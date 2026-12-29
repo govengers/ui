@@ -268,14 +268,24 @@ describe('the chat', () => {
     sessionStorage.clear()
   })
 
-  test('once a second agent has answered, every message has its name', async () => {
+  test('a second agent has its name over its answer, and nothing above changes for it; opened again, both have theirs', async () => {
     const here = await open('/chat/T-1')
-    expect(pane(here.root, 'main').querySelector('.messages')!.getAttribute('data-variant')).toBe('turns')
-    await write(field(here.root), '@Handbook Who may board without a ticket?')
-    await send(field(here.root))
+    const { root, router } = here
+    const names = (): string[] => all(pane(root, 'main'), '.who strong').map(text)
+    const above = said(root).slice(0, 3).map((each) => each.outerHTML)
+    expect(names()).toEqual([])
+    await write(field(root), '@Handbook Who may board without a ticket?')
+    await send(field(root))
     await pass(here, 20)
-    expect(pane(here.root, 'main').querySelector('.messages')!.getAttribute('data-variant')).toBe('rows')
-    expect(text(said(here.root).at(-1))).toContain('Handbook')
+    expect(pane(root, 'main').querySelector('.messages')!.getAttribute('data-variant')).toBe('turns')
+    expect(said(root).slice(0, 3).map((each) => each.outerHTML)).toEqual(above)
+    expect(names()).toEqual(['Handbook'])
+    expect(text(pane(root, 'main').querySelector('.ui-pane-head'))).toContain('Timetable planner, Handbook')
+    await router.push('/chat/T-4')
+    await settle(8)
+    await router.push('/chat/T-1')
+    await settle(8)
+    expect(names()).toEqual(['Timetable planner', 'Handbook'])
   })
 
   test('what somebody marks as read is read at once', async () => {

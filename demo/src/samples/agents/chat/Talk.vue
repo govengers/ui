@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One conversation: who with, what was said, and the field to go on. Two who talk stand opposite each
-// other; as soon as a third one has written every message has its name.
+// One conversation: who with, what was said, and the field to go on. Who asks and who answers stand opposite
+// each other, and an agent that takes over begins with its name; where another person writes along, every message has one.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -21,7 +21,7 @@ import { isMine } from '../rules/chat'
 import { you } from '../rules/runs'
 import { find, get } from '../rules/tables'
 import { useStore, type Reading } from '../store'
-import { isUnderWay, useLines, type Line } from './lines'
+import { isUnderWay, namedIn, useLines, type Line } from './lines'
 import RenameDialog from './RenameDialog.vue'
 import TalkAnswer from './TalkAnswer.vue'
 import TalkField from './TalkField.vue'
@@ -35,7 +35,7 @@ const { t } = useI18n()
 const router = useRouter()
 const { state } = useStore()
 const { act } = useAct()
-const { name } = useWords()
+const { name, time } = useWords()
 const me = computed(() => you(state.value))
 const agent = computed(() => get(state.value, 'agents', props.thread.agent))
 const mine = computed(() => isMine(state.value, props.thread))
@@ -43,11 +43,17 @@ const isPerson = (id: string): boolean => find(state.value, 'people', id) !== un
 
 const lines = useLines(() => props.chat.path.value, () => state.value)
 const authorOf = (id: string): MessageAuthor => { const by = find(state.value, 'agents', id); return { name: name(id), ...(by ? { kind: 'agent' as const, icon: by.icon } : {}) } }
-const opposite = computed(() => lines.value.every(({ from }) => from === me.value || !isPerson(from)) && new Set(lines.value.map(({ from }) => from)).size < 3)
+const opposite = computed(() => lines.value.every(({ from }) => from === me.value || !isPerson(from)))
 const others = computed(() => props.thread.people.filter((id) => id !== me.value).map((id) => name(id)))
+/** Those who have answered, in the order they came in, and the one that answers next. */
+const agents = computed(() => [...new Set([...lines.value.map(({ from }) => from).filter((id) => !isPerson(id)), agent.value.id])])
+/** There was more than one when it was opened: then the first has its name, too. One that comes in later moves nothing that is read already. */
+const several = ref(false)
+const named = computed(() => (opposite.value ? namedIn(lines.value, me.value, several.value) : new Set<string>()))
 
 /** The first one that is new, as it was when the conversation was opened. */
 const newFrom = ref<string>()
+watch(() => props.thread.id, () => { several.value = agents.value.length > 1 }, { immediate: true })
 watch(() => props.thread.id, () => { newFrom.value = lines.value.find(({ from, message }) => from !== me.value && (message.ended ?? message.at) > props.thread.seen && !isUnderWay({ now: message.state }))?.id }, { immediate: true })
 
 function read(): void {
@@ -96,7 +102,7 @@ defineExpose({ focus: () => field.value?.focus(), toField })
 
 <template>
   <section class="talk">
-    <PaneHead :title="thread.title" :subtitle="[...others, agent.name].join(', ')" :level="1">
+    <PaneHead :title="thread.title" :subtitle="[...others, ...agents.map(name)].join(', ')" :level="1">
       <template #lead><AgentMark :agent="agent" framed /></template>
       <template v-if="mine" #actions><Menu :items="menu" :label="t('agents.chat.menu.label')" /></template>
     </PaneHead>
@@ -107,7 +113,10 @@ defineExpose({ focus: () => field.value?.focus(), toField })
     >
       <template #text="{ message: line }">
         <TalkWords v-if="isAsked(line)" :message="line.message" :editing="editing === line.id" @update:editing="edited" />
-        <TalkAnswer v-else :line="line" :thread="thread" :opened="chat.opened.value" :reading="!mine" @said="toField" />
+        <template v-else>
+          <p v-if="named.has(line.id)" class="who"><Icon :name="get(state, 'agents', line.from).icon" size="sm" /><strong>{{ name(line.from) }}</strong> <time :datetime="line.at">{{ time(line.message.at) }}</time></p>
+          <TalkAnswer :line="line" :thread="thread" :opened="chat.opened.value" :reading="!mine" @said="toField" />
+        </template>
       </template>
       <template #extras="{ message: line }"><TrySwitch v-if="mine && line.tries.length > 1" :tries="line.tries" :shown="line.id" /></template>
       <template #actions="{ message: line }">
@@ -128,6 +137,10 @@ defineExpose({ focus: () => field.value?.focus(), toField })
 .messages { flex: 1; min-block-size: 0; }
 /* Two answers after another are two things. */
 .messages[data-variant="turns"] :deep(.ui-message:not([data-first])) { margin-block-start: var(--ui-space-4); }
+.who { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0 0 var(--ui-space-1); }
+.who > .ui-icon { color: var(--ui-muted); }
+.who > strong { font-weight: var(--ui-weight-semibold); }
+.who > time { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 /* Also where the list is narrow and would take a smaller room of its own. */
 .messages :deep(.ui-messages__box) { --ui-messages-p: inherit; }
 .field { flex: none; padding: var(--ui-space-2) var(--ui-messages-p) max(var(--ui-space-4), env(safe-area-inset-bottom, 0px)); }

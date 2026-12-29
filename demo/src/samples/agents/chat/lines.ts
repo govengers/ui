@@ -21,6 +21,15 @@ export interface Line extends ListMessage {
 const iso = (at: number): string => new Date(at).toISOString()
 export const isUnderWay = ({ now }: Pick<Line, 'now'>): boolean => now === 'thinking' || now === 'writing'
 
+/**
+ * Over which answers a name stands: where another one begins to answer than before, also over the first with `both`.
+ * A second agent changes nothing above its own answer.
+ */
+export function namedIn(lines: readonly Pick<Line, 'id' | 'from'>[], me: string, both: boolean): Set<string> {
+  const answers = lines.filter(({ from }) => from !== me)
+  return new Set(answers.filter(({ from }, at) => (at === 0 ? both : from !== answers[at - 1]!.from)).map(({ id }) => id))
+}
+
 export function useLines(path: () => Turn[], state: () => State): ComputedRef<Line[]> {
   const kept = new Map<string, Line>()
   return computed(() => path().map(({ message, tries }, at, all) => {
