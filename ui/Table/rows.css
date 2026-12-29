@@ -67,10 +67,12 @@
 
 /* ---- Rows: one ground for the whole row, which its sticking cells take over ---- */
 .ui-table__waiting { background: var(--ui-table-ground); }
-.ui-table__row { background: var(--ui-table-ground); }
-.ui-table__row[data-even] { background: var(--ui-table-stripe); }
+.ui-table__row { --_ground: var(--ui-table-ground); background: var(--_ground); }
+.ui-table__row[data-even] { --_ground: var(--ui-table-stripe); }
 .ui-table__row[data-pressable] { cursor: pointer; }
 .ui-table__row[data-state="selected"], .ui-table__row[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
+/* While rows are ticked their ground says which ones, before one deletes them: the open one keeps the line around it and no more. */
+.ui-table__rows:has(> [data-state="selected"]) > .ui-table__row[aria-current]:not([data-state="selected"]) { background: var(--_ground); color: inherit; }
 @media (hover: hover) {
   .ui-table__rows > .ui-table__row:not([data-state="selected"], [aria-current]):hover { background: var(--ui-surface-2); }
   /* A chosen one has a line: a ground dark enough to be seen on that of a chosen row takes the contrast from muted and red words. */

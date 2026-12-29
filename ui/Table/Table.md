@@ -179,7 +179,7 @@ With `oneStop` Tab goes to the row it left, through that row's controls and out 
 
 `<table>` with its roles and `caption`; `aria-sort` on the sorted head, whose button has the column's
 name; each row is named by its first column (`th scope="row"`), its box is "Select <name>", its opener
-"Details of <name>" with `aria-expanded`; the row in the pane has `aria-current`. Rows carry
+"Details of <name>" with `aria-expanded`; the row in the pane has `aria-current`, a ground and a line around it, and only the line while others are ticked: then the ground says what Delete is about. Rows carry
 `data-key`, heads of groups `data-group`. A row inside a row says whose it is ("Square tube, in Frame"). The edge
 of a head is a separator with the width as its value. A `role="status"` says what is ticked, and "Loading" while the
 first rows, or those inside an open one, are on their way. Buttons in `bulk` and `actions` carry `data-action`. What
