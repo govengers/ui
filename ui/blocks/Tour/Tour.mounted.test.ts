@@ -338,6 +338,21 @@ test('Back never leads to a press that took its button along: a request that was
   end()
 })
 
+test('nor where the page went on to the next record in the same moment; a row that is only out of sight is still there', async () => {
+  const back = async (press_: (button: HTMLElement) => void): Promise<string[]> => {
+    const { by, router, end } = stage('<button id="a" type="button">Approve</button><p id="b">B</p>', [{ kind: 'navigate', path: '/orders?id=1' }, press('a'), { kind: 'navigate', path: '/board' }, look('b')], { acts: true })
+    by('a').addEventListener('click', () => { press_(by('a')); void router().push('/orders?id=2') })
+    await wait(40)
+    button('Do it for me')!.click()
+    await wait(1700)
+    const offered = buttons()
+    end()
+    return offered
+  }
+  expect(await back((button) => button.remove())).toEqual(['Done'])
+  expect(await back((button) => { button.style.display = 'none' })).toEqual(['Back', 'Done'])
+})
+
 test.each(['button', 'arrow'])('taken up on another page it does not pull the person away, it offers the way: by %s', async (way) => {
   sessionStorage.setItem('ui.tour.way', JSON.stringify({ outline: outlineOf({ goal: 'x', steps: [look('late')] }), index: 0, path: '/orders' }))
   const { router, end } = stage('', [look('late')], { remember: 'way' })

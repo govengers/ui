@@ -7,7 +7,7 @@ import { blocked, fill, press, strike, stroke, valueOf, wantsOn } from '../../ag
 import { answerTo, fieldRefusal } from '../../agent/answer'
 import { controlOf, nameOf } from '../../agent/control'
 import { refusalText, type Failure } from '../../agent/refusal'
-import { came, openDialog, resolveTarget } from '../../agent/types'
+import { came, openDialog, resolveTarget, selectorOf } from '../../agent/types'
 import type { TourStop } from './tour'
 
 /** What the person did stays in sight before the tour goes on, in ms: longer where it leaves the page they did it on. */
@@ -203,8 +203,12 @@ export function useWalk(options: WalkOptions) {
   function isSpent(): boolean {
     const { until, target, brings } = stop.value!
     if (brings !== undefined) return came(brings)
+    if (until !== 'press' || openDialog() !== from?.dialog) return false
     // Where the press led to another page or opened something over this one, the button is still there behind it.
-    return until === 'press' && here() === from?.path && openDialog() === from?.dialog && resolveTarget(target) === null
+    if (here() === from?.path) return resolveTarget(target) === null
+    // On the same page the next record came up: nothing like the button is left, not even out of sight.
+    const page = (path: string | undefined): string | undefined => path?.split(/[?#]/)[0]
+    return page(here()) === page(from?.path) && document.querySelector(selectorOf(target)) === null
   }
   /** Where Back leads: the stop before, while it can still be shown and done. Past a form that is closed there is nothing to go back to. */
   function behind(): number | undefined {
