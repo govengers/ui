@@ -414,5 +414,5 @@ const olderRead = useRead(() => { older.value = undefined })
 .stack { display: grid; gap: var(--ui-space-6); }
 @container (max-width: 34rem) { .search { max-width: none; } }
 /* The parts stand in the columns of the text and of the amount; a word that a narrow row needs in place of the name of its column. */
-@container (min-width: 34.01rem) { .parts { margin-inline: calc(8rem + var(--ui-space-2)) 9rem; } .narrow { display: none; } }
+@container (min-width: 34.01rem) { .parts { margin-inline: calc(8rem + var(--ui-space-2)) calc(9rem + var(--ui-space-3) - var(--ui-table-inset)); } .narrow { display: none; } }
 </style>

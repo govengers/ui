@@ -129,7 +129,7 @@ A model works unbound too: the table then keeps it.
 | `selection` | `{ selected, rows, words }` | other words than "3 selected": `{{ words }}, EUR {{ sumOf(selected) }}`. `words` has the count; `rows` are only those that are here. With `allMatching` the sum is the server's |
 | `tile` | `{ row }` | makes tiles of the rows, for things known by their looks: this on top, under it the name and what a phone shows. Ticks, order, `current` and `rowAttrs` stay |
 | `actions` | `{ row }` | the last column: one Button or [Menu](../Menu/Menu.md) |
-| `detail` | `{ row }` | what a row shows when it is open |
+| `detail` | `{ row }` | what a row shows when it is open. It ends where the text of the last column ends: amounts under the column before a last one of 9rem end at `calc(9rem + var(--ui-space-3) - var(--ui-table-inset))` |
 | `group` | `{ group, rows }` | the name of a group, when text is not enough |
 | `group-actions` | `{ group, rows }` | at the end of a group's head |
 | `empty` | | in place of "No results"; an EmptyState |
