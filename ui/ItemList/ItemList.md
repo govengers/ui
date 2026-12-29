@@ -60,7 +60,7 @@ Do not load:
 | `of` | string or number | - | what it is a list of: the tab, the search, the order. With another value the rows stand at once, from the top, and nothing waits |
 | `follow` | boolean | `true` | `false`: arrows move the focus alone, Enter opens. For rows that lead to a page of their own |
 | `selectable` | boolean or `'only'` | `false` | rows can be ticked. `'only'`: nothing opens, as in a Dialog that asks which of them; a press anywhere on the row ticks it, the row is the checkbox, and Escape is left to the Dialog |
-| `loading`, `loadingRows` | boolean, number | `false`, 6 | rows that are there stay |
+| `loading`, `loadingRows` | boolean, number | `false`, 6 | rows that are there stay. The shape of those to come keeps the place of `#lead` |
 | `error` | string | - | why it could not be read. Rows that are there stay, with the sentence under them |
 | `rowAttrs` | (item) => attributes | - | on the row: what `useDrag` binds |
 | `pulls` | (item) => `{ right, left }` | - | what a finger does that pulls the row aside, each `{ label, icon, tone, run }`: right for done with it, left for later. One word each. Nothing happens before that word could be read, however quick the flick was. Return the promise of the call: until it answers no key and no tick reaches the row; when it is refused, the list says why, and offers it again while the row is in sight and its pull still has that label. The same must be found in `action` or in what the row opens |

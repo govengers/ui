@@ -361,6 +361,9 @@ test('nothing, not yet, and why not', async () => {
   const { root, now } = list({ groups: [], current: null, more: { loading: true } })
   await settle()
   expect(root.querySelector('.ui-skeleton')).not.toBeNull()
+  expect(root.querySelector('.ui-skeleton__lead')).toBeNull()
+  // Rows that begin with a face keep its place, or their words would move as they come.
+  expect(list({ groups: [], more: { loading: true } }, { lead: () => 'IV' }).root.querySelector('.ui-skeleton__lead')).not.toBeNull()
   now.more = { loading: false, error: 'The list could not be read.', onRetry: () => { asked += 1 } }
   await settle()
   expect(root.querySelector('[role="alert"]')!.textContent).toContain('The list could not be read.')

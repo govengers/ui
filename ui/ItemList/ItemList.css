@@ -72,6 +72,8 @@
 .ui-item-list__wait { padding-inline: var(--_pad); }
 /* As high as the rows that will come. */
 .ui-item-list__wait :deep(.ui-skeleton__row) { min-height: calc(2 * var(--ui-row-py) + var(--ui-leading) * (var(--_text) + var(--ui-text-sm)) + var(--ui-space-1) / 2); }
+/* What will stand before the words, a sign, a day, a face of size sm: no shape says more than its place. */
+.ui-item-list__wait :deep(.ui-skeleton__lead) { width: 1.75rem; }
 .ui-item-list__none { display: grid; justify-items: start; gap: var(--ui-space-3); padding: var(--ui-space-5) var(--_pad); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 /* What lies over the rows at the lower edge, one under the other: why something did not work, and the bar. */
 .ui-item-list__foot { position: sticky; bottom: var(--ui-sticky-bottom); z-index: 2; margin-block-start: auto; }

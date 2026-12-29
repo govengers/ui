@@ -313,7 +313,7 @@ async function letIn(): Promise<void> {
   <div ref="root" class="ui-item-list" role="group" :aria-label="label" :aria-busy="loading || undefined" :data-ticking="ticking || undefined" :data-selectable="selectable || undefined" :data-acts="$slots.action !== undefined || undefined" :data-pulls="pulls !== undefined || undefined" :style="{ '--_foot': `${covered}px`, '--_beside': `${beside}px` }" @keydown="onKeydown" @mousedown.capture="onSecond" @click.capture="onSecond" @pointerdown="pulls && begin($event)" @focusin="onFocusin">
     <div class="ui-item-list__new" role="status"><Transition name="ui-item-list-new"><Button v-if="waiting.length > 0" size="sm" @click="letIn"><template #icon><Icon name="arrow-up" size="sm" /></template>{{ t('ui.itemsNew', { n: number(waiting.length) }, waiting.length) }}</Button></Transition></div>
 
-    <Skeleton v-if="loading && nothing && !error" class="ui-item-list__wait" shape="row" lead="none" :count="loadingRows" />
+    <Skeleton v-if="loading && nothing && !error" class="ui-item-list__wait" shape="row" :lead="$slots.lead ? 'square' : 'none'" :count="loadingRows" />
     <div v-else-if="nothing" ref="none" class="ui-item-list__none" :role="error ? 'alert' : undefined">
       <template v-if="error"><p>{{ error }}</p><Button v-if="onRetry" size="sm" :loading="loading" @click="onRetry()">{{ t('ui.retry') }}</Button></template>
       <slot v-else name="empty"><p>{{ t('ui.noResults') }}</p></slot>
