@@ -29,8 +29,7 @@ const hidden = computed(() => people.value.length - shown.value.length)
       <span class="lines"><strong><PersonName :id="person.id" /></strong><span class="under">{{ person.status ?? person.role }}</span></span>
     </li>
   </ul>
-  <p v-if="hidden === 0 && channel.others > 0">{{ t('chat.about.others', channel.others) }}</p>
-  <Button v-if="hidden > 0 || all" size="sm" class="more" variant="ghost" :aria-expanded="all" @click="all = !all">{{ all ? t('chat.about.fewer') : t('chat.about.morePeople', { n: hidden + channel.others }) }}</Button>
+  <Button v-if="hidden > 0 || all" size="sm" class="more" variant="ghost" :aria-expanded="all" @click="all = !all">{{ all ? t('chat.about.fewer') : t('chat.about.morePeople', { n: hidden }) }}</Button>
 </template>
 
 <style scoped>
@@ -39,6 +38,5 @@ li { display: flex; align-items: center; gap: var(--ui-space-3); min-width: 0; }
 .lines { display: grid; min-width: 0; line-height: var(--ui-leading-tight); }
 strong { font-weight: var(--ui-weight-medium); }
 .under { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ui-muted); font-size: var(--ui-text-sm); }
-p { margin: 0 0 var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .more { margin-inline-start: calc(var(--ui-space-2) * -1); }
 </style>

@@ -53,14 +53,15 @@ describe('all channels', () => {
     expect(state.seats['glass-and-light']).toBeTruthy()
   })
 
-  test('beside one everybody the number counts is accounted for, also where no name is folded away', async () => {
+  test('beside one everybody the number counts has a name, the first few at once and the rest behind one press', async () => {
     const { root } = await open('/c/glass-and-light')
     joinChannel({ id: 'glass-and-light' })
     await answered()
     const people = [...root.querySelectorAll('[data-pane="side"] section')].find((part) => said(part.querySelector('h3')).startsWith('People'))!
     expect(said(people.querySelector('h3'))).toContain('10')
     expect(people.querySelectorAll('li')).toHaveLength(5)
-    expect(said(people)).toContain('And 5 others')
+    await press(labelled(people, '5 more'))
+    expect([...people.querySelectorAll('li strong')].filter((name) => said(name) !== '')).toHaveLength(10)
   })
 
   test('where one is in all of them there are no heads', async () => {

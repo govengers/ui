@@ -46,11 +46,11 @@ export async function createChannel({ name, purpose = '', private: closed = fals
   const given = channelName(name).replace(/-$/, '')
   if (given === '') throw new Refused('nameless')
   const there = channelNamed(state, given, workspace)
-  if (there !== undefined) throw new Refused('taken', { name: there.name, people: there.members.length + there.others })
+  if (there !== undefined) throw new Refused('taken', { name: there.name, people: there.members.length })
   await answered()
   const id = idFor(given)
   const back = change((rows) => {
-    const channel: Channel = { kind: 'channel', id, name: given, workspace, purpose: purpose.trim(), private: closed, createdBy: state.me, createdAt: now(), members: [...new Set([state.me, ...members])], others: 0 }
+    const channel: Channel = { kind: 'channel', id, name: given, workspace, purpose: purpose.trim(), private: closed, createdBy: state.me, createdAt: now(), members: [...new Set([state.me, ...members])] }
     rows.put('conversations', channel)
     sit(rows, channel, sections.rest)
   })

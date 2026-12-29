@@ -2,11 +2,11 @@
 import type { Channel, Message, Seat } from '../types'
 import { marked, sayIn } from './say'
 
-const room = (id: string, purpose: string, createdAt: string, members: string[], others: number): Channel => ({ kind: 'channel', id, name: id, workspace: 'partners', purpose, private: false, createdBy: 'wiebke', createdAt, members, others })
+const room = (id: string, purpose: string, createdAt: string, members: string[]): Channel => ({ kind: 'channel', id, name: id, workspace: 'partners', purpose, private: false, createdBy: 'wiebke', createdAt, members })
 export const partnerChannels: readonly Channel[] = [
-  room('opening-night', 'Friday 22.01.2027: guests, speeches, light, food', '2026-12-01T10:00:00.000', ['wiebke', 'ines', 'seun', 'amira'], 9),
-  room('loans', 'Objects on loan, who signs and when they travel', '2026-09-14T09:00:00.000', ['wiebke', 'ines', 'seun'], 6),
-  room('press', 'Texts, pictures and tours for the press', '2026-12-01T10:05:00.000', ['wiebke', 'ines'], 5),
+  room('opening-night', 'Friday 22.01.2027: guests, speeches, light, food', '2026-12-01T10:00:00.000', ['wiebke', 'ines', 'seun', 'amira', 'adele', 'selma', 'katrin', 'miriam', 'owen', 'lars', 'dana', 'theo', 'ute']),
+  room('loans', 'Objects on loan, who signs and when they travel', '2026-09-14T09:00:00.000', ['wiebke', 'ines', 'seun', 'johan', 'nils', 'adele', 'owen', 'lars', 'viktor']),
+  room('press', 'Texts, pictures and tours for the press', '2026-12-01T10:05:00.000', ['wiebke', 'ines', 'katrin', 'adele', 'miriam', 'selma', 'pia']),
 ]
 export const partnerSeats: readonly Seat[] = partnerChannels.map(({ id }, index) => ({ id, section: 'Harbour Museum', rank: index + 1, followed: index === 0 }))
 

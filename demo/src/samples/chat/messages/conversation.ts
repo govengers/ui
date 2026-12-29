@@ -2,7 +2,7 @@
 const en = {
   about: {
     title: 'About this channel', short: 'About', standing: 'Where it stands', pinned: 'Pinned', files: 'Files', people: 'People', settings: 'Settings',
-    all: 'Show all', fewer: 'Show fewer', morePeople: '{n} more', others: 'And {n} other | And {n} others', addPeople: 'Add people',
+    all: 'Show all', fewer: 'Show fewer', morePeople: '{n} more', addPeople: 'Add people',
     yours: 'your answer by {time}', theirs: '{name} answers by {time}',
     purpose: 'Purpose', noPurpose: 'What is this channel for?', purposeChanged: 'Purpose changed',
     tells: 'Tells you about', inCatchUp: 'In Catch up', made: 'Made by', madeBy: '{name}, {date}', archived: 'Archived',
@@ -27,7 +27,7 @@ const en = {
 const de: typeof en = {
   about: {
     title: 'Über diesen Kanal', short: 'Info', standing: 'Stand der Dinge', pinned: 'Angeheftet', files: 'Dateien', people: 'Personen', settings: 'Einstellungen',
-    all: 'Alle zeigen', fewer: 'Weniger zeigen', morePeople: '{n} weitere', others: 'Und {n} weitere Person | Und {n} weitere Personen', addPeople: 'Personen hinzufügen',
+    all: 'Alle zeigen', fewer: 'Weniger zeigen', morePeople: '{n} weitere', addPeople: 'Personen hinzufügen',
     yours: 'deine Antwort bis {time}', theirs: '{name} antwortet bis {time}',
     purpose: 'Zweck', noPurpose: 'Wofür ist dieser Kanal?', purposeChanged: 'Zweck geändert',
     tells: 'Meldet dir', inCatchUp: 'Im Aufholen', made: 'Angelegt von', madeBy: '{name}, {date}', archived: 'Archiviert',

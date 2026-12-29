@@ -31,8 +31,6 @@ export interface Channel extends InWorkspace {
   private: boolean
   archivedAt?: Moment | undefined
   members: readonly Id[]
-  /** Members who play no part in this sample. */
-  others: number
   createdBy: Id
   createdAt: Moment
   /** Only they post; everybody else reacts and replies. */

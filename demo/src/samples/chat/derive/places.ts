@@ -38,7 +38,7 @@ export const isMine = (state: State, conversation: Id): boolean => state.convers
 /** The channel of this name in the workspace on screen. Its id is often the name, but a person may have that one. */
 export const channelNamed = (state: State, name: string, workspace = state.workspace): Channel | undefined =>
   Object.values(state.conversations).find((each): each is Channel => isChannel(each) && each.workspace === workspace && each.name === name)
-export const memberCount = (channel: Channel): number => channel.members.length + channel.others
+export const memberCount = (channel: Channel): number => channel.members.length
 
 /** You may write there, and call: not in what is archived, nor where one person posts. */
 export function mayWrite(state: State, conversation: Id): boolean {

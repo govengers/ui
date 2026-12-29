@@ -52,6 +52,10 @@ test('12 channels: 11 open, 9 of them joined, one archived, and the members are 
   expect(Object.fromEntries(channels.map((channel) => [channel.name, memberCount(channel)]))).toEqual({
     'harbour-museum': 11, drawings: 17, deliveries: 14, 'all-hands': 38, 'kelder-library': 8, 'lunch-friday': 23, quotes: 4, safety: 31, workshop: 19, 'glass-and-light': 9, apprentices: 7, 'tender-archive-2026': 6,
   })
+  // Everybody the number counts is somebody, and @ finds each by the first name alone.
+  const all = Object.values(state.people)
+  expect(all.map((person) => mentioned(`@${person.name.split(' ')[0]}`, all))).toEqual(all.map(({ id }) => [id]))
+  for (const each of Object.values(state.conversations)) if (each.kind === 'channel') expect([each.id, each.members.filter((id, at) => state.people[id] === undefined || each.members.indexOf(id) !== at)]).toEqual([each.id, []])
   for (const { id } of seats) expect(channels.find((channel) => channel.id === id)!.members).toContain('ines')
   // Whoever writes, reacts or is named in a channel is in it.
   for (const { in: at, from, reactions = [], text: words } of Object.values(state.messages)) {
@@ -108,5 +112,6 @@ test('the second workspace is small: 3 channels, 9 messages, 4 people of the fir
   const own = Object.values(state.conversations).filter(({ workspace }) => workspace === 'partners')
   expect(own).toHaveLength(3)
   expect(Object.values(state.messages).filter(({ in: at }) => own.some(({ id }) => id === at))).toHaveLength(9)
-  expect(new Set(own.flatMap((each) => (each.kind === 'channel' ? each.members : [])))).toEqual(new Set(['wiebke', 'ines', 'seun', 'amira']))
+  const first = new Set(channels.flatMap(({ members }) => members))
+  expect(new Set(own.flatMap((each) => (each.kind === 'channel' ? each.members : [])).filter((id) => first.has(id)))).toEqual(new Set(['wiebke', 'ines', 'seun', 'amira']))
 })
