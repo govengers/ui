@@ -68,7 +68,7 @@ export const tables = {
     item: (issue) => ({ ...issue, text: null }),
   } satisfies Definition<'issues'>,
   people: { fields: { name: { type: 'string', search: true }, role: { type: 'string', search: true }, team: { type: 'enum', enum: teams } }, sort: ['name'] } satisfies Definition<'people'>,
-  projects: { fields: { name: { type: 'string', search: true }, goal: { type: 'string', search: true }, health: 'string', position: 'int' }, sort: ['position'], show: showProject } satisfies Definition<'projects'>,
+  projects: { fields: { name: { type: 'string', search: true }, goal: 'string', health: 'string', position: 'int' }, sort: ['position'], show: showProject } satisfies Definition<'projects'>,
   phases: { fields: { name: { type: 'string', search: true }, project: 'string', start: 'string' }, sort: ['start'], show: showWithProject } satisfies Definition<'phases'>,
   gates: { fields: { name: { type: 'string', search: true }, project: 'string', date: 'string' }, sort: ['date'], show: showWithProject } satisfies Definition<'gates'>,
   /** The history of one issue: `{ field: 'issue', op: 'eq', value: id }`, the oldest first. */

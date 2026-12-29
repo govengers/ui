@@ -33,3 +33,15 @@ test.each([
   await settle(12)
   expect(app.router.currentRoute.value.fullPath.replace(/^\/app\/projects/, '')).toBe(address)
 })
+
+test('who and what is called so stands before the issues that only have to do with it, each kind with its sign', async () => {
+  await openSample<Tables, Shown>('projects', '/')
+  const found = await look('tomasz')
+  expect(found.slice(0, 2)).toEqual(['Tomasz WieczorekRadio firmware', 'FW-214 Radio drops off the mesh after a brown-outTomaszIn progress'])
+  expect(options().every((option) => option.querySelector('svg'))).toBe(true)
+  const radio = await look('radio')
+  expect(radio.findIndex((row) => row.startsWith('Radio freeze'))).toBeLessThan(radio.findIndex((row) => /^[A-Z]+-\d+ /.test(row)))
+  expect(radio[0]).toStartWith('Radio certification')
+  // Nothing by words that are not on its row.
+  expect((await look('test'))[0]).toStartWith('Test lab')
+})
