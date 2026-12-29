@@ -10,7 +10,7 @@ groomed: no
 ## Task
 Treat the whole collection as a first draft: judge every piece and every page by eye and by code, make movement a normal part of it, build
 sample applications people can click through, and make the site easy to choose from for a person and easy to build from for an agent.
-The decisions are D129 to D204 in `docs/design.md`.
+The decisions are D129 to D205 in `docs/design.md`.
 
 ## What there is now
 Counted in the code: `main` at `6693050`, and today. The work began on an unmerged branch that already had eight pieces, one module, three
@@ -61,6 +61,9 @@ the templates with every component in it, the tests, and the build, which stops 
 - **axe-core over all pages found little, but not nothing:** sample pages without a heading, tables of one page that shared a name, a heading level left out. What it still reports was looked at and left.
 - **A test that waits a fixed time fails on a slow machine,** and with so many lanes every machine was one. Nine failed on Bun 1.5.0: most leaned on timers that also ran
   promises, one waited a fixed time, one had forgotten an `await`. Another failed in nine of fourteen runs under load, because the harness left the focus in a dialog that had closed, which no browser does. The version was pinned for six days; the suite passes on 1.4.4 and on 1.5.0 now, and the pipeline runs 1.5.0.
+- **The published address is no build on one's own machine.** The first check of the live site, three browsers side by side, got it refused for the whole network for a quarter of an hour: a page
+  was some 150 files, and the site is served with a limit. Shared files go together since, which halves the requests (D205). The pipeline ran Bun 1.5.0 while the lanes checked on 1.4.4: a
+  test that had landed in the last hours was red only there, and so was a time field that could not read what newer language data writes, "21:30 น.". It is a fault people would have met.
 
 ## What went wrong on first try
 - Browsers on the machine itself -> hung on every page with text -> browsers in a Linux container (`just browser`)
