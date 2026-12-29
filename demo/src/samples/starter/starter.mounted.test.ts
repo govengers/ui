@@ -388,6 +388,15 @@ test('what the server refuses stands on the page as a sentence, and nothing has 
   expect(root.querySelector('main .ui-page > [role="alert"]')).toBeNull()
 })
 
+test('beside an open order its next step is the only main button', async () => {
+  const { root, go } = await open('/orders')
+  const main = (): string[] => [...root.querySelectorAll('[data-page] .ui-button[data-variant="primary"]')].filter((each) => !each.closest('dialog:not([open])')).map((each) => each.textContent!.trim())
+  expect(main()).toEqual(['New order'])
+  await go('/orders?item=ord-0653')
+  expect(text(root, 'main')).toContain('Order SO-10653')
+  expect(main()).toEqual(['Mark as paid'])
+})
+
 test('a row that opens a record hands the focus to the record', async () => {
   const { root } = await open('/orders')
   const row = root.querySelector<HTMLElement>('tbody tr')!

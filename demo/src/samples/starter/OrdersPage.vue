@@ -124,7 +124,8 @@ async function ordered({ id, number }: Order): Promise<void> {
   await router.push(detail(id))
   toast({ message: t('customers.detail.order.created', { number }), variant: 'success' })
 }
-const headerActions = computed((): PageAction[] => [{ label: t('customers.detail.order.new'), icon: 'plus', primary: true, action: 'createOrder', run: () => { ordering.value = true } }])
+// Beside an open order its next step is the main one on the page.
+const headerActions = computed((): PageAction[] => [{ label: t('customers.detail.order.new'), icon: 'plus', primary: open.value === null, action: 'createOrder', run: () => { ordering.value = true } }])
 
 const detail = (id: string) => ({ name: 'orders.detail', params: { id } })
 const rowMenu = rowActions(t, { next, remind })
@@ -179,15 +180,14 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
 <style scoped>
 .narrow { display: none; }
 .usual { color: var(--ui-muted); }
-/* It gives way before a column has to go, as the texts of a table without a slot do. */
-.long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; min-width: 12ch; overflow: hidden; white-space: normal; word-break: break-all; }
+/* It takes a second line before a column has to go: beside an open order one line cut more than half of the names. */
+.long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-width: 14ch; overflow: hidden; white-space: normal; overflow-wrap: anywhere; line-height: var(--ui-leading-tight); }
 .late { margin-inline-start: var(--ui-space-2); }
 .late, .overdue { font-family: var(--ui-font-sans); color: var(--ui-danger); white-space: nowrap; }
-@media print { .long { display: inline; word-break: normal; } }
-/* In two lines there is room for the status that is not as usual only. */
+@media print { .long { display: inline; } }
 @container (max-width: 34rem) {
   .narrow { display: inline; }
-  .wide.wide, .usual { display: none; }
+  .wide.wide { display: none; }
   .late { margin: 0; }
   .name { font-family: var(--ui-font-sans); white-space: normal; }
   .number { font-family: var(--ui-font-figures); }
