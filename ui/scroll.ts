@@ -10,8 +10,8 @@ export interface ScrollWay {
   glides?: boolean | undefined
   /** The token of the time. */
   time?: string | undefined
-  /** After every step, the last one too: for what has to know where the box is before its scroll event says so. */
-  step?: (() => void) | undefined
+  /** After every step, the last one is `there`: for what has to know where the box is before its scroll event says so. */
+  step?: ((there: boolean) => void) | undefined
 }
 
 const ways = new WeakMap<Element, () => void>()
@@ -26,16 +26,22 @@ export function halt(box: Element | null | undefined): void {
   if (box) ways.get(box)?.()
 }
 
-export function glideTo(box: Element, place: ScrollPlace, { glides = true, time, step }: ScrollWay = {}): void {
+/** `place` as a function is asked at every step: something on the way may get another height meanwhile. */
+export function glideTo(box: Element, place: ScrollPlace | (() => ScrollPlace), { glides = true, time, step }: ScrollWay = {}): void {
   halt(box)
   const from = { top: box.scrollTop, left: box.scrollLeft }
-  const to = { top: place.top ?? from.top, left: place.left ?? from.left }
+  const goal = (): { top: number; left: number } => {
+    const { top = from.top, left = from.left } = typeof place === 'function' ? place() : place
+    return { top, left }
+  }
+  const first = goal()
   function put(share: number): void {
-    const now = { top: from.top + (to.top - from.top) * share, left: from.left + (to.left - from.left) * share }
+    const to = goal()
+    const now = { top: to.top - (first.top - from.top) * (1 - share), left: to.left - (first.left - from.left) * (1 - share) }
     // Also in a page that scrolls smoothly by itself.
     if (typeof box.scrollTo === 'function') box.scrollTo({ ...now, behavior: 'instant' })
     else Object.assign(box, { scrollTop: now.top, scrollLeft: now.left })
-    step?.()
+    step?.(share === 1)
   }
   const tempo = glides ? tempoOf(box, time) : undefined
   if (!tempo?.duration) return put(1)
@@ -54,6 +60,8 @@ export function glideTo(box: Element, place: ScrollPlace, { glides = true, time,
   const next = (): void => {
     const share = clock.effect?.getComputedTiming().progress ?? 1
     put(share)
+    // Ended by its own step.
+    if (ways.get(box) !== end) return
     if (share < 1) frame = requestAnimationFrame(next)
     else end()
   }

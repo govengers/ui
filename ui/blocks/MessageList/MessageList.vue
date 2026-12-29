@@ -102,17 +102,18 @@ const live = shallowRef<HTMLCollectionOf<Element>>()
 const { atEnd, far, onScroll, toEnd, toRow, toTop, settle } = useReading({ box, content, room, whole: () => props.variant === 'turns' || props.newFrom !== undefined, rows: () => (live.value ??= box.value?.getElementsByClassName('ui-message')), settled: () => { ask(); look() } })
 // At once, not when the browser has laid it out: where a line goes before another comes it moves the place up, and that would look like a reader.
 onUpdated(settle)
-const { isActive, isOpen, toggle, row, on } = useWalk({ box, edges: { before, after }, current, leave: () => emit('leave') })
+const { isActive, isOpen, toggle, row, slip, on } = useWalk({ box, edges: { before, after }, current, leave: () => emit('leave') })
 
 /** Under this width of its own, in px, the pictures are small. */
 const slim = 480
 const narrow = ref(false)
 const fresh = ref<string>()
+const meant = ref<string>()
 const last = computed(() => props.messages.at(-1)?.id)
 /** The Tab key comes to the message the keys were on, else to the first new one, else to the newest. */
 const stop = computed(() => [current.value, props.newFrom].find((id) => id !== undefined && props.messages.some((message) => message.id === id)) ?? last.value)
 
-provide(messageContext, { isActive, isOpen, toggle, touch: useMedia('(any-pointer: coarse)'), stop, marked: computed(() => props.marked), fresh, narrow })
+provide(messageContext, { isActive, isOpen, toggle, touch: useMedia('(any-pointer: coarse)'), stop, marked: computed(() => props.marked), fresh, meant, narrow })
 
 /** Two that read the same are two: each is an element of its own, so that the second is heard, too. */
 const said = shallowRef({ nth: 0, text: '' })
@@ -122,16 +123,20 @@ let ids: string[] = []
 let known = new Map<string, { whole: boolean; broken: boolean; failed: boolean }>()
 let arrivedAt = Number.NEGATIVE_INFINITY
 
+/** So long after it was opened a link may still say where one begins to read, in ms: that is no way from anywhere. */
+const beginning = 300
+let openedAt = Number.NEGATIVE_INFINITY
 /** Where somebody starts to read: where they left when nothing came since, at the line of the new ones, else at the end. */
 async function open(): Promise<void> {
   unseen.value = 0
+  openedAt = performance.now()
   await nextTick()
   const left = placeLeft(props.placeKey, last.value)
   const there = left && row(left.id)
-  if (there) return toRow(there, left.below)
+  if (there) return toRow(there, { below: left.below })
   toEnd()
   const line = content.value?.querySelector('[data-news]')
-  if (line && box.value && line.getBoundingClientRect().top < box.value.getBoundingClientRect().top + 16) toRow(line, box.value.clientHeight * 0.1)
+  if (line && box.value && line.getBoundingClientRect().top < box.value.getBoundingClientRect().top + 16) toRow(line, { below: box.value.clientHeight * 0.1 })
 }
 
 /** Another conversation comes: whatever its messages are called, it is opened and not read out. */
@@ -262,6 +267,17 @@ function jump(): void {
   if (last.value !== undefined) row(last.value)?.focus({ preventScroll: true })
 }
 
+/** The message somebody was led to is tinted for a moment: with the pointer nothing else tells which of them it is. */
+function tint(id: string): void {
+  if (meant.value !== id) return void (meant.value = id)
+  // Once more: without its class for a frame, so that it plays again.
+  meant.value = undefined
+  requestAnimationFrame(() => (meant.value = id))
+}
+function onAnimationend(event: AnimationEvent): void {
+  if (event.target instanceof Element && event.target.matches('.ui-message')) meant.value = undefined
+}
+
 defineExpose({
   /** To the newest message. */
   toEnd,
@@ -271,7 +287,11 @@ defineExpose({
     if (!element) return false
     const [inner, outer] = [element.getBoundingClientRect(), box.value!.getBoundingClientRect()]
     // One that is in sight stays where it is: nothing moves under somebody's eyes.
-    if (inner.top < outer.top || inner.bottom > outer.bottom) toRow(element)
+    if (inner.top < outer.top || inner.bottom > outer.bottom) {
+      slip()
+      toRow(element, { glides: performance.now() - openedAt > beginning })
+    }
+    tint(id)
     if (focus) element.focus({ preventScroll: true })
     return true
   },
@@ -283,7 +303,7 @@ defineExpose({
 <template>
   <div class="ui-messages" :data-variant="variant">
     <span ref="before" tabindex="-1" class="ui-messages__edge" />
-    <div ref="box" class="ui-messages__box" role="log" aria-live="off" :aria-label="label" :aria-busy="loading || older === 'loading' || undefined" @scroll.passive="onScrolled" v-on="on">
+    <div ref="box" class="ui-messages__box" role="log" aria-live="off" :aria-label="label" :aria-busy="loading || older === 'loading' || undefined" @scroll.passive="onScrolled" @animationend="onAnimationend" v-on="on">
       <div ref="room"><div ref="content" class="ui-messages__content">
         <Banner v-if="error" variant="danger" class="ui-messages__error" data-messages-line>{{ error }}<template #action><Button size="sm" @click="again($event, 'reload')">{{ t('ui.retry') }}</Button></template></Banner>
         <div v-if="loading && messages.length === 0" class="ui-messages__loading">

@@ -60,6 +60,7 @@ function layout(view: Mounted, high = 400) {
     clientHeight: { get: () => high },
     scrollHeight: { get: () => Math.max(high, height()) },
     scrollTop: { get: () => top, set: (to: number) => { top = Math.max(0, Math.min(to, Math.max(high, height()) - high)) } },
+    scrollTo: { value: (to: ScrollToOptions) => { element.scrollTop = to.top! } },
   })
   const place = (id: string) => offset(row(view, id)) - top
   return {
@@ -573,6 +574,53 @@ test('led to a message, the list goes there only when it is out of sight; it has
   key(row(view, 'm2'), 't')
   await settle()
   expect(row(view, 'm2').querySelector('[data-message-actions]')).toBeTruthy()
+})
+
+test('up to a screen it glides there, whatever comes meanwhile; the message is tinted, and the one that lies under the resting pointer then is not meant', async () => {
+  const root = document.documentElement
+  for (const [token, value] of [['--ui-motion', '1'], ['--ui-duration', '200ms']] as const) root.style.setProperty(token, value)
+  onTestFinished(() => root.removeAttribute('style'))
+  let show: (id: string, focus: boolean) => boolean = () => false
+  const { view, list } = await mountList(many(1, 20), { ref: (each: { show: typeof show } | null) => { show = each?.show ?? show } }, { actions: () => [button('Later')] })
+  const screen = layout(view)
+  screen.report()
+  screen.wheel(1600)
+  const point = (type: string, id: string, y: number) => row(view, id).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', screenY: y }))
+  const tools = () => [...view.root.querySelectorAll('[data-message-actions]')].map((each) => each.closest<HTMLElement>('[data-message]')!.dataset['message'])
+  await new Promise((resolve) => setTimeout(resolve, 320)) // what a link names right after the opening stands there at once
+  point('pointerover', 'm18', 200)
+  await nextTick()
+  expect(tools()).toEqual(['m18'])
+
+  let share = 0.5
+  box(view).animate = () => ({ effect: { getComputedTiming: () => ({ progress: share }) }, cancel: () => undefined }) as unknown as Animation
+  show('m14', false)
+  await nextTick()
+  expect([screen.top, row(view, 'm14').classList.contains('ui-changed')]).toEqual([1600, true])
+  await new Promise(requestAnimationFrame)
+  expect(screen.top).toBe(1410)
+  list.value = [...list.value, say('m21', 'bo')]
+  await settle(1)
+  screen.above.set('m2', 100)
+  screen.report()
+  share = 1
+  await new Promise(requestAnimationFrame)
+  await nextTick()
+  expect([screen.place('m14'), jump(view)?.textContent]).toEqual([80, expect.stringContaining('1 new message')])
+
+  point('pointerover', 'm15', 200)
+  await nextTick()
+  expect(tools()).toEqual([])
+  point('pointermove', 'm15', 204)
+  await nextTick()
+  expect(tools()).toEqual(['m15'])
+
+  // More than a screen is no way anybody could follow.
+  show('m3', false)
+  expect(screen.place('m3')).toBe(80)
+  row(view, 'm3').dispatchEvent(new Event('animationend', { bubbles: true }))
+  await nextTick()
+  expect(view.root.querySelector('.ui-changed')).toBeNull()
 })
 
 test('a day that begins with new messages is marked: one line can say both, on a phone where the day is a short word', async () => {

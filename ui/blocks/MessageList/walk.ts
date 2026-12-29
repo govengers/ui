@@ -115,12 +115,27 @@ export function useWalk({ box, edges, current, leave }: WalkOptions) {
   }
 
   let under: string | undefined
+  /** Where the pointer was last, and whether the list went away under it since: what lies there now is not what somebody points at. */
+  let at = ''
+  let left = false
+  function slip(): void {
+    left = true
+    show('pointer', undefined)
+  }
   function onPointer(event: PointerEvent): void {
     if (event.pointerType === 'touch') return
+    const before = at
+    at = `${event.screenX} ${event.screenY}`
+    const moved = at !== before
+    if (event.type === 'pointermove' && !(left && moved)) return
     under = event.type === 'pointerleave' ? undefined : rowOf(event.target)?.dataset['message']
+    if (left && !moved) return
+    left = false
     if (active.pointer !== undefined && under !== active.pointer && busy(row(active.pointer))) return
     show('pointer', under)
   }
+  /** Somebody scrolls: the rows they take past the pointer are pointed at again. */
+  const onWheel = (): void => void (left = false)
   /** The menu closed: the actions go to where the pointer is by now. */
   function onToggle(event: Event): void {
     if ((event as ToggleEvent).newState !== 'closed') return
@@ -162,5 +177,5 @@ export function useWalk({ box, edges, current, leave }: WalkOptions) {
     document.removeEventListener('keydown', onAnyKey, true)
   })
 
-  return { isActive, isOpen: (id: string): boolean => active.tap === id, toggle, row, on: { keydown: onKeydown, pointerover: onPointer, pointerleave: onPointer, focusin: onFocusin, focusout: onFocusout, toggleCapture: onToggle } }
+  return { isActive, isOpen: (id: string): boolean => active.tap === id, toggle, row, slip, on: { keydown: onKeydown, pointerover: onPointer, pointermove: onPointer, pointerleave: onPointer, wheelPassive: onWheel, focusin: onFocusin, focusout: onFocusout, toggleCapture: onToggle } }
 }

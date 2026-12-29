@@ -44,6 +44,7 @@ const open = computed(() => list.isOpen(props.message.id))
 const stop = computed(() => list.stop.value === props.message.id)
 const marked = computed(() => list.marked.value === props.message.id)
 const fresh = computed(() => list.fresh.value === props.message.id)
+const meant = computed(() => list.meant.value === props.message.id)
 
 /** Mark read, Send again and Delete go with what they did: the message they stood at keeps the focus. */
 const row = ref<HTMLElement | null>(null)
@@ -66,7 +67,7 @@ onUpdated(() => {
     <Button size="sm" variant="ghost" @click="emit('read')">{{ t('ui.messagesRead') }}</Button>
   </div>
   <article
-    ref="row" class="ui-message" :data-message="message.id" :data-first="first || undefined" :data-own="own || undefined" :data-fresh="fresh || undefined"
+    ref="row" class="ui-message" :class="{ 'ui-changed': meant }" :data-message="message.id" :data-first="first || undefined" :data-own="own || undefined" :data-fresh="fresh || undefined"
     :data-state="message.deletedAt ? 'deleted' : message.state" :data-active="active || undefined" :aria-current="marked ? 'true' : undefined"
     :aria-label="`${own ? t('ui.messageYou') : author.name}, ${time}`" :tabindex="stop ? 0 : -1" :data-reach="reachable || undefined"
   >

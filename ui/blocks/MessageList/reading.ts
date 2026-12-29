@@ -3,6 +3,7 @@
 // its height above or below it. A row that was sent to the top is read from there: what follows it
 // grows down and out of the box, and nobody is taken along. For any scrolling box: a conversation, a log.
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import { glideTo, halt, onTheWay } from '../../scroll'
 
 export interface ReadingOptions {
   /** The box that scrolls. */
@@ -191,11 +192,7 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
     measure(element)
     if (atEnd.value) return
     stop()
-    // The room below goes as they go up.
-    if (kept > lastTop + element.clientHeight) {
-      kept = lastTop + element.clientHeight
-      makeRoom()
-    }
+    giveRoom(element)
     // Something may have grown since the last frame: only what the reader scrolled moves the line.
     if (!went) hold()
     remember()
@@ -204,6 +201,7 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
   function stop(): void {
     cancelAnimationFrame(frame)
     frame = 0
+    halt(box.value)
   }
 
   /** To the end at once: opening, sending, Jump to latest. */
@@ -241,6 +239,7 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
   function along(): void {
     const element = box.value
     if (!element || frame !== 0) return
+    halt(element)
     // More than a screen at once is no longer a movement anybody can follow with the eye.
     if (calm() || goal(element) - element.scrollTop > element.clientHeight) return arrive()
     stepped = performance.now()
@@ -286,6 +285,13 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
     makeRoom()
   }
 
+  /** The room below goes as they go up. */
+  function giveRoom(element: HTMLElement): void {
+    if (kept <= lastTop + element.clientHeight) return
+    kept = lastTop + element.clientHeight
+    makeRoom()
+  }
+
   /** Sends a row to the top: the question, under which the answer grows without moving anything. */
   function toTop(row: Element | null): void {
     top = row
@@ -308,7 +314,7 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
       hold()
       remember()
       // What is left is no longer than the box: the end came to the reader.
-      if (nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 1)) atEnd.value = true
+      if (!onTheWay(element) && nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 1)) atEnd.value = true
       return measure(element)
     }
     if (goal(element) - element.scrollTop <= 1) arrive()
@@ -350,19 +356,27 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
   }, { flush: 'post', immediate: true })
   onBeforeUnmount(stop)
 
-  /** Puts a row so many px below the upper edge of the box, a fifth of it without a number; the list stays there. */
-  function toRow(row: Element, below?: number): void {
+  /** Puts a row so many px below the upper edge of the box, a fifth of it without a number; the list stays there. `glides`: up to a screen. */
+  function toRow(row: Element, { below, glides = false }: { below?: number | undefined; glides?: boolean } = {}): void {
     const element = box.value
     if (!element) return
     stop()
     sent = false
-    leaveRoom()
-    const offset = row.getBoundingClientRect().top - element.getBoundingClientRect().top - (below ?? element.clientHeight * 0.2)
-    element.scrollTop += offset
-    lastTop = element.scrollTop
-    atEnd.value = nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 1)
-    measure(element)
-    remember()
+    if (!glides) leaveRoom()
+    const lower = below ?? element.clientHeight * 0.2
+    const top = (): number => Math.max(0, Math.min(placeOf(element, row) - lower, element.scrollHeight - element.clientHeight))
+    // On the way nobody is at the end, or the next thing that changes would take the list back there.
+    atEnd.value = false
+    glideTo(element, () => ({ top: top() }), {
+      glides: glides && Math.abs(top() - element.scrollTop) <= element.clientHeight,
+      step: (there) => {
+        lastTop = element.scrollTop
+        giveRoom(element)
+        atEnd.value = there && nearEnd(lastTop, element.scrollHeight, element.clientHeight, 1)
+        measure(element)
+        remember()
+      },
+    })
   }
 
   return { atEnd, far, onScroll, toEnd, toRow, toTop, settle }

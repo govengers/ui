@@ -38,12 +38,31 @@ function box(): { element: HTMLElement; stood: number[] } {
 
 test('it goes there on the curve of the look, and says so meanwhile', () => {
   const { element, stood } = box()
-  let steps = 0
-  glideTo(element, { top: 400 }, { step: () => { steps += 1 } })
+  const steps: boolean[] = []
+  glideTo(element, { top: 400 }, { step: (there) => steps.push(there) })
   expect([onTheWay(element), stood]).toEqual([true, []])
   frame(0.5)
   frame(1)
-  expect([onTheWay(element), stood, steps]).toEqual([false, [200, 400], 2])
+  expect([onTheWay(element), stood, steps]).toEqual([false, [200, 400], [false, true]])
+})
+
+test('a place that is worked out goes along with what gets another height on the way', () => {
+  const { element, stood } = box()
+  let above = 0
+  glideTo(element, () => ({ top: 400 + above }))
+  frame(0.5)
+  above = 100
+  frame(0.75)
+  frame(1)
+  expect(stood).toEqual([200, 400, 500])
+})
+
+test('its own step can end it', () => {
+  const { element, stood } = box()
+  glideTo(element, { top: 400 }, { step: () => halt(element) })
+  frame(0.5)
+  frame(1)
+  expect([onTheWay(element), stood]).toEqual([false, [200]])
 })
 
 test('a hand on it ends the way where it is', () => {

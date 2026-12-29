@@ -15,6 +15,8 @@ export interface MessageContext {
   marked: ComputedRef<string | undefined>
   /** It came in while the reader looked at the end. */
   fresh: Ref<string | undefined>
+  /** Somebody was just led to it: it is tinted for a moment. */
+  meant: Readonly<Ref<string | undefined>>
   narrow: Ref<boolean>
 }
 

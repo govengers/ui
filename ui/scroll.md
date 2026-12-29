@@ -42,7 +42,7 @@ Do not load:
 
 | Function | What |
 |----------|------|
-| `glideTo(box, { top?, left? }, { glides?, time?, step? })` | to these values of `scrollTop` and `scrollLeft`. `glides: false`: at once. `time`: another token than `--ui-duration`. `step`: called after each step, the last one included |
+| `glideTo(box, { top?, left? }, { glides?, time?, step? })` | to these values of `scrollTop` and `scrollLeft`, or to what a function answers, asked at every step. `glides: false`: at once. `time`: another token than `--ui-duration`. `step(there)`: called after each step, the last one is `there` |
 | `halt(box)` | ends the way of a box where it is |
 | `onTheWay(box)` | it is on such a way: what its `scroll` and `scrollend` events tell is nobody's doing |
 
@@ -54,5 +54,5 @@ glideTo(box, { top: box.scrollTop + row.getBoundingClientRect().top - box.getBou
 
 - A way longer than two or three heights of the box is a blur nobody can follow: `{ glides: false }` there.
 - Every step is a scroll of its own: `scrollend` comes in each frame, not once. Ask `onTheWay(box)` in its listener.
-- The place is worked out once. Where something above it changes its height meanwhile, go there anew.
+- A place given as numbers is worked out once. Where something above it can change its height meanwhile, as in a conversation, give a function.
 - A box with `scroll-snap-type` snaps to its places on the way: leave it to the browser there.

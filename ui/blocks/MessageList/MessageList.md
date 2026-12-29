@@ -4,7 +4,7 @@ tier: block
 group: Conversation
 line: A conversation by day and person, with new and older ones, that never jumps
 intent: [chat, message list, chat log, conversation, message thread, inbox thread, support chat, comments thread, unread messages, typing indicator, chat history, chat with an agent]
-uses: [Avatar, Banner, Button, EmptyState, focus, Icon, listbox, media, now, Skeleton]
+uses: [Avatar, Banner, Button, EmptyState, focus, Icon, listbox, media, now, scroll, Skeleton]
 livewire: false
 status: ready
 laws: [law-of-proximity, jakobs-law, zeigarnik-effect]
@@ -97,7 +97,7 @@ It fills the height of its place and scrolls inside: give it a column with a hei
 | `recall` | `id` | Edit under a refused message: back into the composer. The Button is there only when the page listens |
 | `leave` | none | Escape on a message: the focus belongs to the composer |
 
-`toEnd()`, `show(id, focus = true)` (the focus on it, scrolled to when it is out of sight; false when it is not loaded; with `focus` off for somebody who still walks through a list beside it) and `focus()` are exposed.
+`toEnd()`, `show(id, focus = true)` (the focus on it, scrolled to when it is out of sight, and tinted for a moment; false when it is not loaded; with `focus` off for somebody who still walks through a list beside it) and `focus()` are exposed.
 
 ## Slots
 
@@ -124,8 +124,10 @@ On a device with a touch screen every message has a Button at the end of its fir
 ## Motion
 
 One message that arrives where the reader is looking fades in and rises by a line's edge; several at once stand there. The
-list goes along with it, and with an answer that grows, never upwards and never by a jump. What the reader presses there and that gets shorter, a question that is answered, gives way under itself: the room stays below it until the next message comes or the reader goes up. The way back to the end
-glides over up to one screen and jumps beyond; it stands on a line of its own under the messages, more than a screen above the end, in `turns` and while there are new ones (`newFrom`) as soon as more than a line is out of sight. That line goes with the press: it fades over the end of the list, which has its room already. With reduced motion everything stands at once.
+list goes along with it, and with an answer that grows, never upwards and never by a jump; only more than a screen at once is no way
+anybody could follow. `show()` glides to its message in `--ui-duration` over up to a screen; beyond it, and where a link leads right after the opening, the list stands there at once. The message is tinted for a moment, and what comes to lie
+under a pointer that rests gets neither ground nor actions until the pointer moves. What the reader presses there and that gets shorter, a question that is answered, gives way under itself: the room stays below it until the next message comes or the reader goes up. The way back to the end
+leads there at once; it stands on a line of its own under the messages, more than a screen above the end, in `turns` and while there are new ones (`newFrom`) as soon as more than a line is out of sight. That line goes with the press: it fades over the end of the list, which has its room already. With reduced motion everything stands at once; the tint stays.
 
 ## Texts
 
