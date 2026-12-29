@@ -61,6 +61,7 @@ Do not load:
 | `retry` | `MutationTarget<{ id: string }, undefined, unknown>` | - | runs the newest answer again, with its id: Retry under a failed one, "Answer again" under a good one |
 | `renew` | `MutationTarget<NoParameters, undefined, unknown>` | - | begins a new conversation, from the plus in the head |
 | `planOf` | `(message) => DrivePlan \| undefined` | - | the plan of an answer. With it the person also chooses what the agent does with a question (`mode`) |
+| `modes` | `AgentMode[]` | `['chat', 'guide', 'drive']` | the ones your server tells apart. With one or none there is no choice beside the field: a mode that changes nothing is a promise nobody keeps |
 | `stepsOf` | `(message) => AgentStep[] \| undefined` | - | what the agent did or does for an answer |
 | `sourcesOf` | `(message) => CitationSource[] \| undefined` | - | what an answer rests on: `[1]` in its text opens the first ([Citation](../../Citation/Citation.md)) |
 | `approvalOf` | `(message) => AgentApproval \| undefined` | - | the writes an answer waits for or waited for |

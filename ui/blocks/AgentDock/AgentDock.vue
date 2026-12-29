@@ -47,6 +47,8 @@ const props = defineProps<{
   renew?: MutationTarget<NoParameters, undefined, unknown> | undefined
   /** The plan attached to an agent message, if any; with it the person chooses what the agent does with a question. */
   planOf?: ((message: Message) => DrivePlan | undefined) | undefined
+  /** The ways the server answers in; with one or none there is nothing to choose. */
+  modes?: readonly AgentMode[] | undefined
   /** What the agent did or is doing for an agent message, as sentences for the user (D110). */
   stepsOf?: ((message: Message) => AgentStep[] | undefined) | undefined
   /** What an answer rests on: `[1]` in its text is the first of them. */
@@ -259,7 +261,7 @@ onBeforeUnmount(() => {
       ref="composer" v-model:chips="about" class="ui-agent-dock__composer" :label="t('ui.askAgent')" :send="ask" :stamp="mode" require-text :unfolded="planOf !== undefined && mode !== 'chat'" :action="send.name" :answering="answering(messages) || starts" :stop="starts ? undefined : stop" :stop-action="cancel?.name" :hold="failed(newest) || refused !== undefined || approval?.status === 'pending'" :offline="link === 'reconnecting'"
       :triggers="triggers" :attach="attach" :draft-key="place" :autofocus="pressed" @last="repeat()" @files="emit('files', $event)" @retry="emit('retryFile', $event)"
     >
-      <template v-if="planOf" #tools><AgentModes v-model="mode" /></template>
+      <template v-if="planOf && modes?.length !== 0 && modes?.length !== 1" #tools><AgentModes v-model="mode" :modes="modes" /></template>
     </Composer>
     <Tour :plan="showing" @step="step" @done="ended('done')" @close="ended('stopped')" />
     <AgentCursor ref="cursor" :plan="driving" :unattended="unattended" v-on="goes" @step="step" @asks="asks" @done="ended('done')" @stopped="ended('stopped')" @error="ended('failed', $event)" />

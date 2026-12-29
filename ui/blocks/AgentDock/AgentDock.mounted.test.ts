@@ -198,6 +198,9 @@ test('a question carries the mode that is set and the records it is about; witho
   const plain = await mountDock()
   expect(plain.root.querySelector('.ui-agent-modes')).toBeNull()
   plain.unmount()
+  const one = await mountDock({ planOf: () => undefined, modes: ['chat'] })
+  expect(one.root.querySelector('.ui-agent-modes')).toBeNull()
+  one.unmount()
 
   let mode = 'chat'
   const view = await mountDock({ planOf: () => undefined, about: [{ id: 'cus-4', label: 'Bar Centrale' }], 'onUpdate:mode': (to: string) => { mode = to } })

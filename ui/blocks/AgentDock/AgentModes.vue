@@ -9,6 +9,7 @@ import Menu from '../../Menu/Menu.vue'
 import type { AgentMode } from './dock'
 
 const mode = defineModel<AgentMode>({ required: true })
+const { modes = ['chat', 'guide', 'drive'] } = defineProps<{ modes?: readonly AgentMode[] | undefined }>()
 const { t } = useI18n()
 const words = computed(() => ({
   chat: { label: t('ui.agentAnswers'), hint: t('ui.agentAnswersHint') },
@@ -18,7 +19,7 @@ const words = computed(() => ({
 const icons: Record<AgentMode, IconName> = { chat: 'message-square', guide: 'mouse-pointer', drive: 'play' }
 const items = computed(() => [{
   single: true as const,
-  items: (['chat', 'guide', 'drive'] as const).map((value) => ({ ...words.value[value], icon: icons[value], checked: mode.value === value, run: () => { mode.value = value } })),
+  items: modes.map((value) => ({ ...words.value[value], icon: icons[value], checked: mode.value === value, run: () => { mode.value = value } })),
 }])
 </script>
 
