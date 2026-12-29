@@ -5,7 +5,7 @@
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { prepareCall } from '@/api/runtime'
-import { useLive, useLiveConnection, useLiveList } from '@/api/vue'
+import { useLive, useLiveConnection } from '@/api/vue'
 // In a project: import { calls, live, type Customer, type Order, type OrdersFilter } from '@/api/api'
 import { calls, live, type Customer, type Order, type OrdersFilter } from '@/fake/api'
 import Button from '../../ui/Button/Button.vue'
@@ -15,8 +15,8 @@ import NumberField from '../../ui/NumberField/NumberField.vue'
 import type { OptionSearch } from '../../ui/OptionList/options'
 import Sheet from '../../ui/Sheet/Sheet.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
-import { formatCurrency } from '../../ui/format'
-import { useSubmit } from '../../ui/submit'
+import { formatCurrency, formatDate } from '../../ui/format'
+import { errorText, useSubmit } from '../../ui/submit'
 
 /** Without a `customer` it asks for one. */
 const props = defineProps<{ customer?: Pick<Customer, 'id' | 'name'> | undefined }>()
@@ -35,47 +35,60 @@ const customers: OptionSearch = async (text, signal) => {
   return { options: items.map(({ id, name, city, status }) => ({ value: id, label: name, hint: city, ...(status !== 'active' && { disabled: true, note: t(`customers.detail.status.${status}`) }) })), total }
 }
 
-// What was ordered last is read before it is asked for: the Sheet opens with it.
-const filterOf = (id: string): OrdersFilter => ({ where: { field: 'customerId', op: 'eq', value: id } })
-const newest = useLiveList(live.orders, { filter: filterOf(customerId.value), sort: ['-createdAt'], limit: 1, mode: 'cursor' })
-watch(customerId, id => { newest.filter.value = filterOf(id) })
-const last = shallowRef<Order>()
-// A list leaves out the lines of an order.
-watch(() => newest.items.value[0]?.id, async id => {
-  last.value = undefined
-  const order = id === undefined ? undefined : await connection.value.query(live['orders.item'], { id }).catch(() => undefined)
-  if (id === newest.items.value[0]?.id) last.value = order
-}, { immediate: true })
+// What they ordered last is read before it is asked for: the Sheet opens with it. A cancelled one is no model.
+interface Last { of: string; state: 'reading' | 'read' | 'failed'; order?: Order | undefined }
+const last = shallowRef<Last>({ of: '', state: 'read' })
+async function read(): Promise<void> {
+  const of = customerId.value
+  const mine: Last = last.value = { of, state: of ? 'reading' : 'read', ...(last.value.of === of && { order: last.value.order }) }
+  if (!of) return
+  const filter: OrdersFilter = { where: { and: [{ field: 'customerId', op: 'eq', value: of }, { field: 'status', op: 'ne', value: 'cancelled' }] } }
+  let now: Last
+  try {
+    const [newest] = (await connection.value.query(live.orders, { filter, sort: ['-createdAt'], limit: 1 })).items
+    // A list leaves out the lines of an order.
+    now = { of, state: 'read', order: newest && await connection.value.query(live['orders.item'], { id: newest.id }) }
+  } catch {
+    now = { of, state: 'failed' }
+  }
+  if (last.value === mine) last.value = now
+}
+watch(customerId, read, { immediate: true })
 
 const quantities = reactive<Record<string, number | null>>({})
-/** What was filled in here stays, whoever is picked after it. */
-const touched = ref(false)
-/** The order the Sheet begins with. */
-const again = shallowRef<Order>()
-function begin(): void {
-  again.value = last.value
-  for (const article of Object.keys(quantities)) delete quantities[article]
-  for (const { article, quantity } of last.value?.lines ?? []) quantities[article] = quantity
+/** The articles somebody gave a number here: it stays, whoever is picked after it. The others say what this customer had. */
+const typed = new Set<string>()
+function fill(): void {
+  for (const article of Object.keys(quantities)) if (!typed.has(article)) delete quantities[article]
+  for (const { article, quantity } of last.value.order?.lines ?? []) if (!typed.has(article)) quantities[article] = quantity
 }
+watch(last, fill)
 let made: Order | undefined
 watch(open, (now) => {
   if (!now) return
   made = undefined
   picked.value = null
-  touched.value = false
+  typed.clear()
   clear()
-  begin()
+  fill()
+  void read()
 })
-watch(last, () => { if (open.value && !touched.value) begin() })
 function set(article: string, quantity: number | null): void {
-  touched.value = true
+  typed.add(article)
   quantities[article] = quantity
 }
+/** Nothing is filled in, or moved, under the hand of somebody who writes already. */
+const ready = computed(() => articles.data.value !== undefined && (last.value.state !== 'reading' || last.value.order !== undefined))
 /** What they had last time stands first: most of the time there is nothing to look for under it. */
 const priced = computed(() => {
-  const before = new Set((again.value?.lines ?? []).map(({ article }) => article))
+  const before = new Set((last.value.order?.lines ?? []).map(({ article }) => article))
   const all = articles.data.value ?? []
   return [...all.filter(({ article }) => before.has(article)), ...all.filter(({ article }) => !before.has(article))]
+})
+const description = computed(() => {
+  const { order } = last.value
+  if (order) return t('customers.detail.order.text', { number: order.number, date: formatDate(order.createdAt, locale.value) })
+  return customerId.value === '' ? t('customers.detail.order.whose') : ready.value && last.value.state === 'read' ? t('customers.detail.order.first') : undefined
 })
 
 const lines = computed(() => Object.entries(quantities).filter(([, quantity]) => (quantity ?? 0) > 0).map(([article, quantity]) => ({ article, quantity: quantity! })))
@@ -90,9 +103,12 @@ const { form, busy, error, errors, clear } = useSubmit(async (_, once) => {
 </script>
 
 <template>
-  <Sheet v-model="open" :title="customer ? t('customers.detail.order.title', { name: customer.name }) : t('customers.detail.order.new')" :description="t(`customers.detail.order.${again ? 'text' : customerId ? 'first' : 'whose'}`)" :form="form" :busy="busy" :error="error" @close="made && emit('created', made)">
+  <Sheet v-model="open" :title="customer ? t('customers.detail.order.title', { name: customer.name }) : t('customers.detail.order.new')" :description="description" :form="form" :busy="busy" :error="error" @close="made && emit('created', made)">
     <Field v-if="!customer" :label="t('customers.detail.title')" :error="errors['customerId']" required class="whose"><Combobox v-model="picked" name="customerId" :search="customers" :placeholder="t('customers.detail.order.find')" /></Field>
-    <Skeleton :loading="!articles.data.value" shape="row" lead="none" :lines="1" :count="8">
+    <p v-if="last.state === 'failed'" class="failed" role="status">{{ t('customers.detail.order.lastFailed') }} <Button size="sm" @click="read">{{ t('ui.retry') }}</Button></p>
+    <!-- Without the prices there is no order: neither its articles nor what it comes to. -->
+    <p v-if="articles.error.value && !articles.data.value" class="failed" role="alert">{{ errorText(articles.error.value, t) }} <Button size="sm" @click="articles.retry">{{ t('ui.retry') }}</Button></p>
+    <Skeleton v-else :loading="!ready" shape="row" lead="none" :lines="1" :count="8">
       <ul class="articles">
         <li v-for="{ article, name, price } in priced" :key="article" :data-chosen="(quantities[article] ?? 0) > 0 || undefined">
           <p>{{ name }}<small>{{ money(price) }}</small></p>
@@ -101,9 +117,9 @@ const { form, busy, error, errors, clear } = useSubmit(async (_, once) => {
       </ul>
     </Skeleton>
     <template #actions="{ close }">
-      <p class="total">{{ t('customers.detail.order.total') }}<strong>{{ money(total) }}</strong></p>
+      <p v-if="ready" class="total">{{ t('customers.detail.order.total', { n: lines.length }, lines.length) }}<output>{{ money(total) }}</output></p>
       <Button @click="close">{{ t('ui.cancel') }}</Button>
-      <Button type="submit" variant="primary" data-action="createOrder" :loading="busy">{{ t('customers.detail.order.create') }}</Button>
+      <Button type="submit" variant="primary" data-action="createOrder" :disabled="!ready" :loading="busy">{{ t('customers.detail.order.create') }}</Button>
     </template>
   </Sheet>
 </template>
@@ -119,5 +135,6 @@ const { form, busy, error, errors, clear } = useSubmit(async (_, once) => {
 .articles small { display: block; color: var(--ui-muted); font-family: var(--ui-font-figures); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 .articles > li[data-chosen] > p { font-weight: var(--ui-weight-medium); }
 .total { display: grid; margin-inline-end: auto; color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.total > strong { color: var(--ui-ink); font-family: var(--ui-font-figures); font-size: var(--ui-text-lg); font-variant-numeric: tabular-nums; }
+.total > output { color: var(--ui-ink); font-family: var(--ui-font-figures); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); font-variant-numeric: tabular-nums; }
+.failed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); margin-block-end: var(--ui-space-4); }
 </style>
