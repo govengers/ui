@@ -97,7 +97,8 @@ dock, the keyboard, the Buttons of an `ActionBar` that rest at the end of a form
 beside its list, the field of a [Composer](../blocks/Composer/Composer.md), the bar of what is ticked in a `Table` or an `ItemList`,
 and the bar of a narrow [Diff](../blocks/Diff/Diff.md), also when
 they come later, with the next page. What a page has there of its own it adds to
-`--ui-toast-lift` on `<html>`. Over everything else, in
+`--ui-toast-lift` on `<html>`. Where the answer of the reader stands at the end of the pane on the right, the toasts go over the
+list beside it: `--ui-toast-dock` is the width they leave free there, `--ui-toast-w` the most they take (24rem). Over everything else, in
 the top layer. While a `Dialog` or `Sheet` is open the toasts are inside it, can be pressed, and go to the corner or the
 edge that the panel leaves free.
 

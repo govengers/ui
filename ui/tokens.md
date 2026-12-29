@@ -221,6 +221,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 |-------|-----|
 | `--ui-sticky-top`, `--ui-sticky-bottom` | where something sticky stops, under the top bar, above the phone bar |
 | `--ui-toast-lift` | what toasts clear at the bottom beside ActionBar and dock: a composer sets it on `<html>` |
+| `--ui-toast-dock`, `--ui-toast-w` | what they leave free on the right, and the most they take: with both a page puts them over its list. Set on `<html>` |
 | `--ui-topbar-h`, `--ui-tabbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w` | the measures of its bars |
 | `--ui-pagebar-h` | the bar with a page's title once that has scrolled away |
 | `--ui-tooltip-w` | the widest tooltip |

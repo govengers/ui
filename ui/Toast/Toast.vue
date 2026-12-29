@@ -169,7 +169,7 @@ function pin(element: Element): void {
   z-index: var(--ui-z-toast);
   display: flex;
   flex-direction: column;
-  width: min(24rem, calc(100% - 2 * var(--_gap) - var(--ui-toast-dock, 0px)));
+  width: min(var(--ui-toast-w, 24rem), calc(100% - 2 * var(--_gap) - var(--ui-toast-dock, 0px)));
   container-type: inline-size;
   height: auto;
   /* As high as the screen lets them, less what stands at the bottom. What is higher scrolls: room.ts. */
@@ -192,7 +192,7 @@ function pin(element: Element): void {
 .ui-toast[data-preview] .ui-toast__item { box-shadow: none; }
 
 /* In a dialog: where its panel leaves room, else on the panel above its buttons. */
-.ui-toast[data-modal] { --_below: var(--ui-keyboard, 0px); --ui-toast-dock: 0px; }
+.ui-toast[data-modal] { --_below: var(--ui-keyboard, 0px); --ui-toast-dock: 0px; --ui-toast-w: 24rem; }
 .ui-toast[data-spot="start"] { inset-inline: var(--_gap) auto; }
 .ui-toast[data-spot="top"] { --_below: 0px; inset-block: max(var(--_gap), env(safe-area-inset-top, 0px)) auto; flex-direction: column-reverse; }
 .ui-toast[data-spot="over"] { --_gap: var(--ui-card-p); --_below: max(var(--ui-toast-over, 0px), var(--ui-keyboard, 0px)); inset-inline: auto calc(var(--ui-toast-side, 0px) + var(--_gap)); }

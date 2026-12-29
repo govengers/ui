@@ -584,6 +584,10 @@
   /* What a page of yours has at the bottom above that and toasts have to clear (a composer): set it on
      <html>. Toast clears a floating ActionBar and the shell's dock by itself. */
   --ui-toast-lift: 0px;
+  /* What they leave free on the right, where the answer of the reader stands in the last pane, and the most they
+     take: with both a page puts them over its list. */
+  --ui-toast-dock: 0px;
+  --ui-toast-w: 24rem;
   --ui-tooltip-w: 16rem;
 }
 
