@@ -178,6 +178,22 @@ function run(row: PaletteRow): void {
   void nextTick(() => (to ?? command?.to ? router.push((to ?? command?.to)!) : command?.run?.()))
 }
 
+/** The address of a row that leads somewhere; one that was kept from before may name a page that is gone. */
+function hrefOf({ to, pick, command }: PaletteRow): string | undefined {
+  const goal = to ?? pick?.to ?? command?.to
+  try {
+    return goal === undefined ? undefined : router?.resolve(goal).href
+  } catch {
+    return undefined
+  }
+}
+/** With Ctrl, Cmd or Shift a link is the browser's: another tab, and the list stays for the next one. */
+function onPress(event: MouseEvent, row: PaletteRow): void {
+  if ((event.ctrlKey || event.metaKey || event.shiftKey) && hrefOf(row) !== undefined) return
+  event.preventDefault()
+  run(row)
+}
+
 function down(command: PaletteCommand): void {
   path.value = [...path.value, command]
   above.push(text.value)
@@ -232,7 +248,7 @@ const reveal = (index: number): void => document.getElementById(optionId(index))
 /** Tab goes round in it: from its last Button a browser leaves the page, and what is typed next goes nowhere. */
 function onTab(event: KeyboardEvent): void {
   if (props.inline || !dialog.value) return
-  const stops = controlsIn(dialog.value)
+  const stops = controlsIn(dialog.value).filter(({ tabIndex }) => tabIndex >= 0)
   const at = stops.indexOf(document.activeElement as HTMLElement)
   event.preventDefault()
   stops.at((at + (event.shiftKey ? -1 : 1)) % stops.length)?.focus()
@@ -311,7 +327,7 @@ function onPointermove(event: PointerEvent, row: PaletteRow): void {
       <div v-if="rows.length > 0" :id="`${uid}-list`" role="listbox" class="ui-command-palette__rows" :aria-label="t('ui.results')" :data-icons="icons || $slots.mark ? '' : undefined">
         <div v-for="section in sections" :key="section.key" role="group" class="ui-command-palette__group" :aria-labelledby="section.label ? `${uid}-${section.key}` : undefined">
           <div v-if="section.label" :id="`${uid}-${section.key}`" role="presentation" class="ui-command-palette__heading">{{ section.label }}</div>
-          <PaletteOption v-for="row in section.rows" :id="optionId(indexOf(row))" :key="row.id" :row="row" :text="row.command ? typed : answered" :active="indexOf(row) === active" :asking="asking === row.id" @pointermove="onPointermove($event, row)" @click="run(row)">
+          <PaletteOption v-for="row in section.rows" :id="optionId(indexOf(row))" :key="row.id" :row="row" :text="row.command ? typed : answered" :active="indexOf(row) === active" :asking="asking === row.id" :href="hrefOf(row)" @pointermove="onPointermove($event, row)" @click="onPress($event, row)">
             <template v-if="$slots.mark && row.pick" #mark><slot name="mark" :pick="row.pick" /></template>
           </PaletteOption>
         </div>

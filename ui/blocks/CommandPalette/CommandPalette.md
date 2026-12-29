@@ -66,7 +66,7 @@ A group, a result, a command:
 ```ts
 searchGroup({
   key: 'orders', label: 'Orders', icon: 'receipt-text', target: live.orders, limit: 5,
-  result: (order) => ({ id: order.id, label: order.number, hint: order.customerName, detail: money(order.total), also: [order.reference] }),
+  result: (order) => ({ id: order.id, label: order.number, hint: order.customerName, detail: money(order.total), also: [order.reference], to: { name: 'order', params: { id: order.id } } }),
   all: (text) => ({ name: 'orders', query: { search: text } }), // the row "Show all 34"
 })
 const commands = computed<PaletteCommand[]>(() => [
@@ -78,6 +78,8 @@ const commands = computed<PaletteCommand[]>(() => [
 
 - `search` answers `{ results, total }` when there are more than it shows. Then `all` makes a row that leads to them; without `all`
   the heading says it: "Runs, 6 of 62".
+- `to` on a result is the page it leads to: the row is a link then, and Ctrl, Cmd or the middle button open it in another tab while the
+  list stays. A plain press and Enter still tell the page with `@select`, which goes there.
 - `hint` stands behind the name and tells records apart; `detail` stands at the end of the row: an amount, what is set.
 - `also` is what else the server looks in, the email or the contact. Where a record was found by one of these, that one stands in
   place of the hint; without it a row says nothing about why it is there. Quotation marks around a phrase are left out of that.

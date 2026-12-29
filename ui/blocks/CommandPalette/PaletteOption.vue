@@ -16,6 +16,8 @@ const props = defineProps<{
   active: boolean
   /** It cannot be taken back and waits for the second Enter. */
   asking: boolean
+  /** Where it leads: a link then, so that the browser can open it in another tab or copy its address. */
+  href?: string | undefined
 }>()
 defineSlots<{ mark?: () => unknown }>()
 
@@ -26,9 +28,14 @@ const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.ro
 </script>
 
 <template>
-  <div
+  <!-- The keyboard stays in the field: a link that is an option is no stop of the Tab key. -->
+  <component
+    :is="href === undefined ? 'div' : 'a'"
     role="option"
     class="ui-palette-option"
+    :href="href"
+    :tabindex="href === undefined ? undefined : -1"
+    :draggable="href === undefined ? undefined : false"
     :aria-selected="active"
     :aria-keyshortcuts="row.keys && ariaKeys(row.keys)"
     :data-action="row.command?.action"
@@ -46,7 +53,7 @@ const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.ro
       <Icon v-if="row.command?.checked" name="check" size="sm" :label="t('ui.paletteSet')" />
       <Icon v-if="row.command?.items" name="chevron-right" size="sm" />
     </span>
-  </div>
+  </component>
 </template>
 
 <style scoped>
@@ -62,6 +69,8 @@ const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.ro
   border-radius: max(var(--ui-radius-sm), calc(var(--ui-radius-card) - var(--ui-space-1) - var(--ui-border-width)));
   font-size: var(--ui-text-sm);
   line-height: var(--ui-leading-tight);
+  color: inherit;
+  text-decoration: none;
   cursor: pointer;
 }
 /* It stands for the focus, which the field keeps without a ring: a line as strong as that, for in some looks the ground alone is hardly seen. */

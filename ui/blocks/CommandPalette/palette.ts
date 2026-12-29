@@ -17,6 +17,8 @@ export interface PaletteResult {
   detail?: string | undefined
   /** In place of the group's. */
   icon?: IconName | undefined
+  /** The page it leads to, the one `@select` opens: then the row is a link, and a press with Ctrl or Cmd opens another tab. */
+  to?: RouteLocationRaw | undefined
   /** What else the server looks in: the email, the contact. Where it was found by one of these, that one stands in place of the hint. */
   also?: readonly (string | null | undefined)[] | undefined
 }

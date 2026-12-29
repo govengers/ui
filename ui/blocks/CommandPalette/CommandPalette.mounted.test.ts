@@ -598,6 +598,24 @@ describe('the dialog', () => {
     }
   })
 
+  test('a row that leads somewhere is a link: with Ctrl it is the browser that opens it, and Tab passes it by', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: [remote('tasks', 'Tasks', async () => [{ id: 't1', label: 'Task plan', to: '/tasks/t1' }, { id: 't2', label: 'Task plain' }])] })
+    await type(root, 'pla')
+    expect(options(root).map((option) => [option.tagName, option.getAttribute('href'), option.tabIndex, option.hasAttribute('data-all')])).toEqual([['A', '/tasks/t1', -1, false], ['DIV', null, -1, false]])
+    const click = async (init: MouseEventInit): Promise<boolean> => {
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true, ...init })
+      // What the browser would do with it: there is no other tab here.
+      let prevented = false
+      root.addEventListener('click', (each) => { prevented = each.defaultPrevented; each.preventDefault() }, { once: true })
+      options(root)[0]!.dispatchEvent(event)
+      await flush()
+      return prevented
+    }
+    expect([await click({ ctrlKey: true }), picks.length]).toEqual([false, 0])
+    expect([await click({}), picks]).toEqual([true, [{ group: 'tasks', id: 't1', label: 'Task plan', to: '/tasks/t1' }]])
+  })
+
   test('with nothing to offer it is its field alone, until the first letter; what the application can do keeps it open', async () => {
     jest.useFakeTimers()
     const { root } = show({ groups: [tasks] })

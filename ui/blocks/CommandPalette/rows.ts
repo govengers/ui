@@ -109,7 +109,7 @@ function reason({ label, hint, detail }: PaletteResult, also: PaletteResult['als
 
 function recordSection({ key, results, total }: FoundGroup, groups: readonly PaletteGroup[], answered: string, words: Offer['words']): PaletteSection {
   const group = groups.find((each) => each.key === key)
-  const rows = results.map(({ also, ...result }: PaletteResult): PaletteRow => ({ ...result, hint: reason(result, also, answered) ?? result.hint, id: `${key}:${result.id}`, icon: result.icon ?? group?.icon, pick: { group: key, ...result } }))
+  const rows = results.map(({ also, to, ...result }: PaletteResult): PaletteRow => ({ ...result, hint: reason(result, also, answered) ?? result.hint, id: `${key}:${result.id}`, icon: result.icon ?? group?.icon, pick: { group: key, ...result, ...(to === undefined ? {} : { to }) } }))
   const label = group?.label ?? key
   if (total <= results.length) return { key, label, rows }
   // More than these: a row leads to all of them, or the heading says it, or nobody would know.
