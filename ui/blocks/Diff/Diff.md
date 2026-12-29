@@ -77,7 +77,7 @@ also where both values are rounded to the same; a `tone` alone says so, too. Two
 
 | Event | Payload | When |
 |-------|---------|------|
-| `comment` | `DiffRow` | the comment button of a row |
+| `comment` | `DiffRow` | the comment button of a row. Open the field in `under` and focus it in `nextTick`: all that stands there with it then comes into sight, clear of the bar of a narrow comparison |
 | `retry` | - | after an error |
 
 ## Slots

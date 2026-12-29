@@ -1,6 +1,6 @@
 import '../../../scripts/test/setup'
 import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { key, mount, settle } from '../../../scripts/test/mount'
 import { quoteOf, type DiffBlock, type DiffChange, type DiffRow } from './diff'
 import Diff from './Diff.vue'
@@ -298,6 +298,17 @@ test('lines have numbers and signs, and what stayed far from a change opens on a
   expect(asked.map(({ beforeLine, afterLine }) => [beforeLine, afterLine])).toEqual([[11, 11]])
   expect(root.textContent!.match(/a word on it/g)).toHaveLength(1)
   expect(root.querySelector('.ui-diff__counts')!.textContent).toBe('+1 −1')
+})
+
+test('the field that opens under a row comes into sight with all that stands around it', async () => {
+  const open = ref(false)
+  const view = mount(Diff, () => ({ kind: 'lines', before: lines('old value'), after: lines('new value'), commentable: true, onComment: () => { open.value = true; void nextTick(() => view.root.querySelector('textarea')!.focus()) } }), {
+    under: ({ row }: { row: DiffRow }) => (open.value && row.kind === 'changed' ? h('form', { 'data-change': 'the form' }, [h('textarea'), h('button', 'Comment')]) : undefined),
+  })
+  await settle()
+  view.root.querySelector<HTMLElement>('.ui-diff-line[data-kind="changed"] .ui-diff-line__comment')!.click()
+  await settle()
+  expect(went).toEqual(['the form at an edge'])
 })
 
 test('one of several files under each other leaves its tools to the page, wide and narrow', async () => {

@@ -166,6 +166,11 @@ function show(index = at.value ?? Math.max(0, changes.value.findIndex(({ id }) =
     element.scrollIntoView({ block: element.offsetHeight > window.innerHeight / 2 ? 'start' : 'center', behavior: calm ? 'auto' : 'smooth' })
   })
 }
+/** The page opens its field under the row and goes there: all of it comes into sight, its Buttons too, and clear of the bar at the lower edge. */
+function comment(row: DiffRow): void {
+  emit('comment', row)
+  void nextTick(() => document.activeElement?.closest('.ui-diff__rows > :not(.ui-diff-line, .ui-diff__change), .ui-diff__change > :not(.ui-diff-line)')?.scrollIntoView?.({ block: 'nearest' }))
+}
 /** Around the ends: after the last one comes the first. */
 function step(by: 1 | -1): void {
   const { length } = changes.value
@@ -228,15 +233,15 @@ defineExpose({ show, step, current, readable, unseen })
           <template v-for="(part, index) in parts" :key="index">
             <div v-if="part.kind === 'change'" class="ui-diff__change" role="group" :aria-label="part.change.title" :data-change="part.at" :data-current="part.at === at || undefined">
               <template v-for="(row, place) in part.change.rows" :key="row.index">
-                <DiffLine :row="row" :quiet="place > 0 && row.kind !== 'changed' && part.change.rows[place - 1]!.kind === row.kind" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="emit('comment', row)" /><slot name="under" :row="row" />
+                <DiffLine :row="row" :quiet="place > 0 && row.kind !== 'changed' && part.change.rows[place - 1]!.kind === row.kind" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="comment(row)" /><slot name="under" :row="row" />
               </template>
             </div>
             <template v-else>
-              <template v-for="row in part.rows" :key="row.index"><DiffLine :row="row" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="emit('comment', row)" /><slot name="under" :row="row" /></template>
+              <template v-for="row in part.rows" :key="row.index"><DiffLine :row="row" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="comment(row)" /><slot name="under" :row="row" /></template>
               <template v-if="part.folded.length > 0">
                 <button type="button" class="ui-diff__fold" :aria-expanded="opened.has(part.folded[0]!.index)" @click="fold(part.folded[0]!.index)">{{ opened.has(part.folded[0]!.index) ? t('ui.diffHideSame') : t(lines ? 'ui.diffFoldLines' : 'ui.diffFold', { n: part.folded.length }, part.folded.length) }}</button>
-                <template v-for="row in opened.has(part.folded[0]!.index) ? part.folded : []" :key="row.index"><DiffLine :row="row" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="emit('comment', row)" /><slot name="under" :row="row" /></template>
-                <template v-for="row in part.tail" :key="row.index"><DiffLine :row="row" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="emit('comment', row)" /><slot name="under" :row="row" /></template>
+                <template v-for="row in opened.has(part.folded[0]!.index) ? part.folded : []" :key="row.index"><DiffLine :row="row" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="comment(row)" /><slot name="under" :row="row" /></template>
+                <template v-for="row in part.tail" :key="row.index"><DiffLine :row="row" :split="split" :lines="lines" :narrow="narrow" :commentable="commentable === true" @comment="comment(row)" /><slot name="under" :row="row" /></template>
               </template>
             </template>
           </template>
