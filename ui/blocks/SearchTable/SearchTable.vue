@@ -3,7 +3,7 @@
 // search, the page's filters and tools, the Table with order, ticked rows and row menus, and the pager. The
 // facet filter is a sibling block; the page passes its document in as `filter`.
 // The state logic is in searchTable.ts, the address in useListAddress.ts; this file wires them to useLiveList.
-import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
 import type { ListQuery, ListResponse, LiveTarget } from '@/api/runtime'
@@ -359,14 +359,29 @@ const walk = useWalk<Item>({
   line: (key) => root.value?.querySelector<HTMLElement>(`[data-key="${CSS.escape(String(key))}"]`) ?? null,
 })
 defineExpose({ clearSearch, clearFilters, walk, loading })
-/** From the search down to the first row it found: the hand stays on the keys. */
-function goToRows(event: KeyboardEvent): void {
-  if (!(event.target instanceof HTMLInputElement) || event.target.type !== 'search' || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-  const stop = [...(root.value?.querySelectorAll('[data-line]') ?? [])].map(stopOf).find((each) => each !== null)
-  if (!stop) return
-  event.preventDefault()
-  stop.focus()
+/** The box somebody left for the rows before those of what is written in it were there. */
+let leaving: HTMLInputElement | undefined
+watch(typed, () => (leaving = undefined))
+const firstStop = (): HTMLElement | null | undefined => [...(root.value?.querySelectorAll('[data-line]') ?? [])].map(stopOf).find((each) => each !== null)
+/** From the search down to the first row it found: the hand stays on the keys. Never to a row of the search before. */
+async function goToRows(event: KeyboardEvent): Promise<void> {
+  const box = event.target
+  if (!(box instanceof HTMLInputElement) || box.type !== 'search' || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const ahead = typed.value !== search.value
+  if (ahead || old.value || firstStop()) event.preventDefault()
+  if (ahead) {
+    clearTimeout(debounce)
+    search.value = typed.value
+    await nextTick()
+  }
+  if (old.value) leaving = box
+  else firstStop()?.focus()
 }
+watch(old, () => {
+  if (old.value || !leaving) return
+  if (document.activeElement === leaving) firstStop()?.focus()
+  leaving = undefined
+}, { flush: 'post' })
 /**
  * With `open` a press opens; the open row is the current one, and with it the arrow keys lead from one to the next. Where the
  * name of a row is a link to its page, Enter and a second press follow it.

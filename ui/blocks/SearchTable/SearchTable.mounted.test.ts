@@ -445,6 +445,30 @@ test('Down in the search leads to the first row, not in a word that is still bei
   expect(down()).toBe('search')
 })
 
+test('Down while the search is still on its way waits for its rows, and stays for another letter', async () => {
+  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', searchable: true, rowTo: (row: { id: string }) => `/customers/${row.id}` }))
+  await settle()
+  const box = table.root.querySelector<HTMLInputElement>('input[type="search"]')!
+  const type = (text: string): void => { box.value = text; box.dispatchEvent(new Event('input', { bubbles: true })) }
+  const down = (): boolean => box.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+  const wanted = table.engine.store.tables.customers.at(-1)!.name
+  box.focus()
+  type(wanted)
+  await nextTick()
+  down()
+  expect(document.activeElement).toBe(box)
+  await settle()
+  expect(document.activeElement!.textContent).toContain(wanted)
+
+  box.focus()
+  type('zz')
+  await nextTick()
+  down()
+  type('')
+  await settle()
+  expect(document.activeElement).toBe(box)
+})
+
 test('beside what it opens a plain press on the name opens the row as one beside the name does; a key held, Enter and a second press lead to the page, and without `open` the name is a link', async () => {
   const open = ref<string | null | undefined>(null)
   let router!: Router
