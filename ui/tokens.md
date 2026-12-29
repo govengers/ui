@@ -201,7 +201,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 | `--ui-title-narrow` | the title of a page on a phone |
 | `--ui-subtitle-text`, `--ui-subtitle-weight`, `--ui-subtitle-leading` | the line under a page's title |
 | `--ui-tab-line`, `--ui-tab-rule`, `--ui-tab-p` | the line under the current tab, under all, the room beside its words |
-| `--ui-tab-ground`, `--ui-tab-hover`, `--ui-on-tab`, `--ui-on-tab-count`, `--ui-tab-radius`, `--ui-tab-shadow`, `--ui-tab-inset`, `--ui-tab-reach`, `--ui-tab-hang` | or a plate: ground, ground under the pointer, words, number, shape, distances. Hang 0: the plate stands on the edge, not its word |
+| `--ui-tab-ground`, `--ui-tab-hover`, `--ui-on-tab`, `--ui-on-tab-count`, `--ui-tab-radius`, `--ui-tab-shadow`, `--ui-tab-inset`, `--ui-tab-reach`, `--ui-tab-hang` | or a plate: ground, hovered, words, number, shape, distances. Hang 0: the plate stands on the edge, not its word |
 | `--ui-segments` | a SegmentedControl: `frame`, or `trough` with that plate in it |
 | `--ui-item-inset`, `--ui-item-radius`, `--ui-item-rule` | rows of ItemList and Tree: edge to edge with rules, or plates with corners |
 | `--ui-sheet-inset` | how far a Sheet, a dock and the panel of a sign-in stand from the edges; then they have corners |
