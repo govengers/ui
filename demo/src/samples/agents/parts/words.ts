@@ -59,8 +59,8 @@ export function useWords() {
     dates: (from: Moment, to: Moment): string => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'long' }).formatRange(from, to),
     tomorrow: () => addDays(startOfDay(now.value.getTime()), 1),
     euro: (cents: Cents): string => formatCurrency(cents / 100, locale.value, 'EUR'),
-    /** What a step cost; nothing for a tool. Of a run under a euro to a hundredth of a cent, so that its steps still add up. */
-    share: (cents: number, of: Cents): string => (cents === 0 ? '' : of < 100 ? formatCurrency(cents / 100, locale.value, 'EUR', { minimumFractionDigits: 4 }) : cents < 0.5 ? t('agents.time.underCent') : formatCurrency(cents / 100, locale.value, 'EUR')),
+    /** What a step cost; nothing for a tool. `fine`: to a hundredth of a cent, so that the steps of a small run still add up (rules/trace.ts). */
+    share: (cents: number, fine: boolean): string => (cents === 0 ? '' : fine ? formatCurrency(cents / 100, locale.value, 'EUR', { minimumFractionDigits: 4 }) : cents < 0.5 ? t('agents.time.underCent') : formatCurrency(cents / 100, locale.value, 'EUR')),
     /** A price with three decimals: €0.801 per litre. */
     price: (euros: number): string => formatCurrency(euros, locale.value, 'EUR', { minimumFractionDigits: 3 }),
     number: (value: number): string => formatNumber(value, locale.value),

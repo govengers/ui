@@ -8,18 +8,21 @@ import DescriptionList from '../../../../../ui/DescriptionList/DescriptionList.v
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import type { Moment, Run } from '../model'
 import { useWords } from '../parts/words'
-import { secondsOf, type TraceRow } from '../rules/trace'
+import { isFine, secondsOf, type TraceRow } from '../rules/trace'
+import { useStore } from '../store'
 
 const props = defineProps<{ run: Run; kind: TraceRow; until: Moment }>()
 const emit = defineEmits<{ choose: [id: string] }>()
 const { t } = useI18n()
 const { took, share, percent, time } = useWords()
+const { state } = useStore()
+const fine = computed(() => isFine(state.value, props.run))
 const count = computed(() => props.kind.steps.length)
 const facts = computed(() => [
   { key: 'times', label: t('agents.trace.often'), value: t('agents.trace.times', { n: count.value }) },
-  { key: 'cost', label: t('agents.trace.together'), value: props.kind.cents === 0 ? t('agents.trace.free') : t('agents.trace.share', { cost: share(props.kind.cents, props.run.cost), share: percent(props.kind.cents / Math.max(1, props.run.cost)) }) },
+  { key: 'cost', label: t('agents.trace.together'), value: props.kind.cents === 0 ? t('agents.trace.free') : t('agents.trace.share', { cost: share(props.kind.cents, fine.value), share: percent(props.kind.cents / Math.max(1, props.run.cost)) }) },
   { key: 'took', label: t('agents.trace.took'), value: took(props.kind.seconds) },
-  { key: 'each', label: t('agents.trace.each'), value: [took(props.kind.seconds / count.value), share(props.kind.cents / count.value, props.run.cost)].filter(Boolean).join(', ') },
+  { key: 'each', label: t('agents.trace.each'), value: [took(props.kind.seconds / count.value), share(props.kind.cents / count.value, fine.value)].filter(Boolean).join(', ') },
   { key: 'first', label: t('agents.trace.first'), value: time(props.kind.at) },
   { key: 'last', label: t('agents.trace.last'), value: time(props.kind.steps.at(-1)!.at) },
 ])

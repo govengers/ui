@@ -31,7 +31,7 @@ function handbookDays(): Plan[] {
 }
 
 const plans: Record<Id, Plan[]> = {
-  refunds: [...days.map((day) => ({ day, time: '10:40', minutes: 6 })), { day: 18, time: '08:05', minutes: 5 }],
+  refunds: [...days.map((day) => ({ day, time: '10:40', minutes: 6, from: 'event' as const })), { day: 18, time: '08:05', minutes: 5, from: 'event' }],
   invoices: workdays.map((day) => ({ day, time: '09:30', minutes: 34 })),
   timetable: [2, 4, 9, 11, 16].map((day) => ({ day, time: '11:00', minutes: 26 })),
   night: [

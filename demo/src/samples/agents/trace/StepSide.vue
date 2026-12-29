@@ -16,7 +16,7 @@ import { outputOf } from '../rules/outputs'
 import { isWorking } from '../rules/runs'
 import { find } from '../rules/tables'
 import { costOf } from '../rules/tokens'
-import { isKept, secondsOf, type TraceRow } from '../rules/trace'
+import { isFine, isKept, secondsOf, type TraceRow } from '../rules/trace'
 import OutputLines from '../run/OutputLines.vue'
 import { useRetry } from '../run/useRetry'
 import { useStore } from '../store'
@@ -33,7 +33,7 @@ const cents = computed(() => costOf(props.step) * 100)
 const facts = computed(() => [
   { key: 'started', label: t('agents.desk.run.started'), value: formatDateTime(new Date(props.step.at), locale.value, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) },
   { key: 'took', label: t('agents.trace.took'), value: took(secondsOf(props.step, props.until)) },
-  { key: 'cost', label: t('agents.desk.run.cost'), value: cents.value === 0 ? t('agents.trace.free') : t('agents.trace.share', { cost: share(cents.value, props.run.cost), share: percent(cents.value / Math.max(1, props.run.cost)) }) },
+  { key: 'cost', label: t('agents.desk.run.cost'), value: cents.value === 0 ? t('agents.trace.free') : t('agents.trace.share', { cost: share(cents.value, isFine(state.value, props.run)), share: percent(cents.value / Math.max(1, props.run.cost)) }) },
 ])
 /** What the cost is made of; a tool has none. It stands last: first comes what the step was about. */
 const tokens = computed(() => {

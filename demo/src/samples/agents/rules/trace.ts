@@ -81,6 +81,8 @@ export function endedBy(state: State, agent: Id, times: number): { run: Run; cen
     return []
   })
 }
+/** A run under a euro of which steps cost parts of a cent: rounded they would not add up to it. */
+export const isFine = (state: State, run: Run): boolean => run.cost < 100 && stepsOf(state, run).some((step) => Math.abs(costOf(step) * 100 - Math.round(costOf(step) * 100)) > 0.01)
 /** Half of the runs of an agent that are over cost less than this. */
 export function usualCost(state: State, agent: Id): Cents | undefined {
   const costs = state.runs.filter((run) => run.agent === agent && isOver(run)).map(({ cost }) => cost).sort((left, right) => left - right)

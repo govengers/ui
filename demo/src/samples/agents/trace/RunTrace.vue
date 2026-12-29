@@ -16,7 +16,7 @@ import type { Run } from '../model'
 import { useWide } from '../parts/media'
 import { useWords } from '../parts/words'
 import { isWorking } from '../rules/runs'
-import { endOf, stepsOf, traceOf } from '../rules/trace'
+import { endOf, isFine, stepsOf, traceOf } from '../rules/trace'
 import { useStore } from '../store'
 import Finding from './Finding.vue'
 import KindSide from './KindSide.vue'
@@ -53,7 +53,8 @@ async function search(): Promise<void> {
 }
 const marked = computed(() => (found.value === undefined ? undefined : [...found.value].flatMap((id) => [inKind(id), `one:${id}`])))
 
-const rows = computed(() => rowsOf(kinds.value, order.value, end.value, works.value, { stopped: props.run.progress === null ? t('agents.trace.stopped') : t('agents.trace.stoppedAt', props.run.progress), took, cost: (cents) => share(cents, props.run.cost), times: (n) => t('agents.trace.count', { n }), nth: (n, of) => t('agents.desk.of', { done: n, of }) }))
+const fine = computed(() => isFine(state.value, props.run))
+const rows = computed(() => rowsOf(kinds.value, order.value, end.value, works.value, { stopped: props.run.progress === null ? t('agents.trace.stopped') : t('agents.trace.stoppedAt', props.run.progress), took, cost: (cents) => share(cents, fine.value), times: (n) => t('agents.trace.count', { n }), nth: (n, of) => t('agents.desk.of', { done: n, of }) }))
 /** What a search found is bright among the others; on a phone, where the others fill screens, it stands alone. */
 const holds = (id: string): boolean => kinds.value.find((kind) => kindOf(kind.id) === id)?.steps.some((step) => found.value!.has(step.id)) ?? found.value!.has(id)
 const shown = computed(() => (wide.value || found.value === undefined ? rows.value : rows.value.filter((row) => holds(row.id))))
