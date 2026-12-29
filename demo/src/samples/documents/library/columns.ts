@@ -21,10 +21,11 @@ export function columnsOf({ has: { types, senders, states }, nested, trash = fal
     senders > 1 && { key: 'from', label: word('from'), sortable: true, kind: 'text', from: 30 },
     paid && !ends && { key: 'number', label: word('number'), sortable: true, figures: true, from: 50, hideOnPhone: true },
     nested && { key: 'path', label: word('path'), sortable: true, kind: 'text', ...(trash ? {} : { from: 52, hideOnPhone: true }) },
-    states && !trash && { key: 'state', label: word('state'), sortable: true, from: 42 },
-    ends && { key: 'endsOn', label: word('endsOn'), sortable: true, kind: 'date', figures: true, from: 46 },
+    // Without room for it NameCell says it under the name.
+    states && !trash && { key: 'state', label: word('state'), sortable: true, from: 50 },
+    ends && { key: 'endsOn', label: word('endsOn'), sortable: true, kind: 'date', figures: true, from: 36 },
     paid && { key: 'amount', label: word('amount'), sortable: 'desc', align: 'end', width: '6rem' },
-    trash ? { key: 'trashedAt', label: word('trashedAt'), sortable: 'desc', kind: 'date', figures: true, phone: 'detail' } : { key: 'date', label: word('date'), sortable: 'desc', kind: 'date', figures: true, width: '7rem', phone: 'detail' },
+    trash ? { key: 'trashedAt', label: word('trashedAt'), sortable: 'desc', kind: 'date', figures: true, phone: 'detail' } : { key: 'date', label: word('date'), sortable: 'desc', kind: 'date', figures: true, width: '6.75rem', phone: 'detail' },
   ]
   const kept = all.filter((column) => column !== false)
   // In the second line of a row the state comes last: most rows have none, and the dates stand under each other.

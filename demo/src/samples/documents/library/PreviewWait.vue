@@ -14,5 +14,5 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
-.page { aspect-ratio: 210 / 297; margin-block-end: var(--ui-space-5); }
+.page { max-block-size: 40dvh; aspect-ratio: 210 / 297; margin-block-end: var(--ui-space-5); }
 </style>

@@ -22,6 +22,8 @@ import { useWords } from '../words'
 import { live, type ShownDocument } from '../world'
 import { columnsOf } from './columns'
 import { standing } from './facts'
+import NameCell from './NameCell.vue'
+import Standing from './Standing.vue'
 import type { Library } from './useLibrary'
 
 const props = defineProps<{
@@ -77,6 +79,11 @@ const asked = computed(() => toFilterDocument(clauses.value, { base: dated.value
 /** Nothing to search in or to order. */
 const empty = computed(() => props.library.count.value === 0)
 watch(empty, (none) => { if (none) emit('rows', []) }, { immediate: true })
+/** What the box has room for. */
+const searched = computed(() => {
+  if (narrow.value || unnamed.value || (id.value === null && width.value < 48)) return t('documents.library.searchHere')
+  return id.value === null ? t('documents.shell.search') : t('documents.library.search', { folder: name.value })
+})
 const noun = (n: number): string => t('documents.library.noun', n)
 
 const model = computed({ get: () => current.value as TableKey | null, set: (key) => { if (key !== null) current.value = String(key) } })
@@ -101,7 +108,7 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
     <SearchTable
       v-else ref="table"
       v-model:current="model" v-model:selected="ticked" v-model:search="search" :target="live.documents" :filter="(asked as never)" :columns="columns" row-key="id" :default-sort="{ key: trash ? 'trashedAt' : 'date', direction: 'desc' }" :page-size="50"
-      searchable :search-label="narrow || unnamed ? t('documents.library.searchHere') : id === null ? t('documents.shell.search') : t('documents.library.search', { folder: name })" selectable frameless sync-query :caption="name" :noun="noun" :row-attrs="rowAttrs"
+      searchable :search-label="searched" selectable frameless sync-query :caption="name" :noun="noun" :row-attrs="rowAttrs"
       :row-actions="actions" @row-click="(row: ShownDocument) => emit('open', row)" @rows="(rows: ShownDocument[]) => emit('rows', rows)" @clear="range = { ...anyTime }">
       <template v-if="!trash" #toolbar>
         <FacetFilter v-model="clauses" :facets="facets" :facets-read="live.searchFacets" :base-filter="counted" sync-query />
@@ -113,15 +120,16 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
 
       <template v-if="view === 'pages' && !trash" #tile="{ row }"><span class="page"><PageThumb :document="row" /></span></template>
       <template #cell-title="{ row }">
-        <span class="name"><Icon v-if="mixed && view === 'list'" :name="row.type === null ? 'file-text' : typeMarks[row.type].icon" /><span class="words">{{ row.title }}</span></span>
+        <NameCell :document="row" :sign="mixed && view === 'list'" />
       </template>
       <template #cell-state="{ row }">
-        <span v-if="standing(row, t, true)" class="state" :data-tone="standing(row, t, true)!.tone"><Icon :name="standing(row, t, true)!.icon" size="sm" />{{ standing(row, t, true)!.text }}</span>
+        <Standing v-if="standing(row, t, true)" :document="row" in-row />
         <template v-else>{{ '' }}</template>
       </template>
       <template #cell-endsOn="{ row }">{{ row.endsOn && (narrow || view === 'pages' ? t('documents.library.until', { day: words.day(row.endsOn) }) : words.day(row.endsOn)) }}</template>
       <template #cell-amount="{ row }">{{ row.amount === null ? '' : words.money(row.amount) }}</template>
-      <template #cell-date="{ row }">{{ row.date && words.day(row.date) }}</template>
+      <!-- Without the names of the columns two days in a line say what they are. -->
+      <template #cell-date="{ row }">{{ row.date && (row.endsOn && (narrow || view === 'pages') ? t('documents.library.of', { day: words.day(row.date) }) : words.day(row.date)) }}</template>
       <template #cell-trashedAt="{ row }">{{ row.trashedAt && words.since(row.trashedAt) }}</template>
 
       <template #bulk="{ selected: keys }">
@@ -147,14 +155,7 @@ const at = (event: MouseEvent): HTMLElement => event.currentTarget as HTMLElemen
 </template>
 
 <style scoped>
-.name { display: flex; align-items: center; gap: var(--ui-space-2); min-inline-size: 0; }
-.name > .ui-icon { flex: none; color: var(--ui-muted); }
-/* It gives way to the other columns and takes a second line for it; in rows of two lines it stands whole. */
-.words { display: -webkit-box; min-inline-size: 15ch; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
-@container (max-width: 34rem) { .words { min-inline-size: 0; -webkit-line-clamp: 3; line-clamp: 3; } }
-.state { color: var(--ui-ink-2); }
-.state > .ui-icon { margin-inline-end: var(--ui-space-1); vertical-align: -0.125em; }
-.state[data-tone="warning"] { color: var(--ui-warning-ink); }
 .page { display: block; aspect-ratio: 210 / 297; box-shadow: 0 0 0 1px var(--ui-paper-line), var(--ui-shadow-sm); content-visibility: auto; }
-[data-pages] .words { min-inline-size: 0; -webkit-line-clamp: 2; line-clamp: 2; word-break: normal; overflow-wrap: anywhere; }
+[data-pages] :deep(.lines) { min-inline-size: 0; }
+[data-pages] :deep(.words) { -webkit-line-clamp: 2; line-clamp: 2; }
 </style>

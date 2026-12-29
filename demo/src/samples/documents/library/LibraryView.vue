@@ -57,8 +57,8 @@ const wide = computed(() => panes.value?.room === 'wide')
 /** No room for the folders beside the list: then they are rows of it, and the Panes have two left. */
 const width = useWidth(computed(() => (panes.value?.$el as HTMLElement | undefined) ?? null))
 const narrow = computed(() => width.value > 0 && width.value < least.list + least.main)
-/** Where the names in the list stand in one line anyway, the facts of the preview stand beside theirs. */
-const facts = computed(() => (width.value >= 86 ? 21.25 : 20.5))
+/** As narrow as it can be with the facts of the preview beside their names: the rest is for the names in the list. */
+const facts = 20.9
 const pane = useStep(computed(() => panes.value?.room === 'narrow'), 'main', 'side')
 
 // ---- The rows, and the one beside them ----

@@ -2,7 +2,7 @@
 // away and brought back, a folder made and named, and one that stays closed.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { all, button, key, openView, press, said as toast, submit, text, write as fill, type Open } from '../acting'
+import { all, button, key, openView, press, said as toast, submit, text, wide, write as fill, type Open } from '../acting'
 
 const open = (path = '/library', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
 const rows = (): string[] => all('.ui-table__row .words').map(text)
@@ -67,6 +67,36 @@ describe('the way through the folders', () => {
   test('as pages an end is told from the day of the paper', async () => {
     await open('/library/leases?view=pages')
     expect(text(row('Lease Ostertor cold hall'))).toContain('until Mar 31, 2027')
+  })
+  test('where the table is too narrow for the column, how a document stands is under its name, and when a lease ends stays a column', async () => {
+    const restore = wide(664)
+    try {
+      const { go } = await open('/library/invoices-2026')
+      const heads = (): string[] => all('thead th').map(text)
+      expect(heads()).not.toContain('State')
+      expect(text(row('Electricity November 2026').querySelector('.lines'))).toBe('Electricity November 2026Back with Jonas')
+      await go('/library/leases')
+      expect(heads()).toContain('Runs until')
+      expect(text(row('Lease Ostertor cold hall').querySelector('.lines'))).toContain('Waits for you')
+    } finally { restore() }
+  })
+  test('on a phone the day of a contract and the day it ends say which is which', async () => {
+    const restore = wide(390)
+    try {
+      await open('/library/leases')
+      expect(text(row('Lease Ostertor cold hall'))).toContain('until Mar 31, 2027')
+      expect(text(row('Lease Ostertor cold hall'))).toContain('dated Jan 7, 2027')
+    } finally { restore() }
+  })
+  test('beside a lease in negotiation stands the version that counts, and not the folder that is open', async () => {
+    const { go } = await open('/library/leases?item=DOC-0412')
+    const facts = (): string[] => all('[data-pane="side"] dt').map(text)
+    expect(text(document.querySelector('[data-pane="side"]'))).toContain('Version 1, until Mar 31, 2027')
+    expect(facts()).toContain('In force')
+    expect(facts()).not.toContain('Runs until')
+    expect(facts()).not.toContain('Folder')
+    await go('/library/contracts?item=DOC-0412')
+    expect(facts()).toContain('Folder')
   })
   test('a folder that is not there says so', async () => {
     await open('/library/nowhere')
