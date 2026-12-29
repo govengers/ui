@@ -118,8 +118,8 @@ watch(() => props.modelValue, (id) => {
   if (id !== null && (isOnRow() || (onRow && document.activeElement === document.body))) focusRow()
   onRow = false
 }, { flush: 'post' })
-// What is shown is drawn anew: if the focus stood in there, it is on the name after it. So it is from a button at the foot:
-// the next Enter would put the next one on hold.
+// What is shown is drawn anew: if the focus stood in there, it is on the name after it, also where something (focus.ts) has
+// handed it to a control of the next one. So it is from a button at the foot: the next Enter would put the next one on hold.
 const record = ref<HTMLElement | null>(null)
 const isAtFoot = (): boolean => document.activeElement?.closest('.ui-dialog__actions')?.closest('.ui-detail-drawer') === box.value
 watch(() => shown.value?.id, async () => {
@@ -127,7 +127,7 @@ watch(() => shown.value?.id, async () => {
   for (let around = record.value?.parentElement; around && around !== box.value; around = around.parentElement) around.scrollTop = 0
   if (record.value?.contains(document.activeElement) !== true && !isAtFoot()) return
   await nextTick()
-  if (document.activeElement === document.body || isAtFoot()) (heading.value ?? tools.value?.querySelector<HTMLElement>('button:enabled'))?.focus({ preventScroll: true })
+  if (document.activeElement === document.body || record.value?.contains(document.activeElement) || isAtFoot()) (heading.value ?? tools.value?.querySelector<HTMLElement>('button:enabled'))?.focus({ preventScroll: true })
 })
 const tools = ref<HTMLElement | null>(null)
 /** The arrows of the head are up and down like the rows in the list. */

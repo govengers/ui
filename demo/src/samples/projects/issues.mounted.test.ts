@@ -493,8 +493,11 @@ describe('the reports', () => {
     word.value = 'The next revision has a stiffer plate.'
     word.dispatchEvent(new Event('input', { bubbles: true }))
     await settle(10)
-    await press(button('Decline', pane()))
+    word.focus()
+    await key('Enter', word)
     expect([stored(app, 'HW-97').status, title()]).toEqual(['cancelled', 'Rooms are out of order after an import'])
+    // Out of the field one stands at the name of the next one, not at some button of its field.
+    expect(document.activeElement).toBe(pane().querySelector('h2'))
     await choose(pane(), 'cycle', '0')
     await press(button('Accept', pane()))
     expect(stored(app, 'APP-145')).toMatchObject({ status: 'backlog', cycle: null, assignee: expect.any(String) as string })
