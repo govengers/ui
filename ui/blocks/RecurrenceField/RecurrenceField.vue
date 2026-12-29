@@ -50,6 +50,8 @@ const root = ref<HTMLElement | null>(null)
 /** A first or last day the rule cannot have: missing, not to be read, or the last one before the first. The rule keeps the
     days it had until both fit: without its end it would go on for ever. Nothing is promised, and the form is not sent. */
 const draft = ref<{ from?: Day | null; until?: Day | null; unread?: boolean }>({})
+/** A number its field has refused, 120 months: it stays in there, and the rule keeps the one it had. */
+const refused = ref<{ interval?: number | null | undefined; count?: number | null | undefined }>({})
 /** The first day is ours, today, to count from; it goes when nothing is counted any more. */
 let ours = false
 /** "week" was chosen for Monday to Friday, or a day was pressed: the days are chosen one by one. */
@@ -59,6 +61,7 @@ let week: Weekday | undefined
 watch(rule, (next) => {
   if (JSON.stringify(next) === mine) return
   draft.value = {}
+  refused.value = {}
   ours = single.value = false
   // What was looked at belongs to the rule it was looked at in.
   before.value = {}
@@ -82,6 +85,12 @@ function put(change: Partial<Recurrence>): void {
   const clean = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== undefined)) as unknown as Recurrence
   mine = JSON.stringify(clean)
   emit('update:modelValue', clean)
+}
+function putNumber(name: 'interval' | 'count', value: number | null): void {
+  const wrong = root.value?.querySelector<HTMLInputElement>(`[name="${name}"]`)?.validity.valid === false
+  refused.value = { ...refused.value, [name]: wrong ? value : undefined }
+  // An emptied field asks for nothing: it gets back the number of the rule.
+  if (!wrong && value !== null) put({ [name]: value })
 }
 function putDay(side: 'from' | 'until', day: Day | null): void {
   const unread = day === null && root.value?.querySelector<HTMLInputElement>(`[name="${side}"]`)?.validity.valid === false
@@ -108,6 +117,8 @@ const before = ref<Partial<Record<Unit, Partial<Recurrence>>>>({})
 function choose(value: string | number | null): void {
   before.value[rule.value.every] = { days: rule.value.days, month: rule.value.month }
   single.value = value === 'week'
+  // Weekdays have no distance: its field goes, and what was refused in it.
+  if (value === weekdays) refused.value = { count: refused.value.count }
   if (value === weekdays) return put({ every: 'week', days: [1, 2, 3, 4, 5], month: undefined, interval: undefined })
   const every = value as Unit
   const { days, month } = ruleFor(every, rule.value.from ?? today.value, [])
@@ -142,18 +153,19 @@ function end(value: string | number | null): void {
   // A first day that waited for the last one is taken with the new end; one that cannot be read goes on waiting.
   const begins = draft.value.unread ? {} : { from: from.value ?? undefined }
   draft.value = draft.value.unread ? { from: null, unread: true } : {}
+  refused.value = { interval: refused.value.interval }
   put({ ...begins, until: value === 'day' ? (ended.until && ended.until >= first ? ended.until : plus(first, { years: 1 })) : undefined, count: value === 'count' ? ended.count ?? 12 : undefined })
 }
 
 /** Nothing is missing: only then it is said when that will be. */
-const lacks = computed(() => (!isComplete(rule.value) ? t('ui.ruleOpenDay') : props.times && rule.value.times.length === 0 ? t('ui.ruleOpenTime') : wrong.value ? t('ui.ruleOpenDates') : ''))
+const lacks = computed(() => (!isComplete(rule.value) ? t('ui.ruleOpenDay') : props.times && rule.value.times.length === 0 ? t('ui.ruleOpenTime') : Object.values(refused.value).some((value) => value !== undefined) ? t('ui.ruleOpenNumber') : wrong.value ? t('ui.ruleOpenDates') : ''))
 </script>
 
 <template>
   <div ref="root" class="ui-recurrence" :style="{ '--_lines': next + 1 }">
     <Field :label="t('ui.ruleEvery')" group row>
       <div class="ui-recurrence__every">
-        <NumberField v-if="unit !== weekdays" :model-value="interval" name="interval" :aria-label="t('ui.ruleInterval')" :min="1" :max="99" :buttons="false" align="start" block :disabled="disabled" @update:model-value="$event && put({ interval: $event })" />
+        <NumberField v-if="unit !== weekdays" :model-value="refused.interval === undefined ? interval : refused.interval" name="interval" :aria-label="t('ui.ruleInterval')" :min="1" :max="99" :buttons="false" align="start" block :disabled="disabled" @update:model-value="putNumber('interval', $event)" @change="$event === null && putNumber('interval', null)" />
         <Select :model-value="unit" :options="choices" name="every" :aria-label="t('ui.ruleUnit')" :disabled="disabled" @update:model-value="choose" />
       </div>
     </Field>
@@ -176,7 +188,7 @@ const lacks = computed(() => (!isComplete(rule.value) ? t('ui.ruleOpenDay') : pr
         <Select :model-value="ends" :options="endings" name="ends" :aria-label="t('ui.ruleEnds')" :disabled="disabled" @update:model-value="end" />
         <!-- A Field of its own: what is wrong with the day is not wrong with the choice before it. -->
         <Field v-if="ends === 'day'" :label="t('ui.ruleLastOne')" hide-label required class="ui-recurrence__day"><DateField :model-value="until" name="until" :min="from ?? today" :after="from ?? today" :disabled="disabled" @update:model-value="putDay('until', $event)" /></Field>
-        <NumberField v-else-if="ends === 'count'" :model-value="rule.count ?? null" name="count" :aria-label="t('ui.ruleHowOften')" :min="1" :max="999" :unit="t('ui.ruleTimesUnit')" :disabled="disabled" @update:model-value="$event && put({ count: $event })" />
+        <NumberField v-else-if="ends === 'count'" :model-value="refused.count === undefined ? rule.count ?? null : refused.count" name="count" :aria-label="t('ui.ruleHowOften')" :min="1" :max="999" :unit="t('ui.ruleTimesUnit')" :disabled="disabled" @update:model-value="putNumber('count', $event)" @change="$event === null && putNumber('count', null)" />
       </div>
     </Field>
     <RuleDates v-if="!lacks" class="ui-recurrence__dates" :rule="rule" :count="next" :off="off" :zone="zone" />
@@ -201,6 +213,10 @@ const lacks = computed(() => (!isComplete(rule.value) ? t('ui.ruleOpenDay') : pr
 .ui-recurrence__open { min-height: calc(var(--_lines) * 1.5em + var(--ui-space-6)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 @media (max-width: 39.99rem) {
   .ui-recurrence { gap: var(--ui-space-4); }
+}
+/* A phone: as wide as the lists under it (MonthDays). */
+@media (max-width: 30rem) {
+  .ui-recurrence__every { grid-template-columns: 4rem minmax(0, 1fr); }
 }
 /* A phone with large letters: "months" would be cut beside its number. */
 @media (max-width: 18rem) {

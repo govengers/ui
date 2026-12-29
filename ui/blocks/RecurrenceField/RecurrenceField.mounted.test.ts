@@ -162,6 +162,32 @@ test('an end that the first day overtakes is said at once, and is quiet when it 
   expect(said()).toBe('')
 })
 
+test('a number that is refused is no part of the rule: nothing is promised until it is right, or gone', async () => {
+  const start: Recurrence = { every: 'month', interval: 3, days: [1], times: [], from: '2027-01-01', count: 8 }
+  const { rule, root, control, set, every, sentence } = await field(start, { times: false, span: true })
+  const plan = (): unknown[] => [sentence(), root.querySelector('output')?.textContent, root.querySelector('.ui-recurrence__open')?.textContent]
+  const open = [undefined, undefined, 'Correct the number to see the next dates.']
+  const whole = plan()
+  expect(whole).toEqual(['Every 3 months on the 1st, from 01/01/2027, 8 times', 'in all', undefined])
+  for (const text of ['120', '0', 'abc']) {
+    await set('interval', text)
+    expect([rule.value, plan(), control('interval').value, root.querySelector('form')!.checkValidity()]).toEqual([start, open, text, false])
+  }
+  // Emptied and left, it shows the number that holds.
+  await set('interval', '')
+  expect([rule.value, plan(), control('interval').value]).toEqual([start, whole, '3'])
+  await set('count', '1200')
+  expect([rule.value, plan(), control('count').value]).toEqual([start, open, '1,200'])
+  await set('interval', '6')
+  expect([rule.value.interval, plan()]).toEqual([6, open])
+  await set('count', '4')
+  expect(sentence()).toBe('Every 6 months on the 1st, from 01/01/2027, 4 times')
+  // A rhythm without a distance takes the refused one along.
+  await set('interval', '120')
+  await every(/^weekday/)
+  expect(sentence()).toStartWith('Every weekday, from')
+})
+
 test('switched off it says so, and keeps its dates', async () => {
   const { root, sentence, dates } = await field(weekdays, { off: true })
   expect(sentence()).toBe('Every weekday at 9:30 AM, off')

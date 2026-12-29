@@ -101,7 +101,7 @@ When a rule is switched off, a line is drawn through its dates ([motion](../../t
 ## Texts
 
 All that begin with `ui.rule`, for the fields and for the sentence, and `ui.never`. While something is
-missing, `ui.ruleOpenDay`, `ui.ruleOpenTime` or `ui.ruleOpenDates` says what stands in the way of the dates.
+missing or refused, `ui.ruleOpenDay`, `ui.ruleOpenTime`, `ui.ruleOpenNumber` or `ui.ruleOpenDates` says what stands in the way of the dates.
 
 ## Agent
 
@@ -121,6 +121,8 @@ The fields are named `interval`, `every`, `days` (checkboxes with 1 to 7), `day-
 - Times are what the clock on the wall shows. The server decides in which time zone, and what happens at 02:30 in the night in which
   that time does not exist: the date says "the clocks skip this time", not what follows from it. Store the zone beside the rule and
   give it as `zone`.
+- What a field refuses is no part of the rule: with 120 in "Every" or an end before the beginning the v-model keeps the last rule that was
+  right, the sentence, the dates and the slot go, and the form is not sent.
 - An `until` before the first day is said at the field, also when `from` was changed after it. The same time twice is one time; the
   second field says so.
 - The labels stand beside the fields, in a column of 4.5rem (`--ui-field-label`), and above them on a phone. It takes up to 32rem.

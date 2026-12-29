@@ -838,6 +838,7 @@ export const messages = {
       ruleSkipped: 'the clocks skip this time',
       ruleOpenDay: 'Choose a day to see the next dates.',
       ruleOpenTime: 'Set a time to see the next dates.',
+      ruleOpenNumber: 'Correct the number to see the next dates.',
       ruleOpenDates: 'Check the first and the last day to see the next dates.',
       ruleNone: 'No more dates.',
       // Stepper
@@ -2127,6 +2128,7 @@ export const messages = {
       ruleSkipped: 'die Uhr überspringt diese Zeit',
       ruleOpenDay: 'Einen Tag wählen, dann stehen hier die nächsten Termine.',
       ruleOpenTime: 'Eine Uhrzeit angeben, dann stehen hier die nächsten Termine.',
+      ruleOpenNumber: 'Die Zahl berichtigen, dann stehen hier die nächsten Termine.',
       ruleOpenDates: 'Den ersten und den letzten Tag prüfen, dann stehen hier die nächsten Termine.',
       ruleNone: 'Keine weiteren Termine.',
       // Stepper
