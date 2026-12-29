@@ -87,6 +87,8 @@ useShortcuts(() => t('approvals.title'), () => [
   the same where the element of its `scope` is not on the page, and in a part that is `inert`, like the pane a phone does not show.
   A component whose root is the `<dialog>` itself is the exception, for its key may be the one that opens it: keys that belong
   inside get a `scope` there.
+- A letter or digit alone, while the focus is in a panel over the page (`popover`, the notifications) and the component is
+  neither in it nor around it: A approves what lies behind the panel, and nobody reads that then.
 - Enter and Space on a focused button or link, arrows on radios and sliders, letters in a menu or a list of
   choices (a `scope` on that list or around it wins, unless the list is in a panel that opened over it).
 - Letters, digits and signs on their own, also with Shift and in pairs, while the person has turned them off. Those with Ctrl,

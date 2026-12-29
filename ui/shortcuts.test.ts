@@ -357,6 +357,20 @@ test('a list to choose from in a panel keeps its letters from the part of the pa
   expect([press('j', {}, view.root.querySelector('ul')!), ran]).toEqual([false, []])
 })
 
+test('a letter alone is for the panel the focus is in or for what is around it, not for the page behind it', () => {
+  ran = []
+  const Record = defineComponent(() => { useShortcuts('Record', does('a', 'mod+s', 'g l')); return () => h('article') })
+  const Bell = defineComponent(() => { useShortcuts('Bell', does('m')); return () => h('div', [h('div', { popover: 'auto' }, h('button', 'Read'))]) })
+  view = mount(defineComponent(() => { useShortcuts('App', does('n')); return () => h('main', [h(Bell), h(Record)]) }))
+  const inside = view.root.querySelector('button')!
+  expect(press('a', {}, inside)).toBe(false)
+  for (const key of ['m', 'n', 'g', 'l']) press(key, {}, inside)
+  press('s', { ctrlKey: true }, inside)
+  expect(ran).toEqual(['m', 'n', 'g l', 'mod+s'])
+  press('a')
+  expect(ran.at(-1)).toBe('a')
+})
+
 test('under an open dialog the page is silent; what stands in the dialog is not', async () => {
   const open = ref(false)
   const Form = defineComponent(() => { useShortcuts('Form', does({ keys: 'mod+enter', inFields: true })); return () => h('input') })

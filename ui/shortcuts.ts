@@ -197,9 +197,15 @@ function isField(target: Element): boolean {
 
 interface Found { entry: Entry; shortcut: Shortcut; scope: Element | null; presses: Pressed[] }
 
-/** All that could be meant here: turned on, in reach of the focus, not under a dialog. */
+/** The focus is in a panel that was opened over the page, and this belongs to a part of the page that is neither in it nor around it. */
+const isBehind = (panel: Element | null, root: Node | null | undefined): boolean => panel !== null && root != null && !panel.contains(root) && !root.contains(panel)
+/** A letter or a digit alone. */
+const isPlain = ([one, second]: readonly Pressed[]): boolean => second === undefined && one!.modifiers.length === 0 && /^[a-z0-9]$/.test(one!.key)
+
+/** All that could be meant here: turned on, in reach of the focus, not under a dialog, and for a letter alone not beside the open panel either. */
 function* inReach(target: Element): Generator<Found> {
   const field = isField(target)
+  const panel = target.closest('[popover="auto"], [popover=""]')
   for (const entry of entries) {
     if (shut(entry)) continue
     const scope = toValue(entry.scope) ?? null
@@ -208,7 +214,8 @@ function* inReach(target: Element): Generator<Found> {
     for (const shortcut of toValue(entry.list)) {
       if (!shortcut.run || shortcut.when === false || (field && !shortcut.inFields)) continue
       for (const keys of [shortcut.keys].flat() as Keys[]) {
-        if (worksNow(keys)) yield { entry, shortcut, scope, presses: pressesOf(keys) }
+        const presses = pressesOf(keys)
+        if (worksNow(keys) && !(isPlain(presses) && isBehind(panel, scope ?? entry.root()))) yield { entry, shortcut, scope, presses }
       }
     }
   }
