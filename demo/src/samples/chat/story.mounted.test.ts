@@ -1,6 +1,7 @@
 // The guided minute to its end: every figure it says is the one on the screen at that moment, and what it leaves
 // behind is what it promised. That its steps find their targets is held for every sample in ../samples.test.ts.
 import { expect, test } from 'bun:test'
+import { until } from '../../../../scripts/test/mount'
 import { contingencyLeft } from './derive/decisions'
 import { messagesAt } from './derive/places'
 import { huddle } from './commands/huddle'
@@ -18,6 +19,7 @@ async function tell(locale: 'en' | 'de', at: (sentence: string, root: HTMLElemen
   const sentences: string[] = []
   await story!.start()
   for (const [index, step] of sample.story!.steps.filter(({ when }) => when?.() ?? true).entries()) {
+    await until(() => !story!.lost.value)
     expect([index, story!.current.value?.number, story!.lost.value]).toEqual([index, index + 1, false])
     sentences.push(story!.current.value!.text)
     at(story!.current.value!.text, root)

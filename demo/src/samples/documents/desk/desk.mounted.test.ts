@@ -1,6 +1,6 @@
 // The desk as a person works it: nine wait, a decision takes one away and opens the next, Undo brings
 // it back to where it was, and what stands beside the page points at the page.
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { nextTick } from 'vue'
 import { settle } from '../../../../../scripts/test/mount'
 import { Refusal } from '../../../fake/query'
@@ -47,8 +47,11 @@ describe('a decision', () => {
 
   test('pressed twice decides one document, not two', async () => {
     const { root } = await open()
+    // The second press comes at once, however long a slow machine takes to draw the next document.
+    const clock = spyOn(performance, 'now').mockReturnValue(performance.now())
     await key('a')
     await key('a')
+    clock.mockRestore()
     expect(rows(root)).toHaveLength(8)
     await settled()
     await key('a')

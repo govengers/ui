@@ -523,6 +523,9 @@ test('a delete that worked leaves with the words it was asked in', async () => {
 test('whoever is handed over is no new customer: the sentence keeps its number', async () => {
   const view = await open('/customers', 90)
   const sentence = () => view.root.querySelector('.ui-page-header__subtitle')!.textContent!.trim()
+  // On the first day of a month nobody is new yet.
+  for (const { id } of view.engine.store.tables.customers.slice(-2)) view.engine.context.update('customers', id, { createdAt: view.engine.context.now() })
+  await settle(4)
   const before = sentence()
   expect(before).toMatch(/^\d+ (is|are) new in/)
   const said = new Set<string>()

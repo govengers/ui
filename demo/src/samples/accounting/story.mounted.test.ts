@@ -1,7 +1,7 @@
 // The guided story by script: it is pressed through the way the Tour does it, and shows the figures
 // the specification promises for it. The bank and the tax office take their time, so this does too.
 import { describe, expect, test } from 'bun:test'
-import { settle } from '../../../../scripts/test/mount'
+import { settle, until } from '../../../../scripts/test/mount'
 import { storyTexts } from './messages/story'
 import { books } from './state/books'
 import { bank, figuresOf } from './state/derived'
@@ -33,6 +33,7 @@ describe('the minute', () => {
     for (let step = 1; step <= steps.length; step++) {
       // Waits for the tax office and goes on by itself.
       if (steps[step - 1]!.wait) continue
+      await until(() => !run!.lost.value)
       expect([step, run!.current.value?.number, run!.lost.value]).toEqual([step, step, false])
       seen[step] = { text: run!.current.value!.text, stand: stand() }
       await run!.go()

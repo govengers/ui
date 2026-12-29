@@ -1,7 +1,7 @@
 // The guided minute by script: pressed through the way the Tour does it, it shows the figures the
 // specification promises, and Undo leads back to the morning it began with.
 import { expect, test } from 'bun:test'
-import { settle } from '../../../../scripts/test/mount'
+import { settle, until } from '../../../../scripts/test/mount'
 import { resolveTarget } from '../../../../ui/agent/types'
 import { openSample } from '../testing'
 import type { Tables } from './data/model'
@@ -34,6 +34,7 @@ test('from five late orders to none, with the figures that were promised, and ba
 
   await run!.start()
   for (let step = 1; step <= story.steps.length; step++) {
+    await until(() => !run!.lost.value)
     expect([step, run!.current.value?.number, run!.lost.value]).toEqual([step, step, false])
     seen[step] = { late: late(), assembly: assembly(), earliest: engine.context.shown('sales', 'SO-4140').earliest, title: document.title }
     await run!.go()

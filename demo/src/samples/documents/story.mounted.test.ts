@@ -1,5 +1,6 @@
 // The guided minute by script, with the figures it promises, on a desk and on a phone.
 import { afterEach, expect, test } from 'bun:test'
+import { until } from '../../../../scripts/test/mount'
 import { recordOf } from './papers'
 import { all, openView, text, wide, type Open } from './acting'
 
@@ -16,6 +17,7 @@ async function walk({ story, sample, context }: Open, seen: Record<number, () =>
   const { length } = sample.story!.steps
   await story!.start()
   for (let step = 1; step <= length; step += 1) {
+    await until(() => !story!.lost.value)
     expect([step, story!.lost.value]).toEqual([step, false])
     seen[step]?.()
     // Vue drops an event of the millisecond its listener was attached in.

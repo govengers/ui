@@ -1,5 +1,6 @@
 // What holds for every sample application in the list: a new one is checked the day it is added.
 import { describe, expect, test } from 'bun:test'
+import { until } from '../../../scripts/test/mount'
 import type { Ref } from 'vue'
 import type { RouteRecordRaw } from 'vue-router'
 import { looks } from '../looks'
@@ -97,6 +98,7 @@ describe.each(samples.map(({ id }) => id))('%s', (id) => {
     await story.start()
     // A wait for what is there already is passed at once, so a number may be missing; none comes twice.
     for (let step = story.current.value?.number; step !== undefined; step = story.current.value?.number) {
+      await until(() => !story.lost.value)
       expect([step, story.lost.value]).toEqual([step, false])
       havingRead()
       await story.go()

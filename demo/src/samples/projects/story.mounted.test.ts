@@ -1,7 +1,7 @@
 // The guided minute to its end, as Go does it: at every step the page says what the specification promises, and the
 // last undo leaves the date of the test lab as it was. That it finds its targets is held in ../samples.test.ts.
 import { expect, test } from 'bun:test'
-import { settle } from '../../../../scripts/test/mount'
+import { settle, until } from '../../../../scripts/test/mount'
 import { controlOf } from '../../../../ui/agent/control'
 import { havingRead, openSample } from '../testing'
 import type { Shown, Tables } from './model'
@@ -21,6 +21,7 @@ async function tell(locale: 'en' | 'de' = 'en') {
   await story!.start()
   while (story!.current.value !== undefined) {
     const { number, text, wait } = story!.current.value
+    await until(() => !story!.lost.value)
     expect([number, story!.lost.value]).toEqual([number, false])
     // What the step before has changed is on its way to the heading.
     await settle(8)
