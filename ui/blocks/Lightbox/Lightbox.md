@@ -82,7 +82,7 @@ there. `width` and `height` at 100%, where the server knows them, say its size b
 
 | Key | What |
 |-----|------|
-| Left, Right | the one before, the next one; the other way round where one reads from right to left. While the picture, or the page of a document that has the focus, is larger than its place they move it |
+| Left, Right | the one before, the next one; the other way round where one reads from right to left. While the picture, or the page of a document that has the focus, is larger than its place they move it. In the strip, which is one stop for Tab, they go on always |
 | `+` `-` `0` | larger, smaller, the whole picture |
 | Escape | closes; the focus goes to the tile of the one that was shown last |
 

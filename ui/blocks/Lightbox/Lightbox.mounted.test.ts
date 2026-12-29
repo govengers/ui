@@ -114,6 +114,24 @@ test('the strip takes a small page where the slot draws one', async () => {
   expect([...dialog().querySelectorAll('.ui-lightbox__small')].map((one) => one.firstElementChild?.tagName)).toEqual(['IMG', 'I', 'IMG'])
 })
 
+test('the strip is one stop for Tab, and the arrows take the focus along', async () => {
+  mountPage()
+  shown.value = 'a'
+  await settle()
+  const strip = (): HTMLElement[] => [...dialog().querySelectorAll<HTMLElement>('.ui-lightbox__small')]
+  expect(strip().map(({ tabIndex }) => tabIndex)).toEqual([0, -1, -1])
+  strip()[0]!.focus()
+  key(document.activeElement!, 'ArrowRight')
+  await settle()
+  expect(document.activeElement).toBe(strip()[1]!)
+  expect(strip().map(({ tabIndex }) => tabIndex)).toEqual([-1, 0, -1])
+  // Gone on by something else, the focus stays where it is.
+  dialog().querySelector<HTMLElement>('.ui-lightbox__stage')!.focus()
+  shown.value = 'c'
+  await settle()
+  expect(document.activeElement).toBe(dialog().querySelector('.ui-lightbox__stage'))
+})
+
 test('closed, nothing of it stays: what was in the slot is gone, and the same picture loads again', async () => {
   let there = 0
   const Film = defineComponent({ mounted: () => { there += 1 }, unmounted: () => { there -= 1 }, render: () => h('p', 'A film') })

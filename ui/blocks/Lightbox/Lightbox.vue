@@ -156,6 +156,8 @@ watch([shown, strip], async () => {
   await nextTick()
   const now = strip.value?.querySelector<HTMLElement>('[aria-current]')
   if (!strip.value || !now) return
+  // One stop for Tab, however many they are: with the arrows the focus goes along.
+  if (strip.value.contains(document.activeElement)) now.focus({ preventScroll: true })
   const calm = getComputedStyle(strip.value).getPropertyValue('--ui-motion').trim() === '0'
   strip.value.scrollTo?.({ left: now.offsetLeft - (strip.value.clientWidth - now.offsetWidth) / 2, behavior: turn.value && !calm ? 'smooth' : 'instant' })
 }, { flush: 'post' })
@@ -244,7 +246,7 @@ function sideways(): boolean {
 }
 // Asked anew with every key: where the focus is, no computed knows.
 useShortcuts(() => props.label, (): Shortcut[] => {
-  const free = open.value && !(isPicture.value && zoom.beyond.value) && !sideways()
+  const free = open.value && (strip.value?.contains(document.activeElement) || (!(isPicture.value && zoom.beyond.value) && !sideways()))
   const rtl = dialog.value !== null && getComputedStyle(dialog.value).direction === 'rtl'
   return !open.value ? [] : [
     // With something larger than the screen the arrows move it, as they move everything that scrolls.
@@ -310,7 +312,7 @@ useShortcuts(() => props.label, (): Shortcut[] => {
 
       <ol v-if="items.length > 1" ref="strip" class="ui-lightbox__strip" :aria-label="label">
         <li v-for="one in items" :key="one.id">
-          <button type="button" class="ui-lightbox__small" :aria-current="one.id === item.id || undefined" :aria-label="one.name" @click="shown = one.id">
+          <button type="button" class="ui-lightbox__small" :tabindex="one.id === item.id ? 0 : -1" :aria-current="one.id === item.id || undefined" :aria-label="one.name" @click="shown = one.id">
             <slot name="thumb" :item="one">
               <img v-if="one.thumb ?? one.src" :src="one.thumb ?? one.src" alt="" loading="lazy" decoding="async" draggable="false">
               <FileSheet v-else :name="one.name" :type="one.type" />
