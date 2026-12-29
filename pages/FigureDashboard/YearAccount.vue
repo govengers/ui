@@ -105,4 +105,9 @@ const nameOf = ({ from }: { from: string }): string => formatDateTime(new Date(`
 }
 /* Under the amount the change needs no name: the line over the months says against what. */
 @container (max-width: 21rem) { .account__month { flex-direction: column; align-items: end; } .account__heads > :nth-child(2):not(:last-child) { display: none; } }
+/* For a finger the sum is as high as a control, and its row stays as it is. */
+@media (pointer: coarse) {
+  .account__sum a { position: relative; }
+  .account__sum a::after { content: ""; position: absolute; inset: min(0px, (100% - var(--ui-touch-min)) / 2) 0; }
+}
 </style>
