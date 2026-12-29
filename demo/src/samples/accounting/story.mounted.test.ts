@@ -54,7 +54,7 @@ describe('the minute', () => {
       '500.00 from Marten Ahlers, and nobody here knows him. Do not guess, ask.',
       'Jonas knows him: he pays for Café Zwieback, but only a part. 690.00 of that invoice stay open. Confirm it.',
       '2,620.31 to pay, and one bill of November is not in it yet. Open it.',
-      'What was read stands beside the paper: 2,191.98, of which 349.98 is VAT. Approve it.',
+      'This was read from the paper: 2,191.98, of which 349.98 is VAT. Approve it.',
       'Those 349.98 are taken off: 2,270.33 to pay. Each line of the form opens to the entries behind it.',
       'The question from Ines may stay open, the return says so. This tick only a person can set.',
       'The 2,270.33 go out by themselves on 10.12.2026, and the chart says what is left until wages are due. The rest is yours to try.',

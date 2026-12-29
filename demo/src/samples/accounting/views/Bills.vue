@@ -146,7 +146,8 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value ? [{ keys
               </template>
             </div>
             <PaneFoot v-if="main" class="foot">
-              <Button variant="primary" class="main" :data-action="main.action" :keys="room === 'narrow' ? undefined : 'mod+enter'" @click="$event.detail < 2 && main.run()">{{ main.label }}</Button>
+              <p v-if="form?.failed" class="failed" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ form.failed }}</p>
+              <Button variant="primary" class="main" :data-action="main.action" :loading="form?.busy" :keys="room === 'narrow' ? undefined : 'mod+enter'" @click="$event.detail < 2 && main.run()">{{ main.label }}</Button>
               <Button v-if="other" :data-action="other.action" @click="other.run()">{{ other.label }}</Button>
             </PaneFoot>
           </div>
@@ -175,6 +176,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value ? [{ keys
 .side { container: desk / inline-size; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
 .content { flex: 1; padding: var(--ui-space-4) var(--ui-space-5); }
 .foot { padding-inline: var(--ui-space-5); }
+.failed { flex: 1 0 100%; display: flex; align-items: center; gap: var(--ui-space-1); margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 /* The question to Jonas brings a foot of its own, for the whole width. */
 .content:has(> .pane-form) { --_pane-p: var(--ui-space-5); display: flex; flex-direction: column; padding: var(--_pane-p); }
 .content:has(> .pane-form) :deep(.ui-pane-foot) { padding-inline: var(--ui-space-5); }

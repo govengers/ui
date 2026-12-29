@@ -10,7 +10,7 @@ says how it is used. States of every view: `?show=loading`, `empty`, `error`, `o
 | Address | The pattern | Pieces | Read |
 |---------|-------------|--------|------|
 | `/` | A worklist that explains itself: a proposal with its reason per row, one press for all that is certain, a sum that proves the rest; the next one opens by itself | `Panes`, `ItemList`, `Tabs`, `EmptyState` | `views/Bank.vue`, `views/bank/LineDetail.vue`, `views/bank/Equation.vue` |
-| `/?line=t29` | No proposal: search what fits, split it with the rest in sight, or ask a colleague | `Combobox`, `RadioGroup`, `MoneyInput` | `views/bank/FindMatch.vue`, `views/bank/AskForm.vue` |
+| `/?line=t29` | No proposal: what fits stands there at once, split it with the rest and the button in sight, or ask a colleague | `Panes`, `Combobox`, `MoneyInput` | `views/bank/FindMatch.vue`, `views/bank/AskForm.vue`, `parts/PaneForm.vue` |
 | `/invoices` | A list that begins with the question of the day: figure and shares filter it, one letter to all who are late, a look at the record beside it | `Figure`, `ShareBar`, `Table`, `DetailDrawer` | `views/Invoices.vue`, `views/invoices/ReminderDialog.vue` |
 | `/invoices/draft-1` | A form beside the paper it becomes: saved while one types, a press on the paper leads to the field | `LineItems`, `PageViewer`, `SplitButton` | `views/Invoice.vue`, `views/invoice/DraftForm.vue`, `views/invoice/useDraft.ts` |
 | `/bills` | Check what a machine has read, with the original beside it: doubts at their field, the entry before the press, a second copy | `Panes`, `PageViewer`, `FileUpload`, `JobProgress` | `views/Bills.vue`, `views/bills/DocumentForm.vue`, `views/bills/CopyDesk.vue` |
@@ -32,6 +32,7 @@ collection say the same in general; here they are at work.
 | Ask before what cannot be taken back, and end the undo there | `views/vat/FilingPanel.vue`, `final` in `acts/acts.ts` |
 | A refusal as a sentence: the rule throws its reason, the words come from the messages | the class Refused of `state/books.ts`, `parts/words.ts` |
 | Where a record stands, for links, search, news and toasts | `parts/places.ts`, `routes.ts` |
+| What needs a look among what is certain: the doubt in the row, not only behind it | `state/reason.ts`, `views/bank/lines.ts` |
 | One name, one sign, one tone for a state | `marks.ts`, `parts/words.ts` |
 | Search over records, places and actions with Ctrl K | `search.ts`, `parts/commands.ts` (`CommandPalette`) |
 | News made from the books, not kept beside them: settled, they are gone | `state/notices.ts`, `parts/notices.ts` |

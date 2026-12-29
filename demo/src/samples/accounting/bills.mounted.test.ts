@@ -137,7 +137,7 @@ describe('to check', () => {
     expect([title(root), books.bills['b11']!.stage]).toEqual(['Papierkontor Eider GmbH', 'check'])
     await new Promise((resolve) => setTimeout(resolve, 100))
     await settle(20)
-    expect(words(root.querySelector('main form .error'))).toBe('You are not allowed to do this.')
+    expect(words(root.querySelector('.ui-pane-foot [role="alert"]'))).toBe('You are not allowed to do this.')
   })
 })
 

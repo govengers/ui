@@ -84,12 +84,14 @@ const late = computed(() => postingDay(row.value) !== row.value.date)
 const line = computed(() => (props.document.kind === 'receipt' ? lineOfReceipt(props.document.id) : undefined))
 
 const root = ref<HTMLElement | null>(null)
-const { form, submit, busy, error, errors } = useSubmit(() => {
+const { form, busy, error, errors } = useSubmit(() => {
   // The refusal stands under the amounts already: the way on is the field.
   if (wrong.value) root.value?.querySelector<HTMLElement>('[name="vat"]')?.focus()
   return props.send(change.value)
 })
-defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSubmit() }, busy, submitNow: submit })
+/** Why it was not approved: said over the button, for the end of the form may be out of sight. */
+const failed = computed(() => (wrong.value ? '' : error.value))
+defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSubmit() }, busy, failed })
 </script>
 
 <template>
@@ -125,7 +127,6 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
         <template v-else>{{ t('accounting.bills.receipt.none') }}</template>
       </p>
     </div>
-    <p v-if="error && !wrong" class="whole error" role="alert">{{ error }}</p>
   </form>
 </template>
 
@@ -149,7 +150,6 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
 .look { color: var(--ui-warning-ink); }
 .wrong { color: var(--ui-danger); }
 .becomes { display: grid; gap: var(--ui-space-2); }
-.error { margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
 @container desk (max-width: 26rem) { .sum { font-size: var(--ui-text-md); } }
 @container desk (max-width: 24rem) { .half { grid-column: 1 / -1; } }
 </style>
