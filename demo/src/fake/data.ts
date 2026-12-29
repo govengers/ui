@@ -61,8 +61,6 @@ export interface Customer extends CustomerRow {
   late: boolean
   /** By how many days of the calendar, of the one that waits longest; 0 while none is late. */
   lateDays: number
-  /** What of `waiting` is late. */
-  overdue: number
   /** The name of who changed the record last. */
   changedBy: string | null
   /** Name, person and town as somebody types them who leaves the accents out: the search reads it, too. */
