@@ -2,6 +2,7 @@
 
 import { posix } from 'node:path'
 import { home } from '../../demo/src/site/files/prompts'
+import { importsOf } from '../contract'
 import type { Files } from './collection'
 import { applicationBudget } from './applications'
 import { listBudget } from './lists'
@@ -73,17 +74,32 @@ function linksOf(address: string, text: string, url: string, base: string): stri
   return [...new Set([...all, ...relative, ...led])].filter(link => !/[<>]/.test(link) && !/(^|\/)(r|ui|blocks|pages|patterns|looks|apps)\/$/.test(link))
 }
 
-/** Each item's order holds what it depends on, before itself, and every name in it is an item. */
+/** The places in a project that a file imports from, but for the client: a server generates it, or it comes with the mock server. */
+function importedBy({ target, content }: Item['files'][number]): string[] {
+  const code = /\.(ts|vue|css)$/.test(target) ? content.replace(/^\s*\/[/*].*$/gm, '') : ''
+  return importsOf(code).flatMap(from => {
+    const path = from.startsWith('.') ? posix.join(posix.dirname(target.slice(2)), from) : from.startsWith('@/') ? `src/${from.slice(2)}` : 'src/api/'
+    // `%LOOK%` is filled in when the project is made.
+    return path.startsWith('src/api/') || path.includes('%') ? [] : [path]
+  })
+}
+
+/** Each item's order holds what it depends on, before itself, and every name in it is an item. What its files import comes with it. */
 function orderProblems(files: Files): string[] {
   const items = new Map([...files].filter(([address]) => /^r\/[\w-]+\.json$/.test(address) && address !== 'r/registry.json').map(([, text]) => JSON.parse(text as string) as Item).map(item => [item.name, item]))
   return [...items.values()].flatMap(item => {
     const { order } = item.meta
+    const files = order.flatMap(name => items.get(name)?.files ?? [])
+    const brought = new Set(files.map(file => file.target.slice(2)))
+    // What every project gets is no project yet: its files are checked with the shape that brings the rest.
+    const lacking = item.name === 'project' ? [] : files.flatMap(file => importedBy(file).filter(path => ![path, `${path}.ts`, `${path}/index.ts`].some(each => brought.has(each))).map(path => `${file.path} imports ${path}, which does not come with it`))
     const uses = (name: string): string[] => (items.get(name)?.registryDependencies ?? []).map(address => posix.basename(address, '.json'))
     return [
       ...(order.at(-1) === item.name ? [] : ['its order does not end with itself']),
       ...order.filter(name => !items.has(name)).map(name => `its order names ${name}, which has no item`),
       ...order.filter((name, at) => order.indexOf(name) < at).map(name => `its order names ${name} twice`),
       ...order.flatMap((name, at) => uses(name).filter(needed => !order.slice(0, at).includes(needed)).map(needed => `${name} needs ${needed}, which its order does not bring first`)),
+      ...lacking,
       ...item.files.filter(file => file.content.includes('@/fake/')).map(file => `${file.path} imports the demonstrator's own server`),
     ].map(problem => `r/${item.name}.json: ${problem}`)
   })

@@ -162,6 +162,9 @@ describe('the check', () => {
     const item = (name: string, needs: string[], order: string[]): [string, string] => [`r/${name}.json`, JSON.stringify({ name, registryDependencies: needs.map(each => `${home}r/${each}.json`), files: [], meta: { order } })]
     const order = (...of: string[]): string[] => problems(new Map([item('A', ['B'], of), item('B', ['C'], ['C', 'B']), item('C', [], ['C'])]))
     expect([order('C', 'B', 'A'), order('B', 'C', 'A'), order('C', 'B', 'C', 'A')]).toEqual([[], ['r/A.json: B needs C, which its order does not bring first'], ['r/A.json: its order names C twice']])
+    const alone = JSON.parse(text('r/Badge.json')) as Item
+    alone.files[0]!.content += "import x from '../Gone/x'"
+    expect(broken(all => all.set('r/Badge.json', JSON.stringify(alone)))).toContain(`r/Badge.json: ${alone.files[0]!.path} imports src/ui/Gone/x, which does not come with it`)
     expect(broken(all => all.delete('r/Icon.json')).some(line => line.includes('its order names Icon, which has no item'))).toBe(true)
   })
 })

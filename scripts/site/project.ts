@@ -35,7 +35,7 @@ export function projectItems(collection: Collection): Item[] {
         { path: 'package.json', target: 'package.json', content: manifest(collection) },
         ...['index.html', 'vite.config.ts', 'tsconfig.json', 'DESIGN.md', 'AGENTS.md', 'CLAUDE.md', 'justfile'].map(file => template(`project/${file}`, file)),
         template('project/gitignore', '.gitignore'), { path: 'env.d.ts', target: 'env.d.ts' },
-        template('project/app-map.ts', 'scripts/app-map.ts'), ...['ui-lint', 'contrast', 'contrast-core'].map(name => ({ path: `scripts/${name}.ts`, target: `scripts/${name}.ts` })),
+        template('project/app-map.ts', 'scripts/app-map.ts'), ...['ui-lint', 'contrast', 'contrast-core', 'brand/oklch'].map(name => ({ path: `scripts/${name}.ts`, target: `scripts/${name}.ts` })),
       ],
       meta: { append: ['AGENTS.md', 'justfile', '.gitignore'] },
     }),
