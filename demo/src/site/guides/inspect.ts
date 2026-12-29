@@ -15,6 +15,24 @@ const parts: { part: Part; computed: string; declared: string[]; inherits?: true
   { part: 'Size', computed: 'font-size', declared: ['font-size'], inherits: true, probe: 'font-size' },
   { part: 'Letters', computed: 'font-family', declared: ['font-family'], inherits: true, probe: 'font-family' },
 ]
+/** Several texts as one name, a comma where the screen has room between them; of many the first few. */
+export function called(seen: readonly string[], most = 28): string {
+  const [first = '', ...rest] = seen
+  let name = first
+  for (const each of rest) {
+    if (`${name}, ${each}`.length > most) return `${name} …`
+    name += `, ${each}`
+  }
+  return name
+}
+/** The words of a part line by line, without what is closed; those for a screen reader only where there are no others. */
+export function wordsIn(element: Element): string[] {
+  const tidy = (texts: string[]): string[] => [...new Set(texts.map((each) => each.trim().replace(/\s+/g, ' ')).filter(Boolean))]
+  const heard = tidy([...element.querySelectorAll('.ui-visually-hidden')].map((each) => each.textContent))
+  const seen = tidy(((element as HTMLElement).innerText ?? '').split(/[\n\t]+/)).filter((each) => !heard.includes(each))
+  return seen.length > 0 ? seen : heard
+}
+
 const nothing = new Set(['rgba(0, 0, 0, 0)', 'none', '0px', ''])
 /** A square corner is a decision of the look, and its token is the one to change. */
 const says = (part: Part, value: string): boolean => (part === 'Corner' ? value !== '' : !nothing.has(value))

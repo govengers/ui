@@ -8,7 +8,7 @@ import Icon from '../../../../ui/Icon/Icon.vue'
 import { hex } from './values'
 import { density, look, theme } from '../appearance'
 import { phone } from '../screen'
-import { reader, sources, type Worn } from './inspect'
+import { called, reader, sources, wordsIn, type Worn } from './inspect'
 import LiveView from './LiveView.vue'
 import { groundOf } from './presets'
 import TokenName from './TokenName.vue'
@@ -80,8 +80,7 @@ function show(element: Element, label = ''): void {
   const by = live.value.scale
   box.value = { left: `${left * by}px`, top: `${top * by}px`, width: `${width * by}px`, height: `${height * by}px` }
   worn.value = read.value(element)
-  const said = [element.textContent, element.getAttribute('aria-label'), element.getAttribute('placeholder'), element.getAttribute('alt')].map((text) => (text ?? '').trim().replace(/\s+/g, ' ')).find(Boolean)
-  name.value = label || (said ?? 'A part without words').slice(0, 40)
+  name.value = label || [called(wordsIn(element)), ...['aria-label', 'placeholder', 'alt'].map((name) => (element.getAttribute(name) ?? '').trim())].find(Boolean) || 'A part without words'
 }
 function under(event: PointerEvent): Element | undefined {
   const { left, top } = (event.currentTarget as HTMLElement).getBoundingClientRect()
@@ -171,7 +170,7 @@ const shown = computed(() => worn.value.map(({ part, token, value }) => ({ part,
 .glass { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: crosshair; }
 .glass:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .mark { position: absolute; outline: 2px solid var(--ui-focus); outline-offset: 1px; pointer-events: none; transition: left var(--ui-duration-fast) var(--ui-ease), top var(--ui-duration-fast) var(--ui-ease), width var(--ui-duration-fast) var(--ui-ease), height var(--ui-duration-fast) var(--ui-ease); }
-.reading { display: grid; gap: var(--ui-space-4); min-height: 22rem; align-content: start; }
+.reading { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); min-height: 22rem; align-content: start; }
 .spots { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 .spots [aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
 .walk { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }

@@ -8,7 +8,7 @@ import { looks } from '../../looks'
 import { blocksOf } from './blocks'
 import { figures } from './figures'
 import { order, situations } from './situations'
-import { sources, weight } from './inspect'
+import { called, sources, weight, wordsIn } from './inspect'
 import { groundFor, hex, kindOf, points } from './values'
 import { words } from './words'
 
@@ -51,6 +51,19 @@ describe('what the guides know at build time', () => {
     expect(['--ui-x', '--ui-y', '--ui-z', '--ui-gone'].map(source)).toEqual(['--ui-b', undefined, undefined, undefined])
     style.remove()
     delete document.documentElement.dataset['look']
+  })
+  test('a part is called by the words one sees, whole and the first few of many', () => {
+    expect(called(['Overview', 'Customers', 'Orders', '8', 'Settings'])).toBe('Overview, Customers, Orders …')
+    expect([called(['Orders', '8']), called(['Bäckerei Thormählen & Söhne GmbH', 'Kiel']), called([])]).toEqual(['Orders, 8', 'Bäckerei Thormählen & Söhne GmbH …', ''])
+    const link = document.createElement('a')
+    link.innerHTML = '<span>Orders</span><span aria-hidden="true">8</span><span class="ui-visually-hidden">8 late</span>'
+    // What a browser says of it; this one draws nothing.
+    Object.defineProperty(link, 'innerText', { value: 'Orders\n8\n8 late' })
+    expect(wordsIn(link)).toEqual(['Orders', '8'])
+    const box = document.createElement('label')
+    box.innerHTML = '<input type="checkbox"><span class="ui-visually-hidden">Select all</span>'
+    Object.defineProperty(box, 'innerText', { value: 'Select all' })
+    expect(wordsIn(box)).toEqual(['Select all'])
   })
   test('an ink is drawn on a ground there is', () => {
     const declared = readTokens(readFileSync(join(root, 'ui', 'tokens.css'), 'utf8'))
