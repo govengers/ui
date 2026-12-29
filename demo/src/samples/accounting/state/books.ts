@@ -5,6 +5,8 @@ import { shallowReactive } from 'vue'
 import { monthOf } from '../rules/money'
 import type { Rows } from '../rules/opening'
 import type { Bill, Connection, Customer, Entry, Invoice, Line, Note, Order, Period, Receipt, Rule } from '../rules/types'
+import { taxMonthOf } from '../rules/vat'
+import { filing } from './filing'
 
 export interface Tables {
   customers: Record<string, Customer>
@@ -56,6 +58,11 @@ export const isFiled = (month: string): boolean => books.periods[month]?.state =
 export function mustBeOpen(date: string): void {
   if (isFiled(monthOf(date))) throw new Refused('filed', { month: monthOf(date) })
 }
+/** Refuses what would change the figures of a return that is on its way: what arrives is what somebody said yes to. */
+function mustNotTravel(entry: Entry): void {
+  const month = taxMonthOf(entry)
+  if (filing.value?.month === month && filing.value.job.status === 'running') throw new Refused('onItsWay', { month })
+}
 
 export interface Writer {
   put<Name extends Table>(table: Name, row: Row<Name>): void
@@ -67,7 +74,7 @@ export interface Writer {
 interface Step { table: Table; id: string; before: unknown }
 
 function set(table: Table, id: string, row: unknown): void {
-  if (table === 'entries') for (const entry of [tables.entries[id], row] as (Entry | undefined)[]) if (entry) mustBeOpen(entry.date)
+  if (table === 'entries') for (const entry of [tables.entries[id], row] as (Entry | undefined)[]) if (entry) { mustBeOpen(entry.date); mustNotTravel(entry) }
   if (row === undefined) delete tables[table][id]
   else tables[table][id] = told(row)
 }

@@ -20,13 +20,14 @@ export function useVatActs() {
     }
     try {
       report('check', 10)
-      run(() => (corrected ? mustDiffer(month) : mustBeReady(month)))
+      // With the yes, and not with the receipt: an Undo still on the screen would change the figures under way.
+      final(() => (corrected ? mustDiffer(month) : mustBeReady(month)))
       await wait(600)
       report('send', 40)
       await outside('officeSilent')
       report('receipt', 80)
       await wait(900)
-      final(() => (corrected ? correctReturn(month) : fileReturn(month)))
+      run(() => (corrected ? correctReturn(month) : fileReturn(month)))
     } catch (failure) {
       filing.value = { month, corrected, job: { ...filing.value!.job, status: 'failed', error: sentence(failure) } }
       return false

@@ -40,7 +40,7 @@ export function useActs() {
     change: (text: string, command: () => Back, onFailure: 'toast' | 'throw' = 'toast'): Promise<boolean> =>
       history.change({ text, do: () => run(command), undo: (back) => worded(back), onFailure }),
     /** What nobody can take back and was asked before: filing, issuing, ordering. What came before is final with it. */
-    final: (command: () => Back): void => {
+    final: (command: () => unknown): void => {
       run(command)
       history.clear()
     },

@@ -79,9 +79,11 @@ async function send(): Promise<void> {
   const corrects = changed.value
   const yes = await confirm({
     title: corrects ? t('accounting.vat.ask.corrected', named) : without.length > 0 ? t('accounting.vat.ask.without', { month: nameOf(month), n: without.length, amount: money(sum(without.map(billGross))) }, without.length) : t('accounting.vat.ask.title', named),
-    text: corrects
-      ? t('accounting.vat.ask.late', { now: money(due.value), sent: money(period.value?.figures?.['83'] ?? 0) })
-      : [money_, t('accounting.vat.ask.final', { month: nameOf(month) }), ...(question.value ? [t('accounting.vat.ask.question', { person: person(question.value) })] : []), t('accounting.vat.demo')].join(' '),
+    text: [
+      ...(corrects ? [t('accounting.vat.ask.late', { now: money(due.value), sent: money(period.value?.figures?.['83'] ?? 0) })] : [money_, t('accounting.vat.ask.final', { month: nameOf(month) })]),
+      ...(question.value && !corrects ? [t('accounting.vat.ask.question', { person: person(question.value) })] : []),
+      t('accounting.vat.demo'),
+    ].join(' '),
     action: t(corrects ? 'accounting.vat.correct' : 'accounting.vat.file'), call: corrects ? 'correctReturn' : 'fileReturn',
   })
   if (yes) await go(corrects)

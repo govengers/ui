@@ -4,9 +4,10 @@ import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { wait } from '../../fake/clock'
 import { findAction } from '../../../../ui/agent/registry'
+import { toasts } from '../../../../ui/Toast/toast'
 import { hearAboutLine, placeLine } from './commands/bank'
 import { askAboutLine } from './commands/questions'
-import { approveBill } from './commands/bills'
+import { approveBill, reopenBill } from './commands/bills'
 import { reverseEntry } from './commands/entries'
 import { fileReturn } from './commands/vat'
 import { splitOfR3 } from './seed'
@@ -111,6 +112,25 @@ describe('filing', () => {
     expect(document.activeElement).toBe(panel(root).querySelector('[tabindex="-1"]'))
     await key('z', { ctrlKey: true })
     expect(books.periods['2026-11']!.state).toBe('filed')
+  })
+
+  // An Undo that was still on the screen took a bill out of the figures while they were on their way.
+  test('from the yes on the figures stand still: nothing of before is taken back, and nothing is booked into the month', async () => {
+    const { root, go } = await open('/bills')
+    november()
+    reopenBill('b11')
+    await findAction('approveBill')!.run({ bill: 'b11' })
+    await go('/vat')
+    expect(toasts.map(({ action }) => action?.label)).toEqual(['Undo'])
+    await press(panel(root).querySelector<HTMLElement>('input[type="checkbox"]'))
+    await press(button(panel(root), 'File the return'))
+    await press(button(dialog(), 'File the return'))
+    expect(toasts).toHaveLength(0)
+    await key('z', { ctrlKey: true })
+    expect(books.bills['b11']!.stage).toBe('approved')
+    expect(() => reopenBill('b11')).toThrow('onItsWay')
+    for (let tries = 0; tries < 60 && books.periods['2026-11']!.state !== 'filed'; tries++) { await wait(50); await settle(8) }
+    expect(books.periods['2026-11']!.figures!['83']).toBe(227033)
   })
 
   test('what is reversed afterwards shows what was sent, what is so now, and the difference', async () => {
