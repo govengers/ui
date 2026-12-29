@@ -42,7 +42,7 @@ export function prose(card: string, known: ReadonlySet<string>, base = '/'): { b
         // On a phone a row of three columns or more stands as a block, and each cell says what it is.
         const heads = token.header.map(cell => escape(cell.text))
         const cells = (row: typeof token.header, tag: string): string => row.map((cell, index) => `<${tag}${tag === 'td' && index > 0 && heads.length > 2 ? ` data-head="${heads[index]}"` : ''}>${this.parser.parseInline(cell.tokens)}</${tag}>`).join('')
-        return `<div class="scroll"><table><thead><tr>${cells(token.header, 'th')}</tr></thead><tbody>${token.rows.map(row => `<tr>${cells(row, 'td')}</tr>`).join('')}</tbody></table></div>`
+        return `<div class="scroll" tabindex="0"><table><thead><tr>${cells(token.header, 'th')}</tr></thead><tbody>${token.rows.map(row => `<tr>${cells(row, 'td')}</tr>`).join('')}</tbody></table></div>`
       },
     },
   })

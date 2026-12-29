@@ -31,7 +31,7 @@ const markdown = computed(() => `${import.meta.env.BASE_URL}patterns/${props.slu
 const chapters = computed(() => (page.value?.chapters ?? []).map((chapter) => {
   const figure = figures[`${props.slug}/${chapter.id}`]
   if (!figure) return { ...chapter, figure, after: '' }
-  const table = /<div class="scroll"><table>[\s\S]*?<\/table><\/div>/.exec(chapter.html)
+  const table = /<div class="scroll"[^>]*><table>[\s\S]*?<\/table><\/div>/.exec(chapter.html)
   const at = table?.index ?? (chapter.html.startsWith('<p>') ? chapter.html.indexOf('</p>') + 4 : 0)
   return { ...chapter, figure, html: chapter.html.slice(0, at).trim(), after: chapter.html.slice(at + (figure.instead && table ? table[0].length : 0)).trim() }
 }))
