@@ -6,7 +6,7 @@ import type { TableColumn, TableSort } from '../../../../../../ui/Table/Table.vu
 import { useAddress } from '../../parts/address'
 import { useWords } from '../../parts/words'
 import { holds } from '../../search'
-import { aging, customerOf, invoiceRows, isOfAge, type InvoiceRow, type InvoiceState } from '../../state/derived'
+import { aging, arrivedFor, customerOf, invoiceRows, isOfAge, partIn, type InvoiceRow, type InvoiceState } from '../../state/derived'
 import { paidOn } from '../../state/history'
 
 export const tabs = ['overdue', 'open', 'draft', 'paid', 'all'] as const
@@ -19,8 +19,8 @@ const inTab: Record<Tab, (row: InvoiceRow) => boolean> = {
   all: () => true,
 }
 
-/** What the table shows; every column sorts by the value under its key. */
-export interface Row { id: string; customer: string; number: string; date: string; due: string; paid: string; reminder: number; open: number; arrived: number; gross: number; late: number; state: InvoiceState }
+/** What the table shows; every column sorts by the value under its key. `reminder`: the day of what happened last, `level`: how many letters went out, `open`: what of it belongs to the chosen age. */
+export interface Row { id: string; customer: string; number: string; date: string; due: string; paid: string; reminder: string; level: number; open: number; arrived: number; gross: number; late: number; state: InvoiceState }
 
 const columnsOf: Record<Tab, (keyof Row)[]> = {
   overdue: ['customer', 'number', 'date', 'due', 'reminder', 'open'],
@@ -59,19 +59,22 @@ export function useInvoiceList() {
   })
 
   const all = computed((): Row[] => invoiceRows.value.filter(inTab[tab.value]).map(({ row, state, open, arrived, gross, late }) => ({
-    id: row.id, customer: customerOf(row.customer)?.name ?? '', number: row.no, date: row.date, due: row.due, paid: paidOn(row) ?? '', reminder: row.reminders?.length ?? 0, open, arrived, gross, late, state,
+    id: row.id, customer: customerOf(row.customer)?.name ?? '', number: row.no, date: row.date, due: row.due, paid: paidOn(row) ?? '', reminder: arrivedFor(row)?.line.date ?? row.reminders?.at(-1) ?? '', level: row.reminders?.length ?? 0, open, arrived, gross, late, state,
   })))
   const rows = computed(() => {
     const { key, direction } = sort.value
     const way = direction === 'desc' ? -1 : 1
     const value = (row: Row): string | number => row[key as keyof Row]
+    // Where nothing stands it comes last, up or down.
+    const isEmpty = (row: Row): number => Number(value(row) === '')
     return all.value.filter((row) => inAge(row) && (at.q.trim() === '' || holds(at.q, row.customer, row.number, money(row.gross), date(row.date))))
-      .sort((a, b) => way * (typeof value(a) === 'number' ? Number(value(a)) - Number(value(b)) : String(value(a)).localeCompare(String(value(b)), 'de')) || a.id.localeCompare(b.id))
+      .map((row) => ({ ...row, open: partIn(age.value, row) }))
+      .sort((a, b) => isEmpty(a) - isEmpty(b) || way * (typeof value(a) === 'number' ? Number(value(a)) - Number(value(b)) : String(value(a)).localeCompare(String(value(b)), 'de')) || a.id.localeCompare(b.id))
   })
   const columns = computed((): TableColumn[] => columnsOf[tab.value].map((key) => ({
-    key, label: t(`accounting.invoices.column.${key}`), sortable: true,
+    key, label: t(`accounting.invoices.column.${key === 'open' && age.value === 'arrived' ? 'arrived' : key}`), sortable: true,
     ...(key === 'open' || key === 'gross' ? { align: 'end' as const } : {}),
-    ...(key === 'customer' ? { kind: 'text' as const, wrap: true } : key === 'date' || key === 'due' || key === 'paid' ? { kind: 'date' as const } : key === 'reminder' ? { kind: 'number' as const } : {}),
+    ...(key === 'customer' ? { kind: 'text' as const, wrap: true } : key === 'date' || key === 'due' || key === 'paid' || key === 'reminder' ? { kind: 'date' as const } : {}),
     // With an invoice open beside it the list is narrow: the names stay whole, the older dates go first. Without its column the last letter stands behind the day, where the number was.
     ...(key === 'date' && tab.value !== 'draft' ? { from: 54 } : key === 'reminder' ? { from: 44 } : key === 'number' ? { from: columnsOf[tab.value].includes('reminder') ? 42 : 38 } : {}),
     // A phone shows who, since when and how much; the rest is one press away.

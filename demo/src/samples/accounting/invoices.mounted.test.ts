@@ -4,9 +4,11 @@ import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
 import { toasts } from '../../../../ui/Toast/toast'
+import { placeLine } from './commands/bank'
+import { recordPayment, sendReminder } from './commands/invoices'
 import { invoiceTotals } from './rules/posting'
 import { books, write } from './state/books'
-import { openOf } from './state/derived'
+import { openOf, toRemind } from './state/derived'
 import { all, button, key, open, press, type, words } from './testing'
 
 const rows = (root: ParentNode): string[] => all(root, 'main tbody tr').map(words)
@@ -50,6 +52,29 @@ describe('the list', () => {
     expect(rows(root)).toHaveLength(12)
   })
 
+  test('of an invoice that is paid in part, each part of the bar counts its share, and so do the rows under it', async () => {
+    const { root, go } = await open('/invoices?tab=open')
+    write((to) => to.patch('lines', 't29', { how: 'answer', match: { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 50000 }] } }))
+    await go('/invoices?tab=open&age=arrived')
+    const part = (name: string): string | undefined => /[\d,]+\.\d\d/.exec(words(all(root, 'main button[aria-pressed]').find((each) => words(each).includes(name))))?.[0]
+    expect([part('to confirm'), words(root.querySelector('main tfoot'))]).toEqual(['8,312.30', expect.stringContaining('8,312.30')])
+    expect(rows(root).find((row) => row.includes('RE-2026-0185'))).toContain('Part paid 30.11., to confirm500.00')
+    await go('/invoices?tab=open&age=days30')
+    expect(rows(root).find((row) => row.includes('RE-2026-0185'))).toContain('to confirm690.00')
+    expect(words(root.querySelector('main tfoot'))).toContain(part('1 to 30')!)
+  })
+
+  test('what happened last is in the order it happened, and where nothing did comes last both ways', async () => {
+    const { root, go } = await open('/invoices?sort=reminder')
+    const days = (): (string | undefined)[] => rows(root).map((row) => /reminder (\d\d\.\d\d)\.[\d,]+\.\d\d/.exec(row)?.[1])
+    const up = days()
+    const known = up.filter((day) => day !== undefined).map((day) => day!.split('.').reverse().join())
+    expect(known.length).toBeGreaterThan(1)
+    expect([known, up.indexOf(undefined)]).toEqual([known.toSorted(), known.length])
+    await go('/invoices?sort=-reminder')
+    expect(days().indexOf(undefined)).toBe(known.length)
+  })
+
   test('search, sort and tab stand in the address', async () => {
     const { root, router } = await open('/invoices?tab=all&q=queller&sort=-gross')
     expect(rows(root)).toHaveLength(4)
@@ -62,7 +87,7 @@ describe('the list', () => {
 
   test('a bank line that is confirmed settles its invoice here', async () => {
     const { root, go } = await open('/?line=t32')
-    await press(root.querySelector<HTMLElement>('[data-row="t32"] [data-action="placeLine"]'))
+    await press(root.querySelector<HTMLElement>('[data-pane="main"] [data-action="placeLine"]'))
     await go('/invoices?tab=paid')
     expect(rows(root)[0]).toContain('Harmsen Fährdienst KGRE-2026-019227.11.202604.12.20263,570.00')
     await go('/invoices?tab=all&id=RE-2026-0192')
@@ -149,6 +174,46 @@ describe('letters and money that crosses with them', () => {
     await expect(findAction('sendReminder')!.run({ invoices: 'RE-2026-0185' })).rejects.toThrow('Money for RE-2026-0185 has come and waits in Bank.')
   })
 
+  test('a letter asks for what is owed now, and one in own words is read again before it goes', async () => {
+    const { root } = await open('/invoices')
+    const letters = await everybody(root)
+    const field = (): HTMLTextAreaElement => letters.querySelector('textarea')!
+    expect(field().value).toContain('Please transfer 1,508.92 EUR')
+    const part = async (): Promise<void> => {
+      placeLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 50000 }] })
+      await settle(8)
+    }
+    await part()
+    expect([field().value.includes('Please transfer 1,008.92 EUR'), field().value.includes('1,508.92'), words(letters.querySelector('h2'))]).toEqual([true, false, 'Send 4 reminders'])
+    expect(words(letters.querySelector('.ui-banner'))).toBe('What is owed has changed since you opened this. The letters ask for the new amounts.')
+    // The same with a sentence of their own in it.
+    await type(field(), `${field().value}\n\nMy best wishes for the holidays.`)
+    recordPayment('RE-2026-0169', 10000)
+    await settle(8)
+    expect([field().value.includes('Please transfer 908.92 EUR'), field().value.includes('My best wishes for the holidays.'), letters.querySelector<HTMLInputElement>('[name="goes"]')!.checked, words(letters.querySelector('h2'))]).toEqual([true, true, false, 'Send 3 reminders'])
+    expect(words(letters.querySelector('.ui-banner'))).toContain('Café Zwieback owes 908.92 EUR now.')
+    // Paid in full, nobody is asked for nothing.
+    recordPayment('RE-2026-0181', openOf({ id: 'RE-2026-0181' }))
+    await settle(8)
+    expect(all(letters, 'option').map(words).some((each) => each.startsWith('Tischlerei Grothe'))).toBe(false)
+  })
+
+  test('a letter is to a person: whoever got one yesterday gets none for another invoice', async () => {
+    const { root } = await open('/invoices')
+    sendReminder(['RE-2026-0169'])
+    await settle(8)
+    expect(words(root.querySelector('main .due'))).toContain('Send 2 reminders')
+    expect(toRemind.value.map(({ row }) => row.customer)).not.toContain(books.invoices['RE-2026-0185']!.customer)
+  })
+
+  test('while somebody chooses, there is one button for letters, and the rows stay where they are', async () => {
+    const { root, go } = await open('/invoices')
+    await press(root.querySelector<HTMLElement>('main tbody input'))
+    expect([root.querySelector('main .due')!.hasAttribute('inert'), all(root, 'main button').filter((each) => /^Send .*reminder/.test(words(each)) && !each.closest('[inert], dialog, .ui-menu, [role="menu"]')).length]).toEqual([true, 1])
+    await go('/invoices?q=grothe')
+    expect(root.querySelector('main .due')!.hasAttribute('inert')).toBe(true)
+  })
+
   test('one letter can be left out, and an empty one is not sent', async () => {
     const { root } = await open('/invoices')
     const letters = await everybody(root)
@@ -229,7 +294,7 @@ describe('what a letter said', () => {
 describe('letters that are due', () => {
   test('more than a week late and none in two weeks: one press asks for exactly those', async () => {
     const { root } = await open('/invoices')
-    expect(words(root.querySelector('main .due'))).toContain('3 customers are more than a week late')
+    expect(words(root.querySelector('main .due'))).toContain('3 customers owe 2,684.00 EUR on 4 invoices for more than a week, and had no letter in the last 14 days. The other one fell due less than a week ago.')
     await press(button(root.querySelector('main .due')!, 'Send 3 reminders'))
     const letters = dialog('Send 3 reminders')
     expect(all(letters, 'option').map(words)).toEqual(['Café Zwieback, reminder 3', 'Kammerorchester Holtenau e.V., reminder 2', 'Tischlerei Grothe, reminder 1'])

@@ -2,7 +2,7 @@
 // Who owes us money, since when, and have we reminded them? A tab answers with a figure and what follows from it:
 // what is overdue with the letters that are due, what is open with the bar that says since when and filters it.
 // A row opens the invoice beside the list.
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, h, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Badge from '../../../../../ui/Badge/Badge.vue'
@@ -33,7 +33,7 @@ import { useWords } from '../parts/words'
 import { sum } from '../rules/money'
 import { invoiceLink } from '../routes'
 import { books, today } from '../state/books'
-import { aging, arrivedFor, customerOf, openInvoices, overdue, toRemind } from '../state/derived'
+import { aging, arrivedFor, customerOf, openInvoices, openOf, overdue, patience, toRemind } from '../state/derived'
 import { reading } from '../state/start'
 import { useInvoiceDoings } from './invoices/doings'
 import InvoiceActions from './invoices/InvoiceActions.vue'
@@ -78,6 +78,15 @@ const lettersFor = (ids: readonly TableKey[]): number => new Set(ids.map((id) =>
 const dueNow = computed(() => toRemind.value.map(({ row }) => row.id))
 /** While letters are due they are the work of this tab, and a new invoice waits beside it. */
 const lettersLead = computed(() => tab.value === 'overdue' && !loading.value && dueNow.value.length > 0)
+/** Who gets one and for what, and why the others do not. */
+const remindWhy = computed(() => {
+  const n = lettersFor(dueNow.value)
+  const others = overdue.value.filter(({ row }) => !dueNow.value.includes(row.id))
+  return [
+    t('accounting.invoices.remindWhy', { n, amount: money(owedOf(dueNow.value)), invoices: t('accounting.invoices.count', { n: dueNow.value.length }, dueNow.value.length) }, n),
+    ...(others.length > 0 && others.every(({ late }) => late <= patience.week) ? [t('accounting.invoices.remindRest', { n: others.length }, others.length)] : []),
+  ].join(' ')
+})
 
 // ---- One of them ----
 const opened = computed(() => books.invoices[at.id])
@@ -103,11 +112,13 @@ const actions = computed((): PageAction[] => firstDay.value ? [] : [
 /** What happened last: the money has come, or a letter went out. */
 const latest = (row: Row): string => {
   const paid = arrivedFor(row)
-  if (paid) return t(`accounting.invoices.${paid.amount < row.open ? 'arrivedPart' : 'arrived'}`, { date: shortDate(paid.line.date) })
+  if (paid) return t(`accounting.invoices.${paid.amount < openOf(row) ? 'arrivedPart' : 'arrived'}`, { date: shortDate(paid.line.date) })
   const last = books.invoices[row.id]?.reminders?.at(-1)
   if (last === undefined) return ''
-  return t(`accounting.invoices.level.${row.reminder <= 3 ? row.reminder : 'more'}`, { n: row.reminder, date: shortDate(last) })
+  return t(`accounting.invoices.level.${row.level <= 3 ? row.level : 'more'}`, { n: row.level, date: shortDate(last) })
 }
+/** In its own column, or behind the day where there is no room for one. */
+const Latest = ({ row }: { row: Row }) => (row.arrived ? h(RouterLink, { class: 'came', to: placeOf.lines(arrivedFor(row)!.line.id) }, () => latest(row)) : latest(row))
 /** Two invoices of one customer sound alike without it. */
 const nameOf = (row: Row): string => [row.customer || t('accounting.invoices.noCustomer'), row.number, money(row.gross)].filter(Boolean).join(', ')
 function exportRows(): void {
@@ -145,9 +156,10 @@ const nextDue = computed(() => {
             <Figure :key="tab" :label="t(`accounting.invoices.tabs.${tab}`)" :value="lead.value / 100" :format="euros" :note="loading ? undefined : lead.note" :loading="loading" />
             <ShareBar v-if="tab === 'open'" v-model="age" :label="t('accounting.invoices.age.label')" :parts="ages" :format="euros" :loading="loading" ordered />
             <div v-else-if="loading" class="due"><Skeleton :lines="2" width="24rem" /></div>
-            <div v-else-if="lettersLead" class="due">
-              <p>{{ t('accounting.invoices.remindWhy', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</p>
-              <Button :variant="chosen.length === 0 ? 'primary' : 'secondary'" data-action="sendReminder" @click="remind(dueNow)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remindDue', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</Button>
+            <!-- Who chooses the letters themselves, or looks for one, has the button at the choice. The place stays, or the rows would jump. -->
+            <div v-else-if="lettersLead" class="due" :inert="chosen.length > 0 || at.q !== ''">
+              <p>{{ remindWhy }}</p>
+              <Button variant="primary" data-action="sendReminder" @click="remind(dueNow)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remindDue', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</Button>
             </div>
           </div></section>
           <Table
@@ -157,9 +169,9 @@ const nextDue = computed(() => {
             <template #cell-customer="{ row }"><span :class="{ quiet: !row.customer }">{{ row.customer || t('accounting.invoices.noCustomer') }}</span></template>
             <template #cell-number="{ row }">{{ row.number || t('accounting.invoices.noNumber') }}</template>
             <template #cell-date="{ row }">{{ date(row.date) }}</template>
-            <template #cell-due="{ row }"><span v-if="row.late > 0" class="late" :title="date(row.due)">{{ due(row.due) }}</span><template v-else>{{ date(row.due) }}</template><span v-if="latest(row)" class="on-phone" :class="{ came: row.arrived }">{{ latest(row) }}</span></template>
+            <template #cell-due="{ row }"><span v-if="row.late > 0" class="late" :title="date(row.due)">{{ due(row.due) }}</span><template v-else>{{ date(row.due) }}</template><span v-if="latest(row)" class="behind"><Latest :row="row" /></span></template>
             <template #cell-paid="{ row }">{{ row.paid && date(row.paid) }}</template>
-            <template #cell-reminder="{ row }"><RouterLink v-if="row.arrived" class="came" :to="placeOf.lines(arrivedFor(row)!.line.id)">{{ latest(row) }}</RouterLink><template v-else>{{ latest(row) }}</template></template>
+            <template #cell-reminder="{ row }"><Latest :row="row" /></template>
             <template #cell-state="{ row }"><Badge v-if="row.state === 'overdue'" variant="danger">{{ t(invoiceMarks[row.state].word) }}</Badge><span v-else :class="{ quiet: row.state !== 'open' }">{{ t(invoiceMarks[row.state].word) }}</span></template>
             <template #cell-gross="{ row }">{{ money(row.gross) }}</template>
             <template #cell-open="{ row }">{{ money(row.open) }}</template>
@@ -196,13 +208,14 @@ const nextDue = computed(() => {
 .bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--ui-space-3) var(--ui-space-4); }
 .search { flex: 0 1 16rem; }
 .due { display: grid; justify-items: start; gap: var(--ui-space-3); }
+.due[inert] { visibility: hidden; }
 .due > p { margin: 0; max-inline-size: 34rem; color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-wrap: pretty; }
 .late { color: var(--ui-danger); }
 .quiet { color: var(--ui-muted); }
 .came { color: var(--ui-success-ink); }
-/* A phone has no column for it: it stands behind the day. */
-.on-phone { display: none; }
-@container (max-width: 40rem) { .on-phone { display: inline; margin-inline-start: var(--ui-space-3); color: var(--ui-ink-2); } .on-phone.came { color: var(--ui-success-ink); } }
+/* As long as the table has no column for it (`from` in list.ts) it stands behind the day. */
+.behind { display: none; }
+@container (max-width: 43.99rem) { .behind { display: inline; margin-inline-start: var(--ui-space-3); color: var(--ui-ink-2); } }
 /* Room for the note under the figure: the bar stands still when it says what changed instead. */
 @container (min-width: 48rem) { .owed > div { grid-template-columns: minmax(10rem, auto) minmax(0, 1fr); } }
 @media (max-width: 40rem) { .bar { display: grid; grid-template-columns: minmax(0, 1fr); } }

@@ -9,7 +9,14 @@ import type { Invoice } from '../../rules/types'
 import { today } from '../../state/books'
 import { customerOf, openOf } from '../../state/derived'
 
-export interface Letter { customer: string; name: string; invoices: Invoice[]; level: number; text: string; /** It goes out with the others. */ goes: boolean }
+export interface Letter { customer: string; name: string; invoices: Invoice[]; level: number; /** What they come to. */ owed: number; /** The words of the house, and what stands in the field. */ own: string; text: string; /** It goes out with the others. */ goes: boolean }
+
+/** Somebody's own words with the lines of the house brought up to date: a letter of as many lines, in which only days and amounts are others. */
+export function carried(text: string, before: string, now: string): string {
+  const [was, is] = [before.split('\n'), now.split('\n')]
+  if (was.length !== is.length) return text
+  return text.split('\n').map((line) => is[was.indexOf(line)] ?? line).join('\n')
+}
 
 export function useLetters(): { lettersFor: (invoices: readonly Invoice[]) => Letter[]; letterOf: (invoice: Invoice, on: string) => string } {
   const { t } = useI18n()
@@ -36,7 +43,7 @@ export function useLetters(): { lettersFor: (invoices: readonly Invoice[]) => Le
       `${say('please', { amount: money(sum(invoices.map(owed))), until: date(addDays(on, 14)) })} ${threatened.length === 0 ? say('end') : threatened.length === invoices.length ? say('endLast') : say('endLastFor', { numbers: threatened.map(({ no }) => no).join(', ') })}`,
       `${say('sign')}\n${person('nele')}`,
     ].join('\n\n')
-    return { customer, name, invoices, level, text, goes: true }
+    return { customer, name, invoices, level, owed: sum(invoices.map(owed)), own: text, text, goes: true }
   }
   return {
     /** The letters for these invoices, the customer who has been written to most often first. */

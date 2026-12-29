@@ -75,7 +75,12 @@ export const openInvoices = computed(() => invoiceRows.value.filter(({ open }) =
 export const overdue = computed(() => openInvoices.value.filter(({ state }) => state === 'overdue'))
 /** Nobody gets a letter in the first week, or two of them within a fortnight, or for what has been paid. */
 export const patience = { week: 7, pause: 14 } as const
-export const toRemind = computed(() => overdue.value.filter(({ row, late, arrived }) => arrived === 0 && late > patience.week && daysBetween(row.reminders?.at(-1) ?? row.date, today()) >= patience.pause))
+export const toRemind = computed(() => {
+  // A letter is to a person, whichever invoice it was about.
+  const last = new Map<string, string>()
+  for (const { customer, reminders } of Object.values(books.invoices)) for (const day of reminders ?? []) if (day > (last.get(customer) ?? '')) last.set(customer, day)
+  return overdue.value.filter(({ row, late, arrived }) => arrived === 0 && late > patience.week && [row.date, last.get(row.customer) ?? row.date].every((day) => daysBetween(day, today()) >= patience.pause))
+})
 
 /** What this customer has not paid yet, the oldest first. */
 export const openInvoicesOf = (customer: string): InvoiceRow[] => openInvoices.value.filter(({ row }) => row.customer === customer)
@@ -88,9 +93,11 @@ export const isOfAge = (key: Age, { open, arrived, late }: Pick<InvoiceRow, 'ope
   const { from, to } = buckets.find((bucket) => bucket.key === key)!
   return open - arrived !== 0 && late >= from && late <= to
 }
+/** What of an invoice belongs to that segment: money for a part of it stands in the first, the rest where its day puts it. */
+export const partIn = (key: Age | null, { open, arrived }: Pick<InvoiceRow, 'open' | 'arrived'>): number => (key === null ? open : key === 'arrived' ? arrived : open - arrived)
 export const aging = computed(() => (['arrived', ...buckets.map(({ key }) => key)] as const).map((key) => {
   const rows = openInvoices.value.filter((row) => isOfAge(key, row))
-  return { key, count: rows.length, amount: sum(rows.map(({ open, arrived }) => (key === 'arrived' ? arrived : open - arrived))) }
+  return { key, count: rows.length, amount: sum(rows.map((row) => partIn(key, row))) }
 }))
 
 // ---- Bills ---------------------------------------------------------------------------------------
