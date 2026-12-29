@@ -15,7 +15,7 @@ async function tell(locale: 'en' | 'de', at: (sentence: string, root: HTMLElemen
   document.documentElement.lang = locale
   const sentences: string[] = []
   await story!.start()
-  for (const [index, step] of sample.story!.steps.entries()) {
+  for (const [index, step] of sample.story!.steps.filter(({ when }) => when?.() ?? true).entries()) {
     expect([index, story!.current.value?.number, story!.lost.value]).toEqual([index, index + 1, false])
     sentences.push(story!.current.value!.text)
     at(story!.current.value!.text, root)
@@ -46,6 +46,10 @@ test('it says what stands there, and the morning is settled at its end', async (
   expect(seen['amount']).toBe('Approve 1,840.00 EUR')
   // Petra has answered meanwhile: nine, not the eight of the start.
   expect(sentences.find((each) => each.startsWith('The channel'))).toContain('9 replies')
+  // They talk before the file is looked up, and the figure is asked for after it.
+  const order = ['It rings', 'Seun is on', 'The huddle came along', 'Matteo and Kofi'].map((begin) => sentences.findIndex((each) => each.startsWith(begin)))
+  expect(order).toEqual([...order].sort((one, other) => one - other))
+  expect(order[0]).toBeGreaterThan(0)
   expect(seen['replies']).toBe('9 replies')
   expect(seen['outcome']).toContain('Express pane ordered, arrives Wed 14:00')
 

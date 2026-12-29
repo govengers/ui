@@ -13,11 +13,14 @@ const en = {
   answer: 'He has his number. The labels for 7 to 14 go on the router now.',
   outcome: 'The channel shows the outcome under the photos. Nobody has to read {replies} replies to know it.',
   call: 'Seun asked for five minutes before ten. Call him.',
-  leave: 'Look something up while you talk: the huddle stays, whatever you open. Leave it when you have seen enough.',
+  rings: 'It rings at the museum.',
+  files: 'Seun is on. Look something up while you talk: open Files.',
+  leave: 'The huddle came along, as it does everywhere. Leave it when you have seen enough.',
+  channel: 'Kofi has his number. And the pane? Open the channel the others read.',
   find: 'Everything is one search away. Open it.',
   type: 'Which plan counts today? Type rev D.',
   valid: 'The valid plan stands first. Open it where it was posted.',
-  validPhone: 'What was said last about it stands first. Open it where it was said.',
+  validPhone: 'Here it is, and it is the valid one. Open it.',
 }
 const de: typeof en = {
   goal: 'Beantworte, was nicht warten kann, und sieh, wie die anderen davon erfahren',
@@ -33,10 +36,13 @@ const de: typeof en = {
   answer: 'Er hat seine Zahl. Die Schilder für 7 bis 14 kommen jetzt auf die Fräse.',
   outcome: 'Der Kanal zeigt das Ergebnis unter den Fotos. Niemand muss dafür {replies} Antworten lesen.',
   call: 'Seun wollte vor zehn fünf Minuten mit dir sprechen. Ruf ihn an.',
-  leave: 'Schlag etwas nach, während ihr sprecht: Der Huddle bleibt, was du auch öffnest. Verlass ihn, wenn du genug gesehen hast.',
+  rings: 'Im Museum klingelt es.',
+  files: 'Seun ist dran. Schlag etwas nach, während ihr sprecht: Öffne die Dateien.',
+  leave: 'Der Huddle ist mitgekommen, wie überallhin. Verlass ihn, wenn du genug gesehen hast.',
+  channel: 'Kofi hat seine Zahl. Und die Scheibe? Öffne den Kanal, den die anderen lesen.',
   find: 'Alles ist eine Suche entfernt. Öffne sie.',
   type: 'Welcher Plan gilt heute? Tippe rev D.',
   valid: 'Der gültige Plan steht oben. Öffne ihn dort, wo er gepostet wurde.',
-  validPhone: 'Was zuletzt dazu gesagt wurde, steht oben. Öffne es dort, wo es gesagt wurde.',
+  validPhone: 'Da ist er, und er gilt. Öffne ihn.',
 }
 export const story = { en, de }
