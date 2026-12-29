@@ -54,10 +54,9 @@ import { toast } from '@/ui/Toast/toast'
 import Toast from '@/ui/Toast/Toast.vue'
 
 const { t } = useI18n()
-const link = '/invoices/2026-0125'
 async function copyLink(): Promise<void> {
   try {
-    await navigator.clipboard.writeText(location.origin + link)
+    await navigator.clipboard.writeText(location.href)
     toast({ message: 'Link copied', variant: 'success' })
   } catch (failure) {
     toast({ message: 'The link was not copied', detail: errorText(failure, t), variant: 'danger' })
@@ -67,7 +66,7 @@ async function copyLink(): Promise<void> {
 
 <template>
   <Button @click="copyLink">Copy link</Button>
-  <!-- Once, in src/App.vue beside the RouterView. A project made with start has it there. -->
+  <!-- Once, in src/App.vue beside the RouterView. A project made with start has it there: leave it out here. -->
   <Toast />
 </template>
 ```
@@ -102,7 +101,7 @@ try {
 | `busy` | `boolean` | `false` | it goes on: a turning mark, until a toast with the same `key` says how it ended |
 | `key` | `string` | see Notes | one thing, one toast: the next one with this key takes the place of the last. Without a key, the same `variant`, `message` and `detail` said twice stand there once, a refusal with "2 times"; one with an `action` never, because each Undo takes back something else |
 | `duration` | `number` | see Time | milliseconds; also for one that would stay |
-| `link` | `{ text, to }` | none | these words of the message lead there: the folder it was filed in, the record that was made. The toast stays |
+| `link` | `{ text, to }` | none | these words of the message lead there: the folder it was filed in, the record that was made. A press leaves the toast open; it has its five seconds like others, so with the only way to something give it `duration: Infinity` |
 | `action` | `{ label, run }` | none | one follow-up; running it closes the toast |
 
 `toast()` answers with an id; `dismiss(id)` closes that one when its cause is gone. News with the same `key` keeps the id: who dismisses the busy one in a
@@ -122,7 +121,7 @@ shows them all or closes them all. One that is higher than the screen, or than w
 
 ## Where
 
-Bottom right, on phones over the whole width, above the phone bar (`--ui-sticky-bottom`), an `ActionBar` that floats, a
+Bottom right, 24rem wide at most, on phones from edge to edge, above the phone bar (`--ui-sticky-bottom`), an `ActionBar` that floats, a
 dock, the keyboard, the Buttons of an `ActionBar` that rest at the end of a form there, those of a `PaneFoot` or of a `DetailDrawer`
 beside its list, the field of a [Composer](../blocks/Composer/Composer.md), the bar of what is ticked in a `Table` or an `ItemList`,
 and the bar of a narrow [Diff](../blocks/Diff/Diff.md), also when
