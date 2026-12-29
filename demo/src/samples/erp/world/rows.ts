@@ -31,29 +31,31 @@ interface Context { tables: Tables }
 
 export interface ShownLine { item: string; name: string; quantity: number; price: number; sum: number; /** The production orders it comes from; none for goods from stock. */ made: string[]; promised: string | null }
 export interface SalesRow {
-  id: string; customer: string; customerName: string; contents: string; items: string[]; state: SalesState; status: SalesOrder['status']
+  id: string; customer: string; customerName: string; /** Their number for it. */ reference: string | null; contents: string; /** The names of what is in it, as somebody types them. */ goods: string; items: string[]; state: SalesState; status: SalesOrder['status']
   promised: string | null; wanted: string | null; ships: string | null
   /** A draft's: the day all of it could ship if it were confirmed now, and how many working days after the wish that is. */
   earliest: string | null; daysAfter: number
   /** When it was shipped or called off. */
   closedAt: string | null
-  /** Working days after the promised date; 0 when it holds. */
+  /** Working days after the promised date, of what has left, too; 0 when it holds. */
   daysLate: number
   /** The parts that make it late. */
   because: { item: string; name: string }[]
   total: number; by: string; lines: ShownLine[]
 }
 export function showSales({ tables }: Context): (order: SalesOrder) => SalesRow {
-  const { dateOf } = visitCalendar()
+  const { dateOf, dayOf } = visitCalendar()
   const forecasts = new Map(plan(tables).sales.map((each) => [each.order.id, each]))
   const date = (day: number | null | undefined): string | null => (day === null || day === undefined ? null : dateOf(day))
   const closed = new Map(tables.history.filter(({ kind }) => kind === 'shipped' || kind === 'cancelled').flatMap(({ at, records }) => records.map((id) => [id, at])))
   return (order) => {
     const { state, ship, late, because, total } = forecasts.get(order.id)!
+    const closedAt = (order.status === 'shipped' || order.status === 'cancelled') && closed.get(order.id) || null
     const earliest = order.status === 'draft' && order.lines.length > 0 ? offersFor(tables, order.lines, null).ship : null
     return {
-      id: order.id, customer: order.customer, customerName: tables.customers.find((each) => each.id === order.customer)?.name ?? '', contents: contentsOf(order.lines), items: order.lines.map((line) => line.item), state, status: order.status,
-      promised: date(order.promised), wanted: date(order.wanted), ships: date(ship), closedAt: (order.status === 'shipped' || order.status === 'cancelled') && closed.get(order.id) || null, daysLate: late, earliest: date(earliest), daysAfter: Math.max(0, (earliest ?? 0) - (order.wanted ?? earliest ?? 0)),
+      id: order.id, customer: order.customer, customerName: tables.customers.find((each) => each.id === order.customer)?.name ?? '', reference: order.reference ?? null,
+      contents: contentsOf(order.lines), goods: order.lines.map(({ item }) => itemOf(item).name.replace('×', 'x')).join(', '), items: order.lines.map((line) => line.item), state, status: order.status,
+      promised: date(order.promised), wanted: date(order.wanted), ships: date(ship), closedAt, daysLate: order.status === 'shipped' && closedAt !== null ? Math.max(0, dayOf(closedAt) - (order.promised ?? 0)) : late, earliest: date(earliest), daysAfter: Math.max(0, (earliest ?? 0) - (order.wanted ?? earliest ?? 0)),
       because: because.map((item) => ({ item, name: itemOf(item).name })), total, by: nameOf(order.by),
       lines: ordered(order.lines).map((same) => {
         const [{ item, price, promised }] = same

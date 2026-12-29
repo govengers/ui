@@ -69,8 +69,13 @@ export const production = (moment: Moment): ProductionOrder[] => [
   return running === undefined || op === undefined ? order : { ...order, made: { ...order.made, [op]: running.reported }, running: { op, since: moment(0, running.since) } }
 })
 
+/** What the customers call their orders. Dreyholt ordered on the phone and has no number for it. */
+const theirs: Readonly<Record<string, string>> = {
+  'SO-4115': 'HT-26-1187', 'SO-4116': 'PL 90233', 'SO-4117': 'EC/2026/412', 'SO-4118': '4500018266', 'SO-4119': 'B-260118', 'SO-4121': '7741-Aretz', 'SO-4124': 'HT-27-0009', 'SO-4125': 'BM 114/27',
+  'SO-4127': 'AI 5502', 'SO-4128': 'B-270006', 'SO-4130': 'SOL-2027-011', 'SO-4139': '7768-Aretz', 'SO-4140': '4500018701', 'SO-4141': 'BM 117/27',
+}
 const sold = (id: string, customer: string, promised: number | null, lines: [item: string, quantity: number, made?: string][], status: SalesOrder['status'] = 'confirmed', wanted: number | null = promised): SalesOrder =>
-  ({ id, customer, status, promised, wanted, by: 'jonas', lines: lines.map(([item, quantity, made]) => ({ item, quantity, price: itemOf(item).price ?? 0, ...(made === undefined ? {} : { made }) })) })
+  ({ id, customer, ...(theirs[id] === undefined ? {} : { reference: theirs[id] }), status, promised, wanted, by: 'jonas', lines: lines.map(([item, quantity, made]) => ({ item, quantity, price: itemOf(item).price ?? 0, ...(made === undefined ? {} : { made }) })) })
 export const sales: readonly SalesOrder[] = [
   sold('SO-4115', 'hartlage', -1, [['MT-900', 6]], 'shipped'),
   sold('SO-4116', 'pellwitz', 1, [['PT-1800', 10, 'MO-2202']]),

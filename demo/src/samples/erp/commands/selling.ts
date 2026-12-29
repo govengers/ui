@@ -14,7 +14,7 @@ const orderOf = (state: State, id: string): SalesOrder => {
 }
 
 export interface SalesInput {
-  id?: string | undefined; customer: string; wanted: number | null; by: string
+  id?: string | undefined; customer: string; /** The customer's own number for it; empty for none. */ reference?: string | undefined; wanted: number | null; by: string
   /** Without a price it is the one of the list. */
   lines: readonly { item: string; quantity: number; price?: number | undefined }[]
 }
@@ -39,17 +39,19 @@ function resized(draft: Draft, id: string, same: readonly [SalesLine, ...SalesLi
   return [...lines, ...more.map((line) => ({ ...first, ...line }))]
 }
 
+const numbered = (reference: string | undefined): Pick<SalesOrder, 'reference'> => (reference === undefined ? {} : { reference: reference.trim() })
+
 /** A new draft, a changed one, or other quantities on a confirmed order: one line for each thing that was ordered, as `ordered()` has them. */
-export function saveSalesOrder(state: State, { id, customer, wanted, lines, by }: SalesInput): Draft {
+export function saveSalesOrder(state: State, { id, customer, reference, wanted, lines, by }: SalesInput): Draft {
   if (!customers.some((each) => each.id === customer)) throw new Refused('noCustomer')
   const wished = lines.filter((line) => line.quantity > 0).map(({ item, quantity, price }): SalesLine => ({ item, quantity, price: price ?? itemOf(item).price ?? 0 }))
   const draft = new Draft(state)
   if (id === undefined) {
     const next = nextId('SO', state.sales)
-    return draft.add({ table: 'sales', insert: { id: next, customer, status: 'draft', promised: null, wanted, by, lines: wished } }).note('drafted', [next], { order: next })
+    return draft.add({ table: 'sales', insert: { id: next, customer, ...numbered(reference), status: 'draft', promised: null, wanted, by, lines: wished } }).note('drafted', [next], { order: next })
   }
   const order = orderOf(state, id)
-  if (order.status === 'draft') return draft.add({ table: 'sales', id, set: { customer, wanted, lines: wished } }).note('changed', [id])
+  if (order.status === 'draft') return draft.add({ table: 'sales', id, set: { customer, ...numbered(reference), wanted, lines: wished } }).note('changed', [id])
   if (order.status !== 'confirmed') throw new Refused('notOpen', { order: id })
   if (wished.length === 0) throw new Refused('noLines')
   const kept = ordered(order.lines).flatMap((same, index): SalesLine[] => {
@@ -61,7 +63,7 @@ export function saveSalesOrder(state: State, { id, customer, wanted, lines, by }
   return draft
 }
 
-const contentOf = ({ customer, wanted, lines }: Pick<SalesInput, 'customer' | 'wanted' | 'lines'>): string => JSON.stringify([customer, wanted, lines.map(({ item, quantity, price }) => [item, quantity, price ?? itemOf(item).price])])
+const contentOf = ({ customer, reference = '', wanted, lines }: Pick<SalesInput, 'customer' | 'reference' | 'wanted' | 'lines'>): string => JSON.stringify([customer, reference, wanted, lines.map(({ item, quantity, price }) => [item, quantity, price ?? itemOf(item).price])])
 
 /**
  * The draft becomes an order: its production is planned, its parts are claimed, its date is given. What stands in

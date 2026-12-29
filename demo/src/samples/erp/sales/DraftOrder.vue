@@ -12,6 +12,7 @@ import Card from '../../../../../ui/Card/Card.vue'
 import Combobox from '../../../../../ui/Combobox/Combobox.vue'
 import DateField from '../../../../../ui/DateField/DateField.vue'
 import Field from '../../../../../ui/Field/Field.vue'
+import Input from '../../../../../ui/Input/Input.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
 import LineItems from '../../../../../ui/blocks/LineItems/LineItems.vue'
@@ -131,14 +132,17 @@ const title = computed(() => (props.order ? `${props.order.id}, ${props.order.cu
       <div class="order-columns" data-panes>
         <div class="order-column">
           <Card as="section" :aria-label="t('erp.draft.customer')">
-            <div class="who">
+            <div class="room"><div class="who">
               <Field :label="t('erp.draft.customer')" :hint="customer ? `${customer.contact}, ${customer.deliverTo}, ${customer.city}` : undefined" :error="confirming.errors['customer'] || missing || undefined" required>
                 <Combobox ref="who" v-model="draft.customer" name="customer" :options="(customers.data.value?.items ?? []).map(({ id, name, city }) => ({ value: id, label: name, hint: city }))" :placeholder="t('erp.draft.customerHint')" />
               </Field>
-              <Field :label="t('erp.draft.wanted')" :hint="t('erp.draft.wantedHint')" :error="confirming.errors['wanted']">
+              <Field :label="t('erp.order.reference')" optional>
+                <Input v-model="draft.reference" name="reference" autocomplete="off" />
+              </Field>
+              <Field :label="t('erp.draft.wanted')" :hint="draft.wanted === null ? t('erp.draft.wantedHint') : undefined" :error="confirming.errors['wanted']">
                 <DateField v-model="draft.wanted" name="wanted" :min="today()" :blocked="weekend" />
               </Field>
-            </div>
+            </div></div>
           </Card>
           <Card as="section" :title="t('erp.draft.lines')" flush>
             <LineItems v-model="draft.lines" :items="goods" items-only frameless :label="t('erp.draft.lines')" :loading="items.loading.value && items.data.value === undefined" :errors="{ ...saving.errors, ...confirming.errors }" />
@@ -161,7 +165,9 @@ const title = computed(() => (props.order ? `${props.order.id}, ${props.order.cu
 <style src="./order.css"></style>
 <style scoped>
 .draft { display: grid; gap: var(--ui-grid-gap); }
-.who { display: grid; grid-template-columns: minmax(0, 1fr) 14rem; gap: var(--ui-space-4); }
+.room { container-type: inline-size; }
+.who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12rem) 12rem; gap: var(--ui-space-4); }
 .problem { color: var(--ui-danger); }
-@media (max-width: 40rem) { .who { grid-template-columns: minmax(0, 1fr); } }
+@container (max-width: 44rem) { .who { grid-template-columns: minmax(0, 1fr) 12rem; } .who > :first-child { grid-column: 1 / -1; } }
+@container (max-width: 26rem) { .who { grid-template-columns: minmax(0, 1fr); } }
 </style>

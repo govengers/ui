@@ -2,7 +2,7 @@
 // hangs on it, and the way back is there.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { button, line, opens, press, read, texts } from '../testing'
+import { button, enter, line, opens, press, read, texts } from '../testing'
 
 const open = opens('/sales')
 const tabs = (root: ParentNode): string[] => texts(root, '.ui-page-header nav a')
@@ -10,13 +10,33 @@ const rowOf = (root: ParentNode, id: string): HTMLElement | undefined => [...roo
 
 test('the tabs count what the lists show, and the open ones add up', async () => {
   const { root, engine, go } = await open()
-  expect(line(root)).toBe('13 open orders, €110,952.00. 5 of them will ship late.')
+  expect(line(root)).toBe('Open orders worth €110,952.00. €46,333.00 of that will ship late.')
   expect(tabs(root)).toEqual(['Open 13', 'Late 5', 'Ready to ship 1', 'Drafts 1', 'Shipped 1'])
   expect(root.querySelectorAll('tbody tr')).toHaveLength(13)
   expect(engine.context.rows('sales').filter((order) => order.status === 'confirmed').reduce((sum, order) => sum + order.total, 0)).toBe(110_952)
   expect(read(rowOf(root, 'SO-4121'))).toContain('19 Jan28 Jan7 days late€11,784.00')
   await go('/sales?tab=late')
   expect(texts(root, 'tbody tr').map((row) => /SO-\d+/.exec(row)![0])).toEqual(['SO-4121', 'SO-4124', 'SO-4125', 'SO-4130', 'SO-4127'])
+})
+
+test('the search takes what a customer says on the phone: the thing, or his own number', async () => {
+  const { root } = await open()
+  const found = async (words: string): Promise<string[]> => {
+    await enter(root.querySelector<HTMLInputElement>('input[type="search"]')!, words)
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    await settle(12)
+    return texts(root, 'tbody tr').flatMap((row) => /SO-\d+/.exec(row) ?? [])
+  }
+  expect(await found('mobile test table')).toEqual(['SO-4117', 'SO-4124', 'SO-4133'])
+  expect(await found('1500 x 750')).toEqual(['SO-4121', 'SO-4125', 'SO-4127', 'SO-4139'])
+  expect(await found('4500018266')).toEqual(['SO-4118'])
+})
+
+test('what has left says when it did, and whether that was as promised', async () => {
+  const { root } = await open('/sales?tab=shipped')
+  expect(texts(root, 'thead th').slice(0, 5)).toContain('Shipped')
+  expect(read(rowOf(root, 'SO-4115'))).toContain('11 Jan')
+  expect(read(rowOf(root, 'SO-4115'))).toContain('as promised')
 })
 
 describe('an open order', () => {
@@ -55,7 +75,10 @@ describe('what is done with an order', () => {
   test('calling one off gives its parts to the next, and Undo takes them back', async () => {
     const { root } = await open('/sales?tab=late')
     await press(rowOf(root, 'SO-4121'))
-    await press(document.querySelector<HTMLElement>('.ui-detail-drawer__panel [data-action="cancelSalesOrder"]'))
+    // Beside the main step stands no way to lose the order: that is in the menu of its row.
+    expect(document.querySelector('.ui-detail-drawer__panel [data-action="cancelSalesOrder"]')).toBeNull()
+    await press(rowOf(root, 'SO-4121')!.querySelector<HTMLElement>('.ui-table__actions button'))
+    await press(button('Cancel order', document))
     expect(read(document.querySelector('.ui-toast'))).toContain('SO-4121 cancelled. SO-4127 ships as promised again.')
     expect(tabs(root)).toContain('Cancelled 1')
     expect(tabs(root)).toContain('Late 3')

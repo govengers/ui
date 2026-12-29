@@ -38,8 +38,8 @@ export const erp = define({
   tables: {
     sales: {
       fields: {
-        customer: 'string', customerName: { type: 'string', search: true }, contents: { type: 'string', search: true }, items: 'stringArray', state: { type: 'enum', enum: ['late', 'inProduction', 'planned', 'ready', 'draft', 'shipped', 'cancelled'] },
-        status: { type: 'enum', enum: ['draft', 'confirmed', 'shipped', 'cancelled'] }, promised: 'time', wanted: 'time', earliest: 'time', ships: 'time', daysLate: 'int', total: 'float', id: { type: 'string', search: true },
+        customer: 'string', customerName: { type: 'string', search: true }, reference: { type: 'string', search: true }, contents: { type: 'string', search: true }, goods: { type: 'string', search: true }, items: 'stringArray', state: { type: 'enum', enum: ['late', 'inProduction', 'planned', 'ready', 'draft', 'shipped', 'cancelled'] },
+        status: { type: 'enum', enum: ['draft', 'confirmed', 'shipped', 'cancelled'] }, promised: 'time', wanted: 'time', earliest: 'time', ships: 'time', closedAt: 'time', daysLate: 'int', total: 'float', id: { type: 'string', search: true },
       },
       sort: ['promised'], facets: ['customerName', 'items', 'state'], show: showSales,
     },

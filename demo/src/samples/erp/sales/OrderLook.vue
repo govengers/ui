@@ -38,7 +38,7 @@ const part = computed(() => decisive(chain.data.value ?? [])?.part)
       <li class="total"><span class="what">{{ t('erp.order.net') }}</span><span class="sum">{{ words.money(order.total) }}</span></li>
     </ul>
 
-    <CustomerFacts :customer="order.customer" :by="order.by" />
+    <CustomerFacts :customer="order.customer" :reference="order.reference" :by="order.by" />
 
     <section>
       <h3>{{ t('erp.history.title') }}</h3>

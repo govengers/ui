@@ -6,19 +6,19 @@ import { ordered } from '../rules/promise'
 import { sum } from '../rules/plan'
 import type { SalesRow } from '../world/rows'
 
-export interface DraftContent { customer: string | null; wanted: Day | null; lines: Line[] }
-export interface DraftBody { customer: string; wanted: string | null; lines: { item: string; quantity: number; price: number }[] }
+export interface DraftContent { customer: string | null; /** The customer's own number for it. */ reference: string; wanted: Day | null; lines: Line[] }
+export interface DraftBody { customer: string; reference: string; wanted: string | null; lines: { item: string; quantity: number; price: number }[] }
 
 /** What one order can have of an item: more is talked over with production first. */
 export const most = 240
 /** An item is chosen, and how many of it is missing or cannot be. */
 export const isOpen = ({ item, quantity }: Line): boolean => typeof item === 'string' && !(Number.isInteger(quantity) && quantity! > 0 && quantity! <= most)
 
-export const blank = (): DraftContent => ({ customer: null, wanted: null, lines: [] })
+export const blank = (): DraftContent => ({ customer: null, reference: '', wanted: null, lines: [] })
 /** The form of a saved draft; `again`: the same order once more, for a new date, and what left with two trucks is one line. */
-export function contentOf({ customer, wanted, lines }: SalesRow, again = false): DraftContent {
+export function contentOf({ customer, reference, wanted, lines }: SalesRow, again = false): DraftContent {
   return {
-    customer, wanted: again || wanted === null ? null : dayOf(new Date(wanted)),
+    customer, reference: again ? '' : reference ?? '', wanted: again || wanted === null ? null : dayOf(new Date(wanted)),
     lines: (again ? ordered(lines.map((line) => ({ ...line, promised: null }))).map((same) => ({ ...same[0], quantity: sum(same, (line) => line.quantity) })) : lines).map((line, index) => ({ id: `${index} ${line.item}`, item: line.item, text: line.name, quantity: line.quantity, price: Math.round(line.price * 100) })),
   }
 }
@@ -26,8 +26,8 @@ export function contentOf({ customer, wanted, lines }: SalesRow, again = false):
 /** A line counts once it says what and how many. */
 const whole = (lines: readonly Line[]) => lines.flatMap(({ item, quantity, price }) => (typeof item === 'string' && quantity ? [{ item, quantity, price: (price ?? 0) / 100 }] : []))
 export const dateFor = (day: Day): string => new Date(`${day}T12:00`).toISOString()
-export function bodyOf({ customer, wanted, lines }: DraftContent): DraftBody {
-  return { customer: customer ?? '', wanted: wanted === null ? null : dateFor(wanted), lines: whole(lines) }
+export function bodyOf({ customer, reference, wanted, lines }: DraftContent): DraftBody {
+  return { customer: customer ?? '', reference: reference.trim(), wanted: wanted === null ? null : dateFor(wanted), lines: whole(lines) }
 }
 export const sameDraft = (one: DraftContent, other: DraftContent): boolean => JSON.stringify(bodyOf(one)) === JSON.stringify(bodyOf(other))
 

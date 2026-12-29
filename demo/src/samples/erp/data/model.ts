@@ -47,7 +47,7 @@ export interface ProductionOrder {
 
 export interface SalesLine { item: string; quantity: number; price: number; made?: string; /** Where this line has a date of its own (two deliveries). */ promised?: number }
 export type SalesStatus = 'draft' | 'confirmed' | 'shipped' | 'cancelled'
-export interface SalesOrder { id: string; customer: string; status: SalesStatus; promised: number | null; wanted: number | null; by: string; lines: SalesLine[] }
+export interface SalesOrder { id: string; customer: string; /** The number of the order at the customer's, which he names on the phone. */ reference?: string; status: SalesStatus; promised: number | null; wanted: number | null; by: string; lines: SalesLine[] }
 
 export interface PurchaseLine { item: string; quantity: number; price: number; due: number; /** The day it was due before the supplier moved it. */ was?: number; received?: number }
 /** What stands on an order beside its parts: freight, or a service, which has a name. */

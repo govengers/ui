@@ -29,7 +29,7 @@ export interface Done { done: { kind: string; data: Entry['data'] }[]; effect: E
 /** In ms on the clock of the visit. */
 const supplierAnswers = 40_000
 
-const wished = { customer: oneOf(customers.map((customer) => customer.id)), wanted: nullable(time), lines: listOf({ item: oneOf(items.map((item) => item.id)), quantity: count, price: optional(amount) }) }
+const wished = { customer: oneOf(customers.map((customer) => customer.id)), reference: optional(text), wanted: nullable(time), lines: listOf({ item: oneOf(items.map((item) => item.id)), quantity: count, price: optional(amount) }) }
 const wish = (wanted: string | null): number | null => (wanted === null ? null : day(wanted))
 
 /** Runs a command against the tables and writes what it answers; a refusal says its reason and the facts of it. */

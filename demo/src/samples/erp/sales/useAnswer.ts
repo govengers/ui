@@ -2,7 +2,6 @@
 // is in the way. The same words in the quick look and on the page of the order.
 import { computed, type ComputedRef, type MaybeRefOrGetter, toValue } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { dayOf } from '../../../../../ui/dates'
 import { useWords } from '../words'
 import type { ShownChainLine } from '../world/orderReads'
 import type { SalesRow } from '../world/rows'
@@ -42,7 +41,7 @@ export function useAnswer(order: MaybeRefOrGetter<SalesRow>, lines: MaybeRefOrGe
       return { lead: say('isDraft'), agreed: wanted === null ? '' : say('wasWanted', { day: wanted }), cause: could, tone: 'plain' }
     }
     if (state === 'shipped' || state === 'cancelled') {
-      const onTime = state === 'shipped' && closedAt !== null && promised !== null && dayOf(new Date(closedAt)) <= dayOf(new Date(promised))
+      const onTime = state === 'shipped' && closedAt !== null && daysLate === 0
       return { lead: closedAt === null ? say(state === 'shipped' ? 'isShipped' : 'isCancelled') : say(onTime ? 'shippedOnTime' : state === 'shipped' ? 'shippedOn' : 'cancelledOn', { day: closedAt }), agreed: onTime ? '' : wasPromised, cause: [], tone: 'plain' }
     }
     if (state === 'ready') return { lead: say('isReady'), agreed: wasPromised, cause: [], tone: 'success' }

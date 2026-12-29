@@ -73,7 +73,7 @@ const actions = computed(() => menu.value(props.order))
         </Card>
       </div>
       <div class="order-column">
-        <Card as="section" :title="t('erp.why.facts')"><CustomerFacts :customer="order.customer" :by="order.by" /></Card>
+        <Card as="section" :title="t('erp.why.facts')"><CustomerFacts :customer="order.customer" :reference="order.reference" :by="order.by" /></Card>
         <Card as="section" :title="t('erp.history.title')"><RecordHistory :id="order.id" /></Card>
       </div>
     </div>

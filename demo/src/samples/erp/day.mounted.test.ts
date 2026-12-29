@@ -4,6 +4,7 @@ import { expect, test } from 'bun:test'
 import { button, line, open, type Open, press, read, texts, undo, waits } from './testing'
 
 const numbers = (sentence: string): number[] => [...sentence.matchAll(/(?<![-\d.,])\d+(?![-\d.,]*\d)/g)].map(Number)
+const money = (sentence: string): string[] => sentence.match(/€[\d.,]+\d/g) ?? []
 const tabs = (root: ParentNode): Record<string, number> => Object.fromEntries(texts(root, '.ui-page-header nav a').map((tab) => [tab.replace(/ ?\d+$/, ''), Number(/\d+$/.exec(tab)?.[0] ?? 0)]))
 const rows = (root: ParentNode): number => root.querySelectorAll('tbody tr[data-row], tbody tr[data-key]').length || [...root.querySelectorAll('tbody tr')].length
 
@@ -15,10 +16,14 @@ async function agree({ root, go, engine }: Open): Promise<Record<string, number>
   const urgent = (groups['Customer orders late'] ?? 0) + (groups['Production waits'] ?? 0)
   expect(waits(root, 'Shortages')).toBe(urgent)
   const late = line(root).startsWith('Every') ? 0 : numbers(line(root))[0]!
+  const lost = money(line(root))[0]
 
   await go('/sales')
   const sales = tabs(root)
-  expect([sales['Late'], numbers(line(root))[0]]).toEqual([late, sales['Open']!])
+  expect(sales['Late']).toBe(late)
+  // Both say what the late ones are worth, and the open ones add up to what stands over them.
+  const all = context.rows('sales').filter(({ status }) => status === 'confirmed').reduce((sum, { total }) => sum + total, 0)
+  expect(money(line(root))).toEqual([`€${all.toLocaleString('en-GB', { minimumFractionDigits: 2 })}`, ...(lost === undefined ? [] : [lost])])
   expect(rows(root)).toBe(sales['Open']!)
   await go('/sales?tab=late')
   expect(texts(root, 'tbody tr').filter((row) => /SO-\d+/.test(row))).toHaveLength(late)
