@@ -126,6 +126,9 @@ export function identityKey(identity: SessionIdentity | null): string {
   return identity.impersonator ? `${identityKey(identity.impersonator)}>${own}` : own
 }
 
+/** Whether this identity has a role. Nobody has none, and neither has one whose roles the server does not say; while somebody is impersonated it is their roles that count. */
+export const hasRole = (identity: SessionIdentity | null, role: string): boolean => (identity?.roles as string[] | undefined)?.includes(role) === true
+
 /**
  * A same-origin path to go to after a login, else `fallback`: starts with one "/", no "//" or
  * "/\" (protocol-relative), no backslash or control characters, at most 2048 characters, the

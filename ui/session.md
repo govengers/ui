@@ -74,6 +74,7 @@ export const session = createSession({
 | `createSession(options)` | the `Session`; make one per app in `src/session.ts` |
 | `safeRedirect(raw, fallback = '/')` | a same-origin path from `route.query.redirect`, else `fallback` |
 | `identityKey(identity)` | `provider:subject`, `impersonator>target` while impersonating, `""` for nobody |
+| `hasRole(identity, role)` | whether they have it, for a route or an entry in a menu; the server refuses all the same. govengers/auth calls the one of administrators `admin` |
 | `AuthError` | a refused auth route: `status` and govengers/auth's closed `code` |
 | types | `SessionIdentity`, `RedirectProvider`, `DevUser`, `PasswordCredentials`, `LoginChallenge`, `SessionOptions` |
 
