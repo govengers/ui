@@ -62,7 +62,7 @@ const waiting = computed<Waiting[]>(() => {
   const lines: Line[] = [
     {
       read: unpaid, key: 'open', count: open?.orders, to: { path: '/orders', query: toPay },
-      ...(open && open.late > 0 && { late: { text: t('home.dashboard.waiting.late', { count: open.late, total: euro(open.lateTotal) }, open.late), to: { path: '/orders', query: { ...toPay, dueAt: `..${now.value.toISOString()}` } } } }),
+      ...(open && open.late > 0 && { late: { text: t('home.dashboard.waiting.late', { count: open.late, total: formatCurrency(open.lateTotal, locale.value, 'EUR') }, open.late), to: { path: '/orders', query: { ...toPay, dueAt: `..${now.value.toISOString()}` } } } }),
     },
     { read: steps, key: 'paid', count: countOf('paid'), to: { path: '/orders', query: { tab: 'paid' } } },
     { read: steps, key: 'draft', count: countOf('draft'), to: { path: '/orders', query: { tab: 'draft' } } },

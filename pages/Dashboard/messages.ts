@@ -19,13 +19,13 @@ export const messages = {
           ofWeek: 'of {days}',
         },
         waiting: {
-          title: 'Waiting for you',
+          title: 'What is waiting',
           open: 'orders wait for payment | order waits for payment | orders wait for payment',
           late: 'None past its due date | One past its due date, {total} net | {count} past their due date, {total} net',
           paid: 'orders are paid and can go out | order is paid and can go out | orders are paid and can go out',
           draft: 'drafts to confirm | draft to confirm | drafts to confirm',
           onHold: 'customers are on hold | customer is on hold | customers are on hold',
-          none: 'Nothing waits for you',
+          none: 'Nothing is waiting',
           noneHint: 'Nothing is unpaid, unsent or unconfirmed, and no customer is on hold.',
         },
         recent: {
@@ -62,13 +62,13 @@ export const messages = {
           ofWeek: 'vom {days}',
         },
         waiting: {
-          title: 'Wartet auf dich',
+          title: 'Was wartet',
           open: 'Bestellungen warten auf Zahlung | Bestellung wartet auf Zahlung | Bestellungen warten auf Zahlung',
           late: 'Keine überfällig | Eine überfällig, {total} netto | {count} überfällig, {total} netto',
           paid: 'Bestellungen sind bezahlt und können versandt werden | Bestellung ist bezahlt und kann versandt werden | Bestellungen sind bezahlt und können versandt werden',
           draft: 'Entwürfe zu bestätigen | Entwurf zu bestätigen | Entwürfe zu bestätigen',
           onHold: 'Kunden sind gesperrt | Kunde ist gesperrt | Kunden sind gesperrt',
-          none: 'Nichts wartet auf dich',
+          none: 'Nichts wartet',
           noneHint: 'Nichts ist unbezahlt, unversandt oder unbestätigt, und kein Kunde ist gesperrt.',
         },
         recent: {

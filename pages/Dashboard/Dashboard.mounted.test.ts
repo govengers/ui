@@ -74,10 +74,10 @@ test('what waits has a line with its number and leads to exactly these; what is 
   await open({ status: 'open', due: 3 }, { status: 'open' }, { status: 'open' }, { status: 'draft' })
   view!.engine.store.tables.customers.forEach(({ id }) => view!.engine.store.update('customers', id, { status: id === 'cus-002' ? 'onHold' : 'active' }))
   await settle(8)
-  expect(links(card('Waiting for you')!).map(([name, to]) => [name, to.replace(/\.\.(\d{4}-\d\d-\d\dT\d\d).*/, '..$1')])).toEqual([
+  expect(links(card('What is waiting')!).map(([name, to]) => [name, to.replace(/\.\.(\d{4}-\d\d-\d\dT\d\d).*/, '..$1')])).toEqual([
     ['3 orders wait for payment', '/orders?tab=open'],
     // The one that is late alone, up to this minute, and not all three.
-    [`One past its due date, ${euro(10)} net`, `/orders?tab=open&dueAt=..${new Date(view!.engine.context.clock.now()).toISOString().slice(0, 13)}`],
+    ['One past its due date, €10.00 net', `/orders?tab=open&dueAt=..${new Date(view!.engine.context.clock.now()).toISOString().slice(0, 13)}`],
     ['1 draft to confirm', '/orders?tab=draft'],
     ['1 customer is on hold', '/customers?tab=onHold'],
   ])
@@ -85,16 +85,16 @@ test('what waits has a line with its number and leads to exactly these; what is 
   for (const order of [...view!.engine.store.tables.orders]) view!.engine.store.update('orders', order.id, { status: 'shipped' })
   await settle(8)
   // A job that failed waits, too.
-  expect(text(card('Waiting for you'))).toStartWith('Waiting for youImport of the address list')
+  expect(text(card('What is waiting'))).toStartWith('What is waitingImport of the address list')
   for (const { id } of [...view!.engine.store.tables.jobs]) view!.engine.store.remove('jobs', id)
   await settle(8)
-  expect(text(card('Waiting for you'))).toContain('Nothing waits for you')
+  expect(text(card('What is waiting'))).toContain('Nothing is waiting')
 })
 
 test('before the first order there is one sentence with a way on, and of the cards only what waits or runs already', async () => {
   await open()
-  expect(all('section.ui-card > * h2').map(text)).toEqual(['Waiting for you', 'In the background'])
-  expect(text(card('Waiting for you'))).toMatch(/customers? (is|are) on hold.*Import of the address list/)
+  expect(all('section.ui-card > * h2').map(text)).toEqual(['What is waiting', 'In the background'])
+  expect(text(card('What is waiting'))).toMatch(/customers? (is|are) on hold.*Import of the address list/)
   const { store } = view!.engine
   for (const { id } of [...store.tables.jobs]) store.remove('jobs', id)
   for (const { id, status } of store.tables.customers) if (status === 'onHold') store.update('customers', id, { status: 'active' })
@@ -150,15 +150,15 @@ test('a count that does not come takes only its own line with it, and the others
     view = mount(Dashboard as Component)
     await settle(8)
   } finally { starter.handlers.reads['ordersWaiting'] = ordersWaiting! }
-  const known = links(card('Waiting for you')!).map(([name]) => name)
+  const known = links(card('What is waiting')!).map(([name]) => name)
   expect(known).toHaveLength(3)
-  expect(text(card('Waiting for you'))).toContain('This could not be loaded')
+  expect(text(card('What is waiting'))).toContain('This could not be loaded')
   view.root.querySelector<HTMLButtonElement>('.ui-banner button')!.click()
   await nextTick()
-  expect(links(card('Waiting for you')!).map(([name]) => name)).toEqual(known)
-  expect(card('Waiting for you')!.querySelectorAll('.waiting__shape')).toHaveLength(1)
+  expect(links(card('What is waiting')!).map(([name]) => name)).toEqual(known)
+  expect(card('What is waiting')!.querySelectorAll('.waiting__shape')).toHaveLength(1)
   await settle(8)
-  expect(links(card('Waiting for you')!)[0]![0]).toMatch(/orders wait for payment/)
+  expect(links(card('What is waiting')!)[0]![0]).toMatch(/orders wait for payment/)
 })
 
 test('a job that runs and one that failed stay in sight, however many went well since', async () => {
@@ -168,7 +168,7 @@ test('a job that runs and one that failed stay in sight, however many went well 
   store.insert('jobs', { ...done!, id: 'job-long', kind: 'report', status: 'running', progress: 40, result: null, createdAt: new Date(context.clock.now() - 3_600_000).toISOString(), finishedAt: null })
   for (let index = 0; index < 8; index++) store.insert('jobs', { ...done!, id: `job-n${index}`, createdAt: context.now(), finishedAt: context.now() })
   await settle(8)
-  expect(text(card('Waiting for you'))).toContain('The address service did not answer')
+  expect(text(card('What is waiting'))).toContain('The address service did not answer')
   expect(text(card('In the background'))).toMatch(/Report for the year.*40%/)
   expect(card('In the background')!.querySelectorAll('li')).toHaveLength(4)
 })
@@ -179,7 +179,7 @@ test('no number of jobs in the queue hides one that failed, and those that have 
   const failed = store.tables.jobs.find(({ status }) => status === 'failed')!
   for (let index = 0; index < 30; index++) store.insert('jobs', { ...failed, id: `job-q${index}`, status: 'queued', error: '', errorClass: null, progress: null, createdAt: context.now(), finishedAt: null })
   await settle(8)
-  const waits = () => [...card('Waiting for you')!.querySelectorAll('.dashboard__jobs > li')].map(text)
+  const waits = () => [...card('What is waiting')!.querySelectorAll('.dashboard__jobs > li')].map(text)
   expect(waits()).toHaveLength(1)
   expect(waits()[0]).toContain('The address service did not answer')
   for (let index = 0; index < 6; index++) store.insert('jobs', { ...failed, id: `job-f${index}`, createdAt: context.now(), finishedAt: context.now() })
@@ -196,9 +196,9 @@ test('nobody says that nothing waits before it is known whether a job failed', a
 
 test('a line that a colleague works off hands its focus on to the next one', async () => {
   await open({ status: 'open' }, { status: 'draft' }, { status: 'paid' })
-  const names = () => links(card('Waiting for you')!).map(([name]) => name)
+  const names = () => links(card('What is waiting')!).map(([name]) => name)
   expect(names().slice(0, 3)).toEqual(['1 order waits for payment', '1 order is paid and can go out', '1 draft to confirm'])
-  ;[...card('Waiting for you')!.querySelectorAll('a')].find(link => text(link).includes('can go out'))!.focus()
+  ;[...card('What is waiting')!.querySelectorAll('a')].find(link => text(link).includes('can go out'))!.focus()
   const { store } = view!.engine
   store.update('orders', store.tables.orders.find(({ status }) => status === 'paid')!.id, { status: 'shipped' })
   await settle(8)
@@ -212,7 +212,7 @@ test('on a phone what waits comes before how things go', async () => {
   const media = spyOn(globalThis, 'matchMedia').mockImplementation((query) => (query === '(max-width: 48rem)' ? { matches: true, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList : real(query)))
   try { view = mount(Dashboard as Component) } finally { media.mockRestore() }
   await settle(8)
-  expect(all('section.ui-card > * h2').map(text).slice(0, 2)).toEqual(['Waiting for you', 'Orders placed'])
+  expect(all('section.ui-card > * h2').map(text).slice(0, 2)).toEqual(['What is waiting', 'Orders placed'])
 })
 
 test('two orders of one customer are two links with two names', async () => {
