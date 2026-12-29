@@ -2,6 +2,7 @@
 import { computed, ref, watch, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from '../../../../../ui/Dialog/confirm'
+import { unread } from '../../../../../ui/steady'
 import { useSubmit } from '../../../../../ui/submit'
 import { useOutbox, type Counts } from '../outbox'
 import { layOut, type Laid } from '../rules/incoming'
@@ -73,22 +74,30 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
     const quantity = words.value.quantity(line.count.quantity ?? 0, line.unit)
     return confirm({ title: t('erp.receive.moreTitle', { quantity }), text: t('erp.receive.moreText', { more: words.value.quantity(round((line.count.quantity ?? 0) - line.open), line.unit), name: line.name, order: delivery().id }), action: t('erp.receive.keepAll', { quantity }), cancel: t('erp.receive.recount') })
   }
-  const { submit, busy, error, clear } = useSubmit(() => outbox.send('bookReceipt', delivery().id, booking.value))
+  const { submit, busy: sends, error, clear } = useSubmit(() => outbox.send('bookReceipt', delivery().id, booking.value))
+  /** Also when it was sent from here, and this page has been left and opened again since. */
+  const busy = computed(() => sends.value || outbox.isOut('bookReceipt', delivery().id))
   const stopped = ref<string>()
   watch(() => JSON.stringify([count.value.rest, lines.value.map(({ count: { checked: _, ...line } }) => line)]), () => {
     stopped.value = undefined
     // On its way it stays one booking: let go of, a second press would book the delivery twice.
     if (!busy.value) clear()
   }, { flush: 'sync' })
+  /** When the button became the one of the next line. */
+  let turned = -Infinity
   /** The one button: this line is right and on to the next, or all of it into the racks. */
   async function go(): Promise<void> {
     stopped.value = undefined
     const line = current.value
-    if (line === undefined || busy.value) return
+    // The second half of a double press is not about a line that nobody has looked at.
+    if (line === undefined || busy.value || performance.now() - turned < unread) return
     if (line.count.quantity === null) return void (stopped.value = wrong())
     if (isUnsaid(line)) return void (stopped.value = ofThem(line))
     line.count.checked = true
-    if (next.value !== undefined) return goTo(next.value.item)
+    if (next.value !== undefined) {
+      turned = performance.now()
+      return goTo(next.value.item)
+    }
     const why = wrong()
     if (why !== undefined) return void (stopped.value = why)
     if (await meansMore()) await submit()

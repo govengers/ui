@@ -1,8 +1,9 @@
 // Goods in and the racks: a delivery booked in, a lot released, stock moved and corrected.
 import { itemOf } from '../data/catalogue'
-import type { PurchaseLine, State } from '../data/model'
+import type { PurchaseLine, PurchaseOrder, State } from '../data/model'
 import { inHall, warehouseOf } from '../data/places'
 import { Draft, nextId } from '../rules/changes'
+import { itemsOf, nextPart, openOf } from '../rules/incoming'
 import { round, sum } from '../rules/plan'
 import { Refused } from '../rules/refused'
 import { isWithin, measuredIn, put, roomFor, takeFrom } from '../rules/stock'
@@ -14,7 +15,22 @@ export function registerArrival(state: State, { id, dock }: { id: string; dock: 
   if (order.status !== 'ordered') throw new Refused('notOnTheWay', { order: id })
   const taken = state.purchases.find((each) => each.status === 'arrived' && each.dock === dock)
   if (taken !== undefined) throw new Refused('dockTaken', { order: taken.id, dock })
-  return new Draft(state).add({ table: 'purchases', id, set: { status: 'arrived', dock, arrivedAt: at } }).note('arrived', [id, ...order.lines.map((line) => line.item)], { dock, supplier: order.supplier })
+  return new Draft(state).add({ table: 'purchases', id, set: { status: 'arrived', dock, arrivedAt: at } }).note('arrived', [id, ...itemsOf(order)], { dock, supplier: order.supplier })
+}
+
+/** Every piece counts for one line: for the part that is due first, and what is more than all of them for the last. */
+function creditOf(order: PurchaseOrder, counted: readonly Counted[]): Map<PurchaseLine, number> {
+  const credit = new Map(order.lines.map((line) => [line, 0]))
+  for (const item of itemsOf(order)) {
+    let left = sum(counted.filter((each) => each.item === item), (each) => each.quantity)
+    const own = order.lines.filter((line) => line.item === item).sort((one, other) => one.due - other.due)
+    for (const line of own) {
+      const part = line === own.at(-1) ? left : Math.min(left, openOf(line))
+      credit.set(line, part)
+      left = round(left - part)
+    }
+  }
+  return credit
 }
 
 export interface Counted { item: string; bin: string; quantity: number; damaged: boolean }
@@ -31,13 +47,18 @@ export function bookReceipt(state: State, { id, counted, rest }: { id: string; c
     put(draft, line.bin, line.item, line.quantity, { lot: id, ...(line.damaged ? { state: 'inspection' } : {}) })
     draft.note(line.damaged ? 'damaged' : 'booked', [id, line.item, line.bin], { quantity: line.quantity, unit: itemOf(line.item).unit, item: line.item, bin: line.bin })
   }
-  const after = order.lines.map((line): PurchaseLine => {
-    const received = round((line.received ?? 0) + sum(lines.filter((each) => each.item === line.item), (each) => each.quantity))
-    const open = received < line.quantity
-    return { ...line, received, ...(open && rest === 'later' ? { due: itemOf(line.item).lead ?? 1 } : {}) }
+  const here = nextPart(order)
+  const credit = creditOf(order, lines)
+  // `rest` is about this truck: a part that was to come on another day still does.
+  const after = order.lines.map((line) => {
+    const booked: PurchaseLine = { ...line, received: round((line.received ?? 0) + credit.get(line)!) }
+    if (openOf(booked) === 0 || !here.includes(line)) return { line: booked, comes: openOf(booked) > 0 }
+    return rest === 'later' ? { line: { ...booked, due: itemOf(line.item).lead ?? 1 }, comes: true } : { line: booked, comes: false }
   })
-  const later = rest === 'later' && after.some((line) => (line.received ?? 0) < line.quantity)
-  return draft.add({ table: 'purchases', id, set: { status: later ? 'ordered' : 'received', lines: after, ...(later ? { dock: undefined, arrivedAt: undefined, announced: undefined } : {}) } })
+  const later = after.some(({ comes }) => comes)
+  // While another part is still to come, what never does is taken off the order.
+  const kept = after.flatMap(({ line, comes }) => (later && !comes && openOf(line) > 0 ? (line.received === 0 ? [] : [{ ...line, quantity: line.received! }]) : [line]))
+  return draft.add({ table: 'purchases', id, set: { status: later ? 'ordered' : 'received', lines: kept, ...(later ? { dock: undefined, arrivedAt: undefined, announced: undefined } : {}) } })
 }
 
 /** A lot that measured well is free for production. */

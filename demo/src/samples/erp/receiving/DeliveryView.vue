@@ -17,7 +17,7 @@ import BookedDelivery from './BookedDelivery.vue'
 import CountForm from './CountForm.vue'
 import ExpectedDelivery from './ExpectedDelivery.vue'
 
-const props = defineProps<{ delivery: Delivery; all: readonly Delivery[]; bins: readonly Held[]; find: (number: string) => boolean }>()
+const props = defineProps<{ delivery: Delivery; all: readonly Delivery[]; bins: readonly Held[]; find: (number: string) => boolean; /** On a phone the list lies over it: then it has no keys. */ covered: boolean }>()
 const emit = defineEmits<{ go: [id: string] }>()
 const { t } = useI18n()
 const words = useWords()
@@ -48,7 +48,8 @@ const state = computed(() => {
   return booked.length === 0 || again.value ? 'expected' : 'booked'
 })
 const next = computed(() => props.all.find((each) => each.stage === 'gate' && each.id !== props.delivery.id && !isUnsent(each.id)))
-const taken = computed(() => props.all.flatMap((each) => each.dock ?? []))
+/** One that was booked in has left. */
+const taken = computed(() => props.all.flatMap((each) => (each.stage === 'gate' ? each.dock ?? [] : [])))
 
 const body = useTemplateRef<HTMLElement>('body')
 const form = useTemplateRef('form')
@@ -68,7 +69,7 @@ defineExpose({ focus: () => { form.value?.focus(); return form.value !== null } 
   </PaneHead>
   <div ref="body" class="delivery">
     <p v-if="hurry && state !== 'booked'" class="hurry" :data-late="hurry.late || undefined"><RecordText :text="hurry.text" /></p>
-    <CountForm v-if="state === 'count'" ref="form" :key="delivery.id" :delivery="delivery" :bins="bins" :find="find"><template v-if="delivery.hangs.length > 0"><h3>{{ t('erp.hangs.title') }}</h3><HangList :hangs="delivery.hangs" /></template></CountForm>
+    <CountForm v-if="state === 'count'" ref="form" :key="delivery.id" :delivery="delivery" :bins="bins" :find="find" :covered="covered"><template v-if="delivery.hangs.length > 0"><h3>{{ t('erp.hangs.title') }}</h3><HangList :hangs="delivery.hangs" /></template></CountForm>
     <ExpectedDelivery v-else-if="state === 'expected'" :key="delivery.id" :delivery="delivery" :taken="taken"><template v-if="delivery.hangs.length > 0"><h3>{{ t('erp.hangs.title') }}</h3><HangList :hangs="delivery.hangs" /></template></ExpectedDelivery>
     <BookedDelivery v-else :key="`${delivery.id} booked`" :delivery="delivery" :more="delivery.stage !== 'done'" @count="again = true" />
     <PaneFoot v-if="next && (state === 'booked' || isUnsent(delivery.id))">

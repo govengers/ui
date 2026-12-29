@@ -26,6 +26,8 @@ const props = defineProps<{
   bins: readonly Held[]
   /** Goes to another delivery by its number; answers whether there is one. */
   find: (number: string) => boolean
+  /** It is not on the screen: nobody books in what is not to be seen. */
+  covered: boolean
 }>()
 const { t } = useI18n()
 const words = useWords()
@@ -69,7 +71,7 @@ const held = computed(() => (waiting.value?.body.counted ?? []).map(({ item, bin
 const one = <Row,>(rows: readonly Row[]): Row | undefined => (rows.length === 1 ? rows[0] : undefined)
 
 const scan = useTemplateRef('scan')
-useShortcuts(() => t('erp.receive.title'), () => [{ keys: 'mod+enter', label: label.value, inFields: true, when: waiting.value === undefined, run: () => void go() }])
+useShortcuts(() => t('erp.receive.title'), () => [{ keys: 'mod+enter', label: label.value, inFields: true, when: waiting.value === undefined && !props.covered, run: () => void go() }])
 defineExpose({ focus: () => scan.value?.focus() })
 </script>
 
@@ -91,7 +93,7 @@ defineExpose({ focus: () => scan.value?.focus() })
         <CountLine v-for="line in lines" :key="line.item" :line="line" :order="delivery.id" :bins="bins" :taken="taken" :open="line.item === current?.item" :alone="lines.length === 1" @open="goTo(line.item)" />
       </ol>
       <div v-if="short" class="rest"><Field group :label="t('erp.receive.missing', { quantity: lost })">
-        <RadioGroup v-model="count.rest" name="rest" :options="[{ value: 'later', label: t('erp.receive.later'), description: t('erp.receive.laterText') }, { value: 'close', label: t('erp.receive.close'), description: t('erp.receive.closeText', { supplier: delivery.supplierName }) }]" />
+        <RadioGroup v-model="count.rest" name="rest" :options="[{ value: 'later', label: t('erp.receive.later'), description: t('erp.receive.laterText') }, { value: 'close', label: t('erp.receive.close'), description: t(lines.some((line) => line.later) ? 'erp.receive.closePart' : 'erp.receive.closeText', { supplier: delivery.supplierName }) }]" />
       </Field></div>
     </div>
   </template>

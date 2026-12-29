@@ -58,7 +58,7 @@ const bad = computed({
 
     <div v-if="open" class="body">
       <Field class="count" :label="t('erp.receive.counted')">
-        <template #aside><span class="aside">{{ line.received > 0 ? t('erp.receive.stillToCome', { quantity: amount(line.open), of: amount(line.ordered) }) : t('erp.receive.ordered', { quantity: amount(line.open) }) }}</span></template>
+        <template #aside><span class="aside">{{ line.later ? words.say('erp.receive.partNow', { quantity: line.open, unit: line.unit, later: amount(line.later.quantity), day: line.later.day }) : line.received > 0 ? t('erp.receive.stillToCome', { quantity: amount(line.open), of: amount(line.ordered) }) : t('erp.receive.ordered', { quantity: amount(line.open) }) }}</span></template>
         <NumberField v-model="line.count.quantity" size="xl" block :name="`count-${line.item}`" :unit="words.unit(line.unit)" :min="0" :max-digits="line.unit === 'pcs' ? 0 : 1" />
       </Field>
 

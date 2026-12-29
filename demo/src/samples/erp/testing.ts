@@ -1,6 +1,7 @@
 // What the tests of the views share: reading words off the page, and pressing and typing like a person does.
 import { expect } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
+import { unread } from '../../../../ui/steady'
 import { openSample, type OpenSample } from '../testing'
 import type { Tables } from './data/model'
 import type { Shown } from './world/calls'
@@ -40,4 +41,7 @@ export async function key(name: string, options: KeyboardEventInit = {}): Promis
   ;(document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: name, code: name, bubbles: true, cancelable: true, ...options }))
   await settle(8)
 }
+/** As long as somebody takes to read what stands there now: until then a press counts as the second half of the one before. */
+export const readIt = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, unread + 20))
 export const undo = (): Promise<void> => key('z', { code: 'KeyZ', ctrlKey: true })
+export const redo = (): Promise<void> => key('z', { code: 'KeyZ', ctrlKey: true, shiftKey: true })

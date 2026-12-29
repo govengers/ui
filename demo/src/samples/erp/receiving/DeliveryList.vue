@@ -46,9 +46,12 @@ function note(delivery: Delivery): Pick<ListItem, 'note' | 'tone'> {
   if (waits.length > 0 && stage !== 'done') return { note: t('erp.receive.waitFor', { order: waits[0], n: waits.length }, waits.length), tone: late ? 'danger' : 'warning' }
   return {}
 }
+/** What is on the truck, or what came with it. */
+const inIt = (delivery: Delivery): { quantity: number; unit: string; name: string }[] =>
+  delivery.lines.map(({ open, received, unit, name }) => ({ unit, name, quantity: groupOf(delivery) === 'done' ? received : open })).filter(({ quantity }) => quantity > 0)
 const row = (delivery: Delivery): ListItem => ({
   id: delivery.id, title: delivery.supplierName, end: end(delivery), ...note(delivery),
-  text: delivery.lines.map((line) => `${words.value.quantity(groupOf(delivery) === 'done' ? line.received : line.open || line.ordered, line.unit)} ${line.name}`).join(', '),
+  text: [...(text.value === '' ? [] : [delivery.id]), ...inIt(delivery).map(({ quantity, unit, name }) => `${words.value.quantity(quantity, unit)} ${name}`)].join(', '),
 })
 const groups = computed((): ItemGroup[] => (['gate', 'today', 'overdue', 'later', 'done'] as const satisfies readonly Stage[]).map((stage) => ({
   id: stage, label: t(`erp.receive.stage.${stage}`), items: shown.value.filter((each) => groupOf(each) === stage).map(row),
@@ -56,8 +59,13 @@ const groups = computed((): ItemGroup[] => (['gate', 'today', 'overdue', 'later'
 })))
 
 function take(wanted: string): string | undefined {
-  const [found] = search(wanted)
+  const all = search(wanted)
+  const exact = all.filter((each) => each.id === wanted.toUpperCase())
+  const here = all.filter((each) => each.stage === 'gate')
+  // What is in the hand came with a truck that is here. Two that could be meant stay in the list, for a person to choose.
+  const [found, ...others] = exact.length > 0 ? exact : here.length > 0 ? here : all
   if (found === undefined) return t('erp.receive.noMatch', { text: wanted })
+  if (others.length > 0) return t('erp.receive.several', { n: others.length + 1, text: wanted })
   emit('found', found.id, found.lines.find((line) => line.item === wanted.toUpperCase() && line.open > 0)?.item)
   return undefined
 }

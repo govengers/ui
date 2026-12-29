@@ -1,6 +1,7 @@
 // The way from a button to the server and back: runs a call, says what it did and what that did to
 // the promises, offers Undo, and turns a refusal into the sentence that belongs to it.
 import { useI18n } from 'vue-i18n'
+import { idempotencyKey } from '@/api/runtime'
 import { useLiveConnection } from '@/api/vue'
 import { useUndo } from '../../../../ui/undo'
 import { useWords, type Facts } from './words'
@@ -62,6 +63,8 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
 
   return (name, given = {}) => {
     let said: string[] = []
+    /** Done again after an undo it is another call: with the first key the server would say that it has been done, and do nothing. */
+    let { once } = given
     const run = connection.value.call.bind(connection.value) as unknown as (call: unknown, parameters: object, body: unknown, options: { idempotencyKey?: string }) => Promise<Done & { undo: string }>
     return change({
       // Read once the call has answered: what follows from it is the news.
@@ -70,7 +73,8 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
       },
       async do() {
         try {
-          const answer = await run(calls[name], given.id === undefined ? {} : { id: given.id }, given.body, given.once === undefined ? {} : { idempotencyKey: given.once })
+          const answer = await run(calls[name], given.id === undefined ? {} : { id: given.id }, given.body, once === undefined ? {} : { idempotencyKey: once })
+          once &&= idempotencyKey()
           given.onDone?.(answer.done)
           said = message(name, given, answer)
           return answer

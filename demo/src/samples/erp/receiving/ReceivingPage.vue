@@ -87,7 +87,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey, true))
       <template #list><DeliveryList ref="trucks" :deliveries="all" :current="marked" :loading="loading" :follow="!narrow" @choose="go" @found="openAt" /></template>
       <template #main>
         <div v-if="loading" class="coming"><Skeleton width="50%" /><Skeleton width="70%" /><Skeleton v-for="field in 3" :key="field" shape="rect" height="3.5rem" /></div>
-        <DeliveryView v-else-if="delivery" ref="view" :key="delivery.id" :delivery="delivery" :all="all" :bins="bins.items.value" :find="find" @go="go" />
+        <DeliveryView v-else-if="delivery" ref="view" :key="delivery.id" :delivery="delivery" :all="all" :bins="bins.items.value" :find="find" :covered="narrow && asked === undefined" @go="go" />
         <EmptyState v-else kind="not-found" :title="t('erp.receive.gone', { order: current })" :description="t('erp.receive.goneText')">
           <template #action><Button to="/receiving">{{ t('erp.receive.back') }}</Button><Button v-if="order" variant="ghost" :to="order">{{ t('erp.receive.openOrder', { order: current }) }}</Button></template>
         </EmptyState>

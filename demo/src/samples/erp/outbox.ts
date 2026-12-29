@@ -38,6 +38,8 @@ export interface Outbox {
   of: <N extends Name>(name: N, id: string) => readonly Kept<N>[]
   /** Sends it, or keeps it while there is no connection. Rejects when the plan refuses it. */
   send: <N extends Name>(name: N, id: string, body: Counts[N], count?: number) => Promise<void>
+  /** Something of this record is on its way, sent from here or from a page that was left since: a second one waits for its answer. */
+  isOut: (name: Name, id: string) => boolean
   /** Now, and not only when the line is back or the next try is due. */
   again: (key: number) => Promise<void>
   /** Takes it back, unless it may have arrived already. */
@@ -55,9 +57,11 @@ export function provideOutbox(): void {
   const call = useCommands()
   const status = useLiveStatus()
   const kept = ref<Kept[]>([])
+  const flying = ref<string[]>([])
   let last = 0
 
-  const post = ({ name, id, body, count, once }: Pick<Kept, 'name' | 'id' | 'body' | 'count' | 'once'>): Promise<boolean> => call(name, { id, body, once, ...(count === undefined ? {} : { count }), onFailure: 'throw' })
+  /** `at`: what is sent later was counted then all the same. */
+  const post = ({ name, id, body, count, once, at }: Pick<Kept, 'name' | 'id' | 'body' | 'count' | 'once'> & { at?: string }): Promise<boolean> => call(name, { id, body: { ...body, ...(at === undefined ? {} : { at }) }, once, ...(count === undefined ? {} : { count }), onFailure: 'throw' })
   const set = (which: number, change: Partial<Kept>): void => { kept.value = kept.value.map((each) => (each.key === which ? { ...each, ...change } : each)) }
   const remove = (gone: number): void => { kept.value = kept.value.filter((each) => each.key !== gone) }
 
@@ -104,14 +108,20 @@ export function provideOutbox(): void {
       const keep = (out: boolean): void => { kept.value = [...kept.value, { key: ++last, name, id, body, count, at: now().toISOString(), once, out }] }
       // Without a line nobody waits for an answer that cannot come; and nothing goes past what waits already.
       if (status.value === 'reconnecting' || kept.value.some((each) => each.id === id && each.refused === undefined)) return keep(false)
+      const out = `${name} ${id}`
+      if (flying.value.includes(out)) return
+      flying.value = [...flying.value, out]
       try {
         await post({ name, id, body, count, once })
       } catch (failure) {
         if (!isUnanswered(failure)) throw failure
         keep(true)
         later()
+      } finally {
+        flying.value = flying.value.filter((each) => each !== out)
       }
     },
+    isOut: (name, id) => flying.value.includes(`${name} ${id}`),
     async again(which) {
       // What was refused was heard and is another try; what nobody answered stays the same one.
       const { refused } = kept.value.find((each) => each.key === which) ?? {}

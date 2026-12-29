@@ -32,15 +32,17 @@ const supplierAnswers = 40_000
 const wished = { customer: oneOf(customers.map((customer) => customer.id)), reference: optional(text), wanted: nullable(time), lines: listOf({ item: oneOf(items.map((item) => item.id)), quantity: count, price: optional(amount) }) }
 const wish = (wanted: string | null): number | null => (wanted === null ? null : day(wanted))
 
+/** When it was done: what was counted without a line arrives later than that, never before it. */
+const doneAt = (context: Context, at: string | undefined): string => (at !== undefined && at < context.now() ? at : context.now())
 /** Runs a command against the tables and writes what it answers; a refusal says its reason and the facts of it. */
-export function carryOut(context: Context, command: () => Draft, by = context.user): Done {
+export function carryOut(context: Context, command: () => Draft, by = context.user, at = context.now()): Done {
   try {
     const before = plan(context.tables)
     const { changes } = command()
     const done: Done['done'] = []
     for (const change of changes) {
       if (change.table === 'history' && 'insert' in change) {
-        const entry = { ...change.insert, id: context.id(), at: context.now(), by }
+        const entry = { ...change.insert, id: context.id(), at, by }
         context.insert('history', entry)
         done.push({ kind: entry.kind, data: spoken(entry.data, visitCalendar()) })
       } else if ('insert' in change) context.insert(change.table, change.insert as never)
@@ -77,8 +79,8 @@ export const calls = {
   startOperation: call({ run: (context, { id }: Id) => carryOut(context, () => floor.startOperation(context.tables, { id }, context.now())) }),
   pauseOperation: call({ body: { reason: optional(text) }, run: (context, { id }: Id, { reason = '' }) => carryOut(context, () => floor.pauseOperation(context.tables, { id, reason }, context.now())) }),
   reportPieces: call({
-    body: { op: optional(oneOf(ops)), good: amount, scrap: amount, reason: optional(text) },
-    run: (context, { id }: Id, { op, good, scrap, reason = '' }) => carryOut(context, () => floor.reportPieces(context.tables, { id, op, good, scrap, reason }, context.now())),
+    body: { op: optional(oneOf(ops)), good: amount, scrap: amount, reason: optional(text), at: optional(time) },
+    run: (context, { id }: Id, { op, good, scrap, reason = '', at }) => carryOut(context, () => floor.reportPieces(context.tables, { id, op, good, scrap, reason }, doneAt(context, at)), context.user, doneAt(context, at)),
   }),
 
   placePurchase: call({
@@ -102,8 +104,8 @@ export const calls = {
 
   registerArrival: call({ body: { dock: count }, run: (context, { id }: Id, { dock }) => carryOut(context, () => store.registerArrival(context.tables, { id, dock }, context.now())) }),
   bookReceipt: call({
-    body: { counted: listOf({ item: itemRule, bin: nonEmpty, quantity: amount, damaged: flag }), rest: oneOf(['later', 'close']) },
-    run: (context, { id }: Id, { counted, rest }) => carryOut(context, () => store.bookReceipt(context.tables, { id, counted, rest })),
+    body: { counted: listOf({ item: itemRule, bin: nonEmpty, quantity: amount, damaged: flag }), rest: oneOf(['later', 'close']), at: optional(time) },
+    run: (context, { id }: Id, { counted, rest, at }) => carryOut(context, () => store.bookReceipt(context.tables, { id, counted, rest }), context.user, doneAt(context, at)),
   }),
   releaseInspection: call({ body: { bin: nonEmpty }, run: (context, _, { bin }) => carryOut(context, () => store.releaseInspection(context.tables, { bin })) }),
   moveStock: call({ body: { from: nonEmpty, to: nonEmpty, quantity: amount }, run: (context, _, body) => carryOut(context, () => store.moveStock(context.tables, body)) }),

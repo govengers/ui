@@ -3,7 +3,7 @@
 import { itemOf } from '../data/catalogue'
 import type { Entry, Op, PurchaseOrder, Tables } from '../data/model'
 import { proposals, supplierOf, totalOf } from '../rules/buying'
-import { delayedBy, hangsOn, itemsOf, reachOf } from '../rules/incoming'
+import { delayedBy, hangsOn, itemsOf, nextPart, openOf, reachOf } from '../rules/incoming'
 import { days, plan, round, sum } from '../rules/plan'
 import { notFound } from '../../../fake/query'
 import { showPurchase, visitCalendar, type PurchaseRow } from './rows'
@@ -37,7 +37,7 @@ function hangsOf({ tables }: Context, order: PurchaseOrder): ShownHang[] {
 /** gate: the truck is here. done: booked in today. */
 export type Stage = 'gate' | 'today' | 'overdue' | 'later' | 'done'
 /** One item of a delivery on the way into the racks; `open` is what is still to come. */
-export interface DeliveryLine { item: string; name: string; unit: string; ordered: number; open: number; received: number }
+export interface DeliveryLine { item: string; name: string; unit: string; ordered: number; open: number; received: number; /** Of an order that comes in parts: what comes on another day. */ later: { quantity: number; day: string } | null }
 /** All there is to know of a delivery at the dock, so that a lost connection stops nobody who counts. */
 export interface Delivery {
   id: string; supplier: string; supplierName: string; contact: string; city: string; stage: Stage
@@ -64,7 +64,7 @@ function stageOf(order: PurchaseOrder, booked: readonly Entry[]): Stage | undefi
 const stages: readonly Stage[] = ['gate', 'today', 'overdue', 'later', 'done']
 /** Every delivery that is here, is announced, or was booked in today; whoever has stood longest first. */
 export function deliveries({ tables }: Context): Delivery[] {
-  const { moment } = visitCalendar()
+  const { moment, dateOf } = visitCalendar()
   const forecast = plan(tables)
   const show = showPurchase({ tables })
   return tables.purchases.flatMap((order): Delivery[] => {
@@ -73,7 +73,16 @@ export function deliveries({ tables }: Context): Delivery[] {
     if (stage === undefined) return []
     const { supplierName, dock, arrivedAt, announced, due, overdue } = show(order)
     const { contact, city } = supplierOf(order.supplier)
-    const lines = order.lines.map((line): DeliveryLine => ({ item: line.item, name: itemOf(line.item).name, unit: itemOf(line.item).unit, ordered: line.quantity, received: line.received ?? 0, open: Math.max(0, round(line.quantity - (line.received ?? 0))) }))
+    // One line for each item: a person counts what is on the pallet, not the lines of the order.
+    const here = nextPart(order)
+    const lines = itemsOf(order).map((item): DeliveryLine => {
+      const own = order.lines.filter((line) => line.item === item)
+      const after = own.filter((line) => openOf(line) > 0 && !here.includes(line))
+      return {
+        item, name: itemOf(item).name, unit: itemOf(item).unit, ordered: sum(own, (line) => line.quantity), received: sum(own, (line) => line.received ?? 0), open: sum(own.filter((line) => here.includes(line)), openOf),
+        later: after.length === 0 ? null : { quantity: sum(after, openOf), day: dateOf(Math.min(...after.map((line) => line.due))) },
+      }
+    })
     const missing = stage === 'done' ? [] : lines.filter((line) => line.open > 0).map((line) => line.item)
     const waiting = forecast.production.filter(({ waits }) => waits.some((wait) => missing.includes(wait.part)))
     return [{

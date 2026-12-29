@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { LiveConnection, NetworkError } from '@/api/runtime'
 import { settle } from '../../../../../scripts/test/mount'
-import { button, enter, opens, press, read, text, texts } from '../testing'
+import { button, enter, key, opens, press, read, readIt, text, texts } from '../testing'
 
 const open = opens('/receiving')
 const field = (root: ParentNode, name: string): HTMLInputElement => root.querySelector<HTMLInputElement>(`[name="${name}"]`)!
@@ -59,6 +59,10 @@ describe('the count', () => {
     const { root, engine } = await open('/receiving/PO-3312')
     expect(read(go(root))).toStartWith('Next: Fixing kit M8')
     await press(go(root))
+    // The second half of a double press is not about a line that nobody has looked at.
+    await press(go(root))
+    expect(engine.context.shown('purchases', 'PO-3312').status).toBe('arrived')
+    await readIt()
     await enter(field(root, 'count-FK-8'), '80')
     expect(text(root, '.rest legend, .rest .ui-field__label')).toBe('20 pcs are missing')
     expect(read(go(root))).toStartWith('Book in 2 items')
@@ -117,6 +121,7 @@ describe('the count', () => {
     const { root } = await open('/receiving/PO-3312')
     await enter(field(root, 'count-LF-M10'), '210')
     await press(go(root))
+    await readIt()
     await enter(field(root, 'count-FK-8'), '105')
     await press(go(root))
     expect(text(document, 'dialog[open]')).toContain('That is 10 pcs Levelling foot M10 and 5 pcs Fixing kit M8 more than PO-3312 asks for.')
@@ -128,6 +133,69 @@ describe('the count', () => {
     await visit('/')
     await visit('/receiving/PO-3312')
     expect(field(root, 'count-LF-M10').value).toBe('190')
+  })
+})
+
+describe('nothing is booked that nobody has seen', () => {
+  const phone = (): (() => void) => {
+    const before = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
+    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 390 })
+    return () => Object.defineProperty(Element.prototype, 'clientWidth', before)
+  }
+  const send = (): Promise<void> => key('Enter', { ctrlKey: true })
+
+  test('Ctrl and Enter book the delivery that is open, and none behind the list of a phone', async () => {
+    const wide = phone()
+    try {
+      const { root, engine, go: visit } = await open()
+      await send()
+      expect(engine.context.shown('purchases', 'PO-3318').status).toBe('arrived')
+      await visit('/receiving/PO-3318')
+      expect(field(root, 'count-CS-125').value).toBe('60')
+      await send()
+      expect(engine.context.shown('purchases', 'PO-3318').status).toBe('received')
+    } finally { wide() }
+  })
+
+  test('a text that is no number is asked about, also by keys: the number that stood there before is not booked', async () => {
+    const { root, engine } = await open('/receiving/PO-3318')
+    const count = field(root, 'count-CS-125')
+    count.focus()
+    count.value = 'forty'
+    count.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(2)
+    await send()
+    expect(engine.context.shown('purchases', 'PO-3318').status).toBe('arrived')
+    expect(text(root, '.ui-pane-foot [role="alert"]')).toBe('Enter how many Castor 125 mm, with brake came.')
+  })
+})
+
+describe('an order that comes in parts', () => {
+  /** The part that comes by express, and what stays on its day. */
+  async function first() {
+    const world = await open('/receiving')
+    world.engine.store.update('purchases', 'PO-3307', { status: 'arrived', dock: 3, arrivedAt: '2027-01-12T06:40:00.000Z', lines: [{ item: 'AC-650', quantity: 30, price: 118.4, due: 0 }, { item: 'AC-650', quantity: 10, price: 118.4, due: 10 }] })
+    await settle(12)
+    await world.go('/receiving/PO-3307')
+    return world
+  }
+  test('is counted against what is on the truck, and what comes on another day is said', async () => {
+    const { root, engine } = await first()
+    expect(field(root, 'count-AC-650').value).toBe('30')
+    expect(text(root, '[data-line="AC-650"]')).toContain('30 pcs now, 10 pcs on 26 Jan')
+    await press(go(root))
+    expect(engine.store.tables.purchases.find((each) => each.id === 'PO-3307')).toMatchObject({ status: 'ordered', lines: [{ received: 30, due: 0 }, { quantity: 10, received: 0, due: 10 }] })
+    expect(engine.context.shown('purchases', 'PO-3307').due).toStartWith('2027-01-26')
+  })
+})
+
+describe('the docks', () => {
+  test('are free again as soon as a truck is booked in', async () => {
+    const { root, engine, go: visit } = await open('/receiving/PO-3318')
+    const { dock } = engine.context.shown('purchases', 'PO-3318')
+    await press(go(root))
+    await visit('/receiving/PO-3309')
+    expect(root.querySelector<HTMLInputElement>(`[name="dock"][value="${dock}"]`)!.disabled).toBe(false)
   })
 })
 
@@ -153,8 +221,21 @@ describe('a scanner', () => {
     const two = await open('/receiving/PO-3312')
     const place = field(two.root, 'place-LF-M10').value
     await press(go(two.root))
+    await readIt()
     await scan(two.root, place)
     expect(text(two.root, '.scan [role="alert"], .scan .ui-field__error')).toContain(`${place} is taken: Levelling foot M10 of this delivery goes there.`)
+  })
+  test('opens nothing by chance: two deliveries with the same item stay in the list, the one at the gate goes first', async () => {
+    const { root, engine, router } = await open()
+    const { path } = router.currentRoute.value
+    await scan(root, 'AC-650', 0)
+    expect(router.currentRoute.value.path).toBe(path)
+    expect(texts(root, '.scan [role="alert"], .scan .ui-field__error')[0]).toBe('2 deliveries have "AC-650". Choose one.')
+    expect(texts(root, '.ui-item-list [data-row^="PO-"]').map((row) => /PO-\d+, 40 pcs/.exec(row)?.[0])).toEqual(['PO-3307, 40 pcs', 'PO-3321, 40 pcs'])
+    engine.store.update('purchases', 'PO-3321', { status: 'arrived', dock: 3, arrivedAt: '2027-01-12T06:40:00.000Z' })
+    await settle(12)
+    await scan(root, 'AC-650', 0)
+    expect(router.currentRoute.value.path).toBe('/receiving/PO-3321')
   })
   test('is heard wherever the focus is', async () => {
     const { root } = await open('/receiving/PO-3318')

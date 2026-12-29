@@ -5,6 +5,7 @@ import { createClock, type Clock } from '../../../fake/clock'
 import { createFakeEngine, type FakeEngine } from '../../../fake/engine'
 import type { Tables } from '../data/model'
 import { momentOf, provideSample, type SampleContext } from '../../sample'
+import { spread } from '../rules/incoming'
 import { erp } from '.'
 import type { Done, Shown } from './calls'
 import type { Delivery } from './incoming'
@@ -229,6 +230,38 @@ describe('what a change does to the others', () => {
     expect(castors).toMatchObject({ stage: 'later', dock: null, arrivedAt: null, lines: [{ received: 48, open: 12 }], booked: [{ quantity: 44, damaged: false }, { bin: 'A-05-2', quantity: 4, damaged: true }] })
     expect(all.map((each) => each.stage).slice(0, 3)).toEqual(['gate', 'today', 'overdue'])
   })
+
+  test('a part that is booked in leaves the other part on its day, and what never comes is off the order', async () => {
+    await call('applyFixes', { item: 'AC-650', fixes: [{ key: 'express' }] })
+    await call('registerArrival', { dock: 3 }, 'PO-3307')
+    const columns = async () => (await read<Delivery[]>('deliveries')).find((each) => each.id === 'PO-3307')!
+    const order = () => engine.store.tables.purchases.find((each) => each.id === 'PO-3307')!
+    const truck = (quantity: number) => ({ counted: spread(engine.store.tables.bins, 'AC-650', quantity).puts.map((put) => ({ ...put, item: 'AC-650', damaged: false })) })
+    // One line for each item, with what this truck brings.
+    expect((await columns()).lines).toEqual([expect.objectContaining({ item: 'AC-650', ordered: 40, open: 30, received: 0, later: { quantity: 10, day: day('01-26') } })])
+    const before = state()
+    await call('bookReceipt', { ...truck(30), rest: 'close' }, 'PO-3307')
+    expect(order()).toMatchObject({ status: 'ordered', lines: [{ quantity: 30, received: 30, due: 4 }, { quantity: 10, received: 0, due: 10 }] })
+    expect(await columns()).toMatchObject({ stage: 'later', lines: [{ open: 10, received: 30 }] })
+    // Three are missing and never come: the other ten still do.
+    Object.assign(engine.store.tables, structuredClone(before))
+    await call('bookReceipt', { ...truck(27), rest: 'close' }, 'PO-3307')
+    expect(order()).toMatchObject({ status: 'ordered', lines: [{ quantity: 27, received: 27 }, { quantity: 10, received: 0, due: 10 }] })
+    // All of it on the first truck.
+    Object.assign(engine.store.tables, structuredClone(before))
+    await call('bookReceipt', { ...truck(40), rest: 'close' }, 'PO-3307')
+    expect(order()).toMatchObject({ status: 'received', lines: [{ received: 30 }, { received: 10 }] })
+  })
+
+  test('what was counted without a line is written down at the time it was counted', async () => {
+    const at = new Date('2027-01-12T07:42').toISOString()
+    await call('reportPieces', { good: 1, scrap: 0, at }, 'MO-2207')
+    expect(engine.store.tables.history.at(-1)).toMatchObject({ kind: 'reported', at })
+    // Nobody counts tomorrow.
+    await call('reportPieces', { good: 1, scrap: 0, at: new Date('2027-01-13T07:42').toISOString() }, 'MO-2207')
+    expect(engine.store.tables.history.at(-1)!.at.slice(0, 10)).toBe('2027-01-12')
+  })
+
   test('scrap takes its tube from the rack once more; the last pieces hand the order on', async () => {
     await call('reportPieces', { good: 0, scrap: 2, reason: 'cut wrong' }, 'MO-2207')
     expect(engine.context.shown('items', 'TU-6060').hall).toBe(307.6)

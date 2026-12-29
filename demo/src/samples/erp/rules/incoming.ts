@@ -31,6 +31,15 @@ function coveredOn({ stock, supplies, demands }: Coverage): Map<string, number> 
   }))
 }
 
+/** What is still to come of a line. */
+export const openOf = ({ quantity, received = 0 }: PurchaseLine): number => Math.max(0, round(quantity - received))
+/** The lines the next truck brings: an order that was split comes in parts, and the one that is due first stands at the dock. */
+export function nextPart({ lines }: Pick<PurchaseOrder, 'lines'>): PurchaseLine[] {
+  const open = lines.filter((line) => openOf(line) > 0)
+  const day = Math.max(0, Math.min(...open.map((line) => line.due)))
+  return open.filter((line) => line.due <= day)
+}
+
 export const itemsOf = ({ lines }: Pick<PurchaseOrder, 'lines'>): string[] => [...new Set(lines.map((line) => line.item))]
 /** The day it would be here if all went well: the one that was confirmed first, and today for what is overdue or stands at the gate. */
 const wellOn = ({ status }: PurchaseOrder, { due, was = due }: PurchaseLine): number => (status === 'arrived' ? 0 : Math.max(0, was))
@@ -101,12 +110,15 @@ export function spread(bins: readonly Held[], item: string, quantity: number, ch
     left = round(left - fits)
   }
   for (const bin of chosen) into(bin)
-  const own = bins.filter((bin) => bin.item === item && bin.warehouse === 'hall2' && bin.state === state).map((bin) => bin.id)
+  const own = ownOf(bins, item, state)
   const empty = emptyNear(bins, itemOf(item).id)
   if (left > 0) into([...own, ...empty].find((bin) => !puts.some((put) => put.bin === bin) && roomFor(bins, bin, item, state) >= left))
   for (const bin of [...own, ...empty]) into(bin)
   return { puts, over: left }
 }
+
+/** Where the same already lies. What waits to be looked at lies alone: laid to another lot it would go out with the measurement of that one. */
+const ownOf = (bins: readonly Held[], item: string, state: Bin['state']): string[] => (state === 'free' ? bins.filter((bin) => bin.item === item && bin.warehouse === 'hall2' && bin.state === 'free').map((bin) => bin.id) : [])
 
 /** The empty places of the hall, those of the item's own aisle first. */
 export function emptyNear(bins: readonly Held[], item: string): string[] {
@@ -138,7 +150,7 @@ export function layOut(bins: readonly Held[], lines: readonly ToLay[]): Laid[] {
 }
 /** The places one may choose instead: with room for this item and not taken by this delivery already. */
 export function placesFor(bins: readonly Held[], item: string, taken: readonly string[], state: Bin['state'] = 'free'): { id: string; room: number; empty: boolean }[] {
-  const own = bins.filter((bin) => bin.item === item && bin.warehouse === 'hall2' && bin.state === state).map((bin) => bin.id)
+  const own = ownOf(bins, item, state)
   const empty = emptyNear(bins, item)
   const near = empty.filter((id) => id[0] === empty[0]?.[0])
   return [...own, ...near].filter((id) => !taken.includes(id)).map((id) => ({ id, room: roomFor(bins, id, item, state), empty: !own.includes(id) })).filter(({ room }) => room > 0)
