@@ -65,7 +65,7 @@ describe('the settings', () => {
     expect(labelled(root, 'Always let through: Wiebke Ohm')).toBeTruthy()
     expect(labelled(root, 'Every message in #deliveries')).toBeTruthy()
     expect(aloud(root)).toBe('You are told nothing. What Seun sends you comes at once, at any hour.')
-    await press(root.querySelector<HTMLElement>('.ui-token-field button'))
+    await press(root.querySelector<HTMLElement>('.rules .ui-token-field button'))
     expect(rulesOf().through).toEqual([])
     expect(sum(root)).toBe('None of 32 messagesYou would find 4 conversations in Catch up.')
   })
