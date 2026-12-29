@@ -165,6 +165,7 @@ useShortcuts(() => t('documents.sharing.title'), () => [
 /* On a phone the open link has the Button. */
 .ends { display: flex; align-items: center; gap: var(--ui-space-3); }
 @container (max-width: 39.99rem) { .more { display: none; } }
+@media print { .more { display: none; } }
 /* What the column says stands under the name where there is no room for a column. */
 .seen { color: var(--ui-ink-2); font-weight: 400; font-size: var(--ui-text-sm); white-space: normal; }
 @container (min-width: 40rem) { .seen { display: none; } }
