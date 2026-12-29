@@ -226,6 +226,7 @@ test('under each other the arrows go up and down, and the list says so', async (
   const state = reactive({ value: 'a' })
   const view = mount(Tabs as Component, () => ({ items: letters, modelValue: state.value, label: 'Views', 'onUpdate:modelValue': (value: string) => { state.value = value } }))
   const strip = view.root.querySelector<HTMLElement>('.ui-tabs')!
+  await nextTick()
   expect(strip.getAttribute('aria-orientation')).toBeNull()
   strip.style.flexDirection = 'column'
   TestResizeObserver.last!.report()

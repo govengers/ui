@@ -22,6 +22,8 @@ export class TestResizeObserver {
   }
   observe(element: Element): void {
     this.disconnected = false
+    // One that a module keeps for all it draws was made in an earlier test.
+    TestResizeObserver.last ??= this
     this.#observed.add(element)
     TestResizeObserver.#made.add(this)
   }
