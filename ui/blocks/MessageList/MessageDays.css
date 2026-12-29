@@ -11,8 +11,8 @@
 .ui-messages__day[data-plain] { padding: 0; }
 .ui-messages__day[data-plain]::before, .ui-messages__day[data-plain] > .ui-messages__date { display: none; }
 
-/* The day begins with the new ones: one line says both, where the three words have room on it. */
-@container ui-messages (width >= 30rem) {
+/* The day begins with the new ones: one line says both, where the three words have room on it. A long date has none on a phone (MessageDays.vue). */
+@container ui-messages (width >= 24rem) {
   .ui-messages__day[data-new]:not([data-plain])::before { border-color: var(--ui-accent); }
   .ui-messages__day[data-new]:not([data-plain]) > :deep(.ui-messages__news) { position: relative; justify-content: space-between; height: 1.5rem; margin-block-start: -1.5rem; }
   .ui-messages__day[data-new]:not([data-plain]) > :deep(.ui-messages__news::after) { display: none; }

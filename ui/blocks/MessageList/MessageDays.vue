@@ -1,10 +1,11 @@
 <script setup lang="ts" generic="Message extends ListMessage">
 // MessageDays: the days of a MessageList with their rows. Apart from the
 // list, so that somebody who starts to write or a scroll does not draw a thousand rows again.
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useNow } from '../../now'
 import MessageRows from './MessageRows.vue'
+import { messageContext } from './context'
 import { byDay, dayOf, type ListMessage, type MessageAuthor } from './rows'
 
 const props = defineProps<{
@@ -58,12 +59,15 @@ function dayName(key: string): string {
   const year = key.slice(0, 4) === today.value.slice(0, 4) ? undefined : 'numeric' as const
   return new Intl.DateTimeFormat(locale.value, { weekday: 'long', day: 'numeric', month: 'long', year }).format(new Date(`${key}T12:00`))
 }
+const { narrow } = inject(messageContext)!
+/** The day begins with the new ones, and one line has room for both: a phone has it for "Today" and "Yesterday". */
+const both = ({ key, rows }: (typeof days.value)[number]): boolean => rows[0]?.news === true && (!narrow.value || key === today.value || key === yesterday.value)
 /** Two who talk today need no line that says so. */
 const plain = computed(() => props.turns && days.value.length === 1 && days.value[0]!.key === today.value)
 </script>
 
 <template>
-  <div v-for="day in days" :key="day.key" class="ui-messages__day" :data-plain="plain || undefined" :data-new="day.rows[0]?.news">
+  <div v-for="day in days" :key="day.key" class="ui-messages__day" :data-plain="plain || undefined" :data-new="both(day) || undefined">
     <p class="ui-messages__date ui-messages__date--passing" aria-hidden="true"><span>{{ dayName(day.key) }}</span></p>
     <p class="ui-messages__date"><time :datetime="day.key">{{ dayName(day.key) }}</time></p>
     <MessageRows :rows="day.rows" :authors="authors" :me="me" :turns="turns" :news="news" :has-actions="hasActions" :can-recall="canRecall" @read="emit('read')" @retry="emit('retry', $event)" @recall="emit('recall', $event)">

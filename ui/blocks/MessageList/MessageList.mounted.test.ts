@@ -1,7 +1,7 @@
 // MessageList mounted (D69). jsdom lays nothing out: `layout` gives the list its measures by hand and
 // the harness's ResizeObserver reports them, as the browser does before it paints. That the line does
 // not move on a real screen is measured in Chromium (the card, "Gotchas").
-import { afterEach, expect, jest, spyOn, test } from 'bun:test'
+import { afterEach, expect, jest, onTestFinished, spyOn, test } from 'bun:test'
 import { Comment, h, nextTick, reactive, shallowRef, type Component } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { TestResizeObserver } from '../../../scripts/test/resize'
@@ -536,13 +536,20 @@ test('led to a message, the list goes there only when it is out of sight; it has
   expect(row(view, 'm2').querySelector('[data-message-actions]')).toBeTruthy()
 })
 
-test('a day that begins with new messages is marked: one line can say both', async () => {
-  const { view, props } = await mountList([say('m1', 'bo', { at: '2027-01-18T08:00:00' }), ...many(2, 2)], { newFrom: 'm2' })
-  const marked = () => [...view.root.querySelectorAll('.ui-messages__day')].map((day) => day.hasAttribute('data-new'))
-  expect(marked()).toEqual([false, true])
+test('a day that begins with new messages is marked: one line can say both, on a phone where the day is a short word', async () => {
+  const marked = (view: Mounted) => [...view.root.querySelectorAll('.ui-messages__day')].map((day) => day.hasAttribute('data-new'))
+  const old = [say('m1', 'bo', { at: '2027-01-18T08:00:00' }), ...many(2, 2)]
+  let width = 700
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width })
+  onTestFinished(() => { delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth })
+  const { view, props } = await mountList(old, { newFrom: 'm2' })
+  expect(marked(view)).toEqual([false, true])
   props.value = { newFrom: 'm3' }
   await settle()
-  expect(marked()).toEqual([false, false])
+  expect(marked(view)).toEqual([false, false])
+  width = 360
+  expect(marked((await mountList(old, { newFrom: 'm2' })).view)).toEqual([false, false])
+  expect(marked((await mountList([say('m1', 'bo', { at: '2026-01-18T08:00:00' }), say('m2', 'bo', { at: new Date().toISOString() })], { newFrom: 'm2' })).view)).toEqual([false, true])
 })
 
 test('Mark read takes the line away and no message with it, and the focus goes to the first that was new', async () => {
