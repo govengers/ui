@@ -30,6 +30,7 @@ import { useNewIssue } from './newIssue'
 import { live } from './world'
 import { useLoadWords } from './workload/say'
 import SuggestMoves from './workload/SuggestMoves.vue'
+import { useSettled } from './settled'
 import { useWords } from './words'
 
 const { t } = useI18n()
@@ -43,7 +44,9 @@ const { explain, planIssue, applyPlan } = useCommands()
 const create = useNewIssue()
 const team = useTab('team', ['all', ...teams])
 const tabs = computed(() => ['all', ...teams].map((value) => ({ value, label: value === 'all' ? t('projects.cycle.allTeams') : t(`projects.teams.${value}`) })))
-const { data: load, error, retry } = useLive(live.workload, () => ({ team: team.value === 'all' ? undefined : team.value }))
+const read = useLive(live.workload, () => ({ team: team.value === 'all' ? undefined : team.value }))
+const { error, retry } = read
+const load = useSettled(read, () => team.value)
 const issues = computed(() => new Map([...load.value?.rows.flatMap(({ cells }) => cells.flatMap((cell) => cell.issues)) ?? [], ...load.value?.unplanned ?? []].map((issue) => [issue.id, issue])))
 
 // ---- What the grid draws ----

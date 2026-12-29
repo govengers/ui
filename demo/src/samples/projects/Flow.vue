@@ -25,6 +25,7 @@ import { provideOpening } from './issue/opening'
 import { teams } from './model'
 import { useRoom } from './room'
 import { enough } from './rules/pace'
+import { useSettled } from './settled'
 import { useWords } from './words'
 import { live } from './world'
 
@@ -41,7 +42,10 @@ const two = useRoom(body, 56)
 const { to: toIssue, shows } = provideOpening(() => !wide.value)
 
 const team = useTab('team', ['all', ...teams])
-const { data: flow, loading, error, retry } = useLive(live.flow, () => ({ team: team.value === 'all' ? undefined : team.value }))
+const read = useLive(live.flow, () => ({ team: team.value === 'all' ? undefined : team.value }))
+const { error, retry } = read
+const flow = useSettled(read, () => team.value)
+const loading = computed(() => flow.value === undefined && error.value === undefined)
 /** All teams: the numbers on the tabs, and the cycles. */
 const all = useLive(live.flow, () => ({}))
 const counts = useLive(live.issueCounts)
