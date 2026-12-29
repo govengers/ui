@@ -84,7 +84,7 @@ function onEscape(event: KeyboardEvent): void {
   <component :is="form ? 'form' : 'div'" class="ui-dialog__main" v-bind="wrap">
     <div v-if="$slots.default" class="ui-dialog__middle">
       <div
-        ref="body" class="ui-dialog__body" data-modal-text :data-waits="asking || undefined" :inert="busy || undefined"
+        ref="body" class="ui-dialog__body" data-modal-text :inert="busy || undefined"
         :tabindex="reads ? 0 : undefined" :role="reads ? 'group' : undefined" :aria-label="reads ? title : undefined"
         @focusin="onFocusin" @pointerdown="asking = false"
       ><span ref="start" class="ui-dialog__edge" /><slot /><span ref="end" class="ui-dialog__edge" /></div>
@@ -166,10 +166,6 @@ function onEscape(event: KeyboardEvent): void {
   scroll-padding-block: var(--ui-space-3);
 }
 .ui-dialog__body:focus-visible { outline-offset: -2px; }
-/* The question is what counts now, and what was typed is what it asks about: it steps back and stays readable (4.5:1 in
-   every look). A press in here is an answer, too: it goes on. */
-.ui-dialog__body { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
-.ui-dialog__body[data-waits] { opacity: 0.8; }
 /* Nothing below it. */
 .ui-dialog__middle:last-child > .ui-dialog__body { --_end: max(var(--ui-card-p), env(safe-area-inset-bottom, 0px)); }
 .ui-dialog__edge { display: block; height: 0; }

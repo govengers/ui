@@ -107,11 +107,10 @@ for (const [name, panel] of [['Dialog', Dialog], ['Sheet', Sheet]] as const) {
       const { dialog, open, field, asks } = await rename(panel)
       await type(field, 'Brandhorst & Co')
       await escape(dialog)
-      const body = dialog.querySelector<HTMLElement>('.ui-dialog__body')!
-      expect([asks(), body.dataset['waits']]).toEqual([true, 'true'])
+      expect(asks()).toBe(true)
       field.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
       await rest()
-      expect([asks(), body.dataset['waits'], open.value]).toEqual([false, undefined, true])
+      expect([asks(), open.value]).toEqual([false, true])
     })
     test('so is the Tab key back into a field: the actions are there again, the focus stays in the field', async () => {
       const { dialog, field, asks } = await rename(panel)
