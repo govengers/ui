@@ -47,3 +47,9 @@ test('what arrived is a row in a list that stays, not the one that comes up at i
   expect(arrivals([], ['a'])).toEqual(['a'])
   expect(arrivals([], ['a', 'b'])).toEqual([])
 })
+
+test('the row of the next page that comes a moment after two were deleted has not arrived, one more than went has', () => {
+  expect(arrivals(['a', 'b', 'c'], ['a', 'b', 'c', 'x', 'y'], 2)).toEqual([])
+  expect(arrivals(['a', 'b', 'c'], ['a', 'x', 'b', 'c'], 1)).toEqual(['x'])
+  expect(arrivals(['a', 'b', 'c'], ['a', 'b', 'c', 'x', 'y'], 1)).toEqual(['x', 'y'])
+})

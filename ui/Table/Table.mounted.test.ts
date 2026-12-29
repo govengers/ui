@@ -5,6 +5,7 @@ import { createVNode, defineComponent, h, nextTick, reactive, ref, type Componen
 import { useRouter, type Router } from 'vue-router'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
+import { disown, own } from '../changed'
 import { orderWords, type TableColumn } from './table'
 import Table from './Table.vue'
 
@@ -392,6 +393,22 @@ test('when the last row goes, the columns stay where they stood', async () => {
   state['rows'] = customers
   await nextTick()
   expect(all('col').map((col) => col.style.width)).toEqual(['', '', ''])
+})
+
+test('a row the person deleted lets the next page up, a moment later: that one is not tinted as theirs', async () => {
+  const { state, all } = show({ rows: customers.slice(0, 3) })
+  await own(async () => {
+    state['rows'] = customers.slice(1, 3)
+    await nextTick()
+  })
+  state['rows'] = customers.slice(1)
+  await nextTick()
+  expect(all('.ui-table__row')).toHaveLength(3)
+  expect(all('.ui-changed')).toHaveLength(0)
+  state['rows'] = [customers[0], ...customers.slice(1)]
+  await nextTick()
+  expect(all('.ui-changed').map((line) => line.dataset['key'])).toEqual(['a'])
+  disown()
 })
 
 test('groups: a head with count and sum, a fold, a box for its rows; the total stands at the foot', async () => {

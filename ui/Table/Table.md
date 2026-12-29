@@ -170,8 +170,10 @@ With `oneStop` Tab goes to the row it left, through that row's controls and out 
 - Rows slide to new places and a new one fades in, while at least half of the list stays, it has 50 rows or fewer
   (`moves.ts`) and the change is on the screen. Another page, a first load and most filters swap at once.
 - A row the person's own act brought, created or put back by an undo, is tinted for a moment
-  ([changed](../changed.md)); one that somebody else added only fades in.
-- The selection bar fades in over the toolbar, and stays above the head where that has scrolled away. Without a toolbar, and
+  ([changed](../changed.md)); one that somebody else added only fades in, and so does the one that comes up from the next page after a delete.
+- Once a row was ticked the columns of a table with sums stay where they stand, whatever the foot adds up then; another list, or
+  another width, sets them anew.
+- The selection bar fades in over the toolbar, fades out where it stood, and stays above the head where that has scrolled away. Without a toolbar, and
   always on a phone, it stands at the lower edge of the screen, or under the table where that ends before it. No row moves.
 - Scrolled sideways the columns come to rest where one begins, and fade at the edges behind which more follow.
 - Placeholders and the running line come after `--ui-loading-delay`.

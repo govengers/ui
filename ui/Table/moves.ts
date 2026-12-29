@@ -16,12 +16,13 @@ export const follows = (before: readonly TableKey[], now: readonly TableKey[]): 
 
 /**
  * The rows that are new in a list that stays the same one: created just now, or put back by an undo. The first one of
- * an empty list, too. Not the one that comes up from the next page to the end of this one when another is deleted.
+ * an empty list, too. Not the one that comes up from the next page to the end of this one when another is deleted, also
+ * when it comes a moment later: `gone` rows had left by then, and as many may follow.
  */
-export function arrivals(before: readonly TableKey[], now: readonly TableKey[]): TableKey[] {
+export function arrivals(before: readonly TableKey[], now: readonly TableKey[], gone = 0): TableKey[] {
   if (before.length === 0 && now.length === 1) return [...now]
   if (!follows(before, now)) return []
   const known = new Set(before)
-  const last = now.length > before.length ? now.length : Math.max(...now.map((key, index) => (known.has(key) ? index : -1)))
+  const last = now.length > before.length + gone ? now.length : Math.max(...now.map((key, index) => (known.has(key) ? index : -1)))
   return now.filter((key, index) => !known.has(key) && index < last)
 }

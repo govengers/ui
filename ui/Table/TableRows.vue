@@ -168,14 +168,22 @@ const moves = ref(false)
 watch([() => props.lines.map((line) => line.id), () => props.columns.length], ([now, count], [was, had]) => {
   const first = focus.rows()[was.findIndex((id, index) => id !== now[index])]
   moves.value = count === had && follows(was, now) && (!first || first.getBoundingClientRect().bottom >= 0)
-  const own = isOwn() ? arrivals(was, now) : []
+  if (!isOwn()) return
+  const own = arrivals(was, now, performance.now() - left.at < shown ? left.rows : 0)
+  const here = new Set(now)
+  const gone = was.filter((id) => !here.has(id)).length
+  if (gone > 0) left = { rows: gone, at: performance.now() }
   if (own.length === 0) return
   arrived.value = new Set(own)
   clearTimeout(timer)
-  timer = setTimeout(() => (arrived.value = new Set()), 1500)
+  timer = setTimeout(() => (arrived.value = new Set()), shown)
 })
 /** A row that goes is gone at once. */
 const slides = computed(() => ({ tag: 'tbody', name: moves.value ? 'ui-list' : 'ui-still', css: moves.value, onLeave: (_row: Element, done: () => void) => done() }))
+/** How long, in ms. */
+const shown = 1500
+/** The rows the person's own act took away last: the next page fills their places a moment later. */
+let left = { rows: 0, at: -Infinity }
 /** What the person's own act brought, tinted for a moment. */
 const arrived = ref<ReadonlySet<TableKey>>(new Set())
 let timer: ReturnType<typeof setTimeout> | undefined
