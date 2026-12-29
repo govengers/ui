@@ -160,7 +160,7 @@ export const en = {
     byTeam: 'By team', openNow: 'Left over', room: 'Who has room', roomText: '{days} are free in this cycle. | {days} is free in this cycle. | {days} are free in this cycle.', roomNone: 'Nothing is free in this cycle.', roomOver: '{days} more than fits.', roomMeter: '{name} in cycle {number}', toWorkload: 'Plan by week',
 
     closeAsk: 'Close cycle {number} with {issues} open? | Close cycle {number} with {issues} open? | Close cycle {number} with {issues} open?', closeAskDone: 'Close cycle {number}?', closeText: '{done} of {scope} are written down as done. What is ticked goes to cycle {next}, the rest to the backlog.', closeTextDone: 'All {scope} are written down as done, and cycle {next} begins.',
-    closeCancel: 'Keep it running', closeTable: 'Open issues of cycle {number}', spare: 'Fits with {days} to spare.', exact: 'Fits exactly.', tooMuch: 'Too much for {names}.', of: '{name} ({days} of {free})',
+    closeCancel: 'Keep it running', closeTable: 'Open issues of cycle {number}', spare: 'Fits with {days} to spare.', exact: 'Fits exactly.', tooMuch: 'Too much for {names}.', of: '{name} ({days}\u00a0of\u00a0{free})',
   },
   flow: {
     title: 'Half of the issues are done within {half}, 85 of 100 within {most}', few: '{issues} are finished so far', none: 'Nothing is finished yet', noneText: 'After {n} finished issues this page says how long one takes, and which open one takes longer.',

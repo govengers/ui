@@ -156,7 +156,7 @@ export const de: Same<typeof en> = {
     byTeam: 'Nach Team', openNow: 'Übrig', room: 'Wer noch Platz hat', roomText: '{days} sind in diesem Zyklus frei. | {days} ist in diesem Zyklus frei. | {days} sind in diesem Zyklus frei.', roomNone: 'In diesem Zyklus ist nichts frei.', roomOver: '{days} mehr, als passt.', roomMeter: '{name} in Zyklus {number}', toWorkload: 'Nach Wochen planen',
 
     closeAsk: 'Zyklus {number} abschließen, obwohl {issues} offen sind? | Zyklus {number} abschließen, obwohl {issues} offen ist? | Zyklus {number} abschließen, obwohl {issues} offen sind?', closeAskDone: 'Zyklus {number} abschließen?', closeText: '{done} von {scope} werden als fertig festgehalten. Was angehakt ist, geht in Zyklus {next}, der Rest ins Backlog.', closeTextDone: 'Alle {scope} werden als fertig festgehalten, und Zyklus {next} beginnt.',
-    closeCancel: 'Weiterlaufen lassen', closeTable: 'Offene Aufgaben von Zyklus {number}', spare: 'Passt, {days} bleiben frei. | Passt, {days} bleibt frei. | Passt, {days} bleiben frei.', exact: 'Passt genau.', tooMuch: 'Zu viel für {names}.', of: '{name} ({days} von {free})',
+    closeCancel: 'Weiterlaufen lassen', closeTable: 'Offene Aufgaben von Zyklus {number}', spare: 'Passt, {days} bleiben frei. | Passt, {days} bleibt frei. | Passt, {days} bleiben frei.', exact: 'Passt genau.', tooMuch: 'Zu viel für {names}.', of: '{name} ({days}\u00a0von\u00a0{free})',
   },
   flow: {
     title: 'Die Hälfte der Aufgaben ist in {half} fertig, 85 von 100 in {most}', few: 'Bisher sind {issues} fertig', none: 'Es ist noch nichts fertig', noneText: 'Nach {n} fertigen Aufgaben steht hier, wie lange eine dauert und welche offene länger braucht.',

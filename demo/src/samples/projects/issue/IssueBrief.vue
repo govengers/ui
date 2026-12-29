@@ -10,7 +10,6 @@ import Said from '../parts/Said.vue'
 import { useAsked } from '../parts/asked'
 import { useStanding } from '../parts/standing'
 import type { IssueRecord } from '../server/reads'
-import IssueAge from './IssueAge.vue'
 import IssueBody from './IssueBody.vue'
 import IssueComment from './IssueComment.vue'
 import IssueLinks from './IssueLinks.vue'
@@ -30,10 +29,7 @@ const asked = useAsked(() => props.record)
     <p v-if="!stays && !report" class="stands"><Said :text="sentenceOf(record.issue)" leads /></p>
     <AskedBox v-if="asked" :asked="asked" />
     <IssueSummary v-if="folds && !report" :issue="record.issue" />
-    <template v-else-if="!report">
-      <IssuePlan :issue="record.issue" line />
-      <IssueAge :issue="record.issue" />
-    </template>
+    <IssuePlan v-else-if="!report" :issue="record.issue" line />
     <IssueBody v-if="!report || record.issue.text || talk.editing" :issue="record.issue" />
     <AcceptFields v-if="report" v-model="talk.given" :record="record" />
     <IssueLinks v-else :record="record" />
