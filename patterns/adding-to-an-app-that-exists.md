@@ -95,7 +95,7 @@ The pieces that offer Undo (`restore` of a `FileUpload`) need the first two as w
 
 `pieces-base.css` takes the place of `base.css`: the same rules for letters, headings, links and focus, but only inside elements
 whose class begins with `ui-`. The app's own page stays as it was; inside a piece its rules for bare elements (`h2`, `p`, `code`)
-lose where `base.css` says the same thing. Do not import both files.
+lose where `base.css` says the same thing, and so do its capitals, its bold labels and its width of an `input`. Do not import both files.
 
 What `base.css` leaves open the app's rules still reach: the colour of an `h1` stays the app's, and a `nav { padding: 1rem 2rem }`
 moves the Tabs and the line under a list, for each is a `nav` too. Give such a rule a class of its own (`.top`) in the app.

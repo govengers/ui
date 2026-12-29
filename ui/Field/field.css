@@ -34,9 +34,10 @@
   background: none;
   border: 0;
   border-radius: inherit;
-  outline: 0;
   text-overflow: ellipsis;
 }
+/* The ring is the box's. Said with the state, for in an app of its own the rings are said in a scope (pieces-base.css), and that one wins over a class alone. */
+.ui-control__native:focus-visible { outline: 0; }
 
 /* What was written in it, in the ink a look has for that. What can only be read, or not be used now, is not
    the person's own and stays in the ink of the box. */

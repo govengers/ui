@@ -4,6 +4,8 @@
 import { home } from '../../demo/src/site/files/prompts'
 
 const piece = ':is([class^="ui-"], [class*=" ui-"])'
+/** A piece that stands on the app's own page, in no other piece. */
+const outermost = ':scope:not([class^="ui-"] *, [class*=" ui-"] *)'
 /** What html and body say about the page itself and not about the text in it. */
 const pageOnly = /^(-webkit-text-size-adjust|text-size-adjust|scroll-padding-block|margin|background)$/
 
@@ -25,14 +27,22 @@ export function piecesBase(base: string): string {
 
   /* What a page has from html and body, on the outermost element of each piece. An Icon takes over the
      size and the colour of the text it stands in. No specificity: what a piece says itself wins. */
-  :where(:scope:not(.ui-icon, [class^="ui-"] *, [class*=" ui-"] *)) {
+  :where(${outermost}:not(.ui-icon)) {
     font-style: normal;
     letter-spacing: normal;
     text-align: start;
 ${text.map(([name, value]) => `    ${name}: ${value};`).join('\n')}
   }
 
-${itself(base.slice(from, until)).replace(/^(?=.)/gm, '  ')}}
+${itself(base.slice(from, until)).replace(/^(?=.)/gm, '  ')}
+  /* What apps say for bare elements most often. In an app that is made of the pieces nobody does, so base.css
+     is silent about it: "Open" in a Select would read OPEN above its own list, and a field push its unit out. */
+${itself(`h1, h2, h3, h4, th, label, legend, button, input, select, textarea { text-transform: none; }
+button, input, select, textarea { width: auto; letter-spacing: normal; }
+label, li { margin: 0; }
+`).replace(/^(?=.)/gm, '  ')}  label { font-weight: inherit; }
+  label:where(${outermost}) { font-weight: var(--ui-weight-normal); }
+}
 ${base.slice(until).replaceAll(/(:root(?:\[[^\]]+\]|:not\([^)]+\))) \*(?=[,: ])/g, `$1 ${piece}`).replaceAll(/ scroll-behavior: auto !important;/g, '')}`
 }
 

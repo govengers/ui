@@ -261,7 +261,7 @@ describe('copy', () => {
 
   test('the base styles for an app of its own reach no element outside the pieces', async () => {
     const { copy, read } = project({ 'package.json': '{}' })
-    const { said } = await copy('pieces-base', 'Badge')
+    const { said } = await copy('pieces-base', 'Badge', 'Input')
     expect(said.match(/adding-to-an-app-that-exists/g)).toHaveLength(1)
     const css = read('src/ui/pieces-base.css').replace(/\/\*[\s\S]*?\*\//g, '')
     const outside = css.slice(0, css.indexOf('@scope')) + css.slice(css.indexOf('\n}\n', css.indexOf('@scope')) + 3)
@@ -269,6 +269,12 @@ describe('copy', () => {
     expect(css).toContain('*, *::before, *::after, *:where(:scope), *:where(:scope)::before, *:where(:scope)::after { box-sizing: border-box; }')
     expect(css).toContain(':focus-visible, :focus-visible:where(:scope) {')
     expect(css).toContain('button, input, select, textarea { font: inherit; color: inherit; }')
+    // Capitals, a width and bold labels that an app gives its bare elements stay outside, also at a Button without a piece around it.
+    expect(css).toMatch(/ button, .* button:where\(:scope\), .*\{ text-transform: none; \}/)
+    expect(css).toMatch(/ input, .* input:where\(:scope\), .*\{ width: auto; letter-spacing: normal; \}/)
+    expect(css).toContain('label { font-weight: inherit; }')
+    // Its rule for the focus wins over a class alone: the ring of a field is that of its box, not a second one at the native element.
+    expect(read('src/ui/Field/field.css')).toContain('.ui-control__native:focus-visible { outline: 0; }')
     // What stands outside of the scope names a class of ours, the root with a token, or a keyframe.
     const selectors = [...outside.matchAll(/([^{}]+)\{/g)].flatMap(([, selector]) => selector!.trim().split(',\n')).filter(selector => !/^(@|from|to|$)/.test(selector))
     expect(selectors.filter(selector => !/ui-|^:root/.test(selector))).toEqual([])
