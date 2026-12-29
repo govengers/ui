@@ -24,7 +24,7 @@ export function useSearchGroups(): ComputedRef<PaletteGroup[]> {
         const answer = await group.search(connection, text, signal)
         const { results, total = results.length } = Array.isArray(answer) ? { results: answer } : answer
         const asked = places.find((place) => place.id === text.trim().toUpperCase())
-        return asked === undefined || results.some(({ id }) => id === asked.id) ? { results, total } : { results: [{ id: asked.id, label: asked.id, hint: t('erp.search.empty') }, ...results], total: total + 1 }
+        return asked === undefined || results.some(({ id }) => id === asked.id) ? { results, total } : { results: [{ id: asked.id, label: asked.id, detail: t('erp.search.empty') }, ...results], total: total + 1 }
       },
     })
     // Who comes before what they ordered. The number names an order, what is behind it tells two of one house apart; a list

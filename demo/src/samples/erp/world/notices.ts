@@ -31,11 +31,15 @@ export function showNotice(context: Context): (notice: Notice) => NoticeRow {
     const waits = order?.status === 'approval'
     // What was asked for has been answered since: the news says so, and leads to the order and no longer to the approvals.
     const answered = notice.what === 'asked' && order !== undefined && !waits
-    const what = answered ? (order.status === 'returned' ? 'returned' : 'approved') : notice.what
+    // A lot that was measured waits for its release only as long as it lies in inspection.
+    const isReleased = notice.what === 'measured' && !tables.bins.some(({ lot, state }) => lot === notice.about['lot'] && state === 'inspection')
+    const what = answered ? (order.status === 'returned' ? 'returned' : 'approved') : isReleased ? 'measuredReleased' : notice.what
     const { decideBy, decideWhy } = waits ? showPurchase(context)(order) : { decideBy: null, decideWhy: null }
+    // The day a price goes up is a day too late.
+    const dayBefore = order?.decide === undefined ? null : calendar.dateOf(order.decide.day - 1)
     return {
       ...notice, ...(answered ? { route: `/purchasing/${order.id}` } : {}), title: say(`erp.notice.${what}.title`, facts), body: say(`erp.notice.${what}.body`, facts) || null,
-      byName, open: waits, due: decideWhy === 'price' ? null : decideBy?.slice(0, 10) ?? null,
+      byName, open: waits, due: (decideWhy === 'price' ? dayBefore : decideBy)?.slice(0, 10) ?? null,
     }
   }
 }

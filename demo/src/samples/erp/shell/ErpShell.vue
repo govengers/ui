@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // The frame of Stillage: what waits in each area, one search over everything, the last step to take
 // back, the news, and whoever is signed in.
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useLive, useLiveConnection, useLiveStatus } from '@/api/vue'
 import type { Account } from '../../../../../ui/AppShell/AppShell.vue'
 import Button from '../../../../../ui/Button/Button.vue'
+import { useConfirm } from '../../../../../ui/Dialog/confirm'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Kbd from '../../../../../ui/Kbd/Kbd.vue'
 import CommandPalette from '../../../../../ui/blocks/CommandPalette/CommandPalette.vue'
@@ -43,14 +44,32 @@ const signsOf = ({ byName, kind, due }: NoticeRow): NotificationSigns => ({ by: 
 const connection = useLiveConnection()
 const status = useLiveStatus()
 let saved: string | undefined
-// Without a line it is told as soon as there is one again.
-watch([locale, () => status.value === 'open'], async ([language, isOpen]) => {
-  if (!isOpen || saved === language) return
+let telling = false
+/** One after the other, until the server has the one that is chosen now: an answer that comes late must not be the last word. */
+async function tellLanguage(): Promise<void> {
+  if (telling) return
+  telling = true
   try {
-    await connection.value.call(calls.saveLanguage, {}, { language: language === 'de' ? 'de' : 'en' })
-    saved = language
+    while (status.value === 'open' && saved !== locale.value) {
+      const chosen = locale.value
+      await connection.value.call(calls.saveLanguage, {}, { language: chosen === 'de' ? 'de' : 'en' })
+      saved = chosen
+    }
   } catch { /* The next line, or the next choice, tells it. */ }
-}, { immediate: true })
+  telling = false
+}
+// Without a line it is told as soon as there is one again.
+watch([locale, () => status.value === 'open'], () => void tellLanguage(), { immediate: true })
+
+/** The tour begins with the sample as it opens: what was entered or changed since goes with it. */
+let touched = false
+const touch = (): void => { touched = true }
+onMounted(() => window.addEventListener('input', touch, { capture: true, once: true }))
+onBeforeUnmount(() => window.removeEventListener('input', touch, { capture: true }))
+const confirm = useConfirm()
+async function around(): Promise<void> {
+  if (!touched && undoable.value === undefined || await confirm({ title: t('erp.account.aroundTitle'), text: t('erp.account.aroundText'), action: t('erp.account.aroundGo'), cancel: t('erp.account.aroundStay') })) showAround()
+}
 
 /** g and a letter: the areas, for whoever keeps both hands on the keys. */
 const letters: Readonly<Record<string, Keys>> = { shortages: 'g h', 'sales.list': 'g s', 'production.board': 'g p', 'receiving.list': 'g r', purchasing: 'g u', stock: 'g k' }
@@ -70,7 +89,7 @@ const account = computed<Account>(() => ({
     { label: t('erp.account.look'), icon: 'layout-grid', detail: named(look.value.preset), items: [{ single: true, items: looks.map(({ preset }) => ({ label: named(preset), checked: preset === look.value.preset, action: `wear-${preset}`, run: () => wear(preset) })) }] },
     { label: t('erp.account.keys'), icon: 'command', run: () => { shortcutsOpen.value = true } },
     { label: '-' },
-    { label: t('erp.account.around'), icon: 'route', run: showAround },
+    { label: t('erp.account.around'), icon: 'route', run: () => void around() },
     { label: t('erp.account.reset'), icon: 'rotate-ccw-clock', run: startOver },
     { label: t('erp.account.sample'), icon: 'info', disabled: true },
   ],

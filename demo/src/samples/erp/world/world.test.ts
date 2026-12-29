@@ -297,8 +297,8 @@ describe('what a change does to the others', () => {
 
   test('a notice waits for as long as its order does', async () => {
     const waits = () => engine.context.rows('notices').filter(({ open }) => open).map(({ order, due }) => [order, due])
-    // As many as purchasing has under "To approve": a price that rises is no day by which to answer.
-    expect(waits()).toEqual([['PO-3324', '2027-01-19'], ['PO-3325', null], ['PO-3326', '2027-01-29']])
+    // As many as purchasing has under "To approve"; the price rises on 1 February, so the last day is the one before.
+    expect(waits()).toEqual([['PO-3324', '2027-01-19'], ['PO-3325', '2027-01-29'], ['PO-3326', '2027-01-29']])
     expect([(await read<{ needsYou: number }>('noticeCount')).needsYou, (await read<{ toApprove: { orders: number } }>('buying')).toApprove.orders]).toEqual([3, 3])
     await call('approvePurchase', undefined, 'PO-3324')
     expect(waits().map(([order]) => order)).toEqual(['PO-3325', 'PO-3326'])
