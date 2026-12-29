@@ -75,7 +75,10 @@ const old = (file: FileItem): boolean => replacedBy(state, file.id) !== undefine
 .words[data-old] { color: var(--ui-muted); }
 .start { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .end { flex: none; }
-/* Where the rows have two lines the second one begins under the name, not under its picture. */
-@container (max-width: 34rem) { :deep(.ui-table__row > [data-phone="detail"]) { margin-inline-start: calc(2.25rem + var(--ui-space-3)); } }
+/* Where the rows have two lines the second one begins under the name, not under its picture, and the time stands in the middle of the picture as the name does: a photo has no line of text to stand on. */
+@container (max-width: 34rem) {
+  :deep(.ui-table__row > [data-phone="detail"]) { margin-inline-start: calc(2.25rem + var(--ui-space-3)); }
+  :deep(.ui-table__row > [data-phone="figure"]) { align-self: center; }
+}
 .note { flex: none; display: inline-flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 </style>
