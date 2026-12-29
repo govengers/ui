@@ -50,7 +50,7 @@ async function save(): Promise<boolean> {
 const confirm = useConfirm()
 /** As a Dialog with something typed in it: nothing goes without a question. */
 async function cancel(): Promise<void> {
-  if (state.dirty.value && !await confirm({ title: t('ui.discardAsk'), action: t('ui.discard'), cancel: t('ui.keepEditing') })) return
+  if (state.dirty.value && !await confirm({ title: t('ui.discardAsk'), action: t('ui.discard'), cancel: t('ui.keepEditing'), danger: true })) return
   state.reset()
   emit('done', false)
 }
