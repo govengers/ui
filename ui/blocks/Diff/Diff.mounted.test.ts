@@ -38,6 +38,8 @@ test('next goes from change to change and around the end, and each one it showed
   press(root, 'Next change')
   await settle()
   expect(current(root)).toBe('Rent')
+  // "1 of 3" says it: not once more.
+  expect(root.textContent).not.toContain('seen')
   press(root, 'Previous change')
   await settle()
   expect(current(root)).toBe('Option')
@@ -272,7 +274,7 @@ test('what was seen is what it said: the same clause in another wording has not 
     change.click()
     await settle(1)
   }
-  expect(root.textContent).toContain('3 of 3 seen')
+  expect(seen.value).toHaveLength(3)
   now.value = [...clause('rent', 'Rent', 'The rent is 25,000.00 EUR.'), ...clause('term', 'Term', 'It ends in 2032.')]
   await settle()
   expect(root.textContent).toContain('2 of 3 seen')

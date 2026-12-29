@@ -145,6 +145,9 @@ const current = (): DiffChange | undefined => (at.value === undefined || state.v
 /** Those nobody was taken to yet: for a page that asks before a yes. */
 const unseen = (): DiffChange[] => changes.value.filter(({ id }) => !seen.value.includes(id))
 
+/** How many were looked at. Who goes from one to the next reads it in the place already. */
+const looked = computed(() => changes.value.filter(({ id }) => seen.value.includes(id)).length)
+
 const said = computed(() => {
   const change = current()
   return change ? `${t('ui.positionOf', { n: at.value! + 1, total: changes.value.length })}: ${change.title}, ${t(kindKeys[change.kind])}` : ''
@@ -204,7 +207,7 @@ defineExpose({ show, step, current, unseen })
       <aside v-if="listed" class="ui-diff__list" :aria-label="t('ui.diffSteps')">
         <Skeleton v-if="state === 'loading'" :lines="5" />
         <DiffList v-else :changes="changes" :at="at" :seen="seen" @show="show" />
-        <footer v-if="state === 'ready'" class="ui-diff__foot"><DiffSteps :changes="changes" :at="at" @step="step" /><span class="ui-diff__seen">{{ t('ui.diffSeen', { n: changes.filter(({ id }) => seen.includes(id)).length, total: changes.length }) }}</span></footer>
+        <footer v-if="state === 'ready'" class="ui-diff__foot"><DiffSteps :changes="changes" :at="at" @step="step" /><span v-if="looked !== (at ?? -1) + 1" class="ui-diff__seen">{{ t('ui.diffSeen', { n: looked, total: changes.length }) }}</span></footer>
       </aside>
     </div>
     <p class="ui-visually-hidden" role="status">{{ said }}</p>

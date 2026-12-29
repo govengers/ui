@@ -59,7 +59,7 @@ edge, under the thumb, and a narrow place shows one text. `DiffFields` does the 
 | `loading` | `boolean` | `false` | |
 | `error` | `string` | - | why it did not load, in words |
 | `v-model:layout` | `'split' \| 'unified'` | `split` | what the person chose; under 640 px it is always one text |
-| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at. An id is made of the part and its words, or, without ids, of its place in the older text and its words: a clause that gets another wording has not been seen, nor one that came in and now stands behind another; one that stays has, also after a reload if the page keeps the list. The same edit in another place is another change |
+| `v-model:seen` | `string[]` | `[]` | the ids of the changes that were looked at. An id is made of the part and its words, or, without ids, of its place in the older text and its words: a clause that gets another wording has not been seen, nor one that came in and now stands behind another; one that stays has, also after a reload if the page keeps the list. Each has a tick in the list; how many they are stands under it where the place, "2 of 5", does not say so. The same edit in another place is another change |
 
 `DiffBlock`: `id`, `text`, `title` (the name in the list, "2 Rent"), `heading`, `note` (what the change
 comes to, under its name in the list: "+736.00 a month"). Give both versions of a
