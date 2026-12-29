@@ -66,7 +66,7 @@ export const de: Same<typeof en> = {
     newIn: 'Neue Aufgabe in {group}', newTitle: 'Titel der neuen Aufgabe', notCreated: '„{title}“ wurde nicht angelegt: {why}', openPage: 'Seite der Aufgabe öffnen', next: 'Nächste Aufgabe', previous: 'Vorige Aufgabe', toList: 'Als Liste zeigen', toBoard: 'Als Board zeigen', tick: 'Aufgabe ankreuzen',
   },
   newIssue: {
-    title: 'Neue Aufgabe', create: 'Aufgabe anlegen', another: 'Noch eine anlegen', textHint: 'Was falsch oder gewünscht ist und woran man merkt, dass es fertig ist.', plan: 'Ohne Zyklus kommt sie ins Backlog.',
+    title: 'Neue Aufgabe', create: 'Aufgabe anlegen', another: 'Noch eine anlegen', textHint: 'Was falsch oder gewünscht ist und woran man merkt, dass es fertig ist.', plan: 'Ohne Zyklus kommt sie ins Backlog.', unread: 'Leute und Projekte ließen sich nicht laden. Was du geschrieben hast, bleibt hier.',
   },
 
   did: {
@@ -215,7 +215,7 @@ export const de: Same<typeof en> = {
     },
     freeze: '{phase} endet {day}, und {n} Aufgaben sind noch offen: | {phase} endet {day}, und {n} Aufgabe ist noch offen: | {phase} endet {day}, und {n} Aufgaben sind noch offen:', freezeNone: 'Nichts. {phase} endet {day}, und alle Aufgaben dafür sind fertig.',
     doing: 'seit {days} in Arbeit', review: 'im Review bei {name}', todo: 'nicht begonnen', waits: 'wartet auf {other} ({name}, fällig {day})', waitsPlain: 'wartet auf {other}',
-    work: 'Das sind {days} Arbeit für {name}, mit {planned} in dieser Woche und Zeit für {free}.', give: '{id} kann an {name} gehen, da ist Platz dafür.', fits: 'Das passt in die Woche.',
+    work: 'Das sind {days} Arbeit für {name}, mit {planned} in dieser Woche und Zeit für {free}.', workMore: '{days} davon sind für {name}, mit {planned} in dieser Woche und Zeit für {free}.', workOpen: '{days} hat noch niemand.', give: '{id} kann an {name} gehen, da ist Platz dafür.', fits: 'Das passt in die Woche.',
     assign: '{id} an {name} geben', person: 'Person', week: 'Woche', days: 'Tage', thisWeek: 'Diese Woche, {span}', gone: '{id} wurde inzwischen geändert. Frag noch einmal.',
     move: '{phase} ist für {span} geplant. Im Zeitplan kannst du den Balken ziehen; daneben siehst du, was daraus folgt, bevor du speicherst. Das zeige ich dir.', moveGoal: '{phase} verschieben',
     later: 'Das verschiebt um eine Woche. Gespeichert ist noch nichts.', follows: 'Hier steht, was das für das Labor heißt.', save: '„Verschieben“ speichert die neuen Tage, „Zurücksetzen“ vergisst sie. Beides lässt sich rückgängig machen.',

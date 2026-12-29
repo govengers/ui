@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // A new issue from anywhere: the title first, the plan in one block below it, filled from the page
-// it was opened on (`given`: a column's status, a project). A closed form keeps what was typed.
+// it was opened on (`given`: a column's status, a project). A closed form keeps what somebody changed in it.
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
+import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Checkbox from '../../../../ui/Checkbox/Checkbox.vue'
 import Dialog from '../../../../ui/Dialog/Dialog.vue'
@@ -23,18 +24,22 @@ import { live } from './world'
 const isOpen = defineModel<boolean>({ default: false })
 const props = defineProps<{ given?: IssuePatch | undefined }>()
 const { t } = useI18n()
-const { me, projects, teamOf } = useDirectory()
+const { me, person, projects, teamOf, failed, retry } = useDirectory()
 const { createIssue } = useCommands()
 const counts = useLive(live.issueCounts)
 
-const blank = () => ({ title: '', text: '', team: (me.value?.team ?? 'FW') as Team, project: null as string | null, assignee: null as string | null, estimate: 1 as number | null, cycle: null as number | null, priority: 'medium' as Priority })
-const draft = reactive(blank())
+const fresh = ({ project = null, assignee = null, cycle = null, status }: IssuePatch = {}) => ({
+  title: '', text: '', team: (person(assignee)?.team ?? me.value?.team ?? 'FW') as Team, project, assignee, estimate: 1 as number | null, cycle, priority: 'medium' as Priority, status,
+})
+const draft = reactive(fresh())
+/** What stood in it when it was opened: as long as nobody changed that, the next place fills it anew. */
+let filled = JSON.stringify(draft)
 const another = ref(false)
 const round = ref(0)
 watch(isOpen, (now) => {
-  if (!now || draft.title !== '') return
-  const { project, assignee, cycle } = props.given ?? {}
-  Object.assign(draft, blank(), { project: project ?? null, assignee: assignee ?? null, cycle: cycle ?? null })
+  if (!now || JSON.stringify(draft) !== filled) return
+  Object.assign(draft, fresh(props.given))
+  filled = JSON.stringify(draft)
 })
 /** A person takes only issues of the own team. */
 watch(() => draft.team, (team) => { if (!teamOf(team).some(({ id }) => id === draft.assignee)) draft.assignee = null })
@@ -51,12 +56,13 @@ const options = computed(() => {
 })
 
 const { form, busy, error, errors, clear } = useSubmit(async () => {
-  const { title, text, team, project, assignee, estimate, cycle, priority } = draft
+  const { title, text, team, project, assignee, estimate, cycle, priority, status } = draft
   await createIssue({
     title: title.trim(), team, priority, project, assignee, estimate: estimate ?? 1,
-    ...(text.trim() === '' ? {} : { text: text.trim() }), ...(cycle === null ? {} : { cycle, ...(props.given?.status === undefined ? {} : { status: props.given.status }) }),
+    ...(text.trim() === '' ? {} : { text: text.trim() }), ...(cycle === null ? {} : { cycle, ...(status === undefined ? {} : { status }) }),
   }, { onFailure: 'throw' })
   Object.assign(draft, { title: '', text: '' })
+  filled = JSON.stringify(draft)
   round.value += 1 // fresh fields, with the focus in the first one
   if (!another.value) isOpen.value = false
 })
@@ -76,6 +82,7 @@ watch(isOpen, (now) => { if (now) clear() })
         <Field :label="t('projects.fields.days')" :error="errors.estimate"><NumberField v-model="draft.estimate" name="estimate" :min="0.5" :max="20" :step="0.5" block required /></Field>
         <Field :label="t('projects.fields.priority')"><Select v-model="draft.priority" name="priority" :options="options.priorities" /></Field>
       </div>
+      <Banner v-if="failed" variant="warning">{{ t('projects.newIssue.unread') }}<template #action><Button size="sm" @click="retry">{{ t('ui.retry') }}</Button></template></Banner>
       <p v-if="error" role="alert" class="error">{{ error }}</p>
     </form>
     <template #actions>

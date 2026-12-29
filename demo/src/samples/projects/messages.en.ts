@@ -66,7 +66,7 @@ export const en = {
     newIn: 'New issue in {group}', newTitle: 'Title of the new issue', notCreated: '“{title}” was not created: {why}', openPage: 'Open the page of the issue', next: 'Next issue', previous: 'Previous issue', toList: 'Show as a list', toBoard: 'Show as a board', tick: 'Tick the issue',
   },
   newIssue: {
-    title: 'New issue', create: 'Create issue', another: 'Create another', textHint: 'What is wrong or wanted, and how you know that it is done.', plan: 'Without a cycle it goes to the backlog.',
+    title: 'New issue', create: 'Create issue', another: 'Create another', textHint: 'What is wrong or wanted, and how you know that it is done.', plan: 'Without a cycle it goes to the backlog.', unread: 'People and projects could not be read. What you have written stays here.',
   },
 
   // What the toast says after a command.
@@ -219,7 +219,7 @@ export const en = {
     },
     freeze: '{phase} ends {day}, and {n} issues are still open: | {phase} ends {day}, and {n} issue is still open: | {phase} ends {day}, and {n} issues are still open:', freezeNone: 'Nothing. {phase} ends {day}, and all of its issues are done.',
     doing: 'in progress for {days}', review: 'in review by {name}', todo: 'not begun', waits: 'waits for {other} ({name}, due {day})', waitsPlain: 'waits for {other}',
-    work: 'That is {days} of work for {name}, who has {planned} planned this week and time for {free}.', give: '{id} can go to {name}, who has room for it.', fits: 'That fits into the week.',
+    work: 'That is {days} of work for {name}, who has {planned} planned this week and time for {free}.', workMore: '{days} are for {name}, who has {planned} planned this week and time for {free}.', workOpen: '{days} have nobody yet.', give: '{id} can go to {name}, who has room for it.', fits: 'That fits into the week.',
     assign: 'Assign {id} to {name}', person: 'Person', week: 'Week', days: 'Days', thisWeek: 'This week, {span}', gone: '{id} has been changed since. Ask once more.',
     move: '{phase} is planned for {span}. On the timeline you can pull its bar; in its pane you see what follows before you save. I show you the pane.', moveGoal: 'Move {phase}',
     later: 'This moves it by a week. Nothing is saved yet.', follows: 'Here it says what that does to the lab.', save: 'Move it saves the new dates, Put it back forgets them. Both can be undone.',

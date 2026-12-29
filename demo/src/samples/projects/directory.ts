@@ -18,6 +18,9 @@ export interface Directory {
   projectOf(id: string | null | undefined): string
   /** Who takes issues of this team. */
   teamOf(team: Team): Person[]
+  /** The people or the projects could not be read: an empty list is no answer then. */
+  failed: ComputedRef<boolean>
+  retry(): void
 }
 
 const key: InjectionKey<Directory> = Symbol('directory')
@@ -37,6 +40,8 @@ export function provideDirectory(): Directory {
     firstNameOf: (id) => (id === 'support' ? nameOf(id) : nameOf(id).split(' ')[0]!),
     projectOf: (id) => projects.data.value?.items.find((project) => project.id === id)?.name ?? '',
     teamOf: (team) => (people.data.value?.items ?? []).filter((each) => each.team === team),
+    failed: computed(() => [people, projects].some(({ data, error }) => data.value === undefined && error.value != null)),
+    retry: () => { for (const each of [people, projects, me]) if (each.error.value != null) each.retry() },
   }
   provide(key, directory)
   return directory

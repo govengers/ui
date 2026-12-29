@@ -40,7 +40,6 @@ const { t, locale } = useI18n()
 const router = useRouter()
 const words = useWords()
 const { explain } = useCommands()
-const create = useNewIssue()
 const counts = useLive(live.issueCounts)
 
 const team = useTab('team', ['all', ...teams])
@@ -48,6 +47,8 @@ const { data: page, error, retry } = useLive(live.cyclePage, () => ({ number: pr
 const report = computed(() => page.value?.report)
 const shown = computed(() => Number(props.number || report.value?.number || counts.data.value?.cycles.current || 0))
 const head = computed(() => (report.value ? headlineOf(report.value, words.today.value) : undefined))
+/** Written on the page of a cycle an issue belongs to it, as long as something can still be put into it. */
+const create = useNewIssue(() => (report.value === undefined || report.value.state === 'done' ? undefined : { cycle: shown.value }))
 const gone = computed(() => (error.value as { status?: number } | null | undefined)?.status === 404)
 
 // What somebody has chosen stands in the address: the way back from an issue, and a link to a
@@ -139,7 +140,7 @@ useAgentAction({ name: 'closeCycle', page: 'cycle', description: 'Opens the ques
     <EmptyState v-if="head === 'empty'" kind="first-use" :title="t('projects.cycle.title.empty', { number: shown })" :description="t('projects.cycle.emptyText')">
       <template #action>
         <Button v-if="counts.data.value?.backlog" variant="primary" :to="to('issues', { query: { tab: 'backlog' } })!">{{ t('projects.board.toBacklog') }}</Button>
-        <Button v-else variant="primary" data-action="createIssue" @click="create({ cycle: shown })"><template #icon><Icon name="plus" /></template>{{ t('projects.frame.newIssue') }}</Button>
+        <Button v-else variant="primary" data-action="createIssue" @click="create()"><template #icon><Icon name="plus" /></template>{{ t('projects.frame.newIssue') }}</Button>
       </template>
     </EmptyState>
     <EmptyState v-else-if="head === 'sums'" kind="all-clear" :title="t('projects.cycle.sumsTitle')" :description="t('projects.cycle.sumsText')">
